@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Trigger;
 
+use App\Plugin\Riftbound\Game\Phase;
+
 /**
  * **Ce qui s'est produit CE TOUR, dans l'ordre** (383.1.b) — le registre qu'un « *the [Nth] time …
  * each turn* » interroge.
@@ -67,6 +69,7 @@ final class TurnLedger implements \JsonSerializable
      * @param list<EmittedEvent>        $entries     les faits du tour courant, dans l'ordre d'émission
      * @param array<string, list<int>>  $chosenModes `#les-modes-deja-choisis`
      * @param list<string>              $usedAbilities `#les-capacites-utilisees`
+     * @param list<Phase|null>          $phases      `#la-phase-dun-fait`
      */
     public function __construct(
         private array $entries = [],
@@ -86,7 +89,23 @@ final class TurnLedger implements \JsonSerializable
          * fait du TOUR comme `$chosenModes`, vidé par `clear()`.
          */
         private array $usedAbilities = [],
+        /*
+         * <a id="la-phase-dun-fait"></a>
+         * 315 / 383.1.b — la PHASE dans laquelle chaque fait a été crié, au même rang que
+         * `$entries` (task-180, schéma 1.77). « *If a friendly unit died during your Beginning
+         * Phase this turn* » (`Shadow Watcher`) ne se relit sur rien d'autre : le registre est
+         * ordonné, mais aucun fait ne marque la fin de la Beginning Phase (315.3 n'en crie aucun),
+         * donc l'ordre seul ne la borne pas. `null` pour un fait relu d'un payload 1.76, qui ne la
+         * notait pas — lecture exacte : aucun lecteur ne la demandait (`event_occurred:phase`).
+         */
+        private array $phases = [],
     ) {
+    }
+
+    /** `#la-phase-dun-fait` — la phase dans laquelle le fait de ce rang a été crié, ou `null`. */
+    public function phaseAt(int $index): ?Phase
+    {
+        return $this->phases[$index] ?? null;
     }
 
     /** 377.2.b — CETTE capacité vient d'être utilisée (`#les-capacites-utilisees`). */
@@ -115,15 +134,17 @@ final class TurnLedger implements \JsonSerializable
     }
 
     /** Un fait vient d'être crié — voir `#a-lemission`. */
-    public function append(EmittedEvent $event): void
+    public function append(EmittedEvent $event, ?Phase $phase = null): void
     {
         $this->entries[] = $event;
+        $this->phases[] = $phase;
     }
 
     /** Le tour change : le registre du tour écoulé n'a plus rien à compter. */
     public function clear(): void
     {
         $this->entries = [];
+        $this->phases = [];
         $this->chosenModes = [];
         $this->usedAbilities = [];
     }
@@ -314,7 +335,13 @@ final class TurnLedger implements \JsonSerializable
      */
     public function jsonSerialize(): array
     {
-        $entries = array_map(static fn (EmittedEvent $e): array => $e->jsonSerialize(), $this->entries);
+        $entries = [];
+
+        foreach ($this->entries as $index => $entry) {
+            // 1.77 — `#la-phase-dun-fait` : la clef est ABSENTE quand la phase n'est pas notée.
+            $phase = $this->phases[$index] ?? null;
+            $entries[] = $phase === null ? $entry->jsonSerialize() : [...$entry->jsonSerialize(), 'phase' => $phase->value];
+        }
 
         if ($this->chosenModes === [] && $this->usedAbilities === []) {
             return $entries;
@@ -344,9 +371,12 @@ final class TurnLedger implements \JsonSerializable
         $isList = array_is_list($data);
         $list = $isList ? $data : (is_array($data['entries'] ?? null) ? $data['entries'] : []);
         $entries = [];
+        $phases = [];
         foreach ($list as $entry) {
             if (is_array($entry)) {
                 $entries[] = EmittedEvent::fromArray($entry);
+                // 1.77 — absente d'un état 1.76 (`#la-phase-dun-fait`) ; une phase inconnue LÈVE.
+                $phases[] = isset($entry['phase']) ? Phase::from((string) $entry['phase']) : null;
             }
         }
 
@@ -354,6 +384,7 @@ final class TurnLedger implements \JsonSerializable
             $entries,
             $isList ? [] : self::chosenModesFrom($data['chosenModes'] ?? []),
             $isList ? [] : self::usedAbilitiesFrom($data['usedAbilities'] ?? []),
+            $phases,
         );
     }
 

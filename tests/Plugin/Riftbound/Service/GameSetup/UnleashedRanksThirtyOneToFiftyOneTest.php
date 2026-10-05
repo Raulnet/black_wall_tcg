@@ -9,12 +9,19 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Trigger\TurnLedger;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\EntryStateShape;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivatedAdds;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -32,6 +39,19 @@ final class UnleashedRanksThirtyOneToFiftyOneTest extends KernelTestCase
     private const WUJU_APPRENTICE = 'unl-040-219';
 
     private const HONEYFRUIT = 'unl-049-219';
+
+    private const SHADOW_WATCHER = 'unl-037-219';
+
+    private const BACK_OFF = 'unl-042-219';
+
+    private const FRIENDSHIP = 'unl-046-219';
+
+    /** `Daring Poro`, `Crimson Pigeons` (Bird), `Alpha Wildclaw` (Cat) — des unités taguées. */
+    private const PORO = 'unl-225-219';
+
+    private const BIRD = 'unl-154-219';
+
+    private const CAT = 'unl-057-219';
 
     /** `Shipyard Skulker` — une unité sans texte. */
     private const VANILLA = 'ogn-175-298';
@@ -159,6 +179,98 @@ final class UnleashedRanksThirtyOneToFiftyOneTest extends KernelTestCase
         self::assertTrue($levelled->stillInPool($player));
         $player->setEnergy(0);
         self::assertFalse($levelled->stillInPool($player), 'l’annulation suit les DEUX ressources');
+    }
+
+    /** 315 / 369.3 — « *If a friendly unit died during your Beginning Phase this turn, I enter ready* ». */
+    public function test_shadow_watcher_reads_the_phase_of_the_death(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::SHADOW_WATCHER)->isExecutable);
+        $condition = EntryStateShape::read($this->entryAbility(self::SHADOW_WATCHER), $this->printed())->condition;
+        self::assertNotNull($condition);
+
+        $died = function (Boardgame $board, string $instanceId, int $owner, Phase $phase): void {
+            $board->setPhase($phase);
+            $board->player($owner)->trash->add(new CardInstance($instanceId, self::VANILLA, $owner, $owner, ZoneId::Trash));
+            $board->emit(new EmittedEvent(GameEvent::PermanentKilled, $owner, $instanceId));
+        };
+
+        $board = $this->board();
+        $died($board, 'p0:main', 0, Phase::Main);
+        self::assertFalse($condition->isSatisfiedBy($board, 0, null), 'rule 315.2 : morte en Main Phase');
+
+        $died($board, 'p1:begin', 1, Phase::Beginning);
+        self::assertFalse($condition->isSatisfiedBy($board, 0, null), 'rule 740.1.a : « friendly »');
+
+        $died($board, 'p0:begin', 0, Phase::Beginning);
+        self::assertTrue($condition->isSatisfiedBy($board, 0, null), 'rule 315.2 : amie, morte en Beginning Phase');
+        self::assertFalse($condition->isSatisfiedBy($board, 1, null), 'rule 304 : « your » Beginning Phase');
+
+        $ledger = TurnLedger::fromArray($board->turnLedger()->jsonSerialize());
+        self::assertSame(Phase::Beginning, $ledger->phaseAt(2), 'schéma 1.77 : la phase voyage avec le fait');
+        self::assertNull(TurnLedger::fromArray([['event' => 'permanent_killed', 'seatIndex' => 0]])->phaseAt(0), '1.76 : non notée');
+    }
+
+    /** 419.1.a / 811.3 — « *If you played this from your hand, draw 1* » : l'origine de l'item qui résout. */
+    public function test_back_off_draws_only_when_played_from_the_hand(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compile(self::BACK_OFF)->effect;
+        self::assertNotNull($effect);
+        $hand = static fn (Boardgame $board): int => count($board->player(0)->hand->cards());
+
+        foreach ([[ZoneId::Hand, 1], [ZoneId::FacedownZone, 0]] as [$origin, $drawn]) {
+            $board = $this->board();
+            $this->unitAt($board, 'p1:a', 1);
+            $board->pushChainItem(new ChainItem('p0:spell', 0, ChainItemKind::Spell, origin: $origin));
+
+            $this->executor()->execute($board, 0, $effect, [0 => 'p1:a'], sourceInstanceId: 'p0:spell');
+            self::assertSame($drawn, $hand($board), sprintf('rule 811.3 : joué depuis %s', $origin->value));
+        }
+    }
+
+    /** 355.9 / 150.2 — « *+1 [M] for each of the following tags among your units* » : des TAGS, pas des unités. */
+    public function test_friendship_counts_distinct_tags_among_friendly_units(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compile(self::FRIENDSHIP)->effect;
+        self::assertNotNull($effect);
+        $step = $effect->steps[count($effect->steps) - 1];
+        self::assertSame('tag_coverage:bird,cat,dog,poro:1x', $step->derivedAmount?->describe());
+
+        $board = $this->board();
+        $target = $this->unitAt($board, 'p0:target', 0);
+        $might = fn (): int => (int) $this->service(LayersResolver::class)->of($board, $target);
+        $printed = $might();
+        // Deux Poro et un Bird amis, un Cat ADVERSE : Bird + Poro, deux tags et non trois unités.
+        foreach (['p0:poro1' => [self::PORO, 0], 'p0:poro2' => [self::PORO, 0], 'p0:bird' => [self::BIRD, 0], 'p1:cat' => [self::CAT, 1]] as $id => [$card, $seat]) {
+            $board->battlefieldAt($seat)->units->add(new CardInstance($id, $card, $seat, $seat, ZoneId::Battlefield));
+        }
+
+        $this->executor()->execute($board, 0, $effect, [0 => 'p0:target'], sourceInstanceId: 'p0:spell');
+        self::assertSame($printed + 2, $might(), 'rule 150.2 : les tags de la liste, chacun une fois, chez les amis seuls');
+    }
+
+    /** @return array<string, mixed> */
+    private function entryAbility(string $cardId): array
+    {
+        $artifact = $this->service(RiftboundCardAstReader::class)->read($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (is_array($ability) && EntryStateShape::reads($ability)) {
+                return $ability;
+            }
+        }
+
+        self::fail(sprintf('« %s » ne porte aucun état d’entrée', $cardId));
+    }
+
+    private function printed(): PrintedCharacteristics
+    {
+        return $this->service(PrintedCharacteristics::class);
     }
 
     private function unitAt(Boardgame $board, string $instanceId, int $controller): CardInstance

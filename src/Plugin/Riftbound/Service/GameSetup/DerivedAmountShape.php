@@ -375,6 +375,20 @@ final class DerivedAmountShape
 
         $right = is_array($amount['right'] ?? null) ? $amount['right'] : [];
 
+        // <a id="la-couverture-des-tags"></a>
+        // 355.9 / 150.2 (task-180) — « *for each of the following tags among your units* »
+        // (`Friendship`) : les tags de la liste que la population porte à elle toute
+        // ({@see DerivedAmount} `#la-couverture-des-tags`). Un tag hors du dictionnaire fermé est refusé
+        // par son nom, la stance de `#un-compte-par-tag`.
+        if (($right['kind'] ?? null) === 'tag_coverage_count') {
+            $tags = self::tagsIn(['tags' => $right['tags'] ?? []]);
+            $among = is_array($right['among'] ?? null) ? $right['among'] : [];
+
+            return $tags === []
+                ? throw new UnreadableDerivedAmount('tag_coverage_count:tags')
+                : DerivedAmount::ofTagCoverage($left['amount'], $tags, self::population($among, $allowsMight, bindings: $bindings));
+        }
+
         if (($right['kind'] ?? null) !== 'count') {
             $kind = is_string($right['kind'] ?? null) ? $right['kind'] : 'malformed';
 

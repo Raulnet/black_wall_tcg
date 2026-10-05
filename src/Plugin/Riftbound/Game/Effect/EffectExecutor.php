@@ -2223,6 +2223,18 @@ final readonly class EffectExecutor
                 );
             }
 
+            // 355.9 (task-180) — `DerivedAmount` `#la-couverture-des-tags` : ce qui se compte est le
+            // nombre de tags de la liste que les membres portent À EUX TOUS, chacun une fois.
+            if ($derived->coveredTags !== []) {
+                $carried = [];
+
+                foreach ($members as $member) {
+                    $carried = [...$carried, ...($this->printed?->tagsOf($member) ?? [])];
+                }
+
+                return (int) $derived->factor * count(array_intersect($derived->coveredTags, $carried));
+            }
+
             return (int) $derived->factor * count($members);
         }
 

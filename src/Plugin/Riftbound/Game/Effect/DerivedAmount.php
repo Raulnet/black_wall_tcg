@@ -224,7 +224,21 @@ final readonly class DerivedAmount
          * qui ne le porte pas ne rend rien (359.3.f.2.a) : l'instruction est ignorée.
          */
         public ?EventFact $fact = null,
+        /**
+         * <a id="la-couverture-des-tags"></a>
+         * 355.9 / 150.2 (task-180) — « *for each of the following tags among your units — Bird, Cat,
+         * Dog, and Poro* » (`Friendship`) : posée sur la forme COMPTÉE, elle change ce qui se compte —
+         * non plus les membres de la population, mais les tags de cette liste que, À EUX TOUS, ils
+         * portent (0 à N). `[]` partout ailleurs.
+         *
+         * @var list<string>
+         */
+        public array $coveredTags = [],
     ) {
+        if ($coveredTags !== [] && $population === null) {
+            throw new \LogicException('Rule 355.9: a tag coverage is counted over a population.');
+        }
+
         if (($lotSize === null) !== ($lotKeyword === null)) {
             throw new \LogicException('Rule 424: a counted lot names its size and the keyword it counts, together.');
         }
@@ -360,6 +374,16 @@ final readonly class DerivedAmount
         return new self(null, $factor, $population);
     }
 
+    /**
+     * `#la-couverture-des-tags` — les tags de `$tags` que la population porte à elle toute.
+     *
+     * @param non-empty-list<string> $tags
+     */
+    public static function ofTagCoverage(int $factor, array $tags, TargetRequirement $population): self
+    {
+        return new self(null, $factor, $population, coveredTags: $tags);
+    }
+
     /** 424 / 811.5 — « *for each card with [Hidden]* » parmi les N cartes révélées (`#le-lot-revele`). */
     public static function ofRevealedCount(int $factor, int $lotSize, PrintedOnlyKeyword $keyword): self
     {
@@ -442,6 +466,7 @@ final readonly class DerivedAmount
             $this->lotKeyword,
             $this->keywordValue,
             $this->fact,
+            $this->coveredTags,
         );
     }
 
@@ -479,6 +504,10 @@ final readonly class DerivedAmount
 
         if ($this->lotSize !== null) {
             return 'count:lot:' . $this->lotSize . ':' . $this->factor . 'x';
+        }
+
+        if ($this->coveredTags !== []) {
+            return 'tag_coverage:' . implode(',', $this->coveredTags) . ':' . $this->factor . 'x';
         }
 
         return 'count:' . $this->factor . 'x';

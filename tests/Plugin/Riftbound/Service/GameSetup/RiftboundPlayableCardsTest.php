@@ -1679,7 +1679,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-039-219',
         'unl-040-219', // task-180
         'unl-041-219',
+        'unl-042-219', // task-180
         'unl-043-219', // task-148
+        'unl-046-219', // task-180
         'unl-048-219',
         'unl-049-219', // task-180
         'unl-052-219', // task-169
@@ -1919,6 +1921,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 824.1.c / 158.2 (task-180) — `Combat Experience` : « *+1 [M]. [Level 6] +3 instead* », le
         // nombre du pas choisi à la résolution. Elle CIBLE, donc la seconde liste seule.
         'unl-031-219',
+        // 419.1.a / 811.3 (task-180) — `Back Off` (« *Stun a unit. If you played this from your
+        // hand, draw 1* ») et 150.2 — `Friendship` (« *+1 [M] for each of the following tags* ») :
+        // les deux CIBLENT.
+        'unl-042-219',
+        'unl-046-219',
         'unl-063-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-066-219',   // Moonlight Affliction — `modifier` -1
         // 390.2 (task-90) — le DÉCLENCHEUR retardé que ce balayage rend jouable : « *Give a

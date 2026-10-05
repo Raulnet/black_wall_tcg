@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Effect\Condition;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
@@ -61,6 +62,14 @@ final readonly class EventOccurredThisTurn implements BoardPredicate
         private bool $bySeat = false,
         private int $atLeast = 1,
         private array $causes = [],
+        /*
+         * <a id="pendant-votre-phase"></a>
+         * 315 / 383.1.b (task-180) — « *during YOUR Beginning Phase this turn* » (`Shadow Watcher`) :
+         * le fait compte s'il a été crié pendant cette phase (`TurnLedger` `#la-phase-dun-fait`) et
+         * que le tour est celui du siège qui demande (« *your* », 304 — le registre ne porte que le
+         * tour courant). `null` : toute phase.
+         */
+        private ?Phase $phase = null,
     ) {
     }
 
@@ -81,8 +90,17 @@ final readonly class EventOccurredThisTurn implements BoardPredicate
         EventFacts $facts = new EventFacts(),
     ): bool {
         $count = 0;
+        $ledger = $game->turnLedger();
 
-        foreach ($game->turnLedger()->entries() as $entry) {
+        if ($this->phase !== null && $game->turnPlayerIndex() !== $seatIndex) {
+            return false;
+        }
+
+        foreach ($ledger->entries() as $index => $entry) {
+            if ($this->phase !== null && $ledger->phaseAt($index) !== $this->phase) {
+                continue;
+            }
+
             if ($entry->event !== $this->event || $entry->sourceInstanceId === null
                 || ($this->bySeat && $entry->seatIndex !== $seatIndex)
                 || !$this->causedAsWritten($entry->facts)

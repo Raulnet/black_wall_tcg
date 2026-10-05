@@ -1277,8 +1277,15 @@ final class Boardgame implements \JsonSerializable
      * le compilateur refusait `replace`, `optional:replace` et `static:optional:alternate_cost:legion`.
      * La relecture **LÈVE** sur un `replacedBy` qui n'est pas un identifiant et sur un coût alternatif
      * inconnu.
+     *
+     * **1.77** (task-180, [ADR 0111](../../../../docs/adr/0111-schema-1-77-la-phase-d-un-fait-du-tour.md)) —
+     * `turnLedger[].phase` : la phase dans laquelle chaque fait du tour a été crié (315, `TurnLedger`
+     * `#la-phase-dun-fait`, « *during your Beginning Phase* », `Shadow Watcher`), ABSENTE d'un fait relu
+     * d'un état antérieur. Un payload 1.76 se lit « ***aucun fait n'a de phase notée*** », lecture EXACTE :
+     * le compilateur refusait `event_occurred:phase`, donc aucun lecteur ne la demandait. La relecture
+     * **LÈVE** sur une phase inconnue.
      */
-    public const SCHEMA_VERSION = '1.76';
+    public const SCHEMA_VERSION = '1.77';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -2743,7 +2750,8 @@ final class Boardgame implements \JsonSerializable
         // 383.1 — le registre du tour compte des FAITS, donc il se remplit ici et jamais au
         // placement du déclenchement (`TurnLedger` `#a-lemission`). C'est le seul site d'émission
         // du moteur, ce qui est ce qui rend le compte complet sans qu'aucun appelant y pense.
-        $this->turnLedger->append($event);
+        // 315 (task-180, 1.77) — la phase est notée au même geste (`TurnLedger` `#la-phase-dun-fait`).
+        $this->turnLedger->append($event, $this->currentPhase);
     }
 
     /** `#ce-que-le-pas-a-montre` — une révélation ou un bannissement, noté pour le payload du pas. */

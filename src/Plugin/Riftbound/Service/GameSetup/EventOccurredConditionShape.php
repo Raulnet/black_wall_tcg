@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventOccurredThisTurn;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -61,8 +62,12 @@ final class EventOccurredConditionShape
             throw new UnreadableExistence('event_occurred:scope');
         }
 
-        if (($condition['phase'] ?? null) !== null) {
-            throw new UnreadableExistence('event_occurred:phase');
+        // 315 (task-180) — « *during your Beginning Phase* » : la phase notée au registre
+        // (`EventOccurredThisTurn` `#pendant-votre-phase`). Une autre valeur garde son refus par son nom.
+        $phase = $condition['phase'] ?? null;
+
+        if ($phase !== null && $phase !== Phase::Beginning->value) {
+            throw new UnreadableExistence('event_occurred:phase:' . (is_string($phase) ? $phase : 'malformed'));
         }
 
         // <a id="un-fait-du-siege"></a>
@@ -76,7 +81,15 @@ final class EventOccurredConditionShape
         $count = self::countOf($condition['count'] ?? null, $event);
         $causes = self::causesOf($condition['sourceCardTypeIds'] ?? null, $event);
 
-        return new EventOccurredThisTurn($read, self::filterOf($condition['filter'] ?? null), $printed, $bySeat, $count, $causes);
+        return new EventOccurredThisTurn(
+            $read,
+            self::filterOf($condition['filter'] ?? null),
+            $printed,
+            $bySeat,
+            $count,
+            $causes,
+            $phase === null ? null : Phase::Beginning,
+        );
     }
 
     /** « *twice* » — un compte constant, lu sur un `chosen` seulement (`#un-fait-du-siege`). */

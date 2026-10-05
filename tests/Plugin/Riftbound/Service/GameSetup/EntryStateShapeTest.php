@@ -215,10 +215,9 @@ final class EntryStateShapeTest extends KernelTestCase
         yield 'Shadow Assassin' => ['ven-013-166', 'condition:zone:trash'];
         // « *if you have two or more other units in your base* » — la ZONE nommée, que le balayage
         // du Board ne borne pas.
-        // « *if a friendly unit died during your Beginning Phase this turn* » — un fait de tour borné
-        // à une PHASE, que le lecteur de la task-151 refuse par son nom (task-179 : `Towering
-        // Pairofant` et `Scorchclaw` ont quitté cette liste).
-        yield 'Shadow Watcher' => ['unl-037-219', 'condition:event_occurred:phase'];
+        // Task-180 : `Shadow Watcher` (« *if a friendly unit died during your Beginning Phase this
+        // turn* ») a QUITTÉ cette liste — la phase d'un fait est notée au registre du tour
+        // (schéma 1.77, `TurnLedger` `#la-phase-dun-fait`).
     }
 
     #[DataProvider('refusedConditions')]
