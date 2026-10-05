@@ -70,7 +70,7 @@ proprement, la carte garde un refus qui nomme ce lecteur.
   d'aucun ordre d'application.
 - **B** : refus nommé tant qu'une clarification officielle ne tranche pas.
 
-**A recommandé.**
+**A — tranché par Raulnet le 2026-10-06.**
 
 ## Ce qui existe (fichiers)
 

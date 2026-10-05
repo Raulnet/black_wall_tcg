@@ -71,7 +71,7 @@ devenue celle du dessus. La 175 a écrit la 372 pour un autre événement.
   l'ordre est sans effet observable et aucune question d'ordre n'est posée ; le nommer).
 - **B** : un seul regard quel que soit le nombre de Hatchlings, écart nommé.
 
-**A recommandé.**
+**A — tranché par Raulnet le 2026-10-06.**
 
 ## Ce qui existe (fichiers)
 
