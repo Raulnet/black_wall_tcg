@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\LeaveChain;
 use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\RevealFromDeck;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
@@ -248,6 +249,9 @@ final readonly class PlayCard
         // 751 / 753.2 (task-162) — ce qu'il reste à refaire sur un item dont les cibles sont défaites
         // ({@see NewChoicesReader}). `null` dans un montage à la main : rien n'y refait de choix.
         private ?NewChoicesReader $newChoices = null,
+        // 424 (task-189) — le passage obligé de toute révélation depuis un deck
+        // ({@see RevealFromDeck} `#le-passage-oblige`). Construit par défaut dans un montage à la main.
+        private RevealFromDeck $revealFromDeck = new RevealFromDeck(),
     ) {
     }
 
@@ -2880,16 +2884,16 @@ final readonly class PlayCard
         $suspended = $this->assertPredicting($game, $seatIndex);
         $player = $game->player($suspended->seatIndex);
 
-        if ($player->mainDeck->find($instanceId) === null) {
-            throw new TurnRuleViolationException(
+        $looked = $player->mainDeck->find($instanceId)
+            ?? throw new TurnRuleViolationException(
                 sprintf('Rule 424.4.a: "%s" is not among the cards being looked at.', $instanceId),
                 '424.4.a',
                 RefusalCode::ActionNotOffered,
             );
-        }
 
-        // 424.1.a.2 — présentée AVANT de bouger, et depuis la zone où elle est encore.
-        $game->emit(new EmittedEvent(GameEvent::Reveal, $player->index, null, [$instanceId]));
+        // 424.1.a.2 — présentée AVANT de bouger, et depuis la zone où elle est encore — par le passage
+        // obligé de toute révélation depuis un deck ({@see RevealFromDeck} `#le-passage-oblige`).
+        $this->revealFromDeck->reveal($game, $player->index, [$looked]);
 
         $card = $this->drawAction->named($game, $player, $instanceId)
             ?? throw new \LogicException('Rule 413.1: the card was on top a line ago.');
@@ -3974,20 +3978,8 @@ final readonly class PlayCard
         // `PoolSelection` `#le-lot-dun-autre` — c'est le propriétaire du deck qui révèle (424.1).
         $deck = $pool->deckOf($game, $seatIndex);
         $size = $this->poolCandidates->sizeOf($game, $seatIndex, $pool);
-        $revealed = $this->poolCandidates->lookedAt($game, $deck, $size);
-
-        if ($revealed === []) {
-            // Un deck vide ne crie pas : un événement sans participant dirait qu'une révélation a
-            // eu lieu là où rien n'a été présenté.
-            return;
-        }
-
-        $game->emit(new EmittedEvent(
-            GameEvent::Reveal,
-            $deck,
-            null,
-            array_map(static fn (CardInstance $card): string => $card->instanceId, $revealed),
-        ));
+        // Un deck vide ne crie pas ({@see RevealFromDeck} `#une-fois-pour-n-cartes`).
+        $this->revealFromDeck->reveal($game, $deck, $this->poolCandidates->lookedAt($game, $deck, $size));
     }
 
     /**

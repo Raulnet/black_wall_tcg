@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\Recall;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\RevealFromDeck;
 use App\Plugin\Riftbound\Game\Action\Replace;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
@@ -263,6 +264,11 @@ final readonly class EffectExecutor
         // VINGT-QUATRIÈME collaborateur. `null` est le régime d'un plateau monté à la main : rien
         // n'est prévenu, la stance de `$bonusDamage`.
         private ?DamagePrevention $prevention = null,
+        // 424 (task-189) — le passage obligé de toute révélation depuis un deck, le VINGT-CINQUIÈME
+        // collaborateur ({@see RevealFromDeck} `#le-passage-oblige`) : un Replacement de « révéler
+        // depuis un deck » se lit là, jamais sur l'un des sites. Construit par défaut dans un montage
+        // à la main.
+        private RevealFromDeck $revealFromDeck = new RevealFromDeck(),
     ) {
     }
 
@@ -1533,20 +1539,11 @@ final readonly class EffectExecutor
         }
 
         $deck = $game->player($seatIndex)->mainDeck->cards();
-        $revealed = array_reverse(array_slice($deck, -max(1, (int) $step->amount)));
 
-        if ($revealed === []) {
-            return;
-        }
-
-        // UN événement pour les N cartes, source `null` et instances en participants
-        // (`GameEvent::Reveal` `#une-fois-pour-n-cartes`) : la 424.3 décrit UNE action.
-        $game->emit(new EmittedEvent(
-            GameEvent::Reveal,
-            $seatIndex,
-            null,
-            array_map(static fn (CardInstance $card): string => $card->instanceId, $revealed),
-        ));
+        // UN événement pour les N cartes (`GameEvent::Reveal` `#une-fois-pour-n-cartes`), par le passage
+        // obligé ({@see RevealFromDeck} `#le-passage-oblige`) : la 424.3 décrit UNE action.
+        $top = array_reverse(array_slice($deck, -max(1, (int) $step->amount)));
+        $this->revealFromDeck->reveal($game, $seatIndex, $top);
     }
 
     /**
@@ -1824,7 +1821,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        $game->emit(new EmittedEvent(GameEvent::Reveal, $seatIndex, null, [$top->instanceId]));
+        $this->revealFromDeck->reveal($game, $seatIndex, [$top]);
 
         if ($reflexive->recyclesRevealed) {
             $player->runeDeck->remove($top->instanceId);
