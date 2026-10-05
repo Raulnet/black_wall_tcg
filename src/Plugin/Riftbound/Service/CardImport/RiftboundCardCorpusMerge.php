@@ -17,6 +17,15 @@ namespace App\Plugin\Riftbound\Service\CardImport;
  *
  * Une carte que la galerie ne porte plus est **signalée et gardée** : un retrait de la source ne
  * retire rien du corpus en silence.
+ *
+ * <a id="les-libelles-du-corpus"></a>
+ * **Une carte ajoutée prend les LIBELLÉS du corpus, pas ceux de la locale lue.** L'import crée un
+ * Set, un domaine ou un type par `id` et lui donne le libellé de la dernière carte lue
+ * (`RiftboundCreateGameCommand::syncCardSets()`, `RiftboundCardImporter`) : une seule carte neuve
+ * étiquetée « Armes spirituelles » renommerait le Set `SFD` de toutes les autres, et « Sans
+ * couleur » le domaine `colorless`. Toute valeur `{id, label}` d'une carte ajoutée que le corpus
+ * connaît déjà au même endroit reprend donc le libellé suivi ; une valeur neuve (le Set `RAD`)
+ * garde le sien. Changer les libellés du corpus est le geste de `$updateExisting`, jamais celui-ci.
  */
 final readonly class RiftboundCardCorpusMerge
 {
@@ -48,7 +57,11 @@ final readonly class RiftboundCardCorpusMerge
 
         // Les neuves s'ajoutent à la SUITE, dans l'ordre de la galerie : les entrées suivies ne
         // bougent pas de place, donc le diff du fichier ne montre que ce qui est entré.
-        $added = array_values(array_diff_key($galleryById, $trackedIds));
+        $labels = $this->trackedLabels($tracked);
+        $added = array_map(
+            fn (array $card): array => $this->withTrackedLabels($card, $labels, ''),
+            array_values(array_diff_key($galleryById, $trackedIds)),
+        );
 
         return new RiftboundCardCorpusMergeResult(
             [...$cards, ...$added],
@@ -57,6 +70,62 @@ final readonly class RiftboundCardCorpusMerge
             array_keys(array_diff_key($trackedIds, $galleryById)),
             $updateExisting,
         );
+    }
+
+    /**
+     * Le libellé suivi de chaque valeur `{id, label}`, clefé par son chemin (rangs de liste retirés)
+     * et son `id` : `set.value|SFD` → « Spiritforged ». Le premier lu fait foi.
+     *
+     * @param list<array<string, mixed>> $tracked
+     *
+     * @return array<string, string>
+     */
+    private function trackedLabels(array $tracked): array
+    {
+        $labels = [];
+        foreach ($tracked as $card) {
+            $this->collectLabels($card, '', $labels);
+        }
+
+        return $labels;
+    }
+
+    /**
+     * @param array<int|string, mixed> $node
+     * @param array<string, string>    $labels
+     */
+    private function collectLabels(array $node, string $path, array &$labels): void
+    {
+        if (isset($node['id'], $node['label']) && \is_scalar($node['id']) && \is_string($node['label'])) {
+            $labels[$path . '|' . $node['id']] ??= $node['label'];
+        }
+
+        foreach ($node as $key => $child) {
+            if (\is_array($child)) {
+                $this->collectLabels($child, \is_int($key) ? $path : $path . '.' . $key, $labels);
+            }
+        }
+    }
+
+    /**
+     * @param array<int|string, mixed> $node
+     * @param array<string, string>    $labels
+     *
+     * @return array<int|string, mixed>
+     */
+    private function withTrackedLabels(array $node, array $labels, string $path): array
+    {
+        if (isset($node['id'], $node['label']) && \is_scalar($node['id'])) {
+            $node['label'] = $labels[$path . '|' . $node['id']] ?? $node['label'];
+        }
+
+        foreach ($node as $key => $child) {
+            if (\is_array($child)) {
+                $node[$key] = $this->withTrackedLabels($child, $labels, \is_int($key) ? $path : $path . '.' . $key);
+            }
+        }
+
+        return $node;
     }
 
     /**

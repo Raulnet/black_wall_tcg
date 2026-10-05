@@ -65,6 +65,30 @@ final class RiftboundCardCorpusMergeTest extends TestCase
         self::assertSame([], (new RiftboundCardCorpusMerge())->merge($tracked, $gallery)->changed);
     }
 
+    public function testAnAddedCardTakesTheLabelsTheCorpusAlreadyUses(): void
+    {
+        $tracked = [$this->card('sfd-001-221', 'Tracked', 'SFD', 'Set de cartes', 'Spiritforged') + [
+            'domain' => ['label' => 'Domaine', 'values' => [['id' => 'colorless', 'label' => 'Neutral']]],
+        ]];
+        $gallery = [
+            $this->card('sfd-245-221', 'New', 'SFD', 'Set de cartes', 'Armes spirituelles') + [
+                'domain' => ['label' => 'Domaine', 'values' => [
+                    ['id' => 'colorless', 'label' => 'Sans couleur'],
+                    ['id' => 'radiant', 'label' => 'Radieux'],
+                ]],
+            ],
+            $this->card('rad-001-167', 'Newer', 'RAD', 'Set de cartes', 'Radiance'),
+        ];
+
+        $added = (new RiftboundCardCorpusMerge())->merge($tracked, $gallery)->added;
+
+        self::assertSame('Spiritforged', $added[0]['set']['value']['label']);
+        self::assertSame('Neutral', $added[0]['domain']['values'][0]['label']);
+        // Une valeur que le corpus ne connaît pas garde le libellé de la source.
+        self::assertSame('Radieux', $added[0]['domain']['values'][1]['label']);
+        self::assertSame('Radiance', $added[1]['set']['value']['label']);
+    }
+
     public function testACardTheGalleryDroppedIsReportedAndKept(): void
     {
         $tracked = [$this->card('ogn-245-298', 'Gone', 'OGN'), $this->card('ogn-001-298', 'Zed', 'OGN')];
