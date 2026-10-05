@@ -40,14 +40,13 @@ l'événement « *play a token* » comme événement remplaçable, et la limite 
 (371.1 : appliqué à N événements par tour, **refuser n'use pas** la limite, 371.2.b). La « copie
 additionnelle » est un **second jeton de la même définition**, pas une copie au sens 477.1.b.
 
-## 3. Gutter Palace — « *At the start of your Beginning Phase, if you have exactly 4 cards in hand and exactly 4 units at battlefields, you win the game. — Discard 1, [E]: Play a 1 [M] Bird unit token with [Deflect].* » (195, 196, 390.2, 809)
+## 3. Gutter Palace — « *At the start of your Beginning Phase, if you have exactly 4 cards in hand and exactly 4 units at battlefields, you win the game. — Discard 1, [E]: Play a 1 [M] Bird unit token with [Deflect].* » (195, 196, 390.2, 187.7, 809)
 
 **Une victoire par effet** (195 : « *A player also wins the game if an effect instructs them to do
 so* », 196 : la partie s'arrête). Relever comment le moteur termine une partie aujourd'hui (le
 Cleanup de la 472) et écrire la fin **immédiate** par instruction — `winner_index` posé hors Cleanup.
-La condition compte deux populations exactes (main, unités aux battlefields). L'activée crée un jeton
-que la 187 ne définit pas (« 1 Might Bird with Deflect ») : un jeton **décrit par la carte**, comme
-ceux déjà écrits hors 187 (relever lesquels). Aucune liste de référence ne la joue ; un scénario de
+La condition compte deux populations exactes (main, unités aux battlefields). L'activée crée le jeton Bird
+de la 187.7 (1 Might, tag Bird, `[Deflect]`), payé par une défausse et l'exhaust. Aucune liste de référence ne la joue ; un scénario de
 test gagne par elle.
 
 ## 4. Jhin, Meticulous Killer — « *[Vision]. If you've spent [4] or more to play a spell this turn, you may play me for [Mind].* » (366.2, 366.2.a, 817)
