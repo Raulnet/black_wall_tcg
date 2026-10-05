@@ -257,3 +257,9 @@ l'exécution ; « *or allies* » n'a aucun référent en Duel. Mesure : [task-17
 **« *FOR EACH BATTLEFIELD YOU CONTROL* »** (190.2, task-179 — `Right of Conquest`) : `PlayerStat::BattlefieldsControlled`,
 la lecture de `#les-autres-battlefields` sans exclure la source ; une population de lieux sans camp garde le refus du
 type. Mesure : [task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures).
+
+<a id="la-couverture-des-tags"></a>
+**« *FOR EACH OF THE FOLLOWING TAGS AMONG YOUR UNITS* » COMPTE DES TAGS, PAS DES UNITÉS** (355.9, 150.2, task-180 —
+`Friendship`) : `DerivedAmount` `#la-couverture-des-tags` compte les tags de la liste que la population porte à elle
+toute, chacun une fois, relus à l'exécution. La même phrase sur un coût (`Daisy!`) ou une condition (`Ivern, Friend to
+All`) garde son refus. Mesure : [task-180](../../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures).

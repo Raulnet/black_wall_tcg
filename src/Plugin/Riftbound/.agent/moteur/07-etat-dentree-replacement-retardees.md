@@ -326,5 +326,16 @@ dégât la consomme, quelle que soit sa quantité ; une valeur All rend aucune a
 **L'ÉTAT D'ENTRÉE LIT UN FAIT DU TOUR ET UN SEUIL D'XP** (369.3, 370.3, 824.1.b.1, task-179) : « *If a unit died this
 turn, I enter ready* » (`Towering Pairofant`) par le lecteur de la 151 (`EventOccurredConditionShape`), « *[Level 3][>]
 … enter ready* » (`Scorchclaw`) par le lecteur unique des seuils d'XP (`XpConditionShape`), tous deux relus à l'instant
-de l'entrée (`EntryStateShape` `#un-fait-du-tour`, `#un-seuil-dxp`). Une phase (`Shadow Watcher`) garde son refus par
-son nom. Mesure : [task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures).
+de l'entrée (`EntryStateShape` `#un-fait-du-tour`, `#un-seuil-dxp`). Une PHASE (« *during your Beginning Phase* »,
+`Shadow Watcher`) se lit au registre, qui note la phase de chaque fait (schéma 1.77, `TurnLedger` `#la-phase-dun-fait`,
+[ADR 0111](../../../../../docs/adr/0111-schema-1-77-la-phase-d-un-fait-du-tour.md)). Mesures :
+[task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures), [task-180](../../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures).
+
+<a id="un-niveau-gagne-une-capacite"></a>
+**UN `[Level N]` GAGNE UNE CAPACITÉ ENTIÈRE, PAS SEULEMENT UNE MIGHT** (824.1.b.1, 824.1.c, task-180, ⚖️ n°1 en A) :
+sur un SORT, le `[Text]` rejoint l'effet (`LevelAbility` `#un-sort-lit-son-niveau`) — un « *instead* » fusionne le
+nombre du pas d'avant, lu à la résolution ; une instruction neuve est GARDÉE par le seuil (`EffectStep`
+`#garde-par-un-seuil`), sa cible demandée seulement s'il tient au choix et le pas ignoré s'il ne tient plus. Une
+déclenchée porte le seuil sur son oreille (383.2.c.1, `TriggerListener` `#le-seuil-dun-niveau`) ; un `[Add]` est servi
+par `add:` sous le seuil (`RiftboundActivatedAdds` `#un-add-de-niveau`). Un Replacement d'entrée et une population
+`each` gardent leur refus (`static:level:replacement`, `static:level:target:each`). Mesure : [task-180](../../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures).

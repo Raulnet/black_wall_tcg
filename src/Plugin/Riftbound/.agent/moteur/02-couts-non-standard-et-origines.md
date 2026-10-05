@@ -213,3 +213,8 @@ une règle du jeu (`AddAbilities` `#undo`).
 trash for [X]* » est un coût qui remplace l'imprimé (`AlternatePlayCost::Legion`, schéma 1.76), offert au Trash tant
 qu'une AUTRE carte a été finalisée par ce siège ce tour (`AnotherCardFinalizedThisTurn`), par le même balayage que le
 `[Flow]` (`RiftboundPlayableCards::fromTrash()`). Il ne bannit rien à la sortie de Chain. Mesure : [task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures).
+
+<a id="joue-depuis-la-main"></a>
+**« *IF YOU PLAYED THIS FROM YOUR HAND* » LIT L'ORIGINE DE L'ITEM QUI RÉSOUT** (419.1.a, 811.3, task-180 — `Back Off`) :
+`SourceWasPlayedFromHand` relit `ChainItem::$origin` sur l'item dont l'instance est la source de la résolution ; joué
+depuis la face cachée (811.1.c.3), il répond non. Rien n'est stocké de plus. Mesure : [task-180](../../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures).

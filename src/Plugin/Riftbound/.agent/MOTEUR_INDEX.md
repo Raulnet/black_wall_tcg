@@ -13,17 +13,17 @@
 | Fichier | Taille | Tokens | Ancres |
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
-| [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 16 Ko | ~4110 | 11 |
+| [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 17 Ko | ~4228 | 12 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 31 Ko | ~7726 | 25 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 19 Ko | ~4606 | 12 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 23 Ko | ~5618 | 20 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 8 Ko | ~1968 | 5 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 27 Ko | ~6800 | 23 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 29 Ko | ~7110 | 24 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 16 Ko | ~3999 | 8 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 31 Ko | ~7721 | 30 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 21 Ko | ~5126 | 16 |
-| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 22 Ko | ~5394 | 21 |
+| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 22 Ko | ~5528 | 22 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 26 Ko | ~6611 | 18 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 21 Ko | ~5317 | 14 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 22 Ko | ~5492 | 18 |
@@ -52,6 +52,7 @@
 | `#lannulation-suit-la-ressource` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource) | L'ANNULATION SUIT LA RESSOURCE. | 377.2 |
 | `#429-1-nautorise-rien` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#429-1-nautorise-rien) | LA 429.1 N'AUTORISE AUCUNE ANNULATION | 429.1 |
 | `#legion-depuis-le-trash` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#legion-depuis-le-trash) | UNE LEGION ABILITY OUVRE LE TRASH | 366, 812.1 |
+| `#joue-depuis-la-main` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#joue-depuis-la-main) | « *IF YOU PLAYED THIS FROM YOUR HAND* » LIT L'ORIGINE DE L'ITEM QUI RÉSOUT | 419.1, 811, 811.1.c.3 |
 | `#le-smart-pass` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-smart-pass) | LE SMART PASS | 338.1, 347, 354.1, 337.1, 312.1.b, 419.3, 338.1.a, 347.1, 429.2, 338.1.b, 347.2, 310 (+4) |
 | `#les-taps-du-showdown` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#les-taps-du-showdown) | LE SIÈGE QUI TIENT LA FENÊTRE TAPE SES RUNES — LE FOCUS D'UN SHOWDOWN COMME LA PRIORITY D'UNE CHAIN | 164, 347, 338.1, 429.3, 347.1, 338.1.a, 429.2, 429.2.a, 347.2.a, 339.1 |
 | `#un-lot-nest-pas-un-pas` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-lot-nest-pas-un-pas) | UN LOT DE DÉCLENCHEMENTS QUI ATTEND SON ORDRE N'EST PAS UN PAS DU MOTEUR | 383.3.d, 315, 317 |
@@ -138,6 +139,7 @@
 | `#le-it-nu` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-it-nu) | « *WHEN A FRIENDLY UNIT IS PLAYED THIS TURN, BUFF IT* » : L'ANTÉCÉDENT NU D'UN DÉCLENCHEUR RETARDÉ | 390, 359.3.f, 419.4 |
 | `#le-prochain-degat` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-prochain-degat) | « *THE NEXT TIME THAT UNIT WOULD BE DEALT DAMAGE THIS TURN, PREVENT IT* » EST UN REPLACEMENT RETARDÉ | 437, 437.1.b, 437.1.b.1, 437.5 |
 | `#un-fait-du-tour-a-lentree` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-fait-du-tour-a-lentree) | L'ÉTAT D'ENTRÉE LIT UN FAIT DU TOUR ET UN SEUIL D'XP | 369, 370, 824.1.b, 151 |
+| `#un-niveau-gagne-une-capacite` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-niveau-gagne-une-capacite) | UN `[Level N]` GAGNE UNE CAPACITÉ ENTIÈRE, PAS SEULEMENT UNE MIGHT | 824.1.b, 824.1, 383.2.c |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 421, 811.1.c.1, 811.1.c.2, 429.2, 107.3.a, 811.1.b, 402.3, 310, 421.2.a, 107.3.c, 107.3.b, 811.5 (+12) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.2.a, 355.15, 355.9.a.2, 355.9.a |
@@ -221,6 +223,7 @@
 | `#un-add-augmente` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-add-augmente) | « *YOUR GOLD [ADD] AN ADDITIONAL [1]* » | 365 |
 | `#les-autres-battlefields` | [`12-montants-derives.md`](moteur/12-montants-derives.md#les-autres-battlefields) | « *DRAW 1 FOR EACH OTHER BATTLEFIELD YOU OR ALLIES CONTROL* » EST UN FAIT DU JOUEUR | 190, 483.2 |
 | `#tous-les-battlefields` | [`12-montants-derives.md`](moteur/12-montants-derives.md#tous-les-battlefields) | « *FOR EACH BATTLEFIELD YOU CONTROL* » | 190 |
+| `#la-couverture-des-tags` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-couverture-des-tags) | « *FOR EACH OF THE FOLLOWING TAGS AMONG YOUR UNITS* » COMPTE DES TAGS, PAS DES UNITÉS | 355, 150 |
 | `#la-permission-retiree` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-retiree) | UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect` | 477.3, 477.2, 810.1.c.1, 144, 449, 420.2.a, 317.2.c, 423.1.a.2, 810.2, 425.1, 377.2, 359.3.d (+2) |
 | `#une-passive-qui-interdit` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-qui-interdit) | ET UNE PASSIVE AUSSI, sans rien stocker | 054, 757, 758, 144.4, 359.3.e.6, 363, 317.2.c |
 | `#le-here-dun-lieu-cible-aussi` | [`13-permissions.md`](moteur/13-permissions.md#le-here-dun-lieu-cible-aussi) | ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118 | 118, 359.3.f.1, 355, 383.3.a.2, 420.2.a, 359.3.e.6, 465.2.a, 355.2.a, 054.2, 415, 824.1.c, 355.2 (+1) |

@@ -753,3 +753,9 @@ la montre pas. Consigné, zéro ligne de JS ([task-171](../../../../docs/tasks/t
 Bannissement (`replacedBy`, que le Bannissement — sans case à l'écran, `#le-bannissement-na-aucune-case` — porte). La
 partie le tient ; l'écran ne le montre pas. Consigné, zéro ligne de JS
 ([task-179](../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures)).
+
+<a id="deux-ressources-dun-add"></a>
+**UN `[Add]` QUI AJOUTE DEUX RESSOURCES N'EN MONTRE QU'UNE** (429.5, task-180) : sous `[Level 6]`, `Honeyfruit` ajoute
+une Energy ET un Power (« *[Add] [1][A]* ») ; la clef `adds` porte `energyAlongside` à côté de `resource`/`amount`,
+et aucun pixel ne la lit — l'écran annonce le Power seul. Le geste `add:` est le même. Consigné, zéro ligne de JS
+([task-180](../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures)).
