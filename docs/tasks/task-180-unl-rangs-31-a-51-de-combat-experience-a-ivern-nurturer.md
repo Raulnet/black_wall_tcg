@@ -10,12 +10,12 @@ Cette task est **celle du `[Level]`** : six des dix textes refusent sur une Depe
 Level que le moteur ne lit que comme une passive de Might. La 179 en a écrit un cas (`Scorchclaw`,
 le Replacement d'entrée) ; le relevé d'entrée dira ce qu'elle a fait entrer en avance.
 
-## Le fait — RELEVÉ (main `5b66b223`, UNL 108 impressions / 88 noms)
+## Le fait — RELEVÉ (main `25974fae`, après la 179 : 187 / 800 / 193, UNL 98 impressions / 80 noms)
 
 | Carte | Rang | Type | Refus | Détail | Listes |
 |---|---|---|---|---|---|
 | Combat Experience | 31 | sort | `unsupported_ability` | `static:level:duration:this_turn` | Vex Champion Deck |
-| Shadow Watcher | 37 | unité | `unsupported_ability` | `replacement:entered_board:condition:event_occurred` | — |
+| Shadow Watcher | 37 | unité | `unsupported_ability` | `replacement:entered_board:condition:event_occurred:phase` | — |
 | Skyward Strike | 38 | sort | `unsupported_ability` | `static:level:action` | Vex Champion Deck |
 | Wuju Apprentice | 40 | unité | `unsupported_ability` | `static:level:triggered` | Vex Champion Deck |
 | Back Off | 42 | sort | `unsupported_node` | `conditional:named:was_played_from_hand` | Vex Champion Deck, Vex Spiderlings, Azir Emperor Of The Sands, Best Of Ivern |
@@ -25,7 +25,11 @@ le Replacement d'entrée) ; le relevé d'entrée dira ce qu'elle a fait entrer e
 | Iascylla | 50 | unité | `unsupported_node` | `delayed:applied:suspends:move` | Vex Champion Deck |
 | Ivern, Nurturer (×2) | 51 | unité | `unsupported_node` | `conditional:event_occurred:reveal` | Best Of Ivern |
 
-Dix textes, onze impressions.
+Dix textes, onze impressions — le relevé rendu par la 179
+([`#releve-unl-180`](task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#releve-unl-180)) les confirme tous refusés ; seul le
+refus de `Shadow Watcher` a changé de nom (la 179 a écrit la condition de fait du tour, il reste la
+phase). Les trois refus que la 179 laisse nommés (`Lotus Trap`, `Square Up`, `Dancing Grenade`) ne
+sont **pas** repris ici : ils vont au reliquat du Set, à la 187.
 
 ## La règle commune aux six — `[Level N][>] [Text]` (824.1.a, 824.1.b.1, 824.1.c, 824.1.c.1, 824.1.d, 729.2, 730)
 
@@ -43,8 +47,7 @@ instruction. **A** : le prédicat est lu **à la résolution**, au moment où l'
 (824.1.c, « as long as ») ; quand le [Text] désigne une cible (`Skyward Strike`), elle est choisie à
 l'étape des choix **si** le Level est actif à ce moment, et l'instruction ne s'exécute que s'il l'est
 encore à la résolution — une cible choisie puis un Level perdu ne fait rien, un Level gagné après le
-jeu n'ouvre pas de cible. B : lu une seule fois, au jeu. **A** recommandé — à confirmer par Raulnet
-avant le lancement.
+jeu n'ouvre pas de cible. B : lu une seule fois, au jeu. **A — tranché par Raulnet le 2026-10-05.**
 
 ## 1. Combat Experience — « *[Reaction]. Give a unit +1 [M] this turn. [Level 6][>] Give it +3 [M] this turn instead.* » (824.1.b.1, 369.1)
 
@@ -116,7 +119,7 @@ hors Delayed (125).
 
 **⚖️ n°2** — **A** : l'effet retardé passe par la Chain comme un déclencheur ordinaire, avec ses
 arrêts (la cible est choisie quand il est posé sur la Chain à la Main Phase, pas au Hold) ; B : refus
-nommé, les Delayed qui suspendent confiés à une task à part. **A** recommandé — à confirmer.
+nommé, les Delayed qui suspendent confiés à une task à part. **A — tranché par Raulnet le 2026-10-05.**
 
 ## 10. Ivern, Nurturer — « *When you play me or when I hold, look at the top 3 cards of your Main Deck. You may reveal a unit from among them and draw it. Recycle the rest. Then if you revealed a Bird, Cat, Dog, or Poro, do this: [Buff] a friendly unit.* » (383.4.a, 383.4.d, 424.1, 416.5, 387.1, 388.1, 426.1.b, 426.1.c)
 
