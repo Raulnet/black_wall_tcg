@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 46 901 |
-| — structurelles | 5 030 |
+| Citations retenues | 46 906 |
+| — structurelles | 5 031 |
 | — documentaires | 30 951 |
-| — historiques | 10 920 |
+| — historiques | 10 924 |
 | Règles distinctes citées | 1 646 |
-| Fichiers citants | 1 224 |
+| Fichiers citants | 1 226 |
 | Citations vers un numéro **inexistant** | 145 |
-| Candidats que la grammaire ne classe pas | 7 019 |
+| Candidats que la grammaire ne classe pas | 7 035 |
 
 ## Par racine
 
@@ -23,26 +23,26 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 64 |
 | CLAUDE.md | 7 |
-| docs | 12 347 |
+| docs | 12 351 |
 | src/Plugin/Riftbound | 23 507 |
 | tests/Api | 1 730 |
-| tests/Plugin/Riftbound | 9 246 |
+| tests/Plugin/Riftbound | 9 247 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 46 901.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 46 906.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 19 917 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 19 973 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 368 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 2 741 | une date `AAAA-MM-JJ` |
-| millier | 2 436 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 1 999 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 2 746 | une date `AAAA-MM-JJ` |
+| millier | 2 443 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 2 003 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 97 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 60 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 46 | un pourcentage |
-| url | 12 | une adresse |
+| url | 14 | une adresse |
 | flottant | 2 | un flottant PHP (`200.0`) — aucune règle ne porte un segment `0` |
 
 ## Les 25 règles les plus citées
@@ -236,10 +236,10 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 136.2.b | Effect Text | 77 | 5 | 54 | 18 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPrintedCharacteristics.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 136.2.c | — | 26 | 0 | 22 | 4 | `src/Plugin/Riftbound/document/deck-analyse/limits.md`, `docs/tasks/task-20-effect-text-et-might-bonus.md`,… |
 | 136.2.d | Effect Text | 41 | 1 | 27 | 13 | `docs/tasks/task-30-attach-equipment-might-bonus.md`, `src/Plugin/Riftbound/document/deck-analyse/limits.md`,… |
-| 137 | Might Bonus | 73 | 4 | 48 | 21 | `docs/tasks/task-20-effect-text-et-might-bonus.md`, `src/Plugin/Riftbound/Game/Decision/Scoring/ActionFeature.php`,… |
+| 137 | Might Bonus | 75 | 4 | 48 | 23 | `docs/tasks/task-20-effect-text-et-might-bonus.md`, `src/Plugin/Riftbound/Game/Decision/Scoring/ActionFeature.php`,… |
 | 137.1 | — | 25 | 1 | 19 | 5 | `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`,… |
 | 137.2 | — | 34 | 2 | 27 | 5 | `src/Plugin/Riftbound/Game/Decision/Scoring/ActionFeature.php`, `src/Plugin/Riftbound/Game/Layers/PrintedCharacteristics.php`,… |
-| 137.3 | — | 49 | 2 | 38 | 9 | `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`, `tests/Plugin/Riftbound/Game/Layers/LayersResolverTest.php`,… |
+| 137.3 | — | 50 | 2 | 38 | 10 | `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`, `tests/Plugin/Riftbound/Game/Layers/LayersResolverTest.php`,… |
 | 137.3.a | — | 19 | 1 | 15 | 3 | `tests/Plugin/Riftbound/Game/Layers/LayersResolverTest.php`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`,… |
 | 137.3.b | — | 7 | 0 | 5 | 2 | `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`, `docs/tasks/task-30-attach-equipment-might-bonus.md`,… |
 | 138 | Flavor Text | 5 | 0 | 0 | 5 | `docs/tasks/task-147-deux-defauts-de-mesure-la-retardee-qui-cible-et-la-parole-non-rendue.md`,… |
@@ -346,7 +346,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 170.11.a | — | 24 | 2 | 19 | 3 | `src/Plugin/Riftbound/Game/Play/PlayPermissions.php`, `src/Plugin/Riftbound/.agent/moteur/13-permissions.md`,… |
 | 170.11.b | — | 3 | 0 | 3 | 0 | `tests/Plugin/Riftbound/Scenario/ReplayableScenarioTest.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundGameSetupTest.php` |
 | 170.11.c | — | 48 | 7 | 32 | 9 | `tests/Plugin/Riftbound/Game/Combat/CombatProcessTest.php`,… |
-| 171 | Battlefields | 18 | 1 | 1 | 16 | `docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md`,… |
+| 171 | Battlefields | 19 | 1 | 1 | 17 | `docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md`,… |
 | 172 | — | 22 | 0 | 7 | 15 | `docs/tasks/task-173-designer-partout.md`, `docs/tasks/task-175-les-regles-partielles-d-ogs-et-d-ogn.md`,… |
 | 173 | Legends | 7 | 0 | 1 | 6 | `docs/tasks/task-172-le-panneau-des-reponses.md`, `docs/tasks/task-175-les-regles-partielles-d-ogs-et-d-ogn.md`,… |
 | 174 | Legends | 5 | 0 | 0 | 5 | `docs/tasks/task-172-le-panneau-des-reponses.md`, `docs/tasks/task-173-designer-partout.md`,… |
@@ -893,7 +893,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 402.1 | — | 2 | 0 | 1 | 1 | `docs/tasks/task-29-capacites-activees.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
 | 402.2 | — | 40 | 2 | 27 | 11 | `tests/Api/GameSessionActivateTest.php`, `docs/tasks/task-106-la-remise-imprimee-sur-une-activation.md`, `docs/tasks/task-58-les-choix-de-letape-2.md` |
 | 402.3 | — | 147 | 17 | 80 | 50 | `docs/tasks/task-44-activer-dans-le-score.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTargetChoice.php`,… |
-| 403 | — | 23 | 0 | 18 | 5 | `docs/tasks/task-106-la-remise-imprimee-sur-une-activation.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundActivationDiscountTest.php`,… |
+| 403 | — | 24 | 1 | 18 | 5 | `docs/tasks/task-106-la-remise-imprimee-sur-une-activation.md`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundActivationDiscountTest.php`,… |
 | 403.1.a | Activated Abilities | 31 | 0 | 26 | 5 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`, `docs/tasks/task-29-capacites-activees.md`,… |
 | 403.1.b | Triggered Abilities | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
 | 403.2 | — | 13 | 0 | 5 | 8 | `docs/tasks/task-41-empower.md`, `docs/tasks/task-29-capacites-activees.md`, `docs/tasks/task-42-couts-additionnels.md` |
