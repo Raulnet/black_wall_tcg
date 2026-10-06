@@ -1168,6 +1168,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-162-219',
         'unl-163-219',
         // task-185 — Ivern, Friend to All ×2 : le tag choisi (355.3 / 477.1.a) et le Score de la couverture.
+        // task-185 — Shard of Undoing : le rang borné à la Beginning Phase (383.1 / 315).
+        'unl-174-219',
         'unl-177-219',
         'unl-177a-219',
         'unl-188-219',
@@ -1841,6 +1843,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // task-185 — Shadow's Call : une unité amie sans [Temporary] (816.3).
         'unl-165-219',
         'unl-173-219',
+        // task-185 — Shard of Undoing.
+        'unl-174-219',
         'unl-175-219',
         // task-185 — Ivern, Friend to All ×2.
         'unl-177-219',

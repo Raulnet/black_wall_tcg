@@ -1893,9 +1893,11 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_game', 'eventId' => null, 'phase' => null],
             'filters:ordinal_occurrence:scope:this_game',
         ];
-        yield 'une phase est une circonstance, pas un rang' => [
-            ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => null, 'phase' => 'beginning'],
-            'filters:ordinal_occurrence:phase:beginning',
+        // task-185 — `beginning` se lit (`TriggerListener` `#pendant-ta-phase`) ; une phase que ce moteur
+        // ne nomme pas garde son refus.
+        yield 'une phase que ce moteur ne nomme pas' => [
+            ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => null, 'phase' => 'cleanup'],
+            'filters:ordinal_occurrence:phase:cleanup',
         ];
         yield 'un autre fait que celui qui déclenche' => [
             ['kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => 'card_played', 'phase' => null],

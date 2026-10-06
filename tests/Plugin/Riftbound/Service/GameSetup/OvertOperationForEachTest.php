@@ -11,7 +11,6 @@ use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundResolutionCost;
@@ -48,13 +47,11 @@ final class OvertOperationForEachTest extends KernelTestCase
         // `King's Edict` (ogn-237-298) a quitté cette liste (task-161) : son `for_each` sur les
         // adversaires est lu avec le `kill` qui le suit (`RiftboundEffectCompiler` `#les-autres-choisissent`).
         // `Cataclysmic Duel` et `Divine Judgment` l'ont quittée à leur tour (task-162) : « *each player
-        // chooses … the rest* » est lu avec ses actions (`EachSeatKeepsShape`).
-        foreach (['unl-164-219' => 'each_player'] as $cardId => $role) {
-            $refused = $this->compiler()->compile($cardId);
-            self::assertFalse($refused->isExecutable, $cardId);
-            self::assertSame(EffectCompilationRefusal::UnsupportedNode, $refused->refusal, $cardId);
-            self::assertSame('for_each:reference:' . $role, $refused->detail, $cardId . ' : « each player » est un autre geste');
-        }
+        // chooses … the rest* » est lu avec ses actions (`EachSeatKeepsShape`). `Safety Inspector`
+        // (unl-164-219) l'a quittée à la task-185 : « *each player must kill one of their units* » s'écrit
+        // désormais comme `Cull the Weak` (`RiftboundEffectCompiler` `#sauf-le-controleur-qui-a-paye`).
+        // Plus aucun `for_each` de joueurs n'est refusé au corpus : le refus reste nommé, sans occupant.
+        self::assertTrue($this->compiler()->compile('unl-164-219')->isExecutable, '« each player » est un autre geste');
     }
 
     public function test_each_member_is_asked_in_turn_then_all_friendly_units_are_buffed(): void
