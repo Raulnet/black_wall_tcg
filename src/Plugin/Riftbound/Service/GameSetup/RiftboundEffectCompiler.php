@@ -2334,6 +2334,14 @@ final readonly class RiftboundEffectCompiler
                 return [];
             }
 
+            // 187.9 / 369.3 (task-184) — « *As you play me, add the Baron Pit battlefield token … If
+            // you do, I enter there* » ({@see EntryLocationTokenShape} `#un-lieu-ajoute`).
+            if (EntryLocationTokenShape::isEntryLocationToken($ability)) {
+                $this->entryLocationTokenIdIn($ability);
+
+                return [];
+            }
+
             if (!EntryStateShape::reads($ability)) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedAbility,
@@ -6841,6 +6849,49 @@ final readonly class RiftboundEffectCompiler
         }
 
         return null;
+    }
+
+    /**
+     * **187.9 / 369.3 — la carte du Battlefield-jeton que cette unité ajoute en entrant, et où elle
+     * entre** (task-184, `Baron Nashor`), ou `null` — par le lecteur de la compilation
+     * ({@see EntryLocationTokenShape} `#un-lieu-ajoute`). Une forme illisible n'ajoute rien : la
+     * carte est de toute façon refusée sous son nom, donc jamais jouée.
+     */
+    public function entryLocationTokenOf(string $cardId): ?string
+    {
+        $artifact = $this->artifact($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !EntryLocationTokenShape::isEntryLocationToken($ability)) {
+                continue;
+            }
+
+            try {
+                return $this->entryLocationTokenIdIn($ability);
+            } catch (EffectNotCompilable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * `#un-lieu-ajoute` — la carte du corpus qui décrit le jeton nommé (187.9), ou un refus nommé.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function entryLocationTokenIdIn(array $ability): string
+    {
+        $name = EntryLocationTokenShape::tokenNameOf($ability);
+
+        return $this->tokens->cardIdFor($name, ['battlefield'], null)
+            ?? throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                EntryLocationTokenShape::PREFIX . 'unknown_token',
+            );
     }
 
     /**

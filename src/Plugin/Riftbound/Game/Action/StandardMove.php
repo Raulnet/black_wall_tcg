@@ -266,10 +266,9 @@ final class StandardMove
      * sans camp, donc le prédicat est celui de `PassiveGrant` et jamais un `true` implicite.
      *
      * <a id="pas-de-producteur"></a>
-     * ⚠️ **Aucun plateau réel ne l'atteint aujourd'hui** : `Baron Pit` est un **Battlefield token**
-     * (unl-t01) et la 485.4 dit « *You can't start the game with a token battlefield* » — rien ne
-     * crée de Battlefield en cours de partie. La lecture est écrite et éprouvée sur un plateau
-     * monté à la main, et ce qui la débloquera est un producteur de lieu, pas une ligne ici.
+     * **Son producteur est `Baron Nashor`** (task-184, schéma 1.81) : `Baron Pit` est un **Battlefield
+     * token** (unl-t01) que la 485.4 interdit à la mise en place, et que l'entrée de Baron AJOUTE en
+     * partie (`PlayCard` `#le-lieu-ajoute`, `Boardgame` `#un-lieu-ajoute`).
      *
      * @return list<PlayLocation>
      */

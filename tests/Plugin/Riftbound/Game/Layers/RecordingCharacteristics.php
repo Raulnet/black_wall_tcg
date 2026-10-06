@@ -233,6 +233,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->entryStateOf($card);
     }
 
+    /** Elle délègue et ne compte PAS, pour la raison d'`entryStateOf()`. */
+    public function entryLocationTokenOf(CardInstance $card): ?string
+    {
+        return $this->inner->entryLocationTokenOf($card);
+    }
+
     /**
      * Elle délègue et ne compte PAS, pour la raison d'`entryStateOf()`.
      *

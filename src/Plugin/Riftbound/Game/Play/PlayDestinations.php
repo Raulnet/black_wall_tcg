@@ -58,6 +58,16 @@ final readonly class PlayDestinations
     }
 
     /**
+     * **187.9 / 369.3 — la carte du Battlefield-jeton que cette unité ajoute en entrant**, ou `null`
+     * (task-184) : le lecteur de `PlayCard` `#le-lieu-ajoute`, par la seule porte de `Game/` vers le
+     * corpus ({@see PrintedCharacteristics} `#le-lieu-dentree`).
+     */
+    public function entryLocationTokenOf(CardInstance $card): ?string
+    {
+        return $this->printed->entryLocationTokenOf($card);
+    }
+
+    /**
      * **355.2.a** — les Locations où cette carte peut entrer, dans l'ordre stable de l'offre.
      *
      * `[]` veut dire « cette carte n'entre nulle part » : un **sort** (359.3.d, il ne se pose pas

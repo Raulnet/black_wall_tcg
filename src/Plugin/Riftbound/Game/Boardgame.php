@@ -1304,8 +1304,15 @@ final class Boardgame implements \JsonSerializable
      * (730.1, l'XP GAGNÉE depuis le début du tour, `Player` `#lxp-gagnee` : `Wily Newtfish`). Un payload 1.79 se lit
      * « ***aucune XP gagnée ce tour*** », lecture EXACTE : le compilateur refusait `has_gained_xp_this_turn`. La relecture
      * **LÈVE** sur une valeur qui n'est pas un entier positif.
+     *
+     * **1.81** (task-184, [ADR 0116](../../../../docs/adr/0116-schema-1-81-un-battlefield-ajoute-en-partie.md)) —
+     * `battlefields[]` peut porter PLUS de lieux que le Mode n'en place (485.4) : un Battlefield-jeton AJOUTÉ en
+     * partie (187.9, `Baron Nashor`, `#un-lieu-ajoute`), en queue de liste et pour le reste de la partie. Un
+     * payload 1.80 se lit « ***aucun lieu n'a été ajouté*** », lecture EXACTE : le compilateur refusait
+     * `create_token:battlefield`. La relecture **LÈVE** sur un lieu au-delà du compte du Mode qui n'est pas un
+     * jeton (170.2.b : les Battlefields d'origine sont établis au début de la partie).
      */
-    public const SCHEMA_VERSION = '1.80';
+    public const SCHEMA_VERSION = '1.81';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1819,6 +1826,41 @@ final class Boardgame implements \JsonSerializable
     public function setBattlefields(array $battlefields): void
     {
         $this->battlefields = $battlefields;
+    }
+
+    /**
+     * <a id="un-lieu-ajoute"></a>
+     * **187.9 / 186 — un Battlefield-jeton AJOUTÉ au Board en cours de partie** (task-184, schéma
+     * 1.81), à la position suivante, et pour le reste de la partie : aucune règle ne le retire, et
+     * la 170.4 ne le fait pas bouger. Rend sa position, celle qu'une `PlayLocation` nomme.
+     *
+     * Un jeton seulement — la 170.2.b établit les Battlefields d'origine au début de la partie, et
+     * la relecture LÈVE sur un lieu en trop qui n'en serait pas un (`fromArray()`).
+     */
+    public function addBattlefield(Battlefield $battlefield): int
+    {
+        if (!$battlefield->card->isToken) {
+            throw new \InvalidArgumentException(sprintf(
+                'Rule 170.2.b: battlefield "%s" is not a token and cannot be added during play.',
+                $battlefield->card->cardId,
+            ));
+        }
+
+        $this->battlefields[] = $battlefield;
+
+        return count($this->battlefields) - 1;
+    }
+
+    /** 187.9 — la position du Battlefield que porte cette carte, ou `null` s'il n'est pas sur le Board. */
+    public function battlefieldIndexOfCard(string $cardId): ?int
+    {
+        foreach ($this->battlefields as $index => $battlefield) {
+            if ($battlefield->card->cardId === $cardId) {
+                return $index;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -3544,6 +3586,16 @@ final class Boardgame implements \JsonSerializable
     {
         $players = array_map(static fn (array $p): Player => Player::fromArray($p), $data['players']);
         $battlefields = array_map(static fn (array $b): Battlefield => Battlefield::fromArray($b), $data['battlefields']);
+
+        // 1.81 / 170.2.b — un lieu au-delà du compte du Mode est un jeton AJOUTÉ (`#un-lieu-ajoute`).
+        foreach (array_slice($battlefields, GameMode::from($data['mode'])->battlefieldCount()) as $added) {
+            if (!$added->card->isToken) {
+                throw new \InvalidArgumentException(sprintf(
+                    'Rule 170.2.b: battlefield "%s" exceeds the Mode count and is not a token.',
+                    $added->card->cardId,
+                ));
+            }
+        }
 
         $game = new self(
             matchId: $data['matchId'],

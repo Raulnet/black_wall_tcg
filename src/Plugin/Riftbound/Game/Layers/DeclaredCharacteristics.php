@@ -471,6 +471,12 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      * entrent épuisées, ce qui est exactement ce que la 359.2.c écrit
      * (`PrintedCharacteristics` `#letat-dentree`).
      */
+    /** 187.9 — aucun montage à la main ne déclare de Battlefield-jeton (`PrintedCharacteristics` `#le-lieu-dentree`). */
+    public function entryLocationTokenOf(CardInstance $card): ?string
+    {
+        return null;
+    }
+
     public function entryStateOf(CardInstance $card): ?EntryState
     {
         return $this->entryStatesByCardId[$card->cardId] ?? null;

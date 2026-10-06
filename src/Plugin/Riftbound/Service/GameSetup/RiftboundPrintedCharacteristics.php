@@ -985,6 +985,31 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      * (un remplacement par événement) demanderait alors un choix du contrôleur, ce que
      * `PlayCard` `#un-seul-etat` nomme plutôt que de trancher sans occupant.
      */
+    /**
+     * **187.9 / 369.3 — le Battlefield-jeton que cette unité ajoute en entrant** (task-184), lu par le
+     * lecteur de la compilation ({@see EntryLocationTokenShape} `#un-lieu-ajoute`) et résolu en
+     * carte du corpus par l'identité des jetons ; `null` pour une forme illisible ou un nom que le
+     * corpus ne décrit pas — rien n'est ajouté (`PrintedCharacteristics` `#le-lieu-dentree`).
+     */
+    public function entryLocationTokenOf(CardInstance $card): ?string
+    {
+        $artifact = $this->cardAst->read($card->cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !EntryLocationTokenShape::isEntryLocationToken($ability)) {
+                continue;
+            }
+
+            try {
+                return $this->tokens?->cardIdFor(EntryLocationTokenShape::tokenNameOf($ability), ['battlefield'], null);
+            } catch (EffectNotCompilable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
     public function entryStateOf(CardInstance $card): ?EntryState
     {
         if (!array_key_exists($card->cardId, $this->entryStateCache)) {

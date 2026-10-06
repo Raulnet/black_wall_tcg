@@ -1404,6 +1404,14 @@ final class AstAssembler
      * this matcher deliberately covers only the exact "As you play me, add"
      * entry shape, not the "replace that battlefield with" shape).
      *
+     * SINCE TASK-184 THE NODE IS A ReplacementAbilityNode on entered_board/self and no longer a
+     * TriggeredAbilityNode on card_played. Rule 369.3: "Replacement Effects that apply to a unit
+     * as it enters the Board can be identified by ... describing a game action that occurs 'as' a
+     * unit enters" - "As you play me ... I enter there" is the location the unit ENTERS, not a
+     * Play Effect (383.4.a) that would move it after it entered somewhere else. The two steps are
+     * unchanged; what "If you do" gates is read by the engine (EntryLocationTokenShape), which
+     * takes it literally: the unit enters the token battlefield when THIS play added it.
+     *
      * @param list<LexicalToken> $tokens
      */
     private function tryParseAddNamedBattlefieldTokenEntry(array $tokens): ?array
@@ -1461,12 +1469,11 @@ final class AstAssembler
         ];
 
         return [
-            'kind' => 'triggered',
-            'permissiveKeywordIds' => [],
-            'trigger' => ['events' => ['card_played'], 'logic' => null, 'reference' => ['role' => 'self'],
+            'kind' => 'replacement',
+            'watchedEvent' => ['events' => ['entered_board'], 'logic' => null, 'reference' => ['role' => 'self'],
                 'subject' => TriggerSubject::self(), 'filters' => []],
-            'condition' => null,
-            'effect' => ['kind' => 'sequence', 'steps' => [$createToken, $move]],
+            'replacement' => ['kind' => 'sequence', 'steps' => [$createToken, $move]],
+            'useRestriction' => null,
         ];
     }
 

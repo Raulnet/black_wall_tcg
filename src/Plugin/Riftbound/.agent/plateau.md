@@ -128,11 +128,21 @@ le bout extérieur (`--start` / `--end`) suit la position **dessinée**, l'index
 (`board.js` `#ordre-physique`), donc éprouvée sans navigateur — c'est une **permutation** et pas un
 tri, ce qu'un test tient dans les deux sens.
 
-**⚠️ AUCUN PLATEAU NE L'ATTEINT AUJOURD'HUI, mesuré** : la 485.4 ne place que **DEUX** Battlefields
-en Duel (`GameMode::battlefieldCount()`), donc la branche à trois n'est prise par aucune partie
-réelle ni par aucun plateau pré-monté. Le thème, lui, l'anticipe depuis toujours — sa grille est à
-**trois** colonnes par défaut et c'est le Duel qui la ramène à deux. Ce qui le débloquera est un
-`GameMode`, pas une ligne de JS.
+**La branche à trois a un producteur réel : le Baron Pit** (187.9, schéma 1.81) — la 485.4 ne place
+que deux Battlefields en Duel, et `Baron Nashor` en AJOUTE un troisième en partie (`#le-lieu-ajoute`).
+Le thème l'anticipe — sa grille est à **trois** colonnes par défaut et c'est le Duel qui la ramène à
+deux.
+
+<a id="le-lieu-ajoute"></a>
+**UN LIEU AJOUTÉ EN PARTIE N'A JAMAIS ÉTÉ DESSINÉ** (187.9, task-184, [ADR 0116](../../../../docs/adr/0116-schema-1-81-un-battlefield-ajoute-en-partie.md),
+**zéro ligne de JS**). `battlefields[]` gagne une entrée en cours de partie — le Baron Pit, en position 2, sans
+contrôleur — et l'écran, qui choisit ses colonnes à l'ouverture d'après le Mode, doit en accueillir une de plus sans
+recharger. Ce qu'une spécification doit trancher : le passage de deux à trois colonnes en pleine partie (la grille
+change sous les cartes déjà posées, et le Pit va au CENTRE par `#ordre-physique`), ce qui distingue un lieu-jeton d'un
+lieu d'origine (la projection sert la carte, rien ne dit `isToken`), et où se lit sa passive « *Units can move here
+from anywhere* » — le geste `move:` vers lui est offert depuis un autre Battlefield, ce qu'aucune autre case ne fait sans
+`[Ganking]`. Consigné, zéro ligne de JS
+([task-184](../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures)).
 
 <a id="garnison-et-hiddingzone"></a>
 ### Une bande de Battlefield a DEUX blocs — « Garnison » et « BF + HiddingZone »

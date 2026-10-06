@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -51,6 +52,11 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
     private const SYNDRA = 'unl-146-219';
 
     private const CURSED_SARCOPHAGUS = 'unl-148-219';
+
+    private const BARON_NASHOR = 'unl-147-219';
+
+    /** 187.9 — le Baron Pit, la carte du corpus qui décrit le jeton. */
+    private const BARON_PIT = 'unl-t01';
 
     /** `Shipyard Skulker` — une unité sans texte. */
     private const VANILLA = 'ogn-175-298';
@@ -130,6 +136,98 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
         self::assertTrue($predicate->isSatisfiedBy($board, 0, null, $accompanied), 'rule 740.2.a : pas seule');
         self::assertFalse($predicate->isSatisfiedBy($board, 0, null, $alone), 'rule 740.2.a : seule');
         self::assertFalse($predicate->isSatisfiedBy($board, 0, null, new EventFacts()), 'rule 808.1.d.3 : aucune note');
+    }
+
+    /**
+     * 187.9 / 369.3 / 190.3.a.1 — « *As you play me, add the Baron Pit battlefield token to the board if
+     * it's not there already. If you do, I enter there* » : un Battlefield de plus, ajouté une fois,
+     * où l'unité entre au lieu de la Location choisie.
+     */
+    public function test_baron_nashor_adds_the_baron_pit_once_and_enters_there(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        foreach ([self::BARON_NASHOR, 'unl-147a-219', 'unl-238-219'] as $cardId) {
+            self::assertTrue($this->compiler()->compile($cardId)->isExecutable, $cardId);
+        }
+
+        self::assertSame(self::BARON_PIT, $this->compiler()->entryLocationTokenOf(self::BARON_NASHOR));
+
+        $board = $this->board();
+        $board->player(0)->hand->add(new CardInstance('p0:baron', self::BARON_NASHOR, 0, 0, ZoneId::Hand));
+        $board->player(0)->hand->add(new CardInstance('p0:baron2', self::BARON_NASHOR, 0, 0, ZoneId::Hand));
+        $this->fund($board);
+        $board->player(0)->setEnergy(30);
+
+        $this->play($board, 'p0:baron');
+
+        self::assertCount(3, $board->battlefields(), 'rule 187.9 : un lieu de plus');
+        $pit = $board->battlefieldAt(2);
+        self::assertSame(self::BARON_PIT, $pit->card->cardId);
+        self::assertTrue($pit->card->isToken, 'rule 186 : un jeton');
+        self::assertSame(0, $pit->card->ownerIndex(), 'rule 127.1 : créé par ce siège');
+        self::assertNull($pit->controllerIndex(), 'rule 190.2.b : contrôlé par personne');
+        self::assertNotNull($pit->units->find('p0:baron'), 'rule 369.3 : « I enter there »');
+        self::assertSame(0, $pit->contestedBy(), 'rule 190.3.a.1 : joué sur un lieu qu’il ne contrôle pas');
+
+        $this->fund($board);
+        $board->player(0)->setEnergy(30);
+        $this->play($board, 'p0:baron2');
+        self::assertCount(3, $board->battlefields(), 'rule 187.9 : « if it’s not there already »');
+        self::assertNotNull($board->player(0)->base->find('p0:baron2'), '« If you do » : déjà là, rien n’est ajouté');
+
+        $replayed = Boardgame::fromArray(json_decode((string) json_encode($board), true));
+        self::assertCount(3, $replayed->battlefields(), 'schéma 1.81 : le lieu ajouté se relit');
+        self::assertSame(self::BARON_PIT, $replayed->battlefieldAt(2)->card->cardId);
+    }
+
+    /**
+     * 187.9 / 144.4 — « *Units can move here from anywhere* » : la passive du Baron Pit ouvre au
+     * Standard Move un trajet de Battlefield à Battlefield que la 144.4 refuse sans `[Ganking]`.
+     */
+    public function test_the_baron_pit_lets_units_move_there_from_another_battlefield(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $unit = new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Battlefield);
+        $board->battlefieldAt(0)->units->add($unit);
+        $board->battlefieldAt(0)->setController(0);
+        $move = $this->service(StandardMove::class);
+        self::assertNotContains('battlefield:2', $this->ids($move->destinations($board, 0, $unit)), 'rule 144.4 : aucun Pit');
+
+        $board->addBattlefield(new Battlefield(new CardInstance('t1:pit', self::BARON_PIT, 1, 1, ZoneId::BattlefieldZone, isToken: true)));
+        self::assertContains('battlefield:2', $this->ids($move->destinations($board, 0, $unit)), 'rule 187.9 : « from anywhere »');
+        self::assertNotContains('battlefield:1', $this->ids($move->destinations($board, 0, $unit)), 'rule 144.4 : le reste ne bouge pas');
+    }
+
+    /** 170.2.b — un lieu au-delà du compte du Mode qui n'est pas un jeton ne se relit pas. */
+    public function test_an_added_battlefield_must_be_a_token(): void
+    {
+        $board = $this->board();
+        $payload = json_decode((string) json_encode($board), true);
+        $payload['battlefields'][] = $payload['battlefields'][0];
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('170.2.b');
+
+        Boardgame::fromArray($payload);
+    }
+
+    /**
+     * @param list<\App\Plugin\Riftbound\Game\Play\PlayLocation> $locations
+     *
+     * @return list<string>
+     */
+    private function ids(array $locations): array
+    {
+        return array_map(static fn ($location): string => $location->id(), $locations);
+    }
+
+    private function play(Boardgame $board, string $instanceId): void
+    {
+        $base = $this->service(RiftboundSeatOffer::class)->of($board, 0)['base'];
+        $this->service(RiftboundPlayCardAction::class)->play($board, 0, $instanceId, $base, 'base');
     }
 
     /**

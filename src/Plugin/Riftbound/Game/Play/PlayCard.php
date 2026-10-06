@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\Buff;
+use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Disempower;
 use App\Plugin\Riftbound\Game\Action\Draw;
@@ -16,6 +17,7 @@ use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\RevealFromDeck;
 use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
+use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
@@ -5649,6 +5651,11 @@ final readonly class PlayCard
             ? $item->choice('location')
             : PlayLocation::BASE);
 
+        // 187.9 / 369.3 (task-184) — `#le-lieu-ajoute`.
+        if (!$isNonUnitGear) {
+            $location = $this->addedEntryLocation($game, $seatIndex, $card) ?? $location;
+        }
+
         // 369.3 (task-183) — « *If you do, I enter ready* » : le remplacement qu'un coût de CARTE payé
         // arme, la forme d'`[Accelerate]` (805.6) écrite par la carte ({@see CardAdditionalCost} `#entrer-pret`).
         $card->setExhausted(!$paidToEnterReady && !$this->entersReady($game, $seatIndex, $card, $item, $isNonUnitGear));
@@ -5681,6 +5688,48 @@ final readonly class PlayCard
         }
 
         return $card;
+    }
+
+    /**
+     * <a id="le-lieu-ajoute"></a>
+     * **187.9 / 369.3 — « *As you play me, add the Baron Pit battlefield token to the board if it's not
+     * there already. If you do, I enter there* »** (task-184, `Baron Nashor`).
+     *
+     * ```
+     * 186.   Tokens are Created on the board or the Chain and cannot exist elsewhere.
+     * 127.1. … a card's Owner is the player who brought it into the game, either … or Created
+     *        during the process of play.
+     * 190.2.b. A Battlefield is Controlled by a specific player or Controlled by no one.
+     * 369.3. Replacement Effects that apply to a unit as it enters the Board …
+     * ```
+     *
+     * Un Replacement d'ENTRÉE : la Location choisie à l'étape 2 (355.2.a) est remplacée par celle
+     * du jeton que la carte AJOUTE, au seul instant où elle entre — l'unité n'est jamais ailleurs
+     * entre-temps, et Contested (190.3.a.1, « *being played to* ») s'applique sur le jeton comme
+     * sur tout Battlefield. Le jeton naît sans contrôleur (190.2.b), possédé par le siège qui le crée
+     * (127.1), et reste jusqu'à la fin de la partie (`Boardgame` `#un-lieu-ajoute`).
+     *
+     * **« *If you do* » est lu à la lettre** (`EntryLocationTokenShape` `#si-tu-le-fais`) : un jeton
+     * déjà sur le Board n'est pas ajouté, et l'unité entre alors là où son contrôleur l'a jouée.
+     */
+    private function addedEntryLocation(Boardgame $game, int $seatIndex, CardInstance $card): ?PlayLocation
+    {
+        $tokenCardId = $this->playDestinations->entryLocationTokenOf($card);
+
+        if ($tokenCardId === null || $game->battlefieldIndexOfCard($tokenCardId) !== null) {
+            return null;
+        }
+
+        $token = new CardInstance(
+            CreateToken::instanceIdFor($game->nextTokenOrdinal(), $tokenCardId),
+            $tokenCardId,
+            $seatIndex,
+            $seatIndex,
+            ZoneId::BattlefieldZone,
+            isToken: true,
+        );
+
+        return PlayLocation::battlefield($game->addBattlefield(new Battlefield($token)));
     }
 
     /**

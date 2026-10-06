@@ -550,4 +550,15 @@ interface PrintedCharacteristics
      * @return list<FriendlyEntryState>
      */
     public function entryStateGrants(CardInstance $card): array;
+
+    /**
+     * <a id="le-lieu-dentree"></a>
+     * **187.9 / 369.3 — la carte du Battlefield-jeton que cette unité ajoute au Board en entrant, et
+     * où elle entre alors**, ou `null` (task-184, `Baron Nashor`).
+     *
+     * Comme `entryStateOf()`, une caractéristique imprimée lue UNE fois, au seul instant où la carte
+     * entre (`PlayCard` `#le-lieu-ajoute`). `null` est le défaut de la règle : l'unité entre à la
+     * Location choisie à l'étape 2 (355.2.a, 359.2.c).
+     */
+    public function entryLocationTokenOf(CardInstance $card): ?string;
 }
