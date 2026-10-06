@@ -27,7 +27,7 @@
 | [`13-permissions.md`](moteur/13-permissions.md) | 26 Ko | ~6611 | 18 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 21 Ko | ~5317 | 14 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 22 Ko | ~5492 | 18 |
-| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 23 Ko | ~5770 | 17 |
+| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 24 Ko | ~6046 | 18 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 25 Ko | ~6162 | 19 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5124 | 10 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 14 Ko | ~3401 | 8 |
@@ -291,6 +291,7 @@
 | `#accordee` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#accordee) | « *THIS TURN, THAT UNIT HAS "WHEN I CONQUER, YOU MAY MOVE ME TO MY BASE"* » : UNE CAPACITÉ DÉCLENCHÉE ACCORDÉE | 477.2, 383.4, 419.3 |
 | `#unique-sans-effet` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#unique-sans-effet) | `[UNIQUE]` N'A AUCUN EFFET EN PARTIE | 825.3, 825 |
 | `#effect-text-applique` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#effect-text-applique) | UN EFFECT TEXT EST HONORÉ QUAND CHAQUE CAPACITÉ ÉCOUTE OU EST UNE PASSIVE APPLIQUÉE | 136.2, 718, 434, 713, 808.1.c |
+| `#le-texte-deux-fois` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#le-texte-deux-fois) | UN OBJET A SON TEXTE AUTANT DE FOIS QUE LA SOURCE UNIQUE LE DIT | 136.2, 718, 477.1, 477.1.b.1.b |
 | `#toi-ou-un-allie` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#toi-ou-un-allie) | « *YOU OR AN ALLY* » SE LIT « *YOU* » | 383.4, 483.2 |
 | `#le-sujet-est-un-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet) | LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI | 740.1.a, 705, 124.1, 189, 709 |
 | `#un-etat-note-par-le-fait` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-etat-note-par-le-fait) | UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT | 423.1, 359.3.e, 124.1, 428.1.a |

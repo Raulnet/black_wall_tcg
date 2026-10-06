@@ -759,3 +759,10 @@ partie le tient ; l'écran ne le montre pas. Consigné, zéro ligne de JS
 une Energy ET un Power (« *[Add] [1][A]* ») ; la clef `adds` porte `energyAlongside` à côté de `resource`/`amount`,
 et aucun pixel ne la lit — l'écran annonce le Power seul. Le geste `add:` est le même. Consigné, zéro ligne de JS
 ([task-180](../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures)).
+
+<a id="un-texte-double-a-lecran"></a>
+**UN TEXTE PRÉSENT DEUX FOIS NE SE VOIT PAS** (136.2.c, task-190) : sous `Svellsongur`, le porteur a chacune de ses
+capacités deux fois — deux déclenchées, une valeur de mot-clef doublée, deux usages d'une activée « *once per turn* » —,
+mais la carte affiche son texte une fois et l'Equipment son Effect Text vide ; rien ne dit qu'une capacité compte double.
+Une activée doublée reste UNE offre (les exemplaires sont identiques). La partie le tient ; l'écran ne le montre pas.
+Consigné, zéro ligne de JS ([task-190](../../../../docs/tasks/task-190-svellsongur-le-texte-du-porteur-deux-fois.md#mesures)).

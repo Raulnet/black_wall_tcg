@@ -285,6 +285,17 @@ Location du porteur : le Bonus Damage (713) et une passive amie sans « *I* », 
 Effect Text est le porteur pour sa propre mort (136.2.d, 808.1.c — `RiftboundEffectCompiler` `#me-est-le-porteur`) ;
 sous un autre fait il vise encore l'attaché, un écart nommé. Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
 
+<a id="le-texte-deux-fois"></a>
+**UN OBJET A SON TEXTE AUTANT DE FOIS QUE LA SOURCE UNIQUE LE DIT** (136.2.c, 718.3, 477.1.b, task-190 — `Svellsongur`).
+`TextCopies` (`#la-source-unique`) rend `1 + N`, `N` étant le nombre de cartes attachées qui copient le texte IMPRIMÉ de
+leur porteur (477.1.b.1.b : la copie, en couche 1, ne prend ni l'Effect Text d'un autre attaché ni elle-même) ; rien
+n'est stocké, détaché le nombre retombe. Chaque lecteur du texte d'un objet y figure avec son verdict — `multiplied`
+(une déclenchée part N fois, une valeur de mot-clef et un Bonus Damage se somment, une remise s'applique N fois, une
+borne « *once per turn* » ou « *haven't chosen this turn* » compte N usages, N regards avant de révéler),
+`redundant` (un booléen, un Replacement de mort que le premier exemplaire épuise) ou `not_on_a_unit` —, et
+`TextCopiesReadersTest` rougit sur un lecteur qui n'a pas décidé. Une mort relit la note des attaches prise au départ
+(`EmittedEvent` `#les-attaches-notees`). Mesure : [task-190](../../../../../docs/tasks/task-190-svellsongur-le-texte-du-porteur-deux-fois.md#mesures).
+
 <a id="toi-ou-un-allie"></a>
 **« *YOU OR AN ALLY* » SE LIT « *YOU* »** (383.4.d, 483.2.a, task-170 — `Chem-Baroness`, `Gloomist`) : le moteur ne
 joue que le Duel, où le joueur n'a pas d'allié (`RiftboundEffectCompiler` `#toi-ou-un-allie`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
