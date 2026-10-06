@@ -1299,6 +1299,11 @@ final class Boardgame implements \JsonSerializable
      * copie d'un autre : `Keeper of Masks`). Un payload 1.78 se lit « ***aucun Stun n'a noté son lieu, aucune carte
      * défaussée n'a choisi de branche, aucun objet n'est une copie*** », lecture EXACTE : le compilateur refusait les
      * trois formes. La relecture **LÈVE** sur une valeur malformée.
+     *
+     * **1.80** (task-182, [ADR 0115](../../../../docs/adr/0115-schema-1-80-l-xp-gagnee-ce-tour.md)) — `players[].xpGainedThisTurn`
+     * (730.1, l'XP GAGNÉE depuis le début du tour, `Player` `#lxp-gagnee` : `Wily Newtfish`). Un payload 1.79 se lit
+     * « ***aucune XP gagnée ce tour*** », lecture EXACTE : le compilateur refusait `has_gained_xp_this_turn`. La relecture
+     * **LÈVE** sur une valeur qui n'est pas un entier positif.
      */
     public const SCHEMA_VERSION = '1.80';
 

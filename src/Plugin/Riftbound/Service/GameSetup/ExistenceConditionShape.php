@@ -210,6 +210,14 @@ final class ExistenceConditionShape
             unset($target['zone']);
         }
 
+        // 141.1.a.1 (task-182) — « *4 units AT BATTLEFIELDS* » (`Gutter Palace`) : tout Battlefield, la
+        // Base exclue. La zone est retirée de la cible une fois lue, comme `#dans-ta-base`.
+        $atBattlefields = self::atEveryBattlefield($target);
+
+        if ($atBattlefields) {
+            unset($target['zone']);
+        }
+
         $here = $atEventLocation ? false : self::hereIn($target, $filter);
         $determiner = $target['determiner'] ?? null;
 
@@ -225,6 +233,7 @@ final class ExistenceConditionShape
             atSourceLocation: $here,
             state: self::stateIn($filter),
             tags: self::tagsIn($filter),
+            atBattlefield: $atBattlefields,
             atBase: $base !== null,
             baseOwner: $base === null ? null : $base[0],
         );
@@ -587,6 +596,23 @@ final class ExistenceConditionShape
         }
 
         return [TargetController::Friendly];
+    }
+
+    /**
+     * **141.1.a.1 — la zone dit-elle « *at battlefields* », tous et aucun en particulier ?** (task-182)
+     *
+     * La grammaire l'écrit `zoneId: battlefield`, sans `location` et `allLocations: true`. Elle ne LÈVE
+     * pas : toute autre forme garde la lecture de `zoneSaysHere()` et ses refus.
+     *
+     * @param array<string, mixed> $target
+     */
+    private static function atEveryBattlefield(array $target): bool
+    {
+        $zone = $target['zone'] ?? null;
+
+        return is_array($zone) && ($zone['zoneId'] ?? null) === ZoneId::Battlefield->value
+            && ($zone['location'] ?? null) === null && ($zone['allLocations'] ?? null) === true
+            && ($zone['owner'] ?? null) === null;
     }
 
     /**

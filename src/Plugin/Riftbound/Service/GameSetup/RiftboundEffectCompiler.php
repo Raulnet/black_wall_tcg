@@ -2718,6 +2718,15 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 816.1.c / 359.3.f.1 (task-182) — son jumeau négatif, « *Your [Temporary] effects at my
+            // battlefield don't trigger* » ({@see TriggerSuppressorShape}). Ce qui est rendu est jeté —
+            // `suppressedKeywordsOf()` relit l'artefact à chaque Beginning Phase.
+            if (TriggerSuppressorShape::isSuppressor($ability)) {
+                TriggerSuppressorShape::suppressedIn($ability);
+
+                return null;
+            }
+
             // 363 — la passive AMIE, et tout ce que ce moteur ne sait pas appliquer refusé par son
             // nom (`#passive-amie`). Ce qui est rendu ici est jeté, pour la raison qui vaut déjà
             // pour la Dependent Ability : le résolveur relit l'artefact à chaque lecture de Might
@@ -6745,6 +6754,36 @@ final readonly class RiftboundEffectCompiler
         }
 
         return null;
+    }
+
+    /**
+     * **816.1.c / 359.3.f.1 — les mots-clefs déclenchés que cette carte empêche de partir à SA
+     * Location** (`LeBlanc, Everywhere at Once`, task-182), relus de l'artefact par le lecteur de la
+     * compilation ({@see TriggerSuppressorShape}). `[]` quand la carte n'en porte pas ou que sa forme
+     * ne se lit pas — ne rien retirer est le côté sûr : la capacité part, le défaut de la 816.1.b.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Layers\TriggeredKeyword>
+     */
+    public function suppressedKeywordsOf(string $cardId): array
+    {
+        $artifact = $this->artifact($cardId);
+        $keywords = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static'
+                || !TriggerSuppressorShape::isSuppressor($ability)
+            ) {
+                continue;
+            }
+
+            try {
+                $keywords[] = TriggerSuppressorShape::suppressedIn($ability);
+            } catch (EffectNotCompilable) {
+                return [];
+            }
+        }
+
+        return $keywords;
     }
 
     /**

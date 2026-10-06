@@ -550,6 +550,29 @@ final readonly class RiftboundTriggerDetector
     }
 
     /**
+     * **816.1.c / 359.3.f.1 — le déclenchement de ce mot-clef est-il retiré à la Location du
+     * permanent ?** (`LeBlanc, Everywhere at Once`, task-182) Vrai quand une unité du MÊME siège au
+     * MÊME Battlefield porte la passive qui le retire (« *YOUR [Temporary] effects at MY battlefield* ») ;
+     * un permanent en Base n'est à aucun Battlefield, et rien ne l'y retire.
+     */
+    private function suppressedHere(Boardgame $board, int $seat, CardInstance $permanent, TriggeredKeyword $keyword): bool
+    {
+        foreach ($board->battlefields() as $battlefield) {
+            if ($battlefield->units->find($permanent->instanceId) === null) {
+                continue;
+            }
+
+            foreach ($battlefield->unitsOf($seat) as $unit) {
+                if (in_array($keyword, $this->effects->suppressedKeywordsOf($unit->cardId), true)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * **816.1.b — la capacité que le MOT-CLEF écrit, et qu'aucun artefact ne porte.**
      *
      * ```
@@ -634,6 +657,13 @@ final readonly class RiftboundTriggerDetector
 
             foreach ($permanents as $permanent) {
                 if (!$this->keywords->has($board, $permanent, TriggeredKeyword::Temporary)) {
+                    continue;
+                }
+
+                // 816.1.c / 359.3.f.1 (task-182) — « *Your [Temporary] effects at my battlefield don't
+                // trigger* » (`TriggerSuppressorShape`) : un permanent du même siège à la même Location
+                // retire le déclenchement.
+                if ($this->suppressedHere($board, $seat, $permanent, TriggeredKeyword::Temporary)) {
                     continue;
                 }
 

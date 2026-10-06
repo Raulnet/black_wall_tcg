@@ -1116,6 +1116,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-085-219',
         'unl-087-219',
         'unl-087a-219',
+        'unl-088-219', // task-182
+        'unl-090-219', // task-182
+        'unl-090a-219', // task-182
         'unl-091-219',
         'unl-092-219',
         'unl-093-219',
@@ -1126,7 +1129,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-099-219',
         'unl-100-219',
         'unl-102-219',
+        'unl-103-219', // task-182
+        'unl-104-219', // task-182
         'unl-105-219',
+        'unl-108-219', // task-182
         'unl-109-219',
         'unl-111-219',
         'unl-112-219',
@@ -1766,6 +1772,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-085-219',
         'unl-087-219',
         'unl-087a-219',
+        'unl-088-219', // task-182
+        'unl-090-219', // task-182
+        'unl-090a-219', // task-182
         'unl-091-219',
         'unl-092-219',
         'unl-093-219',
@@ -1777,7 +1786,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-099-219',
         'unl-100-219',
         'unl-102-219',
+        'unl-103-219', // task-182
+        'unl-104-219', // task-182
         'unl-105-219',
+        'unl-108-219', // task-182
         'unl-109-219',
         'unl-111-219',
         'unl-112-219',
@@ -3838,7 +3850,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * | `participant` (5) | ⚖️ n°3 — la grammaire l'écrit, `GameEvent::Attached` ne le porte pas : `Attach::perform()` crie l'objet ATTACHÉ en source et **aucun participant**, donc « *to me* » n'a rien à lire |
      * | `alt:0:origin` (4) | 419.1.a — la seconde clause de Teemo vient de `[Hidden]`, que ce moteur ne lit sur aucun événement |
      * | `conditional:event_occurred:reveal` (2) | **le 2026-09-07 (task-99 T2)** : les deux `Ornn` ENTRENT, et les deux `Ivern` descendent encore d'une couche — leur « *you may reveal* » est lu, la condition qui suit (« *if you revealed a Bird…* ») ne l'est pas |
-     * | `alt:0:filter.tags` (1) | `Gentle Gemdragon` — un filtre de tags sur un sujet, que `filter()` ne lit pas |
+     * | `alt:0:filter.tags` (1) | `Gentle Gemdragon` — un filtre de tags sur un sujet ; **ENTRE depuis la task-182** (`TriggerListener` `#avec-ce-tag`) |
      * | `alt:0:filter.lacksNamedConditions` (2) | `Jayce` — « *a non-token gear* », même famille |
      * | `unrecorded/any` (1) | `Ripper's Bay`, HORS PÉRIMÈTRE nommé : voix passive, un lieu `hand`, et « *that player* » |
      */
@@ -3875,11 +3887,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // sur le LOT révélé (811.5, `DerivedAmount` `#le-lot-revele`).
             // … et depuis la task-165, `Aphelios, Exalted` ×3 et `Jax, Unrelenting` ×2 : « *attach an
             // Equipment TO ME* » se lit (`RiftboundEffectCompiler` `#lattache-a-moi`).
-            'ENTREE' => 18,
+            // … et depuis la task-182, `Gentle Gemdragon` : « *another Dragon* » (`#avec-ce-tag`).
+            'ENTREE' => 19,
             'trigger_subject_unknown:unrecorded/any' => 1,
             'unsupported_node:conditional:event_occurred:reveal' => 2,
             'unsupported_trigger:alt:0:filter.lacksNamedConditions' => 2,
-            'unsupported_trigger:alt:0:filter.tags' => 1,
         ], $tally, '383.2.a — la somme des 24 est close');
     }
 

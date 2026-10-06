@@ -189,6 +189,60 @@ final class UnleashedRanksEightyThreeToHundredEightTest extends KernelTestCase
         self::assertSame($deck + 3, count($board->player(1)->mainDeck->cards()), 'rule 416.1.c : sous le deck du propriétaire');
     }
 
+    /**
+     * 195 / 196 — « *if you have exactly 4 cards in hand and exactly 4 units at battlefields, you win
+     * the game* » : la fin immédiate par instruction, et un compte exact des deux populations.
+     */
+    public function test_gutter_palace_wins_with_exactly_four_cards_and_four_units_at_battlefields(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::GUTTER_PALACE)->isExecutable);
+
+        $effect = $this->compiler()->compileAbility(self::GUTTER_PALACE, 0)->effect;
+        self::assertNotNull($effect);
+
+        foreach ([[4, 4, 0, 0], [4, 3, 1, null], [3, 4, 0, null], [4, 5, 0, null]] as [$hand, $atBattlefields, $atBase, $winner]) {
+            $board = $this->board();
+            for ($i = 0; $i < $hand; ++$i) {
+                $board->player(0)->hand->add(new CardInstance('p0:hand:' . $i, self::VANILLA, 0, 0, ZoneId::Hand));
+            }
+            for ($i = 0; $i < $atBattlefields; ++$i) {
+                $this->unitAt($board, 'p0:unit:' . $i, 0, $i % 2);
+            }
+            for ($i = 0; $i < $atBase; ++$i) {
+                $board->player(0)->base->add(new CardInstance('p0:base:' . $i, self::VANILLA, 0, 0, ZoneId::Base));
+            }
+            $this->unitAt($board, 'p1:enemy', 1, 1);
+
+            $this->executor()->execute($board, 0, $effect, [], 0, 'p0:palace');
+
+            self::assertSame($winner, $board->winnerIndex(), 'rule 195 : ' . $hand . ' en main, ' . $atBattlefields . ' aux battlefields');
+        }
+    }
+
+    /** 816.1.c / 359.3.f.1 — « *Your [Temporary] effects at my battlefield don't trigger* ». */
+    public function test_leblanc_keeps_her_temporary_friends_at_her_battlefield_alive(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::LEBLANC)->isExecutable);
+
+        $board = $this->board();
+        $this->unitAt($board, 'p0:leblanc', 0, 0, self::LEBLANC);
+        $this->unitAt($board, 'p0:here', 0, 0, self::A_TEMPORARY_UNIT);
+        $this->unitAt($board, 'p0:there', 0, 1, self::A_TEMPORARY_UNIT);
+        $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0, null));
+
+        $placed = array_column($this->service(RiftboundTriggerDetector::class)->detect($board), 'instanceId');
+        $waiting = array_map(static fn ($trigger): string => (string) $trigger->instanceId, $board->pendingTriggers()->triggers);
+        self::assertSame(['p0:there'], [...$placed, ...$waiting], 'rule 816.1.c à son battlefield, 359.3.f.1 ailleurs');
+
+        $board = $this->board();
+        $this->unitAt($board, 'p1:leblanc', 1, 0, self::LEBLANC);
+        $this->unitAt($board, 'p0:here', 0, 0, self::A_TEMPORARY_UNIT);
+        $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0, null));
+        self::assertSame(1, $this->triggered($board, 'p0:here'), 'rule 740.1.a : « YOUR [Temporary] effects »');
+    }
+
     /** 383.3.d — posés ou en attente d'un ordre ou d'une décision, ils sont comptés ensemble. */
     private function triggered(Boardgame $board, string $instanceId): int
     {
