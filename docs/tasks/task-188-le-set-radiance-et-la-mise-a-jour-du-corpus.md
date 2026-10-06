@@ -48,6 +48,43 @@ suivis retrouvés à l'identique, les 37 de RAD sortent « Akali, Brash »).
 Le fichier suivi est un mélange : libellés de type et de rareté français, Sets et domaines anglais,
 et un tag traduit (« Maître Yi ») sur douze cartes.
 
+<a id="essai-du-6-octobre"></a>
+### Ce que l'ESSAI du 2026-10-06 a appris (fait à la main sur `main`, non commité, puis défait)
+
+Les 140 cartes ont été ajoutées, normalisées, compilées et importées dans la base de **dev** (qui
+les porte encore), puis `cards.json` a été remis à 1 180 ; la version à 1 320 est gardée dans
+`.local/corpus-1320/`. Trois faits, chacun une tranche de cette task :
+
+1. **24 tests rougissent sur 1 320 cartes**, aucun par défaut de code : une vingtaine de comptes de
+   corpus (`RiftboundPlayableCardsTest`, `RiftboundPassiveAbilityTest`, `RiftboundRecursionProfilerTest`,
+   `WeaponmasterEquipTest`, `RiftboundEquipmentColumnsTest`, …), `RiftboundCardTypeRepairTest` (12
+   cartes RAD n'ont **pas de ligne de type imprimée** dans `cardImage.accessibilityText` — la
+   réparation des types lit cette ligne ; relever si la galerie a changé ce champ pour tout RAD), et
+   **quatre scénarios API** (`GameSessionDiscardedTriggerTest`, `GameSessionShowdownGustTest`).
+2. **Les quatre scénarios révèlent une AMBIGUÏTÉ DE RÉIMPRESSION** : la session 303 rejouée attend
+   la rune `ven-r05`, or `riftbound:decks:import` résout une carte par son **nom** et Radiance
+   réimprime les huit runes sous le même nom (`rad-r0x`) — le deck importé reçoit une autre
+   impression. Deux impressions d'une même carte sont la même carte en jeu, mais un identifiant
+   d'instance et un artefact CardAst sont par impression. Trancher **par la règle** (relire ce que le
+   règlement dit d'une carte réimprimée et d'un nom), puis écrire la résolution d'une liste : une
+   impression **déterministe** (la plus ancienne ? la première par rang ?) et nommée dans le
+   dossier — un `make db` ne doit plus pouvoir changer les runes d'un deck en silence.
+3. **`riftbound:ast:generate` ne purge pas les artefacts périmés** : les 140 artefacts des cartes
+   retirées sont restés et ont faussé cinq tests. Prévoir une purge (les artefacts dont l'id n'est
+   plus au corpus normalisé), nommée au journal de run.
+
+Et deux faits de forme, déjà réglés dans l'outil : la galerie `fr-fr` étiquette les neuves en
+français (« Armes spirituelles », « Sans couleur ») et l'import donne à un Set le libellé de la
+**dernière** carte lue — `RiftboundCardCorpusMerge` `#les-libelles-du-corpus` aligne désormais une
+carte ajoutée sur les libellés du corpus ; et `sfd-193-221`, en double dans `cards.json`, est
+importé **deux fois** en base (289 lignes SFD pour 288 cartes) : l'import ne dédoublonne pas, le
+normaliseur si — à corriger dans l'import.
+
+**Radiance est un Set PARTIEL, sans règlement publié** (Raulnet, 2026-10-06) : ses cartes entrent
+comme données, consultables, et restent refusées par leur nom ; ses mots-clefs neufs (`[Deploy]`,
+`[Disarm]`, `[Show Off]`) ne sont **pas** interprétés ni déclarés au dictionnaire tant que le
+règlement n'est pas déposé ; aucun relevé par rang n'est à produire pour un plan.
+
 ## 1. La locale de la source — ⚖️ n°1
 
 Le texte des cartes est anglais dans toutes les locales, et le règlement qui fait foi est l'anglais
@@ -135,9 +172,17 @@ la task-46, à part.
 
 ## Tranches
 
+Le relevé [`#essai-du-6-octobre`](#essai-du-6-octobre) s'ajoute : la résolution déterministe d'une
+réimpression (T0, **avant** d'ajouter une carte), la purge des artefacts et le dédoublonnage de
+l'import (T1), les 24 tests (T2-T3).
+
+
+- **T0 — une liste résout une impression de façon DÉTERMINISTE** (point 2 ci-dessus), tenu par un
+  test qui rejoue la session 303 sur un corpus où une rune est réimprimée.
 - **T1 — les règles du normaliseur, AVANT d'écrire le corpus** : le `might` d'un gear (n°2), les
   noms (n°3), la locale de `riftbound:cards:fetch` (n°1) ; le corpus actuel doit sortir **inchangé**
-  de ce commit (`cards.normalized.json` sans diff).
+  de ce commit (`cards.normalized.json` sans diff) ; la purge des artefacts périmés et le
+  dédoublonnage de l'import (point 3, et `sfd-193-221`).
 - **T2 — les 140 cartes neuves** : `riftbound:cards:fetch`, normalisation, CardAst, index, base ;
   vocabulaire neuf déclaré ; un commit dont le diff de `cards.json` ne montre que des ajouts.
 - **T3 — les cartes suivies réécrites** : `--update-existing`, puis chaque ligne du tableau « Ce que
@@ -148,7 +193,7 @@ la task-46, à part.
   attendues**, aucune liste ne jouant une carte neuve, et tout écart expliqué par une carte
   réécrite ; ligne de base de deck régénérée, son diff lu ; `make db-e2e`, `make js-e2e-full`.
 - **T5 — la documentation** : Livrée (écarts nommés), Mesures, le **runbook d'ingestion d'un Set**
-  (ce que la roadmap attendait), le relevé de RAD par rang ; la roadmap dit en une phrase et un lien
+  (ce que la roadmap attendait) — pas de relevé de RAD par rang (Set partiel) ; la roadmap dit en une phrase et un lien
   que le runbook existe.
 
 ## Sortie attendue
