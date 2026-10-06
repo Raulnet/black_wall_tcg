@@ -270,6 +270,12 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return false;
     }
 
+    /** 477.1.b (task-190) — aucun scénario JSON ne pose une copie de texte : chaque texte est présent une fois. */
+    public function copiesTheTopMostText(string $cardId): bool
+    {
+        return false;
+    }
+
     protected function printedMightOf(CardInstance $card): ?int
     {
         return $this->mightByCardId[$card->cardId] ?? null;

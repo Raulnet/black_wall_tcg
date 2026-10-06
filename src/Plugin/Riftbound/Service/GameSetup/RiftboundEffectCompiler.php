@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
@@ -61,6 +62,7 @@ use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
+use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
@@ -901,8 +903,18 @@ final readonly class RiftboundEffectCompiler
      * `#jamais-deux-listes` refuse. Un Deathknell sur l'objet tué part donc tout seul (808), et un
      * token cesse d'exister (186.1) par le point de passage unique de la 124.1.
      */
-    public function compileKeywordAbility(TriggeredKeyword $keyword, string $cardId): EffectCompilation
-    {
+    public function compileKeywordAbility(
+        TriggeredKeyword $keyword,
+        string $cardId,
+        // <a id="la-valeur-sommee"></a>
+        // 823.2 / 136.2.c (task-190) — l'objet qui porte le mot-clef, sur son plateau : un texte présent
+        // N fois porte N instances de `[Hunt X]`, et leurs valeurs se SOMMENT en une seule capacité
+        // (`TextCopies` `#la-source-unique`). `null` hors résolution — la valeur imprimée, une fois.
+        ?Boardgame $board = null,
+        ?CardInstance $source = null,
+    ): EffectCompilation {
+        $copies = $board !== null && $source !== null ? TextCopies::of($board, $source, $this->printed) : 1;
+
         return EffectCompilation::executable(new CompiledEffect([
             match ($keyword) {
                 TriggeredKeyword::Temporary => new EffectStep(
@@ -913,7 +925,7 @@ final readonly class RiftboundEffectCompiler
                 // joueur qui gagne une ressource (729), le régime de `draw`.
                 TriggeredKeyword::Hunt => new EffectStep(
                     effect: ExecutableEffect::GainXp,
-                    amount: $this->printedKeywordValue($cardId, $keyword),
+                    amount: $this->printedKeywordValue($cardId, $keyword) * $copies,
                 ),
                 // 819.1.c — « *allows cards to be played AND ATTACHED using Reaction timing* » :
                 // la capacité que le mot-clef écrit est l'attache elle-même, la forme exacte de

@@ -120,6 +120,12 @@ final class TurnLedger implements \JsonSerializable
         return in_array($sourceInstanceId . '#' . $abilityIndex, $this->usedAbilities, true);
     }
 
+    /** 377.2.b / 136.2.c (task-190) — COMBIEN de fois cette capacité a servi ce tour-ci (`#les-capacites-utilisees`). */
+    public function abilityUses(string $sourceInstanceId, int $abilityIndex): int
+    {
+        return count(array_keys($this->usedAbilities, $sourceInstanceId . '#' . $abilityIndex, true));
+    }
+
     /** 355.3 — CETTE capacité a retenu ce mode (`#les-modes-deja-choisis`). */
     public function recordChosenMode(string $sourceInstanceId, int $abilityIndex, int $mode): void
     {

@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -361,14 +362,24 @@ final readonly class RiftboundTriggerDetector
                             borrowedCardId: $borrowedCardId,
                         );
 
-                        $triggered[] = $trigger;
+                        // <a id="le-texte-deux-fois"></a>
+                        // 136.2.c / 808.2 (task-190) — un porteur qui a son texte N fois a N fois
+                        // cette capacité, et chacune part (`TextCopies` `#la-source-unique`) : les N
+                        // items sont identiques, donc leur ordre (383.3.d) n'est pas une question.
+                        // Seul le Rules Text du porteur est copié — un Effect Text, une capacité
+                        // accordée et une écoute depuis le Trash partent une fois.
+                        $copies = $section === AbilitySection::RulesText ? ($source['copies'] ?? 1) : 1;
 
-                        // 383.1 — l'amplificateur ajoute des départs, et la copie suit
-                        // IMMÉDIATEMENT l'original : l'ordre de cette file est celui de la 383.3.d.1,
-                        // donc insérer ailleurs déplacerait la capacité d'un autre siège
-                        // (`#lamplificateur`).
-                        for ($copy = $this->amplifications($board, $trigger, $event); $copy > 0; --$copy) {
+                        for ($copy = 0; $copy < $copies; ++$copy) {
                             $triggered[] = $trigger;
+
+                            // 383.1 — l'amplificateur ajoute des départs, et la copie suit
+                            // IMMÉDIATEMENT l'original : l'ordre de cette file est celui de la 383.3.d.1,
+                            // donc insérer ailleurs déplacerait la capacité d'un autre siège
+                            // (`#lamplificateur`).
+                            for ($extra = $this->amplifications($board, $trigger, $event); $extra > 0; --$extra) {
+                                $triggered[] = $trigger;
+                            }
                         }
                     }
                 }
@@ -985,7 +996,9 @@ final readonly class RiftboundTriggerDetector
                     continue;
                 }
 
-                $extra += $amplifier->additionalTimes;
+                // 383.1 / 136.2.c (task-190) — un amplificateur dont le porteur a son texte deux fois
+                // ajoute deux fois ses départs (`TextCopies` `#la-source-unique`).
+                $extra += $amplifier->additionalTimes * TextCopies::of($board, $source, $this->printed);
             }
         }
 
@@ -1134,7 +1147,7 @@ final readonly class RiftboundTriggerDetector
      *
      * @return list<string|null> un élément par DÉPART (383.1), vide quand la capacité ne part pas
      *
-     * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool} $source
+     * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool, copies?: int} $source
      */
     private function matches(
         Boardgame $board,
@@ -1247,7 +1260,7 @@ final readonly class RiftboundTriggerDetector
     /**
      * **UNE clause de la Condition** — la question de `matches()`, posée à un seul écouteur.
      *
-     * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool} $source
+     * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool, copies?: int} $source
      *
      * @return list<string|null> voir `#un-objet-par-depart`
      */
@@ -1749,7 +1762,7 @@ final readonly class RiftboundTriggerDetector
      *
      * @param list<EmittedEvent> $events
      *
-     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool}>
+     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool, copies?: int}>
      */
     private function sources(Boardgame $board, array $events): array
     {
@@ -1782,7 +1795,7 @@ final readonly class RiftboundTriggerDetector
                         continue;
                     }
 
-                    $sources[] = $this->source($card, $seat);
+                    $sources[] = $this->source($card, $seat, TextCopies::of($board, $card, $this->printed));
                 }
             }
 
@@ -1826,7 +1839,7 @@ final readonly class RiftboundTriggerDetector
                         continue;
                     }
 
-                    $sources[] = $this->source($unit, $seat);
+                    $sources[] = $this->source($unit, $seat, TextCopies::of($board, $unit, $this->printed));
                 }
             }
         }
@@ -1868,7 +1881,7 @@ final readonly class RiftboundTriggerDetector
      *
      * @param list<EmittedEvent> $events
      *
-     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool}>
+     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool, copies?: int}>
      */
     private function departed(Boardgame $board, array $events): array
     {
@@ -1890,7 +1903,13 @@ final readonly class RiftboundTriggerDetector
             // Le siège de l'événement et non le contrôleur courant de la carte : la 124 fait de
             // l'objet au Trash un NOUVEL objet, dont le contrôleur ne veut plus rien dire. Ce que
             // la 808.1.d.3 demande de noter est l'état d'avant, et l'événement le porte.
-            $departed[] = $this->source($card, $event->seatIndex);
+            // 808.1.d.3 / 719.5 (task-190) — ce que le porteur portait au moment du fait : la 719.5
+            // l'a détaché depuis, et la note de `Kill` est ce qui reste de l'attache.
+            $departed[] = $this->source(
+                $card,
+                $event->seatIndex,
+                TextCopies::ofNoted($board, $event->attachedAtDeparture, $this->printed),
+            );
         }
 
         return $departed;
@@ -1916,7 +1935,7 @@ final readonly class RiftboundTriggerDetector
      * objet que `findCard()` ne rend plus est un état que le Cleanup coupera (719.5), et faire
      * écouter « dans le doute » affirmerait un porteur que rien ne décrit.
      *
-     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool}>
+     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool, copies?: int}>
      */
     private function attachedEars(Boardgame $board, int $seat): array
     {
@@ -1961,11 +1980,12 @@ final readonly class RiftboundTriggerDetector
     /**
      * Une oreille du Rules Text — la carte écoute pour elle-même.
      *
-     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool}
+     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool, copies?: int}
      */
-    private function source(CardInstance $card, int $controllerIndex): array
+    private function source(CardInstance $card, int $controllerIndex, int $copies = 1): array
     {
         return [
+            'copies' => $copies,
             'instanceId' => $card->instanceId,
             'cardId' => $card->cardId,
             'controllerIndex' => $controllerIndex,
@@ -2003,7 +2023,7 @@ final readonly class RiftboundTriggerDetector
      *   du contrôleur de la **capacité**, et la 718.3 vient de la donner au porteur. La 718.5.e
      *   autorise justement les deux contrôleurs à différer, donc le choix est observable.
      *
-     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool}
+     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool, copies?: int}
      */
     private function attachedSource(CardInstance $attached, CardInstance $topMost): array
     {

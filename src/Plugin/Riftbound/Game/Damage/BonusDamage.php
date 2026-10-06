@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -109,8 +110,13 @@ final readonly class BonusDamage
         foreach ($this->sources($game) as [$source, $sourceLocation]) {
             // 136.2.b / 718.3 (task-170) — un objet ATTACHÉ ajoute le Bonus de son Effect Text, lu
             // depuis lui (`EffectTextPassive` `#lue-depuis-lattache`) ; détaché, la section dort.
+            // 714 / 136.2.c (task-190) — un texte présent N fois porte N instances du Bonus, et elles
+            // se somment (`TextCopies` `#la-source-unique`) ; un Effect Text, lui, est présent une fois.
             $modifiers = $source->attachedToInstanceId() === null
-                ? $this->printed->bonusDamageModifiers($source->cardId)
+                ? TextCopies::repeat(
+                    $this->printed->bonusDamageModifiers($source->cardId),
+                    TextCopies::of($game, $source, $this->printed),
+                )
                 : [
                     ...$this->printed->bonusDamageModifiers($source->cardId),
                     ...$this->printed->bonusDamageModifiers($source->cardId, effectText: true),

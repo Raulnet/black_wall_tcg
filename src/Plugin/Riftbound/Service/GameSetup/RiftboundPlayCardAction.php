@@ -2685,7 +2685,7 @@ final readonly class RiftboundPlayCardAction
         // son RANG, donc il passe par l'adresse comme une déclenchée imprimée
         // ({@see \App\Plugin\Riftbound\Game\Layers\TriggeredKeyword} `#ecrite-sur-la-carte`).
         $compilation = $item->sourceKeyword?->synthesizesItsAbility() === true && $card !== null
-            ? $this->effects->compileKeywordAbility($item->sourceKeyword, $card->cardId)
+            ? $this->effects->compileKeywordAbility($item->sourceKeyword, $card->cardId, $board, $card)
             : $this->effects->compileAt(
                 $item->effectAddress($board) ?? throw new \LogicException(sprintf(
                     'Rule 340.1: chain item "%s" has no effect to resolve.',

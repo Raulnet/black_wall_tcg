@@ -539,10 +539,13 @@ final readonly class PlayCard
         // (`ChainItem` `#la-capacite-empruntee`), `null` sinon. Elle arrive en argument comme la
         // permission : `Game/` ne lit aucun corpus (§7.3).
         ?string $borrowedCardId = null,
+        // 377.2.b / 136.2.c (task-190) — combien d'exemplaires la source porte (`RiftboundActivation`
+        // `#les-exemplaires`) : une valeur, comme la restriction elle-même (§7.3).
+        int $copies = 1,
     ): ChainItem {
         $source = $this->sourceOnBoard($game, $seatIndex, $instanceId);
         $this->assertActivationTiming($game, $seatIndex, $permission);
-        $this->assertUseRestriction($game, $source, $restriction, $abilityIndex);
+        $this->assertUseRestriction($game, $source, $restriction, $abilityIndex, $copies);
 
         // 377.2.b (task-165) — l'usage borné à une fois par tour s'inscrit AU registre dès
         // l'activation (`ActivationRestriction` `#une-fois-par-tour`).
@@ -6214,8 +6217,9 @@ final readonly class PlayCard
         CardInstance $source,
         ?ActivationRestriction $restriction,
         int $abilityIndex = 0,
+        int $copies = 1,
     ): void {
-        if ($restriction === null || $restriction->satisfiedBy($game, $source, $abilityIndex)) {
+        if ($restriction === null || $restriction->satisfiedBy($game, $source, $abilityIndex, $copies)) {
             return;
         }
 

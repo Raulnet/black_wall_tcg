@@ -166,6 +166,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->looksBeforeRevealing($cardId);
     }
 
+    /** 477.1.b — délégué et non compté (task-190) : la copie ne pèse sur aucune lecture de la 476. */
+    public function copiesTheTopMostText(string $cardId): bool
+    {
+        return $this->inner->copiesTheTopMostText($cardId);
+    }
+
     /**
      * 383.1 — les amplificateurs de déclenchement, DÉLÉGUÉS et non comptés, pour la raison qui vaut
      * pour les deux familles de permissions : ils ne pèsent sur aucune couche de la 477 et ne

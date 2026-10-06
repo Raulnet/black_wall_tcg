@@ -142,6 +142,7 @@ final readonly class RiftboundActivateAction
             $activation->permission(),
             $activation->restriction,
             $activation->borrowed ? $activation->cardId : null,
+            $activation->copies,
         );
 
         // 402.2 — les choix de l'étape 2, et la 355.10.d.2 pour celles qui n'ont qu'une candidate :

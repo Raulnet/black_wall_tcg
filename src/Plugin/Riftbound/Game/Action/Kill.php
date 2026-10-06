@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\RunePoolPayment;
 use App\Plugin\Riftbound\Game\Replacement\ApplicableDeathReplacement;
@@ -402,6 +403,8 @@ final readonly class Kill
             $card->controllerIndex(),
             $card->instanceId,
             facts: $facts,
+            // 808.1.d.3 (task-190) — `EmittedEvent` `#les-attaches-notees`.
+            attachedAtDeparture: TextCopies::attachedIdsOf($game, $card),
         ));
     }
 

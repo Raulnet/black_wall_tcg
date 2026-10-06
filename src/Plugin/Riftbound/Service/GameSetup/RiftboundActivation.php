@@ -97,6 +97,15 @@ final readonly class RiftboundActivation
          * (`ActivationRestriction` `#un-fait-du-tour`), `null` pour toute autre restriction.
          */
         public ?BoardPredicate $condition = null,
+        /**
+         * <a id="les-exemplaires"></a>
+         * **136.2.c / 377.2.b — combien d'exemplaires de cette capacité la source porte** (task-190) : un
+         * porteur qui a son texte N fois a N fois chaque activée ({@see \App\Plugin\Riftbound\Game\Layers\TextCopies}
+         * `#la-source-unique`). Les exemplaires sont IDENTIQUES — même coût, même effet —, donc une seule
+         * offre les sert tous ; ce que le nombre change est la condition d'usage (« *Use only once per
+         * turn* » : N usages par tour, un par exemplaire). Posé par l'offre (`RiftboundActivations::onBoard()`).
+         */
+        public int $copies = 1,
     ) {
     }
 
@@ -116,6 +125,7 @@ final readonly class RiftboundActivation
             $this->discount,
             true,
             $this->condition,
+            $this->copies,
         );
     }
 
@@ -156,6 +166,7 @@ final readonly class RiftboundActivation
             $this->discount,
             $this->borrowed,
             $this->condition,
+            $this->copies,
         );
     }
 
@@ -181,7 +192,8 @@ final readonly class RiftboundActivation
             return $this->condition?->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId) ?? false;
         }
 
-        return $this->restriction === null || $this->restriction->satisfiedBy($game, $source, $this->abilityIndex);
+        return $this->restriction === null
+            || $this->restriction->satisfiedBy($game, $source, $this->abilityIndex, $this->copies);
     }
 
     /**
@@ -212,6 +224,27 @@ final readonly class RiftboundActivation
             $this->discount,
             $this->borrowed,
             $this->condition,
+            $this->copies,
+        );
+    }
+
+    /** `#les-exemplaires` — la même capacité, portée `$copies` fois par sa source. */
+    public function withCopies(int $copies): self
+    {
+        return new self(
+            $this->instanceId,
+            $this->cardId,
+            $this->abilityIndex,
+            $this->costs,
+            $this->effect,
+            $this->isReaction,
+            $this->isAction,
+            $this->options,
+            $this->restriction,
+            $this->discount,
+            $this->borrowed,
+            $this->condition,
+            $copies,
         );
     }
 

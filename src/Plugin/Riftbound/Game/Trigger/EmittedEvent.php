@@ -139,6 +139,19 @@ final readonly class EmittedEvent
          * donc ce champ n'est jamais sérialisé.
          */
         public array $activatedFor = [],
+        /**
+         * <a id="les-attaches-notees"></a>
+         * **808.1.d.3 / 719.5 — ce que l'objet portait au moment où il est parti** (task-190), `[]` pour
+         * tout fait qui ne regarde pas en arrière (`GameEvent::looksBack()`). La 719.5 détache tout ce
+         * qu'un porteur portait dès qu'il quitte le Board, donc quand le détecteur relit la mort, l'attache
+         * n'existe plus : la note est ce qui dit qu'il avait son texte deux fois
+         * ({@see \App\Plugin\Riftbound\Game\Layers\TextCopies} `#la-source-unique`). **TRANSITOIRE**
+         * comme `playedFrom` : seul le détecteur la lit, dans le même drain, et le registre du tour ne la
+         * sérialise pas — aucun de ses lecteurs ne la demande.
+         *
+         * @var list<string>
+         */
+        public array $attachedAtDeparture = [],
     ) {
     }
 

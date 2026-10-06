@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -78,10 +79,20 @@ final readonly class RevealFromDeck
         }
 
         foreach (LookBeforeReveal::sources($game, $revealer) as $source) {
-            if ($item->choice(LookBeforeReveal::key($rank, $source->instanceId)) === null
-                && $this->printed->looksBeforeRevealing($source->cardId)
-            ) {
-                return $source->instanceId;
+            if (!$this->printed->looksBeforeRevealing($source->cardId)) {
+                continue;
+            }
+
+            // <a id="un-regard-par-exemplaire"></a>
+            // 370.2 / 136.2.c (task-190) — un porteur qui a son texte N fois a N Replacements, et chacun
+            // s'applique une fois à l'événement : N regards. L'exemplaire copié est porté par la carte
+            // qui le copie (`TextCopies::copiersOf()`), donc c'est ELLE qui marque le sien.
+            $holders = [$source, ...TextCopies::copiersOf($game, $source, $this->printed)];
+
+            foreach ($holders as $holder) {
+                if ($item->choice(LookBeforeReveal::key($rank, $holder->instanceId)) === null) {
+                    return $holder->instanceId;
+                }
             }
         }
 

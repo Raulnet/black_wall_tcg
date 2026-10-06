@@ -526,6 +526,32 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         return false;
     }
 
+    /**
+     * `PrintedCharacteristics` `#ce-quelle-copie` — la forme de {@see CopyTextShape}, lue par le même
+     * lecteur que le compilateur : une forme qui compile est une forme que {@see \App\Plugin\Riftbound\Game\Layers\TextCopies}
+     * compte.
+     */
+    public function copiesTheTopMostText(string $cardId): bool
+    {
+        $artifact = $this->cardAst->read($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !CopyTextShape::isCopyText($ability)) {
+                continue;
+            }
+
+            try {
+                CopyTextShape::assertReadable($ability);
+            } catch (EffectNotCompilable) {
+                return false;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
     public function recallsAllUnitsOnATie(string $cardId): bool
     {
         $artifact = $this->cardAst->read($cardId);

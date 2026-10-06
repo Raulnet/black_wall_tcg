@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Zone;
@@ -140,7 +141,12 @@ final readonly class ZoneTransfer
             return;
         }
 
-        $game->emit(new EmittedEvent(GameEvent::LeftBoard, $seat, $card->instanceId));
+        $game->emit(new EmittedEvent(
+            GameEvent::LeftBoard,
+            $seat,
+            $card->instanceId,
+            attachedAtDeparture: TextCopies::attachedIdsOf($game, $card),
+        ));
     }
 
     /**

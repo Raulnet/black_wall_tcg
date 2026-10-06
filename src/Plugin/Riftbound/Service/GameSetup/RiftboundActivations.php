@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
@@ -246,6 +247,12 @@ final readonly class RiftboundActivations
                 // 356.4.a — le prix AVANT toute question de payabilité (`#le-cout-resolu`) :
                 // l'offre, le journal et le paiement doivent lire le même nombre.
                 $activation = $this->resolved($board, $seatIndex, $card, $activation);
+                // <a id="les-exemplaires"></a>
+                // 136.2.c (task-190) — une capacité de la SOURCE existe autant de fois que son texte
+                // (`TextCopies` `#la-source-unique`) ; une capacité empruntée ou accordée vient d'un
+                // autre texte, une fois (`RiftboundActivation` `#les-exemplaires`).
+                $copies = $activation->borrowed ? 1 : TextCopies::of($board, $card, $this->printed);
+                $activation = $activation->withCopies($copies);
 
                 // 357.2 — voir `#completable`. Un coût non standard se compare à un ÉTAT de la
                 // source, pas à un nombre : une source déjà épuisée ne peut pas payer un `exhaust`

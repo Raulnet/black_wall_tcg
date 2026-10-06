@@ -160,10 +160,14 @@ enum ActivationRestriction: string
      * permission (806.2 / 813.2) restent à vérifier ailleurs. Il ne dit que ce que la 377.2.b
      * demande : la condition d'usage est vraie.
      */
-    public function satisfiedBy(Boardgame $game, CardInstance $source, int $abilityIndex = 0): bool
+    public function satisfiedBy(Boardgame $game, CardInstance $source, int $abilityIndex = 0, int $copies = 1): bool
     {
         return match ($this) {
-            self::OncePerTurn => !$game->turnLedger()->abilityUsed($source->instanceId, $abilityIndex),
+            // 377.2.b / 136.2.c (task-190) — « *Use only once per turn* » borne CHAQUE exemplaire : une
+            // source qui porte la capacité N fois l'utilise N fois par tour (`RiftboundActivation`
+            // `#les-exemplaires`). Le registre compte les usages, il ne dit pas lequel a servi — les
+            // exemplaires sont identiques.
+            self::OncePerTurn => $game->turnLedger()->abilityUses($source->instanceId, $abilityIndex) < $copies,
             self::NotEmpowered => !$source->isEmpowered(),
             self::Legion => $game->turnLedger()->anotherCardFinalized($source->controllerIndex(), $source->instanceId),
             self::AtABattlefield => str_starts_with((string) $game->locationOf($source->instanceId), ZoneId::Battlefield->value.':'),

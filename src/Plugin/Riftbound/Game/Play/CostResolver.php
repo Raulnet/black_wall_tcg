@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -620,7 +621,10 @@ final readonly class CostResolver
                 continue;
             }
 
-            foreach ($this->printed->costModifiers($source) as $modifier) {
+            // 136.2.c (task-190) — `TextCopies` `#la-source-unique` : N exemplaires, N remises.
+            $copies = TextCopies::of($game, $source, $this->printed);
+
+            foreach (TextCopies::repeat($this->printed->costModifiers($source), $copies) as $modifier) {
                 if ($modifier->onOptionalAdditionalCosts
                     && ($modifier->condition === null
                         || $modifier->condition->isSatisfiedBy($game, $seatIndex, $source->instanceId, EventFacts::none()))
@@ -722,7 +726,11 @@ final readonly class CostResolver
 
         // 356.4.a, seconde moitié — « any other card or effect », sur les DEUX Boards.
         foreach ($this->boardObjects($game) as $source) {
-            foreach ($this->printed->costModifiers($source) as $modifier) {
+            // 356.4.a / 136.2.c (task-190) — une source dont le texte est présent N fois remet ou
+            // surcoûte N fois (`TextCopies` `#la-source-unique`).
+            $copies = TextCopies::of($game, $source, $this->printed);
+
+            foreach (TextCopies::repeat($this->printed->costModifiers($source), $copies) as $modifier) {
                 if ($modifier->isOwnCost() || $modifier->onOptionalAdditionalCosts
                     || $source->instanceId === $played->instanceId
                 ) {

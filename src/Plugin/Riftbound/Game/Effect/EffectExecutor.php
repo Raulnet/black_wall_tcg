@@ -41,6 +41,7 @@ use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\ResourceBonus;
+use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
@@ -4161,7 +4162,10 @@ final readonly class EffectExecutor
         }
 
         foreach ($this->bonusSources($game, $seatIndex) as $object) {
-            foreach ($this->printed->resourceBonuses($object->cardId) as $bonus) {
+            // 136.2.c (task-190) — N exemplaires du texte, N suppléments (`TextCopies` `#la-source-unique`).
+            $copies = TextCopies::of($game, $object, $this->printed);
+
+            foreach (TextCopies::repeat($this->printed->resourceBonuses($object->cardId), $copies) as $bonus) {
                 if ($this->bonusReaches($game, $bonus, $object, $source)) {
                     $this->addAbilities->add($game, $seatIndex, new AddAbility($bonus->resource, $bonus->domain, $bonus->amount, $adds->purpose));
                 }

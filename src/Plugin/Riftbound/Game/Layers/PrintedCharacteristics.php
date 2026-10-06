@@ -322,6 +322,16 @@ interface PrintedCharacteristics
     public function looksBeforeRevealing(string $cardId): bool;
 
     /**
+     * <a id="ce-quelle-copie"></a>
+     * **477.1.b / 718.3 — l'Effect Text de cette carte est-il, sous attachement, la COPIE du texte de son
+     * porteur ?** (`Svellsongur`, task-190, {@see \App\Plugin\Riftbound\Service\GameSetup\CopyTextShape}).
+     * Clefée sur le `cardId` : c'est la définition de carte (119). `false` quand la forme ne se lit pas —
+     * le côté sûr : le porteur garde son texte une fois, et une carte refusée n'atteint pas le Board.
+     * Lue par {@see TextCopies} `#la-source-unique`, seule.
+     */
+    public function copiesTheTopMostText(string $cardId): bool;
+
+    /**
      * <a id="ce-quelle-ajoute-au-victory-score"></a>
      * **194.3.a — de combien la passive de cette carte augmente le Victory Score** (`Aspirant's
      * Climb`, task-159, {@see \App\Plugin\Riftbound\Service\GameSetup\VictoryScoreShape}). `0`

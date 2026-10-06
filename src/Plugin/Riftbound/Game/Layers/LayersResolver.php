@@ -491,6 +491,10 @@ final readonly class LayersResolver implements UnitMight
             return $total;
         }
 
+        // 807.2 / 809.2 / 814.2 (task-190) — le texte présent N fois porte N instances de la valeur
+        // imprimée (`TextCopies` `#la-source-unique`).
+        $total *= TextCopies::of($game, $card, $this->printed);
+
         // 477.2 — un accord à durée, posé par un effet « this turn ». Aucune carte du corpus n'en
         // pose aujourd'hui (task-91, hors périmètre nommé) ; la boucle est écrite parce que le
         // schéma 1.40 rend le payload portable et qu'un lecteur manquant serait le silence que
@@ -533,7 +537,7 @@ final readonly class LayersResolver implements UnitMight
         $base = $this->traitLayer($effects) ?? $printed;
 
         // 477.2
-        $keywords = $this->abilityLayer($card, $effects, $grants);
+        $keywords = $this->abilityLayer($card, $effects, $grants, TextCopies::of($game, $card, $this->printed));
 
         // 477.3.e — les hausses en entier, puis les baisses. Le calcul n'est PAS borné entre les
         // deux : c'est la 143.2.b.1, et le bornage a lieu une seule fois, à la sortie
@@ -631,7 +635,10 @@ final readonly class LayersResolver implements UnitMight
 
         $grants = [];
 
-        foreach ($this->printed->friendlyGrants($card) as $friendly) {
+        // 136.2.c (task-190) — chaque exemplaire du texte accorde (`TextCopies` `#la-source-unique`).
+        $copies = TextCopies::of($game, $card, $this->printed);
+
+        foreach (TextCopies::repeat($this->printed->friendlyGrants($card), $copies) as $friendly) {
             if ($friendly->whileSourceMighty) {
                 $grants[] = $this->counted($game, $friendly->grant, $card);
             }
@@ -728,7 +735,9 @@ final readonly class LayersResolver implements UnitMight
         if ($card->isEmpowered()) {
             // 828.1.b.1 — « *this card gains* » : la source d'un accord Empowered est la carte
             // elle-même, donc un compte s'y lit relativement à elle.
-            foreach ($this->printed->empoweredGrants($card) as $grant) {
+            $copies = TextCopies::of($game, $card, $this->printed);
+
+            foreach (TextCopies::repeat($this->printed->empoweredGrants($card), $copies) as $grant) {
                 $grants[] = $this->counted($game, $grant, $card);
             }
         }
@@ -872,7 +881,9 @@ final readonly class LayersResolver implements UnitMight
     {
         $grants = [];
 
-        foreach ($this->printed->levelGrants($card) as $level) {
+        $copies = TextCopies::of($game, $card, $this->printed);
+
+        foreach (TextCopies::repeat($this->printed->levelGrants($card), $copies) as $level) {
             // 824.1.c — le « *you* » est le contrôleur COURANT de la carte portante, jamais celui
             // du tour (740.1.a). C'est la même lecture que `friendlyGrants()` `#chaque-ami` fait
             // pour collecter ses sources, posée ici sur un joueur plutôt que sur un Board.
@@ -933,7 +944,11 @@ final readonly class LayersResolver implements UnitMight
         $grants = [];
 
         foreach ($this->grantSourcesFor($game, $seatIndex) as [$source, $enemy]) {
-            foreach ($this->printed->friendlyGrants($source) as $friendly) {
+            // 136.2.c (task-190) — une source dont le texte est présent N fois accorde N fois
+            // (`TextCopies` `#la-source-unique`) : deux « *+1 [M]* » sont deux hausses (477.3).
+            $copies = TextCopies::of($game, $source, $this->printed);
+
+            foreach (TextCopies::repeat($this->printed->friendlyGrants($source), $copies) as $friendly) {
                 // <a id="les-deux-boards-dun-accord"></a>
                 // 740.1.a — une passive ne descend que dans le camp qu'elle nomme : « *friendly* »
                 // depuis le Board du visité, « *enemy* » depuis l'AUTRE (`FriendlyGrant`
@@ -1373,12 +1388,15 @@ final readonly class LayersResolver implements UnitMight
      * @return array<string, int> `keywordId => X`, les mots-clefs que l'objet A — une clef absente
      *                            veut dire « il ne l'a pas », jamais « il l'a pour 0 »
      */
-    private function abilityLayer(CardInstance $card, array $effects, array $grants): array
+    private function abilityLayer(CardInstance $card, array $effects, array $grants, int $copies = 1): array
     {
         $keywords = [];
 
         foreach (MightKeyword::cases() as $keyword) {
+            // 807.2 / 814.2 (task-190) — un texte présent N fois porte N instances du mot-clef
+            // imprimé, et leurs valeurs se somment (`TextCopies` `#la-source-unique`).
             $printed = $this->printed->keywordValue($card, $keyword);
+            $printed = $printed === null ? null : $printed * $copies;
             $granted = null;
 
             foreach ($grants as $grant) {
