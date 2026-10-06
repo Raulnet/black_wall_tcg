@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-09-13",
-        "contentFingerprint": "sha256:65ae38c82fede1505ec19e79edf656b4037f63646e708e07450d1dcc5f7b234a",
+        "derivedAt": "2026-10-06",
+        "contentFingerprint": "sha256:551367cb480bf033327c7c2aa77050b8a580b19c14a98ad04be0e1a42262e0b8",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "teemo_turbo_tempo",
@@ -48,19 +48,18 @@
                     "ogn-199-298",
                     "sfd-138-221",
                     "unl-078-219",
-                    "unl-147-219",
                     "ven-102-166"
                 ],
                 "ceiling": 4,
                 "link": {
                     "level": "practical",
                     "pairs": {
-                        "nominal": 14,
+                        "nominal": 12,
                         "indeterminate": 4,
-                        "practical": 14
+                        "practical": 12
                     }
                 },
-                "contestedBy": 2,
+                "contestedBy": 1,
                 "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {

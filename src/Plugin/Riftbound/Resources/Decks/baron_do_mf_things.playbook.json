@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-17",
-        "contentFingerprint": "sha256:00650b83708110b9ae0f4097b652de445a7299961c757abb5ae2380b8400a2f3",
+        "derivedAt": "2026-10-06",
+        "contentFingerprint": "sha256:1b06f81fa0a5928b30976aeed1f417bd5b81aa952bbf4ef7323ce18bac7ccfd1",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "baron_do_mf_things",
@@ -43,8 +43,7 @@
                 ],
                 "consumers": [
                     "ogn-192-298",
-                    "unl-118-219",
-                    "unl-147-219"
+                    "unl-118-219"
                 ],
                 "ceiling": 4,
                 "link": {
@@ -52,7 +51,7 @@
                     "pairs": {
                         "nominal": 0,
                         "indeterminate": 0,
-                        "practical": 12
+                        "practical": 8
                     }
                 },
                 "contestedBy": 1,
@@ -62,8 +61,8 @@
                 "measure": "kpi-6:combo-probability",
                 "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
                 "criterion": "chain_distance:event:card_played:d0",
-                "assemblyAtOpening": 0.373199,
-                "bottleneckCopies": 8
+                "assemblyAtOpening": 0.298501,
+                "bottleneckCopies": 6
             },
             "entries[0].combos": {
                 "measure": "none",

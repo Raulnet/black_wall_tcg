@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-09-13",
-        "contentFingerprint": "sha256:68a626d4f8aa2324fb77ab516beea673a217ee2c4344d6b5e1fe831d27120beb",
+        "derivedAt": "2026-10-06",
+        "contentFingerprint": "sha256:e10ba0be240ec43406c333c6e633e4d0fd7b2643b692493e983688db5a060eb7",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "kennen_draft",
@@ -56,9 +56,9 @@
                 "link": {
                     "level": "practical",
                     "pairs": {
-                        "nominal": 16,
-                        "indeterminate": 6,
-                        "practical": 8
+                        "nominal": 17,
+                        "indeterminate": 3,
+                        "practical": 10
                     }
                 },
                 "contestedBy": 1,
