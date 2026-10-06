@@ -22,7 +22,9 @@ final class TextCopiesReadersTest extends TestCase
     private const TEXT_READS = '/->(keywordValue|hasKeyword|empoweredGrants|friendlyGrants|permissionRestrictions'
         . '|permissionGrants|deathReplacements|recallsAllUnitsOnATie|looksBeforeRevealing|victoryScoreIncrease'
         . '|attachedMightBonusFactor|bonusDamageModifiers|resourceBonuses|triggerAmplifiers|levelGrants'
-        . '|costModifiers|entryStateOf|entryStateGrants)\(|effects->(listeners|activations)\(/';
+        . '|costModifiers|entryStateOf|entryStateGrants)\(|effects->(listeners|activations)\('
+        // les MÉMOIRES par capacité du registre du tour : deux exemplaires ont chacun la leur (377.2.b, 355.3)
+        . '|turnLedger\(\)->(abilityUsed|abilityUses|modeChosen|modeChoices)\(/';
 
     private const ROOT = __DIR__ . '/../../../../../src/Plugin/Riftbound/';
 
@@ -46,7 +48,8 @@ final class TextCopiesReadersTest extends TestCase
             self::assertIsString($code, $relative);
 
             if ($verdict === 'multiplied') {
-                self::assertStringContainsString('TextCopies::', $code, $relative);
+                // `TextCopies::` lu sur le plateau, ou le nombre reçu EN VALEUR (`$copies`, ADR 0065).
+                self::assertMatchesRegularExpression('/TextCopies::|\$copies\b/', $code, $relative);
             }
         }
     }

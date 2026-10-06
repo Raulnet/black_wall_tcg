@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
@@ -30,6 +31,7 @@ use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundChoiceActions;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -79,6 +81,9 @@ final class SvellsongurTextTwiceTest extends KernelTestCase
     private const GEAR = 'sfd-169-221';
 
     private const SPELL = 'ogs-012-024';
+
+    /** « *[2]: Choose one you haven't chosen this turn — …* » */
+    private const UDYR = 'ogn-157-298';
 
     public function test_the_copy_compiles_and_is_read_by_the_same_reader(): void
     {
@@ -212,6 +217,29 @@ final class SvellsongurTextTwiceTest extends KernelTestCase
         self::assertFalse($activation->withCopies(1)->restrictionIsMet($board, $azir), 'un exemplaire, un usage');
         $board->turnLedger()->recordAbilityUse('p0:azir', $activation->abilityIndex);
         self::assertFalse($activation->restrictionIsMet($board, $azir), 'rule 377.2.b');
+    }
+
+    /** `RiftboundTargetChoice` — « *Choose one you haven't chosen this turn* » borne chaque exemplaire (355.3). */
+    public function test_a_mode_not_chosen_this_turn_is_open_once_per_copy(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $this->atBase($board, 'p0:udyr', self::UDYR);
+        $question = $this->compiler()->compileAbility(self::UDYR, 0)->mode;
+        self::assertNotNull($question);
+        $open = fn (): bool => $this->service(RiftboundTargetChoice::class)
+            ->abilityModeIsOpen($board, 0, self::UDYR, 0, 'p0:udyr', AbilitySection::RulesText, $question, 2);
+
+        $board->turnLedger()->recordChosenMode('p0:udyr', 0, 2);
+        self::assertFalse($open(), 'un exemplaire, un « Ready me » par tour');
+
+        $udyr = $board->findCard('p0:udyr');
+        self::assertNotNull($udyr);
+        $this->attach($board, 'p0:svell', $udyr);
+        self::assertTrue($open(), 'rule 355.3 : le second exemplaire n’a pas encore retenu ce mode');
+        $board->turnLedger()->recordChosenMode('p0:udyr', 0, 2);
+        self::assertFalse($open());
     }
 
     /** `CostResolver` — une remise appliquée deux fois, au plancher de la carte. */

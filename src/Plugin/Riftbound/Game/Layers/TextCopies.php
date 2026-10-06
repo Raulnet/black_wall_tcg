@@ -70,6 +70,8 @@ final class TextCopies
         'Game/Action/RevealFromDeck.php' => 'multiplied',
         'Service/GameSetup/RiftboundActivations.php' => 'multiplied',
         'Service/GameSetup/RiftboundEffectCompiler.php' => 'multiplied',
+        'Service/GameSetup/RiftboundTargetChoice.php' => 'multiplied',
+        'Game/Play/ActivationRestriction.php' => 'multiplied',
         'Game/Layers/KeywordsResolver.php' => 'redundant',
         'Game/Layers/PermissionGrants.php' => 'redundant',
         'Game/Layers/PermissionRestrictions.php' => 'redundant',

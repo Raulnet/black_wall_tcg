@@ -139,6 +139,12 @@ final class TurnLedger implements \JsonSerializable
         return in_array($mode, $this->chosenModes[$sourceInstanceId . '#' . $abilityIndex] ?? [], true);
     }
 
+    /** 355.3 / 136.2.c (task-190) — COMBIEN de fois cette capacité a retenu ce mode ce tour-ci. */
+    public function modeChoices(string $sourceInstanceId, int $abilityIndex, int $mode): int
+    {
+        return count(array_keys($this->chosenModes[$sourceInstanceId . '#' . $abilityIndex] ?? [], $mode, true));
+    }
+
     /** Un fait vient d'être crié — voir `#a-lemission`. */
     public function append(EmittedEvent $event, ?Phase $phase = null): void
     {

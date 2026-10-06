@@ -10,6 +10,8 @@ use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\NewChoicesReader;
@@ -97,6 +99,9 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         // 809.1.c — ce que les cibles DÉJÀ choisies coûtent, et ce que les suivantes coûteront au
         // minimum (`#le-surcout-court`).
         private RiftboundDeflectCost $deflect,
+        // 355.3 / 136.2.c (task-190) — combien d'exemplaires d'une capacité modale la source porte
+        // (`#un-mode-par-exemplaire`), lu par la source unique (`TextCopies` `#la-source-unique`).
+        private PrintedCharacteristics $printed,
     ) {
     }
 
@@ -1121,7 +1126,14 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         ModeQuestion $question,
         int $rank,
     ): bool {
-        if ($question->notChosenThisTurn && $board->turnLedger()->modeChosen($sourceInstanceId, $abilityIndex, $rank)) {
+        // <a id="un-mode-par-exemplaire"></a>
+        // 355.3 / 136.2.c (task-190) — « *Choose one you haven't chosen this turn* » borne CHAQUE
+        // exemplaire de la capacité : une source qui la porte N fois peut retenir un même mode N fois
+        // par tour, un par exemplaire. Les exemplaires sont identiques, donc le registre compte et ne
+        // dit pas lequel a servi — toute suite dont chaque mode tient sous N se répartit entre eux.
+        if ($question->notChosenThisTurn
+            && $board->turnLedger()->modeChoices($sourceInstanceId, $abilityIndex, $rank) >= $this->copiesOf($board, $sourceInstanceId, $section)
+        ) {
             return false;
         }
 
@@ -1269,5 +1281,15 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         // contrôleur tient le seuil à l'instant de la question (`CompiledEffect` `#un-pas-garde`).
         return $this->effects->compileAt($address, $item->delayedStepIndex)
             ->effect?->targetRequirements($board, $item->controllerIndex) ?? [];
+    }
+
+    /** `#un-mode-par-exemplaire` — un Effect Text ou une capacité accordée vient d'un autre texte, une fois. */
+    private function copiesOf(Boardgame $board, string $sourceInstanceId, AbilitySection $section): int
+    {
+        $source = $board->findCard($sourceInstanceId);
+
+        return $section === AbilitySection::RulesText && $source !== null
+            ? TextCopies::of($board, $source, $this->printed)
+            : 1;
     }
 }
