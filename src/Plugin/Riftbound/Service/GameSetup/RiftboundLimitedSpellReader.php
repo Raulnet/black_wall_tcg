@@ -23,7 +23,14 @@ final readonly class RiftboundLimitedSpellReader implements LimitedSpellReader
 
     public function playable(Boardgame $game, int $seatIndex, CardInstance $spell): bool
     {
+        $additional = $this->effects->cardAdditionalCostOf($spell->cardId);
+
         return $this->effects->compile($spell->cardId)->isExecutable
-            && $this->targets->satisfiable($game, $seatIndex, $spell->cardId);
+            && $this->targets->satisfiable($game, $seatIndex, $spell->cardId)
+            // 204.2.a / 357.2 (task-185) — un coût additionnel OBLIGATOIRE qui désigne sans candidate
+            // (`Sacrifice` sans unité amie [Mighty]) ne peut pas être payé : le sort n'est pas joué
+            // (419.3.c), la garde que l'offre de la main pose déjà (`RiftboundPlayableCards`).
+            && ($additional === null || $additional->optional
+                || $this->targets->costDesignations($game, $seatIndex, $additional->costs));
     }
 }

@@ -34,6 +34,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundChoiceActions;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundLimitedSpellReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPaymentAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
@@ -97,6 +98,10 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         $board->player(0)->base->add(new CardInstance('p0:small', self::VANILLA, 0, 0, ZoneId::Base));
         $this->fund($board);
         self::assertFalse($this->isOffered($board, 'p0:sacrifice'), 'rule 708 : aucune unité Mighty');
+        self::assertFalse(
+            $this->service(RiftboundLimitedSpellReader::class)->playable($board, 0, new CardInstance('p0:pool', self::SACRIFICE, 0, 0, ZoneId::MainDeck)),
+            'rule 204.2.a / 419.3.c : joué par un effet, le coût obligatoire impayable le laisse où il est',
+        );
 
         $board->player(0)->base->add(new CardInstance('p0:big', self::MIGHTY, 0, 0, ZoneId::Base));
         self::assertTrue($this->isOffered($board, 'p0:sacrifice'));
