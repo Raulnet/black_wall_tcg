@@ -87,9 +87,12 @@ liste.
   Counter, la défausse, la fin de résolution d'un sort), comme `RevealFromDeck` (189) l'a fait pour
   la révélation : **un passage obligé**, pas quatre appels.
 
-C'est la carte la plus lourde de la task ; si le passage obligé « vers le Trash » demande une task à
-part, le nommer avec son coût et faire entrer les trois autres textes seulement si la carte reste
-VRAIE sans le quatrième — elle ne l'est pas (le combo repose sur lui) : refus nommé alors.
+C'est la carte la plus lourde de la task. **Décision Raulnet (2026-10-07) : si elle est trop
+complexe, elle devient une task dédiée.** Concrètement : si, au relevé d'entrée, le passage obligé
+« vers le Trash » ou le Skip de la Draw Phase demande plus qu'une tranche, la carte garde un refus
+NOMMÉ ici (raison et coût), et la T3 devient le **cadrage** de cette task dédiée — les quatre textes,
+le passage obligé, les sites relevés — écrit dans le dossier, prêt à lancer. Faire entrer trois
+textes sur quatre n'est pas une option : le combo repose sur le quatrième, la carte serait fausse.
 
 ## 8. Affectionate Poro — « *When a combat that I was in ends, if I haven't been dealt damage this turn, draw 1.* » (459, 466, 417.1)
 
