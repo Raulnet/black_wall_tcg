@@ -162,6 +162,14 @@ final readonly class CreatedToken
          * `Guards!`) : l'exécuteur note l'instance au rang (`EffectExecutor` `#le-token-cite`).
          */
         public bool $cited = false,
+        /**
+         * <a id="la-ou-le-move-est-parti"></a>
+         * **420.1 / 197 — « *When I move from a location, play a Sprite THERE* »** (`Lillia, Fae Fawn`,
+         * task-181) : la case est la Location que le Move du fait a QUITTÉE, lue sur sa charge utile
+         * (`EventFact::MovedFrom`, schéma 1.63) à la résolution — Base comprise, une Base étant une
+         * Location (197). Exclusif des deux autres lectures de la 439.2 (`choosesLocation`, « *here* »).
+         */
+        public bool $atTheMoveOrigin = false,
     ) {
     }
 }

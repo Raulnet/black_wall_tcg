@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
@@ -89,7 +91,16 @@ final readonly class Stun
         // 423.1.a.1 — l'événement porte l'unité qui vient de le devenir, pour la raison de tous les
         // autres : `Eclipse Herald` dit « *When you stun an **enemy** unit* », donc le déclenchement
         // a besoin de savoir laquelle pour lire son filtre (383.4.a, `EmittedEvent` `#a-quoi`).
-        $game->emit(new EmittedEvent(GameEvent::UnitStunned, $seatIndex, $unit->instanceId));
+        // 383.4.a (task-181, schéma 1.79) — et le LIEU où il lui est arrivé : « *you may move me to
+        // THAT battlefield* » (`Vex, Mocking`) le relit à la résolution, quand l'unité a pu mourir
+        // ou bouger (`EventFact` `#la-ou-le-fait-est-arrive`).
+        $where = $game->locationOf($unit->instanceId);
+        $game->emit(new EmittedEvent(
+            GameEvent::UnitStunned,
+            $seatIndex,
+            $unit->instanceId,
+            facts: $where === null ? EventFacts::none() : EventFacts::none()->with(EventFact::At, $where),
+        ));
 
         return true;
     }

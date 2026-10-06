@@ -1292,7 +1292,7 @@ final class Boardgame implements \JsonSerializable
      * « ***aucun regard n'a précédé une révélation*** », lecture EXACTE : le compilateur refusait
      * `replacement:reveal`. La relecture **LÈVE** sur une valeur qui n'est pas une chaîne.
      */
-    public const SCHEMA_VERSION = '1.78';
+    public const SCHEMA_VERSION = '1.79';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

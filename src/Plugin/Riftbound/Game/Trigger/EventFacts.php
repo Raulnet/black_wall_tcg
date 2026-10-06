@@ -127,6 +127,14 @@ final readonly class EventFacts implements \JsonSerializable
         return is_string($value) ? $value : null;
     }
 
+    /** 383.4.a (task-181) — la Location de l'objet du fait au moment du fait (`EventFact` `#la-ou-le-fait-est-arrive`). */
+    public function at(): ?string
+    {
+        $value = $this->values[EventFact::At->value] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
     /** 811.1.d.2 (task-175) — le Battlefield où le permanent joué était caché (`EventFact` `#joue-depuis-la-face-cachee`). */
     public function hiddenAt(): ?string
     {

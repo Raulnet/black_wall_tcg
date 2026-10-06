@@ -164,6 +164,7 @@ final readonly class RiftboundSeatStateView
             $instruction->waivesEnergyCost => 'waives_energy_cost',
             $instruction->grantsRepeatAtItsCost => 'grants_repeat',
             $instruction->hidesIgnoringCosts => 'hides_ignoring_costs',
+            $instruction->looksAtFacedownCards => 'looks_at_facedown_cards',
             $instruction->preventsSpellAndAbilityDamage => 'prevents_spell_and_ability_damage',
             default => null,
         };

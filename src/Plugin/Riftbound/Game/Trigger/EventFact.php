@@ -174,6 +174,17 @@ enum EventFact: string
      */
     case OfGear = 'of_gear';
 
+    /**
+     * <a id="la-ou-le-fait-est-arrive"></a>
+     * **383.4.a / 423.1 — la Location de l'OBJET du fait au moment du fait** (schéma 1.79, task-181,
+     * `Vex, Mocking` : « *When you [Stun] an enemy unit at a battlefield, you may move me to THAT
+     * battlefield* »), `base:{siège}` ou `battlefield:{rang}`, ABSENTE pour un fait qui ne la pose pas.
+     * Posée par le site unique du Stun (`Stun::perform()`), et c'est elle qui rend « *that battlefield* »
+     * exact quand l'unité étourdie meurt ou bouge avant la résolution : le lieu du fait n'est pas
+     * celui où l'objet se trouve ENSUITE. Lue par `EffectExecutor` `#avec-lobjet-du-fait`.
+     */
+    case At = 'at';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -194,6 +205,7 @@ enum EventFact: string
             self::Alone => '740.2.a',
             self::HiddenAt => '811.1.d.2',
             self::OfGear => '377.2.a',
+            self::At => '383.4.a',
         };
     }
 
@@ -213,7 +225,7 @@ enum EventFact: string
             self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned, self::Buffed,
             self::Alone, self::CauseUnit, self::OfGear => is_bool($value),
             // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.
-            self::MovedFrom, self::ChosenAt => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,
+            self::MovedFrom, self::ChosenAt, self::At => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,
             // 811.1.d.2 — un Battlefield, jamais une Base : une carte ne se cache qu'à un Battlefield.
             self::HiddenAt => is_string($value) && preg_match('/^battlefield:\d+$/', $value) === 1,
         };

@@ -952,10 +952,28 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 420.1 / 197 (task-181) — « *play a Sprite THERE* » : la case est la Location que le Move du
+        // fait a quittée, une coordonnée du FAIT comme celle d'en dessous (`CreatedToken`
+        // `#la-ou-le-move-est-parti`). Un fait sans origine fait ignorer l'instruction (359.3.e.6).
+        if ($step->token?->atTheMoveOrigin === true) {
+            $there = $facts->movedFrom();
+
+            if ($there !== null) {
+                $this->createTokens(
+                    $game,
+                    $seatIndex,
+                    $step,
+                    str_starts_with($there, ZoneId::Base->value . ':') ? PlayLocation::base() : PlayLocation::fromId($there),
+                );
+            }
+
+            return;
+        }
+
         // 420.1 / 383.4.a — « *moved WITH IT* » : la destination est une coordonnée du FAIT, que
         // seul ce rang connaît ({@see EffectStep} `#avec-lobjet-du-fait`).
         if ($step->movesWithEventObject) {
-            $this->moveWithEventObject($game, $step, $chosen, $sourceInstanceId, $identity);
+            $this->moveWithEventObject($game, $step, $chosen, $sourceInstanceId, $identity, $facts);
 
             return;
         }
@@ -2964,9 +2982,14 @@ final readonly class EffectExecutor
         ?string $chosen,
         ?string $sourceInstanceId,
         EventIdentity $identity,
+        EventFacts $facts = new EventFacts(),
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
-        $there = $identity->instanceId === null ? null : $game->locationOf($identity->instanceId);
+        // 383.4.a (task-181) — la Location que le fait a NOTÉE l'emporte : c'est là qu'il est arrivé
+        // (« *that battlefield* », `Vex, Mocking`), l'objet a pu bouger ou périr depuis. À défaut,
+        // là où l'objet se trouve maintenant (« *with it* », `Stealthy Pursuer`).
+        $there = $facts->at()
+            ?? ($identity->instanceId === null ? null : $game->locationOf($identity->instanceId));
 
         if ($card === null || $there === null || $game->locationOf($card->instanceId) === $there) {
             return;
@@ -3956,6 +3979,9 @@ final readonly class EffectExecutor
         array $targets,
         ?string $sourceInstanceId,
         EventIdentity $identity = new EventIdentity(),
+        // 383.4.a (task-181) — la charge utile du fait, pour un « *you may move me to THAT
+        // battlefield* » (`#avec-lobjet-du-fait`).
+        EventFacts $facts = new EventFacts(),
     ): void {
         $step = $effect->steps[$stepIndex] ?? null;
 
@@ -3968,7 +3994,7 @@ final readonly class EffectExecutor
             ));
         }
 
-        $this->perform($game, $seatIndex, $step, $stepIndex, $targets, $sourceInstanceId, $effect->address, purpose: $effect->purpose, identity: $identity);
+        $this->perform($game, $seatIndex, $step, $stepIndex, $targets, $sourceInstanceId, $effect->address, $facts, purpose: $effect->purpose, identity: $identity);
     }
 
     /**

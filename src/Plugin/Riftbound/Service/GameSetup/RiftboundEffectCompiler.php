@@ -3328,6 +3328,12 @@ final readonly class RiftboundEffectCompiler
      */
     private function triggeredBaseCost(mixed $node): array
     {
+        $headed = self::headedByAPaidMay($node);
+
+        if ($headed !== null) {
+            return $headed === $node ? [null, null, $node] : $this->triggeredBaseCost($headed);
+        }
+
         if (!is_array($node) || ($node['kind'] ?? null) !== 'cost_gated') {
             return [null, null, $node];
         }
@@ -4371,6 +4377,59 @@ final readonly class RiftboundEffectCompiler
      * occupants ; « *play me* » payé DEUX fois rendait l'un et l'autre injouables sur un pool que
      * leur prix couvre.
      */
+    /**
+     * <a id="le-may-en-tete-dune-sequence"></a>
+     * **383.3.a / 383.3.b — « *you may pay [1]. If you do, X. If it's a spell, Y* » : le « *you
+     * may* » en TÊTE d'une séquence est celui de la capacité** (task-181, `Diana, Lunari`).
+     *
+     * ```
+     * 383.3.a. If a Triggered Ability says "you may" … as the first part of its Effect, the
+     *          controller of its source will choose whether or not to perform the Triggered
+     *          Ability during finalization.
+     * 383.3.b. If a Triggered Ability contains a cost … immediately following the "you may" that
+     *          appears as the first part of the effect, that cost is treated as the base cost …
+     * ```
+     *
+     * La grammaire écrit la seconde phrase en SŒUR de la porte, donc la porte n'est plus l'effet
+     * entier et la lecture de tête ne la voyait pas : la séquence redescendait dans l'aplatissement,
+     * où une porte NICHÉE se décide en résolution (383.3.a.3) — la mauvaise règle, et un `then` qui
+     * ne peut pas y regarder le dessus du deck (`#les-rangs-dune-branche`). La séquence est donc
+     * réécrite en une porte de tête dont le `then` porte la suite : `[gate, rest…]` →
+     * `gate{then: [then, rest…]}`. Les phrases qui suivent ne s'exécutent que si la capacité est
+     * accomplie, ce que la 383.3.a.2 dit (« *considered to have not triggered* »).
+     *
+     * **Borné au coût de RESSOURCES** (« *pay [N]* »), le seul que la phrase « *you may pay* » écrive.
+     * Une porte qui DÉSIGNE (355.12) ou qui épuise sa source garde la lecture qu'elle a (`Void
+     * Burrower`, `#accepter-ouvre-le-lot`) : l'élargir la ferait changer de moment sans que cette
+     * task en mesure le coût — nommé dans ses écarts.
+     *
+     * @return mixed|null la porte réécrite, le nœud inchangé quand la porte ne se lit pas ainsi, ou
+     *                    `null` quand le nœud n'est pas une séquence ouverte par une porte
+     */
+    private static function headedByAPaidMay(mixed $node): mixed
+    {
+        if (!is_array($node) || ($node['kind'] ?? null) !== 'sequence') {
+            return null;
+        }
+
+        $steps = array_values(is_array($node['steps'] ?? null) ? $node['steps'] : []);
+        $gate = $steps[0] ?? null;
+
+        if (!is_array($gate) || ($gate['kind'] ?? null) !== 'cost_gated' || count($steps) < 2) {
+            return null;
+        }
+
+        if (($gate['optional'] ?? null) !== true || ($gate['else'] ?? null) !== null
+            || ($gate['cost']['kind'] ?? null) !== 'resource' || ($gate['then'] ?? null) === null
+        ) {
+            return $node;
+        }
+
+        $gate['then'] = ['kind' => 'sequence', 'steps' => [$gate['then'], ...array_slice($steps, 1)]];
+
+        return $gate;
+    }
+
     private static function pricedByTheBaseCost(mixed $then): mixed
     {
         if (!is_array($then) || ($then['kind'] ?? null) !== 'action'
@@ -4731,6 +4790,16 @@ final readonly class RiftboundEffectCompiler
         // pareil), et le fait doit être un Move (le seul qui porte une origine).
         $departsFromHere = ($subject['direction'] ?? null) === TriggerSubject::DIRECTION_FROM;
 
+        // <a id="depuis-une-location"></a>
+        // 197 / 420.1 (task-181) — « *When I move FROM A LOCATION* » (`Lillia, Fae Fawn`) : une Base et
+        // un Battlefield sont deux Locations, donc tout Move en quitte une et la phrase ne restreint
+        // rien qu'un `move_completed` ne dise déjà. Lue comme `location: any` sans borne d'origine ;
+        // le « *there* » de l'effet relit l'origine sur la charge utile (`CreatedToken`
+        // `#la-ou-le-move-est-parti`).
+        if ($departsFromHere && $location === TriggerSubject::LOCATION_ANY && $events === [GameEvent::MoveCompleted]) {
+            $departsFromHere = false;
+        }
+
         // <a id="depuis-un-battlefield"></a>
         // 447.1 (task-168) — « *When I move FROM A BATTLEFIELD* » (`Harpoon Squad`) : l'Origine est
         // n'importe quel Battlefield, lue sur la même charge utile (`TriggerListener` `#depuis-ici`).
@@ -4745,6 +4814,18 @@ final readonly class RiftboundEffectCompiler
         [$turnOwner, $window, $restrictionOrdinal, $qualifiers, $origin, $designation] = $this->circumstances($subject);
         $this->assertDesignationIsOnADesignation($designation, $events);
         $ordinal = $this->reconcileOrdinals($filterOrdinal, $restrictionOrdinal);
+
+        // <a id="role-self-ici"></a>
+        // 359.3.f.1 / 383.4.a (task-181) — « *When a showdown begins HERE* » (`Diana, Lunari`) :
+        // `role: self` sur un sujet `any/here` ne nomme AUCUN joueur. Le fait arrive à un LIEU, et
+        // la grammaire écrit `self` pour dire que ce lieu est celui de la source — ce que
+        // `location: here` compare déjà (`EmittedEvent::concerns()`). Il n'y a donc aucun siège à
+        // comparer : c'est `role: none` (`#role-none`), sans référence à redire.
+        if ($role === self::SELF_ROLE && $object === TriggerSubject::OBJECT_ANY
+            && $location === TriggerSubject::LOCATION_HERE
+        ) {
+            $role = self::NONE_ROLE;
+        }
 
         // `role: self` ne se compare qu'accolé à `object: self` — voir `#role-self`. Refusé ici et
         // pas plus haut parce que c'est la PAIRE qui décide, et que le compte reste `role:self`.
@@ -7830,6 +7911,23 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
+            // <a id="regarder-les-cartes-cachees"></a>
+            // 128.4 / 129.4 — « *You can look at their facedown cards this turn* » (`Scuttle Crab`,
+            // task-181) : une permission de LECTURE posée sur le contrôleur pour le tour, la forme de
+            // `#cacher-sans-payer` — aucun objet n'est modifié, c'est une passive RETARDÉE (390.4)
+            // que le site qui sert une carte cachée lit ({@see DelayedInstruction}
+            // `#regarder-les-cartes-cachees`).
+            if ($this->isTurnPermissionOfTheController($node, 'look_at_facedown_cards')) {
+                $this->push($steps, $bindings, new EffectStep(new DelayedInstruction(
+                    DelayedWindow::ThisTurn,
+                    DelayedQuantifier::Each,
+                    null,
+                    looksAtFacedownCards: true,
+                )), $node);
+
+                return;
+            }
+
             // 477.1 / 355.5 — un référent de Trait non lié est une SECONDE désignation, posée avant
             // (`#le-referent-est-une-designation`). Sans effet sur tout autre modificateur.
             $node = $this->designateTheTraitReferent($node, $steps, $bindings);
@@ -8240,11 +8338,22 @@ final readonly class RiftboundEffectCompiler
      */
     private function isHideIgnoringCosts(array $node): bool
     {
+        return $this->isTurnPermissionOfTheController($node, 'hide_ignoring_costs');
+    }
+
+    /**
+     * Une permission accordée au CONTRÔLEUR pour le tour et à personne d'autre — `#cacher-sans-payer`,
+     * `#regarder-les-cartes-cachees`. Toute autre forme garde le refus `modifier:operation:grant_permission`.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function isTurnPermissionOfTheController(array $node, string $permissionId): bool
+    {
         $duration = is_array($node['duration'] ?? null) ? $node['duration'] : [];
         $target = is_array($node['target'] ?? null) ? $node['target'] : [];
 
         return ($node['operation'] ?? null) === 'grant_permission'
-            && ($node['permissionId'] ?? null) === 'hide_ignoring_costs'
+            && ($node['permissionId'] ?? null) === $permissionId
             && ($duration['kind'] ?? null) === 'this_turn' && ($duration['condition'] ?? null) === null
             && ($target['determiner'] ?? null) === self::SELF_DETERMINER
             && ($target['reference'] ?? null) === ['role' => 'controller']
@@ -8908,7 +9017,8 @@ final readonly class RiftboundEffectCompiler
         // la question : « *Non-Unit Gear* » dit `unit` d'abord (la seule carte du corpus qui soit
         // les deux est refusée par son texte, `src/Plugin/Riftbound/.agent/moteur/14-couts-additionnels.md#la-seule-unite-gear`).
         $isUnit = in_array('unit', $types, true);
-        [$choosesLocation, $fromSource] = $this->tokenDestination($node, $isUnit);
+        $atTheMoveOrigin = $isUnit && self::namesTheMoveOrigin($node['destination'] ?? null);
+        [$choosesLocation, $fromSource] = $atTheMoveOrigin ? [false, false] : $this->tokenDestination($node, $isUnit);
 
         // 184.1 — l'état d'entrée est CELUI QUE L'EFFET ÉCRIT, et le descripteur le porte
         // (`CreatedToken` `#le-descripteur-ecrit-letat`). Mesuré : les 32 nœuds Gold disent
@@ -8926,6 +9036,7 @@ final readonly class RiftboundEffectCompiler
                 declared: $declared,
                 // 359.3.e.14 (task-168) — `#le-token-cite`.
                 cited: is_string($node['bindingId'] ?? null),
+                atTheMoveOrigin: $atTheMoveOrigin,
             ),
             // 439.2.b.1 — la case est une QUESTION (`#ou-le-token-arrive`), et l'arrêt qui la pose
             // est celui de la 449.1 réemployé : même `stage`, même identifiant, aucun schéma.
@@ -9113,6 +9224,21 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
+    /**
+     * `CreatedToken` `#la-ou-le-move-est-parti` — « *play a Sprite THERE* » sous « *When I move FROM a
+     * location* » : la grammaire écrit la Location quittée `{role: event_param, eventParam: from}`,
+     * sans liaison ni filtre. Toute autre forme garde la lecture de `tokenDestination()`.
+     */
+    private static function namesTheMoveOrigin(mixed $destination): bool
+    {
+        $location = is_array($destination) && is_array($destination['location'] ?? null) ? $destination['location'] : [];
+
+        return ($location['reference'] ?? null) === ['role' => self::EVENT_PARAM_ROLE, 'eventParam' => 'from']
+            && ($location['bindingId'] ?? null) === null
+            && ($location['filter'] ?? []) === []
+            && ($location['zone'] ?? null) === null;
+    }
+
     private function assertTokenIsCreatedHere(mixed $destination, bool $isUnit): void
     {
         // 359.2.d — un Gear non-Unit entre à la Base et nulle part ailleurs, donc une garnison ne
@@ -15649,11 +15775,10 @@ final readonly class RiftboundEffectCompiler
      * il rougira — le lieu serait alors celui d'un autre objet, que rien ici ne saurait nommer.
      * C'est le dispositif d'`UnemittedEventTest`, une table tenue fermée **sur le corpus**.
      *
-     * **`location_of_event_param` reste REFUSÉ par son nom** (`Vex, Mocking`) : « *the location of
-     * the unit you stunned* » nomme un OBJET du fait, et ni `PendingTrigger` ni `ChainItem` ne le
-     * portent jusqu'à la résolution — le lire du plateau demanderait de désigner « l'unité
-     * stunned » quand il peut y en avoir deux, c'est-à-dire d'inventer un fait. Ce qui le
-     * débloquerait est une charge utile d'événement de plus, donc une montée de schéma.
+     * **`location_of_event_param` se lit depuis la task-181** (`Vex, Mocking`, `#le-lieu-du-fait`) :
+     * « *the location of the unit you stunned* » nomme un OBJET du fait, et le fait NOTE désormais
+     * où il lui est arrivé (`EventFact` `#la-ou-le-fait-est-arrive`, schéma 1.79) — c'est ce qui
+     * manquait, deux unités pouvant être étourdies et l'une d'elles avoir bougé ou péri depuis.
      *
      * @param array<string, mixed> $to
      * @param array<string, int>   $bindings 359.3.e.14 — les liaisons connues (`#la-ou-est-le-designe`)
@@ -15749,6 +15874,24 @@ final readonly class RiftboundEffectCompiler
         // depuis le schéma 1.52 (`EventIdentity`) — relue à l'exécution, là où l'unité suivie
         // vient d'arriver, Base comprise : la carte suit l'unité, le `zoneId` que la grammaire
         // écrit par défaut n'y ajoute rien.
+        // <a id="le-lieu-du-fait"></a>
+        // 383.4.a / 423.1 (task-181) — « *you may move me to THAT battlefield* » (`Vex, Mocking`) :
+        // `location_of_event_param` nomme la Location de l'objet du FAIT — la même destination que
+        // « *with it* », que l'exécutant lit d'abord sur la Location que le fait a NOTÉE (`EventFact`
+        // `#la-ou-le-fait-est-arrive`, schéma 1.79), puis sur le plateau quand le fait n'en note
+        // aucune. Seuls `unit` et `card` nomment l'objet du fait ; un autre paramètre garde son refus.
+        $eventObject = ($reference['role'] ?? null) === 'location_of_event_param'
+            && in_array($reference['eventParam'] ?? null, ['unit', 'card'], true);
+
+        if ($eventObject && $filter === []) {
+            return new MoveZoneShape(
+                false,
+                $origin->fromBattlefield,
+                $origin->fromSourceLocation,
+                toEventObjectLocation: true,
+            );
+        }
+
         if (($reference['role'] ?? null) === 'target_binding'
             && ($reference['targetBindingId'] ?? null) === 'trigger_subject'
             && $filter === []

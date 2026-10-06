@@ -344,14 +344,17 @@ final class TriggerSubjectTest extends TestCase
 
     /**
      * `Lillia, Fae Fawn` (unl-082-219) - "When I move FROM A LOCATION, play a 3 [M] Sprite
-     * token there." A place this closed vocabulary cannot say: neither a Battlefield nor the
-     * source's own Location, but either of them (141.1.a.1). It stays `unrecorded`, and that is
-     * the point of adding a vocabulary rather than a catch-all - `docs/CARDAST.md` §2's
-     * "consuming without representing is worse than leaving it visible", applied to a place.
+     * token there." Read since task-181: 197 makes a Base and a Battlefield both Locations, so the
+     * phrase restricts nothing - every Move leaves one (420.1). It is `any` with `from`, the
+     * direction kept so the effect's "there" (`event_param: from`) still names an origin.
      */
-    public function test_a_place_outside_the_vocabulary_is_still_unrecorded(): void
+    public function test_from_a_location_is_any_location_left(): void
     {
-        self::assertSame('unrecorded', $this->subjectOf('unl-082-219')['location']);
+        $subject = $this->subjectOf('unl-082-219');
+
+        self::assertSame('any', $subject['location']);
+        self::assertSame('from', $subject['direction']);
+        self::assertSame('self', $subject['object']);
     }
 
     /**

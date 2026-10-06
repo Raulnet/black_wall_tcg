@@ -95,9 +95,8 @@ final class TriggerSubjectClassifier
      * to a card that says the opposite (Volibear, Imposing ogn-158-298 draws on a move to a
      * battlefield that is NOT its own).
      *
-     * WHAT IS NOT HERE IS AS MEASURED AS WHAT IS. `from a location` (Lillia unl-082-219),
-     * `the play area` (Treasure Trove) and `to a player's` (Ripper's Bay) each name a place this
-     * vocabulary cannot say (`a battlefield you control`, Nine-Tailed Fox ×3, is read since schema
+     * WHAT IS NOT HERE IS AS MEASURED AS WHAT IS. `the play area` (Treasure Trove) and `to a
+     * player's` (Ripper's Bay) each name a place this vocabulary cannot say (`a battlefield you control`, Nine-Tailed Fox ×3, is read since schema
      * 2.165 as `controlled_battlefield`), so they stay
      * `unrecorded` and stay journaled - §2's "consuming without representing is worse than
      * leaving it visible" is the whole reason this table is short.
@@ -115,6 +114,11 @@ final class TriggerSubjectClassifier
         [['at', 'a', 'battlefield zone'], TriggerSubject::LOCATION_BATTLEFIELD, null],
         [['from', 'my', 'location'], TriggerSubject::LOCATION_HERE, TriggerSubject::DIRECTION_FROM],
         [['from', 'here'], TriggerSubject::LOCATION_HERE, TriggerSubject::DIRECTION_FROM],
+        // "When I move from a location" (Lillia, Fae Fawn unl-082-219, task-181): 197 makes a Base
+        // and a Battlefield both Locations, so the phrase restricts nothing a Move does not already
+        // say - every Move leaves one (420.1). `any` with `from` is that statement, and it keeps the
+        // direction so the effect's "there" (`event_param: from`) still has an origin to read.
+        [['from', 'a', 'location'], TriggerSubject::LOCATION_ANY, TriggerSubject::DIRECTION_FROM],
     ];
 
     /**

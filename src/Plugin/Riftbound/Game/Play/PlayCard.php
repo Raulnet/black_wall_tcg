@@ -1667,6 +1667,7 @@ final readonly class PlayCard
                 $targets,
                 $item->instanceId,
                 $item->identity,
+                $item->facts,
             );
             $game->answerSuspendedResolution();
 

@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\VictoryScore;
 
@@ -171,6 +172,8 @@ final readonly class RiftboundBattlefieldView
         // task-177 — ce qu'une unité porte, servi par la même source qu'à la Base
         // (`RiftboundUnitState` `#une-seule-source`).
         private RiftboundUnitState $state,
+        // task-181 — la permission de lire les cartes cachées d'un autre (`#lire-par-permission`).
+        private DelayedAbilityReader $delayed,
     ) {
     }
 
@@ -223,7 +226,7 @@ final readonly class RiftboundBattlefieldView
                 'contestedBy' => $battlefield->contestedBy(),
                 'units' => $this->describeUnits($board, $battlefield, $described),
                 // 107.3.f — la ZONE est publique, sa carte est privée (`#la-facedown-zone`).
-                'facedown' => $this->describeFacedown($battlefield, $forSeat),
+                'facedown' => $this->describeFacedown($battlefield, $forSeat, $this->looksAtFacedownCards($board, $forSeat)),
             ];
         }
 
@@ -253,15 +256,16 @@ final readonly class RiftboundBattlefieldView
      *
      * @return array<string, mixed>
      */
-    private function describeFacedown(Battlefield $battlefield, ?int $forSeat): array
+    private function describeFacedown(Battlefield $battlefield, ?int $forSeat, bool $permitted = false): array
     {
         $cards = $battlefield->facedownZone->cards();
 
         $facedown = ['count' => count($cards)];
 
         // 107.3.c — seul le contrôleur du lieu peut y cacher, donc lui seul a une carte à lire.
-        // `null` pour un spectateur, qui n'en contrôle aucun.
-        if ($forSeat === null || $battlefield->controllerIndex() !== $forSeat || $cards === []) {
+        // `null` pour un spectateur, qui n'en contrôle aucun. `#lire-par-permission` — sauf qu'une
+        // carte en donne le droit à un autre siège pour le tour.
+        if ($forSeat === null || ($battlefield->controllerIndex() !== $forSeat && !$permitted) || $cards === []) {
             return $facedown;
         }
 
@@ -273,6 +277,31 @@ final readonly class RiftboundBattlefieldView
                 'hiddenAtTurn' => $card->hiddenAtTurn(),
             ], $cards),
         ];
+    }
+
+    /**
+     * <a id="lire-par-permission"></a>
+     * **128.4 / 129.4 — ce siège peut-il lire les cartes cachées d'un autre ce tour ?** (task-181,
+     * `Scuttle Crab` : « *You can look at their facedown cards this turn* »). Une carte face cachée est
+     * Private et seul son contrôleur la lit (128.4) ; la permission est une passive retardée posée sur
+     * le siège de l'entrée ({@see \App\Plugin\Riftbound\Game\Effect\DelayedInstruction}
+     * `#regarder-les-cartes-cachees`), qui ouvre `cards` pour lui sur CHAQUE Facedown Zone. « *their* »
+     * (l'adversaire choisi) n'est pas porté par l'artefact ; en Duel il n'y a qu'un adversaire, donc
+     * toute carte cachée qu'il ne contrôle pas est la sienne. Un spectateur n'en a jamais.
+     */
+    private function looksAtFacedownCards(Boardgame $board, ?int $forSeat): bool
+    {
+        if ($forSeat === null) {
+            return false;
+        }
+
+        foreach ($board->delayedAbilities() as $entry) {
+            if ($entry->controllerIndex === $forSeat && $this->delayed->read($entry)?->looksAtFacedownCards === true) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

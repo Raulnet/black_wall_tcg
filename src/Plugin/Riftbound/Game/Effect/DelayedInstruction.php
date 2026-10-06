@@ -232,6 +232,17 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * stockée : l'entrée retardée existe depuis la 1.38.
          */
         public ?int $preventsNextDamage = null,
+        /**
+         * <a id="regarder-les-cartes-cachees"></a>
+         * **128.4 / 129.4 — « *You can look at their facedown cards this turn* »** (`Scuttle Crab`,
+         * task-181) : la ONZIÈME charge utile, une permission de LECTURE posée sur un JOUEUR — le
+         * siège de l'entrée — pour le tour. Une carte face cachée est Private (129.4), donc seul son
+         * contrôleur la lit (128.4) ; la carte écrit l'exception, bornée au tour. Lue par le seul site
+         * qui sert une carte cachée ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundBattlefieldView}
+         * `#la-facedown-zone`). **`$applies` reste `null`** : la population est celle que la 129.4 rend
+         * privée. Recompilée, jamais stockée.
+         */
+        public bool $looksAtFacedownCards = false,
     ) {
         if ($waivesEnergyCost && $applies === null) {
             // `#jouer-sans-lenergie` — la permission décrit la carte qu'elle laisse jouer (355.9.b).
@@ -247,7 +258,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             + ($triggered === null ? 0 : 1) + ($bonusDamage === null ? 0 : 1)
             + ($replacement === [] ? 0 : 1) + ($preventsSpellAndAbilityDamage ? 1 : 0)
             + ($hidesIgnoringCosts ? 1 : 0) + ($waivesEnergyCost ? 1 : 0) + ($grantsRepeatAtItsCost ? 1 : 0)
-            + ($preventsNextDamage === null ? 0 : 1);
+            + ($preventsNextDamage === null ? 0 : 1) + ($looksAtFacedownCards ? 1 : 0);
 
         if ($payloads !== 1) {
             // Du code moteur qui s'est trompé, jamais un joueur : le compilateur ne construit ce
@@ -262,7 +273,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
         }
 
         if ($triggered === null && $replacement === [] && !$hidesIgnoringCosts && $preventsNextDamage === null
-            && $applies === null
+            && !$looksAtFacedownCards && $applies === null
         ) {
             // 390.4 — une passive retardée DÉCRIT la population qu'elle atteint (355.9.b) ; sans
             // elle, ses deux lecteurs ne sauraient de quel objet ils parlent. **Un Replacement
@@ -319,6 +330,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->waivesEnergyCost,
             $this->grantsRepeatAtItsCost,
             $this->preventsNextDamage,
+            $this->looksAtFacedownCards,
         );
     }
 
@@ -353,6 +365,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             waivesEnergyCost: $this->waivesEnergyCost,
             grantsRepeatAtItsCost: $this->grantsRepeatAtItsCost,
             preventsNextDamage: $this->preventsNextDamage,
+            looksAtFacedownCards: $this->looksAtFacedownCards,
         );
     }
 
@@ -383,6 +396,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             waivesEnergyCost: $this->waivesEnergyCost,
             grantsRepeatAtItsCost: $this->grantsRepeatAtItsCost,
             preventsNextDamage: $this->preventsNextDamage,
+            looksAtFacedownCards: $this->looksAtFacedownCards,
         );
     }
 
