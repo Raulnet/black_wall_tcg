@@ -383,3 +383,16 @@ avec « *enemy* », écrit pour le Mode à équipes. Mesure : [task-181](../../.
 **« *A SPELL WITH ENERGY COST [4] OR MORE* » EST UN PLANCHER DU COÛT IMPRIMÉ** (206, 355.9.b, task-181 — `Fate
 Weaver`) : `TargetCostBound` lit `greater_than_or_equal` comme le plafond lit `less_than_or_equal`
 (`#un-plancher`). Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+
+<a id="lui-et-aucun-autre"></a>
+**« *AN ENEMY SPELL OR ABILITY THAT CHOOSES IT AND NO OTHER FRIENDLY UNIT* » BORNE CE QUE L'ITEM A CHOISI** (359.3.e.9.a,
+383.4.b.3, task-182 — `Repulse`) : `TargetRequirement::$choosesOnlyStep` nomme le rang de l'unité choisie, et l'item visé
+doit l'avoir désignée SEULE parmi ce que `chooses` admet — un objet resté sur le Board compte même invalidé, un objet
+parti hors du Board ne compte plus. Le rang cité porte la 355.16 (`boundRank()`) : on ne choisit pas une unité qu'aucun
+item ennemi ne vise seule. Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).
+
+<a id="le-trash-den-face"></a>
+**« *UP TO 3 CARDS FROM OPPONENTS' TRASHES* » EST UNE POPULATION DE CIBLES** (355.10.a, 355.13, 416.5, task-182 —
+`Disposal Order`) : le Trash est Public, ses cartes sont des cibles ; `chooseZone()` rend le Trash du camp ennemi
+(`zoneOwner: Enemy`, un seul adversaire en Duel), et « *their owners recycle them* » redit les cartes du rang lié,
+toutes ensemble, chacune sous le Main Deck de son propriétaire (`recycleTargets()`). Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).

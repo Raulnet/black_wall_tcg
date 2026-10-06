@@ -311,3 +311,8 @@ sur un sujet `any/here` se lit `role: none` — le fait arrive à un lieu, `loca
 Battlefield sont deux Locations, donc la grammaire écrit `location: any` avec `direction: from`, et le compilateur
 n'y pose aucune borne d'origine ; le « *there* » de l'effet relit l'origine sur la charge utile du fait
 (`CreatedToken` `#la-ou-le-move-est-parti`). Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+
+<a id="un-tag-exige"></a>
+**« *WHEN YOU PLAY ME OR ANOTHER DRAGON* » EXIGE UN TAG DU SUJET** (150.2, 383.2.a, task-182 — `Gentle Gemdragon`) :
+`filter.tags` est lu comme `filter.lacksTags` (`TriggerListener` `#avec-ce-tag`), sur les tags imprimés ou déclarés de
+l'objet du fait, qui survivent au changement de zone. Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).

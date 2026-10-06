@@ -232,3 +232,15 @@ La grammaire l'écrit en existence de la source (`determiner: self`, filtre vide
 `ThisBattlefieldIsControlled` — vrai quand le lieu a un contrôleur, le siège reçu n'étant jamais comparé (l'instance du
 carton garde son propriétaire). Le camp des populations se lit sur le contrôleur du lieu, par chaque collecteur.
 Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
+
+<a id="lxp-gagnee-ce-tour"></a>
+**« *IF YOU'VE GAINED XP THIS TURN* » SE LIT SUR LE JOUEUR, PAS SUR SON XP** (730.1, 730.2, task-182 — `Wily
+Newtfish`) : `Player::$xpGainedThisTurn` (schéma 1.80) somme les gains que `addXp()` pose et se vide avec le registre du
+tour ; une dépense ne défait pas le gain. `XpGainedThisTurn` est le troisième prédicat de `TurnHistoryConditionShape`, et
+il ne lit aucune Might : il porte la condition d'une passive. Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).
+
+<a id="a-tous-les-battlefields"></a>
+**« *UNITS AT BATTLEFIELDS* » EST LA POPULATION DE TOUS LES BATTLEFIELDS** (141.1.a.1, task-182 — `Gutter Palace`) : la
+grammaire l'écrit `zoneId: battlefield` sans lieu et `allLocations: true` ; `ExistenceConditionShape` la lit en
+`atBattlefield` (la Base exclue), comme `#dans-ta-base` lit la Base. La fin de partie par instruction est
+`Boardgame::winGame()` (195, task-159). Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).

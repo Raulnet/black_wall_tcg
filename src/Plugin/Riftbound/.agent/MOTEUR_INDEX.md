@@ -21,14 +21,14 @@
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 29 Ko | ~7203 | 24 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 16 Ko | ~3999 | 8 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 32 Ko | ~7948 | 32 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 21 Ko | ~5126 | 16 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 33 Ko | ~8261 | 34 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 22 Ko | ~5404 | 18 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 22 Ko | ~5528 | 22 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 27 Ko | ~6766 | 19 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 21 Ko | ~5317 | 14 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 22 Ko | ~5492 | 18 |
-| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 26 Ko | ~6440 | 21 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 26 Ko | ~6400 | 21 |
+| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 26 Ko | ~6587 | 22 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 26 Ko | ~6510 | 22 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5124 | 10 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 14 Ko | ~3401 | 8 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
@@ -191,6 +191,8 @@
 | `#le-type-qui-departage` | [`10-ciblage.md`](moteur/10-ciblage.md#le-type-qui-departage) | « *COUNTER THAT SPELL AND GIVE THAT UNIT* » REDISENT LEUR ANTÉCÉDENT PAR SON TYPE | 359.3.e |
 | `#le-meme-controleur-du-groupe` | [`10-ciblage.md`](moteur/10-ciblage.md#le-meme-controleur-du-groupe) | « *ANY NUMBER OF ENEMY UNITS WITH THE SAME CONTROLLER* » BORNE LE GROUPE | 355, 355.11.b |
 | `#un-plancher` | [`10-ciblage.md`](moteur/10-ciblage.md#un-plancher) | « *A SPELL WITH ENERGY COST [4] OR MORE* » EST UN PLANCHER DU COÛT IMPRIMÉ | 355.9 |
+| `#lui-et-aucun-autre` | [`10-ciblage.md`](moteur/10-ciblage.md#lui-et-aucun-autre) | « *AN ENEMY SPELL OR ABILITY THAT CHOOSES IT AND NO OTHER FRIENDLY UNIT* » BORNE CE QUE L'ITEM A CHOISI | 359.3.e.9, 383.4.b, 355.16 |
+| `#le-trash-den-face` | [`10-ciblage.md`](moteur/10-ciblage.md#le-trash-den-face) | « *UP TO 3 CARDS FROM OPPONENTS' TRASHES* » EST UNE POPULATION DE CIBLES | 355.10, 355, 416 |
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-carte-face-cachee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-face-cachee) | ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE | 107.3, 107.3.e, 190.2, 107.3.c, 107.3.f |
 | `#une-condition-se-compose` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-se-compose) | ET UNE CONDITION SE COMPOSE — `not`, `and`, `or` | 364.3.a, 323.2, 740.2.a, 476 |
@@ -207,6 +209,8 @@
 | `#le-power-du-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#le-power-du-tour) | « *IF YOU'VE SPENT AT LEAST [A][A] THIS TURN* » LIT LE COMPTE DU JOUEUR | 444, 364.3 |
 | `#un-fait-du-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#un-fait-du-tour) | UNE CONDITION D'USAGE PEUT LIRE LE REGISTRE DU TOUR | 377.2, 419.4, 355 |
 | `#while-you-control-this-battlefield` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#while-you-control-this-battlefield) | « *WHILE YOU CONTROL THIS BATTLEFIELD* » EST LA 190.6, DÉJÀ PORTÉE PAR LA RÈGLE | 190, 190.6 |
+| `#lxp-gagnee-ce-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#lxp-gagnee-ce-tour) | « *IF YOU'VE GAINED XP THIS TURN* » SE LIT SUR LE JOUEUR, PAS SUR SON XP | 730 |
+| `#a-tous-les-battlefields` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#a-tous-les-battlefields) | « *UNITS AT BATTLEFIELDS* » EST LA POPULATION DE TOUS LES BATTLEFIELDS | 141.1.a |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 477.3.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 416, 108.2, 416.6, 476 |
 | `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 424.1.a.2, 416 |
@@ -302,6 +306,7 @@
 | `#selon-le-type` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#selon-le-type) | « *DO THE FOLLOWING BASED ON THE DISCARDED CARD'S TYPE* » EST UN REFLEXIVE TRIGGER | 387.1, 388 |
 | `#repeter-le-play-effect` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#repeter-le-play-effect) | « *REPEAT THIS GEAR'S PLAY EFFECT* » REND L'EFFET DE LA PLAY EFFECT, PAR SON RANG | 383.4, 383.4.g.1 |
 | `#une-copie` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#une-copie) | UN OBJET DEVENU COPIE PORTE LE `cardId` DE CE QU'IL COPIE | 477.1, 477.1.b.1.a |
+| `#un-declenchement-retire` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#un-declenchement-retire) | « *YOUR [TEMPORARY] EFFECTS AT MY BATTLEFIELD DON'T TRIGGER* » RETIRE LA 816.1.c À UN LIEU | 816.1.c, 816.1, 359.3.f |
 | `#le-sujet-est-un-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet) | LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI | 740.1.a, 705, 124.1, 189, 709 |
 | `#un-etat-note-par-le-fait` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-etat-note-par-le-fait) | UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT | 423.1, 359.3.e, 124.1, 428.1.a |
 | `#un-fait-de-nimporte-quel-siege` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege) | `role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT | 383, 411, 411.1, 190.2, 383.3.d, 383.4.a, 359.3.e.6, 383.3.a, 383.1, 355.5, 150, 355.15 (+1) |
@@ -323,6 +328,7 @@
 | `#le-cout-paye-est-dans-la-condition` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-cout-paye-est-dans-la-condition) | « *WHEN YOU PLAY ME, IF YOU PAID THE ADDITIONAL COST, …* » EST UNE CONDITION DE DÉCLENCHEMENT | 383.2.a, 356.4.f |
 | `#role-self-ici` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#role-self-ici) | « *WHEN A SHOWDOWN BEGINS HERE* » NE NOMME AUCUN JOUEUR | 359.3.f, 383.4 |
 | `#depuis-une-location` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#depuis-une-location) | « *WHEN I MOVE FROM A LOCATION* » EST TOUT MOVE | 420 |
+| `#un-tag-exige` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-tag-exige) | « *WHEN YOU PLAY ME OR ANOTHER DRAGON* » EXIGE UN TAG DU SUJET | 150, 383.2 |
 | `#la-charge-utile-dun-fait` — ### Un fait porte une CHARGE UTILE (`EmittedEvent.facts`, schéma 1.42) | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-charge-utile-dun-fait) | Six clefs, un vocabulaire FERMÉ, et une clef ABSENTE dit « non mesuré » | 357.2, 469.1, 355.9.a.2, 340.1, 355.8, 356.7, 444.1, 465.2.c.4, 464.2, 170.11, 708, 740.2.a (+3) |
 | `#une-branche-ne-suspend-pas` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#une-branche-ne-suspend-pas) | UN PAS DE BRANCHE QUI CHOISIRAIT UNE CASE EST REFUSÉ | 439.2.b.1, 449.1 |
 | `#direction-from` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#direction-from) | `direction: from` SE LIT SUR LA LOCATION QUITTÉE | 420 |

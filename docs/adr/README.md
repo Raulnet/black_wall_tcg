@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**115 ADR.**
+**116 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -121,3 +121,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0112](0112-schema-1-78-le-regard-avant-de-reveler.md) | 2026-10-06 | acceptée | Schéma 1.78 — le regard avant de révéler |
 | [0113](0113-une-impression-par-nom-et-un-corpus-en-anglais.md) | 2026-10-06 | acceptée | Une impression par nom, et un corpus en anglais |
 | [0114](0114-schema-1-79-le-lieu-du-fait-la-carte-defaussee-et-la-copie.md) | 2026-10-06 | acceptée | Schéma 1.79 — le lieu d'un fait, la carte défaussée et la copie |
+| [0115](0115-schema-1-80-l-xp-gagnee-ce-tour.md) | 2026-10-06 | acceptée | Schéma 1.80 — l'XP gagnée ce tour |

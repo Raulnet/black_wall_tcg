@@ -317,3 +317,9 @@ les traits copiables (477.1.b.1.a) sont ceux d'un `cardId`, donc chaque lecteur 
 la marque `copyOf` garde la Might de l'objet (non copiable) et ce qu'il était (`CopyOf`
 `#la-copie-est-une-caracteristique-derivee`, [ADR 0114](../../../../../docs/adr/0114-schema-1-79-le-lieu-du-fait-la-carte-defaussee-et-la-copie.md)).
 `Mirror Image` et `Deceiver` gardent un refus nommé. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+
+<a id="un-declenchement-retire"></a>
+**« *YOUR [TEMPORARY] EFFECTS AT MY BATTLEFIELD DON'T TRIGGER* » RETIRE LA 816.1.c À UN LIEU** (816.1.c, 359.3.f.1,
+task-182 — `LeBlanc, Everywhere at Once`) : `TriggerSuppressorShape` lit le mot-clef par sa Trigger Condition
+(`beginning_phase_started`), et `RiftboundTriggerDetector` ne synthétise pas le `[Temporary]` d'un permanent dont une
+unité du même siège, au même Battlefield, porte la passive ; rien n'est stocké. Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).
