@@ -2969,6 +2969,15 @@ final readonly class EffectExecutor
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
 
+        // 390.5.a / 390.5.c.1 (task-185) — « *Banish it. When they hold, return it to their hand* »
+        // (`Ashe, Focused`) : l'objet du fait d'une capacité retardée LIÉE est dans la zone où sa
+        // génératrice l'a mis — le Bannissement —, et c'est de là qu'il rentre en main (108.7 / 127.1,
+        // `ReturnToHand` `#le-proprietaire`). Hors de cette zone, le pas s'ignore (359.3.e.6).
+        if ($card === null && $step->onEventObject && is_string($chosen)) {
+            $linked = $game->findCard($chosen);
+            $card = $linked?->zone() === ZoneId::Banishment ? $linked : null;
+        }
+
         if ($card !== null) {
             $this->returnToHand->perform($game, $card);
         }

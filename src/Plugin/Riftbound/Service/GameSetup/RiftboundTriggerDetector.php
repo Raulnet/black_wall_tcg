@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
+use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
@@ -458,10 +459,28 @@ final readonly class RiftboundTriggerDetector
                 continue;
             }
 
+            // <a id="la-fenetre-liee"></a>
+            // 390.5.a / 390.5.c.1 (task-185) — `DelayedWindow` `#tant-quelle-reste-bannie` : une entrée
+            // liée dont l'objet n'est plus banni a fini sa fenêtre, et elle tombe sans partir.
+            if ($entry->window === DelayedWindow::WhileTargetBanished
+                && ($entry->targetInstanceId === null
+                    || $board->findCard($entry->targetInstanceId)?->zone() !== ZoneId::Banishment)
+            ) {
+                $board->removeDelayedAbility($entry->id);
+
+                continue;
+            }
+
             $fired = 0;
 
             foreach ($events as $event) {
                 if ($event->event !== $instruction->event) {
+                    continue;
+                }
+
+                // 390.5 / 383.4.d.2.b (task-185) — « *When THEY hold* » (`DelayedInstruction`
+                // `#par-un-adversaire`).
+                if ($instruction->byAnOpponent && $event->seatIndex === $entry->controllerIndex) {
                     continue;
                 }
 
@@ -1406,6 +1425,15 @@ final readonly class RiftboundTriggerDetector
             return [];
         }
 
+        // 383.1 / 315 (task-185) — « *during YOUR Beginning Phase* » (`TriggerListener` `#pendant-ta-phase`) :
+        // hors de cette phase, ou au tour d'un autre, le rang ne se pose pas.
+        if ($listener->ordinalPhase !== null
+            && ($board->turnLedger()->phaseOf($event) !== $listener->ordinalPhase
+                || $board->turnPlayerIndex() !== $source['controllerIndex'])
+        ) {
+            return [];
+        }
+
         if ($listener->filtersTheObject() && $listener->countsOccurrences()) {
             return $this->theNthMatchingObject($board, $source, $listener, $event);
         }
@@ -1517,6 +1545,12 @@ final readonly class RiftboundTriggerDetector
 
         foreach ($board->turnLedger()->sameEventsBefore($event) as $earlier) {
             if ($listener->hearsAChoiceHere() && !$this->anEarlierChoiceHere($board, $source, $listener, $earlier, $event)) {
+                continue;
+            }
+
+            // 383.1 / 315 (task-185) — `TriggerListener` `#pendant-ta-phase` : un fait d'une autre phase
+            // n'est pas une occurrence de celle-ci.
+            if ($listener->ordinalPhase !== null && $board->turnLedger()->phaseOf($earlier) !== $listener->ordinalPhase) {
                 continue;
             }
 

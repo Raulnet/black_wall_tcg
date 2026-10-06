@@ -102,6 +102,15 @@ final class TurnLedger implements \JsonSerializable
     ) {
     }
 
+    /**
+     * `#la-phase-dun-fait` (task-185) — la phase dans laquelle CE fait a été crié, cherché par IDENTITÉ
+     * (`#avant-celui-ci`), ou `null`.
+     */
+    public function phaseOf(EmittedEvent $event): ?Phase
+    {
+        return $this->phaseAt($this->positionOf($event));
+    }
+
     /** `#la-phase-dun-fait` — la phase dans laquelle le fait de ce rang a été crié, ou `null`. */
     public function phaseAt(int $index): ?Phase
     {

@@ -46,4 +46,16 @@ enum DelayedWindow: string
      * `first`, donc l'entrée quitte le plateau en partant.
      */
     case UntilNextMainPhase = 'until_next_main_phase';
+
+    /**
+     * <a id="tant-quelle-reste-bannie"></a>
+     * **390.5.a / 390.5.c.1 — une capacité retardée LIÉE dure tant que l'objet qu'elle vise reste
+     * dans la zone où sa capacité génératrice l'a mis** (task-185, schéma 1.82, `Ashe, Focused` :
+     * « *Choose a card revealed this way and banish it. When they hold, return it to their hand (even
+     * if I'm no longer on the board)* ») — ici le Bannissement, la seule zone qu'une capacité liée du
+     * corpus atteigne. Ni la 317.2.c ni un tour ne la ferment : l'entrée tombe quand son objet n'est
+     * plus banni (relu au détecteur, `RiftboundTriggerDetector` `#la-fenetre-liee`) ou en partant
+     * (`first`).
+     */
+    case WhileTargetBanished = 'while_target_banished';
 }

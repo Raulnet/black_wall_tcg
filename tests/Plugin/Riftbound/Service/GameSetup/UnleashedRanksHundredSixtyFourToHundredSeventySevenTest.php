@@ -24,8 +24,11 @@ use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice;
@@ -35,6 +38,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundPaymentAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -53,7 +57,11 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
 
     private const ATAKHAN = 'unl-170-219';
 
+    private const ASHE = 'unl-169-219';
+
     private const SACRIFICE = 'unl-173-219';
+
+    private const SHARD = 'unl-174-219';
 
     private const IVERN = 'unl-177-219';
 
@@ -277,6 +285,86 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
 
         $replayed = Boardgame::fromArray(json_decode((string) json_encode($board), true));
         self::assertSame(['cat'], $replayed->findCard('p0:ivern')?->gainedTags(), 'schéma 1.82');
+    }
+
+    /**
+     * 424.3.a / 427 / 390.5 — « *choose an opponent. They reveal their hand. Choose a card revealed this
+     * way and banish it. When they hold, return it to their hand (even if I'm no longer on the board)* » :
+     * la capacité liée est INSCRITE par la génératrice, part au Hold de l'adversaire seul, et rend la carte.
+     */
+    public function test_ashe_banishes_a_revealed_card_until_the_opponent_holds(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::ASHE)->isExecutable, (string) $this->compiler()->compile(self::ASHE)->detail);
+        self::assertSame(
+            [0],
+            array_map(static fn ($listener): int => $listener->abilityIndex, $this->compiler()->listeners(self::ASHE)),
+            'rule 390.5 : la liée n’écoute rien par elle-même',
+        );
+
+        $effect = $this->compiler()->compileAbility(self::ASHE, 0)->effect;
+        self::assertNotNull($effect);
+        $card = null;
+
+        foreach ($effect->steps as $rank => $step) {
+            if ($step->requirement?->zone === TargetZone::Hand) {
+                $card = $rank;
+            }
+        }
+
+        self::assertNotNull($card, 'rule 355.9.a : une carte de n’importe quel type de la main révélée');
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:ashe', self::ASHE, 0, 0, ZoneId::Battlefield));
+        $board->player(1)->hand->add(new CardInstance('p1:spell', self::SACRIFICE, 1, 1, ZoneId::Hand));
+        $this->service(EffectExecutor::class)->execute($board, 0, $effect, [0 => 'player:1', $card => 'p1:spell'], 0, 'p0:ashe');
+
+        self::assertNotNull($board->player(1)->banishment->find('p1:spell'), 'rule 427');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 390.5 : la capacité liée est inscrite');
+        $detector = $this->service(RiftboundTriggerDetector::class);
+
+        $board->emit(new EmittedEvent(GameEvent::Held, 0, 'bf:0'));
+        self::assertSame([], $detector->detect($board), '« When THEY hold » : pas le contrôleur');
+
+        $board->emit(new EmittedEvent(GameEvent::Held, 1, 'bf:1'));
+        $triggered = $detector->detect($board);
+        self::assertCount(1, $triggered, 'rule 383.4.d.2.b : le Hold de l’adversaire');
+        self::assertSame([], $board->delayedAbilities(), 'rule 390.5 : « first »');
+        $this->action()->resolve($board);
+        self::assertNotNull($board->player(1)->hand->find('p1:spell'), 'rule 390.5.a : « return it to their hand »');
+    }
+
+    /**
+     * 383.1 / 315 / 411.1 — « *The first time a friendly unit dies during your Beginning Phase each turn,
+     * each opponent must kill one of their units* » : le rang ne compte que les morts de cette phase, au
+     * tour du contrôleur.
+     */
+    public function test_shard_of_undoing_counts_only_deaths_during_its_controllers_beginning_phase(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::SHARD)->isExecutable);
+        $listener = $this->compiler()->listeners(self::SHARD)[0] ?? null;
+        self::assertNotNull($listener);
+        self::assertSame(Phase::Beginning, $listener->ordinalPhase, 'rule 315');
+        $step = $this->compiler()->compileAbility(self::SHARD, 0)->effect?->steps[0];
+        self::assertTrue($step?->onlyOpponentsDesignate, 'rule 411.1 : « each opponent »');
+
+        foreach ([[Phase::Beginning, 0, 1], [Phase::Main, 0, 0], [Phase::Beginning, 1, 0]] as [$phase, $turnPlayer, $expected]) {
+            $board = Boardgame::newDuel('m-185-shard', 'Alice', 'Bo', rngSeed: 185, firstPlayerIndex: $turnPlayer);
+            $board->setPhase($phase);
+            $board->player(0)->base->add(new CardInstance('p0:shard', self::SHARD, 0, 0, ZoneId::Base));
+
+            foreach (['p0:a', 'p0:b'] as $dead) {
+                $board->player(0)->trash->add(new CardInstance($dead, self::VANILLA, 0, 0, ZoneId::Trash));
+                $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, $dead));
+            }
+
+            $fired = array_filter(
+                $this->service(RiftboundTriggerDetector::class)->detect($board),
+                static fn (array $trigger): bool => $trigger['instanceId'] === 'p0:shard',
+            );
+            self::assertCount($expected, $fired, sprintf('rule 383.1 / 315 : %s, tour du siège %d', $phase->value, $turnPlayer));
+        }
     }
 
     /**

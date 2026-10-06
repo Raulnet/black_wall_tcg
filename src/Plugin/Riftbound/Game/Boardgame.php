@@ -1320,7 +1320,9 @@ final class Boardgame implements \JsonSerializable
      * Et `gainedTags` d'une instance (477.1.a, les tags que l'objet a gagnés, `CardInstance` `#les-tags-gagnes` :
      * `Ivern, Friend to All`). Un payload 1.81 se lit « ***aucun objet n'a gagné de tag*** », lecture EXACTE : le
      * compilateur refusait `choose_option:chosen_option:grant_tag`. La relecture **LÈVE** sur une valeur qui n'est
-     * pas une liste d'identifiants.
+     * pas une liste d'identifiants. Et la fenêtre `while_target_banished` d'une entrée retardée (390.5.c.1, une
+     * capacité LIÉE qui dure tant que son objet reste banni, `DelayedWindow` `#tant-quelle-reste-bannie` :
+     * `Ashe, Focused`) — absente d'un payload 1.81, lecture EXACTE : le compilateur refusait `choose:filter:no_type`.
      */
     public const SCHEMA_VERSION = '1.82';
 

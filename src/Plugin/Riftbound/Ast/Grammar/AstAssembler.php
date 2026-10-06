@@ -1550,7 +1550,10 @@ final class AstAssembler
         ];
         $boundTarget = static fn (array $reference): array => TargetNodeFactory::forReference($reference);
 
-        $chooseOpponent = ['kind' => 'choose', 'target' => ['bindingId' => $opponentBindingId, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => null]];
+        // Rule 355.9.a (schema 2.160, task-185) - "choose an opponent" designates a PLAYER: the same
+        // `playerRole` every other "Choose an opponent" of the corpus carries. Without it the node read
+        // as an object choice with no classification at all.
+        $chooseOpponent = ['kind' => 'choose', 'target' => ['bindingId' => $opponentBindingId, 'determiner' => 'a', 'quantity' => null, 'playerRole' => 'opponent', 'filter' => (object) [], 'zone' => null]];
 
         $revealAction = $bareAction('reveal', null, $opponentRef);
         $revealAction['fromZone'] = ['zoneId' => 'hand', 'owner' => $opponentRef];

@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventQualifier;
@@ -225,7 +226,21 @@ final readonly class TriggerListener
          * elles (`RiftboundEffectCompiler` `#une-fois-par-tour`).
          */
         public ?int $perTurn = null,
+        /**
+         * <a id="pendant-ta-phase"></a>
+         * **383.1 / 315 — « *The first time a friendly unit dies DURING YOUR BEGINNING PHASE each turn* »**
+         * (task-185, `Shard of Undoing`) : le rang ne compte que les faits criés pendant cette phase
+         * (`TurnLedger` `#la-phase-dun-fait`), et la capacité ne part que pendant elle, au tour de son
+         * contrôleur (« *your* », 304). `null` : toute phase. Posé seulement avec `$ordinal`.
+         */
+        public ?Phase $ordinalPhase = null,
     ) {
+    }
+
+    /** `#pendant-ta-phase` — le même rang, borné à une phase du tour de son contrôleur. */
+    public function withOrdinalPhase(Phase $phase): self
+    {
+        return new self(...[...get_object_vars($this), 'ordinalPhase' => $phase]);
     }
 
     /** `#n-fois-par-tour` — la même oreille, bornée à N départs par tour. */
@@ -259,6 +274,7 @@ final readonly class TriggerListener
             listensFromTrash: $this->listensFromTrash,
             attachedTags: $this->attachedTags,
             perTurn: $times,
+            ordinalPhase: $this->ordinalPhase,
         );
     }
 
@@ -361,6 +377,7 @@ final readonly class TriggerListener
             tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
             perTurn: $this->perTurn,
+            ordinalPhase: $this->ordinalPhase,
         );
     }
 
@@ -405,6 +422,7 @@ final readonly class TriggerListener
             tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
             perTurn: $this->perTurn,
+            ordinalPhase: $this->ordinalPhase,
         );
     }
 
@@ -619,6 +637,7 @@ final readonly class TriggerListener
             tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
             perTurn: $this->perTurn,
+            ordinalPhase: $this->ordinalPhase,
         );
     }
 
@@ -688,6 +707,7 @@ final readonly class TriggerListener
             listensFromTrash: $fromTrash,
             attachedTags: $this->attachedTags,
             perTurn: $this->perTurn,
+            ordinalPhase: $this->ordinalPhase,
         );
     }
 
@@ -742,6 +762,7 @@ final readonly class TriggerListener
             tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
             perTurn: $this->perTurn,
+            ordinalPhase: $this->ordinalPhase,
         );
     }
 

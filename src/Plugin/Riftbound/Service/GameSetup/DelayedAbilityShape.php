@@ -366,6 +366,8 @@ final class DelayedAbilityShape
             event: $emitted,
             triggered: $compileApplied($applied),
             bound: $bound,
+            // 390.5 / 383.4.d.2.b (task-185) — `DelayedInstruction` `#par-un-adversaire`.
+            byAnOpponent: ($node['byOpponent'] ?? null) === true,
         );
     }
 

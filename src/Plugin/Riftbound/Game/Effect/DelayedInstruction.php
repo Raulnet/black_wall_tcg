@@ -243,6 +243,14 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * privée. Recompilée, jamais stockée.
          */
         public bool $looksAtFacedownCards = false,
+        /**
+         * <a id="par-un-adversaire"></a>
+         * **390.5 / 383.4.d.2.b — « *When THEY hold* »** (task-185, `Ashe, Focused`) : le fait ne compte
+         * que s'il est accompli par un ADVERSAIRE du contrôleur de l'entrée — en Duel, le joueur que
+         * la capacité génératrice a désigné (355.9.a, `playerRole: opponent`). `false` : par qui que ce
+         * soit. Posé seulement sur un déclencheur retardé.
+         */
+        public bool $byAnOpponent = false,
     ) {
         if ($waivesEnergyCost && $applies === null) {
             // `#jouer-sans-lenergie` — la permission décrit la carte qu'elle laisse jouer (355.9.b).
@@ -331,6 +339,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->grantsRepeatAtItsCost,
             $this->preventsNextDamage,
             $this->looksAtFacedownCards,
+            $this->byAnOpponent,
         );
     }
 
@@ -366,6 +375,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             grantsRepeatAtItsCost: $this->grantsRepeatAtItsCost,
             preventsNextDamage: $this->preventsNextDamage,
             looksAtFacedownCards: $this->looksAtFacedownCards,
+            byAnOpponent: $this->byAnOpponent,
         );
     }
 
@@ -397,6 +407,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             grantsRepeatAtItsCost: $this->grantsRepeatAtItsCost,
             preventsNextDamage: $this->preventsNextDamage,
             looksAtFacedownCards: $this->looksAtFacedownCards,
+            byAnOpponent: $this->byAnOpponent,
         );
     }
 

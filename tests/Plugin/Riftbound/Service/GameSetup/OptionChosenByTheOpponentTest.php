@@ -63,8 +63,9 @@ final class OptionChosenByTheOpponentTest extends KernelTestCase
 
         $compilation = $this->compiler()->compileAbility(self::IVERN, 0);
         self::assertTrue($compilation->isExecutable, (string) $compilation->detail);
-        self::assertCount(4, $compilation->mode?->modes ?? [], '355.3 — Bird, Cat, Dog ou Poro');
-        self::assertFalse($compilation->mode?->askedToAnOpponent, '337.1 — le contrôleur choisit');
+        self::assertNotNull($compilation->mode);
+        self::assertCount(4, $compilation->mode->modes, '355.3 — Bird, Cat, Dog ou Poro');
+        self::assertFalse($compilation->mode->askedToAnOpponent, '337.1 — le contrôleur choisit');
     }
 
     /**
