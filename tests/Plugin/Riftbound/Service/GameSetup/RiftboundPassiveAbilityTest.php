@@ -968,6 +968,9 @@ final class RiftboundPassiveAbilityTest extends TestCase
                         && !PassiveAbility::isRestriction($ability)
                         && LevelAbility::triggeredIn($ability) === null
                         && LevelAbility::activatedIn($ability) === null
+                        // 363 (task-186) — un niveau qui accorde à une POPULATION amie est lu par
+                        // `friendlyGrants()` (`LevelAbility` `#une-population-sous-un-niveau`).
+                        && !LevelAbility::targetsAPopulation($ability)
                         && !self::isSpell($this->artifact($cardId)));
             }
 

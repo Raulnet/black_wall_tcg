@@ -143,7 +143,21 @@ final readonly class CostModifier
         public bool $firstEachTurn = false,
         /** 185.1 — « *non-token* » : la carte jouée n'est pas un jeton (`CardInstance::$isToken`). */
         public bool $excludesTokens = false,
+        /**
+         * <a id="la-couverture-des-tags"></a>
+         * **356.4.b / 150.2 — « *Reduce my cost by [1] for each of the following tags among your units
+         * — Bird, Cat, Dog, and Poro* »** (`Daisy!`, task-186) : `$countedBy` est la population, et
+         * ce qui se compte est le nombre de tags de cette liste qu'elle porte À ELLE TOUTE, chacun une
+         * fois — la lecture de `DerivedAmount` `#la-couverture-des-tags`. `[]` partout ailleurs.
+         *
+         * @var list<string>
+         */
+        public array $coveredTags = [],
     ) {
+        if ($coveredTags !== [] && $countedBy === null) {
+            throw new \LogicException('Rule 356.4.b: a tag coverage counts the tags of a population.');
+        }
+
         if ($onlyOnAdditionalCost !== null && !$onOptionalAdditionalCosts) {
             throw new \LogicException('Rule 356.4.c: a keyword component discount is an optional cost discount.');
         }
@@ -205,6 +219,7 @@ final readonly class CostModifier
             onlyOnAdditionalCost: $this->onlyOnAdditionalCost,
             firstEachTurn: $this->firstEachTurn,
             excludesTokens: $this->excludesTokens,
+            coveredTags: $this->coveredTags,
         );
     }
 }

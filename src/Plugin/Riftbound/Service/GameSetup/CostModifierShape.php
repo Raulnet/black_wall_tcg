@@ -486,8 +486,38 @@ final class CostModifierShape
             onlyOnAdditionalCost: $keyword,
             firstEachTurn: $first,
             excludesTokens: $excludesTokens,
+            coveredTags: self::coveredTags($step['countedBy'] ?? null),
         );
     }
+
+    /**
+     * <a id="la-couverture-des-tags"></a>
+     * **356.4.b / 150.2 — les tags que la couverture compte** (`Daisy!`, task-186), lus au vocabulaire
+     * fermé (`TagVocabulary`), ou `[]` quand le multiplicateur n'est pas une couverture. La population
+     * se lit par `countedBy()` comme tout « *among your units* ».
+     *
+     * @return list<string>
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function coveredTags(mixed $counted): array
+    {
+        if (!is_array($counted) || ($counted['kind'] ?? null) !== self::TAG_COVERAGE) {
+            return [];
+        }
+
+        $tags = [];
+
+        foreach (is_array($counted['tags'] ?? null) ? $counted['tags'] : [] as $printed) {
+            $tags[] = (is_string($printed) ? TagVocabulary::originIdOf($printed) : null)
+                ?? throw self::refuse('countedBy:tag_coverage_count:tag');
+        }
+
+        return $tags === [] ? throw self::refuse('countedBy:tag_coverage_count:tags') : $tags;
+    }
+
+    /** 150.2 — « *for each of the following tags among …* » (`#la-couverture-des-tags`). */
+    private const TAG_COVERAGE = 'tag_coverage_count';
 
     /** `#le-premier-du-tour` — « *the first … played each turn* », et aucune autre forme d'ordinal. */
     private static function isFirstPlayedEachTurn(mixed $ordinal): bool
@@ -808,10 +838,14 @@ final class CostModifierShape
 
         $kind = is_array($counted) ? ($counted['kind'] ?? null) : null;
 
+        // `#la-couverture-des-tags` (task-186) — la population est `among`, comptée par ses tags.
+        if ($kind === self::TAG_COVERAGE) {
+            $counted = ['kind' => 'count', 'of' => $counted['among'] ?? null];
+            $kind = 'count';
+        }
+
         if ($kind !== 'count') {
-            // `event_count` est lu par `countedEvent()` (`#compter-des-faits`) ;
-            // `tag_coverage_count` demande de compter des TAGS distincts, que `AffectedObjects`
-            // ne sait pas décrire.
+            // `event_count` est lu par `countedEvent()` (`#compter-des-faits`).
             throw self::refuse('countedBy:'.(is_string($kind) ? $kind : 'shape'));
         }
 

@@ -939,6 +939,12 @@ final readonly class CostResolver
             $modifier->countedBy === null => 1,
             // `CostModifierShape` `#compter-le-trash` — 108.2.d, le Trash du contrôleur de la source.
             $modifier->countedBy->zone === TargetZone::Trash => $this->countedInTrash($game, $modifier->countedBy, $controller),
+            // 356.4.b / 150.2 (task-186) — `CostModifier` `#la-couverture-des-tags` : les tags de la
+            // liste que la population porte à elle toute, chacun une fois.
+            $modifier->coveredTags !== [] => $this->tagsCovered(
+                $modifier->coveredTags,
+                $this->affected->matching($game, $controller, $modifier->countedBy, $source->instanceId),
+            ),
             // 355.10.d — le MÊME évaluateur que les candidates d'un ciblage : « *pour chaque unité
             // amie à un battlefield* » est la même description, comptée au lieu d'être offerte.
             default => count($this->affected->matching($game, $controller, $modifier->countedBy, $source->instanceId)),
@@ -951,6 +957,23 @@ final readonly class CostResolver
      * **356.4 / 108.2.d — « *for each card in your trash* »** (`Rhasa the Sunderer`) : les cartes du
      * Trash du contrôleur de la source que la classification admet, relues à chaque calcul (358.2).
      */
+    /**
+     * `CostModifier` `#la-couverture-des-tags` — combien des `$tags` les `$members` portent à eux tous.
+     *
+     * @param list<string>       $tags
+     * @param list<CardInstance> $members
+     */
+    private function tagsCovered(array $tags, array $members): int
+    {
+        $carried = [];
+
+        foreach ($members as $member) {
+            $carried = [...$carried, ...$this->printed->tagsOf($member)];
+        }
+
+        return count(array_unique(array_intersect($tags, $carried)));
+    }
+
     private function countedInTrash(Boardgame $game, TargetRequirement $counted, int $controller): int
     {
         $count = 0;

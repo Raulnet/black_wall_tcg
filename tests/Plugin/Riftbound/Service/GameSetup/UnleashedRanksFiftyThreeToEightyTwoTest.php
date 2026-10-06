@@ -323,8 +323,8 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
     }
 
     /**
-     * ⚖️ n°1 en A — `Keeper of Masks` entre ; `Mirror Image` et `Deceiver` ne sont pas portés par le même
-     * code et gardent un refus qui nomme ce qui manque.
+     * ⚖️ n°1 en A — `Keeper of Masks` entre ; `Mirror Image` est entrée à la task-186, `Deceiver` garde un
+     * refus qui nomme ce qui manque.
      */
     public function test_the_copy_slice_compiles_keeper_and_names_what_the_two_others_lack(): void
     {
@@ -332,8 +332,9 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
 
         self::assertTrue($this->compiler()->compile(self::KEEPER_OF_MASKS)->isExecutable);
 
-        $mirror = $this->compiler()->compile(self::MIRROR_IMAGE);
-        self::assertSame(['unsupported_node', 'become_copy_of:source'], [$mirror->refusal?->value, $mirror->detail]);
+        // task-186 — `Mirror Image` entre : « *a copy of THAT unit* » lit le rang lié (`CopyInstruction`
+        // `#une-autre-source`), et sa grammaire pose la copie et le `[Temporary]` sur le token.
+        self::assertTrue($this->compiler()->compile(self::MIRROR_IMAGE)->isExecutable);
 
         $deceiver = $this->compiler()->compile(self::DECEIVER);
         self::assertSame(['unsupported_node', 'optional:discard:suspends'], [$deceiver->refusal?->value, $deceiver->detail]);

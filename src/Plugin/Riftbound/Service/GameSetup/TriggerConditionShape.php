@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
+use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
@@ -115,7 +116,8 @@ final class TriggerConditionShape
     }
 
     /**
-     * **ADR 0052 — « *unless X* » est « *while NOT X* »** (`#la-negation`).
+     * **ADR 0052 — « *unless X* » est « *while NOT X* »** (`#la-negation`) ; et un « et » depuis la
+     * task-186 (`#un-et`).
      *
      * Un seul membre, et c'est ce que la grammaire écrit : un `not` à plusieurs membres devrait
      * dire si c'est « ni l'un ni l'autre » ou « pas les deux », ce qu'aucune carte ne tranche.
@@ -127,6 +129,23 @@ final class TriggerConditionShape
     private static function negated(array $node, PrintedCharacteristics $printed, ?UnitMight $might): BoardPredicate
     {
         $op = $node['op'] ?? null;
+
+        // <a id="un-et"></a>
+        // 383.2.a / 150.2 (task-186) — « *When I attack while your units have all 4 tags* »
+        // (`Daisy!`) : la grammaire écrit la couverture complète comme quatre existences liées par
+        // un `and`. Chaque membre se lit par CET aiguilleur, et tous doivent tenir à la détection
+        // (`AllOf`). Un `or` garde son refus nommé : zéro occupant.
+        if ($op === 'and') {
+            $members = is_array($node['conditions'] ?? null) ? array_values($node['conditions']) : [];
+            $read = [];
+
+            foreach ($members as $member) {
+                $read[] = (is_array($member) ? self::read($member, $printed, $might) : null)
+                    ?? throw new UnreadableExistence('logical:and:member');
+            }
+
+            return $read === [] ? throw new UnreadableExistence('logical:and:empty') : new AllOf($read);
+        }
 
         if ($op !== 'not') {
             throw new UnreadableExistence('logical:'.(is_string($op) ? $op : 'none'));

@@ -250,6 +250,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-170-219',
         'unl-176-219',
         'unl-176a-219',
+        // task-186 — Daisy! : « *When I attack while your units have all 4 tags* » (383.2.a, un `and`).
+        'unl-196-219',
         'ven-009-166',
         'ven-019-166',
         'ven-019a-166',
@@ -1851,6 +1853,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-177a-219',
         'unl-188-219',
         'unl-194-219',
+        // task-186 — Mirror Image : « *a copy of that unit* » (477.1.b), une unité à choisir.
+        'unl-200-219',
         'unl-220-219',
         'unl-221-219',
         'unl-222-219',
@@ -2055,6 +2059,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-165-219',
         'unl-173-219',
         'unl-175-219',
+        // task-186 — Mirror Image.
+        'unl-200-219',
         // 757 (task-100) — `Twilight Shroud` : « *Give a friendly unit +1 [M]. It can't be chosen
         // by enemy spells and abilities this turn.* » Le droit retiré par un EFFET (schéma 1.43),
         // et la carte cible une unité AMIE — donc la seconde liste seule.
