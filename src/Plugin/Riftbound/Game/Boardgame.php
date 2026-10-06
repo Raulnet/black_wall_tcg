@@ -1317,6 +1317,10 @@ final class Boardgame implements \JsonSerializable
      * occupait à sa mort, `ChainItem` `#le-lieu-du-tue` : `Stalking Wolf`). Un payload 1.81 se lit « ***aucun
      * objet tué n'a laissé de Location*** », lecture EXACTE : le compilateur refusait
      * `additional_cost:mandatory:kill:action`. La relecture **LÈVE** sur une valeur qui n'est pas une chaîne.
+     * Et `gainedTags` d'une instance (477.1.a, les tags que l'objet a gagnés, `CardInstance` `#les-tags-gagnes` :
+     * `Ivern, Friend to All`). Un payload 1.81 se lit « ***aucun objet n'a gagné de tag*** », lecture EXACTE : le
+     * compilateur refusait `choose_option:chosen_option:grant_tag`. La relecture **LÈVE** sur une valeur qui n'est
+     * pas une liste d'identifiants.
      */
     public const SCHEMA_VERSION = '1.82';
 

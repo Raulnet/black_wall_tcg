@@ -79,6 +79,17 @@ final class TagVocabulary
     }
 
     /**
+     * **Les `originId` du vocabulaire** (task-185) — ce qu'un tag GAGNÉ a le droit de nommer
+     * (`GainTagInstruction`).
+     *
+     * @return list<string>
+     */
+    public static function originIds(): array
+    {
+        return array_values(self::vocabulary());
+    }
+
+    /**
      * @return array<string, string>
      */
     private static function vocabulary(): array

@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
@@ -151,6 +152,9 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // unité » cohabiteraient dans le même moteur. Aucun cycle — le résolveur de couches ne
         // connaît ni cette vue ni les permissions.
         private UnitMight $might,
+        // 477.2.a / 816.3 (task-185) — « *without [Temporary]* » : un mot-clef imprimé OU accordé, lu
+        // par le lecteur unique de la couche 2 (`TargetRequirement` `#sans-ce-mot-clef`).
+        private KeywordsResolver $keywords,
     ) {
     }
 
@@ -1206,6 +1210,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
         if ($requirement->keyword !== null
             && !$requirement->admitsKeyword($this->printed->hasKeyword($instance, $requirement->keyword))
         ) {
+            return false;
+        }
+
+        // 477.2.a / 816.3 (task-185) — `TargetRequirement` `#sans-ce-mot-clef`.
+        if ($requirement->lacksKeyword !== null && $this->keywords->has($board, $instance, $requirement->lacksKeyword)) {
             return false;
         }
 

@@ -46,6 +46,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
+use App\Plugin\Riftbound\Game\Effect\GainTagInstruction;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
@@ -61,6 +62,7 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
@@ -13596,6 +13598,11 @@ final readonly class RiftboundEffectCompiler
      */
     private function traitModifier(array $node, array $bindings): EffectStep
     {
+        // 477.1.a (task-185) — « *I gain that tag* » (`GainTagInstruction` `#pourquoi`).
+        if (($node['operation'] ?? null) === 'grant_tag') {
+            return $this->gainedTagStep($node);
+        }
+
         if (($node['attribute'] ?? null) !== self::MIGHT_ATTRIBUTE) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
@@ -13626,6 +13633,36 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $this->modifierOn($node, $bindings, $instruction, null, 'modifier', $this->traitReferent($amount, $bindings));
+    }
+
+    /**
+     * **477.1.a — « *I gain that tag* »** (task-185, `Ivern, Friend to All`) : un tag du vocabulaire,
+     * écrit en valeur par `OptionChoiceShape` `#ivern`, gagné par la SOURCE pour toujours (« *I* »,
+     * 359.3.f.1 — `GainTagInstruction` `#pourquoi`). Une autre cible, une durée ou un tag inconnu
+     * refusent par leur nom (`modifier:trait:grant_tag:…`).
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function gainedTagStep(array $node): EffectStep
+    {
+        $tag = is_string($node['grantedTag'] ?? null) ? $node['grantedTag'] : null;
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+
+        if (($target['reference']['role'] ?? null) !== self::SELF_ROLE) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:grant_tag:target');
+        }
+
+        if (($node['duration']['kind'] ?? null) !== 'permanent') {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:grant_tag:duration');
+        }
+
+        if ($tag === null || !in_array($tag, TagVocabulary::originIds(), true)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:grant_tag:tag');
+        }
+
+        return new EffectStep(new GainTagInstruction($tag));
     }
 
     /**
@@ -17442,6 +17479,13 @@ final readonly class RiftboundEffectCompiler
         // ({@see \App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword} `#pas-un-grantable`).
         // Lu AVANT `targetTypes()`, qui refuserait `hasKeywordIds` sans savoir qu'il est consommé.
         $printedKeyword = $this->targetPrintedKeyword($target, $zone);
+        // 477.2.a / 816.3 (task-185) — « *without [Temporary]* » (`TargetRequirement` `#sans-ce-mot-clef`),
+        // lu AVANT `targetTypes()`, qui le refuserait sans savoir qu'il est consommé.
+        $lacksKeyword = $this->targetLacksKeyword($target, $zone, $effectId);
+
+        if ($lacksKeyword !== null) {
+            unset($target['filter']['lacksKeywordIds']);
+        }
 
         if ($printedKeyword !== null) {
             unset($target['filter']['hasKeywordIds']);
@@ -17606,6 +17650,7 @@ final readonly class RiftboundEffectCompiler
                 is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
                 true,
             ),
+            lacksKeyword: $lacksKeyword,
             // 359.3.f.1 (task-183) — `TargetRequirement` `#ailleurs-que-la-source`.
             awayFromSource: in_array(
                 self::DIFFERENT_LOCATION,
@@ -17945,6 +17990,38 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $tags;
+    }
+
+    /**
+     * **477.2.a / 816.3 — le mot-clef qu'une candidate du BOARD ne doit pas avoir** (task-185,
+     * `Shadow's Call` : « *a friendly unit without [Temporary]* »), ou `null` quand la clause n'en
+     * exclut aucun. Un seul identifiant, d'une famille que `KeywordsResolver::has()` sait lire —
+     * imprimé ou accordé ; une zone hors Board, plusieurs identifiants ou une autre famille refusent
+     * par leur nom (`{effet}:filter:lacksKeywordIds…`).
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetLacksKeyword(array $target, ?TargetZone $zone, string $effectId): MoveKeyword|PlayKeyword|TriggeredKeyword|null
+    {
+        $lacks = $target['filter']['lacksKeywordIds'] ?? null;
+
+        if ($lacks === null || $lacks === []) {
+            return null;
+        }
+
+        $id = is_array($lacks) && count($lacks) === 1 && is_string($lacks[array_key_first($lacks)] ?? null)
+            ? $lacks[array_key_first($lacks)]
+            : null;
+        $keyword = $id === null || $zone !== null
+            ? null
+            : (MoveKeyword::tryFrom($id) ?? PlayKeyword::tryFrom($id) ?? TriggeredKeyword::tryFrom($id));
+
+        return $keyword ?? throw new EffectNotCompilable(
+            EffectCompilationRefusal::TargetingEffect,
+            $effectId . ':filter:lacksKeywordIds' . ($id === null ? '' : ':' . $id),
+        );
     }
 
     /**

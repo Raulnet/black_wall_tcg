@@ -51,12 +51,13 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * ne réagit à ce choix ; le jour où une le ferait, c'est ici qu'il faudra regarder.
  *
  * <a id="ivern"></a>
- * ## Ce qui reste refusé porte son nom
+ * ## Une option RÉEMPLOYÉE est une valeur par branche
  *
- * `Ivern, Friend to All` (unl-177-219) choisit un TAG et le RÉEMPLOIE plus loin
- * (« *I gain that tag* ») : le choix n'y garde aucune branche, il nourrit la valeur d'un pas.
- * Le refus nomme l'usage — `choose_option:chosen_option:grant_tag` —, et c'est la couche Trait
- * (477.1, sans producteur) que ce pas demanderait de toute façon.
+ * `Ivern, Friend to All` (unl-177-219) choisit un TAG et le RÉEMPLOIE plus loin (« *I gain that
+ * tag* », task-185) : chaque branche porte le même pas, écrit avec SA valeur — « choisir Poro, puis
+ * gagner le tag choisi » et « gagner Poro » sont la même instruction (477.1.a,
+ * {@see \App\Plugin\Riftbound\Game\Effect\GainTagInstruction}). Tout autre réemploi garde son refus
+ * nommé par l'usage (`choose_option:chosen_option:{usage}`).
  */
 final class OptionChoiceShape
 {
@@ -102,6 +103,16 @@ final class OptionChoiceShape
         foreach (array_slice($steps, 1) as $step) {
             if (!is_array($step)) {
                 throw self::refuse('shape');
+            }
+
+            // 477.1.a (task-185) — « *I gain THAT tag* » (`#ivern`) : le pas qui RÉEMPLOIE l'option
+            // choisie devient, dans chaque branche, le même pas écrit avec SA valeur.
+            if (self::grantsTheChosenTag($step, $binding)) {
+                foreach (array_keys($branches) as $option) {
+                    $branches[$option][] = [...$step, 'grantedTag' => (string) $option];
+                }
+
+                continue;
             }
 
             if (($step['kind'] ?? null) !== self::FOR_EACH) {
@@ -216,6 +227,19 @@ final class OptionChoiceShape
         return is_array($source)
             && ($source['role'] ?? null) === self::CHOSEN_PLAYER
             && ($source['targetBindingId'] ?? null) === $binding;
+    }
+
+    /**
+     * 477.1.a — `modifier grant_tag` dont le tag est l'option CHOISIE à ce nœud (`#ivern`).
+     *
+     * @param array<string, mixed> $step
+     */
+    private static function grantsTheChosenTag(array $step, string $binding): bool
+    {
+        $granted = is_array($step['grantedTag'] ?? null) ? $step['grantedTag'] : [];
+
+        return ($step['kind'] ?? null) === 'modifier' && ($step['operation'] ?? null) === 'grant_tag'
+            && ($granted['role'] ?? null) === 'chosen_option' && ($granted['targetBindingId'] ?? null) === $binding;
     }
 
     /**

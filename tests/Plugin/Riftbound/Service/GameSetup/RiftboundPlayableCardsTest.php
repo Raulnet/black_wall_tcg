@@ -1167,6 +1167,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-161-219',
         'unl-162-219',
         'unl-163-219',
+        // task-185 — Ivern, Friend to All ×2 : le tag choisi (355.3 / 477.1.a) et le Score de la couverture.
+        'unl-177-219',
+        'unl-177a-219',
         'unl-188-219',
         'unl-194-219',
         'unl-220-219',
@@ -1835,8 +1838,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-162-219',
         'unl-163-219',
         // task-185 — Sacrifice : son coût tue une unité amie [Mighty] (708), et l'unité posée en est une.
+        // task-185 — Shadow's Call : une unité amie sans [Temporary] (816.3).
+        'unl-165-219',
         'unl-173-219',
         'unl-175-219',
+        // task-185 — Ivern, Friend to All ×2.
+        'unl-177-219',
+        'unl-177a-219',
         'unl-188-219',
         'unl-194-219',
         'unl-220-219',
@@ -2039,6 +2047,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // exactement l'écart que `#deux-listes` décrit, sur une carte de plus.
         'unl-095-219',   // Grim Resolve — `combat_won`, lié à la cible (359.3.e.14)
         // task-185 — Sacrifice : le coût désigne une unité amie [Mighty], que seule l'unité posée satisfait.
+        // task-185 — Shadow's Call.
+        'unl-165-219',
         'unl-173-219',
         'unl-175-219',
         // 757 (task-100) — `Twilight Shroud` : « *Give a friendly unit +1 [M]. It can't be chosen

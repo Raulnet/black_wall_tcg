@@ -8,6 +8,8 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown;
+use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 
@@ -481,6 +483,14 @@ final readonly class TargetRequirement
          * @var list<string>
          */
         public array $anyTags = [],
+        /**
+         * <a id="sans-ce-mot-clef"></a>
+         * **477.2.a / 816.3 — « *a friendly unit WITHOUT [Temporary]* »** (task-185, `Shadow's Call`) :
+         * le mot-clef que la candidate du Board ne doit PAS avoir, imprimé OU accordé (« *whether or
+         * not a permanent has Temporary, is a characteristic … and may be checked* ») — lu par
+         * `KeywordsResolver::has()`, le lecteur unique qui voit la couche 2. `null` n'écarte personne.
+         */
+        public MoveKeyword|PlayKeyword|TriggeredKeyword|null $lacksKeyword = null,
     ) {
         if ($choosesOnlyStep !== null && $chooses === null) {
             throw new \LogicException('Rule 359.3.e.9.a: "it and no other" bounds what the item chooses.');
@@ -553,7 +563,7 @@ final readonly class TargetRequirement
             // c'est un invariant de l'objet, pas une politique du compilateur.
             if ($cardTypeIds !== [] || $controller !== null || $atBattlefield || $atSourceLocation
                 || $tag !== null || $onChain || $state !== null || $zone !== null || $costBound !== null
-                || $mightBound !== null || $keyword !== null || $tags !== [] || $anyTags !== []
+                || $mightBound !== null || $keyword !== null || $tags !== [] || $anyTags !== [] || $lacksKeyword !== null
                 // 355.9.a — un joueur n'est ni exclu par « *another* » (aucun texte du corpus ne
                 // l'écrit) ni désigné « *jusqu'à N* » : les deux critères de la task-132 sont des
                 // critères d'OBJET comme les onze au-dessus. Le TROISIÈME (`sameLocation`) n'a pas
@@ -1040,6 +1050,11 @@ final readonly class TargetRequirement
         // 150.2 (task-185) — `#lun-de-ces-tags`, absente sauf posée.
         if ($this->anyTags !== []) {
             $shape['anyTags'] = $this->anyTags;
+        }
+
+        // 477.2.a (task-185) — `#sans-ce-mot-clef`, absente sauf posée.
+        if ($this->lacksKeyword !== null) {
+            $shape['lacksKeyword'] = $this->lacksKeyword->value;
         }
 
         // 355.13 / 355.11 (task-161) — la même stance : absentes sauf posées.

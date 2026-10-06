@@ -287,6 +287,37 @@ final class CardInstance implements \JsonSerializable
      */
     private ?string $replacedBy = null;
 
+    /**
+     * <a id="les-tags-gagnes"></a>
+     * **477.1.a — les tags que cet objet a GAGNÉS** (schéma 1.82, task-185, `Ivern, Friend to All` :
+     * « *As you play me, choose Bird, Cat, Dog, or Poro. I gain that tag* »), en `originId`, dans
+     * l'ordre où ils ont été gagnés. Un trait modifié par un effet est une modification temporaire
+     * (124.1) : un objet qui franchit la ligne Board / hors Board les perd (`moveTo()`). Sérialisé,
+     * ABSENT quand vide ; lu par le lecteur unique des tags
+     * ({@see \App\Plugin\Riftbound\Game\Layers\ReadsDeclaredCharacteristics::tagsOf()}).
+     *
+     * @var list<string>
+     */
+    private array $gainedTags = [];
+
+    /**
+     * `#les-tags-gagnes` — les tags gagnés, en `originId`.
+     *
+     * @return list<string>
+     */
+    public function gainedTags(): array
+    {
+        return $this->gainedTags;
+    }
+
+    /** `#les-tags-gagnes` — appelée par la seule `GainTagInstruction`. Redondant, un tag déjà gagné ne s'ajoute pas. */
+    public function gainTag(string $tag): void
+    {
+        if (!in_array($tag, $this->gainedTags, true)) {
+            $this->gainedTags[] = $tag;
+        }
+    }
+
     /** `#remplace-par` — le jeton qui a remplacé cette carte, ou `null`. */
     public function replacedBy(): ?string
     {
@@ -556,6 +587,8 @@ final class CardInstance implements \JsonSerializable
             $this->lastObservedMight = null;
             // 719.3 — voir `#detache`.
             $this->attachedToInstanceId = null;
+            // 124.1 / 477.1.a — `#les-tags-gagnes` : un nouvel objet n'a rien gagné.
+            $this->gainedTags = [];
         }
 
         // 421.4 — une carte qui QUITTE une Facedown Zone n'y est plus cachée, donc le tour où elle
@@ -1024,6 +1057,8 @@ final class CardInstance implements \JsonSerializable
             ...($this->replacedBy === null ? [] : ['replacedBy' => $this->replacedBy]),
             // 477.1.b (schéma 1.79) — ABSENTE quand l'objet n'est la copie de rien (`#une-copie`).
             ...($this->copyOf === null ? [] : ['copyOf' => $this->copyOf->jsonSerialize()]),
+            // 477.1.a (schéma 1.82) — ABSENTE quand l'objet n'a rien gagné (`#les-tags-gagnes`).
+            ...($this->gainedTags === [] ? [] : ['gainedTags' => $this->gainedTags]),
         ];
     }
 
@@ -1163,6 +1198,17 @@ final class CardInstance implements \JsonSerializable
             throw new \InvalidArgumentException('Schema 1.76: "replacedBy" is an instance identifier.');
         }
         $instance->replacedBy = $replacedBy;
+
+        // 477.1.a (schéma 1.82) — un payload 1.81 n'a pas la clef et se lit « aucun objet n'a gagné de
+        // tag », la lecture EXACTE : le compilateur refusait `choose_option:chosen_option:grant_tag`.
+        // Une valeur qui n'est pas une liste de chaînes non vides LÈVE (`#les-tags-gagnes`).
+        $gained = $data['gainedTags'] ?? [];
+        if (!is_array($gained) || !array_is_list($gained)
+            || array_filter($gained, static fn (mixed $tag): bool => !is_string($tag) || $tag === '') !== []
+        ) {
+            throw new \InvalidArgumentException('Schema 1.82: "gainedTags" lists tag identifiers.');
+        }
+        $instance->gainedTags = $gained;
 
         return $instance;
     }

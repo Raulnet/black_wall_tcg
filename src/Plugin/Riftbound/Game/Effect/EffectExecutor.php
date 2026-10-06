@@ -810,6 +810,17 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 477.1.a (task-185) — « *I gain that tag* » : la SOURCE, si elle est encore sur le Board
+        // (359.3.e.6), gagne le tag ({@see GainTagInstruction} `#pourquoi`).
+        if ($step->effect instanceof GainTagInstruction) {
+            $source = $sourceInstanceId === null || $game->locationOf($sourceInstanceId) === null
+                ? null
+                : $game->findCard($sourceInstanceId);
+            $source?->gainTag($step->effect->tag);
+
+            return;
+        }
+
         // <a id="inscrire"></a>
         // 390.4 — le pas n'agit sur RIEN : il inscrit une capacité que le plateau portera, et que
         // deux autres moments liront. Traité par son TYPE comme le `conditional` et la désignation

@@ -10,6 +10,17 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Effect\EffectStep;
+use App\Plugin\Riftbound\Game\Effect\GainTagInstruction;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
@@ -23,6 +34,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPaymentAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -33,6 +45,8 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
 {
     private const SAFETY_INSPECTOR = 'unl-164-219';
 
+    private const SHADOWS_CALL = 'unl-165-219';
+
     private const STALKING_WOLF = 'unl-166-219';
 
     private const STARHOUND = 'unl-167-219';
@@ -40,6 +54,11 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
     private const ATAKHAN = 'unl-170-219';
 
     private const SACRIFICE = 'unl-173-219';
+
+    private const IVERN = 'unl-177-219';
+
+    /** `Soaring Scout` — un Bird. */
+    private const BIRD = 'ogn-216-298';
 
     /** `Shipyard Skulker` — une unité sans texte, 3 [M], coût [3]. */
     private const VANILLA = 'ogn-175-298';
@@ -185,6 +204,79 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
             array_column($this->action()->pendingChoices($board), 'id'),
             '« one of their units here »',
         );
+    }
+
+    /**
+     * 477.2.a / 816.3 — « *Choose a friendly unit without [Temporary]. Give it [Temporary]. Draw 2* » :
+     * un Temporary ACCORDÉ écarte la candidate comme un imprimé, et le sort l'accorde pour toujours.
+     */
+    public function test_shadows_call_targets_only_a_unit_without_temporary_and_gives_it(): void
+    {
+        $this->skipWithoutArtifacts();
+        $effect = $this->compiler()->compile(self::SHADOWS_CALL)->effect;
+        self::assertNotNull($effect);
+        $requirement = $effect->steps[0]->requirement;
+        self::assertSame(TriggeredKeyword::Temporary, $requirement?->lacksKeyword, 'rule 816.3');
+
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:plain', self::VANILLA, 0, 0, ZoneId::Base));
+        $board->player(0)->base->add(new CardInstance('p0:fading', self::VANILLA, 0, 0, ZoneId::Base));
+        $board->addActiveEffect(new ActiveEffect(
+            null,
+            'p0:fading',
+            EffectLayer::Ability,
+            ModifierOperation::GrantKeyword,
+            0,
+            EffectDuration::Permanent,
+            TriggeredKeyword::Temporary,
+        ));
+
+        $legal = $this->service(RiftboundTargetView::class)->legalFor($board, 0, $requirement);
+        self::assertSame(['p0:plain'], array_column($legal, 'instanceId'), 'rule 477.2.a : l’accordé compte');
+
+        $this->service(EffectExecutor::class)->execute($board, 0, $effect, [0 => 'p0:plain']);
+        $plain = $board->findCard('p0:plain');
+        self::assertNotNull($plain);
+        self::assertTrue($this->service(KeywordsResolver::class)->has($board, $plain, TriggeredKeyword::Temporary), 'rule 816.1.b');
+    }
+
+    /**
+     * 355.3 / 477.1.a / 471.2 — « *As you play me, choose Bird, Cat, Dog, or Poro. I gain that tag. When
+     * I conquer or hold, score 1 point if your units have all of the following tags among them* » : le
+     * tag choisi devient un trait de la source, et la couverture se lit sur toutes les unités amies.
+     */
+    public function test_ivern_gains_the_chosen_tag_and_scores_on_full_coverage(): void
+    {
+        $this->skipWithoutArtifacts();
+        $play = $this->compiler()->compileAbility(self::IVERN, 0);
+        self::assertTrue($play->isExecutable, (string) $play->detail);
+        self::assertSame(
+            [['gain_tag'], ['gain_tag'], ['gain_tag'], ['gain_tag']],
+            $play->mode?->modes,
+            'rule 355.3 : quatre modes, un tag chacun',
+        );
+
+        $board = $this->board();
+        $ivern = new CardInstance('p0:ivern', self::IVERN, 0, 0, ZoneId::Battlefield);
+        $board->battlefieldAt(0)->units->add($ivern);
+        $board->player(0)->base->add(new CardInstance('p0:poro', self::PORO, 0, 0, ZoneId::Base));
+        $board->player(0)->base->add(new CardInstance('p0:wolf', self::STALKING_WOLF, 0, 0, ZoneId::Base));
+        $board->player(1)->base->add(new CardInstance('p1:bird', self::BIRD, 1, 1, ZoneId::Base));
+        $executor = $this->service(EffectExecutor::class);
+        $executor->execute($board, 0, new CompiledEffect([new EffectStep(new GainTagInstruction('cat'))]), [], 0, 'p0:ivern');
+        self::assertContains('cat', $this->service(PrintedCharacteristics::class)->tagsOf($ivern), 'rule 477.1.a');
+
+        $score = $this->compiler()->compileAbility(self::IVERN, 1)->effect;
+        self::assertNotNull($score);
+        $executor->execute($board, 0, $score, [], 0, 'p0:ivern');
+        self::assertSame(0, $board->player(0)->points(), 'rule 471.2 : l’oiseau est ENNEMI');
+
+        $board->player(0)->base->add(new CardInstance('p0:bird', self::BIRD, 0, 0, ZoneId::Base));
+        $executor->execute($board, 0, $score, [], 0, 'p0:ivern');
+        self::assertSame(1, $board->player(0)->points(), 'rule 194.1.c : Bird, Cat (gagné), Dog, Poro');
+
+        $replayed = Boardgame::fromArray(json_decode((string) json_encode($board), true));
+        self::assertSame(['cat'], $replayed->findCard('p0:ivern')?->gainedTags(), 'schéma 1.82');
     }
 
     /**

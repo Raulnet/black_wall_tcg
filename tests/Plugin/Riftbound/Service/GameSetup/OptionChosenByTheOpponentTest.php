@@ -53,14 +53,18 @@ final class OptionChosenByTheOpponentTest extends KernelTestCase
         self::assertTrue($runes->effect->steps[0]->entersExhausted, '430.2 — « channel 1 rune exhausted »');
     }
 
-    public function test_ivern_reuses_the_chosen_tag_and_is_refused_by_that_usage(): void
+    /**
+     * Task-185 — `Ivern` RÉEMPLOIE le tag choisi (`OptionChoiceShape` `#ivern`) : chaque option devient
+     * un mode dont le pas porte SA valeur (477.1.a), et la carte entre.
+     */
+    public function test_ivern_reuses_the_chosen_tag_as_one_mode_per_option(): void
     {
         $this->skipWithoutArtifacts();
 
-        self::assertSame(
-            'choose_option:chosen_option:grant_tag',
-            (string) $this->compiler()->compile(self::IVERN)->detail,
-        );
+        $compilation = $this->compiler()->compileAbility(self::IVERN, 0);
+        self::assertTrue($compilation->isExecutable, (string) $compilation->detail);
+        self::assertCount(4, $compilation->mode?->modes ?? [], '355.3 — Bird, Cat, Dog ou Poro');
+        self::assertFalse($compilation->mode?->askedToAnOpponent, '337.1 — le contrôleur choisit');
     }
 
     /**

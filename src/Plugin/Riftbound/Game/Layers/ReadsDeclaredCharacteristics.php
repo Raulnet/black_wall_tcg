@@ -65,8 +65,17 @@ trait ReadsDeclaredCharacteristics
     public function tagsOf(CardInstance $card): array
     {
         $declared = $card->declared;
+        $tags = $declared === null ? $this->printedTagsOf($card) : $declared->tags;
 
-        return $declared === null ? $this->printedTagsOf($card) : $declared->tags;
+        // 477.1.a (task-185) — les tags que l'objet a GAGNÉS (`CardInstance` `#les-tags-gagnes`),
+        // après les siens : un trait accordé s'ajoute, il ne remplace rien.
+        foreach ($card->gainedTags() as $gained) {
+            if (!in_array($gained, $tags, true)) {
+                $tags[] = $gained;
+            }
+        }
+
+        return $tags;
     }
 
     abstract protected function printedMightOf(CardInstance $card): ?int;
