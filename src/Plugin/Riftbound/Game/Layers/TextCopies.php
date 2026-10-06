@@ -53,6 +53,10 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * - **`not_on_a_unit`** — le lecteur ne lit jamais le texte d'une unité sur le Board au moment où une
  *   copie peut exister : un Battlefield (`VictoryScore`), un geste de main (`[Vision]`, `[Weaponmaster]`
  *   ne partent qu'au jeu de la carte, avant toute attache).
+ *
+ * **Un objet devenu COPIE (477.1.b) n'ajoute aucun exemplaire et aucun lecteur** (task-181) : son
+ * `cardId` est celui de ce qu'il copie ({@see CopyOf} `#la-copie-est-une-caracteristique-derivee`),
+ * donc chacun des lecteurs ci-dessous lit le texte copié par le chemin qu'il lisait déjà.
  */
 final class TextCopies
 {

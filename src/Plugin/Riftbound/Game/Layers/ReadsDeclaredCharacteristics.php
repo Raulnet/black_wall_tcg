@@ -35,6 +35,13 @@ trait ReadsDeclaredCharacteristics
 {
     public function mightOf(CardInstance $card): ?int
     {
+        // 477.1.b.1.a (task-181) — la Might n'est pas un trait copiable : une copie garde la sienne
+        // (`CopyOf` `#la-copie-est-une-caracteristique-derivee`). Tout le reste se lit sur le `cardId`
+        // de ce qu'elle copie, par le chemin ordinaire.
+        if ($card->copyOf !== null) {
+            return $card->copyOf->ownMight;
+        }
+
         $declared = $card->declared;
 
         // 142 — un `null` déclaré dirait « ce n'est pas une unité », et le constructeur du

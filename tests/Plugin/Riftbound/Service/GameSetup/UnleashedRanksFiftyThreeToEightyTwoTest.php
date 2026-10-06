@@ -14,6 +14,11 @@ use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction;
+use App\Plugin\Riftbound\Game\Layers\CopyOf;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
@@ -50,6 +55,12 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
     private const SPRITE_FOUNTAIN = 'unl-078-219';
 
     private const HWEI = 'unl-080-219';
+
+    private const KEEPER_OF_MASKS = 'unl-081-219';
+
+    private const MIRROR_IMAGE = 'unl-200-219';
+
+    private const DECEIVER = 'unl-199-219';
 
     /** `Patched Porobot` — une unité ET un gear (`#selon-le-type`). */
     private const PATCHED_POROBOT = 'ven-058-166';
@@ -309,6 +320,93 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         $payload['choices'][ChainItem::DISCARDED_PREFIX . ':1:p0:y'] = 3;
         $this->expectException(\UnexpectedValueException::class);
         ChainItem::fromArray($payload);
+    }
+
+    /**
+     * ⚖️ n°1 en A — `Keeper of Masks` entre ; `Mirror Image` et `Deceiver` ne sont pas portés par le même
+     * code et gardent un refus qui nomme ce qui manque.
+     */
+    public function test_the_copy_slice_compiles_keeper_and_names_what_the_two_others_lack(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::KEEPER_OF_MASKS)->isExecutable);
+
+        $mirror = $this->compiler()->compile(self::MIRROR_IMAGE);
+        self::assertSame(['unsupported_node', 'become_copy_of:source'], [$mirror->refusal?->value, $mirror->detail]);
+
+        $deceiver = $this->compiler()->compile(self::DECEIVER);
+        self::assertSame(['unsupported_node', 'optional:discard:suspends'], [$deceiver->refusal?->value, $deceiver->detail]);
+    }
+
+    /**
+     * 187.6 / 477.1.b — deux Reflection « *here* », devenues copies : le nom, les types, les tags et le
+     * texte de la source (son `[Temporary]` compris), leur Might à elles (0, 477.1.b.1.a), et aucune
+     * Play Effect qui reparte (la copie n'est pas jouée).
+     */
+    public function test_keeper_of_masks_plays_two_reflections_that_become_copies(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compileAbility(self::KEEPER_OF_MASKS, 2)->effect;
+        self::assertNotNull($effect);
+
+        $board = $this->board();
+        $this->unitAt($board, 'p0:keeper', 0, 1, self::KEEPER_OF_MASKS);
+        $board->drainEvents();
+
+        $this->executor()->execute($board, 0, $effect, [], 0, 'p0:keeper');
+
+        $copies = array_values(array_filter(
+            $board->battlefieldAt(1)->units->cards(),
+            static fn (CardInstance $card): bool => $card->instanceId !== 'p0:keeper',
+        ));
+        self::assertCount(2, $copies, 'rule 187.6 : deux Reflection, « here »');
+
+        $printed = $this->service(PrintedCharacteristics::class);
+        $keeper = $board->findCard('p0:keeper');
+        self::assertNotNull($keeper);
+
+        foreach ($copies as $copy) {
+            self::assertTrue($copy->isToken, 'rule 185.1.a : toujours un token');
+            self::assertSame(self::KEEPER_OF_MASKS, $copy->cardId, 'rule 477.1.b.1.a : les traits copiables');
+            self::assertNotNull($copy->copyOf);
+            self::assertSame(0, $printed->mightOf($copy), 'rule 477.1.b.1.a : la Might ne se copie pas (187.6)');
+            self::assertSame(0, $this->service(LayersResolver::class)->of($board, $copy));
+            self::assertSame($printed->cardTypesOf($keeper), $printed->cardTypesOf($copy));
+            self::assertSame($printed->tagsOf($keeper), $printed->tagsOf($copy));
+            self::assertTrue(
+                $this->service(KeywordsResolver::class)->has($board, $copy, TriggeredKeyword::Temporary),
+                'rule 477.1.b.1.a : le Rules Text, [Temporary] compris',
+            );
+        }
+
+        self::assertSame([], array_filter(
+            $board->drainEvents(),
+            static fn (EmittedEvent $event): bool => $event->event === GameEvent::CardPlayed,
+        ), 'rule 383.4.a : une copie n’est pas jouée, sa Play Effect ne repart pas');
+    }
+
+    /** 477.1.b.1.b — une copie de copie copie les traits REÇUS et garde ce que l'objet était. */
+    public function test_a_copy_remembers_what_it_was_and_survives_a_reread(): void
+    {
+        $token = new CardInstance('t1:token:reflection:unit:0', 'token:reflection:unit:0', 0, 0, ZoneId::Battlefield, isToken: true);
+        $copy = $token->becomingACopyOf(self::KEEPER_OF_MASKS, 0);
+        $again = $copy->becomingACopyOf(self::VANILLA, 5);
+
+        self::assertSame(['token:reflection:unit:0', 0], [$copy->copyOf?->ownCardId, $copy->copyOf?->ownMight]);
+        self::assertSame(['token:reflection:unit:0', 0], [$again->copyOf?->ownCardId, $again->copyOf?->ownMight], 'rule 477.1.b.1.b');
+        self::assertSame(self::VANILLA, $again->cardId);
+
+        $payload = $copy->jsonSerialize();
+        $reread = CardInstance::fromArray($payload);
+        self::assertSame(self::KEEPER_OF_MASKS, $reread->cardId);
+        self::assertEquals(new CopyOf('token:reflection:unit:0', 0), $reread->copyOf, 'schéma 1.79');
+        self::assertArrayNotHasKey('copyOf', $token->jsonSerialize(), 'ABSENTE quand rien n’est copié');
+
+        $payload['copyOf'] = ['ownMight' => 0];
+        $this->expectException(\InvalidArgumentException::class);
+        CardInstance::fromArray($payload);
     }
 
     /** 383.3.a / 383.3.b — « *you may pay [1]* » en tête : le coût de BASE, et la suite est l'effet. */

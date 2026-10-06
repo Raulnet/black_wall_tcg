@@ -32,6 +32,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
+use App\Plugin\Riftbound\Game\Effect\CopyInstruction;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
@@ -7994,6 +7995,15 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
+            // <a id="devenir-une-copie"></a>
+            // 477.1.b (task-181) — « *They become copies of me* » (`Keeper of Masks`) : la copie n'est
+            // pas un effet de couche stocké mais une caractéristique de l'instance (`CopyInstruction`).
+            if (($node['operation'] ?? null) === 'become_copy_of') {
+                $this->push($steps, $bindings, $this->copyStep($node, $bindings, $steps), $node);
+
+                return;
+            }
+
             // 477.1 / 355.5 — un référent de Trait non lié est une SECONDE désignation, posée avant
             // (`#le-referent-est-une-designation`). Sans effet sur tout autre modificateur.
             $node = $this->designateTheTraitReferent($node, $steps, $bindings);
@@ -9065,7 +9075,11 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'create_token:unnamed');
         }
 
-        $might = is_int($token['might'] ?? null) ? (int) $token['might'] : null;
+        // 187.6 (task-181) — la Might que la règle donne au token quand la carte n'en imprime aucune
+        // (`RiftboundTokenIdentity` `#la-might-de-la-regle`).
+        $might = is_int($token['might'] ?? null)
+            ? (int) $token['might']
+            : (in_array('unit', $types, true) ? RiftboundTokenIdentity::ruleMightOf($name) : null);
         $cardId = $this->tokens->cardIdFor($name, $types, $might);
         $declared = null;
 
@@ -11243,6 +11257,51 @@ final readonly class RiftboundEffectCompiler
         }
 
         return new EffectStep(new ReflexiveTriggerInstruction(null, false, $branches, discardedAtStep: $rank));
+    }
+
+    /**
+     * `#devenir-une-copie` — la seule forme lue : la source copiée est la source de l'effet (« *of
+     * me* »), la cible est ce qu'un `create_token` antérieur de la même résolution a créé (« *They* »,
+     * la liaison du token cité). Deux refus nommés pour le reste :
+     *
+     * - `become_copy_of:source` — copier un AUTRE objet (`Mirror Image`, « *a copy of that unit* » ;
+     *   `Deceiver`, « *a copy of another unit there* ») demanderait une désignation de plus, et
+     *   l'artefact de `Mirror Image` pose la copie sur l'unité choisie au lieu du token ;
+     * - `become_copy_of:target` — une cible qui n'est pas un token créé à un rang antérieur.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function copyStep(array $node, array $bindings, array $steps): EffectStep
+    {
+        $source = is_array($node['copySource'] ?? null) ? $node['copySource'] : [];
+
+        if (($source['determiner'] ?? null) !== self::SELF_DETERMINER || ($source['reference'] ?? null) !== ['role' => self::SELF_ROLE]
+            || ($source['filter'] ?? []) !== [] || ($source['zone'] ?? null) !== null
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'become_copy_of:source');
+        }
+
+        $rank = $this->boundToStep($node['target'] ?? null, $bindings);
+
+        if ($rank === null || ($steps[$rank] ?? null)?->token?->cited !== true
+            || ($node['duration']['kind'] ?? null) !== 'permanent' || ($node['condition'] ?? null) !== null
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'become_copy_of:target');
+        }
+
+        // 135.2.b — « *play two … THEY become copies* » : un `repeat` déroulé crée à des rangs
+        // CONSÉCUTIFS le même objet décrit, et « *they* » les nomme tous (`#repeat-se-deroule`).
+        $ranks = [$rank];
+        $created = $steps[$rank]->token?->cardId;
+        for ($before = $rank - 1; ($steps[$before] ?? null)?->token?->cardId === $created; --$before) {
+            array_unshift($ranks, $before);
+        }
+
+        return new EffectStep(new CopyInstruction($ranks), boundToStep: $rank);
     }
 
     /** 359.3.f.1 — la condition est-elle un prédicat de SOURCE portant sur la source (`self`) ? */

@@ -952,6 +952,18 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 477.1.b (task-181) — « *They become copies of me* » : chaque objet du rang lié devient la copie
+        // de la source (`CopyInstruction`, `CopyOf` `#la-copie-est-une-caracteristique-derivee`).
+        if ($step->effect instanceof CopyInstruction) {
+            $this->becomeCopies(
+                $game,
+                array_merge(...array_map(static fn (int $rank): array => $multi[$rank] ?? [], $step->effect->ofSteps)),
+                $sourceInstanceId,
+            );
+
+            return;
+        }
+
         // 420.1 / 197 (task-181) — « *play a Sprite THERE* » : la case est la Location que le Move du
         // fait a quittée, une coordonnée du FAIT comme celle d'en dessous (`CreatedToken`
         // `#la-ou-le-move-est-parti`). Un fait sans origine fait ignorer l'instruction (359.3.e.6).
@@ -1934,6 +1946,34 @@ final readonly class EffectExecutor
                 borrowedCardId: $origin->borrowedCardId,
                 reflexiveBranch: $branch,
             ));
+        }
+    }
+
+    /**
+     * `CopyInstruction` — chaque objet encore sur le Board devient la copie de la source : son `cardId`
+     * devient celui de la source (les traits que la source a REÇUS, 477.1.b.1.b, si elle est déjà une
+     * copie), et il garde sa propre Might (477.1.b.1.a). Une source introuvable, un objet parti :
+     * l'instruction est ignorée pour lui (359.3.e.6).
+     *
+     * @param list<string|null> $objects
+     */
+    private function becomeCopies(Boardgame $game, array $objects, ?string $sourceInstanceId): void
+    {
+        $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+
+        if ($source === null) {
+            return;
+        }
+
+        foreach ($objects as $instanceId) {
+            $object = $instanceId === null ? null : $game->findCard($instanceId);
+
+            if ($object === null || !$object->zone()->isOnBoard()) {
+                continue;
+            }
+
+            $own = $object->copyOf !== null ? $object->copyOf->ownMight : $this->printed?->mightOf($object);
+            $game->replaceCard($object->becomingACopyOf($source->cardId, $own));
         }
     }
 

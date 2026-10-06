@@ -1291,6 +1291,14 @@ final class Boardgame implements \JsonSerializable
      * `recycled:{instance}`, `Void Hatchling`) et `look:{rang}` (`revealed`). Un payload 1.77 se lit
      * « ***aucun regard n'a précédé une révélation*** », lecture EXACTE : le compilateur refusait
      * `replacement:reveal`. La relecture **LÈVE** sur une valeur qui n'est pas une chaîne.
+     *
+     * **1.79** (task-181, [ADR 0114](../../../../docs/adr/0114-schema-1-79-le-lieu-du-fait-la-carte-defaussee-et-la-copie.md)) —
+     * le fait `at` (383.4.a, la Location de l'objet du fait au moment du fait, posé par le Stun : `Vex, Mocking`), les
+     * clefs d'item `discarded:{rang}:{instance}` (422.1.a / 387.1.b, la carte défaussée qui choisit la branche d'un
+     * Reflexive Trigger : `Hwei, Brooding Painter`) et la marque `copyOf` d'une instance (477.1.b, l'objet devenu la
+     * copie d'un autre : `Keeper of Masks`). Un payload 1.78 se lit « ***aucun Stun n'a noté son lieu, aucune carte
+     * défaussée n'a choisi de branche, aucun objet n'est une copie*** », lecture EXACTE : le compilateur refusait les
+     * trois formes. La relecture **LÈVE** sur une valeur malformée.
      */
     public const SCHEMA_VERSION = '1.79';
 
@@ -1922,6 +1930,31 @@ final class Boardgame implements \JsonSerializable
         }
 
         return $zones;
+    }
+
+    /**
+     * **477.1.b — remplacer un objet par lui-même devenu copie** (task-181), à la même place de la même
+     * zone : l'instance est la même (identifiant, états), seul son `cardId` a changé
+     * ({@see CardInstance::becomingACopyOf()}). Un objet qu'aucune zone ne porte n'est pas remplacé —
+     * la 359.3.e.6 fait ignorer l'instruction qui le visait.
+     */
+    public function replaceCard(CardInstance $card): bool
+    {
+        foreach ([...$this->allZones(), ...array_map(static fn (Battlefield $b): Zone => $b->units, $this->battlefields)] as $zone) {
+            $position = array_search($card->instanceId, array_map(
+                static fn (CardInstance $held): string => $held->instanceId,
+                $zone->cards(),
+            ), true);
+
+            if ($position !== false) {
+                $zone->remove($card->instanceId);
+                $zone->insertAt($position, $card);
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function findCard(string $instanceId): ?CardInstance

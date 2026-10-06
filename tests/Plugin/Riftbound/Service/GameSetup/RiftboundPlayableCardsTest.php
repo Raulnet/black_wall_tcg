@@ -1109,6 +1109,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-079-219', // task-181
         'unl-079a-219', // task-181
         'unl-080-219', // task-181
+        'unl-081-219', // task-181
         'unl-082-219', // task-181
         'unl-082a-219', // task-181
         'unl-084-219',
@@ -1758,6 +1759,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-079-219', // task-181
         'unl-079a-219', // task-181
         'unl-080-219', // task-181
+        'unl-081-219', // task-181
         'unl-082-219', // task-181
         'unl-082a-219', // task-181
         'unl-084-219',

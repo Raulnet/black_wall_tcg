@@ -255,10 +255,11 @@ final class RiftboundCreateTokenTest extends TestCase
         $unnamed['token']['tags'] = [];
         yield 'aucun nom' => [$unnamed, 'create_token:unnamed'];
 
-        // 142 (task-123) — la Reflection est le seul occupant du corpus : la 187.6 lui donne 0, ses
-        // cinq nœuds écrivent `null`, et inventer le nombre poserait une unité que rien ne tuerait.
+        // 142 (task-123) — une unité dont ni la carte ni la 187 ne disent la Might. La Reflection en a
+        // été l'occupant jusqu'à la task-181 : la 187.6 lui donne 0, que le compilateur lit désormais
+        // (`RiftboundTokenIdentity` `#la-might-de-la-regle`). Zéro occupant au corpus.
         yield 'une unité sans Might (142)'
-            => [$base(['unit'], 'Reflection', null), 'create_token:undescribed_might:Reflection'];
+            => [$base(['unit'], 'Spirit', null), 'create_token:undescribed_might:Spirit'];
 
         $typeless = $base(['unit'], 'Mech', 3);
         $typeless['token']['cardTypeIds'] = [];

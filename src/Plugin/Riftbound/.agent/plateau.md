@@ -773,3 +773,16 @@ le catalogue et le deck builder affichent `classification.name` et `domain.name`
 « Unit », « Spell », « Gear », « Colorless », « Master Yi » là où l'écran disait « Unité (Unit) », « Neutral », « Maître
 Yi ». Aucun écran ne lit un libellé comme une clef ; la rareté s'affiche par son `id`. Consigné, zéro ligne de JS
 ([task-188](../../../../docs/tasks/task-188-le-set-radiance-et-la-mise-a-jour-du-corpus.md#mesures)).
+
+<a id="une-copie-a-lecran"></a>
+**UNE COPIE S'AFFICHE COMME LA CARTE QU'ELLE COPIE** (477.1.b, task-181, [ADR 0114](../../../../docs/adr/0114-schema-1-79-le-lieu-du-fait-la-carte-defaussee-et-la-copie.md)) :
+les deux Reflection de `Keeper of Masks` portent le `cardId` de la carte copiée, donc l'écran montre son image et son
+nom ; rien ne dit qu’il s’agit d’un token, ni que sa Might est 0 (la `might` servie, elle, est juste). Le snapshot
+porte `isToken` et la marque `copyOf` ; la projection ne les sert pas. Consigné, zéro ligne de JS
+([task-181](../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures)).
+
+<a id="lire-les-cartes-cachees-a-lecran"></a>
+**LES CARTES CACHÉES D'UN AUTRE, LUES PAR PERMISSION, NE SE VOIENT PAS** (128.4, task-181) : sous `Scuttle Crab`,
+`battlefields[].facedown.cards` est servi au siège qui a la permission pour le tour, mais l'écran ne dessine les cartes
+d'une Facedown Zone que pour le contrôleur du lieu (`#la-case-hidden`). La partie le sert ; l'écran ne le montre pas.
+Consigné, zéro ligne de JS ([task-181](../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures)).

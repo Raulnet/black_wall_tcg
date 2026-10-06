@@ -402,6 +402,15 @@ final class CardInstance implements \JsonSerializable
          * Chosen Champion* », ce qui est la lecture sûre : `Hallowed Tomb` n'y trouve rien.
          */
         public readonly bool $isChosenChampion = false,
+        /**
+         * <a id="une-copie"></a>
+         * **477.1.b — l'objet est devenu la copie d'un autre** (task-181, schéma 1.79), `null` partout
+         * ailleurs : son `cardId` est alors celui de ce qu'il copie, et la marque garde ce que la
+         * 477.1.b.1.a ne copie pas ({@see \App\Plugin\Riftbound\Game\Layers\CopyOf}
+         * `#la-copie-est-une-caracteristique-derivee`). `readonly` : la copie est permanente, et un
+         * objet ne devient une autre copie qu'en étant REMPLACÉ par {@see self::becomingACopyOf()}.
+         */
+        public readonly ?\App\Plugin\Riftbound\Game\Layers\CopyOf $copyOf = null,
     ) {
         // 185.1 / 439.2 — seul un objet CRÉÉ tient ses caractéristiques d'un effet. Une carte qui
         // en porterait aurait deux sources pour la même question, et rien ne dirait laquelle gagne.
@@ -1008,7 +1017,31 @@ final class CardInstance implements \JsonSerializable
             ...($this->banishedBy === null ? [] : ['banishedBy' => $this->banishedBy]),
             // 438.5.a (schéma 1.76) — ABSENT quand `null` (`#remplace-par`).
             ...($this->replacedBy === null ? [] : ['replacedBy' => $this->replacedBy]),
+            // 477.1.b (schéma 1.79) — ABSENTE quand l'objet n'est la copie de rien (`#une-copie`).
+            ...($this->copyOf === null ? [] : ['copyOf' => $this->copyOf->jsonSerialize()]),
         ];
+    }
+
+    /**
+     * **477.1.b.1 — le même objet, devenu la copie de `$cardId`** (`#une-copie`) : MÊME instance (son
+     * identifiant, sa zone, ses états, ses dégâts, ses compteurs), dont les traits copiables sont
+     * désormais ceux de `$cardId`. La copie passe par la sérialisation de l'instance, ce qui la rend
+     * exhaustive par construction : un champ ajouté demain est recopié sans qu'on y pense.
+     *
+     * Ce que l'objet était est gardé : à la PREMIÈRE copie, son identifiant et sa Might imprimée
+     * (`$ownMight`, lue par l'appelant sur le corpus ou sur ce que l'effet a déclaré, 439.2) ; à une
+     * copie de copie, la marque d'origine, inchangée (477.1.b.1.b). Les caractéristiques DÉCLARÉES d'un
+     * token (439.2) tombent : ses types et ses tags sont désormais ceux de la carte copiée.
+     */
+    public function becomingACopyOf(string $cardId, ?int $ownMight): self
+    {
+        $payload = $this->jsonSerialize();
+        unset($payload['declared']);
+        $payload['cardId'] = $cardId;
+        $payload['copyOf'] = ($this->copyOf ?? new \App\Plugin\Riftbound\Game\Layers\CopyOf($this->cardId, $ownMight))
+            ->jsonSerialize();
+
+        return self::fromArray($payload);
     }
 
     /**
@@ -1055,6 +1088,15 @@ final class CardInstance implements \JsonSerializable
             // aucun plateau antérieur ne pouvait en porter un (`Boardgame::SCHEMA_VERSION`, la 1.48).
             declared: self::declaredIn($data),
             isChosenChampion: self::chosenChampionIn($data),
+            // 477.1.b (schéma 1.79) — un payload 1.78 n'a pas la clef et se lit « aucun objet n'est la
+            // copie d'un autre », la lecture EXACTE : le compilateur refusait
+            // `create_token:undescribed_might:Reflection`, la seule carte qui en fasse une. Une marque
+            // malformée LÈVE ({@see \App\Plugin\Riftbound\Game\Layers\CopyOf::fromArray()}).
+            copyOf: is_array($data['copyOf'] ?? null)
+                ? \App\Plugin\Riftbound\Game\Layers\CopyOf::fromArray($data['copyOf'])
+                : (array_key_exists('copyOf', $data)
+                    ? throw new \InvalidArgumentException('Schema 1.79: "copyOf" is an object.')
+                    : null),
         );
         foreach ($data['statusMarkers'] ?? [] as $marker) {
             $instance->addStatusMarker($marker);

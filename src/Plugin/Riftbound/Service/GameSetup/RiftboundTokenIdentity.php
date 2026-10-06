@@ -143,6 +143,27 @@ final class RiftboundTokenIdentity
     }
 
     /**
+     * <a id="la-might-de-la-regle"></a>
+     * **187 — la Might que la RÈGLE donne à un token nommé**, quand la carte n'en imprime aucune
+     * (task-181) : « *play two Reflection unit tokens* » (`Keeper of Masks`) ne chiffre rien, la 187.6
+     * le fait — « *A 0 [M] Reflection token is a domainless unit token with 0 Might* ». La table est
+     * celle des unités de la 187, mot pour mot ; `null` pour un nom qu'elle ne définit pas.
+     */
+    public static function ruleMightOf(string $name): ?int
+    {
+        return [
+            'Recruit' => 1,
+            'Sprite' => 3,
+            'Sand Soldier' => 2,
+            'Mech' => 3,
+            'Reflection' => 0,
+            'Bird' => 1,
+            'Tentacle' => 1,
+            'Shadow Clone' => 0,
+        ][trim(explode('(', $name, 2)[0])] ?? null;
+    }
+
+    /**
      * **439.2 — l'identité DÉRIVÉE d'un descripteur qu'aucune carte du corpus ne décrit**, ou
      * `null` quand le nœud ne décrit pas l'objet (`#ce-que-le-noeud-ne-decrit-pas`).
      *
