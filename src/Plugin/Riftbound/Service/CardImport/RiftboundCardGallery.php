@@ -17,7 +17,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final readonly class RiftboundCardGallery
 {
-    public const DEFAULT_LOCALE = 'fr-fr';
+    public const DEFAULT_LOCALE = 'en-us';
 
     private const URL = 'https://playriftbound.com/%s/card-gallery/';
     private const SCRIPT_TAG = '<script id="__NEXT_DATA__"';

@@ -128,6 +128,10 @@ final class RiftboundCardImporter
             if ($card === null) {
                 $card = new CardRiftbound();
                 $this->entityManager->persist($card);
+                // An id the source lists twice (`sfd-193-221`, byte for byte) is ONE card: the
+                // second entry updates the row the first created instead of inserting a second —
+                // the normalizer already reduces it, the import now agrees (task-188).
+                $existing[$normalized['id']] = $card;
                 $created++;
             } else {
                 $updated++;

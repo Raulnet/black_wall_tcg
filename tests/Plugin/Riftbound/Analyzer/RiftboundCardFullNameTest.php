@@ -47,13 +47,31 @@ final class RiftboundCardFullNameTest extends TestCase
         );
     }
 
-    public function testTheSubtitleOfALegendIsNotRecomposed(): void
+    /**
+     * Task-188, ⚖️ n°2 tranché en A : une Legend de démarrage garde le nom que les listes portent,
+     * « nom - Starter », recomposé depuis son `subtitle` — pas « Court, Sous-titre ».
+     */
+    public function testTheStarterSubtitleOfALegendKeepsTheTrackedStarterName(): void
     {
         $normalized = (new RiftboundCardNormalizer())->normalize(
             $this->card('Lady of Luminosity', 'Starter', ['legend'], ['champion']),
         );
 
-        self::assertSame('Lady of Luminosity', $normalized['name']);
+        self::assertSame('Lady of Luminosity - Starter', $normalized['name']);
+    }
+
+    /**
+     * `#les-noms-corriges` — la faute de la source (« Sky Crusier ») est corrigée par l'id ET par la
+     * faute : la même carte bien écrite passe telle quelle, et la faute sur une autre carte aussi.
+     */
+    public function testANamedSourceTypoIsCorrectedAndNothingElse(): void
+    {
+        $normalizer = new RiftboundCardNormalizer();
+        $sky = fn (string $name, string $id): array => ['id' => $id] + $this->card($name, null, ['unit'], []);
+
+        self::assertSame('Sky Cruiser', $normalizer->normalize($sky('Sky Crusier', 'ven-060-166'))['name']);
+        self::assertSame('Sky Cruiser', $normalizer->normalize($sky('Sky Cruiser', 'ven-060-166'))['name']);
+        self::assertSame('Sky Crusier', $normalizer->normalize($sky('Sky Crusier', 'rad-001-167'))['name']);
     }
 
     public function testAnEmptySubtitleAddsNothing(): void

@@ -305,6 +305,9 @@ final class GenerateCardAstCommand extends Command
         $progressBar->finish();
         $io->newLine(2);
 
+        $partial = $onlyCardId !== null || $limit > 0;
+        $purged = $partial ? [] : $this->purgeStaleArtifacts($outputDir, $cards);
+
         $processed = count($cards) - $skipped;
 
         $io->section('Summary');
@@ -317,6 +320,7 @@ final class GenerateCardAstCommand extends Command
             ['Cards with an Effect Text (136)', (string) count($cardsWithEffectText)],
             ['… whose Effect Text yielded no ability', (string) count($cardsWithEmptyEffectTextAbilities)],
             ['Diagnostics in the Effect Text section', (string) $diagnosticsBySection[AstAssembler::SECTION_EFFECT_TEXT]],
+            ['Stale artifacts purged (id no longer in the corpus)', (string) count($purged)],
         ]);
 
         if ($diagnosticReasonCounts !== []) {
@@ -342,7 +346,7 @@ final class GenerateCardAstCommand extends Command
             'outputDir' => $outputDir,
             // A partial run must never be mistaken for a full one: `report-gaps` reads this
             // to decide whether the journal describes the whole corpus or one card.
-            'partial' => $onlyCardId !== null || $limit > 0,
+            'partial' => $partial,
             'cardsRead' => count($cards),
             // Write operations, not distinct files: a duplicated id writes twice to the
             // same path, and the gap between this and the file count is the duplicate.
@@ -362,6 +366,8 @@ final class GenerateCardAstCommand extends Command
             'diagnosticsBySection' => $diagnosticsBySection,
             'diagnosticReasons' => $diagnosticReasonCounts,
             'silentDiscards' => $discardJournal->toArray(),
+            // `#la-purge` — the artifacts this run removed because their id left the corpus.
+            'purgedArtifacts' => $purged,
         ]);
 
         $io->success(sprintf('CardAst files written to %s', $outputDir));
@@ -404,6 +410,41 @@ final class GenerateCardAstCommand extends Command
         }
 
         return sprintf('Run journal written to %s', $path);
+    }
+
+    /**
+     * <a id="la-purge"></a>
+     * **An artifact whose id is no longer in the corpus is removed, and named** (task-188).
+     *
+     * The directory is not tracked (`docs/CARDAST.md`), so nothing else ever cleans it: the
+     * 2026-10-06 trial added 140 cards, generated, then took them back out — the 140 artifacts
+     * stayed and five tests read them as corpus cards. Only a FULL run purges: a `--card-id` or
+     * `--limit` run has not seen the corpus and cannot know what left it. The run journal lists
+     * every removed id (`purgedArtifacts`), so a removal is never silent.
+     *
+     * @param list<array<string, mixed>> $cards
+     *
+     * @return list<string> the ids whose artifact was removed, sorted
+     */
+    private function purgeStaleArtifacts(string $outputDir, array $cards): array
+    {
+        $corpus = [];
+        foreach ($cards as $card) {
+            if (is_string($card['id'] ?? null)) {
+                $corpus[$card['id']] = true;
+            }
+        }
+
+        $purged = [];
+        foreach (glob($outputDir . '/*.json') ?: [] as $path) {
+            $id = basename($path, '.json');
+            if (!isset($corpus[$id]) && @unlink($path)) {
+                $purged[] = $id;
+            }
+        }
+        sort($purged);
+
+        return $purged;
     }
 
     private function percentRow(int $count, int $total): string

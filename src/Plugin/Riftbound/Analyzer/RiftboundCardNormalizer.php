@@ -9,6 +9,22 @@ use InvalidArgumentException;
 final class RiftboundCardNormalizer
 {
     /**
+     * <a id="les-noms-corriges"></a>
+     * **Une faute de la source, corrigée par son nom** (task-188, ⚖️ n°2 tranché en A).
+     *
+     * Les noms suivent la source — « Master Yi, Honed », « Recruit », « Corinna Veraza » — sauf où
+     * elle se trompe : la galerie écrit « Sky Crusier » pour `ven-060-166`, que la carte imprimée,
+     * les listes et le corpus suivi nomment « Sky Cruiser ». La correction est clefée par l'id ET
+     * par la faute : le jour où la source se corrige, elle ne s'applique plus et ne masque rien.
+     */
+    private const NAME_CORRECTIONS = [
+        'ven-060-166' => ['Sky Crusier' => 'Sky Cruiser'],
+    ];
+
+    /** `#le-nom-complet` — le `subtitle` d'une Legend de démarrage, recomposé en « nom - Starter ». */
+    private const STARTER_SUBTITLE = 'Starter';
+
+    /**
      * The closed set of printed card types, id => the label the corpus itself gives it.
      * Used only to repair `cardType.type` from the printed type line (see
      * `repairedCardTypes()`); the ids and labels are copied from the source data, they are
@@ -170,7 +186,9 @@ final class RiftboundCardNormalizer
     public function normalize(array $source): array
     {
         $id = $this->requiredString($source, 'id');
-        $name = $this->fullName($source);
+        $name = $this->correctedName($id, $this->fullName($source));
+        $cardTypes = $this->repairedCardTypes($this->normalizeValues($source['cardType']['type'] ?? []), $source);
+
         return [
             'id' => $id,
             'collectorNumber' => $this->nullableInt($source['collectorNumber'] ?? null),
@@ -180,10 +198,7 @@ final class RiftboundCardNormalizer
             'set' => $this->normalizeSingleValue($source['set']['value'] ?? null),
 
             'classification' => [
-                'cardTypes' => $this->repairedCardTypes(
-                    $this->normalizeValues($source['cardType']['type'] ?? []),
-                    $source,
-                ),
+                'cardTypes' => $cardTypes,
                 'superTypes' => $this->normalizeValues(
                     $source['cardType']['superType'] ?? [],
                 ),
@@ -206,9 +221,8 @@ final class RiftboundCardNormalizer
                 'additional' => [],
             ],
 
-            // Might is a separate numeric value on the source; expose it at the top level
-            // If it's not present or invalid, it should be null as per requirements
-            'might' => $this->extractNumericValue($source['might'] ?? null),
+            // `#la-might-dune-unite` — la Might est l'attribut d'une unité (142), jamais celle d'un gear.
+            'might' => $this->unitMight($source, $cardTypes),
 
             // Le Might Bonus (règle 137) — « *Some cards have a Might Bonus in their lower right
             // corner, expressed as an operator plus an integer* », qui « *modulates the Might of
@@ -346,12 +360,18 @@ final class RiftboundCardNormalizer
      * (`Resources/Decks/*.txt`), les tests, les dossiers de task — donc le nom se RECOMPOSE ici, au
      * seul point où le corpus entre dans le pipeline, et rien en aval n'a à connaître `subtitle`.
      *
-     * **Seule une unité Champion se recompose**, et c'est mesuré sur les 351 cartes à `subtitle` de
-     * la galerie contre le corpus suivi : 292 unités Champion redonnent leur nom suivi à
-     * l'identique. Ailleurs le `subtitle` n'est PAS une partie du nom : sur une carte Signature
-     * c'est le Champion auquel elle appartient (« Final Spark » / « Lux »), sur une Legend de
-     * démarrage c'est « Starter », que le corpus suivi écrit « Lady of Luminosity - Starter ». Les
-     * recomposer inventerait un nom qu'aucune liste ne porte ; ils gardent leur `name` tel quel.
+     * **Une unité Champion se recompose en « Court, Sous-titre »** — la forme de la 132.4 (« *such a
+     * card's name is "[Short Name], [Subtitle]"* ») —, et c'est mesuré sur les 351 cartes à `subtitle`
+     * de la galerie contre le corpus suivi : 292 unités Champion redonnent leur nom suivi à
+     * l'identique. Ailleurs le `subtitle` n'est PAS un sous-titre au sens de la 132.4 : sur une carte
+     * Signature c'est le Champion auquel elle appartient (« Final Spark » / « Lux ») ; les recomposer
+     * inventerait un nom qu'aucune carte n'imprime, ils gardent leur `name` tel quel.
+     *
+     * **Une Legend de démarrage garde « nom - Starter »** (task-188, ⚖️ n°2 tranché en A) : la galerie
+     * écrit `name: "Dark Child"` + `subtitle: "Starter"`, et le nom suivi est recomposé depuis ce
+     * `subtitle` (`STARTER_SUBTITLE`). Le nom nu n'entre en collision avec aucune carte de la galerie
+     * (relevé le 2026-10-06 sur les quatre : `Dark Child`, `Lady of Luminosity`, `Might of Demacia`,
+     * `Wuju Bladesman`) — le suffixe est gardé parce que c'est lui que les listes et les tests portent.
      *
      * Une entrée de l'ancienne forme n'a pas de `subtitle` et passe inchangée : les deux formes
      * cohabitent dans `cards.json` tant que les cartes déjà suivies n'y sont pas réécrites
@@ -364,11 +384,48 @@ final class RiftboundCardNormalizer
         $name = $this->requiredString($source, 'name');
         $subtitle = $this->nullableString($source['subtitle'] ?? null);
 
+        if ($subtitle === self::STARTER_SUBTITLE) {
+            return $name . ' - ' . $subtitle;
+        }
+
         if ($subtitle === null || !$this->isChampionUnit($source)) {
             return $name;
         }
 
         return $name . ', ' . $subtitle;
+    }
+
+    /**
+     * <a id="la-might-dune-unite"></a>
+     * **La Might d'une UNITÉ, et de rien d'autre** (task-188 ; règles 137, 137.3, 142).
+     *
+     * La galerie recopie désormais dans `might` le nombre qu'un Equipment porte en bas à droite —
+     * `B.F. Sword` : `might` 3. Ce nombre n'est pas une Might : la 137 en fait un **Might Bonus**,
+     * qui « *modulates the Might of the card to which the card that has the Might Bonus is
+     * Attached* » (137.3), et ce normaliseur le lit déjà dans `mightBonus`. Repris tel quel,
+     * quarante gears auraient une Might d'unité, que `LayersResolver` lirait comme celle de l'objet.
+     *
+     * La `might` n'est donc gardée que sur une carte dont le type IMPRIMÉ (`repairedCardTypes()`)
+     * compte `unit` — `Patched Porobot`, « Unit, Gear », garde la sienne. Le corpus suivi ne porte
+     * aucune Might hors des unités : la règle y est un no-op, et `RiftboundCardMightTest` tient les
+     * deux sens sur le corpus réel.
+     *
+     * @param array<string, mixed>                                 $source
+     * @param list<array{id: string|int|null, label: string|null}> $cardTypes
+     */
+    private function unitMight(array $source, array $cardTypes): ?int
+    {
+        if (!\in_array('unit', array_column($cardTypes, 'id'), true)) {
+            return null;
+        }
+
+        return $this->extractNumericValue($source['might'] ?? null);
+    }
+
+    /** `#les-noms-corriges` — une faute de la source, corrigée par son id et par la faute. */
+    private function correctedName(string $id, string $name): string
+    {
+        return self::NAME_CORRECTIONS[$id][$name] ?? $name;
     }
 
     /**
