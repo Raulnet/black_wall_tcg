@@ -145,7 +145,7 @@ final readonly class CostModifier
         public bool $excludesTokens = false,
         /**
          * <a id="la-couverture-des-tags"></a>
-         * **356.4.b / 150.2 — « *Reduce my cost by [1] for each of the following tags among your units
+         * **356.4.b / 133.8.a — « *Reduce my cost by [1] for each of the following tags among your units
          * — Bird, Cat, Dog, and Poro* »** (`Daisy!`, task-186) : `$countedBy` est la population, et
          * ce qui se compte est le nombre de tags de cette liste qu'elle porte À ELLE TOUTE, chacun une
          * fois — la lecture de `DerivedAmount` `#la-couverture-des-tags`. `[]` partout ailleurs.

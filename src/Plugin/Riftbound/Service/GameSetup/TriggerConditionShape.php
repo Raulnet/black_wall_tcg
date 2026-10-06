@@ -131,7 +131,7 @@ final class TriggerConditionShape
         $op = $node['op'] ?? null;
 
         // <a id="un-et"></a>
-        // 383.2.a / 150.2 (task-186) — « *When I attack while your units have all 4 tags* »
+        // 383.2.a / 133.8.a (task-186) — « *When I attack while your units have all 4 tags* »
         // (`Daisy!`) : la grammaire écrit la couverture complète comme quatre existences liées par
         // un `and`. Chaque membre se lit par CET aiguilleur, et tous doivent tenir à la détection
         // (`AllOf`). Un `or` garde son refus nommé : zéro occupant.

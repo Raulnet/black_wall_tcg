@@ -54,6 +54,12 @@ n'ait à retirer quoi que ce soit (363, `CostModifier` `#derive-jamais-stocke`).
 ce qui l'était déjà, `CardInstance::$exhausted`, et `setExhausted()` est appelé **une fois** parce
 que la 805.6 dit « *does not enter exhausted **and then** become ready* ».
 
+<a id="sous-un-niveau"></a>
+**« *[LEVEL 11][>] YOUR UNITS ENTER READY* »** (824.1.b.1, 369.3, task-186 — `Wuju Master`) : la passive amie porte le
+seuil d'XP en condition (`FriendlyEntryState` `#sous-un-niveau`), relue à chaque entrée sur le contrôleur de la source ;
+le « *Your units have +1 [M]* » du même niveau est une `FriendlyGrant` sous ce seuil (`LevelAbility`
+`#une-population-sous-un-niveau`). Mesure : [task-186](../../../../../docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md#mesures).
+
 **UN DÉSACCORD ENTRE DEUX SOURCES LÈVE** plutôt que d'être tranché : ce serait la 370.2 et l'ordre
 de la 476, où le contrôleur choisit. **Zéro occupant au corpus**, mesuré — deux tests le montent à
 la main.

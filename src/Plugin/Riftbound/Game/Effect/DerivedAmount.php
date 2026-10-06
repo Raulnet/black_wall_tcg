@@ -236,7 +236,7 @@ final readonly class DerivedAmount
         public array $coveredTags = [],
         /**
          * <a id="les-tues-dun-rang"></a>
-         * **359.3.e.14.b / 142.4.b — « *for each unit THIS KILLS* »** (`Alpha Strike`, task-186) : le
+         * **359.3.e.14 / 387.1 / 142.4.b — « *for each unit THIS KILLS* »** (`Alpha Strike`, task-186) : le
          * rang dont les désignées sont comptées quand leurs dégâts marqués sont létaux, relu à
          * l'exécution (`EffectExecutor` `#les-tues-dun-rang`). `null` partout ailleurs.
          */

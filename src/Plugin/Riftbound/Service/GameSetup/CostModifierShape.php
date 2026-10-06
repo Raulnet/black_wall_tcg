@@ -492,7 +492,7 @@ final class CostModifierShape
 
     /**
      * <a id="la-couverture-des-tags"></a>
-     * **356.4.b / 150.2 — les tags que la couverture compte** (`Daisy!`, task-186), lus au vocabulaire
+     * **356.4.b / 133.8.a — les tags que la couverture compte** (`Daisy!`, task-186), lus au vocabulaire
      * fermé (`TagVocabulary`), ou `[]` quand le multiplicateur n'est pas une couverture. La population
      * se lit par `countedBy()` comme tout « *among your units* ».
      *
@@ -516,7 +516,7 @@ final class CostModifierShape
         return $tags === [] ? throw self::refuse('countedBy:tag_coverage_count:tags') : $tags;
     }
 
-    /** 150.2 — « *for each of the following tags among …* » (`#la-couverture-des-tags`). */
+    /** 133.8.a — « *for each of the following tags among …* » (`#la-couverture-des-tags`). */
     private const TAG_COVERAGE = 'tag_coverage_count';
 
     /** `#le-premier-du-tour` — « *the first … played each turn* », et aucune autre forme d'ordinal. */

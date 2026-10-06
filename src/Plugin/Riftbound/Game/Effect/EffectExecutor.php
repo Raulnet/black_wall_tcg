@@ -876,7 +876,7 @@ final readonly class EffectExecutor
         // écrit « *checked on execution of the referencing instruction* », donc ni à la pose ni à
         // chaque membre d'un `each` (`#lu-une-fois`).
         // <a id="les-tues-dun-rang"></a>
-        // 359.3.e.14.b / 142.4.b (task-186) — « *for each unit this kills* » : les désignées du rang
+        // 359.3.e.14 / 387.1 / 142.4.b (task-186) — « *for each unit this kills* » : les désignées du rang
         // dont les dégâts marqués sont létaux à cet instant — la lecture de « *If this kills it* »
         // (`BoundObjectHasLethalDamage`), posée sur chacune ({@see DerivedAmount} `#les-tues-dun-rang`).
         if ($step->derivedAmount?->killedAtStep !== null) {

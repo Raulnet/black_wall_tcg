@@ -316,7 +316,9 @@ n'est pas l'activation de la 383.4.g.1. Mesure : [task-181](../../../../../docs/
 les traits copiables (477.1.b.1.a) sont ceux d'un `cardId`, donc chaque lecteur lit la copie par son chemin ordinaire ;
 la marque `copyOf` garde la Might de l'objet (non copiable) et ce qu'il était (`CopyOf`
 `#la-copie-est-une-caracteristique-derivee`, [ADR 0114](../../../../../docs/adr/0114-schema-1-79-le-lieu-du-fait-la-carte-defaussee-et-la-copie.md)).
-`Mirror Image` et `Deceiver` gardent un refus nommé. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+« *It becomes a copy of THAT unit* » (`Mirror Image`, task-186) lit le rang désigné (`CopyInstruction`
+`#une-autre-source`) ; `Deceiver` garde un refus nommé. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures),
+[task-186](../../../../../docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md#mesures).
 
 <a id="un-declenchement-retire"></a>
 **« *YOUR [TEMPORARY] EFFECTS AT MY BATTLEFIELD DON'T TRIGGER* » RETIRE LA 816.1.c À UN LIEU** (816.1.c, 359.3.f.1,

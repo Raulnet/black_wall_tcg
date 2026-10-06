@@ -261,5 +261,6 @@ type. Mesure : [task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de
 <a id="la-couverture-des-tags"></a>
 **« *FOR EACH OF THE FOLLOWING TAGS AMONG YOUR UNITS* » COMPTE DES TAGS, PAS DES UNITÉS** (355.9, 150.2, task-180 —
 `Friendship`) : `DerivedAmount` `#la-couverture-des-tags` compte les tags de la liste que la population porte à elle
-toute, chacun une fois, relus à l'exécution. La même phrase sur un coût (`Daisy!`) ou une condition (`Ivern, Friend to
-All`) garde son refus. Mesure : [task-180](../../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures).
+toute, chacun une fois, relus à l'exécution. Sur un COÛT (`Daisy!`, 356.4.b, task-186) c'est la même lecture
+(`CostModifier` `#la-couverture-des-tags`, relue par `CostResolver` à chaque calcul). Mesure : [task-180](../../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures),
+[task-186](../../../../../docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md#mesures).

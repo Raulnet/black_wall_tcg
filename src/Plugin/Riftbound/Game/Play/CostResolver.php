@@ -939,7 +939,7 @@ final readonly class CostResolver
             $modifier->countedBy === null => 1,
             // `CostModifierShape` `#compter-le-trash` — 108.2.d, le Trash du contrôleur de la source.
             $modifier->countedBy->zone === TargetZone::Trash => $this->countedInTrash($game, $modifier->countedBy, $controller),
-            // 356.4.b / 150.2 (task-186) — `CostModifier` `#la-couverture-des-tags` : les tags de la
+            // 356.4.b / 133.8.a (task-186) — `CostModifier` `#la-couverture-des-tags` : les tags de la
             // liste que la population porte à elle toute, chacun une fois.
             $modifier->coveredTags !== [] => $this->tagsCovered(
                 $modifier->coveredTags,

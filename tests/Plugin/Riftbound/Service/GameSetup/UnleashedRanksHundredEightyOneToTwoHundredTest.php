@@ -160,7 +160,7 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
     }
 
     /**
-     * 356.4.b / 150.2 / 383.2.a — « *Reduce my cost by [1] for each of the following tags among your
+     * 356.4.b / 133.8.a / 383.2.a — « *Reduce my cost by [1] for each of the following tags among your
      * units — Bird, Cat, Dog, and Poro. When I attack while your units have all 4 tags, [Stun] an
      * enemy unit here.* » : chaque tag compte une fois, et le déclencheur exige les quatre.
      */
@@ -178,14 +178,14 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
         $board->player(0)->base->add(new CardInstance('p0:bird', self::BIRD, 0, 0, ZoneId::Base));
         $board->player(0)->base->add(new CardInstance('p0:bird2', self::BIRD, 0, 0, ZoneId::Base));
         $board->player(1)->base->add(new CardInstance('p1:poro', self::PORO, 1, 1, ZoneId::Base));
-        self::assertSame(8, $costs->totalFor($board, 0, new CardCost(9, 2), $daisy)->energy, 'rule 150.2 : un Bird compte une fois, le Poro ennemi pas');
+        self::assertSame(8, $costs->totalFor($board, 0, new CardCost(9, 2), $daisy)->energy, 'rule 133.8.a : un Bird compte une fois, le Poro ennemi pas');
 
         $board->player(0)->base->add(new CardInstance('p0:poro', self::PORO, 0, 0, ZoneId::Base));
         self::assertSame(7, $costs->totalFor($board, 0, new CardCost(9, 2), $daisy)->energy, 'rule 356.4.b : Bird et Poro');
     }
 
     /**
-     * 355.14.c / 355.14.e / 359.3.e.14.b — « *Choose a friendly unit. It deals damage equal to its Might
+     * 355.14.c / 355.14.e / 359.3.e.14 — « *Choose a friendly unit. It deals damage equal to its Might
      * split among enemy units at battlefields. Then for each unit this kills, do this: Gain 1 XP.* » :
      * au plus autant de cibles que la Might du frappeur, la répartition en résolution, un XP par tuée.
      */
@@ -197,7 +197,7 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
         $split = $effect->steps[1];
         self::assertTrue($split->splitsItsAmount, 'rule 355.14');
         self::assertSame(0, $split->requirement?->atMostMightOfStep, 'rule 355.14.c : la Might du frappeur');
-        self::assertSame('killed:1:1x', $effect->steps[2]->derivedAmount?->describe(), 'rule 359.3.e.14.b');
+        self::assertSame('killed:1:1x', $effect->steps[2]->derivedAmount?->describe(), 'rule 359.3.e.14');
 
         [$board, $item] = $this->alphaStrike(['p1:a', 'p1:b']);
         $this->service(PlayCard::class)->resolveTopItem($board, $effect, [0 => 'p0:dealer', 1 => ['p1:a', 'p1:b']]);
@@ -209,7 +209,7 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
         self::assertSame(2, $board->findCard('p1:a')?->damage(), 'lethal_in_order : la plus petite part létale à la première');
         self::assertSame(1, $board->findCard('p1:b')?->damage(), 'rule 355.10.d.2 : le reste');
         $this->action()->resumeResolution($board);
-        self::assertSame(1, $board->player(0)->xp(), 'rule 359.3.e.14.b : une seule tuée');
+        self::assertSame(1, $board->player(0)->xp(), 'rule 387.1 : une seule tuée');
 
         $pending = new ChainItem('p0:alpha2', 0, ChainItemKind::Spell);
         $pending->choose(RiftboundTargetChoice::choiceKey(0), 'p0:dealer');

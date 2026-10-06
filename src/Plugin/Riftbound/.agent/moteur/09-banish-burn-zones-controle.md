@@ -201,6 +201,12 @@ changement de zone l'efface. « *Banish this* » est un coût de la source (`Act
 « *Play all units banished with this* » joue chacune au même rang, une case par carte, dans l'ordre des Bannissements
 (`PlayCard` `#chaque-carte-bannie`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
 
+<a id="bannies-avec-moi"></a>
+**« *IF THERE ARE FOUR SPELLS BANISHED WITH ME, PUT EACH IN ITS TRASH* » LIT LA MÊME PROVENANCE** (427.3, 124, task-186
+— `Virtuoso`) : un compte au Bannissement de ce que la source a banni (`BanishedWithTheSource`), posé à la source
+(359.3.f.1), et le rangement de chacune au Trash de son propriétaire (`CardPlacement` `#bannies-avec-moi`). Mesure :
+[task-186](../../../../../docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md#mesures).
+
 <a id="replace"></a>
 **REMPLACER (438) N'EST PAS BANNIR** (438.4, task-179 — `Green Father`, `Brush`). `Game/Action/Replace` pose un jeton
 de Battlefield à la place d'un lieu sous la MÊME instance (438.1.a) : ce qui visait le lieu le vise encore, les effets

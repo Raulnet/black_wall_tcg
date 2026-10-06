@@ -135,10 +135,22 @@ coup. **Une seule cible ne pose aucune question** : elle prend tout.
 **La 715.3 s'applique AVANT** : le Bonus Damage s'ajoute au montant réparti (`EffectExecutor`
 `#le-montant-a-repartir`), une fois, et **ne fait pas grandir N** — offrir moins que la règle, jamais
 plus. Les parts vivent dans `ChainItem::$choices` (`split:{rang}:{instance}`), opaque ; le lecteur
-unique est `RiftboundSplitChoice`. L'aveu CPU est `first_legal_target` : 1 à chaque cible, le reste
-à la première (ADR 0065). **Ce qui reste refusé porte son nom** : `Alpha Strike` (`deal_damage.
-distribution`, un montant DÉRIVÉ que la 355.14.c demanderait à la finalisation) ; la 355.14.h (plus
-de cibles que de dégâts) n'a aucun occupant. Somme close : [task-145](../../../../../docs/tasks/task-145-brynhir-draven-shakedown-volibear-defy-mask-of-foresight-reinforce-et-spirits-refuge.md#mesures).
+unique est `RiftboundSplitChoice`. La politique CPU par défaut est `lethal_in_order` : la plus petite part
+létale à la première cible qu'elle peut tuer, sinon l'aveu `first_legal_target` (ADR 0065,
+[ADR 0118](../../../../../docs/adr/0118-le-split-se-repartit-en-resolution-et-tue-dans-l-ordre.md)). Somme close :
+[task-145](../../../../../docs/tasks/task-145-brynhir-draven-shakedown-volibear-defy-mask-of-foresight-reinforce-et-spirits-refuge.md#mesures).
+
+<a id="au-plus-sa-might"></a>
+**UN SPLIT DONT LE MONTANT EST LA MIGHT DE CELUI QUI FRAPPE** (355.14.c, 417, task-186 — `Alpha Strike`) : la
+clause est « *any number* » à la compilation et `TargetRequirement` `#au-plus-sa-might` lui fait chiffrer son
+maximum à la QUESTION, sur la Might courante du désigné qui frappe (`RiftboundTargetChoice` `#au-plus-sa-might`) ;
+le montant se relit en résolution (`EffectExecutor::splitTotal()`).
+
+<a id="moins-de-degats-que-de-cibles"></a>
+**PLUS DE CIBLES QUE DE DÉGÂTS : LE CONTRÔLEUR GARDE AUTANT DE CIBLES QUE DE DÉGÂTS, 1 CHACUNE** (355.14.h,
+355.14.h.1) : c'est la question de répartition elle-même (`PlayCard::splitCeiling()`), et les cibles restées sans
+part quand le montant est épuisé ont cessé d'être des cibles. « *For each unit this kills* » compte les désignées du
+rang dont les dégâts sont létaux (`DerivedAmount` `#les-tues-dun-rang`). Mesure : [task-186](../../../../../docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md#mesures).
 
 <a id="le-plafond-dun-contre"></a>
 **UN CONTRE SE BORNE PAR LE COÛT IMPRIMÉ DU SORT VISÉ** (425, 355.9.a.2, 356.1 — `Defy`,

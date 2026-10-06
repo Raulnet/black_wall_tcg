@@ -18,16 +18,16 @@
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 20 Ko | ~4904 | 14 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 24 Ko | ~5982 | 23 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 8 Ko | ~1968 | 5 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 31 Ko | ~7652 | 26 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 31 Ko | ~7782 | 27 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
-| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 16 Ko | ~3999 | 8 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 34 Ko | ~8589 | 37 |
+| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 17 Ko | ~4121 | 9 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 35 Ko | ~8830 | 39 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 24 Ko | ~6110 | 23 |
-| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 22 Ko | ~5528 | 22 |
+| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 22 Ko | ~5568 | 22 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 27 Ko | ~6766 | 19 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 22 Ko | ~5492 | 18 |
-| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7177 | 26 |
+| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7230 | 26 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 27 Ko | ~6646 | 23 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5124 | 10 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 14 Ko | ~3401 | 8 |
@@ -121,7 +121,8 @@
 | `#liste-jouable-plateau` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau) | « La liste jouable » N'EST PAS une fonction du seul corpus. | 355.8, 164.2.b, 107.4.d |
 | `#le-remplacement-optionnel-cpu` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#le-remplacement-optionnel-cpu) | UN SIÈGE CPU RÉPOND À UN REPLACEMENT OPTIONNEL PAR SA POLITIQUE DU COÛT OPTIONNEL | 371.2, 383.3 |
 | `#la-capacite-accordee` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#la-capacite-accordee) | UNE CAPACITÉ ACTIVÉE ACCORDÉE PAR UNE PASSIVE EST EMPRUNTÉE PAR L'OBJET QUI LA REÇOIT | 477.2, 174, 190.6 |
-| `#letat-dentree` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#letat-dentree) | L'ÉTAT D'ENTRÉE D'UN OBJET A TROIS SOURCES ÉCRITES, ET UNE QUATRIÈME NOMMÉE | 359.2.c, 805.6, 184.1, 363, 390.4, 359.2, 740.1.a, 122, 150.2, 190.2, 141.1.a.1, 370.2 |
+| `#letat-dentree` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#letat-dentree) | L'ÉTAT D'ENTRÉE D'UN OBJET A TROIS SOURCES ÉCRITES, ET UNE QUATRIÈME NOMMÉE | 359.2.c, 805.6, 184.1, 363, 390.4, 359.2, 740.1.a, 122, 150.2, 190.2, 141.1.a.1 |
+| `#sous-un-niveau` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#sous-un-niveau) | « *[LEVEL 11][>] YOUR UNITS ENTER READY* » | 824.1.b, 369, 370.2 |
 | `#letat-dentree-dune-rune` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#letat-dentree-dune-rune) | UNE RUNE CHANNELÉE A SON PROPRE ÉTAT D'ENTRÉE, et il ne passe par AUCUN des quatre ci-dessus | 430, 430.2.a, 316.2, 430.1, 370 |
 | `#le-manque-dun-channel` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-manque-dun-channel) | « *IF YOU COULDN'T CHANNEL N RUNES THIS WAY, DRAW 1* » COMPARE LE DEMANDÉ AU FAIT | 430, 430.3 |
 | `#un-replacement-de-mort` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-replacement-de-mort) | UNE MORT PEUT NE PAS AVOIR LIEU (370), ET LE POINT D'INTERCEPTION EST UNIQUE | 370, 428.1.a, 323, 323.4, 370.2, 363, 370.1.a.1, 808.1.d, 330.1, 454, 458, 702.2.b (+2) |
@@ -162,11 +163,14 @@
 | `#le-controle-dun-sort` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-controle-dun-sort) | LE CONTRÔLE D'UN SORT CHANGE SUR LA CHAIN, ET SES CIBLES SE REFONT | 191, 751, 355.9.a.2, 419.4.a, 755, 753, 753.2, 754, 752, 355.3, 753.1, 449.1 (+2) |
 | `#tant-que-la-source` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#tant-que-la-source) | « *YOU CONTROL IT UNTIL I LEAVE THE BOARD* » : UN CONTRÔLE BORNÉ PAR LA SOURCE | 477.1, 390.5, 323, 323.7 |
 | `#banni-avec` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#banni-avec) | « *BANISHED WITH THIS* » EST UNE PROVENANCE | 427, 427.3 |
+| `#bannies-avec-moi` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#bannies-avec-moi) | « *IF THERE ARE FOUR SPELLS BANISHED WITH ME, PUT EACH IN ITS TRASH* » LIT LA MÊME PROVENANCE | 427, 359.3.f.1 |
 | `#replace` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#replace) | REMPLACER (438) N'EST PAS BANNIR | 438, 438.1.a, 438.5, 438.7.b, 438.7.c, 438.6 |
 | `#choisir-un-joueur` | [`10-ciblage.md`](moteur/10-ciblage.md#choisir-un-joueur) | UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION | 355.9, 411, 740.2.a, 355.10.d, 355.15, 422, 440, 194.1.c, 439, 413.1, 426, 420.2.a (+4) |
 | `#jusqu-a-n-objets` — ### « *Up to N* » est une réponse de plus dans la même offre (355.13, 355.11) | [`10-ciblage.md`](moteur/10-ciblage.md#jusqu-a-n-objets) | LA 355.8 NE S'APPLIQUE PAS À CETTE CLAUSE | 355.13, 422.5, 355.8, 355.10.d.2, 809.1.c, 355 |
 | `#nimporte-quel-nombre` | [`10-ciblage.md`](moteur/10-ciblage.md#nimporte-quel-nombre) | « *ANY NUMBER* » (355.13) VAUT `TargetRequirement::ANY_NUMBER` | 355.13, 710, 355.11, 355.16, 355.11.b, 359.3.f.4 |
-| `#le-split` — ### Le SPLIT : N cibles à la pose, la répartition à la résolution (355.14, schéma 1.55) | [`10-ciblage.md`](moteur/10-ciblage.md#le-split) | La 715.3 s'applique AVANT | 355.14.b, 355.14.c, 355.14.e, 355.14.g, 355.10.d.2, 715.3, 355.14.h |
+| `#le-split` — ### Le SPLIT : N cibles à la pose, la répartition à la résolution (355.14, schéma 1.55) | [`10-ciblage.md`](moteur/10-ciblage.md#le-split) | La 715.3 s'applique AVANT | 355.14.b, 355.14.c, 355.14.e, 355.14.g, 355.10.d.2, 715.3 |
+| `#au-plus-sa-might` | [`10-ciblage.md`](moteur/10-ciblage.md#au-plus-sa-might) | UN SPLIT DONT LE MONTANT EST LA MIGHT DE CELUI QUI FRAPPE | 355.14 |
+| `#moins-de-degats-que-de-cibles` | [`10-ciblage.md`](moteur/10-ciblage.md#moins-de-degats-que-de-cibles) | PLUS DE CIBLES QUE DE DÉGÂTS : LE CONTRÔLEUR GARDE AUTANT DE CIBLES QUE DE DÉGÂTS, 1 CHACUNE | 355.14, 355.14.h.1 |
 | `#le-plafond-dun-contre` | [`10-ciblage.md`](moteur/10-ciblage.md#le-plafond-dun-contre) | UN CONTRE SE BORNE PAR LE COÛT IMPRIMÉ DU SORT VISÉ | 355.9.a, 356.1, 711 |
 | `#another-est-une-exclusion` — ### « *Another* » est une EXCLUSION sur la contrainte, par SOURCE ou par RANG (355.9.b) | [`10-ciblage.md`](moteur/10-ciblage.md#another-est-une-exclusion) | Rien n'est stocké | 740.1.a, 359.3.e, 355.15 |
 | `#letat-dun-objet` | [`10-ciblage.md`](moteur/10-ciblage.md#letat-dun-objet) | UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence | 423.1.a, 414.1, 415, 704, 441.2, 464.2.c.3, 323, 323.2, 477, 809.1.c, 185.1, 124.1 (+4) |
@@ -244,7 +248,7 @@
 | `#un-add-augmente` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-add-augmente) | « *YOUR GOLD [ADD] AN ADDITIONAL [1]* » | 365 |
 | `#les-autres-battlefields` | [`12-montants-derives.md`](moteur/12-montants-derives.md#les-autres-battlefields) | « *DRAW 1 FOR EACH OTHER BATTLEFIELD YOU OR ALLIES CONTROL* » EST UN FAIT DU JOUEUR | 190, 483.2 |
 | `#tous-les-battlefields` | [`12-montants-derives.md`](moteur/12-montants-derives.md#tous-les-battlefields) | « *FOR EACH BATTLEFIELD YOU CONTROL* » | 190 |
-| `#la-couverture-des-tags` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-couverture-des-tags) | « *FOR EACH OF THE FOLLOWING TAGS AMONG YOUR UNITS* » COMPTE DES TAGS, PAS DES UNITÉS | 355, 150 |
+| `#la-couverture-des-tags` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-couverture-des-tags) | « *FOR EACH OF THE FOLLOWING TAGS AMONG YOUR UNITS* » COMPTE DES TAGS, PAS DES UNITÉS | 355, 150, 356.4 |
 | `#la-permission-retiree` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-retiree) | UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect` | 477.3, 477.2, 810.1.c.1, 144, 449, 420.2.a, 317.2.c, 423.1.a.2, 810.2, 425.1, 377.2, 359.3.d (+2) |
 | `#une-passive-qui-interdit` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-qui-interdit) | ET UNE PASSIVE AUSSI, sans rien stocker | 054, 757, 758, 144.4, 359.3.e.6, 363, 317.2.c |
 | `#le-here-dun-lieu-cible-aussi` | [`13-permissions.md`](moteur/13-permissions.md#le-here-dun-lieu-cible-aussi) | ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118 | 118, 359.3.f.1, 355, 383.3.a.2, 420.2.a, 359.3.e.6, 465.2.a, 355.2.a, 054.2, 415, 824.1.c, 355.2 (+1) |

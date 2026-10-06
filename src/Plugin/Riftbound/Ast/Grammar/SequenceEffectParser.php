@@ -636,7 +636,7 @@ final class SequenceEffectParser
                     // "Then for each unit THIS KILLS, do this: Gain 1 XP." (Alpha Strike unl-192-219,
                     // task-186) - the relative clause names the objects the previous Deal designated
                     // and the ones it killed among them: the population is that step's binding, and
-                    // "kills" is the very "If this kills it" existence (359.3.e.14.b) asked of each.
+                    // "kills" is the very "If this kills it" existence (359.3.e.14) asked of each.
                     $killed = $this->killedByThePreviousStep($eachCanon, $eachTarget, $steps);
                     if ($killed !== null) {
                         $eachTarget = $killed;

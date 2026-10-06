@@ -4278,7 +4278,7 @@ final readonly class RiftboundEffectCompiler
         $each = $node['each'];
         $role = is_array($each['reference'] ?? null) ? ($each['reference']['role'] ?? 'shape') : null;
 
-        // 359.3.e.14.b (task-186) — `#pour-chaque-tue`.
+        // 359.3.e.14 / 387.1 (task-186) — `#pour-chaque-tue`.
         $killed = $role === self::TARGET_BINDING_ROLE ? $this->forEachKilled($node, $bindings, $steps) : null;
 
         if ($killed !== null) {
@@ -9129,7 +9129,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="pour-chaque-tue"></a>
-     * **359.3.e.14.b / 142.4.b — « *Then for each unit this kills, do this: Gain 1 XP* »** (`Alpha
+     * **359.3.e.14 / 387.1 / 142.4.b — « *Then for each unit this kills, do this: Gain 1 XP* »** (`Alpha
      * Strike`, task-186) : la population est la liaison d'un rang antérieur, le corps est « *If this
      * kills it* » (une existence niée de chaque membre) sur UNE instruction à montant constant. Elle
      * devient ce pas, son montant multiplié par le nombre de désignées du rang dont les dégâts sont

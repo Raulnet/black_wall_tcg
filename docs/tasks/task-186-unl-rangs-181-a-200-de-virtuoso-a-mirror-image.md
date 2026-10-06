@@ -127,3 +127,105 @@ fait entrer, le constater.
 ## Sortie attendue
 
 −9 textes UNL (15 impressions). Schéma possible (l'arrêt du Split) — un numéro, un ADR.
+
+## Livrée
+
+Worktree `agent-a91518469e7129204` (branche `worktree-agent-a91518469e7129204`), **opus-moteur**, 2026-10-07, sur
+`main` `0da33317` (le worktree était créé sur `258e9c64`, une base de la task-100 : remis à `0da33317` avant toute chose).
+**Cinq textes entrent sur neuf, neuf impressions : UNL refusées 44 → 35** ; couverture 206 / 891 / 240 → **208 / 898 /
+231** ([`#couverture-186`](#couverture-186)). **Aucun schéma d'état ne monte** (1.82) ; CardAst inchangé (2.168), cinq
+artefacts réécrits par la grammaire (écart 7). Le ⚖️ n°1 tranché en A est écrit en
+[ADR 0118](../adr/0118-le-split-se-repartit-en-resolution-et-tue-dans-l-ordre.md). Commits `45869273` (T1), `8ba46d14`
+(T2), `1c24bcd6` (T3), puis T4-T5. **Quatre textes gardent leur refus nommé** — `Deceiver` ×3, `Moonfall`, `Death from
+Below`, `Curtain Call` (écarts 1 à 4).
+
+- **T1 — les Legends.** `Wuju Master` ×3 : « *[Level 6][>] Your units have +1 [M]* » est une passive AMIE lue par
+  `PassiveAbility`, la condition d'XP remise sur chaque accord (`LevelAbility` `#une-population-sous-un-niveau`,
+  `FriendlyGrant` `#sous-un-niveau`) ; « *[Level 11][>] Your units enter ready* » est une passive d'entrée amie sous le
+  même seuil (`FriendlyEntryState` `#sous-un-niveau`, relue à chaque entrée). `Virtuoso` ×3 : le déclencheur part quand le
+  sort a RÉSOLU (419.4.a), donc « *you may banish it* » bannit depuis le Trash ; « *four spells banished with me* » compte
+  au Bannissement ce que la source a banni (`BanishedWithTheSource`, 427.3) et « *put each in its trash* » les range
+  (`CardPlacement` `#bannies-avec-moi`). L'identité du fait ne suivait pas un `conditional` (`EffectExecutor::branch()`
+  ne la transmettait pas — zéro occupant jusqu'ici) : corrigé. `Mirror Image` entre en avance (« *It becomes a copy of
+  THAT unit* » : la grammaire pose la copie et le `[Temporary]` sur le TOKEN, `CopyInstruction` `#une-autre-source` lit
+  le rang désigné).
+- **T2 — les Signatures.** `Daisy!` : la remise « *for each of the following tags among your units* » compte la
+  couverture (`CostModifier` `#la-couverture-des-tags`, relue par `CostResolver`), et « *When I attack while your units
+  have all 4 tags* » est un `and` de quatre existences lu par `TriggerConditionShape` (`#un-et`).
+- **T3 — le Split (⚖️ n°1 en A).** `Alpha Strike` passe par le code de `Volibear, Furious` : la clause est « *any number*
+  » et son maximum se chiffre à la question sur la Might courante de celui qui frappe (`TargetRequirement`
+  `#au-plus-sa-might`, 355.14.c) ; le montant se relit en résolution (`EffectExecutor::splitTotal()`) ; plus de cibles
+  que de dégâts fait offrir des parts de 1, et les cibles restées sans part cessent d'être des cibles (`PlayCard`
+  `#moins-de-degats-que-de-cibles`, 355.14.h / h.1) ; « *for each unit this kills* » compte les désignées létales du rang
+  (`DerivedAmount` `#les-tues-dun-rang`). La politique CPU par défaut est `lethal_in_order` (ADR 0065, ADR 0118).
+- **T4 — la mesure** ([`#cpu-186`](#cpu-186)).
+- **T5 — la documentation** ci-dessous et le [relevé d'UNL restant](#unl-restant-186) pour la 187.
+
+### Écarts au cadrage, nommés
+
+1. **`Deceiver` ×3 n'entre pas** (`optional:discard:suspends`, inchangé). « *you may discard 1 and exhaust me to play
+   …* » est UN coût optionnel composé en résolution (383.3.a.3), que la grammaire écrit en deux pas (un `optional` de
+   défausse, puis une porte d'épuisement OBLIGATOIRE) ; la défausse en coût de résolution demande une désignation en main
+   que `ResolutionCost` ne sait pas poser (`mergeOptionalCosts()` ne somme que les ressources, l'XP et le non standard) ;
+   « *there* » est écrit `self` au lieu de la Location du fait ; et « *a copy of another unit there* » demande une
+   désignation de plus (`become_copy_of:source`). Trois chantiers : la grammaire du coût composé, une défausse dans un
+   coût de résolution (un arrêt), la désignation de la source de copie. Sa grammaire gagne la liaison du token et le
+   `[Temporary]` posé sur lui (écart 7).
+2. **`Moonfall` n'entre pas** (`choose:unrecorded_restriction`, inchangé) : « *a battlefield where you have units* »
+   n'a aucun `namedCondition` au vocabulaire (un ajout CardAst), et « *move up to one enemy unit to that battlefield* »
+   bute ensuite sur `move:to:battlefield:chosen`, le refus de `Call to Battle` (101). Deux chantiers, le second partagé.
+3. **`Death from Below` n'entre pas** (`conditional:comparison:stat:might:target_binding`, inchangé) : la Might de la
+   cible TUÉE (une information de dernière connaissance, à noter avant le Kill), puis « *you may play this from your
+   trash for [A]* » — le sort est encore sur la Chain quand sa résolution l'offrirait. Deux chantiers.
+4. **`Curtain Call` n'entre pas** (`additional_cost:repeat:instances`, inchangé) : trois instances de `[Repeat]` à coûts
+   distincts demandent une offre en combinaisons (820.1.c.2, 820.3) et un mode par exécution que la restriction « *you
+   haven't already chosen* » contraint (`modeRestriction: unrecorded`).
+5. **Le Split n'a pas monté de schéma**, contrairement à ce que le ⚖️ prévoyait (« *schéma pour l'arrêt* ») : l'arrêt
+   `SuspensionStage::Split` existe depuis la 1.55, le maximum se dérive à la question, et la 355.14.h est la même
+   question avec des parts de 1. L'ADR 0118 porte la décision, aucun numéro de schéma.
+6. **`Volibear` corrigé** : la 355.14.h y était tranchée sans question (les premières cibles désignées gardées) ; c'est
+   désormais la question de répartition, et sa politique CPU devient `lethal_in_order`. Aucune paire de référence ne le
+   joue (seule `voilbear_dragon_storm` le porte).
+7. **Artefacts réécrits par la grammaire (5)** : `Mirror Image` et `Deceiver` ×3 (le token créé porte une liaison fixe,
+   `created_token_1`, et « *It becomes a copy …* » / « *Give it [Temporary]* » le visent), `Alpha Strike` (« *for each
+   unit this kills* » vise la liaison du Deal, `killing_deal_1`, et son corps est « *If this kills it* »). Aucun autre ;
+   aucune liaison du compteur partagé consommée.
+8. **« *For each unit this kills, do this* » n'est pas posé en Reflexive Triggers** (387.1) : le gain s'exécute au rang,
+   N fois en un pas. Une réponse entre deux gains d'XP n'a pas de fenêtre — moins que la règle, zéro occupant ailleurs.
+9. **Les numéros relus** : la **133.8.a** (les tags) et non la 150.2 (« *Equipment* ») ; la **430** (Channel) et la
+   **413** (Draw) et non la 412 (« *Types of Actions* ») pour `Virtuoso` ; la **419.4.a** dit que le déclencheur de
+   `Virtuoso` part à la RÉSOLUTION du sort, donc la 390.3.a (« *then banish it* ») n'est pas la règle qui décide ; la
+   **387.1 / 387.1.a** pour « *do this* ». 182, 42, 171, 148, 101, 179, 161, 170, 129, 180, 121, 117, 131, 183, 185, 181
+   et 190 sont des numéros de TASK.
+10. **Le relevé d'entrée** était celui du cadrage, à un détail près : `Mirror Image` était refusée sous
+    `become_copy_of:source` (la 181 avait changé le motif) et non `create_token:undescribed_might:Reflection`.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-186"></a>
+### Le relevé d'entrée — `main` `0da33317`, avant toute ligne de code
+
+`make effects-coverage` : **206 / 891 / 240** (4 exécutables par déclencheur inerte). `var/set-coverage.php` : OGN 84 /
+269 / 0, OGS 9 / 15 / 0, RAD 6 / 42 / 99, SFD 45 / 243 / 0, **UNL 41 / 203 / 44**, VEN 21 / 119 / 97. Les quinze
+impressions du cadrage portent les refus du tableau du relevé, `Mirror Image` excepté (écart 10).
+
+<a id="couverture-186"></a>
+### La couverture — `make effects-coverage`, et par Set (`var/set-coverage.php`)
+
+| | avec effet | sans effet | refusées |
+|---|---|---|---|
+| avant (`0da33317`) | 206 | 891 | 240 |
+| après | **208** | **898** | **231** |
+
+| Set | avant | après |
+|---|---|---|
+| OGN | 84 / 269 / 0 | 84 / 269 / 0 |
+| OGS | 9 / 15 / 0 | 9 / 15 / 0 |
+| RAD | 6 / 42 / 99 | 6 / 42 / 99 |
+| SFD | 45 / 243 / 0 | 45 / 243 / 0 |
+| UNL | 41 / 203 / 44 | **43 / 210 / 35** |
+| VEN | 21 / 119 / 97 | 21 / 119 / 97 |
+
+Comparaison carte à carte des deux `var/set-coverage.json` : **9 lignes changent**, les neuf impressions entrées
+(`Mirror Image` et `Alpha Strike` avec effet de sort, les sept autres sans). Aucune autre.

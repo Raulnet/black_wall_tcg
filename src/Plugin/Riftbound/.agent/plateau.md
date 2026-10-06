@@ -806,3 +806,9 @@ devenu un Cat. Remontée consignée, zéro ligne de JS ; ce que l'écran devrait
 **Une capacité liée en attente n'a pas de marque à l'écran** (task-185, `Ashe, Focused`) : la carte bannie par Ashe
 revient au premier Hold de son propriétaire, et rien ne signale au joueur qu'une entrée retardée la vise
 (`DelayedWindow` `#tant-quelle-reste-bannie`). Remontée consignée, zéro ligne de JS.
+
+<a id="les-cibles-qui-cessent"></a>
+**Une cible d'un Split qui CESSE d'être une cible n'a pas de marque à l'écran** (task-186, `Alpha Strike`, 355.14.h) :
+quand la Might de celui qui frappe a baissé, la question de répartition n'offre que des parts de 1 et les cibles restées
+sans part ne reçoivent rien ; le panneau du split ne dit pas qu'elles ont cessé d'être des cibles
+(`PlayCard` `#moins-de-degats-que-de-cibles`). Remontée consignée, zéro ligne de JS.
