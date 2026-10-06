@@ -56,7 +56,8 @@ final class WeaponmasterEquipTest extends TestCase
             }
         }
 
-        self::assertCount(40, $this->equipmentIds(), '150.2 — les cartes taguées Equipment');
+        // **41 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        self::assertCount(41, $this->equipmentIds(), '150.2 — les cartes taguées Equipment');
         self::assertSame([], $missing, '821.1.c.1 — chacune porte son [Equip]');
     }
 

@@ -187,7 +187,8 @@ final class UnemittedEventTest extends TestCase
      */
     public function test_the_corpus_listens_for_the_empower_ten_times(): void
     {
-        self::assertSame(10, $this->corpusEvents()['became_empowered'] ?? 0);
+        // **12 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        self::assertSame(12, $this->corpusEvents()['became_empowered'] ?? 0);
     }
 
     /** Les valeurs sont en snake_case, comme `GameEvent` et `RefusalCode` : un vocabulaire, une casse. */

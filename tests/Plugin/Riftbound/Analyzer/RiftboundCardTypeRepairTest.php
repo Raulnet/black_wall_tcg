@@ -77,6 +77,20 @@ final class RiftboundCardTypeRepairTest extends TestCase
         self::assertSame([], $invented, 'Types absents de la ligne imprimée.');
     }
 
+    /**
+     * `RiftboundCardNormalizer#un-type-que-la-carte-dement` (task-188) — la galerie de Radiance déclare
+     * `Supernova` `unit` quand la carte imprime « *Riftbound Spell* » : le type démenti est retiré, pas
+     * gardé à côté du bon.
+     */
+    public function testADeclaredTypeThePrintedLineContradictsIsRemoved(): void
+    {
+        $normalizer = new RiftboundCardNormalizer();
+        $normalized = $normalizer->normalize($this->sourceCard('rad-059-167'));
+
+        self::assertSame(['spell'], array_column($normalized['classification']['cardTypes'], 'id'));
+        self::assertSame(['rad-059-167' => ['unit']], $normalizer->contradictedCardTypes());
+    }
+
     public function testRepairAddsNothingWhenThePrintedLineNamesNoType(): void
     {
         // `unl-t08` porte « Riftbound None: … » : un jeton, dont la ligne imprimée n'annonce

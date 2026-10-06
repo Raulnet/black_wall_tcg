@@ -94,6 +94,19 @@ final class RiftboundDeckPrintingTest extends KernelTestCase
         self::assertInstanceOf(Deck::class, $this->entityManager->getRepository(Deck::class)->findOneBy(['name' => 'Printing Probe']));
     }
 
+    /**
+     * Le runbook d'ingestion d'un Set (task-188) l'ajoute à `SETS_BY_RELEASE` : un Set du corpus qui
+     * n'y serait pas se rangerait comme le plus récent, ce qui est sûr mais tairait son âge.
+     */
+    public function test_every_set_of_the_corpus_is_listed_by_release(): void
+    {
+        $path = \dirname(__DIR__, 5) . '/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json';
+        $cards = json_decode((string) file_get_contents($path), true, flags: \JSON_THROW_ON_ERROR);
+        $sets = array_values(array_unique(array_map(static fn (array $card): string => $card['set']['id'], $cards)));
+
+        self::assertSame([], array_values(array_diff($sets, RiftboundDeckCardResolver::SETS_BY_RELEASE)));
+    }
+
     private function resolve(string $name): string
     {
         $resolver = static::getContainer()->get(RiftboundDeckCardResolver::class);

@@ -186,7 +186,8 @@ final class RiftboundUseRestrictionTest extends TestCase
             }
         }
 
-        self::assertSame(50, $this->empowerAbilitiesInTheCorpus(), 'rule 827.1.c.1 : ce que la grammaire écrit');
+        // **54 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        self::assertSame(54, $this->empowerAbilitiesInTheCorpus(), 'rule 827.1.c.1 : ce que la grammaire écrit');
         // **48 depuis la task-114**, et les QUATRE entrantes le sont encore par leur COÛT : un
         // `[Empower]` payé en DÉFAUSSANT (422) est lu depuis, donc `Mel, Defiant Soul` (ven-110-166,
         // ven-110a-166, ven-188-166) et `Punching Poro` (ven-007-166) cessent d'être refusées avant
@@ -196,7 +197,8 @@ final class RiftboundUseRestrictionTest extends TestCase
         // encore autre chose.
         // **49 depuis la task-149** — `Escaped Grayback` (ven-124-166) paie son `[Empower]` en TUANT
         // une unité amie désignée (428.1.a, {@see \App\Plugin\Riftbound\Game\Play\ActivationKill}).
-        self::assertSame(49, $offerable, 'rule 827.1.c.2 : les deux autres sont refusées par leur coût');
+        // **53 depuis la task-188** (Radiance, Set partiel).
+        self::assertSame(53, $offerable, 'rule 827.1.c.2 : les deux autres sont refusées par leur coût');
         self::assertSame([
             // 356.4.a (task-106) — les TROIS entrantes de cette task, et elles entrent par leur
             // COÛT : « *cette capacité coûte [N] de moins …* » est une remise imprimée sur une

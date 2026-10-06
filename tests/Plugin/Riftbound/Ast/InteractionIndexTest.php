@@ -273,7 +273,9 @@ final class InteractionIndexTest extends TestCase
             }
         }
 
-        self::assertSame(['unl-138-219', 'ven-132-166'], array_values(array_unique($mute)));
+        // **task-188** — `Neeko, Blending In` (rad-167-167) : « *If Neeko is in your deck, choose 3 different
+        // legends* », une règle de construction de deck que rien ne rend. Radiance est un Set partiel.
+        self::assertSame(['rad-167-167', 'unl-138-219', 'ven-132-166'], array_values(array_unique($mute)));
     }
 
     /**

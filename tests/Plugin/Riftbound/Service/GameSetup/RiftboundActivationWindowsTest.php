@@ -268,7 +268,8 @@ final class RiftboundActivationWindowsTest extends TestCase
             }
         }
 
-        self::assertCount(56, $carriers, 'les cartes du corpus dont une capacité activée porte une permission');
+        // **64 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        self::assertCount(64, $carriers, 'les cartes du corpus dont une capacité activée porte une permission');
 
         // task-51 tranche 1 — 429.2 : celles-ci n'ADDent que des ressources et résolvent
         // IMMÉDIATEMENT à leur finalisation (337.2), donc elles n'ouvrent ni la 338.1.a ni la
@@ -345,6 +346,7 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'unl-t05',
                 'ven-141-166',
                 'ven-190-166',
+                'ven-190-star-166', // task-188 — l'impression étoilée de Butcher of the Sands, entrée avec le Set
                 'ven-sp6-006',
             ],
             array_keys($resolveImmediately),
@@ -385,6 +387,7 @@ final class RiftboundActivationWindowsTest extends TestCase
         self::assertSame(
             [
                 // 377.2.b (task-165) — `Azir, Ascendant` ×2, `[Action]` et un échange : une fenêtre ouverte.
+                'rad-180-167', // task-188 — Ezreal, Dashing (Radiance), réimpression qui atteint les fenêtres
                 'sfd-050-221',
                 'sfd-050a-221',
                 'sfd-082-221',
@@ -399,7 +402,9 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'ven-147-166',
                 'ven-155-166',
                 'ven-193-166',
+                'ven-193-star-166', // task-188 — impression étoilée entrée avec le Set
                 'ven-197-166',
+                'ven-197-star-166', // task-188 — impression étoilée entrée avec le Set
             ],
             array_keys($reachTheWindows),
             'rules 338.1.a / 347.1 : les capacités à permission dont l’effet n’est PAS un Add',

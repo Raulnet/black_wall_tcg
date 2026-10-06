@@ -46,7 +46,7 @@ final class RiftboundDeckCardResolver
      * shipped with Origins. A Set that enters the corpus is appended here by the ingestion
      * runbook (task-188); one that is not listed sorts after all of them.
      */
-    public const SETS_BY_RELEASE = ['OGN', 'OGS', 'SFD', 'UNL', 'VEN'];
+    public const SETS_BY_RELEASE = ['OGN', 'OGS', 'SFD', 'UNL', 'VEN', 'RAD'];
 
     /** @var array<string, list<CardRiftbound>> lowercased card name => printings */
     private array $byName = [];

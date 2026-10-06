@@ -71,6 +71,21 @@ final class RiftboundCardNormalizer
     private array $discardedEffectTexts = [];
 
     /**
+     * `#un-type-que-la-carte-dement` — id => the declared types the printed type line contradicts.
+     *
+     * @var array<string, list<string>>
+     */
+    private array $contradictedCardTypes = [];
+
+    /**
+     * @return array<string, list<string>>
+     */
+    public function contradictedCardTypes(): array
+    {
+        return $this->contradictedCardTypes;
+    }
+
+    /**
      * @return array<string, int>
      */
     public function duplicateSourceIds(): array
@@ -121,6 +136,7 @@ final class RiftboundCardNormalizer
         $normalized = [];
         $duplicateIds = [];
         $this->discardedEffectTexts = [];
+        $this->contradictedCardTypes = [];
         foreach ($cards as $card) {
             if (!$this->isCorpusCard($card)) {
                 continue;
@@ -329,6 +345,16 @@ final class RiftboundCardNormalizer
             return $declared;
         }
 
+        $printed = [];
+        foreach (explode(',', $matches[1]) as $name) {
+            $id = strtolower(trim($name));
+            if (isset(self::CARD_TYPE_LABELS[$id])) {
+                $printed[$id] = true;
+            }
+        }
+
+        $declared = $this->withoutContradictedTypes($declared, $printed, $source);
+
         $known = [];
         foreach ($declared as $type) {
             if (is_string($type['id'] ?? null)) {
@@ -336,10 +362,8 @@ final class RiftboundCardNormalizer
             }
         }
 
-        foreach (explode(',', $matches[1]) as $name) {
-            $id = strtolower(trim($name));
-
-            if (!isset(self::CARD_TYPE_LABELS[$id]) || isset($known[$id])) {
+        foreach (array_keys($printed) as $id) {
+            if (isset($known[$id])) {
                 continue;
             }
 
@@ -348,6 +372,48 @@ final class RiftboundCardNormalizer
         }
 
         return $declared;
+    }
+
+    /**
+     * <a id="un-type-que-la-carte-dement"></a>
+     * **Un type déclaré que la ligne imprimée DÉMENT est retiré, et dit** (task-188).
+     *
+     * Jusqu'à Radiance, le champ structuré n'avait que des OUBLIS (Patched Porobot) : la réparation
+     * ajoutait. La galerie de Radiance porte des CONTRADICTIONS — `Supernova` (« *Riftbound Spell:
+     * Supernova. Deal 10 to a unit.* ») déclarée `unit`, `Battlefield Armorer` (« *Riftbound Unit* »)
+     * déclarée `spell`, quatorze cartes relevées le 2026-10-06. Ajouter seulement en faisait des
+     * « unit + spell », deux types qu'aucune carte n'imprime. La ligne imprimée fait foi (132, la
+     * carte telle qu'elle est imprimée) : un des six types que la ligne lisible n'annonce pas est
+     * retiré, et l'id est journalisé (`contradictedCardTypes()`), la commande le rapporte.
+     *
+     * Sur le corpus suivi avant Radiance, aucune carte ne déclarait un type que sa ligne dément
+     * (`RiftboundCardTypeRepairTest`) : la règle y est un no-op. Une ligne qui ne nomme aucun des
+     * six types (« *None* » des tokens) ne retire rien.
+     *
+     * @param list<array{id: string|int|null, label: string|null}> $declared
+     * @param array<string, true>                                  $printed
+     * @param array<string, mixed>                                 $source
+     *
+     * @return list<array{id: string|int|null, label: string|null}>
+     */
+    private function withoutContradictedTypes(array $declared, array $printed, array $source): array
+    {
+        if ($printed === []) {
+            return $declared;
+        }
+
+        $kept = [];
+        foreach ($declared as $type) {
+            $id = is_string($type['id'] ?? null) ? strtolower($type['id']) : null;
+            if ($id !== null && isset(self::CARD_TYPE_LABELS[$id]) && !isset($printed[$id])) {
+                $this->contradictedCardTypes[(string) ($source['id'] ?? '')][] = $id;
+
+                continue;
+            }
+            $kept[] = $type;
+        }
+
+        return $kept;
     }
 
     /**

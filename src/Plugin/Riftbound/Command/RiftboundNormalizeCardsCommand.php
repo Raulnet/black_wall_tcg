@@ -46,6 +46,15 @@ class RiftboundNormalizeCardsCommand extends Command
             ));
         }
 
+        // `RiftboundCardNormalizer#un-type-que-la-carte-dement` — a declared type the printed line contradicts.
+        foreach ($this->normalizer->contradictedCardTypes() as $id => $types) {
+            $output->writeln(sprintf(
+                '<comment>Card type contradicted by the printed type line, removed: %s declares %s</comment>',
+                $id,
+                implode(', ', $types),
+            ));
+        }
+
         $output->writeln(sprintf(
             '<info>Riftbound cards normalized successfully. Output: %s</info>',
             $this->normalizer->getOutputPath(),

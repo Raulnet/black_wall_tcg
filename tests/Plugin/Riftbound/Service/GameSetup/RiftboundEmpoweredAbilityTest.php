@@ -110,9 +110,10 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
             }
         }
 
-        self::assertSame(44, $abilities, 'rule 828.1 : les Dependent Abilities du corpus');
-        self::assertSame(40, count($cards), 'quatre cartes en portent deux');
-        self::assertSame(['abilities' => 44], $sections, 'rule 136.2.b : aucune en section 136 (`#la-mesure`)');
+        // **45 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        self::assertSame(45, $abilities, 'rule 828.1 : les Dependent Abilities du corpus');
+        self::assertSame(41, count($cards), 'quatre cartes en portent deux');
+        self::assertSame(['abilities' => 45], $sections, 'rule 136.2.b : aucune en section 136 (`#la-mesure`)');
     }
 
     /**

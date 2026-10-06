@@ -372,6 +372,13 @@ final class RiftboundRecursionProfilerTest extends TestCase
             'ogn-205-298' => [1, 1],      // Yasuo — the third time I move in a turn
             'ogn-205a-298' => [1, 1],
             'ogn-290-298' => [0, 0],      // The Arena's Greatest — every player scores
+            // task-188 — Radiance (Set partiel) : Evelynn, In Control ×3 et Cosmic Vista, à la tenue ;
+            // Zero Point Inflection donne le point à un adversaire.
+            'rad-069-167' => [0, 0],      // Zero Point Inflection — the OPPONENT scores
+            'rad-109-167' => [1, 0],      // Evelynn, In Control — when I hold
+            'rad-109a-167' => [1, 0],
+            'rad-160-167' => [1, 0],      // Cosmic Vista — when you hold here
+            'rad-sp3-005' => [1, 0],
             'sfd-088-221' => [1, 1],      // Renata Glasc — an activated cost, no combat
             'sfd-088a-221' => [1, 1],
             'sfd-148-221' => [1, 0],      // Draven — combat won; the death trigger is theirs
@@ -525,8 +532,9 @@ final class RiftboundRecursionProfilerTest extends TestCase
             }
         }
 
+        // **47 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
         self::assertCount(
-            42,
+            47,
             $found,
             'The corpus resource sources changed — update src/Plugin/Riftbound/document/deck-analyse/kpi-supply.md#kpi-27.',
         );
@@ -534,7 +542,8 @@ final class RiftboundRecursionProfilerTest extends TestCase
         // Empower ability ("use only if not Empowered") rather than on the one adding the
         // rune. The restriction is read per **ability** for exactly that reason — a card-level
         // reading would call its rune earmarked when nothing earmarks it.
-        self::assertCount(12, $restricted, 'Seven cards write the restriction one way, five the other.');
+        // **13 depuis la task-188** (Radiance).
+        self::assertCount(13, $restricted, 'Seven cards write the restriction one way, five the other.');
     }
 
     /**
@@ -626,7 +635,8 @@ final class RiftboundRecursionProfilerTest extends TestCase
         // (136). Quatre `role: self` vivent dans la seconde section — `Brutalizer`, `Soul Sword`,
         // `Pendulum Blade`, `Hand Hammer` —, donc ce compte est celui du LECTEUR et pas celui de
         // l'artefact. La cécité est nommée dans `limits.md#determiner-self` et hors périmètre.
-        self::assertCount(97, $bearers['self'], 'Les vrais `role: self` — inchangés par la task-34.');
+        // **105 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        self::assertCount(105, $bearers['self'], 'Les vrais `role: self` — inchangés par la task-34.');
         self::assertCount(
             15,
             array_intersect($references, $bearers['target']),

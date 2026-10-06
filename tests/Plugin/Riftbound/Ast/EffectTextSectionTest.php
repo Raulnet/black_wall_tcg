@@ -120,9 +120,11 @@ final class EffectTextSectionTest extends TestCase
             $withEffectText += ($card['rules']['effectText'] ?? null) !== null ? 1 : 0;
         }
 
-        self::assertSame(40, $withMightBonus, 'Les 40 Equipment du corpus (150.2), ni plus ni moins.');
-        self::assertSame(6, $zeroBonus, 'Les six +0 de la 137.2, qui ne doivent jamais devenir null.');
-        self::assertSame(31, $withEffectText, '32 `effect` dans la source, moins celui qui vaut « 1 ».');
+        // **42 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        self::assertSame(42, $withMightBonus, 'Les 42 Equipment du corpus (150.2), ni plus ni moins.');
+        self::assertSame(7, $zeroBonus, 'Les six +0 de la 137.2, qui ne doivent jamais devenir null.');
+        // **33 depuis la task-188** (Radiance).
+        self::assertSame(33, $withEffectText, '34 `effect` dans la source, moins celui qui vaut « 1 ».');
     }
 
     /**

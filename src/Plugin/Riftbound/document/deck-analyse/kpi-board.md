@@ -638,8 +638,8 @@ place.
 
 La partie se gagne à **8 points de Victory Score** (194.3) et les points viennent normalement
 de conquérir ou de tenir (469.2) — ce que mesurent les [KPI 18](#kpi-18) et [19](#kpi-19), et
-ce que suppose tout le reste de cette famille. Or **22 cartes du corpus marquent un point
-directement**, et rien ne les lisait : la seule route vers la victoire qui ne passe pas par un
+ce que suppose tout le reste de cette famille. Or **27 cartes du corpus marquent un point
+directement** (22 avant l'entrée de Radiance, task-188), et rien ne les lisait : la seule route vers la victoire qui ne passe pas par un
 corps posé sur un battlefield était invisible à une analyse de 25 KPI.
 
 ### `offBattlefieldCopies` est le chiffre à lire

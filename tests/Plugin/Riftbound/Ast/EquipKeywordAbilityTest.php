@@ -174,7 +174,8 @@ final class EquipKeywordAbilityTest extends TestCase
         }
 
         self::assertSame([], $withoutDestination, 'Une capacité Equip sans destination d\'attache.');
-        self::assertSame(40, $named, 'Le corpus porte 40 capacités Equip — mesuré, pas choisi.');
+        // **42 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        self::assertSame(42, $named, 'Le corpus porte 42 capacités Equip — mesuré, pas choisi.');
     }
 
     /**

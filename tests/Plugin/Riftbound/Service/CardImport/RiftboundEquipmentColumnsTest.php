@@ -76,8 +76,9 @@ final class RiftboundEquipmentColumnsTest extends KernelTestCase
             'SELECT COUNT(c.id) FROM ' . CardRiftbound::class . ' c WHERE c.effectText IS NOT NULL',
         )->getSingleScalarResult();
 
-        self::assertSame(40, $withBonus);
-        self::assertSame(31, $withEffectText);
+        // **42 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        self::assertSame(42, $withBonus);
+        self::assertSame(33, $withEffectText);
     }
 
     private function card(string $originId): CardRiftbound

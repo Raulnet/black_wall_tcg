@@ -54294,5 +54294,7204 @@
             "text": "Once each turn, if you would play a token unit while I'm at a battlefield, you may play that token and an additional copy of it instead.",
             "effectText": null
         }
+    },
+    {
+        "id": "rad-175-167",
+        "collectorNumber": 175,
+        "publicCode": "RAD-175/167",
+        "name": "Agony's Embrace",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Evelynn"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            },
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Once each turn, when you play a card from face down, draw 1. Then, if it's not your turn, discard 1.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-153-167",
+        "collectorNumber": 153,
+        "publicCode": "RAD-153/167",
+        "name": "Agony's Embrace",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Evelynn"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            },
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Once each turn, when you play a card from face down, draw 1. Then, if it's not your turn, discard 1.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-038-167",
+        "collectorNumber": 38,
+        "publicCode": "RAD-038/167",
+        "name": "Ahri, Confident",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Ahri",
+                "Ionia"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Disarm] (When I attack, give an enemy unit here -1 :rb_might: this turn.)\nWhen you reduce the Might of an enemy unit here by 1 or more, give me +1 :rb_might: this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-sp1-005",
+        "collectorNumber": 1,
+        "publicCode": "RAD-SP1/005",
+        "name": "Ahri, Confident",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Ahri",
+                "Ionia"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Disarm]\nWhen you reduce the Might of an enemy unit here by 1 or more, give me +1 :rb_might: this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-sp2-005",
+        "collectorNumber": 2,
+        "publicCode": "RAD-SP2/005",
+        "name": "Akali, Brash",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Ionia",
+                "Akali"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "The first time I move each turn, [Add] :rb_energy_1::rb_rune_rainbow:.\nThe second time I move each turn, banish the top card of your Main Deck. Until your next Ending Phase, you may play that card.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-015-167",
+        "collectorNumber": 15,
+        "publicCode": "RAD-015/167",
+        "name": "Akali, Brash",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Ionia",
+                "Akali"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "The first time I move each turn, [Add] :rb_energy_1::rb_rune_rainbow:.\nThe second time I move each turn, banish the top card of your Main Deck. Until your next Ending Phase, you may play that card. (You still pay its costs.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-001-167",
+        "collectorNumber": 1,
+        "publicCode": "RAD-001/167",
+        "name": "Amateur Demolitionist",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": 1,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me, play a Bomb gear token to a battlefield. (It has [Deploy]. When it dies, deal 2 to an enemy there and kill your other Bombs there.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-179-167",
+        "collectorNumber": 179,
+        "publicCode": "RAD-179/167",
+        "name": "Aphelios, Exalted",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Aphelios",
+                "Mount Targon"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you attach an Equipment to me, choose one that hasn't been chosen this turn \u2014\nReady 2 runes.\nChannel 1 rune exhausted.\n[Buff] a friendly unit.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-079-167",
+        "collectorNumber": 79,
+        "publicCode": "RAD-079/167",
+        "name": "Avalanche",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 2,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Deal 3 to all units in bases.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-157-167",
+        "collectorNumber": 157,
+        "publicCode": "RAD-157/167",
+        "name": "Bandle Scouts' Academy",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "battlefield",
+                    "label": "Champ de bataille (Battlefield)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you hide a card here, play a Gold gear token exhausted. (It has \"[Reaction][>] Kill this, :rb_exhaust:: [Add] :rb_rune_rainbow:.\")",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-002-167",
+        "collectorNumber": 2,
+        "publicCode": "RAD-002/167",
+        "name": "Banner of Conquest",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Device"
+            ]
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deploy] (Play this only to a battlefield. When an opponent holds here, kill this.)\nFriendly units here have [Assault]. (+1 :rb_might: while they're attackers.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-130-167",
+        "collectorNumber": 130,
+        "publicCode": "RAD-130/167",
+        "name": "Battlefield Armorer",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When a friendly gear at a battlefield dies, you may pay :rb_energy_1: to return it to its owner's hand.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-107-167",
+        "collectorNumber": 107,
+        "publicCode": "RAD-107/167",
+        "name": "Bedeviling Stranger",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": 2,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Hidden] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\nWhen you play me, choose a battlefield. If there are 4 or more units there, you may return an enemy unit there to its owner's hand.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-003-167",
+        "collectorNumber": 3,
+        "publicCode": "RAD-003/167",
+        "name": "Bilgewater Tracker",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me, deal 1 to each of up to 2 units.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-158-167",
+        "collectorNumber": 158,
+        "publicCode": "RAD-158/167",
+        "name": "Black Market",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "battlefield",
+                    "label": "Champ de bataille (Battlefield)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_rune_rainbow::rb_rune_rainbow:: Draw 1. Each player may use this ability once on their turn (even if they don't control this battlefield).",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-159-167",
+        "collectorNumber": 159,
+        "publicCode": "RAD-159/167",
+        "name": "Black Rose Sanctum",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "battlefield",
+                    "label": "Champ de bataille (Battlefield)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "For each player, the first time each turn a non-token unit they control dies here, they play a 1 :rb_might: Recruit unit token to their base.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-150-167",
+        "collectorNumber": 150,
+        "publicCode": "RAD-150/167",
+        "name": "Blade of the Exile",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "signature",
+                    "label": "Signature"
+                }
+            ],
+            "tags": [
+                "Equipment",
+                "Riven"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            },
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": 3,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Equip] \u2014 :rb_rune_rainbow: or exhaust a friendly unit. (Pay the cost: Attach this to a unit you control.)",
+            "effectText": "[Ganking] (I can move from battlefield to battlefield.)"
+        }
+    },
+    {
+        "id": "rad-024-167",
+        "collectorNumber": 24,
+        "publicCode": "RAD-024/167",
+        "name": "Blossoming Dreamroot",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Device"
+            ]
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deploy] (Play this only to a battlefield. When an opponent holds here, kill this.)\nWhen you win a combat here, draw 1.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r04a",
+        "collectorNumber": 4,
+        "publicCode": "RAD-R04a",
+        "name": "Body Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[NO TEXT]",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r04",
+        "collectorNumber": 4,
+        "publicCode": "RAD-R04",
+        "name": "Body Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-168-167",
+        "collectorNumber": 168,
+        "publicCode": "RAD-168/167",
+        "name": "Boy Who Shattered Time",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Ekko"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Empower] \u2014  :rb_energy_1:, :rb_exhaust:\nDisempower me, :rb_exhaust:: Reduce the cost of the next unit you play this turn by :rb_energy_2::rb_rune_rainbow: and give it \"Kill me at end of turn.\"",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-139-167",
+        "collectorNumber": 139,
+        "publicCode": "RAD-139/167",
+        "name": "Boy Who Shattered Time",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Ekko"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Empower] \u2014  :rb_energy_1:, :rb_exhaust: (Use only if not Empowered.)\nDisempower me, :rb_exhaust:: Reduce the cost of the next unit you play this turn by :rb_energy_2::rb_rune_rainbow: and give it \"Kill me at end of turn.\"",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-004-167",
+        "collectorNumber": 4,
+        "publicCode": "RAD-004/167",
+        "name": "Brawl",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Action] (Play on your turn or in showdowns.)\nGive a unit [Assault] this turn equal to its Might. (+1 :rb_might: for each instance of Assault while it's an attacker.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ven-190-star-166",
+        "collectorNumber": 190,
+        "publicCode": "VEN-190*/166",
+        "name": "Butcher of the Sands",
+        "set": {
+            "id": "VEN",
+            "label": "Vendetta"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Renekton"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Reaction][>] :rb_rune_rainbow::rb_rune_rainbow:, :rb_exhaust:: [Add] :rb_energy_2:. Spend this Energy only to play units or activated abilities of units.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r02",
+        "collectorNumber": 2,
+        "publicCode": "RAD-R02",
+        "name": "Calm Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r02a",
+        "collectorNumber": 2,
+        "publicCode": "RAD-R02a",
+        "name": "Calm Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[NO TEXT]",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-084-167",
+        "collectorNumber": 84,
+        "publicCode": "RAD-084/167",
+        "name": "Cataclysm",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Opponents can't play spells this turn.\nMove a friendly unit to an occupied enemy battlefield.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r05a",
+        "collectorNumber": 5,
+        "publicCode": "RAD-R05a",
+        "name": "Chaos Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[NO TEXT]",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r05",
+        "collectorNumber": 5,
+        "publicCode": "RAD-R05",
+        "name": "Chaos Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-140-167",
+        "collectorNumber": 140,
+        "publicCode": "RAD-140/167",
+        "name": "Chronobreak",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "signature",
+                    "label": "Signature"
+                }
+            ],
+            "tags": [
+                "Ekko"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "As an additional cost to play this, pay any amount of Power.\nBanish that many units you control, then for each, its owner plays that unit back to the same location or to their base, ignoring its cost. (You choose the order.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-055-167",
+        "collectorNumber": 55,
+        "publicCode": "RAD-055/167",
+        "name": "Clanging Sentry",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 2,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Your Mechs have [Disarm]. (When each of us attacks, give an enemy unit there -1 :rb_might: this turn.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-067-167",
+        "collectorNumber": 67,
+        "publicCode": "RAD-067/167",
+        "name": "Clocktower Guardian",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Mech"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 8,
+            "power": 2,
+            "additional": []
+        },
+        "might": 8,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me or when I hold, [Predict 3].\n[Deathknell][>] Banish the top card of your Main Deck. You may play it, ignoring its Energy cost.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-016-167",
+        "collectorNumber": 16,
+        "publicCode": "RAD-016/167",
+        "name": "Coalesced Energy",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 2,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "At the end of your turn, recycle all your runes, then channel 4 runes exhausted.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-033-167",
+        "collectorNumber": 33,
+        "publicCode": "RAD-033/167",
+        "name": "Command: Attack",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Choose one \u2014\nMove a friendly gear with [Deploy] to a battlefield.\nLook at the top 5 cards of your Main Deck. You may reveal a gear from among them and draw it. Recycle the rest.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-116-167",
+        "collectorNumber": 116,
+        "publicCode": "RAD-116/167",
+        "name": "Concert Poster",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Device"
+            ]
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deploy] (Play this only to a battlefield. When an opponent holds here, kill this.)\nWhen you play this or when you conquer here, you may pay :rb_energy_1: to play a 1 :rb_might: Recruit unit token to your base.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-025-167",
+        "collectorNumber": 25,
+        "publicCode": "RAD-025/167",
+        "name": "Consult the Heavens",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nGive a unit [Shield 2] this turn. (+2 :rb_might: while it's a defender.)\n[Predict]. (Look at the top card of your Main Deck. You may recycle it.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-160-167",
+        "collectorNumber": 160,
+        "publicCode": "RAD-160/167",
+        "name": "Cosmic Vista",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "battlefield",
+                    "label": "Champ de bataille (Battlefield)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you hold here, if your Rune Deck is empty, you score 1 point.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ven-192-star-166",
+        "collectorNumber": 192,
+        "publicCode": "VEN-192*/166",
+        "name": "Curator of the Sands",
+        "set": {
+            "id": "VEN",
+            "label": "Vendetta"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Dog",
+                "Shurima",
+                "Nasus"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            },
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play a unit, gear, or activated ability with Energy cost :rb_energy_7: or more, you may exhaust me to ready up to 2 runes.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ven-194-star-166",
+        "collectorNumber": 194,
+        "publicCode": "VEN-194*/166",
+        "name": "Defender of Tomorrow",
+        "set": {
+            "id": "VEN",
+            "label": "Vendetta"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Jayce"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            },
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Empower] :rb_energy_2::rb_rune_rainbow::rb_rune_rainbow:\n:rb_energy_1:, :rb_exhaust:: Ready a gear.\n[Empowered][>] :rb_energy_1:, :rb_exhaust:: Ready 2 gear.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-156-167",
+        "collectorNumber": 156,
+        "publicCode": "RAD-156/167",
+        "name": "Demacian Standard",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "signature",
+                    "label": "Signature"
+                }
+            ],
+            "tags": [
+                "Device",
+                "Jarvan IV"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            },
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deploy] (Play this only to a battlefield. When an opponent holds here, kill this.)\nWhen one or more friendly units attack here, give one of them +2 :rb_might: this turn.\nWhen you hold here, you may return this to its owner's hand.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-017-167",
+        "collectorNumber": 17,
+        "publicCode": "RAD-017/167",
+        "name": "Detonation Amplifier",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Device"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deploy] (Play this only to a battlefield. When an opponent holds here, kill this.)\nWhen you play this, you may kill another friendly unit or gear to draw 1.\nFriendly [Deathknell] effects here trigger an additional time.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-093-167",
+        "collectorNumber": 93,
+        "publicCode": "RAD-093/167",
+        "name": "Disposal Expert",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "I enter ready if you control no other units.\n[Disarm 2] (When I attack, give an enemy unit here -2 :rb_might: this turn.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-136-167",
+        "collectorNumber": 136,
+        "publicCode": "RAD-136/167",
+        "name": "Dockside Lock-Up",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Device"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 6,
+            "power": 2,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deploy] (Play this only to a battlefield. When an opponent holds here, kill this.)\nWhen you play this, banish a unit here.\nWhen you hold here, kill this to play the banished card, ignoring its cost. (Tokens aren't cards.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-125-167",
+        "collectorNumber": 125,
+        "publicCode": "RAD-125/167",
+        "name": "Dune Devourer",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 7,
+            "power": 1,
+            "additional": []
+        },
+        "might": 7,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "You may kill a friendly unit as an additional cost to play me. If you do, I cost :rb_energy_2: less.\n[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-161-167",
+        "collectorNumber": 161,
+        "publicCode": "RAD-161/167",
+        "name": "Durand Memorial",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "battlefield",
+                    "label": "Champ de bataille (Battlefield)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you defend here, choose a unit you control here. Give it [Tank] this combat. (It must be assigned combat damage first.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-061-167",
+        "collectorNumber": 61,
+        "publicCode": "RAD-061/167",
+        "name": "Ekko, Ingenious",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Ekko",
+                "Zaun"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "As an additional cost to play me, return a friendly unit to its owner's hand.\n[Ganking] (I can move from battlefield to battlefield.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-061a-167",
+        "collectorNumber": 61,
+        "publicCode": "RAD-061a/167",
+        "name": "Ekko, Ingenious",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Ekko",
+                "Zaun"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "As an additional cost to play me, return a friendly unit to its owner's hand.\n[Ganking]",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-081-167",
+        "collectorNumber": 81,
+        "publicCode": "RAD-081/167",
+        "name": "Elnuk Herd",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 6,
+            "power": null,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Hidden] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\nWhen you play me, give another friendly unit +3 :rb_might: this turn, then recycle me if I was played from face down.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-152-167",
+        "collectorNumber": 152,
+        "publicCode": "RAD-152/167",
+        "name": "Encore",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "signature",
+                    "label": "Signature"
+                }
+            ],
+            "tags": [
+                "Seraphine"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            },
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Choose two \u2014\nDeal 2 to a unit.\nPlay two 1 :rb_might: Recruit unit tokens.\nGive up to two units each +1 :rb_might: this turn.\nLook at the top 2 cards of your Main Deck, draw 1 and recycle the other.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-026-167",
+        "collectorNumber": 26,
+        "publicCode": "RAD-026/167",
+        "name": "Entrenched Boar",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": 2,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "You may have me enter ready. If you do, I can't move this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-090-167",
+        "collectorNumber": 90,
+        "publicCode": "RAD-090/167",
+        "name": "Evelynn, Consuming",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Evelynn"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Ambush] (You may play me as a [Reaction] to a battlefield where you have units.)\nWhen you play a card from face down, ready me and give me +1 :rb_might: this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-sp3-005",
+        "collectorNumber": 3,
+        "publicCode": "RAD-SP3/005",
+        "name": "Evelynn, In Control",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Evelynn"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Disarm] (When I attack, give an enemy unit here -1 :rb_might: this turn.)\nWhen I hold, if you control a facedown card here, score 1 point.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-109a-167",
+        "collectorNumber": 109,
+        "publicCode": "RAD-109a/167",
+        "name": "Evelynn, In Control",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Evelynn"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Disarm]\nWhen I hold, if you control a facedown card here, score 1 point.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-109-167",
+        "collectorNumber": 109,
+        "publicCode": "RAD-109/167",
+        "name": "Evelynn, In Control",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Evelynn"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Disarm] (When I attack, give an enemy unit here -1 :rb_might: this turn.)\nWhen I hold, if you control a facedown card here, score 1 point.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-090a-167",
+        "collectorNumber": 90,
+        "publicCode": "RAD-090a/167",
+        "name": "Evelynn, Consuming",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Evelynn"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Ambush]\nWhen you play a card from face down, ready me and give me +1 :rb_might: this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-176-167",
+        "collectorNumber": 176,
+        "publicCode": "RAD-176/167",
+        "name": "Exemplar of Demacia",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Jarvan IV"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            },
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play a gear with [Deploy], you may exhaust me and pay :rb_rune_rainbow: to move a friendly unit to that battlefield.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-155-167",
+        "collectorNumber": 155,
+        "publicCode": "RAD-155/167",
+        "name": "Exemplar of Demacia",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Jarvan IV"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            },
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play a gear with [Deploy], you may exhaust me and pay :rb_rune_rainbow: to move a friendly unit to that battlefield.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ven-193-star-166",
+        "collectorNumber": 193,
+        "publicCode": "VEN-193*/166",
+        "name": "Eye of Twilight",
+        "set": {
+            "id": "VEN",
+            "label": "Vendetta"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Shen"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            },
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Action][>] :rb_exhaust:: Give a friendly unit [Tank] this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-180-167",
+        "collectorNumber": 180,
+        "publicCode": "RAD-180/167",
+        "name": "Ezreal, Dashing",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Ezreal",
+                "Piltover"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When I attack or defend, deal damage equal to my Might to an enemy unit here.\nI don't deal combat damage.\n:rb_rune_mind:: [Action] \u2014 Move me to your base.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-047-167",
+        "collectorNumber": 47,
+        "publicCode": "RAD-047/167",
+        "name": "Fanfare",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "The next three times you play a unit this turn, draw 1.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-162-167",
+        "collectorNumber": 162,
+        "publicCode": "RAD-162/167",
+        "name": "Firelights' Hideout",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "battlefield",
+                    "label": "Champ de bataille (Battlefield)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you conquer here, the next unit you play this turn has [Accelerate]. (You may pay :rb_energy_1: and a Power of its Domain as an additional cost to have it enter ready.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-117-167",
+        "collectorNumber": 117,
+        "publicCode": "RAD-117/167",
+        "name": "For Demacia!",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nChoose a battlefield. Give friendly units there [Shield 2] this turn. (+2 :rb_might: while they're defenders.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r01a",
+        "collectorNumber": 1,
+        "publicCode": "RAD-R01a",
+        "name": "Fury Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[NO TEXT]",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r01",
+        "collectorNumber": 1,
+        "publicCode": "RAD-R01",
+        "name": "Fury Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "",
+            "effectText": null
+        }
+    },
+    {
+        "id": "sfd-245-221",
+        "collectorNumber": 245,
+        "publicCode": "SFD-245/221",
+        "name": "Grandmaster at Arms",
+        "set": {
+            "id": "SFD",
+            "label": "Spiritforged"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Jax"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            },
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_energy_1:, :rb_exhaust:: Attach a detached Equipment you control to a unit you control.\n:rb_exhaust:: Attach an attached Equipment you control to a unit you control.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-085-167",
+        "collectorNumber": 85,
+        "publicCode": "RAD-085/167",
+        "name": "Graves, Blasting Through",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Bilgewater",
+                "Graves"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When I attack or defend, deal damage equal to my Might to all enemy units here.\nI don't deal combat damage.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ven-197-star-166",
+        "collectorNumber": 197,
+        "publicCode": "VEN-197*/166",
+        "name": "Heart of the Tempest",
+        "set": {
+            "id": "VEN",
+            "label": "Vendetta"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Yordle",
+                "Kennen"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            },
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play a card from anywhere other than your hand, empower me.\n[Action][>] Disempower me, :rb_exhaust:: Give a unit [Assault 2] this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-132-167",
+        "collectorNumber": 132,
+        "publicCode": "RAD-132/167",
+        "name": "Heimerdinger, Academy Instructor",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Yordle",
+                "Heimerdinger",
+                "Piltover"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 6,
+            "power": 1,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "If you would play a unit token to a location while I'm at a battlefield, you may play a 3 :rb_might: Mech unit token to that same location instead.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-118-167",
+        "collectorNumber": 118,
+        "publicCode": "RAD-118/167",
+        "name": "Herald of the Emperor",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me, choose a friendly unit. Its base Might becomes 5 this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-142-167",
+        "collectorNumber": 142,
+        "publicCode": "RAD-142/167",
+        "name": "Hexplosive Minefield",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "signature",
+                    "label": "Signature"
+                }
+            ],
+            "tags": [
+                "Ziggs"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Action] (Play on your turn or in showdowns.)\nKill any number of friendly Bomb tokens. At end of turn, play that many Bomb tokens to a single battlefield.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-169-167",
+        "collectorNumber": 169,
+        "publicCode": "RAD-169/167",
+        "name": "Hexplosives Expert",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Yordle",
+                "Ziggs"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_energy_1::rb_rune_rainbow:, :rb_exhaust:: Play a Bomb gear token to a battlefield.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-141-167",
+        "collectorNumber": 141,
+        "publicCode": "RAD-141/167",
+        "name": "Hexplosives Expert",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Yordle",
+                "Ziggs"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_energy_1::rb_rune_rainbow:, :rb_exhaust:: Play a Bomb gear token to a battlefield. (It has [Deploy]. When it dies, deal 2 to an enemy there and kill your other Bombs there.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-048-167",
+        "collectorNumber": 48,
+        "publicCode": "RAD-048/167",
+        "name": "High Note",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nGive a unit \u2013:rb_might: this turn equal to the number of exhausted units you control.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-070-167",
+        "collectorNumber": 70,
+        "publicCode": "RAD-070/167",
+        "name": "Hold 'Em",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Action] (Play on your turn or in showdowns.)\nThis costs :rb_energy_2: less if you've played a unit or gear to a battlefield this turn.\nGive a unit +3 :rb_might: this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-034-167",
+        "collectorNumber": 34,
+        "publicCode": "RAD-034/167",
+        "name": "Hunker Down",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nReady a friendly unit. It can't move this turn. Draw 1.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-163-167",
+        "collectorNumber": 163,
+        "publicCode": "RAD-163/167",
+        "name": "Hunters' Circle",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "battlefield",
+                    "label": "Champ de bataille (Battlefield)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "For each player, the first unit or gear they play here on their turn costs :rb_energy_1: less.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-119-167",
+        "collectorNumber": 119,
+        "publicCode": "RAD-119/167",
+        "name": "Hunting Dog",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deathknell][>] Play a 1 :rb_might: Bird unit token with [Deflect] to your base. (When I die, get the effect. Opponents must pay :rb_rune_rainbow: to choose a [Deflect] unit with a spell or ability.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-056-167",
+        "collectorNumber": 56,
+        "publicCode": "RAD-056/167",
+        "name": "Improvised Projectile",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Action] (Play on your turn or in showdowns.)\nChoose a friendly gear. Deal damage equal to its Energy cost to a unit at a battlefield.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-049-167",
+        "collectorNumber": 49,
+        "publicCode": "RAD-049/167",
+        "name": "Industrious Mechsmith",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [],
+        "costs": {
+            "energy": 4,
+            "power": null,
+            "additional": []
+        },
+        "might": 1,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me, play a 3 :rb_might: Mech unit token here.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-035-167",
+        "collectorNumber": 35,
+        "publicCode": "RAD-035/167",
+        "name": "Invigorating Bloom",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play this, give a friendly unit +3 :rb_might: this turn.\nExhaust a friendly [Mighty] unit, :rb_exhaust:: Draw 1. (A unit is Mighty while it has 5+ :rb_might:.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-027-167",
+        "collectorNumber": 27,
+        "publicCode": "RAD-027/167",
+        "name": "Iridescent Avian",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_exhaust:: [Buff] a unit. If it's already buffed, give it +2 :rb_might: this turn instead. (To buff a unit, give it a +1 :rb_might: buff if it doesn't have one.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-143-167",
+        "collectorNumber": 143,
+        "publicCode": "RAD-143/167",
+        "name": "Iron Revenant",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Mordekaiser"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Reaction][>] Banish a unit or gear from your trash, :rb_exhaust:: [Add] :rb_rune_rainbow:. Spend this Power only to play units or gear. (Abilities that add resources can't be reacted to.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-170-167",
+        "collectorNumber": 170,
+        "publicCode": "RAD-170/167",
+        "name": "Iron Revenant",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Mordekaiser"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Reaction][>] Banish a unit or gear from your trash, :rb_exhaust:: [Add] :rb_rune_rainbow:. Spend this Power to play units or gear.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-091-167",
+        "collectorNumber": 91,
+        "publicCode": "RAD-091/167",
+        "name": "Jarvan IV, Martial Paragon",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Demacia",
+                "Jarvan IV"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Your gear with [Deploy] have [Action]. (They can be played on your turn or in showdowns.)\nWhen I conquer, if there is a friendly gear with [Deploy] here, channel 1 rune exhausted.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-091a-167",
+        "collectorNumber": 91,
+        "publicCode": "RAD-091a/167",
+        "name": "Jarvan IV, Martial Paragon",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Demacia",
+                "Jarvan IV"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Your gear with [Deploy] have [Action].\nWhen I conquer, if there is a friendly gear with [Deploy] here, channel 1 rune exhausted.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-045-167",
+        "collectorNumber": 45,
+        "publicCode": "RAD-045/167",
+        "name": "K'Sante, Dauntless",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Shurima",
+                "K'Sante"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Shield] (+1 :rb_might: while I'm a defender.)\nWhen I attack or defend, double the [Shield] of a unit you control here this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-086-167",
+        "collectorNumber": 86,
+        "publicCode": "RAD-086/167",
+        "name": "K'Sante, Courageous",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Shurima",
+                "K'Sante"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": null,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Accelerate] (You may pay :rb_energy_1::rb_rune_body: as an additional cost to have me enter ready.)\n[Shield 2] (+2 :rb_might: while I'm a defender.)\nWhen I hold, channel 1 rune.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-086a-167",
+        "collectorNumber": 86,
+        "publicCode": "RAD-086a/167",
+        "name": "K'Sante, Courageous",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Shurima",
+                "K'Sante"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": null,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Accelerate]\n[Shield 2]\nWhen I hold, channel 1 rune.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-045a-167",
+        "collectorNumber": 45,
+        "publicCode": "RAD-045a/167",
+        "name": "K'Sante, Dauntless",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Shurima",
+                "K'Sante"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Shield]\nWhen I attack or defend, double the [Shield] of a unit you control here this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-178-167",
+        "collectorNumber": 178,
+        "publicCode": "RAD-178/167",
+        "name": "K'Sante, Courageous",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Shurima",
+                "K'Sante"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": null,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Accelerate]\n[Shield 2]\nWhen I hold, channel 1 rune.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-sp4-005",
+        "collectorNumber": 4,
+        "publicCode": "RAD-SP4/005",
+        "name": "Kai'Sa, Rebel",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Kai'Sa",
+                "The Void"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Disarm]\nWhile I'm in a showdown, your spells have [Reaction].",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-182-167",
+        "collectorNumber": 182,
+        "publicCode": "RAD-182/167",
+        "name": "Kayn, Unleashed",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Kayn",
+                "Ionia"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 6,
+            "power": 1,
+            "additional": []
+        },
+        "might": 6,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Ganking]\nIf I have moved twice this turn, I don't take damage.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-145-167",
+        "collectorNumber": 145,
+        "publicCode": "RAD-145/167",
+        "name": "Lady of Clockwork",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Orianna"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            },
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "At the start of your Main Phase, you may pay :rb_energy_1: to choose a friendly gear. It becomes a unit gear with Might equal to its Energy cost until you choose another gear with me.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-171-167",
+        "collectorNumber": 171,
+        "publicCode": "RAD-171/167",
+        "name": "Lady of Clockwork",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Orianna"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            },
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "At the start of your Main Phase, you may pay :rb_energy_1: to choose a friendly gear. It becomes a unit gear with Might equal to its Energy cost until you choose another gear with me.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-154-167",
+        "collectorNumber": 154,
+        "publicCode": "RAD-154/167",
+        "name": "Last Caress",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "signature",
+                    "label": "Signature"
+                }
+            ],
+            "tags": [
+                "Evelynn"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            },
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nThe next unit you play this turn (even from face down) can be played to any battlefield. When you play it, [Buff] it. (Give it a +1 :rb_might: buff if it doesn't have one.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-005-167",
+        "collectorNumber": 5,
+        "publicCode": "RAD-005/167",
+        "name": "Lingering Animus",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": 2,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "I enter ready if a friendly unit or gear died this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-013-167",
+        "collectorNumber": 13,
+        "publicCode": "RAD-013/167",
+        "name": "Lost to the Sands",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Action] (Play on your turn or in showdowns.)\nChoose one \u2014\nDeal 4 to a unit at a battlefield.\nKill a gear.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-110-167",
+        "collectorNumber": 110,
+        "publicCode": "RAD-110/167",
+        "name": "Lulu, Whimsical",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Yordle",
+                "Bandle City",
+                "Lulu"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When I move, you may have another unit's base Might become 4 this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ven-191-star-166",
+        "collectorNumber": 191,
+        "publicCode": "VEN-191*/166",
+        "name": "Master of Shadows",
+        "set": {
+            "id": "VEN",
+            "label": "Vendetta"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Zed"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you banish a card you own, empower me.\n[Action][>] Disempower me, :rb_exhaust:: Discard 1, then draw 1.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ven-196-star-166",
+        "collectorNumber": 196,
+        "publicCode": "VEN-196*/166",
+        "name": "Matriarch of War",
+        "set": {
+            "id": "VEN",
+            "label": "Vendetta"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Ambessa"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            },
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you empower something else, empower me.\nDisempower me, :rb_rune_rainbow:, :rb_exhaust:: Ready a unit.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r03a",
+        "collectorNumber": 3,
+        "publicCode": "RAD-R03a",
+        "name": "Mind Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[NO TEXT]",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r03",
+        "collectorNumber": 3,
+        "publicCode": "RAD-R03",
+        "name": "Mind Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-095-167",
+        "collectorNumber": 95,
+        "publicCode": "RAD-095/167",
+        "name": "Momentary Companion",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": null,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Hidden] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\nWhen you play me, if it's not your turn, give me [Temporary]. (Kill me at the start of my controller's Beginning Phase, before scoring.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-137a-167",
+        "collectorNumber": 137,
+        "publicCode": "RAD-137a/167",
+        "name": "Mordekaiser, Dominating",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Noxus",
+                "Mordekaiser"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 9,
+            "power": 2,
+            "additional": []
+        },
+        "might": 8,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me or when I attack, you may discard 1 to kill a unit or gear.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-137-167",
+        "collectorNumber": 137,
+        "publicCode": "RAD-137/167",
+        "name": "Mordekaiser, Dominating",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Noxus",
+                "Mordekaiser"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 9,
+            "power": 2,
+            "additional": []
+        },
+        "might": 8,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me or when I attack, you may discard 1 to kill a unit or gear.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-126-167",
+        "collectorNumber": 126,
+        "publicCode": "RAD-126/167",
+        "name": "Mournful Spirit",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Spirit"
+            ]
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": null,
+            "additional": []
+        },
+        "might": 1,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deathknell][>] You may kill a unit or gear here. (When I die, get the effect.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-071-167",
+        "collectorNumber": 71,
+        "publicCode": "RAD-071/167",
+        "name": "Nazuman Ntofo",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": 0,
+        "rules": {
+            "format": "plain_text",
+            "text": "Equip :rb_energy_1: (:rb_energy_1:: Attach this to a unit you control.)",
+            "effectText": "[Shield 2] (+2 :rb_might: while I'm a defender.)"
+        }
+    },
+    {
+        "id": "rad-167-167",
+        "collectorNumber": 167,
+        "publicCode": "RAD-167/167",
+        "name": "Neeko, Blending In",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Ixtal",
+                "Neeko"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": 6,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "(Neutral cards can go in decks of any Domain.)\nIf Neeko is in your deck, choose 3 different legends in addition to your starting legend. (Different means none match names.)\nWhen you play me, choose one of those legends and add it to your Legend Zone while I'm on the board.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-148-167",
+        "collectorNumber": 148,
+        "publicCode": "RAD-148/167",
+        "name": "Ntofo Strikes",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "signature",
+                    "label": "Signature"
+                }
+            ],
+            "tags": [
+                "K'Sante"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            },
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Action] (Play on your turn or in showdowns.)\nGive a friendly unit [Shield 2] this turn, then deal damage equal to its [Shield] to an enemy unit. (A unit with Shield has +1 :rb_might: for each instance of Shield while it's a defender.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r06",
+        "collectorNumber": 6,
+        "publicCode": "RAD-R06",
+        "name": "Order Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-r06a",
+        "collectorNumber": 6,
+        "publicCode": "RAD-R06a",
+        "name": "Order Rune",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "rune",
+                    "label": "Rune"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "basic",
+                    "label": "Basic"
+                }
+            ],
+            "tags": []
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[NO TEXT]",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-068a-167",
+        "collectorNumber": 68,
+        "publicCode": "RAD-068a/167",
+        "name": "Orianna, Mechanical Marvel",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Piltover",
+                "Orianna"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": null,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Once each turn, while I'm at a battlefield, you may pay :rb_energy_1::rb_rune_rainbow: less to play a gear.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-068-167",
+        "collectorNumber": 68,
+        "publicCode": "RAD-068/167",
+        "name": "Orianna, Mechanical Marvel",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Piltover",
+                "Orianna"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": null,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Once each turn, while I'm at a battlefield, you may pay :rb_energy_1::rb_rune_rainbow: less to play a gear.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-072-167",
+        "collectorNumber": 72,
+        "publicCode": "RAD-072/167",
+        "name": "Overloaded Traveler",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": 2,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "While there's a friendly gear with [Deploy] at my battlefield, I have +1 :rb_might:.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-164-167",
+        "collectorNumber": 164,
+        "publicCode": "RAD-164/167",
+        "name": "Packed Amphitheater",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "battlefield",
+                    "label": "Champ de bataille (Battlefield)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Champion units here have +1 :rb_might:.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-184-167",
+        "collectorNumber": 184,
+        "publicCode": "RAD-184/167",
+        "name": "Packed Amphitheater",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "battlefield",
+                    "label": "Champ de bataille (Battlefield)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Champion units here have +1 :rb_might:.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-073-167",
+        "collectorNumber": 73,
+        "publicCode": "RAD-073/167",
+        "name": "Pillaged Armory",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Device"
+            ]
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deploy] (Play this only to a battlefield. When an opponent holds here, kill this.)\nWhen you play this or when you conquer here, [Buff] a friendly unit. (Give it a +1 :rb_might: buff if it doesn't have one.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-057-167",
+        "collectorNumber": 57,
+        "publicCode": "RAD-057/167",
+        "name": "Piltovan Guidebot",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play a card, you may have my base Might become equal to that card's Energy cost this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-087-167",
+        "collectorNumber": 87,
+        "publicCode": "RAD-087/167",
+        "name": "Portable Portal",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Device"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deploy] (Play this only to a battlefield. When an opponent holds here, kill this.)\nWhen you play this, you may pay :rb_rune_body: to ready a unit here.\nFriendly units here have [Ganking]. (They can move from battlefield to battlefield.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-172-167",
+        "collectorNumber": 172,
+        "publicCode": "RAD-172/167",
+        "name": "Pride of Nazumah",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "K'Sante"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            },
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_energy_1:, :rb_exhaust:: Give a friendly unit \"I have [Assault] equal to my [Shield]\" this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-147-167",
+        "collectorNumber": 147,
+        "publicCode": "RAD-147/167",
+        "name": "Pride of Nazumah",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "K'Sante"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            },
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_energy_1:, :rb_exhaust:: Give a friendly unit \"I have [Assault] equal to my [Shield]\" this turn. (+1 :rb_might: for each instance of Assault while it's an attacker.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-082-167",
+        "collectorNumber": 82,
+        "publicCode": "RAD-082/167",
+        "name": "Primordial Roar",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 2,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Show Off] a unit. (As you play this, you may reveal a unit from hand or pick a friendly unit.)\nIf you showed off a unit, deal damage equal to that unit's Might to a unit.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-165-167",
+        "collectorNumber": 165,
+        "publicCode": "RAD-165/167",
+        "name": "Rakelstake",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "battlefield",
+                    "label": "Champ de bataille (Battlefield)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "For each player, the first time they play a unit or gear here each turn, they [Predict]. (They look at the top card of their Main Deck. They may recycle it.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-074-167",
+        "collectorNumber": 74,
+        "publicCode": "RAD-074/167",
+        "name": "Raving Witness",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When I move, reveal the top card of your Main Deck. If it's [Mighty], draw it. Otherwise, recycle it. (A unit is Mighty while it has 5+ :rb_might:.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-144-167",
+        "collectorNumber": 144,
+        "publicCode": "RAD-144/167",
+        "name": "Realm of Death",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "signature",
+                    "label": "Signature"
+                }
+            ],
+            "tags": [
+                "Mordekaiser"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Give an enemy unit -2 :rb_might: this turn and a friendly unit +2 :rb_might: this turn. They deal damage equal to their Mights to each other.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-105-167",
+        "collectorNumber": 105,
+        "publicCode": "RAD-105/167",
+        "name": "Reckless Innovator",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Accelerate] (You may pay :rb_energy_1::rb_rune_chaos: as an additional cost to have me enter ready.)\nWhen I become exhausted, choose one \u2014\nPlay a Gold gear token exhausted. (It has \"[Reaction][>] Kill this, :rb_exhaust:: [Add] :rb_rune_rainbow:.\")\nPay :rb_rune_chaos: to draw 1.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-046-167",
+        "collectorNumber": 46,
+        "publicCode": "RAD-046/167",
+        "name": "Resplendent Rostrum",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 8,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_exhaust:: Draw 1 and channel 1 rune exhausted.\nWhen I become exhausted, give a friendly unit +3 :rb_might: this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-058-167",
+        "collectorNumber": 58,
+        "publicCode": "RAD-058/167",
+        "name": "Riptide Mage",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Accelerate] (You may pay :rb_energy_1::rb_rune_mind: as an additional cost to have me enter ready.)\nWhen you play me, give an enemy unit -3 :rb_might: this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ven-189-star-166",
+        "collectorNumber": 189,
+        "publicCode": "VEN-189*/166",
+        "name": "Rogue Assassin",
+        "set": {
+            "id": "VEN",
+            "label": "Vendetta"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Akali"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            },
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Empower] :rb_energy_3::rb_rune_rainbow:\n[Action][>] :rb_exhaust:: If it's your turn, move a friendly unit in a showdown to base and if I'm [Empowered], ready it.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-127-167",
+        "collectorNumber": 127,
+        "publicCode": "RAD-127/167",
+        "name": "Rousing Display",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Show Off] a card with Energy cost :rb_energy_7: or more. (As you play this, you may reveal such a card from hand or pick a friendly one.)\nPlay two 1 :rb_might: Recruit unit tokens to your base. If you showed off, play four to your base instead.disa",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-166-167",
+        "collectorNumber": 166,
+        "publicCode": "RAD-166/167",
+        "name": "Ruined Monastery",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "battlefield",
+                    "label": "Champ de bataille (Battlefield)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "colorless",
+                "label": "Neutral"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you conquer here, you may discard 1 and channel 1 rune exhausted.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-012-167",
+        "collectorNumber": 12,
+        "publicCode": "RAD-012/167",
+        "name": "Runeblade Anvil",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 1,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play this or when this leaves the board, banish the top card of your Main Deck. Until your next Ending Phase, you may play that card. (You still pay its costs.)\n:rb_energy_2::rb_rune_chaos:, :rb_exhaust:: Kill this.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-096-167",
+        "collectorNumber": 96,
+        "publicCode": "RAD-096/167",
+        "name": "Satchel Charge",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Action] (Play on your turn or in showdowns.)\nMove a friendly unit, then play a Bomb gear token to a battlefield. (It has [Deploy]. When it dies, deal 2 to an enemy there and kill your other Bombs there.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-006-167",
+        "collectorNumber": 6,
+        "publicCode": "RAD-006/167",
+        "name": "Scorched Earth",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Action] (Play on your turn or in showdowns.)\nDeal 5 damage split among units at a single battlefield.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-138-167",
+        "collectorNumber": 138,
+        "publicCode": "RAD-138/167",
+        "name": "Seraphine, Not Alone",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Piltover",
+                "Seraphine"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 1,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me or when I become exhausted, play a 1 :rb_might: Recruit unit token to your base.\nI have +1 :rb_might: for each other exhausted unit you control.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-138a-167",
+        "collectorNumber": 138,
+        "publicCode": "RAD-138a/167",
+        "name": "Seraphine, Not Alone",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Piltover",
+                "Seraphine"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 1,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me or when I become exhausted, play a 1 :rb_might: Recruit unit token to your base.\nI have +1 :rb_might: for each other exhausted unit you control.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-sp5-005",
+        "collectorNumber": 5,
+        "publicCode": "RAD-SP5/005",
+        "name": "Seraphine, Not Alone",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Piltover",
+                "Seraphine"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 1,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me or when I become exhausted, play a 1 :rb_might: Recruit unit token to your base.\nI have +1 :rb_might: for each other exhausted unit you control.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-183-167",
+        "collectorNumber": 183,
+        "publicCode": "RAD-183/167",
+        "name": "Sett, Kingpin",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Sett",
+                "Ionia"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": 1,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Tank]\nI get +1 :rb_might: for each buffed friendly unit at my battlefield.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-014-167",
+        "collectorNumber": 14,
+        "publicCode": "RAD-014/167",
+        "name": "Shimmering Swimmer",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "You may kill a friendly unit or gear as an additional cost to play me.\nWhen you play me, if you paid the additional cost, deal 2 to a unit.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-097-167",
+        "collectorNumber": 97,
+        "publicCode": "RAD-097/167",
+        "name": "Siren of the Shallows",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": 1,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Disarm] (When I attack, give an enemy unit here -1 :rb_might: this turn.)\n[Ganking] (I can move from battlefield to battlefield.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-098-167",
+        "collectorNumber": 98,
+        "publicCode": "RAD-098/167",
+        "name": "Siren's Song",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Reaction] (Play any time, even before spells and abilities resolve.)\nMove an enemy unit that moved this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "ven-195-star-166",
+        "collectorNumber": 195,
+        "publicCode": "VEN-195*/166",
+        "name": "Soul's Reflection",
+        "set": {
+            "id": "VEN",
+            "label": "Vendetta"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Mel"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            },
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you empower something else, empower me.\nDisempower me, :rb_exhaust:: Give a unit at a battlefield -2 :rb_might: this turn.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-083-167",
+        "collectorNumber": 83,
+        "publicCode": "RAD-083/167",
+        "name": "Stalwart Goatherd",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": null,
+            "additional": []
+        },
+        "might": 2,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Shield 2] (+2 :rb_might: while I'm a defender.)\nWhen you play me, you may kill a gear with Energy cost :rb_energy_4: or less.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-151-167",
+        "collectorNumber": 151,
+        "publicCode": "RAD-151/167",
+        "name": "Starry-Eyed Songstress",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Seraphine"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            },
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "As an additional cost to play a spell, you may exhaust me and three friendly units to reduce the cost of that spell by :rb_energy_2:.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-174-167",
+        "collectorNumber": 174,
+        "publicCode": "RAD-174/167",
+        "name": "Starry-Eyed Songstress",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "legend",
+                    "label": "L\u00e9gende (Legend)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Seraphine"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            },
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": null,
+            "power": null,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "As an additional cost to play a spell, you may exhaust me and three friendly units to reduce the cost of that spell by :rb_energy_2:.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-128-167",
+        "collectorNumber": 128,
+        "publicCode": "RAD-128/167",
+        "name": "Steadfast Outrider",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 4,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Tank] (I must be assigned combat damage first.)\nWhile there are 2 or more other friendly units and/or gear at my battlefield, I have +2 :rb_might:.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-036-167",
+        "collectorNumber": 36,
+        "publicCode": "RAD-036/167",
+        "name": "Storm Raptor",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 6,
+            "power": null,
+            "additional": []
+        },
+        "might": 6,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deflect] (Opponents must pay :rb_rune_rainbow: to choose me with a spell or ability.)\nWhen a stunned enemy unit dies here, draw 1.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-099-167",
+        "collectorNumber": 99,
+        "publicCode": "RAD-099/167",
+        "name": "Suave Negotiator",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "common",
+            "label": "Commun"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": null,
+            "additional": []
+        },
+        "might": 3,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me, choose an opponent. You and that player each draw 1.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-059-167",
+        "collectorNumber": 59,
+        "publicCode": "RAD-059/167",
+        "name": "Supernova",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "spell",
+                    "label": "Sort (Spell)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 9,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Deal 10 to a unit. Draw 2.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-106-167",
+        "collectorNumber": 106,
+        "publicCode": "RAD-106/167",
+        "name": "The Good Stuff",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": [
+                "Device"
+            ]
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": 1,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Deploy] (Play this only to a battlefield. When an opponent holds here, kill this.)\nWhen you play this, discard 1, then draw 3.\nWhen you hold here, return this to its owner's hand.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-115-167",
+        "collectorNumber": 115,
+        "publicCode": "RAD-115/167",
+        "name": "Transpositionist",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "chaos",
+                "label": "Chaos"
+            }
+        ],
+        "costs": {
+            "energy": 6,
+            "power": null,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": ":rb_rune_chaos:, :rb_exhaust:: Return a friendly unit to its owner's hand. You may play a unit with less Might than that unit had, ignoring its cost.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-129-167",
+        "collectorNumber": 129,
+        "publicCode": "RAD-129/167",
+        "name": "Trifarian Captain",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "order",
+                "label": "Order"
+            }
+        ],
+        "costs": {
+            "energy": 2,
+            "power": null,
+            "additional": []
+        },
+        "might": 1,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me, look at the top 4 cards of your Main Deck. You may reveal from among them a unit or gear with Energy cost no more than :rb_energy_3: and with Power cost no more than :rb_rune_rainbow: and draw it. Recycle the rest.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-037-167",
+        "collectorNumber": 37,
+        "publicCode": "RAD-037/167",
+        "name": "Watchful Curator",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "uncommon",
+            "label": "Peu commun"
+        },
+        "domains": [
+            {
+                "id": "calm",
+                "label": "Calm"
+            }
+        ],
+        "costs": {
+            "energy": 3,
+            "power": 1,
+            "additional": []
+        },
+        "might": 4,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "Your gear have [Deflect]. (Opponents must pay :rb_rune_rainbow: to choose each with a spell or ability.)",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-181-167",
+        "collectorNumber": 181,
+        "publicCode": "RAD-181/167",
+        "name": "Yone, Blademaster",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Yone",
+                "Ionia",
+                "Demon"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "body",
+                "label": "Body"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Weaponmaster]\nWhen I conquer a battlefield that was uncontrolled, deal damage equal to my Might to an enemy unit in a base.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-069-167",
+        "collectorNumber": 69,
+        "publicCode": "RAD-069/167",
+        "name": "Zero Point Inflection",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "gear",
+                    "label": "\u00c9quipement (Gear)"
+                }
+            ],
+            "superTypes": [],
+            "tags": []
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 9,
+            "power": 2,
+            "additional": []
+        },
+        "might": null,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play a card, draw 2.\nWhen you draw 1 or more cards with 9 or more other cards in your hand, discard your hand, kill this, and choose an opponent. They score 1 point.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-023a-167",
+        "collectorNumber": 23,
+        "publicCode": "RAD-023a/167",
+        "name": "Ziggs, Short-Fused",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Bandle City",
+                "Ziggs"
+            ]
+        },
+        "rarity": {
+            "id": "showcase",
+            "label": "Showcase"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me, play a Bomb gear token to a battlefield.\nAbilities of friendly gear deal 1 Bonus Damage.",
+            "effectText": null
+        }
+    },
+    {
+        "id": "rad-023-167",
+        "collectorNumber": 23,
+        "publicCode": "RAD-023/167",
+        "name": "Ziggs, Short-Fused",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit\u00e9 (Unit)"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Bandle City",
+                "Ziggs"
+            ]
+        },
+        "rarity": {
+            "id": "epic",
+            "label": "\u00c9pique"
+        },
+        "domains": [
+            {
+                "id": "fury",
+                "label": "Fury"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "When you play me, play a Bomb gear token to a battlefield. (It has [Deploy]. When it dies, deal 2 to an enemy there and kill your other Bombs there.)\nAbilities of friendly gear deal 1 Bonus Damage.",
+            "effectText": null
+        }
     }
 ]

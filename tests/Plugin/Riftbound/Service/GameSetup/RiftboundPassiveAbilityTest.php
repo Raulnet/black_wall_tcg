@@ -154,9 +154,10 @@ final class RiftboundPassiveAbilityTest extends TestCase
             }
         }
 
-        self::assertSame(['abilities' => 54, 'effectTextAbilities' => 3], $sections, 'rule 363 (`#la-mesure`)');
+        // **60 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        self::assertSame(['abilities' => 60, 'effectTextAbilities' => 3], $sections, 'rule 363 (`#la-mesure`)');
         self::assertSame(
-            ['self' => 35, 'each:enemy' => 2, 'each:friendly' => 17, 'each:any' => 3],
+            ['self' => 41, 'each:enemy' => 2, 'each:friendly' => 17, 'each:any' => 3], // self 35 → 41, task-188
             $scopes,
             'rule 740.1.a : les quatre portées du corpus',
         );
@@ -554,10 +555,11 @@ final class RiftboundPassiveAbilityTest extends TestCase
             }
         }
 
-        self::assertSame(52, $total, 'rule 477.2 : la population totale');
+        // **56 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        self::assertSame(56, $total, 'rule 477.2 : la population totale');
         self::assertSame(14, $dependent, 'rule 828 : routées vers `EmpoweredAbility`');
-        self::assertSame(12, $conditionNonNull, '⚖️ n°1 : hors du prédicat `null` seul');
-        self::assertSame(26, $conditionNull, 'ce que cette famille a réellement à lire');
+        self::assertSame(13, $conditionNonNull, '⚖️ n°1 : hors du prédicat `null` seul');
+        self::assertSame(29, $conditionNull, 'ce que cette famille a réellement à lire');
     }
 
     /**
