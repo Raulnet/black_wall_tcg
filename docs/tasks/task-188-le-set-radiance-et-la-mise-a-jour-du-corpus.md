@@ -101,7 +101,7 @@ qu'aucun texte de carte ne peut désigner.
   fond sont réécrits ; les cartes neuves entrent avec les libellés de la locale lue, alignés sur
   ceux du corpus par une table.
 
-**A recommandé.**
+**A — tranché par Raulnet le 2026-10-06.**
 
 ## 2. Le `might` d'un gear — la règle, pas un ⚖️ (137, 137.3)
 
@@ -132,7 +132,7 @@ Une liste de deck et 28 fichiers de code ou de test citent les anciens noms.
   dans le normaliseur, qui devient un no-op le jour où la source se corrige.
 - **B — garder les neuf noms suivis** par une table du normaliseur ; rien d'autre ne bouge.
 
-**A recommandé.**
+**A — tranché par Raulnet le 2026-10-06.**
 
 ## 4. Les cinq Legends qui perdent `champion`, et les textes corrigés
 

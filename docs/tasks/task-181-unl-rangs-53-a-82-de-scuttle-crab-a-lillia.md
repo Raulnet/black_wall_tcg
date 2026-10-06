@@ -98,8 +98,8 @@ Jouée depuis la face cachée, « here » est ce lieu (811.1.d.3).
 **⚖️ n°1 — la copie.** A : écrire la copie comme une **caractéristique dérivée** de l'instance
 (`copyOf: {cardId}`, relu par tout lecteur des caractéristiques imprimées — `RiftboundPrintedCharacteristics`),
 sans dupliquer le texte ; schéma pour la marque. B : refus nommé, la copie confiée à une task à part
-avec `Mirror Image` (200) et `Deceiver` (199). **A recommandé** — les trois cartes sont la même règle
-et la 190 (Svellsongur) aura déjà fait de « quel texte un objet porte » une source unique.
+avec `Mirror Image` (200) et `Deceiver` (199). **A — tranché par Raulnet le 2026-10-06** ; les trois cartes sont la même règle, et la 190 a fait de
+« quel texte un objet porte » une source unique (`TextCopies`).
 
 ## 10. Lillia, Fae Fawn — « *[Accelerate]. When I move from a location, play a 3 [M] Sprite unit token with [Temporary] there.* » (805, 187.2, 420.1)
 

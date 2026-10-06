@@ -66,8 +66,8 @@ autres existe (`FriendlyGrant`). Trois listes — la carte qui déplace le plus 
 **⚖️ n°1 — le Baron Pit.** A : un Battlefield de plus dans l'état (schéma, ADR), ajouté **une fois**
 (« if it's not there already »), qui reste jusqu'à la fin de la partie, avec sa permission de Move ;
 l'écran a un lieu de plus à dessiner — remontée `plateau.md`, zéro JS. B : les trois textes
-compilés sauf le premier (refus nommé `create_token:battlefield`), Baron entre en base. **A
-recommandé** : sans le Pit, Baron est une autre carte.
+compilés sauf le premier (refus nommé `create_token:battlefield`), Baron entre en base. **A — tranché
+par Raulnet le 2026-10-06** : sans le Pit, Baron est une autre carte.
 
 ## 5. Cursed Sarcophagus — « *When you play this, banish all units from your trash. [E]: Play a unit banished with this. (You must pay its costs.)* » (127.1, 349, 383.4.a.1)
 
