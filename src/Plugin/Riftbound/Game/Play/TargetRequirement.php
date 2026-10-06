@@ -491,6 +491,15 @@ final readonly class TargetRequirement
          * `KeywordsResolver::has()`, le lecteur unique qui voit la couche 2. `null` n'écarte personne.
          */
         public MoveKeyword|PlayKeyword|TriggeredKeyword|null $lacksKeyword = null,
+        /**
+         * <a id="au-plus-sa-might"></a>
+         * **355.14.c — « *damage equal to its Might split among …* »** (`Alpha Strike`, task-186) : le
+         * rang dont l'objet désigné FRAPPE, et dont la Might courante borne le nombre de cibles
+         * désignables (« *up to, and not exceeding, the initial amount of damage* »). Le maximum est
+         * `ANY_NUMBER` à la compilation et se chiffre à la question (`RiftboundTargetChoice`
+         * `#au-plus-sa-might`). `null` partout ailleurs.
+         */
+        public ?int $atMostMightOfStep = null,
     ) {
         if ($choosesOnlyStep !== null && $chooses === null) {
             throw new \LogicException('Rule 359.3.e.9.a: "it and no other" bounds what the item chooses.');
@@ -925,6 +934,18 @@ final readonly class TargetRequirement
         // désigner au premier rang une unité qu'aucun item ennemi ne vise seule laisserait le
         // contre sans réponse (`#lui-et-aucun-autre`).
         return $this->atLocationOfStep ?? $this->controllerOfStep ?? $this->choosesOnlyStep ?? $excluded;
+    }
+
+    /** `#au-plus-sa-might` — la même clause, bornée par la Might de ce rang. */
+    public function withAtMostMightOf(int $step): self
+    {
+        return new self(...array_merge(get_object_vars($this), ['atMostMightOfStep' => $step]));
+    }
+
+    /** `#au-plus-sa-might` — la même clause, son maximum chiffré à l'instant de la question. */
+    public function withMaximum(int $maximum): self
+    {
+        return new self(...array_merge(get_object_vars($this), ['maximum' => max(0, $maximum)]));
     }
 
     public function withColocated(self $later): self

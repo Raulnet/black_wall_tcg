@@ -13,6 +13,11 @@ final readonly class OfferedSplit
         public string $id,
         public string $instanceId,
         public int $amount,
+        /**
+         * 142.4.b — cette part, ajoutée aux dégâts déjà marqués, atteint-elle la Might COURANTE de la
+         * cible (`LethalInOrderSplitPolicy`) ? Une LECTURE servie à la politique, jamais une décision.
+         */
+        public bool $lethal = false,
     ) {
     }
 }

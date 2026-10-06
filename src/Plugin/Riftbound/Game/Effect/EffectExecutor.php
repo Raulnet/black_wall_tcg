@@ -35,6 +35,7 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\BonusDamage;
 use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
 use App\Plugin\Riftbound\Game\Effect\Condition\BanishedWithTheSource;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -874,6 +875,24 @@ final readonly class EffectExecutor
         // 359.3.f.4 — le montant que la carte fait LIRE, résolu ICI et une seule fois : la règle
         // écrit « *checked on execution of the referencing instruction* », donc ni à la pose ni à
         // chaque membre d'un `each` (`#lu-une-fois`).
+        // <a id="les-tues-dun-rang"></a>
+        // 359.3.e.14.b / 142.4.b (task-186) — « *for each unit this kills* » : les désignées du rang
+        // dont les dégâts marqués sont létaux à cet instant — la lecture de « *If this kills it* »
+        // (`BoundObjectHasLethalDamage`), posée sur chacune ({@see DerivedAmount} `#les-tues-dun-rang`).
+        if ($step->derivedAmount?->killedAtStep !== null) {
+            $killed = 0;
+            foreach ($multi[$step->derivedAmount->killedAtStep] ?? [] as $designated) {
+                $card = $game->findCard($designated);
+                $killed += $card !== null && (new BoundObjectHasLethalDamage($this->might))->isSatisfiedBy($game, $seatIndex, $designated) ? 1 : 0;
+            }
+
+            if ($killed === 0) {
+                return;
+            }
+
+            $step = $step->withResolvedAmount((int) $step->derivedAmount->factor * $killed);
+        }
+
         if ($step->derivedAmount !== null && !$step->derivedAmount->readsModifiedObject) {
             // <a id="lu-par-cible"></a>
             // 355.10.d — l'instruction décrit N objets ET sa condition parle de CELUI qu'elle
@@ -3579,9 +3598,42 @@ final readonly class EffectExecutor
      * Split* »). Le Bonus se chiffre relativement à la première cible, qui dit la Location d'un
      * Bonus de lieu : toutes celles d'un « *here* » la partagent.
      */
-    public function splitTotal(Boardgame $game, int $seatIndex, EffectStep $step, ?string $sourceInstanceId, CardInstance $first): int
-    {
-        return (int) $step->amount + ($this->bonusDamage?->forDeal($game, $seatIndex, $sourceInstanceId, $first) ?? 0);
+    /**
+     * @param array<int, string|list<string>> $targets
+     */
+    public function splitTotal(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        ?string $sourceInstanceId,
+        CardInstance $first,
+        // 355.15 (task-186) — la table figée, pour un montant DÉRIVÉ (`RiftboundEffectCompiler`
+        // `#un-split-derive`) : la Might de celui qui frappe, relue à cet instant (359.3.f.4).
+        array $targets = [],
+    ): int {
+        $printed = (int) $step->amount;
+
+        if ($step->derivedAmount !== null) {
+            $single = [];
+            foreach ($targets as $rank => $chosen) {
+                $one = is_string($chosen) ? $chosen : ($chosen[0] ?? null);
+                if (is_string($one)) {
+                    $single[$rank] = $one;
+                }
+            }
+
+            $printed = $this->derived(
+                $game,
+                $seatIndex,
+                $step->derivedAmount,
+                $sourceInstanceId,
+                $this->conditionSubject($step->derivedAmount, $single, $sourceInstanceId),
+                new EventFacts(),
+                $single,
+            ) ?? 0;
+        }
+
+        return max(0, $printed + ($this->bonusDamage?->forDeal($game, $seatIndex, $sourceInstanceId, $first) ?? 0));
     }
 
     /**

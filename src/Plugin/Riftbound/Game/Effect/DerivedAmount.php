@@ -234,6 +234,13 @@ final readonly class DerivedAmount
          * @var list<string>
          */
         public array $coveredTags = [],
+        /**
+         * <a id="les-tues-dun-rang"></a>
+         * **359.3.e.14.b / 142.4.b — « *for each unit THIS KILLS* »** (`Alpha Strike`, task-186) : le
+         * rang dont les désignées sont comptées quand leurs dégâts marqués sont létaux, relu à
+         * l'exécution (`EffectExecutor` `#les-tues-dun-rang`). `null` partout ailleurs.
+         */
+        public ?int $killedAtStep = null,
     ) {
         if ($coveredTags !== [] && $population === null) {
             throw new \LogicException('Rule 355.9: a tag coverage is counted over a population.');
@@ -255,7 +262,7 @@ final readonly class DerivedAmount
 
         $forms = ($stat !== null ? 1 : 0) + ($population !== null ? 1 : 0) + ($condition !== null ? 1 : 0)
             + ($playerStat !== null ? 1 : 0) + ($lotSize !== null ? 1 : 0) + ($keywordValue !== null ? 1 : 0)
-            + ($fact !== null ? 1 : 0);
+            + ($fact !== null ? 1 : 0) + ($killedAtStep !== null ? 1 : 0);
 
         if ($forms !== 1) {
             throw new \LogicException(
@@ -263,7 +270,7 @@ final readonly class DerivedAmount
             );
         }
 
-        if (($factor === null) !== ($population === null && $lotSize === null)) {
+        if (($factor === null) !== ($population === null && $lotSize === null && $killedAtStep === null)) {
             throw new \LogicException('Rule 359.3.f.4: a counted population carries its factor, the other forms carry none.');
         }
 
@@ -384,6 +391,12 @@ final readonly class DerivedAmount
         return new self(null, $factor, $population, coveredTags: $tags);
     }
 
+    /** `#les-tues-dun-rang` — « *for each unit this kills, do this* », multiplié par ce que la carte imprime. */
+    public static function ofKilledAt(int $factor, int $step): self
+    {
+        return new self(null, $factor, null, killedAtStep: $step);
+    }
+
     /** 424 / 811.5 — « *for each card with [Hidden]* » parmi les N cartes révélées (`#le-lot-revele`). */
     public static function ofRevealedCount(int $factor, int $lotSize, PrintedOnlyKeyword $keyword): self
     {
@@ -467,6 +480,7 @@ final readonly class DerivedAmount
             $this->keywordValue,
             $this->fact,
             $this->coveredTags,
+            $this->killedAtStep === null ? null : $this->killedAtStep + $by,
         );
     }
 
@@ -504,6 +518,10 @@ final readonly class DerivedAmount
 
         if ($this->lotSize !== null) {
             return 'count:lot:' . $this->lotSize . ':' . $this->factor . 'x';
+        }
+
+        if ($this->killedAtStep !== null) {
+            return 'killed:' . $this->killedAtStep . ':' . $this->factor . 'x';
         }
 
         if ($this->coveredTags !== []) {

@@ -171,7 +171,7 @@ final readonly class RiftboundPlayCardAction
     {
         $outstanding = $this->splits->outstanding($board);
 
-        return $outstanding === null ? null : $this->splits->viewFor($outstanding);
+        return $outstanding === null ? null : $this->splits->viewFor($outstanding, $board);
     }
 
     /**

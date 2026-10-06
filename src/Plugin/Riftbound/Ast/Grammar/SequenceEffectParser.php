@@ -633,6 +633,24 @@ final class SequenceEffectParser
                     // the node read "for each [anything]" and lost what was counted.
                     $eachTarget = $this->linkedToThePreviousStep($eachWords, $eachTarget, $steps);
                     $thenEffect = $this->parseWithPossiblePronounSubject($thenTokens);
+                    // "Then for each unit THIS KILLS, do this: Gain 1 XP." (Alpha Strike unl-192-219,
+                    // task-186) - the relative clause names the objects the previous Deal designated
+                    // and the ones it killed among them: the population is that step's binding, and
+                    // "kills" is the very "If this kills it" existence (359.3.e.14.b) asked of each.
+                    $killed = $this->killedByThePreviousStep($eachCanon, $eachTarget, $steps);
+                    if ($killed !== null) {
+                        $eachTarget = $killed;
+                        $thenEffect = [
+                            'kind' => 'conditional',
+                            'condition' => [
+                                'kind' => 'existence',
+                                'negated' => true,
+                                'target' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => 'each_item']),
+                            ],
+                            'then' => $thenEffect,
+                            'else' => null,
+                        ];
+                    }
                     $steps[] = ['kind' => 'for_each', 'each' => $eachTarget, 'effect' => $thenEffect];
                     $i++;
                     continue;
@@ -7210,6 +7228,40 @@ final class SequenceEffectParser
 
         return $eachTarget;
     }
+    /**
+     * "for each unit THIS KILLS" (task-186): the each-target re-pointed at the previous Deal's binding
+     * (a fixed literal id when it has none), or null when the clause is anything else.
+     *
+     * @param list<string>               $eachCanon
+     * @param array<string, mixed>       $eachTarget
+     * @param array<int|string, mixed>   $steps      mutated in place when a binding is minted
+     *
+     * @return array<string, mixed>|null
+     */
+    private function killedByThePreviousStep(array $eachCanon, array $eachTarget, array &$steps): ?array
+    {
+        $at = $steps === [] ? null : array_key_last($steps);
+        $previous = $at === null ? null : $steps[$at];
+
+        if (array_slice($eachCanon, -2) !== ['this', 'kill'] || !is_array($previous)
+            || ($previous['effectId'] ?? null) !== 'deal_damage' || !is_array($previous['target'] ?? null)
+            || !is_array($steps[$at])
+        ) {
+            return null;
+        }
+
+        $binding = $previous['target']['bindingId'] ?? null;
+        if (!is_string($binding)) {
+            // A fixed literal, never the run-wide counter (docs/CARDAST.md#discipline-schema).
+            $binding = 'killing_deal_1';
+            $steps[$at]['target']['bindingId'] = $binding;
+        }
+
+        $eachTarget['reference'] = ['role' => 'target_binding', 'targetBindingId' => $binding];
+
+        return $eachTarget;
+    }
+
     /**
      * @param list<LexicalToken> $sentence
      */

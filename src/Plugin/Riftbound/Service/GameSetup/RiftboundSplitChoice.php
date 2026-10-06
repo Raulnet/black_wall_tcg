@@ -8,6 +8,7 @@ use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Decision\Split\OfferedSplit;
 use App\Plugin\Riftbound\Game\Decision\Split\SplitView;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -47,6 +48,8 @@ final readonly class RiftboundSplitChoice
         private PlayCard $playCard,
         private RiftboundTargetChoice $targets,
         private RiftboundHandView $cards,
+        // 142.4.b (task-186) — une part létale, lue pour la VUE de la politique (`OfferedSplit::$lethal`).
+        private UnitMight $might,
     ) {
     }
 
@@ -81,7 +84,7 @@ final readonly class RiftboundSplitChoice
             $rank,
             $this->targets->designationsOn($item)[$rank] ?? [],
         );
-        $ceiling = $suspended->remaining - (count($unassigned) - 1);
+        $ceiling = PlayCard::splitCeiling($suspended->remaining, count($unassigned));
         $actions = [];
 
         foreach ($unassigned as $target) {
@@ -172,16 +175,30 @@ final readonly class RiftboundSplitChoice
     /**
      * @param array{suspended: SuspendedResolution, actions: list<array{id: string, splitInstanceId: string, amount: int}>} $outstanding
      */
-    public function viewFor(array $outstanding): SplitView
+    public function viewFor(array $outstanding, ?Boardgame $board = null): SplitView
     {
         return new SplitView(
             $outstanding['suspended']->seatIndex,
             $outstanding['suspended']->stepIndex,
             $outstanding['suspended']->remaining,
             array_map(
-                static fn (array $action): OfferedSplit => new OfferedSplit($action['id'], $action['splitInstanceId'], $action['amount']),
+                fn (array $action): OfferedSplit => new OfferedSplit(
+                    $action['id'],
+                    $action['splitInstanceId'],
+                    $action['amount'],
+                    $board !== null && $this->isLethal($board, $action['splitInstanceId'], $action['amount']),
+                ),
                 $outstanding['actions'],
             ),
         );
+    }
+
+    /** 142.4.b — `$amount` de plus atteint-il la Might courante de cette cible ? */
+    private function isLethal(Boardgame $board, string $instanceId, int $amount): bool
+    {
+        $card = $board->findCard($instanceId);
+        $might = $card === null ? null : $this->might->of($board, $card);
+
+        return $card !== null && $might !== null && $card->damage() + $amount >= $might;
     }
 }

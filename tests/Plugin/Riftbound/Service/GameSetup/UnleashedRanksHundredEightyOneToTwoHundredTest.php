@@ -7,12 +7,23 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
+use App\Plugin\Riftbound\Game\Decision\Split\LethalInOrderSplitPolicy;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
+use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
@@ -21,6 +32,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -35,6 +47,16 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
     private const WUJU_MASTER = 'unl-191-219';
 
     private const MIRROR_IMAGE = 'unl-200-219';
+
+    private const DAISY = 'unl-196-219';
+
+    private const ALPHA_STRIKE = 'unl-192-219';
+
+    /** `Soaring Scout` — un Bird. */
+    private const BIRD = 'ogn-216-298';
+
+    /** `Stalwart Poro` — un Poro. */
+    private const PORO = 'ogn-052-298';
 
     /** `Draw 4` — un sort de [6]. */
     private const BIG_SPELL = 'ogn-114-298';
@@ -135,6 +157,112 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
         self::assertNotNull($copied);
         self::assertFalse($keywords->has($board, $copied, TriggeredKeyword::Temporary), 'pas sur l’unité copiée');
         self::assertSame(self::VANILLA, $copied->cardId);
+    }
+
+    /**
+     * 356.4.b / 150.2 / 383.2.a — « *Reduce my cost by [1] for each of the following tags among your
+     * units — Bird, Cat, Dog, and Poro. When I attack while your units have all 4 tags, [Stun] an
+     * enemy unit here.* » : chaque tag compte une fois, et le déclencheur exige les quatre.
+     */
+    public function test_daisy_costs_less_for_each_tag_covered(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::DAISY)->isExecutable);
+
+        $board = $this->board();
+        $daisy = new CardInstance('p0:daisy', self::DAISY, 0, 0, ZoneId::Hand);
+        $board->player(0)->hand->add($daisy);
+        $costs = $this->service(CostResolver::class);
+        self::assertSame(9, $costs->totalFor($board, 0, new CardCost(9, 2), $daisy)->energy, 'aucun tag');
+
+        $board->player(0)->base->add(new CardInstance('p0:bird', self::BIRD, 0, 0, ZoneId::Base));
+        $board->player(0)->base->add(new CardInstance('p0:bird2', self::BIRD, 0, 0, ZoneId::Base));
+        $board->player(1)->base->add(new CardInstance('p1:poro', self::PORO, 1, 1, ZoneId::Base));
+        self::assertSame(8, $costs->totalFor($board, 0, new CardCost(9, 2), $daisy)->energy, 'rule 150.2 : un Bird compte une fois, le Poro ennemi pas');
+
+        $board->player(0)->base->add(new CardInstance('p0:poro', self::PORO, 0, 0, ZoneId::Base));
+        self::assertSame(7, $costs->totalFor($board, 0, new CardCost(9, 2), $daisy)->energy, 'rule 356.4.b : Bird et Poro');
+    }
+
+    /**
+     * 355.14.c / 355.14.e / 359.3.e.14.b — « *Choose a friendly unit. It deals damage equal to its Might
+     * split among enemy units at battlefields. Then for each unit this kills, do this: Gain 1 XP.* » :
+     * au plus autant de cibles que la Might du frappeur, la répartition en résolution, un XP par tuée.
+     */
+    public function test_alpha_strike_splits_its_dealers_might_and_gains_xp_per_kill(): void
+    {
+        $this->skipWithoutArtifacts();
+        $effect = $this->compiler()->compile(self::ALPHA_STRIKE)->effect;
+        self::assertNotNull($effect);
+        $split = $effect->steps[1];
+        self::assertTrue($split->splitsItsAmount, 'rule 355.14');
+        self::assertSame(0, $split->requirement?->atMostMightOfStep, 'rule 355.14.c : la Might du frappeur');
+        self::assertSame('killed:1:1x', $effect->steps[2]->derivedAmount?->describe(), 'rule 359.3.e.14.b');
+
+        [$board, $item] = $this->alphaStrike(['p1:a', 'p1:b']);
+        $this->service(PlayCard::class)->resolveTopItem($board, $effect, [0 => 'p0:dealer', 1 => ['p1:a', 'p1:b']]);
+        self::assertSame(3, $board->suspendedResolution()?->remaining, 'rule 355.14.e : la Might du frappeur, 3');
+
+        $view = $this->action()->splitViewFor($board);
+        self::assertNotNull($view);
+        $this->action()->chooseSplit($board, 0, (new LethalInOrderSplitPolicy())->choose($view));
+        self::assertSame(2, $board->findCard('p1:a')?->damage(), 'lethal_in_order : la plus petite part létale à la première');
+        self::assertSame(1, $board->findCard('p1:b')?->damage(), 'rule 355.10.d.2 : le reste');
+        $this->action()->resumeResolution($board);
+        self::assertSame(1, $board->player(0)->xp(), 'rule 359.3.e.14.b : une seule tuée');
+
+        $pending = new ChainItem('p0:alpha2', 0, ChainItemKind::Spell);
+        $pending->choose(RiftboundTargetChoice::choiceKey(0), 'p0:dealer');
+        $board->pushChainItem($pending);
+        $board->chain()->zone->add(new CardInstance('p0:alpha2', self::ALPHA_STRIKE, 0, 0, ZoneId::Chain));
+        $board->battlefieldAt(1)->units->add(new CardInstance('p1:c', self::PORO, 1, 1, ZoneId::Battlefield));
+        self::assertSame(3, $this->service(RiftboundTargetChoice::class)->outstanding($board)['remaining'] ?? null, 'rule 355.14.c : au plus 3 cibles');
+        unset($item);
+    }
+
+    /**
+     * 355.14.h / 355.14.h.1 — la Might du frappeur a baissé : le contrôleur garde autant de cibles que de
+     * dégâts, chacune à 1, et les autres cessent d'être des cibles.
+     */
+    public function test_alpha_strike_drops_targets_when_its_damage_shrank(): void
+    {
+        $this->skipWithoutArtifacts();
+        $effect = $this->compiler()->compile(self::ALPHA_STRIKE)->effect;
+        self::assertNotNull($effect);
+        [$board] = $this->alphaStrike(['p1:a', 'p1:b', 'p1:c']);
+        $board->addActiveEffect(new ActiveEffect(null, 'p0:dealer', EffectLayer::Arithmetic, ModifierOperation::Decrease, 1, EffectDuration::ThisTurn));
+        $this->service(PlayCard::class)->resolveTopItem($board, $effect, [0 => 'p0:dealer', 1 => ['p1:a', 'p1:b', 'p1:c']]);
+
+        self::assertSame(2, $board->suspendedResolution()?->remaining, 'rule 355.14.h : 2 dégâts pour 3 cibles');
+        self::assertSame([1, 1, 1], array_column($this->action()->pendingSplits($board), 'amount'), 'rule 355.14.h.1 : 1 chacune');
+        $this->action()->chooseSplit($board, 0, 'split:1:p1:c:1');
+        $this->action()->chooseSplit($board, 0, 'split:1:p1:a:1');
+        self::assertSame([1, 0, 1], [$board->findCard('p1:a')?->damage(), $board->findCard('p1:b')?->damage(), $board->findCard('p1:c')?->damage()]);
+    }
+
+    /**
+     * @param list<string> $enemies
+     *
+     * @return array{0: Boardgame, 1: ChainItem}
+     */
+    private function alphaStrike(array $enemies): array
+    {
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:dealer', self::VANILLA, 0, 0, ZoneId::Base));
+
+        foreach ($enemies as $enemy) {
+            $board->battlefieldAt(0)->units->add(new CardInstance($enemy, self::PORO, 1, 1, ZoneId::Battlefield));
+        }
+
+        $item = new ChainItem('p0:alpha', 0, ChainItemKind::Spell, ChainItemStatus::Finalized);
+        $item->choose(RiftboundTargetChoice::choiceKey(0), 'p0:dealer');
+        foreach ($enemies as $ordinal => $enemy) {
+            $item->choose($ordinal === 0 ? RiftboundTargetChoice::choiceKey(1) : RiftboundTargetChoice::ordinalKey(1, $ordinal), $enemy);
+        }
+        $board->pushChainItem($item);
+        $board->chain()->zone->add(new CardInstance('p0:alpha', self::ALPHA_STRIKE, 0, 0, ZoneId::Chain));
+
+        return [$board, $item];
     }
 
     /** Un sort résolu par le siège 0 (419.4.a), au Trash, et la Virtuoso qui en part. */

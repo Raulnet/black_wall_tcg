@@ -18,7 +18,7 @@ use App\Plugin\Riftbound\Game\Decision\Predict\PredictPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\BestAfterStatePolicy;
 use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy;
-use App\Plugin\Riftbound\Game\Decision\Split\FirstLegalTargetSplitPolicy;
+use App\Plugin\Riftbound\Game\Decision\Split\LethalInOrderSplitPolicy;
 use App\Plugin\Riftbound\Game\Decision\Split\SplitPolicy;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetPolicy;
 
@@ -103,9 +103,11 @@ final readonly class ResolvedSeatProfile
         public ?string $planVersion = null,
         // 355.14.e — **la CINQUIÈME hors de `policyFor()`** (task-145), sous le même genre que les
         // quatre précédentes : combien de dégâts à chaque cible d'un split ({@see SplitPolicy}).
-        // Un défaut plutôt qu'un argument de plus à chaque construction : l'aveu est le seul
-        // répondeur écrit, et aucun `behaviour` ne le nomme ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
-        public SplitPolicy $split = new FirstLegalTargetSplitPolicy(),
+        // Un défaut plutôt qu'un argument de plus à chaque construction, et aucun `behaviour` ne le
+        // nomme ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+        // `lethal_in_order` depuis la task-186 (⚖️ n°1 en A), qui tue le plus d'unités dans l'ordre
+        // des cibles et retombe sur l'aveu `first_legal_target` quand aucune part ne tue.
+        public SplitPolicy $split = new LethalInOrderSplitPolicy(),
         // task-176 — **regarder un pas plus loin** : quand elle est posée, l'arbitre joue chaque
         // réponse offerte sur une copie et lui tend l'état qui suit, pour le coût optionnel, la
         // porte de résolution, le remplacement, la forme d'un jeu, la fenêtre de Reactions, la

@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
@@ -102,6 +103,8 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         // 355.3 / 136.2.c (task-190) — combien d'exemplaires d'une capacité modale la source porte
         // (`#un-mode-par-exemplaire`), lu par la source unique (`TextCopies` `#la-source-unique`).
         private PrintedCharacteristics $printed,
+        // 355.14.c (task-186) — la Might de celui qui frappe borne un split dérivé (`#au-plus-sa-might`).
+        private UnitMight $might,
     ) {
     }
 
@@ -1279,8 +1282,41 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
 
         // 824.1.c (task-180, ⚖️ n°1 en A) — un pas gardé par un `[Level N]` n'est demandé que si son
         // contrôleur tient le seuil à l'instant de la question (`CompiledEffect` `#un-pas-garde`).
-        return $this->effects->compileAt($address, $item->delayedStepIndex)
-            ->effect?->targetRequirements($board, $item->controllerIndex) ?? [];
+        return $this->cappedByMight(
+            $board,
+            $item,
+            $this->effects->compileAt($address, $item->delayedStepIndex)
+                ->effect?->targetRequirements($board, $item->controllerIndex) ?? [],
+        );
+    }
+
+    /**
+     * <a id="au-plus-sa-might"></a>
+     * **355.14.c — « *up to, and not exceeding, the initial amount of damage available* »** (`Alpha
+     * Strike`, task-186) : une clause bornée par la Might de celui qui frappe reçoit son maximum ICI,
+     * à la question, sur la Might COURANTE de l'objet que son rang a désigné
+     * ({@see TargetRequirement} `#au-plus-sa-might`). Un frappeur pas encore désigné ou parti ne
+     * laisse rien désigner (359.3.f.2.a).
+     *
+     * @param array<int, TargetRequirement> $requirements
+     *
+     * @return array<int, TargetRequirement>
+     */
+    private function cappedByMight(Boardgame $board, ChainItem $item, array $requirements): array
+    {
+        foreach ($requirements as $stepIndex => $requirement) {
+            if ($requirement->atMostMightOfStep === null) {
+                continue;
+            }
+
+            $dealer = $this->designationsOn($item)[$requirement->atMostMightOfStep][0] ?? null;
+            $card = $dealer === null ? null : $board->findCard($dealer);
+            $requirements[$stepIndex] = $requirement->withMaximum(
+                $card === null ? 0 : ($this->might->of($board, $card) ?? 0),
+            );
+        }
+
+        return $requirements;
     }
 
     /** `#un-mode-par-exemplaire` — un Effect Text ou une capacité accordée vient d'un autre texte, une fois. */

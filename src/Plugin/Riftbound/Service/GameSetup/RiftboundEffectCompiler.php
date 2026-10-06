@@ -4278,6 +4278,13 @@ final readonly class RiftboundEffectCompiler
         $each = $node['each'];
         $role = is_array($each['reference'] ?? null) ? ($each['reference']['role'] ?? 'shape') : null;
 
+        // 359.3.e.14.b (task-186) — `#pour-chaque-tue`.
+        $killed = $role === self::TARGET_BINDING_ROLE ? $this->forEachKilled($node, $bindings, $steps) : null;
+
+        if ($killed !== null) {
+            return $killed;
+        }
+
         if ($role !== null) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
@@ -9118,6 +9125,49 @@ final readonly class RiftboundEffectCompiler
             ExecutableEffect::Play,
             play: new LimitedPlay(new LimitedPlayCost(BaseCostWaiver::All), fromBanishment: true, eachBanishedWithTheSource: true),
         );
+    }
+
+    /**
+     * <a id="pour-chaque-tue"></a>
+     * **359.3.e.14.b / 142.4.b — « *Then for each unit this kills, do this: Gain 1 XP* »** (`Alpha
+     * Strike`, task-186) : la population est la liaison d'un rang antérieur, le corps est « *If this
+     * kills it* » (une existence niée de chaque membre) sur UNE instruction à montant constant. Elle
+     * devient ce pas, son montant multiplié par le nombre de désignées du rang dont les dégâts sont
+     * létaux ({@see DerivedAmount} `#les-tues-dun-rang`). Toute autre forme rend `null`.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function forEachKilled(array $node, array $bindings, array $steps): ?EffectStep
+    {
+        $bound = $this->referencedBinding($node['each']['reference'] ?? null, self::TARGET_BINDING_ROLE);
+        $rank = $bound === null ? null : ($bindings[$bound] ?? null);
+        $body = is_array($node['effect'] ?? null) ? $node['effect'] : [];
+        $condition = is_array($body['condition'] ?? null) ? $body['condition'] : [];
+        $then = is_array($body['then'] ?? null) ? $body['then'] : [];
+        $member = $node['each']['bindingId'] ?? null;
+
+        if ($rank === null || ($body['kind'] ?? null) !== 'conditional' || ($body['else'] ?? null) !== null
+            || ($condition['kind'] ?? null) !== 'existence' || ($condition['negated'] ?? null) !== true
+            || $this->referencedBinding($condition['target'] ?? null, self::TARGET_BINDING_ROLE, nested: true) !== $member
+            || ($then['kind'] ?? null) !== 'action' || ($then['target'] ?? null) !== null
+            || ($then['amount']['kind'] ?? null) !== 'constant' || !is_int($then['amount']['amount'] ?? null)
+        ) {
+            return null;
+        }
+
+        $bindingsCopy = $bindings;
+        $inner = [];
+        $this->flattenInto($then, $inner, $bindingsCopy, false);
+
+        if (count($inner) !== 1 || !$inner[0]->effect instanceof ExecutableEffect || !$inner[0]->effect->takesAmount()) {
+            return null;
+        }
+
+        return $inner[0]->withConditionalAmount(DerivedAmount::ofKilledAt($then['amount']['amount'], $rank));
     }
 
     /**
@@ -15486,7 +15536,8 @@ final readonly class RiftboundEffectCompiler
         return new EffectStep(
             $effect,
             $printed,
-            requirement: $requirement,
+            // 355.14.c (task-186) — `#un-split-derive` : la Might de celui qui frappe borne la clause.
+            requirement: $splits && $dealtBy !== null ? $requirement?->withAtMostMightOf($dealtBy->step) : $requirement,
             boundToStep: $bound,
             onSource: $onSource,
             resource: $credit?->resource,
@@ -15578,9 +15629,9 @@ final readonly class RiftboundEffectCompiler
      * `determiner: any` et le partage en `distribution: split` : le nœud est RÉÉCRIT en `up_to`
      * pour que la contrainte de ciblage se lise par le lecteur de la 132, sans une seconde forme.
      *
-     * **Ce qui reste refusé porte son nom** : un montant DÉRIVÉ (`Alpha Strike`, « *equal to its
-     * Might* », que la grammaire écrit sur un `each`) garde `deal_damage.distribution` — son N ne
-     * se connaît qu'en résolution, quand la 355.14.c le demande à la finalisation. **La 715.3 ne
+     * **Un montant DÉRIVÉ entre depuis la task-186** (`Alpha Strike`, « *equal to its Might* », que la
+     * grammaire écrit sur un `each`) : son N est la Might de celui qui frappe, chiffrée à la question
+     * de la finalisation (`#un-split-derive`) puis relue en résolution (355.14.h). **La 715.3 ne
      * fait pas grandir N** : le Bonus Damage s'ajoute au montant RÉPARTI, jamais au nombre de cibles
      * désignables — le moteur offre moins que la règle, jamais plus.
      *
@@ -15591,14 +15642,40 @@ final readonly class RiftboundEffectCompiler
         $target = is_array($node['target'] ?? null) ? $node['target'] : [];
         $amount = is_array($node['amount'] ?? null) ? $node['amount'] : [];
 
-        return ($node['distribution'] ?? null) === 'split'
-            && $effect === ExecutableEffect::DealDamage
-            && ($target['determiner'] ?? null) === 'any'
-            && ($target['quantity'] ?? null) === null
+        if (($node['distribution'] ?? null) !== 'split' || $effect !== ExecutableEffect::DealDamage
+            || ($target['quantity'] ?? null) !== null
+        ) {
+            return false;
+        }
+
+        // <a id="un-split-derive"></a>
+        // 355.14.c / 417 (task-186) — « *It deals damage equal to its Might split among enemy units
+        // at battlefields* » (`Alpha Strike`) : la population (`each`) est celle où l'on désigne, le
+        // montant est la Might de CELUI QUI FRAPPE (`#qui-frappe`), et elle borne le nombre de
+        // cibles au moment de la question (`TargetRequirement` `#au-plus-sa-might`).
+        if (self::isADerivedSplit($node)) {
+            return true;
+        }
+
+        return ($target['determiner'] ?? null) === 'any'
             && ($amount['kind'] ?? null) === 'constant'
             && is_int($amount['amount'] ?? null)
             && $amount['amount'] >= 1
             && ($node['source'] ?? null) === null;
+    }
+
+    /**
+     * `#un-split-derive` — un montant `stat_ref` de Might, frappé par un objet désigné.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function isADerivedSplit(array $node): bool
+    {
+        $amount = is_array($node['amount'] ?? null) ? $node['amount'] : [];
+
+        return in_array($node['target']['determiner'] ?? null, ['each', 'any'], true)
+            && ($amount['kind'] ?? null) === 'stat_ref' && ($amount['stat'] ?? null) === 'might'
+            && ($node['source']['role'] ?? null) === 'target_binding';
     }
 
     /**
@@ -15610,8 +15687,15 @@ final readonly class RiftboundEffectCompiler
     {
         /** @var array<string, mixed> $target */
         $target = $node['target'];
-        $target['determiner'] = self::UP_TO_DETERMINER;
-        $target['quantity'] = ['kind' => 'constant', 'amount' => $node['amount']['amount']];
+
+        if (self::isADerivedSplit($node)) {
+            // `#un-split-derive` — « *any number* » à la compilation, borné à la question.
+            $target['determiner'] = 'any';
+        } else {
+            $target['determiner'] = self::UP_TO_DETERMINER;
+            $target['quantity'] = ['kind' => 'constant', 'amount' => $node['amount']['amount']];
+        }
+
         $node['target'] = $target;
         unset($node['distribution']);
 

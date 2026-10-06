@@ -1269,7 +1269,7 @@ final readonly class PlayCard
             // 355.14.e — le DIXIÈME arrêt ({@see SuspensionStage::Split}) : la répartition se décide
             // ici, en résolution, entre les cibles figées à la finalisation (355.14.b).
             if ($effect->steps[$suspendedAt]->splitsItsAmount) {
-                if ($this->openSplit($game, $item, $effect->steps[$suspendedAt], $suspendedAt, $targets[$suspendedAt] ?? [])) {
+                if ($this->openSplit($game, $item, $effect->steps[$suspendedAt], $suspendedAt, $targets[$suspendedAt] ?? [], $targets)) {
                     return true;
                 }
 
@@ -3279,21 +3279,38 @@ final readonly class PlayCard
      * 355.14.h (le contrôleur choisit lesquelles cessent d'être des cibles) n'est donc pas écrit :
      * les premières désignées sont gardées, un aveu nommé plutôt qu'une question sans occupant.
      *
-     * @param string|list<string> $designated
+     * @param string|list<string>             $designated
+     * @param array<int, string|list<string>> $targets
      *
      * @return bool `true` quand la question est posée et que le plateau porte l'arrêt
      */
-    private function openSplit(Boardgame $game, ChainItem $item, EffectStep $step, int $stepIndex, string|array $designated): bool
-    {
+    private function openSplit(
+        Boardgame $game,
+        ChainItem $item,
+        EffectStep $step,
+        int $stepIndex,
+        string|array $designated,
+        array $targets = [],
+    ): bool {
         $alive = $this->aliveSplitTargets($game, is_string($designated) ? [$designated] : $designated);
 
         if ($alive === []) {
             return false;
         }
 
-        $total = $this->effects->splitTotal($game, $item->controllerIndex, $step, $item->instanceId, $alive[0]);
-        $alive = array_slice($alive, 0, max(1, $total));
+        $total = $this->effects->splitTotal($game, $item->controllerIndex, $step, $item->instanceId, $alive[0], $targets);
 
+        // 359.3.f.2.a / 417.1.e — rien à répartir (un frappeur parti, une Might à zéro) : rien n'est infligé.
+        if ($total < 1) {
+            return false;
+        }
+
+        // <a id="moins-de-degats-que-de-cibles"></a>
+        // 355.14.h / 355.14.h.1 (task-186) — plus de cibles que de dégâts : c'est le CONTRÔLEUR qui
+        // dit lesquelles cessent d'être des cibles, en gardant autant de cibles que de dégâts. La
+        // question est celle de la répartition elle-même (`splitCeiling()`) : chaque cible gardée
+        // reçoit 1, et celles qui ne reçoivent rien quand le montant est épuisé ont cessé d'être
+        // des cibles. Elle ne gardait jusqu'ici que les premières désignées, sans rien demander.
         if (count($alive) === 1) {
             $this->effects->dealSplit($game, [$alive[0]->instanceId => $total], $item->controllerIndex);
 
@@ -3354,7 +3371,7 @@ final readonly class PlayCard
 
         $rank = $suspended->stepIndex;
         $unassigned = $this->unassignedSplitTargets($game, $item, $rank, $targets[$rank] ?? []);
-        $ceiling = $suspended->remaining - (count($unassigned) - 1);
+        $ceiling = self::splitCeiling($suspended->remaining, count($unassigned));
 
         if (!in_array($instanceId, array_map(static fn (CardInstance $card): string => $card->instanceId, $unassigned), true)
             || $amount < 1
@@ -3376,11 +3393,16 @@ final readonly class PlayCard
 
         $game->clearSuspendedResolution();
 
-        if (count($rest) === 1) {
+        if (count($rest) === 1 && $left > 0) {
             // 355.10.d.2 — la dernière n'a qu'une réponse : le reste.
             $item->choose(self::splitKey($rank, $rest[0]->instanceId), $left);
-            $this->effects->dealSplit($game, $this->splitAmountsOf($item, $rank), $item->controllerIndex);
             $left = 0;
+        }
+
+        if ($left === 0) {
+            // 355.14.h (task-186) — un montant épuisé : les cibles restées sans part ont cessé
+            // d'être des cibles (`#moins-de-degats-que-de-cibles`), et tout est infligé d'un coup.
+            $this->effects->dealSplit($game, $this->splitAmountsOf($item, $rank), $item->controllerIndex);
         }
 
         $game->suspendResolution(new SuspendedResolution(
@@ -3405,6 +3427,16 @@ final readonly class PlayCard
             $this->aliveSplitTargets($game, is_string($designated) ? [$designated] : $designated),
             static fn (CardInstance $card): bool => $item->choice(self::splitKey($rank, $card->instanceId)) === null,
         ));
+    }
+
+    /**
+     * **355.14.f / 355.14.g / 355.14.h.1 — la plus grosse part qu'une cible puisse recevoir** : ce qui
+     * reste, moins 1 pour chaque autre cible qui en recevra encore — et il n'y en a pas plus que de
+     * dégâts restants (`#moins-de-degats-que-de-cibles`). Lue par la validation ET par l'offre.
+     */
+    public static function splitCeiling(int $remaining, int $unassigned): int
+    {
+        return $remaining - (min($unassigned, $remaining) - 1);
     }
 
     public static function splitKey(int $rank, string $instanceId): string
