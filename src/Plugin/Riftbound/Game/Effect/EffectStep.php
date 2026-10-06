@@ -1146,7 +1146,7 @@ final readonly class EffectStep
      */
     public function revealsTheTopOfADeck(): bool
     {
-        return $this->effect instanceof ReflexiveTriggerInstruction
+        return ($this->effect instanceof ReflexiveTriggerInstruction && $this->effect->revealsTopOf !== null)
             || ($this->effect === ExecutableEffect::Reveal && $this->amount !== null
                 && $this->actorStep === null && !$this->revealsFromAmongTheTop());
     }

@@ -2379,6 +2379,14 @@ final readonly class PlayCard
         }
 
         $card = $this->discardAction->fromHand($game, $seatIndex, $instanceId);
+
+        // 387.1.b (task-181) — la carte défaussée est NOTÉE sur l'item qui résout, à son rang : un
+        // Reflexive Trigger la relit pour choisir sa branche (`ChainItem` `#la-carte-defaussee`).
+        $game->topChainItem()?->choose(
+            ChainItem::DISCARDED_PREFIX . ':' . $suspended->stepIndex . ':' . $card->instanceId,
+            $card->instanceId,
+        );
+
         $game->answerSuspendedResolution();
 
         return $card;

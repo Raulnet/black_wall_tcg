@@ -1939,7 +1939,6 @@ final class TargetPhraseParser
             && ($canonicalWords[$pos + 2] ?? null) === 'same'
             && ($canonicalWords[$pos + 3] ?? null) === 'controller'
         ) {
-            $controller = null;
             // "move ANY NUMBER OF enemy units WITH THE SAME CONTROLLER…" (Tricksy Tentacles
             // unl-054-219) - on a GROUP there is no object to point at: the constraint is one
             // the members put on each other, exactly as "at the same battlefield" is on the
@@ -1951,11 +1950,16 @@ final class TargetPhraseParser
             // controller" (Angle Shot) both name a singular candidate sharing with something
             // the sentence already picked. Same test as `is_at_same_location`: the group is
             // what changes the meaning.
+            //
+            // ON A GROUP THE friendly/enemy `controller` STAYS (task-181): "ENEMY units with the same
+            // controller" says two things - each member is an enemy, AND they share one controller -
+            // and wiping the first left Tricksy Tentacles moving ANY units, friendly included.
             if (in_array($determinerWord, ['any', 'each', 'all', 'at_least'], true)) {
                 if (!in_array('is_same_controller', $namedConditions, true)) {
                     $namedConditions[] = 'is_same_controller';
                 }
             } else {
+                $controller = null;
                 $controllerRef = ['role' => 'target_binding', 'targetBindingId' => null];
             }
             $pos += 4;

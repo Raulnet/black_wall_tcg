@@ -8,9 +8,12 @@ use App\Plugin\Riftbound\Game\Action\Stun;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
@@ -37,6 +40,22 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
     private const DIANA = 'unl-079-219';
 
     private const LILLIA = 'unl-082-219';
+
+    private const TRICKSY_TENTACLES = 'unl-054-219';
+
+    private const FATE_WEAVER = 'unl-064-219';
+
+    private const CRESCENT_STRIKE = 'unl-072-219';
+
+    private const SPRITE_FOUNTAIN = 'unl-078-219';
+
+    private const HWEI = 'unl-080-219';
+
+    /** `Patched Porobot` — une unité ET un gear (`#selon-le-type`). */
+    private const PATCHED_POROBOT = 'ven-058-166';
+
+    /** `Disintegrate` — un sort. */
+    private const A_SPELL = 'ogn-005-298';
 
     /** `Shipyard Skulker` — une unité sans texte. */
     private const VANILLA = 'ogn-175-298';
@@ -153,6 +172,143 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         $board = $this->board();
         $this->executor()->execute($board, 0, $effect, [], 0, 'p0:lillia');
         self::assertSame([], array_filter($this->onTheBoard($board), static fn (CardInstance $c): bool => $c->controllerIndex() === 0), 'rule 359.3.e.6 : aucune origine notée');
+    }
+
+    /** Les cinq textes de T2. */
+    public function test_the_second_slice_compiles(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        foreach ([self::TRICKSY_TENTACLES, self::FATE_WEAVER, self::CRESCENT_STRIKE, self::SPRITE_FOUNTAIN, self::HWEI] as $card) {
+            $compiled = $this->compiler()->compile($card);
+            self::assertTrue($compiled->isExecutable, $card . ' : ' . $compiled->refusal?->value . ' ' . $compiled->detail);
+        }
+    }
+
+    /** 355.13 / 355.11 / 740 — « *any number of ENEMY units with the same controller and a total Might of 8 or less* ». */
+    public function test_tricksy_tentacles_designates_an_enemy_group_of_one_controller(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compile(self::TRICKSY_TENTACLES)->effect;
+        self::assertNotNull($effect);
+        $requirement = $effect->steps[0]->requirement;
+        self::assertNotNull($requirement);
+        self::assertSame('enemy', $requirement->controller?->value, 'la grammaire garde « enemy » sur le groupe');
+        self::assertTrue($requirement->sameController, 'rule 355.11 : « with the same controller »');
+        self::assertSame(8, $requirement->totalMightAtMost, 'rule 355.11 : la somme du groupe');
+        self::assertTrue($effect->steps[0]->choosesLocation, 'rule 449.1 : « to a single location »');
+
+        $board = $this->board();
+        $this->unitAt($board, 'p1:a', 1, 0);
+        $this->unitAt($board, 'p1:b', 1, 1);
+        $this->unitAt($board, 'p0:c', 0, 1);
+        self::assertTrue($this->executor()->groupStillHolds($board, $requirement, ['p1:a', 'p1:b']));
+        self::assertFalse($this->executor()->groupStillHolds($board, $requirement, ['p1:a', 'p0:c']), 'rule 355.11.b : deux contrôleurs');
+    }
+
+    /** 206 / 355.9.b — « *a spell with Energy cost [4] or more* » : le plancher du coût imprimé. */
+    public function test_fate_weaver_takes_only_a_spell_costing_four_or_more(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compileAbility(self::FATE_WEAVER, 0)->effect;
+        self::assertNotNull($effect);
+        $among = $effect->steps[0]->amongRequirement;
+        self::assertNotNull($among);
+        self::assertSame(['spell'], $among->cardTypeIds);
+        self::assertFalse($among->admitsPrintedCost(3, null), 'rule 206 : 3 < 4');
+        self::assertTrue($among->admitsPrintedCost(4, null), 'rule 206 : « or more »');
+        self::assertTrue($among->admitsPrintedCost(7, 1));
+        self::assertSame(ExecutableEffect::Recycle, $effect->steps[1]->effect, 'rule 416.5 : le reste');
+    }
+
+    /** 355.9.a / 417 — « *Deal 4 to that unit and 1 to each other enemy unit there* ». */
+    public function test_crescent_strike_deals_four_then_one_to_each_other_enemy_there(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compile(self::CRESCENT_STRIKE)->effect;
+        self::assertNotNull($effect);
+
+        $board = $this->board();
+        $chosen = $this->unitAt($board, 'p1:a', 1, 1);
+        $other = $this->unitAt($board, 'p1:b', 1, 1);
+        $elsewhere = $this->unitAt($board, 'p1:c', 1, 0);
+        $friend = $this->unitAt($board, 'p0:d', 0, 1);
+
+        $this->executor()->execute($board, 0, $effect, [0 => 'bf:1', 1 => 'p1:a'], 0, 'p0:crescent');
+
+        self::assertSame(
+            [4, 1, 0, 0],
+            [$chosen->damage(), $other->damage(), $elsewhere->damage(), $friend->damage()],
+            'rules 355.9.a / 417 : deux Deals, un seul lieu',
+        );
+    }
+
+    /** 383.4.a — « *[Deathknell] Repeat this gear's play effect* » : l'effet de la Play Effect, par son rang. */
+    public function test_sprite_fountain_repeats_its_play_effect(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $play = $this->compiler()->compileAbility(self::SPRITE_FOUNTAIN, 1)->effect;
+        $deathknell = $this->compiler()->compileAbility(self::SPRITE_FOUNTAIN, 2)->effect;
+        self::assertNotNull($play);
+        self::assertNotNull($deathknell);
+        self::assertEquals($play->steps, $deathknell->steps, 'rule 383.4.a : le même effet, pas un second jeton en dur');
+        self::assertSame(ExecutableEffect::CreateObject, $deathknell->steps[0]->effect);
+    }
+
+    /** 387.1.b / 388.1 — la branche par le TYPE de la carte défaussée, et les deux pour une carte à deux types. */
+    public function test_hwei_branches_on_the_discarded_card_type(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compileAbility(self::HWEI, 0)->effect;
+        self::assertNotNull($effect);
+        $reflexive = $effect->steps[2]->effect;
+        self::assertInstanceOf(ReflexiveTriggerInstruction::class, $reflexive);
+        self::assertSame(1, $reflexive->discardedAtStep, 'rule 387.1.b : la défausse du rang 1');
+        self::assertSame(ExecutableEffect::Discard, $effect->steps[1]->effect);
+
+        foreach ([self::A_SPELL => [0], self::PATCHED_POROBOT => [1, 2], self::VANILLA => [2]] as $discarded => $branches) {
+            $board = $this->board();
+            $this->unitAt($board, 'p0:hwei', 0, 0, self::HWEI);
+            $board->player(0)->trash->add(new CardInstance('p0:discarded', $discarded, 0, 0, ZoneId::Trash));
+            $item = new ChainItem('p0:hwei', 0, ChainItemKind::Ability, sourceAbilityIndex: 0);
+            $item->choose(ChainItem::DISCARDED_PREFIX . ':1:p0:discarded', 'p0:discarded');
+            $board->pushChainItem($item);
+
+            $this->executor()->execute($board, 0, $effect, [], 2, 'p0:hwei');
+
+            $created = array_values(array_filter(
+                $board->chain()->items(),
+                static fn (ChainItem $candidate): bool => $candidate !== $item,
+            ));
+            self::assertSame(
+                $branches,
+                array_map(static fn (ChainItem $branch): ?int => $branch->reflexiveBranch, $created),
+                'rule 387.1.b : ' . $discarded,
+            );
+        }
+
+        $branch = $this->compiler()->compileAbility(self::HWEI, 0);
+        self::assertTrue($branch->isExecutable);
+    }
+
+    /** 422.1.a (schéma 1.79) — la carte notée se relit, et une valeur qui ne la nomme pas fait lever. */
+    public function test_a_discarded_card_note_survives_a_reread(): void
+    {
+        $item = new ChainItem('p0:hwei', 0, ChainItemKind::Ability, sourceAbilityIndex: 0);
+        $item->choose(ChainItem::DISCARDED_PREFIX . ':1:p0:x', 'p0:x');
+        $payload = $item->jsonSerialize();
+
+        self::assertSame(['p0:x'], ChainItem::fromArray($payload)->discardedAt(1));
+        self::assertSame([], ChainItem::fromArray($payload)->discardedAt(0));
+
+        $payload['choices'][ChainItem::DISCARDED_PREFIX . ':1:p0:y'] = 3;
+        $this->expectException(\UnexpectedValueException::class);
+        ChainItem::fromArray($payload);
     }
 
     /** 383.3.a / 383.3.b — « *you may pay [1]* » en tête : le coût de BASE, et la suite est l'effet. */

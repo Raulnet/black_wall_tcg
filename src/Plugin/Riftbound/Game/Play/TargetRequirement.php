@@ -443,6 +443,16 @@ final readonly class TargetRequirement
          * sait lire — d'où un drapeau et non un {@see TargetState}, dont `admits()` ne lit que l'instance.
          */
         public bool $equipped = false,
+        /**
+         * <a id="le-meme-controleur-du-groupe"></a>
+         * **355.11 / 740 — les objets désignés doivent-ils avoir le MÊME contrôleur ?** (task-181,
+         * `Tricksy Tentacles` : « *any number of enemy units WITH THE SAME CONTROLLER* »). Le jumeau
+         * de `sameLocation` : la première désignation pose le contrôleur, les suivantes doivent le
+         * partager. **Satisfait par construction en Duel** quand la clause dit aussi « *enemy* » —
+         * il n'y a qu'un adversaire (483.2.a) —, et écrit quand même pour le jour où un Mode à
+         * équipes en aura deux. N'a de sens qu'avec un `maximum`.
+         */
+        public bool $sameController = false,
     ) {
         if (($includesAbilities || $chooses !== null) && !$onChain) {
             throw new \LogicException('Rule 355.9.a.2: only an item on the Chain is a spell or an ability that chooses.');
@@ -482,6 +492,11 @@ final readonly class TargetRequirement
             // 355.13 — « *up to* some number » : zéro est une RÉPONSE, jamais une borne. Une clause
             // qui ferait désigner « jusqu'à zéro objet » ne décrirait aucun coup.
             throw new \LogicException('Rule 355.13: an "up to" clause designates at least one object.');
+        }
+
+        if ($sameController && $maximum === null) {
+            // 355.11 — `#le-meme-controleur-du-groupe`, la même garde que celle de dessous.
+            throw new \LogicException('Rule 355.11: a same-controller group needs more than one object.');
         }
 
         if ($sameLocation && $maximum === null) {
@@ -921,6 +936,7 @@ final readonly class TargetRequirement
             'excludes' => $this->excludes?->describe(),
             'maximum' => $this->maximum,
             'sameLocation' => $this->sameLocation,
+            'sameController' => $this->sameController,
             'minimum' => $this->minimum,
             'inCombat' => $this->inCombat,
             'attachedToSource' => $this->attachedToSource,

@@ -1094,6 +1094,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-058a-219',
         'unl-061-219',
         'unl-062-219',
+        'unl-064-219', // task-181
         'unl-065-219',
         'unl-067-219',
         'unl-068-219',
@@ -1104,8 +1105,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-076-219',
         // **185.1 (task-145)** — la compagne de `Lillia`, même population.
         'unl-077-219',
+        'unl-078-219', // task-181
         'unl-079-219', // task-181
         'unl-079a-219', // task-181
+        'unl-080-219', // task-181
         'unl-082-219', // task-181
         'unl-082a-219', // task-181
         'unl-084-219',
@@ -1740,6 +1743,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-061-219',
         'unl-062-219',
         'unl-063-219',
+        'unl-064-219', // task-181
         'unl-065-219',
         'unl-066-219',
         'unl-067-219',
@@ -1750,8 +1754,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-075-219',
         'unl-076-219',
         'unl-077-219',
+        'unl-078-219', // task-181
         'unl-079-219', // task-181
         'unl-079a-219', // task-181
+        'unl-080-219', // task-181
         'unl-082-219', // task-181
         'unl-082a-219', // task-181
         'unl-084-219',
@@ -2128,7 +2134,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * direction de `#grain-action` promettait, et ce test l'a vue à chaque cran.
      *
      * Elle reste nommée ici parce que c'est elle qui raconte la demande ; ce que le test de cascade
-     * exerce est désormais {@see self::FATE_WEAVER}, qui porte le même genre de refus.
+     * exerce est désormais {@see self::NOXIAN_DEMOLITIONIST}, qui porte le même genre de refus.
      */
     private const OVERZEALOUS_FAN = 'sfd-128-221';
 
@@ -2151,8 +2157,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * sans type (150.2), donc « *another friendly Mech* » se lit. `Fate Weaver` (unl-064-219, « *…
      * You may reveal a spell with Energy cost [4] or more …* ») tient le rôle, par un filtre du même
      * genre : `reveal:filter:statComparisons:energy_cost`.
+     *
+     * **La CINQUIÈME depuis la task-181** : `Fate Weaver` ENTRE — le plancher d'un coût imprimé se lit
+     * (« *[4] or more* », `TargetCostBound` `#un-plancher`). `Noxian Demolitionist` (ven-080-166, 2
+     * Energy) tient le rôle, par un filtre du même genre :
+     * `optional:kill:filter:statComparisons:energy_cost`.
      */
-    private const FATE_WEAVER = 'unl-064-219';
+    private const NOXIAN_DEMOLITIONIST = 'ven-080-166';
 
     /**
      * `Arena Bar` — un Gear que le moteur sait poser (149.2) et dont l'EFFET le refuse.
@@ -3518,7 +3529,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Trois runes : de quoi payer Shipyard Skulker (3 Energy) et pas Mountain Drake (9).
         $board = $this->boardHolding([
             'ogn-175-298',    // jouable — le témoin, sans quoi « tout est refusé » passerait
-            self::FATE_WEAVER,
+            self::NOXIAN_DEMOLITIONIST,
             'ogn-142-298',    // Mountain Drake, 9 Energy
             self::A_RUNE,     // 351 — ni permanent ni sort, donc aucune sorte de Chain Item
         ], runes: 3);
@@ -3532,10 +3543,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame([
             // 133.8.a — un TAG du corpus sur une clause de CIBLAGE se lit depuis la task-160 ; « *another
             // friendly Mech* » ne nomme aucun TYPE, et c'est ce qui la retient (`#la-troisieme-porteuse`).
-            'p0:'.self::FATE_WEAVER.':1' => [
+            'p0:'.self::NOXIAN_DEMOLITIONIST.':1' => [
                 'not_executable',
                 'targeting_effect',
-                'reveal:filter:statComparisons:energy_cost',
+                'optional:kill:filter:statComparisons:energy_cost',
             ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`
@@ -3609,7 +3620,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     {
         $this->skipWithoutArtifacts();
 
-        $hand = ['ogn-175-298', self::FATE_WEAVER, 'ogn-142-298', self::A_GEAR, self::TARGETED_SPELL, 'ogn-175-298'];
+        $hand = ['ogn-175-298', self::NOXIAN_DEMOLITIONIST, 'ogn-142-298', self::A_GEAR, self::TARGETED_SPELL, 'ogn-175-298'];
         $board = $this->boardHolding($hand, runes: 3);
 
         $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));

@@ -41,8 +41,18 @@ final readonly class TargetCostBound
          * question. L'Energy imprimée (206) doit leur être strictement inférieure.
          */
         public bool $energyBelowChooserPoints = false,
+        /**
+         * <a id="un-plancher"></a>
+         * **206 / 355.9.b — « *a spell with Energy cost [4] OR MORE* »** (`Fate Weaver`, task-181) :
+         * le PLANCHER du coût imprimé, l'autre sens de la même comparaison. Écrit pour X, lu sur le
+         * coût imprimé comme le plafond.
+         */
+        public ?int $minEnergy = null,
+        public ?int $minPower = null,
     ) {
-        if ($maxEnergy === null && $maxPower === null && !$energyBelowChooserPoints) {
+        if ($maxEnergy === null && $maxPower === null && !$energyBelowChooserPoints
+            && $minEnergy === null && $minPower === null
+        ) {
             // Une borne qui ne borne rien serait un champ posé pour rien, et `admits()` rendrait
             // `true` sans jamais lire personne — le compilateur ne construit pas cet objet dans ce
             // cas, et cette garde est ce qui le tient.
@@ -62,6 +72,13 @@ final readonly class TargetCostBound
             return false;
         }
 
+        // `#un-plancher` — un coût absent vaut zéro, comme pour le plafond.
+        if (($this->minEnergy !== null && ($energy ?? 0) < $this->minEnergy)
+            || ($this->minPower !== null && ($power ?? 0) < $this->minPower)
+        ) {
+            return false;
+        }
+
         // `#sous-les-points` — sans points lus, la borne dérivée n'admet rien (moins que la carte).
         if ($this->energyBelowChooserPoints && ($chooserPoints === null || ($energy ?? 0) >= $chooserPoints)) {
             return false;
@@ -77,6 +94,15 @@ final readonly class TargetCostBound
 
         if ($this->energyBelowChooserPoints) {
             $shape['energyBelowChooserPoints'] = true;
+        }
+
+        // `#un-plancher` — clefs ABSENTES quand rien ne les pose, la forme existante est inchangée.
+        if ($this->minEnergy !== null) {
+            $shape['minEnergy'] = $this->minEnergy;
+        }
+
+        if ($this->minPower !== null) {
+            $shape['minPower'] = $this->minPower;
         }
 
         return $shape;

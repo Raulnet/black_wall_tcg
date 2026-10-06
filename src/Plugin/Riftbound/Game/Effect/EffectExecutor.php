@@ -1854,6 +1854,15 @@ final readonly class EffectExecutor
     ): void {
         $origin = $game->topChainItem()
             ?? throw new \LogicException('Rule 388.1: a reflexive trigger is created by a resolving ability.');
+
+        // `ReflexiveTriggerInstruction` `#le-type-du-defausse` (task-181) — rien n'est révélé : les
+        // types de la carte notée à la défausse désignent la ou les branches.
+        if ($reflexive->discardedAtStep !== null) {
+            $this->createBranchesByDiscardedType($game, $origin, $reflexive);
+
+            return;
+        }
+
         $player = $game->player($seatIndex);
         $deck = $player->runeDeck->cards();
         $top = $deck[count($deck) - 1] ?? null;
@@ -1890,6 +1899,42 @@ final readonly class EffectExecutor
             borrowedCardId: $origin->borrowedCardId,
             reflexiveBranch: $branch,
         ));
+    }
+
+    /**
+     * `ReflexiveTriggerInstruction` `#le-type-du-defausse` — une branche par type de la carte que la
+     * défausse du rang a notée, chacune un item Pending posé au-dessus de l'item qui résout (388.1).
+     * Aucune carte notée (une main vide, 422.1.a) : rien n'est posé (359.3.e.11).
+     */
+    private function createBranchesByDiscardedType(
+        Boardgame $game,
+        ChainItem $origin,
+        ReflexiveTriggerInstruction $reflexive,
+    ): void {
+        $types = [];
+
+        foreach ($origin->discardedAt((int) $reflexive->discardedAtStep) as $instanceId) {
+            $card = $game->findCard($instanceId);
+            $types = [...$types, ...($card === null ? [] : $this->printed?->cardTypesOf($card) ?? [])];
+        }
+
+        if ($origin->kind !== ChainItemKind::Ability || $origin->sourceAbilityIndex === null) {
+            return;
+        }
+
+        foreach ($reflexive->branchesForTypes(array_values(array_unique($types))) as $branch) {
+            $game->pushChainItem(new ChainItem(
+                instanceId: $origin->instanceId,
+                controllerIndex: $origin->controllerIndex,
+                kind: ChainItemKind::Ability,
+                sourceAbilityIndex: $origin->sourceAbilityIndex,
+                sourceAbilitySection: $origin->sourceAbilitySection,
+                facts: $origin->facts,
+                identity: $origin->identity,
+                borrowedCardId: $origin->borrowedCardId,
+                reflexiveBranch: $branch,
+            ));
+        }
     }
 
     /**
@@ -4092,6 +4137,7 @@ final readonly class EffectExecutor
     {
         $total = 0;
         $locations = [];
+        $controllers = [];
 
         foreach ($designated as $instanceId) {
             $card = $instanceId === null ? null : $game->findCard($instanceId);
@@ -4102,10 +4148,14 @@ final readonly class EffectExecutor
 
             $total += $this->might->of($game, $card);
             $locations[(string) $game->locationOf($card->instanceId)] = true;
+            $controllers[$card->controllerIndex()] = true;
         }
 
+        // 355.11.b (task-181) — un contrôle qui a changé défait aussi le groupe
+        // (`TargetRequirement` `#le-meme-controleur-du-groupe`).
         return $total <= (int) $requirement->totalMightAtMost
-            && (!$requirement->sameLocation || count($locations) <= 1);
+            && (!$requirement->sameLocation || count($locations) <= 1)
+            && (!$requirement->sameController || count($controllers) <= 1);
     }
 
     /**

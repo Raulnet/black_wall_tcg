@@ -35,19 +35,35 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * (`ChainItem` `#la-branche-reflexe`, schéma 1.68) : une recompilation retrouve la branche
  * ({@see EffectAddress::$reflexiveBranch}). **Aucune branche ne correspond** (un domaine qu'elles ne
  * nomment pas, un deck vide) : rien n'est posé (359.3.e.11).
+ *
+ * <a id="le-type-du-defausse"></a>
+ * ## Le second sélecteur : les TYPES de la carte défaussée (task-181)
+ *
+ * « *Then, do the following based on the discarded card's type* » (`Hwei, Brooding Painter`) :
+ * aucune carte n'est révélée (`$revealsTopOf` est `null`), la branche est choisie par les types
+ * imprimés de la carte que le rang `$discardedAtStep` a défaussée, notée sur l'item à la réponse
+ * (`ChainItem` `#la-carte-defaussee`). Une carte à deux types prend les deux branches, deux items.
  */
 final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
 {
     /**
-     * @param list<array{domain: string, steps: list<EffectStep>}> $branches 387.1.b — une par
-     *                                                                       domaine, dans l'ordre imprimé
+     * @param list<array{domain?: string, type?: string, steps: list<EffectStep>}> $branches 387.1.b — une
+     *                                                                                      par domaine ou par
+     *                                                                                      type, dans l'ordre
+     *                                                                                      imprimé
      */
     public function __construct(
-        public ZoneId $revealsTopOf,
+        public ?ZoneId $revealsTopOf,
         public bool $recyclesRevealed,
         public array $branches,
+        /** `#le-type-du-defausse` — le rang de la défausse dont la carte choisit la branche. */
+        public ?int $discardedAtStep = null,
     ) {
-        if ($revealsTopOf !== ZoneId::RuneDeck) {
+        if (($revealsTopOf === null) === ($discardedAtStep === null)) {
+            throw new \LogicException('Rule 387.1.b: a reflexive branch is selected by exactly one thing.');
+        }
+
+        if ($revealsTopOf !== null && $revealsTopOf !== ZoneId::RuneDeck) {
             throw new \LogicException('Rule 424: only the top of a Rune Deck selects a reflexive branch here.');
         }
 
@@ -66,12 +82,32 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
     public function branchFor(string $domain): ?int
     {
         foreach ($this->branches as $rank => $branch) {
-            if ($branch['domain'] === $domain) {
+            if (($branch['domain'] ?? null) === $domain) {
                 return $rank;
             }
         }
 
         return null;
+    }
+
+    /**
+     * `#le-type-du-defausse` — les rangs des branches que ces types désignent, dans l'ordre imprimé.
+     *
+     * @param list<string> $types
+     *
+     * @return list<int>
+     */
+    public function branchesForTypes(array $types): array
+    {
+        $ranks = [];
+
+        foreach ($this->branches as $rank => $branch) {
+            if (in_array($branch['type'] ?? null, $types, true)) {
+                $ranks[] = $rank;
+            }
+        }
+
+        return $ranks;
     }
 
     public function rule(): string
@@ -81,7 +117,10 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
 
     public function label(): string
     {
-        return 'reflexive:' . implode('|', array_column($this->branches, 'domain'));
+        return 'reflexive:' . implode('|', array_map(
+            static fn (array $branch): string => (string) ($branch['domain'] ?? $branch['type'] ?? ''),
+            $this->branches,
+        ));
     }
 
     /** `false` — la carte révélée est choisie par le jeu (355.10.d) ; les cibles sont celles de la branche. */

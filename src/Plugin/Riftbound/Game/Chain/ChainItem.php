@@ -178,6 +178,37 @@ final class ChainItem implements \JsonSerializable
     public const NOTED_MIGHT_PREFIX = 'noted_might';
 
     /**
+     * <a id="la-carte-defaussee"></a>
+     * **422.1.a / 387.1.b — la carte que la défausse d'un rang a envoyée au Trash** (task-181, schéma
+     * 1.79, `Hwei, Brooding Painter` : « *based on the discarded card's type* »). Une clef par carte
+     * (`discarded:{rang}:{instance}` → l'instance), écrite par la réponse à la question de la 422.1.a et
+     * relue par le Reflexive Trigger qui choisit sa branche par le type
+     * ({@see \App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction} `#le-type-du-defausse`).
+     * La défausse ne laisse aucune autre trace qui dise LAQUELLE : le registre du tour dirait une carte
+     * défaussée plus tôt quand la main était vide.
+     */
+    public const DISCARDED_PREFIX = 'discarded';
+
+    /**
+     * `#la-carte-defaussee` — les cartes que la défausse de ce rang a notées, dans l'ordre des réponses.
+     *
+     * @return list<string>
+     */
+    public function discardedAt(int $stepIndex): array
+    {
+        $prefix = self::DISCARDED_PREFIX . ':' . $stepIndex . ':';
+        $noted = [];
+
+        foreach ($this->choices as $key => $value) {
+            if (str_starts_with((string) $key, $prefix) && is_string($value)) {
+                $noted[] = $value;
+            }
+        }
+
+        return $noted;
+    }
+
+    /**
      * 444.1 — voir `#lenergie-payee`. Hors du constructeur parce que ce n'est pas un fait de
      * l'étape 2 : l'item existe **avant** que quoi que ce soit soit payé (337.1).
      */
@@ -995,6 +1026,12 @@ final class ChainItem implements \JsonSerializable
                 && (!is_array($value) || array_filter($value, static fn (mixed $id): bool => !is_string($id)) !== [])
             ) {
                 throw new \UnexpectedValueException(sprintf('Rule 355.11.b / 416.5.a: "%s" does not list instances.', $key));
+            }
+
+            // 422.1.a (schéma 1.79) — `#la-carte-defaussee`. Absente d'un état 1.78, et « aucune carte
+            // défaussée n'a choisi de branche » en est la lecture EXACTE : le compilateur refusait `type_branch`.
+            if (str_starts_with((string) $key, self::DISCARDED_PREFIX . ':') && !is_string($value)) {
+                throw new \UnexpectedValueException(sprintf('Rule 422.1.a: "%s" does not name a discarded card.', $key));
             }
 
             // 370.1.b / 370.2 (schéma 1.78) — `LookBeforeReveal` `#les-marques` : un regard avant une

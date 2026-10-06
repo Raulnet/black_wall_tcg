@@ -972,6 +972,12 @@ final readonly class RiftboundTargetView implements AffectedObjects
             ? $board->locationOf($designated[0])
             : null;
 
+        // 355.11 / 740 (task-181) — le contrôleur que la première désignation a posé
+        // (`TargetRequirement` `#le-meme-controleur-du-groupe`).
+        $sharedController = $requirement->sameController && $designated !== []
+            ? $board->findCard($designated[0])?->controllerIndex()
+            : null;
+
         // <a id="la-somme-du-groupe"></a>
         // 355.11.a / 355.16 (task-161) — « *total Might 4 or less* » : la Might COURANTE (710) déjà
         // retenue à ce rang, pour qu'une candidate qui ferait dépasser la somme ne soit pas offerte.
@@ -991,6 +997,10 @@ final readonly class RiftboundTargetView implements AffectedObjects
             }
 
             if ($group !== null && $board->locationOf($instance->instanceId) !== $group) {
+                continue;
+            }
+
+            if ($sharedController !== null && $instance->controllerIndex() !== $sharedController) {
                 continue;
             }
 

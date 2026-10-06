@@ -613,6 +613,9 @@ final readonly class RiftboundEffectCompiler
      */
     private const TARGET_SAME_LOCATION = 'is_at_same_location';
 
+    /** 355.11 / 740 (task-181) — `TargetRequirement` `#le-meme-controleur-du-groupe`. */
+    private const TARGET_SAME_CONTROLLER = 'is_same_controller';
+
     /** 433 — l'échange (`#echanger`). */
     private const SWAP_EFFECT = 'swap_values';
 
@@ -751,6 +754,69 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="lartefact-par-une-porte"></a>
+     * **L'artefact d'une carte, lu par UNE porte** (task-181) : le lecteur de corpus, puis la seule
+     * réécriture qui demande la carte ENTIÈRE — « *Repeat this gear's play effect* »
+     * (`#repeter-le-play-effect`). Toute lecture du compilateur passe par ici, pour qu'aucune ne
+     * voie une autre carte que les autres.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function artifact(string $cardId): ?array
+    {
+        $artifact = $this->ast->read($cardId);
+
+        return $artifact === null ? null : self::withThePlayEffectRepeated($artifact);
+    }
+
+    /**
+     * <a id="repeter-le-play-effect"></a>
+     * **383.4.a — « *[Deathknell] Repeat this gear's play effect* »** (`Sprite Fountain`, task-181).
+     *
+     * ```
+     * 383.4.a.   Play Effects are Triggered Abilities whose Condition includes the Permanent that has
+     *            the Play Effect being played to the board.
+     * 383.4.a.3. These Triggered Abilities can be referred to as Play Effects.
+     * ```
+     *
+     * La grammaire écrit le renvoi `activate_triggers{eventId: card_played, of: self}` : il nomme une
+     * AUTRE capacité de la même carte, sa Play Effect, et « *repeat* » en refait l'effet. Le renvoi
+     * se résout donc ici, PAR LE RANG de la capacité nommée — son nœud d'effet devient celui de la
+     * capacité qui la répète, sans recopier un jeton en dur. Ce n'est PAS l'activation de la
+     * 383.4.g.1 (`#activer-les-conquer`) : la source est morte (808.1.d), sa Play Effect n'écoute plus
+     * rien, et « *repeat* » ne fait vérifier aucune condition. Une Play Effect absente ou ambiguë
+     * laisse le nœud intact, et son refus nommé (`activate_triggers:card_played`).
+     *
+     * @param array<string, mixed> $artifact
+     *
+     * @return array<string, mixed>
+     */
+    private static function withThePlayEffectRepeated(array $artifact): array
+    {
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+        $playEffects = array_values(array_filter($abilities, static fn (mixed $ability): bool => is_array($ability)
+            && ($ability['kind'] ?? null) === 'triggered'
+            && ($ability['trigger']['events'] ?? null) === [GameEvent::CardPlayed->value]
+            && ($ability['trigger']['subject']['object'] ?? null) === TriggerSubject::OBJECT_SELF));
+
+        foreach ($abilities as $rank => $ability) {
+            $effect = is_array($ability) ? ($ability['effect'] ?? null) : null;
+
+            if (!is_array($effect) || ($effect['kind'] ?? null) !== 'activate_triggers'
+                || ($effect['eventId'] ?? null) !== GameEvent::CardPlayed->value
+                || ($effect['of']['reference']['role'] ?? null) !== self::SELF_ROLE
+                || count($playEffects) !== 1
+            ) {
+                continue;
+            }
+
+            $artifact['abilities'][$rank]['effect'] = $playEffects[0]['effect'] ?? null;
+        }
+
+        return $artifact;
+    }
+
+    /**
      * @param array<string, mixed> $choices 355.15 — les choix DÉJÀ figés de l'item, quand il y en a
      *                                      un. Une compilation reste une fonction pure de
      *                                      (`cardId`, choix), donc elle se refait depuis un
@@ -759,7 +825,7 @@ final readonly class RiftboundEffectCompiler
      */
     public function compile(string $cardId, array $choices = []): EffectCompilation
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
 
         if ($artifact === null || !is_array($artifact['abilities'] ?? null)) {
             return EffectCompilation::refused(EffectCompilationRefusal::NoArtifact, $cardId);
@@ -821,7 +887,7 @@ final readonly class RiftboundEffectCompiler
         int $abilityIndex,
         AbilitySection $section = AbilitySection::RulesText,
     ): EffectCompilation {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
         $abilities = $this->abilitiesOf($artifact, $section, $cardId);
 
         if ($abilities === null || !array_key_exists($abilityIndex, $abilities)) {
@@ -1003,7 +1069,7 @@ final readonly class RiftboundEffectCompiler
      */
     private function printedKeywordValue(string $cardId, TriggeredKeyword $keyword): int
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
 
         foreach ($abilities as $ability) {
@@ -1034,7 +1100,7 @@ final readonly class RiftboundEffectCompiler
         // réentrante — voir `compile()`.
         $mode = null;
 
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
         // 136 — le rang seul avait cessé d'être une adresse (`AbilitySection`
         // `#un-rang-ne-suffit-plus`) : les deux listes se numérotent à partir de zéro, donc c'est
         // la section qui dit laquelle relire.
@@ -1728,7 +1794,7 @@ final readonly class RiftboundEffectCompiler
     /** La lecture commune aux permissions de la 813.3 — un mot-clef nu. */
     private function carriesKeyword(string $cardId, string $keywordId): bool
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
 
         foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
             if (is_array($ability)
@@ -1785,7 +1851,7 @@ final readonly class RiftboundEffectCompiler
             return [];
         }
 
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
 
         return $this->listenersIn(is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : []);
     }
@@ -1822,7 +1888,7 @@ final readonly class RiftboundEffectCompiler
      */
     public function effectTextListeners(string $cardId): array
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
 
         return $this->listenersIn(array_map(
             self::meIsTheDyingBearer(...),
@@ -1923,7 +1989,7 @@ final readonly class RiftboundEffectCompiler
      */
     public function effectTextIsHonoured(string $cardId): bool
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
         $abilities = is_array($artifact['effectTextAbilities'] ?? null)
             ? $artifact['effectTextAbilities']
             : [];
@@ -5875,7 +5941,7 @@ final readonly class RiftboundEffectCompiler
      */
     public function lendersOf(string $cardId): ?TargetRequirement
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
 
         foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
             if (!is_array($ability) || !BorrowedAbilitiesShape::isPool($ability)) {
@@ -5919,7 +5985,7 @@ final readonly class RiftboundEffectCompiler
      */
     public function activations(string $cardId, string $instanceId): array
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
         $activations = [];
 
@@ -6031,7 +6097,7 @@ final readonly class RiftboundEffectCompiler
      */
     private function grantingPassives(string $cardId): array
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
         $found = [];
 
         foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $index => $ability) {
@@ -6552,7 +6618,7 @@ final readonly class RiftboundEffectCompiler
      */
     public function equipCostOf(string $cardId): ?ActivationCosts
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
 
         foreach ($abilities as $ability) {
@@ -6600,7 +6666,7 @@ final readonly class RiftboundEffectCompiler
      */
     public function equipDiscountOf(string $cardId): ?ActivationDiscount
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
 
         foreach ($abilities as $ability) {
@@ -6634,7 +6700,7 @@ final readonly class RiftboundEffectCompiler
      */
     public function flowCostOf(string $cardId): ?CardCost
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
 
         foreach ($abilities as $ability) {
@@ -6662,7 +6728,7 @@ final readonly class RiftboundEffectCompiler
      */
     public function legionTrashCostOf(string $cardId): ?CardCost
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
 
         foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
             $cost = is_array($ability) ? OptionalPlayShape::legionTrashCostOf($ability) : null;
@@ -6789,7 +6855,7 @@ final readonly class RiftboundEffectCompiler
      */
     private function additionalCostNodesOf(string $cardId): array
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
         $nodes = [];
 
@@ -6812,7 +6878,7 @@ final readonly class RiftboundEffectCompiler
 
     public function repeatCostOf(string $cardId): ?CardCost
     {
-        $artifact = $this->ast->read($cardId);
+        $artifact = $this->artifact($cardId);
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
 
         foreach ($abilities as $ability) {
@@ -8033,6 +8099,15 @@ final readonly class RiftboundEffectCompiler
         // une émission synthétique et non une suite d'instructions (`#activer-les-conquer`).
         if ($kind === 'activate_triggers') {
             $steps[] = $this->activatedTriggersStep($node);
+
+            return;
+        }
+
+        // 387.1.b (task-181) — « *Then, do the following based on the discarded card's type* »
+        // (`Hwei, Brooding Painter`) : un Reflexive Trigger dont la branche est choisie par le TYPE
+        // de la carte défaussée (`#selon-le-type`).
+        if ($kind === 'type_branch') {
+            $steps[] = $this->typeBranchStep($node, $bindings, $steps, $looksBack);
 
             return;
         }
@@ -11082,7 +11157,8 @@ final readonly class RiftboundEffectCompiler
      * **383.4.g.1 — « *activate the conquer effects of units HERE* »**, seule forme lue : l'événement
      * est `conquered` et la population est toute unité à la Location de la source
      * ({@see ActivatedTriggersInstruction} `#une-emission-synthetique`). « *Repeat this gear's play
-     * effect* » (`Sprite Fountain`, `card_played`) garde un refus nommé.
+     * effect* » (`Sprite Fountain`, `card_played`) n'arrive plus ici : son renvoi est résolu à la
+     * lecture de l'artefact (`#repeter-le-play-effect`) ; une Play Effect introuvable garde le refus.
      *
      * @param array<string, mixed> $node
      *
@@ -11113,6 +11189,60 @@ final readonly class RiftboundEffectCompiler
         }
 
         return new EffectStep(new ActivatedTriggersInstruction(GameEvent::Conquered));
+    }
+
+    /**
+     * <a id="selon-le-type"></a>
+     * **387.1.b / 388.1 — « *do the following based on the discarded card's type: Spell — … Gear — …
+     * Unit — …* »** (`Hwei, Brooding Painter`, task-181).
+     *
+     * ```
+     * 387.1.b. "Do the following" … The effect will specify which of the related Reflexive Triggers
+     *          will go on the chain when the condition is met.
+     * 388.1.   A new ability is created and added to the chain as a Pending Item.
+     * ```
+     *
+     * La forme de `Twisted Fate, Gambler` (`#reflexe`) dont le SÉLECTEUR change : non plus le domaine
+     * de la rune du dessus révélée, mais les types de la carte que le rang lié a DÉFAUSSÉE (422.1.a),
+     * notée sur l'item à la réponse ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem}
+     * `#la-carte-defaussee`, schéma 1.79). Chaque branche devient un item Pending (388.1). **Une
+     * carte à deux types prend les DEUX branches** (`Patched Porobot`, unité et gear) : « *based on
+     * the discarded card's type* » nomme chacun de ses types, et la règle ne départage pas. Seule
+     * une liaison vers une DÉFAUSSE est lue ; toute autre garde le refus `type_branch`.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function typeBranchStep(array $node, array $bindings, array $steps, bool $looksBack): EffectStep
+    {
+        $binding = $this->referencedBinding($node['of']['reference'] ?? null, self::TARGET_BINDING_ROLE);
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        if ($rank === null || ($steps[$rank] ?? null)?->effect !== ExecutableEffect::Discard) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'type_branch');
+        }
+
+        $branches = [];
+
+        foreach (is_array($node['branches'] ?? null) ? $node['branches'] : [] as $printed) {
+            if (!is_string($printed['cardTypeId'] ?? null)) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'type_branch:type');
+            }
+
+            $branchSteps = [];
+            $branchBindings = [];
+            $this->flattenInto($printed['effect'] ?? null, $branchSteps, $branchBindings, $looksBack);
+            $branches[] = ['type' => $printed['cardTypeId'], 'steps' => $branchSteps];
+        }
+
+        if ($branches === []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'type_branch:no_branch');
+        }
+
+        return new EffectStep(new ReflexiveTriggerInstruction(null, false, $branches, discardedAtStep: $rank));
     }
 
     /** 359.3.f.1 — la condition est-elle un prédicat de SOURCE portant sur la source (`self`) ? */
@@ -14126,6 +14256,10 @@ final readonly class RiftboundEffectCompiler
                 // désigné, avec sa classification (`#redit-lobjet-lie`). `boundToStep()` refuse un
                 // filtre non vide, donc la clause tomberait sur `:reference` sans ce lecteur.
                 ?? $this->redescribedBinding($node, $effect, $effectId, $bindings, $steps)
+                // 359.3.e.14 (task-181) — « *Deal 4 to THAT UNIT* » (`Crescent Strike`) : la liaison
+                // qui recopie le seul type de son antécédent (`#le-type-qui-departage`), la lecture
+                // qu'un modificateur fait déjà.
+                ?? $this->typedBinding($node[$effect->targetField()] ?? null, $bindings)
             : null;
 
         // 355.10.d — « *deal 1 to each enemy unit* » décrit un ENSEMBLE et ne demande rien
@@ -16752,6 +16886,15 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        // 355.11 (task-181) — la même garde pour « *with the same controller* » : sans groupe, il
+        // n'y a rien à faire partager.
+        if ($maximum === null && $exactly === null && $this->targetGroupsByController($target)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':filter:namedConditions:' . self::TARGET_SAME_CONTROLLER,
+            );
+        }
+
         // <a id="un-mot-clef-imprime-en-zone"></a>
         // 811.5 / 355.9.a — « *a card with [Hidden] from your hand* » (`Ava Achiever`, task-149) :
         // une population de ZONE hors Board filtrée par un mot-clef IMPRIMÉ
@@ -16875,6 +17018,8 @@ final readonly class RiftboundEffectCompiler
             // offrirait MOINS que la carte, jamais plus.
             sameLocation: $this->targetGroupsByLocation($target)
                 || ($maximum === TargetRequirement::ANY_NUMBER && $atBattlefield),
+            // 355.11 / 740 (task-181) — `TargetRequirement` `#le-meme-controleur-du-groupe`.
+            sameController: $this->targetGroupsByController($target),
             // 355.14 — le PLANCHER, `null` partout sauf sur un `ready` à montant.
             minimum: $exactly,
             // 355.9 — « *a non-unit card* » (`TargetRequirement` `#le-type-exclu`).
@@ -17471,6 +17616,20 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **355.11 / 740 — les objets désignés doivent-ils avoir le MÊME contrôleur ?** (task-181,
+     * `TargetRequirement` `#le-meme-controleur-du-groupe`). Le jumeau de `targetGroupsByLocation()`.
+     *
+     * @param array<string, mixed> $target
+     */
+    private function targetGroupsByController(array $target): bool
+    {
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+
+        return in_array(self::TARGET_SAME_CONTROLLER, $conditions, true);
+    }
+
+    /**
      * <a id="la-borne-de-might"></a>
      * **355.9.b — la Might COURANTE qu'une clause exige de sa cible**, ou un refus qui nomme la
      * forme.
@@ -17535,6 +17694,7 @@ final readonly class RiftboundEffectCompiler
             : [];
 
         $bounds = [];
+        $floors = [];
         $belowPoints = false;
 
         foreach ($comparisons as $comparison) {
@@ -17555,8 +17715,10 @@ final readonly class RiftboundEffectCompiler
             $left = is_array($comparison['left'] ?? null) ? $comparison['left'] : [];
             $right = is_array($comparison['right'] ?? null) ? $comparison['right'] : [];
             $stat = is_string($left['stat'] ?? null) ? $left['stat'] : 'malformed';
+            // 206 (task-181) — « *[4] or more* » : le plancher, l'autre sens (`TargetCostBound` `#un-plancher`).
+            $operator = $comparison['operator'] ?? null;
 
-            if (($comparison['operator'] ?? null) !== 'less_than_or_equal'
+            if (!in_array($operator, ['less_than_or_equal', 'greater_than_or_equal'], true)
                 || ($left['kind'] ?? null) !== 'stat_ref'
                 || ($left['aggregation'] ?? null) !== null
                 || ($left['of']['reference']['role'] ?? null) !== 'filtered_object'
@@ -17570,12 +17732,24 @@ final readonly class RiftboundEffectCompiler
                 );
             }
 
+            if ($operator === 'greater_than_or_equal') {
+                $floors[$stat] = $right['amount'];
+
+                continue;
+            }
+
             $bounds[$stat] = $right['amount'];
         }
 
-        return $bounds === [] && !$belowPoints
+        return $bounds === [] && $floors === [] && !$belowPoints
             ? null
-            : new TargetCostBound($bounds['energy_cost'] ?? null, $bounds['power_cost'] ?? null, $belowPoints);
+            : new TargetCostBound(
+                $bounds['energy_cost'] ?? null,
+                $bounds['power_cost'] ?? null,
+                $belowPoints,
+                $floors['energy_cost'] ?? null,
+                $floors['power_cost'] ?? null,
+            );
     }
 
     /**
@@ -17639,6 +17813,7 @@ final readonly class RiftboundEffectCompiler
     {
         foreach ($conditions as $condition) {
             if ($condition === self::TARGET_HERE || $condition === self::TARGET_SAME_LOCATION
+                || $condition === self::TARGET_SAME_CONTROLLER
                 || $condition === self::TARGET_IN_COMBAT || $condition === self::TARGET_EQUIPPED
             ) {
                 continue;

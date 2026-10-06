@@ -85,8 +85,13 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * sans type (150.2), donc « *another friendly Mech* » se lit. `Fate Weaver` (unl-064-219, « *…
      * You may reveal a spell with Energy cost [4] or more …* ») tient le rôle, par un filtre du même
      * genre : `reveal:filter:statComparisons:energy_cost`.
+     *
+     * **La CINQUIÈME depuis la task-181** : `Fate Weaver` ENTRE — le plancher d'un coût imprimé se lit
+     * (« *[4] or more* », `TargetCostBound` `#un-plancher`). `Noxian Demolitionist` (ven-080-166, 2
+     * Energy) tient le rôle, par un filtre du même genre :
+     * `optional:kill:filter:statComparisons:energy_cost`.
      */
-    private const FATE_WEAVER = 'unl-064-219';
+    private const NOXIAN_DEMOLITIONIST = 'ven-080-166';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';
@@ -118,13 +123,13 @@ final class GameSessionUnplayableHandTest extends WebTestCase
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->seats[0]);
 
-        $card = $this->handCard($this->projection($client, $sessionId), self::FATE_WEAVER);
+        $card = $this->handCard($this->projection($client, $sessionId), self::NOXIAN_DEMOLITIONIST);
 
         self::assertSame([
             'layer' => 'not_executable',
             'reason' => 'targeting_effect',
             'rule' => '340.1',
-            'detail' => 'reveal:filter:statComparisons:energy_cost',
+            'detail' => 'optional:kill:filter:statComparisons:energy_cost',
         ], $card['unplayable']);
     }
 
@@ -194,7 +199,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
         self::assertIsArray($seats[0]['hand'], 'le siège qui regarde voit la sienne');
         self::assertNull($seats[1]['hand'], 'rule 108.7 : jamais celle d’en face');
         self::assertStringNotContainsString(
-            self::FATE_WEAVER,
+            self::NOXIAN_DEMOLITIONIST,
             json_encode($seats[1], \JSON_THROW_ON_ERROR),
             'ni la carte, ni donc sa raison',
         );
@@ -323,7 +328,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
     {
         $board = Boardgame::newDuel('m-why', 'Seat zero', 'Seat one', rngSeed: 77);
 
-        foreach ([self::VANILLA_UNIT, self::FATE_WEAVER, self::EXPENSIVE_UNIT] as $position => $cardId) {
+        foreach ([self::VANILLA_UNIT, self::NOXIAN_DEMOLITIONIST, self::EXPENSIVE_UNIT] as $position => $cardId) {
             $board->player(0)->hand->add(
                 new CardInstance(sprintf('p0:%s:%d', $cardId, $position), $cardId, 0, 0, ZoneId::Hand),
             );
@@ -384,7 +389,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
 
     private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
     {
-        $ids = [self::FATE_WEAVER, self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::FURY_RUNE];
+        $ids = [self::NOXIAN_DEMOLITIONIST, self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::FURY_RUNE];
         $found = $entityManager->getRepository(CardRiftbound::class)->findBy(['originId' => $ids]);
 
         if (count($found) !== count($ids)) {
