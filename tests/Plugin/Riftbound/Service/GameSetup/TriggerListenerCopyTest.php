@@ -66,6 +66,10 @@ final class TriggerListenerCopyTest extends TestCase
             static fn (TriggerListener $l): TriggerListener => $l->underLegionCondition(),
             'requiresLegion',
         ];
+        yield 'withPerTurn' => [
+            static fn (TriggerListener $l): TriggerListener => $l->withPerTurn(2),
+            'perTurn',
+        ];
     }
 
     /**
@@ -109,6 +113,7 @@ final class TriggerListenerCopyTest extends TestCase
             $listener->withCondition(new SourceIsAtABattlefield())->condition,
         );
         self::assertSame([], $listener->withAlternatives([])->alternatives);
+        self::assertSame(2, $listener->withPerTurn(2)->perTurn);
     }
 
     /**
@@ -137,6 +142,7 @@ final class TriggerListenerCopyTest extends TestCase
             alternatives: [],
             qualifiers: [EventQualifier::AfterAttack],
             condition: null,
+            perTurn: 1,
         );
     }
 

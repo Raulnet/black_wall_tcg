@@ -9,16 +9,23 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Effect\Condition\NotedAtDeparture;
+use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
+use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\DepartureNoteConditionShape;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -34,6 +41,16 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
     private const CRIMSON_PIGEONS = 'unl-154-219';
 
     private const LOYAL_PORO = 'unl-156-219';
+
+    private const PYKE = 'unl-145-219';
+
+    private const VEX = 'unl-150-219';
+
+    private const MAGESEEKER = 'unl-163-219';
+
+    private const SYNDRA = 'unl-146-219';
+
+    private const CURSED_SARCOPHAGUS = 'unl-148-219';
 
     /** `Shipyard Skulker` — une unité sans texte. */
     private const VANILLA = 'ogn-175-298';
@@ -116,6 +133,102 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
     }
 
     /**
+     * 383.3.e.1 / 383.2.a.1 — « *Once each turn, when an enemy unit dies while I'm at a battlefield,
+     * play a Gold gear token exhausted* » : le « *while* » est la condition de la SOURCE, et la
+     * capacité ne part qu'une fois par tour.
+     */
+    public function test_pyke_triggers_once_each_turn_while_at_a_battlefield(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::PYKE)->isExecutable);
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:pyke', self::PYKE, 0, 0, ZoneId::Battlefield));
+
+        foreach (['p1:a', 'p1:b'] as $dead) {
+            $board->player(1)->trash->add(new CardInstance($dead, self::VANILLA, 1, 1, ZoneId::Trash));
+            $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 1, $dead));
+        }
+
+        self::assertSame(1, $this->triggered($board, 'p0:pyke'), 'rule 383.3.e.1 : deux morts, un départ');
+
+        $board->player(1)->trash->add(new CardInstance('p1:c', self::VANILLA, 1, 1, ZoneId::Trash));
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 1, 'p1:c'));
+        self::assertSame(0, $this->triggered($board, 'p0:pyke'), 'rule 383.3.e.1 : déjà accomplie ce tour');
+
+        $base = $this->board();
+        $base->player(0)->base->add(new CardInstance('p0:pyke', self::PYKE, 0, 0, ZoneId::Base));
+        $base->player(1)->trash->add(new CardInstance('p1:a', self::VANILLA, 1, 1, ZoneId::Trash));
+        $base->emit(new EmittedEvent(GameEvent::PermanentKilled, 1, 'p1:a'));
+        self::assertSame(0, $this->triggered($base, 'p0:pyke'), 'rule 383.2.a.1 : « while I’m at a battlefield »');
+    }
+
+    /**
+     * 383.4.a / 423.1 / 144 — « *When an opponent plays a unit while I'm at a battlefield, [Stun] it.
+     * They can't move it this turn* » : l'unité jouée, étourdie et privée de son Standard Move.
+     */
+    public function test_vex_stuns_the_unit_an_opponent_plays_and_forbids_its_move(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::VEX)->isExecutable);
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:vex', self::VEX, 0, 0, ZoneId::Battlefield));
+        $board->player(1)->base->add(new CardInstance('p1:unit', self::VANILLA, 1, 1, ZoneId::Base));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 1, 'p1:unit'));
+        self::assertSame(1, $this->triggered($board, 'p0:vex'), 'rule 383.4.a : l’adversaire joue une unité');
+
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:vex'));
+        self::assertSame(0, $this->triggered($board, 'p0:vex'), 'rule 383.4.a : « an opponent »');
+
+        $effect = $this->compiler()->compileAbility(self::VEX, 1)->effect;
+        self::assertNotNull($effect);
+        $this->service(EffectExecutor::class)->execute(
+            $board,
+            0,
+            $effect,
+            [],
+            0,
+            'p0:vex',
+            new EventFacts(),
+            new EventIdentity(1, 'p1:unit'),
+        );
+
+        $unit = $board->findCard('p1:unit');
+        self::assertTrue($unit?->isStunned(), 'rule 423.1 : « [Stun] it »');
+        self::assertTrue(
+            $this->service(PermissionRestrictions::class)->forbiddenByEffect($board, 'p1:unit', RestrictedPermission::Move),
+            'rule 144 : « can’t move it this turn »',
+        );
+    }
+
+    /**
+     * 204.4 / 144.3 — « *Opponents must pay [A] for each unit beyond the first to move multiple units
+     * to my battlefield at the same time* » : le coût est lié au Move SIMULTANÉ, que ce moteur n'offre
+     * pas — il n'est jamais dû, et la carte entre.
+     */
+    public function test_mageseeker_investigator_taxes_an_action_this_engine_never_offers(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::MAGESEEKER)->isExecutable, 'rule 204.4.a : lié au Move simultané');
+    }
+
+    /** 383.3.d — posés ou en attente d'un ordre ou d'une décision, ils sont comptés ensemble. */
+    private function triggered(Boardgame $board, string $instanceId): int
+    {
+        $placed = array_filter(
+            $this->service(RiftboundTriggerDetector::class)->detect($board),
+            static fn (array $trigger): bool => $trigger['instanceId'] === $instanceId,
+        );
+        $waiting = array_filter(
+            $board->pendingTriggers()->triggers,
+            static fn ($trigger): bool => $trigger->instanceId === $instanceId,
+        );
+
+        return count($placed) + count($waiting);
+    }
+
+    /**
      * Les textes que la task-184 n'ouvre pas gardent leur refus PAR SON NOM, et chacun dit le
      * travail qu'il attend.
      */
@@ -125,6 +238,8 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
 
         foreach ([
             self::MADULI => 'conditional:comparison:right:stat_ref',
+            self::SYNDRA => 'grant_keyword:repeat',
+            self::CURSED_SARCOPHAGUS => 'banish.fromZone',
         ] as $cardId => $detail) {
             $compiled = $this->compiler()->compile($cardId);
             self::assertFalse($compiled->isExecutable, $cardId);

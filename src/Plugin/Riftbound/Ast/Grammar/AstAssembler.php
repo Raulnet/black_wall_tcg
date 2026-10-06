@@ -891,24 +891,22 @@ final class AstAssembler
             return $this->firstTimeTriggerParser->parse($tokens);
         }
 
-        $result = $this->triggerParser->parse($tokens);
-        if (isset($result['failureReason'])) {
-            return [
-                'kind' => 'unresolved',
-                'rawText' => implode(' ', $result['words']),
-                'reason' => "trigger clause: {$result['failureReason']}",
-            ];
-        }
-
         // "when an enemy unit dies WHILE I'M AT A BATTLEFIELD, ..." (Pyke,
         // Returned unl-145-219/unl-145a-219) - an intervening condition
         // (schema's TriggeredAbilityNode.condition, rule pattern
         // cond_if_then) folded into the trigger clause with "while".
-        // TriggerClauseParser consumes only the subject+verb and leaves the
-        // "while <state>" tail in the trigger's _unparsedContext (dropped
-        // until now); locate it in the pre-comma clause and parse it into a
-        // real ConditionNode. Scoped to a "while" INSIDE the trigger clause
+        // Locate it in the pre-comma clause and parse it into a real
+        // ConditionNode. Scoped to a "while" INSIDE the trigger clause
         // (before the first comma) so an ordinary effect "while" is untouched.
+        //
+        // A RECOGNISED condition is then CUT from the tokens the trigger
+        // clause parser reads (task-184): rule 383.2.a.1 makes "while I'm at
+        // a battlefield" a condition on the SOURCE, not a part of the event,
+        // and leaving it in the span made the subject classifier read it as
+        // an unreadable place - Pyke's "an enemy unit dies" kept its object
+        // but lost its location (`unrecorded`), and Vex, Apathetic's "an
+        // opponent plays a unit" lost both (`any/unrecorded`), since the
+        // "a unit" object filter below only reads an exact two-word tail.
         $condition = null;
         $firstComma = null;
         foreach ($tokens as $ti => $t) {
@@ -925,12 +923,27 @@ final class AstAssembler
                 break;
             }
         }
+        $triggerTokens = $tokens;
         if ($whileIdx !== null) {
             $parsedCondition = $this->conditionParser->parse(array_values(array_slice($clauseTokens, $whileIdx + 1)));
             if (($parsedCondition['kind'] ?? null) !== 'unresolved') {
                 $condition = $parsedCondition;
+                $triggerTokens = array_values([
+                    ...array_slice($tokens, 0, (int) $whileIdx),
+                    ...($firstComma !== null ? array_slice($tokens, (int) $firstComma) : []),
+                ]);
             }
         }
+
+        $result = $this->triggerParser->parse($triggerTokens);
+        if (isset($result['failureReason'])) {
+            return [
+                'kind' => 'unresolved',
+                'rawText' => implode(' ', $result['words']),
+                'reason' => "trigger clause: {$result['failureReason']}",
+            ];
+        }
+
         if ($leadingWhileCondition !== null) {
             $condition = $condition !== null
                 ? ['kind' => 'logical', 'op' => 'and', 'conditions' => [$leadingWhileCondition, $condition]]

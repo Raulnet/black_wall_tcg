@@ -2744,6 +2744,14 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 204.4 / 144.3 (task-184) — un coût appliqué au Move SIMULTANÉ, que ce moteur n'offre
+            // pas : il n'est jamais dû ({@see AppliedCostShape} `#une-action-que-le-moteur-noffre-pas`).
+            if (AppliedCostShape::isAppliedCost($ability)) {
+                AppliedCostShape::assertInert($ability);
+
+                return null;
+            }
+
             // 363 — la passive AMIE, et tout ce que ce moteur ne sait pas appliquer refusé par son
             // nom (`#passive-amie`). Ce qui est rendu ici est jeté, pour la raison qui vaut déjà
             // pour la Dependent Ability : le résolveur relit l'artefact à chaque lecture de Might
@@ -2907,9 +2915,71 @@ final readonly class RiftboundEffectCompiler
             $listener = $listener->withAlternatives($this->alternativeListeners($alternatives, $abilityIndex));
         }
 
+        // 383.3.e — « *Once each turn, when …* » (`#une-fois-par-tour`).
+        $perTurn = $this->triggerUsesPerTurn($ability);
+
+        if ($perTurn !== null) {
+            $listener = $listener->withPerTurn($perTurn);
+        }
+
         // 383.2.a — la condition porte sur la Condition ENTIÈRE, clauses comprises, donc elle est
         // posée après elles et jamais dans l'une d'elles ({@see TriggerListener} `#la-condition`).
         return $condition === null ? $listener : $listener->withCondition($condition);
+    }
+
+    /**
+     * <a id="une-fois-par-tour"></a>
+     * **383.3.e — une déclenchée bornée à N départs par tour** (task-184, `Pyke, Returned`), ou
+     * `null` quand la carte n'en borne rien.
+     *
+     * ```
+     * 383.3.e.1. Such a Triggered Ability will only be performed the specified number of times
+     *            each turn. If its trigger condition would be fulfilled and it has already been
+     *            performed that many times, it does not trigger.
+     * 383.3.e.2. If the Triggered Ability says "you may" … as the first part of its effect, its
+     *            controller has the choice of whether or not it is performed.
+     * ```
+     *
+     * Le détecteur note la capacité À SON DÉPART ({@see TriggerListener} `#n-fois-par-tour`), ce qui
+     * vaut « *performed* » tant que rien ne peut la défaire entre les deux. Deux choses le peuvent, et
+     * elles ne sont pas traitées pareil :
+     *
+     * - un « *you may* » EN TÊTE (383.3.e.2) : décliner fait qu'elle n'a pas été accomplie, et un
+     *   second fait du même tour doit pouvoir la redemander — la noter au départ ferait MOINS que la
+     *   carte sur une question que le corpus pose réellement, donc c'est refusé par son nom
+     *   (`use_restriction:optional`), la stance de la 383.3.e.2.b ;
+     * - une cible qui manque (383.3.a.2) : la capacité est retirée « *to have not triggered* » et la
+     *   note la tient quand même pour partie — c'est MOINS que la carte, jamais plus, et aucune
+     *   déclenchée bornée du corpus ne cible (zéro occupant, mesuré).
+     *
+     * Toute autre borne — une autre fréquence, un `purposes`, une condition d'usage — refuse par son
+     * nom : la 378 parle des activées, et aucune déclenchée du corpus n'en écrit.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function triggerUsesPerTurn(array $ability): ?int
+    {
+        $restriction = $ability['useRestriction'] ?? null;
+
+        if ($restriction === null) {
+            return null;
+        }
+
+        if (!is_array($restriction) || ($restriction['frequency'] ?? null) !== 'once_per_turn'
+            || ($restriction['purposes'] ?? null) !== null || ($restriction['condition'] ?? null) !== null
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'use_restriction:shape');
+        }
+
+        $effect = $ability['effect'] ?? null;
+
+        if (is_array($effect) && ($effect['kind'] ?? null) === 'optional') {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'use_restriction:optional');
+        }
+
+        return 1;
     }
 
     /**

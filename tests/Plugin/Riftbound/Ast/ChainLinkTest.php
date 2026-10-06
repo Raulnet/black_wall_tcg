@@ -77,15 +77,27 @@ final class ChainLinkTest extends TestCase
      * **`unrecorded` reste `unrecorded`** — et c'est ce qui empêche 14.1 de refaire, une couche
      * plus haut, l'erreur qu'elle corrige.
      *
-     * `Vex, Apathetic` lit « *when an opponent plays a unit **while I'm at a battlefield*** » : la
-     * localité est réelle et la grammaire ne la représente pas (`location: unrecorded`, tarifé dans
-     * `report-gaps`). La compter comme `any` rendrait « pratique » un lien que le corpus ne sait pas
-     * juger ; la compter comme `nominal` affirmerait une réfutation qu'on n'a pas.
+     * `rad-138-167` écoute un `card_played` dont la grammaire n'a pas su écrire l'objet
+     * (`object: unrecorded`). Le compter comme `any` rendrait « pratique » un lien que le corpus ne
+     * sait pas juger ; le compter comme `nominal` affirmerait une réfutation qu'on n'a pas.
      */
     public function test_a_restriction_the_grammar_did_not_record_stays_undecided(): void
     {
         self::assertSame(
             ChainLink::INDETERMINATE,
+            $this->between('sfd-140-221', 'rad-138-167', 'card_played'),
+        );
+    }
+
+    /**
+     * `Vex, Apathetic` lit « *when an opponent plays a UNIT while I'm at a battlefield* » : depuis
+     * la task-184, le « *while* » est la condition de la source et l'objet est écrit — une unité,
+     * que Fizz (qui rejoue un sort) ne produit jamais. Ce qui était indéterminé est démontré.
+     */
+    public function test_vex_listens_for_a_unit_and_fizz_replays_a_spell(): void
+    {
+        self::assertSame(
+            ChainLink::NOMINAL,
             $this->between('sfd-140-221', 'unl-150-219', 'card_played'),
         );
     }

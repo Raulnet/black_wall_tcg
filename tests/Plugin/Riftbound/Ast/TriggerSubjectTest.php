@@ -324,21 +324,21 @@ final class TriggerSubjectTest extends TestCase
 
     /**
      * `Pyke, Returned` (unl-145-219) - "When an enemy unit dies WHILE I'M AT A BATTLEFIELD,
-     * play a Gold gear token exhausted." The guard, asserted as a value.
+     * play a Gold gear token exhausted."
      *
      * "at a battlefield" here is a condition on the SOURCE (383.2.a.1) and not the place the
-     * death happened, and peeling it off unconditionally left "while i'm", which names no
-     * object - so the card lost the subject it already had AND gained a place it never stated.
-     * Four artifacts moved that way while this table was being written. The place stays
-     * `unrecorded` and stays journaled, which is the honest answer for a clause whose place
-     * this grammar does not read.
+     * death happened. Peeling it off as a place left "while i'm", which names no object, and the
+     * guard of `namedPlace()` kept it `unrecorded` for that reason. Since task-184 the condition
+     * the AstAssembler RECOGNISES is cut from the span before the subject is read - it lives on
+     * the ability's `condition` - so what reaches this class is "an enemy unit dies", whose place
+     * is any.
      */
-    public function test_a_place_is_not_peeled_off_when_what_remains_names_no_object(): void
+    public function test_a_source_condition_is_cut_from_the_span_before_the_subject_is_read(): void
     {
         $subject = $this->subjectOf('unl-145-219');
 
-        self::assertSame('unrecorded', $subject['location']);
-        self::assertNotSame('unrecorded', $subject['object']);
+        self::assertSame('any', $subject['location']);
+        self::assertSame('filtered', $subject['object']);
         self::assertNull($subject['direction']);
     }
 

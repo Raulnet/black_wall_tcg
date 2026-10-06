@@ -207,7 +207,59 @@ final readonly class TriggerListener
          * @var list<string>
          */
         public array $attachedTags = [],
+        /**
+         * <a id="n-fois-par-tour"></a>
+         * **383.3.e — « *Once each turn, when …* »** (task-184, `Pyke, Returned`) : combien de fois
+         * la capacité peut être ACCOMPLIE par tour, ou `null` quand la carte n'en borne rien.
+         *
+         * ```
+         * 383.3.e.1. Such a Triggered Ability will only be performed the specified number of times
+         *            each turn. If its trigger condition would be fulfilled and it has already been
+         *            performed that many times, it does not trigger.
+         * ```
+         *
+         * Le détecteur compte au registre du tour, sous la clef qui compte déjà les activées bornées
+         * de la 377.2.b (`TurnLedger` `#les-capacites-utilisees`) : la déclenchée est notée À SON
+         * DÉPART, ce qui n'est « *performed* » que pour une capacité qui ne peut ni être déclinée
+         * (383.3.e.2) ni perdre sa cible (383.3.a.2) — le compilateur n'admet la borne que pour
+         * elles (`RiftboundEffectCompiler` `#une-fois-par-tour`).
+         */
+        public ?int $perTurn = null,
     ) {
+    }
+
+    /** `#n-fois-par-tour` — la même oreille, bornée à N départs par tour. */
+    public function withPerTurn(int $times): self
+    {
+        return new self(
+            $this->abilityIndex,
+            $this->events,
+            $this->role,
+            $this->object,
+            $this->location,
+            $this->cardTypeIds,
+            $this->statFloors,
+            requiresEmpowered: $this->requiresEmpowered,
+            requiresLegion: $this->requiresLegion,
+            turnOwner: $this->turnOwner,
+            window: $this->window,
+            ordinal: $this->ordinal,
+            controller: $this->controller,
+            conditions: $this->conditions,
+            excludesSelf: $this->excludesSelf,
+            alternatives: $this->alternatives,
+            qualifiers: $this->qualifiers,
+            condition: $this->condition,
+            origin: $this->origin,
+            designation: $this->designation,
+            departsFromHere: $this->departsFromHere,
+            firstOfTheGame: $this->firstOfTheGame,
+            lacksTags: $this->lacksTags,
+            tags: $this->tags,
+            listensFromTrash: $this->listensFromTrash,
+            attachedTags: $this->attachedTags,
+            perTurn: $times,
+        );
     }
 
     /**
@@ -308,6 +360,7 @@ final readonly class TriggerListener
             lacksTags: $this->lacksTags,
             tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
+            perTurn: $this->perTurn,
         );
     }
 
@@ -351,6 +404,7 @@ final readonly class TriggerListener
             lacksTags: $this->lacksTags,
             tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
+            perTurn: $this->perTurn,
         );
     }
 
@@ -564,6 +618,7 @@ final readonly class TriggerListener
             lacksTags: $this->lacksTags,
             tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
+            perTurn: $this->perTurn,
         );
     }
 
@@ -632,6 +687,7 @@ final readonly class TriggerListener
             tags: $this->tags,
             listensFromTrash: $fromTrash,
             attachedTags: $this->attachedTags,
+            perTurn: $this->perTurn,
         );
     }
 
@@ -685,6 +741,7 @@ final readonly class TriggerListener
             lacksTags: $this->lacksTags,
             tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
+            perTurn: $this->perTurn,
         );
     }
 

@@ -335,6 +335,17 @@ final readonly class RiftboundTriggerDetector
                     // meurent d'un même Combat sont trois morts. `matches()` rend donc un COMPTE
                     // et non un booléen (`#un-par-objet`).
                     foreach ($this->matches($board, $source, $listener, $event) as $object) {
+                        // 383.3.e.1 (task-184) — « *Once each turn* » : déjà accomplie autant de fois
+                        // que la carte le permet, elle ne part pas ; sinon elle est notée à son départ
+                        // (`TriggerListener` `#n-fois-par-tour`).
+                        if ($listener->perTurn !== null) {
+                            if ($board->turnLedger()->abilityUses($source['instanceId'], $listener->abilityIndex) >= $listener->perTurn) {
+                                continue;
+                            }
+
+                            $board->turnLedger()->recordAbilityUse($source['instanceId'], $listener->abilityIndex);
+                        }
+
                         $trigger = new PendingTrigger(
                             instanceId: $source['instanceId'],
                             seatIndex: $source['controllerIndex'],
