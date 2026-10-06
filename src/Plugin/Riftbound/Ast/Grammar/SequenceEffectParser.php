@@ -7174,7 +7174,9 @@ final class SequenceEffectParser
                 continue;
             }
 
-            $replaced = $this->replaceKilledUnitMarker($step, $killed);
+            // Without a kill step before it, the marker stays for the caller: a spell whose kill is
+            // its ADDITIONAL COST resolves it there (AstAssembler::resolveKilledByCost, task-183).
+            $replaced = $killed === null ? $step : $this->replaceKilledUnitMarker($step, $killed);
             if (is_array($replaced)) {
                 $steps[$at] = $replaced;
             }

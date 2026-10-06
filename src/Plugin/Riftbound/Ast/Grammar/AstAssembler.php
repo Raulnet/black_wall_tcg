@@ -620,9 +620,9 @@ final class AstAssembler
             return [
                 'kind' => 'spell_effect',
                 'permissiveKeywordIds' => [],
-                'effect' => $this->resolveObjectLocationPronouns(
+                'effect' => $this->resolveKilledByCost($this->resolveObjectLocationPronouns(
                     $this->sequenceParser->parse($withCost['remainder']),
-                ),
+                ), $withCost['ability']),
                 'additionalCost' => $withCost['ability'],
             ];
         }
@@ -630,9 +630,52 @@ final class AstAssembler
         return [
             'kind' => 'spell_effect',
             'permissiveKeywordIds' => [],
-            'effect' => $this->resolveObjectLocationPronouns($this->sequenceParser->parse($tokens)),
+            'effect' => $this->resolveKilledByCost($this->resolveObjectLocationPronouns($this->sequenceParser->parse($tokens)), null),
             'additionalCost' => null,
         ];
+    }
+
+    /**
+     * "...than THE KILLED UNIT" (Heedless Resurrection unl-142-219, task-183) - a back-reference to
+     * the object the spell's ADDITIONAL COST killed ("As an additional cost to play this, kill a
+     * friendly unit", 355.10.c). The sequence leaves the marker when no kill STEP precedes it; it
+     * is resolved here to the cost's own binding (359.3.e.14, linked instructions), and to a plain
+     * dangling reference when the cost kills nothing - the previous output, visible to report-gaps.
+     *
+     * @param array<string, mixed>|null $additionalCost
+     *
+     * @return mixed
+     */
+    private function resolveKilledByCost(mixed $effect, ?array $additionalCost): mixed
+    {
+        $killed = null;
+
+        foreach (is_array($additionalCost['costChoices'] ?? null) ? $additionalCost['costChoices'] : [] as $choice) {
+            if (is_array($choice) && ($choice['kind'] ?? null) === 'kill' && is_string($choice['target']['bindingId'] ?? null)) {
+                $killed = $choice['target']['bindingId'];
+            }
+        }
+
+        return $this->replaceKilledMarker($effect, $killed);
+    }
+
+    private function replaceKilledMarker(mixed $node, ?string $killed): mixed
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        if (($node['targetBindingId'] ?? null) === TargetPhraseParser::KILLED_UNIT) {
+            $node['targetBindingId'] = $killed;
+
+            return $node;
+        }
+
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->replaceKilledMarker($value, $killed);
+        }
+
+        return $node;
     }
 
     /**

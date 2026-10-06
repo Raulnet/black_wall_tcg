@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 
 /**
  * **356.2 — le coût additionnel que la CARTE écrit, et ce que le payer déclenche** (task-143).
@@ -98,6 +99,21 @@ final readonly class CardAdditionalCost
          * number* » est la seule part de son coût.
          */
         public bool $reducesPerSpentBuff = false,
+        /**
+         * <a id="entrer-pret"></a>
+         * **369.3 / 805.6 — « *If you do, I enter ready* »** (task-183, `Crescent Guardian`) : un
+         * Replacement Effect sur la façon dont l'unité ENTRE, armé par la décision de payer — la forme
+         * d'`[Accelerate]` écrite par la carte. Ce n'est pas une instruction de plus : un « *ready* »
+         * exécuté après l'entrée ferait entrer épuisé puis redresser (415), ce que la 805.6 exclut.
+         */
+        public bool $entersReady = false,
+        /**
+         * <a id="sous-condition"></a>
+         * **356.2.b.1 — « *IF you've played a spell this turn, you may pay …* »** (task-183) : la
+         * condition sous laquelle la passive (363) OFFRE ce coût, relue au moment de l'offre. `null` :
+         * toujours offert.
+         */
+        public ?BoardPredicate $condition = null,
     ) {
     }
 

@@ -715,7 +715,10 @@ final readonly class RiftboundPlayableCards
                 $this->buffedUnitsOf($board, $seatIndex),
                 // 428.1.a / 414.4 (task-156) — les désignations du coût de CARTE ont-elles une
                 // candidate (`RiftboundTargetChoice` `#un-cout-qui-designe-a-de-quoi`).
-                $cardAdditional === null || $this->targets->costDesignations($board, $seatIndex, $cardAdditional->costs),
+                $cardAdditional === null || ($this->targets->costDesignations($board, $seatIndex, $cardAdditional->costs)
+                    // 356.2.b.1 / 363 (task-183) — un coût OFFERT sous condition, relue à chaque offre
+                    // ({@see CardAdditionalCost} `#sous-condition`).
+                    && ($cardAdditional->condition?->isSatisfiedBy($board, $seatIndex, null) ?? true)),
                 $this->costs->grantedRepeatCost($board, $seatIndex, $board->findCard($instanceId)),
             );
 

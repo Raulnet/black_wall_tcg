@@ -230,7 +230,12 @@ final class AdditionalCostShape
                 : null,
             // 356.4.f.1 / 359.2.b (task-156) — « *If you do, draw 1* » : une INSTRUCTION, compilée
             // par le lecteur du compilateur ({@see CardAdditionalCost} `#la-consequence-dun-permanent`).
-            'action' => self::withConsequence($optional, $costs, $consequence, $readers),
+            // 369.3 / 805.6 (task-183) — « *If you do, I enter ready* » : la grammaire l'écrit `ready`
+            // de soi, et c'est un remplacement de l'entrée, jamais un redressement après coup
+            // ({@see CardAdditionalCost} `#entrer-pret`).
+            'action' => self::readiesItself($consequence)
+                ? ($optional ? new CardAdditionalCost($optional, $costs, entersReady: true) : null)
+                : self::withConsequence($optional, $costs, $consequence, $readers),
             default => null,
         };
     }
@@ -496,6 +501,22 @@ final class AdditionalCostShape
             'return' => new ActivationReturn($requirement),
             default => new ActivationExhaust($requirement),
         };
+    }
+
+    /**
+     * 369.3 — « *I enter ready* » : la conséquence redresse-t-elle la carte qui la porte, et rien
+     * d'autre ?
+     *
+     * @param array<string, mixed> $consequence
+     */
+    private static function readiesItself(array $consequence): bool
+    {
+        $target = is_array($consequence['target'] ?? null) ? $consequence['target'] : [];
+
+        return ($consequence['effectId'] ?? null) === 'ready'
+            && ($consequence['amount'] ?? null) === null
+            && ($target['determiner'] ?? null) === 'self'
+            && ($target['reference']['role'] ?? null) === 'self';
     }
 
     /**

@@ -906,7 +906,10 @@ final readonly class RiftboundEffectCompiler
         // 812.1.b.1 (task-158) — un `[Legion] — … instead` de sort est le `[Text]` de l'effet du sort
         // ({@see LegionAbility} `#kill-it-now-instead`) : son verdict est celui de l'effet qu'il
         // rejoint.
-        $rewritten = LevelAbility::instructionsOnASpell(LegionAbility::insteadOnASpell($abilities));
+        $rewritten = PaidCostChoiceShape::rewrite(
+            LevelAbility::instructionsOnASpell(LegionAbility::insteadOnASpell($abilities)),
+            [],
+        );
         if (!array_key_exists($abilityIndex, $rewritten)) {
             $abilityIndex = (int) array_search('spell_effect', array_map(
                 static fn (mixed $ability): mixed => is_array($ability) ? ($ability['kind'] ?? null) : null,
@@ -2115,6 +2118,9 @@ final readonly class RiftboundEffectCompiler
         // 812.1.b.1 (task-158) — « *[Legion] — Kill it now instead* » sur un sort
         // ({@see LegionAbility} `#kill-it-now-instead`) : le `[Text]` remplace la dernière instruction.
         $abilities = LevelAbility::instructionsOnASpell(LegionAbility::insteadOnASpell($abilities));
+        // 355.1.a / 356.4.f.1 (task-183) — « *If you paid the additional cost, choose … instead* » : la
+        // désignation que la décision de l'étape 2 remplace ({@see PaidCostChoiceShape}).
+        $abilities = PaidCostChoiceShape::rewrite($abilities, $choices);
 
         foreach ($abilities as $index => $ability) {
             $steps = [...$steps, ...$this->assertOneAbility($ability, (int) $index, $choices, $mode, $inert)];
@@ -2450,6 +2456,15 @@ final readonly class RiftboundEffectCompiler
      */
     private function assertStaticAbility(array $ability, int $abilityIndex): ?InertTrigger
     {
+        // 356.2.b.1 / 363 (task-183) — « *If you've played a spell this turn, you may pay [C] as an
+        // additional cost to play me* » : une passive qui OFFRE un coût additionnel sous condition
+        // (`#un-cout-sous-condition`). Rien à exécuter ici : l'offre et le Total Cost relisent l'artefact.
+        if ($this->isConditionalAdditionalCost($ability)) {
+            $this->conditionalAdditionalCost($ability);
+
+            return null;
+        }
+
         // 377.2.b (task-167) — « *Use my abilities only while I'm at a battlefield* » n'est pas une
         // passive : c'est la condition d'usage de chaque capacité activée de la carte, posée par
         // `activations()` ({@see UseMyAbilitiesShape} `#toutes-mes-capacites`). Rien à exécuter ici.
@@ -6888,7 +6903,93 @@ final readonly class RiftboundEffectCompiler
             }
         }
 
+        // `#un-cout-sous-condition` — la passive qui offre le coût, sa condition posée dessus.
+        $artifact = $this->artifact($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (is_array($ability) && $this->isConditionalAdditionalCost($ability)) {
+                try {
+                    return $this->conditionalAdditionalCost($ability);
+                } catch (EffectNotCompilable) {
+                    return null;
+                }
+            }
+        }
+
         return null;
+    }
+
+    /**
+     * `#un-cout-sous-condition` — une passive dont le modificateur est un coût additionnel ?
+     *
+     * @param array<mixed> $ability
+     */
+    private function isConditionalAdditionalCost(array $ability): bool
+    {
+        return ($ability['kind'] ?? null) === 'static'
+            && is_array($ability['modifier'] ?? null)
+            && ($ability['modifier']['kind'] ?? null) === 'additional_cost';
+    }
+
+    /**
+     * <a id="un-cout-sous-condition"></a>
+     * **356.2.b.1 / 363 — un coût additionnel OFFERT sous condition** (task-183, `Crescent Guardian`).
+     *
+     * ```
+     * 356.2.b.1. Some Optional Costs specified by Passive Abilities on the card being played … are
+     *            Non-Mandatory, and must be paid only if the player made the choice to pay them in
+     *            step 2.
+     * 363.       Passive Abilities apply as long as their source is on the board.
+     * ```
+     *
+     * La grammaire écrit « *IF you've played a spell this turn, you may pay [C] as an additional cost* »
+     * comme une passive (`static`) dont la condition garde le coût : c'est le coût de la 356.2.b.1
+     * qu'un fait du tour rend déclarable. Le coût se lit par le lecteur unique
+     * ({@see AdditionalCostShape} `#un-seul-lecteur`) et la condition par celui du registre du tour
+     * ({@see EventOccurredConditionShape}) ; l'offre la relit à chaque question
+     * ({@see CardAdditionalCost} `#sous-condition`). Une condition qu'aucun lecteur ne sait lire,
+     * ou un coût illisible, garde son refus par son nom.
+     *
+     * @param array<mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function conditionalAdditionalCost(array $ability): CardAdditionalCost
+    {
+        $node = $ability['modifier'];
+        $name = AdditionalCostShape::nameOf($node, $this->additionalCostReaders());
+
+        if ($name !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'static:' . $name);
+        }
+
+        $cost = AdditionalCostShape::costOf($node, $this->additionalCostReaders());
+        $condition = $ability['condition'] ?? null;
+
+        if ($cost === null || !$cost->optional || !EventOccurredConditionShape::reads($condition)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'static:additional_cost');
+        }
+
+        try {
+            $predicate = EventOccurredConditionShape::read($condition, $this->printed);
+        } catch (UnreadableExistence $refusal) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'static:additional_cost:condition:' . $refusal->detail,
+            );
+        }
+
+        return new CardAdditionalCost(
+            $cost->optional,
+            $cost->costs,
+            $cost->reduction,
+            $cost->waivesBaseCost,
+            $cost->consequence,
+            $cost->reducesPerKill,
+            $cost->reducesPerSpentBuff,
+            $cost->entersReady,
+            $predicate,
+        );
     }
 
     /**
@@ -11493,7 +11594,9 @@ final readonly class RiftboundEffectCompiler
         }
 
         try {
-            $steps[] = $this->costGatedStep($node, $bindings, $looksBack, count($steps));
+            // `#la-seconde-designation` (task-183) — les pas d'AVANT la porte amorcent son `then` : une
+            // main d'en face s'y lit par le joueur qu'un rang antérieur a désigné (`#la-main-revelee`).
+            $steps[] = $this->costGatedStep($node, $bindings, $looksBack, count($steps), $steps);
         } catch (EffectNotCompilable $refusal) {
             // `#la-seconde-designation` — seule la cible d'un `then` qui désignerait est hissée.
             $hoisted = $refusal->refusal === EffectCompilationRefusal::TargetingEffect
@@ -11585,6 +11688,25 @@ final readonly class RiftboundEffectCompiler
     private function hoistTheBranchDesignation(array $node, array &$steps, array &$bindings): ?array
     {
         $then = is_array($node['then'] ?? null) ? $node['then'] : [];
+
+        // <a id="la-designation-en-tete-du-then"></a>
+        // 355.12 (task-183) — « *You may pay 2 XP to CHOOSE a card from their hand. If you do, they
+        // discard that card* » (`Insightful Investigator`) : le `then` S'OUVRE sur sa propre désignation.
+        // Elle est hissée telle quelle avant la porte, sa liaison intacte, et le reste du `then` la
+        // relit par cette liaison — la forme ci-dessous, où la grammaire n'avait pas nommé la cible.
+        $first = ($then['kind'] ?? null) === 'sequence' && is_array($then['steps'] ?? null)
+            ? (array_values($then['steps'])[0] ?? null)
+            : null;
+
+        if (is_array($first) && ($first['kind'] ?? null) === 'choose' && is_string($first['target']['bindingId'] ?? null)
+            && ($first['target']['reference'] ?? null) === null && count($then['steps']) > 1
+        ) {
+            $this->push($steps, $bindings, $this->designationStep($first, $bindings, $steps), $first);
+            $rest = array_slice(array_values($then['steps']), 1);
+            $node['then'] = count($rest) === 1 ? $rest[0] : ['kind' => 'sequence', 'steps' => $rest];
+
+            return $node;
+        }
         $target = is_array($then['target'] ?? null) ? $then['target'] : null;
 
         if (($then['kind'] ?? null) !== 'action' || $target === null || ($target['bindingId'] ?? null) !== null
@@ -12133,7 +12255,10 @@ final readonly class RiftboundEffectCompiler
             $soleInscription = $step->effect instanceof DelayedInstruction && count($steps) === 1
                 && $prefix === 'cost_gated:resolution';
 
-            if ($step->effect->choosesFromHand()
+            // 424.3.a (task-183) — lu sur le PAS et non sur l'effet, la stance de la boucle d'`execute()` :
+            // un `discard` LIÉ à une carte désignée n'a rien à demander ({@see EffectStep}
+            // `#designee-ou-choisie`), donc il ne s'arrête pas et une branche peut le porter.
+            if ($step->choosesFromHand()
                 || $step->effect->looksAtTheTopOfTheDeck()
                 || $step->choosesLocation
                 || ($step->effect instanceof DelayedInstruction && !$soleInscription)
@@ -17880,6 +18005,21 @@ final readonly class RiftboundEffectCompiler
             $stat = is_string($left['stat'] ?? null) ? $left['stat'] : 'malformed';
             // 206 (task-181) — « *[4] or more* » : le plancher, l'autre sens (`TargetCostBound` `#un-plancher`).
             $operator = $comparison['operator'] ?? null;
+
+            // <a id="plafond-de-lobjet-du-cout"></a>
+            // 206 / 355.16 (task-183) — « *costs no more Energy and no more Power than THE KILLED UNIT* »
+            // (`Heedless Resurrection`) : un plafond lu sur l'objet que le COÛT additionnel désigne. La
+            // cible se choisit à l'étape 2 et le Kill se paie à l'étape 4 (357.2) : il faudrait borner la
+            // cible par les unités amies tuables, puis le Kill par la cible choisie (355.16). Refusé par
+            // ce nom, qui dit ce travail.
+            if (($right['kind'] ?? null) === 'stat_ref' && in_array($stat, self::COMPARABLE_STATS, true)
+                && ($right['of']['reference']['role'] ?? null) === self::TARGET_BINDING_ROLE
+            ) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    $effectId . ':filter:statComparisons:' . $stat . ':than_the_designated',
+                );
+            }
 
             if (!in_array($operator, ['less_than_or_equal', 'greater_than_or_equal'], true)
                 || ($left['kind'] ?? null) !== 'stat_ref'

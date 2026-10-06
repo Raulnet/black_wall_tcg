@@ -1026,6 +1026,10 @@ enum ExecutableEffect: string implements CompiledInstruction
             // l'acteur en contrôleur (`#le-nouveau-controleur-est-lacteur`), le second n'en fait
             // rien (`#lacteur-ne-change-pas-la-base`), et c'est la règle qui décide de l'écart.
             self::GainControl, self::Recall,
+            // 413 (task-183) — « *they discard that card and draw 1* » (`Insightful Investigator`) : la
+            // HUITIÈME. `TurnDraw::forSeat()` prend le siège en paramètre, donc le joueur désigné
+            // pioche dans SON deck — relu pour ça.
+            self::Draw,
             self::Discard, self::Burn, self::GainPoint, self::CreateObject, self::Reveal => true,
             default => false,
         };

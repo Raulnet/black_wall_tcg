@@ -784,7 +784,7 @@ final readonly class PlayCard
 
             $card = null;
         } else {
-            $card = $this->enterTheBoard($game, $seatIndex, $item, $isNonUnitGear);
+            $card = $this->enterTheBoard($game, $seatIndex, $item, $isNonUnitGear, $cardAdditional?->entersReady === true);
             $this->executeAdditionalConsequence($game, $seatIndex, $card, $cardAdditional);
         }
 
@@ -5637,6 +5637,7 @@ final readonly class PlayCard
         int $seatIndex,
         ChainItem $item,
         bool $isNonUnitGear = false,
+        bool $paidToEnterReady = false,
     ): CardInstance {
         $card = $game->chain()->zone->remove($item->sourceInstanceId())
             ?? throw new \LogicException(sprintf(
@@ -5648,7 +5649,9 @@ final readonly class PlayCard
             ? $item->choice('location')
             : PlayLocation::BASE);
 
-        $card->setExhausted(!$this->entersReady($game, $seatIndex, $card, $item, $isNonUnitGear));
+        // 369.3 (task-183) — « *If you do, I enter ready* » : le remplacement qu'un coût de CARTE payé
+        // arme, la forme d'`[Accelerate]` (805.6) écrite par la carte ({@see CardAdditionalCost} `#entrer-pret`).
+        $card->setExhausted(!$paidToEnterReady && !$this->entersReady($game, $seatIndex, $card, $item, $isNonUnitGear));
 
         if ($location->battlefieldIndex === null) {
             $card->moveTo(ZoneId::Base);

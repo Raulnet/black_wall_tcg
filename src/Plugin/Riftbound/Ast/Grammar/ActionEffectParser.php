@@ -2560,10 +2560,11 @@ final class ActionEffectParser
                 return null;
             }
 
-            // "the killed unit" is a back-reference to an object an earlier step killed, left
-            // dangling for the antecedent pass - the same reference Baited Hook's own margin
-            // comparison uses.
-            $killed = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]);
+            // "the killed unit" is a back-reference to an object an earlier step killed - the same
+            // marker Baited Hook's own margin comparison uses. On Heedless Resurrection the kill is
+            // the spell's ADDITIONAL COST (355.10.c), not a step: AstAssembler resolves the marker to
+            // the cost's own binding (task-183), the sequence to a preceding kill step otherwise.
+            $killed = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => TargetPhraseParser::KILLED_UNIT]);
 
             return [
                 'comparisons' => array_map(
