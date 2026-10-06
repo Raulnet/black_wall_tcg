@@ -258,7 +258,7 @@ final readonly class BoardPopulation
         // 150.2 — les TAGS du corpus ({@see TargetRequirement} `#le-onzieme`), lus sur la couche 0
         // comme le mot-clef ci-dessous : « *another Dragon* » décrit une population par étiquette,
         // et rien de ce que la 476 calcule n'y entre.
-        if (($requirement->tag !== null || $requirement->tags !== [])
+        if ($requirement->readsTags()
             && !$requirement->admitsTags($this->printed->tagsOf($candidate))
         ) {
             return false;

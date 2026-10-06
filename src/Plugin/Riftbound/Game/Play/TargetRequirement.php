@@ -471,6 +471,16 @@ final readonly class TargetRequirement
          * Locations. Une source qui n'est à aucune Location n'a pas d'« ailleurs » : rien n'est admis.
          */
         public bool $awayFromSource = false,
+        /**
+         * <a id="lun-de-ces-tags"></a>
+         * **150.2 / 133.8.a — « *a Bird, Cat, Dog, OR Poro* »** (task-185, `Starhound`, `Stalking Wolf`) :
+         * une DISJONCTION de tags du corpus, en `originId` — la candidate en porte AU MOINS UN. Le
+         * jumeau de `$tags` (`#le-onzieme`), qui les exige TOUS : la grammaire écrit les deux dans la
+         * même liste, et le compilateur range la liste à plusieurs éléments ici. Vide n'écarte personne.
+         *
+         * @var list<string>
+         */
+        public array $anyTags = [],
     ) {
         if ($choosesOnlyStep !== null && $chooses === null) {
             throw new \LogicException('Rule 359.3.e.9.a: "it and no other" bounds what the item chooses.');
@@ -543,7 +553,7 @@ final readonly class TargetRequirement
             // c'est un invariant de l'objet, pas une politique du compilateur.
             if ($cardTypeIds !== [] || $controller !== null || $atBattlefield || $atSourceLocation
                 || $tag !== null || $onChain || $state !== null || $zone !== null || $costBound !== null
-                || $mightBound !== null || $keyword !== null || $tags !== []
+                || $mightBound !== null || $keyword !== null || $tags !== [] || $anyTags !== []
                 // 355.9.a — un joueur n'est ni exclu par « *another* » (aucun texte du corpus ne
                 // l'écrit) ni désigné « *jusqu'à N* » : les deux critères de la task-132 sont des
                 // critères d'OBJET comme les onze au-dessus. Le TROISIÈME (`sameLocation`) n'a pas
@@ -566,7 +576,7 @@ final readonly class TargetRequirement
             throw new \LogicException('Rule 355.9.a: a target is sought on the Chain or in a zone, never both.');
         }
 
-        if ($cardTypeIds === [] && $zone === null && $tags === []) {
+        if ($cardTypeIds === [] && $zone === null && $tags === [] && $anyTags === []) {
             // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
             // serait jamais jouable — un refus de compilation est la réponse, pas un objet vide.
             //
@@ -727,7 +737,14 @@ final readonly class TargetRequirement
             }
         }
 
-        return true;
+        // 150.2 (task-185) — `#lun-de-ces-tags` : un seul suffit.
+        return $this->anyTags === [] || array_intersect($this->anyTags, $tags) !== [];
+    }
+
+    /** Cette clause lit-elle un TAG de la candidate ? — la garde de ses lecteurs, qui paient la lecture. */
+    public function readsTags(): bool
+    {
+        return $this->tag !== null || $this->tags !== [] || $this->anyTags !== [];
     }
 
     /**
@@ -1018,6 +1035,11 @@ final readonly class TargetRequirement
         // 818.3 (task-167) — absente sauf posée.
         if ($this->equipped) {
             $shape['equipped'] = true;
+        }
+
+        // 150.2 (task-185) — `#lun-de-ces-tags`, absente sauf posée.
+        if ($this->anyTags !== []) {
+            $shape['anyTags'] = $this->anyTags;
         }
 
         // 355.13 / 355.11 (task-161) — la même stance : absentes sauf posées.

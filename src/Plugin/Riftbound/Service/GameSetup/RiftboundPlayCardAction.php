@@ -1667,7 +1667,10 @@ final readonly class RiftboundPlayCardAction
                 $seatIndex,
                 $instanceId,
                 // 356.4.f (task-156) — « *for each killed this way* » : la mort compte pour la remise.
-                countsTowardDiscount: $this->activationCostChoice->killsAnyNumber($board, $suspended),
+                // 356.4.b / 206 (task-185) — ou la remise lit le coût de l'objet tué.
+                countsTowardDiscount: $this->activationCostChoice->recordsTheKill($board, $suspended),
+                // 355.2.b / 822.3.a (task-185) — `ChainItem` `#le-lieu-du-tue`.
+                notesItsLocation: $this->activationCostChoice->notesTheKilledLocation($board, $suspended),
             ),
             ActivationCostComponent::SpendBuff => $this->playCard->spendBuffForCost(
                 $board,

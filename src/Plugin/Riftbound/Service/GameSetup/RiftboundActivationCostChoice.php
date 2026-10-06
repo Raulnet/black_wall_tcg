@@ -144,6 +144,39 @@ final readonly class RiftboundActivationCostChoice
      * {@see \App\Plugin\Riftbound\Game\Play\ActivationKill} `#any-number`). C'est ce qui décide de
      * l'entrée `keep` et de l'inscription de chaque mort sur l'item.
      */
+    /**
+     * **356.4 — la mort de l'objet désigné doit-elle s'inscrire sur l'item ?** — pour un Kill « *any
+     * number* » (`#tues-pour-payer`), et pour un coût de CARTE dont la remise lit le coût de l'objet tué
+     * (task-185, `CardAdditionalCost` `#le-cout-de-lobjet-tue`).
+     */
+    public function recordsTheKill(Boardgame $board, SuspendedResolution $suspended): bool
+    {
+        if ($this->killsAnyNumber($board, $suspended)) {
+            return true;
+        }
+
+        $item = $board->chain()->oldestPending();
+        $source = $board->findCard($suspended->sourceInstanceId());
+
+        return $item !== null && $source !== null && $item->sourceAbilityIndex === null
+            && $this->costsOf($board, $suspended)?->componentDueAt($suspended->remaining) === ActivationCostComponent::Kill
+            && $this->effects->cardAdditionalCostOf($source->cardId)?->reducesByKilledCost === true;
+    }
+
+    /**
+     * **355.2.b / 822.3.a — la Location de l'objet tué doit-elle s'inscrire sur l'item ?** (task-185,
+     * `CardAdditionalCost` `#vers-le-lieu-du-tue`).
+     */
+    public function notesTheKilledLocation(Boardgame $board, SuspendedResolution $suspended): bool
+    {
+        $item = $board->chain()->oldestPending();
+        $source = $board->findCard($suspended->sourceInstanceId());
+
+        return $item !== null && $source !== null && $item->sourceAbilityIndex === null
+            && $this->costsOf($board, $suspended)?->componentDueAt($suspended->remaining) === ActivationCostComponent::Kill
+            && $this->effects->cardAdditionalCostOf($source->cardId)?->permitsTheKilledLocation === true;
+    }
+
     public function killsAnyNumber(Boardgame $board, SuspendedResolution $suspended): bool
     {
         $costs = $this->costsOf($board, $suspended);

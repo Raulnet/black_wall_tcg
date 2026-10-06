@@ -1759,43 +1759,7 @@ parameters:
 			path: src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php
 
 		-
-			message: '#^Method App\\Plugin\\Riftbound\\Ast\\Grammar\\SequenceEffectParser\:\:tryParseDefenderMustKillOwnUnitHere\(\) has parameter \$sentence with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php
-
-		-
-			message: '#^Method App\\Plugin\\Riftbound\\Ast\\Grammar\\SequenceEffectParser\:\:tryParseDefenderMustKillOwnUnitHere\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php
-
-		-
-			message: '#^Method App\\Plugin\\Riftbound\\Ast\\Grammar\\SequenceEffectParser\:\:tryParseEachOpponentMustKillOwnUnit\(\) has parameter \$sentence with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php
-
-		-
-			message: '#^Method App\\Plugin\\Riftbound\\Ast\\Grammar\\SequenceEffectParser\:\:tryParseEachOpponentMustKillOwnUnit\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php
-
-		-
 			message: '#^Method App\\Plugin\\Riftbound\\Ast\\Grammar\\SequenceEffectParser\:\:tryParseEachPlayerCategoryChoose\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php
-
-		-
-			message: '#^Method App\\Plugin\\Riftbound\\Ast\\Grammar\\SequenceEffectParser\:\:tryParseEachPlayerMustKillOwnUnit\(\) has parameter \$sentence with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php
-
-		-
-			message: '#^Method App\\Plugin\\Riftbound\\Ast\\Grammar\\SequenceEffectParser\:\:tryParseEachPlayerMustKillOwnUnit\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php
@@ -2019,7 +1983,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$tokens of method App\\Plugin\\Riftbound\\Ast\\Grammar\\SequenceEffectParser\:\:canonicalWords\(\) expects list\<App\\Plugin\\Riftbound\\Ast\\Lexing\\LexicalToken\>, array given\.$#'
 			identifier: argument.type
-			count: 5
+			count: 2
 			path: src/Plugin/Riftbound/Ast/Grammar/SequenceEffectParser.php
 
 		-

@@ -1167,7 +1167,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // ({@see TargetRequirement} `#le-onzieme`) passent par le MÊME prédicat : aucune clause de
         // ciblage n'écrit les seconds aujourd'hui, et les lire ici est ce qui empêche qu'une
         // population décrite par étiquette soit un jour désignée sans son critère.
-        if (($requirement->tag !== null || $requirement->tags !== [])
+        if ($requirement->readsTags()
             && !$requirement->admitsTags($this->printed->tagsOf($instance))
         ) {
             return false;

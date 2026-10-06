@@ -570,6 +570,13 @@ final readonly class RiftboundEffectCompiler
     /** 411.1 / 303.2.a — « *each player* » : le seul rôle FIXE que le corpus écrive sur une action. */
     private const EACH_PLAYER_ROLE = 'each_player';
 
+    /**
+     * 411.1 / 462 (task-185) — « *each opponent* », « *the defender* » : les rôles d'un siège AUTRE que
+     * le contrôleur qui accomplit une action (`EffectStep` `#les-adversaires-designent`). En Duel, le
+     * Defender d'un Combat où la source attaque est l'adversaire du contrôleur (462, 464.2.c.2).
+     */
+    private const OPPONENT_SEAT_ROLES = ['all_opponents', 'opponent'];
+
     /** 383 — le seul opérateur de comparaison que les filtres du corpus emploient (`#filtre`). */
     private const SUPPORTED_OPERATOR = 'greater_than_or_equal';
 
@@ -7359,10 +7366,12 @@ final readonly class RiftboundEffectCompiler
             $requirement->atBattlefield,
             $requirement->atSourceLocation,
             state: $requirement->state,
+            mightBound: $requirement->mightBound,
             tags: $requirement->tags,
             excludes: TargetExclusion::source(),
             inCombat: $requirement->inCombat,
             equipped: $requirement->equipped,
+            anyTags: $requirement->anyTags,
         ));
     }
 
@@ -7550,10 +7559,12 @@ final readonly class RiftboundEffectCompiler
             $requirement->atBattlefield,
             $requirement->atSourceLocation,
             state: $verb === 'exhaust' ? TargetState::Ready : $requirement->state,
+            mightBound: $requirement->mightBound,
             tags: $requirement->tags,
             excludes: TargetExclusion::source(),
             inCombat: $requirement->inCombat,
             equipped: $requirement->equipped,
+            anyTags: $requirement->anyTags,
         );
     }
 
@@ -8175,6 +8186,9 @@ final readonly class RiftboundEffectCompiler
                 // 383.3.a.3 / 411.1 — « *you and each opponent may … For each opponent who did, you …* »
                 // (`Card Sharp`, task-171, {@see EachSeatMayInstruction}) : deux nœuds, un geste.
                 $read = $read > 0 ? $read : $this->eachSeatMayInto($siblings, $taken, $steps, $bindings);
+                // 411.1 / 356.4.f.1 — « *each player must kill … If you paid my additional cost, you don't
+                // kill a unit this way* » (`Safety Inspector`, task-185, `#sauf-le-controleur-qui-a-paye`).
+                $read = $read > 0 ? $read : $this->exemptedEachSeatInto($siblings, $taken, $steps);
 
                 if ($read > 0) {
                     $taken += $read;
@@ -9172,6 +9186,8 @@ final readonly class RiftboundEffectCompiler
             atMostOfBound: $step->atMostOfBound,
             movesToOrFromBase: $step->movesToOrFromBase,
             othersChooseForTheController: $step->othersChooseForTheController,
+            onlyOpponentsDesignate: $step->onlyOpponentsDesignate,
+            controllerExemptWhen: $step->controllerExemptWhen,
             splitsItsAmount: $step->splitsItsAmount,
         );
     }
@@ -10298,9 +10314,49 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function killedByEachSeat(array $node, string $effectId): EffectStep
+    private function killedByEachSeat(array $node, string $effectId, ?BoardPredicate $controllerExemptWhen = null): EffectStep
     {
-        return $this->designatedByEachSeat($node, $effectId, ExecutableEffect::Kill, false);
+        return $this->designatedByEachSeat($node, $effectId, ExecutableEffect::Kill, false, $controllerExemptWhen);
+    }
+
+    /**
+     * <a id="sauf-le-controleur-qui-a-paye"></a>
+     * **411.1 / 356.4.f.1 — « *each player must kill one of their units. If you paid my additional
+     * cost, you don't kill a unit this way* »** (`Safety Inspector`, task-185) : deux nœuds, UN pas —
+     * le Kill de chaque siège, dont le contrôleur est exempté tant que la décision de l'étape 2 dit
+     * qu'il a payé (`EffectStep` `#le-controleur-exempte`, lue sur le fait `card_played` comme toute
+     * condition `paid_additional_cost`, {@see AdditionalCostWasPaid}). Toute autre forme rend zéro et
+     * garde son chemin.
+     *
+     * @param list<mixed>      $siblings
+     * @param list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function exemptedEachSeatInto(array $siblings, int $at, array &$steps): int
+    {
+        $action = $siblings[$at] ?? null;
+        $conditional = $siblings[$at + 1] ?? null;
+        $exemption = is_array($conditional) && is_array($conditional['then'] ?? null) ? $conditional['then'] : [];
+
+        if (!is_array($action) || !is_array($conditional)
+            || ($action['kind'] ?? null) !== 'action'
+            || ($action['effectId'] ?? null) !== ExecutableEffect::Kill->value
+            || ($action['source']['role'] ?? null) !== self::EACH_PLAYER_ROLE
+            || ($conditional['kind'] ?? null) !== 'conditional'
+            || ($conditional['else'] ?? null) !== null
+            || ($conditional['condition']['kind'] ?? null) !== 'named'
+            || ($conditional['condition']['conditionId'] ?? null) !== self::PAID_ADDITIONAL_COST
+            || ($exemption['kind'] ?? null) !== 'action_exemption'
+            || ($exemption['player']['role'] ?? null) !== self::CONTROLLER_ROLE
+            || ($exemption['actionEffectId'] ?? null) !== $action['effectId']
+        ) {
+            return 0;
+        }
+
+        $steps[] = $this->killedByEachSeat($action, ExecutableEffect::Kill->value, new AdditionalCostWasPaid());
+
+        return 2;
     }
 
     /**
@@ -10312,12 +10368,24 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function designatedByEachSeat(array $node, string $effectId, ExecutableEffect $effect, bool $may): EffectStep
-    {
+    private function designatedByEachSeat(
+        array $node,
+        string $effectId,
+        ExecutableEffect $effect,
+        bool $may,
+        ?BoardPredicate $controllerExemptWhen = null,
+    ): EffectStep {
         $target = is_array($node['target'] ?? null) ? $node['target'] : [];
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
         $types = is_array($filter['cardTypeIds'] ?? null) ? array_values(array_map(strval(...), $filter['cardTypeIds'])) : [];
+        // 359.3.f.1 (task-185) — « *one of their units HERE* » (`Atakhan`) : la Location de la source,
+        // le prédicat de tout « *here* » postnominal ({@see EachSeatDesignation} `#ici`).
+        $here = ($filter['namedConditions'] ?? null) === [self::TARGET_HERE];
         unset($filter['cardTypeIds']);
+
+        if ($here) {
+            unset($filter['namedConditions']);
+        }
 
         if ($types === []
             || ($target['determiner'] ?? null) !== self::SUPPORTED_DETERMINER
@@ -10354,9 +10422,12 @@ final readonly class RiftboundEffectCompiler
             $effect,
             // « *one of their units* » borne aux siens (`Cull the Weak`) ; « *a unit* » à n'importe
             // laquelle (`Whirlwind`) — le contrôleur relatif au siège qui désigne (740.1.a).
-            eachSeatDesignates: new TargetRequirement($types, $may ? null : TargetController::Friendly),
+            eachSeatDesignates: new TargetRequirement($types, $may ? null : TargetController::Friendly, atSourceLocation: $here),
             startsWithNextPlayer: $may,
             eachSeatMay: $may,
+            // 411.1 (task-185) — « *each opponent* », « *the defender* » (`#les-adversaires-designent`).
+            onlyOpponentsDesignate: in_array($node['source']['role'] ?? null, self::OPPONENT_SEAT_ROLES, true),
+            controllerExemptWhen: $controllerExemptWhen,
         );
     }
 
@@ -14572,7 +14643,11 @@ final readonly class RiftboundEffectCompiler
         }
 
         // 411.1 / 355.10.e — « *Each player kills one of their units* » (`#chaque-joueur-tue`).
-        if ($effect === ExecutableEffect::Kill && ($node['source']['role'] ?? null) === self::EACH_PLAYER_ROLE) {
+        // 411.1 (task-185) — « *each OPPONENT must kill …* », « *the DEFENDER must kill …* » : les
+        // autres sièges seuls (`EffectStep` `#les-adversaires-designent`).
+        if ($effect === ExecutableEffect::Kill
+            && in_array($node['source']['role'] ?? null, [self::EACH_PLAYER_ROLE, ...self::OPPONENT_SEAT_ROLES], true)
+        ) {
             return $this->killedByEachSeat($node, $effectId);
         }
 
@@ -17332,6 +17407,15 @@ final readonly class RiftboundEffectCompiler
 
         $mightBound = $boundsItsPrintedCost ? null : $this->targetMightBound($target, $effectId, $bindings);
 
+        // 708 (task-185) — « *Mighty* » est CONSOMMÉ par la borne (`#une-cible-mighty`) : `targetTypes()`
+        // ne le refuse donc plus, la discipline de `statComparisons` juste au-dessus.
+        if ($mightBound !== null && is_array($target['filter']['namedConditions'] ?? null)) {
+            $target['filter']['namedConditions'] = array_values(array_diff(
+                $target['filter']['namedConditions'],
+                [MightBoundShape::MIGHTY],
+            ));
+        }
+
         // 355.11 — un groupe suppose plusieurs désignations. `assertOnlyHere()` admet le prédicat
         // pour tous les nœuds de cible, donc c'est ici qu'un `each` ou une cible unique qui le
         // porterait est refusé par son nom : l'ignorer appliquerait l'instruction à des objets de
@@ -17501,7 +17585,9 @@ final readonly class RiftboundEffectCompiler
             atEventLocations: $bound['atEventLocations'],
             // 133.8.a (task-160) — « *a TEEMO unit* » : les tags imprimés qu'une cible exige
             // (`TargetRequirement` `#le-onzieme`), lus par le prédicat de la vue.
-            tags: $this->targetTags($target, $effectId),
+            tags: count($target['filter']['tags'] ?? []) > 1 ? [] : $this->targetTags($target, $effectId),
+            // 150.2 / 133.8.a (task-185) — `TargetRequirement` `#lun-de-ces-tags`.
+            anyTags: count($target['filter']['tags'] ?? []) > 1 ? $this->targetTags($target, $effectId) : [],
             // 108.3.e / 127.1 (task-160) — `TargetRequirement` `#la-zone-ou-le-board`, `#que-tu-possedes`.
             alsoOnBoard: $alsoOnBoard,
             ownedByChooser: $this->targetOwnedByChooser($target, $effectId),
@@ -17848,12 +17934,9 @@ final readonly class RiftboundEffectCompiler
         $printed = is_array($target['filter']['tags'] ?? null) ? $target['filter']['tags'] : [];
 
         // « *a Bird, Cat, Dog, or Poro* » (`Starhound`, unl-219) écrit une DISJONCTION dans la même
-        // liste, là où `TargetRequirement::$tags` les exige TOUS : plusieurs tags gardent le refus
-        // d'avant, par son nom, plutôt qu'une conjonction qui n'admettrait personne.
-        if (count($printed) > 1) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':filter:tags');
-        }
-
+        // liste : l'appelant range une liste à plusieurs éléments dans `TargetRequirement::$anyTags`
+        // (`#lun-de-ces-tags`, task-185) et jamais dans `$tags`, qui les exige TOUS. Aucun texte du
+        // corpus n'exige deux tags ensemble.
         foreach ($printed as $label) {
             $tags[] = (is_string($label) ? TagVocabulary::originIdOf($label) : null) ?? throw new EffectNotCompilable(
                 EffectCompilationRefusal::TargetingEffect,
@@ -18151,6 +18234,22 @@ final readonly class RiftboundEffectCompiler
     private function targetMightBound(array $target, string $effectId, array $bindings): ?MightBound
     {
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        // <a id="une-cible-mighty"></a>
+        // 708 / 710 (task-185) — « *kill a friendly [Mighty] unit* » (`Sacrifice`) : « *Mighty* » EST
+        // une borne de Might (« *as long as its Might is 5 or greater* »), lue sur la Might COURANTE
+        // d'un objet du Board comme toute autre ({@see MightBound::mighty()}). Une seconde borne écrite
+        // en chiffres sur le même filtre décrirait un « et » que le corpus n'écrit pas : refusée.
+        if (in_array(MightBoundShape::MIGHTY, is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [], true)) {
+            if (($filter['statComparisons'] ?? []) !== []) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    $effectId . ':filter:namedConditions:' . MightBoundShape::MIGHTY . ':statComparisons',
+                );
+            }
+
+            return MightBound::mighty();
+        }
 
         try {
             return MightBoundShape::read($filter, $bindings);

@@ -57,6 +57,10 @@ final readonly class EachSeatDesignation
      * @param int|null     $describedFor  740.1.a — le siège du point de vue duquel le contrôleur se
      *                                    lit, `null` pour le siège qui désigne
      * @param list<string> $alreadyChosen « *that hasn't been chosen for this spell* »
+     * @param string|null  $nearSource    <a id="ici"></a> 359.3.f.1 (task-185) — « *one of their units
+     *                                    HERE* » (`Atakhan`) : la source dont la Location borne la
+     *                                    population ; une source qui n'est plus à aucune Location n'a
+     *                                    pas d'« ici », donc rien n'est admis
      *
      * @return list<CardInstance>
      */
@@ -66,8 +70,10 @@ final readonly class EachSeatDesignation
         TargetRequirement $requirement,
         ?int $describedFor = null,
         array $alreadyChosen = [],
+        ?string $nearSource = null,
     ): array {
         $viewpoint = $describedFor ?? $seatIndex;
+        $here = $nearSource === null ? null : $game->locationOf($nearSource);
 
         // 411.1 — « *2 cards in THEIR hands* » (`Divine Judgment`, task-162, `#une-main-gardee`) : la
         // main du siège qui désigne, zone privée (108.7) — la seule population hors du Board.
@@ -100,6 +106,7 @@ final readonly class EachSeatDesignation
                 $card->controllerIndex(),
             ) ?? true)
                 && !in_array($card->instanceId, $alreadyChosen, true)
+                && ($nearSource === null || ($here !== null && $game->locationOf($card->instanceId) === $here))
                 && array_filter(
                     $this->printed->cardTypesOf($card),
                     static fn (string $type): bool => $requirement->admitsType($type),

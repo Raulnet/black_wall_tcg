@@ -71,17 +71,10 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
     private const SHAPES = [
         'additional_cost:applies_to_other' => 1,
         // task-156 — le Kill et l'épuisement qui DÉSIGNENT se lisent (`AdditionalCostShape`
-        // `#tuer-ou-epuiser`) : `Cruel Patron` et `Meditation` sont sortis, `Heedless Resurrection`
-        // et `Zaun Punk` tombent sur un motif plus loin, `Clockwork Keeper` (`:resource:action`) est
-        // sorti par sa conséquence. Restent `Sacrifice` (« *[Mighty]* ») et les trois `Bard` (« *your
-        // legend* », un `each`).
-        'additional_cost:mandatory:kill' => 1,
-        'additional_cost:mandatory:kill:action' => 1,
-        // **Task-166** — `Bard, Mercurial` ×3 a quitté cette ligne : « *exhaust your legend* » se lit
-        // (103.1), et la carte descend sur la destination de son Move (`move:to:battlefield:filter:is_open`).
-        // task-156 T2 — `Commander Ledros` est sorti (« *any number* » + « *for each killed this
-        // way* », `AdditionalCostShape` `#pour-chaque-tue`) ; reste `Atakhan` (deux remises).
-        'additional_cost:optional:kill:cost_modifier' => 1,
+        // `#tuer-ou-epuiser`). **Task-185** — les trois dernières lignes de Kill sont sorties :
+        // `Sacrifice` (« *[Mighty]* », 708 — `RiftboundEffectCompiler` `#une-cible-mighty`), `Stalking
+        // Wolf` (« *You may play me to its battlefield* », 822.3.a — `CardAdditionalCost`
+        // `#vers-le-lieu-du-tue`) et `Atakhan` (deux remises par composante, 206 — `#le-cout-de-lobjet-tue`).
         // task-151 — `Wallop` et `Call to Glory` sont sortis (`AdditionalCostShape`
         // `#le-buff-se-lit-ici`) ; task-160 — `Kraken Hunter` aussi (« *any number* », 355.13, et
         // « *for each buff you spend* », `#pour-chaque-buff-depense`) : la ligne a disparu.
@@ -122,7 +115,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
 
         // La somme d'abord : c'est elle qui dit qu'aucune carte n'a été perdue en chemin, et une
         // ligne qui manquerait la ferait tomber avant que le tableau ne dise laquelle.
-        self::assertSame(6, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
+        self::assertSame(3, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
         self::assertSame(self::SHAPES, $counts, 'rule 356.2 : chaque forme du corpus porte son nom');
     }
 
@@ -184,7 +177,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
             ++$refused;
         }
 
-        self::assertSame(6, $refused, 'les 6 qui restent refusées sous ce motif le sont toutes');
+        self::assertSame(3, $refused, 'les 3 qui restent refusées sous ce motif le sont toutes');
     }
 
     /**

@@ -213,10 +213,14 @@ final class AdditionalCostShape
             return new CardAdditionalCost($optional, $costs);
         }
 
+        if (is_array($consequence) && array_is_list($consequence)) {
+            // 356.4.b / 206 (task-185) — `Atakhan` (unl-170-219) écrit DEUX remises liées au même coût,
+            // une par COMPOSANTE (356.4.c : chacune s'applique à la sienne, donc aucune ne plafonne
+            // l'autre) : « *[1] less for each Energy it costs and [Order] less for each Power it costs* ».
+            return self::withKilledCostReduction($optional, $costs, $consequence, $node);
+        }
+
         if (!is_array($consequence) || !is_string($consequence['kind'] ?? null)) {
-            // 356.4.f.1 — `Atakhan` (unl-170-219) écrit DEUX remises liées au même coût. Les
-            // sommer demanderait de savoir laquelle plafonne l'autre (356.4.c.1), ce que la liste
-            // ne dit pas ({@see self::consequenceOf()} `#une-liste`).
             return null;
         }
 
@@ -233,9 +237,17 @@ final class AdditionalCostShape
             // 369.3 / 805.6 (task-183) — « *If you do, I enter ready* » : la grammaire l'écrit `ready`
             // de soi, et c'est un remplacement de l'entrée, jamais un redressement après coup
             // ({@see CardAdditionalCost} `#entrer-pret`).
-            'action' => self::readiesItself($consequence)
-                ? ($optional ? new CardAdditionalCost($optional, $costs, entersReady: true) : null)
-                : self::withConsequence($optional, $costs, $consequence, $readers),
+            'action' => match (true) {
+                self::readiesItself($consequence) => $optional ? new CardAdditionalCost($optional, $costs, entersReady: true) : null,
+                // 355.2.b / 822.3.a (task-185) — « *You may play me to its battlefield* » ({@see
+                // CardAdditionalCost} `#vers-le-lieu-du-tue`).
+                self::playsItselfWhereTheKilledWas($consequence, $node, $costs) => new CardAdditionalCost(
+                    $optional,
+                    $costs,
+                    permitsTheKilledLocation: true,
+                ),
+                default => self::withConsequence($optional, $costs, $consequence, $readers),
+            },
             default => null,
         };
     }
@@ -277,6 +289,74 @@ final class AdditionalCostShape
                 reducesPerKill: $perKill,
                 reducesPerSpentBuff: $perSpentBuff,
             );
+    }
+
+    /**
+     * <a id="le-cout-de-lobjet-tue"></a>
+     * **356.4.b / 206 — la remise lue sur le coût IMPRIMÉ de l'objet que le coût a tué** (task-185,
+     * `Atakhan` : « *I cost [1] less for each Energy it costs and [Order] less for each Power it
+     * costs* »), ou `null` quand la liste n'est pas cette forme.
+     *
+     * Chaque entrée est un `cost_modifier` de la carte elle-même, lié à la liaison du Kill
+     * (`linkedCostBinding`, 359.3.e.14), d'un montant constant sur UNE composante — l'Energy sans
+     * domaine, ou le Power d'un domaine. Les deux se rangent dans un seul `CardCost` par composante
+     * ({@see CardAdditionalCost} `#le-cout-de-lobjet-tue`) ; deux entrées sur la même composante, un
+     * compte, un plancher ou un Kill « *any number* » rendent `null`.
+     *
+     * @param list<mixed>          $consequence
+     * @param array<string, mixed> $node
+     */
+    private static function withKilledCostReduction(bool $optional, ActivationCosts $costs, array $consequence, array $node): ?CardAdditionalCost
+    {
+        $binding = null;
+
+        foreach (self::partsOf($node) as $part) {
+            if (($part['kind'] ?? null) === 'kill') {
+                $binding = $part['target']['bindingId'] ?? null;
+            }
+        }
+
+        if ($costs->kill === null || $costs->kill->anyNumber || !is_string($binding)) {
+            return null;
+        }
+
+        $energy = 0;
+        $power = 0;
+        $domains = [];
+
+        foreach ($consequence as $entry) {
+            $per = is_array($entry) ? ($entry['reductionPerMatch'] ?? null) : null;
+
+            if (!is_array($entry) || !is_array($per) || ($entry['kind'] ?? null) !== 'cost_modifier'
+                || ($entry['linkedCostBinding'] ?? null) !== $binding
+                || ($entry['appliesTo'] ?? null) !== 'own_play_cost'
+                || ($entry['direction'] ?? 'decrease') !== 'decrease'
+                || ($entry['reductionIsChoice'] ?? null) === true
+                || ($entry['countedBy'] ?? null) !== null || ($entry['minimumCost'] ?? null) !== null
+                || ($entry['appliesToFilter'] ?? null) !== null
+                || !is_int($per['amount'] ?? null) || $per['amount'] < 1
+            ) {
+                return null;
+            }
+
+            $domain = $per['domain'] ?? null;
+
+            if (($per['resource'] ?? null) === 'energy' && $domain === null && $energy === 0) {
+                $energy = $per['amount'];
+            } elseif (($per['resource'] ?? null) === 'power' && is_string($domain) && $power === 0) {
+                $power = $per['amount'];
+                $domains = [$domain];
+            } else {
+                return null;
+            }
+        }
+
+        return new CardAdditionalCost(
+            $optional,
+            $costs,
+            reduction: new CardCost($energy, $power, $domains),
+            reducesByKilledCost: true,
+        );
     }
 
     /**
@@ -501,6 +581,34 @@ final class AdditionalCostShape
             'return' => new ActivationReturn($requirement),
             default => new ActivationExhaust($requirement),
         };
+    }
+
+    /**
+     * 355.2.b (task-185) — « *You may play me to ITS battlefield* » : la conséquence est-elle le jeu de
+     * la carte elle-même vers la Location de l'objet que le Kill de ce coût désigne (359.3.e.14) ?
+     *
+     * @param array<string, mixed> $consequence
+     * @param array<string, mixed> $node
+     */
+    private static function playsItselfWhereTheKilledWas(array $consequence, array $node, ActivationCosts $costs): bool
+    {
+        $binding = null;
+
+        foreach (self::partsOf($node) as $part) {
+            if (($part['kind'] ?? null) === 'kill') {
+                $binding = $part['target']['bindingId'] ?? null;
+            }
+        }
+
+        $location = is_array($consequence['toZone']['location'] ?? null) ? $consequence['toZone']['location'] : [];
+
+        return $costs->kill !== null && !$costs->kill->anyNumber && is_string($binding)
+            && ($consequence['effectId'] ?? null) === 'play'
+            && ($consequence['target']['reference']['role'] ?? null) === 'self'
+            && ($consequence['toZone']['zoneId'] ?? null) === 'battlefield'
+            && ($location['reference']['role'] ?? null) === 'target_binding'
+            && ($location['reference']['targetBindingId'] ?? null) === $binding
+            && ($consequence['_unparsedContext'] ?? []) === [];
     }
 
     /**

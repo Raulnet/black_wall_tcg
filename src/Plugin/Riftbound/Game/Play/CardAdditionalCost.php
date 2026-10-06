@@ -114,6 +114,28 @@ final readonly class CardAdditionalCost
          * toujours offert.
          */
         public ?BoardPredicate $condition = null,
+        /**
+         * <a id="le-cout-de-lobjet-tue"></a>
+         * **356.4.b / 206 — « *If you do, I cost [1] less for each Energy IT costs and [Order] less for
+         * each Power it costs* »** (task-185, `Atakhan`) : la remise vaut `$reduction` PAR point du coût
+         * IMPRIMÉ de l'objet que ce coût a tué (206 : un effet qui lit un coût lit l'imprimé) — l'Energy
+         * pour la composante Energy, le Power pour la composante Power. L'objet est celui que l'item a
+         * inscrit au moment de sa mort ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem}
+         * `#tues-pour-payer`). Sans item — l'offre chiffre une carte en main —, personne n'est mort : la
+         * forme déclarée se chiffre au prix de la forme nue, moins que la carte.
+         */
+        public bool $reducesByKilledCost = false,
+        /**
+         * <a id="vers-le-lieu-du-tue"></a>
+         * **355.2.b / 822.3.a — « *You may play me to its battlefield (even if you don't have other units
+         * there)* »** (task-185, `Stalking Wolf`) : une permission de Location que la carte écrit, dont la
+         * case est celle que l'objet TUÉ par ce coût occupait (`ChainItem` `#le-lieu-du-tue`). Elle est
+         * lue À LA FINALISATION, là où la 822.3 retire la case qu'`[Ambush]` ne donne plus : la 822.3.a
+         * dit que d'autres permissions la gardent valide. L'offre ne l'ÉTEND pas — la case est déjà
+         * offerte par Ambush tant que l'objet désigné y est (822.1.b) ; une carte qui porterait cette
+         * permission sans Ambush serait offerte moins que son texte, jamais plus.
+         */
+        public bool $permitsTheKilledLocation = false,
     ) {
     }
 

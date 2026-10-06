@@ -178,6 +178,17 @@ final class ChainItem implements \JsonSerializable
     public const NOTED_MIGHT_PREFIX = 'noted_might';
 
     /**
+     * <a id="le-lieu-du-tue"></a>
+     * **355.2.b / 822.3.a — la Location que l'objet tué pour payer occupait AU MOMENT de sa mort**
+     * (task-185, schéma 1.82, `Stalking Wolf` : « *You may play me to its battlefield (even if you don't
+     * have other units there)* »). Une clef (`additional_kill_location` → `battlefield:N` ou `base:N`),
+     * écrite par `PlayCard::killForCost()` AVANT le Kill, et relue par la garde de la 822.3 à la
+     * finalisation : l'objet est au Trash quand la question se pose, et rien d'autre ne dirait où il
+     * était.
+     */
+    public const ADDITIONAL_KILL_LOCATION = 'additional_kill_location';
+
+    /**
      * <a id="la-carte-defaussee"></a>
      * **422.1.a / 387.1.b — la carte que la défausse d'un rang a envoyée au Trash** (task-181, schéma
      * 1.79, `Hwei, Brooding Painter` : « *based on the discarded card's type* »). Une clef par carte
@@ -832,6 +843,33 @@ final class ChainItem implements \JsonSerializable
         ));
     }
 
+    /**
+     * 356.4.b / 206 (task-185) — l'objet que cet item a tué le PREMIER pour payer son coût additionnel
+     * (`#tues-pour-payer`), `null` quand il n'en a tué aucun.
+     */
+    public function firstKilledForAdditionalCost(): ?string
+    {
+        $killed = $this->choices[self::ADDITIONAL_KILL_PREFIX . ':0'] ?? null;
+
+        return is_string($killed) ? $killed : null;
+    }
+
+    /** 355.2.b / 822.3.a — `#le-lieu-du-tue`, `null` quand aucun objet tué n'a laissé de Location. */
+    public function killedLocationForAdditionalCost(): ?string
+    {
+        $location = $this->choices[self::ADDITIONAL_KILL_LOCATION] ?? null;
+
+        return is_string($location) ? $location : null;
+    }
+
+    /** 355.2.b / 822.3.a — `#le-lieu-du-tue` : écrite une fois, au premier objet tué. */
+    public function recordKilledLocationForAdditionalCost(string $location): void
+    {
+        if (!array_key_exists(self::ADDITIONAL_KILL_LOCATION, $this->choices)) {
+            $this->choose(self::ADDITIONAL_KILL_LOCATION, $location);
+        }
+    }
+
     /** 356.4.f — `#tues-pour-payer` : l'objet tué, inscrit sous le rang suivant. */
     public function recordKilledForAdditionalCost(string $instanceId): void
     {
@@ -1008,6 +1046,13 @@ final class ChainItem implements \JsonSerializable
             // est la lecture EXACTE : le compilateur refusait `additional_cost:optional:spend_buff:cost_modifier`.
             if (str_starts_with((string) $key, self::ADDITIONAL_SPEND_BUFF_PREFIX . ':') && !is_string($value)) {
                 throw new \UnexpectedValueException(sprintf('Rule 702.2.b: "%s" does not name a unit.', $key));
+            }
+
+            // 355.2.b / 822.3.a (schéma 1.82) — `#le-lieu-du-tue`. Absente d'un état 1.81, et « aucun
+            // objet tué n'a laissé de Location » en est la lecture EXACTE : le compilateur refusait
+            // `additional_cost:mandatory:kill:action`.
+            if ($key === self::ADDITIONAL_KILL_LOCATION && !is_string($value)) {
+                throw new \UnexpectedValueException(sprintf('Rule 822.3.a: "%s" does not name a Location.', $key));
             }
 
             // 808.1.d.3 (schéma 1.69) — `#la-might-notee`. Absente d'un état 1.68, et « rien de

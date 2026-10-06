@@ -658,7 +658,7 @@ final readonly class PlayCard
         // 822.3 — « *before Finalization completes* », donc AVANT le paiement comme avant la
         // finalisation : ce moteur ne sait pas défaire un paiement à moitié fait (`#avant`), et
         // dépenser des runes pour une pose que la règle refuse serait exactement ça.
-        $this->assertAmbushStillGrants($game, $item, $ambushes);
+        $this->assertAmbushStillGrants($game, $item, $ambushes, $cardAdditional);
 
         // **Étape 3 (356)** — le Total Cost, et il est déterminé ICI plutôt que reçu : l'imprimé
         // arrive du corpus, les additionnels se lisent sur l'item qui les a déclarés à l'étape 2
@@ -2600,8 +2600,13 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException 416.3 / 337.1 — rien n'attend, pas ce siège, ou pas cet objet
      */
-    public function killForCost(Boardgame $game, int $seatIndex, string $instanceId, bool $countsTowardDiscount = false): CardInstance
-    {
+    public function killForCost(
+        Boardgame $game,
+        int $seatIndex,
+        string $instanceId,
+        bool $countsTowardDiscount = false,
+        bool $notesItsLocation = false,
+    ): CardInstance {
         $suspended = $this->assertPayingActivationCost($game, $seatIndex);
         $card = $game->findCard($instanceId);
 
@@ -2621,6 +2626,12 @@ final readonly class PlayCard
         // qui peut être remplacé (357.2.a : un coût remplacé reste payé).
         if ($countsTowardDiscount) {
             $game->chain()->oldestPending()?->recordKilledForAdditionalCost($instanceId);
+        }
+
+        // 355.2.b / 822.3.a (task-185) — `ChainItem` `#le-lieu-du-tue` : où l'objet était, lu AVANT le
+        // Kill, pour la garde de la 822.3 à la finalisation.
+        if ($notesItsLocation) {
+            $game->chain()->oldestPending()?->recordKilledLocationForAdditionalCost((string) $game->locationOf($instanceId));
         }
 
         $this->kill->byInstruction($game, $card);
@@ -3468,7 +3479,12 @@ final readonly class PlayCard
 
         // `EffectStep` `#les-autres-choisissent` (task-161) — « *each OTHER player* » : le contrôleur
         // ne désigne rien.
-        if ($step->othersChooseForTheController) {
+        // `EffectStep` `#les-adversaires-designent` (task-185) — « *each OPPONENT* », « *the defender* » ;
+        // `#le-controleur-exempte` — « *If you paid my additional cost, you don't kill a unit this way* »,
+        // lu sur la charge utile du fait qui a fait partir la capacité.
+        if ($step->othersChooseForTheController || $step->onlyOpponentsDesignate
+            || $step->controllerExemptWhen?->isSatisfiedBy($game, $item->controllerIndex, $item->sourceInstanceId(), $item->facts) === true
+        ) {
             $order = array_values(array_filter(
                 $order,
                 static fn (int $seat): bool => $seat !== $item->controllerIndex,
@@ -3784,16 +3800,22 @@ final readonly class PlayCard
      * `EffectStep` `#les-autres-choisissent` — d'où se lit la population d'un siège qui désigne : son
      * propre point de vue, ou celui du contrôleur du sort sans les objets déjà désignés à ce rang.
      *
-     * @return array{describedFor: int|null, alreadyChosen: list<string>}
+     * 359.3.f.1 (task-185) — « *one of their units HERE* » (`Atakhan`) : la source dont la Location
+     * borne la population, quand la clause le dit ({@see EachSeatDesignation} `#ici`).
+     *
+     * @return array{describedFor: int|null, alreadyChosen: list<string>, nearSource: string|null}
      */
     public static function eachSeatViewpoint(ChainItem $item, EffectStep $step, int $stepIndex): array
     {
+        $nearSource = $step->eachSeatDesignates?->atSourceLocation === true ? $item->sourceInstanceId() : null;
+
         return $step->othersChooseForTheController
             ? [
                 'describedFor' => $item->controllerIndex,
                 'alreadyChosen' => EachSeatDesignation::chosenAt($item->choices(), $stepIndex),
+                'nearSource' => $nearSource,
             ]
-            : ['describedFor' => null, 'alreadyChosen' => []];
+            : ['describedFor' => null, 'alreadyChosen' => [], 'nearSource' => $nearSource];
     }
 
     /**
@@ -6517,8 +6539,12 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException
      */
-    private function assertAmbushStillGrants(Boardgame $game, ChainItem $item, bool $ambushes): void
-    {
+    private function assertAmbushStillGrants(
+        Boardgame $game,
+        ChainItem $item,
+        bool $ambushes,
+        ?CardAdditionalCost $cardAdditional = null,
+    ): void {
         if (!$ambushes) {
             return;
         }
@@ -6549,6 +6575,15 @@ final readonly class PlayCard
         }
 
         if ($this->ambush->grants($game, $item->controllerIndex, $location)) {
+            return;
+        }
+
+        // 822.3.a / 355.2.b (task-185) — « *You may play me to its battlefield (even if you don't have
+        // other units there)* » : la permission que la carte écrit garde la case de l'objet tué pour
+        // payer (`CardAdditionalCost` `#vers-le-lieu-du-tue`).
+        if ($cardAdditional?->permitsTheKilledLocation === true
+            && $item->killedLocationForAdditionalCost() === $location->id()
+        ) {
             return;
         }
 

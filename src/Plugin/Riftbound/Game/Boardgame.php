@@ -1311,8 +1311,14 @@ final class Boardgame implements \JsonSerializable
      * payload 1.80 se lit « ***aucun lieu n'a été ajouté*** », lecture EXACTE : le compilateur refusait
      * `create_token:battlefield`. La relecture **LÈVE** sur un lieu au-delà du compte du Mode qui n'est pas un
      * jeton (170.2.b : les Battlefields d'origine sont établis au début de la partie).
+     *
+     * **1.82** (task-185, [ADR 0117](../../../../docs/adr/0117-schema-1-82-le-lieu-du-tue-et-le-tag-choisi.md)) —
+     * la clef d'item `additional_kill_location` (355.2.b / 822.3.a, la Location que l'objet tué pour payer
+     * occupait à sa mort, `ChainItem` `#le-lieu-du-tue` : `Stalking Wolf`). Un payload 1.81 se lit « ***aucun
+     * objet tué n'a laissé de Location*** », lecture EXACTE : le compilateur refusait
+     * `additional_cost:mandatory:kill:action`. La relecture **LÈVE** sur une valeur qui n'est pas une chaîne.
      */
-    public const SCHEMA_VERSION = '1.81';
+    public const SCHEMA_VERSION = '1.82';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

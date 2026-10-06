@@ -246,6 +246,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-137-219',
         'unl-143-219',
         'unl-143a-219',
+        // task-185 — Atakhan : « the defender must kill one of their units here » (411.1).
+        'unl-170-219',
         'unl-176-219',
         'unl-176a-219',
         'ven-009-166',
@@ -1832,6 +1834,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-161-219',
         'unl-162-219',
         'unl-163-219',
+        // task-185 — Sacrifice : son coût tue une unité amie [Mighty] (708), et l'unité posée en est une.
+        'unl-173-219',
         'unl-175-219',
         'unl-188-219',
         'unl-194-219',
@@ -2034,6 +2038,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `riftbound:effects:coverage` la compte jouable parce qu'il balaie autrement — c'est
         // exactement l'écart que `#deux-listes` décrit, sur une carte de plus.
         'unl-095-219',   // Grim Resolve — `combat_won`, lié à la cible (359.3.e.14)
+        // task-185 — Sacrifice : le coût désigne une unité amie [Mighty], que seule l'unité posée satisfait.
+        'unl-173-219',
         'unl-175-219',
         // 757 (task-100) — `Twilight Shroud` : « *Give a friendly unit +1 [M]. It can't be chosen
         // by enemy spells and abilities this turn.* » Le droit retiré par un EFFET (schéma 1.43),

@@ -224,23 +224,9 @@ final class SequenceEffectParser
                 continue;
             }
 
-            $eachPlayerKill = $this->tryParseEachPlayerMustKillOwnUnit($sentence);
-            if ($eachPlayerKill !== null) {
-                $steps[] = $eachPlayerKill;
-                $i++;
-                continue;
-            }
-
-            $defenderKill = $this->tryParseDefenderMustKillOwnUnitHere($sentence);
-            if ($defenderKill !== null) {
-                $steps[] = $defenderKill;
-                $i++;
-                continue;
-            }
-
-            $eachOpponentKill = $this->tryParseEachOpponentMustKillOwnUnit($sentence);
-            if ($eachOpponentKill !== null) {
-                $steps[] = $eachOpponentKill;
+            $performedBySeats = $this->tryParsePlayersMustActOnOneOfTheirs($sentence);
+            if ($performedBySeats !== null) {
+                $steps[] = $performedBySeats;
                 $i++;
                 continue;
             }
@@ -5310,23 +5296,6 @@ final class SequenceEffectParser
     }
 
     /**
-     * "each player must kill one of their units." (Safety Inspector,
-     * unl-164-219, the only corpus card with this shape) - a MANDATORY
-     * distributive action: every player kills one of THEIR OWN units. Modeled
-     * as a ForEachEffectNode over each_player (the same each_player iteration
-     * Divine Judgment's tryParseEachPlayerCategoryChoose already uses) whose
-     * body is a plain kill ActionEffectNode; "their" scopes ownership of the
-     * killed unit to the ITERATED player via the filter's controllerRef
-     * (role='each_player', schema 2.115) rather than the ability-relative
-     * friendly/enemy 'controller' enum. Distinct from EachPlayerOptionalActionNode
-     * ("you and each opponent MAY..."), which is a per-player CHOICE to act;
-     * this is mandatory. The controller's exemption ("If you paid my additional
-     * cost, you don't kill a unit this way.") is a SEPARATE sibling sentence,
-     * built into an ActionExemptionNode via parseWithPossiblePronounSubject.
-     *
-     * @param list<LexicalToken> $sentence
-     */
-    /**
      * "Each player chooses a unit they control. Kill the rest." (Cataclysmic
      * Duel, ven-090-166, the only corpus card with this shape).
      *
@@ -5338,8 +5307,7 @@ final class SequenceEffectParser
      * The Choose is distributive (each player picks their own, "they
      * control"), so it is a for_each over each_player with
      * SelectorFilterNode.controllerRef scoping ownership to the player being
-     * iterated - the same pair unl-164-219's "each player must kill one of
-     * their units" already established. The kill then targets every unit
+     * iterated (schema 2.115). The kill then targets every unit
      * with excludes pointing at the Choose's bindingId, which is precisely
      * what that field's own $comment describes ("role='target_binding'
      * excludes a target already chosen earlier in the same ability").
@@ -5393,129 +5361,65 @@ final class SequenceEffectParser
         return 2;
     }
 
-    private function tryParseEachPlayerMustKillOwnUnit(array $sentence): ?array
-    {
-        if ($this->canonicalWords($sentence) !== ['each', 'player', 'must', 'kill', 'one', 'of', 'their', 'unit']) {
-            return null;
-        }
-
-        $killTarget = [
-            'bindingId' => null,
-            'determiner' => 'a',
-            'quantity' => null,
-            'filter' => [
-                'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
-                'controller' => null, 'controllerRef' => ['role' => 'each_player'],
-                'namedConditions' => [], 'lacksNamedConditions' => [],
-                'hasKeywordIds' => [], 'excludes' => null,
-                'statComparisons' => [], 'hasNamedTag' => null,
-            ],
-            'zone' => null,
-            'reference' => null,
-        ];
-        $killAction = [
-            'kind' => 'action', 'effectId' => 'kill', 'amount' => null,
-            'target' => $killTarget, 'source' => null, 'fromZone' => null, 'toZone' => null,
-            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
-            'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
-            '_unparsedContext' => [],
-        ];
-
-        return [
-            'kind' => 'for_each',
-            'each' => ['bindingId' => null, 'determiner' => 'each', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'each_player']],
-            'effect' => $killAction,
-        ];
-    }
-
     /**
-     * "When I attack, the defender must kill one of their units here."
-     * (Atakhan, unl-170-219, the only corpus card with this shape) - a
-     * MANDATORY kill performed by a single specific player ("the defender",
-     * rule 464.2.c.2/464.2.e - the player who gains the Defender designation
-     * in the combat this ability's source is Attacking), not a distributive
-     * "each player" action (tryParseEachPlayerMustKillOwnUnit just above)
-     * needing a for_each/controllerRef. Per CLAUDE.md's explicit 2-player
-     * 1v1 Duel-only scope (no Team mode), "the defender" when self attacks
-     * ALWAYS resolves to exactly "the opponent" - modeled directly as
-     * target.filter.controller='enemy' (the ordinary friendly/enemy
-     * convention already used everywhere else), not a new fixed
-     * ReferenceNode role, since nothing distinguishes it from 'opponent' at
-     * this project's stated scope. "here" narrows to the SAME battlefield
-     * as self's own current location (self is the Attacker, so this is
-     * necessarily the battlefield combat is occurring at) - reuses
-     * is_at_my_battlefield (the same NamedConditionId TargetPhraseParser's
-     * own "at my battlefield" branch already builds), rather than the
-     * generic bare "here" qualifier (silently dropped elsewhere), since
-     * losing it here would wrongly let ANY of the opponent's units
-     * anywhere satisfy this kill instead of just the ones at this combat.
+     * Rule 411.1 / 355.10.e / 303.2.a (task-185) - "<players> must <verb> one of their <type>
+     * [here]." (Safety Inspector unl-164-219: "each player must kill one of their units"; Shard of
+     * Undoing unl-174-219: "each opponent must kill one of their units"; Atakhan unl-170-219: "the
+     * defender must kill one of their units here"). The PERFORMER is the subject, never the
+     * controller: each named player chooses one object THEY control as the instruction resolves
+     * (355.10.e - not a target), in Turn Order (303.2.a). Written exactly like Cull the Weak's
+     * "Each player kills one of their units" (ogn-209-298) - `source` names who performs, the
+     * target's population is read relative to the player who designates ("their") - because the
+     * two sentences say the same thing: "must" marks the instruction mandatory, which every
+     * instruction without "may" already is.
+     *
+     * Three subjects, one reading each, in this project's 2-player Duel: "each player" ->
+     * each_player; "each opponent" -> all_opponents; "the defender" -> opponent (rule 462: a Combat
+     * occurs between exactly two players; 464.2.c.2: the Defender is the one who did not contest -
+     * so when the source attacks, the defender is its controller's opponent). "here" is the
+     * source's own battlefield (is_at_my_battlefield, the predicate every postnominal "here" gets).
+     * Anything else returns null and keeps its earlier reading.
+     *
+     * @param list<LexicalToken> $sentence
+     *
+     * @return array<string, mixed>|null
      */
-    private function tryParseDefenderMustKillOwnUnitHere(array $sentence): ?array
+    private function tryParsePlayersMustActOnOneOfTheirs(array $sentence): ?array
     {
-        if ($this->canonicalWords($sentence) !== ['the', 'defender', 'must', 'kill', 'one', 'of', 'their', 'unit', 'here']) {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = $this->canonicalWords($sentence);
+        $role = match (array_slice($canon, 0, 2)) {
+            ['each', 'player'] => 'each_player',
+            ['each', 'opponent'] => 'all_opponents',
+            ['the', 'defender'] => 'opponent',
+            default => null,
+        };
+        $here = ($canon[8] ?? null) === 'here';
+
+        if ($role === null || ($canon[2] ?? null) !== 'must' || ($words[3] ?? null)?->type !== LexicalTokenType::Action
+            || array_slice($canon, 4, 3) !== ['one', 'of', 'their'] || !in_array($canon[7] ?? null, ['unit', 'gear'], true)
+            || count($canon) !== ($here ? 9 : 8)
+        ) {
             return null;
         }
 
-        $killTarget = [
-            'bindingId' => null,
-            'determiner' => 'a',
-            'quantity' => null,
-            'filter' => [
-                'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
-                'controller' => 'enemy', 'namedConditions' => ['is_at_my_battlefield'], 'lacksNamedConditions' => [],
-                'hasKeywordIds' => [], 'excludes' => null,
-                'statComparisons' => [], 'hasNamedTag' => null,
-            ],
-            'zone' => null,
-            'reference' => null,
-        ];
-
         return [
-            'kind' => 'action', 'effectId' => 'kill', 'amount' => null,
-            'target' => $killTarget, 'source' => null, 'fromZone' => null, 'toZone' => null,
-            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
-            'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
-            '_unparsedContext' => [],
-        ];
-    }
-
-    /**
-     * "The first time a friendly unit dies during your Beginning Phase each
-     * turn, EACH OPPONENT must kill one of their units." (Shard of Undoing,
-     * unl-174-219, the only corpus card with this shape) - unlike "each
-     * player must kill one of their unit" (tryParseEachPlayerMustKillOwnUnit
-     * just above, a genuine for_each/controllerRef distribution since it
-     * ALSO applies to the controller), this subject is "each opponent" -
-     * per CLAUDE.md's explicit 2-player 1v1 Duel-only scope (no Team mode),
-     * that is always exactly ONE player, so no for_each wrapper is needed at
-     * all: a bare mandatory kill targeting an enemy-controlled unit already
-     * says the same thing (the SAME simplification already applied to
-     * Atakhan's "the defender must kill" - unl-170-219 -
-     * tryParseDefenderMustKillOwnUnitHere).
-     */
-    private function tryParseEachOpponentMustKillOwnUnit(array $sentence): ?array
-    {
-        if ($this->canonicalWords($sentence) !== ['each', 'opponent', 'must', 'kill', 'one', 'of', 'their', 'unit']) {
-            return null;
-        }
-
-        $killTarget = [
-            'bindingId' => null,
-            'determiner' => 'a',
-            'quantity' => null,
-            'filter' => [
-                'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
-                'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [],
-                'hasKeywordIds' => [], 'excludes' => null,
-                'statComparisons' => [], 'hasNamedTag' => null,
+            'kind' => 'action', 'effectId' => $canon[3], 'amount' => null,
+            'target' => [
+                'bindingId' => null,
+                'determiner' => 'a',
+                'quantity' => null,
+                'filter' => [
+                    'cardTypeIds' => [$canon[7]], 'tags' => [], 'lacksTags' => [],
+                    'controller' => null,
+                    'namedConditions' => $here ? ['is_at_my_battlefield'] : [], 'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [], 'excludes' => null,
+                    'statComparisons' => [], 'hasNamedTag' => null,
+                ],
+                'zone' => null,
+                'reference' => null,
             ],
-            'zone' => null,
-            'reference' => null,
-        ];
-
-        return [
-            'kind' => 'action', 'effectId' => 'kill', 'amount' => null,
-            'target' => $killTarget, 'source' => null, 'fromZone' => null, 'toZone' => null,
+            'source' => ['role' => $role], 'fromZone' => null, 'toZone' => null,
             'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
             'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             '_unparsedContext' => [],

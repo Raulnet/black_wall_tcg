@@ -596,8 +596,29 @@ final readonly class EffectStep
          * `null` partout ailleurs. Il ne porte aucun RANG et se recopie tel quel.
          */
         public ?BoardPredicate $activeWhile = null,
+        /**
+         * <a id="les-adversaires-designent"></a>
+         * **411.1 / 303.2.a — « *EACH OPPONENT must kill one of their units* », « *the DEFENDER must
+         * kill …* »** (task-185, `Shard of Undoing`, `Atakhan`) : les sièges qui désignent sont les
+         * AUTRES que le contrôleur, chacun parmi les SIENS (« *their* », 740.1.a) — le contraire de
+         * `$othersChooseForTheController`, qui lit la population du point de vue du contrôleur. Posé
+         * seulement avec {@see $eachSeatDesignates}.
+         */
+        public bool $onlyOpponentsDesignate = false,
+        /**
+         * <a id="le-controleur-exempte"></a>
+         * **411.1 / 356.4.f.1 — « *If you paid my additional cost, you don't kill a unit this way* »**
+         * (task-185, `Safety Inspector`) : tant que ce prédicat tient À LA RÉSOLUTION — lu sur la charge
+         * utile du fait qui a fait partir la capacité —, le contrôleur ne désigne rien. Posé seulement
+         * avec {@see $eachSeatDesignates}. Il ne porte aucun RANG et se recopie tel quel.
+         */
+        public ?BoardPredicate $controllerExemptWhen = null,
     ) {
         $this->assertCoherent();
+
+        if (($onlyOpponentsDesignate || $controllerExemptWhen !== null) && $eachSeatDesignates === null) {
+            throw new \LogicException('Rule 411.1: only a step each player designates says which players designate.');
+        }
 
         if ($atMostOfBound !== null && ($boundToStep === null || $atMostOfBound < 1)) {
             throw new \LogicException('Rule 355.10.d: "N of them" caps a binding, and needs one.');
@@ -764,6 +785,8 @@ final readonly class EffectStep
             controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
+            onlyOpponentsDesignate: $this->onlyOpponentsDesignate,
+            controllerExemptWhen: $this->controllerExemptWhen,
             attachesToStep: $this->attachesToStep,
             atMostOfBound: $this->atMostOfBound,
             discardsWholeHand: $this->discardsWholeHand,
@@ -852,6 +875,8 @@ final readonly class EffectStep
             controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
+            onlyOpponentsDesignate: $this->onlyOpponentsDesignate,
+            controllerExemptWhen: $this->controllerExemptWhen,
             attachesToStep: $this->attachesToStep === null ? null : $this->attachesToStep + $by,
             atMostOfBound: $this->atMostOfBound,
             discardsWholeHand: $this->discardsWholeHand,
@@ -914,6 +939,8 @@ final readonly class EffectStep
             controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
+            onlyOpponentsDesignate: $this->onlyOpponentsDesignate,
+            controllerExemptWhen: $this->controllerExemptWhen,
             attachesToStep: $this->attachesToStep,
             atMostOfBound: $this->atMostOfBound,
             discardsWholeHand: $this->discardsWholeHand,
@@ -982,6 +1009,8 @@ final readonly class EffectStep
             controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
+            onlyOpponentsDesignate: $this->onlyOpponentsDesignate,
+            controllerExemptWhen: $this->controllerExemptWhen,
             attachesToStep: $this->attachesToStep,
             atMostOfBound: $this->atMostOfBound,
             discardsWholeHand: $this->discardsWholeHand,

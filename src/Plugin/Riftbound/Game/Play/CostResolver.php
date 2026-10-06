@@ -203,6 +203,27 @@ final readonly class CostResolver
             default => 1,
         };
 
+        // 356.4.b / 206 (task-185) — « *for each Energy IT costs and … for each Power it costs* »
+        // (`CardAdditionalCost` `#le-cout-de-lobjet-tue`) : deux composantes, deux multiplicateurs.
+        if ($reduction !== null && $cardAdditional->reducesByKilledCost) {
+            $killed = $item?->firstKilledForAdditionalCost();
+            $card = $killed === null ? null : $game->findCard($killed);
+            $printed = $card === null ? null : $this->printed->printedCostOf($card);
+
+            if ($printed !== null && $printed->energy > 0 && $reduction->energy > 0) {
+                $modifiers[] = [new CostModifier(CostDirection::Decrease, $reduction->energy, 0), $printed->energy];
+            }
+
+            if ($printed !== null && $printed->power + $printed->anyPower > 0 && $reduction->power > 0) {
+                $modifiers[] = [
+                    new CostModifier(CostDirection::Decrease, 0, $reduction->power, $reduction->domains[0] ?? null),
+                    $printed->power + $printed->anyPower,
+                ];
+            }
+
+            $reduction = null;
+        }
+
         if ($reduction !== null && $times > 0) {
             $modifiers[] = [new CostModifier(
                 CostDirection::Decrease,
