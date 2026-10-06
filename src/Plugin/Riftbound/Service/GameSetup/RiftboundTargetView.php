@@ -577,6 +577,19 @@ final readonly class RiftboundTargetView implements AffectedObjects
             ));
         }
 
+        // 359.3.f.1 (task-183) — « *at a different location* » : l'autre moitié de la même comparaison
+        // ({@see TargetRequirement} `#ailleurs-que-la-source`).
+        if ($requirement->awayFromSource) {
+            $here = $this->locationOf($board, $sourceInstanceId);
+
+            $candidates = $here === null
+                ? []
+                : array_values(array_filter(
+                    $candidates,
+                    static fn (array $candidate): bool => $candidate[1] !== $here,
+                ));
+        }
+
         if ($requirement->atSourceLocation) {
             $here = $this->locationOf($board, $sourceInstanceId);
 

@@ -1032,7 +1032,16 @@ final class ActionEffectParser
                         // controller (controllerRef=any_player), so silently
                         // defaulting to role='controller' here would name the
                         // WRONG player's base with zero diagnostics raised.
-                        if (in_array($ownerDeterminer, ['my', 'your'], true)) {
+                        if ($ownerDeterminer === 'my' && ($toZone['zoneId'] ?? null) === 'battlefield'
+                            && ($toZone['location'] ?? null) === null
+                        ) {
+                            // "move an enemy unit at a different location to MY battlefield" (Evelynn,
+                            // Entrancing unl-141-219, task-183) - a battlefield is not owned (190): "my
+                            // battlefield" is the Location of the source (359.3.f.1), the same node
+                            // "to here" writes. Read as the controller's, it named no Location at all.
+                            $toZone['owner'] = null;
+                            $toZone['location'] = TargetNodeFactory::forReference(['role' => 'self']);
+                        } elseif (in_array($ownerDeterminer, ['my', 'your'], true)) {
                             $toZone['owner'] = ['role' => 'controller'];
                         } else {
                             if ($target !== null && ($target['bindingId'] ?? null) === null) {

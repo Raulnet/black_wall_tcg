@@ -1150,6 +1150,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-130-219',
         'unl-135-219',
         'unl-136-219',
+        'unl-141-219',
         'unl-152-219',
         'unl-153-219',
         'unl-157-219',
@@ -1809,6 +1810,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-130-219',
         'unl-135-219',
         'unl-136-219',
+        'unl-141-219',
         'unl-152-219',
         'unl-153-219',
         'unl-157-219',
@@ -3051,10 +3053,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'targeting_effect:optional:modifier:filter:controllerRef' => 1,
             // **−2 le 2026-09-29 (task-161)** : `Azir, Sovereign` ×2 entre — « *any number* » se
             // lit (`TargetRequirement` `#nimporte-quel-nombre`).
-            // **+1 le 2026-09-23 (task-148)** : `Evelynn, Entrancing` (unl-141-219) butait sur
-            // `[Backline]` (826), lu depuis ; son « *you may move* » bute sur une destination
-            // « *to a different location* » qu'aucun filtre de cible ne sait lire.
-            'targeting_effect:optional:move:filter:namedConditions:is_different_location' => 1,
+            // **−1 le 2026-10-06 (task-183)** : `Evelynn, Entrancing` (unl-141-219) entre — « *at a
+            // different location* » se lit (`TargetRequirement` `#ailleurs-que-la-source`) et « *to my
+            // battlefield* » est la Location de la source (359.3.f.1).
             // **355.9.b (task-132)** — « *another* » se lit désormais, et les deux lignes qui le
             // portaient n'ont pas disparu de la même façon : les deux `ready` sont refusés PLUS
             // PROFOND (une population sans TYPE), et `Ocean Drake` — dont la task-122 avait fait
@@ -3217,7 +3218,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `Kai'Sa` entrent, `Fizz` sort de l'enveloppe.
         // **18 → 14 le 2026-10-01 (task-170)** : `Blade Dancer` ×2 (un coût de base composé) et `Sivir,
         // Ambitious` ×2 (« *that much* ») ENTRENT.
-        self::assertSame(17, $counted, 'la somme est CLOSE : 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
+        // **17 → 16 le 2026-10-06 (task-183)** : `Evelynn, Entrancing` ENTRE (« *at a different location* »).
+        self::assertSame(16, $counted, 'la somme est CLOSE : 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
     }
 
     /**

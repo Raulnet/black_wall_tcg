@@ -253,6 +253,11 @@ final class CardInstance implements \JsonSerializable
      * **Elle n'est PAS une couche de la 477 et n'entre dans aucune somme** : c'est un souvenir de
      * position, pas une caractéristique — et elle ne survit pas à une seconde sortie de Board, le
      * seul écrivain la reposant à chaque fois.
+     *
+     * **Un SECOND écrivain depuis la task-183** : un Move (`StandardMove::complete()`) note la case
+     * QUITTÉE, que « *if there's an enemy unit alone at THAT battlefield* » (`Isolate`) relit au rang
+     * suivant de la même résolution ({@see \App\Plugin\Riftbound\Game\Effect\Condition\AtTheBoundLocation}).
+     * La même stance tient : un écrivain et son lecteur dans une résolution qu'aucune question ne coupe.
      */
     private ?string $boardLocationBeforeLeaving = null;
 

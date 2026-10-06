@@ -464,6 +464,13 @@ final readonly class TargetRequirement
          * carte en main) ne borne rien. N'a de sens qu'avec `$chooses`.
          */
         public ?int $choosesOnlyStep = null,
+        /**
+         * <a id="ailleurs-que-la-source"></a>
+         * **359.3.f.1 / 446.1 — « *an enemy unit AT A DIFFERENT LOCATION* »** (task-183, `Evelynn,
+         * Entrancing`) : le contraire d'`$atSourceLocation`, lu sur la même comparaison de deux
+         * Locations. Une source qui n'est à aucune Location n'a pas d'« ailleurs » : rien n'est admis.
+         */
+        public bool $awayFromSource = false,
     ) {
         if ($choosesOnlyStep !== null && $chooses === null) {
             throw new \LogicException('Rule 359.3.e.9.a: "it and no other" bounds what the item chooses.');
@@ -992,6 +999,11 @@ final readonly class TargetRequirement
 
         if ($this->chooses !== null) {
             $shape['chooses'] = $this->chooses->describe();
+        }
+
+        // 359.3.f.1 (task-183) — absente sauf posée.
+        if ($this->awayFromSource) {
+            $shape['awayFromSource'] = true;
         }
 
         // 359.3.e.9.a (task-182) — absente sauf posée.

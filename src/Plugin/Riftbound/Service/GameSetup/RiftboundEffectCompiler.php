@@ -20,12 +20,14 @@ use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
 use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
+use App\Plugin\Riftbound\Game\Effect\Condition\AtTheBoundLocation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectIsEquipped;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
+use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
@@ -8008,6 +8010,9 @@ final readonly class RiftboundEffectCompiler
             $siblings = OtherThanTheDesignatedShape::rewrite(
                 array_values(is_array($node['steps'] ?? null) ? $node['steps'] : []),
             );
+            // 369.1 / 423.1.a.1 (task-183) — « *If it's already stunned, return it … instead* » : un
+            // choix entre deux instructions par l'état de la cible ({@see InsteadOnTheTargetStateShape}).
+            $siblings = InsteadOnTheTargetStateShape::rewrite($siblings);
             // 424.4.a — les QUATRE premiers nœuds peuvent être un seul geste du règlement
             // (`#regarder-et-prendre`) ; quand c'est le cas ils compilent en DEUX pas et la
             // boucle reprend après eux. Sinon `$taken` vaut zéro et rien ne change.
@@ -10874,6 +10879,14 @@ final readonly class RiftboundEffectCompiler
         $rank = count($steps);
         $steps[] = $step;
 
+        // 359.3.e.14 (task-183) — la Location d'ORIGINE qu'un Move nomme (« *from a battlefield* »
+        // lié, `#le-lieu-du-rang-lie`) se lit au rang du Move.
+        $origin = $node['fromZone']['location']['bindingId'] ?? null;
+
+        if (is_string($origin) && ($node['effectId'] ?? null) === ExecutableEffect::Move->value) {
+            $bindings[$origin] = $rank;
+        }
+
         foreach (['target', 'attachTo'] as $field) {
             $selector = $node[$field] ?? null;
             $bindingId = is_array($selector) && is_string($selector['bindingId'] ?? null)
@@ -12721,6 +12734,14 @@ final readonly class RiftboundEffectCompiler
             return $this->killedBoundObject($condition, $target, $bindings);
         }
 
+        // 359.3.e.14 (task-183) — « *at THAT battlefield* » : la Location qu'un rang antérieur a
+        // nommée ({@see AtTheBoundLocation} `#le-lieu-du-rang-lie`).
+        $boundLocation = $this->referencedBinding($target['zone']['location']['reference'] ?? null, self::TARGET_BINDING_ROLE);
+
+        if ($boundLocation !== null && ($target['zone']['zoneId'] ?? null) === self::BATTLEFIELD_ZONE) {
+            return $this->atTheBoundLocation($condition, $boundLocation, $bindings);
+        }
+
         // 423.1.a / 414.1 / 415.2 — un ÉTAT binaire, et depuis la task-84 un COMPTE (`at_least`,
         // `exactly`, `at_most`) : les deux se lisent AVANT le refus groupé, parce que ce sont les
         // seules formes qu'un plateau sache trancher sans corpus ni compteur
@@ -12840,6 +12861,37 @@ final readonly class RiftboundEffectCompiler
         } catch (UnreadableExistence $refusal) {
             throw $this->existenceRefusal($refusal->detail);
         }
+    }
+
+    /**
+     * `#le-lieu-du-rang-lie` — un compte posé à la Location qu'un rang antérieur a nommée, le rang
+     * devenant le SUJET de la condition ({@see AtTheBoundLocation}).
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, int>   $bindings
+     *
+     * @return array{BoardPredicate, int}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function atTheBoundLocation(array $condition, string $binding, array $bindings): array
+    {
+        $rank = $bindings[$binding] ?? throw $this->existenceRefusal('zone:location:unbound');
+        // La Location liée est bornée comme celle d'un fait (`CountMatches` `#le-lieu-du-fait`) : la
+        // clause est relue par le lecteur partagé avec le rôle qui le lui dit.
+        $condition['target']['zone']['location'] = ['reference' => ['role' => 'event_param']];
+
+        try {
+            $population = ExistenceConditionShape::read($condition, $this->printed, readsTheEventsLocation: true);
+        } catch (UnreadableExistence $refusal) {
+            throw $this->existenceRefusal($refusal->detail);
+        }
+
+        if (!$population instanceof EventLocatedPredicate) {
+            throw $this->existenceRefusal('zone:location:not_a_count');
+        }
+
+        return [new AtTheBoundLocation($population), $rank];
     }
 
     /** Un refus d'`existence` qui NOMME la forme (`#existence-par-forme`). */
@@ -16389,6 +16441,32 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * « *a battlefield* » lié et rien d'autre : un déterminant `a`, le seul type `battlefield`, aucune
+     * référence (`#le-lieu-du-rang-lie`).
+     *
+     * @param array<mixed> $location
+     */
+    private function namesAnyBattlefield(array $location): bool
+    {
+        $filter = is_array($location['filter'] ?? null) ? $location['filter'] : [];
+
+        if (!is_string($location['bindingId'] ?? null) || ($location['determiner'] ?? null) !== 'a'
+            || ($location['reference'] ?? null) !== null || ($location['zone'] ?? null) !== null
+            || ($filter['cardTypeIds'] ?? null) !== [self::BATTLEFIELD_ZONE]
+        ) {
+            return false;
+        }
+
+        foreach ($filter as $field => $value) {
+            if ($field !== 'cardTypeIds' && $value !== null && $value !== []) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * **740.1.a — l'objet déplacé est-il DÉCRIT comme ami ?** (task-83 T2, `#a-base-est-la-sienne`)
      *
      * Lu sur le **filtre de la cible** et jamais sur le rôle du possesseur : c'est le filtre qui
@@ -16445,6 +16523,14 @@ final readonly class RiftboundEffectCompiler
         // `targetIsHere()` lit déjà sur la cible elle-même.
         if (($reference['role'] ?? null) === 'self') {
             return new MoveZoneShape(fromSourceLocation: true);
+        }
+
+        // 359.3.e.14 (task-183) — « *from A battlefield* » avec sa propre liaison et aucun autre
+        // critère que le type (`Isolate`) : c'est la forme nue, dont la Location est NOMMÉE pour qu'une
+        // instruction suivante la relise (« *at that battlefield* », {@see AtTheBoundLocation}).
+        // `push()` lie cette liaison au rang du Move.
+        if ($this->namesAnyBattlefield($location)) {
+            return new MoveZoneShape(fromBattlefield: true);
         }
 
         // Une origine qui nomme un Battlefield PARTICULIER (sa propre liaison, son filtre) : voir
@@ -17313,6 +17399,12 @@ final readonly class RiftboundEffectCompiler
                 is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
                 true,
             ),
+            // 359.3.f.1 (task-183) — `TargetRequirement` `#ailleurs-que-la-source`.
+            awayFromSource: in_array(
+                self::DIFFERENT_LOCATION,
+                is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
+                true,
+            ),
         );
     }
 
@@ -18116,6 +18208,7 @@ final readonly class RiftboundEffectCompiler
     {
         foreach ($conditions as $condition) {
             if ($condition === self::TARGET_HERE || $condition === self::TARGET_SAME_LOCATION
+                || $condition === self::DIFFERENT_LOCATION
                 || $condition === self::TARGET_SAME_CONTROLLER
                 || $condition === self::TARGET_IN_COMBAT || $condition === self::TARGET_EQUIPPED
             ) {

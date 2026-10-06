@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Phase;
@@ -20,6 +21,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -34,6 +36,12 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
     private const INSIGHTFUL_INVESTIGATOR = 'unl-135-219';
 
     private const CONSCRIPTION = 'unl-140-219';
+
+    private const ISOLATE = 'unl-124-219';
+
+    private const EVELYNN = 'unl-141-219';
+
+    private const EXISTENTIAL_DREAD = 'unl-134-219';
 
     private const HEEDLESS_RESURRECTION = 'unl-142-219';
 
@@ -140,7 +148,7 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
         $this->executor()->execute(
             $board,
             0,
-            new \App\Plugin\Riftbound\Game\Effect\CompiledEffect($gate->then),
+            new CompiledEffect($gate->then),
             [0 => 'player:1', $card => 'p1:a'],
             0,
             'p0:investigator',
@@ -168,6 +176,89 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
         $compiled = $this->compiler()->compile(self::HEEDLESS_RESURRECTION);
         self::assertFalse($compiled->isExecutable);
         self::assertSame('play:filter:statComparisons:energy_cost:than_the_designated', $compiled->detail);
+    }
+
+    /**
+     * 359.3.e.14 / 740.2.a — « *Move an enemy unit from a battlefield to its base. Then, if there's an
+     * enemy unit alone at THAT battlefield, draw 1* » : la case quittée, relue après le Move.
+     */
+    public function test_isolate_draws_when_an_enemy_is_left_alone_where_the_moved_unit_was(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compile(self::ISOLATE)->effect;
+        self::assertNotNull($effect);
+
+        foreach ([[['p1:a', 'p1:b'], 1], [['p1:a'], 0], [['p1:a', 'p1:b', 'p1:c'], 0]] as [$enemies, $drawn]) {
+            $board = $this->board();
+            $board->player(0)->mainDeck->add(new CardInstance('p0:deck', self::VANILLA, 0, 0, ZoneId::MainDeck));
+
+            foreach ($enemies as $id) {
+                $board->battlefieldAt(0)->units->add(new CardInstance($id, self::VANILLA, 1, 1, ZoneId::Battlefield));
+            }
+
+            $board->battlefieldAt(1)->units->add(new CardInstance('p1:elsewhere', self::VANILLA, 1, 1, ZoneId::Battlefield));
+            $this->executor()->execute($board, 0, $effect, [0 => 'p1:a'], 0, 'p0:isolate');
+
+            self::assertNotNull($board->player(1)->base->find('p1:a'), 'rule 420.1 : à sa Base');
+            self::assertSame($drawn, $board->player(0)->hand->count(), 'rule 740.2.a : ' . count($enemies) . ' ennemis');
+        }
+    }
+
+    /**
+     * 359.3.f.1 / 811.1.c.3 — « *When you play me from face down on your turn, you may move an enemy
+     * unit at a different location to my battlefield* ».
+     */
+    public function test_evelynn_pulls_an_enemy_from_another_location_to_her_battlefield(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::EVELYNN)->isExecutable);
+
+        $effect = $this->compiler()->compileAbility(self::EVELYNN, 2)->effect;
+        self::assertNotNull($effect);
+        $requirement = $effect->steps[0]->requirement;
+        self::assertNotNull($requirement);
+        self::assertTrue($requirement->awayFromSource, 'rule 359.3.f.1 : « at a different location »');
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:evelynn', self::EVELYNN, 0, 0, ZoneId::Battlefield));
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:here', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $board->battlefieldAt(1)->units->add(new CardInstance('p1:there', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $board->player(1)->base->add(new CardInstance('p1:base', self::VANILLA, 1, 1, ZoneId::Base));
+
+        $legal = array_column($this->service(RiftboundTargetView::class)->legalFor($board, 0, $requirement, 'p0:evelynn'), 'instanceId');
+        sort($legal);
+        self::assertSame(['p1:base', 'p1:there'], $legal, 'rule 446.1 : toute autre Location');
+
+        self::assertTrue($effect->steps[0]->isOptional(), 'rule 383.3.a.3 : « you may »');
+        self::assertTrue($effect->steps[0]->derivesLocationFromSource, 'rule 359.3.f.1 : « to my battlefield »');
+    }
+
+    /**
+     * 423.1.a.1 / 369.1 / 820.2.a — « *[Repeat] [2]. [Stun] an attacking enemy unit. If it's already
+     * stunned, return it to its owner's hand instead* » : la seconde exécution renvoie ce que la
+     * première a étourdi.
+     */
+    public function test_existential_dread_stuns_then_returns_what_is_already_stunned(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $once = $this->compiler()->compile(self::EXISTENTIAL_DREAD)->effect;
+        $twice = $this->compiler()->compile(self::EXISTENTIAL_DREAD, [AdditionalCost::Repeat->value => true])->effect;
+        self::assertNotNull($once);
+        self::assertNotNull($twice);
+        self::assertCount(2, $once->steps, 'rule 355.5 : une désignation, puis le choix de l’instruction');
+        self::assertCount(4, $twice->steps, 'rule 820.1.d : une seconde fois');
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:a', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $this->executor()->execute($board, 0, $once, [0 => 'p1:a'], 0, 'p0:dread');
+        self::assertTrue($board->findCard('p1:a')?->isStunned(), 'rule 423.1 : pas encore étourdie, elle l’est');
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:a', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $this->executor()->execute($board, 0, $twice, [0 => 'p1:a', 2 => 'p1:a'], 0, 'p0:dread');
+        self::assertNotNull($board->player(1)->hand->find('p1:a'), 'rule 423.1.a.1 / 369.1 : déjà étourdie, renvoyée');
     }
 
     /** @return list<string> */

@@ -538,6 +538,10 @@ final class StandardMove
         // ce que `origin()` a déjà refusé en amont : le fait reste alors sans charge utile.
         $from = $game->locationOf($unit->instanceId);
         $this->relocate($game, $unit, $destination, $baseSeat);
+        // 359.3.e.14 (task-183) — « *at THAT battlefield* » relu au rang suivant de la même résolution
+        // (`Isolate`, {@see \App\Plugin\Riftbound\Game\Effect\Condition\AtTheBoundLocation}) : la case
+        // quittée est notée comme celle d'un Banish ({@see CardInstance} `#la-case-davant`).
+        $unit->rememberBoardLocation($from);
 
         // 450 — « *The Destination becomes Contested if it is an Uncontested Battlefield not
         // controlled by the controller of the Unit or Units that moved.* » La 190.3.a.1 ajoute la
