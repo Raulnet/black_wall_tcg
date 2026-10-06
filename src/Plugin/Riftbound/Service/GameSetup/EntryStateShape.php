@@ -209,7 +209,18 @@ final class EntryStateShape
         }
 
         $entersReady = self::entersReadyIn($ability['replacement'] ?? null, 'event_param');
-        $filters = is_array($watched['filters'] ?? null) ? $watched['filters'] : [];
+        $filters = is_array($watched['filters'] ?? null) ? array_values($watched['filters']) : [];
+
+        // <a id="sous-un-niveau"></a>
+        // 824.1.b.1 (task-186) — « *[Level 11][>] Your units enter ready* » (`Wuju Master`) : le
+        // désucrage pose le seuil d'XP en SECOND filtre de l'événement regardé. Il devient la
+        // condition de la passive (`FriendlyEntryState` `#sous-un-niveau`), relue sur le contrôleur
+        // de la source ; le premier filtre reste la population.
+        $level = null;
+        if (count($filters) === 2 && XpConditionShape::isXpCondition($filters[1])) {
+            $level = XpConditionShape::predicateFor($filters[1], self::PREFIX.'level:');
+            $filters = [$filters[0]];
+        }
 
         if (count($filters) !== 1) {
             // 740.1.a — sans filtre, la passive viserait les deux sièges ; avec deux, il faudrait
@@ -217,7 +228,15 @@ final class EntryStateShape
             throw self::refuse('filters:'.count($filters));
         }
 
-        return self::grantIn(is_array($filters[0]) ? $filters[0] : [], $entersReady);
+        $grant = self::grantIn(is_array($filters[0]) ? $filters[0] : [], $entersReady);
+
+        return $level === null ? $grant : new FriendlyEntryState(
+            $grant->entersReady,
+            $grant->unitsOnly,
+            $grant->tokensOnly,
+            $grant->excludesSource,
+            $level,
+        );
     }
 
     /**

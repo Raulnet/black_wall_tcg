@@ -131,7 +131,7 @@ final readonly class EntryStateResolver
 
         foreach ($this->friendlyObjects($game, $seatIndex) as $source) {
             foreach ($this->printed->entryStateGrants($source) as $grant) {
-                if (!$this->reaches($grant, $source, $card, $isToken)) {
+                if (!$this->reaches($game, $grant, $source, $card, $isToken)) {
                     continue;
                 }
 
@@ -244,6 +244,7 @@ final readonly class EntryStateResolver
      * `LayersResolver::reaches()`.
      */
     private function reaches(
+        Boardgame $game,
         FriendlyEntryState $grant,
         CardInstance $source,
         CardInstance $card,
@@ -254,6 +255,17 @@ final readonly class EntryStateResolver
         }
 
         if ($grant->tokensOnly && !$isToken) {
+            return false;
+        }
+
+        // 824.1.c (task-186) — un `[Level N]` (`FriendlyEntryState` `#sous-un-niveau`) : le seuil se
+        // relit à l'entrée, sur le contrôleur de la SOURCE.
+        if ($grant->condition !== null && !$grant->condition->isSatisfiedBy(
+            $game,
+            $source->controllerIndex(),
+            $source->instanceId,
+            EventFacts::none(),
+        )) {
             return false;
         }
 

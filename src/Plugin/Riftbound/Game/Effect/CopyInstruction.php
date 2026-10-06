@@ -29,8 +29,15 @@ final readonly class CopyInstruction implements CompiledInstruction
      *                           en deux créations (`RiftboundEffectCompiler` `#repeat-se-deroule`),
      *                           et « *they* » les nomme toutes les deux
      */
-    public function __construct(public array $ofSteps)
-    {
+    public function __construct(
+        public array $ofSteps,
+        /**
+         * <a id="une-autre-source"></a>
+         * **477.1.b — « *It becomes a copy of THAT UNIT* »** (`Mirror Image`, task-186) : le rang dont la
+         * cible figée (355.15) est l'objet copié, `null` quand c'est la source de l'effet (« *of me* »).
+         */
+        public ?int $sourceStep = null,
+    ) {
         if ($ofSteps === []) {
             throw new \LogicException('Rule 477.1.b: a copy effect names the objects that become copies.');
         }

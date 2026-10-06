@@ -21,12 +21,14 @@ use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
 use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AtTheBoundLocation;
+use App\Plugin\Riftbound\Game\Effect\Condition\BanishedWithTheSource;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectIsEquipped;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
+use App\Plugin\Riftbound\Game\Effect\Condition\CountComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
@@ -50,6 +52,7 @@ use App\Plugin\Riftbound\Game\Effect\GainTagInstruction;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
+use App\Plugin\Riftbound\Game\Effect\PlacementDestination;
 use App\Plugin\Riftbound\Game\Effect\PlayerRestrictionInstruction;
 use App\Plugin\Riftbound\Game\Effect\PoolRest;
 use App\Plugin\Riftbound\Game\Effect\PoolSelection;
@@ -615,6 +618,9 @@ final readonly class RiftboundEffectCompiler
      * détail du refus dit un par un.
      */
     private const TARGET_HERE = 'is_at_my_battlefield';
+
+    /** 427.3 — « *banished with me* » : la marque `banishedBy` de la source (`#bannies-avec-moi`). */
+    private const BANISHED_WITH_ME = 'is_banished_with_me';
 
     /** 355.3 — « *one you've not chosen this turn* » (CardAst 2.163, `ModeQuestion` `#pas-deux-fois-par-tour`). */
     private const NOT_CHOSEN_THIS_TURN = 'not_chosen_this_turn';
@@ -2693,6 +2699,14 @@ final readonly class RiftboundEffectCompiler
                 // restrict_permission`, un mot qui ne dit ni le droit ni le site à écrire.
                 if (PassiveAbility::isRestriction($ability)) {
                     LevelAbility::restrictionsIn($ability);
+
+                    return null;
+                }
+
+                // 824.1.b.1 + 363 (task-186) — « *Your units have +1 [M]* » : une passive AMIE sous
+                // le seuil ({@see LevelAbility} `#une-population-sous-un-niveau`).
+                if (LevelAbility::targetsAPopulation($ability)) {
+                    LevelAbility::friendlyGrantsIn($ability, $this->printed);
 
                     return null;
                 }
@@ -8634,7 +8648,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         // 419.3 / 427.3 (task-170) — `#jouer-ce-quelle-a-banni`.
-        $banished = self::playEachBanishedWithMe($node);
+        $banished = self::playEachBanishedWithMe($node) ?? self::placeEachBanishedWithMe($node);
 
         if ($banished !== null) {
             $this->push($steps, $bindings, $banished, []);
@@ -9103,6 +9117,52 @@ final readonly class RiftboundEffectCompiler
         return new EffectStep(
             ExecutableEffect::Play,
             play: new LimitedPlay(new LimitedPlayCost(BaseCostWaiver::All), fromBanishment: true, eachBanishedWithTheSource: true),
+        );
+    }
+
+    /**
+     * <a id="ranger-ce-quelle-a-banni"></a>
+     * **427.3 / 124 — « *put each in its trash* »** (`Virtuoso`, task-186) : la population est celle
+     * que la SOURCE a bannie (`is_banished_with_me`), au plus un type, rangée chacune dans la zone de
+     * son propriétaire ({@see CardPlacement} `#bannies-avec-moi`). Toute autre forme rend `null` et
+     * garde le refus du ciblage.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function placeEachBanishedWithMe(array $node): ?EffectStep
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $types = is_array($filter['cardTypeIds'] ?? null) ? array_values($filter['cardTypeIds']) : [];
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'namedConditions'], true) && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        foreach (['amount', 'source', 'fromZone', 'costReduction', 'ignoresCost'] as $field) {
+            if (($node[$field] ?? null) !== null) {
+                return null;
+            }
+        }
+
+        if (($node['effectId'] ?? null) !== ExecutableEffect::PlaceInZone->value
+            || ($target['determiner'] ?? null) !== self::EACH_DETERMINER
+            || ($filter['namedConditions'] ?? null) !== [self::BANISHED_WITH_ME] || count($types) > 1
+            || ($target['zone']['zoneId'] ?? null) !== ZoneId::Banishment->value
+            || ($node['toZone']['zoneId'] ?? null) !== ZoneId::Trash->value
+        ) {
+            return null;
+        }
+
+        return new EffectStep(
+            ExecutableEffect::PlaceInZone,
+            placement: new CardPlacement(
+                PlacementDestination::Trash,
+                eachBanishedWithTheSource: true,
+                banishedType: is_string($types[0] ?? null) ? $types[0] : null,
+            ),
         );
     }
 
@@ -11786,9 +11846,9 @@ final readonly class RiftboundEffectCompiler
      * me* »), la cible est ce qu'un `create_token` antérieur de la même résolution a créé (« *They* »,
      * la liaison du token cité). Deux refus nommés pour le reste :
      *
-     * - `become_copy_of:source` — copier un AUTRE objet (`Mirror Image`, « *a copy of that unit* » ;
-     *   `Deceiver`, « *a copy of another unit there* ») demanderait une désignation de plus, et
-     *   l'artefact de `Mirror Image` pose la copie sur l'unité choisie au lieu du token ;
+     * - `become_copy_of:source` — copier un objet qu'aucun rang n'a désigné (`Deceiver`, « *a copy of
+     *   another unit there* », une désignation de plus) ; « *a copy of THAT UNIT* » (`Mirror Image`,
+     *   task-186) lit le rang lié (`CopyInstruction` `#une-autre-source`) ;
      * - `become_copy_of:target` — une cible qui n'est pas un token créé à un rang antérieur.
      *
      * @param array<string, mixed> $node
@@ -11800,9 +11860,11 @@ final readonly class RiftboundEffectCompiler
     private function copyStep(array $node, array $bindings, array $steps): EffectStep
     {
         $source = is_array($node['copySource'] ?? null) ? $node['copySource'] : [];
+        $sourceStep = $this->copiedRank($source, $bindings);
 
-        if (($source['determiner'] ?? null) !== self::SELF_DETERMINER || ($source['reference'] ?? null) !== ['role' => self::SELF_ROLE]
-            || ($source['filter'] ?? []) !== [] || ($source['zone'] ?? null) !== null
+        if ($sourceStep === null && (($source['determiner'] ?? null) !== self::SELF_DETERMINER
+            || ($source['reference'] ?? null) !== ['role' => self::SELF_ROLE]
+            || ($source['filter'] ?? []) !== [] || ($source['zone'] ?? null) !== null)
         ) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'become_copy_of:source');
         }
@@ -11823,7 +11885,33 @@ final readonly class RiftboundEffectCompiler
             array_unshift($ranks, $before);
         }
 
-        return new EffectStep(new CopyInstruction($ranks), boundToStep: $rank);
+        return new EffectStep(new CopyInstruction($ranks, $sourceStep), boundToStep: $rank);
+    }
+
+    /**
+     * `CopyInstruction` `#une-autre-source` (task-186) — « *a copy of THAT UNIT* » : le rang qu'une
+     * désignation antérieure a lié (355.15), ou `null`. Le filtre imprimé ne fait que redire le type de
+     * la liaison (« *that UNIT* ») ; un lieu ou un autre champ garde le refus `become_copy_of:source`.
+     *
+     * @param array<string, mixed> $source
+     * @param array<string, int>   $bindings
+     */
+    private function copiedRank(array $source, array $bindings): ?int
+    {
+        $bound = $this->referencedBinding($source['reference'] ?? null, self::TARGET_BINDING_ROLE);
+        $filter = is_array($source['filter'] ?? null) ? $source['filter'] : [];
+
+        foreach ($filter as $field => $value) {
+            if ($field !== 'cardTypeIds' && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        if ($bound === null || ($source['zone'] ?? null) !== null || !isset($bindings[$bound])) {
+            return null;
+        }
+
+        return $bindings[$bound];
     }
 
     /** 359.3.f.1 — la condition est-elle un prédicat de SOURCE portant sur la source (`self`) ? */
@@ -11840,7 +11928,9 @@ final readonly class RiftboundEffectCompiler
         if (($condition['kind'] ?? null) === 'existence') {
             $named = $condition['target']['filter']['namedConditions'] ?? [];
 
-            return is_array($named) && in_array(self::TARGET_HERE, $named, true);
+            // 427.3 / 359.3.f.1 (task-186) — « *banished WITH ME* » (`Virtuoso`) : la source aussi.
+            return is_array($named) && (in_array(self::TARGET_HERE, $named, true)
+                || in_array(self::BANISHED_WITH_ME, $named, true));
         }
 
         return SourceConditionShape::reads($condition)
@@ -13094,6 +13184,12 @@ final readonly class RiftboundEffectCompiler
             return $this->atTheBoundLocation($condition, $boundLocation, $bindings);
         }
 
+        // 427.3 (task-186) — « *if there are four spells banished with me* » (`Virtuoso`) : un compte
+        // au Bannissement de ce que la SOURCE a banni ({@see BanishedWithTheSource}).
+        if (($filter['namedConditions'] ?? null) === [self::BANISHED_WITH_ME]) {
+            return [$this->banishedWithMe($condition, $target, $filter), null];
+        }
+
         // 423.1.a / 414.1 / 415.2 — un ÉTAT binaire, et depuis la task-84 un COMPTE (`at_least`,
         // `exactly`, `at_most`) : les deux se lisent AVANT le refus groupé, parce que ce sont les
         // seules formes qu'un plateau sache trancher sans corpus ni compteur
@@ -13129,6 +13225,46 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $this->aloneOrRefuse($condition, $target, $filter, $bindings);
+    }
+
+    /**
+     * <a id="bannies-avec-moi"></a>
+     * **427.3 — « *four spells banished with me* »** (`Virtuoso`, task-186) : un compte (`exactly` /
+     * `at_least` / `at_most`, 355.11) des cartes du Bannissement de son contrôleur que la source a
+     * bannies, un seul type au plus. Toute autre clause du filtre refuse par son nom.
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, mixed> $target
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private function banishedWithMe(array $condition, array $target, array $filter): BanishedWithTheSource
+    {
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'namedConditions'], true) && $value !== null && $value !== []) {
+                throw $this->existenceRefusal('banished_with_me:'.$field);
+            }
+        }
+
+        $types = is_array($filter['cardTypeIds'] ?? null) ? array_values($filter['cardTypeIds']) : [];
+        $quantity = is_array($target['quantity'] ?? null) ? $target['quantity'] : [];
+        $comparison = CountComparison::tryFrom(is_string($target['determiner'] ?? null) ? $target['determiner'] : '');
+
+        if (count($types) > 1 || ($condition['negated'] ?? false) !== false || $comparison === null
+            || ($quantity['kind'] ?? null) !== 'constant' || !is_int($quantity['amount'] ?? null)
+            || ($target['zone']['zoneId'] ?? null) !== ZoneId::Banishment->value
+            || ($target['zone']['owner']['role'] ?? null) !== 'controller'
+        ) {
+            throw $this->existenceRefusal('banished_with_me:shape');
+        }
+
+        return new BanishedWithTheSource(
+            $this->printed,
+            is_string($types[0] ?? null) ? $types[0] : null,
+            $comparison,
+            $quantity['amount'],
+        );
     }
 
     /**

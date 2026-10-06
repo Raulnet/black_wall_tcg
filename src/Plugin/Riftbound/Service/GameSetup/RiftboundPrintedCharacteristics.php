@@ -854,6 +854,12 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 continue;
             }
 
+            // 824.1.b.1 + 363 (task-186) — un niveau qui accorde à une POPULATION amie est lu par
+            // `friendlyGrants()` (`LevelAbility` `#une-population-sous-un-niveau`).
+            if (LevelAbility::targetsAPopulation($ability)) {
+                continue;
+            }
+
             try {
                 $grants = [...$grants, ...LevelAbility::grantsIn($ability)];
             } catch (EffectNotCompilable) {
@@ -1203,7 +1209,11 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             }
 
             try {
-                $grants = [...$grants, ...PassiveAbility::friendlyGrantsIn($ability, $this)];
+                // 824.1.b.1 + 363 (task-186) — « *[Level 6][>] Your units have +1 [M]* » : la même
+                // passive amie, sous le seuil (`LevelAbility` `#une-population-sous-un-niveau`).
+                $grants = [...$grants, ...(LevelAbility::targetsAPopulation($ability)
+                    ? LevelAbility::friendlyGrantsIn($ability, $this)
+                    : PassiveAbility::friendlyGrantsIn($ability, $this))];
             } catch (EffectNotCompilable) {
                 return [];
             }

@@ -55,6 +55,15 @@ final readonly class CardPlacement
          * l'instruction ne trouve rien (359.3.f.2.a). `null` pour toute autre forme.
          */
         public ?TargetZone $sourceOrigin = null,
+        /**
+         * <a id="bannies-avec-moi"></a>
+         * **427.3 — « *put EACH in its trash* »** (`Virtuoso`, task-186) : la population est ce que la
+         * SOURCE a banni, relue au Bannissement en résolution
+         * ({@see \App\Plugin\Riftbound\Game\Effect\Condition\BanishedWithTheSource}) — aucune
+         * désignation, aucun rang lié. `$banishedType` borne le type imprimé (« *spells* »).
+         */
+        public bool $eachBanishedWithTheSource = false,
+        public ?string $banishedType = null,
     ) {
     }
 

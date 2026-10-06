@@ -34,6 +34,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\BonusDamage;
 use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
+use App\Plugin\Riftbound\Game\Effect\Condition\BanishedWithTheSource;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -603,7 +604,8 @@ final readonly class EffectExecutor
         ?ResourcePurpose $purpose = null,
         array $multi = [],
         // schéma 1.52 — une branche porte des pas comme les autres, donc elle transmet l'identité
-        // du fait que ses pas peuvent lire (411.1, 383.4.a). **Zéro occupant au corpus.**
+        // du fait que ses pas peuvent lire (411.1, 383.4.a). Premier occupant : `Virtuoso` (task-186),
+        // dont l'appel ne la transmettait pas.
         EventIdentity $identity = new EventIdentity(),
     ): void {
         $taken = $this->branchIsTaken($game, $seatIndex, $conditional, $targets, $sourceInstanceId, $facts)
@@ -772,7 +774,9 @@ final readonly class EffectExecutor
         }
 
         if ($step->effect instanceof ConditionalInstruction) {
-            $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId, $address, $facts, $purpose, $multi);
+            // schéma 1.52 (task-186) — l'identité du fait suit la branche : « *you may banish IT* »
+            // sous un « *if* » (`Virtuoso`) vise l'objet du fait, son premier occupant.
+            $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId, $address, $facts, $purpose, $multi, $identity);
 
             return;
         }
@@ -969,7 +973,8 @@ final readonly class EffectExecutor
             $this->becomeCopies(
                 $game,
                 array_merge(...array_map(static fn (int $rank): array => $multi[$rank] ?? [], $step->effect->ofSteps)),
-                $sourceInstanceId,
+                // 477.1.b (task-186) — `CopyInstruction` `#une-autre-source` : l'objet qu'un rang a désigné.
+                $step->effect->sourceStep === null ? $sourceInstanceId : ($targets[$step->effect->sourceStep] ?? null),
             );
 
             return;
@@ -1639,6 +1644,20 @@ final readonly class EffectExecutor
             // `EffectStep` `#coherence` le refuse à la construction : ce bras dit que le contrat a
             // été contourné, jamais qu'une carte est mal écrite.
             throw new \LogicException('Rule 124: a place_in_zone step carries a destination.');
+        }
+
+        // 427.3 (task-186) — « *put each in its trash* » : ce que la source a banni, chacune dans la
+        // zone de SON propriétaire ({@see CardPlacement} `#bannies-avec-moi`).
+        if ($placement->eachBanishedWithTheSource) {
+            if ($sourceInstanceId === null || $this->printed === null) {
+                return;
+            }
+
+            foreach (BanishedWithTheSource::banishedBy($game, $sourceInstanceId, $this->printed, $placement->banishedType) as $banished) {
+                $this->placeInZone->perform($game, $banished, $placement->destination);
+            }
+
+            return;
         }
 
         if ($placement->fromTopOfMainDeck) {

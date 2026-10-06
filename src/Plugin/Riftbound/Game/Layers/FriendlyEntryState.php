@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Layers;
 
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+
 /**
  * **Ce qu'une passive AMIE dit de l'état d'entrée des AUTRES** (363, 740.1.a) — « *Other friendly
  * units enter ready* » (`Magma Wurm`), « *Your tokens enter ready* » (`Renata Glasc`).
@@ -67,6 +69,14 @@ final readonly class FriendlyEntryState
         public bool $tokensOnly,
         /** « *Other* » — la source de la passive est hors de sa propre passive. */
         public bool $excludesSource,
+        /**
+         * <a id="sous-un-niveau"></a>
+         * **824.1.b.1 — la passive n'existe que sous le seuil d'un `[Level N]`** (`Wuju Master`,
+         * task-186 : « *[Level 11][>] Your units enter ready* »), `null` quand la carte n'en pose
+         * aucun. Elle est relue à CHAQUE entrée, sur le contrôleur de la SOURCE (824.1.c) — rien
+         * n'est stocké, comme pour la passive elle-même (`#option-a`).
+         */
+        public ?BoardPredicate $condition = null,
     ) {
     }
 }

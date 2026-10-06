@@ -1500,6 +1500,9 @@ final readonly class EffectStep
             || ($this->placement !== null && $this->placement->fromTopOfMainDeck)
             || $this->eachSeatDesignates !== null
             || $this->play?->eachBanishedWithTheSource === true
+            // 427.3 (task-186) — la DIXIÈME, la même population rangée au Trash ({@see CardPlacement}
+            // `#bannies-avec-moi`).
+            || $this->placement?->eachBanishedWithTheSource === true
             ? 0
             : 1;
 

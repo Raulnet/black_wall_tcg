@@ -304,6 +304,33 @@ final readonly class FriendlyGrant
         );
     }
 
+    /**
+     * <a id="sous-un-niveau"></a>
+     * **824.1.b.1 — la même passive, ACTIVE seulement sous le seuil d'un `[Level N]`** (`Wuju
+     * Master`, task-186 : « *[Level 6][>] Your units have +1 [M]* »). La condition est relue à
+     * chaque calcul comme toute condition de passive (`#la-condition`), sur le contrôleur de la
+     * SOURCE (824.1.c, 824.1.c.1) ; l'appelant refuse une passive qui en portait déjà une.
+     */
+    public function underCondition(BoardPredicate $condition): self
+    {
+        return new self(
+            $this->grant,
+            $this->unitsOnly,
+            $this->excludesSource,
+            $this->atSourceLocation,
+            $condition,
+            $this->sourceOnly,
+            $this->tags,
+            $this->givenByAttachment,
+            $this->conditionOnTarget,
+            $this->state,
+            $this->enemyOnly,
+            $this->minimum,
+            $this->whileSourceMighty,
+            $this->anySide,
+        );
+    }
+
     /** La même passive, bornée par un plancher (`#un-plancher`) — les autres champs ne bougent pas. */
     public function withMinimum(int $minimum): self
     {

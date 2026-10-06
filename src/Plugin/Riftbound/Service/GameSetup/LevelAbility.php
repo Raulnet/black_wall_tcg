@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\LevelGrant;
 use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
  * **824 — la Level Ability, lue une seule fois pour tous ceux qui la consultent.**
@@ -62,7 +64,7 @@ use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
  * |---|---|
  * | `modifier` arithmétique, `might`, `self`, montant **constant** (477.3) | oui |
  * | `modifier` de couche Ability, `grant_keyword`, `self` (477.2) | selon la **famille** — `GrantableKeywords` décide |
- * | `modifier` sur `each` (« *Your units have +1 [M]* », `Wuju Master`) | non — `static:level:target:each` |
+ * | `modifier` sur `each` (« *Your units have +1 [M]* », `Wuju Master`) | oui depuis la task-186 — `#une-population-sous-un-niveau` |
  * | une INSTRUCTION sur un SORT (`Combat Experience`, `Skyward Strike`) | oui depuis la task-180 — `#un-sort-lit-son-niveau` |
  * | `triggered` (`Wuju Apprentice`) | oui depuis la task-180 — `#une-declenchee-sous-un-niveau` |
  * | `activated` qui n'ajoute que des ressources (`Honeyfruit`) | oui depuis la task-180 — `RiftboundActivatedAdds` `#un-add-de-niveau` |
@@ -132,10 +134,9 @@ final class LevelAbility
         foreach (ContinuousGrantShape::stepsOf($ability['modifier'] ?? null, self::PREFIX) as $step) {
             ContinuousGrantShape::assertIsModifier($step, self::PREFIX);
 
-            // 824.1.b.1 — « *this card gains* », mot pour mot la 828.1.b.1. Un `each` demanderait
-            // de balayer le plateau à chaque lecture de Might SOUS une condition de joueur, ce que
-            // `FriendlyGrant` ne sait pas porter — les trois `Wuju Master` du corpus tombent ici,
-            // et c'est le résultat attendu.
+            // 824.1.b.1 — « *this card gains* », mot pour mot la 828.1.b.1. Un `each` est une
+            // passive AMIE, lue par `friendlyGrantsIn()` (`#une-population-sous-un-niveau`) : les
+            // appelants l'aiguillent avant d'arriver ici, et toute autre portée garde son refus.
             $target = $step['target'] ?? null;
             $determiner = is_array($target) ? ($target['determiner'] ?? null) : null;
 
@@ -151,6 +152,76 @@ final class LevelAbility
 
         return $grants;
     }
+
+    /**
+     * <a id="une-population-sous-un-niveau"></a>
+     * **824.1.b.1 + 363 — le `[Text]` est une passive qui vise une POPULATION amie** (`Wuju Master`,
+     * task-186 : « *[Level 6][>] Your units have +1 [M]* »), et non sa source.
+     *
+     * La 824.1.b.1 fait gagner le `[Text]` à la carte ; ce `[Text]` est ici « *Your units have* » —
+     * une passive amie (363, 740.1.a) que `PassiveAbility` lit déjà. Elle est donc lue par CE
+     * lecteur, la condition d'XP retirée, puis remise sur chaque accord ({@see FriendlyGrant}
+     * `#sous-un-niveau`) : aucune seconde lecture de la population, aucun état stocké.
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function targetsAPopulation(array $ability): bool
+    {
+        if (!self::isDependentAbility($ability)) {
+            return false;
+        }
+
+        $modifier = $ability['modifier'] ?? null;
+
+        if (!is_array($modifier) || ($modifier['kind'] ?? null) !== 'modifier') {
+            return false;
+        }
+
+        $determiner = is_array($modifier['target'] ?? null) ? ($modifier['target']['determiner'] ?? null) : null;
+
+        return $determiner === self::EACH;
+    }
+
+    /**
+     * Les accords de la population amie de ce `[Level N]` (`#une-population-sous-un-niveau`), chacun
+     * sous le seuil ; un accord qui portait déjà sa propre condition refuse par son nom (deux
+     * conditions à composer, zéro occupant).
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<FriendlyGrant>
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function friendlyGrantsIn(array $ability, PrintedCharacteristics $printed): array
+    {
+        $condition = self::conditionOf($ability);
+        $unconditioned = $ability;
+        $unconditioned['condition'] = null;
+        $grants = [];
+
+        try {
+            $friendly = PassiveAbility::friendlyGrantsIn($unconditioned, $printed);
+        } catch (EffectNotCompilable $refusal) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                self::PREFIX.substr($refusal->detail, \strlen(PassiveAbility::PREFIX)),
+            );
+        }
+
+        foreach ($friendly as $grant) {
+            if ($grant->condition !== null || $grant->whileSourceMighty) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, self::PREFIX.'condition:doubled');
+            }
+
+            $grants[] = $grant->underCondition($condition);
+        }
+
+        return $grants;
+    }
+
+    /** « *Your units* » — le déterminant d'une population (`#une-population-sous-un-niveau`). */
+    private const EACH = 'each';
 
     /**
      * <a id="un-niveau-qui-interdit"></a>

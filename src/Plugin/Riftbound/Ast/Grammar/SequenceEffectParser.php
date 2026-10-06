@@ -806,6 +806,12 @@ final class SequenceEffectParser
             $steps = $this->fillDanglingBindingsByCardType($steps, $objectChooseBindingIds);
         }
 
+        // "It becomes a copy of that unit. Give IT [Temporary]." (Mirror Image unl-200-219,
+        // Deceiver unl-199-219 - task-186): the sentence before made the created token its
+        // subject, so a bare "it" right after continues THAT topic - never the chosen unit
+        // being copied. Filled before the Choose pass below, which would otherwise take it.
+        $this->fillPronounsAfterACopy($steps);
+
         $antecedentBindingId = count($objectChooseBindingIds) === 1 ? $objectChooseBindingIds[0] : null;
 
         // "Take control of an enemy unit at a battlefield. Ready it. ...
@@ -3696,7 +3702,17 @@ final class SequenceEffectParser
         $sentence = $this->stripLeadingThen($sentences[$i]);
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
-        if (array_slice($canon, 0, 4) !== ['they', 'become', 'copies', 'of']) {
+        // task-186 - the SINGULAR sibling, "It becomes a copy of that unit." (Mirror Image,
+        // unl-200-219) / "It becomes a copy of another unit there." (Deceiver, unl-199-219): "It" is
+        // the token the preceding step just created (187.6 / 477.1.b), never the chosen unit -
+        // EffectWrapperParser's pronoun-subject branch bound it to the nearest choose and put the
+        // copy on the unit being copied.
+        $prefix = match (true) {
+            array_slice($canon, 0, 4) === ['they', 'become', 'copies', 'of'] => 4,
+            in_array(array_slice($canon, 0, 5), [['it', 'becomes', 'a', 'copy', 'of'], ['it', 'become', 'a', 'copy', 'of']], true) => 5,
+            default => 0,
+        };
+        if ($prefix === 0) {
             return 0;
         }
 
@@ -3705,7 +3721,7 @@ final class SequenceEffectParser
             return 0;
         }
 
-        $copySourceMatch = $this->targetParser->parse(array_slice($canon, 4));
+        $copySourceMatch = $this->targetParser->parse(array_slice($canon, $prefix));
         if ($copySourceMatch === null) {
             return 0;
         }
@@ -3719,6 +3735,43 @@ final class SequenceEffectParser
         ];
 
         return 1;
+    }
+
+    /**
+     * The dangling "it" of every step AFTER a become_copy_of whose subject is a created token
+     * points at that token (task-186 - see the call site). Only a `target` whose reference is a
+     * still-empty target_binding is filled; nothing else moves.
+     *
+     * @param array<int|string, mixed> $steps mutated in place
+     *
+     * @param-out array<mixed> $steps
+     */
+    private function fillPronounsAfterACopy(array &$steps): void
+    {
+        $token = null;
+
+        foreach ($steps as $index => $step) {
+            if (!is_array($step) || !is_array($steps[$index])) {
+                continue;
+            }
+
+            if ($token !== null) {
+                $reference = $step['target']['reference'] ?? null;
+                if (is_array($reference) && ($reference['role'] ?? null) === 'target_binding'
+                    && array_key_exists('targetBindingId', $reference) && $reference['targetBindingId'] === null
+                ) {
+                    $steps[$index]['target']['reference']['targetBindingId'] = $token;
+                }
+
+                continue;
+            }
+
+            if (($step['kind'] ?? null) === 'modifier' && ($step['operation'] ?? null) === 'become_copy_of'
+                && ($step['target']['reference']['targetBindingId'] ?? null) === 'created_token_1'
+            ) {
+                $token = 'created_token_1';
+            }
+        }
     }
 
     /**
@@ -3738,6 +3791,11 @@ final class SequenceEffectParser
         }
         if (($step['kind'] ?? null) === 'repeat' && is_array($step['effect'] ?? null)) {
             return $this->assignCreateTokenBindingId($step['effect']);
+        }
+        // task-186 - "you may discard 1 and exhaust me to play a ready Reflection unit token there"
+        // (Deceiver): the token is the 'then' of the cost gate.
+        if (($step['kind'] ?? null) === 'cost_gated' && is_array($step['then'] ?? null)) {
+            return $this->assignCreateTokenBindingId($step['then']);
         }
 
         return null;
