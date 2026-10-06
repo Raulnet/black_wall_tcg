@@ -36,7 +36,7 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 |---|---|---|
 | carte | 21 116 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 455 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 2 826 | une date `AAAA-MM-JJ` |
+| date | 2 827 | une date `AAAA-MM-JJ` |
 | millier | 2 607 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 2 223 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
