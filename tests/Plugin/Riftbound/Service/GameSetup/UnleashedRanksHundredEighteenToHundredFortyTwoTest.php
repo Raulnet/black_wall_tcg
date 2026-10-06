@@ -39,6 +39,12 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
 
     private const ISOLATE = 'unl-124-219';
 
+    private const ELDER_DRAGON = 'unl-118-219';
+
+    private const THE_LIST = 'unl-138-219';
+
+    private const BONE_SKEWER = 'unl-139-219';
+
     private const EVELYNN = 'unl-141-219';
 
     private const EXISTENTIAL_DREAD = 'unl-134-219';
@@ -259,6 +265,26 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
         $board->battlefieldAt(0)->units->add(new CardInstance('p1:a', self::VANILLA, 1, 1, ZoneId::Battlefield));
         $this->executor()->execute($board, 0, $twice, [0 => 'p1:a', 2 => 'p1:a'], 0, 'p0:dread');
         self::assertNotNull($board->player(1)->hand->find('p1:a'), 'rule 423.1.a.1 / 369.1 : déjà étourdie, renvoyée');
+    }
+
+    /**
+     * Les trois textes que la task-183 n'ouvre pas gardent leur refus PAR SON NOM, et chacun dit le
+     * travail qu'il attend : le létal par source (142.4.c, 465.2.c.5), le jeu par l'adversaire d'une
+     * carte de sa main révélée (424.3.a, 411), le tag nommé à la pose (763).
+     */
+    public function test_the_three_texts_left_out_keep_a_named_refusal(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        foreach ([
+            self::ELDER_DRAGON => 'static:lethal_damage_override',
+            self::BONE_SKEWER => 'reveal.from:hand:owner:chosen_opponent',
+            self::THE_LIST => 'name_tag',
+        ] as $cardId => $detail) {
+            $compiled = $this->compiler()->compile($cardId);
+            self::assertFalse($compiled->isExecutable, $cardId);
+            self::assertSame($detail, $compiled->detail, $cardId);
+        }
     }
 
     /** @return list<string> */
