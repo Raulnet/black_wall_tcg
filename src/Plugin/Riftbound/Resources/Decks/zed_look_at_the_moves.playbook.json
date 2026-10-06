@@ -15,12 +15,12 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-17",
-        "contentFingerprint": "sha256:6b8c33fac7790edd9071f6eeaffd1c9619f4d80803f6fc22065261bcd3b9fd9b",
+        "derivedAt": "2026-10-06",
+        "contentFingerprint": "sha256:5198ad1f238e86bb607d8ad4150df70daafa2f16433e5c72694d3c9013a67e1c",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "zed_look_at_the_moves",
-            "fingerprint": "sha256:9348319fcc2cb5430c0d10c1e8f72959e9d5aefa56a278ed9f58ea2c218c1f8b"
+            "fingerprint": "sha256:b95c70c35c575e6280d351388e7f96112de34fb5b57893cbcff0eb61e6183114"
         },
         "values": {
             "archetype": {

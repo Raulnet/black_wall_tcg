@@ -49,7 +49,7 @@ final class RiftboundTokenIdentityTest extends TestCase
         'unl-t06',       // Reflection — unit, 0 Might
         'unl-t07',       // Sprite (second tirage)
         'unl-t08',       // XP Tracker — aucun type de carte
-        'ven-t04',       // Recruit (NX) (second tirage)
+        'ven-t04',       // Recruit (« Recruit (NX) » jusqu'à la task-188)
     ];
 
     /**

@@ -79,8 +79,10 @@ final class CardListPageTest extends WebTestCase
         $rendered = $crawler->filter('[data-domain-filter] label .rb-domain')->each(
             static fn ($node): string => trim($node->text()),
         );
+        // « Colorless » et non plus « Neutral » depuis la task-188 : le corpus est lu en `en-us`, la langue
+        // du règlement, et le libellé du domaine sans rang (`colorless`) est celui que cette source lui donne.
         self::assertSame(
-            ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Neutral'],
+            ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Colorless'],
             $rendered,
             '164.1 — l’ordre du règlement, et le domaine sans rang en dernier.',
         );

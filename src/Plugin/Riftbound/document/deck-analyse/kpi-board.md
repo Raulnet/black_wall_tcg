@@ -235,7 +235,7 @@ sans AST, donc rien n'est sous-compté ici.
 | **Orn Power Nexus 9 Seals** | 40 | 40 | **46** | 0,000 | **0,150** | **3** en défense |
 | **Best Of Ivern Rqutrecht** | 75 | 78 | 84 | 0,040 | **0,120** | 0 |
 | Garen Proving Grounds | 101 | 110 | 105 | 0,089 | 0,040 | 0 |
-| Yi Proving Grounds | 83 | 83 | 89 | 0,000 | 0,072 | 0 |
+| Yi Proving Grounds | 97 | 97 | 103 | 0,000 | 0,062 | 0 |
 | Fiora Champion Deck | 59 | 63 | 59 | 0,068 | 0,000 | 2 en attaque |
 | Jinx Champion Deck Origin | 91 | 97 | 91 | 0,066 | 0,000 | 0 |
 | Lux Proving Grounds | 79 | 82 | 79 | 0,038 | 0,000 | 0 |

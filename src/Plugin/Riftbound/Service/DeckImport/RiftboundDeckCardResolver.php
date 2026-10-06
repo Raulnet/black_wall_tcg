@@ -211,7 +211,7 @@ final class RiftboundDeckCardResolver
         return $age === false ? count(self::SETS_BY_RELEASE) : $age;
     }
 
-    /** `Yi, Honed` and `Dark Child - Starter` both boil down to their title. */
+    /** `Master Yi, Honed` and `Dark Child - Starter` both boil down to their title. */
     private function titleOf(string $name): string
     {
         $name = preg_replace('/\s*-\s*Starter$/i', '', $name) ?? $name;

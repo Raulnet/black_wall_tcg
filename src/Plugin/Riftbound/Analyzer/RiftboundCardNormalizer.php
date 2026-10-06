@@ -28,15 +28,16 @@ final class RiftboundCardNormalizer
      * The closed set of printed card types, id => the label the corpus itself gives it.
      * Used only to repair `cardType.type` from the printed type line (see
      * `repairedCardTypes()`); the ids and labels are copied from the source data, they are
-     * not invented here.
+     * not invented here — the `en-us` gallery's since task-188 (⚖️ n°1 tranché en A, the language
+     * of the rulebook), the French ones before.
      */
     private const CARD_TYPE_LABELS = [
-        'unit' => 'Unité (Unit)',
-        'gear' => 'Équipement (Gear)',
-        'spell' => 'Sort (Spell)',
+        'unit' => 'Unit',
+        'gear' => 'Gear',
+        'spell' => 'Spell',
         'rune' => 'Rune',
-        'legend' => 'Légende (Legend)',
-        'battlefield' => 'Champ de bataille (Battlefield)',
+        'legend' => 'Legend',
+        'battlefield' => 'Battlefield',
     ];
 
     /**

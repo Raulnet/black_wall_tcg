@@ -15,12 +15,12 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-09-13",
-        "contentFingerprint": "sha256:9f7779e28e099a1d5b5fe6ebff1fa1db748cc4d0e4fbb0a66711ab618fd22bd2",
+        "derivedAt": "2026-10-06",
+        "contentFingerprint": "sha256:0d6cbd4e98cc09226fc9138179b7565bd017d2c44db530ca75c66424f3a362cd",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "lux_infinite_1",
-            "fingerprint": "sha256:c82d69297ed77fda0473279e2ae32c8f608ab569b7ef5602dae36953e59029d9"
+            "fingerprint": "sha256:227acf4e9630eb5df5d46b3c8728a3e33af95649ed654ca7470463ed7a662fdf"
         },
         "values": {
             "archetype": {

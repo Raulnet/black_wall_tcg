@@ -36,7 +36,7 @@ final class EntryStateShapeTest extends KernelTestCase
         yield 'Arena Kingpin' => ['unl-001-219', true];
         yield 'Eager Drakehound' => ['sfd-006-221', true];
         yield 'Vanguard Attendant' => ['ogs-016-024', true];
-        yield 'Yi, Honed' => ['ogs-009-024', true];
+        yield 'Master Yi, Honed' => ['ogs-009-024', true];
         yield 'Iron Ballista' => ['ogn-017-298', false];
         yield "Scryer's Bloom" => ['unl-136-219', false];
     }

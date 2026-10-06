@@ -666,7 +666,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * **SIX cartes du corpus quittent la colonne des refusées** (`riftbound:effects:coverage` :
      * 841 → 835) et **trois seulement entrent ICI** : `Eager Drakehound` (sfd-006-221),
-     * `Vanguard Attendant` (ogs-016-024) et `Yi, Honed` (ogs-009-024) demandent un Power d'un
+     * `Vanguard Attendant` (ogs-016-024) et `Master Yi, Honed` (ogs-009-024) demandent un Power d'un
      * domaine que ce balayage n'a pas — le motif d'absence le plus fréquent de cette liste
      * (`src/Plugin/Riftbound/.agent/moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau`).
      *

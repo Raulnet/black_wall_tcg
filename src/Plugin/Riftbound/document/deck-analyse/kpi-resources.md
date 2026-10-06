@@ -290,7 +290,7 @@ est l'espérance linéaire du [KPI 14](kpi-draw.md#kpi-14), sommée sur la seule
 | **Garen Proving Grounds** | **3,92** | 6 | **T3** | 4,23 | 0,00 |
 | Vex Champion Deck | 2,90 | 7 | T4 | 2,82 | 0,18 |
 | **Lux Infinite Combo** | **2,90** | 9 | **T5** | 1,92 | 0,18 |
-| Yi Proving Grounds | 3,83 | 9 | T5 | 2,64 | 0,97 |
+| Yi Proving Grounds | 3,97 | 9 | T5 | 2,82 | 1,08 |
 | Jayce Aurora Blue 1 | 4,10 | 12 | T6 | 2,56 | 1,44 |
 
 **Vex et Lux Infinite Combo ont exactement le même coût moyen (2,90) et déverrouillent à

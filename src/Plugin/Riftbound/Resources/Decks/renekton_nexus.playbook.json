@@ -15,12 +15,12 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-09-13",
-        "contentFingerprint": "sha256:6286e0c493734a3955550c00a89a3472f4f264a83acb0b013da8f8fdc32d1ee3",
+        "derivedAt": "2026-10-06",
+        "contentFingerprint": "sha256:ad50b186ec145440a4d2b38a398ed90833275776ae3e50dec739b1dfb35676ae",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "renekton_nexus",
-            "fingerprint": "sha256:f94acf9054614dba1b77b1f13ebdaccd2564de14863bdf8212ece91cc516b76f"
+            "fingerprint": "sha256:628ae29e86c93423378d215de27cda1f901638762589746fbc9ac4c2b95639bd"
         },
         "values": {
             "archetype": {

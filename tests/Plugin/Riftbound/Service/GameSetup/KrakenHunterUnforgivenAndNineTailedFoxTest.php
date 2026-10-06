@@ -31,7 +31,10 @@ final class KrakenHunterUnforgivenAndNineTailedFoxTest extends KernelTestCase
     /** 3 Energy, 2 [Body]. */
     private const KRAKEN = 'ogn-150-298';
 
-    /** Legend : « *[2], [Exhaust]: Move a friendly unit to or from its base.* » */
+    /**
+     * Legend : « *[2], [Exhaust]: Move a friendly unit to or from your base.* » — « *its base* » avant
+     * que la galerie ne la réécrive (task-188, `ToOrFromBaseShape#your-base-dune-unite-amie`).
+     */
     private const UNFORGIVEN = 'ogn-259-298';
 
     private const FOX = 'ogn-255-298';
