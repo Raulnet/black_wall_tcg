@@ -453,7 +453,22 @@ final readonly class TargetRequirement
          * équipes en aura deux. N'a de sens qu'avec un `maximum`.
          */
         public bool $sameController = false,
+        /**
+         * <a id="lui-et-aucun-autre"></a>
+         * **359.3.e.9.a / 383.4.b.3 — « *Counter an enemy spell or ability that chooses IT and NO
+         * OTHER friendly unit* »** (`Repulse`, task-182) : parmi les objets que l'item visé a
+         * désignés et que `$chooses` admet, il y a l'objet que le pas de ce RANG a désigné (355.15),
+         * et aucun autre. Les cibles comptées sont celles de la 359.3.e.9.a : un objet resté sur le
+         * Board compte même invalidé, un objet parti hors du Board ne compte plus. Un rang et jamais
+         * une instance, la stance de `$controllerOfStep` ; un rang pas encore désigné (l'offre d'une
+         * carte en main) ne borne rien. N'a de sens qu'avec `$chooses`.
+         */
+        public ?int $choosesOnlyStep = null,
     ) {
+        if ($choosesOnlyStep !== null && $chooses === null) {
+            throw new \LogicException('Rule 359.3.e.9.a: "it and no other" bounds what the item chooses.');
+        }
+
         if (($includesAbilities || $chooses !== null) && !$onChain) {
             throw new \LogicException('Rule 355.9.a.2: only an item on the Chain is a spell or an ability that chooses.');
         }
@@ -872,7 +887,10 @@ final readonly class TargetRequirement
             ? $this->excludes?->ofStep
             : null;
 
-        return $this->atLocationOfStep ?? $this->controllerOfStep ?? $excluded;
+        // 355.16 / 359.3.e.9.a (task-182) — « *Counter an enemy spell … that chooses IT* » (`Repulse`) :
+        // désigner au premier rang une unité qu'aucun item ennemi ne vise seule laisserait le
+        // contre sans réponse (`#lui-et-aucun-autre`).
+        return $this->atLocationOfStep ?? $this->controllerOfStep ?? $this->choosesOnlyStep ?? $excluded;
     }
 
     public function withColocated(self $later): self
@@ -974,6 +992,11 @@ final readonly class TargetRequirement
 
         if ($this->chooses !== null) {
             $shape['chooses'] = $this->chooses->describe();
+        }
+
+        // 359.3.e.9.a (task-182) — absente sauf posée.
+        if ($this->choosesOnlyStep !== null) {
+            $shape['choosesOnlyStep'] = $this->choosesOnlyStep;
         }
 
         if ($this->attachedToStep !== null) {

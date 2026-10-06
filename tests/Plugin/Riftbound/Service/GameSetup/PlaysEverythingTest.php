@@ -86,6 +86,11 @@ final class PlaysEverythingTest extends KernelTestCase
      */
     public function test_a_copy_pays_a_main_phase_play_the_way_the_seat_does(): void
     {
+        // Mesuré par la task-182 : `Gentle Gemdragon` et `Repulse` jouent désormais dans `Voilbear Dragon
+        // Storm`, la graine 14 passe de 677 à 849 pas, et le noyau de TEST (debug) garde la trace de
+        // chaque requête de carte (`profiling_collect_backtrace`) — 155 Mo de pointe à la base, 590 Mo
+        // après, 50 Mo sans debug. Une limite d'environnement, levée pour cette partie seule.
+        ini_set('memory_limit', '1G');
         $game = $this->game();
         $entityManager = $this->entityManager();
         $entityManager->beginTransaction();

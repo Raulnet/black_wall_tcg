@@ -650,6 +650,8 @@ final readonly class RiftboundEffectCompiler
         'excludes',
         // 133.8.a / 187.1 (task-158) — « *non-Recruit* » (`TriggerListener` `#sans-ce-tag`).
         'lacksTags',
+        // 150.2 (task-182) — « *another Dragon* » (`TriggerListener` `#avec-ce-tag`).
+        'tags',
     ];
 
     /**
@@ -4956,7 +4958,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         $filterNode = $this->reconcileSubjectFilter($subject['filter'] ?? null, $matchesFilter);
-        [$cardTypeIds, $statFloors, $controller, $conditions, $excludesSelf, $lacksTags] = $this->filter($filterNode, $events);
+        [$cardTypeIds, $statFloors, $controller, $conditions, $excludesSelf, $lacksTags, $tags] = $this->filter($filterNode, $events);
 
         // <a id="ordinal-et-filtre"></a>
         // 383.1 — **un rang ne se compte pas sur un sujet FILTRÉ**, et c'est un refus et non un
@@ -5022,6 +5024,7 @@ final readonly class RiftboundEffectCompiler
             departsFromHere: $departsFromHere,
             firstOfTheGame: $firstOfTheGame,
             lacksTags: $lacksTags,
+            tags: $tags,
         );
     }
 
@@ -5603,7 +5606,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @param list<GameEvent> $events les faits écoutés — lus pour le seul refus de `#un-etat-qui-tombe`
      *
-     * @return array{list<string>, array<string, int>, TargetController|null, list<SubjectCondition>, bool, list<string>}
+     * @return array{list<string>, array<string, int>, TargetController|null, list<SubjectCondition>, bool, list<string>, list<string>}
      *
      * @throws EffectNotCompilable
      */
@@ -5652,18 +5655,20 @@ final readonly class RiftboundEffectCompiler
             $this->subjectConditions($inner['namedConditions'] ?? null, $events),
             $this->excludesTheSource($inner['excludes'] ?? null),
             $this->lackedTags($inner['lacksTags'] ?? null),
+            $this->lackedTags($inner['tags'] ?? null, 'tags'),
         ];
     }
 
     /**
      * `filter.lacksTags` → les `originId` que l'objet du fait ne doit pas porter
-     * (`TriggerListener` `#sans-ce-tag`), ou un refus qui nomme le tag inconnu.
+     * (`TriggerListener` `#sans-ce-tag`), ou un refus qui nomme le tag inconnu. Le même lecteur rend
+     * `filter.tags`, ceux qu'il doit porter (`#avec-ce-tag`, task-182).
      *
      * @return list<string>
      *
      * @throws EffectNotCompilable
      */
-    private function lackedTags(mixed $labels): array
+    private function lackedTags(mixed $labels, string $field = 'lacksTags'): array
     {
         $tags = [];
 
@@ -5672,7 +5677,7 @@ final readonly class RiftboundEffectCompiler
 
             $tags[] = $originId ?? throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedTrigger,
-                'filter.lacksTags:' . (is_string($label) ? $label : 'malformed'),
+                'filter.' . $field . ':' . (is_string($label) ? $label : 'malformed'),
             );
         }
 
@@ -9410,6 +9415,9 @@ final readonly class RiftboundEffectCompiler
                 zone: $zone,
                 zoneOwner: $zoneOwner,
                 bindings: $bindings,
+                // 355.10.a (task-182) — « *up to 3 cards from opponents' trashes* » : toute carte d'un
+                // Trash public est une cible, sans classification (`#la-main-revelee`).
+                anyCardInZone: $zone === TargetZone::Trash && $zoneOwner === TargetController::Enemy,
             ),
         );
     }
@@ -10652,6 +10660,15 @@ final readonly class RiftboundEffectCompiler
             && (is_array($zone['owner'] ?? null) ? ($zone['owner']['role'] ?? null) : null) === self::CONTROLLER_ROLE
         ) {
             return [TargetZone::Trash, null];
+        }
+
+        // 355.10.a / 108.6 (task-182) — « *cards from OPPONENTS' trashes* » (`Disposal Order`) : le
+        // Trash d'en face, zone publique, donc ses cartes sont des cibles. En Duel, « *opponents* »
+        // est un seul siège (483.2.a), et le Trash est celui du camp ennemi (740.1.a).
+        if ($zoneId === ZoneId::Trash->value
+            && (is_array($zone['owner'] ?? null) ? ($zone['owner']['role'] ?? null) : null) === 'all_opponents'
+        ) {
+            return [TargetZone::Trash, TargetController::Enemy];
         }
 
         if ($zoneId !== ZoneId::Hand->value) {
@@ -14656,6 +14673,16 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            // 416.1.c (task-182) — « *Their OWNERS recycle them* » (`Disposal Order`) : le recyclage
+            // place déjà chaque carte sous le Main Deck de son propriétaire, donc `source` qui nomme le
+            // propriétaire de la MÊME liaison ne dit rien de plus. Toute autre liaison refuse.
+            if ($field === 'source' && $recyclesADesignatedCard
+                && ($node['source']['role'] ?? null) === self::OWNER_OF_BINDING_ROLE
+                && ($node['source']['targetBindingId'] ?? null) === ($node['target']['reference']['targetBindingId'] ?? false)
+            ) {
+                continue;
+            }
+
             // 424.3.a — `revealsAHand()` vient de lire `fromZone` ET `source` pour ce seul effet
             // (`#une-main-revelee`) : la même discipline que `toZone`/`fromZone` pour un Move.
             if (($field === 'fromZone' || $field === 'source') && $revealsAHand) {
@@ -17114,6 +17141,8 @@ final readonly class RiftboundEffectCompiler
             // 355.9.a.2 / 383.4.b.3 (task-165) — `TargetRequirement` `#un-sort-ou-une-capacite`.
             includesAbilities: $onChain && ($target['filter']['includesAbilities'] ?? null) === true,
             chooses: $onChain ? $this->chainItemChooses($target, $effectId) : null,
+            // 359.3.e.9.a (task-182) — `TargetRequirement` `#lui-et-aucun-autre`.
+            choosesOnlyStep: $onChain ? $this->chainItemChoosesOnly($target, $effectId, $bindings) : null,
             // 818.3 (task-167) — `TargetRequirement` `#equipee`.
             equipped: in_array(
                 self::TARGET_EQUIPPED,
@@ -17159,6 +17188,42 @@ final readonly class RiftboundEffectCompiler
         }
 
         return new TargetRequirement($types, $controller);
+    }
+
+    /**
+     * <a id="lui-et-aucun-autre"></a>
+     * **359.3.e.9.a — « *… that chooses it and NO OTHER friendly unit* »** (`Repulse`, task-182) : le
+     * rang de l'objet désigné que l'item visé doit être seul à avoir choisi parmi ce que
+     * `targetsFilter` admet, ou `null` quand la clause n'écrit pas `lacksTargetsFilter`. La grammaire
+     * l'écrit comme la MÊME population que `targetsFilter` dont l'`excludes` nomme la liaison ; toute
+     * autre forme refuse par son nom (`{effet}:filter:lacksTargetsFilter:shape`).
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function chainItemChoosesOnly(array $target, string $effectId, array $bindings): ?int
+    {
+        $lacks = $target['filter']['lacksTargetsFilter'] ?? null;
+
+        if ($lacks === null) {
+            return null;
+        }
+
+        $refusal = new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':filter:lacksTargetsFilter:shape');
+        $chooses = $target['filter']['targetsFilter'] ?? null;
+        $excludes = is_array($lacks) ? ($lacks['excludes'] ?? null) : null;
+
+        if (!is_array($lacks) || !is_array($chooses) || !is_array($excludes)
+            || ($excludes['role'] ?? null) !== self::TARGET_BINDING_ROLE
+            || !is_string($excludes['targetBindingId'] ?? null)
+            || [...$lacks, 'excludes' => null] != [...$chooses, 'excludes' => null]
+        ) {
+            throw $refusal;
+        }
+
+        return $bindings[$excludes['targetBindingId']] ?? throw $refusal;
     }
 
     /**
@@ -18186,7 +18251,7 @@ final readonly class RiftboundEffectCompiler
         foreach ($filter as $field => $value) {
             // 355.9.a.2 / 383.4.b.3 (task-165) — sur la Chain, `requirement()` lit ces deux champs
             // (`TargetRequirement` `#un-sort-ou-une-capacite`, `#ce-que-litem-a-choisi`).
-            if ($readsTheChain && ($field === 'includesAbilities' || $field === 'targetsFilter')) {
+            if ($readsTheChain && in_array($field, ['includesAbilities', 'targetsFilter', 'lacksTargetsFilter'], true)) {
                 continue;
             }
 

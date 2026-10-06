@@ -1016,6 +1016,17 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 416.5 / 416.1.c (task-182) — « *Choose up to 3 cards from opponents' trashes. Their owners
+        // recycle them* » (`Disposal Order`) : le recyclage REDIT les cartes que le rang lié a
+        // désignées, toutes ensemble, chacune sous le Main Deck de son propriétaire.
+        if ($step->effect === ExecutableEffect::Recycle && $step->boundToStep !== null
+            && count($multi[$step->boundToStep] ?? []) > 1
+        ) {
+            $this->recycleTargets($game, $multi[$step->boundToStep]);
+
+            return;
+        }
+
         foreach ($this->responsibleSeats($game, $seatIndex, $step, $targets, $identity) as $seat) {
             foreach ($designated as $object) {
                 $this->apply($game, $seat, $step, $object, $sourceInstanceId, $purpose, $address, $index);

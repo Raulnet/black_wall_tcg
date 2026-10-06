@@ -7,15 +7,22 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -87,6 +94,99 @@ final class UnleashedRanksEightyThreeToHundredEightTest extends KernelTestCase
         $board->player(0)->addXp(1);
         self::assertSame($before + 1, $might->of($board, $newt), 'rule 364.3');
         self::assertTrue($keywords->has($board, $newt, MoveKeyword::Ganking), 'rule 810');
+    }
+
+    /** 383.4.a / 150.2 — « *When you play me or another Dragon* » : un autre Dragon, pas une autre unité. */
+    public function test_gentle_gemdragon_hears_another_dragon_played_and_not_a_vanilla(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::GENTLE_GEMDRAGON)->isExecutable);
+
+        foreach ([self::ANOTHER_DRAGON => 1, self::VANILLA => 0] as $played => $expected) {
+            $board = $this->board();
+            $this->unitAt($board, 'p0:gem', 0, 0, self::GENTLE_GEMDRAGON);
+            $this->unitAt($board, 'p0:played', 0, 0, $played);
+            $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:played'));
+
+            self::assertSame($expected, $this->triggered($board, 'p0:gem'), 'rule 150.2 : ' . $played);
+        }
+
+        $board = $this->board();
+        $this->unitAt($board, 'p0:gem', 0, 0, self::GENTLE_GEMDRAGON);
+        $this->unitAt($board, 'p1:played', 1, 0, self::ANOTHER_DRAGON);
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 1, 'p1:played'));
+        self::assertSame(0, $this->triggered($board, 'p0:gem'), 'rule 411.4 : « you play »');
+    }
+
+    /**
+     * 359.3.e.9.a — « *Counter an enemy spell or ability that chooses IT and no other friendly unit* » :
+     * un sort qui ne vise que l'unité choisie est offert, un sort qui en vise une seconde ne l'est pas.
+     */
+    public function test_repulse_counters_only_what_chooses_it_and_no_other_friend(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compile(self::REPULSE)->effect;
+        self::assertNotNull($effect);
+        $requirement = $effect->steps[1]->requirement;
+        self::assertNotNull($requirement);
+        self::assertSame(0, $requirement->choosesOnlyStep, 'rule 359.3.e.9.a : le rang de l’unité choisie');
+
+        foreach ([[['p0:a'], true], [['p0:a', 'p0:b'], false], [['p0:b'], false]] as [$targets, $offered]) {
+            $board = $this->board();
+            $this->unitAt($board, 'p0:a', 0, 0);
+            $this->unitAt($board, 'p0:b', 0, 1);
+            $spell = new CardInstance('p1:spell', self::A_SPELL, 1, 1, ZoneId::Chain);
+            $board->chain()->zone->add($spell);
+            $item = new ChainItem('p1:spell', 1, ChainItemKind::Spell, origin: ZoneId::Hand);
+            foreach ($targets as $rank => $target) {
+                $item->choose(ChainItem::TARGET_CHOICE_PREFIX . ':' . $rank, $target);
+            }
+            $item->finalize();
+            $board->pushChainItem($item);
+
+            $legal = $this->service(RiftboundTargetView::class)->legalFor(
+                $board,
+                0,
+                $requirement,
+                'p0:repulse',
+                chosen: [0 => 'p0:a'],
+            );
+
+            self::assertSame($offered ? ['p1:spell'] : [], array_column($legal, 'instanceId'), implode('+', $targets));
+        }
+    }
+
+    /** 355.10.a / 416.5 / 416.1.c — « *up to 3 cards from opponents' trashes. Their owners recycle them* ». */
+    public function test_disposal_order_recycles_up_to_three_enemy_trash_cards_under_their_owners_deck(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compiled = $this->compiler()->compile(self::DISPOSAL_ORDER);
+        self::assertTrue($compiled->isExecutable);
+        self::assertSame([['choose', 'recycle'], ['draw']], $compiled->mode?->modes, 'rule 355.3');
+        $mode = $this->compiler()->compile(self::DISPOSAL_ORDER, ['mode:0' => 0])->effect;
+        self::assertNotNull($mode);
+        $requirement = $mode->steps[0]->requirement;
+        self::assertNotNull($requirement);
+        self::assertSame(TargetZone::Trash, $requirement->zone);
+        self::assertSame(TargetController::Enemy, $requirement->zoneOwner, 'rule 355.10.a : le Trash d’en face');
+        self::assertSame(3, $requirement->maximum, 'rule 355.13 : « up to 3 »');
+
+        $board = $this->board();
+        foreach (['p1:t0', 'p1:t1', 'p1:t2', 'p1:t3'] as $id) {
+            $board->player(1)->trash->add(new CardInstance($id, self::VANILLA, 1, 1, ZoneId::Trash));
+        }
+        $board->player(0)->trash->add(new CardInstance('p0:mine', self::VANILLA, 0, 0, ZoneId::Trash));
+
+        $legal = array_column($this->service(RiftboundTargetView::class)->legalFor($board, 0, $requirement, 'p0:order'), 'instanceId');
+        self::assertSame(['p1:t0', 'p1:t1', 'p1:t2', 'p1:t3'], $legal, 'rule 355.10.a : jamais son propre Trash');
+
+        $deck = count($board->player(1)->mainDeck->cards());
+        $this->executor()->execute($board, 0, $mode, [0 => ['p1:t0', 'p1:t1', 'p1:t2']], 0, 'p0:order');
+
+        self::assertSame(['p1:t3'], array_map(static fn (CardInstance $c): string => $c->instanceId, $board->player(1)->trash->cards()));
+        self::assertSame($deck + 3, count($board->player(1)->mainDeck->cards()), 'rule 416.1.c : sous le deck du propriétaire');
     }
 
     /** 383.3.d — posés ou en attente d'un ordre ou d'une décision, ils sont comptés ensemble. */

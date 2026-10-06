@@ -238,7 +238,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         $legal = $this->admitted(
             $this->boundedToTheirLocations(
                 $this->boundedToOneLocation(
-                    $this->collect($board, $requirement, $sourceInstanceId, $chooserIndex),
+                    $this->collect($board, $requirement, $sourceInstanceId, $chooserIndex, $chosen),
                     $requirement,
                     $boundLocation,
                 ),
@@ -464,6 +464,8 @@ final readonly class RiftboundTargetView implements AffectedObjects
      * Extraite pour que `legalFor()` et `matching()` balaient les mêmes zones dans le même ordre :
      * c'est la moitié de `#le-meme-evaluateur` qui ne dépend pas du corpus.
      *
+     * @param array<int, string> $chosen 355.15 — la table figée, que seule la Chain lit (`#lui-et-aucun-autre`)
+     *
      * @return list<array{0: CardInstance, 1: string}>
      */
     private function collect(
@@ -471,6 +473,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         TargetRequirement $requirement,
         ?string $sourceInstanceId,
         int $chooserIndex = 0,
+        array $chosen = [],
     ): array {
         $candidates = [];
 
@@ -478,7 +481,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // du Board dans ce cas : ce n'est pas un filtre de plus, c'est une autre zone
         // (`TargetRequirement` `#sur-la-chain`).
         if ($requirement->onChain) {
-            return $this->onTheChain($board, $sourceInstanceId, $requirement, $chooserIndex);
+            return $this->onTheChain($board, $sourceInstanceId, $requirement, $chooserIndex, $chosen);
         }
 
         // <a id="dans-une-zone"></a>
@@ -749,6 +752,8 @@ final readonly class RiftboundTargetView implements AffectedObjects
      * vocabulaire fermé de `RiftboundCardLocator` sait déjà écrire — donc `awaiting.detail` d'une
      * cible sert cette valeur sans qu'une ligne de projection ait à être écrite.
      *
+     * @param array<int, string> $chosen
+     *
      * @return list<array{0: CardInstance, 1: string}>
      */
     private function onTheChain(
@@ -756,6 +761,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         ?string $sourceInstanceId,
         TargetRequirement $requirement,
         int $chooserIndex,
+        array $chosen = [],
     ): array {
         $candidates = [];
 
@@ -774,6 +780,16 @@ final readonly class RiftboundTargetView implements AffectedObjects
             // 383.4.b.3 (task-165) — « *… that chooses a friendly unit or gear* »
             // ({@see TargetRequirement} `#ce-que-litem-a-choisi`).
             if ($requirement->chooses !== null && !$this->choseAmong($board, $item, $requirement->chooses, $chooserIndex)) {
+                continue;
+            }
+
+            // 359.3.e.9.a (task-182) — « *that chooses IT and no other friendly unit* »
+            // ({@see TargetRequirement} `#lui-et-aucun-autre`), lu sur la table figée (355.15).
+            $only = $requirement->choosesOnlyStep;
+
+            if ($only !== null && $requirement->chooses !== null && isset($chosen[$only])
+                && $this->choseAmongOnly($board, $item, $requirement->chooses, $chooserIndex) !== [$chosen[$only]]
+            ) {
                 continue;
             }
 
@@ -798,6 +814,20 @@ final readonly class RiftboundTargetView implements AffectedObjects
      */
     private function choseAmong(Boardgame $board, ChainItem $item, TargetRequirement $chooses, int $chooserIndex): bool
     {
+        return $this->choseAmongOnly($board, $item, $chooses, $chooserIndex) !== [];
+    }
+
+    /**
+     * **359.3.e.9.a — les objets que cet item a désignés et que la contrainte admet**, sans doublon :
+     * un objet resté sur le Board compte même s'il est devenu invalide, un objet parti hors du Board
+     * ne compte plus (`TargetRequirement` `#lui-et-aucun-autre`).
+     *
+     * @return list<string>
+     */
+    private function choseAmongOnly(Boardgame $board, ChainItem $item, TargetRequirement $chooses, int $chooserIndex): array
+    {
+        $admitted = [];
+
         foreach ($item->chosenTargets() as $instanceId) {
             $card = $board->findCard($instanceId);
 
@@ -810,11 +840,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
             if ($chooses->admitsTypes($types)
                 && $chooses->controller?->admits($chooserIndex, $card->controllerIndex()) !== false
             ) {
-                return true;
+                $admitted[$instanceId] = $instanceId;
             }
         }
 
-        return false;
+        return array_values($admitted);
     }
 
     /**

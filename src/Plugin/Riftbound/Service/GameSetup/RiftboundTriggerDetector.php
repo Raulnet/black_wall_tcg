@@ -1725,8 +1725,9 @@ final readonly class RiftboundTriggerDetector
         // contrôleur survit au changement de zone, donc le *look-back* de la 808.1.d.3 le lit
         // encore sur une unité déjà au Trash — ce qui n'est vrai d'aucun état binaire (124.1).
         // 133.8.a / 187.1 — « *non-Recruit* » (`TriggerListener` `#sans-ce-tag`) : un tag imprimé ou
-        // déclaré survit au changement de zone, donc il se relit sur un objet déjà au Trash.
-        if ($listener->lacksTags !== [] && !$listener->admitsTags($this->printed->tagsOf($instance))) {
+        // déclaré survit au changement de zone, donc il se relit sur un objet déjà au Trash. 150.2 —
+        // « *another Dragon* » par le même site (`TriggerListener` `#avec-ce-tag`, task-182).
+        if ($listener->readsTags() && !$listener->admitsTags($this->printed->tagsOf($instance))) {
             return false;
         }
 

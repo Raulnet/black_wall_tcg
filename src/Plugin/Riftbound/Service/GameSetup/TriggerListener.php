@@ -173,6 +173,16 @@ final readonly class TriggerListener
          */
         public array $lacksTags = [],
         /**
+         * <a id="avec-ce-tag"></a>
+         * **150.2 — « *another DRAGON* »** (task-182) : les tags que l'objet du fait doit TOUS porter,
+         * en `originId` (`TagVocabulary`), lus comme `#sans-ce-tag` sur ses tags imprimés ou déclarés.
+         * `[]` quand le sujet n'en exige aucun. Occupant : `Gentle Gemdragon` (« *When you play me or
+         * another Dragon* »).
+         *
+         * @var list<string>
+         */
+        public array $tags = [],
+        /**
          * <a id="depuis-le-trash"></a>
          * **385.2 — une déclenchée qui écoute DEPUIS LE TRASH, et seulement de là** (task-158) :
          * « *When you conquer, you may discard 1 to return this from your trash to your hand* »
@@ -296,6 +306,7 @@ final readonly class TriggerListener
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
             lacksTags: $this->lacksTags,
+            tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
         );
     }
@@ -338,6 +349,7 @@ final readonly class TriggerListener
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
             lacksTags: $this->lacksTags,
+            tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
         );
     }
@@ -388,13 +400,20 @@ final readonly class TriggerListener
     }
 
     /**
-     * `#sans-ce-tag` — l'objet du fait ne porte-t-il AUCUN des tags que le sujet nie ?
+     * `#sans-ce-tag` et `#avec-ce-tag` — l'objet du fait ne porte-t-il AUCUN des tags que le sujet
+     * nie, et TOUS ceux qu'il exige ?
      *
      * @param list<string> $carried les `originId` des tags de l'objet
      */
     public function admitsTags(array $carried): bool
     {
-        return array_intersect($this->lacksTags, $carried) === [];
+        return array_intersect($this->lacksTags, $carried) === [] && array_diff($this->tags, $carried) === [];
+    }
+
+    /** `#sans-ce-tag` / `#avec-ce-tag` — le sujet lit-il les tags de l'objet ? */
+    public function readsTags(): bool
+    {
+        return $this->lacksTags !== [] || $this->tags !== [];
     }
 
     /**
@@ -543,6 +562,7 @@ final readonly class TriggerListener
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
             lacksTags: $this->lacksTags,
+            tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
         );
     }
@@ -609,6 +629,7 @@ final readonly class TriggerListener
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
             lacksTags: $this->lacksTags,
+            tags: $this->tags,
             listensFromTrash: $fromTrash,
             attachedTags: $this->attachedTags,
         );
@@ -662,6 +683,7 @@ final readonly class TriggerListener
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
             lacksTags: $this->lacksTags,
+            tags: $this->tags,
             listensFromTrash: $this->listensFromTrash,
         );
     }
