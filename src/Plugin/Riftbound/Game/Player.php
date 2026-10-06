@@ -88,6 +88,16 @@ final class Player implements \JsonSerializable
      */
     private int $powerSpentThisTurn = 0;
 
+    /**
+     * <a id="lxp-gagnee"></a>
+     * **730.1 — l'XP que ce joueur a GAGNÉE depuis le début du tour** (schéma 1.80, task-182), la somme
+     * de chaque gain réellement posé par {@see self::addXp()}. L'XP marquée sur le joueur ne la dit pas :
+     * une dépense (730.2) la fait redescendre dans le même tour, et « *If you've gained XP this turn* »
+     * (`Wily Newtfish`) reste vrai après. Remise à zéro avec le registre du tour (`Boardgame`
+     * `#le-power-depense`), ABSENTE du payload à zéro.
+     */
+    private int $xpGainedThisTurn = 0;
+
     public function __construct(
         public readonly int $index,
         public readonly string $displayName,
@@ -338,6 +348,8 @@ final class Player implements \JsonSerializable
     public function forgetPowerSpent(): void
     {
         $this->powerSpentThisTurn = 0;
+        // 730.1 — `#lxp-gagnee`, le même cycle de vie.
+        $this->xpGainedThisTurn = 0;
     }
 
     /**
@@ -406,6 +418,14 @@ final class Player implements \JsonSerializable
     public function addXp(int $amount): void
     {
         $this->xp = max(0, $this->xp + $amount);
+        // 730.1 — `#lxp-gagnee` : seul un gain en est un.
+        $this->xpGainedThisTurn += max(0, $amount);
+    }
+
+    /** 730.1 — `#lxp-gagnee`. */
+    public function xpGainedThisTurn(): int
+    {
+        return $this->xpGainedThisTurn;
     }
 
     /**
@@ -496,6 +516,8 @@ final class Player implements \JsonSerializable
             )]),
             // Schéma 1.72 — `#le-power-depense`, ABSENT à zéro.
             ...($this->powerSpentThisTurn === 0 ? [] : ['powerSpentThisTurn' => $this->powerSpentThisTurn]),
+            // Schéma 1.80 — `#lxp-gagnee`, ABSENTE à zéro.
+            ...($this->xpGainedThisTurn === 0 ? [] : ['xpGainedThisTurn' => $this->xpGainedThisTurn]),
             'points' => $this->points,
             'xp' => $this->xp,
             'hand' => $this->hand,
@@ -551,6 +573,16 @@ final class Player implements \JsonSerializable
         }
 
         $player->powerSpentThisTurn = $spent;
+        // Schéma 1.80 — un payload 1.79 n'a pas la clef et se lit « *aucune XP gagnée ce tour* »,
+        // lecture EXACTE : le compilateur refusait `has_gained_xp_this_turn`. Une valeur qui n'est pas
+        // un entier positif LÈVE.
+        $gained = $data['xpGainedThisTurn'] ?? 0;
+
+        if (!is_int($gained) || $gained < 0) {
+            throw new \InvalidArgumentException('Rule 730.1: the XP gained this turn is a count.');
+        }
+
+        $player->xpGainedThisTurn = $gained;
 
         foreach (['hand', 'mainDeck', 'runeDeck', 'trash', 'base', 'legendZone', 'championZone', 'banishment'] as $zoneName) {
             foreach (Zone::fromArray($data[$zoneName])->cards() as $card) {

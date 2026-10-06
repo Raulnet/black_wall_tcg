@@ -1300,7 +1300,7 @@ final class Boardgame implements \JsonSerializable
      * défaussée n'a choisi de branche, aucun objet n'est une copie*** », lecture EXACTE : le compilateur refusait les
      * trois formes. La relecture **LÈVE** sur une valeur malformée.
      */
-    public const SCHEMA_VERSION = '1.79';
+    public const SCHEMA_VERSION = '1.80';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

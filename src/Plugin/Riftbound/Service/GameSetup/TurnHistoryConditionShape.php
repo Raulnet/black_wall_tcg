@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\AnotherCardFinalizedThisTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\CardDiscardedThisTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceMovedThisTurn;
+use App\Plugin\Riftbound\Game\Effect\Condition\XpGainedThisTurn;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
@@ -19,6 +20,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * |---|---|---|
  * | `has_played_card_this_turn` | 812.1.c (`[Legion]`) | {@see AnotherCardFinalizedThisTurn} |
  * | `has_discarded_card_this_turn` | 422.1.b | {@see CardDiscardedThisTurn} |
+ * | `has_gained_xp_this_turn` | 730.1 | {@see XpGainedThisTurn} (task-182) |
  *
  * <a id="deux-appelants"></a>
  * ## Deux appelants, et pas le `conditional` d'effet
@@ -36,6 +38,7 @@ final class TurnHistoryConditionShape
     private const PREDICATES = [
         'has_played_card_this_turn' => AnotherCardFinalizedThisTurn::class,
         'has_discarded_card_this_turn' => CardDiscardedThisTurn::class,
+        'has_gained_xp_this_turn' => XpGainedThisTurn::class,
     ];
 
     /** @param array<string, mixed>|null $condition */
