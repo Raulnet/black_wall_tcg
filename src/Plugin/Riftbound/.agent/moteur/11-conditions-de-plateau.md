@@ -265,3 +265,11 @@ n'a pas constaté la solitude — une note absente ne prouve pas plus la compagn
 **« *WHILE I'M ATTACKING WITH ANOTHER UNIT* » EST UNE CONDITION LUE, ET LA PORTÉE `self` ENTRE AVEC ELLE** (364.3.a,
 464.2.c, task-184 — `Crimson Pigeons`) : le « *while* » placé après l'accord est lu par la grammaire, `is_attacker` sur la
 source ET sur une autre unité amie (une existence), relue à chaque calcul de Might. Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).
+
+<a id="chacun-des-siens"></a>
+**« *EACH PLAYER / EACH OPPONENT / THE DEFENDER MUST KILL ONE OF THEIR UNITS* » EST ACCOMPLI PAR LE SIÈGE NOMMÉ** (411.1,
+355.10.e, 303.2.a, 462, task-185 — `Safety Inspector`, `Shard of Undoing`, `Atakhan`) : la grammaire écrit le performeur
+en `source` (la forme de `Cull the Weak`), `EffectStep` `#les-adversaires-designent` retire le contrôleur pour « *each
+opponent* » et « *the defender* » (en Duel, le Defender est l'adversaire), `#le-controleur-exempte` le retire quand l'étape
+2 dit qu'il a payé (« *If you paid my additional cost, you don't kill a unit this way* »), et « *here* » borne la
+population à la Location de la source (`EachSeatDesignation` `#ici`). Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).

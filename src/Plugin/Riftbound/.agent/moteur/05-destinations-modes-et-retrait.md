@@ -280,3 +280,9 @@ battlefield* » la lit avant le plateau — l'unité a pu mourir ou bouger depui
 **« *PLAY A SPRITE THERE* » NAÎT À L'ORIGINE DU MOVE** (420.1, 197, task-181 — `Lillia, Fae Fawn`) :
 `CreatedToken::$atTheMoveOrigin`, lu sur `moved_from` à la résolution, Base comprise ; un fait sans origine fait
 ignorer l'instruction. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+
+<a id="le-tag-choisi"></a>
+**« *CHOOSE BIRD, CAT, DOG, OR PORO. I GAIN THAT TAG* » EST UN MODE PAR OPTION** (355.3, 477.1.a, task-185 — `Ivern,
+Friend to All`, schéma 1.82, [ADR 0117](../../../../../docs/adr/0117-schema-1-82-le-lieu-du-tue-et-le-tag-choisi.md)) : le pas qui réemploie l'option est écrit avec SA valeur dans chaque branche
+(`OptionChoiceShape` `#ivern`), `GainTagInstruction` pose le tag sur la source (`CardInstance` `#les-tags-gagnes`), et
+tout lecteur de tags l'entend. Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).

@@ -353,3 +353,10 @@ l'identité des jetons résout (`unl-t01`), et `PlayCard` `#le-lieu-ajoute` AJOU
 possédé par le siège qui le crée — puis y fait entrer l'unité au lieu de la Location choisie ; Contested s'applique comme
 partout (190.3.a.1). « *If you do* » est lu à la lettre : un jeton déjà sur le Board n'est pas rajouté et l'unité entre où
 elle a été jouée (`#si-tu-le-fais`). Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).
+
+<a id="la-capacite-liee"></a>
+**UNE DELAYED LINKED ABILITY EST INSCRITE PAR SA GÉNÉRATRICE** (390.5, 390.5.a, 390.5.c.1, task-185 — `Ashe, Focused`,
+schéma 1.82, [ADR 0117](../../../../../docs/adr/0117-schema-1-82-le-lieu-du-tue-et-le-tag-choisi.md)) : la seconde capacité que la grammaire écrit avec `linkedTo` devient un pas `delayed` appendu à la
+génératrice (`RiftboundEffectCompiler` `#la-capacite-liee`) — la fenêtre dure tant que l'objet reste banni (`DelayedWindow`
+`#tant-quelle-reste-bannie`), le fait est celui d'un adversaire (`DelayedInstruction` `#par-un-adversaire`), et l'objet
+rentre en main depuis le Bannissement. La capacité liée elle-même n'écoute rien (`inscribed`). Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).

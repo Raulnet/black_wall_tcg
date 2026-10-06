@@ -259,3 +259,20 @@ vérifie encore la forme nue (la population la plus étroite) : moins que la car
 task-183 — `Crescent Guardian`) : la passive qui offre le coût porte sa condition (un fait du tour, relu à chaque offre,
 `CardAdditionalCost` `#sous-condition`), et payer arme le remplacement de l'entrée (`#entrer-pret`) — jamais un
 redressement après coup. Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).
+
+<a id="la-borne-mighty"></a>
+**« *KILL A FRIENDLY [MIGHTY] UNIT* » EST UNE BORNE DE MIGHT** (708, 710, task-185 — `Sacrifice`) : `is_mighty` est lu en
+`MightBound::mighty()` sur la Might COURANTE de chaque candidate (`RiftboundEffectCompiler` `#une-cible-mighty`), et la
+population du coût la garde (`additionalCostDesignation()`). Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
+
+<a id="le-lieu-du-tue"></a>
+**« *YOU MAY PLAY ME TO ITS BATTLEFIELD* » GARDE LA LOCATION DE L'OBJET TUÉ POUR PAYER** (355.2.b, 822.3.a, task-185 —
+`Stalking Wolf`, schéma 1.82, [ADR 0117](../../../../../docs/adr/0117-schema-1-82-le-lieu-du-tue-et-le-tag-choisi.md)) : `PlayCard::killForCost()` note la Location avant le Kill (`ChainItem`
+`#le-lieu-du-tue`), et la garde de la 822.3 la relit à la finalisation (`CardAdditionalCost` `#vers-le-lieu-du-tue`).
+L'offre n'est pas étendue : Ambush offre déjà la case tant que l'objet désigné y est (822.1.b). Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
+
+<a id="le-cout-de-lobjet-tue"></a>
+**UNE REMISE LUE SUR LE COÛT IMPRIMÉ DE L'OBJET TUÉ** (356.4.b, 356.4.c, 206, task-185 — `Atakhan`) : deux remises par
+composante, liées au Kill du coût, deviennent UN `CardAdditionalCost::$reducesByKilledCost` ; le Total Cost multiplie
+chaque composante par l'Energy et le Power imprimés de l'objet que l'item a inscrit à sa mort (`ChainItem`
+`#tues-pour-payer`). Sans item, la forme déclarée se chiffre au prix nu — moins que la carte. Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).

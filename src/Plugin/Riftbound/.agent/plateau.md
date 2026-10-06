@@ -796,3 +796,13 @@ porte `isToken` et la marque `copyOf` ; la projection ne les sert pas. Consigné
 `battlefields[].facedown.cards` est servi au siège qui a la permission pour le tour, mais l'écran ne dessine les cartes
 d'une Facedown Zone que pour le contrôleur du lieu (`#la-case-hidden`). La partie le sert ; l'écran ne le montre pas.
 Consigné, zéro ligne de JS ([task-181](../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures)).
+
+<a id="le-tag-gagne"></a>
+**Un tag GAGNÉ en partie n'est dessiné nulle part** (task-185, `Ivern, Friend to All`, schéma 1.82) : `gainedTags` d'une
+instance est servi dans l'état, et la carte affiche ses tags imprimés seulement — le joueur ne voit pas qu'Ivern est
+devenu un Cat. Remontée consignée, zéro ligne de JS ; ce que l'écran devrait lire est `CardInstance` `#les-tags-gagnes`.
+
+<a id="la-capacite-liee-attend"></a>
+**Une capacité liée en attente n'a pas de marque à l'écran** (task-185, `Ashe, Focused`) : la carte bannie par Ashe
+revient au premier Hold de son propriétaire, et rien ne signale au joueur qu'une entrée retardée la vise
+(`DelayedWindow` `#tant-quelle-reste-bannie`). Remontée consignée, zéro ligne de JS.

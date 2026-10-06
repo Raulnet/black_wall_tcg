@@ -337,3 +337,14 @@ Investigator`) : le coût est lié à son action (204.4.a), et le Move SIMULTAN�
 « *Opponents must pay [A] for each unit beyond the first* » n'a aucune occasion d'être payé — le cas 1 de `#grain-action`
 pour un coût. `AppliedCostShape` `#une-action-que-le-moteur-noffre-pas` ; tout autre coût appliqué garde son refus
 (`static:applied_cost:{action}`). Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).
+
+<a id="pendant-ta-phase"></a>
+**« *THE FIRST TIME … DURING YOUR BEGINNING PHASE EACH TURN* » BORNE LE RANG À UNE PHASE** (383.1, 315, task-185 —
+`Shard of Undoing`) : `TriggerListener::$ordinalPhase` ; le détecteur ne pose le rang qu'au tour du contrôleur et pendant
+cette phase, et ne compte que les faits criés pendant elle (`TurnLedger` `#la-phase-dun-fait`). Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
+
+<a id="pendant-un-paiement"></a>
+**CE QUI PART PENDANT QU'UNE CARTE EST JOUÉE ATTEND SA FINALISATION** (357, 383.3, task-185 — `Sacrifice`) : la Deathknell de
+l'unité tuée pour payer un coût additionnel est tenue dans `pendingTriggers` tant que l'item le plus ancien de la Chain
+est une CARTE Pending (`Boardgame` `#une-carte-en-cours-de-jeu`) — ni posée, ni ordonnée (383.3.d) avant que le paiement
+soit fini. Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).

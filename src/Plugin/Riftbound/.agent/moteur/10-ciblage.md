@@ -401,3 +401,13 @@ toutes ensemble, chacune sous le Main Deck de son propriétaire (`recycleTargets
 **« *AT A DIFFERENT LOCATION* » EST LE CONTRAIRE DE « *HERE* »** (359.3.f.1, 446.1, task-183 — `Evelynn, Entrancing`) :
 `TargetRequirement::$awayFromSource`, lu par la même comparaison de deux Locations ; « *to my battlefield* » est la
 Location de la source (la grammaire l'écrit comme « *to here* »). Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).
+
+<a id="lun-de-ces-tags"></a>
+**« *A BIRD, CAT, DOG, OR PORO* » EST UNE DISJONCTION DE TAGS** (150.2, 133.8.a, task-185 — `Starhound`, `Stalking
+Wolf`) : une liste de plusieurs tags se range dans `TargetRequirement::$anyTags` (un seul suffit), jamais dans `$tags`
+(tous exigés) ; `readsTags()` garde la lecture des deux. Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
+
+<a id="sans-ce-mot-clef"></a>
+**« *WITHOUT [TEMPORARY]* » EXCLUT UN MOT-CLEF IMPRIMÉ OU ACCORDÉ** (477.2.a, 816.3, task-185 — `Shadow's Call`) :
+`TargetRequirement::$lacksKeyword`, lu par `KeywordsResolver::has()` dans `RiftboundTargetView` — la couche 2 comprise.
+Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
