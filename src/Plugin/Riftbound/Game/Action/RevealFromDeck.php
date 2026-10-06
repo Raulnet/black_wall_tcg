@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
@@ -49,16 +51,67 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  */
 final readonly class RevealFromDeck
 {
+    public function __construct(
+        // 363 — de quoi dire si une source porte « *If you would reveal cards from a deck, look at the
+        // top card first* » ({@see PrintedCharacteristics} `#ce-quelle-regarde-avant-de-reveler`).
+        // `null` est le régime d'un plateau monté à la main : rien n'y remplace une révélation.
+        private ?PrintedCharacteristics $printed = null,
+    ) {
+    }
+
+    /**
+     * <a id="regarder-dabord"></a>
+     * **370.1.c — la source dont le regard doit précéder cette révélation, ou `null`** : la première
+     * source du siège qui révèle ({@see LookBeforeReveal} `#les-sources`) qui porte le Replacement et ne
+     * l'a pas encore appliqué à cet événement (370.2, `#les-marques`). Le site s'arrête AVANT de lire les
+     * cartes qu'il présentera, pose la question, et reprend une fois répondue.
+     *
+     * Les marques vivent sur l'item qui résout — celui du dessus de la Chain (340.1) ; sans item, aucune
+     * marque ne pourrait tenir la 370.2, et aucun site de ce moteur ne révèle hors d'une résolution.
+     */
+    public function lookFirst(Boardgame $game, int $revealer, int $rank): ?string
+    {
+        $item = $game->topChainItem();
+
+        if ($this->printed === null || $item === null || $item->choice(LookBeforeReveal::revealedKey($rank)) !== null) {
+            return null;
+        }
+
+        foreach (LookBeforeReveal::sources($game, $revealer) as $source) {
+            if ($item->choice(LookBeforeReveal::key($rank, $source->instanceId)) === null
+                && $this->printed->looksBeforeRevealing($source->cardId)
+            ) {
+                return $source->instanceId;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * **424.1 — présenter ces cartes à tous**, en un cri.
      *
+     * **Un site qui arriverait ici avec un regard dû LÈVE** : il aurait révélé sans laisser le
+     * Replacement s'appliquer (370.1.c), c'est-à-dire moins que la carte sous un verdict jouable — le
+     * silence que ce passage existe pour rendre impossible.
+     *
      * @param list<CardInstance> $cards dans l'ordre du regard — la carte du dessus d'abord
+     * @param int                $rank  le rang du pas qui révèle (`LookBeforeReveal` `#les-marques`)
      */
-    public function reveal(Boardgame $game, int $revealer, array $cards): void
+    public function reveal(Boardgame $game, int $revealer, array $cards, int $rank): void
     {
         if ($cards === []) {
             return;
         }
+
+        if ($this->lookFirst($game, $revealer, $rank) !== null) {
+            throw new \LogicException(sprintf(
+                'Rule 370.1.c: rank %d reveals from a deck before the look a replacement puts first.',
+                $rank,
+            ));
+        }
+
+        LookBeforeReveal::revealed($game->topChainItem(), $rank);
 
         $game->emit(new EmittedEvent(
             GameEvent::Reveal,

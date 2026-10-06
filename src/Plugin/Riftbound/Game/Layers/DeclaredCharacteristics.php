@@ -264,6 +264,12 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return in_array($cardId, $this->tieReplacementCardIds, true);
     }
 
+    /** 370.1.b (task-189) — aucun scénario JSON ne pose une telle passive : la révélation a lieu telle quelle. */
+    public function looksBeforeRevealing(string $cardId): bool
+    {
+        return false;
+    }
+
     protected function printedMightOf(CardInstance $card): ?int
     {
         return $this->mightByCardId[$card->cardId] ?? null;

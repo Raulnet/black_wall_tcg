@@ -2235,6 +2235,16 @@ final readonly class RiftboundEffectCompiler
             //
             // Tout autre `watchedEvent` est un vrai Replacement (370.1.c) et garde son refus, SOUS
             // LE NOM DE L'ÉVÉNEMENT qu'il regarde (`#le-nom`).
+            //
+            // 369.1 / 370.1.b (task-189) — « *If you would reveal cards from a deck, look at the top card
+            // first* » ({@see LookBeforeRevealShape}) : ce qui est lu ici est jeté, le passage obligé des
+            // révélations relit l'artefact à chaque révélation (363, `RevealFromDeck` `#regarder-dabord`).
+            if (LookBeforeRevealShape::isLookBeforeReveal($ability)) {
+                LookBeforeRevealShape::assertReadable($ability);
+
+                return [];
+            }
+
             if (!EntryStateShape::reads($ability)) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedAbility,

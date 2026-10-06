@@ -30,6 +30,7 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Play\WithdrawnPlay;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -1803,6 +1804,29 @@ final readonly class RiftboundPlayCardAction
         $pool = ($this->suspendedEffect($board)->steps ?? [])[$suspended->stepIndex] ?? null;
         $selectsFromPool = $pool?->poolSelectionStep() !== null && $suspended->stage->asksForACardOnTopOfTheDeck();
 
+        // 370.1.b (task-189) — un REGARD avant une révélation, lu avant les trois autres lectures de la
+        // même question parce qu'il s'ouvre sur un rang qui les porte (`RiftboundPredictChoice` `#le-regard`).
+        $looking = $suspended->stage->asksForACardOnTopOfTheDeck()
+            && LookBeforeReveal::isOpen($board->topChainItem(), $suspended->stepIndex);
+
+        if ($looking && $actionId === RiftboundChoiceActions::keepActionId($suspended->stepIndex)) {
+            $this->playCard->keepLooked($board, $seatIndex);
+
+            return new TurnTaskOutcome(
+                actionId: $actionId,
+                rule: '370.1.b',
+                seatIndex: $seatIndex,
+                phase: $board->currentPhase(),
+                step: $board->currentStep(),
+                detail: [
+                    'instanceId' => $suspended->instanceId,
+                    'stepIndex' => $suspended->stepIndex,
+                    'kept' => 1,
+                    'remaining' => 0,
+                ],
+            );
+        }
+
         if ($actionId === RiftboundChoiceActions::keepActionId($suspended->stepIndex)
             && $suspended->stage->asksForACardOnTopOfTheDeck()
         ) {
@@ -1842,6 +1866,8 @@ final readonly class RiftboundPlayCardAction
         // par le geste lui-même : une liste peut être contournée, une règle non
         // (`RiftboundTargetChoice` `#marque`, même stance).
         $card = match (true) {
+            // 370.1.b (task-189) — la carte REGARDÉE est recyclée (`PlayCard` `#regarder-avant-de-reveler`).
+            $looking => $this->playCard->recycleLooked($board, $seatIndex, $instanceId, $takes),
             // 424 / 436.1 — la SEPTIÈME lecture de la même question (task-136), et le geste change
             // encore : ce qu'on désigne dans un LOT est joué (419.3) ou mis en main (124), là où un
             // `[Predict N]` recycle et où un « *reveal one from among them* » pioche.

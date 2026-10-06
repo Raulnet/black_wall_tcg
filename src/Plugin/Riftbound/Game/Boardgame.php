@@ -1284,8 +1284,15 @@ final class Boardgame implements \JsonSerializable
      * d'un état antérieur. Un payload 1.76 se lit « ***aucun fait n'a de phase notée*** », lecture EXACTE :
      * le compilateur refusait `event_occurred:phase`, donc aucun lecteur ne la demandait. La relecture
      * **LÈVE** sur une phase inconnue.
+     *
+     * **1.78** (task-189, [ADR 0112](../../../../docs/adr/0112-schema-1-78-le-regard-avant-de-reveler.md)) —
+     * les clefs d'item `look:{rang}:{source}` (370.1.b / 370.2, `LookBeforeReveal` `#les-marques` : le regard
+     * qu'un Replacement fait précéder une révélation depuis un deck, `looking` puis `kept` ou
+     * `recycled:{instance}`, `Void Hatchling`) et `look:{rang}` (`revealed`). Un payload 1.77 se lit
+     * « ***aucun regard n'a précédé une révélation*** », lecture EXACTE : le compilateur refusait
+     * `replacement:reveal`. La relecture **LÈVE** sur une valeur qui n'est pas une chaîne.
      */
-    public const SCHEMA_VERSION = '1.77';
+    public const SCHEMA_VERSION = '1.78';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

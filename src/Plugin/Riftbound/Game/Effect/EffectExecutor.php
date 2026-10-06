@@ -21,9 +21,9 @@ use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\Recall;
 use App\Plugin\Riftbound\Game\Action\Recycle;
-use App\Plugin\Riftbound\Game\Action\RevealFromDeck;
 use App\Plugin\Riftbound\Game\Action\Replace;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
+use App\Plugin\Riftbound\Game\Action\RevealFromDeck;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\Stun;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
@@ -47,6 +47,7 @@ use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
+use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
@@ -349,6 +350,13 @@ final readonly class EffectExecutor
             // éventuelle avec (`EffectStep` `#garde-par-un-seuil`).
             if (!$step->isActiveOn($game, $seatIndex)) {
                 continue;
+            }
+
+            // 370.1.c (task-189) — un Replacement fait regarder le dessus du deck AVANT que ce pas n'en
+            // révèle : la boucle s'arrête, `PlayCard` pose la question et rejoue ce rang une fois répondue
+            // ({@see RevealFromDeck} `#regarder-dabord`).
+            if ($step->revealsTheTopOfADeck() && $this->revealFromDeck->lookFirst($game, $seatIndex, $index) !== null) {
+                return $index;
             }
 
             if (in_array($index, $readControllers, true)) {
@@ -771,7 +779,7 @@ final readonly class EffectExecutor
         // 387 / 388.1 (task-162) — révéler, recycler, et POSER la branche que le domaine désigne
         // ({@see ReflexiveTriggerInstruction} `#une-branche-est-un-item`).
         if ($step->effect instanceof ReflexiveTriggerInstruction) {
-            $this->createReflexiveBranch($game, $seatIndex, $step->effect);
+            $this->createReflexiveBranch($game, $seatIndex, $step->effect, $index);
 
             return;
         }
@@ -1288,7 +1296,7 @@ final readonly class EffectExecutor
             // 424 — le seul handler de ce `match` dont la RÈGLE dise qu'il ne fait rien d'autre que
             // rendre une information publique (424.1.b) : rien ne bouge de zone (424.1.a.2), rien
             // n'est marqué, et le geste est un cri (`ExecutableEffect` `#ne-fait-rien`).
-            ExecutableEffect::Reveal => $this->reveal($game, $seatIndex, $step),
+            ExecutableEffect::Reveal => $this->reveal($game, $seatIndex, $step, $index),
 
             // 436.1 — **inatteignable, et écrit quand même** : `execute()` s'arrête AVANT ce pas
             // (`#suspendre`), donc le geste appartient à la réponse (`RiftboundPlayCardAction::
@@ -1428,7 +1436,7 @@ final readonly class EffectExecutor
                 $step->boundToStep !== null => $this->recycleDesignated($game, $chosen),
                 // 416.1 (task-156) — une carte DÉSIGNÉE à l'étape 2 (`#recycler-une-cible`).
                 $step->requirement !== null => $this->recycleTarget($game, $chosen),
-                default => $this->recycleTheRest($game, $seatIndex, $step, $chosen),
+                default => $this->recycleTheRest($game, $seatIndex, $step, $chosen, $index),
             },
 
             // 108 / 124 — la carte change de zone (`#changer-de-zone`).
@@ -1530,7 +1538,7 @@ final readonly class EffectExecutor
      * « une révélation a eu lieu » là où rien n'a été présenté — l'aveu que `EmittedEvent`
      * `#a-quoi` refuse partout ailleurs.
      */
-    private function reveal(Boardgame $game, int $seatIndex, EffectStep $step): void
+    private function reveal(Boardgame $game, int $seatIndex, EffectStep $step, int $index): void
     {
         if ($step->amount === null) {
             $this->revealHand($game, $seatIndex);
@@ -1543,7 +1551,7 @@ final readonly class EffectExecutor
         // UN événement pour les N cartes (`GameEvent::Reveal` `#une-fois-pour-n-cartes`), par le passage
         // obligé ({@see RevealFromDeck} `#le-passage-oblige`) : la 424.3 décrit UNE action.
         $top = array_reverse(array_slice($deck, -max(1, (int) $step->amount)));
-        $this->revealFromDeck->reveal($game, $seatIndex, $top);
+        $this->revealFromDeck->reveal($game, $seatIndex, $top, $index);
     }
 
     /**
@@ -1643,17 +1651,27 @@ final readonly class EffectExecutor
      * mélange de toute façon dès qu'il y en a deux (416.5), mais l'ordre lu reste celui du regard —
      * ce que le journal et un test peuvent alors dire sans ambiguïté.
      */
-    private function recycleTheRest(Boardgame $game, int $seatIndex, EffectStep $step, ?string $chosen): void
-    {
+    private function recycleTheRest(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        ?string $chosen,
+        int $index,
+    ): void {
         $player = $game->player($seatIndex);
-        $due = (int) $step->amount - ($chosen === null ? 0 : 1);
+        // 424.4.a (task-189) — le lot REGARDÉ au rang d'avant, moins la carte prise : le préfixe restant
+        // plus les cartes qu'un regard de la 370.1.b a déjà recyclées, qui restent « *among them* »
+        // ({@see LookBeforeReveal} `#le-lot-regarde`). Sans regard, c'est le préfixe de `amount - 1`.
+        // **Seulement quand une carte a été PRISE du lot** : c'est la seule forme où un lot préexiste à la
+        // révélation (le « *reveal one from among them* » remplit la table de cibles de CE rang). Le
+        // « *Otherwise, recycle it* » d'un lot RÉVÉLÉ (`Apprentice Smith`) recycle la carte du dessus telle
+        // que la révélation l'a montrée, après le regard — les marques du rang d'avant ne la décrivent pas.
+        $item = $chosen === null ? null : $game->topChainItem();
+        $rest = LookBeforeReveal::lotOf($player->mainDeck, $item, $index - 1, (int) $step->amount, $chosen);
 
-        if ($due <= 0) {
+        if ($rest === []) {
             return;
         }
-
-        $deck = $player->mainDeck->cards();
-        $rest = array_reverse(array_slice($deck, -$due));
 
         foreach ($rest as $card) {
             $player->mainDeck->remove($card->instanceId);
@@ -1809,8 +1827,12 @@ final readonly class EffectExecutor
      * (`PlayCard` `#la-branche-au-dessus`). Deck vide, domaine sans branche : rien n'est posé
      * (359.3.e.11).
      */
-    private function createReflexiveBranch(Boardgame $game, int $seatIndex, ReflexiveTriggerInstruction $reflexive): void
-    {
+    private function createReflexiveBranch(
+        Boardgame $game,
+        int $seatIndex,
+        ReflexiveTriggerInstruction $reflexive,
+        int $index,
+    ): void {
         $origin = $game->topChainItem()
             ?? throw new \LogicException('Rule 388.1: a reflexive trigger is created by a resolving ability.');
         $player = $game->player($seatIndex);
@@ -1821,7 +1843,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        $this->revealFromDeck->reveal($game, $seatIndex, [$top]);
+        $this->revealFromDeck->reveal($game, $seatIndex, [$top], $index);
 
         if ($reflexive->recyclesRevealed) {
             $player->runeDeck->remove($top->instanceId);

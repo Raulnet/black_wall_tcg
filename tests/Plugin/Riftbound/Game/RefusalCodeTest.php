@@ -171,6 +171,10 @@ final class RefusalCodeTest extends TestCase
             // `#chaque-siege-regarde`) : « aucune » n'est pas une réponse, et une carte hors lot non plus.
             'ActionNotOffered',
             'ActionNotOffered',
+            // 370.1.b (task-189) — `recycleLooked()` : la carte désignée n'est PAS celle du dessus que le
+            // regard d'un Replacement ouvre (`PlayCard` `#regarder-avant-de-reveler`) — le même
+            // contournement que le `recyclePredicted()` plus haut, donc le même code.
+            'ActionNotOffered',
             // 355.14.e / 355.14.f (task-145) — `assignSplit()` : rien n'attend de répartition,
             // pas ce siège-là, ou une part que l'offre ne porte pas (une liste peut être contournée).
             'NobodyIsAwaited',

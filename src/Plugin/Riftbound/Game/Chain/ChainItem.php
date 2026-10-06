@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
+use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -994,6 +995,13 @@ final class ChainItem implements \JsonSerializable
                 && (!is_array($value) || array_filter($value, static fn (mixed $id): bool => !is_string($id)) !== [])
             ) {
                 throw new \UnexpectedValueException(sprintf('Rule 355.11.b / 416.5.a: "%s" does not list instances.', $key));
+            }
+
+            // 370.1.b / 370.2 (schéma 1.78) — `LookBeforeReveal` `#les-marques` : un regard avant une
+            // révélation, et comment il a été répondu. Absentes d'un état 1.77, et « aucun regard n'a
+            // précédé une révélation » en est la lecture EXACTE : le compilateur refusait `replacement:reveal`.
+            if (LookBeforeReveal::owns((string) $key) && !is_string($value)) {
+                throw new \UnexpectedValueException(sprintf('Rule 370.1.b: "%s" does not record a look.', $key));
             }
         }
 

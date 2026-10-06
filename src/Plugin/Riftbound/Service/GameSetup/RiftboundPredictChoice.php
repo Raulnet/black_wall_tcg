@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
+use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
 
 /**
  * **La question qu'une PRÉDICTION pose** (436.1) — quelles cartes du dessus du Main Deck sont
@@ -98,6 +99,24 @@ final readonly class RiftboundPredictChoice
         // c'est la carte qui décide : un `[Predict N]` fait recycler, un « *you may reveal one from
         // among them* » fait prendre.
         $step = $effect?->steps[$suspended->stepIndex] ?? null;
+
+        // <a id="le-regard"></a>
+        // 370.1.b (task-189) — la QUATRIÈME source de cet arrêt, lue la PREMIÈRE parce qu'elle s'ouvre
+        // sur un rang qui porte aussi l'une des trois autres : le regard qu'un Replacement fait précéder
+        // une révélation (`PlayCard` `#regarder-avant-de-reveler`). Une carte — le dessus du deck d'où
+        // le pas révélera —, et la garder est une réponse. Le discriminant vit sur l'ITEM (sa marque).
+        if (LookBeforeReveal::isOpen($board->topChainItem(), $suspended->stepIndex)) {
+            $deck = LookBeforeReveal::deckOf($board, $suspended->seatIndex, $step)->cards();
+            $top = $deck === [] ? [] : [$deck[count($deck) - 1]];
+
+            return [
+                'suspended' => $suspended,
+                'actions' => [
+                    ...$this->actions->forHand($suspended->stepIndex, $this->cards->describe($top)),
+                    $this->actions->keepAction($suspended->stepIndex, '370.1.b'),
+                ],
+            ];
+        }
 
         // <a id="parmi-un-lot"></a>
         // 424 / 436.1 — la TROISIÈME source de cet arrêt (task-136), et le SECOND énumérateur que
@@ -189,10 +208,14 @@ final readonly class RiftboundPredictChoice
             return [];
         }
 
-        $looked = array_reverse(array_slice(
-            $board->player($suspended->seatIndex)->mainDeck->cards(),
-            -(int) $step->amount,
-        ));
+        // 424.4.a (task-189) — le lot regardé, recyclées d'un regard comprises (`LookBeforeReveal`
+        // `#le-lot-regarde`) : sans regard, le préfixe des N cartes du dessus.
+        $looked = LookBeforeReveal::lotOf(
+            $board->player($suspended->seatIndex)->mainDeck,
+            $board->topChainItem(),
+            $suspended->stepIndex,
+            (int) $step->amount,
+        );
 
         $admitted = [];
 

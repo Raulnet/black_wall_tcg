@@ -311,6 +311,17 @@ interface PrintedCharacteristics
     public function recallsAllUnitsOnATie(string $cardId): bool;
 
     /**
+     * <a id="ce-quelle-regarde-avant-de-reveler"></a>
+     * **369.1 / 370.1.b — la passive de cette carte fait-elle REGARDER le dessus du deck avant que son
+     * contrôleur n'en révèle des cartes ?** (`Void Hatchling`, task-189,
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\LookBeforeRevealShape}). Clefée sur le `cardId` comme
+     * les autres Replacements : c'est la définition de carte (119). `false` quand la forme ne se lit
+     * pas — le côté sûr : la révélation a lieu telle quelle, et une carte refusée n'atteint pas le Board.
+     * Lue par {@see \App\Plugin\Riftbound\Game\Action\RevealFromDeck} `#regarder-dabord`.
+     */
+    public function looksBeforeRevealing(string $cardId): bool;
+
+    /**
      * <a id="ce-quelle-ajoute-au-victory-score"></a>
      * **194.3.a — de combien la passive de cette carte augmente le Victory Score** (`Aspirant's
      * Climb`, task-159, {@see \App\Plugin\Riftbound\Service\GameSetup\VictoryScoreShape}). `0`

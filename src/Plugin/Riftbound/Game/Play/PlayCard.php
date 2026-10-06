@@ -13,8 +13,8 @@ use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\LeaveChain;
 use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Recycle;
-use App\Plugin\Riftbound\Game\Action\RevealFromDeck;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
+use App\Plugin\Riftbound\Game\Action\RevealFromDeck;
 use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -38,6 +38,7 @@ use App\Plugin\Riftbound\Game\Effect\PoolRest;
 use App\Plugin\Riftbound\Game\Effect\PoolSelection;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
@@ -1097,6 +1098,23 @@ final readonly class PlayCard
                 return false;
             }
 
+            // 370.1.c (task-189) — la boucle s'est arrêtée AVANT un pas qui révèle le dessus d'un deck,
+            // parce qu'un Replacement fait regarder d'abord (`#regarder-avant-de-reveler`). Un deck vide
+            // ne pose aucune question : le même rang repart, et il révèle ce qu'il y a.
+            if ($effect->steps[$suspendedAt]->revealsTheTopOfADeck()
+                && $this->revealFromDeck->lookFirst($game, $item->controllerIndex, $suspendedAt) !== null
+            ) {
+                $revealing = $effect->steps[$suspendedAt];
+
+                if ($this->opensALook($game, $item, $item->controllerIndex, $revealing, $suspendedAt)) {
+                    return true;
+                }
+
+                $step = $suspendedAt;
+
+                continue;
+            }
+
             // <a id="le-sous-ensemble"></a>
             // **355.11.b (task-175) — le groupe ne tient plus sa restriction** : `execute()` s'est
             // arrêté AVANT le pas (`EffectExecutor` `#la-somme-relue`). Le rang est défait, ses cibles
@@ -1575,6 +1593,15 @@ final readonly class PlayCard
             // c'est la réponse à *cette* question-là qui rendra la main à la reprise. Marquer ici
             // ferait sauter le pas au rang suivant sans qu'aucune carte n'ait été prise.
             if (($effect->steps[$suspended->stepIndex] ?? null)?->revealsFromAmongTheTop() === true) {
+                // 370.1.c / 424.1.a.2 (task-189) — la carte révélée « *from among them* » l'est DEPUIS le
+                // Main Deck, donc un regard précède l'instruction : il s'ouvre ici, à la place de cette
+                // question, et la désignation suit une fois les regards faits (`#apres-le-regard`).
+                $among = $effect->steps[$suspended->stepIndex];
+
+                if ($this->opensALook($game, $item, $seatIndex, $among, $suspended->stepIndex, true)) {
+                    return;
+                }
+
                 $game->clearSuspendedResolution();
                 $game->suspendResolution(new SuspendedResolution(
                     $item->sourceInstanceId(),
@@ -2893,7 +2920,7 @@ final readonly class PlayCard
 
         // 424.1.a.2 — présentée AVANT de bouger, et depuis la zone où elle est encore — par le passage
         // obligé de toute révélation depuis un deck ({@see RevealFromDeck} `#le-passage-oblige`).
-        $this->revealFromDeck->reveal($game, $player->index, [$looked]);
+        $this->revealFromDeck->reveal($game, $player->index, [$looked], $suspended->stepIndex);
 
         $card = $this->drawAction->named($game, $player, $instanceId)
             ?? throw new \LogicException('Rule 413.1: the card was on top a line ago.');
@@ -2916,6 +2943,102 @@ final readonly class PlayCard
     public function keepPredicted(Boardgame $game, int $seatIndex): void
     {
         $this->assertPredicting($game, $seatIndex);
+        $game->keepTheRestOfTheSuspendedResolution();
+    }
+
+    /**
+     * <a id="regarder-avant-de-reveler"></a>
+     * **369.1 / 370.1.b / 370.1.c — le regard qu'un Replacement fait précéder une révélation** (task-189,
+     * `Void Hatchling`) : la résolution s'arrête AVANT que le site lise les cartes qu'il présentera, sous
+     * l'arrêt `predict` de la 436.1 (une carte, garder ou recycler), et la marque `looking` du rang dit à
+     * l'énumérateur et à la réponse que c'est un regard et non une prédiction
+     * ({@see LookBeforeReveal} `#les-marques`). La reprise revient au même site (`#apres-le-regard`).
+     *
+     * **Un deck vide ne demande rien** : il n'y a pas de carte du dessus à regarder, la source est notée
+     * `kept` et la suivante est demandée — la révélation, elle, ne présentera rien. Rend `true` quand une
+     * question est posée.
+     */
+    private function opensALook(
+        Boardgame $game,
+        ChainItem $item,
+        int $revealer,
+        EffectStep $step,
+        int $rank,
+        bool $replacesTheOpenQuestion = false,
+    ): bool {
+        while (($source = $this->revealFromDeck->lookFirst($game, $revealer, $rank)) !== null) {
+            if (LookBeforeReveal::deckOf($game, $revealer, $step)->count() === 0) {
+                $item->choose(LookBeforeReveal::key($rank, $source), LookBeforeReveal::KEPT);
+
+                continue;
+            }
+
+            if ($replacesTheOpenQuestion) {
+                $game->clearSuspendedResolution();
+            }
+
+            $item->choose(LookBeforeReveal::key($rank, $source), LookBeforeReveal::LOOKING);
+            $game->suspendResolution(new SuspendedResolution(
+                $item->sourceInstanceId(),
+                $revealer,
+                $rank,
+                1,
+                SuspensionStage::Predict,
+            ));
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * **370.1.b / 416 — la carte regardée est recyclée** : elle quitte le dessus du deck d'où le pas
+     * révélera (le Rune Deck d'un Reflexive Trigger, 416.1.b) pour son fond, par la Game Action unique
+     * du recyclage, et la marque retient laquelle (`LookBeforeReveal` `#le-lot-regarde`).
+     *
+     * @throws TurnRuleViolationException 436.1 / 337.1 — rien n'attend, pas ce siège, ou pas la carte du dessus
+     */
+    public function recycleLooked(Boardgame $game, int $seatIndex, string $instanceId, ?EffectStep $step): CardInstance
+    {
+        $suspended = $this->assertPredicting($game, $seatIndex);
+        $item = $game->topChainItem()
+            ?? throw new \LogicException('Rule 340.1: a look is open with no item resolving.');
+        $deck = LookBeforeReveal::deckOf($game, $suspended->seatIndex, $step);
+        $cards = $deck->cards();
+        $top = $cards[count($cards) - 1] ?? null;
+
+        if ($top === null || $top->instanceId !== $instanceId) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 370.1.b: "%s" is not the top card being looked at.', $instanceId),
+                '370.1.b',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $deck->remove($top->instanceId);
+        $owner = $game->player($top->ownerIndex());
+
+        if ($deck === $game->player($suspended->seatIndex)->runeDeck) {
+            $this->recycleAction->runeToRuneDeck($game, $owner, $top);
+        } else {
+            $this->recycleAction->toMainDeck($game, $owner, [$top], 'look');
+        }
+
+        LookBeforeReveal::answer($item, $suspended->stepIndex, $top->instanceId);
+        $game->answerSuspendedResolution();
+
+        return $top;
+    }
+
+    /** **370.1.b — la carte regardée est gardée** : rien ne bouge, la marque le retient. */
+    public function keepLooked(Boardgame $game, int $seatIndex): void
+    {
+        $suspended = $this->assertPredicting($game, $seatIndex);
+        $item = $game->topChainItem()
+            ?? throw new \LogicException('Rule 340.1: a look is open with no item resolving.');
+
+        LookBeforeReveal::answer($item, $suspended->stepIndex, null);
         $game->keepTheRestOfTheSuspendedResolution();
     }
 
@@ -2961,7 +3084,15 @@ final readonly class PlayCard
         $seatIndex = $item->controllerIndex;
 
         if ($pool->public) {
-            $this->revealThePool($game, $seatIndex, $pool);
+            // 370.1.c (task-189) — un regard précède la révélation du lot (`#regarder-avant-de-reveler`),
+            // posé par le siège qui RÉVÈLE : le propriétaire du deck (`PoolSelection` `#le-lot-dun-autre`).
+            $revealer = $pool->deckOf($game, $seatIndex);
+
+            if ($this->opensALook($game, $item, $revealer, $step, $stepIndex, $replacesTheOpenQuestion)) {
+                return true;
+            }
+
+            $this->revealThePool($game, $seatIndex, $pool, $stepIndex);
         }
 
         if ($this->poolCandidates->forStep($game, $seatIndex, $step, $item) === []) {
@@ -3952,7 +4083,13 @@ final readonly class PlayCard
         $pool = $step->fromPool ?? throw new \LogicException('Rule 431.1.c: this step reveals no pool.');
         $seatIndex = $item->controllerIndex;
 
-        $this->revealThePool($game, $seatIndex, $pool);
+        // 370.1.c (task-189) — « *reveal until* » est UN événement (`LookBeforeReveal` `#les-marques`) :
+        // un regard le précède, puis le lot se lit sur le deck tel qu'il est devenu.
+        if ($this->opensALook($game, $item, $pool->deckOf($game, $seatIndex), $step, $stepIndex)) {
+            return true;
+        }
+
+        $this->revealThePool($game, $seatIndex, $pool, $stepIndex);
         $taken = $this->poolCandidates->forStep($game, $seatIndex, $step, $item)[0] ?? null;
         $this->takeTheRestOfThePool($game, $seatIndex, $pool, $taken?->instanceId);
 
@@ -3970,7 +4107,7 @@ final readonly class PlayCard
      * **424.1 — présenter les N cartes du lot**, un cri pour toutes (la forme de
      * `EffectExecutor::reveal()`, dont c'est la même action).
      */
-    private function revealThePool(Boardgame $game, int $seatIndex, PoolSelection $pool): void
+    private function revealThePool(Boardgame $game, int $seatIndex, PoolSelection $pool, int $rank): void
     {
         // Le dessus du deck est la FIN de la liste, lue à l'envers : le MÊME ordre de REGARD que
         // `EffectExecutor::reveal()` et que les candidates de l'énumérateur
@@ -3979,7 +4116,7 @@ final readonly class PlayCard
         $deck = $pool->deckOf($game, $seatIndex);
         $size = $this->poolCandidates->sizeOf($game, $seatIndex, $pool);
         // Un deck vide ne crie pas ({@see RevealFromDeck} `#une-fois-pour-n-cartes`).
-        $this->revealFromDeck->reveal($game, $deck, $this->poolCandidates->lookedAt($game, $deck, $size));
+        $this->revealFromDeck->reveal($game, $deck, $this->poolCandidates->lookedAt($game, $deck, $size), $rank);
     }
 
     /**
@@ -5123,6 +5260,12 @@ final readonly class PlayCard
         // `Boardgame::suspendResolution()` refuse d'en empiler deux.
         $game->clearSuspendedResolution();
 
+        $resumedItem = $game->topChainItem();
+
+        if ($resumedItem !== null && LookBeforeReveal::awaitsReveal($resumedItem, $suspended->stepIndex)) {
+            return $this->afterTheLook($game, $resumedItem, $effect, $targets, $suspended->stepIndex);
+        }
+
         // `#une-question-par-membre` — un « *for each* » reprend à SON rang : la boucle s'y arrête
         // et demande le membre suivant, ou repart au rang d'après quand tous ont répondu.
         $resumed = $effect?->steps[$suspended->stepIndex] ?? null;
@@ -5145,6 +5288,54 @@ final readonly class PlayCard
         }
 
         return $this->resolveTopItem($game, $effect, $targets, $suspended->stepIndex + ($again ? 0 : 1));
+    }
+
+    /**
+     * <a id="apres-le-regard"></a>
+     * **370.1.b — le regard est répondu : la révélation reprend AU MÊME SITE**, pas au rang suivant
+     * (task-189). Le site se lit sur le pas, et il y en a trois :
+     *
+     * - un lot REGARDÉ (« *you may reveal one from among them* », 424.4.a) : le « oui » a déjà été donné,
+     *   donc la désignation s'ouvre — après le regard suivant s'il en reste un ;
+     * - un lot MONTRÉ (`#le-lot-est-une-question`), nu ou derrière un coût : il s'ouvre, puisque le « oui »
+     *   ou le paiement qui y menait a déjà eu lieu ; rejouer le rang reposerait la question de la porte ;
+     * - partout ailleurs (un lot du dessus, la rune d'un Reflexive Trigger, « *until* ») le rang est REJOUÉ :
+     *   le pas n'a rien fait avant de s'arrêter, et la boucle redemande le regard suivant ou révèle.
+     *
+     * @param array<int, string|list<string>> $targets
+     */
+    private function afterTheLook(
+        Boardgame $game,
+        ChainItem $item,
+        ?CompiledEffect $effect,
+        array $targets,
+        int $rank,
+    ): ?CardInstance {
+        $step = $effect?->steps[$rank] ?? throw new \LogicException('Rule 370.1.b: a look resumes with no step.');
+
+        if ($step->revealsFromAmongTheTop()) {
+            if (!$this->opensALook($game, $item, $item->controllerIndex, $step, $rank)) {
+                $game->suspendResolution(new SuspendedResolution(
+                    $item->sourceInstanceId(),
+                    $item->controllerIndex,
+                    $rank,
+                    1,
+                    SuspensionStage::Predict,
+                ));
+            }
+
+            return null;
+        }
+
+        $pool = $step->poolSelectionStep();
+
+        if ($pool !== null && $pool->fromPool?->revealsUntil() !== true) {
+            return $this->openPoolSelection($game, $item, $pool, $rank)
+                ? null
+                : $this->resolveTopItem($game, $effect, $targets, $rank + 1);
+        }
+
+        return $this->resolveTopItem($game, $effect, $targets, $rank);
     }
 
     /**

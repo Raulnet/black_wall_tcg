@@ -1136,6 +1136,21 @@ final readonly class EffectStep
             && $this->amongRequirement !== null;
     }
 
+    /**
+     * **424 — ce pas révèle-t-il le DESSUS d'un deck dans la boucle de l'exécuteur ?** (task-189) — les
+     * deux sites que `EffectExecutor` exécute lui-même : le lot du dessus du Main Deck (`reveal` avec un
+     * nombre, ni main ni « *from among them* ») et la rune d'un Reflexive Trigger (387.1.b). La boucle
+     * s'y arrête quand un regard doit précéder ({@see \App\Plugin\Riftbound\Game\Action\RevealFromDeck}
+     * `#regarder-dabord`) ; les deux sites de `PlayCard` (un lot montré, un lot regardé) le demandent
+     * eux-mêmes.
+     */
+    public function revealsTheTopOfADeck(): bool
+    {
+        return $this->effect instanceof ReflexiveTriggerInstruction
+            || ($this->effect === ExecutableEffect::Reveal && $this->amount !== null
+                && $this->actorStep === null && !$this->revealsFromAmongTheTop());
+    }
+
     public function choosesFromHand(): bool
     {
         return $this->boundToStep === null

@@ -248,12 +248,15 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         self::assertSame([], $this->declared($board, 'p0:hand'), 'rule 419.1.a : pas depuis la main');
     }
 
-    /** ⚖️ n°1 — le Replacement d'un `reveal` garde son refus nommé (écart écrit). */
-    public function test_void_hatchling_keeps_its_named_refusal(): void
+    /**
+     * ⚖️ n°1 — le Replacement d'un `reveal` gardait son refus nommé ; la task-189 l'a levé par le passage
+     * obligé des révélations (`VoidHatchlingLookBeforeRevealTest`).
+     */
+    public function test_void_hatchling_compiles_since_task_189(): void
     {
         $this->skipWithoutArtifacts();
 
-        self::assertSame('replacement:reveal', $this->compiler()->compile(self::VOID_HATCHLING)->detail);
+        self::assertTrue($this->compiler()->compile(self::VOID_HATCHLING)->isExecutable);
     }
 
     /** @return list<AdditionalCost> */

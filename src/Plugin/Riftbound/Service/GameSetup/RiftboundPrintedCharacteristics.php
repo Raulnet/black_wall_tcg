@@ -500,6 +500,32 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      * lu par le MÊME lecteur que le compilateur ({@see CombatTieReplacementShape}) : une forme qui
      * compile est une forme que le 3d applique, et un refus n'applique rien (le côté sûr — la 466.1.a.2).
      */
+    /**
+     * 370.1.b (task-189) — `PrintedCharacteristics` `#ce-quelle-regarde-avant-de-reveler`, lu par le MÊME
+     * lecteur que le compilateur ({@see LookBeforeRevealShape}) : une forme qui compile est une forme que
+     * le passage obligé applique.
+     */
+    public function looksBeforeRevealing(string $cardId): bool
+    {
+        $artifact = $this->cardAst->read($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !LookBeforeRevealShape::isLookBeforeReveal($ability)) {
+                continue;
+            }
+
+            try {
+                LookBeforeRevealShape::assertReadable($ability);
+            } catch (EffectNotCompilable) {
+                return false;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
     public function recallsAllUnitsOnATie(string $cardId): bool
     {
         $artifact = $this->cardAst->read($cardId);
