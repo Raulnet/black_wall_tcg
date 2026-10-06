@@ -97,3 +97,142 @@ devenue celle du dessus. La 175 a écrit la 372 pour un autre événement.
 ## Sortie attendue
 
 −1 SFD. Un schéma probable (la marque de reprise) — un numéro, un ADR.
+
+## Livrée
+
+Worktree `agent-aecdce394fb6c9726` (branche `worktree-agent-aecdce394fb6c9726`), **opus-moteur**, 2026-10-06, sur
+`main` `b9ddc78f`. **`Void Hatchling` entre** : SFD refusées 2 → **1** (reste `Svellsongur`, la 190), couverture
+191 / 803 / 186 → **191 / 804 / 185** ([`#couverture-189`](#couverture-189)). Schéma d'état **1.78**
+([ADR 0112](../adr/0112-schema-1-78-le-regard-avant-de-reveler.md)) ; CardAst inchangé (2.168). Commits `d95c273f`
+(T1), `4fb5abcc` (T2), puis T3-T4.
+
+- **T1 — le passage obligé.** Toute révélation depuis un deck traverse `RevealFromDeck::reveal()`
+  (`#le-passage-oblige`) : le lot du dessus (`EffectExecutor::reveal()`, dont le lot compté de `Teemo`), la rune d'un
+  Reflexive Trigger, le lot montré (`PlayCard::revealThePool()`, qui sert aussi « *until* ») et la carte révélée parmi
+  un lot regardé (`PlayCard::takeRevealed()`). Aucun comportement ne change : Lux / Garen **12-18 / 21 614 / 1 284**,
+  identique graine par graine.
+- **T2 — le remplacement.** `LookBeforeRevealShape` lit la forme (au nœud près) ; `PrintedCharacteristics`
+  `#ce-quelle-regarde-avant-de-reveler` la relit, par le même lecteur. Le passage demande la source dont le regard
+  précède (`#regarder-dabord` : la première source du siège qui RÉVÈLE, non encore appliquée à ce rang) et **LÈVE**
+  sur un site qui révélerait sans l'avoir demandé. Le site s'arrête AVANT de lire ses cartes, sous l'arrêt `predict`
+  existant (`PlayCard` `#regarder-avant-de-reveler`) ; les marques `look:{rang}:{source}` (`looking` → `kept` /
+  `recycled:{instance}`) et `look:{rang}` (`revealed`) disent à l'énumérateur, à la réponse et à la reprise que c'est
+  un regard (`LookBeforeReveal` `#les-marques`, schéma 1.78). La reprise revient au MÊME site (`#apres-le-regard`).
+  **⚖️ n°1 en A** : deux Hatchlings, deux regards successifs, dans l'ordre du balayage du Board — un seul contrôleur
+  (« *If YOU would reveal* »), donc la 372.1 ne pose aucune question d'ordre observable.
+- **T3 — la mesure** ([`#cpu-189`](#cpu-189)) : les deux paires identiques graine par graine, 0 gel ; la partie
+  scénarisée est un test (`test_a_seat_plays_void_hatchling_then_reveals`).
+- **T4 — la documentation** ci-dessous.
+
+### Écarts au cadrage, nommés
+
+1. **Le relevé des sites n'est pas celui de la 171** ([`#releve-des-sites`](#releve-des-sites)) : QUATRE fonctions
+   révèlent depuis un deck. Le lot compté de `Teemo` n'est pas un site (il passe par `EffectExecutor::reveal()`),
+   « *until* » non plus (il passe par `revealThePool()`) ; la carte révélée « *from among them* »
+   (`PlayCard::takeRevealed()`, `Ornn`, `Double Trouble`, `Rift Herald`) en est un que la liste ne nommait pas.
+2. **Regarder puis révéler « *from among them* » OUVRE le remplacement** — tranché par la règle, et non comme le
+   cadrage le pressentait : la 424.1.a.2 garde la carte révélée dans sa zone, donc elle est révélée DEPUIS le Main Deck
+   et l'événement qualifie (370.1). Le regard se pose à l'instruction (370.1.b, « *the qualifying instruction* »), après
+   le « oui » du « *you may reveal* » et avant la désignation. Le lot préexiste à la révélation : une carte que le
+   regard recycle reste « *among them* », au fond du deck — elle reste désignable, et « *the rest* » la reprend sans
+   toucher la carte qu'aucun regard n'a vue (`LookBeforeReveal` `#le-lot-regarde`, rien de plus n'est stocké). Un lot
+   SEULEMENT regardé (`[Predict N]`, un `look` nu) n'ouvre rien : regarder n'est pas révéler (424.1).
+3. **« *Reveal until* » est UN événement** (370.2) : le moteur le crie en une fois, la carte écrit « *those cards* », et
+   la 370.1.a.2 ne sépare que des actions distinctes. Un regard, puis la révélation part de la nouvelle carte du dessus.
+4. **« *a deck* » : aucun site ne fait révéler le deck d'un autre** — `Blind Fury` fait révéler CHAQUE adversaire
+   depuis le sien (411.1). C'est donc la source de l'adversaire qui s'applique à sa révélation, et la question lui est
+   posée (`test_the_seat_that_reveals_is_the_one_that_looks`) ; ma révélation n'est jamais remplacée par sa source. Le
+   Rune Deck est couvert : le regard d'un Reflexive Trigger porte sur la rune du dessus (416.1.b), le deck étant dérivé
+   du pas (`LookBeforeReveal::deckOf()`).
+5. **L'artefact ne dit ni « *from a deck* » ni la bonne zone** : le squelette littéral de `ReplacementAbilityParser`
+   écrit l'événement `reveal` sans sujet, le regard sur le `main_deck` du `controller` et « *those cards* » comme la
+   carte regardée. La forme reconnue EST la phrase (une seule carte du corpus, branche littérale), donc aucun schéma
+   CardAst ne monte ; le moteur ne l'applique qu'au passage des révélations depuis un deck et lit le deck sur le pas
+   (`LookBeforeRevealShape` `#ce-que-lartefact-ne-dit-pas`).
+6. **La reprise n'est pas toujours un pas rejoué** : un lot montré derrière une porte (`Rek'Sai` « *you may reveal* »,
+   `Void Burrower` « *you may exhaust me to reveal* ») et un lot regardé derrière son « *you may* » reprennent AU SITE —
+   rejouer le rang reposerait la question de la porte, voire ferait repayer. Partout ailleurs le rang est rejoué
+   (`PlayCard` `#apres-le-regard`). Aucune valeur neuve de `SuspensionStage` : c'est la marque qui distingue.
+7. **Un deck vide ne demande rien** : la source est notée `kept` et la révélation ne présente rien
+   (`#regarder-avant-de-reveler`). Un « *you may reveal the top card* » NU (aucune carte jouable du corpus — `Diana,
+   Lunari` est refusée) ferait regarder avant la question du « *you may* » : nommé, sans occupant.
+8. **Numéros du cadrage, relus au `grep -nE`** : la **370.1.b.1** est la forme « *as* » (`Undertitan`, « *the same
+   event plus the game action* ») ; celle du Hatchling est la **370.1.b** (un événement remplacé par des Game Actions).
+   La **371.2** (« *may apply* ») n'a pas d'occupant : le Replacement s'applique toujours, c'est le RECYCLAGE qui est
+   optionnel. La **373.1** (des contrôleurs différents) n'en a pas non plus : les sources d'une même révélation ont le
+   même contrôleur. La **370.1.c** (appliqué AVANT l'événement) est la règle de l'arrêt, que le cadrage ne citait pas.
+9. **`Undertitan`** (« *As I'm revealed from your deck, [Add] [2]* ») reste un déclencheur INERTE
+   (`GameEvent::Reveal` `#deux-oreilles-qui-nentendent-rien`) : son ordre avec le Hatchling (372) n'a pas d'occupant.
+10. **Le compte de tests de la base est 4 074** (le dossier de la 180 disait 4 056, avant son rebase) ; la task en
+    ajoute 12 (4 086).
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-des-sites"></a>
+### Le relevé d'entrée — `main` `b9ddc78f`, avant toute ligne de code
+
+`make effects-coverage` : **191 / 803 / 186** (4 exécutables par déclencheur inerte). `var/set-coverage.php` : OGN 84 /
+269 / 0, OGS 9 / 15 / 0, **SFD 45 / 240 / 2** (`Svellsongur` `copy_text:effect_text`, `Void Hatchling`
+`replacement:reveal`), UNL 32 / 165 / 91, VEN 21 / 114 / 93.
+
+**Les sites qui crient `GameEvent::Reveal`** (`grep -rn "GameEvent::Reveal" src/Plugin/Riftbound`) — huit émissions
+dans huit fonctions, dont quatre depuis un deck :
+
+| Fonction | Depuis | Cartes exécutables qui l'atteignent |
+|---|---|---|
+| `EffectExecutor::reveal()` | le dessus du Main Deck | `Apprentice Smith`, `Pakaa Protector`, `Ravenbloom Conservatory`, `Teemo, Strategist` |
+| `EffectExecutor::createReflexiveBranch()` | le dessus du Rune Deck | `Twisted Fate, Gambler` |
+| `PlayCard::revealThePool()` (lot montré, et « *until* ») | le dessus d'un Main Deck | `Rek'Sai, Swarm Queen`, `Void Rush`, `Void Burrower`, `Blind Fury`, `Dazzling Aurora` |
+| `PlayCard::takeRevealed()` | parmi les cartes regardées du Main Deck | `Ornn, Blacksmith`, `Double Trouble`, `Rift Herald` |
+| `EffectExecutor::revealHand()` | une main (424.3.a) | hors périmètre — pas un deck |
+| `PlayCard` (421.4 au play), `ReturnToHand`, `Cleanup` | une carte face cachée (421.4) | hors périmètre — pas un deck |
+
+<a id="couverture-189"></a>
+### La couverture — `make effects-coverage`, et par Set (`var/set-coverage.php`)
+
+| | avec effet | sans effet | refusées |
+|---|---|---|---|
+| avant (`b9ddc78f`) | 191 | 803 | 186 |
+| après | 191 | **804** | **185** |
+
+| Set | avant | après |
+|---|---|---|
+| OGN | 84 / 269 / 0 | 84 / 269 / 0 |
+| OGS | 9 / 15 / 0 | 9 / 15 / 0 |
+| SFD | 45 / 240 / 2 | **45 / 241 / 1** |
+| UNL | 32 / 165 / 91 | 32 / 165 / 91 |
+| VEN | 21 / 114 / 93 | 21 / 114 / 93 |
+
+Comparaison carte à carte des deux `var/set-coverage.json` : **une seule carte change**, `Void Hatchling` (sans effet —
+une passive). Aucun autre refus ne change de nom. CardAst : aucune grammaire touchée, aucun artefact ne change.
+
+<a id="cpu-189"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+« Avant » rejoué sur le code de `b9ddc78f` (`git checkout b9ddc78f -- src`, `cache:clear --no-debug`), « après » sur
+`4fb5abcc`. Aucune liste de référence ne joue `Void Hatchling` : **identique attendu**.
+
+| Paire | avant (V / D, pas, cartes jouées) | après | Graines déplacées |
+|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | aucune — identique graine par graine |
+| Teemo Turbo Tempo / Voilbear Dragon Storm | 4-26, 19 742, 1 333 | **4-26, 19 742, 1 333** | aucune — identique graine par graine (6 `reveal`, 6 `recycle`) |
+
+Lux / Garen sur le code de T1 (`d95c273f`) : **12-18, 21 614, 1 284**, identique graine par graine — le passage obligé
+ne change rien. **0 gel sur 150 parties** (30/30 terminées partout).
+
+**La partie scénarisée** est un test du dossier (`test_a_seat_plays_void_hatchling_then_reveals`) : le siège JOUE
+`Void Hatchling` depuis sa main (2 Energy, 337.2), puis la capacité d'`Apprentice Smith` révèle — le regard est posé,
+le gear du dessus recyclé, l'unité révélée à sa place puis recyclée. Les douze tests de
+`VoidHatchlingLookBeforeRevealTest` couvrent un site chacun et montrent que le recyclage change la carte révélée.
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md` — `#le-replacement-dun-reveal`
+  réécrit au présent (le refus de la 164 est levé) ;
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.78** de la table des versions
+  ([ADR 0112](../adr/0112-schema-1-78-le-regard-avant-de-reveler.md)), et « *La dernière est la 1.78* » ;
+- `src/Plugin/Riftbound/.agent/plateau.md` — **rien** : le regard est servi par l'arrêt `predict` existant (une carte
+  et « garder »), que l'écran affiche déjà ; zéro ligne de JS ;
+- `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md`, `docs/adr/README.md`, `.agent/mesures.md` et `docs/rules-citations.md`
+  régénérés ; `.agent/*.md` racine (`@`-importés) : **rien**.

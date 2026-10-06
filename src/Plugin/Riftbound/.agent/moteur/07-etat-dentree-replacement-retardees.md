@@ -274,10 +274,14 @@ tombent, par le même `expireActiveEffects()` que la 3d du Cleanup de fin de tou
 somme à celui de l'unité (814.2). Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
 
 <a id="le-replacement-dun-reveal"></a>
-**« *IF YOU WOULD REVEAL CARDS FROM A DECK, LOOK AT THE TOP CARD FIRST …* » RESTE REFUSÉ** (369.1, 370.1.b,
-436.1, task-164 — `Void Hatchling`, `replacement:reveal`). La question du recyclage devrait s'insérer devant chaque
-révélation du Main Deck d'un AUTRE effet sans que le pas rejoué la repose ; `RiftboundPredictChoice` ne sert qu'un
-pas `predict` de l'effet qui résout. Chantier nommé : les Replacements d'un événement autre que la mort. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+**« *IF YOU WOULD REVEAL CARDS FROM A DECK, LOOK AT THE TOP CARD FIRST …* » PASSE PAR UN PASSAGE OBLIGÉ** (369.1,
+370.1.b, 370.1.c, 370.2, 424.1.a.2, task-189 — `Void Hatchling`). Toute révélation depuis un deck traverse
+`RevealFromDeck` (`#le-passage-oblige`), qui demande la source dont le regard précède (`#regarder-dabord`) et LÈVE sur
+un site qui ne l'a pas demandé. Le site s'arrête AVANT de lire ses cartes sous l'arrêt `predict` (`PlayCard`
+`#regarder-avant-de-reveler`), marqué par item et par rang (schéma 1.78, `LookBeforeReveal` `#les-marques`,
+[ADR 0112](../../../../../docs/adr/0112-schema-1-78-le-regard-avant-de-reveler.md)), et reprend au même site
+(`#apres-le-regard`). Deux sources, deux regards, aucune question d'ordre (un seul contrôleur). Un lot déjà REGARDÉ garde
+la carte recyclée « *among them* » (`#le-lot-regarde`). Mesure : [task-189](../../../../../docs/tasks/task-189-void-hatchling-regarder-avant-de-reveler.md#mesures).
 
 <a id="jouer-sans-lenergie"></a>
 **« *YOU MAY PLAY A GEAR … FROM HAND THIS TURN, IGNORING ITS ENERGY COST* » EST UNE PERMISSION DE COÛT DU TOUR** (356.1.b.2,

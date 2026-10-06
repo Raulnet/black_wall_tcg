@@ -33,7 +33,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * `Blind Fury`, `Dazzling Aurora`), la carte révélée parmi celles qu'un regard a ouvertes
  * (`PlayCard::takeRevealed()` — `Ornn, Blacksmith`, `Double Trouble`, `Rift Herald`) et la rune du
  * dessus d'un Reflexive Trigger (`EffectExecutor::createReflexiveBranch()` — `Twisted Fate, Gambler`).
- * Les cinq autres cris `Reveal` du moteur ne sont pas des révélations DEPUIS UN DECK : une main
+ * Les quatre autres cris `Reveal` du moteur ne sont pas des révélations DEPUIS UN DECK : une main
  * (424.3.a) et trois cartes face cachée qui changent de zone (421.4). Ils n'y passent pas.
  *
  * **Un passage et non cinq appels ajoutés à la main** : un Replacement de l'événement « révéler

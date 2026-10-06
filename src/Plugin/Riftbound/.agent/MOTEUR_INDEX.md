@@ -18,7 +18,7 @@
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 19 Ko | ~4606 | 12 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 23 Ko | ~5618 | 20 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 8 Ko | ~1968 | 5 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 29 Ko | ~7110 | 24 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 29 Ko | ~7203 | 24 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 16 Ko | ~3999 | 8 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 31 Ko | ~7721 | 30 |
@@ -131,7 +131,7 @@
 | `#legalite-remplacee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#legalite-remplacee) | L'ÉGALITÉ D'UN COMBAT, REMPLACÉE | 740.3, 466.1.a, 370.1, 455 |
 | `#sauf-si` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#sauf-si) | « *[LEGION] — KILL IT NOW INSTEAD* » : LA RETARDÉE PORTE LA CONDITION QUI LA REMPLACE | 812.1.b, 727.1.b, 390 |
 | `#ce-combat` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#ce-combat) | UN EFFET « *THIS COMBAT* » EXPIRE À LA FIN DU COMBAT | 466.7, 814, 814.2 |
-| `#le-replacement-dun-reveal` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-dun-reveal) | « *IF YOU WOULD REVEAL CARDS FROM A DECK, LOOK AT THE TOP CARD FIRST …* » RESTE REFUSÉ | 369, 370.1, 436 |
+| `#le-replacement-dun-reveal` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-dun-reveal) | « *IF YOU WOULD REVEAL CARDS FROM A DECK, LOOK AT THE TOP CARD FIRST …* » PASSE PAR UN PASSAGE OBLIGÉ | 369, 370.1, 370, 424.1.a |
 | `#jouer-sans-lenergie` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#jouer-sans-lenergie) | « *YOU MAY PLAY A GEAR … FROM HAND THIS TURN, IGNORING ITS ENERGY COST* » EST UNE PERMISSION DE COÛT DU TOUR | 356.1.b, 390, 419.1, 206 |
 | `#un-repeat-a-son-cout` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-repeat-a-son-cout) | « *GIVE THE NEXT SPELL YOU PLAY THIS TURN [REPEAT] EQUAL TO ITS COST* » EST UN `[REPEAT]` OFFERT À L'OFFRE | 820.1, 390, 820.1.c.2 |
 | `#dans-ta-base` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#dans-ta-base) | « *I ENTER READY IF YOU HAVE TWO OR MORE OTHER UNITS IN YOUR BASE* » : UNE PRÉSENCE BORNÉE À LA BASE | 369, 141.1.a, 740.1 |

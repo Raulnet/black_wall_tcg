@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**112 ADR.**
+**113 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -118,3 +118,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0109](0109-schema-1-75-la-capacite-activee-utilisee-et-le-oui-de-chaque-siege.md) | 2026-10-01 | acceptée | Schéma 1.75 — la capacité activée utilisée, et le oui de chaque siège |
 | [0110](0110-schema-1-76-replace-et-le-trash-ouvert-par-legion.md) | 2026-10-05 | acceptée | Schéma 1.76 — Replace, et le Trash ouvert par une Legion Ability |
 | [0111](0111-schema-1-77-la-phase-d-un-fait-du-tour.md) | 2026-10-06 | acceptée | Schéma 1.77 — la phase d'un fait du tour (et CardAst 2.168, le « instead » d'un accord) |
+| [0112](0112-schema-1-78-le-regard-avant-de-reveler.md) | 2026-10-06 | acceptée | Schéma 1.78 — le regard avant de révéler |

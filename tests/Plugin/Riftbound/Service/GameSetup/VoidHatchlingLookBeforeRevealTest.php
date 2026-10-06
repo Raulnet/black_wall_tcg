@@ -22,6 +22,7 @@ use App\Plugin\Riftbound\Service\GameSetup\LookBeforeRevealShape;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundChoiceActions;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -125,6 +126,30 @@ final class VoidHatchlingLookBeforeRevealTest extends KernelTestCase
 
         self::assertNotNull($board->player(0)->hand->find('p0:gear'), 'le gear, devenu la carte du dessus, est révélé');
         self::assertTrue($board->chainIsEmpty());
+    }
+
+    /** La partie scénarisée de T3 : le siège JOUE `Void Hatchling` depuis sa main, puis révèle. */
+    public function test_a_seat_plays_void_hatchling_then_reveals(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->setEnergy(2);
+        $board->player(0)->hand->add(new CardInstance('p0:played', self::HATCHLING, 0, 0, ZoneId::Hand));
+        $board->player(0)->base->add(new CardInstance('p0:smith', self::APPRENTICE_SMITH, 0, 0, ZoneId::Base));
+        $board->player(0)->mainDeck->add(new CardInstance('p0:unit', self::UNIT, 0, 0, ZoneId::MainDeck));
+        $board->player(0)->mainDeck->add(new CardInstance('p0:gear', self::GEAR, 0, 0, ZoneId::MainDeck));
+
+        $this->action()->play($board, 0, 'p0:played', $this->base($board));
+        self::assertNotNull($board->player(0)->base->find('p0:played'), 'rule 337.2 : l’unité est entrée');
+
+        $board->pushChainItem(new ChainItem('p0:smith', 0, ChainItemKind::Ability, ChainItemStatus::Finalized, sourceAbilityIndex: 0));
+        $this->action()->resolve($board);
+        self::assertSame(['p0:gear', null], $this->offered($board), 'rule 363 : la passive du Hatchling joué s’applique');
+        $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:gear'));
+        $this->action()->resumeResolution($board);
+
+        self::assertSame([], $board->player(0)->hand->cards(), 'l’unité révélée à la place du gear est recyclée');
     }
 
     /** « *If YOU would reveal* » — la source d'un adversaire ne fait rien regarder. */
@@ -337,6 +362,15 @@ final class VoidHatchlingLookBeforeRevealTest extends KernelTestCase
         sort($ids);
 
         return $ids;
+    }
+
+    /** @return array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} */
+    private function base(Boardgame $board): array
+    {
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $this->service(RiftboundSeatOffer::class)->of($board, 0)['base'];
+
+        return $base;
     }
 
     private function compiler(): RiftboundEffectCompiler
