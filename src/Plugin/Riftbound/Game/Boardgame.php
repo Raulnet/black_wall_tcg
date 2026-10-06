@@ -2576,6 +2576,21 @@ final class Boardgame implements \JsonSerializable
      * attend dans `pendingTriggers` au lieu d'être posée sur la Chain (`RiftboundTriggerDetector`
      * `#pas-pendant-une-resolution`). Une frame PARQUÉE n'en est pas une : c'est la Chain qui a le sol.
      */
+    /**
+     * <a id="une-carte-en-cours-de-jeu"></a>
+     * **357 / 358 / 383.3 — une CARTE est-elle en train d'être jouée ?** (task-185) — l'item le plus ancien
+     * de la Chain encore Pending est une carte et non une capacité : son contrôleur paie ses coûts
+     * (357), et ce qui part pendant ce paiement — la Deathknell de l'unité tuée pour payer un coût
+     * additionnel (`Sacrifice`, `Glasc Mixologist`) — attend dans `pendingTriggers` que la carte soit
+     * finalisée. Poser une capacité par-dessus un jeu inachevé le laissait sans personne pour le finir.
+     */
+    public function aCardIsBeingPlayed(): bool
+    {
+        $item = $this->chain()->oldestPending();
+
+        return $item !== null && $item->kind !== \App\Plugin\Riftbound\Game\Chain\ChainItemKind::Ability;
+    }
+
     public function resolutionInProgress(): bool
     {
         $head = $this->continuations->suspendedResolution();

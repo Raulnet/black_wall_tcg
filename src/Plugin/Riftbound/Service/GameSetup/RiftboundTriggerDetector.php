@@ -157,7 +157,9 @@ final readonly class RiftboundTriggerDetector
             ...($events === [] ? [] : $this->collect($board, $events)),
         ]);
 
-        if ($board->resolutionInProgress() || $held->awaitedSeat() !== null) {
+        // 357 / 383.3 (task-185) — `Boardgame` `#une-carte-en-cours-de-jeu` : rien ne se pose par-dessus un
+        // jeu que son contrôleur paie encore.
+        if ($board->resolutionInProgress() || $held->awaitedSeat() !== null || $board->aCardIsBeingPlayed()) {
             $board->setPendingTriggers($pending);
 
             return [];

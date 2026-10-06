@@ -401,6 +401,22 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         }
     }
 
+    /**
+     * 357 / 383.3 — une Deathknell partie pendant qu'une CARTE paie son coût (l'unité tuée pour payer
+     * `Sacrifice`) attend la finalisation : rien ne se pose ni ne se demande par-dessus un jeu inachevé.
+     */
+    public function test_a_card_being_played_holds_what_triggers_while_it_pays(): void
+    {
+        $board = $this->board();
+        self::assertFalse($board->aCardIsBeingPlayed());
+        $board->pushChainItem(new ChainItem('p0:sacrifice', 0, ChainItemKind::Spell, ChainItemStatus::Pending));
+        self::assertTrue($board->aCardIsBeingPlayed(), 'rule 357 : la carte paie encore');
+
+        $ability = $this->board();
+        $ability->pushChainItem(new ChainItem('p0:unit', 0, ChainItemKind::Ability, ChainItemStatus::Pending, sourceAbilityIndex: 0));
+        self::assertFalse($ability->aCardIsBeingPlayed(), 'une capacité Pending n’est pas une carte jouée');
+    }
+
     private function isOffered(Boardgame $board, string $instanceId): bool
     {
         foreach ($this->service(RiftboundSeatOffer::class)->of($board, 0)['plays'] as $play) {

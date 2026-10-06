@@ -519,7 +519,9 @@ final readonly class RiftboundAdvanceSession
         // l'ordre, il ne l'impose pas), donc `advance()` doit retomber sur sa branche de sièges,
         // qui la dispatche déjà (`orderTriggers()`). Un `true` ici aurait demandé une sixième
         // branche à `performEngineStep()` pour décider à la place du contrôleur.
-        if ($board->pendingTriggers()->awaitedSeat() !== null) {
+        // 357 / 383.3.d (task-185) — un ordre à demander attend que la CARTE en cours de jeu soit finie
+        // (`Boardgame` `#une-carte-en-cours-de-jeu`) : le paiement d'abord, la question ensuite.
+        if ($board->pendingTriggers()->awaitedSeat() !== null && !$board->aCardIsBeingPlayed()) {
             return false;
         }
 
@@ -527,7 +529,7 @@ final readonly class RiftboundAdvanceSession
         // 321 / 383.3 (task-175) — des capacités parties PENDANT une résolution ont attendu qu'elle
         // finisse (`RiftboundTriggerDetector` `#pas-pendant-une-resolution`) ; elle a fini, aucun ordre
         // n'est à demander : le moteur les pose.
-        if (!$board->pendingTriggers()->isEmpty() && !$board->resolutionInProgress()) {
+        if (!$board->pendingTriggers()->isEmpty() && !$board->resolutionInProgress() && !$board->aCardIsBeingPlayed()) {
             return true;
         }
 
@@ -586,7 +588,7 @@ final readonly class RiftboundAdvanceSession
             return $this->engineStep($session, $board, $this->playCard->finishLimitedSpell($board));
         }
 
-        if (!$board->pendingTriggers()->isEmpty() && !$board->resolutionInProgress()) {
+        if (!$board->pendingTriggers()->isEmpty() && !$board->resolutionInProgress() && !$board->aCardIsBeingPlayed()) {
             return $this->placeHeldTriggers($session, $board);
         }
 
