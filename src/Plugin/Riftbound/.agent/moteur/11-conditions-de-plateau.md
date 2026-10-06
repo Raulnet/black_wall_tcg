@@ -255,3 +255,13 @@ population à cette case, le rang du Move devenant le sujet de la condition. Mes
 `Existential Dread`) : l'état se lit AVANT l'instruction remplacée ; `InsteadOnTheTargetStateShape` réécrit la paire en
 une désignation puis un `conditional` dont l'`else` est l'instruction d'origine, et le `[Repeat]` (820.2.a) la rend
 utile. Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).
+
+<a id="pas-mort-seul"></a>
+**« *IF I DIDN'T DIE ALONE* » SE LIT SUR LA NOTE PRISE À LA MORT** (808.1.d.3, 740.2.a, task-184 — `Loyal Poro`) : la même
+existence que « *If I died alone* », non niée ; `NotedAtDeparture::accompanied()` demande une note prise (la Might y est) qui
+n'a pas constaté la solitude — une note absente ne prouve pas plus la compagnie que la solitude. Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).
+
+<a id="attaquer-avec-une-autre"></a>
+**« *WHILE I'M ATTACKING WITH ANOTHER UNIT* » EST UNE CONDITION LUE, ET LA PORTÉE `self` ENTRE AVEC ELLE** (364.3.a,
+464.2.c, task-184 — `Crimson Pigeons`) : le « *while* » placé après l'accord est lu par la grammaire, `is_attacker` sur la
+source ET sur une autre unité amie (une existence), relue à chaque calcul de Might. Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).

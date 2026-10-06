@@ -323,3 +323,17 @@ la marque `copyOf` garde la Might de l'objet (non copiable) et ce qu'il était (
 task-182 — `LeBlanc, Everywhere at Once`) : `TriggerSuppressorShape` lit le mot-clef par sa Trigger Condition
 (`beginning_phase_started`), et `RiftboundTriggerDetector` ne synthétise pas le `[Temporary]` d'un permanent dont une
 unité du même siège, au même Battlefield, porte la passive ; rien n'est stocké. Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).
+
+<a id="n-fois-par-tour"></a>
+**« *ONCE EACH TURN, WHEN …* » BORNE LES DÉPARTS D'UNE DÉCLENCHÉE** (383.3.e.1, task-184 — `Pyke, Returned`) : le
+compilateur pose `TriggerListener::$perTurn` et le détecteur compte au registre du tour, sous la clef des activées bornées
+de la 377.2.b (`TurnLedger` `#les-capacites-utilisees`), en notant la capacité à son DÉPART. Un « *you may* » en tête garde
+un refus nommé (`use_restriction:optional`, 383.3.e.2) ; une cible qui manquerait (383.3.a.2) ferait moins que la carte,
+zéro occupant. Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).
+
+<a id="un-cout-applique-jamais-du"></a>
+**UN COÛT APPLIQUÉ À UNE ACTION QUE CE MOTEUR N'OFFRE PAS N'EST JAMAIS DÛ** (204.4, 144.3, task-184 — `Mageseeker
+Investigator`) : le coût est lié à son action (204.4.a), et le Move SIMULTANÉ est écarté (`StandardMove` `#ecarte`), donc
+« *Opponents must pay [A] for each unit beyond the first* » n'a aucune occasion d'être payé — le cas 1 de `#grain-action`
+pour un coût. `AppliedCostShape` `#une-action-que-le-moteur-noffre-pas` ; tout autre coût appliqué garde son refus
+(`static:applied_cost:{action}`). Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).

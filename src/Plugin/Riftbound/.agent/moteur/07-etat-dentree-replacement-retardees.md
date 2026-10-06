@@ -341,5 +341,15 @@ sur un SORT, le `[Text]` rejoint l'effet (`LevelAbility` `#un-sort-lit-son-nivea
 nombre du pas d'avant, lu à la résolution ; une instruction neuve est GARDÉE par le seuil (`EffectStep`
 `#garde-par-un-seuil`), sa cible demandée seulement s'il tient au choix et le pas ignoré s'il ne tient plus. Une
 déclenchée porte le seuil sur son oreille (383.2.c.1, `TriggerListener` `#le-seuil-dun-niveau`) ; un `[Add]` est servi
-par `add:` sous le seuil (`RiftboundActivatedAdds` `#un-add-de-niveau`). Un Replacement d'entrée et une population
-`each` gardent leur refus (`static:level:replacement`, `static:level:target:each`). Mesure : [task-180](../../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures).
+par `add:` sous le seuil (`RiftboundActivatedAdds` `#un-add-de-niveau`). Un Replacement d'entrée sous niveau s'écrit
+comme celui de `Scorchclaw` (task-184, `Bandle Soldier`) ; une population `each` garde son refus
+(`static:level:target:each`). Mesure : [task-180](../../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures).
+
+<a id="le-lieu-ajoute"></a>
+**« *AS YOU PLAY ME, ADD THE BARON PIT … IF YOU DO, I ENTER THERE* » REMPLACE LA LOCATION D'ENTRÉE** (187.9, 369.3,
+190.2.b, task-184 — `Baron Nashor`, schéma 1.81, [ADR 0116](../../../../../docs/adr/0116-schema-1-81-un-battlefield-ajoute-en-partie.md)) :
+la grammaire l'écrit en Replacement d'entrée (`entered_board`), `EntryLocationTokenShape` en tire le nom du jeton que
+l'identité des jetons résout (`unl-t01`), et `PlayCard` `#le-lieu-ajoute` AJOUTE le Battlefield-jeton — sans contrôleur,
+possédé par le siège qui le crée — puis y fait entrer l'unité au lieu de la Location choisie ; Contested s'applique comme
+partout (190.3.a.1). « *If you do* » est lu à la lettre : un jeton déjà sur le Board n'est pas rajouté et l'unité entre où
+elle a été jouée (`#si-tu-le-fais`). Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).

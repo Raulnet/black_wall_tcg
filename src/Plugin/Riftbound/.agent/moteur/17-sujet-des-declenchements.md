@@ -316,3 +316,9 @@ n'y pose aucune borne d'origine ; le « *there* » de l'effet relit l'origine su
 **« *WHEN YOU PLAY ME OR ANOTHER DRAGON* » EXIGE UN TAG DU SUJET** (150.2, 383.2.a, task-182 — `Gentle Gemdragon`) :
 `filter.tags` est lu comme `filter.lacksTags` (`TriggerListener` `#avec-ce-tag`), sur les tags imprimés ou déclarés de
 l'objet du fait, qui survivent au changement de zone. Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).
+
+<a id="la-condition-sort-du-sujet"></a>
+**« *WHILE I'M AT A BATTLEFIELD* » DANS LA CLAUSE EST LA CONDITION DE LA SOURCE, PAS UN LIEU DU FAIT** (383.2.a.1,
+task-184 — `Pyke, Returned`, `Vex, Apathetic`) : une condition que la grammaire reconnaît est retirée de la clause avant la
+lecture du sujet (`AstAssembler`), donc « *an enemy unit dies* » garde un lieu `any` et « *an opponent plays a unit* »
+retrouve son objet. Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).
