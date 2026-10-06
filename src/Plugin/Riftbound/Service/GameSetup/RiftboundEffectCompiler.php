@@ -2518,19 +2518,15 @@ final readonly class RiftboundEffectCompiler
             // {@see \App\Plugin\Riftbound\Game\Damage\BonusDamage} relit l'artefact à chaque
             // Deal (363).
             // <a id="copier-le-texte-du-porteur"></a>
-            // 370.1.b.1 / 718.3 / 477.1.b (task-165, ⚖️ n°2 option B) — « *As this is attached to a
-            // unit, copy that unit's text to this Equipment's effect text* » (`Svellsongur`) : le
-            // texte copié est appendu au porteur, qui a alors CHACUNE de ses capacités deux fois. Le
-            // doublement ne se dérive pas de l'attache pour trois des quatre familles — ce moteur
-            // n'honore un Effect Text qu'écouté ou appliqué par deux familles de passives
-            // (`#effect-text-honore`, {@see EffectTextPassive}), aucune couche n'applique un mot-clef
-            // d'Effect Text — et une déclenchée copiée devrait
-            // porter jusqu'à sa résolution la carte dont le TEXTE part, donc un stockage. Refusé par
-            // son nom, dossier à part.
-            if (($ability['modifier']['operation'] ?? null) === 'become_copy_of'
-                && ($ability['modifier']['copyScope'] ?? null) === 'text_only'
-            ) {
-                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'copy_text:effect_text');
+            // 136.2.c / 718.3 / 477.1.b (task-190, ⚖️ n°1 en A) — « *As this is attached to a unit, copy
+            // that unit's text to this Equipment's effect text* » (`Svellsongur`) : la forme est lue
+            // au nœud près ({@see CopyTextShape}), puis JETÉE comme toutes ses voisines — le porteur a
+            // alors son texte deux fois, et c'est {@see TextCopies} `#la-source-unique` qui le dit à
+            // chaque lecteur, relu à chaque lecture. Rien n'est stocké : détaché, la copie cesse.
+            if (CopyTextShape::isCopyText($ability)) {
+                CopyTextShape::assertReadable($ability);
+
+                return null;
             }
 
             if (BonusDamageShape::isBonusDamage($ability)) {

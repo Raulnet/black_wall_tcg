@@ -364,9 +364,9 @@ final readonly class RiftboundTriggerDetector
 
                         // <a id="le-texte-deux-fois"></a>
                         // 136.2.c / 808.2 (task-190) — un porteur qui a son texte N fois a N fois
-                        // cette capacité, et chacune part (`TextCopies` `#la-source-unique`) : les N
-                        // items sont identiques, donc leur ordre (383.3.d) n'est pas une question.
-                        // Seul le Rules Text du porteur est copié — un Effect Text, une capacité
+                        // cette capacité, et chacune part (`TextCopies` `#la-source-unique`). Les N
+                        // items sont identiques ; leur ordre (383.3.d) est demandé comme celui des
+                        // départs d'un amplificateur, que ce détecteur posait déjà à l'identique. Seul le Rules Text du porteur est copié — un Effect Text, une capacité
                         // accordée et une écoute depuis le Trash partent une fois.
                         $copies = $section === AbilitySection::RulesText ? ($source['copies'] ?? 1) : 1;
 

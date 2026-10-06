@@ -301,12 +301,12 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
         self::assertSame([self::EQUIPMENT], array_column($this->detector()->detect($board), 'cardId'), 'rule 819.1.d');
     }
 
-    /** ⚖️ n°2, option B — la copie du texte du porteur garde un refus nommé (écart écrit). */
-    public function test_svellsongur_keeps_its_named_refusal(): void
+    /** ⚖️ n°2, rouvert par la task-190 (A) — la copie du texte du porteur compile ; `SvellsongurTextTwiceTest` la lit. */
+    public function test_svellsongur_compiles_since_task_190(): void
     {
         $this->skipWithoutArtifacts();
 
-        self::assertSame('copy_text:effect_text', $this->compiler()->compile(self::SVELLSONGUR)->detail);
+        self::assertTrue($this->compiler()->compile(self::SVELLSONGUR)->isExecutable);
     }
 
     /** 808.1.d.3 — la Might notée voyage sur l'item et devient la remise du jeu en résolution. */
