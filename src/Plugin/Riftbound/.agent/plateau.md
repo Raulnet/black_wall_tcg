@@ -766,3 +766,10 @@ capacités deux fois — deux déclenchées, une valeur de mot-clef doublée, de
 mais la carte affiche son texte une fois et l'Equipment son Effect Text vide ; rien ne dit qu'une capacité compte double.
 Une activée doublée reste UNE offre (les exemplaires sont identiques). La partie le tient ; l'écran ne le montre pas.
 Consigné, zéro ligne de JS ([task-190](../../../../docs/tasks/task-190-svellsongur-le-texte-du-porteur-deux-fois.md#mesures)).
+
+<a id="les-libelles-en-anglais-a-lecran"></a>
+**LES LIBELLÉS DE CARTE S'AFFICHENT EN ANGLAIS** (task-188, [ADR 0113](../../../../docs/adr/0113-une-impression-par-nom-et-un-corpus-en-anglais.md)) :
+le catalogue et le deck builder affichent `classification.name` et `domain.name`, qui sont les libellés de la source —
+« Unit », « Spell », « Gear », « Colorless », « Master Yi » là où l'écran disait « Unité (Unit) », « Neutral », « Maître
+Yi ». Aucun écran ne lit un libellé comme une clef ; la rareté s'affiche par son `id`. Consigné, zéro ligne de JS
+([task-188](../../../../docs/tasks/task-188-le-set-radiance-et-la-mise-a-jour-du-corpus.md#mesures)).

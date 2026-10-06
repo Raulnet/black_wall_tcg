@@ -102,8 +102,8 @@ se relit par cette table :
 | `src/Plugin/Riftbound/.agent/plan-de-deck.md` (par ancre — ADR 0076 ; `.agent/plan-de-deck.md` n'en garde que la doctrine commune) | le plan d'un deck (`deck_plan`), le cycle du plan, les confrontations « dérivation contre guide », les études externes |
 | `src/Plugin/Riftbound/.agent/plateau.md` (par ancre — ADR 0076 ; `.agent/plateau.md` n'en garde que la doctrine commune) | la suppression du JS du plateau, l'indicateur de tour, et toutes les remontées au design |
 
-**Ingérer un nouveau Set de cartes** n'a pas de runbook, à la différence du règlement : ce qui le débloque est un Set
-réel — [task-46](../docs/tasks/task-46-ingestion-d-un-nouveau-reglement.md#journal-des-agent).
+**Ingérer un nouveau Set de cartes** a son runbook, écrit en ingérant Radiance —
+[task-188](../docs/tasks/task-188-le-set-radiance-et-la-mise-a-jour-du-corpus.md#runbook-ingestion-set).
 
 **Les citations vers un numéro que le règlement ne porte pas** (et celles, justes en apparence, qui citent un numéro
 existant mais faux) sont listées et non corrigées : ce qui le débloque est une relecture citation par citation —
