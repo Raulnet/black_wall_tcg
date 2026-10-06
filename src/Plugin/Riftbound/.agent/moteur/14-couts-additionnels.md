@@ -247,3 +247,15 @@ corpus : Akshan). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-pu
 **« *YOU MAY EXHAUST ME AND PAY [A] TO …* » EST UN SEUL COÛT DE BASE OPTIONNEL** (383.3.a, 383.3.b, 356.7, task-170 —
 `Blade Dancer`) : la séquence que la grammaire écrit est relue en `cost_gated` optionnel au coût composé
 (`RiftboundEffectCompiler` `#le-may-porte-les-deux-couts`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="la-designation-decidee-par-le-cout"></a>
+**« *IF YOU PAID THE ADDITIONAL COST, CHOOSE … INSTEAD* » EST UNE SEULE DÉSIGNATION** (355.1.a, 356.4.f.1, task-183 —
+`Conscription`) : payer et désigner se décident à la même étape 2, donc la désignation conditionnelle REMPLACE la
+première avant la compilation, selon `choices['additional']` (`PaidCostChoiceShape` `#une-decision-de-letape-2`). L'offre
+vérifie encore la forme nue (la population la plus étroite) : moins que la carte, jamais plus. Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).
+
+<a id="un-cout-sous-condition"></a>
+**UN COÛT ADDITIONNEL OFFERT SOUS CONDITION, ET « *IF YOU DO, I ENTER READY* »** (356.2.b.1, 363, 369.3, 805.6,
+task-183 — `Crescent Guardian`) : la passive qui offre le coût porte sa condition (un fait du tour, relu à chaque offre,
+`CardAdditionalCost` `#sous-condition`), et payer arme le remplacement de l'entrée (`#entrer-pret`) — jamais un
+redressement après coup. Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).

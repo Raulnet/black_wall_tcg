@@ -15,17 +15,17 @@
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 17 Ko | ~4228 | 12 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 31 Ko | ~7726 | 25 |
-| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 19 Ko | ~4740 | 13 |
+| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 20 Ko | ~4904 | 14 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 23 Ko | ~5827 | 22 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 8 Ko | ~1968 | 5 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 29 Ko | ~7203 | 24 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 16 Ko | ~3999 | 8 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 33 Ko | ~8261 | 34 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 22 Ko | ~5404 | 18 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 34 Ko | ~8377 | 35 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 23 Ko | ~5656 | 20 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 22 Ko | ~5528 | 22 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 27 Ko | ~6766 | 19 |
-| [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 21 Ko | ~5317 | 14 |
+| [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 22 Ko | ~5607 | 16 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 22 Ko | ~5492 | 18 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 26 Ko | ~6587 | 22 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 26 Ko | ~6510 | 22 |
@@ -91,6 +91,7 @@
 | `#la-seconde-designation` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#la-seconde-designation) | LA SECONDE DÉSIGNATION D'UNE PORTE QUI DÉSIGNE DÉJÀ SE FAIT AU RANG D'AVANT LA PORTE | 355, 359.3.e, 419 |
 | `#une-inscription-derriere-une-porte` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#une-inscription-derriere-une-porte) | UNE INSCRIPTION SEULE DERRIÈRE UNE PORTE PORTE LE RANG DE LA PORTE | 383.3.a |
 | `#le-may-en-tete-dune-sequence` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#le-may-en-tete-dune-sequence) | « *YOU MAY PAY [1]. IF YOU DO, …* » EN TÊTE D'UNE SÉQUENCE EST LE COÛT DE BASE | 383.3 |
+| `#la-designation-en-tete-du-then` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#la-designation-en-tete-du-then) | UNE PORTE DE COÛT DONT LE `THEN` S'OUVRE SUR SA PROPRE DÉSIGNATION LA HISSE | 355, 424.3, 411 |
 | `#la-destination-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-dun-move) | Ce que la 449.1 ajoute au genre `choice` | 449.1, 446.1, 107.1.d, 144.4, 420.2, 448, 810.1.c.1, 144, 355.10.d.2, 450, 451, 452 (+1) |
 | `#la-destination-derivee-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-derivee-dun-move) | ET LA DESTINATION SE DÉRIVE AUSSI SOUVENT QU'ELLE SE DEMANDE | 359.3.f.1, 464.2.c, 355.10.b, 446.1 |
 | `#la-destination-dun-token` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-dun-token) | LA 439.2.b.1 EST LE TROISIÈME APPELANT DU MÊME ARRÊT | 439.2.b.1, 449.1, 419.3, 355.2.a, 439.2.c, 439, 359.3.f, 359.3.e.6, 355.10.d.2, 190.3.a, 190.3.a.1, 185.2.a (+2) |
@@ -193,6 +194,7 @@
 | `#un-plancher` | [`10-ciblage.md`](moteur/10-ciblage.md#un-plancher) | « *A SPELL WITH ENERGY COST [4] OR MORE* » EST UN PLANCHER DU COÛT IMPRIMÉ | 355.9 |
 | `#lui-et-aucun-autre` | [`10-ciblage.md`](moteur/10-ciblage.md#lui-et-aucun-autre) | « *AN ENEMY SPELL OR ABILITY THAT CHOOSES IT AND NO OTHER FRIENDLY UNIT* » BORNE CE QUE L'ITEM A CHOISI | 359.3.e.9, 383.4.b, 355.16 |
 | `#le-trash-den-face` | [`10-ciblage.md`](moteur/10-ciblage.md#le-trash-den-face) | « *UP TO 3 CARDS FROM OPPONENTS' TRASHES* » EST UNE POPULATION DE CIBLES | 355.10, 355, 416 |
+| `#ailleurs-que-la-source` | [`10-ciblage.md`](moteur/10-ciblage.md#ailleurs-que-la-source) | « *AT A DIFFERENT LOCATION* » EST LE CONTRAIRE DE « *HERE* » | 359.3.f, 446 |
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-carte-face-cachee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-face-cachee) | ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE | 107.3, 107.3.e, 190.2, 107.3.c, 107.3.f |
 | `#une-condition-se-compose` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-se-compose) | ET UNE CONDITION SE COMPOSE — `not`, `and`, `or` | 364.3.a, 323.2, 740.2.a, 476 |
@@ -211,6 +213,8 @@
 | `#while-you-control-this-battlefield` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#while-you-control-this-battlefield) | « *WHILE YOU CONTROL THIS BATTLEFIELD* » EST LA 190.6, DÉJÀ PORTÉE PAR LA RÈGLE | 190, 190.6 |
 | `#lxp-gagnee-ce-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#lxp-gagnee-ce-tour) | « *IF YOU'VE GAINED XP THIS TURN* » SE LIT SUR LE JOUEUR, PAS SUR SON XP | 730 |
 | `#a-tous-les-battlefields` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#a-tous-les-battlefields) | « *UNITS AT BATTLEFIELDS* » EST LA POPULATION DE TOUS LES BATTLEFIELDS | 141.1.a |
+| `#le-lieu-du-rang-lie` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#le-lieu-du-rang-lie) | « *AT THAT BATTLEFIELD* » EST LA CASE QU'UN RANG ANTÉRIEUR A NOMMÉE | 359.3.e, 740.2 |
+| `#un-etat-qui-choisit-linstruction` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#un-etat-qui-choisit-linstruction) | « *IF IT'S ALREADY STUNNED, RETURN IT … INSTEAD* » CHOISIT ENTRE DEUX INSTRUCTIONS | 369, 423.1.a, 820.2.a |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 477.3.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 416, 108.2, 416.6, 476 |
 | `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 424.1.a.2, 416 |
@@ -266,6 +270,8 @@
 | `#epuiser-sa-legende` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#epuiser-sa-legende) | « *YOU MAY EXHAUST YOUR LEGEND AS AN ADDITIONAL COST* » : LA légende, puisqu'un joueur n'en a qu'une | 103, 414, 356.2.b, 414.4, 170.11.c |
 | `#la-condition-couvre-tout-leffet` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#la-condition-couvre-tout-leffet) | « *WHEN YOU PLAY ME, IF YOU PAID THE ADDITIONAL COST, X. Y. Z.* » : LA CONDITION COUVRE TOUTES LES INSTRUCTIO… | 383.2.a |
 | `#le-may-porte-les-deux-couts` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#le-may-porte-les-deux-couts) | « *YOU MAY EXHAUST ME AND PAY [A] TO …* » EST UN SEUL COÛT DE BASE OPTIONNEL | 383.3, 356 |
+| `#la-designation-decidee-par-le-cout` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#la-designation-decidee-par-le-cout) | « *IF YOU PAID THE ADDITIONAL COST, CHOOSE … INSTEAD* » EST UNE SEULE DÉSIGNATION | 355.1, 356.4.f |
+| `#un-cout-sous-condition` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#un-cout-sous-condition) | UN COÛT ADDITIONNEL OFFERT SOUS CONDITION, ET « *IF YOU DO, I ENTER READY* » | 356.2.b, 369, 805 |
 | `#les-poches-flechees` — ### Le Rune Pool porte des POCHES FLÉCHÉES (377.2.b, 429.1, 002 — schéma 1.45) | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#les-poches-flechees) | aucune règle numérotée | 166, 002, 377.2.b, 308, 353, 399, 383.3, 054, 316.3, 163.2 |
 | `#luniversel-du-pool` — ### Le Rune Pool porte une colonne UNIVERSELLE (163.2.b, schéma 1.47) | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#luniversel-du-pool) | Il paie EN DERNIER, et aucune question n'est posée | 163.2.a, 163.2.b, 054, 809.1.c.1, 357.1.a, 135.2.e.5 |
 | `#le-power-bi-domaine` — ### Le Power d'une carte BI-DOMAINE se paie dans l'un OU l'autre (135.2.e.6.c, 103.1.b.4, 357.1.a) | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#le-power-bi-domaine) | Les trois lecteurs du Total Cost suivent | 135.2.e.6.c, 103.1.b.4, 357.1.a |

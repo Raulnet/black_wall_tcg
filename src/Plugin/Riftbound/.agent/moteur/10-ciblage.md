@@ -396,3 +396,8 @@ item ennemi ne vise seule. Mesure : [task-182](../../../../../docs/tasks/task-18
 `Disposal Order`) : le Trash est Public, ses cartes sont des cibles ; `chooseZone()` rend le Trash du camp ennemi
 (`zoneOwner: Enemy`, un seul adversaire en Duel), et « *their owners recycle them* » redit les cartes du rang lié,
 toutes ensemble, chacune sous le Main Deck de son propriétaire (`recycleTargets()`). Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).
+
+<a id="ailleurs-que-la-source"></a>
+**« *AT A DIFFERENT LOCATION* » EST LE CONTRAIRE DE « *HERE* »** (359.3.f.1, 446.1, task-183 — `Evelynn, Entrancing`) :
+`TargetRequirement::$awayFromSource`, lu par la même comparaison de deux Locations ; « *to my battlefield* » est la
+Location de la source (la grammaire l'écrit comme « *to here* »). Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).

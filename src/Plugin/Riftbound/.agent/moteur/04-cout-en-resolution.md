@@ -225,3 +225,10 @@ Progress`). `branchSteps()` admet une `DelayedInstruction` quand elle est le seu
 `Diana, Lunari`) : la porte de tête dont le coût est de ressources devient celle de la capacité, sa suite l'effet
 (`RiftboundEffectCompiler` `#le-may-en-tete-dune-sequence`). Une porte qui désigne ou épuise sa source garde la lecture
 en résolution (`Void Burrower`). Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+
+<a id="la-designation-en-tete-du-then"></a>
+**UNE PORTE DE COÛT DONT LE `THEN` S'OUVRE SUR SA PROPRE DÉSIGNATION LA HISSE** (355.12, 424.3.a, 411.1, task-183 —
+`Insightful Investigator`) : la désignation est choisie avec les autres cibles, le `then` la relit par sa liaison ; les
+pas d'avant la porte amorcent la lecture (la main d'en face, désignée par un rang antérieur), un `discard` LIÉ ne
+s'arrête pas (lu sur le pas), et « *they draw 1* » est pioché par le joueur désigné (`Draw`, huitième effet
+`performedByChosenSeat()`). Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).

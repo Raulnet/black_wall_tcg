@@ -244,3 +244,14 @@ il ne lit aucune Might : il porte la condition d'une passive. Mesure : [task-182
 grammaire l'écrit `zoneId: battlefield` sans lieu et `allLocations: true` ; `ExistenceConditionShape` la lit en
 `atBattlefield` (la Base exclue), comme `#dans-ta-base` lit la Base. La fin de partie par instruction est
 `Boardgame::winGame()` (195, task-159). Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).
+
+<a id="le-lieu-du-rang-lie"></a>
+**« *AT THAT BATTLEFIELD* » EST LA CASE QU'UN RANG ANTÉRIEUR A NOMMÉE** (359.3.e.14, 740.2.a, task-183 — `Isolate`) : un
+Move note la case qu'il quitte (`CardInstance` `#la-case-davant`, transitoire), et `AtTheBoundLocation` compte la
+population à cette case, le rang du Move devenant le sujet de la condition. Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).
+
+<a id="un-etat-qui-choisit-linstruction"></a>
+**« *IF IT'S ALREADY STUNNED, RETURN IT … INSTEAD* » CHOISIT ENTRE DEUX INSTRUCTIONS** (369.1, 423.1.a.1, task-183 —
+`Existential Dread`) : l'état se lit AVANT l'instruction remplacée ; `InsteadOnTheTargetStateShape` réécrit la paire en
+une désignation puis un `conditional` dont l'`else` est l'instruction d'origine, et le `[Repeat]` (820.2.a) la rend
+utile. Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).
