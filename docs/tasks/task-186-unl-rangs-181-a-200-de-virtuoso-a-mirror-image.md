@@ -72,9 +72,10 @@ résolution (un arrêt), et une question de cibles à la finalisation. Jamais jo
 **⚖️ n°1 — la répartition.** A : une question en résolution (« combien à chacune ») avec une
 politique CPU qui tue le plus d'unités possible dans l'ordre des cibles (ADR 0065 : le mécanisme ici,
 la politique nommée), schéma pour l'arrêt ; B : refus nommé `deal_damage.distribution`, le Split
-confié à une task à part avec les autres Splits du corpus (relever lesquels — VEN en a). **A
-recommandé** si le relevé compte au moins une autre carte à Split ; sinon B, parce qu'un arrêt neuf
-pour une seule carte jamais jouée par une liste ne se mesure pas.
+confié à une task à part avec les autres Splits du corpus (relever lesquels — VEN en a). **A — tranché par
+Raulnet le 2026-10-07.** Le relevé compte trois autres Splits : `Volibear, Furious` ×2 (OGN, **déjà
+exécutable** — relever d'abord comment le moteur le fait aujourd'hui, et le faire passer par le même
+code) et `Scorched Earth` (RAD, partiel, à ne pas toucher).
 
 ## 6. Daisy! — « *I enter ready. Reduce my cost by [1] for each of the following tags among your units — Bird, Cat, Dog, and Poro. When I attack while your units have all 4 tags, [Stun] an enemy unit here.* » (369.3, 356.4.b, 383.4.b)
 
