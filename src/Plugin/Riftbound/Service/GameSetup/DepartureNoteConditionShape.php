@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\NotedAtDeparture;
  * | Ce que la grammaire écrit | Ce qu'il lit |
  * |---|---|
  * | `existence` niée de `each` unité `friendly` dont l'`excludes` est `self`, sans zone | la solitude notée (740.2.a) |
+ * | la même `existence`, NON niée (« *If I didn't die alone* », task-184) | la compagnie notée (740.2.a) |
  * | `named: is_mighty` de `self` | la Might notée (707, 708) |
  *
  * Toutes deux parlent de la SOURCE — l'objet mort. Toute autre forme reste refusée par le nom du
@@ -26,8 +27,12 @@ final class DepartureNoteConditionShape
     /** @param array<string, mixed> $condition */
     public static function read(array $condition): ?NotedAtDeparture
     {
-        if (self::isAloneOfSelf($condition)) {
+        if (self::isAloneOfSelf($condition, true)) {
             return NotedAtDeparture::alone();
+        }
+
+        if (self::isAloneOfSelf($condition, false)) {
+            return NotedAtDeparture::accompanied();
         }
 
         $of = is_array($condition['of'] ?? null) ? $condition['of'] : [];
@@ -43,12 +48,12 @@ final class DepartureNoteConditionShape
     }
 
     /** @param array<string, mixed> $condition */
-    private static function isAloneOfSelf(array $condition): bool
+    private static function isAloneOfSelf(array $condition, bool $negated): bool
     {
         $target = is_array($condition['target'] ?? null) ? $condition['target'] : [];
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
 
-        if (($condition['kind'] ?? null) !== 'existence' || ($condition['negated'] ?? null) !== true
+        if (($condition['kind'] ?? null) !== 'existence' || ($condition['negated'] ?? null) !== $negated
             || ($target['determiner'] ?? null) !== 'each' || ($target['zone'] ?? null) !== null
             || ($filter['cardTypeIds'] ?? null) !== ['unit'] || ($filter['controller'] ?? null) !== 'friendly'
             || (($filter['excludes'] ?? [])['role'] ?? null) !== 'self'

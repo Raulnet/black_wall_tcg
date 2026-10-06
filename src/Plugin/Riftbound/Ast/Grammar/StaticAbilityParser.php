@@ -166,6 +166,9 @@ final class StaticAbilityParser
         }
 
         $condition = null;
+        if ($conditionTokens === []) {
+            [$bodyTokens, $condition] = $this->splitTrailingCondition($bodyTokens);
+        }
         if ($conditionTokens !== []) {
             // The leading word (While/As/If) is not part of the condition's
             // own content - InEffectConditionParser expects tokens AFTER it,
@@ -2218,6 +2221,39 @@ final class StaticAbilityParser
         $negated = ['kind' => 'logical', 'op' => 'not', 'conditions' => [$this->conditionParser->parse($unlessTokens)]];
 
         return $leading === null ? $negated : ['kind' => 'logical', 'op' => 'and', 'conditions' => [$leading, $negated]];
+    }
+
+    /**
+     * "I have +2 [M] WHILE I'm attacking with another unit." (Crimson Pigeons unl-154-219) - rule
+     * 364.3.a: a Conditional Passive Ability is recognised by "if" or "while" ANYWHERE in its
+     * statement, and its own example puts the clause first. The trailing form was consumed by
+     * ModifierGrantParser::trailingClause without being represented, so the grant read as
+     * permanent - MORE than the card. The tail is claimed only when the condition grammar
+     * RECOGNISES it: an unresolved condition leaves the tokens where they were, so no artifact
+     * trades a tarified tail for an unresolved node.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return array{0: list<LexicalToken>, 1: array<string, mixed>|null}
+     */
+    private function splitTrailingCondition(array $tokens): array
+    {
+        foreach ($tokens as $i => $token) {
+            if ($i === 0 || $token->type === LexicalTokenType::Punctuation
+                || mb_strtolower($token->canonical ?? $token->raw) !== 'while'
+            ) {
+                continue;
+            }
+
+            $condition = $this->conditionParser->parse(array_slice($tokens, $i + 1));
+
+            if (($condition['kind'] ?? 'unresolved') === 'unresolved') {
+                return [$tokens, null];
+            }
+
+            return [array_slice($tokens, 0, $i), $condition];
+        }
+
+        return [$tokens, null];
     }
 
     /**

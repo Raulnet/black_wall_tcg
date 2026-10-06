@@ -234,30 +234,26 @@ final class RiftboundPassiveAbilityTest extends TestCase
 
     /**
      * <a id="crimson-pigeons"></a>
-     * **⚠️ LA PORTÉE `self` EST REFUSÉE, ET LA CARTE QUI LE JUSTIFIE EST DATÉE.**
+     * **LA PORTÉE `self` S'OUVRE POUR `Crimson Pigeons` PARCE QUE SON `while` EST ÉCRIT** (task-184).
      *
-     * `Crimson Pigeons` imprime « *I have +2 [M] **while I'm attacking with another unit*** » et son
-     * artefact ne porte **ni** condition **ni** durée conditionnelle : le `while` est perdu au site
-     * que la tranche 1 tarife. L'appliquer donnerait +2 en permanence — **PLUS** que la carte, le
-     * sens non sûr (`PassiveAbility` `#pas-la-portee-self`).
-     *
-     * Les deux moitiés sont affirmées ensemble parce que c'est leur conjonction qui fonde le
-     * refus : la condition est bien **nulle** dans l'artefact, et la lecture refuse quand même.
-     * Le jour où la grammaire rend le `while`, la première assertion rougit — et c'est ce jour-là
-     * qu'il faudra rouvrir la question.
+     * `Crimson Pigeons` imprime « *I have +2 [M] **while I'm attacking with another unit*** » : la
+     * grammaire lit désormais le « *while* » placé après l'accord (364.3.a), et la portée `self`
+     * entre sous une condition LUE — `#self-sous-condition`, la frontière que ce test tenait du
+     * côté refusé tant que l'artefact perdait la condition.
      */
-    public function test_the_self_scope_is_refused_and_its_artifact_still_loses_its_while(): void
+    public function test_the_self_scope_of_crimson_pigeons_enters_with_its_while(): void
     {
         $this->skipWithoutCorpus();
 
         $ability = $this->staticAbilityAt(self::SELF_SCOPE, 0);
 
-        self::assertNull($ability['condition'], '`#crimson-pigeons` : le `while` n’est pas dans l’artefact');
+        self::assertNotNull($ability['condition'], '`#crimson-pigeons` : le `while` est dans l’artefact');
 
-        $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('static:target:self');
+        $grants = PassiveAbility::friendlyGrantsIn($ability, new DeclaredCharacteristics());
 
-        PassiveAbility::friendlyGrantsIn($ability, new DeclaredCharacteristics());
+        self::assertCount(1, $grants);
+        self::assertTrue($grants[0]->sourceOnly, '« *I have* » — l’accord ne vise que sa source');
+        self::assertNotNull($grants[0]->condition, 'rule 364.3.a : « *while* »');
     }
 
     /**
@@ -269,8 +265,8 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * C'est le régime de `[Level N]` (824.1.c) — le prédicat est **relu à chaque calcul** par
      * `LayersResolver` et n'est jamais posé en `ActiveEffect`.
      *
-     * **Ce que ce test tient AVEC le précédent est la frontière** : `Crimson Pigeons` reste refusée
-     * (`#crimson-pigeons`) parce que son artefact n'a **pas** de condition, et c'est exactement ce
+     * **Ce que ce test tient AVEC le précédent est la frontière** : `Crimson Pigeons` n'est entrée
+     * (`#crimson-pigeons`) que le jour où son artefact a porté sa condition, et c'est exactement ce
      * qui distingue « la carte le dit » de « on l'applique en permanence ».
      */
     public function test_a_conditional_self_scope_yields_a_grant_aimed_at_its_own_source(): void

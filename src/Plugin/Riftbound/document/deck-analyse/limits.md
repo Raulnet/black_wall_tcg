@@ -788,13 +788,14 @@ Sur les 33 statiques nues, l'immense majorité est **juste** : « Other friendly
 ce sont des **filtres de cible** et un `range` avec son plancher, tous correctement écrits. Ce
 que j'avais pris pour des conditions perdues sont des filtres présents.
 
-**Il reste DEUX cartes depuis le 2026-09-03**, et `docs/CARDAST.md` dit qu'un site à trois cartes
-peut rester :
+**Il reste UNE carte**, et `docs/CARDAST.md` dit qu'un site à trois cartes peut rester :
 
 | Carte | Texte imprimé | Ce que l'artefact écrit | Nature |
 |---|---|---|---|
-| `Crimson Pigeons` | « +2 [M] **while I'm attacking with another unit** » | +2 permanent, sans condition | condition perdue |
 | `Rage Amplifier` | « +1 [M]. **If I'm [Empowered]**, +2 **instead** » | deux statiques nues, donc +3 | condition perdue |
+
+**`Crimson Pigeons` (unl-154-219) en est sortie avec la task-184** : le « *while* » placé APRÈS
+l'accord est lu par la grammaire (364.3.a), [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#journal-des-agent).
 
 **⚠️ `Friendship` (unl-046-219) EST SORTIE DE CETTE TABLE — task-58, T1.** Elle y portait la seule
 **échelle** perdue du corpus (« *+1 [M] this turn **for each of the following tags among your
@@ -811,7 +812,7 @@ une liste vide est le garde, son absence n'en serait plus un.
 
 Ce qu'un site à deux cartes ne peut pas faire, c'est rester **silencieux** : ni l'une ni l'autre
 ne laisse de `_unparsedContext`, de diagnostic ni d'entrée au journal, si bien que l'artefact
-affirme tranquillement quelque chose de faux. `Crimson Pigeons` est à +0 la plupart du temps.
+affirme tranquillement quelque chose de faux. `Rage Amplifier` promet +3 là où la carte donne +1.
 `RiftboundMightModifierFidelityTest` compare donc les **deux listes complètes** au corpus :
 une troisième carte apparue avec une extension fait rougir le test sans que personne y pense, et
 une correction de grammaire aussi — c'est le signal recherché, pas une gêne, et c'est exactement

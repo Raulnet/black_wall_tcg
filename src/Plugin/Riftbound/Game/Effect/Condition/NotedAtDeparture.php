@@ -31,7 +31,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  */
 final readonly class NotedAtDeparture implements BoardPredicate
 {
-    private function __construct(private EventFact $fact)
+    private function __construct(private EventFact $fact, private bool $accompanied = false)
     {
     }
 
@@ -39,6 +39,18 @@ final readonly class NotedAtDeparture implements BoardPredicate
     public static function alone(): self
     {
         return new self(EventFact::Alone);
+    }
+
+    /**
+     * <a id="pas-mort-seul"></a>
+     * 740.2.a — « *If I didn't die alone* » (`Loyal Poro`, task-184) : la note a été PRISE (elle
+     * porte la Might, que `DepartureNote` pose pour toute unité) et n'a pas constaté la solitude.
+     * Ce n'est pas un `Not` de {@see self::alone()} : une note que personne n'a prise ne prouve pas
+     * plus la compagnie que la solitude, donc elle répond `false` ici aussi.
+     */
+    public static function accompanied(): self
+    {
+        return new self(EventFact::Alone, true);
     }
 
     /** 707 / 708 — « *If I was [Mighty]* ». */
@@ -54,11 +66,15 @@ final readonly class NotedAtDeparture implements BoardPredicate
 
     public function label(): string
     {
-        return 'noted:' . $this->fact->value;
+        return 'noted:' . ($this->accompanied ? 'not_' : '') . $this->fact->value;
     }
 
     public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
+        if ($this->accompanied) {
+            return $facts->count(EventFact::Might) !== null && $facts->flag(EventFact::Alone) !== true;
+        }
+
         return $this->fact === EventFact::Alone
             ? $facts->flag(EventFact::Alone) === true
             : MightBound::mighty()->admits($facts->count(EventFact::Might), null);

@@ -69,21 +69,10 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  *   Gear ou de tokens, un `binary` qui multiplie) : la 478-479 les refuserait de toute façon sous
  *   `static:amount:*`, et `LayersResolver` `#snapshotting` nomme déjà la dépendance comme sans
  *   producteur. Ouvrir la portée ne les ferait donc pas entrer ;
- * - **la quatorzième est `Crimson Pigeons`** (unl-154-219), dont le texte imprimé est « *I have +2
- *   [M] **while I'm attacking with another unit*** » et dont l'artefact ne porte **ni** condition
- *   **ni** durée conditionnelle : le `while` a été perdu au site que la tranche 1 tarife
- *   (`ModifierGrantParser::trailingClause`, 8 cartes après elle, `.agent/mesures.md#trailing-clause-tarife`
- *   la nomme). L'appliquer donnerait +2 **en permanence** à une unité que sa carte ne renforce
- *   qu'en attaquant accompagnée — c'est-à-dire appliquer **PLUS** que la carte, le sens NON SÛR que
- *   `#en-garde-incomplet` distingue depuis la task-23 et que la tranche 1 de cette task existait
- *   précisément pour éviter ;
- * - **et son artefact réparé serait refusé quand même** : le `while` deviendrait une condition que
- *   le ⚖️ n°1 n'accepte pas (`static:condition:*`). Refuser la forme aujourd'hui **anticipe** donc
- *   le refus juste, au lieu d'appliquer un bonus faux en attendant.
- *
- * Ce qui l'ouvrira n'est pas une ligne de moteur : c'est la grammaire du `while`, puis un prédicat
- * pour la condition qu'elle rendra lisible. `RiftboundPassiveAbilityTest` `#crimson-pigeons` tient
- * le refus **daté** — il rougit le jour où l'artefact change.
+ * - **la quatorzième est `Crimson Pigeons`** (unl-154-219), « *I have +2 [M] **while I'm attacking
+ *   with another unit*** » : son `while` est lu par la grammaire depuis la task-184 (364.3.a), et
+ *   elle entre par `#self-sous-condition` — une portée `self` sous une condition LUE, jamais un
+ *   bonus permanent. `RiftboundPassiveAbilityTest` `#crimson-pigeons` le tient.
  *
  * <a id="pas-la-portee-self-non-plus-pour-un-mot-clef"></a>
  * ## ⚠️ ET ELLE NE L'EST PAS NON PLUS POUR UN MOT-CLEF ACCORDÉ — mesuré à la tranche 3

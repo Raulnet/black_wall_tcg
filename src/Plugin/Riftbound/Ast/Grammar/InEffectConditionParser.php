@@ -872,6 +872,25 @@ final class InEffectConditionParser
      */
     private function tryParseAttackingOrDefendingAlone(array $canon, array $words): ?array
     {
+        // "I have +2 Might while I'm attacking with another unit." (Crimson Pigeons unl-154-219) -
+        // rule 364.3.a's Conditional Passive Ability, the attacker designation of rule 464.2.c on
+        // the source AND on another friendly unit. Written with the two pieces this parser already
+        // builds - the is_attacker NamedConditionId on self, and an existence of another friendly
+        // unit (the excludes:self of the "alone" shape below) carrying the same designation as a
+        // filter, the way TargetPhraseParser writes "an attacking unit" (namedConditions).
+        if (($canon[0] ?? null) === "i'm" && in_array($canon[1] ?? null, ['attacking', 'attacker'], true)
+            && array_slice($canon, 2) === ['with', 'another', 'unit']
+        ) {
+            return ['kind' => 'logical', 'op' => 'and', 'conditions' => [
+                ['kind' => 'named', 'conditionId' => 'is_attacker', 'of' => $this->asTargetNode(['role' => 'self'])],
+                ['kind' => 'existence', 'negated' => false,
+                    'target' => ['bindingId' => null, 'determiner' => 'a', 'quantity' => null,
+                        'filter' => ['cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly',
+                            'namedConditions' => ['is_attacker'], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => ['role' => 'self']],
+                        'zone' => null]],
+            ]];
+        }
+
         if (($canon[0] ?? null) === "i'm" && in_array($canon[1] ?? null, ['attacking', 'attacker'], true)
             && ($canon[2] ?? null) === 'or' && in_array($canon[3] ?? null, ['defend', 'defending', 'defender'], true)
         ) {

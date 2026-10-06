@@ -53,15 +53,12 @@ final class RiftboundMightModifierFidelityTest extends TestCase
     /**
      * La **condition** perdue — une statique nue dont la phrase la portait pourtant.
      *
-     * - `unl-154-219` `Crimson Pigeons` — « +2 Might **while I'm attacking with another
-     *   unit** » : la condition est consommée sans être écrite nulle part, et la carte est à
-     *   +0 la plupart du temps.
      * - `ven-018-166` `Rage Amplifier` — « Your units have +1. **If I'm [Empowered]**, they
      *   have +2 **instead** » : deux statiques inconditionnelles cohabitent, donc l'artefact
      *   promet +3 là où la carte donne +1, ou +2 une fois le coût payé. Le mot qui manque
      *   est « instead ».
      */
-    private const UNGUARDED = ['unl-154-219', 'ven-018-166'];
+    private const UNGUARDED = ['ven-018-166'];
 
     /**
      * L'**échelle** perdue — « pour chaque » rendu par une constante. **VIDE depuis la task-58.**

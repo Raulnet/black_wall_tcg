@@ -337,6 +337,21 @@ final class KeywordAbilityResolver
         // failure, which has no 'modifier' key, so a failed Static-shape
         // trailer naturally falls through to $grant === null below.
 
+        // "[Level 3][>] I enter ready." (Bandle Soldier unl-151-219) - rule 369.3: a Replacement
+        // Effect that applies as a unit ENTERS the Board is a ReplacementAbilityNode, and the
+        // keyword's own dependent condition (824.1.b.1) is the condition of THAT replacement. It is
+        // written exactly as the compound form already writes it ("I have +1 Might and enter
+        // ready", Scorchclaw unl-016-219, buildEntryStateReplacement): the condition joins
+        // watchedEvent.filters, so ONE entry-state reader serves both cards instead of a second
+        // shape (a static wrapping a replacement) that no reader of rule 369.3 consults.
+        if ($shape === AbilityShape::Replacement && ($grant['kind'] ?? null) === 'replacement'
+            && is_array($grant['watchedEvent'] ?? null) && ($grant['watchedEvent']['events'] ?? null) === ['entered_board']
+        ) {
+            $grant['watchedEvent']['filters'] = [...($grant['watchedEvent']['filters'] ?? []), $condition];
+
+            return $grant;
+        }
+
         if ($grant === null) {
             // Fall back to the original path: a plain action or a modifier
             // grant sequence via SequenceEffectParser, for shapes the
