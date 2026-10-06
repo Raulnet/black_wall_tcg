@@ -8,9 +8,9 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 49 045 |
+| Citations retenues | 49 046 |
 | — structurelles | 5 273 |
-| — documentaires | 32 018 |
+| — documentaires | 32 019 |
 | — historiques | 11 754 |
 | Règles distinctes citées | 1 677 |
 | Fichiers citants | 1 274 |
@@ -26,17 +26,17 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | docs | 13 258 |
 | src/Plugin/Riftbound | 24 352 |
 | tests/Api | 1 736 |
-| tests/Plugin/Riftbound | 9 628 |
+| tests/Plugin/Riftbound | 9 629 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 49 045.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 49 046.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 21 116 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 21 117 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 455 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 2 827 | une date `AAAA-MM-JJ` |
+| date | 2 828 | une date `AAAA-MM-JJ` |
 | millier | 2 607 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 2 223 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
@@ -404,7 +404,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 187.9 | — | 29 | 3 | 23 | 3 | `tests/Plugin/Riftbound/Service/GameSetup/UnleashedRanksHundredFortyFourToHundredSixtyThreeTest.php`,… |
 | 187.10 | — | 4 | 0 | 4 | 0 | `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php`, `docs/CARDAST.md`, `tests/Plugin/Riftbound/Ast/SemanticCompletenessTest.php` |
 | 187.11 | — | 3 | 3 | 0 | 0 | `tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php`, `src/Plugin/Riftbound/Resources/Knowledge/KeywordDictionary.json` |
-| 188 | Control | 6 | 0 | 3 | 3 | `docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md`,… |
+| 188 | Control | 7 | 0 | 4 | 3 | `docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md`,… |
 | 189 | Control | 124 | 21 | 86 | 17 | `tests/Plugin/Riftbound/Game/Effect/EffectExecutorTest.php`, `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`,… |
 | 190 | Battlefields | 26 | 0 | 9 | 17 | `docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md`, `docs/tasks/task-189-void-hatchling-regarder-avant-de-reveler.md`,… |
 | 190.1 | Control | 3 | 0 | 0 | 3 | `docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md` |

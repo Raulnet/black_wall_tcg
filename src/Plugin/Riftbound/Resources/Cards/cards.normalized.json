@@ -61468,5 +61468,55 @@
             "text": "When you play me, play a Bomb gear token to a battlefield. (It has [Deploy]. When it dies, deal 2 to an enemy there and kill your other Bombs there.)\nAbilities of friendly gear deal 1 Bonus Damage.",
             "effectText": null
         }
+    },
+    {
+        "id": "rad-063-167",
+        "collectorNumber": 63,
+        "publicCode": "RAD-063/167",
+        "name": "Kai'Sa, Rebel",
+        "set": {
+            "id": "RAD",
+            "label": "Radiance"
+        },
+        "classification": {
+            "cardTypes": [
+                {
+                    "id": "unit",
+                    "label": "Unit"
+                }
+            ],
+            "superTypes": [
+                {
+                    "id": "champion",
+                    "label": "Champion"
+                }
+            ],
+            "tags": [
+                "Kai'Sa",
+                "The Void"
+            ]
+        },
+        "rarity": {
+            "id": "rare",
+            "label": "Rare"
+        },
+        "domains": [
+            {
+                "id": "mind",
+                "label": "Mind"
+            }
+        ],
+        "costs": {
+            "energy": 5,
+            "power": 1,
+            "additional": []
+        },
+        "might": 5,
+        "mightBonus": null,
+        "rules": {
+            "format": "plain_text",
+            "text": "[Disarm] (When I attack, give an enemy unit here -1 :rb_might: this turn).\nWhile I'm in a showdown, your spells have [Reaction]. (Play them any time, even before spells and abilities resolve.)",
+            "effectText": null
+        }
     }
 ]

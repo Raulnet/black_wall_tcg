@@ -552,9 +552,12 @@ final class RiftboundPassiveAbilityTest extends TestCase
         }
 
         // **56 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
-        self::assertSame(56, $total, 'rule 477.2 : la population totale');
+        // **57 le 2026-10-07 : `rad-063-167` (Kai'Sa), révélée après la 188 et entrée par le runbook.**
+        self::assertSame(57, $total, 'rule 477.2 : la population totale');
         self::assertSame(14, $dependent, 'rule 828 : routées vers `EmpoweredAbility`');
-        self::assertSame(13, $conditionNonNull, '⚖️ n°1 : hors du prédicat `null` seul');
+        // **14 le 2026-10-07 : la passive conditionnelle de `Kai'Sa, Rebel` (« While I'm in a showdown, your
+        // spells have [Reaction] »), rad-063-167.**
+        self::assertSame(14, $conditionNonNull, '⚖️ n°1 : hors du prédicat `null` seul');
         self::assertSame(29, $conditionNull, 'ce que cette famille a réellement à lire');
     }
 
