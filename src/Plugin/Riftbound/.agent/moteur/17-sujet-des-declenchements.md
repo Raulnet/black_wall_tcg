@@ -300,3 +300,14 @@ gagne la désignation Attacker. Mesure : [task-160](../../../../../docs/tasks/ta
 `card_played` à la détection (`AdditionalCostWasPaid`) ; son `then` devient l'effet, qui cible à la mise sur la
 Chain. Le relèvement reste borné aux conditions qui parlent du FAIT : `Sona, Harmonious` garde
 `conditional:then:ready`. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="role-self-ici"></a>
+**« *WHEN A SHOWDOWN BEGINS HERE* » NE NOMME AUCUN JOUEUR** (359.3.f.1, 383.4.a, task-181 — `Diana, Lunari`) : `role: self`
+sur un sujet `any/here` se lit `role: none` — le fait arrive à un lieu, `location: here` le compare déjà
+(`EmittedEvent::concerns()`), et aucun siège n'est comparé. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+
+<a id="depuis-une-location"></a>
+**« *WHEN I MOVE FROM A LOCATION* » EST TOUT MOVE** (197, 420.1, task-181 — `Lillia, Fae Fawn`) : une Base et un
+Battlefield sont deux Locations, donc la grammaire écrit `location: any` avec `direction: from`, et le compilateur
+n'y pose aucune borne d'origine ; le « *there* » de l'effet relit l'origine sur la charge utile du fait
+(`CreatedToken` `#la-ou-le-move-est-parti`). Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).

@@ -219,3 +219,9 @@ dans une branche y pousse sa désignation et garde un refus (`conditional:then:c
 Progress`). `branchSteps()` admet une `DelayedInstruction` quand elle est le seul pas du `then` d'une porte de coût ;
 `payCostGate()` l'exécute au rang de la porte avec l'adresse de l'effet, et `delayedAt()` la retrouve à ce rang dans le
 `then`. Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-may-en-tete-dune-sequence"></a>
+**« *YOU MAY PAY [1]. IF YOU DO, …* » EN TÊTE D'UNE SÉQUENCE EST LE COÛT DE BASE** (383.3.a, 383.3.b, task-181 —
+`Diana, Lunari`) : la porte de tête dont le coût est de ressources devient celle de la capacité, sa suite l'effet
+(`RiftboundEffectCompiler` `#le-may-en-tete-dune-sequence`). Une porte qui désigne ou épuise sa source garde la lecture
+en résolution (`Void Burrower`). Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).

@@ -270,3 +270,13 @@ Mischievous`). `role: controller` sur une cible ennemie n'a qu'une lecture — l
 pour « *their base* » — donc `EffectStep::$movesToControllersBase` et `StandardMove` `#la-base-dun-autre`. L'objet
 peut se trouver un instant dans une Base qui n'est pas celle de son contrôleur ; la 323.7 l'en rappelle au ménage.
 Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-lieu-du-fait"></a>
+**« *MOVE ME TO THAT BATTLEFIELD* » EST LE LIEU OÙ LE FAIT EST ARRIVÉ** (383.4.a, 423.1, task-181 — `Vex, Mocking`) : le
+Stun note la Location de l'unité étourdie (`EventFact::At`, schéma 1.79), et la destination « *with it / that
+battlefield* » la lit avant le plateau — l'unité a pu mourir ou bouger depuis. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+
+<a id="la-ou-le-move-est-parti"></a>
+**« *PLAY A SPRITE THERE* » NAÎT À L'ORIGINE DU MOVE** (420.1, 197, task-181 — `Lillia, Fae Fawn`) :
+`CreatedToken::$atTheMoveOrigin`, lu sur `moved_from` à la résolution, Base comprise ; un fait sans origine fait
+ignorer l'instruction. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).

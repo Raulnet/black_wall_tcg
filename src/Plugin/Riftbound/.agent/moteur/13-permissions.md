@@ -330,3 +330,10 @@ numéro de tour et du premier joueur (`Boardgame::turnsStartedBy()`) ; lu par `P
 quand le Score nomme son lieu (`#un-score-a-un-lieu`). Le Conquer ou le Hold a lieu, le lieu est scoré (470) et ses
 capacités partent (383.4.c.2.c, 383.4.d.2.c). Un Additional Turn (737, `Time Warp`) n'est pas vu
 (`Boardgame` `#lecart-du-tour-additionnel`). Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
+
+<a id="regarder-les-cartes-cachees"></a>
+**« *YOU CAN LOOK AT THEIR FACEDOWN CARDS THIS TURN* » EST UNE PERMISSION DE LECTURE POUR LE TOUR** (128.4, 129.4,
+task-181 — `Scuttle Crab`) : la onzième charge d'une entrée retardée (`DelayedInstruction`
+`#regarder-les-cartes-cachees`), posée sur le contrôleur ; `RiftboundBattlefieldView` `#lire-par-permission` sert alors
+`facedown.cards` de chaque Facedown Zone à ce siège. « *their* » n'est pas porté par l'artefact : en Duel, l'adversaire
+choisi est le seul. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).

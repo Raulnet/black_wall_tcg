@@ -372,3 +372,14 @@ le Top-Most est désigné par un pas propre, l'Equipment par le pas d'attache, s
 **« *COUNTER THAT SPELL AND GIVE THAT UNIT* » REDISENT LEUR ANTÉCÉDENT PAR SON TYPE** (359.3.e.14, 425, task-170 —
 `Riposte`, `Tools of Empire`) : une liaison dont le filtre ne porte que des types est lue comme la liaison seule
 (`RiftboundEffectCompiler` `#le-type-qui-departage`, `#redit-lobjet-lie`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-meme-controleur-du-groupe"></a>
+**« *ANY NUMBER OF ENEMY UNITS WITH THE SAME CONTROLLER* » BORNE LE GROUPE** (355.11, 740, task-181 — `Tricksy
+Tentacles`) : `TargetRequirement::$sameController`, le jumeau de `sameLocation` — la première désignation pose le
+contrôleur, les suivantes le partagent, et la 355.11.b le relit à la résolution. Satisfait par construction en Duel
+avec « *enemy* », écrit pour le Mode à équipes. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+
+<a id="un-plancher"></a>
+**« *A SPELL WITH ENERGY COST [4] OR MORE* » EST UN PLANCHER DU COÛT IMPRIMÉ** (206, 355.9.b, task-181 — `Fate
+Weaver`) : `TargetCostBound` lit `greater_than_or_equal` comme le plafond lit `less_than_or_equal`
+(`#un-plancher`). Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).

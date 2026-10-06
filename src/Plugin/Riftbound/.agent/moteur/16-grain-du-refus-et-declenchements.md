@@ -299,3 +299,21 @@ borne « *once per turn* » ou « *haven't chosen this turn* » compte N usages,
 <a id="toi-ou-un-allie"></a>
 **« *YOU OR AN ALLY* » SE LIT « *YOU* »** (383.4.d, 483.2.a, task-170 — `Chem-Baroness`, `Gloomist`) : le moteur ne
 joue que le Duel, où le joueur n'a pas d'allié (`RiftboundEffectCompiler` `#toi-ou-un-allie`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="selon-le-type"></a>
+**« *DO THE FOLLOWING BASED ON THE DISCARDED CARD'S TYPE* » EST UN REFLEXIVE TRIGGER** (387.1.b, 388.1, task-181 —
+`Hwei, Brooding Painter`) : la défausse en résolution note sa carte sur l'item (`discarded:{rang}:{instance}`,
+schéma 1.79), et chaque type de cette carte pose sa branche en item Pending — deux types, deux branches (`Patched
+Porobot`). Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+
+<a id="repeter-le-play-effect"></a>
+**« *REPEAT THIS GEAR'S PLAY EFFECT* » REND L'EFFET DE LA PLAY EFFECT, PAR SON RANG** (383.4.a, task-181 — `Sprite
+Fountain`) : le renvoi est résolu à la lecture de l'artefact (`RiftboundEffectCompiler` `#repeter-le-play-effect`) ; ce
+n'est pas l'activation de la 383.4.g.1. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+
+<a id="une-copie"></a>
+**UN OBJET DEVENU COPIE PORTE LE `cardId` DE CE QU'IL COPIE** (477.1.b, task-181, ⚖️ n°1 en A — `Keeper of Masks`) :
+les traits copiables (477.1.b.1.a) sont ceux d'un `cardId`, donc chaque lecteur lit la copie par son chemin ordinaire ;
+la marque `copyOf` garde la Might de l'objet (non copiable) et ce qu'il était (`CopyOf`
+`#la-copie-est-une-caracteristique-derivee`, [ADR 0114](../../../../../docs/adr/0114-schema-1-79-le-lieu-du-fait-la-carte-defaussee-et-la-copie.md)).
+`Mirror Image` et `Deceiver` gardent un refus nommé. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
