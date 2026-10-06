@@ -17,16 +17,37 @@ use Doctrine\ORM\EntityManagerInterface;
  * 1. **Deck lists name legends by champion.** The file writes `Jinx, Loose Cannon` while
  *    the printed card is named `Loose Cannon` and only carries `Jinx` as a tag. Same for
  *    the starter legends (`Annie, Dark Child` => `Dark Child - Starter`) and for the
- *    starter units (`Master Yi, Honed` => `Yi, Honed`, tag `Master Yi`). So a name that
- *    does not match head-on is retried as a `<champion>, <title>` pair.
+ *    starter units when a list writes them by champion and title. So a name that does not
+ *    match head-on is retried as a `<champion>, <title>` pair.
  * 2. **A name maps to several printings.** Alternate arts (`OGN-119a/298`), star variants
- *    (collector number suffixed with a star) and reprints share one name. The preference
- *    order is: non-showcase rarity first, then non-variant collector number, then the
- *    lowest collector number, then the origin id — so the same deck list always resolves
- *    to the same printing.
+ *    (collector number suffixed with a star) and reprints share one name — and by rules
+ *    132.1 and 132.3 they ARE one card: a name identifies a card uniquely, and two printings
+ *    of it are the same card for deckbuilding and gameplay. Which printing a list gets is
+ *    therefore not a question the rules answer; what this class owes is that the answer
+ *    never changes in silence. The preference order is: non-showcase rarity first, then
+ *    non-variant collector number, then the lowest collector number, then the **oldest Set**
+ *    (`SETS_BY_RELEASE`), then the origin id.
+ *
+ * <a id="une-impression-par-nom"></a>
+ * **The oldest Set breaks the tie, not the id** (task-188, T0). A code with no `/total`
+ * (`VEN-R05`, `VEN-T04`, `VEN-SP3-006`) parses to collector 0 and so wins over a numbered
+ * printing — that is how the eight basic runes resolve to Vendetta today, and changing it
+ * would move fifteen resolutions (measured on the 1 180-card corpus). Radiance reprints the
+ * runes under the same `R0x` codes: with the id as the last key, `rad-r05` sorted before
+ * `ven-r05` and a `make db` silently handed every deck another rune. A Set the list does not
+ * know sorts as the newest, so a Set that enters can only win a tie it is not part of.
+ * What remains open is named: a future Set reprinting a name under a LOWER collector number
+ * would still take it — `RiftboundDeckImporter` then reports the change instead of hiding it.
  */
 final class RiftboundDeckCardResolver
 {
+    /**
+     * The Sets in release order, oldest first — a data fact, not a rule: Proving Grounds (OGS)
+     * shipped with Origins. A Set that enters the corpus is appended here by the ingestion
+     * runbook (task-188); one that is not listed sorts after all of them.
+     */
+    public const SETS_BY_RELEASE = ['OGN', 'OGS', 'SFD', 'UNL', 'VEN'];
+
     /** @var array<string, list<CardRiftbound>> lowercased card name => printings */
     private array $byName = [];
 
@@ -160,7 +181,7 @@ final class RiftboundDeckCardResolver
     }
 
     /**
-     * @return array{0: int, 1: int, 2: int, 3: string} showcase, variant, collector n°, id
+     * @return array{0: int, 1: int, 2: int, 3: int, 4: string} showcase, variant, collector n°, Set age, id
      */
     private function rank(CardRiftbound $card): array
     {
@@ -177,8 +198,17 @@ final class RiftboundDeckCardResolver
             $card->getRarity() === 'showcase' ? 1 : 0,
             $variant,
             $collector,
+            $this->setAge($card),
             (string) $card->getOriginId(),
         ];
+    }
+
+    /** `#une-impression-par-nom` — the position of the card's Set in `SETS_BY_RELEASE`, unknown last. */
+    private function setAge(CardRiftbound $card): int
+    {
+        $age = array_search(strtoupper((string) $card->getCardSet()?->getOriginId()), self::SETS_BY_RELEASE, true);
+
+        return $age === false ? count(self::SETS_BY_RELEASE) : $age;
     }
 
     /** `Yi, Honed` and `Dark Child - Starter` both boil down to their title. */

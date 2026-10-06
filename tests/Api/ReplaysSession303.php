@@ -148,6 +148,7 @@ trait ReplaysSession303
         $entityManager->beginTransaction();
 
         try {
+            $this->reprint($game);
             [$jinx, $garen] = $this->import($game, 'jinx_champion_deck_origin', 'garen_proving_grounds');
             $setup = static::getContainer()->get(RiftboundGameSetup::class);
             \assert($setup instanceof RiftboundGameSetup);
@@ -170,6 +171,14 @@ trait ReplaysSession303
         self::assertContains('p0:ogn-006-298:2', $hand, 'Flame Chompers, que la décision 20 défausse');
 
         return $board;
+    }
+
+    /**
+     * The printings a test adds to the corpus BEFORE the lists are imported, inside the same
+     * annulled transaction — none here; `GameSessionReprintedRuneTest` overrides it (task-188, T0).
+     */
+    private function reprint(Game $game): void
+    {
     }
 
     /** @return array{Deck, Deck} */

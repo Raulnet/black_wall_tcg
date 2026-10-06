@@ -123,6 +123,7 @@ final class RiftboundImportDecksCommand extends Command
         ]);
 
         $this->reportUnresolved($io, $report);
+        $this->reportPrintingsChanged($io, $report);
 
         foreach ($report->failures as $failure) {
             $io->error(sprintf('%s: %s', $failure['deck'], $failure['message']));
@@ -167,6 +168,23 @@ final class RiftboundImportDecksCommand extends Command
                 $report->unresolved,
             ),
         );
+    }
+
+    /**
+     * `RiftboundDeckCardResolver#une-impression-par-nom` — the same card (132.1, 132.3) under another
+     * printing: another instance id in a game, another CardAst artifact. Not a failure, never silent.
+     */
+    private function reportPrintingsChanged(SymfonyStyle $io, RiftboundDeckImportReport $report): void
+    {
+        if ($report->printingsChanged === []) {
+            return;
+        }
+
+        $io->warning(sprintf('%d deck lines now resolve to another printing.', count($report->printingsChanged)));
+        $io->table(['Deck', 'Card name', 'From', 'To'], array_map(
+            static fn (array $line): array => [$line['deck'], $line['name'], $line['from'], $line['to']],
+            $report->printingsChanged,
+        ));
     }
 
     /**

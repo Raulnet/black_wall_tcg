@@ -142,8 +142,32 @@ final class RiftboundDeckImporter
 
         foreach ($existing as $key => $deckCard) {
             if (!isset($wanted[$key])) {
+                $this->reportPrintingChange($deck, $deckCard, $wanted, $report);
                 $deck->removeDeckCard($deckCard);
                 $report->linesRemoved++;
+            }
+        }
+    }
+
+    /**
+     * A line dropped while a line of the SAME name and section is kept is a printing that changed
+     * (`RiftboundDeckCardResolver#une-impression-par-nom`): rules 132.1 and 132.3 make it the same
+     * card, but its instance ids and its CardAst artifact are per printing — so it is reported,
+     * never silent.
+     *
+     * @param array<string, array{card: CardRiftbound, section: string, quantity: int}> $wanted
+     */
+    private function reportPrintingChange(Deck $deck, DeckCard $dropped, array $wanted, RiftboundDeckImportReport $report): void
+    {
+        $name = (string) $dropped->getCard()?->getName();
+        foreach ($wanted as $line) {
+            if ($line['section'] === $dropped->getSection() && $line['card']->getName() === $name) {
+                $report->printingsChanged[] = [
+                    'deck' => (string) $deck->getName(),
+                    'name' => $name,
+                    'from' => (string) $dropped->getCard()?->getOriginId(),
+                    'to' => (string) $line['card']->getOriginId(),
+                ];
             }
         }
     }

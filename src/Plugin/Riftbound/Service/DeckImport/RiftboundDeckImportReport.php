@@ -28,6 +28,15 @@ final class RiftboundDeckImportReport
      */
     public array $unresolved = [];
 
+    /**
+     * Lines whose name now resolves to another printing than the one stored — the same card by
+     * rules 132.1 and 132.3, another instance id and CardAst artifact
+     * (`RiftboundDeckCardResolver#une-impression-par-nom`).
+     *
+     * @var list<array{deck: string, name: string, from: string, to: string}>
+     */
+    public array $printingsChanged = [];
+
     /** @var list<array{deck: string, message: string}> deck lists that could not be read */
     public array $failures = [];
 }
