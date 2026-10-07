@@ -351,7 +351,12 @@ final readonly class RiftboundTriggerDetector
 
                         $trigger = new PendingTrigger(
                             instanceId: $source['instanceId'],
-                            seatIndex: $source['controllerIndex'],
+                            // 190.6.c (task-187) — le joueur que la capacité d'un Battlefield nomme
+                            // pour choisir la CONTRÔLE, quel que soit le contrôleur du lieu
+                            // (`TriggerListener` `#la-190-6-c`).
+                            seatIndex: $listener->controlledByPlayerOfEvent && $this->isABattlefield($board, $source['instanceId'])
+                                ? $event->seatIndex
+                                : $source['controllerIndex'],
                             abilityIndex: $listener->abilityIndex,
                             section: $section,
                             event: $event->event->value,
@@ -1119,18 +1124,24 @@ final readonly class RiftboundTriggerDetector
     {
         $from = $event->facts->movedFrom();
 
-        if ($from === null) {
-            return false;
-        }
+        return $from !== null && $this->locationOfTheSource($board, $source) === $from;
+    }
 
-        $here = null;
+    /**
+     * 359.3.f.1 — « *here* » : la Location de la source, celle d'un carton de Battlefield se lisant
+     * par son rang (199.1), `null` hors d'une Location.
+     *
+     * @param array{selfInstanceId: string, ...} $source
+     */
+    private function locationOfTheSource(Boardgame $board, array $source): ?string
+    {
         foreach ($board->battlefields() as $index => $battlefield) {
             if ($battlefield->card->instanceId === $source['selfInstanceId']) {
-                $here = ZoneId::Battlefield->value . ':' . $index;
+                return ZoneId::Battlefield->value . ':' . $index;
             }
         }
 
-        return ($here ?? $board->locationOf($source['selfInstanceId'])) === $from;
+        return $board->locationOf($source['selfInstanceId']);
     }
 
     /**
@@ -1385,6 +1396,12 @@ final readonly class RiftboundTriggerDetector
             return [];
         }
 
+        // 359.3.f.1 (task-187) — « *plays a unit HERE* » : la Location où la carte a été jouée
+        // ({@see TriggerListener} `#un-jeu-ici`).
+        if ($listener->hearsAPlayHere() && $event->facts->at() !== $this->locationOfTheSource($board, $source)) {
+            return [];
+        }
+
         // 420.1 — « *moves FROM here* » : la Location QUITTÉE est celle de la source
         // ({@see TriggerListener} `#depuis-ici`).
         if ($listener->departsFromHere && !$listener->requiresABattlefield()
@@ -1547,6 +1564,15 @@ final readonly class RiftboundTriggerDetector
 
         foreach ($board->turnLedger()->sameEventsBefore($event) as $earlier) {
             if ($listener->hearsAChoiceHere() && !$this->anEarlierChoiceHere($board, $source, $listener, $earlier, $event)) {
+                continue;
+            }
+
+            // 383.1 / 359.3.f.1 (task-187) — « *The first time a player plays a non-token unit HERE each
+            // turn* » (`Star Spring`) : un jeu PASSÉ du même joueur, à la Location que son fait a notée
+            // (`TriggerListener` `#un-jeu-ici`), jamais celle où l'unité est aujourd'hui.
+            if ($listener->hearsAPlayHere()
+                && ($earlier->seatIndex !== $event->seatIndex || $earlier->facts->at() !== $this->locationOfTheSource($board, $source))
+            ) {
                 continue;
             }
 
@@ -2041,6 +2067,18 @@ final readonly class RiftboundTriggerDetector
         }
 
         return $ears;
+    }
+
+    /** 190.6.c — cette source est-elle le carton d'un Battlefield ? */
+    private function isABattlefield(Boardgame $board, string $instanceId): bool
+    {
+        foreach ($board->battlefields() as $battlefield) {
+            if ($battlefield->card->instanceId === $instanceId) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** 190.6.b — cette source est-elle le carton d'un Battlefield que personne ne contrôle ? */

@@ -1323,8 +1323,16 @@ final class Boardgame implements \JsonSerializable
      * pas une liste d'identifiants. Et la fenêtre `while_target_banished` d'une entrée retardée (390.5.c.1, une
      * capacité LIÉE qui dure tant que son objet reste banni, `DelayedWindow` `#tant-quelle-reste-bannie` :
      * `Ashe, Focused`) — absente d'un payload 1.81, lecture EXACTE : le compilateur refusait `choose:filter:no_type`.
+     *
+     * **1.83** (task-187, [ADR 0119](../../../../docs/adr/0119-schema-1-83-le-lieu-d-un-jeu-et-le-lieu-d-un-retour.md)) —
+     * le fait `at` d'un `card_played` de PERMANENT (359.3.f.1, la Location où il est joué, `PlayCard`
+     * `#la-ou-le-permanent-est-joue` : `Valley of Idols`, `Star Spring`) et le fait `moved_from` d'un `returned`
+     * (la Location que la carte renvoyée en main a quittée, `ReturnToHand` `#dou-part-le-retour` : `Ripper's Bay`).
+     * Un payload 1.82 se lit « ***aucun jeu n'a noté son lieu, aucun retour n'a noté son départ*** », lecture
+     * EXACTE : `Valley of Idols` comparait le carton du lieu à l'objet du fait et ne partait jamais, le compilateur
+     * refusait `Star Spring` et `Ripper's Bay`. La relecture **LÈVE** sur une Location malformée (`EventFact`).
      */
-    public const SCHEMA_VERSION = '1.82';
+    public const SCHEMA_VERSION = '1.83';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

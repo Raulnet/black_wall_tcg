@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
+use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\GrantedPermission;
 use App\Plugin\Riftbound\Game\Layers\PassiveGrant;
@@ -263,6 +264,9 @@ final class PassiveAbility
 
     /** 150.2 — le champ de filtre que la task-113 a ouvert (`#les-tags`). */
     private const TAGS = 'tags';
+
+    /** `FriendlyGrant` `#avec-ce-mot-clef` — le champ que `targetOf()` lit en plus (task-187). */
+    private const KEYWORDS = 'hasKeywordIds';
 
     /**
      * 821.1.c / 719 — le seul tag dont la population DONNE à ce qu'elle équipe au lieu de recevoir
@@ -1468,7 +1472,17 @@ final class PassiveAbility
         $target = is_array($node['target'] ?? null) ? $node['target'] : [];
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
 
-        if (($filter['controller'] ?? null) !== self::FRIENDLY) {
+        // 740.2.a (task-187) — « *no other friendly units* » relatif à l'unité LIÉE : la grammaire écrit
+        // `controllerRef: {role: controller_of_binding}` sur le sujet (`Forbidding Waste`, toute unité
+        // ici), et le compte se fait au siège qui la contrôle ({@see UnitIsAlone} `#ami-du-sujet`).
+        $subjectsSide = ($filter['controller'] ?? null) === null
+            && is_array($filter['controllerRef'] ?? null)
+            && ($filter['controllerRef']['role'] ?? null) === 'controller_of_binding'
+            && ($filter['controllerRef']['targetBindingId'] ?? null) === ($filter['excludes']['targetBindingId'] ?? false);
+
+        if ($subjectsSide) {
+            unset($filter['controllerRef']);
+        } elseif (($filter['controller'] ?? null) !== self::FRIENDLY) {
             throw self::refuse('condition:alone:controller:'
                 .(is_string($filter['controller'] ?? null) ? $filter['controller'] : 'any'));
         }
@@ -1479,7 +1493,7 @@ final class PassiveAbility
             }
         }
 
-        return new UnitIsAlone($printed);
+        return new UnitIsAlone($printed, $subjectsSide);
     }
 
     /**
@@ -1688,7 +1702,7 @@ final class PassiveAbility
         // `tags` est lu ICI et par personne d'autre : `grantedPopulation()` et
         // `restrictedPopulation()` appellent la même garde SANS ce champ, donc une permission
         // accordée ou retirée à une famille de tags garde son refus (`#le-filtre`).
-        self::assertNothingElseIsFiltered($filter, [self::TAGS]);
+        self::assertNothingElseIsFiltered($filter, [self::TAGS, self::KEYWORDS]);
 
         $tags = self::populationTags($filter);
 
@@ -1703,7 +1717,29 @@ final class PassiveAbility
             state: self::populationState($filter),
             enemyOnly: $controller === self::ENEMY,
             anySide: $controller === null,
+            keyword: self::populationKeyword($filter),
         );
+    }
+
+    /**
+     * `FriendlyGrant` `#avec-ce-mot-clef` — « *Units here WITH [Temporary]* » (816.3, task-187) : UN
+     * mot-clef que ce moteur sait nommer (477.2, {@see GrantableKeywords}), ou un refus qui le nomme.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function populationKeyword(array $filter): ?GrantableKeyword
+    {
+        $ids = is_array($filter[self::KEYWORDS] ?? null) ? array_values($filter[self::KEYWORDS]) : [];
+
+        if ($ids === []) {
+            return null;
+        }
+
+        $keyword = count($ids) === 1 && is_string($ids[0]) ? GrantableKeywords::tryFrom($ids[0]) : null;
+
+        return $keyword ?? throw self::refuse('target:filter:hasKeywordIds:'.implode('+', array_map(strval(...), $ids)));
     }
 
     /**
@@ -1763,13 +1799,11 @@ final class PassiveAbility
      * Elle est donc lue là où la carte l'écrit, et les trois champs lisibles sont ceux de
      * {@see FriendlyGrant} `#trois-predicats-et-pas-un-filtre`.
      *
-     * **Le camp AMI est exigé, et ce n'est pas une préférence** : `LayersResolver` `#chaque-ami`
-     * ne balaie que les sources du contrôleur de l'objet visité, donc une passive qui viserait les
-     * deux camps (`Forbidding Waste`, unl-210-219, « *While a unit here is defending alone…* »)
-     * n'atteindrait jamais l'autre côté — et l'accepter appliquerait **moins** que la carte sans le
-     * dire. Le carton d'un Battlefield est balayé depuis la task-159 (`LayersResolver`
-     * `#le-carton-du-lieu`, `FriendlyGrant` `#les-deux-camps`) ; ce qui manque encore est une
-     * condition « *alone* » posée sur une population des deux camps.
+     * **Le camp est AMI ou les DEUX** : le carton d'un Battlefield est balayé depuis la task-159
+     * (`LayersResolver` `#le-carton-du-lieu`, `FriendlyGrant` `#les-deux-camps`), et la condition
+     * « *alone* » d'une population des deux camps se compte au siège de l'unité visée depuis la
+     * task-187 (`Forbidding Waste`, « *While a unit here is defending alone…* » — {@see UnitIsAlone}
+     * `#ami-du-sujet`). Un camp ENNEMI garde son refus nommé : aucune carte ne l'écrit sur une liaison.
      *
      * @throws EffectNotCompilable
      */
@@ -1790,9 +1824,10 @@ final class PassiveAbility
             throw self::refuse('target:binding:scope');
         }
 
-        if (($filter['controller'] ?? null) !== self::FRIENDLY) {
-            throw self::refuse('target:binding:controller:'
-                .(is_string($filter['controller'] ?? null) ? $filter['controller'] : 'any'));
+        $controller = $filter['controller'] ?? null;
+
+        if ($controller !== null && $controller !== self::FRIENDLY) {
+            throw self::refuse('target:binding:controller:'.(is_string($controller) ? $controller : 'shape'));
         }
 
         if (($filter['excludes'] ?? null) !== null) {
@@ -1817,6 +1852,7 @@ final class PassiveAbility
             atSourceLocation: self::atSourceLocation($filter),
             condition: $condition,
             conditionOnTarget: true,
+            anySide: $controller === null,
         );
     }
 

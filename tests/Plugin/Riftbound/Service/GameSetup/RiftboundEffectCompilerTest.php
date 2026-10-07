@@ -1012,7 +1012,9 @@ final class RiftboundEffectCompilerTest extends TestCase
         // reste le prédicat nommé non écrit (`RiftboundEffectCompiler` `#etats-nommes`).
         $subject['filter']['filter']['namedConditions'] = ['is_at_my_battlefield'];
 
-        $this->artifact('here', [$this->triggeredOn('card_played', $subject, $this->action('draw', 1))]);
+        // task-187 — sur `card_played` et `returned`, le prédicat EST le « *here* » de la source
+        // (`RiftboundEffectCompiler` `#ici-ecrit-en-predicat`) ; sur une mort, il garde son refus.
+        $this->artifact('here', [$this->triggeredOn('permanent_killed', $subject, $this->action('draw', 1))]);
 
         $this->assertRefused(
             'here',
@@ -2051,7 +2053,9 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public function test_a_rank_on_a_filtered_subject_is_refused_at_a_location(): void
     {
-        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        // task-187 — `card_played` ADMET le rang ici (`TriggerListener` `#un-jeu-ici`, le fait note où la
+        // carte est jouée) ; une mort ne note pas de lieu, donc elle garde le refus.
+        $ability = $this->triggered('permanent_killed', $this->action('draw', 1));
         $ability['trigger']['subject'] = [
             'object' => 'filtered',
             'filter' => [

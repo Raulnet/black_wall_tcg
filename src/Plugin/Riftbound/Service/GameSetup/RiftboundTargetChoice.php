@@ -1282,12 +1282,34 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
 
         // 824.1.c (task-180, ⚖️ n°1 en A) — un pas gardé par un `[Level N]` n'est demandé que si son
         // contrôleur tient le seuil à l'instant de la question (`CompiledEffect` `#un-pas-garde`).
-        return $this->cappedByMight(
+        return self::withTheEventObjectExcluded($item, $this->cappedByMight(
             $board,
             $item,
             $this->effects->compileAt($address, $item->delayedStepIndex)
                 ->effect?->targetRequirements($board, $item->controllerIndex) ?? [],
-        );
+        ));
+    }
+
+    /**
+     * <a id="lobjet-du-fait-exclu"></a>
+     * **383.4.a — « *ANOTHER unit* » que l'objet du fait** (`Star Spring`, task-187) : l'exclusion
+     * compilée sans instance est liée ici à l'objet que l'identité de l'item nomme
+     * ({@see \App\Plugin\Riftbound\Game\Play\TargetExclusion} `#lobjet-du-fait`). Un item sans fait
+     * n'exclut personne.
+     *
+     * @param array<int, TargetRequirement> $requirements
+     *
+     * @return array<int, TargetRequirement>
+     */
+    private static function withTheEventObjectExcluded(ChainItem $item, array $requirements): array
+    {
+        foreach ($requirements as $stepIndex => $requirement) {
+            if ($requirement->excludes?->eventObject === true) {
+                $requirements[$stepIndex] = $requirement->withExclusion($requirement->excludes->boundTo($item->identity->instanceId));
+            }
+        }
+
+        return $requirements;
     }
 
     /**

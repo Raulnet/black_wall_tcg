@@ -437,6 +437,17 @@ final readonly class PlayCard
             // 811.1.d.2 / 811.1.d.3 (task-175) — un permanent joué depuis sa face cachée : sa déclenchée de
             // pose borne ses choix au Battlefield où il était caché (`ChainItem` `#le-battlefield-cache`).
             $hiddenAt = $item->hiddenAt();
+            // <a id="la-ou-le-permanent-est-joue"></a>
+            // 359.3.f.1 / 383.1 (task-187) — la Location où le permanent est JOUÉ, notée par le fait
+            // (`EventFact` `#la-ou-le-fait-est-arrive`) : « *When a player plays a unit HERE* »
+            // (`Valley of Idols`) et « *The first time a player plays a non-token unit HERE each
+            // turn* » (`Star Spring`) la relisent, la seconde sur les faits PASSÉS du tour, où le
+            // plateau ne dit plus où l'unité est arrivée.
+            $index = $location->battlefieldIndex();
+            $playedAt = $facts->with(
+                EventFact::At,
+                $index === null ? ZoneId::Base->value . ':' . $seatIndex : ZoneId::Battlefield->value . ':' . $index,
+            );
             $game->emit(new EmittedEvent(
                 GameEvent::CardPlayed,
                 $seatIndex,
@@ -444,7 +455,7 @@ final readonly class PlayCard
                 // 356.4.f.1 — la DÉCISION de l'étape 2, portée par le fait jusqu'à la déclenchée de
                 // pose qui la lit (`#le-fait-du-cout-declare`). Vide quand la carte n'écrit aucun
                 // coût additionnel optionnel.
-                facts: $hiddenAt === null ? $facts : $facts->with(EventFact::HiddenAt, $hiddenAt),
+                facts: $hiddenAt === null ? $playedAt : $playedAt->with(EventFact::HiddenAt, $hiddenAt),
                 playedFrom: $item->origin,
             ));
         }

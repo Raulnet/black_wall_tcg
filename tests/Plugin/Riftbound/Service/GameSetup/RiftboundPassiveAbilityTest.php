@@ -600,18 +600,21 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * tranche vient d'ouvrir (`#les-six-a-tags-un-gap-nomme`). `hasKeywordIds` l'a remplacé, et
      * c'est le même contrôle sur un champ qui, lui, n'a toujours aucun lecteur — ce qu'on éprouve
      * est la **garde**, pas le champ. La forme est celle d'une carte réelle avec ce seul champ
-     * recopié dessus : `Kinkou Temple` le porte pour de bon mais vise les DEUX camps
-     * (`controller: null`), donc elle refuse plus haut et ne prouverait rien ici.
+     * recopié dessus.
+     *
+     * ⚠️ **ET IL A CHANGÉ DE CHAMP UNE SECONDE FOIS LE 2026-10-07 (task-187)** : `hasKeywordIds` est lu
+     * (`FriendlyGrant` `#avec-ce-mot-clef`, `Black Flame Altar`, `Kinkou Temple` entre avec lui) ;
+     * `lacksNamedConditions` l'a remplacé, un champ qu'aucune passive ne lit.
      */
     public function test_a_filter_field_nothing_reads_refuses_by_its_name(): void
     {
         $this->skipWithoutCorpus();
 
         $ability = $this->staticAbilityAt(self::TAGGED, 0);
-        $ability['modifier']['target']['filter']['hasKeywordIds'] = ['tank'];
+        $ability['modifier']['target']['filter']['lacksNamedConditions'] = ['is_token'];
 
         $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('static:target:filter:hasKeywordIds');
+        $this->expectExceptionMessage('static:target:filter:lacksNamedConditions');
 
         PassiveAbility::friendlyGrantsIn($ability, new DeclaredCharacteristics());
     }
@@ -699,7 +702,6 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * | Carte | Refus | Ce qu'il faudrait |
      * |---|---|---|
      * | `Sivir, Mercenary` ×2 | `condition:resource_spent:power` | une clef `power_spent` de la 1.42 **et** une charge utile sur le cri d'un permanent (419.4.a) |
-     * | `Forbidding Waste` | `condition:alone:controller:any` | un second périmètre de collecte (les deux camps) et le balayage du carton d'un Battlefield |
      *
      * **`Jhin, Meticulous Killer` ×2 n'est pas dans cette table** : sa condition est lue, et ce qui
      * la refuse est sa FORME — un coût alternatif conditionnel (829, dont `AlternatePlayCost` n'a
@@ -734,10 +736,8 @@ final class RiftboundPassiveAbilityTest extends TestCase
     {
         // `Sivir, Mercenary` ×2 a QUITTÉ cette table le 2026-10-01 (task-168) : le Power dépensé ce
         // tour est tenu par le joueur (schéma 1.72, `PowerSpentThisTurn`).
-        yield 'un « alone » relatif à l’unité VISÉE, dans les deux camps' => [
-            ['unl-210-219'],
-            'static:condition:alone:controller:any',
-        ];
+        // `Forbidding Waste` a QUITTÉ cette table le 2026-10-07 (task-187) : « *alone* » se compte au siège
+        // de l'unité visée (`UnitIsAlone` `#ami-du-sujet`).
         // `Symbol of the Solari` a QUITTÉ cette table le 2026-09-24 (task-157) : son égalité de
         // Combat est un remplacement du 3d (740.3.a, 466.1.a.2), lu par `CombatTieReplacementShape`
         // et vérifié par `tests/Plugin/Riftbound/Game/Cleanup/CombatTieReplacementTest.php`.

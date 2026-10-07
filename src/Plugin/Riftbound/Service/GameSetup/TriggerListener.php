@@ -234,7 +234,30 @@ final readonly class TriggerListener
          * contrôleur (« *your* », 304). `null` : toute phase. Posé seulement avec `$ordinal`.
          */
         public ?Phase $ordinalPhase = null,
+        /**
+         * <a id="la-190-6-c"></a>
+         * **190.6.c — la capacité est contrôlée par le joueur qui a produit le FAIT** (task-187) : un
+         * Battlefield dont le texte nomme le joueur qui choisit (« *When a player plays a spell, THEY
+         * MAY …* », `Abandoned Hall`). Le détecteur pose l'item au siège du fait et non au contrôleur
+         * du lieu ({@see ChooserControlsShape} `#le-joueur-qui-choisit-controle`).
+         */
+        public bool $controlledByPlayerOfEvent = false,
+        /**
+         * <a id="sans-cet-etat"></a>
+         * **185.1 — « *a NON-TOKEN unit* »** (task-187, `Star Spring`) : les prédicats nommés que
+         * l'objet du fait ne doit PAS satisfaire, le dual de `$conditions`. Le compilateur n'y admet
+         * qu'un état qui survit au changement de zone (`is_token`).
+         *
+         * @var list<SubjectCondition>
+         */
+        public array $lacksConditions = [],
     ) {
+    }
+
+    /** `#la-190-6-c` — la même oreille, dont l'item part au siège du fait. */
+    public function controlledByThePlayerOfEvent(): self
+    {
+        return new self(...[...get_object_vars($this), 'controlledByPlayerOfEvent' => true]);
     }
 
     /** `#pendant-ta-phase` — le même rang, borné à une phase du tour de son contrôleur. */
@@ -275,6 +298,8 @@ final readonly class TriggerListener
             attachedTags: $this->attachedTags,
             perTurn: $times,
             ordinalPhase: $this->ordinalPhase,
+            controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
+            lacksConditions: $this->lacksConditions,
         );
     }
 
@@ -378,6 +403,8 @@ final readonly class TriggerListener
             listensFromTrash: $this->listensFromTrash,
             perTurn: $this->perTurn,
             ordinalPhase: $this->ordinalPhase,
+            controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
+            lacksConditions: $this->lacksConditions,
         );
     }
 
@@ -423,6 +450,8 @@ final readonly class TriggerListener
             listensFromTrash: $this->listensFromTrash,
             perTurn: $this->perTurn,
             ordinalPhase: $this->ordinalPhase,
+            controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
+            lacksConditions: $this->lacksConditions,
         );
     }
 
@@ -464,6 +493,13 @@ final readonly class TriggerListener
             // (`SubjectCondition` `#note-par-le-fait`, schéma 1.57). 710 / 711 — « *Mighty* » lit la
             // Might que le détecteur a résolue (`SubjectCondition` `#mighty`).
             if (!$condition->admits($instance, $facts, $might)) {
+                return false;
+            }
+        }
+
+        // `#sans-cet-etat` — « *non-token* » (185.1).
+        foreach ($this->lacksConditions as $condition) {
+            if ($condition->admits($instance, $facts, $might)) {
                 return false;
             }
         }
@@ -638,6 +674,8 @@ final readonly class TriggerListener
             listensFromTrash: $this->listensFromTrash,
             perTurn: $this->perTurn,
             ordinalPhase: $this->ordinalPhase,
+            controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
+            lacksConditions: $this->lacksConditions,
         );
     }
 
@@ -708,6 +746,8 @@ final readonly class TriggerListener
             attachedTags: $this->attachedTags,
             perTurn: $this->perTurn,
             ordinalPhase: $this->ordinalPhase,
+            controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
+            lacksConditions: $this->lacksConditions,
         );
     }
 
@@ -763,6 +803,8 @@ final readonly class TriggerListener
             listensFromTrash: $this->listensFromTrash,
             perTurn: $this->perTurn,
             ordinalPhase: $this->ordinalPhase,
+            controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
+            lacksConditions: $this->lacksConditions,
         );
     }
 
@@ -805,7 +847,24 @@ final readonly class TriggerListener
     public function requiresTheSource(): bool
     {
         return $this->object === TriggerSubject::OBJECT_SELF
-            || ($this->location === TriggerSubject::LOCATION_HERE && !$this->departsFromHere && !$this->hearsAChoiceHere());
+            || ($this->location === TriggerSubject::LOCATION_HERE && !$this->departsFromHere && !$this->hearsAChoiceHere()
+                && !$this->hearsAPlayHere());
+    }
+
+    /**
+     * <a id="un-jeu-ici"></a>
+     * **359.3.f.1 — « *When a player plays a unit HERE* »** (`Valley of Idols`, `Star Spring`,
+     * task-187) : le fait arrive à la carte JOUÉE, jamais au Battlefield, donc « *here* » se compare à
+     * la Location où elle a été jouée, notée par le fait (`EventFact` `#la-ou-le-fait-est-arrive`,
+     * `PlayCard` `#la-ou-le-permanent-est-joue`), et non par `requiresTheSource()` — qui demandait que
+     * le fait concerne le carton du lieu et ne partait donc jamais. Vrai pour un sujet qui n'est pas
+     * « *me* » et qui n'écoute QUE `card_played`.
+     */
+    public function hearsAPlayHere(): bool
+    {
+        return $this->location === TriggerSubject::LOCATION_HERE
+            && $this->object !== TriggerSubject::OBJECT_SELF
+            && $this->events === [GameEvent::CardPlayed];
     }
 
     /**

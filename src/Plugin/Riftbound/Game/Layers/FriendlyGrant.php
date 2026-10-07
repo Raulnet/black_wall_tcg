@@ -280,6 +280,16 @@ final readonly class FriendlyGrant
          * n'est stocké, aucun schéma ne monte.
          */
         public bool $anySide = false,
+        /**
+         * <a id="avec-ce-mot-clef"></a>
+         * **814.3 / 816.3 — « *Units here WITH [Temporary] have [Shield]* »** (`Black Flame Altar`,
+         * task-187) : le mot-clef que l'objet visé doit porter — « *whether or not a permanent has
+         * Temporary, is a characteristic of the permanent and may be checked or referenced* » (816.3).
+         * Imprimé ou ACCORDÉ par un effet à durée (`Shadow's Call`, 477.2) ; un mot-clef accordé par
+         * une autre passive n'est pas vu (lu pendant la couche qui le calcule — zéro occupant).
+         * `null` : la population n'en exige aucun.
+         */
+        public ?GrantableKeyword $keyword = null,
     ) {
     }
 
@@ -301,6 +311,7 @@ final readonly class FriendlyGrant
             $this->minimum,
             true,
             $this->anySide,
+            $this->keyword,
         );
     }
 
@@ -328,6 +339,7 @@ final readonly class FriendlyGrant
             $this->minimum,
             $this->whileSourceMighty,
             $this->anySide,
+            $this->keyword,
         );
     }
 
@@ -349,6 +361,7 @@ final readonly class FriendlyGrant
             $minimum,
             $this->whileSourceMighty,
             $this->anySide,
+            $this->keyword,
         );
     }
 }

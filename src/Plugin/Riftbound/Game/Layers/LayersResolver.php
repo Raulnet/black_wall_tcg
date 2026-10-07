@@ -1104,6 +1104,11 @@ final readonly class LayersResolver implements UnitMight
             return 0;
         }
 
+        // 816.3 (task-187) — « *Units here WITH [Temporary]* » (`FriendlyGrant` `#avec-ce-mot-clef`).
+        if ($friendly->keyword !== null && !$this->carriesKeyword($game, $card, $friendly->keyword)) {
+            return 0;
+        }
+
         if ($friendly->atSourceLocation) {
             // 199.1 — un Battlefield est sa propre Location (`#le-carton-du-lieu`).
             $here = $game->locationOfDesignated($source->instanceId);
@@ -1121,6 +1126,34 @@ final readonly class LayersResolver implements UnitMight
         }
 
         return $this->carriesTags($card, $friendly->tags) ? 1 : 0;
+    }
+
+    /**
+     * `FriendlyGrant` `#avec-ce-mot-clef` — le mot-clef imprimé (couche 0), ou accordé par un effet à
+     * durée de la couche Ability (477.2) ; jamais une Might n'est lue, donc la 476 tient.
+     */
+    private function carriesKeyword(Boardgame $game, CardInstance $card, GrantableKeyword $keyword): bool
+    {
+        $printed = match (true) {
+            $keyword instanceof MightKeyword, $keyword instanceof AdditionalCostKeyword
+                => $this->printed->keywordValue($card, $keyword) !== null,
+            $keyword instanceof MoveKeyword, $keyword instanceof PlayKeyword,
+            $keyword instanceof AssignmentKeyword, $keyword instanceof TriggeredKeyword
+                => $this->printed->hasKeyword($card, $keyword),
+            default => false,
+        };
+
+        if ($printed) {
+            return true;
+        }
+
+        foreach ($game->activeEffectsOn($card->instanceId) as $effect) {
+            if ($effect->layer === EffectLayer::Ability && $effect->keyword === $keyword) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1249,8 +1282,11 @@ final readonly class LayersResolver implements UnitMight
             };
 
             // `#le-plancher-dune-passive` — une baisse bornée se lit à part, en dernier.
+            // 477.3.e (task-187) — le SENS est l'opération, jamais le signe du montant
+            // (`ContinuousGrant`) : une baisse se retranche. Aucune baisse sans plancher n'avait
+            // d'occupant avant `Forbidding Waste` (« *-2 [M]* »), et elle s'ajoutait.
             if ($applies && $grant->minimum === null) {
-                $total += $grant->amount;
+                $total += $grant->operation->applyTo($grant->amount);
             }
         }
 

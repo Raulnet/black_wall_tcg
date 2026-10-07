@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -94,6 +96,12 @@ final readonly class ReturnToHand
             $game->emit(new EmittedEvent(GameEvent::Reveal, $card->ownerIndex(), null, [$card->instanceId]));
         }
 
+        // <a id="dou-part-le-retour"></a>
+        // 359.3.f.1 (task-187) — la Location QUITTÉE, notée avant le déplacement : « *When a unit HERE
+        // is returned to a player's hand* » (`Ripper's Bay`) la relit, la carte étant déjà en main
+        // quand le détecteur regarde (`EventFact` `#dou-part-le-move`). Absente hors d'une Location.
+        $from = $game->locationOf($card->instanceId);
+
         $zone->remove($card->instanceId);
         // 124.1 — dégâts, compteur, statut, Might observée et attache tombent ici
         // (`#la-124-1-est-gratuite`) ; 186.1 — un TOKEN cesse d'y exister, et c'est le point de
@@ -101,10 +109,13 @@ final readonly class ReturnToHand
         // 108.7 / 127.1 — la main du PROPRIÉTAIRE (`#le-proprietaire`).
         $this->zones->into($game, $card, ZoneId::Hand, $game->player($card->ownerIndex())->hand);
 
+        // 108.7 / 127.1 (task-187) — le joueur du fait est celui dans la MAIN duquel la carte arrive,
+        // son propriétaire : « *returned to a player's hand, THAT PLAYER may …* » (`Ripper's Bay`).
         $game->emit(new EmittedEvent(
             GameEvent::Returned,
-            $card->controllerIndex(),
+            $card->ownerIndex(),
             $card->instanceId,
+            facts: $from === null ? EventFacts::none() : EventFacts::none()->with(EventFact::MovedFrom, $from),
         ));
 
         return true;

@@ -673,6 +673,8 @@ final readonly class RiftboundEffectCompiler
         'lacksTags',
         // 150.2 (task-182) — « *another Dragon* » (`TriggerListener` `#avec-ce-tag`).
         'tags',
+        // 185.1 (task-187) — « *a NON-TOKEN unit* » (`TriggerListener` `#sans-cet-etat`).
+        'lacksNamedConditions',
     ];
 
     /**
@@ -790,7 +792,20 @@ final readonly class RiftboundEffectCompiler
     {
         $artifact = $this->ast->read($cardId);
 
-        return $artifact === null ? null : self::withTheLinkedAbilityInscribed(self::withThePlayEffectRepeated($artifact));
+        if ($artifact === null) {
+            return null;
+        }
+
+        // 190.6.c (task-187) — la capacité d'un Battlefield qui nomme le joueur qui choisit est
+        // contrôlée par lui ({@see ChooserControlsShape} `#le-joueur-qui-choisit-controle`). Le type
+        // se lit sur la carte imprimée : la règle ne vaut que pour un lieu.
+        $probe = new CardInstance($cardId . ':probe', $cardId, 0, 0, ZoneId::BattlefieldZone);
+
+        if (in_array(self::BATTLEFIELD_ZONE, $this->printed->cardTypesOf($probe), true)) {
+            $artifact = ChooserControlsShape::rewrite($artifact);
+        }
+
+        return self::withTheLinkedAbilityInscribed(self::withThePlayEffectRepeated($artifact));
     }
 
     /**
@@ -3009,6 +3024,13 @@ final readonly class RiftboundEffectCompiler
                 $this->might,
                 readsTheEventsLocation: $hoisted !== null,
             );
+
+            // 190.6.a (task-187) — la condition de la capacité ET celle relevée (`TriggerEventConditionShape`
+            // `#sous-le-controle-du-lieu`) : les deux tiennent à la détection.
+            if ($hoisted !== null && ($ability['condition'] ?? null) !== null && $condition !== null) {
+                $own = TriggerConditionShape::read($ability['condition'], $this->printed, $this->might);
+                $condition = $own === null ? $condition : new AllOf([$own, $condition]);
+            }
         } catch (UnreadableExistence $refusal) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedTrigger,
@@ -3096,7 +3118,10 @@ final readonly class RiftboundEffectCompiler
 
         // 383.2.a — la condition porte sur la Condition ENTIÈRE, clauses comprises, donc elle est
         // posée après elles et jamais dans l'une d'elles ({@see TriggerListener} `#la-condition`).
-        return $condition === null ? $listener : $listener->withCondition($condition);
+        $listener = $condition === null ? $listener : $listener->withCondition($condition);
+
+        // 190.6.c (task-187) — le joueur que la capacité nomme la contrôle ({@see ChooserControlsShape}).
+        return ($ability[ChooserControlsShape::MARK] ?? false) === true ? $listener->controlledByThePlayerOfEvent() : $listener;
     }
 
     /**
@@ -5250,7 +5275,8 @@ final readonly class RiftboundEffectCompiler
         }
 
         $filterNode = $this->reconcileSubjectFilter($subject['filter'] ?? null, $matchesFilter);
-        [$cardTypeIds, $statFloors, $controller, $conditions, $excludesSelf, $lacksTags, $tags] = $this->filter($filterNode, $events);
+        [$filterNode, $location, $departsFromHere] = self::hereWrittenAsAPredicate($filterNode, $events, $location, $departsFromHere);
+        [$cardTypeIds, $statFloors, $controller, $conditions, $excludesSelf, $lacksTags, $tags, $lacksConditions] = $this->filter($filterNode, $events);
 
         // <a id="ordinal-et-filtre"></a>
         // 383.1 — **un rang ne se compte pas sur un sujet FILTRÉ**, et c'est un refus et non un
@@ -5286,8 +5312,10 @@ final readonly class RiftboundEffectCompiler
         // 355.8 / 383.1 (task-159) — « *here* » sur un `chosen` SEUL se relit sur un fait passé : le
         // choix note la Location de l'objet (`EventFact` `#le-lieu-du-choix`, `The Dreaming Tree`).
         // Tout autre lieu garde son refus.
+        // 359.3.f.1 (task-187) — et « *here* » sur un `card_played` SEUL : le fait note où la carte a été
+        // jouée (`TriggerListener` `#un-jeu-ici`, `Star Spring`).
         if ($ordinal !== null && $location !== TriggerSubject::LOCATION_ANY
-            && !($location === TriggerSubject::LOCATION_HERE && $events === [GameEvent::Chosen])
+            && !($location === TriggerSubject::LOCATION_HERE && in_array($events, [[GameEvent::Chosen], [GameEvent::CardPlayed]], true))
         ) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject:location');
         }
@@ -5317,7 +5345,41 @@ final readonly class RiftboundEffectCompiler
             firstOfTheGame: $firstOfTheGame,
             lacksTags: $lacksTags,
             tags: $tags,
+            lacksConditions: $lacksConditions,
         );
+    }
+
+    /**
+     * <a id="ici-ecrit-en-predicat"></a>
+     * **359.3.f.1 — « *here* » écrit en PRÉDICAT sur le sujet** (task-187) : « *a unit here is
+     * returned to a player's hand* » (`Ripper's Bay`), « *plays a non-token unit here* » (`Star
+     * Spring`). La grammaire pose `is_at_my_battlefield` dans le filtre du sujet et `location: any` ;
+     * c'est le « *here* » de la source, que `location` sait déjà dire. Deux faits le lisent, chacun
+     * à sa façon : un `card_played` est arrivé ICI (la lecture de `Valley of Idols`), un `returned` est
+     * PARTI d'ici — la carte est en main quand le détecteur regarde, et la Location quittée est notée
+     * par le fait (`EventFact` `#dou-part-le-move`, `#depuis-ici`). Tout autre fait garde le refus
+     * nommé du prédicat (`#etats-nommes`).
+     *
+     * @param list<GameEvent> $events
+     *
+     * @return array{0: mixed, 1: string, 2: bool}
+     */
+    private static function hereWrittenAsAPredicate(mixed $filterNode, array $events, string $location, bool $departsFromHere): array
+    {
+        $named = is_array($filterNode) && is_array($filterNode['filter']['namedConditions'] ?? null)
+            ? $filterNode['filter']['namedConditions']
+            : [];
+
+        if (!is_array($filterNode) || !in_array(self::TARGET_HERE, $named, true)
+            || $location !== TriggerSubject::LOCATION_ANY || $departsFromHere
+            || !in_array($events, [[GameEvent::CardPlayed], [GameEvent::Returned]], true)
+        ) {
+            return [$filterNode, $location, $departsFromHere];
+        }
+
+        $filterNode['filter']['namedConditions'] = array_values(array_diff($named, [self::TARGET_HERE]));
+
+        return [$filterNode, TriggerSubject::LOCATION_HERE, $events === [GameEvent::Returned]];
     }
 
     /**
@@ -5898,7 +5960,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @param list<GameEvent> $events les faits écoutés — lus pour le seul refus de `#un-etat-qui-tombe`
      *
-     * @return array{list<string>, array<string, int>, TargetController|null, list<SubjectCondition>, bool, list<string>, list<string>}
+     * @return array{list<string>, array<string, int>, TargetController|null, list<SubjectCondition>, bool, list<string>, list<string>, list<SubjectCondition>}
      *
      * @throws EffectNotCompilable
      */
@@ -5948,7 +6010,38 @@ final readonly class RiftboundEffectCompiler
             $this->excludesTheSource($inner['excludes'] ?? null),
             $this->lackedTags($inner['lacksTags'] ?? null),
             $this->lackedTags($inner['tags'] ?? null, 'tags'),
+            $this->lackedConditions($inner['lacksNamedConditions'] ?? null),
         ];
+    }
+
+    /**
+     * `filter.lacksNamedConditions` → les prédicats que l'objet du fait ne doit PAS satisfaire
+     * (`TriggerListener` `#sans-cet-etat`, task-187), ou un refus nommé. Seul un état qui SURVIT au
+     * changement de zone est admis — `is_token` (185.1, une identité de l'instance) : un état qui
+     * tombe se lirait `false` au look-back et nierait à tort (`#un-etat-qui-tombe`).
+     *
+     * @return list<SubjectCondition>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function lackedConditions(mixed $conditions): array
+    {
+        $read = [];
+
+        foreach (is_array($conditions) ? $conditions : [] as $name) {
+            $condition = is_string($name) ? SubjectCondition::tryFrom($name) : null;
+
+            if ($condition === null || !$condition->survivesAZoneChange()) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedTrigger,
+                    'filter.lacksNamedConditions:' . (is_string($name) ? $name : 'malformed'),
+                );
+            }
+
+            $read[] = $condition;
+        }
+
+        return $read;
     }
 
     /**
@@ -18620,6 +18713,11 @@ final readonly class RiftboundEffectCompiler
 
         if ($role === self::SELF_ROLE) {
             return TargetExclusion::source();
+        }
+
+        // 383.4.a (task-187) — « *ANOTHER unit* » que l'objet du fait (`TargetExclusion` `#lobjet-du-fait`).
+        if ($role === self::EVENT_PARAM_ROLE && in_array($excludes['eventParam'] ?? null, self::EVENT_OBJECT_PARAMS, true)) {
+            return TargetExclusion::eventObject();
         }
 
         $binding = $this->referencedBinding($excludes, 'target_binding');

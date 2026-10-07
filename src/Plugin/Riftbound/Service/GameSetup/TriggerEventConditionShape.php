@@ -67,7 +67,14 @@ final class TriggerEventConditionShape
      */
     public static function hoistable(array $ability): ?array
     {
-        if (($ability['condition'] ?? null) !== null) {
+        // <a id="sous-le-controle-du-lieu"></a>
+        // 190.6.a / 383.2.a.1 (task-187) — « *While you control this battlefield, when you play a spell,
+        // IF YOU SPENT [4] OR MORE, [Predict]* » (`Forgotten Library`) : la condition de la capacité est
+        // l'ÉTAT de la 190.6 et non un « *if* » de la 383.2.a.1, donc elle n'empêche pas le relèvement —
+        // les deux se lisent ensemble à la détection (`RiftboundEffectCompiler` `#la-condition-dune-declenchee`).
+        $own = $ability['condition'] ?? null;
+
+        if ($own !== null && !(is_array($own) && ControlledBattlefieldShape::reads($own))) {
             return null;
         }
 
@@ -81,7 +88,25 @@ final class TriggerEventConditionShape
 
         return self::namesTheEventsBattlefield($effect['condition'] ?? null)
             || self::readsThePaidAdditionalCost($effect['condition'] ?? null)
-            || self::readsTheExcessDamage($effect['condition'] ?? null) ? $effect : null;
+            || self::readsTheExcessDamage($effect['condition'] ?? null)
+            || self::readsTheEnergyOfThePlay($effect['condition'] ?? null) ? $effect : null;
+    }
+
+    /**
+     * <a id="lenergie-du-jeu"></a>
+     * **383.2.a.1 / 444.1 — « *When you play a spell, IF YOU SPENT [4] OR MORE, …* »** (`Forgotten
+     * Library`, `Revna the Lorekeeper`, task-187) : la QUATRIÈME condition qui parle du FAIT — l'Energy
+     * que le jeu a coûté, notée sur le cri `card_played` (`EventFact::EnergySpent`). Relevée, la capacité
+     * ne part pas sous [4] (383.2.a.1) au lieu de partir et de ne rien faire, et l'effet cesse d'être
+     * enfermé dans une branche — `[Predict]` regarde le dessus du deck, ce qu'une branche ne sait pas
+     * suspendre. Une condition qui n'est pas en TÊTE de l'effet (`Virtuoso`, dont l'effet est une
+     * séquence) garde sa place.
+     */
+    private static function readsTheEnergyOfThePlay(mixed $condition): bool
+    {
+        return is_array($condition) && ($condition['kind'] ?? null) === 'comparison'
+            && is_array($condition['left'] ?? null) && ($condition['left']['kind'] ?? null) === 'resource_spent'
+            && ($condition['left']['scope'] ?? null) === 'triggering_play';
     }
 
     /**

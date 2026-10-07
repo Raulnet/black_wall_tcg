@@ -36,6 +36,8 @@ final class GrantedActivationShape
 {
     private const PREFIX = 'static:grant_ability:activated:';
 
+    private const HERE = 'is_at_my_battlefield';
+
     /** @param array<string, mixed> $ability */
     public static function isGrant(array $ability): bool
     {
@@ -84,15 +86,26 @@ final class GrantedActivationShape
             }
         }
 
+        // 359.3.f.1 (task-187) — « *Units HERE have …* » (`Gardens of Becoming`) : le seul prédicat nommé lu
+        // ({@see GrantedActivationPopulation} `#les-deux-camps`).
+        $here = ($filter['namedConditions'] ?? null) === [self::HERE];
+
         foreach ($filter as $field => $value) {
+            if ($field === 'namedConditions' && $here) {
+                continue;
+            }
+
             if (!in_array($field, ['cardTypeIds', 'controller'], true) && $value !== null && $value !== []) {
                 throw self::refuse('target:filter:'.(is_string($field) ? $field : 'shape'));
             }
         }
 
         $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
+        $controller = $filter['controller'] ?? null;
 
-        if ($types === [] || ($filter['controller'] ?? null) !== TargetController::Friendly->value) {
+        // 740.1.a — le camp ami, ou les deux camps quand la population ne nomme qu'un lieu (« *units
+        // here* ») ; un camp ennemi garde son refus.
+        if ($types === [] || !($controller === TargetController::Friendly->value || ($controller === null && $here))) {
             throw self::refuse('target:filter:'.($types === [] ? 'no_type' : 'controller'));
         }
 
@@ -106,7 +119,12 @@ final class GrantedActivationShape
             }
         }
 
-        return new GrantedActivationPopulation($types, self::conditionOf($ability['condition'] ?? null));
+        return new GrantedActivationPopulation(
+            $types,
+            self::conditionOf($ability['condition'] ?? null),
+            anySide: $controller === null,
+            here: $here,
+        );
     }
 
     /** @throws EffectNotCompilable */

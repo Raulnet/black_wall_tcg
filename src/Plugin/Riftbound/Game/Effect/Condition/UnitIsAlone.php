@@ -75,8 +75,19 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final readonly class UnitIsAlone implements BoardPredicate
 {
-    public function __construct(private UnitMight|PrintedCharacteristics $might)
-    {
+    /**
+     * @param bool $friendlyToTheSubject <a id="ami-du-sujet"></a> **740.2.a — « *no other friendly units* »
+     *                                   relatif à l'unité SUJET** (task-187, `Forbidding Waste` : « *While a
+     *                                   unit here is defending alone* », toute unité, des deux côtés) : le
+     *                                   compte se fait sur le siège qui CONTRÔLE le sujet et non sur celui de
+     *                                   la source. La parenthèse imprimée le dit (« *It's alone if there are
+     *                                   no other friendly units here* ») ; `false` garde la lecture d'une
+     *                                   passive amie, dont le sujet est de toute façon au siège de la source.
+     */
+    public function __construct(
+        private UnitMight|PrintedCharacteristics $might,
+        private bool $friendlyToTheSubject = false,
+    ) {
     }
 
     public function rule(): string
@@ -99,7 +110,9 @@ final readonly class UnitIsAlone implements BoardPredicate
             return false;
         }
 
-        foreach ($this->friendlyUnitsSharingLocationWith($game, $seatIndex, $card) as $other) {
+        $seat = $this->friendlyToTheSubject ? $card->controllerIndex() : $seatIndex;
+
+        foreach ($this->friendlyUnitsSharingLocationWith($game, $seat, $card) as $other) {
             if ($other->instanceId !== $card->instanceId) {
                 return false;
             }

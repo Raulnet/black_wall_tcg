@@ -13,7 +13,6 @@ use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -30,8 +29,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | `Mistfall` (ogn-152-298) | l'objet du fait (`event_param: unit`) | **ENTRE** |
  * | `Valley of Idols` (unl-218-219) | le siège du fait **et** son objet | **ENTRE** |
  * | `Hostile Takeover` (sfd-202-221) | l'objet que le SORT a désigné, depuis une retardée | **ENTRE** |
- * | `Abandoned Hall` (unl-205-219) | une population décrite relativement au siège du fait | refusée, **une couche plus bas** |
- * | `Star Spring` (unl-215-219) | idem, plus un `lacksNamedConditions` non lu | refusée, par son nom |
+ * | `Abandoned Hall` (unl-205-219) | une population décrite relativement au siège du fait | **ENTRE** (task-187, 190.6.c) |
+ * | `Star Spring` (unl-215-219) | idem, plus un `lacksNamedConditions` non lu | **ENTRE** (task-187, 190.6.c) |
  * | `The Dreaming Tree` (ogn-292-298) | un ordinal sur un sujet FILTRÉ (383.1, task-75) | refusée, par son nom |
  * | `Guards!` (sfd-154-221) | l'objet d'un pas antérieur qui le **CRÉE** (439.2 + 359.3.e.14) | refusée, par son nom |
  *
@@ -168,32 +167,19 @@ final class TheIdentityOfAFactTest extends KernelTestCase
      * ({@see RiftboundEffectCompiler} `#role-any-player`), donc les refus qui restent sont ceux
      * d'autres chantiers — c'est un refus plus PROFOND, donc un refus plus juste.
      */
-    public function test_the_three_that_stay_out_are_refused_by_their_own_name(): void
+    public function test_the_two_that_stayed_out_enter_by_the_chooser_controlling_them(): void
     {
         $this->skipWithoutArtifacts();
 
-        $expected = [
-            // 740.1.a — « *a unit **they control** here* » décrit une population relativement au
-            // siège du FAIT, alors que l'énumération de cibles lit celui de l'item. Ce qui le
-            // débloquerait est une énumération relative à un autre siège, plus la question posée à
-            // ce siège-là (355.5 contre 411.1).
-            'unl-205-219' => [EffectCompilationRefusal::TargetingEffect, 'optional:modifier:filter:controllerRef'],
-            // 383.4.a — le `matches_filter` porte `lacksNamedConditions: [is_token]`, qu'aucun
-            // prédicat de sujet ne lit (task-80, `#etats-nommes`).
-            'unl-215-219' => [EffectCompilationRefusal::UnsupportedTrigger, 'filter.lacksNamedConditions'],
-            // **Task-159** — `The Dreaming Tree` (ogn-292-298) a quitté cette liste et ENTRE : le choix
-            // note la Location de l'objet (`EventFact` `#le-lieu-du-choix`, schéma 1.66).
-            // **Task-168** — `Guards!` (sfd-154-221) a quitté cette liste et ENTRE : l'objet qu'un
-            // `create_token` cité vient de produire est NOTÉ à son rang (`EffectExecutor` `#le-token-cite`).
-        ];
-
-        foreach ($expected as $cardId => [$refusal, $detail]) {
+        // **Task-187** — 190.6.c : le joueur que la capacité d'un Battlefield nomme pour choisir la
+        // CONTRÔLE, donc « *a unit THEY control here* » est une population amie
+        // (`ChooserControlsShape` `#ils-controlent`) ; « *non-token* » est lu (`TriggerListener`
+        // `#sans-cet-etat`). **Task-159** — `The Dreaming Tree` est entré par le lieu du choix ;
+        // **task-168** — `Guards!` par l'objet qu'un `create_token` cité vient de produire.
+        foreach (['unl-205-219', 'unl-215-219'] as $cardId) {
             $compilation = $this->compiler()->compile($cardId);
 
-            self::assertFalse($compilation->isExecutable, $cardId);
-            self::assertSame($refusal, $compilation->refusal, $cardId);
-            self::assertSame($detail, $compilation->detail, $cardId);
-            self::assertNotSame('role:any_player', $compilation->detail, $cardId . ' : le rôle compile');
+            self::assertTrue($compilation->isExecutable, $cardId . ' : ' . $compilation->detail);
         }
     }
 

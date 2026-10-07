@@ -19,6 +19,16 @@ final readonly class GrantedActivationPopulation
     public function __construct(
         public array $cardTypeIds,
         public ?BoardPredicate $condition,
+        /**
+         * <a id="les-deux-camps"></a>
+         * **199.1 / 359.3.f.1 — « *Units here have "…"* »** (`Gardens of Becoming`, task-187) : une
+         * population sans camp — toute unité, quel que soit son contrôleur, chacune activant la sienne.
+         * Une passive qui ne dit ni « *you* » ni qui choisit s'applique aussi sous un lieu sans
+         * contrôleur (190.6, la stance de `FriendlyGrant` `#les-deux-camps`).
+         */
+        public bool $anySide = false,
+        /** 359.3.f.1 — « *here* » : l'objet est à la Location de la source (199.1 pour un lieu). */
+        public bool $here = false,
     ) {
     }
 

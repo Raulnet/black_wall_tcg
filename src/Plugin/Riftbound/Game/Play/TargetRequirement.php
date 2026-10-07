@@ -948,6 +948,12 @@ final readonly class TargetRequirement
         return new self(...array_merge(get_object_vars($this), ['maximum' => max(0, $maximum)]));
     }
 
+    /** `TargetExclusion` `#lobjet-du-fait` — la même clause, son exclusion liée à l'objet du fait. */
+    public function withExclusion(TargetExclusion $excludes): self
+    {
+        return new self(...array_merge(get_object_vars($this), ['excludes' => $excludes]));
+    }
+
     public function withColocated(self $later): self
     {
         return new self(...array_merge(get_object_vars($this), ['colocated' => $later]));

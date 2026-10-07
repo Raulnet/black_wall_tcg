@@ -1215,6 +1215,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-060-166',
         'ven-062-166',
         'ven-064-166',
+        // 185.1 (task-187) — `Jayce, Brilliant Inventor` ×2, « *a non-token gear* » (`TriggerListener` `#sans-cet-etat`).
+        'ven-068-166',
+        'ven-068a-166',
         'ven-071-166',
         'ven-073-166',
         'ven-076-166',
@@ -1900,6 +1903,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-062-166',
         'ven-064-166',
         'ven-066-166',
+        // 185.1 (task-187) — `Jayce, Brilliant Inventor` ×2, « *a non-token gear* » (`TriggerListener` `#sans-cet-etat`).
+        'ven-068-166',
+        'ven-068a-166',
         'ven-071-166',
         'ven-072-166',
         'ven-073-166',
@@ -3084,13 +3090,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'targeting_effect:optional:kill:filter:statComparisons:energy_cost' => 1,
             // Task-101 : `Ambessa, Fated Blade` est refusée PLUS PROFOND depuis que son `kill`
             // borné compile — son `move` optionnel n'est plus un refus de ciblage.
-            // **383.4.a (task-138)** — « *you may give a unit **they control here** …* »
-            // (`Abandoned Hall`) : le rôle du déclencheur compile désormais, donc la carte bute une
-            // couche plus bas, sur la POPULATION que sa cible décrit relativement au siège du FAIT
-            // et non au contrôleur du Battlefield (740.1.a). Ce qui la débloquerait est une
-            // énumération de cibles relative à un autre siège, nommée dans
-            // `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege`.
-            'targeting_effect:optional:modifier:filter:controllerRef' => 1,
+            // `targeting_effect:optional:modifier:filter:controllerRef` (1) a disparu le 2026-10-07
+            // (task-187) : `Abandoned Hall` ENTRE — le joueur que la capacité nomme la contrôle
+            // (190.6.c), donc « *a unit they control here* » est une population amie
+            // (`ChooserControlsShape` `#ils-controlent`).
             // **−2 le 2026-09-29 (task-161)** : `Azir, Sovereign` ×2 entre — « *any number* » se
             // lit (`TargetRequirement` `#nimporte-quel-nombre`).
             // **−1 le 2026-10-06 (task-183)** : `Evelynn, Entrancing` (unl-141-219) entre — « *at a
@@ -3259,7 +3262,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **18 → 14 le 2026-10-01 (task-170)** : `Blade Dancer` ×2 (un coût de base composé) et `Sivir,
         // Ambitious` ×2 (« *that much* ») ENTRENT.
         // **17 → 16 le 2026-10-06 (task-183)** : `Evelynn, Entrancing` ENTRE (« *at a different location* »).
-        self::assertSame(16, $counted, 'la somme est CLOSE : 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
+        // **16 → 15 le 2026-10-07 (task-187)** : `Abandoned Hall` ENTRE (190.6.c).
+        self::assertSame(15, $counted, 'la somme est CLOSE : 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
     }
 
     /**
@@ -3934,10 +3938,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // … et depuis la task-165, `Aphelios, Exalted` ×3 et `Jax, Unrelenting` ×2 : « *attach an
             // Equipment TO ME* » se lit (`RiftboundEffectCompiler` `#lattache-a-moi`).
             // … et depuis la task-182, `Gentle Gemdragon` : « *another Dragon* » (`#avec-ce-tag`).
-            'ENTREE' => 19,
-            'trigger_subject_unknown:unrecorded/any' => 1,
+            // … et depuis la task-187, `Jayce, Brilliant Inventor` ×2 (« *a non-token gear* »,
+            // `TriggerListener` `#sans-cet-etat`) et `Ripper's Bay` (190.6.c, `#ici-ecrit-en-predicat`).
+            'ENTREE' => 22,
             'unsupported_node:conditional:event_occurred:reveal' => 2,
-            'unsupported_trigger:alt:0:filter.lacksNamedConditions' => 2,
         ], $tally, '383.2.a — la somme des 24 est close');
     }
 

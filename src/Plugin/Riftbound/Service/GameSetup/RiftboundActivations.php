@@ -625,14 +625,15 @@ final readonly class RiftboundActivations
         $granted = [];
 
         foreach ($this->granters($board) as [$granter, $controller]) {
-            if ($controller !== $seatIndex) {
-                continue;
-            }
-
             foreach ($this->effects->grantedActivationPopulations($granter->cardId) as $index => $population) {
-                if (!$population->admitsTypes($this->typesOf($card))
+                // 740.1.a — l'objet doit être AMI du contrôleur de la passive, sauf pour une population
+                // des deux camps (`GrantedActivationPopulation` `#les-deux-camps`, task-187).
+                if ((!$population->anySide && $controller !== $seatIndex)
+                    || !$population->admitsTypes($this->typesOf($card))
+                    || ($population->here && !$this->atTheGrantersLocation($board, $granter, $card))
                     || ($population->condition !== null
-                        && !$population->condition->isSatisfiedBy($board, $controller, $granter->instanceId, EventFacts::none()))
+                        && ($controller === null
+                            || !$population->condition->isSatisfiedBy($board, $controller, $granter->instanceId, EventFacts::none())))
                 ) {
                     continue;
                 }
@@ -646,6 +647,14 @@ final readonly class RiftboundActivations
         }
 
         return $granted;
+    }
+
+    /** 359.3.f.1 — l'objet est-il à la Location de la passive (199.1 : un lieu est sa propre Location) ? */
+    private function atTheGrantersLocation(Boardgame $board, CardInstance $granter, CardInstance $card): bool
+    {
+        $here = $board->locationOfDesignated($granter->instanceId) ?? $board->locationOf($granter->instanceId);
+
+        return $here !== null && $here === $board->locationOf($card->instanceId);
     }
 
     /**

@@ -119,6 +119,10 @@ final class TriggerSubjectClassifier
         // say - every Move leaves one (420.1). `any` with `from` is that statement, and it keeps the
         // direction so the effect's "there" (`event_param: from`) still has an origin to read.
         [['from', 'a', 'location'], TriggerSubject::LOCATION_ANY, TriggerSubject::DIRECTION_FROM],
+        // "When a unit here is returned TO A PLAYER'S HAND" (Ripper's Bay unl-214-219, task-187): a
+        // returned card always goes to its owner's hand (108.7 / 127.1), so the phrase restricts
+        // nothing `returned` does not already say - `any`, the stance of "from a location" above.
+        [['to', 'a', "player's"], TriggerSubject::LOCATION_ANY, null],
     ];
 
     /**

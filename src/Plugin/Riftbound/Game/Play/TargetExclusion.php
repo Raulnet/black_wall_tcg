@@ -42,11 +42,35 @@ namespace App\Plugin\Riftbound\Game\Play;
 final readonly class TargetExclusion
 {
     /**
-     * @param int|null $ofStep 359.3.e.14 — le rang du pas dont la cible est exclue, `null` quand
-     *                         c'est la SOURCE de la capacité qui l'est (740.1.a)
+     * @param int|null    $ofStep      359.3.e.14 — le rang du pas dont la cible est exclue, `null` quand
+     *                                 c'est la SOURCE de la capacité qui l'est (740.1.a)
+     * @param bool        $eventObject 383.4.a — l'OBJET du fait est exclu (`#lobjet-du-fait`)
+     * @param string|null $instance    l'objet du fait, lié à la question (`#lobjet-du-fait`)
      */
-    private function __construct(public ?int $ofStep)
+    private function __construct(
+        public ?int $ofStep,
+        public bool $eventObject = false,
+        public ?string $instance = null,
+    ) {
+    }
+
+    /**
+     * <a id="lobjet-du-fait"></a>
+     * **383.4.a — « *move ANOTHER unit they control here* »** (`Star Spring`, task-187) : la troisième
+     * forme, l'objet auquel le fait est arrivé (l'unité jouée). Elle est compilée sans instance — une
+     * contrainte reste une valeur de compilation (`#un-rang-jamais-une-instance`) — et LIÉE à la
+     * question par celui qui tient l'item ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice}
+     * `#lobjet-du-fait-exclu`), qui lit l'identité du fait qu'il porte. Rien n'est stocké.
+     */
+    public static function eventObject(): self
     {
+        return new self(null, eventObject: true);
+    }
+
+    /** `#lobjet-du-fait` — la même exclusion, liée à l'objet que le fait de l'item nomme. */
+    public function boundTo(?string $instanceId): self
+    {
+        return new self(null, eventObject: true, instance: $instanceId);
     }
 
     /** 740.1.a — « *another friendly unit* » : la source de la capacité n'est pas une candidate. */
@@ -64,7 +88,7 @@ final readonly class TargetExclusion
     /** `true` quand l'objet exclu est la source de la capacité et non une cible antérieure. */
     public function isSource(): bool
     {
-        return $this->ofStep === null;
+        return $this->ofStep === null && !$this->eventObject;
     }
 
     /**
@@ -79,12 +103,20 @@ final readonly class TargetExclusion
      */
     public function excluded(?string $sourceInstanceId, array $chosen): ?string
     {
+        if ($this->eventObject) {
+            return $this->instance;
+        }
+
         return $this->ofStep === null ? $sourceInstanceId : ($chosen[$this->ofStep] ?? null);
     }
 
     /** Ce que la contrainte dit d'elle-même, pour un journal et un écran. */
     public function describe(): string
     {
+        if ($this->eventObject) {
+            return 'event_object';
+        }
+
         return $this->ofStep === null ? 'source' : 'step:' . $this->ofStep;
     }
 }

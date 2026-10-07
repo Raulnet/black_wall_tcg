@@ -70,6 +70,10 @@ final class TriggerListenerCopyTest extends TestCase
             static fn (TriggerListener $l): TriggerListener => $l->withPerTurn(2),
             'perTurn',
         ];
+        yield 'controlledByThePlayerOfEvent' => [
+            static fn (TriggerListener $l): TriggerListener => $l->controlledByThePlayerOfEvent(),
+            'controlledByPlayerOfEvent',
+        ];
     }
 
     /**
@@ -114,6 +118,7 @@ final class TriggerListenerCopyTest extends TestCase
         );
         self::assertSame([], $listener->withAlternatives([])->alternatives);
         self::assertSame(2, $listener->withPerTurn(2)->perTurn);
+        self::assertTrue($listener->controlledByThePlayerOfEvent()->controlledByPlayerOfEvent, 'rule 190.6.c');
     }
 
     /**
@@ -143,6 +148,7 @@ final class TriggerListenerCopyTest extends TestCase
             qualifiers: [EventQualifier::AfterAttack],
             condition: null,
             perTurn: 1,
+            lacksConditions: [SubjectCondition::Token],
         );
     }
 

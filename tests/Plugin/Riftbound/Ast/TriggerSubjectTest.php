@@ -201,10 +201,16 @@ final class TriggerSubjectTest extends TestCase
     }
 
     /**
-     * The value that keeps the field honest. `Ripper's Bay` (unl-214-219) reads "When a unit here is
-     * returned TO A PLAYER'S HAND", a place this grammar does not say. Reporting `any` there would
-     * claim the trigger fires on every return, which is the class of wrong answer the whole change
-     * exists to stop; `unrecorded` says so instead, and the loss stays priced in `AstDiscardJournal`.
+     * The value that keeps the field honest. `Zero Point Inflection` (rad-069-167) reads "When you
+     * draw 1 or more cards WITH 9 OR MORE OTHER CARDS IN YOUR HAND", a circumstance this grammar does
+     * not say. Reporting `any` there would claim the trigger fires on every draw, which is the class
+     * of wrong answer the whole change exists to stop; `unrecorded` says so instead, and the loss
+     * stays priced in `AstDiscardJournal`.
+     *
+     * `Ripper's Bay` (unl-214-219) stood here until task-187: "returned TO A PLAYER'S HAND" names
+     * the only place a returned card ever goes (its owner's hand, 108.7), so it restricts nothing and
+     * reads `any` (`PLACE_PHRASES`); the "here" of its subject is the predicate the engine reads as
+     * the Location the unit LEFT. It is asserted from the other side below.
      *
      * `Prize of Progress` (sfd-075-221) stood here until task-171: "an activated ability of a gear"
      * now reads `any` WITH its `of_gear` qualifier - the ability is the event's own noun (377.2), so
@@ -224,7 +230,8 @@ final class TriggerSubjectTest extends TestCase
      */
     public function test_a_restriction_this_grammar_cannot_read_says_so(): void
     {
-        self::assertSame('unrecorded', $this->subjectOf('unl-214-219')['object']);
+        self::assertSame('unrecorded', $this->subjectOf('rad-069-167', 'draw')['object']);
+        self::assertSame('filtered', $this->subjectOf('unl-214-219')['object'], '« to a player’s hand » ne restreint rien (108.7)');
         self::assertSame('any', $this->subjectOf('sfd-075-221')['object'], '« an activated ability » est le nom de l’événement (377.2)');
         self::assertSame('self', $this->subjectOf('ogn-186-298')['object'], '« leave the board » est un verbe (319.6)');
 
