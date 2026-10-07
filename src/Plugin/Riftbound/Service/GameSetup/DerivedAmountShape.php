@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetExclusion;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
@@ -592,7 +593,7 @@ final class DerivedAmountShape
         $types = $tags === [] ? self::typesIn($filter) : self::optionalTypesIn($filter);
         [$state, $here, $mighty, $attached] = self::namedIn($filter, $allowsMight);
 
-        foreach (['lacksTags', 'lacksNamedConditions', 'statComparisons', 'excludes', 'hasNamedTag'] as $field) {
+        foreach (['lacksTags', 'lacksNamedConditions', 'statComparisons', 'hasNamedTag'] as $field) {
             $value = $filter[$field] ?? null;
 
             if ($value !== null && $value !== []) {
@@ -613,7 +614,39 @@ final class DerivedAmountShape
             attachedToSource: $attached,
             // `#la-ou-est-la-cible` (task-164) — « *for each enemy unit THERE* ».
             atLocationOfStep: $there,
+            // `#lautre-du-meme-nom` (task-197) — « *each OTHER unit … with my name* ».
+            excludes: self::sourceExclusionIn($filter),
+            sharesNameWithSource: ($filter['sharesNameWithSource'] ?? false) === true,
         );
+    }
+
+    /**
+     * <a id="lautre-du-meme-nom"></a>
+     * **740.1.a / 132.1 — « *+1 [M] for each OTHER unit you control here WITH MY NAME* »** (`Spiderling`,
+     * task-197) : deux RELATIONS à la source posées sur un compte de Board, que le balayage lit
+     * ({@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation} `#deux-relations`) — « *other* » retire
+     * la source de la population, « *with my name* » ne garde que les objets du même nom (`TargetRequirement`
+     * `#du-nom-de-la-source`, le compte par nom de la task-194 au Trash, ici sur le Board). Seule l'exclusion
+     * de la SOURCE est lue : celle d'une cible désignée (359.3.e.14) demanderait une table que le compte n'a
+     * pas, et garde son refus par son nom.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws UnreadableDerivedAmount
+     */
+    private static function sourceExclusionIn(array $filter): ?TargetExclusion
+    {
+        $excludes = $filter['excludes'] ?? null;
+
+        if ($excludes === null || $excludes === []) {
+            return null;
+        }
+
+        if ($excludes !== ['role' => 'self']) {
+            throw new UnreadableDerivedAmount('count:filter:excludes');
+        }
+
+        return TargetExclusion::source();
     }
 
     /**

@@ -39,6 +39,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BanishedWithTheSource;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\ChosenInstruction;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
@@ -1076,9 +1077,80 @@ final readonly class EffectExecutor
 
         foreach ($this->responsibleSeats($game, $seatIndex, $step, $targets, $identity) as $seat) {
             foreach ($designated as $object) {
+                // 370.1.b / 355.9 (task-197) — `#remplacer-ce-qui-me-choisit`.
+                if ($this->replacedForTheChosen($game, $step, $object, [...$targets, ...$multi])) {
+                    continue;
+                }
+
                 $this->apply($game, $seat, $step, $object, $sourceInstanceId, $purpose, $address, $index);
             }
         }
+    }
+
+    /**
+     * <a id="remplacer-ce-qui-me-choisit"></a>
+     * **370.1.b / 370.1.c / 355.9 — l'instruction qualifiante est-elle REMPLACÉE par la carte qu'elle vise ?**
+     * (`Gangplank, Naval`, task-197, {@see ChosenReplacement} `#remplacer-ce-qui-me-choisit`).
+     *
+     * Avant que l'instruction n'agisse (370.1.c) : un Stun, un modificateur de Might négatif ou un retour en main
+     * dont l'objet est sur le Board et figure parmi les désignations de l'item (« *a spell or ability that chooses
+     * me* », 355.9) ; la carte porte un Replacement de cette instruction, actif (828.1.c pour une Dependent
+     * Ability). L'instruction ne s'exécute pas, et le `+N [M]` est posé à sa place, la source du Replacement
+     * étant la carte elle-même. Un plateau monté sans corpus ne remplace rien.
+     *
+     * @param array<int|string, mixed> $designations les désignations de l'item, tous rangs confondus
+     */
+    private function replacedForTheChosen(Boardgame $game, EffectStep $step, ?string $object, array $designations): bool
+    {
+        $instruction = match (true) {
+            $step->effect === ExecutableEffect::Stun => ChosenInstruction::Stun,
+            $step->effect === ExecutableEffect::Return => ChosenInstruction::ReturnToHand,
+            $step->effect instanceof ModifierInstruction && $step->effect->layer === EffectLayer::Arithmetic
+                && $step->effect->operation === ModifierOperation::Decrease => ChosenInstruction::MightReduced,
+            default => null,
+        };
+        $card = $object === null || $instruction === null || $this->printed === null ? null : $game->findCard($object);
+
+        if ($card === null || !$card->zone()->isOnBoard() || !in_array($object, self::flattened($designations), true)) {
+            return false;
+        }
+
+        foreach ($this->printed->chosenReplacements($card->cardId) as $replacement) {
+            if ($replacement->replaces($instruction) && (!$replacement->requiresEmpowered || $card->isEmpowered())) {
+                $game->addActiveEffect(new ActiveEffect(
+                    $card->instanceId,
+                    $card->instanceId,
+                    EffectLayer::Arithmetic,
+                    ModifierOperation::Increase,
+                    $replacement->mightIncrease,
+                    $replacement->duration,
+                ));
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<int|string, mixed> $designations
+     *
+     * @return list<string>
+     */
+    private static function flattened(array $designations): array
+    {
+        $flat = [];
+
+        foreach ($designations as $each) {
+            foreach (is_array($each) ? $each : [$each] as $one) {
+                if (is_string($one)) {
+                    $flat[] = $one;
+                }
+            }
+        }
+
+        return $flat;
     }
 
     /**
@@ -1594,7 +1666,16 @@ final readonly class EffectExecutor
      */
     private function burn(Boardgame $game, int $seatIndex, EffectStep $step): void
     {
-        $burned = $this->burn->perform($game, $seatIndex, (int) $step->amount)['burned'];
+        $this->burnAsCost($game, $seatIndex, (int) $step->amount);
+    }
+
+    /**
+     * **440.1 / 440.1.a — brûler N cartes et le crier une fois**, pour un effet comme pour un coût de base
+     * (`PlayCard` `#bruler-pour-payer`, task-197) : un seul site, donc un seul cri.
+     */
+    public function burnAsCost(Boardgame $game, int $seatIndex, int $amount): void
+    {
+        $burned = $this->burn->perform($game, $seatIndex, $amount)['burned'];
 
         if ($burned === []) {
             return;
@@ -4102,6 +4183,17 @@ final readonly class EffectExecutor
             // pas : « *If you do* » serait faux.
             if ($designated === ExecutableEffect::SpendBuff) {
                 if (!$this->buff->spend($game, $seatIndex, $card)) {
+                    return false;
+                }
+
+                $designated = null;
+            }
+
+            // 442.1.a.1 (task-197) — « *you may disempower something you control to …* » (`Profiteer`) : un
+            // objet qui n'est plus Empowered à la résolution ne paie rien (le geste « *will do nothing* »),
+            // et le `then` ne s'exécute pas (`RiftboundEffectCompiler` `#desempouvoir-pour-payer`).
+            if ($designated === ExecutableEffect::Disempower) {
+                if (!$card->zone()->isOnBoard() || !(new Disempower())->perform($card)) {
                     return false;
                 }
 

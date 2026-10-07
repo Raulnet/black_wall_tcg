@@ -7099,18 +7099,20 @@ final class RiftboundEffectCompilerTest extends TestCase
      * `Decree of Strength` et `Sabotage` ne bougent donc pas d'un cran — ce que la task-99 mesure
      * plutôt que de le promettre.
      */
-    public function test_the_same_shape_with_an_unhandled_action_keeps_its_own_refusal(): void
+    public function test_the_same_shape_with_a_recycle_is_performed_by_the_chosen_player(): void
     {
         $this->artifact('decree', [$this->spellEffect([
             'kind' => 'sequence',
             'steps' => $this->revealedHandSteps('recycle'),
         ])]);
 
-        // 411.1 — le refus porte sur `source` et non sur `target` : le texte fait recycler par le
-        // joueur DÉSIGNÉ, et `performedByChosenSeat()` ne le permet qu'aux quatre actions que la
-        // 411.1 laisse accomplir par un autre siège. C'est un refus plus PROFOND que l'ancien
-        // `unsupported_effect: recycle`, et c'est ce que la mesure publie.
-        $this->assertRefused('decree', EffectCompilationRefusal::UnsupportedField, 'recycle.source:player');
+        // 411.1 / 416 (task-197) — le texte fait recycler par le joueur DÉSIGNÉ, et `performedByChosenSeat()`
+        // l'admet désormais (`Decree of Strength` entre) : la carte désignée part sous le Main Deck de son
+        // propriétaire, et c'est LUI qui accomplit le recyclage.
+        $steps = $this->compiler()->compile('decree')->effect->steps ?? [];
+        self::assertSame(ExecutableEffect::Recycle, $steps[3]->effect ?? null);
+        self::assertSame(2, $steps[3]->boundToStep, '355.15 — la carte désignée au rang 2');
+        self::assertSame(0, $steps[3]->actorStep, '411.1 — c\'est LUI qui recycle');
     }
 
     /**

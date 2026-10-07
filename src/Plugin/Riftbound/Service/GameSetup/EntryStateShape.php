@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Layers\EntryState;
 use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
@@ -399,6 +400,37 @@ final class EntryStateShape
 
         /** @var array<string, mixed>|null $node */
         $node = is_array($filters[0]) ? $filters[0] : null;
+
+        return self::predicateOf($node, $printed);
+    }
+
+    /**
+     * La condition d'UN filtre d'entrée, ou un refus qui la nomme.
+     *
+     * <a id="une-condition-niee"></a>
+     * **369.3 / 194.3 / 483.3 (task-197) — « *If your score is NOT within 3 points of the Victory Score, I enter ready* »**
+     * (`Corrupted Dragon`) : la grammaire écrit la négation en `logical: not` autour d'UN membre, et la
+     * négation est une composition ({@see Not}) — le membre se lit par le lecteur de sa nature, puis sa
+     * réponse est inversée à l'instant de l'entrée. Une négation à plusieurs membres garde son refus.
+     *
+     * @param array<string, mixed>|null $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function predicateOf(?array $node, PrintedCharacteristics $printed): BoardPredicate
+    {
+        if (($node['kind'] ?? null) === 'logical' && ($node['op'] ?? null) === 'not') {
+            $members = is_array($node['conditions'] ?? null) ? array_values($node['conditions']) : [];
+
+            if (count($members) !== 1 || !is_array($members[0])) {
+                throw self::refuse('condition:logical:not:'.count($members));
+            }
+
+            /** @var array<string, mixed> $member */
+            $member = $members[0];
+
+            return new Not(self::predicateOf($member, $printed));
+        }
 
         try {
             if (ExistenceConditionShape::reads($node)) {

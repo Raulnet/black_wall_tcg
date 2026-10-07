@@ -111,6 +111,9 @@ final class EntryStateShapeTest extends KernelTestCase
         // 824.1.b.1 (task-179) — le Replacement d'entrée d'un `[Level 3]`, lu par le lecteur unique des
         // seuils d'XP (`EntryStateShape` `#un-seuil-dxp`).
         yield 'Scorchclaw' => ['unl-016-219'];
+        // 369.3 / 194.3 / 483.3 (task-197) — « *If your score is NOT within 3 points of the Victory Score, I enter
+        // ready* » : la négation d'un membre (`EntryStateShape` `#une-condition-niee`).
+        yield 'Corrupted Dragon' => ['ven-091-166'];
     }
 
     /**
@@ -196,47 +199,31 @@ final class EntryStateShapeTest extends KernelTestCase
     }
 
     /**
-     * **Une condition que la task-84 ne lit pas refuse par SON nom**, jamais sous `replacement` —
-     * et chacune dit le travail qui l'ouvrirait.
+     * **Une condition que ce lecteur ne lit pas refuse par SON nom**, jamais sous `replacement`.
      *
-     * @return iterable<string, array{string, string}>
+     * Le corpus n'en porte plus aucune depuis la task-197 : `Direwing` (task-122), `Shadow Assassin` (task-194),
+     * `Shadow Watcher` (task-180) et `Corrupted Dragon` (task-197, `#une-condition-niee`) l'ont quittée. Le refus
+     * reste tenu sur une forme SYNTHÉTIQUE — la négation de DEUX membres, que la grammaire n'écrit pas et que la
+     * composition ne sait pas dire.
      */
-    public static function refusedConditions(): iterable
+    public function test_a_condition_this_reader_cannot_read_is_named(): void
     {
-        // **Task-122** : `Direwing` (« *if you control another Dragon* ») a QUITTÉ cette liste — un
-        // TAG du corpus (150.2) décrit sa population aussi bien qu'un type, et
-        // {@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation} le lit sur la
-        // couche 0. Ce qui reste d'une existence est ce qu'aucun balayage du Board ne borne, et
-        // `Shadow Assassin` en est le cas le plus net : sa population est dans une ZONE.
-        //
-        // Task-194 : `Shadow Assassin` (« *if you have a card with my name in your trash* ») est LUE —
-        // `ExistenceConditionShape` `#ton-trash` ; elle quitte cette liste.
-        // « *If your score is not within 3 points of the Victory Score, I enter ready* » — une condition NIÉE
-        // (`logical: not`), que ce lecteur ne compose pas.
-        yield 'Corrupted Dragon' => ['ven-091-166', 'condition:logical'];
-        // « *if you have two or more other units in your base* » — la ZONE nommée, que le balayage
-        // du Board ne borne pas.
-        // Task-180 : `Shadow Watcher` (« *if a friendly unit died during your Beginning Phase this
-        // turn* ») a QUITTÉ cette liste — la phase d'un fait est notée au registre du tour
-        // (schéma 1.77, `TurnLedger` `#la-phase-dun-fait`).
-    }
-
-    #[DataProvider('refusedConditions')]
-    public function test_a_condition_this_reader_cannot_read_is_named(string $cardId, string $detail): void
-    {
-        $ability = self::entryAbility($cardId);
+        $ability = self::entryAbility('ven-091-166');
 
         self::assertNotNull($ability);
+        $not = $ability['watchedEvent']['filters'][0];
+        $not['conditions'][] = $not['conditions'][0];
+        $ability['watchedEvent']['filters'][0] = $not;
 
         try {
             EntryStateShape::read($ability, self::printed());
         } catch (EffectNotCompilable $refusal) {
-            self::assertSame('replacement:entered_board:' . $detail, $refusal->detail);
+            self::assertSame('replacement:entered_board:condition:logical:not:2', $refusal->detail);
 
             return;
         }
 
-        self::fail(sprintf('« %s » porte une condition que ce lecteur ne sait pas lire', $cardId));
+        self::fail('une négation à deux membres porte une condition que ce lecteur ne sait pas lire');
     }
 
     /**

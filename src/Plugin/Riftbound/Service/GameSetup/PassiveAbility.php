@@ -287,6 +287,9 @@ final class PassiveAbility
     /** 054.2 — l'identifiant que la grammaire range en accord (`#un-only-range-en-accord`). */
     private const PLAY_UNITS_TO_BASE = 'play_units_to_base';
 
+    /** 103.2.b — le droit de construction que `#une-regle-de-construction` lit (`Spiderling`, task-197). */
+    private const ANY_NUMBER_OF_COPIES = 'any_number_of_copies_in_deck';
+
     /** 359.3.f.1 / 141.1.a.1 — « *here* » : la MÊME Location que la source de la capacité. */
     private const HERE = 'is_at_my_battlefield';
 
@@ -667,6 +670,10 @@ final class PassiveAbility
 
         $grants = [];
         foreach ($steps as $step) {
+            if ($condition === null && self::isADeckBuildingRule($step)) {
+                continue;
+            }
+
             $grants[] = self::grantedPermissionOf($step, $condition);
         }
 
@@ -911,6 +918,28 @@ final class PassiveAbility
         }
 
         return $restrictions;
+    }
+
+    /**
+     * <a id="une-regle-de-construction"></a>
+     * **002 / 103.2.b — « *Your deck can have any number of cards named Spiderling* »** (`Spiderling`,
+     * task-197) : une règle de CONSTRUCTION que la carte écrit contre la 103.2.b (trois exemplaires d'un
+     * nom), et que la 002 lui laisse dire. Elle ne fait rien en partie — le deck est déjà construit
+     * quand la partie commence —, donc ce pas n'ajoute AUCUN accord et la carte entre comme une passive
+     * sans effet propre, la stance de `[Unique]` (169) et de {@see restatesTheBuffRule()}. La légalité
+     * du deck la lit sur le texte imprimé ({@see \App\Plugin\Riftbound\Service\RiftboundDeckLegality}
+     * `UNLIMITED_COPIES_MARKER`). La forme est bornée exactement — le droit, aucune condition, une durée
+     * permanente — et toute autre garde son refus par son nom.
+     *
+     * @param array<string, mixed> $step
+     */
+    private static function isADeckBuildingRule(array $step): bool
+    {
+        $duration = $step['duration'] ?? null;
+
+        return ($step['permissionId'] ?? null) === self::ANY_NUMBER_OF_COPIES
+            && is_array($duration) && ($duration['kind'] ?? null) === 'permanent'
+            && ($duration['condition'] ?? null) === null;
     }
 
     /**

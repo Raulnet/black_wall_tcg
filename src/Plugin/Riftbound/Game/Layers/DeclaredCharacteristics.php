@@ -380,6 +380,12 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return $this->restrictionsByCardId[$cardId] ?? [];
     }
 
+    /** 370.1.b — un scénario déclaré ne remplace aucune instruction (`PrintedCharacteristics::chosenReplacements()`). */
+    public function chosenReplacements(string $cardId): array
+    {
+        return [];
+    }
+
     /** 369.1 — un scénario déclaré ne remplace aucune procédure (`PrintedCharacteristics::procedureReplacements()`). */
     public function procedureReplacements(string $cardId): array
     {

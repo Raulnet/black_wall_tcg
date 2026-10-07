@@ -2907,6 +2907,14 @@ final readonly class RiftboundPlayCardAction
             );
         }
 
+        // 440.3.a (task-197) — « *you may [Burn 1] to …* » (`RiftboundEffectCompiler` `#you-may-burn`) : rien à
+        // désigner, rien d'impayable (440.4) — payé dans ce MÊME pas, et la capacité se finalise.
+        if ($first->effect === ExecutableEffect::Burn) {
+            $this->playCard->payBurnedBaseCost($board, $item, (int) $first->amount);
+
+            return null;
+        }
+
         $due = (int) $compilation->baseCost->steps[0]->amount;
         $opened = $this->playCard->openBaseCost($board, $item, $compilation->baseCost);
 

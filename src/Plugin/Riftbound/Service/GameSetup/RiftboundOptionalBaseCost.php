@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -259,7 +260,11 @@ final readonly class RiftboundOptionalBaseCost
             $item->sourceAbilitySection,
         )->baseCost;
 
-        return $baseCost === null ? 0 : (int) $baseCost->steps[0]->amount;
+        // 440.3.a (task-197) — « *you may [Burn 1] to …* » ne défausse rien : un Burn se paie toujours
+        // (440.4, Burn Out compris), donc seule la défausse borne l'offre.
+        return $baseCost === null || $baseCost->steps[0]->effect !== ExecutableEffect::Discard
+            ? 0
+            : (int) $baseCost->steps[0]->amount;
     }
 
     /**

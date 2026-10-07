@@ -126,6 +126,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, list<\App\Plugin\Riftbound\Game\Layers\ProcedureReplacement>> 369.1 — les procédures remplacées */
     private array $procedureCache = [];
 
+    /** @var array<string, list<\App\Plugin\Riftbound\Game\Layers\ChosenReplacement>> 370.1.b — les instructions remplacées */
+    private array $chosenCache = [];
+
     /** @var array<string, list<LevelGrant>> 824.1.b.1 — ce que le `[Level N]` accorde, et sous quel seuil */
     private array $levelCache = [];
 
@@ -341,6 +344,12 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 continue;
             }
 
+            // 370.1.b (task-197) — un Replacement « *that chooses me* » n'accorde rien en continu : il est lu à
+            // l'instruction par `chosenReplacements()`.
+            if (ChosenReplacementShape::reads($ability)) {
+                continue;
+            }
+
             try {
                 $grants = [...$grants, ...EmpoweredAbility::grantsIn($ability)];
             } catch (EffectNotCompilable) {
@@ -418,6 +427,36 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      * 369.1 / 370.1.b (task-195) — {@see ProcedureReplacementShape}, le lecteur du compilateur ; `[]` pour une
      * forme qu'il refuse (la carte n'est alors pas jouable).
      */
+    /**
+     * **370.1.b — les Replacements « *that chooses me* » de cette carte**, lus par le lecteur du compilateur
+     * ({@see ChosenReplacementShape}), même mémoire par `cardId` ; une forme illisible ne remplace rien.
+     */
+    public function chosenReplacements(string $cardId): array
+    {
+        if (isset($this->chosenCache[$cardId])) {
+            return $this->chosenCache[$cardId];
+        }
+
+        $artifact = $this->cardAst->read($cardId);
+        $replacements = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !ChosenReplacementShape::reads($ability)) {
+                continue;
+            }
+
+            try {
+                $replacements[] = ChosenReplacementShape::read($ability);
+            } catch (EffectNotCompilable) {
+                $replacements = [];
+
+                break;
+            }
+        }
+
+        return $this->chosenCache[$cardId] = $replacements;
+    }
+
     public function procedureReplacements(string $cardId): array
     {
         if (isset($this->procedureCache[$cardId])) {

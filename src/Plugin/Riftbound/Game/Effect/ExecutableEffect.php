@@ -1050,6 +1050,11 @@ enum ExecutableEffect: string implements CompiledInstruction
             // HUITIÈME. `TurnDraw::forSeat()` prend le siège en paramètre, donc le joueur désigné
             // pioche dans SON deck — relu pour ça.
             self::Draw,
+            // 416 (task-197) — « *They recycle that card* » (`Decree of Strength`) : la NEUVIÈME. Le recyclage
+            // d'une carte désignée la pose sous le Main Deck de son PROPRIÉTAIRE (416.1, `recycleDesignated()`,
+            // `recycleTarget()`), qui est le joueur désigné quand la carte vient de sa main ; le reste d'un lot
+            // (`recycleTheRest()`) part sous le deck du siège qui accomplit — relu pour ça.
+            self::Recycle,
             self::Discard, self::Burn, self::GainPoint, self::CreateObject, self::Reveal => true,
             default => false,
         };

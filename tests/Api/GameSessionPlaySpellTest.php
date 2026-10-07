@@ -80,6 +80,11 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * paying this spell's cost* » est lu comme un fait du coût (`RiftboundDeflectCost` `#ignorer-en-payant`),
      * donc Decree of Insight compile, et sa cible la range sous `no_legal_choice`.
      *
+     * <a id="elle-a-change-197"></a>
+     * **`Wild Claw` (ven-089-166) a remplacé `Decree of Strength` (ven-085-166) le 2026-10-07** (task-197) : « *They
+     * recycle that card* » est accompli par le joueur désigné (411.1), donc Decree of Strength compile ; Wild Claw
+     * garde son refus (le « *do this* » d'un sort) et ne cible rien.
+     *
      * <a id="elle-a-change-158"></a>
      * **Il a remplacé `Bullet Time` (ogn-268-298) le 2026-09-24** (task-158) : « *Pay any amount of
      * [A]* » est une porte au montant choisi (`CostGatedInstruction` `#un-montant-choisi`), donc
@@ -101,7 +106,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * Celle-ci ne CIBLE rien, donc elle ne peut jamais glisser vers `no_legal_choice` : le seul
      * chemin par lequel elle changerait de couche est un exécuteur pour `shortfall`.
      */
-    private const UNPLAYABLE_SPELL = 'ven-085-166';
+    private const UNPLAYABLE_SPELL = 'ven-089-166';
 
     /**
      * `Progress Day` — 6 Energy + 1 Power Mind, « Draw 4 », et **aucun mot-clef**.

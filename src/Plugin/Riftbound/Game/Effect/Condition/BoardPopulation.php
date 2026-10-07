@@ -119,6 +119,16 @@ final readonly class BoardPopulation
         }
 
         $found = [];
+        // 740.1.a (task-197) — « *each OTHER unit* » posé par la contrainte elle-même
+        // (`DerivedAmountShape` `#lautre-du-meme-nom`) : la source, seule forme qu'un balayage sans table
+        // de désignations sache lire. Une exclusion d'une cible désignée LÈVE plutôt que d'être ignorée.
+        if ($requirement->excludes !== null) {
+            if ($requirement->excludes->ofStep !== null || $requirement->excludes->eventObject) {
+                throw new \LogicException('Rule 359.3.e.14: a board sweep excludes the source only.');
+            }
+
+            $excludesSubject = true;
+        }
 
         foreach ($this->candidates($game, $requirement, $seatIndex) as $candidate) {
             if ($excludesSubject && $candidate->instanceId === $subject) {

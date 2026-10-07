@@ -265,6 +265,15 @@ interface PrintedCharacteristics
     public function procedureReplacements(string $cardId): array;
 
     /**
+     * **369.1 / 370.1.b / 355.9 — les instructions qu'un item qui CHOISIT cette carte voit remplacées** (task-197,
+     * {@see ChosenReplacement} `#remplacer-ce-qui-me-choisit`), `[]` pour une carte qui n'en porte aucune ou dont la
+     * forme ne se lit pas — ne rien remplacer est le côté sûr, la carte étant refusée par ailleurs.
+     *
+     * @return list<ChosenReplacement>
+     */
+    public function chosenReplacements(string $cardId): array;
+
+    /**
      * <a id="ce-quelle-accorde"></a>
      * **363 / 355.2.b / 144.4 — ce que la passive de cette carte ACCORDE, et à qui.**
      *

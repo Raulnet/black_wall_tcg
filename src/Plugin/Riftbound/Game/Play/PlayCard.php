@@ -1981,6 +1981,19 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="bruler-pour-payer"></a>
+     * **383.3.b.1 / 440.3.a — le coût de base « *[Burn N]* »**, payé sans rien demander (task-197).
+     *
+     * Le contrôleur de la capacité brûle N cartes du dessus de son Main Deck (440.1) : le MÊME geste qu'un
+     * Burn d'effet, crié une fois après le dernier déplacement (440.1.a), Burn Out compris (440.4) — un
+     * coût qui se paie toujours, donc jamais un retrait ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor::burnAsCost()}).
+     */
+    public function payBurnedBaseCost(Boardgame $game, ChainItem $item, int $amount): void
+    {
+        $this->effects->burnAsCost($game, $item->controllerIndex, $amount);
+    }
+
+    /**
      * <a id="recycler-la-source"></a>
      * **383.3.b.1 / 416.3 — le coût de base « *Recycle me* »**, payé sans rien demander (task-149).
      *

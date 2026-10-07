@@ -274,6 +274,9 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-079-166',
             'ven-084-166',
             'ven-084a-166',
+            // 369.1 / 370.1.b (task-197) — `Gangplank, Naval` : son `[Empower]` était offrable, et c'est son
+            // Replacement « *that chooses me* » qui la retenait (`EffectExecutor` `#remplacer-ce-qui-me-choisit`).
+            'ven-086-166',
             // 439.2 (task-123) — `Hextech Disc` : son `[Empowered]` joue un « *3 [M] Mech unit
             // token* », qu'aucune carte du corpus ne décrit. Elle entre par l'identité SYNTHÉTIQUE
             // du token et non par son coût, ce qui la distingue des sept entrantes ci-dessus.
@@ -297,6 +300,7 @@ final class RiftboundUseRestrictionTest extends TestCase
             // qui les tenait dehors et non leur mot-clef.
             'ven-136-166',
             'ven-136a-166',
+            'ven-181-166',
             'ven-187-166',
             'ven-188-166',
         ], array_keys($executable), 'rule 828.1.b.1 : leur Dependent Ability compile (`#le-zero-a-rougi`)');

@@ -126,6 +126,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->permissionRestrictions($cardId);
     }
 
+    /** 370.1.b — les instructions remplacées, DÉLÉGUÉES et non comptées. */
+    public function chosenReplacements(string $cardId): array
+    {
+        return $this->inner->chosenReplacements($cardId);
+    }
+
     /** 369.1 — les procédures remplacées, DÉLÉGUÉES et non comptées. */
     public function procedureReplacements(string $cardId): array
     {

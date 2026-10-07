@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\ChosenReplacementShape;
 use App\Plugin\Riftbound\Service\GameSetup\CostModifierShape;
 use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\EmpoweredAbility;
@@ -242,7 +243,10 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
                         && EmpoweredAbility::triggeredIn($ability) === null
                         // task-195 — une remise sous `[Empowered] >` est lue par le coût, pas par les
                         // accords (`EmpoweredAbility` `#lenveloppe`).
-                        && !CostModifierShape::isCostAbility($ability));
+                        && !CostModifierShape::isCostAbility($ability)
+                        // task-197 — un Replacement « *that chooses me* » est lu à l'instruction, pas par les
+                        // accords (`ChosenReplacementShape`, `EffectExecutor` `#remplacer-ce-qui-me-choisit`).
+                        && !ChosenReplacementShape::reads($ability));
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {

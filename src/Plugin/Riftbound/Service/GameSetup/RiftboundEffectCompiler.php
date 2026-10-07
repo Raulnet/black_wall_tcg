@@ -3038,6 +3038,15 @@ final readonly class RiftboundEffectCompiler
             return null;
         }
 
+        // 369.1 / 370.1.b / 355.9 (task-197) — « *[Empowered][>] If a spell or ability that chooses me would stun me,
+        // give me -[M], or return me to hand, give me +3 [M] instead* » (`Gangplank, Naval`) : un Replacement
+        // d'INSTRUCTION sous l'enveloppe, relu à l'instruction ({@see ChosenReplacementShape}).
+        if (ChosenReplacementShape::reads($ability)) {
+            ChosenReplacementShape::read($ability);
+
+            return null;
+        }
+
         $triggered = EmpoweredAbility::triggeredIn($ability);
 
         if ($triggered === null) {
@@ -3871,6 +3880,20 @@ final readonly class RiftboundEffectCompiler
                 ];
             }
 
+            // <a id="you-may-burn"></a>
+            // 383.3.a + 440.3.a (task-197) — « *you may [BURN 1] to give me +1 [M]* » (`Shadow Order Disciple`) :
+            // la forme de `#you-may-discard`, un oui/non sans prix d'abord puis le coût de base qu'il ouvre.
+            // Le Burn ne DÉSIGNE rien (440.1, le dessus du Main Deck du contrôleur) et se paie toujours —
+            // « *as many as possible* », Burn Out compris (440.4, 431) —, donc il ne pose aucune question :
+            // il est payé dans le pas de finalisation (`RiftboundPlayCardAction::baseCostStep()`).
+            if (is_array($cost) && ($cost['kind'] ?? null) === ExecutableEffect::Burn->value) {
+                return [
+                    new CompiledEffect([$this->burnCostStep($cost)]),
+                    new ActivationCosts(new CardCost(0, 0)),
+                    $node['then'] ?? null,
+                ];
+            }
+
             return [null, $this->optionalBaseCost($cost), self::pricedByTheBaseCost($node['then'] ?? null)];
         }
 
@@ -4303,6 +4326,10 @@ final readonly class RiftboundEffectCompiler
             // Deck de son propriétaire (416.1.c). « *Recycle me* » est l'autre forme
             // (`paysWithItself()`, `#recycle-me`).
             ExecutableEffect::Recycle->value => ExecutableEffect::Recycle,
+            // 442.1 / 355.12 (task-197) — « *you may disempower SOMETHING you control to …* » (`Profiteer`) :
+            // la CINQUIÈME famille, un objet Empowered du Board désigné puis privé de son état
+            // (`#desempouvoir-pour-payer`). « *Disempower me* » est l'autre forme (`paysWithItself()`).
+            ExecutableEffect::Disempower->value => ExecutableEffect::Disempower,
             default => null,
         };
     }
@@ -4811,6 +4838,45 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="desempouvoir-pour-payer"></a>
+     * **442.1.a / 355.12 — le coût « *disempower something you control* » ne désigne qu'un objet EMPOWERED**
+     * (`Profiteer`, task-197).
+     *
+     * ```
+     * 442.1.a.   Disempowering affects only cards that are currently Empowered.
+     * 442.1.a.1. Game effects that instruct a player to Disempower a card that is not currently Empowered
+     *            will do nothing.
+     * ```
+     *
+     * Un coût s'accomplit ou ne s'accomplit pas : désigner un objet qui n'est pas Empowered ferait payer
+     * un geste qui ne fait rien, donc « *to empower …* » suivrait un prix nul. L'état est posé sur la
+     * désignation comme la carte le sous-entend, et la population sans type est celle de
+     * `#quelque-chose-dexhausted` (« *something* » : unité, gear, rune, légende — la 441.2 rend l'état
+     * propre aux objets du Board). Un objet qui a perdu l'état avant la résolution ne paie rien
+     * ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#payer-la-designation`).
+     *
+     * @param array<string, mixed> $designation
+     *
+     * @return array<string, mixed>
+     */
+    private static function disempoweredDesignation(array $designation): array
+    {
+        $target = is_array($designation['target'] ?? null) ? $designation['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $named = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+
+        if (!in_array(TargetState::Empowered->value, $named, true)) {
+            $named[] = TargetState::Empowered->value;
+        }
+
+        $filter['namedConditions'] = $named;
+        $target['filter'] = $filter;
+        $designation['target'] = $target;
+
+        return $designation;
+    }
+
+    /**
      * <a id="une-seule-designation"></a>
      * **La part d'un coût — simple ou COMPOSÉ — qui DÉSIGNE**, ou `null` quand aucune ne le fait.
      *
@@ -5105,6 +5171,25 @@ final readonly class RiftboundEffectCompiler
         // 355.9 — un coût de défausse ne vise personne : `EffectStep` le vérifie lui-même
         // (`#coherence`), `discard` ne demandant pas de cible mais une désignation en main.
         return new EffectStep(ExecutableEffect::Discard, amount: $value);
+    }
+
+    /**
+     * **440.2 — le `[Burn N]` d'un coût de base**, en un pas exécutable (`#you-may-burn`, task-197).
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function burnCostStep(array $cost): EffectStep
+    {
+        $amount = is_array($cost['amount'] ?? null) ? $cost['amount'] : [];
+        $value = ($amount['kind'] ?? null) === 'constant' ? ($amount['amount'] ?? null) : null;
+
+        if (!is_int($value) || $value < 1) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:optional:burn:amount');
+        }
+
+        return new EffectStep(ExecutableEffect::Burn, amount: $value);
     }
 
     /**
@@ -8704,6 +8789,11 @@ final readonly class RiftboundEffectCompiler
         // est un MODE, SYNTHÉTISÉ en nœud `choice` que la ligne d'en dessous lit comme les autres
         // ({@see OptionChoiceShape} `#un-mode-a-un-autre-siege`, task-148).
         $node = OptionChoiceShape::synthesize($node);
+
+        // 359.3.e.14 (task-197) — « *give THE friendly unit +2 [M]* » : l'article défini renvoie au `choose`
+        // de même filtre, réécrit en référence à sa liaison avant tout aplatissement
+        // ({@see DefiniteReferenceShape} `#le-designe-par-son-role`).
+        $node = DefiniteReferenceShape::resolve($node);
 
         // 355.3 — les modes se lisent AVANT tout aplatissement, parce que ce qu'ils choisissent est
         // l'effet ENTIER et non un pas de plus (`ModeQuestion` `#pourquoi-pas-un-pas`).
@@ -13431,7 +13521,7 @@ final readonly class RiftboundEffectCompiler
                 requirement: $designated === ExecutableEffect::SpendBuff
                     ? $this->spentBuffRequirement($designation, 'cost_gated:resolution:spend_buff')
                     : $this->requirement(
-                        $designation,
+                        $designated === ExecutableEffect::Disempower ? self::disempoweredDesignation($designation) : $designation,
                         'target',
                         'cost_gated:resolution:' . $designated->value,
                         bindings: $bindings,
