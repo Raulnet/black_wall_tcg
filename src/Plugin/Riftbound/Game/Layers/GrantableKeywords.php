@@ -74,6 +74,8 @@ final class GrantableKeywords
         AssignmentKeyword::class,
         TriggeredKeyword::class,
         AdditionalCostKeyword::class,
+        // 829 (task-198) — `[Flow]` accordé à une carte du Trash (`AlternateCostKeyword` `#la-septieme-famille`).
+        AlternateCostKeyword::class,
     ];
 
     /**

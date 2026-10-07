@@ -1256,13 +1256,19 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-095-166',
         'ven-096-166',
         'ven-097-166',
+        'ven-099-166',
         'ven-100-166',
+        'ven-101-166',
         // 427.2 (task-170) — `Ravenbloom Prefect`, « *you may banish me* » (`ActivationCost::Banish`).
         'ven-102-166',
+        'ven-104-166',
+        'ven-108-166',
         // **185.1 (task-145)** — `is_token` entre dans `TargetState` : deux entrantes par ricochet.
         'ven-109-166',
         'ven-110-166',
         'ven-110a-166',
+        'ven-112-166',
+        'ven-112a-166',
         'ven-118-166',
         'ven-120-166',
         'ven-122-166',
@@ -1977,11 +1983,17 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-095-166',
         'ven-096-166',
         'ven-097-166',
+        'ven-099-166',
         'ven-100-166',
+        'ven-101-166',
         'ven-102-166',
+        'ven-104-166',
+        'ven-108-166',
         'ven-109-166',
         'ven-110-166',
         'ven-110a-166',
+        'ven-112-166',
+        'ven-112a-166',
         'ven-116-166',
         'ven-118-166',
         'ven-120-166',
@@ -3158,7 +3170,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // something here* » décrit une population par sa seule Location (355.10.b) et sans
             // aucune classification, donc le refus tombe une couche plus bas que le `disempower`
             // retardé que le cadrage annonçait.
-            'targeting_effect:optional:empower:filter:no_type' => 1,
             // `targeting_effect:optional:exhaust:determiner:self` (2) a disparu le 2026-10-01 (task-170) :
             // `Blade Dancer` ×2 — « *you may exhaust me AND pay [A]* » est UN coût de base optionnel
             // (`RiftboundEffectCompiler` `#le-may-porte-les-deux-couts`), et elle ENTRE.
@@ -3255,7 +3266,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // **task-125** — `:suspends` perd `move` : deux questions au même rang sont
             // SÉQUENTIELLES, donc rien n'est niché dans rien. `unl-133-219` bute désormais plus
             // profond, sur le `determiner: self` de son propre `stun`.
-        ], $tally, '383.3.a.3 — dix-sept lignes nommées (task-196 : `Noxian Demolitionist` est sortie), et pas un `optional` nu qui survivrait');
+        ], $tally, '383.3.a.3 — seize lignes nommées (task-198 : `Tornado Warrior` est sortie), et pas un `optional` nu qui survivrait');
 
         // 51 → 46 avec la task-83, et c'est le SECOND mouvement de ce compteur qui descende —
         // le premier (task-78) faisait disparaître un nœud, celui-ci fait entrer des CARTES : le
@@ -3339,7 +3350,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **16 → 15 le 2026-10-07 (task-187)** : `Abandoned Hall` ENTRE (190.6.c).
         // **15 → 14 le 2026-10-08 (task-196)** : `Noxian Demolitionist` ENTRE (`TargetCostBound`
         // `#sous-la-might-de-la-source`).
-        self::assertSame(14, $counted, 'la somme est CLOSE : 14 depuis que Noxian Demolitionist entre (task-196, −1), 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
+        // **14 → 13 le 2026-10-08 (task-198)** : `Tornado Warrior` ENTRE (« *something here* », `#quelque-chose-ici`).
+        self::assertSame(13, $counted, 'la somme est CLOSE : 13 depuis que Tornado Warrior entre (task-198, −1), 14 depuis que Noxian Demolitionist entre (task-196, −1), 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
     }
 
     /**

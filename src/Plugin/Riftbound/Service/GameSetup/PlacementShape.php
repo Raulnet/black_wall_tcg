@@ -81,6 +81,16 @@ final readonly class PlacementShape
          * l'origine s'élargit au Board ({@see TargetRequirement} `#la-zone-ou-le-board`).
          */
         public bool $originAlsoOnBoard = false,
+        /**
+         * <a id="tous-les-trashes"></a>
+         * **108.2.a / 127.1 (task-198) — « *Return up to 2 units FROM TRASHES to their owners' hands* »**
+         * (`Shadows of the Past`) : une origine `trash` sans propriétaire nomme le Trash de CHAQUE
+         * joueur (108.2.a : « *Each player has their own Trash* ») — la population de
+         * {@see \App\Plugin\Riftbound\Game\Play\TargetRequirement} `#toutes-les-zones`, que le
+         * recyclage de la task-156 lit déjà. Chaque carte rejoint la zone de SON propriétaire
+         * ({@see \App\Plugin\Riftbound\Game\Action\PlaceInZone} `#le-proprietaire-et-jamais-le-controleur`).
+         */
+        public bool $originEveryOwner = false,
     ) {
     }
 
@@ -150,7 +160,12 @@ final readonly class PlacementShape
             );
         }
 
-        return new self(self::destinationOf($node, $effectId), $origin, self::alsoOnBoard($node, $effectId, $origin));
+        return new self(
+            self::destinationOf($node, $effectId),
+            $origin,
+            self::alsoOnBoard($node, $effectId, $origin),
+            $origin === TargetZone::Trash && self::hasNoOwner($node['fromZone']),
+        );
     }
 
     /**
@@ -272,10 +287,24 @@ final readonly class PlacementShape
 
         // 740.1.a — « *your trash* », « *your hand* » : la zone est celle du contrôleur, et aucune
         // carte du corpus n'en désigne une autre. Un rôle de plus serait une population que rien
-        // n'a mesurée.
-        self::assertOwner($from, $effectId, 'from:' . $zoneId);
+        // n'a mesurée. 108.2.a (task-198) — « *from trashes* » : un Trash SANS propriétaire est
+        // celui de chaque joueur (`#tous-les-trashes`) ; toute autre zone sans propriétaire garde
+        // son refus.
+        if ($zone !== TargetZone::Trash || !self::hasNoOwner($from)) {
+            self::assertOwner($from, $effectId, 'from:' . $zoneId);
+        }
 
         return $zone;
+    }
+
+    /**
+     * 108.2.a — la clause de zone ne nomme AUCUN propriétaire (« *from trashes* »).
+     *
+     * @param array<string, mixed> $clause
+     */
+    private static function hasNoOwner(array $clause): bool
+    {
+        return ($clause['owner'] ?? null) === null;
     }
 
     /**

@@ -879,7 +879,11 @@ final class ModifierGrantParser
             // COST-typed parameter in KeywordDictionary.json - checked only
             // for these two ids so a hypothetical future "[Shield] equal
             // to..." (not evidenced) would never be silently misread.
-            if (in_array($normalized, ['repeat', 'accelerate'], true)) {
+            //
+            // "give a spell in your trash [FLOW] equal to its cost this turn" (Kennen, Storm of
+            // Shuriken ven-113-166) - rule 829.1.c: "Flow is formatted 'Flow [Cost]'", the third
+            // COST-parameter keyword. The phrase was dropped here without trace (schema 2.173).
+            if (in_array($normalized, ['repeat', 'accelerate', 'flow'], true)) {
                 $costPhraseLen = $this->matchEqualToItsCost($words, $i);
                 if ($costPhraseLen > 0) {
                     $grantedCost = $target['reference'] ?? ['role' => 'self'];

@@ -3982,9 +3982,21 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function grantableKeywordsWithoutAReader(): iterable
     {
-        foreach (['repeat', 'flow'] as $keywordId) {
+        foreach (['repeat'] as $keywordId) {
             yield $keywordId => [$keywordId];
         }
+    }
+
+    /**
+     * **829 / 477.2 (task-198) — `flow` a quitté la liste ci-dessus** : `AlternateCostKeyword` est sa famille et
+     * l'offre du Trash son lecteur (`Kennen, Storm of Shuriken`). Un accord qui ne dit pas « *equal to its cost* »
+     * (le coût IMPRIMÉ de la carte, CardAst 2.173 `grantedCost`) n'a rien à jouer et garde un refus nommé.
+     */
+    public function test_a_granted_flow_without_its_cost_is_refused_by_its_name(): void
+    {
+        $this->artifact('grant', [$this->spellEffect($this->grantKeyword('flow', null))]);
+
+        $this->assertRefused('grant', EffectCompilationRefusal::UnsupportedNode, 'grant_keyword:flow:cost');
     }
 
     /**
@@ -5899,12 +5911,13 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('nowhere', EffectCompilationRefusal::UnsupportedEffect, 'place_in_zone:to:main_deck:position:none');
 
         // 740.1.a — une zone d'origine dont le propriétaire n'est ni le contrôleur ni celui d'un
-        // objet lié : c'est la forme de `Shadows of the Past`, dont la grammaire perd la clause.
+        // objet lié. « *from trashes* » (`Shadows of the Past`) est lue depuis la task-198 (108.2.a,
+        // `PlacementShape` `#tous-les-trashes`) ; une MAIN sans propriétaire garde le refus.
         $this->artifact('shadows', [$this->spellEffect(array_merge(
-            $this->placement('return', 'unit', 'trash', ['zoneId' => 'hand', 'owner' => ['role' => 'controller']]),
-            ['fromZone' => ['zoneId' => 'trash', 'owner' => null]],
+            $this->placement('return', 'unit', 'hand', ['zoneId' => 'hand', 'owner' => ['role' => 'controller']]),
+            ['fromZone' => ['zoneId' => 'hand', 'owner' => null]],
         ))]);
-        $this->assertRefused('shadows', EffectCompilationRefusal::UnsupportedEffect, 'return:from:trash:owner:none');
+        $this->assertRefused('shadows', EffectCompilationRefusal::UnsupportedEffect, 'return:from:hand:owner:none');
 
         // 355.3 — deux « top or bottom » sur un même effet : rien ne dirait si les deux cartes vont
         // au même bout, et un mode tranche l'effet ENTIER.

@@ -530,7 +530,26 @@ final class CostClauseParser
     {
         $targetMatch = $this->targetParser->parse($words);
 
-        return $targetMatch !== null ? ['kind' => 'banish', 'target' => $targetMatch['target']] : null;
+        if ($targetMatch === null) {
+            return null;
+        }
+
+        // "banish a card FROM ANY TRASH to give a unit [Assault 2]" (Gust Monk ven-101-166) - rule
+        // 427.1: a card is banished "from any other zone", so the zone is half of the cost, and
+        // the target phrase stops before "from …" exactly as it does for parseRecycle above. The
+        // trailer was dropped here without trace. "any trash" names EVERY player's Trash (108.2.a,
+        // "Each player has their own Trash") - the ownerless zone that "from trashes" already
+        // writes for Forge of the Future (ogn-212-298); "your trash" keeps the controller's.
+        $target = $targetMatch['target'];
+        $at = $targetMatch['consumed'];
+
+        if (array_slice($words, $at) === ['from', 'any', 'trash']) {
+            $target['zone'] = ['zoneId' => 'trash', 'owner' => null];
+        } else {
+            $target['zone'] ??= $this->sourceZone($words, $at);
+        }
+
+        return ['kind' => 'banish', 'target' => $target];
     }
 
     /** @param list<string> $words words after "channel" */

@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.172"
+                "2.173"
             ]
         },
         "cardId": {
@@ -3302,7 +3302,7 @@
                             "type": "null"
                         }
                     ],
-                    "$comment": "Added (schema 2.74) for grantedKeywordId='repeat'/'accelerate' specifically - unlike Shield/Deflect/Predict (a plain NUMBER parameter, carried in 'amount'), KeywordDictionary.json's own 'repeat'/'accelerate' entries declare a 'cost'-typed parameter (rule 820/805's Optional Additional Cost), which 'amount' (a numeric ValueNode) cannot represent. A single-or-array ResourceCostNode (Syndra, Transcendent-style hypothetical fixed grant: 'your spells have [Repeat] [2][Chaos]') for a LITERALLY PRINTED cost. A ReferenceNode instead for 'equal to its [base] cost' (Temporal Portal sfd-078-221, unl-216-219): rather than decomposing into ResourceCostNode fields with a dynamically-copied DOMAIN (which ResourceCostNode.domain, a fixed enum, cannot express - the referenced spell's domain isn't known until it's actually played), this is a WHOLESALE 'copy this object's own printed cost verbatim' reference, the same wholesale-reference idea as ModifierEffectNode.copySource/CostModifierNode.linkedCostBinding rather than a third way to decompose a cost. Null for every other grantedKeywordId, and for 'repeat'/'accelerate' grants that happen to need no parameter at all (not evidenced in the corpus, but schema-legal)."
+                    "$comment": "Added (schema 2.74) for grantedKeywordId='repeat'/'accelerate' specifically - unlike Shield/Deflect/Predict (a plain NUMBER parameter, carried in 'amount'), KeywordDictionary.json's own 'repeat'/'accelerate' entries declare a 'cost'-typed parameter (rule 820/805's Optional Additional Cost), which 'amount' (a numeric ValueNode) cannot represent. A single-or-array ResourceCostNode (Syndra, Transcendent-style hypothetical fixed grant: 'your spells have [Repeat] [2][Chaos]') for a LITERALLY PRINTED cost. A ReferenceNode instead for 'equal to its [base] cost' (Temporal Portal sfd-078-221, unl-216-219): rather than decomposing into ResourceCostNode fields with a dynamically-copied DOMAIN (which ResourceCostNode.domain, a fixed enum, cannot express - the referenced spell's domain isn't known until it's actually played), this is a WHOLESALE 'copy this object's own printed cost verbatim' reference, the same wholesale-reference idea as ModifierEffectNode.copySource/CostModifierNode.linkedCostBinding rather than a third way to decompose a cost. Since schema 2.173 (task-198) also for grantedKeywordId='flow' (rule 829.1.c, 'Flow is formatted Flow [Cost]'): 'give a spell in your trash [Flow] equal to its cost this turn' (Kennen, Storm of Shuriken ven-113-166) - the ReferenceNode then names the granted object itself. Null for every other grantedKeywordId, and for 'repeat'/'accelerate'/'flow' grants that happen to need no parameter at all (not evidenced in the corpus, but schema-legal)."
                 },
                 "grantedAbility": {
                     "anyOf": [

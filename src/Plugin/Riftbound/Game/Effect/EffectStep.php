@@ -679,10 +679,11 @@ final readonly class EffectStep
         $designatedMove = $effect === ExecutableEffect::Move && $movesToLocationOfStep !== null;
 
         if ($eachSeatDesignates !== null
-            && (!in_array($effect, [ExecutableEffect::Kill, ExecutableEffect::Return], true) && !$designatedMove
+            // 422.1.a (task-198) — « *Each player discards 1* » : une défausse désignée dans la main du siège.
+            && (!in_array($effect, [ExecutableEffect::Kill, ExecutableEffect::Return, ExecutableEffect::Discard], true) && !$designatedMove
                 || $requirement !== null)
         ) {
-            throw new \LogicException('Rule 355.10.e: only a kill or a return that each player performs is designated at resolution.');
+            throw new \LogicException('Rule 355.10.e: only a kill, a return or a discard that each player performs is designated at resolution.');
         }
 
         if ($exchangesWithSource && ($effect !== ExecutableEffect::Move || $requirement === null)) {

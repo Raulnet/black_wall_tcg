@@ -69,8 +69,16 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
         public ?int $discardedAtStep = null,
         /** `#les-tags-du-revele` — le rang dont la carte RÉVÉLÉE choisit la branche par ses tags. */
         public ?int $revealedAtStep = null,
+        /**
+         * <a id="le-type-du-brule"></a>
+         * **440.1 / 387.1 (task-198) — « *[Burn 1]. When you burn a unit this way, do this: …* »** (`Forgotten
+         * Relic`) : le rang du Burn dont les cartes BRÛLÉES par cette résolution choisissent la branche par
+         * leur type (`ChainItem` `#les-cartes-brulees`). La branche lit la Might IMPRIMÉE de la carte brûlée
+         * (711, elle est au Trash) sur la charge utile de son item (`EventFact::Might`).
+         */
+        public ?int $burnedAtStep = null,
     ) {
-        if (($revealsTopOf !== null) + ($discardedAtStep !== null) + ($revealedAtStep !== null) !== 1) {
+        if (($revealsTopOf !== null) + ($discardedAtStep !== null) + ($revealedAtStep !== null) + ($burnedAtStep !== null) !== 1) {
             throw new \LogicException('Rule 387.1.b: a reflexive branch is selected by exactly one thing.');
         }
 

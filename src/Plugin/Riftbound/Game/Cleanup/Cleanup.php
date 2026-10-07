@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
@@ -839,6 +840,12 @@ final class Cleanup
             $card = $game->findCard($effect->targetInstanceId);
 
             if ($card !== null && $card->zone()->isOnBoard()) {
+                continue;
+            }
+
+            // 829 / 124.1 (task-198) — un `[Flow]` accordé vit sur une carte du TRASH, et la 124.1 ne le
+            // fait cesser que quand elle en sort ({@see AlternateCostKeyword} `#la-septieme-famille`).
+            if ($card !== null && $card->zone() === ZoneId::Trash && $effect->keyword instanceof AlternateCostKeyword) {
                 continue;
             }
 

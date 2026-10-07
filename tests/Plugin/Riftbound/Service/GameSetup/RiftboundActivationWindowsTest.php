@@ -404,6 +404,9 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'unl-045-219',
                 'unl-161-219',
                 'unl-194-219',
+                // 420.1 (task-198) — `Zed, Without a Sound` ×2, une activée `[Action]` qui échange deux Locations.
+                'ven-112-166',
+                'ven-112a-166',
                 'ven-147-166',
                 'ven-155-166',
                 'ven-193-166',

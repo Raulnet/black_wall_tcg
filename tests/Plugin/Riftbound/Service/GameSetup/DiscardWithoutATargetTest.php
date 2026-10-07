@@ -124,23 +124,16 @@ final class DiscardWithoutATargetTest extends KernelTestCase
     }
 
     /**
-     * **422.1.a / 419.3 — « *Each player discards 1* » reste REFUSÉE, par son nom.**
-     *
-     * Deux sièges qui choisissent sont DEUX questions, et un arrêt de résolution porte un siège et
-     * un rang ({@see \App\Plugin\Riftbound\Game\Play\SuspendedResolution}). La laisser passer ferait
-     * défausser le seul contrôleur en prétendant avoir suivi la carte — silencieusement faux, ce
-     * que `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` interdit.
+     * **422.1.a / 411.1 — « *Each player discards 1* » ENTRE depuis la task-198** (`Minah Swiftfoot`) : chaque
+     * siège désigne sa carte dans SA main en résolution, par l'arrêt de « *Each player kills one of their
+     * units* » (`RiftboundEffectCompiler` `#chaque-siege-ne-peut-pas-choisir`).
      */
-    public function test_a_per_seat_discard_that_still_chooses_is_refused_by_its_name(): void
+    public function test_a_per_seat_discard_that_still_chooses_is_designated_by_each_seat(): void
     {
         $compilation = $this->compilationOf(self::REFUSED, 0);
 
-        self::assertNull($compilation->effect, 'la carte reste refusée');
-        self::assertSame(
-            'choice:mode:0:unsupported_field:discard.source:each_player:chooses',
-            $compilation->detail,
-            '355.3 : le refus porte le RANG du mode qui l’écrit, jamais le seul nom du champ',
-        );
+        self::assertNotNull($compilation->mode, '422.1.a : la carte entre, ses deux modes avec');
+        self::assertNull($compilation->refusal);
     }
 
     /**

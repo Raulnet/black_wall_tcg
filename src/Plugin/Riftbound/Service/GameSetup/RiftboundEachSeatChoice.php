@@ -95,6 +95,11 @@ final readonly class RiftboundEachSeatChoice
         $suspended = $board->suspendedResolution();
         $step = $suspended === null ? null : $this->stepOf($effect, $suspended);
 
+        // 422.1.a / 108.7 (task-198) — « *Each player discards 1* » : la main du siège qui désigne.
+        if ($step?->eachSeatDesignates?->zone === TargetZone::Hand) {
+            return false;
+        }
+
         if ($suspended === null || !$step?->effect instanceof EachSeatKeepsInstruction) {
             return true;
         }

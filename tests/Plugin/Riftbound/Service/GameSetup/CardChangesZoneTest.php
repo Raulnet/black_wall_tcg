@@ -162,16 +162,16 @@ final class CardChangesZoneTest extends KernelTestCase
      * `#choisir-dans-un-lot`). Le refus `place_in_zone:pool_selection` reste écrit et n'a **plus
      * aucun occupant** : un `place_in_zone` sans cible hors de cet idiome reste dehors.
      *
-     * `Shadows of the Past` est donc le SEUL des onze nœuds `place_in_zone` du corpus à rester
-     * dehors, et son motif est une GRAMMAIRE : son `fromZone` n'a aucun propriétaire écrit, et en
-     * inventer un dirait plus que la carte.
+     * **`Shadows of the Past` est ENTRÉE avec la task-198** : son `fromZone` sans propriétaire est le Trash
+     * de CHAQUE joueur (108.2.a, `PlacementShape` `#tous-les-trashes`). Les onze nœuds `place_in_zone` du
+     * corpus sont lus.
      */
     public function test_what_stays_out_names_its_workshop(): void
     {
         self::assertSame(
             [
                 'ogn-183-298' => null,
-                'ven-103-166' => 'return:from:trash:owner:none',
+                'ven-103-166' => null,
             ],
             [
                 'ogn-183-298' => $this->compile('ogn-183-298', null)->detail,

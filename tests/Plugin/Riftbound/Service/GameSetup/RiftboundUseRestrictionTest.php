@@ -282,6 +282,9 @@ final class RiftboundUseRestrictionTest extends TestCase
             // du token et non par son coût, ce qui la distingue des sept entrantes ci-dessus.
             'ven-087-166',
             'ven-093-166',
+            // 419.3 (task-198) — `Tail-Cloaked Matriarch` : « *choose a unit in your trash … Play it* » se joue
+            // depuis la zone de la désignation (`RiftboundEffectCompiler::withDesignatedOrigin()`).
+            'ven-104-166',
             'ven-110-166',
             'ven-110a-166',
             'ven-122-166',

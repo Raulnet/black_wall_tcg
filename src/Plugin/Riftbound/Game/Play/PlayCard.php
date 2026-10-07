@@ -3591,6 +3591,16 @@ final readonly class PlayCard
             $designated = $item->choice(EachSeatDesignation::key($stepIndex, $seatIndex));
             $card = is_string($designated) && $designated !== '' ? $game->findCard($designated) : null;
 
+            // 422.1.a / 411.1 (task-198) — « *Each player discards 1* » (`Minah Swiftfoot`) : chaque siège
+            // défausse la carte qu'il a désignée dans SA main, si elle y est encore (359.3.e.6).
+            if ($step->effect === ExecutableEffect::Discard) {
+                if ($card !== null && $game->player($seatIndex)->hand->find($card->instanceId) !== null) {
+                    $this->discardAction->fromHand($game, $seatIndex, $card->instanceId);
+                }
+
+                continue;
+            }
+
             if ($card === null || $game->locationOf($card->instanceId) === null) {
                 continue;
             }

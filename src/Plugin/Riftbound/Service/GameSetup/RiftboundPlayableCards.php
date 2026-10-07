@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnotherCardFinalizedThisTurn;
+use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
@@ -269,7 +270,9 @@ final readonly class RiftboundPlayableCards
         $costs = [];
 
         foreach ($board->player($seatIndex)->trash->cards() as $card) {
-            $cost = $this->effects->flowCostOf($card->cardId) ?? $this->legionCostOf($board, $seatIndex, $card);
+            $cost = $this->effects->flowCostOf($card->cardId)
+                ?? $this->grantedFlowCostOf($board, $card)
+                ?? $this->legionCostOf($board, $seatIndex, $card);
 
             if ($cost === null) {
                 continue;
@@ -282,6 +285,34 @@ final readonly class RiftboundPlayableCards
         return $cards === []
             ? []
             : $this->among($board, $seatIndex, $base, $cards, $costs)['plays'];
+    }
+
+    /**
+     * <a id="un-flow-accorde"></a>
+     * **829 / 477.2 — le `[Flow]` qu'un effet a ACCORDÉ à cette carte du Trash** (`Kennen, Storm of
+     * Shuriken`, task-198), ou `null`. Le coût est « *equal to its cost* » : le coût IMPRIMÉ de la carte,
+     * relu ici par le site qui lit déjà l'imprimé (`baseCostOf()`), et qui REMPLACE le coût de base comme
+     * un Flow imprimé (829.1.c.1).
+     */
+    private function grantedFlowCostOf(Boardgame $board, CardInstance $card): ?CardCost
+    {
+        if (!$this->hasGrantedFlow($board, $card->instanceId)) {
+            return null;
+        }
+
+        return $this->baseCostOf($this->hands->describe([$card])[0], null);
+    }
+
+    /** `#un-flow-accorde` — un effet actif accorde-t-il `[Flow]` à cette instance ? */
+    private function hasGrantedFlow(Boardgame $board, string $instanceId): bool
+    {
+        foreach ($board->activeEffectsOn($instanceId) as $effect) {
+            if ($effect->keyword === AlternateCostKeyword::Flow) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -790,7 +821,8 @@ final readonly class RiftboundPlayableCards
                 // Chain (829.1.b.1) — jamais l'origine, que trois familles partagent.
                 alternateCost: match (true) {
                     !isset($alternateCosts[$instanceId]) => null,
-                    $this->effects->flowCostOf((string) $card['cardId']) !== null => AlternatePlayCost::Flow,
+                    $this->effects->flowCostOf((string) $card['cardId']) !== null,
+                    $this->hasGrantedFlow($board, $instanceId) => AlternatePlayCost::Flow,
                     default => AlternatePlayCost::Legion,
                 },
                 // 811.1.b / 419.1.a — D'OÙ cette carte est offerte, et c'est ce champ seul que

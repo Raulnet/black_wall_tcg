@@ -220,6 +220,38 @@ final class ChainItem implements \JsonSerializable
      */
     public const REVEALED_PREFIX = 'revealed';
 
+    /**
+     * <a id="les-cartes-brulees"></a>
+     * **440.1 / 387.1 — les cartes qu'un rang a BRÛLÉES par cette résolution** (task-198, schéma 1.87,
+     * `Forgotten Relic` : « *[Burn 1]. When you burn a unit this way, do this:* »). Une clef par rang
+     * (`burned:{rang}` → la liste des instances), écrite par le Burn et relue par le Reflexive Trigger qui
+     * choisit sa branche par le type ({@see \App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction}
+     * `#le-type-du-brule`) : le registre du tour dirait un Burn antérieur.
+     */
+    public const BURNED_PREFIX = 'burned';
+
+    /**
+     * `#les-cartes-brulees` — les cartes brûlées au rang `$rank`.
+     *
+     * @param list<string> $instanceIds
+     */
+    public function recordBurned(int $rank, array $instanceIds): void
+    {
+        $this->choose(self::BURNED_PREFIX . ':' . $rank, $instanceIds);
+    }
+
+    /**
+     * `#les-cartes-brulees`, vide quand ce rang n'a rien brûlé.
+     *
+     * @return list<string>
+     */
+    public function burnedAt(int $rank): array
+    {
+        $burned = $this->choices[self::BURNED_PREFIX . ':' . $rank] ?? [];
+
+        return is_array($burned) ? array_values(array_filter($burned, is_string(...))) : [];
+    }
+
     /** `#lobjet-du-cout` — écrite une fois, au premier objet désigné pour payer. */
     public function recordPaidDesignation(string $instanceId): void
     {
@@ -1190,6 +1222,14 @@ final class ChainItem implements \JsonSerializable
                 && (!is_array($value) || array_filter($value, static fn (mixed $id): bool => !is_string($id)) !== [])
             ) {
                 throw new \UnexpectedValueException(sprintf('Rule 355.11.b / 416.5.a: "%s" does not list instances.', $key));
+            }
+
+            // 440.1 (schéma 1.87, task-198) — `#les-cartes-brulees`. Absente d'un état 1.86, et « aucune carte
+            // brûlée n'a choisi de branche » en est la lecture EXACTE : le compilateur refusait `Forgotten Relic`.
+            if (str_starts_with((string) $key, self::BURNED_PREFIX . ':')
+                && (!is_array($value) || array_filter($value, static fn (mixed $id): bool => !is_string($id)) !== [])
+            ) {
+                throw new \UnexpectedValueException(sprintf('Rule 440.1: "%s" does not list burned cards.', $key));
             }
 
             // 422.1.a (schéma 1.79) — `#la-carte-defaussee`. Absente d'un état 1.78, et « aucune carte

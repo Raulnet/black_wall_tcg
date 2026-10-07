@@ -1353,8 +1353,16 @@ final class Boardgame implements \JsonSerializable
      * qu'elle remise, `DelayedWindow` `#jusqua-son-usage` : `Astral Heron`). Un payload 1.85 se lit « ***aucune
      * remise n'attend son usage*** », lecture EXACTE : le compilateur refusait la carte (`delayed:scope:none`). La
      * relecture **LÈVE** sur une fenêtre inconnue (`DelayedWindow::from()`).
+     *
+     * **1.87** (task-198, [ADR 0124](../../../../docs/adr/0124-schema-1-87-un-flow-accorde-au-trash.md)) — le mot-clef
+     * d'effet actif `flow` (829 / 477.2, un `[Flow]` accordé à une carte du Trash pour le tour,
+     * `AlternateCostKeyword` `#la-septieme-famille` : `Kennen, Storm of Shuriken`) et la clef d'item `burned:{rang}`
+     * (440.1 / 387.1, les cartes brûlées par cette résolution, `ChainItem` `#les-cartes-brulees` : `Forgotten
+     * Relic`). Un payload 1.86 se lit « ***aucun [Flow] accordé, aucune carte brûlée notée*** », lecture EXACTE : le
+     * compilateur refusait les deux cartes. La relecture **LÈVE** sur un mot-clef inconnu (`GrantableKeywords::from()`)
+     * et sur une note qui n'est pas une liste d'instances.
      */
-    public const SCHEMA_VERSION = '1.86';
+    public const SCHEMA_VERSION = '1.87';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

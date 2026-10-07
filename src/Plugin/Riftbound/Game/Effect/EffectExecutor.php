@@ -39,6 +39,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BanishedWithTheSource;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\ChosenInstruction;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -55,6 +56,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -410,6 +412,14 @@ final readonly class EffectExecutor
             // `moveToChosenLocation()` exécute celui de la 449.1. Cette boucle ne fait que
             // s'arrêter.
             if ($step->effect instanceof CostGatedInstruction) {
+                // 383.3.b (task-198) — un coût OBLIGATOIRE qui désigne se paie en passant, sans
+                // question ({@see CostGatedInstruction} `#le-cout-impose`).
+                if ($step->effect->mandatory) {
+                    $this->payCostGate($game, $seatIndex, $effect, $index, $targets, $sourceInstanceId, $identity, $effect->address);
+
+                    continue;
+                }
+
                 return $index;
             }
 
@@ -1434,7 +1444,7 @@ final readonly class EffectExecutor
             // (440.4). Le siège est celui qui ACCOMPLIT l'action (411.1) : le contrôleur pour
             // « *When **you** play me, [Burn 2]* », le joueur DÉSIGNÉ pour « *They [Burn 1]* »
             // (`Blade Twirler`) — `perform()` a résolu lequel ({@see EffectStep} `#qui-accomplit`).
-            ExecutableEffect::Burn => $this->burn($game, $seatIndex, $step),
+            ExecutableEffect::Burn => $this->burn($game, $seatIndex, $step, $index),
 
             // 730.1 — « *increase the value of XP marked on the Player* ». Le siège est celui du
             // CONTRÔLEUR de l'item qui résout, jamais le joueur du tour : c'est lui que la 823.1.c.1
@@ -1664,21 +1674,28 @@ final readonly class EffectExecutor
      * s'est déjà chargé.
      *
      */
-    private function burn(Boardgame $game, int $seatIndex, EffectStep $step): void
+    private function burn(Boardgame $game, int $seatIndex, EffectStep $step, int $index): void
     {
-        $this->burnAsCost($game, $seatIndex, (int) $step->amount);
+        $burned = $this->burnAsCost($game, $seatIndex, (int) $step->amount);
+
+        // 387.1 (task-198) — « *When you burn a unit THIS WAY* » : les cartes de ce rang, notées sur l'item
+        // qui résout (`ChainItem` `#les-cartes-brulees`).
+        if ($burned !== []) {
+            $game->topChainItem()?->recordBurned($index, array_map(static fn (CardInstance $card): string => $card->instanceId, $burned));
+        }
     }
 
     /**
      * **440.1 / 440.1.a — brûler N cartes et le crier une fois**, pour un effet comme pour un coût de base
      * (`PlayCard` `#bruler-pour-payer`, task-197) : un seul site, donc un seul cri.
      */
-    public function burnAsCost(Boardgame $game, int $seatIndex, int $amount): void
+    /** @return list<CardInstance> les cartes brûlées */
+    public function burnAsCost(Boardgame $game, int $seatIndex, int $amount): array
     {
         $burned = $this->burn->perform($game, $seatIndex, $amount)['burned'];
 
         if ($burned === []) {
-            return;
+            return [];
         }
 
         $game->emit(new EmittedEvent(
@@ -1687,6 +1704,8 @@ final readonly class EffectExecutor
             null,
             array_map(static fn (CardInstance $card): string => $card->instanceId, $burned),
         ));
+
+        return $burned;
     }
 
     /**
@@ -2029,6 +2048,14 @@ final readonly class EffectExecutor
             return;
         }
 
+        // `ReflexiveTriggerInstruction` `#le-type-du-brule` (task-198) — les cartes que CETTE résolution a
+        // brûlées : leur type choisit la branche, la Might imprimée de la carte voyage sur sa charge utile.
+        if ($reflexive->burnedAtStep !== null) {
+            $this->createBranchesByBurnedType($game, $origin, $reflexive);
+
+            return;
+        }
+
         // `ReflexiveTriggerInstruction` `#les-tags-du-revele` (task-191) — la carte que CETTE résolution
         // a révélée, lue par la liaison de pas.
         if ($reflexive->revealedAtStep !== null) {
@@ -2110,6 +2137,37 @@ final readonly class EffectExecutor
      * défausse du rang a notée, chacune un item Pending posé au-dessus de l'item qui résout (388.1).
      * Aucune carte notée (une main vide, 422.1.a) : rien n'est posé (359.3.e.11).
      */
+    /** `ReflexiveTriggerInstruction` `#le-type-du-brule` — une branche par carte brûlée dont le type la désigne. */
+    private function createBranchesByBurnedType(Boardgame $game, ChainItem $origin, ReflexiveTriggerInstruction $reflexive): void
+    {
+        if ($origin->kind !== ChainItemKind::Ability || $origin->sourceAbilityIndex === null) {
+            return;
+        }
+
+        foreach ($origin->burnedAt((int) $reflexive->burnedAtStep) as $instanceId) {
+            $card = $game->findCard($instanceId);
+
+            if ($card === null) {
+                continue;
+            }
+
+            foreach ($reflexive->branchesForTypes($this->printed?->cardTypesOf($card) ?? []) as $branch) {
+                $game->pushChainItem(new ChainItem(
+                    instanceId: $origin->instanceId,
+                    controllerIndex: $origin->controllerIndex,
+                    kind: ChainItemKind::Ability,
+                    sourceAbilityIndex: $origin->sourceAbilityIndex,
+                    sourceAbilitySection: $origin->sourceAbilitySection,
+                    // 711 — « *equal to the burned card's Might* » : au Trash, la Might IMPRIMÉE.
+                    facts: $origin->facts->with(EventFact::Might, $this->printed?->mightOf($card) ?? 0),
+                    identity: $origin->identity,
+                    borrowedCardId: $origin->borrowedCardId,
+                    reflexiveBranch: $branch,
+                ));
+            }
+        }
+    }
+
     private function createBranchesByDiscardedType(
         Boardgame $game,
         ChainItem $origin,
@@ -2334,7 +2392,10 @@ final readonly class EffectExecutor
         // silence. Trouvé par la mesure CPU de la task-119 — 145 activations de `Vi, Hotheaded` et
         // zéro effet au plateau —, et le défaut est ANTÉRIEUR : il vaut pour les 103 nœuds
         // `modifier:increase` que la task-56 avait rendus lisibles.
-        $target = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
+        $target = $this->actedUpon($game, $step, $chosen, $sourceInstanceId)
+            // 829 (task-198) — « *give a spell IN YOUR TRASH [Flow]* » : la cible est une carte du Trash,
+            // et elle doit y être encore (359.3.e.6, `AlternateCostKeyword` `#la-septieme-famille`).
+            ?? ($instruction->keyword instanceof AlternateCostKeyword ? $this->inATrash($game, $chosen) : null);
 
         if ($target === null) {
             return;
@@ -4170,6 +4231,16 @@ final readonly class EffectExecutor
             return $this->killAllDesignated($game, $step->requirement->minimum, $stepIndex);
         }
 
+        // 427.1 / 355.10.a (task-198) — une carte désignée dans un TRASH : elle doit y être encore
+        // (359.3.e.6), et `actedUpon()` ne lit que le Board (`#bannir`).
+        if ($designated === ExecutableEffect::Banish) {
+            $instanceId = $this->chosenFor($step, $stepIndex, $targets, $identity);
+            $card = $instanceId === null ? null : $game->findCard($instanceId);
+
+            return $card !== null && $card->zone() === ZoneId::Trash
+                && $this->banish->byInstruction($game, $card, $sourceInstanceId);
+        }
+
         if ($designated !== null) {
             $card = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId, $identity);
 
@@ -4489,6 +4560,14 @@ final readonly class EffectExecutor
      * (`EffectStep` `#la-quatrieme`). Elle rend `null` pour un objet qui a quitté le Board, ce que
      * `#ignorees` traite partout de la même façon.
      */
+    /** 108.2 — la carte désignée, si elle est dans un Trash ; `null` sinon (359.3.e.6). */
+    private function inATrash(Boardgame $game, ?string $chosen): ?CardInstance
+    {
+        $card = $chosen === null ? null : $game->findCard($chosen);
+
+        return $card !== null && $card->zone() === ZoneId::Trash ? $card : null;
+    }
+
     private function actedUpon(
         Boardgame $game,
         EffectStep $step,

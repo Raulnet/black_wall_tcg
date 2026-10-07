@@ -94,8 +94,12 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * **La SIXIÈME depuis la task-196** : `Noxian Demolitionist` ENTRE — le plafond par la Might de la source se
      * lit (`TargetCostBound` `#sous-la-might-de-la-source`). `Tornado Warrior` (ven-099-166, 3 Energy) tient le
      * rôle, par une cible sans type : `optional:empower:filter:no_type`.
+     *
+     * **La SEPTIÈME depuis la task-198** : `Tornado Warrior` ENTRE — « *something here* » est un permanent de ce
+     * Battlefield (355.9.a, `RiftboundEffectCompiler` `#quelque-chose-ici`). `Ocean Drake` (ven-115-166) tient le
+     * rôle, par une exclusion de tag que la cible ne lit pas : `optional:return:filter:lacksTags`.
      */
-    private const REFUSED_UNIT = 'ven-099-166';
+    private const REFUSED_UNIT = 'ven-115-166';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';
@@ -133,7 +137,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
             'layer' => 'not_executable',
             'reason' => 'targeting_effect',
             'rule' => '340.1',
-            'detail' => 'optional:empower:filter:no_type',
+            'detail' => 'optional:return:filter:lacksTags',
         ], $card['unplayable']);
     }
 

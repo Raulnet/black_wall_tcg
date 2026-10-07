@@ -114,7 +114,21 @@ final readonly class CostGatedInstruction implements CompiledInstruction
          * le `$then` s'exécute dans le geste de la réponse.
          */
         public bool $chosenAmount = false,
+        /**
+         * <a id="le-cout-impose"></a>
+         * **383.3.b / 355.10.a (task-198) — « *banish a card from any trash TO give a unit [Assault 2]* »**
+         * (`Gust Monk`) : un coût OBLIGATOIRE qui désigne. La carte est une cible de l'item (355.10.a,
+         * choisie à l'étape 2) et la porte ne pose AUCUNE question : la boucle la paie en passant, et
+         * le `$then` ne suit que si l'objet a payé (359.3.e.6) — l'aveu de la 383.3.b.1, lue à la
+         * résolution plutôt qu'à la finalisation ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
+         * `#le-cout-impose-qui-designe`).
+         */
+        public bool $mandatory = false,
     ) {
+        if ($mandatory && ($designates === null || $punitive || $chosenAmount)) {
+            throw new \LogicException('Rule 383.3.b: only a designating cost is paid without a question.');
+        }
+
         if ($punitive) {
             if ($payerStep === null || $designates !== null || ($cost === null && $price === [])) {
                 throw new \LogicException(

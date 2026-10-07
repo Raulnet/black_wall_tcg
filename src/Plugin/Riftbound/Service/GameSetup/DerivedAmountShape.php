@@ -58,6 +58,9 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  */
 final class DerivedAmountShape
 {
+    /** `#do-this-sur-le-brule` (task-198) — le montant synthétique d'une branche posée par un Burn. */
+    public const BURNED_CARD_MIGHT = 'burned_card_might';
+
     /** 708 — « *Mighty* », le seul prédicat NOMMÉ d'une population qui soit une borne de Might. */
     private const MIGHTY = MightBoundShape::MIGHTY;
 
@@ -136,6 +139,13 @@ final class DerivedAmountShape
         // les dégâts marqués sur l'objet qu'un pas a désigné — le sien compris (`#les-degats-marques`).
         if ($kind === 'marked_damage' && is_array($amount)) {
             return self::markedDamageAmount($amount, $bindings);
+        }
+
+        // 440.1 / 711 (task-198) — « *+[M] equal to the burned card's Might* » (`Forgotten Relic`) : la forme
+        // SYNTHÉTIQUE que le compilateur écrit dans la branche d'un Reflexive Trigger posé par un Burn
+        // (`RiftboundEffectCompiler` `#do-this-sur-le-brule`) ; la Might imprimée voyage sur la charge utile.
+        if ($kind === self::BURNED_CARD_MIGHT) {
+            return DerivedAmount::ofEventFact(EventFact::Might);
         }
 
         if ($kind === 'keyword_value' && is_array($amount)) {
