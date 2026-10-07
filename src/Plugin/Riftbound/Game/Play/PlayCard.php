@@ -2645,6 +2645,10 @@ final readonly class PlayCard
             $game->chain()->oldestPending()?->recordKilledLocationForAdditionalCost((string) $game->locationOf($instanceId));
         }
 
+        // 357.2 / 355.10.c (task-191) — `ChainItem` `#lobjet-du-cout` : l'objet désigné pour payer, que
+        // la liaison de pas relira ({@see \App\Plugin\Riftbound\Game\Effect\StepBinding}).
+        $game->chain()->oldestPending()?->recordPaidDesignation($instanceId);
+
         $this->kill->byInstruction($game, $card);
         $game->answerSuspendedResolution();
 
@@ -2721,6 +2725,8 @@ final readonly class PlayCard
             );
         }
 
+        // 357.2 / 355.10.c (task-191) — `ChainItem` `#lobjet-du-cout`.
+        $game->chain()->oldestPending()?->recordPaidDesignation($instanceId);
         $card->setExhausted(true);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
         $game->answerSuspendedResolution();
@@ -2957,6 +2963,9 @@ final readonly class PlayCard
         // 424.1.a.2 — présentée AVANT de bouger, et depuis la zone où elle est encore — par le passage
         // obligé de toute révélation depuis un deck ({@see RevealFromDeck} `#le-passage-oblige`).
         $this->revealFromDeck->reveal($game, $player->index, [$looked], $suspended->stepIndex);
+        // 424.1 / 387.2 (task-191) — `ChainItem` `#la-carte-revelee` : la carte que CETTE résolution
+        // révèle, relue par « *Then if you revealed …, do this:* » ({@see \App\Plugin\Riftbound\Game\Effect\StepBinding}).
+        $game->topChainItem()?->recordRevealed($suspended->stepIndex, $instanceId);
 
         $card = $this->drawAction->named($game, $player, $instanceId)
             ?? throw new \LogicException('Rule 413.1: the card was on top a line ago.');
@@ -4305,6 +4314,12 @@ final readonly class PlayCard
                 '355.9',
                 RefusalCode::ActionNotOffered,
             );
+        }
+
+        // 424.1 / 387.1 (task-191) — `ChainItem` `#la-carte-revelee` : la carte que CETTE résolution
+        // révèle, relue par une condition « *if you revealed X* » ({@see \App\Plugin\Riftbound\Game\Effect\StepBinding}).
+        if ($instanceId !== null && $step->effect === ExecutableEffect::Reveal) {
+            $item->recordRevealed($suspended->stepIndex, $instanceId);
         }
 
         // <a id="le-reste-attend-le-sort"></a>

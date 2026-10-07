@@ -179,9 +179,9 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
         $killed = $artifact['abilities'][1]['additionalCost']['costChoices'][0]['target']['bindingId'];
         self::assertSame(2, substr_count($json, '"targetBindingId":"' . $killed . '"'), 'rule 359.3.e.14 : « the killed unit »');
 
-        $compiled = $this->compiler()->compile(self::HEEDLESS_RESURRECTION);
-        self::assertFalse($compiled->isExecutable);
-        self::assertSame('play:filter:statComparisons:energy_cost:than_the_designated', $compiled->detail);
+        // task-191 — la cible et le Kill se bornent l'un par l'autre (355.16,
+        // `RiftboundEffectCompiler` `#la-cible-bornee-par-le-tue`) : la carte entre.
+        self::assertTrue($this->compiler()->compile(self::HEEDLESS_RESURRECTION)->isExecutable);
     }
 
     /**

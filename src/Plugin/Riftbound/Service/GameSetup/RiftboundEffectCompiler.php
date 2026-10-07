@@ -58,6 +58,7 @@ use App\Plugin\Riftbound\Game\Effect\PoolRest;
 use App\Plugin\Riftbound\Game\Effect\PoolSelection;
 use App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction;
 use App\Plugin\Riftbound\Game\Effect\ShortfallInstruction;
+use App\Plugin\Riftbound\Game\Effect\StepBinding;
 use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -77,6 +78,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscount;
+use App\Plugin\Riftbound\Game\Play\ActivationExhaust;
 use App\Plugin\Riftbound\Game\Play\ActivationKill;
 use App\Plugin\Riftbound\Game\Play\ActivationRecycle;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
@@ -1336,7 +1338,13 @@ final readonly class RiftboundEffectCompiler
                 // borne lue à l'offre et oubliée à la résolution ferait tomber la ressource dans
                 // le pool libre au moment où elle compte.
                 $purpose = $this->activationPurpose($ability);
-                $steps = $this->flatten($this->withoutUseRestrictionStep($ability['effect'] ?? null), false, $choices, $mode);
+                $steps = $this->flatten(
+                    $this->withoutUseRestrictionStep($ability['effect'] ?? null),
+                    false,
+                    $choices,
+                    $mode,
+                    self::paidBindingsOf($ability),
+                );
                 $this->assertNoReflexive($steps);
             } catch (EffectNotCompilable $refusal) {
                 return EffectCompilation::refused($refusal->refusal, $refusal->detail);
@@ -2287,7 +2295,7 @@ final readonly class RiftboundEffectCompiler
 
         // 820.1.d — un `[Repeat]` PAYÉ à l'étape 2 fait exécuter les instructions une fois de
         // plus, et le compilateur l'écrit (`#repeat-paye`).
-        $steps = $this->repeated($steps, $choices);
+        $steps = $this->repeated($steps, $choices, $abilities);
 
         // Aucune instruction : la carte est exécutable et n'a rien à exécuter (`EffectCompilation`).
         return [
@@ -2333,14 +2341,20 @@ final readonly class RiftboundEffectCompiler
      *
      * @param list<EffectStep>     $steps
      * @param array<string, mixed> $choices 355.15 — les choix déjà figés de l'item
+     * @param array<mixed>         $abilities les capacités de la carte (`#repeatsByTheCardPath`)
      *
      * @return list<EffectStep>
      */
-    private function repeated(array $steps, array $choices): array
+    private function repeated(array $steps, array $choices, array $abilities = []): array
     {
         // 356.2.b.1 — l'absence de déclaration est le cas par défaut ; seul un `true` inscrit à
-        // l'étape 2 répète (`AdditionalCost` `#declare-vaut-paye`).
-        if (($choices[AdditionalCost::Repeat->value] ?? null) !== true) {
+        // l'étape 2 répète (`AdditionalCost` `#declare-vaut-paye`). 820.1.c.1 / 357.2 (task-191) — un
+        // `[Repeat]` à coût non standard se déclare par la clef des coûts de carte
+        // ({@see AdditionalCostShape} `#repeat-par-le-cout-de-carte`).
+        $paid = ($choices[AdditionalCost::Repeat->value] ?? null) === true
+            || (($choices[AdditionalCost::Card->value] ?? null) === true && $this->repeatsByTheCardPath($abilities));
+
+        if (!$paid) {
             return $steps;
         }
 
@@ -2353,6 +2367,26 @@ final readonly class RiftboundEffectCompiler
         );
 
         return [...$steps, ...$again];
+    }
+
+    /**
+     * `#repeat-paye` — la carte porte-t-elle un `[Repeat]` déclaré par la clef des coûts de carte ?
+     *
+     * @param array<mixed> $abilities
+     */
+    private function repeatsByTheCardPath(array $abilities): bool
+    {
+        foreach ($abilities as $ability) {
+            $node = is_array($ability) && ($ability['kind'] ?? null) === 'additional_cost'
+                ? $ability
+                : (is_array($ability) ? ($ability['additionalCost'] ?? null) : null);
+
+            if (is_array($node) && AdditionalCostShape::isRepeatPaidByTheCardPath($node)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -6543,7 +6577,11 @@ final readonly class RiftboundEffectCompiler
             // `#deux-temps`) ; le nombre, lui, se calcule sur le plateau
             // ({@see CostResolver} `#la-remise-imprimee`).
             $discount = ActivationDiscountShape::discountIn($ability, $this->printed);
-            $steps = $this->flatten($this->withoutUseRestrictionStep($ability['effect'] ?? null));
+            $steps = $this->flatten(
+                $this->withoutUseRestrictionStep($ability['effect'] ?? null),
+                paidBindings: self::paidBindingsOf($ability),
+            );
+            [$costs, $steps] = self::boundByThePaidDesignation($costs, $steps);
         } catch (EffectNotCompilable) {
             return null;
         }
@@ -6625,7 +6663,7 @@ final readonly class RiftboundEffectCompiler
         // plutôt que jouable à son prix imprimé : offrir un `[12]` là où la carte demande un `[4]`
         // serait le silencieusement-faux que `#grain-action` interdit.
         ActivationDiscountShape::discountIn($ability, $this->printed);
-        $this->flatten($this->withoutUseRestrictionStep($ability['effect'] ?? null));
+        $this->flatten($this->withoutUseRestrictionStep($ability['effect'] ?? null), paidBindings: self::paidBindingsOf($ability));
     }
 
     /**
@@ -7303,7 +7341,7 @@ final readonly class RiftboundEffectCompiler
             $cost = AdditionalCostShape::costOf($node, $this->additionalCostReaders());
 
             if ($cost !== null) {
-                return $cost;
+                return $this->killBoundByTheTarget($cardId, $cost);
             }
         }
 
@@ -7321,6 +7359,41 @@ final readonly class RiftboundEffectCompiler
         }
 
         return null;
+    }
+
+    /**
+     * `#la-cible-bornee-par-le-tue` — le Kill d'un coût de carte, borné par la cible que l'effet borne
+     * par lui (355.16 : l'arrêt n'offre que les unités qui couvrent la cible choisie).
+     */
+    private function killBoundByTheTarget(string $cardId, CardAdditionalCost $cost): CardAdditionalCost
+    {
+        if ($cost->costs->kill === null || $cost->costs->kill->anyNumber) {
+            return $cost;
+        }
+
+        $rank = null;
+
+        foreach (is_array($this->artifact($cardId)['abilities'] ?? null) ? $this->artifact($cardId)['abilities'] : [] as $ability) {
+            if (is_array($ability) && ($ability['kind'] ?? null) === 'spell_effect' && is_array($ability['additionalCost'] ?? null)) {
+                $rank ??= $this->rankBoundByThePaidCost($ability);
+            }
+        }
+
+        if ($rank === null) {
+            return $cost;
+        }
+
+        $kill = $cost->costs->kill;
+        $costs = $cost->costs;
+
+        return new CardAdditionalCost(...array_merge(get_object_vars($cost), [
+            'costs' => new ActivationCosts(...array_merge(get_object_vars($costs), [
+                'kill' => new ActivationKill(
+                    new TargetRequirement(...array_merge(get_object_vars($kill->requirement), ['printedCostAtLeastOfStep' => $rank])),
+                    $kill->anyNumber,
+                ),
+            ])),
+        ]));
     }
 
     /**
@@ -7472,6 +7545,7 @@ final readonly class RiftboundEffectCompiler
         $recycle = null;
         $discard = null;
         $kill = null;
+        $exhaust = null;
 
         foreach (is_array($ability['costs'] ?? null) ? $ability['costs'] : [] as $cost) {
             $kind = is_array($cost) ? ($cost['kind'] ?? 'malformed') : 'malformed';
@@ -7507,6 +7581,21 @@ final readonly class RiftboundEffectCompiler
                 }
 
                 $recycle = $this->activationRecycleCost(is_array($cost) ? $cost : []);
+
+                continue;
+            }
+
+            // 414.4 / 357.2 (task-191) — « *Exhaust a unit you control, [E]: …* » (`Forgotten Signpost`) :
+            // la composante qui désigne un objet ami PRÊT, la population lue par le lecteur des coûts
+            // additionnels (task-156), la source exclue comme pour un Kill.
+            if ($kind === 'exhaust' && is_array($cost) && !$this->paysWithItself($cost)) {
+                $designation = $exhaust === null ? $this->additionalCostDesignation($cost, 'exhaust') : null;
+
+                if ($designation === null) {
+                    throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:exhaust:not_self');
+                }
+
+                $exhaust = new ActivationExhaust($designation->withExclusion(TargetExclusion::source()));
 
                 continue;
             }
@@ -7609,7 +7698,157 @@ final readonly class RiftboundEffectCompiler
             $recycle,
             $discard,
             $kill,
+            exhaust: $exhaust,
         );
+    }
+
+    /**
+     * `StepBinding` `#le-rang-du-cout` — les liaisons qu'un coût ADDITIONNEL pose (task-191) : l'objet
+     * qu'un Kill ou un Exhaust désigne en se payant, rangé avant le premier pas.
+     *
+     * @return array<string, int>
+     */
+    private static function paidBindingsOfAdditionalCost(mixed $node): array
+    {
+        $bindings = [];
+
+        foreach (is_array($node) && is_array($node['costChoices'] ?? null) ? $node['costChoices'] : [] as $choice) {
+            $binding = is_array($choice) ? ($choice['target']['bindingId'] ?? null) : null;
+
+            if (is_string($binding) && in_array($choice['kind'] ?? null, ['exhaust', 'kill'], true)) {
+                $bindings[$binding] = StepBinding::PAID_COST;
+            }
+        }
+
+        return $bindings;
+    }
+
+    /**
+     * <a id="la-cible-bornee-par-le-tue"></a>
+     * **206 / 355.16 / 357.2 — « *As an additional cost to play this, kill a friendly unit. Play a unit
+     * from your trash that costs no more … than the killed unit* »** (task-191, `Heedless Resurrection`).
+     *
+     * La cible se choisit à l'étape 2, le Kill se paie à l'étape 4 (357.2.a) : la clause de la cible
+     * porte la population du Kill bornée en retour (« *au moins ce que coûte la cible* »), donc une
+     * cible n'est offerte que si une unité amie tuable la couvre, et l'arrêt du coût n'offre que les
+     * unités qui la couvrent — la 355.16 tenue dans les deux sens. Le même lecteur sert l'arrêt
+     * ({@see self::cardAdditionalCostOf()}).
+     *
+     * @param array<string, mixed> $ability
+     * @param list<EffectStep>     $steps
+     *
+     * @return list<EffectStep>
+     */
+    private function boundBySpellPaidCost(array $ability, array $steps): array
+    {
+        $node = $ability['additionalCost'] ?? null;
+        $cost = is_array($node) ? AdditionalCostShape::costOf($node, $this->additionalCostReaders()) : null;
+
+        foreach ($steps as $rank => $step) {
+            if ($cost?->costs->kill === null || $step->requirement?->printedCostAtMostOfStep !== StepBinding::PAID_COST) {
+                continue;
+            }
+
+            $kill = $cost->costs->kill->requirement;
+            $steps[$rank] = $step->withRequirement($step->requirement->withColocated(
+                new TargetRequirement(...array_merge(get_object_vars($kill), ['printedCostAtLeastOfStep' => $rank])),
+            ));
+        }
+
+        return $steps;
+    }
+
+    /**
+     * `#la-cible-bornee-par-le-tue` — le rang de la cible que le coût de CETTE carte borne, ou `null`.
+     *
+     * @param array<string, mixed> $ability
+     */
+    private function rankBoundByThePaidCost(array $ability): ?int
+    {
+        try {
+            $steps = $this->flatten(
+                OtherThanTheDesignatedShape::rewriteOnASpell($this->withoutOwnCost($ability['effect'] ?? null)),
+                paidBindings: self::paidBindingsOfAdditionalCost($ability['additionalCost'] ?? null),
+            );
+        } catch (EffectNotCompilable) {
+            return null;
+        }
+
+        foreach ($steps as $rank => $step) {
+            if ($step->requirement?->printedCostAtMostOfStep === StepBinding::PAID_COST) {
+                return $rank;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * `StepBinding` `#le-rang-du-cout` — les liaisons qu'un coût d'activation POSE (task-191) : l'objet
+     * qu'un Exhaust ou un Kill désigne en se payant, rangé avant le premier pas.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return array<string, int>
+     */
+    private static function paidBindingsOf(array $ability): array
+    {
+        $bindings = [];
+
+        foreach (is_array($ability['costs'] ?? null) ? $ability['costs'] : [] as $cost) {
+            $binding = is_array($cost) ? ($cost['target']['bindingId'] ?? null) : null;
+
+            if (is_string($binding) && in_array($cost['kind'] ?? null, ['exhaust', 'kill'], true)) {
+                $bindings[$binding] = StepBinding::PAID_COST;
+            }
+        }
+
+        return $bindings;
+    }
+
+    /**
+     * <a id="la-cible-et-le-cout"></a>
+     * **355.16 / 357.2 — une cible qui EXCLUT l'objet du coût, et le coût qui exclut la cible**
+     * (task-191, `Forgotten Signpost` : « *Move a DIFFERENT unit you control to the location of the unit
+     * you exhausted to pay* »).
+     *
+     * La cible se choisit à l'étape 2, le coût se paie à l'étape 4 (357.2) : quand la cible est
+     * désignée, l'objet du coût n'existe pas encore. L'exclusion se pose donc à l'ENVERS — la population
+     * du coût exclut la cible du rang —, et la 355.16 interdit de désigner une cible qui laisserait le
+     * coût sans réponse : la clause de la cible porte celle du coût comme la clause d'un rang porte celle
+     * d'un rang suivant (`TargetRequirement` `#le-lieu-que-la-suite-exige`).
+     *
+     * @param list<EffectStep> $steps
+     *
+     * @return array{0: ActivationCosts, 1: list<EffectStep>}
+     */
+    private static function boundByThePaidDesignation(ActivationCosts $costs, array $steps): array
+    {
+        foreach ($steps as $rank => $step) {
+            if ($costs->exhaust === null || $step->requirement?->excludes?->ofStep !== StepBinding::PAID_COST) {
+                continue;
+            }
+
+            $paid = $costs->exhaust->requirement->withExclusion(TargetExclusion::ofStep($rank));
+            $steps[$rank] = $step->withRequirement($step->requirement->withColocated($paid));
+
+            return [
+                new ActivationCosts(
+                    $costs->resources,
+                    $costs->nonStandard,
+                    $costs->xp,
+                    $costs->recycle,
+                    $costs->discard,
+                    $costs->kill,
+                    spendBuff: $costs->spendBuff,
+                    exhaust: new ActivationExhaust($paid),
+                    returned: $costs->returned,
+                ),
+                $steps,
+            ];
+        }
+
+        return [$costs, $steps];
     }
 
     /**
@@ -8093,7 +8332,10 @@ final readonly class RiftboundEffectCompiler
             false,
             $choices,
             $mode,
+            // 357.2 / 355.10.c (task-191) — l'objet que le coût additionnel désigne ({@see StepBinding}).
+            self::paidBindingsOfAdditionalCost($ability['additionalCost'] ?? null),
         );
+        $steps = $this->boundBySpellPaidCost($ability, $steps);
 
         $this->assertNoSelfExclusion($steps);
         $this->assertNoReflexive($steps);
@@ -8202,15 +8444,19 @@ final readonly class RiftboundEffectCompiler
      * @return list<EffectStep>
      *
      * @throws EffectNotCompilable
+     * @param array<string, int> $paidBindings
      */
     private function flatten(
         mixed $node,
         bool $looksBack = false,
         array $choices = [],
         ?ModeQuestion &$mode = null,
+        // 357.2 / 355.10.c (task-191) — les liaisons que le COÛT pose avant le premier pas
+        // ({@see StepBinding} `#le-rang-du-cout`), `[]` partout ailleurs.
+        array $paidBindings = [],
     ): array {
         $steps = [];
-        $bindings = [];
+        $bindings = $paidBindings;
 
         // 355.3 / 108.2 — « *on the top or bottom of your Main Deck* » est un choix de MODE, et il
         // est SYNTHÉTISÉ en nœud `choice` avant tout le reste : la ligne d'en dessous le lit alors
@@ -8260,6 +8506,65 @@ final readonly class RiftboundEffectCompiler
         }
 
         return null;
+    }
+
+    /**
+     * <a id="do-this-sur-le-revele"></a>
+     * **387.1 / 387.2 / 388.1 / 424.1 — « *Then if you revealed a Bird, Cat, Dog, or Poro, do this:
+     * [Buff] a friendly unit.* »** (task-191, `Ivern, Nurturer`).
+     *
+     * La condition (387.2) porte sur la carte que le rang lié a RÉVÉLÉE (`matches_filter` sur la liaison
+     * du lot, CardAst 2.169), et le corps devient un item Pending (388.1) dont la cible se choisit à sa
+     * finalisation ({@see ReflexiveTriggerInstruction} `#les-tags-du-revele`). Seule une condition de
+     * TAGS sur une liaison est lue ; toute autre garde son refus par son nom.
+     *
+     * **Le rang lu est celui du pas qui RÉVÈLE parmi ce qu'on regarde** (424.4.a, `amongRequirement`) :
+     * la grammaire lie la carte révélée à la sélection du lot, que le compilateur fond dans ce pas sans
+     * l'inscrire dans la table des liaisons — c'est ce rang que `PlayCard::takeRevealed()` note.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function reflexiveOnTheRevealed(array $node, array $bindings, bool $looksBack, array $steps): EffectStep
+    {
+        $condition = is_array($node['condition'] ?? null) ? $node['condition'] : [];
+        $binding = $condition['of']['targetBindingId'] ?? null;
+        $rank = is_string($binding) ? ($bindings[$binding] ?? null) : null;
+
+        foreach ($steps as $index => $step) {
+            if ($rank === null && is_string($binding) && $step->effect === ExecutableEffect::Reveal && $step->amongRequirement !== null) {
+                $rank = $index;
+            }
+        }
+        $filter = is_array($condition['filter'] ?? null) ? $condition['filter'] : [];
+        // 133.8.a — le tag d'une carte se lit en minuscules (`PrintedCharacteristics::tagsOf()`).
+        $tags = is_array($filter['tags'] ?? null)
+            ? array_values(array_map(static fn (mixed $tag): string => mb_strtolower((string) $tag), $filter['tags']))
+            : [];
+
+        foreach ($filter as $field => $value) {
+            if ($field !== 'tags' && $value !== null && $value !== []) {
+                $tags = [];
+            }
+        }
+
+        if (($condition['kind'] ?? null) !== self::MATCHES_FILTER || ($condition['of']['role'] ?? null) !== self::TARGET_BINDING_ROLE
+            || !is_int($rank) || $tags === [] || ($node['else'] ?? null) !== null
+        ) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'conditional:do_this:' . (is_string($condition['kind'] ?? null) ? $condition['kind'] : 'malformed'),
+            );
+        }
+
+        $branch = [];
+        $branchBindings = [];
+        $this->flattenInto($node['then'] ?? null, $branch, $branchBindings, $looksBack);
+
+        return new EffectStep(new ReflexiveTriggerInstruction(null, false, [['tags' => $tags, 'steps' => $branch]], revealedAtStep: $rank));
     }
 
     /**
@@ -8485,6 +8790,14 @@ final readonly class RiftboundEffectCompiler
             // (`#replaces-previous`).
             if (($node['replacesPrevious'] ?? false) === true) {
                 $this->replaceAmountOfPrevious($node, $steps, $bindings, $looksBack);
+
+                return;
+            }
+
+            // 387.1 / 388.1 (task-191) — « *…, do this:* » : le corps est un Reflexive Trigger, un item
+            // Pending et non un pas de cette résolution (`#do-this-sur-le-revele`).
+            if (($node['doThis'] ?? null) === true) {
+                $steps[] = $this->reflexiveOnTheRevealed($node, $bindings, $looksBack, $steps);
 
                 return;
             }
@@ -18057,7 +18370,11 @@ final readonly class RiftboundEffectCompiler
             keyword: $printedKeyword,
             state: $this->targetState($target, $effectId),
             zone: $zone,
-            costBound: $boundsItsPrintedCost ? $this->targetCostBound($target, $effectId) : null,
+            costBound: $boundsItsPrintedCost ? $this->targetCostBound($target, $effectId, $bindings) : null,
+            // 206 / 355.16 (task-191) — `TargetRequirement` `#au-plus-le-cout-du-designe`.
+            printedCostAtMostOfStep: $boundsItsPrintedCost && $this->boundedByThePaidObject($target, $bindings)
+                ? StepBinding::PAID_COST
+                : null,
             // 424.3.a — à QUI est la zone, quand ce n'est pas au choisisseur (`#la-main-revelee`).
             zoneOwner: $zoneOwner,
             mightBound: $mightBound,
@@ -18837,10 +19154,11 @@ final readonly class RiftboundEffectCompiler
      * plateau, pas du corpus.
      *
      * @param array<string, mixed> $target
+     * @param array<string, int>   $bindings
      *
      * @throws EffectNotCompilable
      */
-    private function targetCostBound(array $target, string $effectId): ?TargetCostBound
+    private function targetCostBound(array $target, string $effectId, array $bindings = []): ?TargetCostBound
     {
         $comparisons = is_array($target['filter']['statComparisons'] ?? null)
             ? $target['filter']['statComparisons']
@@ -18877,6 +19195,12 @@ final readonly class RiftboundEffectCompiler
             // cible se choisit à l'étape 2 et le Kill se paie à l'étape 4 (357.2) : il faudrait borner la
             // cible par les unités amies tuables, puis le Kill par la cible choisie (355.16). Refusé par
             // ce nom, qui dit ce travail.
+            // 206 / 355.16 (task-191) — l'objet du coût a un rang (`StepBinding` `#le-rang-du-cout`) : la
+            // borne est portée par la clause (`TargetRequirement` `#au-plus-le-cout-du-designe`).
+            if ($this->comparesToThePaidObject($comparison, $bindings)) {
+                continue;
+            }
+
             if (($right['kind'] ?? null) === 'stat_ref' && in_array($stat, self::COMPARABLE_STATS, true)
                 && ($right['of']['reference']['role'] ?? null) === self::TARGET_BINDING_ROLE
             ) {
@@ -18918,6 +19242,52 @@ final readonly class RiftboundEffectCompiler
                 $floors['energy_cost'] ?? null,
                 $floors['power_cost'] ?? null,
             );
+    }
+
+    /**
+     * `TargetRequirement` `#au-plus-le-cout-du-designe` — une comparaison « *no more … than* » du coût
+     * imprimé de l'objet filtré à celui de l'objet que le COÛT désigne ?
+     *
+     * @param array<mixed>       $comparison
+     * @param array<string, int> $bindings
+     */
+    private function comparesToThePaidObject(array $comparison, array $bindings): bool
+    {
+        $right = is_array($comparison['right'] ?? null) ? $comparison['right'] : [];
+        $left = is_array($comparison['left'] ?? null) ? $comparison['left'] : [];
+        $binding = $right['of']['reference']['targetBindingId'] ?? null;
+
+        $stat = $left['stat'] ?? null;
+
+        return ($comparison['operator'] ?? null) === 'less_than_or_equal'
+            && ($left['kind'] ?? null) === 'stat_ref' && ($right['kind'] ?? null) === 'stat_ref'
+            && in_array($stat, self::COMPARABLE_STATS, true)
+            && $stat === ($right['stat'] ?? null)
+            && ($left['of']['reference']['role'] ?? null) === 'filtered_object'
+            && ($right['of']['reference']['role'] ?? null) === self::TARGET_BINDING_ROLE
+            && is_string($binding) && ($bindings[$binding] ?? null) === StepBinding::PAID_COST;
+    }
+
+    /**
+     * `TargetRequirement` `#au-plus-le-cout-du-designe` — la clause compare-t-elle LES DEUX coûts
+     * imprimés à ceux de l'objet du coût (206 : « *no more Energy and no more Power* ») ?
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, int>   $bindings
+     */
+    private function boundedByThePaidObject(array $target, array $bindings): bool
+    {
+        $stats = [];
+
+        foreach (is_array($target['filter']['statComparisons'] ?? null) ? $target['filter']['statComparisons'] : [] as $comparison) {
+            if (is_array($comparison) && $this->comparesToThePaidObject($comparison, $bindings)) {
+                $stats[] = $comparison['left']['stat'];
+            }
+        }
+
+        sort($stats);
+
+        return $stats === ['energy_cost', 'power_cost'];
     }
 
     /**

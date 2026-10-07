@@ -500,6 +500,22 @@ final readonly class TargetRequirement
          * `#au-plus-sa-might`). `null` partout ailleurs.
          */
         public ?int $atMostMightOfStep = null,
+        /**
+         * <a id="au-plus-le-cout-du-designe"></a>
+         * **206 / 355.16 — « *a unit from your trash that costs no more Energy and no more Power than
+         * THE KILLED UNIT* »** (`Heedless Resurrection`, task-191) : le coût IMPRIMÉ de la candidate est
+         * plafonné par celui de l'objet que ce RANG a désigné — le rang du coût
+         * ({@see \App\Plugin\Riftbound\Game\Effect\StepBinding} `#le-rang-du-cout`). Tant que le rang
+         * n'a rien désigné (l'étape 2 précède le paiement, 357.2), la borne ne restreint rien, et c'est
+         * `$colocated` — la population du coût, bornée en retour — qui tient la 355.16.
+         */
+        public ?int $printedCostAtMostOfStep = null,
+        /**
+         * <a id="au-moins-le-cout-du-designe"></a>
+         * **355.16 — le miroir** : la population d'un COÛT dont l'objet doit coûter au moins ce que coûte
+         * la cible de ce rang (task-191) — « *They cannot choose* » ce qui rendrait la suite illégale.
+         */
+        public ?int $printedCostAtLeastOfStep = null,
     ) {
         if ($choosesOnlyStep !== null && $chooses === null) {
             throw new \LogicException('Rule 359.3.e.9.a: "it and no other" bounds what the item chooses.');
@@ -933,7 +949,9 @@ final readonly class TargetRequirement
         // 355.16 / 359.3.e.9.a (task-182) — « *Counter an enemy spell … that chooses IT* » (`Repulse`) :
         // désigner au premier rang une unité qu'aucun item ennemi ne vise seule laisserait le
         // contre sans réponse (`#lui-et-aucun-autre`).
-        return $this->atLocationOfStep ?? $this->controllerOfStep ?? $this->choosesOnlyStep ?? $excluded;
+        return $this->atLocationOfStep ?? $this->controllerOfStep ?? $this->choosesOnlyStep
+            // 355.16 (task-191) — `#au-moins-le-cout-du-designe`.
+            ?? $this->printedCostAtLeastOfStep ?? $excluded;
     }
 
     /** `#au-plus-sa-might` — la même clause, bornée par la Might de ce rang. */
@@ -975,7 +993,7 @@ final readonly class TargetRequirement
         }
 
         return new self(...array_merge(get_object_vars($this), [
-            'excludes' => $excluded === null ? $this->excludes : TargetExclusion::ofStep($excluded + $by),
+            'excludes' => $excluded === null || $excluded < 0 ? $this->excludes : TargetExclusion::ofStep($excluded + $by),
             'atLocationOfStep' => $this->atLocationOfStep === null ? null : $this->atLocationOfStep + $by,
             'controllerOfStep' => $this->controllerOfStep === null ? null : $this->controllerOfStep + $by,
         ]));

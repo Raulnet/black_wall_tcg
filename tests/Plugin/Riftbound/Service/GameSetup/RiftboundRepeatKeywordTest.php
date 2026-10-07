@@ -51,9 +51,6 @@ final class RiftboundRepeatKeywordTest extends TestCase
     /** `Called Shot` (sfd-122-221) — le SEUL `[Repeat]` du corpus dont le coût soit un Power. */
     private const CALLED_SHOT = 'sfd-122-221';
 
-    /** `Square Up` (unl-017-219) — un `[Repeat]` dont le coût est un `discard` (357.2). */
-    private const DISCARD_REPEAT = 'unl-017-219';
-
     /** `Curtain Call` (unl-182-219) — la seule carte à PLUSIEURS `[Repeat]` (820.3). */
     private const THREE_REPEATS = 'unl-182-219';
 
@@ -182,7 +179,6 @@ final class RiftboundRepeatKeywordTest extends TestCase
     {
         // 357.2 — un coût non standard pose une QUESTION à l'étape 2, qu'aucun coût additionnel de
         // ce moteur ne sait poser.
-        yield 'un coût non standard (Square Up)' => [self::DISCARD_REPEAT, 'additional_cost:repeat:discard'];
         // 820.3 — trois instances font huit combinaisons, et l'offre est une liste de FORMES.
         yield 'plusieurs instances (Curtain Call)' => [self::THREE_REPEATS, 'additional_cost:repeat:instances'];
     }
@@ -312,9 +308,12 @@ final class RiftboundRepeatKeywordTest extends TestCase
                 }
 
                 ++$seen;
+                // task-191 — un `[Repeat]` à coût non standard est lisible SANS montant : il passe par
+                // la clef des coûts de carte (`AdditionalCostShape` `#repeat-par-le-cout-de-carte`).
                 self::assertSame(
                     AdditionalCostShape::nameOf($node) === null,
-                    AdditionalCostShape::repeatCostOf($node) !== null,
+                    AdditionalCostShape::repeatCostOf($node) !== null
+                        || (AdditionalCostShape::isRepeatPaidByTheCardPath($node) && AdditionalCostShape::costOf($node) !== null),
                     basename($file, '.json') . ' : le refus et le montant nomment la même forme',
                 );
             }

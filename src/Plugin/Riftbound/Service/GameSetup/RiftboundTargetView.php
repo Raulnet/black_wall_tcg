@@ -273,6 +273,10 @@ final readonly class RiftboundTargetView implements AffectedObjects
             ));
         }
 
+        // 206 / 355.16 (task-191) — `TargetRequirement` `#au-plus-le-cout-du-designe` et son miroir,
+        // lus sur la table figée (le rang du coût compris, `StepBinding` `#le-rang-du-cout`).
+        $legal = $this->boundedByADesignatedCost($board, $requirement, $legal, $chosen);
+
         $attachedTo = $requirement->attachedToStep;
 
         if ($attachedTo !== null) {
@@ -312,6 +316,44 @@ final readonly class RiftboundTargetView implements AffectedObjects
                 eventLocations: $eventLocations,
             ) !== [],
         ));
+    }
+
+    /**
+     * `TargetRequirement` `#au-plus-le-cout-du-designe` — les candidates dont le coût IMPRIMÉ (206) est
+     * au plus (ou au moins) celui de l'objet désigné au rang cité. Un rang pas encore désigné ne borne
+     * rien.
+     *
+     * @param list<array<string, mixed>> $legal
+     * @param array<int, string>         $chosen
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function boundedByADesignatedCost(Boardgame $board, TargetRequirement $requirement, array $legal, array $chosen): array
+    {
+        foreach ([[$requirement->printedCostAtMostOfStep, true], [$requirement->printedCostAtLeastOfStep, false]] as [$rank, $atMost]) {
+            $designated = $rank === null || !isset($chosen[$rank]) ? null : $board->findCard($chosen[$rank]);
+
+            if ($designated === null) {
+                continue;
+            }
+
+            $bound = $this->printed->printedCostOf($designated);
+            $legal = array_values(array_filter($legal, function (array $candidate) use ($board, $bound, $atMost): bool {
+                $card = $board->findCard((string) $candidate['instanceId']);
+
+                if ($card === null) {
+                    return false;
+                }
+
+                $cost = $this->printed->printedCostOf($card);
+
+                return $atMost
+                    ? $cost->energy <= $bound->energy && $cost->power <= $bound->power
+                    : $cost->energy >= $bound->energy && $cost->power >= $bound->power;
+            }));
+        }
+
+        return $legal;
     }
 
     /**

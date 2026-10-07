@@ -186,12 +186,18 @@ final class KeywordAbilityResolver
         // [E]: [Add] 1. Spend this Energy only during showdowns* » est assemblée par CE builder et
         // pas par celui-là. `Butcher of the Sands` et `Scorn of the Moon` s'écrivent ainsi, et les
         // oublier aurait normalisé une carte sur six ({@see SpendRestrictionNormalizer}).
+        // Schema 2.169 (task-191) — {@see PaidCostBinding}, the same link as `buildActivatedAbility()`.
+        [$costs, $effect] = PaidCostBinding::bind(
+            $this->costParser->parse($costTokens),
+            $this->sequenceParser->parse($effectTokens),
+        );
+
         return $this->spendRestrictions->normalize([
             'kind' => 'activated',
-            'costs' => $this->costParser->parse($costTokens),
+            'costs' => $costs,
             'costModifiers' => [],
             'permissiveKeywordIds' => $keywordId === null ? [] : [$keywordId],
-            'effect' => $this->sequenceParser->parse($effectTokens),
+            'effect' => $effect,
         ]);
     }
 

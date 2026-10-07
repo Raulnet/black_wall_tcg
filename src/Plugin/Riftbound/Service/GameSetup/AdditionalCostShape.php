@@ -73,12 +73,12 @@ use App\Plugin\Riftbound\Game\Play\TargetZone;
  * compilateur la déroule par concaténation, `RiftboundEffectCompiler` `#repeat-paye` — mais le
  * **montant**, qui traverse désormais `AdditionalCost::appliedTo()` en argument.
  *
- * **Deux formes restent refusées, chacune par son nom et chacune mesurée** :
+ * **Une forme reste refusée par son nom, une autre se lit par le chemin des coûts de carte** :
  *
  * | Forme | Corpus | Le nom rendu | Ce qu'il faudrait |
  * |---|---|---|---|
  * | plusieurs instances (820.3) | 1 (`Curtain Call`, unl-182-219) | `:repeat:instances` | une offre en **combinaisons** et non en formes (`RiftboundPlayableCard` `#au-plus-un`) |
- * | un coût NON standard (357.2) | 1 (`Square Up`, unl-017-219 — `discard`) | `:repeat:{coût}` | une **question** posée à l'étape 2, ce qu'aucun coût additionnel ne sait faire |
+ * | un coût NON standard (357.2) | 1 (`Square Up`, unl-017-219 — `discard`) | **lue** (task-191) | déclarée par la clef `additional` (`#repeat-par-le-cout-de-carte`) ; `:repeat:{coût}` pour un coût que ce chemin ne lit pas |
  *
  * Les **18 autres** demandent une ressource que la 163 compte, donc un `CardCost` — le seul
  * vocabulaire de coût que `Game/` sache additionner.
@@ -141,11 +141,37 @@ final class AdditionalCostShape
         // est une RÉPÉTITION que le compilateur déroule (`RiftboundEffectCompiler` `#repeat-paye`),
         // et son montant traverse `AdditionalCost::appliedTo()`. Il est lisible et n'a rien à
         // rendre ici.
-        if (($node['keywordId'] ?? null) !== null) {
+        if (($node['keywordId'] ?? null) !== null && !self::isRepeatPaidByTheCardPath($node)) {
             return [null, null];
         }
 
         return [self::compile($node, $readers), null];
+    }
+
+    /**
+     * <a id="repeat-par-le-cout-de-carte"></a>
+     * **820.1.c.1 / 357.2 — un `[Repeat]` UNIQUE dont le coût n'est pas une ressource** (task-191,
+     * `Square Up` : « *[Repeat] — Discard 1* »).
+     *
+     * ```
+     * 820.1.c.1. The Cost is an Additional Cost to be paid during the steps of playing the spell or
+     *            ability.
+     * 356.2.b.1. … and discards a card to pay that additional cost in rule 357.2.
+     * ```
+     *
+     * `AdditionalCost::Repeat` additionne un MONTANT (`#le-montant-repeat`) ; une défausse pose une
+     * QUESTION au paiement, ce que seul le chemin des coûts de carte sait faire ({@see CardAdditionalCost},
+     * la clef `additional`). Ce `[Repeat]`-là se déclare donc par cette clef, et sa conséquence — la
+     * répétition de la 820.1.d — est lue par le compilateur sur l'artefact (`RiftboundEffectCompiler`
+     * `#repeat-paye`) : la déclaration de la 356.2.b.1 est la même, seul le nom du geste change.
+     *
+     * @param array<string, mixed> $node
+     */
+    public static function isRepeatPaidByTheCardPath(array $node): bool
+    {
+        return ($node['keywordId'] ?? null) === AdditionalCost::Repeat->value
+            && count(self::choicesOf($node)) === 1
+            && self::repeatCostOf($node) === null;
     }
 
     /**
@@ -173,9 +199,14 @@ final class AdditionalCostShape
             // 356.7 — une seule instance, et il reste à savoir si son coût est une RESSOURCE. Le
             // verdict est celui de `repeatCostOf()` et jamais une seconde lecture du nœud : le
             // refus et le montant doivent nommer la même forme (`#jamais-deux-listes`).
-            return self::repeatCostOf($node) === null
-                ? self::PREFIX.':repeat:'.self::costNameOf($node)
-                : null;
+            // 820.1.c.1 / 357.2 (task-191, `Square Up`) — un coût NON standard (« *[Repeat] — Discard 1* »)
+            // ne se chiffre pas en ressources : il passe par le chemin des coûts de carte
+            // (`#repeat-par-le-cout-de-carte`), et n'est refusé que si ce chemin ne sait pas le lire.
+            if (self::repeatCostOf($node) !== null) {
+                return null;
+            }
+
+            return self::compile($node, $readers) === null ? self::PREFIX.':repeat:'.self::costNameOf($node) : null;
         }
 
         $obligation = ($node['optional'] ?? true) === false ? 'mandatory' : 'optional';

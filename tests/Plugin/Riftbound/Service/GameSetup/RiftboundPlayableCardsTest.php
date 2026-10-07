@@ -910,6 +910,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-003-167', // task-188 : entrée avec le Set
         'rad-005-167', // task-188 : entrée avec le Set
         'rad-014-167', // task-188 : entrée avec le Set
+        'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (414.4)
         'rad-036-167', // task-188 : entrée avec le Set
         'rad-049-167', // task-188 : entrée avec le Set
         'rad-058-167', // task-188 : entrée avec le Set
@@ -1089,6 +1090,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-040-219', // task-180
         'unl-041-219',
         'unl-043-219', // task-148
+        'unl-045-219', // task-191
         'unl-048-219',
         'unl-049-219', // task-180
         'unl-052-219', // task-169
@@ -1573,6 +1575,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-005-167', // task-188 : entrée avec le Set
         'rad-014-167', // task-188 : entrée avec le Set
         'rad-025-167', // task-188 : entrée avec le Set
+        'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (414.4)
         'rad-036-167', // task-188 : entrée avec le Set
         'rad-049-167', // task-188 : entrée avec le Set
         'rad-058-167', // task-188 : entrée avec le Set
@@ -1743,6 +1746,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-008-219', // task-179
         'unl-009-219',
         'unl-011-219',
+        'unl-017-219', // task-191
         'unl-018-219',
         'unl-019-219',
         'unl-021-219',
@@ -1762,6 +1766,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-041-219',
         'unl-042-219', // task-180
         'unl-043-219', // task-148
+        'unl-045-219', // task-191
         'unl-046-219', // task-180
         'unl-048-219',
         'unl-049-219', // task-180
@@ -2041,6 +2046,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-066-221',   // Frigid Touch — `modifier` -1
         'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
         'unl-009-219',   // Upstage Comedy — `ready`, task-82 T2
+        'unl-017-219', // Square Up — `grant_keyword` [Assault 4], son `[Repeat]` par la défausse (task-191)
         // 824.1.c / 158.2 (task-180) — `Combat Experience` : « *+1 [M]. [Level 6] +3 instead* », le
         // nombre du pas choisi à la résolution. Elle CIBLE, donc la seconde liste seule.
         'unl-031-219',
@@ -3940,8 +3946,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // … et depuis la task-182, `Gentle Gemdragon` : « *another Dragon* » (`#avec-ce-tag`).
             // … et depuis la task-187, `Jayce, Brilliant Inventor` ×2 (« *a non-token gear* »,
             // `TriggerListener` `#sans-cet-etat`) et `Ripper's Bay` (190.6.c, `#ici-ecrit-en-predicat`).
-            'ENTREE' => 22,
-            'unsupported_node:conditional:event_occurred:reveal' => 2,
+            // … et depuis la task-191, `Ivern, Nurturer` ×2 : « *if you revealed …, do this:* » lit la
+            // carte révélée par cette résolution (`ReflexiveTriggerInstruction` `#les-tags-du-revele`).
+            'ENTREE' => 24,
         ], $tally, '383.2.a — la somme des 24 est close');
     }
 

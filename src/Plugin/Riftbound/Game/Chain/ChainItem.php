@@ -201,6 +201,56 @@ final class ChainItem implements \JsonSerializable
     public const DISCARDED_PREFIX = 'discarded';
 
     /**
+     * <a id="lobjet-du-cout"></a>
+     * **357.2 / 355.10.c — l'objet qu'un coût d'activation ou additionnel a DÉSIGNÉ en se payant**
+     * (task-191, schéma 1.84, `Forgotten Signpost` : « *the unit you exhausted to pay for this
+     * ability* »). Une clef (`paid_designation` → `instanceId`), écrite au premier objet épuisé ou tué
+     * pour payer, et relue par la liaison de pas ({@see \App\Plugin\Riftbound\Game\Effect\StepBinding}
+     * `#le-rang-du-cout`). Ce n'est pas une cible (355.10.c), donc pas une clef `target:`.
+     */
+    public const PAID_DESIGNATION = 'paid_designation';
+
+    /**
+     * <a id="la-carte-revelee"></a>
+     * **424.1 / 387.1 — la carte qu'un rang a RÉVÉLÉE par cette résolution** (task-191, schéma 1.84,
+     * `Ivern, Nurturer` : « *Then if you revealed a Bird, Cat, Dog, or Poro, do this:* »). Une clef par
+     * rang (`revealed:{rang}` → `instanceId`), écrite par la réponse à la question du lot, et relue par
+     * la liaison de pas ({@see \App\Plugin\Riftbound\Game\Effect\StepBinding}) : le registre du tour
+     * dirait une révélation antérieure, la main ne dirait plus laquelle.
+     */
+    public const REVEALED_PREFIX = 'revealed';
+
+    /** `#lobjet-du-cout` — écrite une fois, au premier objet désigné pour payer. */
+    public function recordPaidDesignation(string $instanceId): void
+    {
+        if (!array_key_exists(self::PAID_DESIGNATION, $this->choices)) {
+            $this->choose(self::PAID_DESIGNATION, $instanceId);
+        }
+    }
+
+    /** `#lobjet-du-cout`, ou `null` quand aucun coût n'a rien désigné. */
+    public function paidDesignation(): ?string
+    {
+        $paid = $this->choices[self::PAID_DESIGNATION] ?? null;
+
+        return is_string($paid) ? $paid : null;
+    }
+
+    /** `#la-carte-revelee` — la carte révélée au rang `$rank`. */
+    public function recordRevealed(int $rank, string $instanceId): void
+    {
+        $this->choose(self::REVEALED_PREFIX . ':' . $rank, $instanceId);
+    }
+
+    /** `#la-carte-revelee`, ou `null` quand ce rang n'a rien révélé. */
+    public function revealedAt(int $rank): ?string
+    {
+        $revealed = $this->choices[self::REVEALED_PREFIX . ':' . $rank] ?? null;
+
+        return is_string($revealed) ? $revealed : null;
+    }
+
+    /**
      * `#la-carte-defaussee` — les cartes que la défausse de ce rang a notées, dans l'ordre des réponses.
      *
      * @return list<string>
@@ -550,6 +600,35 @@ final class ChainItem implements \JsonSerializable
         }
 
         return $chosen;
+    }
+
+    /**
+     * 355.15 (task-191) — la PREMIÈRE désignation de chaque rang, clefée par le rang : la table que lit
+     * une population bornée par la cible d'un rang ({@see \App\Plugin\Riftbound\Game\Play\TargetExclusion}),
+     * celle du coût comprise (`StepBinding` `#le-rang-du-cout`).
+     *
+     * @return array<int, string>
+     */
+    public function firstDesignationByRank(): array
+    {
+        $prefix = self::TARGET_CHOICE_PREFIX . ':';
+        $byRank = [];
+
+        foreach ($this->choices as $key => $value) {
+            $key = (string) $key;
+
+            if (!str_starts_with($key, $prefix) || !is_string($value)) {
+                continue;
+            }
+
+            [$rank, $ordinal] = self::rankAndOrdinal(substr($key, strlen($prefix)));
+
+            if ($rank !== null && $ordinal === 0) {
+                $byRank[$rank] = $value;
+            }
+        }
+
+        return $byRank;
     }
 
     /**
@@ -1053,6 +1132,16 @@ final class ChainItem implements \JsonSerializable
             // `additional_cost:mandatory:kill:action`.
             if ($key === self::ADDITIONAL_KILL_LOCATION && !is_string($value)) {
                 throw new \UnexpectedValueException(sprintf('Rule 822.3.a: "%s" does not name a Location.', $key));
+            }
+
+            // 357.2 / 424.1 (schéma 1.84, task-191) — `#lobjet-du-cout`, `#la-carte-revelee`. Absentes d'un
+            // état 1.83, et « aucun coût n'a rien désigné, aucune carte révélée notée » en est la lecture
+            // EXACTE : le compilateur refusait `activated_cost:exhaust:not_self` et
+            // `conditional:event_occurred:reveal`.
+            if (($key === self::PAID_DESIGNATION || str_starts_with((string) $key, self::REVEALED_PREFIX . ':'))
+                && !is_string($value)
+            ) {
+                throw new \UnexpectedValueException(sprintf('Rule 357.2: "%s" does not name an object.', $key));
             }
 
             // 808.1.d.3 (schéma 1.69) — `#la-might-notee`. Absente d'un état 1.68, et « rien de

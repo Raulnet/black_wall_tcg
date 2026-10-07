@@ -42,6 +42,13 @@ use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
  */
 final class ActionEffectParser
 {
+    /**
+     * Schema 2.169 (task-191) - the binding of the object an activated ability's exhaust COST
+     * designates, read by the effect as "the unit you exhausted to pay for this ability". Fixed rather
+     * than numbered: an ability has one cost, and the assembler that owns both halves pins it.
+     */
+    public const PAID_EXHAUST_BINDING = 'paid_exhaust_1';
+
     /** Zone canonicals as the Lexer actually emits them (single combined ZONE
      *  token, e.g. "battlefield" -> "battlefield zone") - see TargetPhraseParser's
      *  own $zoneWords for the same list used against a different trailer shape. */
@@ -894,7 +901,15 @@ final class ActionEffectParser
                         $anaphoric = ($ownerPhraseWords[0] ?? null) === 'that'
                             && ($occupant['reference']['role'] ?? null) === 'target_binding'
                             && ($occupant['reference']['targetBindingId'] ?? null) === null;
-                        if (!$anaphoric) {
+                        // Schema 2.169 (task-191) - "the unit you exhausted TO PAY FOR this ability"
+                        // (Forgotten Signpost unl-045-219) names the object of the ability's own
+                        // exhaust COST (rule 355.10.c: a cost's object is not a target). It gets the
+                        // fixed binding the activated-ability assembler hands to that cost
+                        // (`AstAssembler::bindPaidCostObject()`), and no `choose` of its own.
+                        $paidCost = str_contains(' '.implode(' ', $ownerPhraseWords).' ', ' to pay for ');
+                        if ($paidCost) {
+                            $occupant['bindingId'] = self::PAID_EXHAUST_BINDING;
+                        } elseif (!$anaphoric) {
                             $occupant['bindingId'] ??= 'location_owner_1';
                         }
                         $toZone = [
@@ -907,7 +922,7 @@ final class ActionEffectParser
                         // The object whose location is meant is itself a selection the card
                         // makes, so it is kept as a step of its own rather than discarded once
                         // its binding has been read off.
-                        $locationOccupant = $anaphoric ? null : $occupant;
+                        $locationOccupant = $anaphoric || $paidCost ? null : $occupant;
                         $pos = $ownerPhraseEnd;
                     }
                 }

@@ -122,7 +122,15 @@ final readonly class RiftboundActivationCostChoice
         // 428.1.a (task-149) — la SOURCE est passée : un Kill qui désigne l'exclut de sa population
         // ({@see \App\Plugin\Riftbound\Game\Play\ActivationKill} `#pas-la-source`). Les deux autres
         // composantes n'excluent rien, donc la lire ne change rien pour elles.
-        $candidates = $this->targets->legalFor($board, $suspended->seatIndex, $requirement, $suspended->sourceInstanceId());
+        // 355.16 / 357.2 (task-191) — la population du coût peut exclure la cible d'un rang
+        // (`RiftboundEffectCompiler` `#la-cible-et-le-cout`) : la table figée de l'item la lui donne.
+        $candidates = $this->targets->legalFor(
+            $board,
+            $suspended->seatIndex,
+            $requirement,
+            $suspended->sourceInstanceId(),
+            chosen: $board->chain()->oldestPending()?->firstDesignationByRank() ?? [],
+        );
 
         $actions = $this->actions->forHand($suspended->stepIndex, $candidates);
 

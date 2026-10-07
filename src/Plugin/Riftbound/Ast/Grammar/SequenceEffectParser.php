@@ -602,6 +602,18 @@ final class SequenceEffectParser
                     $conditionalStep['replacesPrevious'] = true;
                 }
 
+                // Schema 2.169 (task-191) - "Then if you revealed a Bird, Cat, Dog, or Poro, DO THIS:
+                // [Buff] a friendly unit." (Ivern, Nurturer unl-051-219). Rule 387.1: "do this:" makes
+                // the body a Reflexive Trigger, a new Chain Item (388.1) and not a step of this
+                // resolution; emitted only when true, like `replacesPrevious`. And "if you revealed X"
+                // right after this sequence's own "you may reveal a unit from among them" asks about
+                // the card THIS resolution revealed (424.1), not about any reveal this turn: the
+                // condition is rebound to that step's binding.
+                if ($this->splitsAtDoThis($sentence)) {
+                    $conditionalStep['doThis'] = true;
+                    $conditionalStep['condition'] = $this->revealedThisWay($conditionalStep['condition'], $steps);
+                }
+
                 $steps[] = $conditionalStep;
                 $i++;
                 continue;
@@ -651,7 +663,13 @@ final class SequenceEffectParser
                             'else' => null,
                         ];
                     }
-                    $steps[] = ['kind' => 'for_each', 'each' => $eachTarget, 'effect' => $thenEffect];
+                    $forEach = ['kind' => 'for_each', 'each' => $eachTarget, 'effect' => $thenEffect];
+                    // Schema 2.169 (task-191) - "for each unit this kills, DO THIS: Gain 1 XP" (Alpha
+                    // Strike unl-192-219): rule 387.1.a, one Reflexive Trigger per object.
+                    if ($this->splitsAtDoThis($sentence)) {
+                        $forEach['doThis'] = true;
+                    }
+                    $steps[] = $forEach;
                     $i++;
                     continue;
                 }
@@ -7317,6 +7335,71 @@ final class SequenceEffectParser
         }
 
         return [$sentence, []];
+    }
+
+    /**
+     * Rule 387.1 - does this sentence carry the "do this:" body marker of a Reflexive Trigger?
+     *
+     * @param list<LexicalToken> $sentence
+     */
+    private function splitsAtDoThis(array $sentence): bool
+    {
+        $n = count($sentence);
+        for ($i = 0; $i < $n - 2; $i++) {
+            if ($sentence[$i]->type !== LexicalTokenType::Punctuation
+                && mb_strtolower($sentence[$i]->canonical ?? $sentence[$i]->raw) === 'do'
+                && $sentence[$i + 1]->type !== LexicalTokenType::Punctuation
+                && mb_strtolower($sentence[$i + 1]->canonical ?? $sentence[$i + 1]->raw) === 'this'
+                && $sentence[$i + 2]->type === LexicalTokenType::Punctuation && $sentence[$i + 2]->raw === ':'
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Schema 2.169 (task-191) - "if you revealed X" after this sequence's own reveal of ONE card from
+     * among a looked-at pool: a `matches_filter` on that reveal's binding (rule 424.1, the card revealed
+     * by this resolution). Any other shape is returned unchanged.
+     *
+     * @param mixed                     $condition
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return mixed
+     */
+    private function revealedThisWay(mixed $condition, array $steps): mixed
+    {
+        if (!is_array($condition) || ($condition['kind'] ?? null) !== 'event_occurred'
+            || ($condition['eventId'] ?? null) !== 'reveal' || ($condition['scope'] ?? null) !== 'this_turn'
+            || ($condition['count'] ?? null) !== null
+        ) {
+            return $condition;
+        }
+
+        // The pool selection's binding is pinned after the whole sentence list is read
+        // (`bindPoolSelection()`), so the reference is left dangling here and filled by the same pass
+        // that fills "draw IT" - the one antecedent a pool has.
+        $reveals = false;
+        foreach ($steps as $step) {
+            $action = ($step['kind'] ?? null) === 'optional' ? ($step['effect'] ?? null) : $step;
+            if (is_array($action) && ($action['kind'] ?? null) === 'action' && ($action['effectId'] ?? null) === 'reveal'
+                && is_array($action['target']['fromAmong'] ?? null)
+            ) {
+                $reveals = true;
+            }
+        }
+
+        if (!$reveals) {
+            return $condition;
+        }
+
+        return [
+            'kind' => 'matches_filter',
+            'of' => ['role' => 'target_binding', 'targetBindingId' => null],
+            'filter' => $condition['filter'],
+        ];
     }
 
     /**

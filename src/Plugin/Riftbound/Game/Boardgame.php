@@ -1331,8 +1331,16 @@ final class Boardgame implements \JsonSerializable
      * Un payload 1.82 se lit « ***aucun jeu n'a noté son lieu, aucun retour n'a noté son départ*** », lecture
      * EXACTE : `Valley of Idols` comparait le carton du lieu à l'objet du fait et ne partait jamais, le compilateur
      * refusait `Star Spring` et `Ripper's Bay`. La relecture **LÈVE** sur une Location malformée (`EventFact`).
+     *
+     * **1.84** (task-191, [ADR 0120](../../../../docs/adr/0120-schema-1-84-la-liaison-de-pas.md)) — les clefs
+     * d'item `paid_designation` (357.2 / 355.10.c, l'objet qu'un coût a désigné en se payant, `ChainItem`
+     * `#lobjet-du-cout` : `Forgotten Signpost`, `Heedless Resurrection`) et `revealed:{rang}` (424.1, la carte
+     * qu'un rang a révélée par cette résolution, `ChainItem` `#la-carte-revelee` : `Ivern, Nurturer`), lues par
+     * la liaison de pas (`StepBinding`). Un payload 1.83 se lit « ***aucun coût n'a rien désigné, aucune carte
+     * révélée notée*** », lecture EXACTE : le compilateur refusait les trois cartes. La relecture **LÈVE** sur une
+     * valeur qui n'est pas un identifiant.
      */
-    public const SCHEMA_VERSION = '1.83';
+    public const SCHEMA_VERSION = '1.84';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

@@ -319,6 +319,9 @@ final readonly class EffectExecutor
         // se tromper de forme.
         $multi = [];
         $single = [];
+        // 357.2 / 355.10.c (task-191) — l'objet du coût, au rang qui précède tous les pas
+        // ({@see StepBinding} `#le-rang-du-cout`).
+        $targets = StepBinding::designations($targets, $game->topChainItem());
         foreach ($targets as $rank => $chosen) {
             $multi[$rank] = is_string($chosen) ? [$chosen] : $chosen;
 
@@ -1935,6 +1938,17 @@ final readonly class EffectExecutor
             return;
         }
 
+        // `ReflexiveTriggerInstruction` `#les-tags-du-revele` (task-191) — la carte que CETTE résolution
+        // a révélée, lue par la liaison de pas.
+        if ($reflexive->revealedAtStep !== null) {
+            $revealed = StepBinding::revealedCard($origin, $reflexive->revealedAtStep);
+            $card = $revealed === null ? null : $game->findCard($revealed);
+            $tags = $card === null ? [] : ($this->printed?->tagsOf($card) ?? []);
+            $this->pushBranches($game, $origin, $reflexive->branchesForTags($tags));
+
+            return;
+        }
+
         $player = $game->player($seatIndex);
         $deck = $player->runeDeck->cards();
         $top = $deck[count($deck) - 1] ?? null;
@@ -1971,6 +1985,33 @@ final readonly class EffectExecutor
             borrowedCardId: $origin->borrowedCardId,
             reflexiveBranch: $branch,
         ));
+    }
+
+    /**
+     * 388.1 — chaque branche désignée devient un item Pending de la MÊME capacité, posé au-dessus de
+     * l'item qui résout.
+     *
+     * @param list<int> $branches
+     */
+    private function pushBranches(Boardgame $game, ChainItem $origin, array $branches): void
+    {
+        if ($origin->kind !== ChainItemKind::Ability || $origin->sourceAbilityIndex === null) {
+            return;
+        }
+
+        foreach ($branches as $branch) {
+            $game->pushChainItem(new ChainItem(
+                instanceId: $origin->instanceId,
+                controllerIndex: $origin->controllerIndex,
+                kind: ChainItemKind::Ability,
+                sourceAbilityIndex: $origin->sourceAbilityIndex,
+                sourceAbilitySection: $origin->sourceAbilitySection,
+                facts: $origin->facts,
+                identity: $origin->identity,
+                borrowedCardId: $origin->borrowedCardId,
+                reflexiveBranch: $branch,
+            ));
+        }
     }
 
     /**

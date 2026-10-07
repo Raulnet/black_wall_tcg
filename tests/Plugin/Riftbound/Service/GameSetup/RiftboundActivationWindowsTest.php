@@ -397,6 +397,8 @@ final class RiftboundActivationWindowsTest extends TestCase
                 // sur le registre du tour (`ActivationRestriction` `#un-fait-du-tour`).
                 'sfd-199-221',
                 'sfd-248-221',
+                // 377.1 / 357.2 (task-191) — `Forgotten Signpost` : « *[Action][>] Exhaust a unit you control, [E]* ».
+                'unl-045-219',
                 'unl-161-219',
                 'unl-194-219',
                 'ven-147-166',

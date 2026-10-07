@@ -43,11 +43,20 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * aucune carte n'est révélée (`$revealsTopOf` est `null`), la branche est choisie par les types
  * imprimés de la carte que le rang `$discardedAtStep` a défaussée, notée sur l'item à la réponse
  * (`ChainItem` `#la-carte-defaussee`). Une carte à deux types prend les deux branches, deux items.
+ *
+ * <a id="les-tags-du-revele"></a>
+ * ## Le troisième sélecteur : les TAGS de la carte révélée par cette résolution (task-191)
+ *
+ * « *Then if you revealed a Bird, Cat, Dog, or Poro, do this: [Buff] a friendly unit* » (`Ivern,
+ * Nurturer`) : la condition de la 387.2 porte sur la carte que le rang `$revealedAtStep` a révélée
+ * (424.1), lue par la liaison de pas ({@see StepBinding}) — jamais sur le registre du tour, qui dirait
+ * une révélation antérieure. Une branche dont un des tags est porté par la carte devient un item
+ * Pending (388.1) ; rien de révélé, aucun tag : rien n'est posé (387.2).
  */
 final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
 {
     /**
-     * @param list<array{domain?: string, type?: string, steps: list<EffectStep>}> $branches 387.1.b — une
+     * @param list<array{domain?: string, type?: string, tags?: list<string>, steps: list<EffectStep>}> $branches 387.1.b — une
      *                                                                                      par domaine ou par
      *                                                                                      type, dans l'ordre
      *                                                                                      imprimé
@@ -58,8 +67,10 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
         public array $branches,
         /** `#le-type-du-defausse` — le rang de la défausse dont la carte choisit la branche. */
         public ?int $discardedAtStep = null,
+        /** `#les-tags-du-revele` — le rang dont la carte RÉVÉLÉE choisit la branche par ses tags. */
+        public ?int $revealedAtStep = null,
     ) {
-        if (($revealsTopOf === null) === ($discardedAtStep === null)) {
+        if (($revealsTopOf !== null) + ($discardedAtStep !== null) + ($revealedAtStep !== null) !== 1) {
             throw new \LogicException('Rule 387.1.b: a reflexive branch is selected by exactly one thing.');
         }
 
@@ -76,6 +87,26 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
                 throw new \LogicException('Rule 388.1: a reflexive branch creates an ability that does something.');
             }
         }
+    }
+
+    /**
+     * `#les-tags-du-revele` — les rangs des branches dont UN des tags est porté par la carte.
+     *
+     * @param list<string> $tags
+     *
+     * @return list<int>
+     */
+    public function branchesForTags(array $tags): array
+    {
+        $ranks = [];
+
+        foreach ($this->branches as $rank => $branch) {
+            if (array_intersect($branch['tags'] ?? [], $tags) !== []) {
+                $ranks[] = $rank;
+            }
+        }
+
+        return $ranks;
     }
 
     /** Le rang de la branche que ce domaine désigne, ou `null` (`#une-branche-est-un-item`). */

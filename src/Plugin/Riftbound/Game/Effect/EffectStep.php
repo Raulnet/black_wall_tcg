@@ -857,7 +857,10 @@ final readonly class EffectStep
             startsWithNextPlayer: $this->startsWithNextPlayer,
             movesWithEventObject: $this->movesWithEventObject,
             eachSeatDesignates: $this->eachSeatDesignates,
-            movesToLocationOfStep: $this->movesToLocationOfStep === null ? null : $this->movesToLocationOfStep + $by,
+            // `StepBinding` `#le-rang-du-cout` — le rang du coût précède les deux exécutions : il ne se décale pas.
+            movesToLocationOfStep: $this->movesToLocationOfStep === null || $this->movesToLocationOfStep < 0
+                ? $this->movesToLocationOfStep
+                : $this->movesToLocationOfStep + $by,
             eachSeatMay: $this->eachSeatMay,
             exchangesWithSource: $this->exchangesWithSource,
             controllerOfStep: $this->controllerOfStep === null ? null : $this->controllerOfStep + $by,
@@ -957,6 +960,15 @@ final readonly class EffectStep
     public function isActiveOn(Boardgame $game, int $seatIndex): bool
     {
         return $this->activeWhile === null || $this->activeWhile->isSatisfiedBy($game, $seatIndex, null);
+    }
+
+    /**
+     * 355.16 (task-191) — le même pas, sa clause remplacée ({@see StepBinding} `#le-rang-du-cout` : la
+     * cible bornée par l'objet qu'un coût désignera).
+     */
+    public function withRequirement(TargetRequirement $requirement): self
+    {
+        return new self(...array_merge(get_object_vars($this), ['requirement' => $requirement]));
     }
 
     public function withResolvedAmount(int $amount): self
