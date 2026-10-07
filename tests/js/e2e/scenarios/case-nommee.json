@@ -1,6 +1,6 @@
 {
     "seed": 38111,
-    "decks": ["Garen Proving Grounds", "Zed Champion Deck"],
+    "decks": ["Garen Proving Grounds", "Yi Proving Grounds"],
     "seats": [
         { "controller": "human", "user": "player" },
         { "controller": "cpu" }

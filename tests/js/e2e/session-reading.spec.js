@@ -41,7 +41,9 @@ test('une unité blessée affiche « dégâts / Might » — les deux nombres SE
 });
 
 test('une unité Empowered porte le MOT, et son nombre est la Might servie (441.1.a, ⚖️ n°4)', async ({ page }) => {
-    const { sessionId } = await resumeStaged(page, 'case-nommee');
+    // `unite-empowered` et non plus `case-nommee` : l'unité Empowered de ce plateau était un Punching Poro du CPU
+    // Zed Champion Deck, que `case-nommee` ne met plus en face (task-178, entrée 6).
+    const { sessionId } = await resumeStaged(page, 'unite-empowered');
     const empowered = units(await projectionOf(page, sessionId)).find((unit) => unit.empowered === true);
     expect(empowered, 'le plateau pose une unité Empowered').toBeTruthy();
 

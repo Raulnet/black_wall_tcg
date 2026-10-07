@@ -512,6 +512,86 @@ carte jouée depuis la main : un coût additionnel payé, redemandé à la relec
 - `src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#un-cout-paye-ne-se-redemande-pas`
   (nouvelle ancre) : la relecture d'un item Pending ne redemande pas un coût additionnel payé ;
   `MOTEUR_INDEX.md` régénéré.
+
+<a id="entree-6"></a>
+## Entrée 6 — Un plateau pré-monté e2e bouge quand une carte de la liste du CPU entre dans le jeu (trouvé au merge de la 194, 2026-10-07)
+
+**Le fait.** `make db-e2e` s'arrête sur « *Scénario « case-nommee », checkpoint « case-nommee » : awaiting.kind vaut
+"discretionary", attendu "choice"* » : Garen Proving Grounds (humain, siège 0) contre **Zed Champion Deck en CPU**,
+graine 38111, joue Recruit the Vanguard au checkpoint final, et le jeton n'a plus qu'une destination — aucune question
+n'est posée (449.1), le montage s'arrête et les parcours qui reprennent un état monté après lui tombent derrière. La
+task-193 avait déjà déplacé `main-adverse-revelee` (Elder Dragon, `d39270aa`). C'est structurel : chaque task de moteur
+fait entrer des cartes, et un scénario dont le CPU joue une liste qui en porte de refusées bougera encore.
+
+<a id="diagnostic-e6"></a>
+### Entrée 6 — Le diagnostic
+
+Le journal `session_decisions` de la session montée (base `black_wall_tcg_e2e`, main `f5aa9c67`) : tous les `act` du
+script sont **acceptés** — rien n'est refusé en route, c'est la position d'arrivée qui a changé. La partie diverge au
+**pas 42** du script (l'`advance` qui suit le `pass` du rang 41, quatrième tour du siège 1), décision **129** :
+`play:p1:ven-096-166:0:base` — **Shadowblade Lurker**, entrée par la task-194 (`e31d37ae`, « *I cost [2] less for each
+card named …* » lu au Trash). `first_play_activate_move` prend la première carte jouable de l'offre ; Lurker y était
+déjà à la décision 82 derrière Punching Poro, et à la 129 elle est la première. Le siège 1 la bouge ensuite sur
+`battlefield:0` (décision 195), puis Traveling Merchant (201) : au tour 12 Garen ne contrôle plus Altar to Unity, et la
+439.2.b.1 n'a plus qu'une case à offrir au jeton. Shadow Assassin et Morgana, entrées par la même task, ne sont pas
+jouées dans cette partie.
+
+**Aucun défaut de moteur** : le CPU joue un coup légal que la 194 a rendu possible, la 449.1 ne pose pas de question à
+une seule destination. Le scénario supposait une liste CPU figée.
+
+<a id="livree-e6"></a>
+### Entrée 6 — Livrée (2026-10-07)
+
+1. **Le scénario est rendu vrai, et moins sensible** : `case-nommee.json` met en face **Yi Proving Grounds** au lieu de
+   Zed Champion Deck — une liste de référence dont **aucune carte du deck principal n'est refusée** (relevé :
+   `riftbound:effects:coverage --format=json`, `refusedCards`, croisé avec `Resources/Decks/*.txt` ; Zed Champion Deck
+   en porte cinq). Graine, siège humain et **script inchangés, pas à pas** : les 283 pas se rejouent tels quels contre
+   Yi, et le checkpoint tient — `choice`, Recruit the Vanguard, `locations` = `base`, `battlefield:0` (Altar to Unity).
+   Ni le nom du scénario ni le sens de son checkpoint ne changent ;
+2. **les deux lecteurs.** `session-answers.spec.js` (« *449.1 — une case se nomme au bouton* », qui exige la liste
+   exacte `['base', 'battlefield:0']`) passe **sans modification**. `session-reading.spec.js` (« *une unité Empowered
+   porte le MOT* », 441.1.a) lisait le même état pour une autre raison : l'unité Empowered de ce plateau était un
+   **Punching Poro du CPU Zed** (Empower activé à la décision 83), que Yi ne joue pas — premier `js-e2e` après le
+   changement : 97 verts, ce parcours rouge. Il lit désormais un **nouveau plateau, `unite-empowered.json`** : Lux
+   Infinite 1 humain contre Garen Proving Grounds CPU (aucune carte refusée de part ni d'autre), graine 1, 95 pas — le
+   script joue `Applied Researchers` au tour 4 et active son Empower (3 Energy) au tour 6 ; le checkpoint affirme
+   `seats.0.permanents.0.name` = Applied Researchers et `.empowered` = `true`. L'Empower est un geste **du script**, pas
+   du CPU : parmi les listes de référence qui portent une carte à `[Empower]`, toutes ont des cartes refusées sauf Lux
+   Infinite 1 (Applied Researchers) et Ornn Fire Below the Mountain (Helm of Suppression, un équipement), et Lux
+   Infinite 1 en CPU contre le script de `case-nommee` n'active pas l'Empower (essayé, aucune unité Empowered). Le
+   sens du parcours ne change pas, sa source si — un commentaire le dit dans le spec ;
+3. **la règle des scénarios à venir** est écrite à côté d'eux, `tests/js/e2e/scenarios/README.md#un-cpu-en-face` : un
+   CPU en face joue une liste sans carte refusée, sinon le scénario nomme celles qu'il suppose absentes (table :
+   `cacher-et-jouer` et `main-phase-runes` jouent encore Zed Champion Deck) ; `make db-e2e` nomme déjà le scénario et
+   le pas qui divergent, rien n'y est ajouté.
+
+**Écarts au cadrage, nommés.** (a) **La règle vit dans un `README.md` créé pour elle** dans `tests/js/e2e/scenarios/`
+(le cadrage le prévoyait « s'il existe ») : c'est là que se lit un scénario qu'on écrit, et le stager ne lit que les
+`*.json` du dossier ; `plateau.md` porte une phrase et le lien (`#un-plateau-pre-monte-et-son-cpu`). (b) **Garen
+Proving Grounds en miroir, Lux et Annie Proving Grounds, toutes sans carte refusée, ne tiennent PAS ce script** : la
+partie diverge et le jeton n'a qu'une destination (même message) ; Yi Proving Grounds est la première liste essayée qui
+le tient tel quel, et une réécriture du script n'a donc pas été nécessaire. (c) **Les deux autres scénarios à Zed
+Champion Deck ne sont pas changés** : ils montent aujourd'hui, la table du README les nomme. (d) **La règle vaut aussi
+pour le siège humain** : `main-adverse-revelee` a bougé par Elder Dragon, carte de la liste humaine (Baron Do Mf
+Things) — le README le dit. (e) **Un plateau de plus et un spec touché**, que le cadrage n'annonçait pas : le
+parcours Empowered lisait `case-nommee` pour une unité du CPU Zed (point 2) ; le garder sur Zed aurait gardé la
+sensibilité que l'entrée retire.
+
+<a id="mesures-178-e6"></a>
+### Entrée 6 — Mesures
+
+| Mesure | Avant (main `f5aa9c67`) | Après (E6) | Écart |
+|---|---|---|---|
+| `make effects-coverage` — jouables / sans effet / refusées | 222 / 932 / 184 (4 inertes) | 222 / 932 / 184 (4 inertes) | nul — aucun code |
+| `make db-e2e` — scénarios montés | **5 / 21**, arrêt au 6e (`case-nommee`, checkpoint, `awaiting.kind` = `discretionary`) | **22 / 22**, `case-nommee` 283 pas, `unite-empowered` 95 pas (nouveau) | le montage passe, un plateau de plus |
+| `make js-e2e` (sans `@long`) | 44 parcours tombent derrière le montage (relevé du cadrage) | Yi seul : **97 / 98** (le parcours Empowered rouge, point 2) ; avec `unite-empowered` : **98 / 98** (13,7 min) | vert |
+
+<a id="journal-e6"></a>
+### Entrée 6 — Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/plateau.md#un-plateau-pre-monte-et-son-cpu` (nouvelle ancre) : une phrase et le lien
+  vers `tests/js/e2e/scenarios/README.md#un-cpu-en-face`.
+
 ## Entrées suivantes
 
 *(à ajouter au fil des parties, une section par défaut, avec le numéro de session et la décision)*

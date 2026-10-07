@@ -277,6 +277,11 @@ geste **direct** sur la case (`.rb-bd__bf`, la Base), un contexte de `.fx-target
 candidate, et la désignation ne marque que des objets. Un siège CPU y mène sur les deux paires de mesure (la 439.2.b.1 fait nommer la case d'un token,
 `first_location` prend la Base).
 
+<a id="un-plateau-pre-monte-et-son-cpu"></a>
+**UN PLATEAU PRÉ-MONTÉ MET EN FACE UN CPU DONT AUCUNE CARTE N'EST REFUSÉE**, ou nomme celles qu'il suppose absentes : le
+CPU joue ce que le moteur lui offre, donc une carte qui entre déplace la partie et son checkpoint — la règle, et la
+table des scénarios qui y dérogent, sont dans [`tests/js/e2e/scenarios/README.md`](../../../../tests/js/e2e/scenarios/README.md#un-cpu-en-face).
+
 <a id="designer-un-joueur"></a>
 **UN JOUEUR SE DÉSIGNE AU PANNEAU** (355.9.a). L'attente `target` qui sert `players[{index}]` se répond par un bouton
 par siège (`target:{rang}:player:{siège}`, `#le-panneau-des-reponses`), étiqueté du nom servi du siège et « (vous) »
