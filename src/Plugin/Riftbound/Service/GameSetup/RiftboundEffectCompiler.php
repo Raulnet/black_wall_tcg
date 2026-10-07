@@ -3013,6 +3013,15 @@ final readonly class RiftboundEffectCompiler
             return null;
         }
 
+        // 828.1.b.1 / 356.4 (task-195) — une REMISE sous `[Empowered] >` (`Applied Researchers`) :
+        // l'enveloppe la lit par le lecteur de coût, la condition de la 828.1.c posée sur la remise
+        // ({@see EmpoweredAbility} `#lenveloppe`). Ce qui est rendu est jeté, comme pour la passive de coût.
+        if (CostModifierShape::isCostAbility($ability)) {
+            EmpoweredAbility::costModifiersIn($ability, $this->printed);
+
+            return null;
+        }
+
         $triggered = EmpoweredAbility::triggeredIn($ability);
 
         if ($triggered === null) {
@@ -8959,6 +8968,12 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
+            // 355.5 / 359.3.e.6 (task-195) — « *if you control 7 or more runes, choose an enemy gear* »
+            // (`Tomb-Raider Barbara`) : un CHOIX sous condition (`#un-choix-sous-condition`).
+            if ($this->choiceUnderCondition($node, $steps, $bindings, $looksBack)) {
+                return;
+            }
+
             $steps[] = $this->conditionalStep($node, $bindings, $steps, $looksBack);
 
             return;
@@ -12224,6 +12239,61 @@ final readonly class RiftboundEffectCompiler
                 $steps[$rank] = $step->withActiveWhile($gate);
             }
         }
+    }
+
+    /**
+     * <a id="un-choix-sous-condition"></a>
+     * **355.5 / 359.3.e.6 (task-195) — un `choose` qui n'existe que si une condition tient**, la
+     * forme de `#une-instruction-gardee` sous un prédicat quelconque.
+     *
+     * ```
+     * 355.5.   If a card requires you to specifically choose one or more Game Objects, that choice is
+     *          made now.
+     * ```
+     *
+     * « *When you play me, if you control 7 or more runes, choose an enemy gear. If it's [Empowered],
+     * disempower it. Otherwise, kill it.* » : le `choose` est la seule chose que la condition garde, et
+     * il ne peut pas vivre dans une branche (une branche ne s'arrête devant rien, `conditionalStep()`) —
+     * sa cible se désigne à l'étape des choix. Le pas est donc GARDÉ par le prédicat
+     * (`EffectStep` `#garde-par-un-seuil`) : sa cible n'est demandée que si la condition tient à la mise
+     * sur la Chain, et il est ignoré si elle ne tient plus à la résolution (359.3.e.6) ; ce qui lit la
+     * liaison ensuite est ignoré avec lui (359.3.e.14.a). Seule la forme du corpus est lue — un `then`
+     * qui n'est QUE ce choix, aucun `else`, une condition qui ne lit ni une liaison ni la source ; toute
+     * autre retombe sur `conditionalStep()` et son refus.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @param-out list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function choiceUnderCondition(array $node, array &$steps, array &$bindings, bool $looksBack): bool
+    {
+        $then = $node['then'] ?? null;
+
+        if (!is_array($then) || ($then['kind'] ?? null) !== 'choose' || ($node['else'] ?? null) !== null
+            || $this->asksTheSource($node['condition'] ?? null)) {
+            return false;
+        }
+
+        [$gate, $subjectStep] = $this->predicate($node['condition'] ?? null, $bindings, $looksBack);
+
+        if ($subjectStep !== null) {
+            return false;
+        }
+
+        $before = count($steps);
+        $this->flattenInto($then, $steps, $bindings, $looksBack);
+
+        foreach ($steps as $rank => $step) {
+            if ($rank >= $before) {
+                $steps[$rank] = $step->withActiveWhile($gate);
+            }
+        }
+
+        return true;
     }
 
     /**

@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Action\Counter;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\DepartureNote;
 use App\Plugin\Riftbound\Game\Action\Discard;
+use App\Plugin\Riftbound\Game\Action\Disempower;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\PlaceInZone;
@@ -1412,6 +1413,7 @@ final readonly class EffectExecutor
             // par `#lier-deux-designes`, avant ce `match`.
             ExecutableEffect::Detach => $this->onBoard($game, $step, $chosen)?->attachTo(null),
             ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
+            ExecutableEffect::Disempower => $this->disempower($game, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Stun => $this->stun($game, $seatIndex, $step, $chosen),
 
             // 425.1 — l'item ciblé quitte la Chain et sa carte va au Trash (425.1.a.1), ou au
@@ -2996,6 +2998,26 @@ final readonly class EffectExecutor
         }
 
         $this->empower->perform($game, $seatIndex, $object);
+    }
+
+    /**
+     * **442 — retirer le statut Empowered de l'objet que l'instruction DÉSIGNE** (task-195), la
+     * jumelle d'`empower()` : la source quand le pas la nomme, sinon la cible ou la liaison
+     * (359.3.e.14). Un objet hors du Board est ignoré (359.3.e.2), et un objet qui n'est pas Empowered
+     * ne change pas (442.1.a.1) — le booléen de la Game Action est ignoré pour la même raison que celui
+     * d'`Empower::perform()`. Aucun cri : la 442 ne nomme aucun fait (`Disempower`).
+     */
+    private function disempower(Boardgame $game, EffectStep $step, ?string $chosen, ?string $sourceInstanceId): void
+    {
+        $object = $step->onSource
+            ? $game->findCard((string) $sourceInstanceId)
+            : $this->onBoard($game, $step, $chosen);
+
+        if ($object === null || !$object->zone()->isOnBoard()) {
+            return;
+        }
+
+        (new Disempower())->perform($object);
     }
 
     /**

@@ -228,6 +228,24 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Empower = 'empower';
 
     /**
+     * <a id="disempower"></a>
+     * **442 — Disempower** (task-195) : retirer le statut Empowered d'un Game Object du Board, la
+     * jumelle d'`Empower` (`Disempower` `#la-441-a-lenvers-sauf-sur-un-point`).
+     *
+     * ```
+     * 442.1.a.1. Game effects that instruct a player to Disempower a card that is not currently
+     *            Empowered will do nothing.
+     * 442.2.a.   Players may only Disempower Game Objects when directed to by Game Effects.
+     * ```
+     *
+     * Sa Game Action existait comme COÛT (357.2, `ActivationCost::Disempower`) ; elle devient un effet
+     * pour « *If it's [Empowered], disempower it* » (`Tomb-Raider Barbara`) et « *Disempower a unit
+     * that's [Empowered]* » / « *Disempower it at end of turn* » (`Sanction`). Mêmes axes qu'`Empower`
+     * — une cible, aucun nombre (442.1, un état binaire) —, et aucun cri : la 442 ne nomme aucun fait.
+     */
+    case Disempower = 'disempower';
+
+    /**
      * **423 — Stun** : rendre Stunned une Unit du Board, « *if it isn't already* » (423.1.a.1).
      *
      * ```
@@ -885,6 +903,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Attach => '434',
             self::Detach => '435',
             self::Empower => '441',
+            self::Disempower => '442',
             self::Stun => '423',
             self::AddResource => '429',
             // 420.2.a — « *only move Game Objects when instructed to do so by Game Effects* ».
@@ -981,7 +1000,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // `mayNameItsSource()` porte et non ce booléen.
             // 355.9.a — « *a card in a zone other than the Board* » est une famille de cibles, et
             // la 355.12 la fait choisir à l'étape 2 avec les autres (`#return-est-une-forme-de-celui-ci`).
-            self::Attach, self::Detach, self::Empower, self::Return, self::Move, self::Stun, self::Counter,
+            self::Attach, self::Detach, self::Empower, self::Disempower, self::Return, self::Move, self::Stun,
+            self::Counter,
             // 189 — le dictionnaire dit `targeting.required: true` pour les deux verbes de
             // contrôle : « *Take control of **an enemy unit at a battlefield*** » désigne un objet
             // du Board comme n'importe quelle cible de la 355.8.
@@ -1137,7 +1157,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // (`EffectStep` `#entre-deux-designes`), et le premier est ce qu'on désigne.
             self::Attach => 'attachTo',
             self::Detach, self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
-            self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
+            self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower, self::Disempower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
             self::Predict, self::GainPoint, self::WinGame, self::Reveal, self::Counter, self::Stun,
             self::Burn, self::Play, self::Banish, self::Recycle, self::PlaceInZone,
@@ -1326,6 +1346,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // « *Move 2* » n'existent pas, et deux objets déplacés sont deux CIBLES.
             // 423.1.a — un état BINAIRE, comme Empowered : « *Stun 2* » n'existe pas.
             self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Detach, self::Empower,
+            // 442.1 — Disempowered n'a pas plus de nombre qu'Empowered.
+            self::Disempower,
             // 425.3 — « *Counter [a card or ability on the chain]* » : aucun paramètre au
             // dictionnaire, et deux sorts contrés seraient deux CIBLES.
             // 419.3 — « *Play 2 units* » n'existe pas : deux cartes jouées seraient deux CIBLES,
@@ -1392,7 +1414,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Predict => false,
             self::WinGame => false,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach, self::Detach,
-            self::Empower, self::Return, self::Move, self::CreateObject, self::Stun,
+            self::Empower, self::Disempower, self::Return, self::Move, self::CreateObject, self::Stun,
             self::GainControl, self::LoseControl, self::Recall,
             self::Counter, self::Play, self::Banish, self::PlaceInZone,
             // 735 — aucun nombre (`#un-tour-apres-celui-ci`).

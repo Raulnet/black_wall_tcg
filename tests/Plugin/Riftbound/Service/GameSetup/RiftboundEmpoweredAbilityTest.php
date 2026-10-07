@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\CostModifierShape;
 use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\EmpoweredAbility;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
@@ -238,7 +239,10 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
                 $carries = $carries
                     || (is_array($ability)
                         && EmpoweredAbility::isDependentAbility($ability)
-                        && EmpoweredAbility::triggeredIn($ability) === null);
+                        && EmpoweredAbility::triggeredIn($ability) === null
+                        // task-195 — une remise sous `[Empowered] >` est lue par le coût, pas par les
+                        // accords (`EmpoweredAbility` `#lenveloppe`).
+                        && !CostModifierShape::isCostAbility($ability));
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {

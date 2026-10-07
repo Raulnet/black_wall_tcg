@@ -958,7 +958,7 @@ final readonly class EffectStep
     public function withActiveWhile(BoardPredicate $gate): self
     {
         if ($this->activeWhile !== null) {
-            throw new \LogicException('Rule 824.1.c: a Dependent Ability is gated by one Level, never two.');
+            throw new \LogicException('Rule 824.1.c / 355.5: a step is gated by one condition, never two.');
         }
 
         return new self(

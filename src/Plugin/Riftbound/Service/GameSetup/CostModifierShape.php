@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Effect\DerivedStat;
@@ -129,18 +130,28 @@ final class CostModifierShape
                 /** @var array<string, mixed> $step */
                 [$step, $node, $replaces] = self::unwrap($step);
 
-                if ($replaces) {
-                    // « *… instead* » sur un coût demanderait de dire quel tarif remplace lequel,
-                    // et la 356.4 additionne les remises. Zéro occupant.
-                    throw self::refuse('condition:instead');
-                }
-
                 if ($condition !== null) {
                     throw self::refuse('condition:doubled');
                 }
 
                 $origin = self::originIn($node);
                 $own = $origin === null ? self::predicateFor($node, $printed) : null;
+
+                if ($replaces) {
+                    // <a id="au-lieu-de"></a>
+                    // 356.5 / 369.1 (task-195) — « *Opponents' spells cost [1] more. If this is
+                    // [Empowered], they cost [1][A] more INSTEAD* » (`Helm of Suppression`) : un seul
+                    // des deux tarifs s'applique, donc le pas d'avant prend la NÉGATION de la condition
+                    // et celui-ci la condition (`CostModifier` `#au-lieu-de`). Un « *instead* » sans
+                    // tarif d'avant, ou sur une origine de jeu, n'a aucun occupant et garde son refus.
+                    $previous = array_key_last($modifiers);
+
+                    if ($own === null || $previous === null || $modifiers[$previous]->condition !== null) {
+                        throw self::refuse('condition:instead');
+                    }
+
+                    $modifiers[$previous] = $modifiers[$previous]->underCondition(new Not($own));
+                }
             }
 
             if (!is_array($step) || ($step['kind'] ?? null) !== self::KIND) {

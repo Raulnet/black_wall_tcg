@@ -2215,15 +2215,16 @@ final class RiftboundEffectCompilerTest extends TestCase
      * L'exemple était `kill` jusqu'à la task-16, qui lui a donné son handler (428.1.a.1) ; `return`
      * l'a remplacé, puis la **task-53** lui en a donné un à son tour, puis `banish` jusqu'à la
      * **task-94** (427), puis `gain_control` jusqu'à la **task-130** (189), puis `detach` (435)
-     * jusqu'à la **task-164**, et c'est `disempower` qui prend la place. Le remplacer est nécessaire
-     * plutôt que cosmétique — un test qui garde un exemple périmé mesure la mauvaise chose sans le
-     * dire, et c'est la **cinquième** fois que ce fichier le paie.
+     * jusqu'à la **task-164**, puis `disempower` (442) jusqu'à la **task-195**, et c'est `burn_out`
+     * qui prend la place. Le remplacer est nécessaire plutôt que cosmétique — un test qui garde un
+     * exemple périmé mesure la mauvaise chose sans le dire, et c'est la **sixième** fois que ce
+     * fichier le paie.
      */
     public function test_an_effect_without_a_handler_is_refused_by_its_effect_id(): void
     {
-        $this->artifact('dtc', [$this->spellEffect($this->action('disempower', null))]);
+        $this->artifact('dtc', [$this->spellEffect($this->action('burn_out', null))]);
 
-        $this->assertRefused('dtc', EffectCompilationRefusal::UnsupportedEffect, 'disempower');
+        $this->assertRefused('dtc', EffectCompilationRefusal::UnsupportedEffect, 'burn_out');
     }
 
     /**

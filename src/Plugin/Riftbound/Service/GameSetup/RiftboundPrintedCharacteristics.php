@@ -1209,14 +1209,16 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 continue;
             }
 
-            // 828 — une Dependent Ability a son propre lecteur et sa propre condition ; son
-            // `cost_modifier` est refusé par son nom et n'a donc rien à faire ici.
-            if (EmpoweredAbility::isDependentAbility($ability) || !CostModifierShape::isCostAbility($ability)) {
+            if (!CostModifierShape::isCostAbility($ability)) {
                 continue;
             }
 
             try {
-                $modifiers = [...$modifiers, ...CostModifierShape::modifiersIn($ability, $this)];
+                // 828.1.b.1 (task-195) — une remise sous `[Empowered] >` est lue par l'enveloppe, qui
+                // pose la condition de la 828.1.c sur la remise ({@see EmpoweredAbility} `#lenveloppe`).
+                $modifiers = [...$modifiers, ...(EmpoweredAbility::isDependentAbility($ability)
+                    ? EmpoweredAbility::costModifiersIn($ability, $this)
+                    : CostModifierShape::modifiersIn($ability, $this))];
             } catch (EffectNotCompilable) {
                 return [];
             }

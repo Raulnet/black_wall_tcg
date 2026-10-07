@@ -198,6 +198,43 @@ final readonly class CostModifier
     }
 
     /**
+     * <a id="au-lieu-de"></a>
+     * **356.5 / 369.1 — « *they cost [1][A] more INSTEAD* »** (`Helm of Suppression`, task-195) : ce
+     * modificateur, désormais conditionné. Le « *instead* » d'un coût ne s'additionne pas (356.4) — un
+     * seul des deux tarifs s'applique —, donc `CostModifierShape` `#au-lieu-de` le pose en DEUX
+     * modificateurs aux conditions disjointes (la condition, et sa négation sur le tarif d'avant), relues
+     * à chaque calcul comme toute condition (131.4). Un modificateur déjà conditionné est un appelant
+     * qui s'est trompé : composer deux conditions n'a aucun occupant.
+     */
+    public function underCondition(BoardPredicate $condition): self
+    {
+        if ($this->condition !== null) {
+            throw new \LogicException('Rule 356.5: an "instead" cost replaces an unconditioned one.');
+        }
+
+        return new self(
+            $this->direction,
+            $this->energy,
+            $this->power,
+            $this->powerDomain,
+            $this->minimumEnergy,
+            $this->appliesTo,
+            $this->countedBy,
+            $condition,
+            $this->origin,
+            $this->derivedEnergy,
+            $this->countedEvent,
+            eitherEnergyOrPower: $this->eitherEnergyOrPower,
+            onlyIfItChoosesTheSource: $this->onlyIfItChoosesTheSource,
+            onOptionalAdditionalCosts: $this->onOptionalAdditionalCosts,
+            onlyOnAdditionalCost: $this->onlyOnAdditionalCost,
+            firstEachTurn: $this->firstEachTurn,
+            excludesTokens: $this->excludesTokens,
+            coveredTags: $this->coveredTags,
+        );
+    }
+
+    /**
      * `#le-montant-derive` — ce modificateur, sa recette chiffrée sur le plateau courant.
      */
     public function resolvedTo(int $energy): self

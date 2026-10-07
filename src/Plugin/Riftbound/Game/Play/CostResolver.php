@@ -492,7 +492,15 @@ final readonly class CostResolver
 
             if ($modifier->direction === CostDirection::Increase) {
                 $energy += $energyPart;
-                $power += $powerPart;
+
+                // 135.2.e.5 (task-195) — un surcoût de `[A]` (« *cost [1][A] more* », `Helm of
+                // Suppression`) est un Power de N'IMPORTE QUEL domaine : il rejoint la composante
+                // `[A]` et non celle de la couleur de la carte, que rien ne nomme.
+                if ($modifier->powerDomain === null) {
+                    $anyPower += $powerPart;
+                } else {
+                    $power += $powerPart;
+                }
 
                 continue;
             }

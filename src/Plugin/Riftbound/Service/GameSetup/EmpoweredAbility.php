@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Play\CostModifier;
 
 /**
  * **828 — l'Empowered Ability, lue une seule fois pour tous ceux qui la consultent.**
@@ -62,6 +64,18 @@ use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
  * branche que rien n'atteint. **Les NEUF déclenchements nichés que le corpus porte** écoutent tous
  * autre chose (`conquered`, `move_completed`, `permanent_killed`, les désignations), et pour eux
  * la condition de la 828.1.c s'applique sans exception : `TriggerListener::$requiresEmpowered`.
+ *
+ * <a id="lenveloppe"></a>
+ * ## L'enveloppe : un `[Text]` de toute nature, lu par le lecteur de SA nature
+ *
+ * La 828.1.b.1 autorise n'importe quel `[Text]` (« *this card gains '[Text]'* »), et le modèle est
+ * celui du Level (`LevelAbility` `#ce-qui-nentre-pas`) : la condition de la 828.1.c ne réécrit pas la
+ * capacité, elle se pose DESSUS, et chaque nature garde son lecteur — un accord continu (`grantsIn()`),
+ * un déclenchement niché (`triggeredIn()`), une remise ou un surcoût (`costModifiersIn()`, task-195 :
+ * la condition `is_empowered` sur la source est celle que `CostModifierShape` lit déjà au nom de la
+ * 131.4, donc la remise est relue à chaque calcul). Les natures qu'aucun lecteur ne sert encore — un
+ * `replacement`, une `activated`, une population (`each`), un `restrict_permission` — refusent par
+ * leur sorte (`static:empowered:{kind}`), chacune avec le travail qu'elle demande.
  *
  * @see ContinuousGrant ce qu'elle rend
  * @see RiftboundEffectCompiler `#dependent-ability`
@@ -146,6 +160,35 @@ final class EmpoweredAbility
         }
 
         return $modifier;
+    }
+
+    /**
+     * **828.1.b.1 / 356.4 — la REMISE (ou le surcoût) que le `[Text]` écrit** (`#lenveloppe`), sous la
+     * condition de la 828.1.c, ou un refus préfixé `static:empowered:` qui garde le détail du lecteur
+     * de coût.
+     *
+     * « *[Empowered][>] Your spells cost [1][A] less, to a minimum of [1]* » (`Applied Researchers`) :
+     * la condition de la capacité est `is_empowered` sur la source, que `CostModifierShape` lit comme
+     * toute condition de passive de coût (131.4, `SourceConditionShape`) et que `CostResolver` relit à
+     * chaque calcul sur la source — un objet qui perd l'Empowered (442) perd la remise sans qu'aucun
+     * chemin n'ait à la retirer. Le plancher de la 356.4.e est celui de CETTE remise (`minimumEnergy`).
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<CostModifier>
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function costModifiersIn(array $ability, PrintedCharacteristics $printed): array
+    {
+        try {
+            return CostModifierShape::modifiersIn($ability, $printed);
+        } catch (EffectNotCompilable $refusal) {
+            throw new EffectNotCompilable(
+                $refusal->refusal,
+                self::PREFIX.ltrim(substr($refusal->detail, \strlen(CostModifierShape::PREFIX)), ':'),
+            );
+        }
     }
 
     /**
