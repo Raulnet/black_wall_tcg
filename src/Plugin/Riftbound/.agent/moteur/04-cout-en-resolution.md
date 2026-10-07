@@ -239,3 +239,16 @@ task-196 — `Bottled Constellation`). Un coût qui tue EXACTEMENT N objets port
 rang de la porte (`RiftboundEffectCompiler` `#n-objets-pour-un-cout`) ; payer les tue tous ou n'en tue aucun quand l'un
 est parti (`EffectExecutor` `#n-objets-pour-un-cout`, `ChainItem::designationsAt()`). « *up to N* » garde son refus.
 Mesure : [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
+
+<a id="desempouvoir-pour-payer"></a>
+**« *YOU MAY DISEMPOWER SOMETHING YOU CONTROL TO …* » DÉSIGNE UN OBJET EMPOWERED** (442.1.a, 355.12, task-197 —
+`Profiteer`). `disempower` est la cinquième famille du coût qui désigne (`RiftboundEffectCompiler`
+`#desempouvoir-pour-payer`) : l'objet est choisi au rang de la porte parmi ce que le contrôleur contrôle d'Empowered
+(« *something* » : unité, gear, rune, Legend) ; payer le prive de l'état, et un objet qui l'a perdu ne paie rien
+(442.1.a.1, `EffectExecutor` `#payer-la-designation`). Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
+
+<a id="you-may-burn"></a>
+**« *YOU MAY [BURN 1] TO …* » EST UN COÛT DE BASE QUI NE POSE AUCUNE QUESTION** (383.3.a, 440.3.a, 440.4, task-197 —
+`Shadow Order Disciple`). La forme de `#you-may-discard` : le oui/non à la finalisation, puis un Burn payé dans le même
+pas (`RiftboundPlayCardAction::baseCostStep()`, `PlayCard` `#bruler-pour-payer`) — il ne désigne rien et se paie toujours,
+Burn Out compris, crié une fois (`EffectExecutor::burnAsCost()`). Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).

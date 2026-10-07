@@ -276,3 +276,9 @@ l'instruction (359.3.f.2.a). Mesure : [task-194](../../../../../docs/tasks/task-
 715.1, 715.2, 437.1.a.1, task-194 — `Consuming Curse`). Un montant dérivé porté par le pas `deal_damage` (`EffectStep`
 `#son-bonus-de-degats`), compté au Deal par le balayage qui lit une zone, ajouté par cible au Bonus des sources du Board
 (`EffectExecutor` `#le-bonus-du-sort`). Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
+
+<a id="lautre-du-meme-nom"></a>
+**« *+1 [M] FOR EACH OTHER UNIT YOU CONTROL HERE WITH MY NAME* » COMPTE DEUX RELATIONS À LA SOURCE** (740.1.a, 132.1,
+359.3.f.1, task-197 — `Spiderling`). Un compte de Board porte l'exclusion de la source (`TargetExclusion::source()`) et
+le nom de la source (`sharesNameWithSource`), lus par `BoardPopulation` (`#deux-relations`) ; l'exclusion d'une cible
+désignée lève. Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).

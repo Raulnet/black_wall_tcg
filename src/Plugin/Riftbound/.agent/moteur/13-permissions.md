@@ -344,3 +344,8 @@ task-194 — `Ol' Poro`). `PassivePermission::BePlayed` (`#etre-jouee`), bornée
 (ordinal 4) et lue par `PlayPermissions::forbids()` : aucune Location n'est ouverte tant que le siège qui joue n'a pas
 commencé son quatrième tour (`Boardgame::turnsStartedBy()`, avec l'écart du tour additionnel qu'elle nomme). Mesure :
 [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
+
+<a id="une-regle-de-construction"></a>
+**« *YOUR DECK CAN HAVE ANY NUMBER OF CARDS NAMED SPIDERLING* » NE FAIT RIEN EN PARTIE** (002, 103.2.b, task-197 —
+`Spiderling`). `PassiveAbility` `#une-regle-de-construction` n'en tire aucun accord, la stance de `[Unique]` : la légalité
+du deck la lit sur le texte imprimé (`RiftboundDeckLegality`). Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).

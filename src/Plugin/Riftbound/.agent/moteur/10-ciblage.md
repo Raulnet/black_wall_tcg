@@ -475,3 +475,8 @@ de la cible (Empowered) se lit ensuite sur le rang lié. Mesure : [task-195](../
 Demolitionist`). `TargetCostBound::$energyAtMostSourceMight` borne le coût imprimé de la candidate par la Might COURANTE de
 la source, lue par `RiftboundTargetView` une fois pour le lot ; sans Might lue, rien n'est admis. Mesure :
 [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
+
+<a id="le-designe-par-son-role"></a>
+**« *GIVE THE FRIENDLY UNIT +2 [M]* » RENVOIE AU CHOIX DE MÊME FILTRE** (359.3.e.14, 355.15, task-197 — `Rampage`).
+`DefiniteReferenceShape` réécrit, avant l'aplatissement, un `determiner: the` sans référence en référence à la liaison
+de l'UNIQUE `choose` antérieur dont le filtre est égal ; zéro ou deux candidats laissent le refus `:determiner:the`. Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).

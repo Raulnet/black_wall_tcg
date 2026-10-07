@@ -223,3 +223,8 @@ Le remplacé part au Bannissement de son propriétaire sous une instance neuve m
 1.76) ; le Swap Back (438.7.b) le rend à sa place sous l'instance du jeton, rien à échanger ne fait rien (438.7.c), un
 jeton remplacé cesse d'exister (438.6). Seul un lieu se remplace — les quatre impressions du corpus. Mesure :
 [task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures).
+
+<a id="ils-recyclent"></a>
+**« *THEY RECYCLE THAT CARD* » EST ACCOMPLI PAR LE JOUEUR DÉSIGNÉ** (416, 411.1, 424.3.a, task-197 — `Decree of
+Strength`). `ExecutableEffect::Recycle` entre dans `performedByChosenSeat()` (`#par-un-autre-siege`) : la carte désignée
+part sous le Main Deck de son PROPRIÉTAIRE, le reste d'un lot sous celui du siège qui accomplit. Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).

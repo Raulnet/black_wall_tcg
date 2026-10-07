@@ -422,3 +422,16 @@ task-195 — `Sandstone Chimera`, `Otterpus`). `ProcedureReplacement` (`#une-pro
 source et le tour du joueur qui accomplit ; `ProcedureReplacements` la relit au site — `RiftboundTurnEngine` (le nombre
 de runes, la 485.7 ajoutée après), `ScoreHolds` et `CombatProcess` (le point devient une pioche, posée seulement à un
 point qui serait scoré). Lue pour CHAQUE joueur, quel que soit le contrôleur de la source. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
+
+<a id="une-condition-niee"></a>
+**« *IF YOUR SCORE IS NOT WITHIN 3 POINTS OF THE VICTORY SCORE, I ENTER READY* » EST UNE CONDITION NIÉE** (369.3, 194.3, 483.3,
+task-197 — `Corrupted Dragon`). `EntryStateShape` `#une-condition-niee` lit un `logical: not` à un membre par le lecteur
+de sa nature, puis l'enveloppe dans `Not` ; relue à l'instant de l'entrée. Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
+
+<a id="remplacer-ce-qui-me-choisit"></a>
+**« *IF A SPELL OR ABILITY THAT CHOOSES ME WOULD STUN ME, GIVE ME -[M], OR RETURN ME TO HAND, GIVE ME +3 [M] INSTEAD* »
+EST UN REPLACEMENT D'INSTRUCTION** (369.1, 370.1.b, 370.1.c, 355.9, 828.1.c, task-197 — `Gangplank, Naval`).
+`ChosenReplacement` (lu par `ChosenReplacementShape`, servi par `PrintedCharacteristics::chosenReplacements()`) nomme les
+instructions qualifiantes (`ChosenInstruction`) et le `+N [M]` posé à la place ; `EffectExecutor`
+`#remplacer-ce-qui-me-choisit` l'applique avant l'instruction, quand l'objet figure parmi les désignations de l'item et
+que la Dependent Ability est active. Une population (`each`) ne choisit pas : rien n'est remplacé. Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
