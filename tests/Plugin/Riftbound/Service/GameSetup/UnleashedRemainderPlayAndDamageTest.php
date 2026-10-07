@@ -174,6 +174,41 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
         self::assertSame(2, $prevention->passing($board, $unit, 3, true), 'rule 372 : Prevent puis Double');
     }
 
+    /**
+     * **Ce qu'UNL laisse ouvert** (`docs/tasks/task-193-*.md#unl-laisse-ouvert-193`) : chaque texte que les
+     * tasks 191 → 193 n'ont pas écrit garde son refus PAR SON NOM — joué approximé, il offrirait plus que la
+     * carte, ou une lecture de règle que le document ne tranche pas.
+     */
+    public function test_what_unleashed_leaves_open_keeps_its_named_refusal(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        foreach ([
+            // 366.2.a — un coût alternatif depuis la main, au choix : une seconde forme du geste de jeu.
+            'unl-089-219' => 'static:cost_gated',
+            'unl-089a-219' => 'static:cost_gated',
+            // 411.1 / 419.3 / 390.5 — l'ADVERSAIRE joue une carte de sa main révélée.
+            'unl-139-219' => 'reveal.from:hand:owner:chosen_opponent',
+            // 371.1 / 371.2.b — un Replacement optionnel au site de création d'un token.
+            'unl-086-219' => 'replacement:card_played',
+            // 359.3.d / 419.1.a — le sort rejoué alors qu'il est encore sur la Chain.
+            'unl-020-219' => 'play:source:controller_of_binding',
+            'unl-186-219' => 'conditional:comparison:stat:might:target_binding',
+            'unl-168-219' => 'cost_modifier:condition:unrecorded',
+            'unl-182-219' => 'additional_cost:repeat:instances',
+            'unl-146-219' => 'grant_keyword:repeat',
+            'unl-138-219' => 'name_tag',
+            'unl-199-219' => 'optional:discard:suspends',
+            'unl-235-219' => 'optional:discard:suspends',
+            'unl-235-star-219' => 'optional:discard:suspends',
+            'unl-050-219' => 'delayed:applied:suspends:move',
+        ] as $card => $detail) {
+            $compilation = $this->compiler()->compile($card);
+            self::assertFalse($compilation->isExecutable, $card);
+            self::assertSame($detail, $compilation->detail, $card);
+        }
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-193', 'Alice', 'Bo', rngSeed: 193, firstPlayerIndex: 0);
