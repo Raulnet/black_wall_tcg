@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.170"
+                "2.171"
             ]
         },
         "cardId": {
@@ -754,6 +754,10 @@
                 "notAtLocationOf": {
                     "$ref": "#/$defs/ReferenceNode",
                     "$comment": "Schema 2.170 (task-192). The twin of atDestinationOf, negated: 'Choose a unit you control and another unit you control AT A DIFFERENT LOCATION' (Smoke and Mirrors unl-083-219), 'Choose a battlefield you control and a unit you control AT A DIFFERENT LOCATION' (Resonating Strike ven-034-166). The object chosen must NOT be at the Location of the object the reference names - an object chosen by an EARLIER Choose of the same sentence (rule 355.5: both are chosen in the same step; rule 355.16: the second choice is bounded by the first). A Battlefield named this way is its own Location (rule 199.1). Before 2.170 the qualifier was avowed (unrecordedRestriction) and both cards were refused by name."
+                },
+                "perLocation": {
+                    "const": true,
+                    "$comment": "Schema 2.171 (task-193). 'Choose up to one enemy unit AT EACH LOCATION' (Elder Dragon unl-118-219): the quantity of this selection is counted per Location (rule 141.1.a.1 - each base and each battlefield), so up to that many objects are designated at every Location and never two at the same one (rule 355.13). Before 2.171 the qualifier was avowed (unrecordedRestriction) and the card was refused by name."
                 },
                 "unrecordedRestriction": {
                     "const": true,
@@ -2720,9 +2724,10 @@
                         "might",
                         "energy_cost",
                         "power_cost",
+                        "incoming_damage",
                         null
                     ],
-                    "$comment": "Used by 'double' and 'swap_values' (attributeA/attributeB collapse to two ActionEffectNode instances or a dedicated pair - kept as a single 'attribute' plus 'attributeB' below for the swap case)."
+                    "$comment": "Schema 2.171 (task-193): 'incoming_damage' is what 'Double all damage that would be dealt to it this turn' doubles (Lotus Trap unl-013-219) - a damage Replacement (rules 369.1 / 370.1.b), not an attribute of the object (rule 432.1). Used by 'double' and 'swap_values' (attributeA/attributeB collapse to two ActionEffectNode instances or a dedicated pair - kept as a single 'attribute' plus 'attributeB' below for the swap case)."
                 },
                 "attributeB": {
                     "type": [

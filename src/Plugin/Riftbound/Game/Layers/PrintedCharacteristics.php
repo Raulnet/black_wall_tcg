@@ -332,6 +332,16 @@ interface PrintedCharacteristics
     public function copiesTheTopMostText(string $cardId): bool;
 
     /**
+     * <a id="tout-degat-de-son-controleur"></a>
+     * **142.4.c — la passive de cette carte rend-elle létal TOUT dégât que son contrôleur marque sur une
+     * unité ennemie ?** (`Elder Dragon`, task-193, {@see \App\Plugin\Riftbound\Service\GameSetup\LethalDamageOverrideShape}).
+     * Clefée sur le `cardId` : c'est la définition de carte (119). `false` quand la forme ne se lit pas — le
+     * côté sûr : le létal reste celui de la 142.4.b. Lue par {@see \App\Plugin\Riftbound\Game\Cleanup\UnitMight}
+     * `#tout-degat-suffit`.
+     */
+    public function killsEnemiesWithAnyDamage(string $cardId): bool;
+
+    /**
      * <a id="ce-quelle-ajoute-au-victory-score"></a>
      * **194.3.a — de combien la passive de cette carte augmente le Victory Score** (`Aspirant's
      * Climb`, task-159, {@see \App\Plugin\Riftbound\Service\GameSetup\VictoryScoreShape}). `0`

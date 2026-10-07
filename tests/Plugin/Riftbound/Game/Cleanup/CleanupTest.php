@@ -251,6 +251,12 @@ final class CleanupTest extends TestCase
             {
                 return 0;
             }
+
+            // 142.4.c, idem (task-193).
+            public function killedByAnyDamageOf(Boardgame $game, CardInstance $unit, int $seat): bool
+            {
+                return false;
+            }
         };
 
         $reentrant->cleanup = new Cleanup($reentrant, new Kill(new ZoneTransfer()));

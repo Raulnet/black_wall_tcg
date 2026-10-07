@@ -39,8 +39,6 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
 
     private const ISOLATE = 'unl-124-219';
 
-    private const ELDER_DRAGON = 'unl-118-219';
-
     private const THE_LIST = 'unl-138-219';
 
     private const BONE_SKEWER = 'unl-139-219';
@@ -268,16 +266,15 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
     }
 
     /**
-     * Les trois textes que la task-183 n'ouvre pas gardent leur refus PAR SON NOM, et chacun dit le
-     * travail qu'il attend : le létal par source (142.4.c, 465.2.c.5), le jeu par l'adversaire d'une
-     * carte de sa main révélée (424.3.a, 411), le tag nommé à la pose (763).
+     * Les textes que la task-183 n'ouvre pas gardent leur refus PAR SON NOM, et chacun dit le travail qu'il
+     * attend : le jeu par l'adversaire d'une carte de sa main révélée (424.3.a, 411), le tag nommé à la pose
+     * (763). `Elder Dragon` (le létal par source, 142.4.c) entre par la task-193 (`UnleashedRemainderPlayAndDamageTest`).
      */
-    public function test_the_three_texts_left_out_keep_a_named_refusal(): void
+    public function test_the_texts_left_out_keep_a_named_refusal(): void
     {
         $this->skipWithoutArtifacts();
 
         foreach ([
-            self::ELDER_DRAGON => 'static:lethal_damage_override',
             self::BONE_SKEWER => 'reveal.from:hand:owner:chosen_opponent',
             self::THE_LIST => 'name_tag',
         ] as $cardId => $detail) {

@@ -1091,6 +1091,12 @@ final readonly class RiftboundTargetView implements AffectedObjects
             ? $board->locationOf($designated[0])
             : null;
 
+        // 355.13 / 141.1.a.1 (task-193) — les Locations où ce rang a déjà désigné (`TargetRequirement`
+        // `#un-par-lieu`) : une candidate là n'est plus offerte.
+        $takenLocations = $requirement->onePerLocation
+            ? array_map(static fn (string $designatedId): ?string => $board->locationOf($designatedId), $designated)
+            : [];
+
         // 355.11 / 740 (task-181) — le contrôleur que la première désignation a posé
         // (`TargetRequirement` `#le-meme-controleur-du-groupe`).
         $sharedController = $requirement->sameController && $designated !== []
@@ -1116,6 +1122,10 @@ final readonly class RiftboundTargetView implements AffectedObjects
             }
 
             if ($group !== null && $board->locationOf($instance->instanceId) !== $group) {
+                continue;
+            }
+
+            if ($takenLocations !== [] && in_array($board->locationOf($instance->instanceId), $takenLocations, true)) {
                 continue;
             }
 

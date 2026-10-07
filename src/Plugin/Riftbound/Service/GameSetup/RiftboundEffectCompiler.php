@@ -694,6 +694,9 @@ final readonly class RiftboundEffectCompiler
      */
     private const DOUBLE_EFFECT = 'double';
 
+    /** 369.1 / 370.1.b (CardAst 2.171) — ce que `Lotus Trap` double : les dégâts reçus (`#doubler-les-degats`). */
+    private const INCOMING_DAMAGE_ATTRIBUTE = 'incoming_damage';
+
     /**
      * Les champs d'un nœud `action` qu'un DOUBLE ne porte pas (`#le-double`).
      *
@@ -2854,6 +2857,14 @@ final readonly class RiftboundEffectCompiler
             // 740.3.a / 466.1.a.2 (task-157) — « *If a combat where you are the attacker ends in a
             // tie, recall ALL units instead* » ({@see CombatTieReplacementShape}), appliqué par le 3d
             // du Combat Cleanup.
+            // 142.4.c (task-193) — « *Any amount of your damage is enough to kill enemy units* »
+            // ({@see LethalDamageOverrideShape}) : jeté ici, relu par `UnitMight` `#tout-degat-suffit`.
+            if (LethalDamageOverrideShape::isLethalDamageOverride($ability)) {
+                LethalDamageOverrideShape::assertReadable($ability);
+
+                return null;
+            }
+
             if (CombatTieReplacementShape::isTieReplacement($ability)) {
                 CombatTieReplacementShape::assertReadable($ability);
 
@@ -14382,6 +14393,26 @@ final readonly class RiftboundEffectCompiler
      */
     private function doubleStep(array $node, array $bindings = []): EffectStep
     {
+        // <a id="doubler-les-degats"></a>
+        // 369.1 / 370.1.b (task-193) — « *Double all damage that would be dealt to it this turn* »
+        // (`Lotus Trap`, CardAst 2.171) : un Replacement de dégâts suivi sur l'unité pour sa durée,
+        // lu au site du Prevent ({@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention} `#doubler`).
+        if (($node['attribute'] ?? null) === self::INCOMING_DAMAGE_ATTRIBUTE && ($node['amount'] ?? null) === null
+            && ($node['_unparsedContext'] ?? []) === []
+        ) {
+            return $this->modifierOn(
+                $node,
+                $bindings,
+                new ModifierInstruction(
+                    EffectLayer::Ability,
+                    ModifierOperation::DoubleDamage,
+                    $this->modifierDuration($node, self::DOUBLE_EFFECT),
+                ),
+                0,
+                self::DOUBLE_EFFECT,
+            );
+        }
+
         // 477.3.a — la couche Arithmetic ne sait lire que la Might, la borne d'`arithmeticModifier()`
         // mot pour mot. `Lotus Trap` tombe ici : son `attribute` est nul parce que ce qu'elle
         // double n'est pas une caractéristique d'objet mais un ÉVÉNEMENT (370).
@@ -15756,7 +15787,7 @@ final readonly class RiftboundEffectCompiler
                 // 355.9.a — la zone hors Board où chercher : celle qu'un `play` niché nomme
                 // (419.3), ou celle d'où un changement de zone DÉSIGNE sa carte (`#changer-de-zone`).
                 // Les deux ne coexistent jamais — un `play` n'est pas un `place_in_zone`.
-                $limitedPlay === null ? ($placement?->origin ?? $banishedFrom) : PlayEffectShape::zoneOf($node),
+                $limitedPlay === null ? ($placement->origin ?? $banishedFrom) : PlayEffectShape::zoneOf($node),
                 $banishedFrom === null ? null : TargetController::Friendly,
                 bindings: $bindings,
                 mayAskALocation: $eachAsksALocation,
@@ -18562,6 +18593,18 @@ final readonly class RiftboundEffectCompiler
         // voudrait rien dire.
         $maximum = $each ? null : $this->targetMaximum($target, $effectId, $determiner);
 
+        // 355.13 / 141.1.a.1 (task-193) — « *up to one … AT EACH LOCATION* » (CardAst 2.171) : une par
+        // Location, sans autre borne (`TargetRequirement` `#un-par-lieu`). Lue sur la seule forme « up to 1 ».
+        $onePerLocation = ($target['perLocation'] ?? null) === true;
+
+        if ($onePerLocation && ($each || $maximum !== 1)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':per_location');
+        }
+
+        if ($onePerLocation) {
+            $maximum = TargetRequirement::ANY_NUMBER;
+        }
+
         // <a id="exactement-n"></a>
         // 355.8 / 355.9 (task-156) — « *Give **two** friendly units each +2 [M]* » (`Back to Back`) :
         // la grammaire écrit `determiner: exactly` et un nombre constant. Ce sont N désignations
@@ -18902,6 +18945,8 @@ final readonly class RiftboundEffectCompiler
             ),
             // 427.3 (task-193) — `TargetRequirement` `#bannie-par-la-source`.
             banishedBySource: $this->targetBanishedBySource($target, $zone, $effectId),
+            // 355.13 / 141.1.a.1 (task-193) — `TargetRequirement` `#un-par-lieu`.
+            onePerLocation: $onePerLocation,
         );
     }
 

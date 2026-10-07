@@ -340,6 +340,14 @@ final class ActionEffectParser
                     $amount = $preventAmount;
                     $target = $recipient['target'];
                     $pos = $damageAt + 6 + $recipient['consumed'];
+
+                    // Schema 2.171 (task-193) - "Double all damage that would be dealt to it": what is
+                    // doubled is the INCOMING DAMAGE (rules 369.1 / 370.1.b, a Replacement), not an
+                    // attribute of the object (rule 432.1). Until 2.171 the node said `attribute: null`
+                    // and the engine refused it as `double:attribute:none` - a double of nothing.
+                    if ($effectId === 'double') {
+                        $attribute = 'incoming_damage';
+                    }
                 }
             }
         }

@@ -45,6 +45,18 @@ final class CardInstance implements \JsonSerializable
     private int $damage = 0;
 
     /**
+     * <a id="marque-par"></a>
+     * **142.4.c — QUI a marqué ces dégâts** (task-193, schéma 1.85, ADR 0121) : les sièges dont un
+     * sort, une capacité ou une unité a infligé des dégâts encore marqués sur cette unité, triés et
+     * sans doublon. « *Any amount of YOUR damage is enough to kill enemy units* » (`Elder Dragon`) altère
+     * le létal « *for enemy units that have damage marked by you* » — la règle lit un siège, jamais un
+     * montant par siège, donc rien de plus n'est stocké. Vidée avec les dégâts (418.1 entier, 124.1).
+     *
+     * @var list<int>
+     */
+    private array $damagedBy = [];
+
+    /**
      * **702.3 / 426.1.b — le compteur de Buff posé sur cette unité**, et il n'y en a qu'un.
      *
      * ```
@@ -577,6 +589,7 @@ final class CardInstance implements \JsonSerializable
 
         if (!$this->zone->isOnBoard() || !$zone->isOnBoard()) {
             $this->damage = 0;
+            $this->damagedBy = [];
             // 705 — voir `#705-ici`.
             $this->buffs = 0;
             // 441.2 — voir `#441-2-ici`.
@@ -678,7 +691,7 @@ final class CardInstance implements \JsonSerializable
      * caps it. A unit past its Might is a task-05 question (the Cleanup that kills it), not a
      * reason to stop counting here.
      */
-    public function markDamage(int $amount): void
+    public function markDamage(int $amount, ?int $bySeat = null): void
     {
         if ($amount < 1) {
             // 417.1.e/417.1.e.1 — only Valid Damage is Dealt, so this is not "mark zero".
@@ -686,6 +699,22 @@ final class CardInstance implements \JsonSerializable
         }
 
         $this->damage += $amount;
+
+        // 142.4.c (task-193) — `#marque-par` : le siège dont la source a infligé ces dégâts.
+        if ($bySeat !== null && !in_array($bySeat, $this->damagedBy, true)) {
+            $this->damagedBy[] = $bySeat;
+            sort($this->damagedBy);
+        }
+    }
+
+    /**
+     * `#marque-par` — les sièges dont des dégâts sont marqués sur cette unité (142.4.c).
+     *
+     * @return list<int>
+     */
+    public function damagedBy(): array
+    {
+        return $this->damagedBy;
     }
 
     /**
@@ -696,6 +725,12 @@ final class CardInstance implements \JsonSerializable
     public function healDamage(?int $amount = null): void
     {
         $this->damage = $amount === null ? 0 : max(0, $this->damage - $amount);
+
+        // `#marque-par` — plus aucun dégât marqué, plus personne ne les a marqués. Un soin PARTIEL
+        // garde les sièges : la règle ne dit pas quels dégâts un soin retire.
+        if ($this->damage === 0) {
+            $this->damagedBy = [];
+        }
     }
 
     /** 702.2.a — cette unité porte-t-elle un compteur de Buff ? (`#un-compteur`) */
@@ -1029,6 +1064,8 @@ final class CardInstance implements \JsonSerializable
             'isToken' => $this->isToken,
             'statusMarkers' => $this->statusMarkers,
             'damage' => $this->damage,
+            // 142.4.c (schéma 1.85) — ABSENTE quand personne n'a marqué de dégâts (`#marque-par`).
+            ...($this->damagedBy === [] ? [] : ['damagedBy' => $this->damagedBy]),
             // 702 / 426.1.b.2 — le compteur de la 426, un ENTIER depuis le schéma 1.58 (`#un-compteur`).
             'buffs' => $this->buffs,
             // 441.1.a — l'état que la 441 pose, un booléen parce que la règle écrit « *binary
@@ -1145,6 +1182,7 @@ final class CardInstance implements \JsonSerializable
         // Written directly rather than through `markDamage()`: reading a snapshot is not dealing
         // damage, and 417.1.e's "only Valid Damage is Dealt" would silently drop a stored 0.
         $instance->damage = max(0, (int) ($data['damage'] ?? 0));
+        $instance->damagedBy = self::damagedByIn($data);
 
         // Écrit directement plutôt que par `placeBuff()`, pour la raison de la ligne au-dessus :
         // relire un snapshot n'est pas Buffer une unité, et la 426.1.b.1 ferait rendre `false` là
@@ -1285,5 +1323,31 @@ final class CardInstance implements \JsonSerializable
         }
 
         return null;
+    }
+
+    /**
+     * 142.4.c (schéma 1.85) — `#marque-par` relu. Un payload 1.84 n'a pas la clef et se lit « personne n'a
+     * marqué ces dégâts », la lecture EXACTE : aucun moteur antérieur ne notait la provenance, et aucune
+     * passive lue alors ne la demandait. Une valeur qui n'est pas une liste de sièges LÈVE.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return list<int>
+     */
+    private static function damagedByIn(array $data): array
+    {
+        $seats = $data['damagedBy'] ?? [];
+
+        if (!is_array($seats) || !array_is_list($seats)) {
+            throw new \InvalidArgumentException('Schema 1.85: "damagedBy" is a list of seats.');
+        }
+
+        foreach ($seats as $seat) {
+            if (!is_int($seat) || $seat < 0) {
+                throw new \InvalidArgumentException('Schema 1.85: "damagedBy" is a list of seats.');
+            }
+        }
+
+        return $seats;
     }
 }

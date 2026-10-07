@@ -438,8 +438,8 @@ final class CombatProcess
         if ($attackers !== [] && $defenders !== []) {
             // 465.2.c — « *Starting with the Attacker* ». L'ordre est sans effet tant que
             // l'assignation est simultanée, et il est suivi parce que la règle le nomme.
-            $byAttacker = $this->assign($game, $this->totalMight($game, $attackers), $defenders);
-            $byDefender = $this->assign($game, $this->totalMight($game, $defenders), $attackers);
+            $byAttacker = $this->assign($game, $this->totalMight($game, $attackers), $defenders, $showdown->attackerIndex());
+            $byDefender = $this->assign($game, $this->totalMight($game, $defenders), $attackers, $showdown->defenderIndex());
             $assigned = [...$byAttacker, ...$byDefender];
 
             // task-98 — 465.2.c.4 : l'excédent est noté sur le Showdown parce que son lecteur est
@@ -459,7 +459,8 @@ final class CombatProcess
                     $dealt = $this->prevention?->passing($game, $unit, $amount, false) ?? $amount;
 
                     if ($dealt > 0) {
-                        $unit->markDamage($dealt);
+                        // 142.4.c (task-193) — le siège qui assigne a marqué ces dégâts (`CardInstance` `#marque-par`).
+                        $unit->markDamage($dealt, $dealer);
                         // 417 (task-157) — `GameEvent` `#des-degats-infliges`, le siège qui assigne.
                         $game->emit(new EmittedEvent(GameEvent::DamageDealt, $dealer ?? $unit->controllerIndex(), $unit->instanceId));
                     }
@@ -1027,7 +1028,7 @@ final class CombatProcess
      *                                                      ce que cette assignation met AU-DELÀ
      *                                                      du létal (465.2.c.4)
      */
-    private function assign(Boardgame $game, int $amount, array $targets): array
+    private function assign(Boardgame $game, int $amount, array $targets, ?int $dealer = null): array
     {
         $targets = $this->inAssignmentOrder($game, $targets);
         $assigned = [];
@@ -1040,8 +1041,7 @@ final class CombatProcess
             // 142.4.b — le létal est « non-zero and >= Might », donc il en faut au moins 1 même
             // face à une unité à 0 Might, et il en faut d'autant moins qu'elle est déjà blessée.
             // 437.5.a (task-151) — et la Prevent Value suivie sur elle s'y ajoute.
-            $needed = max(1, ($this->might->of($game, $target) ?? 0) - $target->damage())
-                + ($this->prevention?->valueOn($game, $target) ?? 0);
+            $needed = $this->lethalAssignment($game, $target, $dealer);
             $last = $position === count($targets) - 1;
 
             // 465.2.c.4 — pas plus que le minimum létal… « *unless no further units remain* ».
@@ -1052,6 +1052,29 @@ final class CombatProcess
         }
 
         return $assigned;
+    }
+
+    /**
+     * <a id="le-letal-assigne"></a>
+     * **465.2.c.5 — le minimum létal à ASSIGNER, les Replacements de dégâts appliqués à l'assignation.**
+     *
+     * Ce qui reste à marquer est la 142.4.b (« *non-zero* », d'où au moins 1) ; une passive du siège qui
+     * assigne qui rend létal tout dégât qu'il marque le ramène à 1 (142.4.c, `Elder Dragon`, `UnitMight`
+     * `#tout-degat-suffit`). Les Replacements de l'unité s'appliquent à l'assignation (465.2.c.5), Prevent
+     * d'abord (`DamagePrevention` `#doubler`) : il faut assigner la Prevent Value (437.5.a), plus de quoi
+     * atteindre le reste une fois doublé (465.2.c.4.a — « *the minimum applied value* »).
+     */
+    private function lethalAssignment(Boardgame $game, CardInstance $target, ?int $dealer): int
+    {
+        $remaining = max(1, ($this->might->of($game, $target) ?? 0) - $target->damage());
+
+        if ($dealer !== null && $this->might->killedByAnyDamageOf($game, $target, $dealer)) {
+            $remaining = 1;
+        }
+
+        $factor = $this->prevention?->doublingFactorOn($game, $target) ?? 1;
+
+        return intdiv($remaining + $factor - 1, $factor) + ($this->prevention?->valueOn($game, $target) ?? 0);
     }
 
     /**

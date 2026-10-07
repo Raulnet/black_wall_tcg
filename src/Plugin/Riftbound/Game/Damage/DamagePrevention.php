@@ -69,6 +69,37 @@ final readonly class DamagePrevention
      */
     public function passing(Boardgame $game, CardInstance $target, int $amount, bool $bySpellOrAbility): int
     {
+        // `#doubler` — le Prevent d'abord, le doublement ensuite.
+        return $this->prevented($game, $target, $amount, $bySpellOrAbility) * $this->doublingFactorOn($game, $target);
+    }
+
+    /**
+     * <a id="doubler"></a>
+     * **369.1 / 370.1.b — « *Double all damage that would be dealt to it this turn* »** (`Lotus Trap`,
+     * task-193) : chaque entrée `double_damage` suivie sur l'unité multiplie par deux le dégât qui passe,
+     * et n'est jamais consommée (« *all damage … this turn* ») ; deux entrées sont deux Replacements, chacun
+     * appliqué une fois au même événement (370.2) — un facteur 4.
+     *
+     * **L'ordre Prevent puis Double est FIXÉ, et c'est un écart nommé** : la 372 fait choisir l'ordre au
+     * contrôleur de l'unité, et la 465.2.c.5 en donne les deux issues (`Lotus Trap` et une Prevent Value de
+     * 2 : 2 ou 4 dégâts). Prévenir d'abord rend toujours le moins de dégâts ; la question n'est pas posée.
+     */
+    public function doublingFactorOn(Boardgame $game, CardInstance $unit): int
+    {
+        $factor = 1;
+
+        foreach ($game->activeEffectsOn($unit->instanceId) as $effect) {
+            if ($effect->operation === ModifierOperation::DoubleDamage) {
+                $factor *= 2;
+            }
+        }
+
+        return $factor;
+    }
+
+    /** 437.2 / 437.3 — ce que les Prevent Values laissent passer, chacune consommée. */
+    private function prevented(Boardgame $game, CardInstance $target, int $amount, bool $bySpellOrAbility): int
+    {
         if ($amount <= 0) {
             return 0;
         }

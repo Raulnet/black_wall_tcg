@@ -395,6 +395,36 @@ final readonly class LayersResolver implements UnitMight
         return $this->hasAssignmentKeyword($game, $card, AssignmentKeyword::Backline);
     }
 
+    /**
+     * 142.4.c (task-193) — `UnitMight` `#tout-degat-suffit` : un objet du Board que `$seat` contrôle porte-t-il
+     * la passive qui rend létal tout dégât de son contrôleur ? Relue à chaque question (363) : une source
+     * partie cesse d'altérer le létal sans qu'aucun chemin ait rien à retirer.
+     */
+    public function killedByAnyDamageOf(Boardgame $game, CardInstance $unit, int $seat): bool
+    {
+        if ($unit->controllerIndex() === $seat) {
+            return false;
+        }
+
+        $objects = [];
+
+        foreach ($game->players() as $player) {
+            $objects = [...$objects, ...$player->base->cards()];
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            $objects = [...$objects, ...$battlefield->units->cards()];
+        }
+
+        foreach ($objects as $object) {
+            if ($object->controllerIndex() === $seat && $this->printed->killsEnemiesWithAnyDamage($object->cardId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** L'imprimé, un effet à durée de la couche Ability, puis un accord continu (`#hasTank`). */
     private function hasAssignmentKeyword(Boardgame $game, CardInstance $card, AssignmentKeyword $keyword): bool
     {
@@ -1381,7 +1411,8 @@ final readonly class LayersResolver implements UnitMight
                 // pour la raison d'`arithmetic()` : le jour où `ModifierOperation` gagne un `case`,
                 // c'est ici que l'analyse statique le dit — et elle l'a fait, à la task-76.
                 ModifierOperation::GrantKeyword, ModifierOperation::RestrictPermission, ModifierOperation::SetTrait,
-                ModifierOperation::Prevent, ModifierOperation::GainControl, ModifierOperation::GrantAbility => false,
+                ModifierOperation::Prevent, ModifierOperation::GainControl, ModifierOperation::GrantAbility,
+                ModifierOperation::DoubleDamage => false,
             };
 
             if ($applies) {

@@ -2628,9 +2628,9 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * **432 / 477.3.a — doubler autre chose qu'une Might reste refusé, par son nom.**
      *
-     * `Lotus Trap` (unl-013-219) double « *all damage that would be dealt* » : ce n'est pas une
-     * caractéristique d'objet mais un ÉVÉNEMENT, donc un Replacement de la 370 dont ce moteur n'a
-     * aucun point d'interception. Son artefact écrit `attribute: null`, et le refus le dit.
+     * Un `double` sans attribut ne dit pas ce qu'il double. `Lotus Trap` (unl-013-219), qui double « *all
+     * damage that would be dealt* », écrit `attribute: incoming_damage` depuis CardAst 2.171 (task-193) et
+     * entre comme un Replacement de dégâts (370.1.b) ; un nœud nu garde le refus.
      */
     public function test_doubling_something_other_than_might_is_refused_by_its_name(): void
     {

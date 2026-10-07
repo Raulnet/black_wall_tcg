@@ -276,6 +276,12 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return false;
     }
 
+    /** 142.4.c (task-193) — aucun scénario JSON ne pose une telle passive : le létal est celui de la 142.4.b. */
+    public function killsEnemiesWithAnyDamage(string $cardId): bool
+    {
+        return false;
+    }
+
     protected function printedMightOf(CardInstance $card): ?int
     {
         return $this->mightByCardId[$card->cardId] ?? null;

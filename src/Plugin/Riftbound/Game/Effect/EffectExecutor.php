@@ -2625,7 +2625,8 @@ final readonly class EffectExecutor
             ?? (int) $step->amount + $bonus;
 
         if ($dealt > 0) {
-            $target->markDamage($dealt);
+            // 142.4.c (task-193) — le contrôleur de l'item a marqué ces dégâts (`CardInstance` `#marque-par`).
+            $target->markDamage($dealt, $seatIndex);
             // 417 (task-157) — `GameEvent` `#des-degats-infliges`.
             $game->emit(new EmittedEvent(GameEvent::DamageDealt, $seatIndex, $target->instanceId));
         }
@@ -3763,7 +3764,7 @@ final readonly class EffectExecutor
                 $dealt = $this->prevention?->passing($game, $target, $amount, true) ?? $amount;
 
                 if ($dealt > 0) {
-                    $target->markDamage($dealt);
+                    $target->markDamage($dealt, $seatIndex);
                     // 417 (task-157) — `GameEvent` `#des-degats-infliges`.
                     $game->emit(new EmittedEvent(GameEvent::DamageDealt, $seatIndex, $target->instanceId));
                 }

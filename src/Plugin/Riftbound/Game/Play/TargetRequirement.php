@@ -549,7 +549,19 @@ final readonly class TargetRequirement
          * n'a de sens que dans cette zone, ce que le constructeur tient.
          */
         public bool $banishedBySource = false,
+        /**
+         * <a id="un-par-lieu"></a>
+         * **355.13 / 141.1.a.1 — « *Choose up to one enemy unit AT EACH LOCATION* »** (`Elder Dragon`,
+         * task-193) : au plus UNE désignation par Location — chaque Base, chaque Battlefield. Le nombre de
+         * désignations n'est pas borné autrement (`$maximum` vaut `ANY_NUMBER`) : c'est le nombre de Locations
+         * occupées par des candidates qui le borne, lu par l'énumérateur comme `$sameLocation` l'est.
+         */
+        public bool $onePerLocation = false,
     ) {
+        if ($onePerLocation && $maximum === null) {
+            throw new \LogicException('Rule 355.13: one object per Location is a designation of several objects.');
+        }
+
         if ($banishedBySource && $zone !== TargetZone::Banishment) {
             throw new \LogicException('Rule 427.3: only a card in Banishment was banished by an object.');
         }
@@ -1116,6 +1128,11 @@ final readonly class TargetRequirement
 
         if ($this->chooses !== null) {
             $shape['chooses'] = $this->chooses->describe();
+        }
+
+        // 355.13 (task-193) — absente sauf posée.
+        if ($this->onePerLocation) {
+            $shape['onePerLocation'] = true;
         }
 
         // 427.3 (task-193) — absente sauf posée.

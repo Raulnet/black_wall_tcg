@@ -166,6 +166,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->looksBeforeRevealing($cardId);
     }
 
+    /** 142.4.c — délégué et non compté (task-193) : le létal ne pèse sur aucune lecture de la 476. */
+    public function killsEnemiesWithAnyDamage(string $cardId): bool
+    {
+        return $this->inner->killsEnemiesWithAnyDamage($cardId);
+    }
+
     /** 477.1.b — délégué et non compté (task-190) : la copie ne pèse sur aucune lecture de la 476. */
     public function copiesTheTopMostText(string $cardId): bool
     {

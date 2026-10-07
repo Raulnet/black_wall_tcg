@@ -98,6 +98,16 @@ enum ModifierOperation: string
     case Prevent = 'prevent';
 
     /**
+     * <a id="double-damage"></a>
+     * **369.1 / 370.1.b / 465.2.c.5 — « *Double all damage that would be dealt to it this turn* »**
+     * (`Lotus Trap`, task-193, schéma 1.85, ADR 0121) : un Replacement de dégâts suivi sur l'unité pour sa
+     * DURÉE (317.2.c), le jumeau multiplicatif du Prevent — lu au même site
+     * ({@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention} `#doubler`), jamais consommé. `amount`
+     * vaut 0 : la règle ne chiffre rien, elle double.
+     */
+    case DoubleDamage = 'double_damage';
+
+    /**
      * <a id="gain-control"></a>
      * **477.1.a / 390.5.b — « *You control it until I leave the board* »** (`Akshan, Mischievous`,
      * task-169, schéma 1.73) : le Controller est un TRAIT (477.1.a), et cet effet le tient tant que sa
@@ -131,6 +141,7 @@ enum ModifierOperation: string
             self::RestrictPermission => '144',
             self::SetTrait => '477.1.a.1',
             self::Prevent => '437.3',
+            self::DoubleDamage => '370.1.b',
             self::GainControl => '477.1.a',
             self::GrantAbility => '477.2.a',
         };
@@ -142,7 +153,8 @@ enum ModifierOperation: string
         return match ($this) {
             self::Increase, self::Decrease => EffectLayer::Arithmetic,
             // 437 — `#prevent` : rangé avec la restriction, hors des couches qui calculent.
-            self::GrantKeyword, self::RestrictPermission, self::Prevent, self::GrantAbility => EffectLayer::Ability,
+            self::GrantKeyword, self::RestrictPermission, self::Prevent, self::GrantAbility,
+            self::DoubleDamage => EffectLayer::Ability,
             self::SetTrait, self::GainControl => EffectLayer::Trait,
         };
     }
@@ -159,7 +171,7 @@ enum ModifierOperation: string
             self::Increase => $amount,
             self::Decrease => -$amount,
             self::GrantKeyword, self::RestrictPermission, self::SetTrait, self::Prevent, self::GainControl,
-            self::GrantAbility => throw new \LogicException(
+            self::GrantAbility, self::DoubleDamage => throw new \LogicException(
                 'Rule 477.2: granting, restricting or setting is not arithmetic — it has no signed amount.',
             ),
         };

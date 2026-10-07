@@ -2034,6 +2034,16 @@ final class SequenceEffectParser
             return;
         }
 
+        // Schema 2.171 (task-193): "choose up to one enemy unit AT EACH LOCATION" (Elder Dragon
+        // unl-118-219) - the quantity is counted PER Location (rule 141.1.a.1: a base or a
+        // battlefield), so the Choose designates up to that many objects at every Location, never two
+        // at the same one. Recorded rather than avowed, on that exact residue only.
+        if ($residue === ['at', 'each', 'location']) {
+            $steps[$lastChoose]['target']['perLocation'] = true;
+
+            return;
+        }
+
         $steps[$lastChoose]['target']['unrecordedRestriction'] = true;
 
         $this->discardJournal?->record(

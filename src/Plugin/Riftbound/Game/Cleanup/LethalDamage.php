@@ -41,6 +41,22 @@ final class LethalDamage
     {
         $current = $might->of($game, $card);
 
-        return $current !== null && $card->damage() >= 1 && $card->damage() >= $current;
+        if ($current === null || $card->damage() < 1) {
+            return false;
+        }
+
+        if ($card->damage() >= $current) {
+            return true;
+        }
+
+        // 142.4.c (task-193) — « *Some effects may alter this amount* » : un siège dont une passive rend
+        // létal tout dégât qu'il a marqué ({@see UnitMight} `#tout-degat-suffit`, `CardInstance` `#marque-par`).
+        foreach ($card->damagedBy() as $seat) {
+            if ($might->killedByAnyDamageOf($game, $card, $seat)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

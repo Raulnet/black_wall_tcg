@@ -1339,8 +1339,16 @@ final class Boardgame implements \JsonSerializable
      * la liaison de pas (`StepBinding`). Un payload 1.83 se lit « ***aucun coût n'a rien désigné, aucune carte
      * révélée notée*** », lecture EXACTE : le compilateur refusait les trois cartes. La relecture **LÈVE** sur une
      * valeur qui n'est pas un identifiant.
+     *
+     * **1.85** (task-193, [ADR 0121](../../../../docs/adr/0121-schema-1-85-la-provenance-des-degats-et-les-replacements.md)) —
+     * la clef d'instance `damagedBy` (142.4.c, les sièges dont des dégâts sont marqués sur l'unité, `CardInstance`
+     * `#marque-par` : `Elder Dragon`) et l'opération d'effet actif `double_damage` (369.1 / 370.1.b, un Replacement
+     * de dégâts pour le tour, `ModifierOperation` `#double-damage` : `Lotus Trap`). Un payload 1.84 se lit
+     * « ***personne n'a marqué ces dégâts, aucun dégât n'est doublé*** », lecture EXACTE : le compilateur refusait
+     * les deux cartes, et aucune passive lue alors ne demandait la provenance. La relecture **LÈVE** sur une
+     * provenance qui n'est pas une liste de sièges, et sur une opération inconnue (`ModifierOperation::from()`).
      */
-    public const SCHEMA_VERSION = '1.84';
+    public const SCHEMA_VERSION = '1.85';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

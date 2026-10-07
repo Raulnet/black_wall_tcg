@@ -552,6 +552,31 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         return false;
     }
 
+    /**
+     * 142.4.c (task-193) — `PrintedCharacteristics` `#tout-degat-de-son-controleur`, lu par le MÊME lecteur
+     * que le compilateur ({@see LethalDamageOverrideShape}) : une forme qui compile est une forme appliquée.
+     */
+    public function killsEnemiesWithAnyDamage(string $cardId): bool
+    {
+        $artifact = $this->cardAst->read($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !LethalDamageOverrideShape::isLethalDamageOverride($ability)) {
+                continue;
+            }
+
+            try {
+                LethalDamageOverrideShape::assertReadable($ability);
+            } catch (EffectNotCompilable) {
+                return false;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
     public function recallsAllUnitsOnATie(string $cardId): bool
     {
         $artifact = $this->cardAst->read($cardId);

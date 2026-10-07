@@ -143,4 +143,13 @@ interface UnitMight
      * quand il ne le porte pas (task-164, `LayersResolver` `#la-valeur-dun-mot-clef`).
      */
     public function keywordValueOf(Boardgame $game, CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): int;
+
+    /**
+     * <a id="tout-degat-suffit"></a>
+     * **142.4.c — une passive du siège `$seat` rend-elle LÉTAL tout dégât qu'il marque sur cette unité ?**
+     * (`Elder Dragon`, task-193 : « *Any amount of your damage is enough to kill enemy units* »). Lue par
+     * {@see LethalDamage} (142.4.b, 323.5) et par l'assignation de Combat (465.2.c.5) ; `false` pour une
+     * unité que `$seat` contrôle — la passive parle d'unités ENNEMIES.
+     */
+    public function killedByAnyDamageOf(Boardgame $game, CardInstance $unit, int $seat): bool;
 }
