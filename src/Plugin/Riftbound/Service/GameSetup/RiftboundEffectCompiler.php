@@ -31,6 +31,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade;
+use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
 use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
@@ -654,6 +655,12 @@ final readonly class RiftboundEffectCompiler
 
     /** 818.3 (task-167) — « *an equipped unit* » ({@see TargetRequirement} `#equipee`). */
     private const TARGET_EQUIPPED = 'is_equipped';
+
+    /** 713 (task-194) — l'attribut d'un `modifier` qui accorde un Bonus Damage (`#le-bonus-du-sort`). */
+    private const BONUS_DAMAGE_ATTRIBUTE = 'bonus_damage';
+
+    /** 164.1 (task-194) — les six domaines des Basic Runes, le vocabulaire fermé d'un filtre de domaine. */
+    private const BASIC_DOMAINS = ['fury', 'calm', 'mind', 'body', 'chaos', 'order'];
 
     /** 355.13 — le `determiner` d'une clause qui fait désigner de zéro à N objets (`#jusqu-a-n`). */
     private const UP_TO_DETERMINER = 'up_to';
@@ -2861,6 +2868,23 @@ final readonly class RiftboundEffectCompiler
             // ({@see LethalDamageOverrideShape}) : jeté ici, relu par `UnitMight` `#tout-degat-suffit`.
             if (LethalDamageOverrideShape::isLethalDamageOverride($ability)) {
                 LethalDamageOverrideShape::assertReadable($ability);
+
+                return null;
+            }
+
+            // 815.1.c / 826.4 (task-194) — « *You ignore [Tank] while assigning combat damage here* »
+            // ({@see IgnoreAssignmentKeywordShape}) : jeté ici, relu par `CombatProcess` à l'assignation.
+            if (IgnoreAssignmentKeywordShape::isIgnoredAssignmentKeyword($ability)) {
+                IgnoreAssignmentKeywordShape::read($ability);
+
+                return null;
+            }
+
+            // 437.1.b / 364.3.a (task-194) — « *While you control 7 or more runes, prevent all damage that
+            // enemy spells and abilities would deal to me* » ({@see SpellDamagePreventionShape}) : jeté ici,
+            // relu par `DamagePrevention` `#le-prevent-permanent` à chaque dégât.
+            if (SpellDamagePreventionShape::isSpellDamagePrevention($ability)) {
+                SpellDamagePreventionShape::read($ability, $this->printed);
 
                 return null;
             }
@@ -8806,6 +8830,14 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 713 / 715.1 (task-194) — « *This deals 1 Bonus Damage for each card with this name in your trash* » :
+        // pas un pas de plus, le Bonus du Deal d'avant (`EffectStep` `#son-bonus-de-degats`).
+        if ($kind === 'modifier' && ($node['attribute'] ?? null) === self::BONUS_DAMAGE_ATTRIBUTE) {
+            $this->grantOwnBonusDamage($node, $steps);
+
+            return;
+        }
+
         if ($kind === 'sequence') {
             // 355.9.b — « *Deal 2 to an enemy unit here and 1 to all OTHER enemy units here* » : l'autre
             // est l'objet désigné juste avant, pas la source ({@see OtherThanTheDesignatedShape}).
@@ -11951,6 +11983,96 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="sa-propre-cible"></a>
+     * **355.15 / 417.1.c (task-194) — le montant d'un pas peut lire SA PROPRE cible** (« *deal damage to a unit
+     * equal to the damage marked on it* », `Morgana, Vindictive`) : la liaison que la cible du pas porte est
+     * ajoutée à la table, au rang que le pas va prendre (`push()` le donne à `count($steps)`). Le pas n'est pas
+     * encore poussé, donc sans cela « *it* » ne résolvait aucun rang (`:unbound`).
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @return array<string, int>
+     */
+    private function withOwnBinding(array $node, array $bindings, array $steps): array
+    {
+        $own = is_array($node['target'] ?? null) && is_string($node['target']['bindingId'] ?? null)
+            ? $node['target']['bindingId']
+            : null;
+
+        return $own === null || array_key_exists($own, $bindings) ? $bindings : [...$bindings, $own => count($steps)];
+    }
+
+    /**
+     * <a id="le-bonus-du-sort"></a>
+     * **713 / 715.1 — « *Deal 2 to a unit at a battlefield. This deals 1 Bonus Damage for each card with this
+     * name in your trash.* »** (`Consuming Curse`, task-194).
+     *
+     * ```
+     * 713. Bonus Damage is an intrinsic property that can be granted to Deal actions that influence the amount
+     *      of Damage that the action is distributing.
+     * 715.1. If the Deal action has a single target, the amount of Damage to that target will be increased by
+     *      the Bonus Damage granted to it.
+     * ```
+     *
+     * La grammaire écrit un `modifier` sur la source (« *This* ») après le Deal ; ce n'est pas une instruction
+     * de plus mais une propriété du Deal qui la précède — le pas d'avant est remplacé EN PLACE par lui-même,
+     * augmenté de son Bonus (`#fusionner`, le rang ne bouge pas). Le montant est DÉRIVÉ, écrit pour X : un
+     * facteur imprimé fois un compte du Trash du contrôleur (`DerivedAmountShape` `#le-trash-du-controleur`),
+     * lu à l'exécution du Deal par le balayage qui sait lire une zone. Une autre cible que la source, un autre
+     * montant, ou un pas d'avant qui n'est pas un Deal refusent par leur nom (`modifier:attribute:bonus_damage:…`).
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function grantOwnBonusDamage(array $node, array &$steps): void
+    {
+        $prefix = 'modifier:attribute:' . self::BONUS_DAMAGE_ATTRIBUTE;
+        $rank = count($steps) - 1;
+        $previous = $steps[$rank] ?? null;
+
+        if (($node['target']['reference']['role'] ?? null) !== self::SELF_ROLE || ($node['operation'] ?? null) !== 'increase'
+            || ($node['duration']['kind'] ?? null) !== 'permanent'
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $prefix . ':shape');
+        }
+
+        if ($previous === null || $previous->effect !== ExecutableEffect::DealDamage || $previous->bonusDamage !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $prefix . ':no_deal');
+        }
+
+        $amount = is_array($node['amount'] ?? null) ? $node['amount'] : [];
+        $factor = $amount['left'] ?? null;
+        $counted = $amount['right'] ?? null;
+
+        if (($amount['kind'] ?? null) !== 'binary' || ($amount['op'] ?? null) !== 'multiply'
+            || !is_array($factor) || ($factor['kind'] ?? null) !== 'constant' || !is_int($factor['amount'] ?? null)
+            || $factor['amount'] < 1 || !is_array($counted) || ($counted['kind'] ?? null) !== 'count'
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $prefix . ':amount');
+        }
+
+        try {
+            // 108.2.d — `countsAZone` : le compte d'une ZONE, que `BoardPopulation` balaie au Deal.
+            $read = DerivedAmountShape::read($counted, allowsMight: false, allowsStat: false, countsAZone: true);
+        } catch (UnreadableDerivedAmount $refusal) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $prefix . ':' . $refusal->detail);
+        }
+
+        if ($read->population === null || $read->population->zone === null) {
+            // Un compte du Board se lirait par la vue de ciblage, que le site du Deal n'interroge pas ici.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $prefix . ':board_count');
+        }
+
+        $steps = array_values(array_replace($steps, [
+            $rank => $previous->withBonusDamage(DerivedAmount::ofCount($factor['amount'], $read->population)),
+        ]));
+    }
+
+    /**
      * <a id="fusionner"></a>
      * **359.3.e / 359.3.f.4 — « *Deal 2. If it's attacking, deal 4 instead.* » est UN pas**, dont
      * le nombre se lit à l'exécution.
@@ -13712,6 +13834,11 @@ final readonly class RiftboundEffectCompiler
         return match ($condition['op'] ?? null) {
             'and' => new AllOf($members),
             'or' => new AnyOf($members),
+            // 740 (task-194) — « *if I HAVEN'T been dealt damage this turn* » (`Affectionate Poro`) : la négation
+            // d'UNE condition, dont le membre n'a aucun sujet lié (refusé juste au-dessus, `Not` `#le-sujet`).
+            'not' => count($members) === 1
+                ? new Not($members[0])
+                : throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:logical:not:arity'),
             default => throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
                 'conditional:logical:op:' . (is_string($condition['op'] ?? null) ? $condition['op'] : 'none'),
@@ -16146,7 +16273,7 @@ final readonly class RiftboundEffectCompiler
 
         [$printed, $derived] = $noAmount || $revealed !== null || $predicted !== null || $one !== null
             ? [$noAmount ? null : ($revealed ?? $predicted ?? $one), null]
-            : $this->amountOf($node, $effect, $dealtBy, $bindings, $this->revealedLotSize($steps));
+            : $this->amountOf($node, $effect, $dealtBy, $this->withOwnBinding($node, $bindings, $steps), $this->revealedLotSize($steps));
 
         return new EffectStep(
             $effect,
@@ -18918,6 +19045,8 @@ final readonly class RiftboundEffectCompiler
             tags: count($target['filter']['tags'] ?? []) > 1 ? [] : $this->targetTags($target, $effectId),
             // 150.2 / 133.8.a (task-185) — `TargetRequirement` `#lun-de-ces-tags`.
             anyTags: count($target['filter']['tags'] ?? []) > 1 ? $this->targetTags($target, $effectId) : [],
+            // 164.1 (task-194) — « *an enemy Calm unit* » (`TargetRequirement` `#lun-de-ces-domaines`).
+            anyDomains: $this->targetDomains($target, $effectId),
             // 108.3.e / 127.1 (task-160) — `TargetRequirement` `#la-zone-ou-le-board`, `#que-tu-possedes`.
             alsoOnBoard: $alsoOnBoard,
             ownedByChooser: $this->targetOwnedByChooser($target, $effectId),
@@ -19251,6 +19380,37 @@ final readonly class RiftboundEffectCompiler
                 $effectId . ':filter:' . $refusal->detail,
             );
         }
+    }
+
+    /**
+     * **164.1 — les domaines qu'une cible doit porter** (task-194, `TargetRequirement`
+     * `#lun-de-ces-domaines`) : « *an enemy Calm unit* ». Le vocabulaire est fermé — les six domaines
+     * des Basic Runes (164.1) ; un identifiant hors de la liste refuse par son nom
+     * (`{effet}:filter:domain:…`).
+     *
+     * @param array<string, mixed> $target
+     *
+     * @return list<string>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetDomains(array $target, string $effectId): array
+    {
+        $domains = [];
+        $written = is_array($target['filter']['domainIds'] ?? null) ? $target['filter']['domainIds'] : [];
+
+        foreach ($written as $domain) {
+            if (!is_string($domain) || !in_array($domain, self::BASIC_DOMAINS, true)) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    $effectId . ':filter:domain:' . (is_string($domain) ? $domain : 'malformed'),
+                );
+            }
+
+            $domains[] = $domain;
+        }
+
+        return $domains;
     }
 
     /**
@@ -20206,6 +20366,11 @@ final readonly class RiftboundEffectCompiler
             // 133.8.a / 127.1 (task-160) — `targetTags()` et `targetOwnedByChooser()` lisent ces deux
             // champs : ce qui est CONSOMMÉ ailleurs n'est pas refusé ici.
             if ($field === 'tags' || $field === 'ownedBy') {
+                continue;
+            }
+
+            // 164.1 (task-194) — `targetDomains()` lit ce champ (`TargetRequirement` `#lun-de-ces-domaines`).
+            if ($field === 'domainIds') {
                 continue;
             }
 

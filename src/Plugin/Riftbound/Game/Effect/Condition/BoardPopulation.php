@@ -129,6 +129,12 @@ final readonly class BoardPopulation
                 continue;
             }
 
+            // 119 (task-194) — « *a card with my name* » : une RELATION à la source, la même stance
+            // ({@see TargetRequirement} `#du-nom-de-la-source`).
+            if ($requirement->sharesNameWithSource && !$this->sharesNameWith($game, $candidate, $subject)) {
+                continue;
+            }
+
             // 718 — « *attached to me* » : une RELATION à la source, lue ici parce que c'est le
             // seul endroit du balayage qui la connaisse ({@see TargetRequirement} `#attache-a-la-source`).
             if (!$requirement->admitsAttachment($candidate, $subject)) {
@@ -192,6 +198,15 @@ final readonly class BoardPopulation
         }
 
         return $candidates;
+    }
+
+    /** 119 (task-194) — la candidate porte-t-elle le nom imprimé de `$subject` ? Une source sans nom n'en partage aucun. */
+    private function sharesNameWith(Boardgame $game, CardInstance $candidate, ?string $subject): bool
+    {
+        $source = $subject === null ? null : $game->findCard($subject);
+        $name = $source === null ? null : $this->printed->nameOf($source);
+
+        return $name !== null && $this->printed->nameOf($candidate) === $name;
     }
 
     /**
@@ -261,6 +276,11 @@ final readonly class BoardPopulation
         if ($requirement->readsTags()
             && !$requirement->admitsTags($this->printed->tagsOf($candidate))
         ) {
+            return false;
+        }
+
+        // 164.1 (task-194) — `TargetRequirement` `#lun-de-ces-domaines`.
+        if ($requirement->readsDomains() && !$requirement->admitsDomains($this->printed->domainsOf($candidate))) {
             return false;
         }
 

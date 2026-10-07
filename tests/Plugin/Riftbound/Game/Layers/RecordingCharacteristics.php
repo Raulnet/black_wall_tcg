@@ -172,6 +172,18 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->killsEnemiesWithAnyDamage($cardId);
     }
 
+    /** 815.1.c — délégué et non compté (task-194) : l'ordre d'assignation ne pèse sur aucune lecture de la 476. */
+    public function ignoredAssignmentKeywords(string $cardId): array
+    {
+        return $this->inner->ignoredAssignmentKeywords($cardId);
+    }
+
+    /** 437.1.b — délégué et non compté (task-194). */
+    public function spellDamagePreventions(string $cardId): array
+    {
+        return $this->inner->spellDamagePreventions($cardId);
+    }
+
     /** 477.1.b — délégué et non compté (task-190) : la copie ne pèse sur aucune lecture de la 476. */
     public function copiesTheTopMostText(string $cardId): bool
     {
@@ -223,6 +235,11 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     public function domainsOf(CardInstance $card): array
     {
         return $this->inner->domainsOf($card);
+    }
+
+    public function nameOf(CardInstance $card): ?string
+    {
+        return $this->inner->nameOf($card);
     }
 
     public function tagsOf(CardInstance $card): array

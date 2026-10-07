@@ -651,6 +651,16 @@ final readonly class RiftboundTargetView implements AffectedObjects
             ));
         }
 
+        // 119 (task-194) — « *a card with my name* » ({@see TargetRequirement} `#du-nom-de-la-source`).
+        if ($requirement->sharesNameWithSource) {
+            $source = $sourceInstanceId === null ? null : $board->findCard($sourceInstanceId);
+            $name = $source === null ? null : $this->printed->nameOf($source);
+            $candidates = $name === null ? [] : array_values(array_filter(
+                $candidates,
+                fn (array $candidate): bool => $this->printed->nameOf($candidate[0]) === $name,
+            ));
+        }
+
         // 359.3.f.1 (task-183) — « *at a different location* » : l'autre moitié de la même comparaison
         // ({@see TargetRequirement} `#ailleurs-que-la-source`).
         if ($requirement->awayFromSource) {
@@ -1256,6 +1266,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
         if ($requirement->readsTags()
             && !$requirement->admitsTags($this->printed->tagsOf($instance))
         ) {
+            return false;
+        }
+
+        // 164.1 (task-194) — `TargetRequirement` `#lun-de-ces-domaines`, la même garde que le tag.
+        if ($requirement->readsDomains() && !$requirement->admitsDomains($this->printed->domainsOf($instance))) {
             return false;
         }
 

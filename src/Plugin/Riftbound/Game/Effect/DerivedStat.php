@@ -44,12 +44,19 @@ enum DerivedStat: string
      */
     case EnergyCost = 'energy_cost';
 
+    /**
+     * 417.1.b / 417.1.c (task-194) — les dégâts MARQUÉS sur l'objet (« *deal damage to a unit equal to the
+     * damage marked on it* », `Morgana, Vindictive`), relus à l'exécution (359.3.f.4) sur la cible désignée.
+     */
+    case MarkedDamage = 'marked_damage';
+
     /** La règle qui fonde cette lecture. */
     public function rule(): string
     {
         return match ($this) {
             self::Might => '710',
             self::EnergyCost => '359.3.e.13',
+            self::MarkedDamage => '417.1.b',
         };
     }
 }

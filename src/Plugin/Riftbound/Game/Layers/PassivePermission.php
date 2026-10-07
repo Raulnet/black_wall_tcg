@@ -157,6 +157,15 @@ enum PassivePermission: string
      */
     case ScoreHere = 'score_here';
 
+    /**
+     * <a id="etre-jouee"></a>
+     * **366.1 / 115.1.c — « *I can't be played on your first, second, or third turns* »** (`Ol' Poro`,
+     * ven-029-166, task-194) : le droit d'être JOUÉE, retiré à la carte elle-même et lu depuis la main
+     * (`#lue-depuis-la-main` — 366.1 : la passive s'applique d'où la carte se joue). Sa borne « *your first,
+     * second, or third turns* » est portée par {@see PassiveRestriction::$untilOwnTurn} (ordinal 4).
+     */
+    case BePlayed = 'be_played';
+
     /** La règle dont le droit est retiré — celle qu'un refus ou une offre cite. */
     public function rule(): string
     {
@@ -173,6 +182,7 @@ enum PassivePermission: string
             self::TakeDamage => '437.1.b.1.b',
             self::ScorePoints => '471.1',
             self::ScoreHere => '470',
+            self::BePlayed => '366.1',
         };
     }
 
@@ -231,7 +241,7 @@ enum PassivePermission: string
      */
     public function readFromHand(): bool
     {
-        return $this === self::PlayToBattlefieldNotConqueredThisTurn;
+        return $this === self::PlayToBattlefieldNotConqueredThisTurn || $this === self::BePlayed;
     }
 
     /**

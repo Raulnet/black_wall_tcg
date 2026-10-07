@@ -1186,10 +1186,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-225-219',
         'ven-001-166',
         'ven-002-166',
+        'ven-004-166',
         'ven-005-166',
         'ven-006-166',
         'ven-007-166',
         'ven-011-166',
+        'ven-013-166',
         'ven-014-166',
         'ven-016-166',
         'ven-019-166',
@@ -1198,6 +1200,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 420.1 (task-157) — `Akali, Deadly Weapon` : « *a unit at a battlefield I moved to or from* ».
         'ven-021-166',
         'ven-021a-166',
+        'ven-024-166',
+        'ven-025-166',
         'ven-026-166',
         'ven-027-166',
         'ven-028-166',
@@ -1233,6 +1237,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-092a-166',
         'ven-093-166',
         'ven-094-166',
+        'ven-096-166',
         'ven-100-166',
         // 427.2 (task-170) — `Ravenbloom Prefect`, « *you may banish me* » (`ActivationCost::Banish`).
         'ven-102-166',
@@ -1873,13 +1878,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-225-219',
         'ven-001-166',
         'ven-002-166',
+        'ven-004-166',
         'ven-005-166',
         'ven-006-166',
         'ven-007-166',
         // **356.2 / 422 (task-143)** — `Boom!` : le même coût additionnel, sur un sort qui CIBLE
         // (« *Deal 3 to a unit* »), donc elle n'entre que dans cette liste-ci.
         'ven-008-166',
+        'ven-010-166',
         'ven-011-166',
+        'ven-013-166',
         'ven-014-166',
         'ven-016-166',
         'ven-019-166',
@@ -1888,6 +1896,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 420.1 (task-157) — `Akali, Deadly Weapon` : « *a unit at a battlefield I moved to or from* ».
         'ven-021-166',
         'ven-021a-166',
+        'ven-024-166',
+        'ven-025-166',
         'ven-026-166',
         'ven-027-166',
         'ven-028-166',
@@ -1928,6 +1938,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-092a-166',
         'ven-093-166',
         'ven-094-166',
+        'ven-096-166',
         'ven-100-166',
         'ven-102-166',
         'ven-109-166',
@@ -2084,6 +2095,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **356.2 / 422 (task-143)** — `Boom!` : le même coût additionnel, sur un sort qui CIBLE
         // (« *Deal 3 to a unit* »), donc elle n'entre que dans cette liste-ci.
         'ven-008-166',
+        'ven-010-166',
         'ven-031-166',
         'ven-052-166',   // Mesmerize — `choice` : `return` OU `modifier` -2, task-58
         // **427 + 419.3 (task-94)** — `Temporal Breach` : « *Banish a unit, then its owner plays it
@@ -2145,6 +2157,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **356.2 / 355.10.b (task-143)** — `Boom!` : son coût additionnel se lit, et sa cible est
         // écrite « *a unit at a battlefield* ». Elle rejoint donc cette liste par sa ZONE.
         'ven-008-166',
+        // **355.10.b (task-194)** — `Consuming Curse` : « *Deal 2 to a unit at a battlefield* ».
+        'ven-010-166',
         // **355.10.b (task-144)** — `Disintegrate` : « *Deal 3 to a unit at a battlefield* ».
         'ogn-005-298',
     ];

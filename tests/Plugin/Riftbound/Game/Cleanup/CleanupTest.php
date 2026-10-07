@@ -257,6 +257,16 @@ final class CleanupTest extends TestCase
             {
                 return false;
             }
+
+            // 815.1.c, idem (task-194).
+            public function ignoresAssignmentKeyword(
+                Boardgame $game,
+                int $seat,
+                int $battlefieldIndex,
+                \App\Plugin\Riftbound\Game\Layers\AssignmentKeyword $keyword,
+            ): bool {
+                return false;
+            }
         };
 
         $reentrant->cleanup = new Cleanup($reentrant, new Kill(new ZoneTransfer()));

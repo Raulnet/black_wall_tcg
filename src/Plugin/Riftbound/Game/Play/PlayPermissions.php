@@ -206,6 +206,15 @@ final readonly class PlayPermissions
         // porte aucune condition, ce qu'un refus de compilation garantit
         // ({@see PassivePermission} `#lue-depuis-la-main`).
         foreach ($this->printed->permissionRestrictions($cardId) as $restriction) {
+            // 366.1 / 115.1.c (task-194) — « *I can't be played on your first, second, or third turns* »
+            // (`PassivePermission` `#etre-jouee`) : aucune Location n'est ouverte tant que le siège qui joue
+            // n'a pas commencé son quatrième tour (`Boardgame::turnsStartedBy()`).
+            if ($restriction->sourceOnly && $restriction->permission === PassivePermission::BePlayed
+                && ($restriction->untilOwnTurn === null || $game->turnsStartedBy($seatIndex) < $restriction->untilOwnTurn)
+            ) {
+                return true;
+            }
+
             if (!$restriction->sourceOnly
                 || $restriction->permission !== PassivePermission::PlayToBattlefieldNotConqueredThisTurn
             ) {

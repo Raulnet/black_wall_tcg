@@ -246,6 +246,12 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return $this->domainsByCardId[$card->cardId] ?? [];
     }
 
+    /** 119 (task-194) — un scénario JSON ne déclare aucun nom : personne ne partage celui de personne. */
+    public function nameOf(CardInstance $card): ?string
+    {
+        return null;
+    }
+
     /** 194.3.a (task-159) — aucun scénario JSON ne pose une telle passive : le score du Mode. */
     public function victoryScoreIncrease(string $cardId): int
     {
@@ -280,6 +286,18 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function killsEnemiesWithAnyDamage(string $cardId): bool
     {
         return false;
+    }
+
+    /** 815.1.c (task-194) — aucun scénario JSON ne pose une telle passive : l'ordre de la 465.2.c.6 tient. */
+    public function ignoredAssignmentKeywords(string $cardId): array
+    {
+        return [];
+    }
+
+    /** 437.1.b (task-194) — aucun scénario JSON ne pose un Prevent permanent : le dégât passe. */
+    public function spellDamagePreventions(string $cardId): array
+    {
+        return [];
     }
 
     protected function printedMightOf(CardInstance $card): ?int

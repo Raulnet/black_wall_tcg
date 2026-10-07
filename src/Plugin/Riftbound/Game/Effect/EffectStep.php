@@ -648,6 +648,15 @@ final readonly class EffectStep
          * avec {@see $eachSeatDesignates}. Il ne porte aucun RANG et se recopie tel quel.
          */
         public ?BoardPredicate $controllerExemptWhen = null,
+        /**
+         * <a id="son-bonus-de-degats"></a>
+         * **713 / 715.1 — « *This deals 1 Bonus Damage for each card with this name in your trash* »** (task-194,
+         * `Consuming Curse`) : le Bonus Damage que le sort accorde à SON PROPRE Deal, un montant DÉRIVÉ lu à
+         * l'exécution du Deal (359.3.f.4) et ajouté par cible (715.2) au Bonus des sources du Board. Prevent le
+         * compte avec le reste (437.1.a.1) ; sans dégât infligé, il ne s'applique pas (715.4). Posé seulement sur
+         * un pas `deal_damage`.
+         */
+        public ?DerivedAmount $bonusDamage = null,
     ) {
         $this->assertCoherent();
 
@@ -840,6 +849,7 @@ final readonly class EffectStep
             placement: $this->placement,
             splitsItsAmount: $this->splitsItsAmount,
             activeWhile: $this->activeWhile,
+            bonusDamage: $this->bonusDamage,
         );
     }
 
@@ -937,6 +947,7 @@ final readonly class EffectStep
             placement: $this->placement,
             splitsItsAmount: $this->splitsItsAmount,
             activeWhile: $this->activeWhile,
+            bonusDamage: $this->bonusDamage,
         );
     }
 
@@ -1002,6 +1013,7 @@ final readonly class EffectStep
             placement: $this->placement,
             splitsItsAmount: $this->splitsItsAmount,
             activeWhile: $gate,
+            bonusDamage: $this->bonusDamage,
         );
     }
 
@@ -1026,6 +1038,16 @@ final readonly class EffectStep
         }
 
         return new self(...array_merge(get_object_vars($this), ['destinationGate' => $gate]));
+    }
+
+    /** 713 (task-194) — `#son-bonus-de-degats` : le même Deal, augmenté du Bonus que le sort s'accorde. */
+    public function withBonusDamage(DerivedAmount $bonus): self
+    {
+        if ($this->effect !== ExecutableEffect::DealDamage || $this->bonusDamage !== null) {
+            throw new \LogicException('Rule 713: a Bonus Damage is granted once, to a Deal action.');
+        }
+
+        return new self(...array_merge(get_object_vars($this), ['bonusDamage' => $bonus]));
     }
 
     public function withRequirement(TargetRequirement $requirement): self
@@ -1098,6 +1120,7 @@ final readonly class EffectStep
             placement: $this->placement,
             splitsItsAmount: $this->splitsItsAmount,
             activeWhile: $this->activeWhile,
+            bonusDamage: $this->bonusDamage,
         );
     }
 

@@ -159,6 +159,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, list<string>> 163 — les domaines imprimés, un accès par `cardId`. */
     private array $domainCache = [];
 
+    /** @var array<string, string|null> 119 (task-194) — le nom imprimé par `cardId` (`#le-nom`). */
+    private array $nameCache = [];
+
     /** @var array<string, CardCost> 356 — le coût imprimé, un accès par `cardId` et pas par instance. */
     private array $printedCostCache = [];
 
@@ -577,6 +580,54 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         return false;
     }
 
+    /**
+     * 815.1.c / 826.4 (task-194) — `PrintedCharacteristics` `#les-mots-clefs-dassignation-ignores`, lu par le
+     * MÊME lecteur que le compilateur ({@see IgnoreAssignmentKeywordShape}).
+     */
+    public function ignoredAssignmentKeywords(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $ignored = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !IgnoreAssignmentKeywordShape::isIgnoredAssignmentKeyword($ability)) {
+                continue;
+            }
+
+            try {
+                $ignored[] = IgnoreAssignmentKeywordShape::read($ability);
+            } catch (EffectNotCompilable) {
+                continue;
+            }
+        }
+
+        return $ignored;
+    }
+
+    /**
+     * 437.1.b / 364.3.a (task-194) — `PrintedCharacteristics` `#le-prevent-permanent-imprime`, lu par le MÊME
+     * lecteur que le compilateur ({@see SpellDamagePreventionShape}).
+     */
+    public function spellDamagePreventions(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $preventions = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !SpellDamagePreventionShape::isSpellDamagePrevention($ability)) {
+                continue;
+            }
+
+            try {
+                $preventions[] = SpellDamagePreventionShape::read($ability, $this);
+            } catch (EffectNotCompilable) {
+                continue;
+            }
+        }
+
+        return $preventions;
+    }
+
     public function recallsAllUnitsOnATie(string $cardId): bool
     {
         $artifact = $this->cardAst->read($cardId);
@@ -917,6 +968,17 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     }
 
     /** `PrintedCharacteristics` `#les-domaines` — la table `card_domains`, en `originId`. */
+    /** 119 (task-194) — `PrintedCharacteristics` `#le-nom`, lu sur l'entité de la carte. */
+    public function nameOf(CardInstance $card): ?string
+    {
+        if (!array_key_exists($card->cardId, $this->nameCache)) {
+            $this->nameCache[$card->cardId] = $this->entityManager->getRepository(CardRiftbound::class)
+                ->findOneBy(['originId' => $card->cardId])?->getName();
+        }
+
+        return $this->nameCache[$card->cardId];
+    }
+
     public function domainsOf(CardInstance $card): array
     {
         if (!array_key_exists($card->cardId, $this->domainCache)) {

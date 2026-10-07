@@ -35,6 +35,7 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\BonusDamage;
 use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
 use App\Plugin\Riftbound\Game\Effect\Condition\BanishedWithTheSource;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
@@ -2488,6 +2489,12 @@ final readonly class EffectExecutor
             return $this->printed?->printedCostOf($object)->energy;
         }
 
+        if ($derived->stat === DerivedStat::MarkedDamage) {
+            // 417.1.b / 417.1.c (task-194) — les dégâts MARQUÉS sur cet objet, lus maintenant ; hors du Board
+            // il n'en porte plus (124.1), et l'instruction est ignorée (359.3.f.2.a).
+            return $object === null || $game->locationOf($object->instanceId) === null ? null : $object->damage();
+        }
+
         return $object === null ? null : $this->might->of($game, $object);
     }
 
@@ -2617,11 +2624,12 @@ final readonly class EffectExecutor
         // blessé, parce qu'un `each` et une clause « *up to N* » repassent par `apply()` par membre
         // (`#each`). La poser une fois par pas aurait chiffré un Bonus de LIEU (`Void Gate`) sur la
         // Location d'une seule des cibles ({@see \App\Plugin\Riftbound\Game\Damage\BonusDamage}).
-        $bonus = $this->bonusDamage?->forDeal($game, $seatIndex, $sourceInstanceId, $target) ?? 0;
+        $bonus = ($this->bonusDamage?->forDeal($game, $seatIndex, $sourceInstanceId, $target) ?? 0)
+            + $this->ownBonusDamage($game, $seatIndex, $step, $sourceInstanceId);
 
         // 437.1.a.1 / 417.6 — le Prevent s'applique au TOTAL, Bonus compris, et ces dégâts viennent
         // d'un sort ou d'une capacité. Zéro n'est pas un dégât (437.4).
-        $dealt = $this->prevention?->passing($game, $target, (int) $step->amount + $bonus, true)
+        $dealt = $this->prevention?->passing($game, $target, (int) $step->amount + $bonus, true, $seatIndex)
             ?? (int) $step->amount + $bonus;
 
         if ($dealt > 0) {
@@ -3744,7 +3752,28 @@ final readonly class EffectExecutor
             ) ?? 0;
         }
 
-        return max(0, $printed + ($this->bonusDamage?->forDeal($game, $seatIndex, $sourceInstanceId, $first) ?? 0));
+        return max(0, $printed + ($this->bonusDamage?->forDeal($game, $seatIndex, $sourceInstanceId, $first) ?? 0)
+            + $this->ownBonusDamage($game, $seatIndex, $step, $sourceInstanceId));
+    }
+
+    /**
+     * <a id="le-bonus-du-sort"></a>
+     * **713 / 715.1 (task-194) — le Bonus Damage que le sort accorde à son propre Deal** (`EffectStep`
+     * `#son-bonus-de-degats`, `Consuming Curse`) : un compte du Trash du contrôleur, lu MAINTENANT (359.3.f.4)
+     * par le balayage qui sait lire une zone, le nom comparé à celui de la source. `0` sans Bonus écrit, ou sur
+     * un plateau monté à la main (aucune lecture des caractéristiques imprimées).
+     */
+    private function ownBonusDamage(Boardgame $game, int $seatIndex, EffectStep $step, ?string $sourceInstanceId): int
+    {
+        $bonus = $step->bonusDamage;
+
+        if ($bonus === null || $bonus->population === null || $this->printed === null) {
+            return 0;
+        }
+
+        $counted = (new BoardPopulation($this->printed))->matching($game, $seatIndex, $sourceInstanceId, $bonus->population);
+
+        return (int) $bonus->factor * count($counted ?? []);
     }
 
     /**
@@ -3761,7 +3790,7 @@ final readonly class EffectExecutor
             // 359.3.e.6 — une cible partie est ignorée ; 417.1.e — zéro n'inflige rien.
             if ($target !== null && $target->zone()->isOnBoard() && $amount > 0) {
                 // 437 — une répartition est un dégât de sort ou de capacité comme un autre (417.6).
-                $dealt = $this->prevention?->passing($game, $target, $amount, true) ?? $amount;
+                $dealt = $this->prevention?->passing($game, $target, $amount, true, $seatIndex) ?? $amount;
 
                 if ($dealt > 0) {
                     $target->markDamage($dealt, $seatIndex);

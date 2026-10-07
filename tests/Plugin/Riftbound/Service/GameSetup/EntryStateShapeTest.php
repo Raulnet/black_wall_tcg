@@ -209,10 +209,11 @@ final class EntryStateShapeTest extends KernelTestCase
         // couche 0. Ce qui reste d'une existence est ce qu'aucun balayage du Board ne borne, et
         // `Shadow Assassin` en est le cas le plus net : sa population est dans une ZONE.
         //
-        // « *if you have a card with my name in your trash* » — le Trash n'est pas le Board
-        // (141.1.a.1), et le nommer est ce qui distingue ce chantier du mot `existence`
-        // (`ExistenceConditionShape` `#la-zone-nest-pas-le-board`).
-        yield 'Shadow Assassin' => ['ven-013-166', 'condition:zone:trash'];
+        // Task-194 : `Shadow Assassin` (« *if you have a card with my name in your trash* ») est LUE —
+        // `ExistenceConditionShape` `#ton-trash` ; elle quitte cette liste.
+        // « *If your score is not within 3 points of the Victory Score, I enter ready* » — une condition NIÉE
+        // (`logical: not`), que ce lecteur ne compose pas.
+        yield 'Corrupted Dragon' => ['ven-091-166', 'condition:logical'];
         // « *if you have two or more other units in your base* » — la ZONE nommée, que le balayage
         // du Board ne borne pas.
         // Task-180 : `Shadow Watcher` (« *if a friendly unit died during your Beginning Phase this

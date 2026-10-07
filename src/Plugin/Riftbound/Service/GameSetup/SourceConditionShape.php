@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\SourceDamagedThisTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceWasPlayedFromHand;
@@ -62,6 +63,9 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  */
 final class SourceConditionShape
 {
+    /** 417.1 (task-194) — `SourceDamagedThisTurn`, la source a reçu des dégâts ce tour. */
+    private const DAMAGED_THIS_TURN = 'has_been_dealt_damage_this_turn';
+
     /**
      * Ce lecteur connaît-il ce nom ? — sinon, l'appelant garde son refus habituel.
      *
@@ -81,7 +85,7 @@ final class SourceConditionShape
 
         // task-118 — {@see TargetState} EST le dictionnaire des états binaires du plateau, consulté
         // et jamais recopié (`#letat-est-le-quatrieme`).
-        return in_array($named, ['is_at_battlefield', 'is_in_showdown', 'is_in_combat', 'was_played_from_hand'], true)
+        return in_array($named, ['is_at_battlefield', 'is_in_showdown', 'is_in_combat', 'was_played_from_hand', self::DAMAGED_THIS_TURN], true)
             || TargetState::tryFrom($named) !== null;
     }
 
@@ -110,6 +114,8 @@ final class SourceConditionShape
             $named === 'is_in_combat' => new SourceIsInShowdown(combatOnly: true),
             // 419.1.a / 811.3 (task-180) — la zone d'où le sort qui résout est parti (`Back Off`).
             $named === 'was_played_from_hand' => new SourceWasPlayedFromHand(),
+            // 417.1 (task-194) — « *if I haven't been dealt damage this turn* », au registre du tour.
+            $named === self::DAMAGED_THIS_TURN => new SourceDamagedThisTurn(),
             // task-118 — voir `#letat-est-le-quatrieme`.
             $state !== null => new SubjectHasState($state),
             default => throw new UnreadableExistence('named:' . (is_string($named) ? $named : 'none')),

@@ -938,7 +938,7 @@ final readonly class CostResolver
             $modifier->countedEvent !== null => $game->turnLedger()->countFor($modifier->countedEvent, $controller),
             $modifier->countedBy === null => 1,
             // `CostModifierShape` `#compter-le-trash` — 108.2.d, le Trash du contrôleur de la source.
-            $modifier->countedBy->zone === TargetZone::Trash => $this->countedInTrash($game, $modifier->countedBy, $controller),
+            $modifier->countedBy->zone === TargetZone::Trash => $this->countedInTrash($game, $modifier->countedBy, $controller, $source),
             // 356.4.b / 133.8.a (task-186) — `CostModifier` `#la-couverture-des-tags` : les tags de la
             // liste que la population porte à elle toute, chacun une fois.
             $modifier->coveredTags !== [] => $this->tagsCovered(
@@ -974,11 +974,22 @@ final readonly class CostResolver
         return count(array_unique(array_intersect($tags, $carried)));
     }
 
-    private function countedInTrash(Boardgame $game, TargetRequirement $counted, int $controller): int
+    private function countedInTrash(Boardgame $game, TargetRequirement $counted, int $controller, CardInstance $source): int
     {
         $count = 0;
+        // 119 (task-194) — « *for each card with my name in your trash* » (`TargetRequirement`
+        // `#du-nom-de-la-source`) : le nom de la carte dont on calcule le coût.
+        $name = $counted->sharesNameWithSource ? $this->printed->nameOf($source) : null;
+
+        if ($counted->sharesNameWithSource && $name === null) {
+            return 0;
+        }
 
         foreach ($game->player($controller)->trash->cards() as $card) {
+            if ($name !== null && $this->printed->nameOf($card) !== $name) {
+                continue;
+            }
+
             if ($counted->admitsTypes($this->printed->cardTypesOf($card))) {
                 ++$count;
             }

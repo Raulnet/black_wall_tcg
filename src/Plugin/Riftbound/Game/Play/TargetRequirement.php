@@ -557,6 +557,26 @@ final readonly class TargetRequirement
          * occupées par des candidates qui le borne, lu par l'énumérateur comme `$sameLocation` l'est.
          */
         public bool $onePerLocation = false,
+        /**
+         * <a id="lun-de-ces-domaines"></a>
+         * **164.1 / 133.3 — « *an enemy CALM unit* »** (task-194, `Decree of Rage` et les trois autres
+         * Decrees de VEN) : les domaines que la candidate doit porter, en `originId` du vocabulaire fermé
+         * des six domaines — AU MOINS UN, la stance d'`$anyTags` : une carte bi-domaine Calm et Mind est
+         * une carte Calm. Lus sur les caractéristiques imprimées (`PrintedCharacteristics::domainsOf()`).
+         * Vide n'écarte personne.
+         *
+         * @var list<string>
+         */
+        public array $anyDomains = [],
+        /**
+         * <a id="du-nom-de-la-source"></a>
+         * **119 / 366.1 — « *a card with MY NAME in your trash* », « *each card with THIS NAME* »** (task-194,
+         * `Shadow Assassin`, `Consuming Curse`) : la candidate porte le NOM de la source — le nom imprimé
+         * (`PrintedCharacteristics::nameOf()`), jamais l'identifiant : deux impressions d'une carte ont deux
+         * `cardId` et un nom. Une RELATION à la source, lue là où la source est connue (le balayage), la stance
+         * d'`$attachedToSource`. Une source sans nom n'en partage aucun : rien n'est admis.
+         */
+        public bool $sharesNameWithSource = false,
     ) {
         if ($onePerLocation && $maximum === null) {
             throw new \LogicException('Rule 355.13: one object per Location is a designation of several objects.');
@@ -638,6 +658,7 @@ final readonly class TargetRequirement
             if ($cardTypeIds !== [] || $controller !== null || $atBattlefield || $atSourceLocation
                 || $tag !== null || $onChain || $state !== null || $zone !== null || $costBound !== null
                 || $mightBound !== null || $keyword !== null || $tags !== [] || $anyTags !== [] || $lacksKeyword !== null
+                || $anyDomains !== []
                 // 355.9.a — un joueur n'est ni exclu par « *another* » (aucun texte du corpus ne
                 // l'écrit) ni désigné « *jusqu'à N* » : les deux critères de la task-132 sont des
                 // critères d'OBJET comme les onze au-dessus. Le TROISIÈME (`sameLocation`) n'a pas
@@ -828,6 +849,23 @@ final readonly class TargetRequirement
 
         // 150.2 (task-185) — `#lun-de-ces-tags` : un seul suffit.
         return $this->anyTags === [] || array_intersect($this->anyTags, $tags) !== [];
+    }
+
+    /**
+     * **164.1 — ces domaines satisfont-ils la clause ?** (`#lun-de-ces-domaines`) — au moins un des
+     * domaines demandés ; `true` quand la clause n'en demande aucun.
+     *
+     * @param list<string> $domains les `originId` des domaines de la candidate
+     */
+    public function admitsDomains(array $domains): bool
+    {
+        return $this->anyDomains === [] || array_intersect($this->anyDomains, $domains) !== [];
+    }
+
+    /** Cette clause lit-elle un DOMAINE de la candidate ? — la garde de ses lecteurs. */
+    public function readsDomains(): bool
+    {
+        return $this->anyDomains !== [];
     }
 
     /** Cette clause lit-elle un TAG de la candidate ? — la garde de ses lecteurs, qui paient la lecture. */
@@ -1162,6 +1200,16 @@ final readonly class TargetRequirement
         // 150.2 (task-185) — `#lun-de-ces-tags`, absente sauf posée.
         if ($this->anyTags !== []) {
             $shape['anyTags'] = $this->anyTags;
+        }
+
+        // 119 (task-194) — `#du-nom-de-la-source`, absente sauf posée.
+        if ($this->sharesNameWithSource) {
+            $shape['sharesNameWithSource'] = true;
+        }
+
+        // 164.1 (task-194) — `#lun-de-ces-domaines`, absente sauf posée.
+        if ($this->anyDomains !== []) {
+            $shape['anyDomains'] = $this->anyDomains;
         }
 
         // 477.2.a (task-185) — `#sans-ce-mot-clef`, absente sauf posée.

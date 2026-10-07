@@ -12,6 +12,8 @@ use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **437 — ce qu'un Prevent laisse passer des dégâts qu'une unité allait subir** (task-151, ⚖️ n°4
@@ -59,6 +61,8 @@ final readonly class DamagePrevention
         private DelayedAbilityReader $delayed = new NoDelayedAbilities(),
         // 437.1.b.1.b — `null` est le régime des montages à la main, qui ne posent aucune passive.
         private ?PermissionRestrictions $restrictions = null,
+        // 437.1.b (task-194) — `#le-prevent-permanent` ; `null` est le régime des montages à la main.
+        private ?PrintedCharacteristics $printed = null,
     ) {
     }
 
@@ -67,10 +71,48 @@ final readonly class DamagePrevention
      *
      * @param bool $bySpellOrAbility 417.6 — la source est un sort ou une capacité, pas une unité en combat
      */
-    public function passing(Boardgame $game, CardInstance $target, int $amount, bool $bySpellOrAbility): int
-    {
+    public function passing(
+        Boardgame $game,
+        CardInstance $target,
+        int $amount,
+        bool $bySpellOrAbility,
+        ?int $dealerSeat = null,
+    ): int {
+        // 437.1.b (task-194) — `#le-prevent-permanent` : rien ne passe, et rien n'est consommé.
+        if ($amount > 0 && $bySpellOrAbility && $this->enemySpellDamageIsPrevented($game, $target, $dealerSeat)) {
+            return 0;
+        }
+
         // `#doubler` — le Prevent d'abord, le doublement ensuite.
         return $this->prevented($game, $target, $amount, $bySpellOrAbility) * $this->doublingFactorOn($game, $target);
+    }
+
+    /**
+     * <a id="le-prevent-permanent"></a>
+     * **437.1.b / 364.3.a — « *While you control 7 or more runes, prevent all damage that enemy spells and
+     * abilities would deal to me* »** (`Esteemed Hierophant`, task-194) : une passive de l'unité BLESSÉE, relue à
+     * chaque dégât (`PrintedCharacteristics` `#le-prevent-permanent-imprime`) — aucune entrée n'est posée ni
+     * consommée. Elle tient quand le dégât vient d'un sort ou d'une capacité (417.6) que contrôle un ADVERSAIRE du
+     * contrôleur de l'unité, et que sa condition est vraie à cet instant (364.3.a), lue pour ce contrôleur. Un
+     * siège inconnu (`null`) ne prévient rien : le côté sûr est que le dégât passe.
+     */
+    private function enemySpellDamageIsPrevented(Boardgame $game, CardInstance $target, ?int $dealerSeat): bool
+    {
+        $controller = $target->controllerIndex();
+
+        if ($this->printed === null || $dealerSeat === null || $dealerSeat === $controller) {
+            return false;
+        }
+
+        foreach ($this->printed->spellDamagePreventions($target->cardId) as [$condition]) {
+            if ($condition === null
+                || $condition->isSatisfiedBy($game, $controller, $target->instanceId, EventFacts::none())
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

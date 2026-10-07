@@ -867,7 +867,7 @@ final class StaticAbilityParser
             return null;
         }
 
-        return ['kind' => 'static', 'condition' => $condition, 'modifier' => [
+        $modifier = [
             'kind' => 'modifier',
             'layer' => 'ability',
             'operation' => 'ignore_keyword',
@@ -876,7 +876,18 @@ final class StaticAbilityParser
             'amount' => null,
             'grantedKeywordId' => $keywordId,
             'duration' => ['kind' => 'permanent', 'condition' => null],
-        ]];
+        ];
+
+        // Schema 2.172 (task-194): the "here" the KNOWN LIMITATION above named is recorded now that
+        // a third reader makes the scope concrete - Dune Surfer (ven-004-166) "You ignore [Tank]
+        // while assigning combat damage HERE" is engine-executed, and reading it everywhere would
+        // be wider than the card. Emitted only when the clause says it, so every other modifier
+        // node stays byte-for-byte unchanged; the same closed value TriggerAmplifierNode uses.
+        if (in_array('here', $canonicalWords, true)) {
+            $modifier['locationScope'] = 'here';
+        }
+
+        return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
     }
 
     /**

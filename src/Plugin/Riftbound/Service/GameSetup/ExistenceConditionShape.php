@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetState;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -197,6 +198,16 @@ final class ExistenceConditionShape
             return self::facedownCard($target, $filter);
         }
 
+        // `#ton-trash` (task-194) — « *if you have a card with my name in your trash* » : le Trash du
+        // contrôleur, balayé par `BoardPopulation` (`TargetZone::Trash`), lu avant tout le reste.
+        $trash = self::trashPopulation($target, $filter);
+
+        if ($trash !== null) {
+            return ($target['determiner'] ?? null) === 'a'
+                ? new UnitExists($trash, $printed, false)
+                : throw new UnreadableExistence('zone:trash:determiner');
+        }
+
         // `#la-zone-nest-pas-le-board` — la ZONE avant tout le reste : elle décide de ce qui est
         // balayé, donc un balayage qui n'existe pas doit se nommer avant le contenu qu'il aurait eu.
         // 383.2.a — « *that battlefield* » n'est lisible qu'à la DÉTECTION, et son appelant le dit
@@ -268,6 +279,53 @@ final class ExistenceConditionShape
             // 383.2.a — la population est bornée au Battlefield du FAIT, dont la Location arrive à
             // la détection ({@see \App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate}).
             $atEventLocation,
+        );
+    }
+
+    /**
+     * <a id="ton-trash"></a>
+     * **108.2.d / 119 — « *if you have a card with my name in your trash* »** (`Shadow Assassin`, task-194) : une
+     * PRÉSENCE dans le Trash du contrôleur (740.1.a — « *your* »), la seule zone hors Board qu'une existence balaie.
+     * Rend `null` quand la zone n'est pas un Trash. Seuls trois critères se lisent sur une carte au Trash — une
+     * classification, le camp AMI (la zone le dit déjà, 108.2.d : personne ne contrôle une carte au Trash) et le
+     * nom de la source ({@see TargetRequirement} `#du-nom-de-la-source`) ; tout autre critère, un autre
+     * propriétaire ou un autre déterminant refusent par leur nom (`zone:trash:…`).
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, mixed> $filter
+     *
+     * @throws UnreadableExistence
+     */
+    private static function trashPopulation(array $target, array $filter): ?TargetRequirement
+    {
+        $zone = $target['zone'] ?? null;
+
+        if (!is_array($zone) || ($zone['zoneId'] ?? null) !== TargetZone::Trash->value) {
+            return null;
+        }
+
+        if ((is_array($zone['owner'] ?? null) ? ($zone['owner']['role'] ?? null) : null) !== 'controller') {
+            throw new UnreadableExistence('zone:trash:owner');
+        }
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'controller', 'sharesNameWithSource'], true)
+                && $value !== null && $value !== [] && $value !== false
+            ) {
+                throw new UnreadableExistence('zone:trash:filter:' . $field);
+            }
+        }
+
+        if (!in_array($filter['controller'] ?? null, [null, 'friendly'], true)) {
+            throw new UnreadableExistence('zone:trash:filter:controller');
+        }
+
+        $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
+
+        return new TargetRequirement(
+            $types,
+            zone: TargetZone::Trash,
+            sharesNameWithSource: ($filter['sharesNameWithSource'] ?? false) === true,
         );
     }
 

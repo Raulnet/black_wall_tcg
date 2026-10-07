@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Cleanup\SpecialCleanup;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
+use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
@@ -438,8 +439,8 @@ final class CombatProcess
         if ($attackers !== [] && $defenders !== []) {
             // 465.2.c — « *Starting with the Attacker* ». L'ordre est sans effet tant que
             // l'assignation est simultanée, et il est suivi parce que la règle le nomme.
-            $byAttacker = $this->assign($game, $this->totalMight($game, $attackers), $defenders, $showdown->attackerIndex());
-            $byDefender = $this->assign($game, $this->totalMight($game, $defenders), $attackers, $showdown->defenderIndex());
+            $byAttacker = $this->assign($game, $this->totalMight($game, $attackers), $defenders, $showdown->attackerIndex(), $showdown->battlefieldIndex);
+            $byDefender = $this->assign($game, $this->totalMight($game, $defenders), $attackers, $showdown->defenderIndex(), $showdown->battlefieldIndex);
             $assigned = [...$byAttacker, ...$byDefender];
 
             // task-98 — 465.2.c.4 : l'excédent est noté sur le Showdown parce que son lecteur est
@@ -1028,9 +1029,14 @@ final class CombatProcess
      *                                                      ce que cette assignation met AU-DELÀ
      *                                                      du létal (465.2.c.4)
      */
-    private function assign(Boardgame $game, int $amount, array $targets, ?int $dealer = null): array
-    {
-        $targets = $this->inAssignmentOrder($game, $targets);
+    private function assign(
+        Boardgame $game,
+        int $amount,
+        array $targets,
+        ?int $dealer = null,
+        ?int $battlefieldIndex = null,
+    ): array {
+        $targets = $this->inAssignmentOrder($game, $targets, $dealer, $battlefieldIndex);
         $assigned = [];
 
         foreach ($targets as $position => $target) {
@@ -1129,16 +1135,26 @@ final class CombatProcess
      *
      * @return list<CardInstance>
      */
-    private function inAssignmentOrder(Boardgame $game, array $targets): array
-    {
+    private function inAssignmentOrder(
+        Boardgame $game,
+        array $targets,
+        ?int $dealer = null,
+        ?int $battlefieldIndex = null,
+    ): array {
         $tanks = [];
         $others = [];
         $backline = [];
+        // 815.1.c / 826.4 (task-194) — « *You ignore [Tank] while assigning combat damage here* »
+        // (`LayersResolver` `#ignorer-a-lassignation`) : la contrainte que le siège ignore ne range plus.
+        $ignores = fn (AssignmentKeyword $keyword): bool => $dealer !== null && $battlefieldIndex !== null
+            && $this->might->ignoresAssignmentKeyword($game, $dealer, $battlefieldIndex, $keyword);
+        $ignoresTank = $ignores(AssignmentKeyword::Tank);
+        $ignoresBackline = $ignores(AssignmentKeyword::Backline);
 
         foreach ($targets as $target) {
-            if ($this->might->hasTank($game, $target)) {
+            if (!$ignoresTank && $this->might->hasTank($game, $target)) {
                 $tanks[] = $target;
-            } elseif ($this->might->hasBackline($game, $target)) {
+            } elseif (!$ignoresBackline && $this->might->hasBackline($game, $target)) {
                 $backline[] = $target;
             } else {
                 $others[] = $target;

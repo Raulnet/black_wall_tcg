@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Cleanup;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
+use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 
 /**
@@ -152,4 +153,16 @@ interface UnitMight
      * unité que `$seat` contrôle — la passive parle d'unités ENNEMIES.
      */
     public function killedByAnyDamageOf(Boardgame $game, CardInstance $unit, int $seat): bool;
+
+    /**
+     * **815.1.c / 826.4 — le siège `$seat` ignore-t-il ce mot-clef d'assignation en assignant les dégâts de
+     * Combat à ce Battlefield ?** (`Dune Surfer`, task-194, `LayersResolver` `#ignorer-a-lassignation`). Lue
+     * par l'ordre d'assignation de Combat (465.2.c.6).
+     */
+    public function ignoresAssignmentKeyword(
+        Boardgame $game,
+        int $seat,
+        int $battlefieldIndex,
+        AssignmentKeyword $keyword,
+    ): bool;
 }

@@ -131,6 +131,12 @@ final class DerivedAmountShape
             return DerivedAmount::ofEventFact(EventFact::ExcessDamage);
         }
 
+        // 417.1.b / 417.1.c (task-194) — « *damage equal to the damage marked on it* » (`Morgana, Vindictive`) :
+        // les dégâts marqués sur l'objet qu'un pas a désigné — le sien compris (`#les-degats-marques`).
+        if ($kind === 'marked_damage' && is_array($amount)) {
+            return self::markedDamageAmount($amount, $bindings);
+        }
+
         if ($kind === 'keyword_value' && is_array($amount)) {
             return self::keywordValueAmount($amount);
         }
@@ -148,6 +154,36 @@ final class DerivedAmountShape
         }
 
         throw new UnreadableDerivedAmount($kind);
+    }
+
+    /**
+     * <a id="les-degats-marques"></a>
+     * **417.1.b / 417.1.c — les dégâts MARQUÉS sur un objet désigné** (task-194, `Morgana, Vindictive`) : « *on
+     * it* » nomme la cible d'un pas — celui du Deal lui-même quand la carte dit « *deal damage to a unit equal
+     * to the damage marked on it* » —, relue à l'exécution (359.3.f.4) sur la table figée de la 355.15. Une
+     * liaison qu'aucun rang ne résout garde son refus (`marked_damage:unbound`), la source aussi.
+     *
+     * @param array<string, mixed> $amount
+     * @param array<string, int>   $bindings
+     *
+     * @throws UnreadableDerivedAmount
+     */
+    private static function markedDamageAmount(array $amount, array $bindings): DerivedAmount
+    {
+        $reference = is_array($amount['of']['reference'] ?? null) ? $amount['of']['reference'] : [];
+
+        if (($reference['role'] ?? null) !== 'target_binding') {
+            throw new UnreadableDerivedAmount('marked_damage:' . (is_string($reference['role'] ?? null) ? $reference['role'] : 'none'));
+        }
+
+        $binding = is_string($reference['targetBindingId'] ?? null) ? $reference['targetBindingId'] : null;
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        if ($rank === null) {
+            throw new UnreadableDerivedAmount('marked_damage:unbound');
+        }
+
+        return DerivedAmount::ofBoundStat($rank, DerivedStat::MarkedDamage);
     }
 
     /**
@@ -694,7 +730,11 @@ final class DerivedAmountShape
         // with my name in your trash* », `Shadowblade Lurker`) n'était dans aucune des deux, donc
         // il passait sans être lu — un compte de tout le Trash, PLUS que la carte, sans une erreur.
         foreach ($filter as $field => $value) {
-            if (!in_array($field, ['cardTypeIds', 'controller'], true) && $value !== null && $value !== []) {
+            // 119 (task-194) — `sharesNameWithSource` est LU désormais (`TargetRequirement` `#du-nom-de-la-source`),
+            // par les trois balayages du Trash : `BoardPopulation`, `CostResolver::countedInTrash()` et la vue.
+            if (!in_array($field, ['cardTypeIds', 'controller', 'sharesNameWithSource'], true)
+                && $value !== null && $value !== [] && $value !== false
+            ) {
                 throw new UnreadableDerivedAmount('count:zone:filter:' . (is_string($field) ? $field : 'malformed'));
             }
         }
@@ -708,7 +748,11 @@ final class DerivedAmountShape
         // 740.1.a — « *your* » est dit par la ZONE, donc le contrôleur du filtre n'ajoute rien : une
         // carte au Trash n'est contrôlée par personne (108.2.d), et la comparer à un siège ne dirait
         // rien que le propriétaire de la zone ne dise déjà.
-        return new TargetRequirement($types, zone: TargetZone::Trash);
+        return new TargetRequirement(
+            $types,
+            zone: TargetZone::Trash,
+            sharesNameWithSource: ($filter['sharesNameWithSource'] ?? false) === true,
+        );
     }
 
     /**

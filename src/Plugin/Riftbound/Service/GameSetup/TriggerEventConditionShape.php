@@ -89,7 +89,38 @@ final class TriggerEventConditionShape
         return self::namesTheEventsBattlefield($effect['condition'] ?? null)
             || self::readsThePaidAdditionalCost($effect['condition'] ?? null)
             || self::readsTheExcessDamage($effect['condition'] ?? null)
-            || self::readsTheEnergyOfThePlay($effect['condition'] ?? null) ? $effect : null;
+            || self::readsTheEnergyOfThePlay($effect['condition'] ?? null)
+            || self::readsTheSourceBeforeADesignation($effect) ? $effect : null;
+    }
+
+    /**
+     * <a id="letat-de-la-source"></a>
+     * **383.2.a.1 — « *At the end of your turn, IF I'M AT A BATTLEFIELD, ready up to 4 friendly runes* »**
+     * (`Sona, Harmonious`, task-194 — l'exemple que la règle imprime) : la CINQUIÈME condition relevée, un
+     * état de la SOURCE ({@see SourceConditionShape}) — qui fait partie de la Trigger Condition et non de
+     * l'Effet. Relevée, elle laisse l'effet désigner à la mise sur la Chain (355.8) au lieu d'être enfermé
+     * dans une branche, qui ne sait pas désigner (`conditional:then:{effet}`).
+     *
+     * **Bornée aux effets qui DÉSIGNENT** — le seul cas où la branche refuse —, et c'est un écart nommé à la
+     * règle, qui relève toute condition de tête : les effets qui ne désignent pas s'exécutent déjà en branche,
+     * relue à la résolution, et les relever changerait le moment de lecture d'une carte jouée (`Unsung Hero`,
+     * « *if I'm Mighty* » sur une unité qui vient de mourir) sans qu'une carte de plus n'entre.
+     *
+     * @param array<string, mixed> $effect
+     */
+    private static function readsTheSourceBeforeADesignation(array $effect): bool
+    {
+        $condition = $effect['condition'] ?? null;
+        $then = $effect['then'] ?? null;
+
+        if (!is_array($condition) || !SourceConditionShape::reads($condition) || !is_array($then)) {
+            return false;
+        }
+
+        $target = $then['target'] ?? null;
+
+        return ($then['kind'] ?? null) === 'action' && is_array($target) && ($target['reference'] ?? null) === null
+            && !in_array($target['determiner'] ?? null, ['self', 'all', 'each'], true);
     }
 
     /**

@@ -3777,8 +3777,9 @@ final class RiftboundEffectCompilerTest extends TestCase
         // task-181 sous UNE forme (`#devenir-une-copie`) : un nœud sans `copySource` est refusé par son nom.
         yield 'couche trait' => [['layer' => 'trait', 'operation' => 'become_copy_of'], 'become_copy_of:source'];
 
-        // 713 — le Bonus Damage est une propriété d'une action Deal, pas une caractéristique.
-        yield 'attribut bonus_damage' => [['attribute' => 'bonus_damage'], 'modifier:attribute:bonus_damage'];
+        // 713 — le Bonus Damage est une propriété d'une action Deal, pas une caractéristique : depuis la task-194,
+        // celui que le sort s'accorde SUR SON DEAL est lu (`#le-bonus-du-sort`) ; un nœud sans la forme garde son refus.
+        yield 'attribut bonus_damage' => [['attribute' => 'bonus_damage'], 'modifier:attribute:bonus_damage:shape'];
 
         // 477.3.a nomme le Might, l'Energy Cost et le Power Cost ; ce moteur n'en lit qu'un.
         yield 'attribut absent' => [['attribute' => null], 'modifier:attribute:none'];

@@ -976,7 +976,10 @@ final class PassiveAbility
         // 115.1.c (task-171) — « *until their third turn* » n'est pas une durée mais une borne sur
         // la population (`PassiveRestriction` `#jusqua-son-tour`), lue pour le seul droit du corpus
         // qui l'écrit ; toute autre durée garde son refus.
-        $untilOwnTurn = $durationKind === 'until_turn' && $id === PassivePermission::ScoreHere->value
+        // 366.1 (task-194) — « *I can't be played on your first, second, or third turns* » : la même borne,
+        // lue pour le droit d'être jouée (`PassivePermission` `#etre-jouee`).
+        $untilOwnTurn = $durationKind === 'until_turn'
+            && in_array($id, [PassivePermission::ScoreHere->value, PassivePermission::BePlayed->value], true)
             && is_int($duration['ordinal'] ?? null) && $duration['ordinal'] > 1 && ($duration['condition'] ?? null) === null
             ? $duration['ordinal']
             : null;

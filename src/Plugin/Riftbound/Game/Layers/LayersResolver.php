@@ -425,6 +425,48 @@ final readonly class LayersResolver implements UnitMight
         return false;
     }
 
+    /**
+     * <a id="ignorer-a-lassignation"></a>
+     * **815.1.c / 826.4 (task-194) — `$seat` ignore-t-il `$keyword` en assignant les dégâts de Combat au
+     * Battlefield `$battlefieldIndex` ?** Un objet du Board qu'il contrôle porte la passive (« *You ignore
+     * [Tank] while assigning combat damage here* », `PrintedCharacteristics` `#les-mots-clefs-dassignation-ignores`)
+     * — ce Battlefield-là quand la passive dit « *here* », n'importe lequel sinon. Relue à chaque assignation
+     * (363) : une source partie cesse d'exempter sans qu'aucun chemin ait rien à retirer.
+     */
+    public function ignoresAssignmentKeyword(
+        Boardgame $game,
+        int $seat,
+        int $battlefieldIndex,
+        AssignmentKeyword $keyword,
+    ): bool {
+        $here = $game->battlefieldAt($battlefieldIndex)->units->cards();
+        $everywhere = $here;
+
+        foreach ($game->players() as $player) {
+            $everywhere = [...$everywhere, ...$player->base->cards()];
+        }
+
+        foreach ($game->battlefields() as $index => $battlefield) {
+            $everywhere = $index === $battlefieldIndex
+                ? $everywhere
+                : [...$everywhere, ...$battlefield->units->cards()];
+        }
+
+        foreach ($everywhere as $object) {
+            if ($object->controllerIndex() !== $seat) {
+                continue;
+            }
+
+            foreach ($this->printed->ignoredAssignmentKeywords($object->cardId) as [$ignored, $onlyHere]) {
+                if ($ignored === $keyword && (!$onlyHere || in_array($object, $here, true))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /** L'imprimé, un effet à durée de la couche Ability, puis un accord continu (`#hasTank`). */
     private function hasAssignmentKeyword(Boardgame $game, CardInstance $card, AssignmentKeyword $keyword): bool
     {

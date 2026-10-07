@@ -342,6 +342,30 @@ interface PrintedCharacteristics
     public function killsEnemiesWithAnyDamage(string $cardId): bool;
 
     /**
+     * <a id="les-mots-clefs-dassignation-ignores"></a>
+     * **815.1.c / 826.4 — les mots-clefs d'ASSIGNATION que la passive de cette carte fait ignorer à son
+     * contrôleur** (`Dune Surfer`, task-194, {@see \App\Plugin\Riftbound\Service\GameSetup\IgnoreAssignmentKeywordShape}),
+     * chacun avec sa portée : `true` quand la passive ne vaut qu'au lieu de sa source (« *here* »). Clefée sur le
+     * `cardId` (119) ; vide quand la forme ne se lit pas — le côté sûr : la contrainte de la 465.2.c.6 tient.
+     * Lue par {@see LayersResolver::ignoresAssignmentKeyword()}.
+     *
+     * @return list<array{0: AssignmentKeyword, 1: bool}>
+     */
+    public function ignoredAssignmentKeywords(string $cardId): array;
+
+    /**
+     * <a id="le-prevent-permanent-imprime"></a>
+     * **437.1.b / 364.3.a — les Prevent PERMANENTS de cette carte contre les sorts et capacités ennemis**
+     * (`Esteemed Hierophant`, task-194, {@see \App\Plugin\Riftbound\Service\GameSetup\SpellDamagePreventionShape}) :
+     * une entrée par passive, sa condition (`null` : toujours). Vide quand la carte n'en porte aucune ou que la
+     * forme ne se lit pas — le côté sûr : le dégât passe. Lue par
+     * {@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention} `#le-prevent-permanent`.
+     *
+     * @return list<array{0: \App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate|null}>
+     */
+    public function spellDamagePreventions(string $cardId): array;
+
+    /**
      * <a id="ce-quelle-ajoute-au-victory-score"></a>
      * **194.3.a — de combien la passive de cette carte augmente le Victory Score** (`Aspirant's
      * Climb`, task-159, {@see \App\Plugin\Riftbound\Service\GameSetup\VictoryScoreShape}). `0`
@@ -491,6 +515,14 @@ interface PrintedCharacteristics
      * @return list<string>
      */
     public function domainsOf(CardInstance $card): array;
+
+    /**
+     * <a id="le-nom"></a>
+     * **119 — le NOM imprimé de cette carte** (task-194, `TargetRequirement` `#du-nom-de-la-source`) : « *a card
+     * with my name* » compare deux noms, jamais deux `cardId` — deux impressions d'une carte en ont deux. `null`
+     * pour une carte inconnue (un token sans définition au corpus), qui ne partage le nom de personne.
+     */
+    public function nameOf(CardInstance $card): ?string;
 
     /**
      * <a id="le-cout-imprime"></a>
