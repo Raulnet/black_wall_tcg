@@ -299,6 +299,15 @@
         {
             "act": {
                 "seat": 0,
+                "action": "target:0:done"
+            }
+        },
+        {
+            "advance": 100
+        },
+        {
+            "act": {
+                "seat": 0,
                 "action": "add:exhaust:p0:ven-r05:0"
             }
         },
