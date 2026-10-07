@@ -49,9 +49,17 @@ final readonly class TargetCostBound
          */
         public ?int $minEnergy = null,
         public ?int $minPower = null,
+        /*
+         * <a id="sous-la-might-de-la-source"></a>
+         * 206 / 355.9 / 359.3.f.1 (task-196) — « *a gear with Energy cost no more than MY Might* »
+         * (`Noxian Demolitionist`) : le plafond est la Might COURANTE de la source (710), lue par
+         * l'appelant au moment du choix comme les points de `#sous-les-points`. Sans Might lue, la borne
+         * n'admet rien — moins que la carte, jamais un nombre deviné.
+         */
+        public bool $energyAtMostSourceMight = false,
     ) {
         if ($maxEnergy === null && $maxPower === null && !$energyBelowChooserPoints
-            && $minEnergy === null && $minPower === null
+            && $minEnergy === null && $minPower === null && !$energyAtMostSourceMight
         ) {
             // Une borne qui ne borne rien serait un champ posé pour rien, et `admits()` rendrait
             // `true` sans jamais lire personne — le compilateur ne construit pas cet objet dans ce
@@ -66,8 +74,13 @@ final readonly class TargetCostBound
      * `null` du côté de la CARTE vaut zéro — l'import écrit `null` quand rien n'est imprimé, et la
      * 356 ne distingue pas les deux ({@see CardCost::printed()}).
      */
-    public function admits(?int $energy, ?int $power, ?int $chooserPoints = null): bool
+    public function admits(?int $energy, ?int $power, ?int $chooserPoints = null, ?int $sourceMight = null): bool
     {
+        // `#sous-la-might-de-la-source` — un coût absent vaut zéro, comme pour le plafond imprimé.
+        if ($this->energyAtMostSourceMight && ($sourceMight === null || ($energy ?? 0) > $sourceMight)) {
+            return false;
+        }
+
         if ($this->maxEnergy !== null && ($energy ?? 0) > $this->maxEnergy) {
             return false;
         }
@@ -94,6 +107,10 @@ final readonly class TargetCostBound
 
         if ($this->energyBelowChooserPoints) {
             $shape['energyBelowChooserPoints'] = true;
+        }
+
+        if ($this->energyAtMostSourceMight) {
+            $shape['energyAtMostSourceMight'] = true;
         }
 
         // `#un-plancher` — clefs ABSENTES quand rien ne les pose, la forme existante est inchangée.

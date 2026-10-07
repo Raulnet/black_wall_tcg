@@ -70,6 +70,13 @@ final readonly class EventOccurredThisTurn implements BoardPredicate
          * tour courant). `null` : toute phase.
          */
         private ?Phase $phase = null,
+        /*
+         * <a id="non-jeton"></a>
+         * 185.1 (task-196) — « *a non-token unit* » (`Swain, Visionary`) : un jeton ne compte pas. L'identité
+         * de jeton est celle de l'INSTANCE et survit au changement de zone, donc elle se relit sur un fait
+         * passé.
+         */
+        private bool $excludesTokens = false,
     ) {
     }
 
@@ -120,7 +127,7 @@ final readonly class EventOccurredThisTurn implements BoardPredicate
     {
         $instance = $game->findCard($instanceId);
 
-        if ($instance === null) {
+        if ($instance === null || ($this->excludesTokens && $instance->isToken)) {
             return false;
         }
 

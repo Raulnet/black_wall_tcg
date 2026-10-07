@@ -194,7 +194,7 @@ final readonly class RiftboundBaseView
      *
      * @param array<string, mixed> $card
      */
-    private function addsOf(array $card, Boardgame $board, int $controllerIndex): ?AddAbility
+    private function addsOf(array $card, Boardgame $board, int $controllerIndex, ?CardInstance $source = null): ?AddAbility
     {
         if ($this->isRune($card)) {
             return AddAbility::ruleGrantedRuneEnergy();
@@ -202,7 +202,9 @@ final readonly class RiftboundBaseView
 
         // 824.1.c (task-180) — le plateau et le contrôleur voyagent : un `[Add]` de `[Level N]` n'existe
         // que sous le seuil de CE siège (`RiftboundActivatedAdds` `#un-add-de-niveau`).
-        return $this->adds->forCard((string) $card['cardId'], $board, $controllerIndex);
+        // 828.1.c (task-196) — la SOURCE voyage aussi : « *If this is [Empowered], [Add] [2] instead* » se
+        // relit sur son statut (`RiftboundActivatedAdds` `#un-add-au-lieu-de`).
+        return $this->adds->forCard((string) $card['cardId'], $board, $controllerIndex, $source);
     }
 
     /**
@@ -334,7 +336,7 @@ final readonly class RiftboundBaseView
                 ];
             }
 
-            $adds = $this->addsOf($card, $board, $instances[$position]->controllerIndex());
+            $adds = $this->addsOf($card, $board, $instances[$position]->controllerIndex(), $instances[$position]);
             if ($adds !== null) {
                 // Servi à l'écran autant qu'au moteur : une carte qui donne du Power Chaos doit
                 // pouvoir le dire avant qu'on clique dessus.

@@ -1013,8 +1013,9 @@ final class RiftboundEffectCompilerTest extends TestCase
         $subject['filter']['filter']['namedConditions'] = ['is_at_my_battlefield'];
 
         // task-187 — sur `card_played` et `returned`, le prédicat EST le « *here* » de la source
-        // (`RiftboundEffectCompiler` `#ici-ecrit-en-predicat`) ; sur une mort, il garde son refus.
-        $this->artifact('here', [$this->triggeredOn('permanent_killed', $subject, $this->action('draw', 1))]);
+        // (`RiftboundEffectCompiler` `#ici-ecrit-en-predicat`), et sur une mort depuis la task-196 (la mort
+        // note sa Location) ; sur un Ready, il garde son refus.
+        $this->artifact('here', [$this->triggeredOn('unit_readied', $subject, $this->action('draw', 1))]);
 
         $this->assertRefused(
             'here',
@@ -5045,11 +5046,13 @@ final class RiftboundEffectCompilerTest extends TestCase
         // 355.15 — ⚖️ n°2 de la task-117 : `Bottled Constellation` (ven-067-166) désigne TROIS
         // objets, et la table des choix figés porte une cible par rang. Le `kill` à UN objet, lui,
         // n'est plus refusé du tout depuis cette task (`#le-cout-qui-designe-est-une-cible`).
-        yield 'un kill qui désigne PLUSIEURS objets (Bottled Constellation)' => [
+        // task-196 — EXACTEMENT N entre (`#n-objets-pour-un-cout`, `Bottled Constellation`) ; « *up to N* » reste
+        // refusé par ce nom.
+        yield 'un kill qui désigne JUSQU’À plusieurs objets' => [
             'bouteille',
             ['kind' => 'kill', 'target' => [
                 'bindingId' => null,
-                'determiner' => 'exactly',
+                'determiner' => 'up_to',
                 'quantity' => ['kind' => 'constant', 'amount' => 3],
                 'filter' => ['cardTypeIds' => ['unit', 'gear']],
                 'zone' => null,

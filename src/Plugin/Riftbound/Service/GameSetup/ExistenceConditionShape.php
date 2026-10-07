@@ -746,6 +746,15 @@ final class ExistenceConditionShape
                 return [];
             }
 
+            // <a id="quelque-chose-dans-un-etat"></a>
+            // 441.2 (task-196) — « *if you control something that's [Empowered]* » (`Shock Blast`) : un
+            // ÉTAT du Board dit QUOI chercher aussi bien qu'un type — tout Game Object qui le porte,
+            // Legend comprise ({@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation}
+            // `#quelque-chose`).
+            if (self::stateIn($filter) !== null) {
+                return [];
+            }
+
             // Un filtre sans type ni tag ne dit pas QUOI chercher, et le supposer l'écrirait.
             throw new UnreadableExistence('filter:no_type');
         }

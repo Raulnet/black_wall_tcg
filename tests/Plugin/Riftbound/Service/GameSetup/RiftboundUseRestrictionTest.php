@@ -198,7 +198,9 @@ final class RiftboundUseRestrictionTest extends TestCase
         // **49 depuis la task-149** — `Escaped Grayback` (ven-124-166) paie son `[Empower]` en TUANT
         // une unité amie désignée (428.1.a, {@see \App\Plugin\Riftbound\Game\Play\ActivationKill}).
         // **53 depuis la task-188** (Radiance, Set partiel).
-        self::assertSame(53, $offerable, 'rule 827.1.c.2 : les deux autres sont refusées par leur coût');
+        // **54 depuis la task-196** — `Legion Marauder` (ven-074-166) paie son `[Empower]` de l'UNE de deux
+        // formes (827.1.c.3, `CardCost` `#lune-ou-lautre-forme`). Il n'en reste plus qu'UNE dehors par son coût.
+        self::assertSame(54, $offerable, 'rule 827.1.c.2 : les deux autres sont refusées par leur coût');
         self::assertSame([
             // 356.4.a (task-106) — les TROIS entrantes de cette task, et elles entrent par leur
             // COÛT : « *cette capacité coûte [N] de moins …* » est une remise imprimée sur une
@@ -254,6 +256,10 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-055-166',
             'ven-057-166',
             'ven-070-166',
+            // 827.1.c.3 / 827.1.c.2 (task-196) — `Legion Marauder` (un coût à deux formes) et `Platewyrm Egg`
+            // (son `[Add]` lu sous le statut de sa source, `RiftboundActivatedAdds` `#un-add-au-lieu-de`).
+            'ven-074-166',
+            'ven-075-166',
             // 359.3.e.14 (task-170) — `Tools of Empire` : son `[Empower]` était offrable, et c'est
             // « *give THAT UNIT +4 instead* » qui la retenait — une liaison qui recopie le seul type
             // de son antécédent (`RiftboundEffectCompiler` `#le-type-qui-departage`).

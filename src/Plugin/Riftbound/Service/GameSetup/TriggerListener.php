@@ -858,13 +858,15 @@ final readonly class TriggerListener
      * la Location où elle a été jouée, notée par le fait (`EventFact` `#la-ou-le-fait-est-arrive`,
      * `PlayCard` `#la-ou-le-permanent-est-joue`), et non par `requiresTheSource()` — qui demandait que
      * le fait concerne le carton du lieu et ne partait donc jamais. Vrai pour un sujet qui n'est pas
-     * « *me* » et qui n'écoute QUE `card_played`.
+     * « *me* » et qui n'écoute QUE `card_played`. **Une mort ICI se lit de même** (task-196, « *when an
+     * enemy unit here dies* ») : `Kill::announce()` note la Location de l'objet avant de le déplacer
+     * (808.1.d.3), et c'est elle qui se compare à celle de la source.
      */
     public function hearsAPlayHere(): bool
     {
         return $this->location === TriggerSubject::LOCATION_HERE
             && $this->object !== TriggerSubject::OBJECT_SELF
-            && $this->events === [GameEvent::CardPlayed];
+            && ($this->events === [GameEvent::CardPlayed] || $this->events === [GameEvent::PermanentKilled]);
     }
 
     /**

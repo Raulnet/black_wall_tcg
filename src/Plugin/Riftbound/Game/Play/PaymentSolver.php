@@ -58,7 +58,9 @@ final readonly class PaymentSolver
         // 356.4 (task-168) — « *cost [1] or [A] less* » : le joueur choisit la remise en choisissant
         // ce qu'il paie, donc l'offre est la RÉUNION des options de chaque répartition, sans doublon
         // ({@see CardCost} `#un-ou-l-autre-en-moins`).
-        if ($cost->eitherDiscount > 0) {
+        // 827.1.c.3 (task-196) — « *pay either cost* » se lit de la même façon : chaque forme est une
+        // variante ({@see CardCost} `#lune-ou-lautre-forme`).
+        if ($cost->hasVariants()) {
             $options = [];
 
             foreach ($cost->variants() as $variant) {

@@ -398,6 +398,15 @@ final readonly class Kill
             $facts = $this->note->onto($game, $card, $facts);
         }
 
+        // 808.1.d.3 / 359.3.f.1 (task-196) — la LOCATION au moment du fait, notée avant le déplacement :
+        // c'est ce que relit « *when an enemy unit HERE dies* » (`TriggerListener` `#un-jeu-ici`), l'objet
+        // étant déjà au Trash quand le détecteur regarde. La clef existe (`EventFact::At`) : aucun schéma.
+        $where = $game->locationOf($card->instanceId);
+
+        if ($where !== null) {
+            $facts = $facts->with(EventFact::At, $where);
+        }
+
         $game->emit(new EmittedEvent(
             GameEvent::PermanentKilled,
             $card->controllerIndex(),

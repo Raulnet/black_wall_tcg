@@ -72,8 +72,13 @@ final class GameSessionPlaySpellTest extends WebTestCase
     private const SPELL = 'ogn-083-298';
 
     /**
-     * `Decree of Insight` — un sort que ce moteur ne sait PAS exécuter : il retire un mot-clef
-     * (`unsupported_node:modifier:operation:ignore_keyword`), 1 Energy et aucun Power.
+     * `Decree of Strength` — un sort que ce moteur ne sait PAS exécuter : son recyclage est fait par un
+     * joueur désigné (`unsupported_field:recycle.source:player`), 1 Energy et aucun Power.
+     *
+     * <a id="elle-a-change-196"></a>
+     * **Il a remplacé `Decree of Insight` (ven-061-166) le 2026-10-08** (task-196) : « *Ignore [Deflect] while
+     * paying this spell's cost* » est lu comme un fait du coût (`RiftboundDeflectCost` `#ignorer-en-payant`),
+     * donc Decree of Insight compile, et sa cible la range sous `no_legal_choice`.
      *
      * <a id="elle-a-change-158"></a>
      * **Il a remplacé `Bullet Time` (ogn-268-298) le 2026-09-24** (task-158) : « *Pay any amount of
@@ -96,7 +101,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * Celle-ci ne CIBLE rien, donc elle ne peut jamais glisser vers `no_legal_choice` : le seul
      * chemin par lequel elle changerait de couche est un exécuteur pour `shortfall`.
      */
-    private const UNPLAYABLE_SPELL = 'ven-061-166';
+    private const UNPLAYABLE_SPELL = 'ven-085-166';
 
     /**
      * `Progress Day` — 6 Energy + 1 Power Mind, « Draw 4 », et **aucun mot-clef**.

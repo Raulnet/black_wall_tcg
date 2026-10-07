@@ -4909,12 +4909,38 @@ final readonly class RiftboundEffectCompiler
     {
         $target = is_array($cost['target'] ?? null) ? $cost['target'] : [];
 
+        // <a id="n-objets-pour-un-cout"></a>
+        // 355.12 / 355.13 / 355.15 (task-196) — « *you may kill 3 other friendly units and/or gear* »
+        // (`Bottled Constellation`) : N désignations EXACTES au rang de la porte, les ordinaux de ce
+        // rang (`ChainItem` `#un-rang-porte-n-designations`) ; payer les tue toutes ou rien
+        // (`EffectExecutor` `#payer-la-designation`). Lu pour un KILL seul et un nombre constant ; tout
+        // autre geste ou nombre garde le refus.
+        if ($this->designatesExactlySeveral($cost)) {
+            return;
+        }
+
         if (($target['quantity'] ?? null) !== null) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
                 $prefix . ':' . ExecutableEffect::Kill->value . ':several',
             );
         }
+    }
+
+    /**
+     * `#n-objets-pour-un-cout` — ce coût tue-t-il EXACTEMENT N objets (N ≥ 2, constant) ?
+     *
+     * @param array<string, mixed> $cost
+     */
+    private function designatesExactlySeveral(array $cost): bool
+    {
+        $target = is_array($cost['target'] ?? null) ? $cost['target'] : [];
+        $quantity = is_array($target['quantity'] ?? null) ? $target['quantity'] : [];
+
+        return ($cost['kind'] ?? null) === ExecutableEffect::Kill->value
+            && ($target['determiner'] ?? null) === 'exactly'
+            && ($quantity['kind'] ?? null) === 'constant'
+            && is_int($quantity['amount'] ?? null) && $quantity['amount'] >= 2;
     }
 
     /**
@@ -5526,8 +5552,11 @@ final readonly class RiftboundEffectCompiler
      * c'est le « *here* » de la source, que `location` sait déjà dire. Deux faits le lisent, chacun
      * à sa façon : un `card_played` est arrivé ICI (la lecture de `Valley of Idols`), un `returned` est
      * PARTI d'ici — la carte est en main quand le détecteur regarde, et la Location quittée est notée
-     * par le fait (`EventFact` `#dou-part-le-move`, `#depuis-ici`). Tout autre fait garde le refus
-     * nommé du prédicat (`#etats-nommes`).
+     * par le fait (`EventFact` `#dou-part-le-move`, `#depuis-ici`). Un `permanent_killed` (task-196,
+     * `Nasus, Guardian of Knowledge` — « *when an enemy unit here dies* ») est arrivé ICI comme un jeu :
+     * la mort note la Location de l'objet AVANT de le déplacer (808.1.d.3, `Kill::announce()`), et le
+     * détecteur la compare à celle de la source (`TriggerListener` `#un-jeu-ici`). Tout autre fait garde
+     * le refus nommé du prédicat (`#etats-nommes`).
      *
      * @param list<GameEvent> $events
      *
@@ -5541,7 +5570,7 @@ final readonly class RiftboundEffectCompiler
 
         if (!is_array($filterNode) || !in_array(self::TARGET_HERE, $named, true)
             || $location !== TriggerSubject::LOCATION_ANY || $departsFromHere
-            || !in_array($events, [[GameEvent::CardPlayed], [GameEvent::Returned]], true)
+            || !in_array($events, [[GameEvent::CardPlayed], [GameEvent::Returned], [GameEvent::PermanentKilled]], true)
         ) {
             return [$filterNode, $location, $departsFromHere];
         }
@@ -6100,7 +6129,7 @@ final readonly class RiftboundEffectCompiler
      * | `is_stunned` | 1 | `permanent_killed` | lu par {@see TargetState} (423.1.a), et **refusé sur cet événement-là** |
      * | `is_buffed` | 1 | `permanent_killed` | idem par {@see CardInstance::isBuffed()} (704) |
      * | `is_mighty` | 3 | `card_played` | **évalué depuis la task-158** — la Might courante sur le Board (710), l'imprimée hors du Board (711), par `LayersResolver::of()` ({@see SubjectCondition} `#mighty`) |
-     * | `is_at_my_battlefield` | 3 | `permanent_killed` | **nommé non écrit** : c'est le « *here* » de la 359.3.f.1 écrit en prédicat, et le lire ici doublerait `location` |
+     * | `is_at_my_battlefield` | 3 | `permanent_killed` | lu comme `location: here` (`#ici-ecrit-en-predicat`, task-196) : le lire ici doublerait `location` |
      *
      * <a id="un-etat-qui-tombe"></a>
      * **UN ÉTAT QUE LE CHANGEMENT DE ZONE FAIT TOMBER N'EST PAS LISIBLE AU LOOK-BACK**, et c'est le
@@ -7663,6 +7692,56 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **827.1.c.3 — les formes d'un coût « *pay either cost* »** (`CardCost` `#lune-ou-lautre-forme`),
+     * chacune lue par ce même lecteur et ne demandant que le Rune Pool.
+     *
+     * @param array<string, mixed>       $cost
+     * @param list<CardCost>|null        $already les formes déjà lues sur cette capacité
+     * @param array<string, mixed>       $ability
+     *
+     * @return list<CardCost>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function costChoiceForms(array $cost, ?array $already, array $ability): array
+    {
+        $refuse = static fn (string $why): EffectNotCompilable => new EffectNotCompilable(
+            EffectCompilationRefusal::UnsupportedAbility,
+            'activated_cost:cost_choice:' . $why,
+        );
+
+        // Deux choix sur une capacité, ou une remise imprimée sur un coût à formes : zéro occupant,
+        // nommés plutôt que supposés impossibles (`CardCost` `#lune-ou-lautre-forme`).
+        if ($already !== null) {
+            throw $refuse('twice');
+        }
+
+        if (($ability['costModifiers'] ?? []) !== []) {
+            throw $refuse('discount');
+        }
+
+        $forms = [];
+
+        foreach (is_array($cost['options'] ?? null) ? $cost['options'] : [] as $option) {
+            $costs = $this->activationCost(['costs' => is_array($option) ? $option : []]);
+
+            if ($costs->questionCount() > 0 || $costs->nonStandard !== [] || $costs->xp > 0
+                || $costs->kill !== null || $costs->exhaust !== null
+            ) {
+                throw $refuse('not_resources');
+            }
+
+            $forms[] = $costs->resources;
+        }
+
+        if (count($forms) < 2) {
+            throw $refuse('malformed');
+        }
+
+        return $forms;
+    }
+
+    /**
      * **403.1.a** — le coût écrit avant le « : », ou le refus qui nomme ce qui n'est pas standard.
      *
      * @param array<string, mixed> $ability
@@ -7681,9 +7760,19 @@ final readonly class RiftboundEffectCompiler
         $discard = null;
         $kill = null;
         $exhaust = null;
+        $forms = null;
 
         foreach (is_array($ability['costs'] ?? null) ? $ability['costs'] : [] as $cost) {
             $kind = is_array($cost) ? ($cost['kind'] ?? 'malformed') : 'malformed';
+
+            // 827.1.c.3 (task-196) — « *[1] or [Body] (Pay either cost: …)* » : l'une de N formes, chacune
+            // un coût de ressources (`CardCost` `#lune-ou-lautre-forme`). Une forme qui demanderait autre
+            // chose que le Rune Pool, une seconde alternative ou une remise imprimée refusent par leur nom.
+            if ($kind === 'cost_choice' && is_array($cost)) {
+                $forms = $this->costChoiceForms($cost, $forms, $ability);
+
+                continue;
+            }
 
             if ($kind === self::DISCARD_COST) {
                 if ($discard !== null) {
@@ -7826,8 +7915,10 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        $resources = new CardCost($energy, $power, $domains, $anyPower);
+
         return new ActivationCosts(
-            new CardCost($energy, $power, $domains, $anyPower),
+            $forms === null ? $resources : $resources->plus(CardCost::eitherOf($forms)),
             $nonStandard,
             $xp,
             $recycle,
@@ -8522,6 +8613,12 @@ final readonly class RiftboundEffectCompiler
                 /** @var array<string, mixed> $step */
                 CostModifierShape::ownCostOf($step, $this->printed);
 
+                continue;
+            }
+
+            // 809.1.c (task-196) — « *Ignore [Deflect] while paying this spell's cost* » est un fait du
+            // COÛT, lu par le seul site qui chiffre le surcoût (`RiftboundDeflectCost` `#ignorer-en-payant`).
+            if (is_array($step) && RiftboundDeflectCost::isIgnoredWhilePaying($step)) {
                 continue;
             }
 
@@ -12155,8 +12252,13 @@ final readonly class RiftboundEffectCompiler
         // ({@see RiftboundActivatedAdds}, {@see \App\Plugin\Riftbound\Game\Action\AddAbility}) :
         // une recette n'y a nulle part où vivre, et compiler celle-ci ferait diverger le montant
         // que l'offre annonce de celui que la résolution crédite. Refusé par son nom, ce qui le
-        // garde compté (`Platewyrm Egg`, ven-075-166).
-        if ($previous->effect === ExecutableEffect::AddResource) {
+        // garde compté.
+        //
+        // **Sauf sous le statut Empowered de la SOURCE** (828.1.c, task-196, `Platewyrm Egg`) : le
+        // lecteur de l'offre relit la MÊME condition sur la même source au moment du geste
+        // ({@see RiftboundActivatedAdds::insteadOf()} `#un-add-au-lieu-de`), donc les deux nombres
+        // coïncident par construction et la fusion ci-dessous les rend à la résolution.
+        if ($previous->effect === ExecutableEffect::AddResource && !self::readsTheSourceEmpowered($node)) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,
                 'add_resource:conditional',
@@ -12219,6 +12321,22 @@ final readonly class RiftboundEffectCompiler
         // reconstruite parce que c'en est une : `$steps` est indexé par le RANG, que trois tables du
         // moteur clefent ({@see \App\Plugin\Riftbound\Game\Effect\CompiledEffect} `#par-rang`).
         $steps = array_values(array_replace($steps, [$rank => $fused]));
+    }
+
+    /**
+     * `#fusionner` (task-196) — la condition d'un « *instead* » est-elle le statut Empowered de la
+     * source (828.1.c) ?
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function readsTheSourceEmpowered(array $node): bool
+    {
+        $condition = is_array($node['condition'] ?? null) ? $node['condition'] : [];
+        $of = is_array($condition['of'] ?? null) ? $condition['of'] : [];
+
+        return ($condition['kind'] ?? null) === 'named'
+            && ($condition['conditionId'] ?? null) === EmpoweredAbility::CONDITION
+            && ($of['determiner'] ?? null) === 'self';
     }
 
     /**
@@ -13317,6 +13435,8 @@ final readonly class RiftboundEffectCompiler
                         'target',
                         'cost_gated:resolution:' . $designated->value,
                         bindings: $bindings,
+                        // `#n-objets-pour-un-cout` (task-196) — N désignations exactes.
+                        readsExactly: $this->designatesExactlySeveral($designation),
                     ),
             );
         }
@@ -13729,6 +13849,10 @@ final readonly class RiftboundEffectCompiler
             return [$this->nearVictoryPredicate($condition), null];
         }
 
+        if (EventOccurredConditionShape::reads($condition)) {
+            return [$this->turnHistoryPredicate($condition), null];
+        }
+
         // 359.3.e.14 / 355.9 — « *if it's a gear* » : l'objet qu'un pas ANTÉRIEUR a nommé
         // satisfait-il ce filtre ? Le quatrième genre de condition de ce moteur
         // ({@see BoundObjectMatches} `#le-quatrieme-genre`).
@@ -13870,6 +13994,36 @@ final readonly class RiftboundEffectCompiler
                 EffectCompilationRefusal::UnsupportedNode,
                 'conditional:within_range:' . $refusal->detail,
             );
+        }
+    }
+
+    /**
+     * <a id="un-fait-du-tour-dans-un-effet"></a>
+     * **383.1.b / 419.4.b (task-196) — « *if you've played a non-token unit, a non-token gear, and a spell
+     * this turn* »** (`Swain, Visionary`) : une condition d'effet sur le registre du tour, lue par le
+     * lecteur des conditions d'usage (`EventOccurredConditionShape`, task-170) et relue à la résolution.
+     *
+     * **Seul un fait du SIÈGE qui demande se lit ici** (« *you've* ») : un `card_played` d'un AUTRE
+     * siège (« *if an opponent has played another spell* », `Crumbling Sands`) garde son refus sous son
+     * nom — le lecteur compte les faits du siège qui demande (`#un-fait-du-siege`), et « *another* »
+     * n'est pas écrit (task-195, écart n°2).
+     *
+     * @param array<string, mixed> $condition
+     *
+     * @throws EffectNotCompilable
+     */
+    private function turnHistoryPredicate(array $condition): BoardPredicate
+    {
+        $controller = is_array($condition['filter'] ?? null) ? ($condition['filter']['controller'] ?? null) : null;
+
+        if (($condition['eventId'] ?? null) === GameEvent::CardPlayed->value && $controller !== TargetController::Friendly->value) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:event_occurred:card_played');
+        }
+
+        try {
+            return EventOccurredConditionShape::read($condition, $this->printed);
+        } catch (UnreadableExistence $refusal) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:' . $refusal->detail);
         }
     }
 
@@ -19915,11 +20069,19 @@ final readonly class RiftboundEffectCompiler
         $bounds = [];
         $floors = [];
         $belowPoints = false;
+        $atMostMight = false;
 
         foreach ($comparisons as $comparison) {
             if (is_array($comparison) && $this->comparesEnergyToControllerPoints($comparison)) {
                 // `TargetCostBound` `#sous-les-points` (task-161, `Kai'Sa`).
                 $belowPoints = true;
+
+                continue;
+            }
+
+            if (is_array($comparison) && $this->comparesEnergyToSourceMight($comparison)) {
+                // `TargetCostBound` `#sous-la-might-de-la-source` (task-196, `Noxian Demolitionist`).
+                $atMostMight = true;
 
                 continue;
             }
@@ -19981,7 +20143,7 @@ final readonly class RiftboundEffectCompiler
             $bounds[$stat] = $right['amount'];
         }
 
-        return $bounds === [] && $floors === [] && !$belowPoints
+        return $bounds === [] && $floors === [] && !$belowPoints && !$atMostMight
             ? null
             : new TargetCostBound(
                 $bounds['energy_cost'] ?? null,
@@ -19989,6 +20151,7 @@ final readonly class RiftboundEffectCompiler
                 $belowPoints,
                 $floors['energy_cost'] ?? null,
                 $floors['power_cost'] ?? null,
+                $atMostMight,
             );
     }
 
@@ -20054,6 +20217,27 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $comparisons !== [];
+    }
+
+    /**
+     * « *with Energy cost no more than MY Might* » (206, 710, 359.3.f.1) — `TargetCostBound`
+     * `#sous-la-might-de-la-source`.
+     *
+     * @param array<string, mixed> $comparison
+     */
+    private function comparesEnergyToSourceMight(array $comparison): bool
+    {
+        $left = is_array($comparison['left'] ?? null) ? $comparison['left'] : [];
+        $right = is_array($comparison['right'] ?? null) ? $comparison['right'] : [];
+
+        return ($comparison['operator'] ?? null) === 'less_than_or_equal'
+            && ($left['kind'] ?? null) === 'stat_ref' && ($left['stat'] ?? null) === 'energy_cost'
+            && ($left['aggregation'] ?? null) === null
+            && ($left['of']['reference']['role'] ?? null) === 'filtered_object'
+            && ($right['kind'] ?? null) === 'stat_ref' && ($right['stat'] ?? null) === 'might'
+            && ($right['aggregation'] ?? null) === null
+            && ($right['of']['determiner'] ?? null) === 'self'
+            && ($right['of']['reference']['role'] ?? null) === 'self';
     }
 
     /**

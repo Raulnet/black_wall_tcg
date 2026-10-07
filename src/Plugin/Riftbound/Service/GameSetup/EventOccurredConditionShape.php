@@ -38,6 +38,15 @@ final class EventOccurredConditionShape
 
     private const SURVIVING_FILTERS = ['cardTypeIds', 'controller', 'tags'];
 
+    /** 185.1 — l'identifiant de l'état « jeton » du vocabulaire fermé de `namedConditions`. */
+    private const TOKEN = 'is_token';
+
+    /** `#non-jeton` — le filtre nie-t-il le jeton ? */
+    private static function excludesTokens(mixed $filter): bool
+    {
+        return is_array($filter) && ($filter['lacksNamedConditions'] ?? null) === [self::TOKEN];
+    }
+
     /** @param array<string, mixed>|null $condition */
     public static function reads(?array $condition): bool
     {
@@ -89,6 +98,7 @@ final class EventOccurredConditionShape
             $count,
             $causes,
             $phase === null ? null : Phase::Beginning,
+            self::excludesTokens($condition['filter'] ?? null),
         );
     }
 
@@ -142,6 +152,12 @@ final class EventOccurredConditionShape
         }
 
         foreach ($filter as $field => $value) {
+            // 185.1 (task-196) — « *non-token* » : l'identité de jeton survit (`EventOccurredThisTurn`
+            // `#non-jeton`), et c'est le seul état nié qu'un fait passé sache relire.
+            if ($field === 'lacksNamedConditions' && $value === [self::TOKEN]) {
+                continue;
+            }
+
             if (!in_array($field, self::SURVIVING_FILTERS, true) && $value !== null && $value !== []) {
                 throw new UnreadableExistence('event_occurred:filter:' . $field);
             }

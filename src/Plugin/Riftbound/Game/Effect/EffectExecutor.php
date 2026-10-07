@@ -4080,6 +4080,15 @@ final readonly class EffectExecutor
         $step = $effect->steps[$stepIndex] ?? null;
         $designated = $step?->effect instanceof CostGatedInstruction ? $step->effect->designates : null;
 
+        // <a id="n-objets-pour-un-cout"></a>
+        // 355.12 / 355.13 (task-196) — « *kill 3 other friendly units and/or gear* » : un coût qui désigne
+        // N objets EXACTEMENT les paie tous ou ne paie rien — un objet parti du Board (359.3.e.6) rend le
+        // coût impayable, donc « *to score* » ne suit pas. Les N sont les ordinaux du rang, lus sur
+        // l'item qui résout (`ChainItem::designationsAt()`).
+        if ($designated === ExecutableEffect::Kill && $step->requirement?->minimum !== null) {
+            return $this->killAllDesignated($game, $step->requirement->minimum, $stepIndex);
+        }
+
         if ($designated !== null) {
             $card = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId, $identity);
 
@@ -4120,6 +4129,32 @@ final readonly class EffectExecutor
                     $designated->value,
                 )),
             };
+        }
+
+        return true;
+    }
+
+    /** `#n-objets-pour-un-cout` — tue les `$count` objets désignés à ce rang, ou n'en tue aucun. */
+    private function killAllDesignated(Boardgame $game, int $count, int $stepIndex): bool
+    {
+        $cards = [];
+
+        foreach ($game->topChainItem()?->designationsAt($stepIndex) ?? [] as $instanceId) {
+            $card = $game->findCard($instanceId);
+
+            if ($card === null || $game->locationOf($card->instanceId) === null) {
+                return false;
+            }
+
+            $cards[] = $card;
+        }
+
+        if (count($cards) !== $count) {
+            return false;
+        }
+
+        foreach ($cards as $card) {
+            $this->kill->byInstruction($game, $card);
         }
 
         return true;

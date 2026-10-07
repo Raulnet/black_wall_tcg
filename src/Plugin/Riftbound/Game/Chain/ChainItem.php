@@ -632,6 +632,36 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
+     * 355.13 / 355.15 (task-196) — TOUTES les désignations du rang `$rank`, dans l'ordre des ordinaux :
+     * ce que paie un coût qui désigne N objets (`EffectExecutor` `#payer-la-designation`).
+     *
+     * @return list<string>
+     */
+    public function designationsAt(int $rank): array
+    {
+        $prefix = self::TARGET_CHOICE_PREFIX . ':';
+        $found = [];
+
+        foreach ($this->choices as $key => $value) {
+            $key = (string) $key;
+
+            if (!str_starts_with($key, $prefix) || !is_string($value)) {
+                continue;
+            }
+
+            [$at, $ordinal] = self::rankAndOrdinal(substr($key, strlen($prefix)));
+
+            if ($at === $rank) {
+                $found[$ordinal] = $value;
+            }
+        }
+
+        ksort($found);
+
+        return array_values($found);
+    }
+
+    /**
      * **Le rang d'instruction et l'ordinal de désignation** qu'un suffixe de clef porte, ou
      * `[null, 0]` quand ce n'en est pas un.
      *

@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Play\PurposeClause;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
@@ -62,8 +63,12 @@ final readonly class RiftboundActivatedAdds
      * La **première** si une carte en portait deux : aucune du corpus n'en a deux aujourd'hui, et
      * choisir laquelle activer serait une décision de joueur (750) que rien ne sait poser.
      */
-    public function forCard(string $cardId, ?Boardgame $board = null, ?int $seatIndex = null): ?AddAbility
-    {
+    public function forCard(
+        string $cardId,
+        ?Boardgame $board = null,
+        ?int $seatIndex = null,
+        ?CardInstance $source = null,
+    ): ?AddAbility {
         $artifact = $this->ast->read($cardId);
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
 
@@ -92,7 +97,65 @@ final readonly class RiftboundActivatedAdds
             }
         }
 
+        // `#un-add-au-lieu-de` — sans la source, le statut n'a personne sur qui se lire : l'`[Add]`
+        // n'est pas servi (moins que la carte, jamais un nombre deviné).
+        if ($source !== null) {
+            foreach ($abilities as $ability) {
+                $adds = is_array($ability) ? self::insteadOf($ability, $source->isEmpowered()) : null;
+                if ($adds !== null) {
+                    return $adds;
+                }
+            }
+        }
+
         return null;
+    }
+
+    /**
+     * <a id="un-add-au-lieu-de"></a>
+     * **429.2 / 359.3.f.4 / 828.1.c (task-196) — « *[E]: [Add] [1]. If this is [Empowered], [Add] [2]
+     * instead.* »** (`Platewyrm Egg`) : UN `[Add]` dont le montant se lit sur le statut de la SOURCE au
+     * moment du geste. La grammaire écrit l'`[Add]` puis un `conditional` à `replacesPrevious` qui le
+     * redit — même ressource, même domaine, un autre nombre — sous la condition `is_empowered` de la
+     * source ; toute autre forme rend `null` (rien n'est offert). C'est le pendant de l'`EffectStep`
+     * conditionnel que le compilateur écrit pour la même capacité (`RiftboundEffectCompiler`
+     * `#fusionner`) : l'offre et la résolution lisent le même statut, donc le même nombre.
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function insteadOf(array $ability, bool $empowered): ?AddAbility
+    {
+        $effect = is_array($ability['effect'] ?? null) ? $ability['effect'] : [];
+        $steps = ($effect['kind'] ?? null) === 'sequence' && is_array($effect['steps'] ?? null)
+            ? array_values($effect['steps'])
+            : [];
+
+        if (count($steps) !== 2 || !is_array($steps[0]) || !is_array($steps[1])) {
+            return null;
+        }
+
+        $branch = $steps[1];
+        $condition = is_array($branch['condition'] ?? null) ? $branch['condition'] : [];
+
+        if (($branch['kind'] ?? null) !== 'conditional' || ($branch['replacesPrevious'] ?? null) !== true
+            || ($branch['else'] ?? null) !== null || !is_array($branch['then'] ?? null)
+            || ($condition['kind'] ?? null) !== 'named'
+            || ($condition['conditionId'] ?? null) !== EmpoweredAbility::CONDITION
+            || (($condition['of'] ?? [])['determiner'] ?? null) !== 'self'
+        ) {
+            return null;
+        }
+
+        $base = self::abilityOf([...$ability, 'effect' => $steps[0]]);
+        $instead = self::abilityOf([...$ability, 'effect' => $branch['then']]);
+
+        if ($base === null || $instead === null || $base->resource !== $instead->resource
+            || $base->domain !== $instead->domain
+        ) {
+            return null;
+        }
+
+        return $empowered ? $instead : $base;
     }
 
     /**

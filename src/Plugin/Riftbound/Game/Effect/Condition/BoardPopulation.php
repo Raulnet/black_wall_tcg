@@ -186,6 +186,23 @@ final readonly class BoardPopulation
             }
         }
 
+        // <a id="quelque-chose"></a>
+        // 441.2 (task-196) — « *something that's [Empowered]* » : une population SANS type ni tag
+        // (un état seul la décrit, `ExistenceConditionShape` `#quelque-chose-dans-un-etat`) admet tout
+        // Game Object du Board, donc la Legend aussi — elle peut être Empowered (441.1). Une
+        // population typée ou étiquetée garde son balayage, que la Legend Zone ne change pas.
+        if ($requirement->cardTypeIds === [] && !$requirement->readsTags() && !$requirement->atBattlefield) {
+            foreach ($game->players() as $owner => $player) {
+                if ($requirement->baseOwner?->admits($seatIndex, $owner) === false) {
+                    continue;
+                }
+
+                foreach ($player->legendZone->cards() as $card) {
+                    $candidates[] = $card;
+                }
+            }
+        }
+
         // 141.1.a.1 — une population bornée aux Bases ne balaie aucun Battlefield.
         if ($requirement->atBase) {
             return $candidates;

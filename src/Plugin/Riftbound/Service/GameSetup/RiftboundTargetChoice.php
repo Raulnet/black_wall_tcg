@@ -153,7 +153,8 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
             }
         }
 
-        return $this->deflect->surchargeOn($board, $item->controllerIndex, $designations);
+        // `RiftboundDeflectCost` `#ignorer-en-payant` (task-196) — la carte de l'item.
+        return $this->deflect->surchargeOn($board, $item->controllerIndex, $designations, $board->findCard((string) $item->instanceId)?->cardId);
     }
 
     /**
@@ -610,7 +611,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                 // que la règle exclut renchérirait une carte qui ne peut pas les viser.
                 boundLocation: self::facedownBound($item),
                 eventLocations: self::eventLocations($board, $item),
-            ));
+            ), $board->findCard((string) $item->instanceId)?->cardId);
         }
 
         return $total;
@@ -625,7 +626,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
      *
      * @param list<array<string, mixed>> $candidates
      */
-    private function cheapestOf(Boardgame $board, int $controllerIndex, array $candidates): int
+    private function cheapestOf(Boardgame $board, int $controllerIndex, array $candidates, ?string $payingCardId = null): int
     {
         $cheapest = null;
 
@@ -634,6 +635,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                 $board,
                 $controllerIndex,
                 $board->findCard((string) $candidate['instanceId']),
+                $payingCardId,
             );
 
             $cheapest = $cheapest === null ? $value : min($cheapest, $value);
@@ -920,6 +922,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                 // targets under these restrictions* ». La 355.8 est donc lue SOUS la borne, et
                 // c'est cette phrase-là qui rend le refus exact plutôt que trop permissif.
                 boundLocation: $boundLocation,
+                payingCardId: $cardId,
             );
 
             // 355.8 / 355.14 (task-156) — un PLANCHER de N exige N candidates DISTINCTES : « *two
@@ -929,7 +932,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                 return false;
             }
 
-            $cheapest += $this->cheapestOf($board, $seatIndex, $legal);
+            $cheapest += $this->cheapestOf($board, $seatIndex, $legal, $cardId);
         }
 
         // 358.2 / 809.1.c — chaque instruction a une candidate, et il reste à savoir si la MOINS
@@ -984,13 +987,14 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                 // targets under these restrictions* ». La 355.8 est donc lue SOUS la borne, et
                 // c'est cette phrase-là qui rend le refus exact plutôt que trop permissif.
                 boundLocation: $boundLocation,
+                payingCardId: $cardId,
             );
 
             if ($legal === []) {
                 return false;
             }
 
-            $cheapest += $this->cheapestOf($board, $seatIndex, $legal);
+            $cheapest += $this->cheapestOf($board, $seatIndex, $legal, $cardId);
         }
 
         return $cheapest === 0 || ($budget !== null && $budget->affords($cheapest));

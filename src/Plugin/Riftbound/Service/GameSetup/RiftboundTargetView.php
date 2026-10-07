@@ -232,6 +232,9 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // 420.1 / 383.4.a — les Locations que le FAIT nomme, lues sur l'item par l'appelant
         // (`TargetRequirement` `#la-ou-le-fait-a-eu-lieu`) ; `null` partout où l'item n'en a pas.
         ?array $eventLocations = null,
+        // `RiftboundDeflectCost` `#ignorer-en-payant` (task-196) — la carte EN MAIN dont on paie le coût,
+        // quand aucune source n'est encore passée.
+        ?string $payingCardId = null,
     ): array {
         // 355.9.a — une cible de JOUEUR n'a aucune candidate du Board : ce que la contrainte
         // remplace n'est pas un filtre mais la population entière (`#les-sieges`).
@@ -259,6 +262,9 @@ final readonly class RiftboundTargetView implements AffectedObjects
             $sourceInstanceId,
             $chosen,
             $designated,
+            // `RiftboundDeflectCost` `#ignorer-en-payant` (task-196) — la carte dont on paie le coût :
+            // nommée par l'appelant, ou celle de la source.
+            $payingCardId ?? ($sourceInstanceId === null ? null : $board->findCard($sourceInstanceId)?->cardId),
         );
 
         $rankOfController = $requirement->controllerOfStep;
@@ -1009,6 +1015,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         ?string $sourceInstanceId = null,
         array $chosen = [],
         array $designated = [],
+        ?string $payingCardId = null,
     ): array {
         $described = $this->describe($candidates);
 
@@ -1031,7 +1038,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
             // `[Deflect]` de celle-ci ne renchérit rien (`TargetRequirement` `#un-sort-ou-une-capacite`).
             $choosesTheObject = !($requirement->onChain && $instance->zone() !== ZoneId::Chain);
 
-            if ($choosesTheObject && !$this->affordable($board, $chooserIndex, $instance, $budget, $committed)) {
+            if ($choosesTheObject && !$this->affordable($board, $chooserIndex, $instance, $budget, $committed, $payingCardId)) {
                 continue;
             }
 
@@ -1087,6 +1094,9 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // 355.9.b — la Might du RÉFÉRENT, lue une fois pour tout le lot : elle ne dépend pas de la
         // candidate, donc la relire par candidate serait la même question posée N fois.
         $bounded = $this->boundedMight($board, $requirement, $sourceInstanceId, $chosen);
+        // `TargetCostBound` `#sous-la-might-de-la-source` (task-196) — la Might courante de la source, une
+        // fois pour le lot.
+        $sourceMight = $this->sourceMightForCost($board, $requirement, $sourceInstanceId);
 
         // 355.9.b — l'objet que « *another* » met dehors, lu une fois pour la même raison
         // ({@see \App\Plugin\Riftbound\Game\Play\TargetExclusion} `#un-rang-jamais-une-instance`).
@@ -1147,7 +1157,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
                 continue;
             }
 
-            if ($this->admits($requirement, $card, $instance, $chooserIndex, $board, $bounded, $excluded)) {
+            if ($this->admits($requirement, $card, $instance, $chooserIndex, $board, $bounded, $excluded, $sourceMight)) {
                 $positions[] = $position;
             }
         }
@@ -1174,6 +1184,21 @@ final readonly class RiftboundTargetView implements AffectedObjects
         }
 
         return $total;
+    }
+
+    /**
+     * `TargetCostBound` `#sous-la-might-de-la-source` — la Might courante de la source quand la clause
+     * plafonne le coût par elle, `null` sinon (ou quand la source n'est plus une Unit du Board).
+     */
+    private function sourceMightForCost(Boardgame $board, TargetRequirement $requirement, ?string $sourceInstanceId): ?int
+    {
+        if ($requirement->costBound?->energyAtMostSourceMight !== true || $sourceInstanceId === null) {
+            return null;
+        }
+
+        $card = $board->findCard($sourceInstanceId);
+
+        return $card === null ? null : $this->might->of($board, $card);
     }
 
     /**
@@ -1218,8 +1243,9 @@ final readonly class RiftboundTargetView implements AffectedObjects
         CardInstance $instance,
         ?DeflectBudget $budget,
         int $committed,
+        ?string $payingCardId = null,
     ): bool {
-        $value = $this->deflect->valueOf($board, $chooserIndex, $instance);
+        $value = $this->deflect->valueOf($board, $chooserIndex, $instance, $payingCardId);
 
         if ($value === 0) {
             return true;
@@ -1241,6 +1267,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         Boardgame $board,
         ?int $bounded = null,
         ?string $excluded = null,
+        ?int $sourceMight = null,
     ): bool {
         // 355.9.a.2 (task-165) — la SOURCE d'une capacité sur la Chain n'est pas un sort : sa
         // classification ne dit rien de l'item visé ({@see TargetRequirement} `#un-sort-ou-une-capacite`).
@@ -1324,6 +1351,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
             isset($card['power']) ? (int) $card['power'] : null,
             // `TargetCostBound` `#sous-les-points` (task-161) — les points du choisisseur (194).
             $board->player($chooserIndex)->points(),
+            $sourceMight,
         )) {
             return false;
         }

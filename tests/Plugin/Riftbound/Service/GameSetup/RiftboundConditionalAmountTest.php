@@ -15,7 +15,6 @@ use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use PHPUnit\Framework\TestCase;
@@ -144,18 +143,16 @@ final class RiftboundConditionalAmountTest extends TestCase
     }
 
     /**
-     * **429.1 / 429.2 — un `[Add]` garde son refus, et il le garde par SON nom.**
+     * **429.1 / 429.2 — un `[Add]` sous le statut de sa SOURCE entre (task-196), tout autre garde son refus.**
      *
-     * `Platewyrm Egg` (ven-075-166) écrit « *[Add] [1]. If this is [Empowered], [Add] [2]
-     * instead.* ». La capacité ne traverse pas la Chain (429.2) et son montant est recomposé
-     * ailleurs à partir d'un ENTIER lu sur l'artefact ({@see
-     * \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivatedAdds}) : une recette n'y a nulle
-     * part où vivre, et la compiler ferait diverger ce que l'offre annonce de ce que la résolution
-     * crédite.
+     * `Platewyrm Egg` (ven-075-166) écrit « *[Add] [1]. If this is [Empowered], [Add] [2] instead.* ». L'offre
+     * relit la MÊME condition sur la même source au moment du geste ({@see
+     * \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivatedAdds::insteadOf()}), donc l'offre et la
+     * résolution coïncident ; un `[Add]` sous une autre condition garde `add_resource:conditional`.
      */
-    public function test_an_add_resource_keeps_its_refusal_under_its_own_name(): void
+    public function test_an_add_resource_under_the_sources_empowered_status_enters(): void
     {
-        $this->assertRefusal('ven-075-166', EffectCompilationRefusal::UnsupportedEffect, 'add_resource:conditional');
+        self::assertTrue($this->compiler()->compile('ven-075-166')->isExecutable);
     }
 
     /**
@@ -191,15 +188,6 @@ final class RiftboundConditionalAmountTest extends TestCase
         $compiled = $this->compiler()->compile('ven-077-166');
 
         self::assertTrue($compiled->isExecutable);
-    }
-
-    private function assertRefusal(string $cardId, EffectCompilationRefusal $refusal, string $detail): void
-    {
-        $compiled = $this->compiler()->compile($cardId);
-
-        self::assertFalse($compiled->isExecutable);
-        self::assertSame($refusal, $compiled->refusal);
-        self::assertSame($detail, $compiled->detail);
     }
 
     /**

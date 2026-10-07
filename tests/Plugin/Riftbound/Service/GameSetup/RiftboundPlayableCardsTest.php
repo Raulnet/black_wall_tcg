@@ -1224,17 +1224,24 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-058-166',
         'ven-060-166',
         'ven-062-166',
+        'ven-063-166',
+        'ven-063a-166',
         'ven-064-166',
         // 185.1 (task-187) — `Jayce, Brilliant Inventor` ×2, « *a non-token gear* » (`TriggerListener` `#sans-cet-etat`).
+        'ven-065-166',
+        'ven-067-166',
         'ven-068-166',
         'ven-068a-166',
         'ven-071-166',
         'ven-073-166',
+        'ven-074-166',
+        'ven-075-166',
         'ven-076-166',
         // 359.3.e.14 (task-170) — `Tools of Empire`, « *that unit* » (`#le-type-qui-departage`).
         'ven-077-166',
         'ven-078-166',
         'ven-079-166',
+        'ven-080-166',
         'ven-084-166',
         'ven-084a-166',
         'ven-092-166',
@@ -1261,10 +1268,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-136-166',
         'ven-136a-166',
         'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
+        'ven-173-166',
         'ven-174-166',
         'ven-175-166',
         'ven-176-166',
         'ven-177-166',
+        'ven-178-166',
         'ven-182-166',
         'ven-187-166',
         'ven-188-166',
@@ -1924,21 +1933,29 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-056-166',
         'ven-057-166',
         'ven-058-166',
+        'ven-059-166',
         'ven-060-166',
         'ven-062-166',
+        'ven-063-166',
+        'ven-063a-166',
         'ven-064-166',
+        'ven-065-166',
         'ven-066-166',
         // 185.1 (task-187) — `Jayce, Brilliant Inventor` ×2, « *a non-token gear* » (`TriggerListener` `#sans-cet-etat`).
+        'ven-067-166',
         'ven-068-166',
         'ven-068a-166',
         'ven-071-166',
         'ven-072-166',
         'ven-073-166',
+        'ven-074-166',
+        'ven-075-166',
         'ven-076-166',
         // 359.3.e.14 (task-170) — `Tools of Empire`, « *that unit* » (`#le-type-qui-departage`).
         'ven-077-166',
         'ven-078-166',
         'ven-079-166',
+        'ven-080-166',
         'ven-081-166',
         'ven-084-166',
         'ven-084a-166',
@@ -1966,10 +1983,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-136a-166',
         'ven-146-166',
         'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
+        'ven-173-166',
         'ven-174-166',
         'ven-175-166',
         'ven-176-166',
         'ven-177-166',
+        'ven-178-166',
         'ven-182-166',
         'ven-187-166',
         'ven-188-166',
@@ -2106,6 +2125,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-010-166',
         'ven-031-166',
         'ven-052-166',   // Mesmerize — `choice` : `return` OU `modifier` -2, task-58
+        // **356.4.b / 441.2 (task-196)** — `Shock Blast` : « *Deal 4 to a unit at a battlefield* », sa remise
+        // lue sur « *something that's [Empowered]* ».
+        'ven-059-166',
         // **427 + 419.3 (task-94)** — `Temporal Breach` : « *Banish a unit, then its owner plays it
         // to the same location, ignoring its cost* ». La seule des quatre dont le siège qui JOUE
         // puisse être l'adversaire (411.1), et la seule des deux entrantes qui soit dans une liste
@@ -2169,6 +2191,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-010-166',
         // **355.10.b (task-144)** — `Disintegrate` : « *Deal 3 to a unit at a battlefield* ».
         'ogn-005-298',
+        // **355.10.b (task-196)** — `Shock Blast` : « *Deal 4 to a unit at a battlefield* ».
+        'ven-059-166',
     ];
 
     /** `Cloud Drake` — la première Play Effect jouable du corpus (383.4.a). */
@@ -2233,7 +2257,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * direction de `#grain-action` promettait, et ce test l'a vue à chaque cran.
      *
      * Elle reste nommée ici parce que c'est elle qui raconte la demande ; ce que le test de cascade
-     * exerce est désormais {@see self::NOXIAN_DEMOLITIONIST}, qui porte le même genre de refus.
+     * exerce est désormais {@see self::REFUSED_BY_TARGETING}, qui porte le même genre de refus.
      */
     private const OVERZEALOUS_FAN = 'sfd-128-221';
 
@@ -2261,8 +2285,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * (« *[4] or more* », `TargetCostBound` `#un-plancher`). `Noxian Demolitionist` (ven-080-166, 2
      * Energy) tient le rôle, par un filtre du même genre :
      * `optional:kill:filter:statComparisons:energy_cost`.
+     *
+     * **La SIXIÈME depuis la task-196** : `Noxian Demolitionist` ENTRE — le plafond par la Might de la source
+     * se lit (`TargetCostBound` `#sous-la-might-de-la-source`). `Ocean Drake` (ven-115-166) tient le rôle, par
+     * un filtre de ciblage refusé : `optional:return:filter:lacksTags`.
      */
-    private const NOXIAN_DEMOLITIONIST = 'ven-080-166';
+    private const REFUSED_BY_TARGETING = 'ven-115-166';
 
     /**
      * `Arena Bar` — un Gear que le moteur sait poser (149.2) et dont l'EFFET le refuse.
@@ -3120,7 +3148,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // `targeting_effect:optional:exhaust:determiner:self` (2) a disparu le 2026-10-01 (task-170) :
             // `Blade Dancer` ×2 — « *you may exhaust me AND pay [A]* » est UN coût de base optionnel
             // (`RiftboundEffectCompiler` `#le-may-porte-les-deux-couts`), et elle ENTRE.
-            'targeting_effect:optional:kill:filter:statComparisons:energy_cost' => 1,
             // Task-101 : `Ambessa, Fated Blade` est refusée PLUS PROFOND depuis que son `kill`
             // borné compile — son `move` optionnel n'est plus un refus de ciblage.
             // `targeting_effect:optional:modifier:filter:controllerRef` (1) a disparu le 2026-10-07
@@ -3214,7 +3241,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // **task-125** — `:suspends` perd `move` : deux questions au même rang sont
             // SÉQUENTIELLES, donc rien n'est niché dans rien. `unl-133-219` bute désormais plus
             // profond, sur le `determiner: self` de son propre `stun`.
-        ], $tally, '383.3.a.3 — dix-huit lignes nommées, et pas un `optional` nu qui survivrait');
+        ], $tally, '383.3.a.3 — dix-sept lignes nommées (task-196 : `Noxian Demolitionist` est sortie), et pas un `optional` nu qui survivrait');
 
         // 51 → 46 avec la task-83, et c'est le SECOND mouvement de ce compteur qui descende —
         // le premier (task-78) faisait disparaître un nœud, celui-ci fait entrer des CARTES : le
@@ -3296,7 +3323,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Ambitious` ×2 (« *that much* ») ENTRENT.
         // **17 → 16 le 2026-10-06 (task-183)** : `Evelynn, Entrancing` ENTRE (« *at a different location* »).
         // **16 → 15 le 2026-10-07 (task-187)** : `Abandoned Hall` ENTRE (190.6.c).
-        self::assertSame(15, $counted, 'la somme est CLOSE : 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
+        // **15 → 14 le 2026-10-08 (task-196)** : `Noxian Demolitionist` ENTRE (`TargetCostBound`
+        // `#sous-la-might-de-la-source`).
+        self::assertSame(14, $counted, 'la somme est CLOSE : 14 depuis que Noxian Demolitionist entre (task-196, −1), 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
     }
 
     /**
@@ -3626,7 +3655,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Trois runes : de quoi payer Shipyard Skulker (3 Energy) et pas Mountain Drake (9).
         $board = $this->boardHolding([
             'ogn-175-298',    // jouable — le témoin, sans quoi « tout est refusé » passerait
-            self::NOXIAN_DEMOLITIONIST,
+            self::REFUSED_BY_TARGETING,
             'ogn-142-298',    // Mountain Drake, 9 Energy
             self::A_RUNE,     // 351 — ni permanent ni sort, donc aucune sorte de Chain Item
         ], runes: 3);
@@ -3640,10 +3669,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame([
             // 133.8.a — un TAG du corpus sur une clause de CIBLAGE se lit depuis la task-160 ; « *another
             // friendly Mech* » ne nomme aucun TYPE, et c'est ce qui la retient (`#la-troisieme-porteuse`).
-            'p0:'.self::NOXIAN_DEMOLITIONIST.':1' => [
+            'p0:'.self::REFUSED_BY_TARGETING.':1' => [
                 'not_executable',
                 'targeting_effect',
-                'optional:kill:filter:statComparisons:energy_cost',
+                'optional:return:filter:lacksTags',
             ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`
@@ -3717,7 +3746,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     {
         $this->skipWithoutArtifacts();
 
-        $hand = ['ogn-175-298', self::NOXIAN_DEMOLITIONIST, 'ogn-142-298', self::A_GEAR, self::TARGETED_SPELL, 'ogn-175-298'];
+        $hand = ['ogn-175-298', self::REFUSED_BY_TARGETING, 'ogn-142-298', self::A_GEAR, self::TARGETED_SPELL, 'ogn-175-298'];
         $board = $this->boardHolding($hand, runes: 3);
 
         $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));

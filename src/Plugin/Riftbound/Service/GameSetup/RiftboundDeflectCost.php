@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 
 /**
  * **809 — ce que coûte, en plus, le fait d'avoir CHOISI ces cibles-là.**
@@ -63,6 +64,7 @@ final readonly class RiftboundDeflectCost
 {
     public function __construct(
         private LayersResolver $layers,
+        private ?RiftboundCardAstReader $ast = null,
     ) {
     }
 
@@ -73,12 +75,12 @@ final readonly class RiftboundDeflectCost
      * @param list<string> $instanceIds les objets choisis, **dans l'ordre et avec leurs répétitions**
      *                                  (`#pour-chaque-fois`)
      */
-    public function surchargeOn(Boardgame $board, int $controllerIndex, array $instanceIds): int
+    public function surchargeOn(Boardgame $board, int $controllerIndex, array $instanceIds, ?string $payingCardId = null): int
     {
         $total = 0;
 
         foreach ($instanceIds as $instanceId) {
-            $total += $this->valueOf($board, $controllerIndex, $board->findCard($instanceId));
+            $total += $this->valueOf($board, $controllerIndex, $board->findCard($instanceId), $payingCardId);
         }
 
         return $total;
@@ -91,8 +93,13 @@ final readonly class RiftboundDeflectCost
      * (le plateau). Les séparer laisserait un appelant lire l'une sans l'autre, c'est-à-dire faire
      * payer un joueur pour sa propre unité.
      */
-    public function valueOf(Boardgame $board, int $controllerIndex, ?CardInstance $card): int
+    public function valueOf(Boardgame $board, int $controllerIndex, ?CardInstance $card, ?string $payingCardId = null): int
     {
+        // `#ignorer-en-payant` (task-196) — la carte dont on paie le coût ignore `[Deflect]`.
+        if ($payingCardId !== null && $this->ignoredBy($payingCardId)) {
+            return 0;
+        }
+
         if ($card === null || $card->controllerIndex() === $controllerIndex) {
             // `#la-source-a-disparu` et `#opponent` — deux raisons différentes de ne rien devoir, et
             // la même réponse.
@@ -105,5 +112,53 @@ final readonly class RiftboundDeflectCost
         // ce même appel y rend l'imprimé seul — aucune branche n'est écrite ici pour ça, c'est le
         // `#hors-board` du résolveur qui répond.
         return $this->layers->deflectValueOf($board, $card);
+    }
+
+    /**
+     * <a id="ignorer-en-payant"></a>
+     * **809.1.c / 356.2.a.2 (task-196) — « *Ignore [Deflect] while paying this spell's cost* »**
+     * (`Decree of Insight`) : le surcoût de la 809.1.c ne s'ajoute pas au coût de CETTE carte. La phrase
+     * est un fait du coût et non une instruction de résolution — le compilateur la retire de l'effet
+     * (`RiftboundEffectCompiler::withoutOwnCost()`), et c'est ici qu'elle se lit, au seul site qui
+     * chiffre le surcoût, pour toute carte qui l'écrit dans son effet de sort.
+     */
+    public function ignoredBy(string $cardId): bool
+    {
+        foreach ($this->ast?->read($cardId)['abilities'] ?? [] as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'spell_effect') {
+                continue;
+            }
+
+            $effect = is_array($ability['effect'] ?? null) ? $ability['effect'] : [];
+            $steps = ($effect['kind'] ?? null) === 'sequence' && is_array($effect['steps'] ?? null)
+                ? $effect['steps']
+                : [$effect];
+
+            foreach ($steps as $step) {
+                if (is_array($step) && self::isIgnoredWhilePaying($step)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * `#ignorer-en-payant` — ce pas est-il « *Ignore [Deflect] while paying this spell's cost* » ?
+     *
+     * @param array<string, mixed> $step
+     */
+    public static function isIgnoredWhilePaying(array $step): bool
+    {
+        $target = is_array($step['target'] ?? null) ? $step['target'] : [];
+        $duration = is_array($step['duration'] ?? null) ? $step['duration'] : [];
+
+        return ($step['kind'] ?? null) === 'modifier'
+            && ($step['operation'] ?? null) === 'ignore_keyword'
+            && ($step['grantedKeywordId'] ?? null) === 'deflect'
+            && (is_array($target['reference'] ?? null) ? ($target['reference']['role'] ?? null) : null) === 'controller'
+            && ($duration['kind'] ?? null) === 'while_paying'
+            && ($duration['condition'] ?? null) === null;
     }
 }

@@ -681,7 +681,10 @@ final readonly class TargetRequirement
             throw new \LogicException('Rule 355.9.a: a target is sought on the Chain or in a zone, never both.');
         }
 
-        if ($cardTypeIds === [] && $zone === null && $tags === [] && $anyTags === []) {
+        // **La TROISIÈME est un ÉTAT du Board** (441.2, task-196) : « *something that's [Empowered]* »
+        // décrit sa population par un état que seuls des Game Objects du Board portent — la population
+        // est bornée par lui (`BoardPopulation` `#quelque-chose`).
+        if ($cardTypeIds === [] && $zone === null && $tags === [] && $anyTags === [] && $state === null) {
             // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
             // serait jamais jouable — un refus de compilation est la réponse, pas un objet vide.
             //
@@ -922,9 +925,9 @@ final readonly class TargetRequirement
      * viennent du CORPUS et non du plateau ({@see TargetCostBound} `#imprime`), ce qui est ce qui
      * les rend lisibles sur une carte au Trash ou en main.
      */
-    public function admitsPrintedCost(?int $energy, ?int $power, ?int $chooserPoints = null): bool
+    public function admitsPrintedCost(?int $energy, ?int $power, ?int $chooserPoints = null, ?int $sourceMight = null): bool
     {
-        return $this->costBound === null || $this->costBound->admits($energy, $power, $chooserPoints);
+        return $this->costBound === null || $this->costBound->admits($energy, $power, $chooserPoints, $sourceMight);
     }
 
     /**

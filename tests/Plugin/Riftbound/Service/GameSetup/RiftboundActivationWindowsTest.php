@@ -344,6 +344,9 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'unl-234-219',
                 'unl-234-star-219',
                 'unl-t05',
+                // 429.2 / 828.1.c (task-196) — `Platewyrm Egg` : « *[Add] [1]. If this is [Empowered], [Add] [2]
+                // instead* », une ressource — résolue hors des deux fenêtres comme les autres.
+                'ven-075-166',
                 'ven-141-166',
                 'ven-190-166',
                 'ven-190-star-166', // task-188 — l'impression étoilée de Butcher of the Sands, entrée avec le Set

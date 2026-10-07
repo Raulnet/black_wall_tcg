@@ -308,7 +308,9 @@ final class ExistenceConditionShapeTest extends TestCase
     /** Sans type, la clause ne dit pas QUOI chercher — et le supposer serait l'écrire. */
     public function test_a_filter_without_a_type_is_refused(): void
     {
-        $condition = $this->condition();
+        // 441.2 (task-196) — un ÉTAT seul dit quoi chercher (`#quelque-chose-dans-un-etat`) : sans type,
+        // sans tag ET sans état, la population ne dit rien.
+        $condition = $this->condition([]);
         $condition['target']['filter']['cardTypeIds'] = [];
 
         $this->expectException(UnreadableExistence::class);

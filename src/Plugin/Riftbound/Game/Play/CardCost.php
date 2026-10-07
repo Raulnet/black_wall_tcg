@@ -125,6 +125,20 @@ final readonly class CardCost
          * le `[A]` : retirer la part colorée domine (un `[A]` se paie de toute rune).
          */
         public int $eitherDiscount = 0,
+        /**
+         * <a id="lune-ou-lautre-forme"></a>
+         * **827.1.c.3 — « *Pay either cost* »** (`Legion Marauder`, « *[Empower] — [1] or [Body]* », task-196) :
+         * les AUTRES formes du coût, celle-ci étant la première. Le choix est celui du joueur et il le
+         * fait en PAYANT, exactement comme la remise « *[1] or [A]* » ci-dessus : {@see self::variants()}
+         * rend chaque forme, le `PaymentSolver` offre la réunion de leurs options, et le paiement retient
+         * la première forme que le pool couvre ({@see self::settledBy()}, l'ordre du texte). Vide pour
+         * tout coût à une seule forme — la réponse ordinaire. **Un rechiffrage (`withAmounts()`) ne porte
+         * que sur la première forme et laisse tomber les autres** : offrir moins que la règle est sûr, et
+         * le compilateur refuse une remise imprimée sur un coût à formes (`activated_cost:cost_choice:discount`).
+         *
+         * @var list<self>
+         */
+        public array $alternatives = [],
     ) {
         if ($energy < 0 || $power < 0 || $anyPower < 0 || $eitherDiscount < 0) {
             // 356.6 — « Energy and Power costs can't be reduced below 0 ». Un coût négatif serait
@@ -163,6 +177,12 @@ final readonly class CardCost
      */
     public function plus(self $other): self
     {
+        // `#lune-ou-lautre-forme` — (A ou B) + C = (A + C) ou (B + C) : la 356.2 additionne un coût à
+        // CHAQUE forme, jamais à la seule première.
+        if ($this->alternatives !== [] || $other->alternatives !== []) {
+            return $this->distributedPlus($other);
+        }
+
         $domains = array_values(array_unique([...$this->domains, ...$other->domains]));
 
         return new self(
@@ -173,6 +193,71 @@ final readonly class CardCost
             $this->keepsAnyOf($domains) && $other->keepsAnyOf($domains),
             $this->eitherDiscount + $other->eitherDiscount,
         );
+    }
+
+    /**
+     * `#lune-ou-lautre-forme` — l'addition distribuée sur les formes des deux coûts.
+     */
+    private function distributedPlus(self $other): self
+    {
+        $sums = [];
+
+        foreach ($this->forms() as $mine) {
+            foreach ($other->forms() as $theirs) {
+                $sums[] = $mine->plus($theirs);
+            }
+        }
+
+        return self::eitherOf($sums);
+    }
+
+    /**
+     * `#lune-ou-lautre-forme` — un coût dont le joueur paie l'UNE des formes, dans l'ordre du texte
+     * (827.1.c.3) ; une seule forme rend cette forme.
+     *
+     * @param list<self> $forms
+     */
+    public static function eitherOf(array $forms): self
+    {
+        $first = array_shift($forms) ?? throw new \LogicException('Rule 827.1.c.3: a cost has at least one form.');
+
+        if ($forms === []) {
+            return $first;
+        }
+
+        return new self(
+            $first->energy,
+            $first->power,
+            $first->domains,
+            $first->anyPower,
+            $first->anyOfDomains,
+            $first->eitherDiscount,
+            $forms,
+        );
+    }
+
+    /**
+     * `#lune-ou-lautre-forme` — chaque forme de ce coût, sans les alternatives qu'elle porte ; `[$this]`
+     * pour un coût à une seule forme.
+     *
+     * @return list<self>
+     */
+    public function forms(): array
+    {
+        if ($this->alternatives === []) {
+            return [$this];
+        }
+
+        return [
+            new self($this->energy, $this->power, $this->domains, $this->anyPower, $this->anyOfDomains, $this->eitherDiscount),
+            ...$this->alternatives,
+        ];
+    }
+
+    /** `#un-ou-l-autre-en-moins` / `#lune-ou-lautre-forme` — ce coût se paie-t-il de plus d'une façon ? */
+    public function hasVariants(): bool
+    {
+        return $this->eitherDiscount > 0 || $this->alternatives !== [];
     }
 
     public function isFree(): bool
@@ -202,6 +287,19 @@ final readonly class CardCost
      */
     public function variants(): array
     {
+        // `#lune-ou-lautre-forme` — chaque forme, puis les répartitions de chacune.
+        if ($this->alternatives !== []) {
+            $variants = [];
+
+            foreach ($this->forms() as $form) {
+                foreach ($form->variants() as $variant) {
+                    $variants[] = $variant;
+                }
+            }
+
+            return $variants;
+        }
+
         if ($this->eitherDiscount === 0) {
             return [$this];
         }
@@ -250,7 +348,16 @@ final readonly class CardCost
      */
     public function withAnyPower(int $amount): self
     {
-        return $amount === 0 ? $this : $this->withAmounts($this->energy, $this->power, $this->anyPower + $amount);
+        if ($amount === 0) {
+            return $this;
+        }
+
+        // `#lune-ou-lautre-forme` — le surcoût s'ajoute à CHAQUE forme (356.2.a.2).
+        if ($this->alternatives !== []) {
+            return self::eitherOf(array_map(static fn (self $form): self => $form->withAnyPower($amount), $this->forms()));
+        }
+
+        return $this->withAmounts($this->energy, $this->power, $this->anyPower + $amount);
     }
 
     /**
@@ -336,8 +443,8 @@ final readonly class CardCost
      */
     public function coveredBy(int $energy, array $powerPool): bool
     {
-        // `#un-ou-l-autre-en-moins` — couvert si UNE répartition l'est.
-        if ($this->eitherDiscount > 0) {
+        // `#un-ou-l-autre-en-moins` / `#lune-ou-lautre-forme` — couvert si UNE répartition l'est.
+        if ($this->hasVariants()) {
             return $this->settledBy($energy, $powerPool) !== $this;
         }
 
