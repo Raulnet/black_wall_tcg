@@ -229,3 +229,81 @@ impressions du cadrage portent les refus du tableau du relevé, `Mirror Image` e
 
 Comparaison carte à carte des deux `var/set-coverage.json` : **9 lignes changent**, les neuf impressions entrées
 (`Mirror Image` et `Alpha Strike` avec effet de sort, les sept autres sans). Aucune autre.
+
+<a id="cpu-186"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+« Après » sur `1c24bcd6`, « avant » REJOUÉ dans le worktree sur le code de `0da33317` (`git checkout 0da33317 --
+src/Plugin/Riftbound/Game src/Plugin/Riftbound/Service src/Plugin/Riftbound/Ast`, `cache:clear`, artefacts et index
+régénérés — 0 artefact différent de la base —, puis `git checkout HEAD -- …` et régénération, 0 artefact différent de
+l'« après »), base de la stack du worktree. Les graines déplacées sont lues dans `game_sessions` (vainqueur, nombre de
+snapshots) et les cartes jouées au journal `session_decisions` (gestes `play:` acceptés).
+
+| Paire | avant (V / D, pas, cartes jouées) | après | Graines déplacées | Ce qui l'explique |
+|---|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | aucune (tours par graine identiques à la référence) | aucune carte de la task |
+| Leblanc Tempo Primer / Garen Proving Grounds | 6-24, 18 701, 1 192 | **5-25, 18 878, 1 199** | 25 (longueurs), dont la 28 (victoire → défaite) | `Mirror Image` jouée dans 26 parties — les 25 déplacées et la 13, de même longueur ; `Deceiver` reste refusée |
+| Best Of Ivern Rqutrecht / Garen Proving Grounds | 5-25, 15 822, 943 | **7-23, 16 487, 973** | 1, 4, 17, 27, 30 — dont la 4 et la 27 (défaite → victoire) | `Daisy!` jouée exactement dans ces cinq parties |
+
+**0 gel sur 90 parties** (30/30 terminées partout). `Wuju Master`, `Virtuoso` et `Alpha Strike` ne sont dans aucune liste
+de référence : chacune a sa partie scénarisée dans `UnleashedRanksHundredEightyOneToTwoHundredTest` (Wuju sous ses deux
+seuils, Virtuoso de la première bannie à la quatrième et au retour, Alpha Strike de la question bornée à la Might au gain
+d'XP, et la 355.14.h). `Volibear, Furious`, dont la politique de répartition change, n'est porté que par
+`voilbear_dragon_storm`, qu'aucune paire ne mesure.
+
+**Les gardes** : `make test` **4 178** verts (3 notices PHPUnit, les mêmes qu'à la base ; +6 : six dans
+`UnleashedRanksHundredEightyOneToTwoHundredTest`), `make test-suites-check`, `make stan`, `make cs-check`,
+`make moteur-check`, `make docs-check`, `make adr-index`, `make js-check`, `make js-test` (287), `make db-e2e` et
+`make js-e2e-full` : **99 passés** (24,2 min), aucun rouge.
+
+<a id="unl-restant-186"></a>
+### Le relevé d'UNL restant, par rang — pour la 187 (après la T3, 35 impressions refusées)
+
+| Rang | Carte | Refus | Détail |
+|---|---|---|---|
+| 13 | Lotus Trap | `unsupported_effect` | `double:attribute:none` |
+| 17 | Square Up | `unsupported_ability` | `additional_cost:repeat:discard` |
+| 20 | Dancing Grenade | `unsupported_effect` | `play:source:controller_of_binding` |
+| 45 | Forgotten Signpost | `unsupported_ability` | `activated_cost:exhaust:not_self` |
+| 50 | Iascylla | `unsupported_node` | `delayed:applied:suspends:move` |
+| 51 (×2) | Ivern, Nurturer | `unsupported_node` | `conditional:event_occurred:reveal` |
+| 83 | Smoke and Mirrors | `targeting_effect` | `choose:unrecorded_restriction` |
+| 86 | Zilean, Time Mage | `unsupported_ability` | `replacement:card_played` |
+| 89 (×2) | Jhin, Meticulous Killer | `unsupported_ability` | `static:cost_gated` |
+| 101 | Call to Battle | `unsupported_effect` | `move:to:battlefield:chosen` |
+| 118 (×2) | Elder Dragon | `unsupported_ability` | `static:lethal_damage_override` |
+| 138 | The List | `unsupported_node` | `name_tag` |
+| 139 | Bone Skewer | `unsupported_field` | `reveal.from:hand:owner:chosen_opponent` |
+| 142 | Heedless Resurrection | `targeting_effect` | `play:filter:statComparisons:energy_cost:than_the_designated` |
+| 144 | Maduli the Gatekeeper | `unsupported_node` | `conditional:comparison:right:stat_ref` |
+| 146 | Syndra, Transcendent | `unsupported_keyword` | `grant_keyword:repeat` |
+| 148 | Cursed Sarcophagus | `unsupported_field` | `banish.fromZone` |
+| 168 | Undying Loyalty | `unsupported_node` | `cost_modifier:condition:unrecorded` |
+| 182 | Curtain Call | `unsupported_ability` | `additional_cost:repeat:instances` |
+| 186 | Death from Below | `unsupported_node` | `conditional:comparison:stat:might:target_binding` |
+| 198 | Moonfall | `targeting_effect` | `choose:unrecorded_restriction` |
+| 199, 235 (×3) | Deceiver | `unsupported_node` | `optional:discard:suspends` |
+| 205 | Abandoned Hall | `targeting_effect` | `optional:modifier:filter:controllerRef` |
+| 206 | Altar of Blood | `unsupported_ability` | `would_instead:die:optional:payer:controller_of_binding` |
+| 208 | Black Flame Altar | `unsupported_ability` | `static:target:filter:hasKeywordIds` |
+| 210 | Forbidding Waste | `unsupported_ability` | `static:condition:alone:controller:any` |
+| 211 | Forgotten Library | `unsupported_node` | `conditional:then:predict` |
+| 213 | Gardens of Becoming | `unsupported_ability` | `static:grant_ability:activated:target:filter:namedConditions` |
+| 214 | Ripper's Bay | `trigger_subject_unknown` | `unrecorded/any` |
+| 215 | Star Spring | `unsupported_trigger` | `filter.lacksNamedConditions` |
+
+Les rangs 13 à 168 sont les refus nommés des tasks précédentes du plan, 182 à 199 / 235 ceux de cette task (écarts 1 à 4) ;
+la 187 commence aux huit battlefields (205-215). **Le relevé n'est pas encore réduit aux battlefields** comme le cadrage
+le voulait : quatre textes de cette task y restent, chacun avec son refus nommé.
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/` — sept ancres au présent : `10` `#au-plus-sa-might` et
+  `#moins-de-degats-que-de-cibles` (et la politique `lethal_in_order` dans `#le-split`), `12` la couverture sur un coût
+  (`#la-couverture-des-tags`), `09` `#bannies-avec-moi`, `07` `#sous-un-niveau`, `16` la copie d'un rang désigné
+  (`#une-copie`) ; `MOTEUR_INDEX.md` régénéré ;
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#les-cibles-qui-cessent` (une cible d'un Split qui cesse d'en être une n'a
+  pas de marque) ; zéro ligne de JS ;
+- `src/Plugin/Riftbound/.agent/database.md` — **rien** : aucun schéma ne monte ;
+- ADR 0118 ; `.agent/mesures.md`, `docs/adr/README.md` et `docs/rules-citations.md` régénérés ; `.agent/*.md` racine
+  (`@`-importés) : **rien**.
