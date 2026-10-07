@@ -22,6 +22,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundLimitedSpellReader;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -308,6 +309,23 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
         $focus = $this->compiler()->compile(self::DECREE_OF_FOCUS);
         self::assertFalse($focus->isExecutable);
         self::assertSame('choose:unrecorded_restriction', $focus->detail);
+    }
+
+    /**
+     * 419.3.c / 357.2 — le gel de la graine 2 (`Lux Infinite 1` / `Garen Proving Grounds`) : un jeu LIMITÉ ne pose
+     * pas la désignation d'un coût additionnel obligatoire, donc `Sacrifice` n'est pas joué par `Promising Future`,
+     * même avec une unité [Mighty] — moins que la carte, jamais un item Pending que rien ne paie.
+     */
+    public function test_a_limited_play_never_leaves_a_mandatory_designating_cost_unpaid(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:ekko', 'ogn-110-298', 0, 0, ZoneId::Base));
+        $sacrifice = new CardInstance('p0:sacrifice', 'unl-173-219', 0, 0, ZoneId::MainDeck);
+        $board->player(0)->mainDeck->add($sacrifice);
+
+        self::assertFalse($this->service(RiftboundLimitedSpellReader::class)->playable($board, 0, $sacrifice));
     }
 
     private function board(): Boardgame
