@@ -423,3 +423,18 @@ Wolf`) : une liste de plusieurs tags se range dans `TargetRequirement::$anyTags`
 **« *WITHOUT [TEMPORARY]* » EXCLUT UN MOT-CLEF IMPRIMÉ OU ACCORDÉ** (477.2.a, 816.3, task-185 — `Shadow's Call`) :
 `TargetRequirement::$lacksKeyword`, lu par `KeywordsResolver::has()` dans `RiftboundTargetView` — la couche 2 comprise.
 Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
+
+<a id="la-liaison-de-pas"></a>
+**UN PAS LIT CE QU'UN PAS ANTÉRIEUR A DÉSIGNÉ SANS EN FAIRE UNE CIBLE PAR LA LIAISON DE PAS** (355.10.c, 357.2, 424.1,
+task-191 — `Forgotten Signpost`, `Heedless Resurrection`, `Ivern, Nurturer`) : `StepBinding` porte le rang source et ce
+qu'on y lit ; l'objet d'un coût a le rang `StepBinding::PAID_COST`, avant le premier pas, et la table des désignations
+d'une résolution le porte (`ChainItem` `#lobjet-du-cout`, `#la-carte-revelee`, schéma 1.84,
+[ADR 0120](../../../../../docs/adr/0120-schema-1-84-la-liaison-de-pas.md)). Mesure :
+[task-191](../../../../../docs/tasks/task-191-le-reliquat-d-unl-1-les-liaisons-entre-pas-et-les-couts.md#mesures).
+
+<a id="la-cible-et-son-cout"></a>
+**LA CIBLE ET L'OBJET DU COÛT SE BORNENT L'UN PAR L'AUTRE** (355.16, 357.2) : la cible se choisit à l'étape 2, le
+coût se paie à l'étape 4 — la population du coût est bornée par la cible du rang (exclusion, coût imprimé au moins
+égal), et la clause de la cible porte celle du coût en `colocated` (`TargetRequirement`
+`#au-plus-le-cout-du-designe`, `RiftboundEffectCompiler` `#la-cible-et-le-cout`, `#la-cible-bornee-par-le-tue`).
+

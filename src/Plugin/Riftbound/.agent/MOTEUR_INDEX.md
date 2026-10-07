@@ -21,7 +21,7 @@
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 31 Ko | ~7822 | 27 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 17 Ko | ~4121 | 9 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 35 Ko | ~8830 | 39 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 36 Ko | ~9117 | 41 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 24 Ko | ~6060 | 23 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 22 Ko | ~5568 | 22 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 27 Ko | ~6766 | 19 |
@@ -204,6 +204,8 @@
 | `#ailleurs-que-la-source` | [`10-ciblage.md`](moteur/10-ciblage.md#ailleurs-que-la-source) | « *AT A DIFFERENT LOCATION* » EST LE CONTRAIRE DE « *HERE* » | 359.3.f, 446 |
 | `#lun-de-ces-tags` | [`10-ciblage.md`](moteur/10-ciblage.md#lun-de-ces-tags) | « *A BIRD, CAT, DOG, OR PORO* » EST UNE DISJONCTION DE TAGS | 150, 133.8 |
 | `#sans-ce-mot-clef` | [`10-ciblage.md`](moteur/10-ciblage.md#sans-ce-mot-clef) | « *WITHOUT [TEMPORARY]* » EXCLUT UN MOT-CLEF IMPRIMÉ OU ACCORDÉ | 477.2, 816 |
+| `#la-liaison-de-pas` | [`10-ciblage.md`](moteur/10-ciblage.md#la-liaison-de-pas) | UN PAS LIT CE QU'UN PAS ANTÉRIEUR A DÉSIGNÉ SANS EN FAIRE UNE CIBLE PAR LA LIAISON DE PAS | 355.10, 357, 424 |
+| `#la-cible-et-son-cout` | [`10-ciblage.md`](moteur/10-ciblage.md#la-cible-et-son-cout) | LA CIBLE ET L'OBJET DU COÛT SE BORNENT L'UN PAR L'AUTRE | 355, 357.2 |
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-carte-face-cachee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-face-cachee) | ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE | 107.3, 107.3.e, 190.2, 107.3.c, 107.3.f |
 | `#une-condition-se-compose` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-se-compose) | ET UNE CONDITION SE COMPOSE — `not`, `and`, `or` | 364.3.a, 323.2, 740.2.a, 476 |
