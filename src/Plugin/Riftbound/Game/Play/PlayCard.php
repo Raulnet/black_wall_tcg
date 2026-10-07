@@ -3548,7 +3548,7 @@ final readonly class PlayCard
                 continue;
             }
 
-            $viewpoint = self::eachSeatViewpoint($item, $step, $stepIndex);
+            $viewpoint = self::eachSeatViewpoint($item, $step, $stepIndex, $game);
 
             if ($eachSeat->candidates($game, $seatIndex, $requirement, ...$viewpoint) === []) {
                 $item->choose(EachSeatDesignation::key($stepIndex, $seatIndex), '');
@@ -3579,6 +3579,15 @@ final readonly class PlayCard
             $card = is_string($designated) && $designated !== '' ? $game->findCard($designated) : null;
 
             if ($card === null || $game->locationOf($card->instanceId) === null) {
+                continue;
+            }
+
+            // 420.1 (task-192) — « *They move a unit they control to the same battlefield* » (`Call to
+            // Battle`, `EffectExecutor` `#un-siege-deplace-le-sien`).
+            if ($step->effect === ExecutableEffect::Move && $step->movesToLocationOfStep !== null) {
+                $designatedThere = $item->choice('target:' . $step->movesToLocationOfStep);
+                $this->effects->moveDesignatedByASeat($game, $card, is_string($designatedThere) ? $designatedThere : null);
+
                 continue;
             }
 
@@ -3855,19 +3864,28 @@ final readonly class PlayCard
      * 359.3.f.1 (task-185) — « *one of their units HERE* » (`Atakhan`) : la source dont la Location
      * borne la population, quand la clause le dit ({@see EachSeatDesignation} `#ici`).
      *
-     * @return array{describedFor: int|null, alreadyChosen: list<string>, nearSource: string|null}
+     * 355.4.a / 446.1 (task-192) — « *move a unit they control to the same battlefield* » (`Call to
+     * Battle`) : une unité déjà à la destination n'a pas de Move légal, donc elle n'est pas offerte
+     * (`awayFrom`, la Location de l'objet que le rang de destination a désigné).
+     *
+     * @return array{describedFor: int|null, alreadyChosen: list<string>, nearSource: string|null, awayFrom: string|null}
      */
-    public static function eachSeatViewpoint(ChainItem $item, EffectStep $step, int $stepIndex): array
+    public static function eachSeatViewpoint(ChainItem $item, EffectStep $step, int $stepIndex, ?Boardgame $game = null): array
     {
         $nearSource = $step->eachSeatDesignates?->atSourceLocation === true ? $item->sourceInstanceId() : null;
+        $there = $step->movesToLocationOfStep === null
+            ? null
+            : $item->choice(ChainItem::TARGET_CHOICE_PREFIX . ':' . $step->movesToLocationOfStep);
+        $awayFrom = is_string($there) ? $game?->locationOfDesignated($there) : null;
 
         return $step->othersChooseForTheController
             ? [
                 'describedFor' => $item->controllerIndex,
                 'alreadyChosen' => EachSeatDesignation::chosenAt($item->choices(), $stepIndex),
                 'nearSource' => $nearSource,
+                'awayFrom' => $awayFrom,
             ]
-            : ['describedFor' => null, 'alreadyChosen' => [], 'nearSource' => $nearSource];
+            : ['describedFor' => null, 'alreadyChosen' => [], 'nearSource' => $nearSource, 'awayFrom' => $awayFrom];
     }
 
     /**
@@ -3931,7 +3949,7 @@ final readonly class PlayCard
                 $game,
                 $seatIndex,
                 $requirement,
-                ...self::eachSeatViewpoint($item, $step, $suspended->stepIndex),
+                ...self::eachSeatViewpoint($item, $step, $suspended->stepIndex, $game),
             ),
         );
 
@@ -4704,6 +4722,7 @@ final readonly class PlayCard
             $item->instanceId,
             $destination,
             $designations,
+            $item->controllerIndex,
         );
         $game->answerSuspendedResolution();
     }

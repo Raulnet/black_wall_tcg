@@ -1889,6 +1889,68 @@ final class SequenceEffectParser
     }
 
     /**
+     * Schema 2.170 (task-192) — two residues of a Choose that name a PLACE, recorded instead of avowed:
+     *
+     * - "Choose a battlefield WHERE YOU HAVE UNITS" (Moonfall unl-198-219): the battlefield narrowed by
+     *   what occupies it (rule 197), the `containsFilter` the Move trailer already writes for the same
+     *   words (Shadow Dash ven-148-166);
+     * - "Choose X and another unit you control AT A DIFFERENT LOCATION" (Smoke and Mirrors unl-083-219,
+     *   Resonating Strike ven-034-166): the SECOND object is bounded by the first (rules 355.5, 355.16) -
+     *   `notAtLocationOf` names the first Choose. "another" there is that first object, not the spell
+     *   (355.9.c makes a spell unable to choose itself anyway), so `excludes: self` is re-aimed at it.
+     *
+     * Any other residue returns false and keeps the aveu.
+     *
+     * @param list<array<string, mixed>> $steps
+     * @param list<string>               $residue
+     */
+    private function recordChosenPlaceQualifier(array &$steps, int $lastChoose, array $residue): bool
+    {
+        $target = $steps[$lastChoose]['target'] ?? null;
+        $types = is_array($target) ? (array) ($target['filter']['cardTypeIds'] ?? []) : [];
+
+        if ($residue === ['at', 'a', 'different', 'location'] && $lastChoose > 0
+            && ($steps[$lastChoose - 1]['kind'] ?? null) === 'choose'
+            && is_string($steps[$lastChoose - 1]['target']['bindingId'] ?? null)
+        ) {
+            $first = ['role' => 'target_binding', 'targetBindingId' => $steps[$lastChoose - 1]['target']['bindingId']];
+            $steps[$lastChoose]['target']['notAtLocationOf'] = $first;
+
+            if (($target['filter']['excludes'] ?? null) === ['role' => 'self']) {
+                $steps[$lastChoose]['target']['filter']['excludes'] = $first;
+            }
+
+            return true;
+        }
+
+        if (($residue[0] ?? null) !== 'where' || $types !== ['battlefield']) {
+            return false;
+        }
+
+        $at = 1;
+        $controller = null;
+
+        if (array_slice($residue, 1, 2) === ['you', 'have']) {
+            $controller = 'friendly';
+            $at = 3;
+        }
+
+        $occupants = $at > 1 ? $this->targetParser->parse(array_slice($residue, $at)) : null;
+
+        if ($occupants === null || $at + $occupants['consumed'] !== count($residue)
+            || !is_array($occupants['target']['filter'] ?? null)
+        ) {
+            return false;
+        }
+
+        $contains = $occupants['target']['filter'];
+        $contains['controller'] = $controller;
+        $steps[$lastChoose]['target']['filter']['containsFilter'] = $contains;
+
+        return true;
+    }
+
+    /**
      * Prices — and CONFESSES — the words qualifying a chosen object that landed in no field.
      *
      * The FIFTH `SILENT_DISCARD` site of the pipeline, and it is posted on the branch that
@@ -1965,6 +2027,10 @@ final class SequenceEffectParser
             $steps[$lastChoose]['target']['atDestinationOf'] = $reference;
             $steps[$lastChoose]['target']['filter']['excludes'] = $reference;
 
+            return;
+        }
+
+        if ($this->recordChosenPlaceQualifier($steps, $lastChoose, $residue)) {
             return;
         }
 

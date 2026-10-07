@@ -203,7 +203,14 @@ final class OptionalPlayShape
 
         // 170.11.a / 190.2 — « *an occupied enemy battlefield* » : la grammaire écrit « occupé »
         // par la négation d'« ouvert », et le contrôle par `enemy` (740.1.a).
-        if ($named === [] && $lacks === [self::OPEN] && $controller === 'enemy') {
+        // CardAst 2.170 (task-192) : « occupé » s'écrit par ce qui OCCUPE la case (`containsFilter:
+        // {cardTypeIds: [unit]}`) — la négation d'« ouvert » d'avant admettait une case vide contrôlée.
+        $contains = is_array($filter['containsFilter'] ?? null) ? $filter['containsFilter'] : null;
+        $occupied = $contains !== null && ($contains['cardTypeIds'] ?? null) === ['unit']
+            && array_filter($contains, static fn (mixed $v, string $k): bool => $k !== 'cardTypeIds'
+                && $v !== null && $v !== [], \ARRAY_FILTER_USE_BOTH) === [];
+
+        if ($named === [] && $lacks === [] && $occupied && $controller === 'enemy') {
             return GrantedPermission::PlayToOccupiedEnemyBattlefield;
         }
 

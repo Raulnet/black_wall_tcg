@@ -1812,6 +1812,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-098-219',
         'unl-099-219',
         'unl-100-219',
+        'unl-101-219', // task-192 — Call to Battle (449.1, `LocationFilter`)
         'unl-102-219',
         'unl-103-219', // task-182
         'unl-104-219', // task-182
@@ -2066,6 +2067,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `riftbound:effects:coverage` la compte jouable parce qu'il balaie autrement — c'est
         // exactement l'écart que `#deux-listes` décrit, sur une carte de plus.
         'unl-095-219',   // Grim Resolve — `combat_won`, lié à la cible (359.3.e.14)
+        // task-192 — Call to Battle : « *Move a unit you control* », la cible amie que ce plateau pose.
+        'unl-101-219',
         // task-185 — Sacrifice : le coût désigne une unité amie [Mighty], que seule l'unité posée satisfait.
         // task-185 — Shadow's Call.
         'unl-165-219',

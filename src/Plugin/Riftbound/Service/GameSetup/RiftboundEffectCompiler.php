@@ -32,6 +32,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\CountComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
+use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
@@ -49,6 +50,8 @@ use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
 use App\Plugin\Riftbound\Game\Effect\GainTagInstruction;
+use App\Plugin\Riftbound\Game\Effect\LocationFilter;
+use App\Plugin\Riftbound\Game\Effect\MightAgainstDestination;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
@@ -4583,6 +4586,78 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="ladversaire-deplace-le-sien"></a>
+     * **411.1 / 355.10.e / 420.1 — « *Then, choose an opponent. They move a unit they control to the same
+     * battlefield* »** (`Call to Battle`, task-192) : deux nœuds, un geste.
+     *
+     * ```
+     * 355.10.e. It is part of a set of objects chosen in whole or in part by other players.
+     * 411.1.    The player that performs the Game Action is responsible for it.
+     * ```
+     *
+     * L'adversaire est désigné (355.9.a) ; l'unité, elle, n'est PAS une cible — c'est lui qui la choisit
+     * en résolution, parmi les siennes (`EachSeatDesignation`, la question de `Cull the Weak`). Le Move
+     * va là où est l'objet du rang que « *the same battlefield* » lie (`push()` inscrit la destination
+     * d'un Move au rang du Move, `#un-battlefield-filtre`). **Le moteur est un Duel** (1v1) : « *an
+     * opponent* » n'a qu'une réponse, donc « *each opponent* » (`onlyOpponentsDesignate`) désigne le même
+     * siège. Toute autre forme rend 0 et garde le chemin commun.
+     *
+     * @param list<mixed>        $siblings
+     * @param list<EffectStep>   $steps
+     * @param array<string, int> $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function chosenOpponentMovesInto(
+        array $siblings,
+        int $at,
+        array &$steps,
+        array &$bindings,
+        bool $looksBack,
+    ): int {
+        $choose = $siblings[$at] ?? null;
+        $move = $siblings[$at + 1] ?? null;
+        $player = is_array($choose) ? ($choose['target']['bindingId'] ?? null) : null;
+
+        if (!is_array($choose) || !is_array($move) || ($choose['kind'] ?? null) !== 'choose'
+            || ($choose['target']['playerRole'] ?? null) !== 'opponent' || !is_string($player)
+            || ($move['effectId'] ?? null) !== ExecutableEffect::Move->value
+            || $this->referencedBinding($move['source'] ?? null, self::TARGET_BINDING_ROLE) !== $player
+        ) {
+            return 0;
+        }
+
+        $target = is_array($move['target'] ?? null) ? $move['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $rest = array_filter(
+            $filter,
+            static fn (mixed $value, string $key): bool => !in_array($key, ['cardTypeIds', 'controllerRef'], true)
+                && $value !== null && $value !== [],
+            \ARRAY_FILTER_USE_BOTH,
+        );
+        $there = $this->referencedBinding($move['toZone']['location']['reference'] ?? null, self::TARGET_BINDING_ROLE);
+        $rank = $there === null ? null : ($bindings[$there] ?? null);
+
+        if (($filter['cardTypeIds'] ?? null) !== ['unit'] || $rest !== []
+            || $this->referencedBinding($filter['controllerRef'] ?? null, self::TARGET_BINDING_ROLE) !== $player
+            || ($target['determiner'] ?? null) !== self::SUPPORTED_DETERMINER || ($target['reference'] ?? null) !== null
+            || $rank === null || ($move['_unparsedContext'] ?? []) !== []
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, 'move.source:player:designates');
+        }
+
+        $this->flattenInto($choose, $steps, $bindings, $looksBack);
+        $steps[] = new EffectStep(
+            ExecutableEffect::Move,
+            eachSeatDesignates: new TargetRequirement(['unit'], TargetController::Friendly),
+            onlyOpponentsDesignate: true,
+            movesToLocationOfStep: $rank,
+        );
+
+        return 2;
+    }
+
+    /**
      * <a id="les-autres-choisissent"></a>
      * **411.1 / 355.10.e / 303.2.a — « *Starting with the next player, each other player chooses a
      * unit you don't control that hasn't been chosen for this spell. Kill those units.* »**
@@ -8773,6 +8848,9 @@ final readonly class RiftboundEffectCompiler
                 // 411.1 / 356.4.f.1 — « *each player must kill … If you paid my additional cost, you don't
                 // kill a unit this way* » (`Safety Inspector`, task-185, `#sauf-le-controleur-qui-a-paye`).
                 $read = $read > 0 ? $read : $this->exemptedEachSeatInto($siblings, $taken, $steps);
+                // 411.1 / 355.10.e / 420.1 — « *Then, choose an opponent. They move a unit they control to
+                // the same battlefield* » (`Call to Battle`, task-192, `#ladversaire-deplace-le-sien`).
+                $read = $read > 0 ? $read : $this->chosenOpponentMovesInto($siblings, $taken, $steps, $bindings, $looksBack);
 
                 if ($read > 0) {
                     $taken += $read;
@@ -8813,6 +8891,27 @@ final readonly class RiftboundEffectCompiler
 
             if ($ofItsEquipment !== null) {
                 $steps[] = $ofItsEquipment;
+
+                return;
+            }
+
+            // 449.1 / 359.3.f.4 (task-192) — « *Move me to an occupied enemy battlefield if my Might is
+            // greater than the total Might of enemy units there* » : la condition lit la case NOMMÉE
+            // (`#la-condition-lit-la-destination`).
+            $gated = $this->destinationGatedMove($node, $bindings, $steps);
+
+            if ($gated !== null) {
+                $this->push($steps, $bindings, $gated, $node['then']);
+
+                return;
+            }
+
+            // 420.1 (task-192) — « *If at least one of them has [Temporary], move each to the other's
+            // location* » (`#echanger-si-lun-porte`).
+            $exchange = $this->exchangeIfEitherCarries($node, $bindings);
+
+            if ($exchange !== null) {
+                $steps[] = $exchange;
 
                 return;
             }
@@ -9839,12 +9938,16 @@ final readonly class RiftboundEffectCompiler
             movesToLocationOfStep: $step->movesToLocationOfStep,
             eachSeatMay: $step->eachSeatMay,
             exchangesWithSource: $step->exchangesWithSource,
+            exchangesWithStep: $step->exchangesWithStep,
+            exchangeRequires: $step->exchangeRequires,
             controllerOfStep: $step->controllerOfStep,
             recyclesFromTrash: $step->recyclesFromTrash,
             movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
             destinationIsBattlefield: $step->destinationIsBattlefield,
             destinationHoldsAFellow: $step->destinationHoldsAFellow,
             destinationIsOpen: $step->destinationIsOpen,
+            destinationFilter: $step->destinationFilter,
+            destinationGate: $step->destinationGate,
             movesToControllersBase: $step->movesToControllersBase,
             controlsWhileSourceOnBoard: $step->controlsWhileSourceOnBoard,
             // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
@@ -11758,6 +11861,17 @@ final readonly class RiftboundEffectCompiler
 
         if (is_string($origin) && ($node['effectId'] ?? null) === ExecutableEffect::Move->value) {
             $bindings[$origin] = $rank;
+        }
+
+        // 449.1 / 420.1 (task-192) — la DESTINATION qu'un Move nomme (« *to a battlefield you control*
+        // … *to the same battlefield* », `Call to Battle`) : relue au rang du Move, là où son objet est
+        // arrivé (`#un-battlefield-filtre`).
+        $destination = $node['toZone']['location']['bindingId'] ?? null;
+
+        if (is_string($destination) && $step->choosesLocation
+            && ($node['effectId'] ?? null) === ExecutableEffect::Move->value
+        ) {
+            $bindings[$destination] = $rank;
         }
 
         foreach (['target', 'attachTo'] as $field) {
@@ -15996,6 +16110,8 @@ final readonly class RiftboundEffectCompiler
             destinationHoldsAFellow: $zones->toAFellowsLocation,
             // 170.11.c (task-169) — `EffectStep` `#un-battlefield-open`.
             destinationIsOpen: $zones->toOpenBattlefield,
+            // 449.1 / 170.11.a (task-192) — `EffectStep` `#le-filtre-de-destination`.
+            destinationFilter: $zones->destinationFilter,
             // 449.1 (task-169) — `EffectStep` `#vers-ta-base`.
             movesToControllersBase: $zones->toControllersBase,
             // 390.5.b (task-169) — `EffectStep` `#tant-que-la-source`.
@@ -17277,6 +17393,26 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        // <a id="un-battlefield-filtre"></a>
+        // 449.1 / 355.4 / 170.11.a (task-192) — « *to a battlefield you control* » (`Call to Battle`),
+        // « *to an occupied enemy battlefield* » (`Maduli`), « *to a battlefield where you have units* »
+        // (`Shadow Dash`) : la question de la 449.1 bornée aux Battlefields que le filtre admet
+        // ({@see LocationFilter}). Avec ou sans liaison : une liaison NOMME la case pour une instruction
+        // suivante (« *the same battlefield* »), que `push()` inscrit au rang du Move.
+        $filtered = is_array($location) && ($location['reference'] ?? null) === null
+            ? $this->locationFilterOf(is_array($location['filter'] ?? null) ? $location['filter'] : [])
+            : null;
+
+        if ($filtered !== null) {
+            return new MoveZoneShape(
+                true,
+                $origin->fromBattlefield,
+                $origin->fromSourceLocation,
+                battlefieldsOnly: true,
+                destinationFilter: $filtered,
+            );
+        }
+
         if (!is_array($location) || ($location['bindingId'] ?? null) !== null) {
             return null;
         }
@@ -17398,6 +17534,239 @@ final readonly class RiftboundEffectCompiler
         }
 
         return null;
+    }
+
+    /**
+     * <a id="la-condition-lit-la-destination"></a>
+     * **449.1 / 359.3.f.4 — un « *if* » qui lit la destination d'un Move** (`Maduli the Gatekeeper`,
+     * task-192, {@see MightAgainstDestination}), ou `null` quand le `conditional` n'a pas cette forme.
+     *
+     * La forme : `then` est UN Move à destination choisie liée B, sans `else` ; la condition compare deux
+     * `stat_ref` de Might — celle de l'objet déplacé (`self`), et la SOMME (`aggregation: sum`) d'une
+     * population d'unités à la Location B. Le `conditional` ordinaire évaluerait sa condition AVANT le
+     * Move, c'est-à-dire avant que B soit nommée : la comparaison devient la garde du Move, lue à la
+     * case nommée. La 377.2.b ne s'y applique pas — la carte pose un « *if* » sur l'instruction, pas une
+     * condition d'activation (« *use only if* »).
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function destinationGatedMove(array $node, array $bindings, array $steps): ?EffectStep
+    {
+        $then = $node['then'] ?? null;
+        $condition = is_array($node['condition'] ?? null) ? $node['condition'] : [];
+        $there = is_array($then) ? ($then['toZone']['location']['bindingId'] ?? null) : null;
+        $left = is_array($condition['left'] ?? null) ? $condition['left'] : [];
+        $right = is_array($condition['right'] ?? null) ? $condition['right'] : [];
+        $population = is_array($right['of'] ?? null) ? $right['of'] : [];
+
+        if (!is_array($then) || ($then['effectId'] ?? null) !== ExecutableEffect::Move->value || !is_string($there)
+            || ($node['else'] ?? null) !== null || ($condition['kind'] ?? null) !== 'comparison'
+            || ($left['kind'] ?? null) !== 'stat_ref' || ($right['kind'] ?? null) !== 'stat_ref'
+            || $this->referencedBinding($population['zone']['location']['reference'] ?? null, self::TARGET_BINDING_ROLE) !== $there
+        ) {
+            return null;
+        }
+
+        $comparison = is_string($condition['operator'] ?? null) ? StatComparison::tryFrom($condition['operator']) : null;
+        $filter = is_array($population['filter'] ?? null) ? $population['filter'] : [];
+        $rest = array_filter(
+            $filter,
+            static fn (mixed $value, string $key): bool => !in_array($key, ['cardTypeIds', 'controller'], true)
+                && $value !== null && $value !== [],
+            \ARRAY_FILTER_USE_BOTH,
+        );
+
+        if ($comparison === null || ($left['stat'] ?? null) !== 'might' || ($right['stat'] ?? null) !== 'might'
+            || ($left['of']['reference']['role'] ?? null) !== self::SELF_ROLE
+            || ($then['target']['reference']['role'] ?? null) !== self::SELF_ROLE
+            || ($right['aggregation'] ?? null) !== 'sum' || ($population['determiner'] ?? null) !== self::EACH_DETERMINER
+            || ($filter['cardTypeIds'] ?? null) !== ['unit'] || $rest !== []
+            || !in_array($filter['controller'] ?? null, [null, 'friendly', 'enemy'], true)
+        ) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'conditional:comparison:destination:stat_ref',
+            );
+        }
+
+        $move = $this->step($then, $bindings, $steps);
+
+        if (!$move->choosesLocation) {
+            return null;
+        }
+
+        return $move->withDestinationGate(new MightAgainstDestination(
+            $comparison,
+            is_string($filter['controller'] ?? null) ? TargetController::from($filter['controller']) : null,
+        ));
+    }
+
+    /**
+     * <a id="echanger-si-lun-porte"></a>
+     * **420.1 / 816.3 — « *If at least one of them has [Temporary], move each to the other's location* »**
+     * (`Smoke and Mirrors`, task-192, {@see EffectStep} `#echanger-deux-designes`), ou `null` quand le
+     * `conditional` n'a pas cette forme.
+     *
+     * La forme : la condition est un `or` de deux `matches_filter` sur les liaisons A et B, chacun ne
+     * disant QUE le même mot-clef ; `then` est deux Moves, A vers la Location de B et B vers celle de A.
+     * UN pas : les deux Locations sont lues avant le premier Move (« *each to the other's* » n'a de sens
+     * qu'ensemble), et le mot-clef se lit à l'exécution, imprimé ou accordé (816.3).
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     */
+    private function exchangeIfEitherCarries(array $node, array $bindings): ?EffectStep
+    {
+        $condition = is_array($node['condition'] ?? null) ? $node['condition'] : [];
+        $members = is_array($condition['conditions'] ?? null) ? array_values($condition['conditions']) : [];
+        $moves = is_array($node['then'] ?? null) && ($node['then']['kind'] ?? null) === 'sequence'
+            ? array_values(is_array($node['then']['steps'] ?? null) ? $node['then']['steps'] : [])
+            : [];
+
+        if (($condition['kind'] ?? null) !== 'logical' || ($condition['op'] ?? null) !== 'or'
+            || count($members) !== 2 || count($moves) !== 2 || ($node['else'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        $ofs = [];
+        $keywords = [];
+
+        foreach ($members as $member) {
+            $filter = is_array($member['filter'] ?? null) ? $member['filter'] : [];
+            $ids = is_array($filter['hasKeywordIds'] ?? null) ? $filter['hasKeywordIds'] : [];
+            unset($filter['hasKeywordIds']);
+
+            if (($member['kind'] ?? null) !== self::MATCHES_FILTER || count($ids) !== 1
+                || array_filter($filter, static fn (mixed $value): bool => $value !== null && $value !== []) !== []
+            ) {
+                return null;
+            }
+
+            $ofs[] = $this->referencedBinding($member['of'] ?? null, self::TARGET_BINDING_ROLE);
+            $keywords[] = $ids[0];
+        }
+
+        [$a, $b] = $ofs;
+        $keyword = is_string($keywords[0]) ? TriggeredKeyword::tryFrom($keywords[0]) : null;
+
+        if ($a === null || $b === null || $a === $b || $keywords[0] !== $keywords[1] || $keyword === null
+            || !isset($bindings[$a], $bindings[$b])
+            || !$this->movesBoundTo($moves[0], $a, $b) || !$this->movesBoundTo($moves[1], $b, $a)
+        ) {
+            return null;
+        }
+
+        return new EffectStep(
+            ExecutableEffect::Move,
+            boundToStep: $bindings[$a],
+            exchangesWithStep: $bindings[$b],
+            exchangeRequires: $keyword,
+        );
+    }
+
+    /** `#echanger-si-lun-porte` — ce nœud déplace-t-il l'objet lié `$moved` vers la Location de `$there`, et rien d'autre ? */
+    private function movesBoundTo(mixed $move, string $moved, string $there): bool
+    {
+        return is_array($move) && ($move['effectId'] ?? null) === ExecutableEffect::Move->value
+            && $this->referencedBinding($move['target']['reference'] ?? null, self::TARGET_BINDING_ROLE) === $moved
+            && $this->referencedBinding($move['toZone']['location']['reference'] ?? null, self::TARGET_BINDING_ROLE) === $there
+            && ($move['toZone']['location']['filter'] ?? []) === [] && ($move['_unparsedContext'] ?? []) === [];
+    }
+
+    /**
+     * CardAst 2.170 (task-192) — `notAtLocationOf` : le RANG de la Choose antérieure dont la Location exclut
+     * la candidate (`TargetRequirement` `#ailleurs-que-le-designe`), `null` quand le nœud n'en porte aucun.
+     * Une référence qui ne nomme aucun rang connu est refusée par son nom — l'ignorer offrirait plus que
+     * la carte.
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function notAtLocationOfStep(array $target, string $effectId, array $bindings): ?int
+    {
+        if (($target['notAtLocationOf'] ?? null) === null) {
+            return null;
+        }
+
+        $binding = $this->referencedBinding($target['notAtLocationOf'], self::TARGET_BINDING_ROLE);
+
+        return $binding === null ? throw new EffectNotCompilable(
+            EffectCompilationRefusal::TargetingEffect,
+            $effectId . ':not_at_location_of:reference',
+        ) : ($bindings[$binding] ?? throw new EffectNotCompilable(
+            EffectCompilationRefusal::TargetingEffect,
+            $effectId . ':not_at_location_of:unbound',
+        ));
+    }
+
+    /**
+     * `#un-battlefield-filtre` (task-192) — le {@see LocationFilter} qu'un filtre de Battlefield écrit, ou
+     * `null` quand il ne dit RIEN de plus que « *a battlefield* » ou dit autre chose que ce que le filtre
+     * sait lire (un tag, un mot-clef, une condition nommée autre que `is_different_location` — la 446.1
+     * exclut déjà l'origine).
+     *
+     * ```
+     * 170.11.a. Battlefields can be "occupied." This means they have a Unit present.
+     * ```
+     *
+     * Partagé par la destination d'un Move et par un Battlefield DÉSIGNÉ (`#le-battlefield-designe-filtre`).
+     *
+     * @param array<string, mixed> $filter
+     */
+    private function locationFilterOf(array $filter): ?LocationFilter
+    {
+        $controller = $filter['controller'] ?? null;
+        $contains = is_array($filter['containsFilter'] ?? null) ? $filter['containsFilter'] : null;
+        $named = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+        $rest = array_filter(
+            $filter,
+            static fn (mixed $value, string $key): bool => !in_array(
+                $key,
+                ['cardTypeIds', 'controller', 'containsFilter', 'namedConditions'],
+                true,
+            ) && $value !== null && $value !== [],
+            \ARRAY_FILTER_USE_BOTH,
+        );
+
+        if (($filter['cardTypeIds'] ?? null) !== [self::BATTLEFIELD_ZONE] || $rest !== []
+            || array_diff($named, [self::DIFFERENT_LOCATION]) !== []
+            || ($controller === null && $contains === null)
+            || !in_array($controller, [null, 'friendly', 'enemy'], true)
+        ) {
+            return null;
+        }
+
+        $occupants = null;
+
+        if ($contains !== null) {
+            $inner = array_filter(
+                $contains,
+                static fn (mixed $value, string $key): bool => !in_array($key, ['cardTypeIds', 'controller'], true)
+                    && $value !== null && $value !== [],
+                \ARRAY_FILTER_USE_BOTH,
+            );
+
+            if (($contains['cardTypeIds'] ?? null) !== ['unit'] || $inner !== []
+                || !in_array($contains['controller'] ?? null, [null, 'friendly', 'enemy'], true)
+            ) {
+                return null;
+            }
+
+            $occupants = is_string($contains['controller'] ?? null) ? TargetController::from($contains['controller']) : null;
+        }
+
+        return new LocationFilter(
+            is_string($controller) ? TargetController::from($controller) : null,
+            $contains !== null,
+            $occupants,
+        );
     }
 
     /**
@@ -18306,6 +18675,24 @@ final readonly class RiftboundEffectCompiler
             && ($target['filter']['cardTypeIds'] ?? []) === []
             && ($this->targetState($target, $effectId) !== null || ($target['filter']['tags'] ?? []) !== []);
 
+        // <a id="le-battlefield-designe-filtre"></a>
+        // 355.5 / 199.1 / 170.11.a (task-192) — « *Choose a battlefield WHERE YOU HAVE UNITS* »
+        // (`Moonfall`) : un Battlefield DÉSIGNÉ borné par ce qui l'occupe et par son contrôleur, le même
+        // {@see LocationFilter} que la destination d'un Move (`#un-battlefield-filtre`). Le contrôle se
+        // lit sur le Battlefield, jamais sur son carton : le filtre CONSOMME donc `controller`.
+        $battlefieldIs = $zone === null && !$onChain && !$each
+            && ($target['filter']['cardTypeIds'] ?? null) === [self::BATTLEFIELD_ZONE]
+            && (($target['filter']['containsFilter'] ?? null) !== null || ($target['filter']['controller'] ?? null) !== null)
+            ? $this->locationFilterOf(array_diff_key(
+                is_array($target['filter']) ? $target['filter'] : [],
+                ['namedConditions' => true],
+            ))
+            : null;
+
+        if ($battlefieldIs !== null) {
+            unset($target['filter']['containsFilter'], $target['filter']['controller']);
+        }
+
         $types = $this->targetTypes(
             $target,
             $effectId,
@@ -18400,6 +18787,10 @@ final readonly class RiftboundEffectCompiler
             sameController: $this->targetGroupsByController($target),
             // 355.14 — le PLANCHER, `null` partout sauf sur un `ready` à montant.
             minimum: $exactly,
+            // 355.5 / 170.11.a (task-192) — `#le-battlefield-designe-filtre`.
+            battlefieldIs: $battlefieldIs,
+            // 355.5 / 355.16 (task-192) — `TargetRequirement` `#ailleurs-que-le-designe`.
+            notAtLocationOfStep: $this->notAtLocationOfStep($target, $effectId, $bindings),
             // 355.9 — « *a non-unit card* » (`TargetRequirement` `#le-type-exclu`).
             lacksCardTypeIds: array_values(array_map(
                 strval(...),

@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown;
+use App\Plugin\Riftbound\Game\Effect\LocationFilter;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
@@ -523,6 +524,23 @@ final readonly class TargetRequirement
          * payé parti (un Kill), la question de la 355.16 a déjà eu sa réponse.
          */
         public bool $boundsAPaidCost = false,
+        /**
+         * <a id="un-battlefield-filtre"></a>
+         * **355.5 / 199.1 / 170.11.a — un Battlefield DÉSIGNÉ borné par ce que la carte en dit**
+         * (task-192, {@see LocationFilter}) : « *Choose a battlefield where you have units* » (`Moonfall`).
+         * Le contrôle se lit sur le Battlefield et non sur son carton, donc `$controller` reste `null`
+         * quand ce champ est posé.
+         */
+        public ?LocationFilter $battlefieldIs = null,
+        /**
+         * <a id="ailleurs-que-le-designe"></a>
+         * **355.5 / 355.16 — « *and another unit you control AT A DIFFERENT LOCATION* »** (`Smoke and
+         * Mirrors`, task-192 ; `Resonating Strike`, VEN) : la candidate n'est PAS à la Location de l'objet
+         * désigné à ce rang (199.1 pour un Battlefield désigné). Le jumeau inversé d'`$atLocationOfStep`,
+         * lu par le même énumérateur ; un rang pas encore désigné ne borne rien, et la 355.16 tient le
+         * premier rang par `$colocated` ({@see boundRank()}).
+         */
+        public ?int $notAtLocationOfStep = null,
     ) {
         if ($choosesOnlyStep !== null && $chooses === null) {
             throw new \LogicException('Rule 359.3.e.9.a: "it and no other" bounds what the item chooses.');
@@ -678,10 +696,15 @@ final readonly class TargetRequirement
      * constater est l'**impossibilité**, que ces trois champs disent seuls. Une clause « *at base* »
      * ou « *at another location* » n'a aucun champ dans ce vocabulaire aujourd'hui — elle
      * n'existe pas au corpus —, et le jour où elle en aurait un, c'est ici qu'elle s'ajouterait.
+     *
+     * **Elle en a un depuis la task-192** : « *another unit you control AT A DIFFERENT LOCATION* »
+     * (`#ailleurs-que-le-designe`) — la 811.1.d.2.a cite `Smoke and Mirrors` mot pour mot : la première
+     * cible peut être choisie au Battlefield caché, donc elle doit l'être ; la seconde est ailleurs que
+     * la première PAR CONSTRUCTION, donc elle n'est pas bornée.
      */
     public function admitsALocationBound(): bool
     {
-        return !$this->onChain && $this->zone === null && !$this->isPlayer();
+        return !$this->onChain && $this->zone === null && !$this->isPlayer() && $this->notAtLocationOfStep === null;
     }
 
     /**
@@ -956,7 +979,7 @@ final readonly class TargetRequirement
         // 355.16 / 359.3.e.9.a (task-182) — « *Counter an enemy spell … that chooses IT* » (`Repulse`) :
         // désigner au premier rang une unité qu'aucun item ennemi ne vise seule laisserait le
         // contre sans réponse (`#lui-et-aucun-autre`).
-        return $this->atLocationOfStep ?? $this->controllerOfStep ?? $this->choosesOnlyStep
+        return $this->atLocationOfStep ?? $this->notAtLocationOfStep ?? $this->controllerOfStep ?? $this->choosesOnlyStep
             // 355.16 (task-191) — `#au-moins-le-cout-du-designe`.
             ?? $this->printedCostAtLeastOfStep ?? $excluded;
     }
@@ -995,7 +1018,9 @@ final readonly class TargetRequirement
     {
         $excluded = $this->excludes?->ofStep;
 
-        if ($by === 0 || ($excluded === null && $this->atLocationOfStep === null && $this->controllerOfStep === null)) {
+        if ($by === 0 || ($excluded === null && $this->atLocationOfStep === null && $this->controllerOfStep === null
+            && $this->notAtLocationOfStep === null)
+        ) {
             return $this;
         }
 
@@ -1003,6 +1028,7 @@ final readonly class TargetRequirement
             'excludes' => $excluded === null || $excluded < 0 ? $this->excludes : TargetExclusion::ofStep($excluded + $by),
             'atLocationOfStep' => $this->atLocationOfStep === null ? null : $this->atLocationOfStep + $by,
             'controllerOfStep' => $this->controllerOfStep === null ? null : $this->controllerOfStep + $by,
+            'notAtLocationOfStep' => $this->notAtLocationOfStep === null ? null : $this->notAtLocationOfStep + $by,
         ]));
     }
 

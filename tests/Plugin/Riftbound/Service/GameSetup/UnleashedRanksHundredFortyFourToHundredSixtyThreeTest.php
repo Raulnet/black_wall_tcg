@@ -35,8 +35,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends KernelTestCase
 {
-    private const MADULI = 'unl-144-219';
-
     private const BANDLE_SOLDIER = 'unl-151-219';
 
     private const CRIMSON_PIGEONS = 'unl-154-219';
@@ -328,14 +326,13 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
 
     /**
      * Les textes que la task-184 n'ouvre pas gardent leur refus PAR SON NOM, et chacun dit le
-     * travail qu'il attend.
+     * travail qu'il attend. `Maduli the Gatekeeper` entre par la task-192 (`UnleashedRemainderChosenPlacesTest`).
      */
     public function test_the_texts_left_out_keep_a_named_refusal(): void
     {
         $this->skipWithoutArtifacts();
 
         foreach ([
-            self::MADULI => 'conditional:comparison:right:stat_ref',
             self::SYNDRA => 'grant_keyword:repeat',
             self::CURSED_SARCOPHAGUS => 'banish.fromZone',
         ] as $cardId => $detail) {

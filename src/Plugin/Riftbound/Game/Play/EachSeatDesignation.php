@@ -71,6 +71,9 @@ final readonly class EachSeatDesignation
         ?int $describedFor = null,
         array $alreadyChosen = [],
         ?string $nearSource = null,
+        // 355.4.a / 446.1 (task-192) — `PlayCard::eachSeatViewpoint()` : la destination d'un Move, où
+        // une unité déjà présente n'a aucun Move légal.
+        ?string $awayFrom = null,
     ): array {
         $viewpoint = $describedFor ?? $seatIndex;
         $here = $nearSource === null ? null : $game->locationOf($nearSource);
@@ -107,6 +110,7 @@ final readonly class EachSeatDesignation
             ) ?? true)
                 && !in_array($card->instanceId, $alreadyChosen, true)
                 && ($nearSource === null || ($here !== null && $game->locationOf($card->instanceId) === $here))
+                && ($awayFrom === null || $game->locationOf($card->instanceId) !== $awayFrom)
                 && array_filter(
                     $this->printed->cardTypesOf($card),
                     static fn (string $type): bool => $requirement->admitsType($type),

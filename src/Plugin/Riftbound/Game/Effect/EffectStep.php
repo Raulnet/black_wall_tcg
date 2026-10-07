@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\LimitedPlay;
 use App\Plugin\Riftbound\Game\Play\PlayerTarget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -387,6 +388,24 @@ final readonly class EffectStep
          */
         public bool $destinationIsOpen = false,
         /**
+         * <a id="le-filtre-de-destination"></a>
+         * **449.1 / 355.4 / 170.11.a — la question de la 449.1 bornée par ce que la carte dit du
+         * Battlefield** (task-192, {@see LocationFilter}) : « *to a battlefield you control* » (`Call to
+         * Battle`), « *to an occupied enemy battlefield* » (`Maduli the Gatekeeper`), lu sur le Board de
+         * l'instant par le seul lecteur de destinations, pour le siège de la résolution. Aucun Battlefield
+         * ne répond, aucune réponse : le Move n'a pas lieu (359.3.e.6). Il n'a de sens qu'avec
+         * `$choosesLocation`.
+         */
+        public ?LocationFilter $destinationFilter = null,
+        /**
+         * <a id="la-condition-de-la-destination"></a>
+         * **« *Move me to an occupied enemy battlefield IF my Might is greater than the total Might of
+         * enemy units THERE* »** (`Maduli the Gatekeeper`, task-192, {@see MightAgainstDestination}) :
+         * une condition qui lit la destination CHOISIE, donc lue après la réponse et juste avant le Move
+         * (359.3.f.4) — fausse, le Move n'a pas lieu. Il n'a de sens qu'avec `$choosesLocation`.
+         */
+        public ?MightAgainstDestination $destinationGate = null,
+        /**
          * <a id="vers-ta-base"></a>
          * **449.1 — « *move an enemy gear to YOUR base* »** (`Akshan, Mischievous`, task-169) : la
          * Base du siège qui accomplit l'instruction, et non celle du contrôleur de l'objet
@@ -517,6 +536,22 @@ final readonly class EffectStep
          */
         public bool $exchangesWithSource = false,
         /**
+         * <a id="echanger-deux-designes"></a>
+         * **420.1 / 355.5 — « *Choose a unit you control and another unit you control at a different
+         * location. If at least one of them has [Temporary], move EACH TO THE OTHER'S location* »**
+         * (`Smoke and Mirrors`, task-192) : l'objet de `$boundToStep` et celui de ce rang échangent leurs
+         * Locations — les deux lues AVANT le premier Move, le jumeau d'`$exchangesWithSource` entre deux
+         * désignés. Le Move de la 420, jamais le Swap de la 433, qui échange deux VALEURS numériques.
+         */
+        public ?int $exchangesWithStep = null,
+        /**
+         * **« *If at least one of them has [Temporary]* »** (task-192) : l'échange n'a lieu que si l'un des
+         * deux objets porte ce mot-clef à l'exécution (359.3.f.4) — imprimé, accordé à durée ou en
+         * continu ({@see \App\Plugin\Riftbound\Game\Layers\KeywordsResolver::has()}, 816.3). Posé
+         * seulement avec `$exchangesWithStep`.
+         */
+        public ?TriggeredKeyword $exchangeRequires = null,
+        /**
          * <a id="le-controleur-de-lobjet-tue"></a>
          * **359.3.e.14 / 355.10.d — « *Kill a unit at a battlefield. ITS CONTROLLER draws 2* »**
          * (`Hidden Blade`, task-156) : le siège qui accomplit est le CONTRÔLEUR de l'objet que le
@@ -630,8 +665,13 @@ final readonly class EffectStep
             throw new \LogicException('Rule 449.1: a Move says where it goes in exactly one way.');
         }
 
+        // 420.1 (task-192) — un Move qu'un autre siège accomplit va là où est l'objet d'un rang
+        // (`EffectExecutor` `#un-siege-deplace-le-sien`), jamais vers une case qu'il nommerait.
+        $designatedMove = $effect === ExecutableEffect::Move && $movesToLocationOfStep !== null;
+
         if ($eachSeatDesignates !== null
-            && (!in_array($effect, [ExecutableEffect::Kill, ExecutableEffect::Return], true) || $requirement !== null)
+            && (!in_array($effect, [ExecutableEffect::Kill, ExecutableEffect::Return], true) && !$designatedMove
+                || $requirement !== null)
         ) {
             throw new \LogicException('Rule 355.10.e: only a kill or a return that each player performs is designated at resolution.');
         }
@@ -769,6 +809,8 @@ final readonly class EffectStep
             movesToLocationOfStep: $this->movesToLocationOfStep,
             eachSeatMay: $this->eachSeatMay,
             exchangesWithSource: $this->exchangesWithSource,
+            exchangesWithStep: $this->exchangesWithStep,
+            exchangeRequires: $this->exchangeRequires,
             controllerOfStep: $this->controllerOfStep,
             recyclesFromTrash: $this->recyclesFromTrash,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
@@ -781,6 +823,8 @@ final readonly class EffectStep
             destinationIsBattlefield: $this->destinationIsBattlefield,
             destinationHoldsAFellow: $this->destinationHoldsAFellow,
             destinationIsOpen: $this->destinationIsOpen,
+            destinationFilter: $this->destinationFilter,
+            destinationGate: $this->destinationGate,
             movesToControllersBase: $this->movesToControllersBase,
             controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
             movesToOrFromBase: $this->movesToOrFromBase,
@@ -863,6 +907,8 @@ final readonly class EffectStep
                 : $this->movesToLocationOfStep + $by,
             eachSeatMay: $this->eachSeatMay,
             exchangesWithSource: $this->exchangesWithSource,
+            exchangesWithStep: $this->exchangesWithStep === null ? null : $this->exchangesWithStep + $by,
+            exchangeRequires: $this->exchangeRequires,
             controllerOfStep: $this->controllerOfStep === null ? null : $this->controllerOfStep + $by,
             recyclesFromTrash: $this->recyclesFromTrash,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
@@ -874,6 +920,8 @@ final readonly class EffectStep
             destinationIsBattlefield: $this->destinationIsBattlefield,
             destinationHoldsAFellow: $this->destinationHoldsAFellow,
             destinationIsOpen: $this->destinationIsOpen,
+            destinationFilter: $this->destinationFilter,
+            destinationGate: $this->destinationGate,
             movesToControllersBase: $this->movesToControllersBase,
             controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
             movesToOrFromBase: $this->movesToOrFromBase,
@@ -930,6 +978,8 @@ final readonly class EffectStep
             movesToLocationOfStep: $this->movesToLocationOfStep,
             eachSeatMay: $this->eachSeatMay,
             exchangesWithSource: $this->exchangesWithSource,
+            exchangesWithStep: $this->exchangesWithStep,
+            exchangeRequires: $this->exchangeRequires,
             controllerOfStep: $this->controllerOfStep,
             recyclesFromTrash: $this->recyclesFromTrash,
             onEventObject: $this->onEventObject,
@@ -938,6 +988,8 @@ final readonly class EffectStep
             destinationIsBattlefield: $this->destinationIsBattlefield,
             destinationHoldsAFellow: $this->destinationHoldsAFellow,
             destinationIsOpen: $this->destinationIsOpen,
+            destinationFilter: $this->destinationFilter,
+            destinationGate: $this->destinationGate,
             movesToControllersBase: $this->movesToControllersBase,
             controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
             movesToOrFromBase: $this->movesToOrFromBase,
@@ -966,6 +1018,16 @@ final readonly class EffectStep
      * 355.16 (task-191) — le même pas, sa clause remplacée ({@see StepBinding} `#le-rang-du-cout` : la
      * cible bornée par l'objet qu'un coût désignera).
      */
+    /** `#la-condition-de-la-destination` (task-192) — le même Move, gardé par ce qu'il lira à la case nommée. */
+    public function withDestinationGate(MightAgainstDestination $gate): self
+    {
+        if (!$this->choosesLocation) {
+            throw new \LogicException('Rule 449.1: only a Move whose destination is named reads that destination.');
+        }
+
+        return new self(...array_merge(get_object_vars($this), ['destinationGate' => $gate]));
+    }
+
     public function withRequirement(TargetRequirement $requirement): self
     {
         return new self(...array_merge(get_object_vars($this), ['requirement' => $requirement]));
@@ -1005,6 +1067,8 @@ final readonly class EffectStep
             movesToLocationOfStep: $this->movesToLocationOfStep,
             eachSeatMay: $this->eachSeatMay,
             exchangesWithSource: $this->exchangesWithSource,
+            exchangesWithStep: $this->exchangesWithStep,
+            exchangeRequires: $this->exchangeRequires,
             controllerOfStep: $this->controllerOfStep,
             recyclesFromTrash: $this->recyclesFromTrash,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
@@ -1017,6 +1081,8 @@ final readonly class EffectStep
             destinationIsBattlefield: $this->destinationIsBattlefield,
             destinationHoldsAFellow: $this->destinationHoldsAFellow,
             destinationIsOpen: $this->destinationIsOpen,
+            destinationFilter: $this->destinationFilter,
+            destinationGate: $this->destinationGate,
             movesToControllersBase: $this->movesToControllersBase,
             controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
             movesToOrFromBase: $this->movesToOrFromBase,

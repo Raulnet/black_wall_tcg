@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Effect\LocationFilter;
+
 /**
  * **Ce qu'un nœud de déplacement dit de ses DEUX zones** (447), lu une fois et rendu en trois
  * booléens.
@@ -102,6 +104,9 @@ final readonly class MoveZoneShape
         public bool $toOpenBattlefield = false,
         // 449.1 (task-169) — « *to YOUR base* » sur un objet adverse (`EffectStep` `#vers-ta-base`).
         public bool $toControllersBase = false,
+        // 449.1 / 170.11.a (task-192) — « *to a battlefield you control* », « *to an occupied enemy
+        // battlefield* » (`EffectStep` `#le-filtre-de-destination`).
+        public ?LocationFilter $destinationFilter = null,
     ) {
     }
 

@@ -71,6 +71,15 @@ final class ActionEffectParser
      *  surface shape elsewhere, duplicated rather than shared because the two
      *  classes have no dependency relationship. */
     private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
+
+    /**
+     * 170.11.a — "occupied": a Unit is present, whoever controls it (schema 2.170, task-192). The
+     * `containsFilter` "where you have units" writes, without the controller.
+     */
+    public const OCCUPANT_UNIT = [
+        'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+        'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,
+    ];
     /** Sentinel canonical AstAssembler substitutes for a literal "there" token
      *  when (and only when) the enclosing trigger clause was "moves FROM a
      *  location" (rule 359.3.f.3, Lillia, Fae Fawn's own canonical example) -
@@ -2288,12 +2297,16 @@ final class ActionEffectParser
         }
 
         // "move me TO AN OCCUPIED ENEMY battlefield" (Maduli the Gatekeeper) -
-        // the exact negation of the "open" state right above, which rule
-        // 169.10.c defines as "unoccupied AND uncontrolled": so "occupied" is
-        // `lacksNamedConditions: ['is_open']` rather than a new vocabulary
-        // entry, and the controller adjective that may follow it lands on the
-        // location's own filter. Both were dropped whole before, taking the
-        // destination with them.
+        // rule 170.11.a: "Battlefields can be 'occupied.' This means they have a
+        // Unit present." Schema 2.170 (task-192) writes it as what OCCUPIES the
+        // place, `containsFilter: {cardTypeIds: [unit]}` - the field "where you
+        // have units" already uses. It was `lacksNamedConditions: ['is_open']`
+        // until then, which is NOT the same state: 170.11.c makes "open"
+        // unoccupied AND uncontrolled, so "not open" also admits an empty
+        // battlefield somebody controls - and under "enemy" (controlled by an
+        // opponent) it admitted every enemy battlefield, i.e. it said nothing.
+        // The controller adjective that may follow lands on the location's own
+        // filter.
         $isOccupied = false;
         if (($canonicalWords[$pos] ?? null) === 'occupied') {
             $isOccupied = true;
@@ -2382,8 +2395,9 @@ final class ActionEffectParser
                             $isOpen ? 'is_open' : null,
                             $isDifferent ? 'is_different_location' : null,
                         ])),
-                        'lacksNamedConditions' => $isOccupied ? ['is_open'] : [],
+                        'lacksNamedConditions' => [],
                         'hasKeywordIds' => [], 'excludes' => null,
+                        ...($isOccupied ? ['containsFilter' => self::OCCUPANT_UNIT] : []),
                     ],
                     'zone' => null, 'reference' => null,
                 ]

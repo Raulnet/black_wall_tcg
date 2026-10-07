@@ -399,9 +399,15 @@ final readonly class RiftboundTargetView implements AffectedObjects
             $bounds = $eventLocations ?? [];
         }
 
+        // 355.5 / 355.16 (task-192) — `TargetRequirement` `#ailleurs-que-le-designe` : « *at a different
+        // location* » que l'objet de ce rang ; un désigné parti du Board ne borne plus rien.
+        $other = $requirement->notAtLocationOfStep;
+        $elsewhere = $other !== null && isset($chosen[$other]) ? $board->locationOfDesignated($chosen[$other]) : null;
+
         return array_values(array_filter(
             $candidates,
-            static fn (array $candidate): bool => $requirement->admitsLocation($candidate[1], $bounds),
+            static fn (array $candidate): bool => $requirement->admitsLocation($candidate[1], $bounds)
+                && ($elsewhere === null || $candidate[1] !== $elsewhere),
         ));
     }
 
@@ -565,6 +571,12 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // d'unités ne s'en trouve élargie.
         if (in_array('battlefield', $requirement->cardTypeIds, true) && !$requirement->atBase) {
             foreach ($board->battlefields() as $index => $battlefield) {
+                // 355.5 / 170.11.a (task-192) — « *a battlefield where you have units* » (`Moonfall`) :
+                // {@see \App\Plugin\Riftbound\Game\Effect\LocationFilter}, lu pour le siège qui choisit.
+                if ($requirement->battlefieldIs?->admits($board, $index, $chooserIndex) === false) {
+                    continue;
+                }
+
                 $candidates[] = [$battlefield->card, RiftboundCardLocator::at(ZoneId::Battlefield, $index)];
             }
         }

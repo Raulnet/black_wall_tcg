@@ -1036,6 +1036,13 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 420.1 (task-192) — « *move each to the other's location* » ({@see EffectStep} `#echanger-deux-designes`).
+        if ($step->exchangesWithStep !== null) {
+            $this->exchangeTwoDesignated($game, $step, $chosen, $targets[$step->exchangesWithStep] ?? null);
+
+            return;
+        }
+
         // 446.1 / 355.15 — « *at its destination* » : la Location de l'objet qu'un AUTRE rang a
         // désigné ({@see EffectStep} `#la-ou-est-lobjet-designe`).
         if ($step->movesToLocationOfStep !== null) {
@@ -3220,6 +3227,37 @@ final readonly class EffectExecutor
         $this->standardMove->byInstruction($game, $it, self::playLocationOf($mine));
     }
 
+    /**
+     * **420.1 — deux désignés échangent leurs Locations** (`Smoke and Mirrors`, `EffectStep`
+     * `#echanger-deux-designes`) : la forme de `exchangeWithSource()` entre deux objets désignés, les deux
+     * Locations lues AVANT le premier Move ; rien ne bouge quand l'un a quitté le Board, qu'ils partagent
+     * la même, ou qu'aucun des deux ne porte le mot-clef exigé (359.3.f.4, lu à l'exécution).
+     */
+    private function exchangeTwoDesignated(Boardgame $game, EffectStep $step, ?string $first, ?string $second): void
+    {
+        $one = $first === null ? null : $game->findCard($first);
+        $other = $second === null ? null : $game->findCard($second);
+        $here = $one === null ? null : $game->locationOf($one->instanceId);
+        $there = $other === null ? null : $game->locationOf($other->instanceId);
+
+        if ($one === null || $other === null || $here === null || $there === null || $here === $there) {
+            return;
+        }
+
+        $keyword = $step->exchangeRequires;
+
+        if ($keyword !== null) {
+            $keywords = new KeywordsResolver($this->printed ?? throw new \LogicException('Rule 816.3: no reader of printed keywords.'));
+
+            if (!$keywords->has($game, $one, $keyword) && !$keywords->has($game, $other, $keyword)) {
+                return;
+            }
+        }
+
+        $this->standardMove->byInstruction($game, $one, self::playLocationOf($there));
+        $this->standardMove->byInstruction($game, $other, self::playLocationOf($here));
+    }
+
     /** 107.1.a — une Base se nomme « la sienne » : les deux objets sont amis, donc c'est la même. */
     private static function playLocationOf(string $location): PlayLocation
     {
@@ -3254,6 +3292,24 @@ final readonly class EffectExecutor
             $card,
             str_starts_with($there, ZoneId::Base->value . ':') ? PlayLocation::base() : PlayLocation::fromId($there),
         );
+    }
+
+    /**
+     * <a id="un-siege-deplace-le-sien"></a>
+     * **411.1 / 355.10.e / 420.1 — « *Then, choose an opponent. They move a unit they control to the same
+     * battlefield* »** (`Call to Battle`, task-192) : l'objet qu'un AUTRE siège a désigné en résolution
+     * va là où est l'objet désigné au rang `$designated` (`#la-ou-est-lobjet-designe`) — la case où le
+     * premier Move vient de l'envoyer. Le même `byInstruction()` que tout Move par instruction.
+     */
+    public function moveDesignatedByASeat(Boardgame $game, CardInstance $card, ?string $designated): void
+    {
+        $there = $designated === null ? null : $game->locationOfDesignated($designated);
+
+        if ($there === null || $game->locationOf($card->instanceId) === null || $game->locationOf($card->instanceId) === $there) {
+            return;
+        }
+
+        $this->standardMove->byInstruction($game, $card, self::playLocationOf($there));
     }
 
     /**
@@ -3452,6 +3508,19 @@ final readonly class EffectExecutor
                 static fn (PlayLocation $location): bool => $location->battlefieldIndex !== null
                     && $game->battlefieldAt($location->battlefieldIndex)->units->cards() === []
                     && $game->battlefieldAt($location->battlefieldIndex)->controllerIndex() === null,
+            ));
+        }
+
+        $filter = $step?->destinationFilter;
+
+        if ($filter !== null) {
+            // `EffectStep` `#le-filtre-de-destination` (task-192) — « *a battlefield you control* »,
+            // « *an occupied enemy battlefield* » : ce que la carte dit du Battlefield, relu pour le siège
+            // de la résolution ; la Base n'en est jamais un (198.1).
+            $destinations = array_values(array_filter(
+                $destinations,
+                static fn (PlayLocation $location): bool => $location->battlefieldIndex !== null
+                    && $filter->admits($game, $location->battlefieldIndex, $seatIndex),
             ));
         }
 
@@ -3784,6 +3853,7 @@ final readonly class EffectExecutor
         PlayLocation $destination,
         // 355.13 (task-169) — les désignations du rang quand il en porte plusieurs (`#n-objets-une-case`).
         array $designations = [],
+        int $seatIndex = 0,
     ): void {
         $many = $designations[$stepIndex] ?? [];
 
@@ -3794,6 +3864,13 @@ final readonly class EffectExecutor
         }
 
         $card = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);
+        $gate = $effect->steps[$stepIndex]->destinationGate ?? null;
+
+        // `EffectStep` `#la-condition-de-la-destination` (task-192) — « *if my Might is greater than the
+        // total Might of enemy units THERE* » : lue sur la case nommée, juste avant le Move (359.3.f.4).
+        if ($card !== null && $gate !== null && !$gate->holds($game, $this->might, $card, $destination, $seatIndex)) {
+            return;
+        }
 
         if ($card !== null) {
             $this->standardMove->byInstruction($game, $card, $destination);

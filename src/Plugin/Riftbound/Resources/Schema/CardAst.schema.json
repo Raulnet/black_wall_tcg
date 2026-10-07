@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.169"
+                "2.170"
             ]
         },
         "cardId": {
@@ -750,6 +750,10 @@
                 "atDestinationOf": {
                     "$ref": "#/$defs/ReferenceNode",
                     "$comment": "Schema 2.163. 'Move an enemy unit. Then choose another enemy unit AT ITS DESTINATION' (Dragon's Rage, ogn-258-298): the object chosen must be at the Location the referenced Move sends its object to (rule 420.1: a Move is between two Locations; the second is the Destination, 446.1). Emitted only on that idiom - one corpus card; 'another' there excludes the moved object, so the node's excludes names the same binding. Until 2.163 the clause was avowed as unrecordedRestriction."
+                },
+                "notAtLocationOf": {
+                    "$ref": "#/$defs/ReferenceNode",
+                    "$comment": "Schema 2.170 (task-192). The twin of atDestinationOf, negated: 'Choose a unit you control and another unit you control AT A DIFFERENT LOCATION' (Smoke and Mirrors unl-083-219), 'Choose a battlefield you control and a unit you control AT A DIFFERENT LOCATION' (Resonating Strike ven-034-166). The object chosen must NOT be at the Location of the object the reference names - an object chosen by an EARLIER Choose of the same sentence (rule 355.5: both are chosen in the same step; rule 355.16: the second choice is bounded by the first). A Battlefield named this way is its own Location (rule 199.1). Before 2.170 the qualifier was avowed (unrecordedRestriction) and both cards were refused by name."
                 },
                 "unrecordedRestriction": {
                     "const": true,
