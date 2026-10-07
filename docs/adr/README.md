@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**119 ADR.**
+**120 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -125,3 +125,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0116](0116-schema-1-81-un-battlefield-ajoute-en-partie.md) | 2026-10-06 | acceptée | Schéma 1.81 — un Battlefield ajouté en partie |
 | [0117](0117-schema-1-82-le-lieu-du-tue-et-le-tag-choisi.md) | 2026-10-06 | acceptée | Schéma 1.82 — le lieu du tué, le tag gagné et la fenêtre d'une capacité liée |
 | [0118](0118-le-split-se-repartit-en-resolution-et-tue-dans-l-ordre.md) | 2026-10-07 | acceptée | Le Split se répartit en résolution, et le CPU tue dans l'ordre des cibles |
+| [0119](0119-schema-1-83-le-lieu-d-un-jeu-et-le-lieu-d-un-retour.md) | 2026-10-07 | acceptée | Schéma 1.83 — le lieu d'un jeu, le lieu d'un retour, et le joueur qui choisit contrôle |

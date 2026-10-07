@@ -812,3 +812,10 @@ revient au premier Hold de son propriétaire, et rien ne signale au joueur qu'un
 quand la Might de celui qui frappe a baissé, la question de répartition n'offre que des parts de 1 et les cibles restées
 sans part ne reçoivent rien ; le panneau du split ne dit pas qu'elles ont cessé d'être des cibles
 (`PlayCard` `#moins-de-degats-que-de-cibles`). Remontée consignée, zéro ligne de JS.
+
+<a id="le-joueur-qui-choisit-controle"></a>
+**L'item d'une capacité de lieu peut appartenir à l'autre siège** (task-187, 190.6.c — `Abandoned Hall`, `Star Spring`,
+`Ripper's Bay`, `Valley of Idols`) : le joueur que la capacité nomme pour choisir la contrôle, donc l'item posé sur la
+Chain porte SON siège et non celui du contrôleur du lieu, et la question (« *they may* », la cible) lui est posée. Le
+panneau de la Chain ne dit pas pourquoi la capacité d'un lieu tenu par l'adversaire est « à moi » (`TriggerListener`
+`#la-190-6-c`). Remontée consignée, zéro ligne de JS.

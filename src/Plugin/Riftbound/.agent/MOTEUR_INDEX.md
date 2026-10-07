@@ -17,19 +17,19 @@
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 31 Ko | ~7726 | 25 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 20 Ko | ~4904 | 14 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 24 Ko | ~5982 | 23 |
-| [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 8 Ko | ~1968 | 5 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 31 Ko | ~7782 | 27 |
+| [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 8 Ko | ~2010 | 5 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 31 Ko | ~7822 | 27 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 17 Ko | ~4121 | 9 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 35 Ko | ~8830 | 39 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 24 Ko | ~6110 | 23 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 24 Ko | ~6060 | 23 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 22 Ko | ~5568 | 22 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 27 Ko | ~6766 | 19 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 22 Ko | ~5492 | 18 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7230 | 26 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 27 Ko | ~6646 | 23 |
-| [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5124 | 10 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 27 Ko | ~6746 | 24 |
+| [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5268 | 11 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 14 Ko | ~3401 | 8 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
 
@@ -127,7 +127,7 @@
 | `#le-manque-dun-channel` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-manque-dun-channel) | « *IF YOU COULDN'T CHANNEL N RUNES THIS WAY, DRAW 1* » COMPARE LE DEMANDÉ AU FAIT | 430, 430.3 |
 | `#un-replacement-de-mort` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-replacement-de-mort) | UNE MORT PEUT NE PAS AVOIR LIEU (370), ET LE POINT D'INTERCEPTION EST UNIQUE | 370, 428.1.a, 323, 323.4, 370.2, 363, 370.1.a.1, 808.1.d, 330.1, 454, 458, 702.2.b (+2) |
 | `#le-replacement-retarde` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-retarde) | UN REPLACEMENT PEUT ÊTRE RETARDÉ (390.3), ET IL PASSE PAR LE MÊME POINT D'INTERCEPTION | 390.3, 359.3.e.14, 427.2.a |
-| `#le-replacement-optionnel` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-optionnel) | UN REPLACEMENT OPTIONNEL DE LA MORT EST UNE QUESTION À SON CONTRÔLEUR | 371, 371.2, 371.2.b, 374, 373 |
+| `#le-replacement-optionnel` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-optionnel) | UN REPLACEMENT OPTIONNEL DE LA MORT EST UNE QUESTION À SON CONTRÔLEUR | 371, 371.2, 371.2.b, 190.6.c, 740.2, 374, 373 |
 | `#une-capacite-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-capacite-retardee) | UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE | 390, 390.4 |
 | `#un-surcout-pour-le-tour` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-surcout-pour-le-tour) | UN SURCOÛT « *THIS TURN* » QU'UNE DÉCLENCHÉE POSE EST CETTE MÊME PASSIVE | 390, 185.2.a, 350.2 |
 | `#un-declencheur-retarde` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-declencheur-retarde) | Le DÉCLENCHEUR retardé (390.2) pose un Chain Item SANS source | 390.2, 392, 419.3 |
@@ -207,7 +207,7 @@
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-carte-face-cachee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-face-cachee) | ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE | 107.3, 107.3.e, 190.2, 107.3.c, 107.3.f |
 | `#une-condition-se-compose` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-se-compose) | ET UNE CONDITION SE COMPOSE — `not`, `and`, `or` | 364.3.a, 323.2, 740.2.a, 476 |
-| `#une-condition-de-passive-porte-sur-le-visite` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-de-passive-porte-sur-le-visite) | ET LA CONDITION D'UNE PASSIVE PEUT PARLER DE L'OBJET VISÉ | — |
+| `#une-condition-de-passive-porte-sur-le-visite` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-de-passive-porte-sur-le-visite) | ET LA CONDITION D'UNE PASSIVE PEUT PARLER DE L'OBJET VISÉ | 740.2 |
 | `#un-objet-lie-satisfait-un-filtre` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#un-objet-lie-satisfait-un-filtre) | UN OBJET LIÉ SATISFAIT-IL CE FILTRE ? | 359.3.e, 355, 809.1.c, 757, 758, 424.1.a.2, 124.1, 359.3.e.14 |
 | `#si-ca-la-tue` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#si-ca-la-tue) | « *IF THIS KILLS IT* » LIT LES LETHAL DAMAGE DE L'OBJET LIÉ, PAS SA MORT | 323, 359.3.e, 321, 323.5, 142.4.b, 323.3, 359.3.e.14.b |
 | `#une-defausse-sans-cible` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-defausse-sans-cible) | ET UNE DÉFAUSSE SANS CLAUSE EST CELLE DU CONTRÔLEUR | 422, 411, 422.1, 411.1, 422.5, 424.3.a, 422.1.a |
@@ -219,7 +219,7 @@
 | `#equipe` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#equipe) | « *IF IT'S EQUIPPED* » SE LIT SUR UN RANG DÉSIGNÉ | 818 |
 | `#le-power-du-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#le-power-du-tour) | « *IF YOU'VE SPENT AT LEAST [A][A] THIS TURN* » LIT LE COMPTE DU JOUEUR | 444, 364.3 |
 | `#un-fait-du-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#un-fait-du-tour) | UNE CONDITION D'USAGE PEUT LIRE LE REGISTRE DU TOUR | 377.2, 419.4, 355 |
-| `#while-you-control-this-battlefield` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#while-you-control-this-battlefield) | « *WHILE YOU CONTROL THIS BATTLEFIELD* » EST LA 190.6, DÉJÀ PORTÉE PAR LA RÈGLE | 190, 190.6 |
+| `#while-you-control-this-battlefield` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#while-you-control-this-battlefield) | « *WHILE YOU CONTROL THIS BATTLEFIELD* » EST LA 190.6, DÉJÀ PORTÉE PAR LA RÈGLE | 190, 190.6, 383.2.a.1 |
 | `#lxp-gagnee-ce-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#lxp-gagnee-ce-tour) | « *IF YOU'VE GAINED XP THIS TURN* » SE LIT SUR LE JOUEUR, PAS SUR SON XP | 730 |
 | `#a-tous-les-battlefields` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#a-tous-les-battlefields) | « *UNITS AT BATTLEFIELDS* » EST LA POPULATION DE TOUS LES BATTLEFIELDS | 141.1.a |
 | `#le-lieu-du-rang-lie` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#le-lieu-du-rang-lie) | « *AT THAT BATTLEFIELD* » EST LA CASE QU'UN RANG ANTÉRIEUR A NOMMÉE | 359.3.e, 740.2 |
@@ -334,7 +334,8 @@
 | `#pendant-un-paiement` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#pendant-un-paiement) | CE QUI PART PENDANT QU'UNE CARTE EST JOUÉE ATTEND SA FINALISATION | 383, 383.3.d |
 | `#le-sujet-est-un-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet) | LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI | 740.1.a, 705, 124.1, 189, 709 |
 | `#un-etat-note-par-le-fait` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-etat-note-par-le-fait) | UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT | 423.1, 359.3.e, 124.1, 428.1.a |
-| `#un-fait-de-nimporte-quel-siege` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege) | `role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT | 383, 411, 411.1, 190.2, 383.3.d, 383.4.a, 359.3.e.6, 383.3.a, 383.1, 355.5, 150, 355.15 (+1) |
+| `#un-fait-de-nimporte-quel-siege` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege) | `role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT | 383, 411, 411.1, 190.2, 383.3.d, 383.4.a, 359.3.e.6, 383.3.a, 383.1 |
+| `#le-joueur-qui-choisit` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-joueur-qui-choisit) | 190.6.c — LE JOUEUR QU'UNE CAPACITÉ DE LIEU NOMME POUR CHOISIR LA CONTRÔLE | 190.6.c, 355.15, 383.3.a.3, 383 |
 | `#le-plafond-dordre` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-plafond-dordre) | ⚠️ ET LE PLAFOND DE LA 383.3.d A GAGNÉ UN OCCUPANT | 383.3.d, 120, 304, 308.1, 464, 383, 355.9.a.2, 464.2.c, 170.11.c, 708 |
 | `#seul-a-la-detection` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#seul-a-la-detection) | « *When a friendly unit attacks or defends ALONE* » SE LIT À LA DÉTECTION | 740.2.a, 323, 323.2, 131, 740.2.b, 383.4.a |
 | `#la-nieme-fois` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#la-nieme-fois) | « *THE [Nth] TIME … EACH TURN* » (383.1) SE COMPTE AU REGISTRE DU TOUR | 383.1, 470, 383.4.a |
@@ -366,6 +367,7 @@
 | `#la-file-des-tours` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-file-des-tours) | « *TAKE A TURN AFTER THIS ONE* » DÉFORME UNE FILE QUE LE PLATEAU PORTE | 735, 736, 738, 737, 485.7 |
 | `#le-snapshotting` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#le-snapshotting) | LE *SNAPSHOTTING* (477.3.b) EST ÉCRIT DEPUIS LA TASK-92, et il ne monte AUCUN schéma | 477.3.b, 477.3.c, 363, 432, 432.1.a, 477.3.e.1, 477.3, 815.3, 809.2, 476, 824, 828 (+4) |
 | `#les-deux-camps` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#les-deux-camps) | « *UNITS HERE* » DESCEND DANS LES DEUX CAMPS, DEPUIS LE CARTON D'UN BATTLEFIELD | 199, 477, 190, 190.6 |
+| `#avec-ce-mot-clef` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#avec-ce-mot-clef) | « *UNITS HERE WITH [KEYWORD]* » LIT LE MOT-CLEF DE L'OBJET VISÉ | 816, 814, 477.2, 477.3 |
 | `#la-402-3-avait-un-trou` — ### La 402.3 est lue à l'OFFRE, et doublée à l'exécution | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#la-402-3-avait-un-trou) | même | 402.3, 355.8, 108.7, 377.3.a.1, 359.3.f.1, 358.5 |
 | `#le-play-en-resolution` — ### JOUER une carte pendant une résolution (419.3) — les permanents, et eux seuls | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#le-play-en-resolution) | Un PERMANENT résout dès sa finalisation (337.2), donc le `play` niché est UN pas synchrone | 419.3, 419.3.a, 419.3.b, 419.3.c, 337.2, 359.3 |
 | `#un-sort-joue-en-resolution` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#un-sort-joue-en-resolution) | UN SORT JOUÉ EN RÉSOLUTION EST POSÉ, ET LA RÉSOLUTION EXTÉRIEURE PARQUE | 419, 419.3, 359, 356.1.b, 355, 355.5, 419.3.c, 419.3.b, 355.9.a, 355.12, 108.2.d, 108.7 (+16) |

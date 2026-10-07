@@ -68,10 +68,9 @@ deux moitiés par un `bindingId` — la condition le déclare, le modificateur y
 (`FriendlyGrant::$conditionOnTarget` est relu à chaque passe du point fixe) et **aucun schéma ne
 monte**.
 
-**Ce qui reste refusé porte son nom** : un camp qui n'est pas AMI (`condition:alone:controller:any`
-— `Forbidding Waste`, un LIEU qui vise les deux camps, demanderait un second périmètre de collecte
-— le carton d'un Battlefield est balayé depuis la task-159, `LayersResolver` `#le-carton-du-lieu`, mais une
-condition « *alone* » des deux camps reste à écrire), et le POWER dépensé (`condition:resource_spent:power` — la charge utile de la 1.42 ne le porte
+**Une population des DEUX camps compte « *alone* » au siège de l'unité visée** (740.2.a, task-187 —
+`Forbidding Waste`, « *While a unit here is defending alone, it has -2 [M]* » : `UnitIsAlone` `#ami-du-sujet`,
+`FriendlyGrant::$anySide` sur une liaison). **Ce qui reste refusé porte son nom** : le POWER dépensé (`condition:resource_spent:power` — la charge utile de la 1.42 ne le porte
 pas, et une clef de plus ne suffirait PAS : `Sivir, Mercenary` compte TOUT ce qui a été payé,
 permanents compris, dont le cri ne porte rien). Somme close des neuf et remesures :
 [task-131](../../../../../docs/tasks/task-131-deux-conditions-de-passive.md#mesures).
@@ -155,9 +154,7 @@ fait, comme celle d'une passive se relit à chaque calcul.
 deux clauses n'en porte qu'UNE, et le détecteur la pose avant de poser la moindre question de clause.
 
 **Le motif opaque `unsupported_trigger: condition` — 6 cartes sous un mot — disparaît**, et ce qui
-reste porte son nom : `condition:existence:determiner:self` (`Forgotten Library`, dont la grammaire
-écrit « *while you control this battlefield* » en une existence de SOI — ni le contrôleur ni le lieu,
-donc la lire ferait partir la capacité quand la carte dit qu'elle dort), `condition:logical:and`,
+reste porte son nom : `condition:logical:and`,
 `condition:named:{id}`. Somme close des douze, les trois entrantes et remesures CPU :
 [task-118](../../../../../docs/tasks/task-118-une-condition-sur-une-declenchee-et-sur-une-passive.md#mesures).
 
@@ -181,8 +178,7 @@ qu'un lieu est contrôlé, c'est-à-dire **plus** que la carte ; ce qui la débl
 GRAMMAIRE et non un compte par lieu). **`static:condition:comparison` et `static:condition:logical:and`
 ont disparu avec la task-131** — un cumul sur le tour et une conjonction se lisent
 (`#compter-comparer-exister`) —, et ce qu'ils recouvraient porte désormais son propre nom :
-`condition:resource_spent:power` (`Sivir, Mercenary` ×2), `condition:alone:controller:any`
-(`Forbidding Waste`), `condition:named:is_attacker:subject` (`Symbol of the Solari`, dont la
+`condition:resource_spent:power` (`Sivir, Mercenary` ×2), `condition:named:is_attacker:subject` (`Symbol of the Solari`, dont la
 désignation porte sur un JOUEUR avant même que la 740.3.a et son Replacement de fin de Combat ne
 soient atteints) et `static:cost_gated` (`Jhin, Meticulous Killer` ×2, un coût alternatif
 CONDITIONNEL — 829 n'a qu'une valeur et aucune condition).
@@ -226,8 +222,9 @@ la sorte de l'item qui a choisi (le fait `cause_unit`, schéma 1.74). Mesure : [
 
 <a id="while-you-control-this-battlefield"></a>
 **« *WHILE YOU CONTROL THIS BATTLEFIELD* » EST LA 190.6, DÉJÀ PORTÉE PAR LA RÈGLE** (190.6.a, 190.6.d, task-171 —
-`Forge of the Fluft`, `Marai Spire`, `Ornn's Forge` ; `Forgotten Library` et `Piltovan Forge` la portent aussi, refusées
-plus loin).
+`Forge of the Fluft`, `Marai Spire`, `Ornn's Forge`, `Forgotten Library` ; `Piltovan Forge` la porte aussi, refusée
+plus loin). Sur une déclenchée, elle se lit AVEC le « *if* » relevé de la 383.2.a.1 (`TriggerEventConditionShape`
+`#sous-le-controle-du-lieu`, « *if you spent [4] or more* » — `#lenergie-du-jeu`).
 La grammaire l'écrit en existence de la source (`determiner: self`, filtre vide) ; `ControlledBattlefieldShape` la lit en
 `ThisBattlefieldIsControlled` — vrai quand le lieu a un contrôleur, le siège reçu n'étant jamais comparé (l'instance du
 carton garde son propriétaire). Le camp des populations se lit sur le contrôleur du lieu, par chaque collecteur.

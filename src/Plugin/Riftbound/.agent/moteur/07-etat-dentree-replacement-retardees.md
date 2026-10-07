@@ -139,8 +139,9 @@ ne passe pas par le Trash. `Unlicensed Armory` en est le quatrième occupant, OP
 et `DelayedInstruction::$replacementCost` portent un `ReplacementCost` (ressources du Rune Pool, épuisement de
 la source), recompilé et jamais stocké ; `Kill::isReplaced()` lit la décision retenue, la consomme, paie et
 applique, ou lève `ReplacementChoiceRequired` quand elle manque (`Kill` `#le-replacement-optionnel`). Décliner
-laisse l'entrée retardée en place (371.2.b). Le « *its controller may pay* » d'`Altar of Blood` garde son
-refus par son nom. **Plusieurs Replacements sur la même mort** (372, task-175) : le contrôleur de l'objet
+laisse l'entrée retardée en place (371.2.b). « *ITS CONTROLLER may pay* » (`Altar of Blood`, 190.6.c) pose la
+question au contrôleur de l'objet, qui paie de son pool (`DeathReplacement` `#son-controleur-choisit`), et
+« *during combat* » est l'état de l'objet (740.2.c, `#en-combat`). **Plusieurs Replacements sur la même mort** (372, task-175) : le contrôleur de l'objet
 choisit celui qui s'applique, par la MÊME question avec N réponses (`DeathReplacements`
 `#lordre-des-remplacements`) — une candidate par Replacement (sa source, ou l'entrée retardée rendue en
 face), `decline` quand tous sont optionnels ; un optionnel d'un autre siège n'est offert que seul (374). Sur deux

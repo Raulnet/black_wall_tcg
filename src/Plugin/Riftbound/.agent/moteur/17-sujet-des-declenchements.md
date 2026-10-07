@@ -85,12 +85,17 @@ Poser la question au contrôleur du Battlefield aurait fait décider le mauvais 
 **Le détecteur rend la LISTE des objets et non leur compte** : la 383.1 fait partir la capacité une
 fois par objet, donc chaque départ nomme le sien.
 
-**Ce qui reste refusé porte son nom, et ce ne sont PLUS les refus de ce chantier** :
-`optional:modifier:filter:controllerRef` (`Abandoned Hall` — « *a unit **they control** here* »
-décrit une population relativement au siège du FAIT, alors que l'énumération de cibles lit celui de
-l'item ; ce qui le débloquerait est une énumération relative à un autre siège **plus** la question
-posée à ce siège-là, 355.5 contre 411.1), `filter.lacksNamedConditions` (`Star Spring`),
-`ordinal:filtered_subject:location` (`The Dreaming Tree`, task-75 puis 150) et `ready:determiner:self` (`Guards!` —
+<a id="le-joueur-qui-choisit"></a>
+**190.6.c — LE JOUEUR QU'UNE CAPACITÉ DE LIEU NOMME POUR CHOISIR LA CONTRÔLE** (task-187) : une déclenchée de
+Battlefield qui ouvre sur un « *they may* » du joueur du fait part au siège de ce FAIT (`TriggerListener`
+`#la-190-6-c`), et « *they control* » y est « *friendly* » (`ChooserControlsShape` `#ils-controlent`) — `Abandoned
+Hall`, `Star Spring`, `Ripper's Bay`, `Valley of Idols`. « *Another unit* » sur un lieu exclut l'OBJET du fait
+(`TargetExclusion` `#lobjet-du-fait`). « *Here* » écrit en prédicat sur le sujet est la Location du fait : là où la
+carte a été JOUÉE (`#un-jeu-ici`, le fait `at`, schéma 1.83) ou celle qu'elle a QUITTÉE pour la main
+(`#ici-ecrit-en-predicat`, le fait `moved_from`) ; « *non-token* » se lit (`#sans-cet-etat`).
+
+**Ce qui restait refusé de ce chantier a un nom de plus** : `ordinal:filtered_subject:location` (`The Dreaming Tree`,
+task-75 puis 150, ENTRÉE par la task-159) et `ready:determiner:self` (`Guards!` —
 « *it* » y est l'objet d'un pas antérieur qui le **CRÉE**, or un `create_token` n'inscrit rien dans
 la table de la 355.15 : ce qui le débloquerait est une liaison vers un objet créé À L'EXÉCUTION, qui
 doit de surcroît survivre à l'arrêt de la 383.3.a.3 posé au rang suivant). Somme close des huit et
