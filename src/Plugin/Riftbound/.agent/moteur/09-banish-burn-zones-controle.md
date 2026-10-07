@@ -228,3 +228,14 @@ jeton remplacé cesse d'exister (438.6). Seul un lieu se remplace — les quatre
 **« *THEY RECYCLE THAT CARD* » EST ACCOMPLI PAR LE JOUEUR DÉSIGNÉ** (416, 411.1, 424.3.a, task-197 — `Decree of
 Strength`). `ExecutableEffect::Recycle` entre dans `performedByChosenSeat()` (`#par-un-autre-siege`) : la carte désignée
 part sous le Main Deck de son PROPRIÉTAIRE, le reste d'un lot sous celui du siège qui accomplit. Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
+
+<a id="tous-les-trashes"></a>
+**« *FROM TRASHES* », « *FROM ANY TRASH* » NOMMENT LE TRASH DE CHAQUE JOUEUR** (108.2.a, 127.1, task-198 — `Shadows of
+the Past`, `Gust Monk`). Une origine `trash` sans propriétaire est lue `everyOwner` (`PlacementShape` `#tous-les-trashes`),
+la population de `TargetRequirement` `#toutes-les-zones` ; chaque carte rejoint la zone de son PROPRIÉTAIRE. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
+
+<a id="les-cartes-brulees"></a>
+**LES CARTES QU'UN BURN A BRÛLÉES SONT NOTÉES SUR L'ITEM** (440.1, 387.1, schéma 1.87, task-198 — `Forgotten Relic`).
+`burned:{rang}` (`ChainItem` `#les-cartes-brulees`) ; « *When you burn a unit this way, do this:* » est un Reflexive
+Trigger dont la branche est choisie par le TYPE de la carte brûlée et lit sa Might imprimée (711) sur la charge utile de
+l'item Pending (`ReflexiveTriggerInstruction` `#le-type-du-brule`). Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).

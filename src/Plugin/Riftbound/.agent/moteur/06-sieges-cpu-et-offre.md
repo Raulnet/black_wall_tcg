@@ -101,3 +101,8 @@ les deux camps quand la population ne nomme qu'un lieu, « *Units here have "…
 `GrantedActivationPopulation` `#les-deux-camps`, task-187 —, sa condition relue) ; la capacité est offerte en `activate:{objet}:{n}:borrowed:{carte}:{rang}`, payée par l'objet, et
 `compileAbility()` déballe le rang de la passive en la capacité qu'elle accorde. Rien n'est stocké. Mesure :
 [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
+
+<a id="chaque-siege-defausse"></a>
+**« *EACH PLAYER DISCARDS 1* » EST DÉSIGNÉ PAR CHAQUE SIÈGE DANS SA MAIN** (422.1.a, 411.1, 303.2.a, task-198 — `Minah
+Swiftfoot`). L'arrêt de « *Each player kills one of their units* » posé sur la main (`EachSeatDesignation`
+`#une-main-gardee`), question masquée à l'autre siège ; les cartes désignées sont défaussées ensemble. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).

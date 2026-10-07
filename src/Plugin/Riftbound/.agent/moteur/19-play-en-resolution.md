@@ -177,3 +177,8 @@ de la carte liée ; le compilateur la relit (`RiftboundEffectCompiler` `#apres-l
 it* » de `Kai'Sa` — le sort va au Trash à sa sortie (359.3.d) et le rang suivant l'en recycle —, borné par
 `LimitedPlayWasMade` : le rang a JOUÉ sa carte, noté sur l'item qui résout (`PlayCard` `#note-le-jeu`). Décliné, impayable
 ou sans cible (419.3.c), rien n'est recyclé. Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="la-zone-du-designe"></a>
+**« *CHOOSE A UNIT IN YOUR TRASH … PLAY IT* » JOUE DEPUIS LA ZONE DE LA DÉSIGNATION** (419.3, 355.5, task-198 —
+`Tail-Cloaked Matriarch`). Un `play` sans origine lié à une désignation dans une zone du choisisseur en prend la zone
+(`RiftboundEffectCompiler::withDesignatedOrigin()`). Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).

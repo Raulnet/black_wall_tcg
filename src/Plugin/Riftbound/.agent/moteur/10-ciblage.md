@@ -480,3 +480,13 @@ la source, lue par `RiftboundTargetView` une fois pour le lot ; sans Might lue, 
 **« *GIVE THE FRIENDLY UNIT +2 [M]* » RENVOIE AU CHOIX DE MÊME FILTRE** (359.3.e.14, 355.15, task-197 — `Rampage`).
 `DefiniteReferenceShape` réécrit, avant l'aplatissement, un `determiner: the` sans référence en référence à la liaison
 de l'UNIQUE `choose` antérieur dont le filtre est égal ; zéro ou deux candidats laissent le refus `:determiner:the`. Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
+
+<a id="quelque-chose-ici"></a>
+**« *SOMETHING HERE* » EST UN PERMANENT DE CE BATTLEFIELD** (355.9.a, 441.2, task-198 — `Tornado Warrior`). Sans
+classification, une clause bornée par « *here* » désigne une unité ou un gear à la Location de la source
+(`RiftboundEffectCompiler` `#quelque-chose-ici`) ; sans lieu, l'absence de type garde son refus. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
+
+<a id="echanger-avec-le-designe"></a>
+**« *MOVE ME AND A SHADOW CLONE YOU CONTROL TO EACH OTHER'S LOCATIONS* » EST L'ÉCHANGE DE `TIDETURNER`** (420.1,
+task-198 — `Zed, Without a Sound`), en deux nœuds dont le second porte la désignation (`#echanger-avec-le-designe`).
+Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).

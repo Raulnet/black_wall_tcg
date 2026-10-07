@@ -252,3 +252,10 @@ Mesure : [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shoc
 `Shadow Order Disciple`). La forme de `#you-may-discard` : le oui/non à la finalisation, puis un Burn payé dans le même
 pas (`RiftboundPlayCardAction::baseCostStep()`, `PlayCard` `#bruler-pour-payer`) — il ne désigne rien et se paie toujours,
 Burn Out compris, crié une fois (`EffectExecutor::burnAsCost()`). Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
+
+<a id="le-cout-impose-qui-designe"></a>
+**UN COÛT OBLIGATOIRE QUI DÉSIGNE UNE CARTE D'UN TRASH SE PAIE SANS QUESTION** (383.3.b, 355.10.a, 427.1, task-198 —
+`Gust Monk`). « *banish a card from any trash to give a unit [Assault 2]* » : `banish` est la sixième famille du coût qui
+désigne, sa carte est une cible de l'item (zone publique), et la porte `CostGatedInstruction::$mandatory` est payée en
+passant par la boucle d'`EffectExecutor` ; le `then` ne suit que si la carte est encore au Trash (359.3.e.6). Écart : la
+383.3.b.1 le paierait à la finalisation, ce moteur à la résolution sur la cible choisie à l'étape 2. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).

@@ -295,3 +295,8 @@ REGISTRE** (383.1.b, 419.4.b, 185.1, task-196 — `Swain, Visionary`). Le prédi
 lecteur des conditions d'usage (`RiftboundEffectCompiler` `#un-fait-du-tour-dans-un-effet`), « *non-token* » survit
 (`EventOccurredThisTurn` `#non-jeton`) ; un `card_played` d'un AUTRE siège garde son refus (`Crumbling Sands`). Mesure :
 [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
+
+<a id="la-might-dun-designe"></a>
+**« *IF IT HAS 3 [M] OR LESS* » LIT LA MIGHT COURANTE DE L'OBJET DÉSIGNÉ** (710, 359.3.e.14, task-198 — `Wind and
+Ghosts`, `Lacerate`). `SubjectMightIs`, le pendant numérique de `#letat-dune-cible`, sur un rang qui DÉSIGNE seulement ;
+« *if it HAD* » après un Kill (`Death from Below`) reste un look-back refusé. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).

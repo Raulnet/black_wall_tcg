@@ -349,3 +349,8 @@ commencé son quatrième tour (`Boardgame::turnsStartedBy()`, avec l'écart du t
 **« *YOUR DECK CAN HAVE ANY NUMBER OF CARDS NAMED SPIDERLING* » NE FAIT RIEN EN PARTIE** (002, 103.2.b, task-197 —
 `Spiderling`). `PassiveAbility` `#une-regle-de-construction` n'en tire aucun accord, la stance de `[Unique]` : la légalité
 du deck la lit sur le texte imprimé (`RiftboundDeckLegality`). Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
+
+<a id="un-flow-accorde"></a>
+**UN `[FLOW]` ACCORDÉ VIT SUR UNE CARTE DU TRASH** (829, 477.2, schéma 1.87, task-198 — `Kennen, Storm of Shuriken`).
+`AlternateCostKeyword::Flow`, septième famille des mots-clefs accordés ; le Cleanup le garde tant que la carte est au
+Trash, l'offre la joue pour son coût IMPRIMÉ (« *equal to its cost* ») et la 829.1.b la bannit. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
