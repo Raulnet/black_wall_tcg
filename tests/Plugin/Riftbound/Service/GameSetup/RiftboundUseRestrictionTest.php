@@ -234,6 +234,9 @@ final class RiftboundUseRestrictionTest extends TestCase
             // supprimer, et ce qu'il mesure ici est qu'une carte peut attendre trois tranches sans
             // qu'aucune ne se soit trompée : chacune a levé l'obstacle qu'elle nommait.
             'ven-043-166',
+            // 356.5 / 369.1 (task-195) — `Helm of Suppression` : son `[Empower]` était offrable, et c'est
+            // le « *instead* » de son surcoût qui la retenait (`CostModifierShape` `#au-lieu-de`).
+            'ven-045-166',
             // 194.1.c (task-72 T1) — `Nasus, Ascended` : « *[Empowered][>] When I conquer, you
             // score 1 point.* » Son `[Empower]` était offrable depuis la task-41 et son Empowered
             // Ability butait sur le seul `gain_point` ; le handler la fait entrer, avec sa variante.
@@ -246,6 +249,9 @@ final class RiftboundUseRestrictionTest extends TestCase
             // capacité de la carte qui la retenait, « *Disempower me, [E]1, exhaust: draw 1* ».
             // Le geste de la 442 la fait entrer, et c'est la seule entrante de cette task ici.
             'ven-054-166',
+            // 828.1.b.1 / 356.4.b (task-195) — `Applied Researchers` : l'enveloppe `[Empowered]` sur une
+            // REMISE (`EmpoweredAbility` `#lenveloppe`).
+            'ven-055-166',
             'ven-057-166',
             'ven-070-166',
             // 359.3.e.14 (task-170) — `Tools of Empire` : son `[Empower]` était offrable, et c'est
