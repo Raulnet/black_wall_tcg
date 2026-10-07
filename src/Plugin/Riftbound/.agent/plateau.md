@@ -819,3 +819,10 @@ sans part ne reçoivent rien ; le panneau du split ne dit pas qu'elles ont cess�
 Chain porte SON siège et non celui du contrôleur du lieu, et la question (« *they may* », la cible) lui est posée. Le
 panneau de la Chain ne dit pas pourquoi la capacité d'un lieu tenu par l'adversaire est « à moi » (`TriggerListener`
 `#la-190-6-c`). Remontée consignée, zéro ligne de JS.
+
+<a id="une-seconde-forme-du-geste-de-jeu"></a>
+**Un coût alternatif depuis la main se choisit au geste de jeu** (366.2.a — `Jhin, Meticulous Killer`, refus nommé
+`static:cost_gated`) : le jour où le moteur offre la seconde forme du geste (`play:{instance}` sous un coût alternatif),
+le menu contextuel offrira DEUX entrées pour la même carte, chacune avec son prix. Le moteur ne l'offre pas encore
+([task-193](../../../../docs/tasks/task-193-le-reliquat-d-unl-3-jouer-hors-du-chemin-les-replacements-et-les-degats.md#unl-laisse-ouvert-193)). Remontée consignée, zéro ligne de JS.
+

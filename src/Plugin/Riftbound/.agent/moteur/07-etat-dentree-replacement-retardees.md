@@ -333,6 +333,24 @@ charge utile est une Prevent Value, entière ou All (`DelayedInstruction` `#prev
 dégât la consomme, quelle que soit sa quantité ; une valeur All rend aucune assignation de Combat létale
 (`DamagePrevention` `#le-prochain-degat`). Aucun schéma : l'entrée existe depuis la 1.38. Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
 
+<a id="doubler-les-degats"></a>
+**« *DOUBLE ALL DAMAGE THAT WOULD BE DEALT TO IT THIS TURN* » EST UN REPLACEMENT DE DÉGÂTS** (369.1, 370.1.b, 370.2, 372,
+465.2.c.4.a, 465.2.c.5, task-193 — `Lotus Trap`). Un `ActiveEffect` `double_damage` pour le tour (`ModifierOperation`
+`#double-damage`, schéma 1.85, [ADR 0121](../../../../../docs/adr/0121-schema-1-85-la-provenance-des-degats-et-les-replacements.md)), jamais consommé, lu au site du Prevent : chaque entrée double ce qui
+passe, deux entrées font quatre (`DamagePrevention` `#doubler`). Le Prevent s'applique d'ABORD, le doublement ensuite —
+l'ordre que la 372 laisse au contrôleur de l'unité n'est pas demandé, c'est celui qui rend le moins de dégâts. Une
+assignation de Combat assigne la Prevent Value plus de quoi atteindre le létal une fois doublé (`CombatProcess`
+`#le-letal-assigne`). Mesure : [task-193](../../../../../docs/tasks/task-193-le-reliquat-d-unl-3-jouer-hors-du-chemin-les-replacements-et-les-degats.md#mesures).
+
+<a id="tout-degat-de-son-controleur"></a>
+**« *ANY AMOUNT OF YOUR DAMAGE IS ENOUGH TO KILL ENEMY UNITS* » LIT QUI A MARQUÉ LES DÉGÂTS** (142.4.b, 142.4.c, 323.5,
+465.2.c.5, task-193 — `Elder Dragon`). Chaque dégât marqué note le siège qui l'inflige (`CardInstance` `#marque-par`,
+schéma 1.85) : le contrôleur de l'item pour un sort ou une capacité, le siège qui assigne pour un Combat. Une passive du
+Board le relit (`LethalDamageOverrideShape`, `PrintedCharacteristics` `#tout-degat-de-son-controleur`) aux trois sites du
+létal — `LethalDamage` pour la 142.4.b et la 323.5, l'assignation de Combat pour la 465.2.c.5 (`UnitMight`
+`#tout-degat-suffit`) : un dégât de son contrôleur sur une unité ennemie suffit, tant que la source est sur le Board.
+Mesure : [task-193](../../../../../docs/tasks/task-193-le-reliquat-d-unl-3-jouer-hors-du-chemin-les-replacements-et-les-degats.md#mesures).
+
 <a id="un-fait-du-tour-a-lentree"></a>
 **L'ÉTAT D'ENTRÉE LIT UN FAIT DU TOUR ET UN SEUIL D'XP** (369.3, 370.3, 824.1.b.1, task-179) : « *If a unit died this
 turn, I enter ready* » (`Towering Pairofant`) par le lecteur de la 151 (`EventOccurredConditionShape`), « *[Level 3][>]

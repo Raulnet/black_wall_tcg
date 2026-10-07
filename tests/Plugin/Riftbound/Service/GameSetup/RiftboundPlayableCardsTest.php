@@ -1746,6 +1746,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-008-219', // task-179
         'unl-009-219',
         'unl-011-219',
+        'unl-013-219', // Lotus Trap — task-193
         'unl-017-219', // task-191
         'unl-018-219',
         'unl-019-219',
@@ -2047,6 +2048,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-066-221',   // Frigid Touch — `modifier` -1
         'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
         'unl-009-219',   // Upstage Comedy — `ready`, task-82 T2
+        'unl-013-219', // Lotus Trap — `double_damage` sur l'unité choisie (task-193)
         'unl-017-219', // Square Up — `grant_keyword` [Assault 4], son `[Repeat]` par la défausse (task-191)
         // 824.1.c / 158.2 (task-180) — `Combat Experience` : « *+1 [M]. [Level 6] +3 instead* », le
         // nombre du pas choisi à la résolution. Elle CIBLE, donc la seconde liste seule.

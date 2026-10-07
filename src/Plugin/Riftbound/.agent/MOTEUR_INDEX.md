@@ -18,10 +18,10 @@
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 20 Ko | ~4904 | 14 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 26 Ko | ~6526 | 26 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 8 Ko | ~2010 | 5 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 31 Ko | ~7822 | 27 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 33 Ko | ~8290 | 29 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
-| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 17 Ko | ~4121 | 9 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 37 Ko | ~9275 | 42 |
+| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 17 Ko | ~4321 | 10 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 38 Ko | ~9402 | 43 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 24 Ko | ~6060 | 23 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 22 Ko | ~5568 | 22 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 27 Ko | ~6766 | 19 |
@@ -148,6 +148,8 @@
 | `#moins-de-might-que-moi` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#moins-de-might-que-moi) | — | 370.1, 370, 359.3.f, 370.4, 373.2 |
 | `#le-it-nu` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-it-nu) | « *WHEN A FRIENDLY UNIT IS PLAYED THIS TURN, BUFF IT* » : L'ANTÉCÉDENT NU D'UN DÉCLENCHEUR RETARDÉ | 390, 359.3.f, 419.4 |
 | `#le-prochain-degat` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-prochain-degat) | « *THE NEXT TIME THAT UNIT WOULD BE DEALT DAMAGE THIS TURN, PREVENT IT* » EST UN REPLACEMENT RETARDÉ | 437, 437.1.b, 437.1.b.1, 437.5 |
+| `#doubler-les-degats` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#doubler-les-degats) | « *DOUBLE ALL DAMAGE THAT WOULD BE DEALT TO IT THIS TURN* » EST UN REPLACEMENT DE DÉGÂTS | 369, 370.1, 370, 465.2.c.4, 465.2.c, 372 |
+| `#tout-degat-de-son-controleur` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#tout-degat-de-son-controleur) | « *ANY AMOUNT OF YOUR DAMAGE IS ENOUGH TO KILL ENEMY UNITS* » LIT QUI A MARQUÉ LES DÉGÂTS | 142.4, 323, 465.2.c, 142.4.b, 465.2.c.5 |
 | `#un-fait-du-tour-a-lentree` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-fait-du-tour-a-lentree) | L'ÉTAT D'ENTRÉE LIT UN FAIT DU TOUR ET UN SEUIL D'XP | 369, 370, 824.1.b, 151 |
 | `#un-niveau-gagne-une-capacite` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-niveau-gagne-une-capacite) | UN `[Level N]` GAGNE UNE CAPACITÉ ENTIÈRE, PAS SEULEMENT UNE MIGHT | 824.1.b, 824.1, 383.2.c |
 | `#le-lieu-ajoute` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-lieu-ajoute) | « *AS YOU PLAY ME, ADD THE BARON PIT … IF YOU DO, I ENTER THERE* » REMPLACE LA LOCATION D'ENTRÉE | 187, 369, 190.2, 190.3.a.1 |
@@ -168,6 +170,7 @@
 | `#tant-que-la-source` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#tant-que-la-source) | « *YOU CONTROL IT UNTIL I LEAVE THE BOARD* » : UN CONTRÔLE BORNÉ PAR LA SOURCE | 477.1, 390.5, 323, 323.7 |
 | `#banni-avec` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#banni-avec) | « *BANISHED WITH THIS* » EST UNE PROVENANCE | 427, 427.3 |
 | `#bannies-avec-moi` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#bannies-avec-moi) | « *IF THERE ARE FOUR SPELLS BANISHED WITH ME, PUT EACH IN ITS TRASH* » LIT LA MÊME PROVENANCE | 427, 359.3.f.1 |
+| `#bannir-depuis-une-zone` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#bannir-depuis-une-zone) | BANNIR DEPUIS UNE ZONE HORS BOARD, PUIS JOUER CE QU'ON A BANNI EN PAYANT | 427, 108 |
 | `#replace` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#replace) | REMPLACER (438) N'EST PAS BANNIR | 438, 438.1.a, 438.5, 438.7.b, 438.7.c, 438.6 |
 | `#choisir-un-joueur` | [`10-ciblage.md`](moteur/10-ciblage.md#choisir-un-joueur) | UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION | 355.9, 411, 740.2.a, 355.10.d, 355.15, 422, 440, 194.1.c, 439, 413.1, 426, 420.2.a (+4) |
 | `#jusqu-a-n-objets` — ### « *Up to N* » est une réponse de plus dans la même offre (355.13, 355.11) | [`10-ciblage.md`](moteur/10-ciblage.md#jusqu-a-n-objets) | LA 355.8 NE S'APPLIQUE PAS À CETTE CLAUSE | 355.13, 422.5, 355.8, 355.10.d.2, 809.1.c, 355 |
@@ -211,6 +214,7 @@
 | `#sans-ce-mot-clef` | [`10-ciblage.md`](moteur/10-ciblage.md#sans-ce-mot-clef) | « *WITHOUT [TEMPORARY]* » EXCLUT UN MOT-CLEF IMPRIMÉ OU ACCORDÉ | 477.2, 816 |
 | `#la-liaison-de-pas` | [`10-ciblage.md`](moteur/10-ciblage.md#la-liaison-de-pas) | UN PAS LIT CE QU'UN PAS ANTÉRIEUR A DÉSIGNÉ SANS EN FAIRE UNE CIBLE PAR LA LIAISON DE PAS | 355.10, 357, 424 |
 | `#la-cible-et-son-cout` | [`10-ciblage.md`](moteur/10-ciblage.md#la-cible-et-son-cout) | LA CIBLE ET L'OBJET DU COÛT SE BORNENT L'UN PAR L'AUTRE | 355, 357.2 |
+| `#un-par-lieu` | [`10-ciblage.md`](moteur/10-ciblage.md#un-par-lieu) | « *CHOOSE UP TO ONE ENEMY UNIT AT EACH LOCATION* » : UNE DÉSIGNATION PAR LOCATION | 355, 141.1.a |
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-carte-face-cachee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-face-cachee) | ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE | 107.3, 107.3.e, 190.2, 107.3.c, 107.3.f |
 | `#une-condition-se-compose` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-se-compose) | ET UNE CONDITION SE COMPOSE — `not`, `and`, `or` | 364.3.a, 323.2, 740.2.a, 476 |

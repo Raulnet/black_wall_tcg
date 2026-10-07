@@ -445,3 +445,8 @@ coût se paie à l'étape 4 — la population du coût est bornée par la cible 
 égal), et la clause de la cible porte celle du coût en `colocated` (`TargetRequirement`
 `#au-plus-le-cout-du-designe`, `RiftboundEffectCompiler` `#la-cible-et-le-cout`, `#la-cible-bornee-par-le-tue`).
 
+<a id="un-par-lieu"></a>
+**« *CHOOSE UP TO ONE ENEMY UNIT AT EACH LOCATION* » : UNE DÉSIGNATION PAR LOCATION** (355.13, 141.1.a.1, task-193 —
+`Elder Dragon`). Le nombre de désignations n'est pas borné autrement (`ANY_NUMBER`) ; une candidate à une Location où
+le rang a déjà désigné n'est plus offerte (`TargetRequirement` `#un-par-lieu`, CardAst 2.171 `perLocation`). Mesure :
+[task-193](../../../../../docs/tasks/task-193-le-reliquat-d-unl-3-jouer-hors-du-chemin-les-replacements-et-les-degats.md#mesures).

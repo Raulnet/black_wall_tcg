@@ -207,6 +207,14 @@ changement de zone l'efface. « *Banish this* » est un coût de la source (`Act
 (359.3.f.1), et le rangement de chacune au Trash de son propriétaire (`CardPlacement` `#bannies-avec-moi`). Mesure :
 [task-186](../../../../../docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md#mesures).
 
+<a id="bannir-depuis-une-zone"></a>
+**BANNIR DEPUIS UNE ZONE HORS BOARD, PUIS JOUER CE QU'ON A BANNI EN PAYANT** (427.1, 427.2, 427.3, 108.6, task-193 —
+`Cursed Sarcophagus`). « *Banish all units from your trash* » désigne au Trash du contrôleur (`RiftboundEffectCompiler`
+`#bannir-depuis-une-zone`) ; le Banish cherche la carte dans toute zone et la marque de la source. « *Play a unit
+banished with this. (You must pay its costs.)* » désigne au Bannissement (`TargetZone::Banishment`) la seule carte
+bannie par CETTE source (`TargetRequirement` `#bannie-par-la-source`, `PlayEffectShape` `#bannie-avec-la-source`) et la
+joue depuis là sans aucune remise. Mesure : [task-193](../../../../../docs/tasks/task-193-le-reliquat-d-unl-3-jouer-hors-du-chemin-les-replacements-et-les-degats.md#mesures).
+
 <a id="replace"></a>
 **REMPLACER (438) N'EST PAS BANNIR** (438.4, task-179 — `Green Father`, `Brush`). `Game/Action/Replace` pose un jeton
 de Battlefield à la place d'un lieu sous la MÊME instance (438.1.a) : ce qui visait le lieu le vise encore, les effets
