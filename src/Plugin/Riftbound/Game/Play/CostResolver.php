@@ -977,7 +977,7 @@ final readonly class CostResolver
     private function countedInTrash(Boardgame $game, TargetRequirement $counted, int $controller, CardInstance $source): int
     {
         $count = 0;
-        // 119 (task-194) — « *for each card with my name in your trash* » (`TargetRequirement`
+        // 132.1 (task-194) — « *for each card with my name in your trash* » (`TargetRequirement`
         // `#du-nom-de-la-source`) : le nom de la carte dont on calcule le coût.
         $name = $counted->sharesNameWithSource ? $this->printed->nameOf($source) : null;
 

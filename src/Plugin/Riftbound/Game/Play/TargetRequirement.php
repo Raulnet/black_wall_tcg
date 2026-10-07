@@ -570,7 +570,7 @@ final readonly class TargetRequirement
         public array $anyDomains = [],
         /**
          * <a id="du-nom-de-la-source"></a>
-         * **119 / 366.1 — « *a card with MY NAME in your trash* », « *each card with THIS NAME* »** (task-194,
+         * **132.1 / 366.1 — « *a card with MY NAME in your trash* », « *each card with THIS NAME* »** (task-194,
          * `Shadow Assassin`, `Consuming Curse`) : la candidate porte le NOM de la source — le nom imprimé
          * (`PrintedCharacteristics::nameOf()`), jamais l'identifiant : deux impressions d'une carte ont deux
          * `cardId` et un nom. Une RELATION à la source, lue là où la source est connue (le balayage), la stance
@@ -1202,7 +1202,7 @@ final readonly class TargetRequirement
             $shape['anyTags'] = $this->anyTags;
         }
 
-        // 119 (task-194) — `#du-nom-de-la-source`, absente sauf posée.
+        // 132.1 (task-194) — `#du-nom-de-la-source`, absente sauf posée.
         if ($this->sharesNameWithSource) {
             $shape['sharesNameWithSource'] = true;
         }

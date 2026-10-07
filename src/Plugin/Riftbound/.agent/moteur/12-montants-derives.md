@@ -264,3 +264,15 @@ type. Mesure : [task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de
 toute, chacun une fois, relus à l'exécution. Sur un COÛT (`Daisy!`, 356.4.b, task-186) c'est la même lecture
 (`CostModifier` `#la-couverture-des-tags`, relue par `CostResolver` à chaque calcul). Mesure : [task-180](../../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures),
 [task-186](../../../../../docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md#mesures).
+
+<a id="les-degats-marques-dune-cible"></a>
+**« *DEAL DAMAGE TO A UNIT EQUAL TO THE DAMAGE MARKED ON IT* » LIT SA PROPRE CIBLE** (417.1.b, 417.1.c, 355.15,
+task-194 — `Morgana, Vindictive`). `DerivedStat::MarkedDamage`, sur le rang du pas lui-même (`RiftboundEffectCompiler`
+`#sa-propre-cible`, `DerivedAmountShape` `#les-degats-marques`), lu à l'exécution ; une cible partie du Board ignore
+l'instruction (359.3.f.2.a). Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
+
+<a id="le-bonus-du-sort"></a>
+**« *THIS DEALS 1 BONUS DAMAGE FOR EACH CARD WITH THIS NAME IN YOUR TRASH* » EST LE BONUS DU DEAL D'AVANT** (713,
+715.1, 715.2, 437.1.a.1, task-194 — `Consuming Curse`). Un montant dérivé porté par le pas `deal_damage` (`EffectStep`
+`#son-bonus-de-degats`), compté au Deal par le balayage qui lit une zone, ajouté par cible au Bonus des sources du Board
+(`EffectExecutor` `#le-bonus-du-sort`). Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).

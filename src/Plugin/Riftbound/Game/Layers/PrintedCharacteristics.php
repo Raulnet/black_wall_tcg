@@ -346,7 +346,7 @@ interface PrintedCharacteristics
      * **815.1.c / 826.4 — les mots-clefs d'ASSIGNATION que la passive de cette carte fait ignorer à son
      * contrôleur** (`Dune Surfer`, task-194, {@see \App\Plugin\Riftbound\Service\GameSetup\IgnoreAssignmentKeywordShape}),
      * chacun avec sa portée : `true` quand la passive ne vaut qu'au lieu de sa source (« *here* »). Clefée sur le
-     * `cardId` (119) ; vide quand la forme ne se lit pas — le côté sûr : la contrainte de la 465.2.c.6 tient.
+     * `cardId` (la définition de carte) ; vide quand la forme ne se lit pas — le côté sûr : la contrainte de la 465.2.c.6 tient.
      * Lue par {@see LayersResolver::ignoresAssignmentKeyword()}.
      *
      * @return list<array{0: AssignmentKeyword, 1: bool}>
@@ -518,7 +518,7 @@ interface PrintedCharacteristics
 
     /**
      * <a id="le-nom"></a>
-     * **119 — le NOM imprimé de cette carte** (task-194, `TargetRequirement` `#du-nom-de-la-source`) : « *a card
+     * **132.1 — le NOM imprimé de cette carte** (task-194, `TargetRequirement` `#du-nom-de-la-source`) : « *a card
      * with my name* » compare deux noms, jamais deux `cardId` — deux impressions d'une carte en ont deux. `null`
      * pour une carte inconnue (un token sans définition au corpus), qui ne partage le nom de personne.
      */

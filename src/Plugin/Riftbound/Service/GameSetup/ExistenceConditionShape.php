@@ -284,7 +284,7 @@ final class ExistenceConditionShape
 
     /**
      * <a id="ton-trash"></a>
-     * **108.2.d / 119 — « *if you have a card with my name in your trash* »** (`Shadow Assassin`, task-194) : une
+     * **108.2.d / 132.1 — « *if you have a card with my name in your trash* »** (`Shadow Assassin`, task-194) : une
      * PRÉSENCE dans le Trash du contrôleur (740.1.a — « *your* »), la seule zone hors Board qu'une existence balaie.
      * Rend `null` quand la zone n'est pas un Trash. Seuls trois critères se lisent sur une carte au Trash — une
      * classification, le camp AMI (la zone le dit déjà, 108.2.d : personne ne contrôle une carte au Trash) et le

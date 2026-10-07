@@ -337,3 +337,10 @@ task-181 — `Scuttle Crab`) : la onzième charge d'une entrée retardée (`Dela
 `#regarder-les-cartes-cachees`), posée sur le contrôleur ; `RiftboundBattlefieldView` `#lire-par-permission` sert alors
 `facedown.cards` de chaque Facedown Zone à ce siège. « *their* » n'est pas porté par l'artefact : en Duel, l'adversaire
 choisi est le seul. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
+
+<a id="ne-pas-etre-jouee"></a>
+**« *I CAN'T BE PLAYED ON YOUR FIRST, SECOND, OR THIRD TURNS* » EST UNE PASSIVE LUE DEPUIS LA MAIN** (366.1, 115.1.c,
+task-194 — `Ol' Poro`). `PassivePermission::BePlayed` (`#etre-jouee`), bornée par `PassiveRestriction::$untilOwnTurn`
+(ordinal 4) et lue par `PlayPermissions::forbids()` : aucune Location n'est ouverte tant que le siège qui joue n'a pas
+commencé son quatrième tour (`Boardgame::turnsStartedBy()`, avec l'écart du tour additionnel qu'elle nomme). Mesure :
+[task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).

@@ -385,3 +385,25 @@ schéma 1.82, [ADR 0117](../../../../../docs/adr/0117-schema-1-82-le-lieu-du-tue
 génératrice (`RiftboundEffectCompiler` `#la-capacite-liee`) — la fenêtre dure tant que l'objet reste banni (`DelayedWindow`
 `#tant-quelle-reste-bannie`), le fait est celui d'un adversaire (`DelayedInstruction` `#par-un-adversaire`), et l'objet
 rentre en main depuis le Bannissement. La capacité liée elle-même n'écoute rien (`inscribed`). Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
+
+<a id="le-prevent-permanent"></a>
+**« *WHILE YOU CONTROL 7 OR MORE RUNES, PREVENT ALL DAMAGE THAT ENEMY SPELLS AND ABILITIES WOULD DEAL TO ME* » EST UN
+PREVENT PERMANENT** (437.1.b, 437.1.b.1.b, 437.4, 364.3.a, 417.6, task-194 — `Esteemed Hierophant`). Aucune entrée n'est
+posée ni consommée : la passive de l'unité blessée est relue à chaque dégât (`SpellDamagePreventionShape`,
+`PrintedCharacteristics` `#le-prevent-permanent-imprime`), et rien ne passe quand le dégât vient d'un sort ou d'une
+capacité qu'un ADVERSAIRE contrôle et que la condition tient à cet instant (`DamagePrevention` `#le-prevent-permanent`).
+Le Combat passe (417.6). Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
+
+<a id="ton-trash-a-lentree"></a>
+**« *I ENTER READY IF YOU HAVE A CARD WITH MY NAME IN YOUR TRASH* » EST UNE PRÉSENCE AU TRASH** (369.3, 370.3, 108.2.d,
+132.1, task-194 — `Shadow Assassin`). Le Replacement d'entrée lit une existence dans le Trash du contrôleur
+(`ExistenceConditionShape` `#ton-trash`), comparée par NOM imprimé (`TargetRequirement` `#du-nom-de-la-source`). Mesure :
+[task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
+
+<a id="ignorer-un-mot-clef-a-lassignation"></a>
+**« *YOU IGNORE [TANK] WHILE ASSIGNING COMBAT DAMAGE HERE* » RETIRE UNE CONTRAINTE D'ASSIGNATION** (815.1.b, 815.1.c,
+826.4, 465.2.c.6, task-194 — `Dune Surfer`). Écrite pour tout mot-clef d'assignation (Tank, Backline,
+`IgnoreAssignmentKeywordShape`), relue à chaque assignation pour le siège qui assigne et le Battlefield du Combat
+(`LayersResolver` `#ignorer-a-lassignation`) ; « *here* » est porté par la grammaire depuis CardAst 2.172
+([ADR 0122](../../../../../docs/adr/0122-schema-cardast-2-172-la-portee-dun-mot-clef-ignore.md)). `[Deflect]` (`Heisho`,
+`Decree of Insight`) n'est pas de cette famille et garde son refus. Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).

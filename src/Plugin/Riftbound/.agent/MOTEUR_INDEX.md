@@ -18,13 +18,13 @@
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 20 Ko | ~4904 | 14 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 26 Ko | ~6526 | 26 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 8 Ko | ~2010 | 5 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 33 Ko | ~8290 | 29 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 35 Ko | ~8791 | 32 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 17 Ko | ~4321 | 10 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 38 Ko | ~9402 | 43 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 24 Ko | ~6060 | 23 |
-| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 22 Ko | ~5568 | 22 |
-| [`13-permissions.md`](moteur/13-permissions.md) | 27 Ko | ~6766 | 19 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 39 Ko | ~9675 | 45 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 25 Ko | ~6321 | 25 |
+| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 23 Ko | ~5831 | 24 |
+| [`13-permissions.md`](moteur/13-permissions.md) | 28 Ko | ~6916 | 20 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 22 Ko | ~5492 | 18 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7230 | 26 |
@@ -154,6 +154,9 @@
 | `#un-niveau-gagne-une-capacite` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-niveau-gagne-une-capacite) | UN `[Level N]` GAGNE UNE CAPACITÉ ENTIÈRE, PAS SEULEMENT UNE MIGHT | 824.1.b, 824.1, 383.2.c |
 | `#le-lieu-ajoute` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-lieu-ajoute) | « *AS YOU PLAY ME, ADD THE BARON PIT … IF YOU DO, I ENTER THERE* » REMPLACE LA LOCATION D'ENTRÉE | 187, 369, 190.2, 190.3.a.1 |
 | `#la-capacite-liee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#la-capacite-liee) | UNE DELAYED LINKED ABILITY EST INSCRITE PAR SA GÉNÉRATRICE | 390, 390.5, 390.5.c |
+| `#le-prevent-permanent` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-prevent-permanent) | — | 437.1, 437.1.b.1, 437, 364.3, 417, 417.6 |
+| `#ton-trash-a-lentree` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#ton-trash-a-lentree) | « *I ENTER READY IF YOU HAVE A CARD WITH MY NAME IN YOUR TRASH* » EST UNE PRÉSENCE AU TRASH | 369, 370, 108.2, 132 |
+| `#ignorer-un-mot-clef-a-lassignation` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#ignorer-un-mot-clef-a-lassignation) | « *YOU IGNORE [TANK] WHILE ASSIGNING COMBAT DAMAGE HERE* » RETIRE UNE CONTRAINTE D'ASSIGNATION | 815.1, 826, 465.2.c |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 421, 811.1.c.1, 811.1.c.2, 429.2, 107.3.a, 811.1.b, 402.3, 310, 421.2.a, 107.3.c, 107.3.b, 811.5 (+12) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.2.a, 355.15, 355.9.a.2, 355.9.a |
@@ -215,6 +218,8 @@
 | `#la-liaison-de-pas` | [`10-ciblage.md`](moteur/10-ciblage.md#la-liaison-de-pas) | UN PAS LIT CE QU'UN PAS ANTÉRIEUR A DÉSIGNÉ SANS EN FAIRE UNE CIBLE PAR LA LIAISON DE PAS | 355.10, 357, 424 |
 | `#la-cible-et-son-cout` | [`10-ciblage.md`](moteur/10-ciblage.md#la-cible-et-son-cout) | LA CIBLE ET L'OBJET DU COÛT SE BORNENT L'UN PAR L'AUTRE | 355, 357.2 |
 | `#un-par-lieu` | [`10-ciblage.md`](moteur/10-ciblage.md#un-par-lieu) | « *CHOOSE UP TO ONE ENEMY UNIT AT EACH LOCATION* » : UNE DÉSIGNATION PAR LOCATION | 355, 141.1.a |
+| `#un-filtre-de-domaine` | [`10-ciblage.md`](moteur/10-ciblage.md#un-filtre-de-domaine) | « *AN ENEMY CALM UNIT* » FILTRE PAR DOMAINE | 164 |
+| `#le-nom-de-la-source` | [`10-ciblage.md`](moteur/10-ciblage.md#le-nom-de-la-source) | « *A CARD WITH MY NAME* » COMPARE DEUX NOMS IMPRIMÉS | 132 |
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-carte-face-cachee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-face-cachee) | ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE | 107.3, 107.3.e, 190.2, 107.3.c, 107.3.f |
 | `#une-condition-se-compose` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-se-compose) | ET UNE CONDITION SE COMPOSE — `not`, `and`, `or` | 364.3.a, 323.2, 740.2.a, 476 |
@@ -238,6 +243,8 @@
 | `#pas-mort-seul` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#pas-mort-seul) | « *IF I DIDN'T DIE ALONE* » SE LIT SUR LA NOTE PRISE À LA MORT | 808.1.d, 740.2 |
 | `#attaquer-avec-une-autre` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#attaquer-avec-une-autre) | « *WHILE I'M ATTACKING WITH ANOTHER UNIT* » EST UNE CONDITION LUE, ET LA PORTÉE `self` ENTRE AVEC ELLE | 364.3, 464.2 |
 | `#chacun-des-siens` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#chacun-des-siens) | « *EACH PLAYER / EACH OPPONENT / THE DEFENDER MUST KILL ONE OF THEIR UNITS* » EST ACCOMPLI PAR LE SIÈGE NOMMÉ | 411, 355.10, 303.2 |
+| `#des-degats-recus-ce-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#des-degats-recus-ce-tour) | « *IF I HAVEN'T BEEN DEALT DAMAGE THIS TURN* » SE LIT AU REGISTRE DU TOUR | 417, 417.1.e, 437 |
+| `#letat-de-la-source-dans-la-condition` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#letat-de-la-source-dans-la-condition) | « *AT THE END OF YOUR TURN, IF I'M AT A BATTLEFIELD, …* » : LE « IF » EST DANS LA TRIGGER CONDITION | 383.2.a.1, 317.1 |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 477.3.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 416, 108.2, 416.6, 476 |
 | `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 424.1.a.2, 416 |
@@ -260,6 +267,8 @@
 | `#les-autres-battlefields` | [`12-montants-derives.md`](moteur/12-montants-derives.md#les-autres-battlefields) | « *DRAW 1 FOR EACH OTHER BATTLEFIELD YOU OR ALLIES CONTROL* » EST UN FAIT DU JOUEUR | 190, 483.2 |
 | `#tous-les-battlefields` | [`12-montants-derives.md`](moteur/12-montants-derives.md#tous-les-battlefields) | « *FOR EACH BATTLEFIELD YOU CONTROL* » | 190 |
 | `#la-couverture-des-tags` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-couverture-des-tags) | « *FOR EACH OF THE FOLLOWING TAGS AMONG YOUR UNITS* » COMPTE DES TAGS, PAS DES UNITÉS | 355, 150, 356.4 |
+| `#les-degats-marques-dune-cible` | [`12-montants-derives.md`](moteur/12-montants-derives.md#les-degats-marques-dune-cible) | « *DEAL DAMAGE TO A UNIT EQUAL TO THE DAMAGE MARKED ON IT* » LIT SA PROPRE CIBLE | 417.1, 355, 359.3.f.2.a |
+| `#le-bonus-du-sort` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-bonus-du-sort) | « *THIS DEALS 1 BONUS DAMAGE FOR EACH CARD WITH THIS NAME IN YOUR TRASH* » EST LE BONUS DU DEAL D'AVANT | 715, 437.1.a |
 | `#la-permission-retiree` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-retiree) | UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect` | 477.3, 477.2, 810.1.c.1, 144, 449, 420.2.a, 317.2.c, 423.1.a.2, 810.2, 425.1, 377.2, 359.3.d (+2) |
 | `#une-passive-qui-interdit` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-qui-interdit) | ET UNE PASSIVE AUSSI, sans rien stocker | 054, 757, 758, 144.4, 359.3.e.6, 363, 317.2.c |
 | `#le-here-dun-lieu-cible-aussi` | [`13-permissions.md`](moteur/13-permissions.md#le-here-dun-lieu-cible-aussi) | ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118 | 118, 359.3.f.1, 355, 383.3.a.2, 420.2.a, 359.3.e.6, 465.2.a, 355.2.a, 054.2, 415, 824.1.c, 355.2 (+1) |
@@ -279,6 +288,7 @@
 | `#le-facteur-des-attaches` | [`13-permissions.md`](moteur/13-permissions.md#le-facteur-des-attaches) | « *EACH EQUIPMENT ATTACHED TO ME GIVES DOUBLE ITS BASE MIGHT BONUS* » EST UN FACTEUR SUR UN TERME | 137, 477.3, 718, 432 |
 | `#ne-pas-marquer-ici` | [`13-permissions.md`](moteur/13-permissions.md#ne-pas-marquer-ici) | « *PLAYERS CAN'T SCORE HERE UNTIL THEIR THIRD TURN* » EST UN SCORE RETIRÉ À UN LIEU, PAR JOUEUR | 471, 115.1, 470, 383.4.c.2, 383.4.d.2.c |
 | `#regarder-les-cartes-cachees` | [`13-permissions.md`](moteur/13-permissions.md#regarder-les-cartes-cachees) | « *YOU CAN LOOK AT THEIR FACEDOWN CARDS THIS TURN* » EST UNE PERMISSION DE LECTURE POUR LE TOUR | 128, 129 |
+| `#ne-pas-etre-jouee` | [`13-permissions.md`](moteur/13-permissions.md#ne-pas-etre-jouee) | « *I CAN'T BE PLAYED ON YOUR FIRST, SECOND, OR THIRD TURNS* » EST UNE PASSIVE LUE DEPUIS LA MAIN | 366, 115.1 |
 | `#la-seule-unite-gear` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#la-seule-unite-gear) | UNE carte du corpus est `unit` ET `gear` | 166, 359.2.d, 149.3 |
 | `#executer-n-fois` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#executer-n-fois) | EXÉCUTER N FOIS SE DÉROULE À LA COMPILATION, et l'exécuteur ne gagne aucune boucle | 135.2.b, 820.1.d, 820.1.c.1, 820.2.a, 805.1.a, 820.1.c, 805, 820, 357.2 |
 | `#le-cout-additionnel-dune-carte` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#le-cout-additionnel-dune-carte) | UN COÛT ADDITIONNEL PEUT ÊTRE ÉCRIT PAR LA CARTE, ET IL A DEUX MOITIÉS | 356, 357.2, 356.4.f.1, 805, 820, 355.1.a, 356.7, 403.1.a, 356.2, 356.1, 356.6, 356.4 (+3) |

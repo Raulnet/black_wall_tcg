@@ -129,7 +129,7 @@ final readonly class BoardPopulation
                 continue;
             }
 
-            // 119 (task-194) — « *a card with my name* » : une RELATION à la source, la même stance
+            // 132.1 (task-194) — « *a card with my name* » : une RELATION à la source, la même stance
             // ({@see TargetRequirement} `#du-nom-de-la-source`).
             if ($requirement->sharesNameWithSource && !$this->sharesNameWith($game, $candidate, $subject)) {
                 continue;
@@ -200,7 +200,7 @@ final readonly class BoardPopulation
         return $candidates;
     }
 
-    /** 119 (task-194) — la candidate porte-t-elle le nom imprimé de `$subject` ? Une source sans nom n'en partage aucun. */
+    /** 132.1 (task-194) — la candidate porte-t-elle le nom imprimé de `$subject` ? Une source sans nom n'en partage aucun. */
     private function sharesNameWith(Boardgame $game, CardInstance $candidate, ?string $subject): bool
     {
         $source = $subject === null ? null : $game->findCard($subject);

@@ -651,7 +651,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
             ));
         }
 
-        // 119 (task-194) — « *a card with my name* » ({@see TargetRequirement} `#du-nom-de-la-source`).
+        // 132.1 (task-194) — « *a card with my name* » ({@see TargetRequirement} `#du-nom-de-la-source`).
         if ($requirement->sharesNameWithSource) {
             $source = $sourceInstanceId === null ? null : $board->findCard($sourceInstanceId);
             $name = $source === null ? null : $this->printed->nameOf($source);

@@ -246,7 +246,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return $this->domainsByCardId[$card->cardId] ?? [];
     }
 
-    /** 119 (task-194) — un scénario JSON ne déclare aucun nom : personne ne partage celui de personne. */
+    /** 132.1 (task-194) — un scénario JSON ne déclare aucun nom : personne ne partage celui de personne. */
     public function nameOf(CardInstance $card): ?string
     {
         return null;

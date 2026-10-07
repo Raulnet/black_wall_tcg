@@ -159,7 +159,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, list<string>> 163 — les domaines imprimés, un accès par `cardId`. */
     private array $domainCache = [];
 
-    /** @var array<string, string|null> 119 (task-194) — le nom imprimé par `cardId` (`#le-nom`). */
+    /** @var array<string, string|null> 132.1 (task-194) — le nom imprimé par `cardId` (`#le-nom`). */
     private array $nameCache = [];
 
     /** @var array<string, CardCost> 356 — le coût imprimé, un accès par `cardId` et pas par instance. */
@@ -968,7 +968,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     }
 
     /** `PrintedCharacteristics` `#les-domaines` — la table `card_domains`, en `originId`. */
-    /** 119 (task-194) — `PrintedCharacteristics` `#le-nom`, lu sur l'entité de la carte. */
+    /** 132.1 (task-194) — `PrintedCharacteristics` `#le-nom`, lu sur l'entité de la carte. */
     public function nameOf(CardInstance $card): ?string
     {
         if (!array_key_exists($card->cardId, $this->nameCache)) {

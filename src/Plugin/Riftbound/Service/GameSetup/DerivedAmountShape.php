@@ -730,7 +730,7 @@ final class DerivedAmountShape
         // with my name in your trash* », `Shadowblade Lurker`) n'était dans aucune des deux, donc
         // il passait sans être lu — un compte de tout le Trash, PLUS que la carte, sans une erreur.
         foreach ($filter as $field => $value) {
-            // 119 (task-194) — `sharesNameWithSource` est LU désormais (`TargetRequirement` `#du-nom-de-la-source`),
+            // 132.1 (task-194) — `sharesNameWithSource` est LU désormais (`TargetRequirement` `#du-nom-de-la-source`),
             // par les trois balayages du Trash : `BoardPopulation`, `CostResolver::countedInTrash()` et la vue.
             if (!in_array($field, ['cardTypeIds', 'controller', 'sharesNameWithSource'], true)
                 && $value !== null && $value !== [] && $value !== false

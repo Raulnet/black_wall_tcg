@@ -270,3 +270,15 @@ en `source` (la forme de `Cull the Weak`), `EffectStep` `#les-adversaires-design
 opponent* » et « *the defender* » (en Duel, le Defender est l'adversaire), `#le-controleur-exempte` le retire quand l'étape
 2 dit qu'il a payé (« *If you paid my additional cost, you don't kill a unit this way* »), et « *here* » borne la
 population à la Location de la source (`EachSeatDesignation` `#ici`). Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
+
+<a id="des-degats-recus-ce-tour"></a>
+**« *IF I HAVEN'T BEEN DEALT DAMAGE THIS TURN* » SE LIT AU REGISTRE DU TOUR** (417.1, 417.1.e.1, 437.4, 740, task-194 —
+`Affectionate Poro`). `SourceDamagedThisTurn` cherche un cri `deal_damage` dont l'unité blessée est la source
+(`#au-registre`) — jamais `CardInstance::damage()`, qu'un soin efface ; la négation d'une condition est lue (`Not`).
+Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
+
+<a id="letat-de-la-source-dans-la-condition"></a>
+**« *AT THE END OF YOUR TURN, IF I'M AT A BATTLEFIELD, …* » : LE « IF » EST DANS LA TRIGGER CONDITION** (383.2.a.1 —
+l'exemple que la règle imprime, 317.1.a, task-194 — `Sona, Harmonious`). Un état de la SOURCE en tête de l'effet est
+relevé dans la condition quand l'effet DÉSIGNE (`TriggerEventConditionShape` `#letat-de-la-source`) ; les effets qui ne
+désignent pas restent en branche, écart nommé. Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).

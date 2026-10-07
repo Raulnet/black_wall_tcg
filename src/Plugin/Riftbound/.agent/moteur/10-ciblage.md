@@ -450,3 +450,15 @@ coût se paie à l'étape 4 — la population du coût est bornée par la cible 
 `Elder Dragon`). Le nombre de désignations n'est pas borné autrement (`ANY_NUMBER`) ; une candidate à une Location où
 le rang a déjà désigné n'est plus offerte (`TargetRequirement` `#un-par-lieu`, CardAst 2.171 `perLocation`). Mesure :
 [task-193](../../../../../docs/tasks/task-193-le-reliquat-d-unl-3-jouer-hors-du-chemin-les-replacements-et-les-degats.md#mesures).
+
+<a id="un-filtre-de-domaine"></a>
+**« *AN ENEMY CALM UNIT* » FILTRE PAR DOMAINE** (164.1, task-194 — les Decrees de VEN). Les domaines imprimés de la
+candidate (`PrintedCharacteristics::domainsOf()`), au moins un des demandés (`TargetRequirement` `#lun-de-ces-domaines`),
+lus par la vue de ciblage et par le balayage du Board ; le vocabulaire est fermé aux six domaines des Basic Runes.
+`Decree of Rage`, `Decree of Discord`, `Decree of Unity` entrent ; `Decree of Strength` garde un refus nommé
+(`recycle.source:player`). Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
+
+<a id="le-nom-de-la-source"></a>
+**« *A CARD WITH MY NAME* » COMPARE DEUX NOMS IMPRIMÉS** (132.1, task-194). Une relation à la source, jamais un `cardId` —
+deux impressions ont deux identifiants et un nom (`TargetRequirement` `#du-nom-de-la-source`, `PrintedCharacteristics`
+`#le-nom`) ; lue par la vue, `BoardPopulation` et `CostResolver::countedInTrash()`. Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
