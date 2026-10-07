@@ -58,4 +58,14 @@ enum DelayedWindow: string
      * (`first`).
      */
     case WhileTargetBanished = 'while_target_banished';
+
+    /**
+     * <a id="jusqua-son-usage"></a>
+     * **390.4 — « *your NEXT card costs [2][A][A] less* »** (task-195, schéma 1.86, `Astral Heron`) : une
+     * passive retardée dont la carte n'écrit AUCUNE borne de temps, seulement son usage. Ni la 317.2.c ni un
+     * tour ne la ferment ; elle tombe quand la carte qu'elle remise est jouée (`first`, consommée par
+     * `CostResolver` `#consommer-une-fenetre`). La grammaire l'écrit `scope: null`, et seule la forme d'une
+     * passive de COÛT consommée par la première carte la reçoit (`DelayedAbilityShape` `#sans-borne`).
+     */
+    case UntilConsumed = 'until_consumed';
 }

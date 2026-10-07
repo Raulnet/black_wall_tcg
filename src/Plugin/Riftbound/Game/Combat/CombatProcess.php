@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Turn\ProcedureReplacements;
 use App\Plugin\Riftbound\Game\TurnState;
 
 /**
@@ -91,6 +92,9 @@ final class CombatProcess
         // 437.5 — « *The damage dealt as a result of that assignment will be affected by the Prevent
         // action* » (task-151). `null` : rien n'est prévenu, un plateau monté à la main.
         private readonly ?DamagePrevention $prevention = null,
+        // 369.1 / 468.1 (task-195) — le point d'un Conquer remplacé par une pioche ({@see ProcedureReplacements}
+        // `#piocher-au-lieu-de-scorer`). `null` : rien ne le remplace.
+        private readonly ?ProcedureReplacements $procedures = null,
     ) {
     }
 
@@ -766,7 +770,9 @@ final class CombatProcess
         // Conquer a lieu et crie quand même (383.4.c.2.c, {@see PassivePermission} `#ne-pas-marquer`).
         $scoringForbidden = $this->restrictions->forbidsSeat($game, $seatIndex, PassivePermission::ScorePoints, $battlefieldIndex);
 
-        if (!$finalPointRefused && !$scoringForbidden) {
+        if (!$finalPointRefused && !$scoringForbidden
+            && $this->procedures?->drawsInsteadOfScoring($game, $seatIndex) !== true
+        ) {
             $player->addPoints(1);
         }
 

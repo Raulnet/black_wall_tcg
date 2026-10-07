@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Turn\ProcedureReplacements;
 
 /**
  * Rule 469.2 (Hold) as rule 315.2.b.2 makes it outstanding: "The Turn Player Holds all
@@ -52,6 +53,9 @@ final class ScoreHolds
         // accompli ({@see PassivePermission} `#ne-pas-marquer`). `null` : rien n'est interdit, un
         // plateau monté à la main.
         private readonly ?PermissionRestrictions $restrictions = null,
+        // 369.1 / 468.1 (task-195) — le point d'un Hold remplacé par une pioche ({@see ProcedureReplacements}
+        // `#piocher-au-lieu-de-scorer`). `null` : rien ne le remplace.
+        private readonly ?ProcedureReplacements $procedures = null,
     ) {
     }
 
@@ -79,7 +83,9 @@ final class ScoreHolds
 
             // 471.1 / 383.4.d.2.c — un Score interdit ne gagne rien, et le Hold reste accompli : le
             // Battlefield est scoré (470) et ses Hold Effects partent quand même.
-            if ($this->restrictions?->forbidsSeat($game, $turnPlayerIndex, PassivePermission::ScorePoints, $index) !== true) {
+            if ($this->restrictions?->forbidsSeat($game, $turnPlayerIndex, PassivePermission::ScorePoints, $index) !== true
+                && $this->procedures?->drawsInsteadOfScoring($game, $turnPlayerIndex) !== true
+            ) {
                 $game->player($turnPlayerIndex)->addPoints(self::POINTS_PER_SCORE);
             }
 

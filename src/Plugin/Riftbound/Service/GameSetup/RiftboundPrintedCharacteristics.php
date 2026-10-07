@@ -123,6 +123,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, list<FriendlyGrant>> 363 / 740.1.a — ce que la passive accorde aux amis */
     private array $friendlyCache = [];
 
+    /** @var array<string, list<\App\Plugin\Riftbound\Game\Layers\ProcedureReplacement>> 369.1 — les procédures remplacées */
+    private array $procedureCache = [];
+
     /** @var array<string, list<LevelGrant>> 824.1.b.1 — ce que le `[Level N]` accorde, et sous quel seuil */
     private array $levelCache = [];
 
@@ -409,6 +412,36 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     public function permissionRestrictions(string $cardId): array
     {
         return $this->restrictionCache[$cardId] ??= $this->readRestrictions($cardId);
+    }
+
+    /**
+     * 369.1 / 370.1.b (task-195) — {@see ProcedureReplacementShape}, le lecteur du compilateur ; `[]` pour une
+     * forme qu'il refuse (la carte n'est alors pas jouable).
+     */
+    public function procedureReplacements(string $cardId): array
+    {
+        if (isset($this->procedureCache[$cardId])) {
+            return $this->procedureCache[$cardId];
+        }
+
+        $artifact = $this->cardAst->read($cardId);
+        $replacements = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !ProcedureReplacementShape::reads($ability)) {
+                continue;
+            }
+
+            try {
+                $replacements[] = ProcedureReplacementShape::read($ability);
+            } catch (EffectNotCompilable) {
+                $replacements = [];
+
+                break;
+            }
+        }
+
+        return $this->procedureCache[$cardId] = $replacements;
     }
 
     /**

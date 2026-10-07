@@ -117,6 +117,14 @@ final class TriggerEventConditionShape
             return false;
         }
 
+        // 390.4 / 383.2.a.1 (task-195) — « *When you play your first card each turn, IF I'M AT A BATTLEFIELD,
+        // your next card costs [2][A][A] less* » (`Astral Heron`) : une capacité RETARDÉE ne vit pas dans une
+        // branche (`conditional:then:delayed`) — elle s'inscrit à la résolution. Le second cas où la branche
+        // refuse, donc le second relevé de la même borne.
+        if (($then['kind'] ?? null) === 'delayed') {
+            return true;
+        }
+
         $target = $then['target'] ?? null;
 
         return ($then['kind'] ?? null) === 'action' && is_array($target) && ($target['reference'] ?? null) === null

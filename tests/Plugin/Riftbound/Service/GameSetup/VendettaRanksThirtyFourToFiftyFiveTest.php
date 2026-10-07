@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Action\ScoreHolds;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
+use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
@@ -15,8 +17,10 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
+use App\Plugin\Riftbound\Game\Turn\ProcedureReplacements;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -34,6 +38,16 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
     private const HELM_OF_SUPPRESSION = 'ven-045-166';
 
     private const APPLIED_RESEARCHERS = 'ven-055-166';
+
+    private const SANDSTONE_CHIMERA = 'ven-036-166';
+
+    private const CRUMBLING_SANDS = 'ven-039-166';
+
+    private const DECREE_OF_FOCUS = 'ven-040-166';
+
+    private const ASTRAL_HERON = 'ven-044-166';
+
+    private const OTTERPUS = 'ven-053-166';
 
     /** `Acceptable Losses` — un sort sans domaine imprimé de Power. */
     private const SPELL = 'ogn-179-298';
@@ -186,6 +200,114 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:plain'], sourceInstanceId: 'p0:barbara');
         self::assertSame(ZoneId::Trash, $plain->zone(), 'rule 428 : « Otherwise, kill it »');
+    }
+
+    /**
+     * 390.4 / 383.2.a.1 — « *When you play your first card each turn, if I'm at a battlefield, your next card
+     * costs [2][A][A] less.* » : une remise retardée sans borne de temps, consommée par la carte qu'elle remise.
+     */
+    public function test_astral_heron_discounts_your_next_card_until_it_is_played(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::ASTRAL_HERON)->isExecutable);
+        $effect = $this->compiler()->compileAt(new EffectAddress(self::ASTRAL_HERON, AbilitySection::RulesText, 0))->effect;
+        self::assertNotNull($effect);
+        self::assertCount(1, $effect->steps, 'rule 383.2.a.1 : la condition est relevée dans la Trigger Condition');
+        $delayed = $effect->steps[0]->effect;
+        self::assertInstanceOf(DelayedInstruction::class, $delayed);
+        self::assertSame(DelayedWindow::UntilConsumed, $delayed->window, 'rule 390.4 : jusqu\'à son usage');
+
+        $board = $this->board();
+        $board->battlefields()[0]->units->add(new CardInstance('p0:heron', self::ASTRAL_HERON, 0, 0, ZoneId::BattlefieldZone));
+        $this->executor()->execute($board, 0, $effect, [], sourceInstanceId: 'p0:heron');
+        self::assertCount(1, $board->delayedAbilities());
+
+        self::assertSame([], $board->expireDelayedAbilities(), 'rule 317.2.c : pas une remise « this turn »');
+
+        $unit = new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Hand);
+        $board->player(0)->hand->add($unit);
+        $costs = $this->service(CostResolver::class);
+        $total = $costs->totalFor($board, 0, new CardCost(5, 0, [], 2), $unit, playedFrom: ZoneId::Hand);
+        self::assertSame(3, $total->energy, '[2] de moins');
+        self::assertSame(0, $total->anyPower, '[A][A] de moins');
+
+        $enemy = new CardInstance('p1:unit', self::VANILLA, 1, 1, ZoneId::Hand);
+        $board->player(1)->hand->add($enemy);
+        self::assertSame(5, $costs->totalFor($board, 1, new CardCost(5, 0), $enemy, playedFrom: ZoneId::Hand)->energy, '« YOUR next card »');
+
+        $costs->consumeDelayedDiscounts($board, 0, $unit, ZoneId::Hand);
+        self::assertSame([], $board->delayedAbilities(), 'rule 390.4 : consommée par la carte remisée');
+    }
+
+    /**
+     * 369.1 / 315.3.b — « *While I'm at a battlefield, players only channel 1 rune at the start of their Channel
+     * Phase.* » : la tâche de phase remplacée, pour les DEUX joueurs, tant que la source est à un battlefield.
+     */
+    public function test_sandstone_chimera_makes_every_player_channel_one_rune_while_at_a_battlefield(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::SANDSTONE_CHIMERA)->isExecutable);
+
+        $board = $this->board();
+        $chimera = new CardInstance('p0:chimera', self::SANDSTONE_CHIMERA, 0, 0, ZoneId::Base);
+        $board->player(0)->base->add($chimera);
+        $procedures = $this->service(ProcedureReplacements::class);
+        self::assertSame(2, $procedures->channelCount($board, 0, 2), 'à la base : rien ne change');
+
+        $board->player(0)->base->remove('p0:chimera');
+        $board->battlefields()[0]->units->add($chimera);
+        self::assertSame(1, $procedures->channelCount($board, 0, 2), 'rule 315.3.b remplacée');
+        self::assertSame(1, $procedures->channelCount($board, 1, 2), '« players » : l\'adversaire aussi');
+    }
+
+    /**
+     * 369.1 / 468.1 / 115.1.c — « *If a player would score 1 point from conquering or holding during their first
+     * or second turn, they draw 1 instead.* » : le point du Hold devient une pioche, sur les deux premiers tours.
+     */
+    public function test_otterpus_turns_an_early_hold_into_a_draw(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::OTTERPUS)->isExecutable);
+
+        $board = $this->board();
+        $board->player(1)->base->add(new CardInstance('p1:otterpus', self::OTTERPUS, 1, 1, ZoneId::Base));
+        $board->player(0)->mainDeck->add(new CardInstance('p0:top', self::VANILLA, 0, 0, ZoneId::MainDeck));
+        $board->battlefields()[0]->setController(0);
+        $holds = $this->service(ScoreHolds::class);
+
+        $holds->forTurnPlayer($board);
+        self::assertSame(0, $board->player(0)->points(), 'rule 468.1 remplacée : aucun point');
+        self::assertCount(1, $board->player(0)->hand->cards(), '« they draw 1 instead »');
+
+        for ($turn = 0; $turn < 4; ++$turn) {
+            $board->advanceToNextTurn();
+        }
+
+        self::assertSame(3, $board->turnsStartedBy(0));
+        $holds->forTurnPlayer($board);
+        self::assertSame(1, $board->player(0)->points(), 'rule 115.1.c : au troisième tour, le point');
+    }
+
+    /**
+     * 425.1 / 419.4.b — « *Counter a spell if an opponent has played ANOTHER spell this turn.* » : la grammaire ne
+     * garde pas « another » (le sort contré est finalisé, donc compté), et la carte garde son refus nommé.
+     * 355.5 / 459 — `Decree of Focus` : la restriction de la cible n'est pas écrite (`unrecordedRestriction`).
+     */
+    public function test_crumbling_sands_and_decree_of_focus_keep_their_named_refusals(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $sands = $this->compiler()->compile(self::CRUMBLING_SANDS);
+        self::assertFalse($sands->isExecutable);
+        self::assertSame(EffectCompilationRefusal::UnsupportedNode, $sands->refusal);
+        self::assertSame('conditional:event_occurred:card_played', $sands->detail);
+
+        $focus = $this->compiler()->compile(self::DECREE_OF_FOCUS);
+        self::assertFalse($focus->isExecutable);
+        self::assertSame('choose:unrecorded_restriction', $focus->detail);
     }
 
     private function board(): Boardgame

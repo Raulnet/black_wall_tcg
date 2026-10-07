@@ -1347,8 +1347,14 @@ final class Boardgame implements \JsonSerializable
      * « ***personne n'a marqué ces dégâts, aucun dégât n'est doublé*** », lecture EXACTE : le compilateur refusait
      * les deux cartes, et aucune passive lue alors ne demandait la provenance. La relecture **LÈVE** sur une
      * provenance qui n'est pas une liste de sièges, et sur une opération inconnue (`ModifierOperation::from()`).
+     *
+     * **1.86** (task-195, [ADR 0123](../../../../docs/adr/0123-schema-1-86-la-remise-jusqua-son-usage.md)) — la
+     * fenêtre de capacité retardée `until_consumed` (390.4, une remise sans borne de temps, consommée par la carte
+     * qu'elle remise, `DelayedWindow` `#jusqua-son-usage` : `Astral Heron`). Un payload 1.85 se lit « ***aucune
+     * remise n'attend son usage*** », lecture EXACTE : le compilateur refusait la carte (`delayed:scope:none`). La
+     * relecture **LÈVE** sur une fenêtre inconnue (`DelayedWindow::from()`).
      */
-    public const SCHEMA_VERSION = '1.85';
+    public const SCHEMA_VERSION = '1.86';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

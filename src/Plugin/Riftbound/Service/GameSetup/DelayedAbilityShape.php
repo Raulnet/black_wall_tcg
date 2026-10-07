@@ -84,6 +84,9 @@ final class DelayedAbilityShape
     /** L'événement d'une passive retardée — voir `#passive-ou-declencheur`. */
     private const PASSIVE_EVENT = 'card_played';
 
+    /** 419 — les cartes qui se JOUENT (« *your next card* », `#sans-borne`). */
+    private const PLAYED_CARD_TYPES = ['unit', 'gear', 'spell'];
+
     /** 179 — la condition nommée « est un token », la seule négation lue (`#sans-les-tokens`). */
     private const IS_TOKEN = 'is_token';
 
@@ -124,7 +127,7 @@ final class DelayedAbilityShape
             return self::nested($node, $compileApplied);
         }
 
-        $window = self::window($node['scope'] ?? null);
+        $window = self::unboundedCostWindow($node) ?? self::window($node['scope'] ?? null);
         $quantifier = self::quantifier($node['quantifier'] ?? null);
         $event = $node['eventId'] ?? null;
         $applied = $node['appliedEffect'] ?? null;
@@ -159,6 +162,13 @@ final class DelayedAbilityShape
 
             if ($excludesTokens) {
                 $filter['lacksNamedConditions'] = [];
+            }
+
+            // 419 (task-195) — « *your next CARD* » (`Astral Heron`) : aucun type écrit, et ce qui se
+            // JOUE est une unité, un gear ou un sort. Lu pour une remise de coût seulement, la seule
+            // charge utile qu'une carte quelconque puisse recevoir (`#sans-borne`).
+            if ($kind === 'cost_modifier' && is_array($filter) && ($filter['cardTypeIds'] ?? []) === []) {
+                $filter['cardTypeIds'] = self::PLAYED_CARD_TYPES;
             }
 
             $applies = self::applies($filter);
@@ -451,6 +461,29 @@ final class DelayedAbilityShape
         }
 
         return DelayedWindow::tryFrom($scope) ?? throw self::refuse('scope:'.$scope);
+    }
+
+    /**
+     * <a id="sans-borne"></a>
+     * **390.4 — une remise retardée qui n'a d'autre borne que son usage** (task-195, `Astral Heron` : « *your
+     * next card costs [2][A][A] less* »), ou `null`. La forme exacte : aucune fenêtre écrite, la PREMIÈRE
+     * carte jouée (`first` sur `card_played`), une charge utile de coût, aucun remplacement. Toute autre
+     * fenêtre non dite garde son refus (`delayed:scope:none`) — lui donner le tour la ferait durer moins que
+     * la carte, la laisser ouverte ailleurs la ferait durer plus.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function unboundedCostWindow(array $node): ?DelayedWindow
+    {
+        $applied = $node['appliedEffect'] ?? null;
+
+        return ($node['scope'] ?? null) === null
+            && ($node['quantifier'] ?? null) === DelayedQuantifier::First->value
+            && ($node['eventId'] ?? null) === self::PASSIVE_EVENT
+            && ($node['replacesEvent'] ?? null) !== true
+            && is_array($applied) && ($applied['kind'] ?? null) === 'cost_modifier'
+                ? DelayedWindow::UntilConsumed
+                : null;
     }
 
     /** @throws EffectNotCompilable */

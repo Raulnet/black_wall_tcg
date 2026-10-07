@@ -256,6 +256,15 @@ interface PrintedCharacteristics
     public function permissionRestrictions(string $cardId): array;
 
     /**
+     * **369.1 / 370.1.b — les procédures du jeu que la passive de cette carte REMPLACE** (task-195,
+     * {@see ProcedureReplacement} `#une-procedure-remplacee`), `[]` pour une carte qui n'en remplace aucune ou
+     * dont la forme ne se lit pas — ne rien remplacer est le côté sûr, la carte étant refusée par ailleurs.
+     *
+     * @return list<ProcedureReplacement>
+     */
+    public function procedureReplacements(string $cardId): array;
+
+    /**
      * <a id="ce-quelle-accorde"></a>
      * **363 / 355.2.b / 144.4 — ce que la passive de cette carte ACCORDE, et à qui.**
      *

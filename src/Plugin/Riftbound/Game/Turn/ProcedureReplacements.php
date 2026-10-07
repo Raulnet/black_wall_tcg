@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Turn;
+
+use App\Plugin\Riftbound\Game\Action\Draw;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\ProcedureReplacement;
+use App\Plugin\Riftbound\Game\Layers\ReplacedProcedure;
+
+/**
+ * **369.1 / 370.1.b — le site unique où une procédure du jeu se voit remplacée par une passive du Board**
+ * (task-195, `ProcedureReplacement` `#une-procedure-remplacee`).
+ *
+ * Il lit les passives des objets du Board des DEUX joueurs (107 — « *players* », « *a player* ») au moment de la
+ * procédure, et applique la valeur : `Game/` applique, il ne lit jamais le corpus (ADR 0065). Les trois sites
+ * qui l'appellent — la Channel Phase, le Hold, le Conquer — ne savent rien d'une carte.
+ */
+final class ProcedureReplacements
+{
+    public function __construct(
+        private readonly PrintedCharacteristics $printed,
+        private readonly Draw $draw,
+    ) {
+    }
+
+    /**
+     * <a id="channeler-moins"></a>
+     * **315.3.b remplacée — combien de runes ce siège channele** à la place de `$perTurn`. Deux passives qui
+     * remplacent la même tâche donnent le plus petit nombre (aucune carte n'en monte deux : la plus restrictive
+     * est le côté sûr). Le surplus de la 485.7 n'est pas ici : il s'ajoute APRÈS, au site (`Boardgame::
+     * runesToChannel()`), parce que la 485.7 nomme une rune « *extra* » et non la tâche.
+     */
+    public function channelCount(Boardgame $game, int $seatIndex, int $perTurn): int
+    {
+        $count = $perTurn;
+
+        foreach ($this->active($game, ReplacedProcedure::ChannelRunes, $seatIndex) as $replacement) {
+            $count = min($count, $replacement->amount);
+        }
+
+        return $count;
+    }
+
+    /**
+     * <a id="piocher-au-lieu-de-scorer"></a>
+     * **468.1 / 471.2 remplacé — « *If a player would score 1 point from conquering or holding …, they draw 1
+     * instead* »** : `true` quand le point de ce Score devient une pioche, que cette méthode ACCOMPLIT (413) ;
+     * `false` quand rien ne le remplace et que l'appelant ajoute le point. L'appelant ne la pose qu'à un point
+     * qui serait réellement scoré — un Score interdit (054.1) ou un Final Point refusé (471.1.b) ne scorerait
+     * rien, donc rien ne se remplace.
+     */
+    public function drawsInsteadOfScoring(Boardgame $game, int $seatIndex): bool
+    {
+        $draws = null;
+
+        foreach ($this->active($game, ReplacedProcedure::ScoreFromConquerOrHold, $seatIndex) as $replacement) {
+            $draws = max($draws ?? 0, $replacement->amount);
+        }
+
+        if ($draws === null) {
+            return false;
+        }
+
+        $this->draw->fromMainDeck($game, $game->player($seatIndex), $draws);
+
+        return true;
+    }
+
+    /**
+     * Les remplacements de cette procédure qui valent pour ce siège, maintenant.
+     *
+     * @return list<ProcedureReplacement>
+     */
+    private function active(Boardgame $game, ReplacedProcedure $procedure, int $seatIndex): array
+    {
+        $active = [];
+
+        foreach ($this->boardObjects($game) as $source) {
+            foreach ($this->printed->procedureReplacements($source->cardId) as $replacement) {
+                if ($replacement->procedure !== $procedure) {
+                    continue;
+                }
+
+                // 131.4 — « *While I'm at a battlefield* » : relu sur la SOURCE.
+                if ($replacement->condition !== null
+                    && !$replacement->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId)
+                ) {
+                    continue;
+                }
+
+                // 115.1.c — « *during THEIR first or second turn* » : le tour du joueur qui accomplit.
+                if ($replacement->untilOwnTurn !== null && ($game->turnPlayerIndex() !== $seatIndex
+                    || $game->turnsStartedBy($seatIndex) >= $replacement->untilOwnTurn)
+                ) {
+                    continue;
+                }
+
+                $active[] = $replacement;
+            }
+        }
+
+        return $active;
+    }
+
+    /**
+     * 107 — les objets du Board : les deux Bases, les Legends, les cartons de Battlefield et leurs unités.
+     *
+     * @return list<CardInstance>
+     */
+    private function boardObjects(Boardgame $game): array
+    {
+        $objects = [];
+
+        foreach ($game->players() as $player) {
+            $objects = [...$objects, ...$player->base->cards(), ...$player->legendZone->cards()];
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            $objects = [...$objects, $battlefield->card, ...$battlefield->units->cards()];
+        }
+
+        return $objects;
+    }
+}

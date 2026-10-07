@@ -2552,6 +2552,14 @@ final readonly class RiftboundEffectCompiler
                 return [];
             }
 
+            // 369.1 / 468.1 (task-195) — « *If a player would score 1 point from conquering or holding …, they
+            // draw 1 instead* » : une PROCÉDURE remplacée, relue au site du Score ({@see ProcedureReplacementShape}).
+            if (ProcedureReplacementShape::reads($ability)) {
+                ProcedureReplacementShape::read($ability);
+
+                return [];
+            }
+
             if (!EntryStateShape::reads($ability)) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedAbility,
@@ -2991,6 +2999,14 @@ final readonly class RiftboundEffectCompiler
             // `suppressedKeywordsOf()` relit l'artefact à chaque Beginning Phase.
             if (TriggerSuppressorShape::isSuppressor($ability)) {
                 TriggerSuppressorShape::suppressedIn($ability);
+
+                return null;
+            }
+
+            // 369.1 / 315.3.b (task-195) — « *While I'm at a battlefield, players only channel 1 rune at the start
+            // of their Channel Phase* » : la tâche de phase remplacée ({@see ProcedureReplacementShape}).
+            if (ProcedureReplacementShape::reads($ability)) {
+                ProcedureReplacementShape::read($ability);
 
                 return null;
             }

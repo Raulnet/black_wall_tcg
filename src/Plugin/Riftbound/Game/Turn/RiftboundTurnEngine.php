@@ -72,6 +72,9 @@ final readonly class RiftboundTurnEngine
         private TurnDraw $turnDraw,
         private ExpireTurn $expireTurn,
         private Cleanup $cleanup,
+        // 369.1 / 315.3.b (task-195) — la tâche de la Channel Phase remplacée par une passive du Board
+        // ({@see ProcedureReplacements} `#channeler-moins`). `null` : rien ne la remplace, un plateau monté à la main.
+        private ?ProcedureReplacements $procedures = null,
     ) {
     }
 
@@ -537,7 +540,8 @@ final readonly class RiftboundTurnEngine
      */
     private function channelPhase(Boardgame $game, int $seatIndex): array
     {
-        $count = $game->runesToChannel($seatIndex, self::RUNES_PER_TURN);
+        $perTurn = $this->procedures?->channelCount($game, $seatIndex, self::RUNES_PER_TURN) ?? self::RUNES_PER_TURN;
+        $count = $game->runesToChannel($seatIndex, $perTurn);
         $game->markChannelled($seatIndex);
 
         return [
@@ -546,7 +550,7 @@ final readonly class RiftboundTurnEngine
                 static fn (CardInstance $rune): string => $rune->cardId,
                 $this->channel->fromRuneDeck($game->player($seatIndex), $count),
             ),
-            'extra' => $count > self::RUNES_PER_TURN,
+            'extra' => $count > $perTurn,
         ];
     }
 }
