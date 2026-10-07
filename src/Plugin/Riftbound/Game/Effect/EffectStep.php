@@ -402,7 +402,7 @@ final readonly class EffectStep
          * **« *Move me to an occupied enemy battlefield IF my Might is greater than the total Might of
          * enemy units THERE* »** (`Maduli the Gatekeeper`, task-192, {@see MightAgainstDestination}) :
          * une condition qui lit la destination CHOISIE, donc lue après la réponse et juste avant le Move
-         * (359.3.f.4) — fausse, le Move n'a pas lieu. Il n'a de sens qu'avec `$choosesLocation`.
+         * (359.3.f.2) — fausse, le Move n'a pas lieu. Il n'a de sens qu'avec `$choosesLocation`.
          */
         public ?MightAgainstDestination $destinationGate = null,
         /**
@@ -546,7 +546,7 @@ final readonly class EffectStep
         public ?int $exchangesWithStep = null,
         /**
          * **« *If at least one of them has [Temporary]* »** (task-192) : l'échange n'a lieu que si l'un des
-         * deux objets porte ce mot-clef à l'exécution (359.3.f.4) — imprimé, accordé à durée ou en
+         * deux objets porte ce mot-clef à l'exécution (359.3.f.2) — imprimé, accordé à durée ou en
          * continu ({@see \App\Plugin\Riftbound\Game\Layers\KeywordsResolver::has()}, 816.3). Posé
          * seulement avec `$exchangesWithStep`.
          */

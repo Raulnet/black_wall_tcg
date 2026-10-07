@@ -18,8 +18,8 @@ use App\Plugin\Riftbound\Game\Play\TargetController;
  * greater than the total Might of enemy units there* ».
  *
  * ```
- * 359.3.f.4. Information referenced by an instruction is checked on execution of the referencing
- *            instruction.
+ * 359.3.f.2. Information referenced in an instruction in this way will be checked on execution of the
+ *            instruction. Examples: A player moves Yasuo, Remorseful to an occupied enemy battlefield …
  * 449.1.     The source of the Move will provide details on any restrictions on legality for Destination.
  * ```
  *

@@ -3231,7 +3231,7 @@ final readonly class EffectExecutor
      * **420.1 — deux désignés échangent leurs Locations** (`Smoke and Mirrors`, `EffectStep`
      * `#echanger-deux-designes`) : la forme de `exchangeWithSource()` entre deux objets désignés, les deux
      * Locations lues AVANT le premier Move ; rien ne bouge quand l'un a quitté le Board, qu'ils partagent
-     * la même, ou qu'aucun des deux ne porte le mot-clef exigé (359.3.f.4, lu à l'exécution).
+     * la même, ou qu'aucun des deux ne porte le mot-clef exigé (359.3.f.2, lu à l'exécution).
      */
     private function exchangeTwoDesignated(Boardgame $game, EffectStep $step, ?string $first, ?string $second): void
     {
@@ -3867,7 +3867,7 @@ final readonly class EffectExecutor
         $gate = $effect->steps[$stepIndex]->destinationGate ?? null;
 
         // `EffectStep` `#la-condition-de-la-destination` (task-192) — « *if my Might is greater than the
-        // total Might of enemy units THERE* » : lue sur la case nommée, juste avant le Move (359.3.f.4).
+        // total Might of enemy units THERE* » : lue sur la case nommée, juste avant le Move (359.3.f.2).
         if ($card !== null && $gate !== null && !$gate->holds($game, $this->might, $card, $destination, $seatIndex)) {
             return;
         }

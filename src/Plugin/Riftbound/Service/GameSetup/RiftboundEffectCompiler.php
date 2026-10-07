@@ -8895,7 +8895,7 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
-            // 449.1 / 359.3.f.4 (task-192) — « *Move me to an occupied enemy battlefield if my Might is
+            // 449.1 / 359.3.f.2 (task-192) — « *Move me to an occupied enemy battlefield if my Might is
             // greater than the total Might of enemy units there* » : la condition lit la case NOMMÉE
             // (`#la-condition-lit-la-destination`).
             $gated = $this->destinationGatedMove($node, $bindings, $steps);
@@ -17538,7 +17538,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-condition-lit-la-destination"></a>
-     * **449.1 / 359.3.f.4 — un « *if* » qui lit la destination d'un Move** (`Maduli the Gatekeeper`,
+     * **449.1 / 359.3.f.2 — un « *if* » qui lit la destination d'un Move** (`Maduli the Gatekeeper`,
      * task-192, {@see MightAgainstDestination}), ou `null` quand le `conditional` n'a pas cette forme.
      *
      * La forme : `then` est UN Move à destination choisie liée B, sans `else` ; la condition compare deux

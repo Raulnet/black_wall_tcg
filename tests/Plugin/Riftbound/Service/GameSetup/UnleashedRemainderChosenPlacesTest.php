@@ -127,7 +127,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
     }
 
     /**
-     * 449.1 / 170.11.a / 359.3.f.4 — « *I can't be readied. [Chaos]: Move me to an occupied enemy battlefield if
+     * 449.1 / 170.11.a / 359.3.f.2 — « *I can't be readied. [Chaos]: Move me to an occupied enemy battlefield if
      * my Might is greater than the total Might of enemy units there.* » : la destination est un Battlefield
      * ennemi OCCUPÉ, et la comparaison se lit à la case nommée.
      */
@@ -172,7 +172,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
         $board->battlefields()[0]->units->add(new CardInstance('p1:a', self::VANILLA, 1, 1, ZoneId::BattlefieldZone));
         $board->battlefields()[0]->units->add(new CardInstance('p1:b', self::VANILLA, 1, 1, ZoneId::BattlefieldZone));
         $this->executor()->moveToChosenLocation($board, $effect, 0, [], 'p0:maduli', PlayLocation::battlefield(0), seatIndex: 0);
-        self::assertSame('base:0', $board->locationOf('p0:maduli'), 'rule 359.3.f.4 : « if my Might is greater »');
+        self::assertSame('base:0', $board->locationOf('p0:maduli'), 'rule 359.3.f.2 : « if my Might is greater »');
     }
 
     /**
