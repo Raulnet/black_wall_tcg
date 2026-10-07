@@ -85,7 +85,9 @@ final class PlayEffectShape
         array $bindings = [],
         bool $boundToADesignation = false,
     ): LimitedPlay {
-        $fromBanishment = self::assertPlayableCard($node, $boundEffect, $boundToADesignation);
+        // 427.3 / 108.6 (task-193) — une carte DÉSIGNÉE au Bannissement (`#bannie-avec-la-source`).
+        $fromBanishment = self::assertPlayableCard($node, $boundEffect, $boundToADesignation)
+            || self::zoneOf($node) === TargetZone::Banishment;
         self::assertOrigin($node, $fromBanishment);
         $notedAt = self::notedReductionRank($node, $bindings);
 
@@ -167,6 +169,19 @@ final class PlayEffectShape
             || ($target['reference'] ?? null) !== null || ($target['determiner'] ?? null) !== 'a'
             || ($target['fromAmong'] ?? null) !== null || ($target['zone'] ?? null) !== null
         ) {
+            return $node;
+        }
+
+        // <a id="bannie-avec-la-source"></a>
+        // 427.3 / 108.6 (task-193) — « *Play a unit BANISHED WITH THIS* » (`Cursed Sarcophagus`) : la
+        // clause nomme sa zone par la condition elle-même — une carte bannie est au Bannissement de son
+        // propriétaire (427.2). La population est bornée à ce que la source a banni
+        // ({@see \App\Plugin\Riftbound\Game\Play\TargetRequirement} `#bannie-par-la-source`).
+        $conditions = is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [];
+
+        if (in_array('is_banished_with_me', $conditions, true)) {
+            $node['fromZone'] = ['zoneId' => TargetZone::Banishment->value, 'owner' => ['role' => 'controller']];
+
             return $node;
         }
 

@@ -541,7 +541,19 @@ final readonly class TargetRequirement
          * premier rang par `$colocated` ({@see boundRank()}).
          */
         public ?int $notAtLocationOfStep = null,
+        /**
+         * <a id="bannie-par-la-source"></a>
+         * **427.3 — « *Cards and effects can refer to cards that were banished by the same object* »**
+         * (`Cursed Sarcophagus`, task-193 : « *Play a unit banished with this* ») : la candidate, au
+         * Bannissement, porte la marque `banishedBy` de la SOURCE (`CardInstance` `#banni-par`). Elle
+         * n'a de sens que dans cette zone, ce que le constructeur tient.
+         */
+        public bool $banishedBySource = false,
     ) {
+        if ($banishedBySource && $zone !== TargetZone::Banishment) {
+            throw new \LogicException('Rule 427.3: only a card in Banishment was banished by an object.');
+        }
+
         if ($choosesOnlyStep !== null && $chooses === null) {
             throw new \LogicException('Rule 359.3.e.9.a: "it and no other" bounds what the item chooses.');
         }
@@ -1104,6 +1116,11 @@ final readonly class TargetRequirement
 
         if ($this->chooses !== null) {
             $shape['chooses'] = $this->chooses->describe();
+        }
+
+        // 427.3 (task-193) — absente sauf posée.
+        if ($this->banishedBySource) {
+            $shape['banishedBySource'] = true;
         }
 
         // 359.3.f.1 (task-183) — absente sauf posée.

@@ -49,8 +49,6 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
 
     private const SYNDRA = 'unl-146-219';
 
-    private const CURSED_SARCOPHAGUS = 'unl-148-219';
-
     private const BARON_NASHOR = 'unl-147-219';
 
     /** 187.9 — le Baron Pit, la carte du corpus qui décrit le jeton. */
@@ -326,7 +324,8 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
 
     /**
      * Les textes que la task-184 n'ouvre pas gardent leur refus PAR SON NOM, et chacun dit le
-     * travail qu'il attend. `Maduli the Gatekeeper` entre par la task-192 (`UnleashedRemainderChosenPlacesTest`).
+     * travail qu'il attend. `Maduli the Gatekeeper` entre par la task-192 (`UnleashedRemainderChosenPlacesTest`),
+     * `Cursed Sarcophagus` par la task-193 (`UnleashedRemainderPlayAndDamageTest`).
      */
     public function test_the_texts_left_out_keep_a_named_refusal(): void
     {
@@ -334,7 +333,6 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
 
         foreach ([
             self::SYNDRA => 'grant_keyword:repeat',
-            self::CURSED_SARCOPHAGUS => 'banish.fromZone',
         ] as $cardId => $detail) {
             $compiled = $this->compiler()->compile($cardId);
             self::assertFalse($compiled->isExecutable, $cardId);

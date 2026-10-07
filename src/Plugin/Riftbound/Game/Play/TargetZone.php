@@ -55,6 +55,13 @@ enum TargetZone: string
      */
     case ChampionZone = 'champion_zone';
 
+    /**
+     * 108.6.e — le Bannissement du contrôleur, une zone PUBLIQUE (task-193, `Cursed Sarcophagus` :
+     * « *Play a unit banished with this* », 427.3). La seule clause qui y désigne une carte la borne
+     * à ce que la SOURCE a banni ({@see TargetRequirement} `#bannie-par-la-source`).
+     */
+    case Banishment = 'banishment';
+
     /** 108.7 — les candidates de cette zone sont-elles de l'Information Privée ? */
     public function isPrivate(): bool
     {

@@ -559,6 +559,16 @@ final readonly class RiftboundTargetView implements AffectedObjects
 
             $inTheZone = $this->inTheZone($board, $requirement->zone, $chooserIndex, $requirement->zoneOwner);
 
+            // 427.3 (task-193) — « *a unit banished WITH THIS* » : la marque `banishedBy` de la source
+            // ({@see TargetRequirement} `#bannie-par-la-source`).
+            if ($requirement->banishedBySource) {
+                $inTheZone = array_values(array_filter(
+                    $inTheZone,
+                    static fn (array $candidate): bool => $sourceInstanceId !== null
+                        && $candidate[0]->banishedBy() === $sourceInstanceId,
+                ));
+            }
+
             // 108.3.e / 107.1.d (task-160) — « *from your Champion Zone or the board* » : l'union avec
             // le Board, deux zones publiques ({@see TargetRequirement} `#la-zone-ou-le-board`).
             return $requirement->alsoOnBoard ? [...$inTheZone, ...$this->unitsOnTheBoard($board)] : $inTheZone;
@@ -757,6 +767,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
             TargetZone::Trash => $player->trash->cards(),
             TargetZone::Hand => $player->hand->cards(),
             TargetZone::ChampionZone => $player->championZone->cards(),
+            TargetZone::Banishment => $player->banishment->cards(),
         };
 
         $location = RiftboundCardLocator::at(
@@ -764,6 +775,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
                 TargetZone::Trash => ZoneId::Trash,
                 TargetZone::Hand => ZoneId::Hand,
                 TargetZone::ChampionZone => ZoneId::ChampionZone,
+                TargetZone::Banishment => ZoneId::Banishment,
             },
             $ownerIndex,
         );

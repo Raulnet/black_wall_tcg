@@ -9590,6 +9590,59 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **427.3 — « *a unit banished WITH THIS* »** (task-193) : la condition n'est lue que pour une carte
+     * désignée au Bannissement (`TargetRequirement` `#bannie-par-la-source`) ; ailleurs elle garde son
+     * refus par son nom.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetBanishedBySource(array $target, ?TargetZone $zone, string $effectId): bool
+    {
+        $conditions = is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [];
+
+        if (!in_array(self::BANISHED_WITH_ME, $conditions, true)) {
+            return false;
+        }
+
+        if ($zone !== TargetZone::Banishment) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':filter:namedConditions:' . self::BANISHED_WITH_ME,
+            );
+        }
+
+        return true;
+    }
+
+    /**
+     * <a id="bannir-depuis-une-zone"></a>
+     * **427.1 — « *Banishing is the action of placing a card from any other zone into Banishment* »**
+     * (task-193, `Cursed Sarcophagus`). Le Banish d'une carte du Board est le cas courant ; la carte peut
+     * aussi être désignée dans une zone hors Board, et la seule que le corpus écrive sous cette forme est
+     * le TRASH de son contrôleur (« *banish all units from your trash* »). Le geste lui-même ne change
+     * pas : {@see \App\Plugin\Riftbound\Game\Action\Banish::toBanishment()} cherche déjà la carte
+     * dans toutes les zones, et marque `banishedBy` la source de l'instruction (427.3). Toute autre
+     * zone, ou le Trash d'un autre joueur, rend `null` et garde le refus `banish.fromZone`.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function banishedFromZone(array $node): ?TargetZone
+    {
+        $from = $node['fromZone'] ?? null;
+
+        if (!is_array($from) || ($from['zoneId'] ?? null) !== TargetZone::Trash->value
+            || !is_array($from['owner'] ?? null) || ($from['owner']['role'] ?? null) !== self::CONTROLLER_ROLE
+            || ($from['location'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        return TargetZone::Trash;
+    }
+
+    /**
      * <a id="jouer-ce-quelle-a-banni"></a>
      * **419.3 / 427.3 / 356.1.b.1 / 397 — « *Play all units banished with this, ignoring their costs* »**
      * (`The Zero Drive`, task-170, ⚖️ n°1 de la 167 option A). La population est celle que la SOURCE a
@@ -15683,6 +15736,11 @@ final readonly class RiftboundEffectCompiler
         // d'OBJETS le contrôleur désigne, jamais un montant d'effet (`designationCount()`).
         $designations = $this->designationCount($node, $effect);
 
+        // 427.1 (task-193) — « *banish all units from your trash* » (`Cursed Sarcophagus`) : un Banish
+        // désigne sa carte dans une zone HORS Board, la 427.1 écrivant « *from any other zone* »
+        // (`#bannir-depuis-une-zone`). `fromZone` est CONSOMMÉ pour cette seule forme.
+        $banishedFrom = $effect === ExecutableEffect::Banish && $bound === null ? self::banishedFromZone($node) : null;
+
         $described = !$onSource && !$redescribesTheRevealed && !$onEventObject && $effect->needsTarget() && $bound === null
             ? $this->requirement(
                 $node,
@@ -15698,10 +15756,11 @@ final readonly class RiftboundEffectCompiler
                 // 355.9.a — la zone hors Board où chercher : celle qu'un `play` niché nomme
                 // (419.3), ou celle d'où un changement de zone DÉSIGNE sa carte (`#changer-de-zone`).
                 // Les deux ne coexistent jamais — un `play` n'est pas un `place_in_zone`.
-                $limitedPlay === null ? $placement?->origin : PlayEffectShape::zoneOf($node),
+                $limitedPlay === null ? ($placement?->origin ?? $banishedFrom) : PlayEffectShape::zoneOf($node),
+                $banishedFrom === null ? null : TargetController::Friendly,
                 bindings: $bindings,
                 mayAskALocation: $eachAsksALocation,
-                anyCardInZone: $placement?->origin !== null,
+                anyCardInZone: $placement?->origin !== null || $banishedFrom !== null,
                 // 355.14 — le nombre d'objets à désigner, `null` partout sauf sur un `ready` à
                 // montant (`#combien-de-designations`).
                 exactly: $designations,
@@ -15936,7 +15995,7 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            if ($field === 'fromZone' && $discardsWholeHand) {
+            if ($field === 'fromZone' && ($discardsWholeHand || $banishedFrom !== null)) {
                 continue;
             }
 
@@ -18841,6 +18900,8 @@ final readonly class RiftboundEffectCompiler
                 is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
                 true,
             ),
+            // 427.3 (task-193) — `TargetRequirement` `#bannie-par-la-source`.
+            banishedBySource: $this->targetBanishedBySource($target, $zone, $effectId),
         );
     }
 
@@ -19750,6 +19811,8 @@ final readonly class RiftboundEffectCompiler
                 || $condition === self::DIFFERENT_LOCATION
                 || $condition === self::TARGET_SAME_CONTROLLER
                 || $condition === self::TARGET_IN_COMBAT || $condition === self::TARGET_EQUIPPED
+                // 427.3 (task-193) — lu par `requirement()` dans le seul Bannissement (`#bannie-par-la-source`).
+                || $condition === self::BANISHED_WITH_ME
             ) {
                 continue;
             }
