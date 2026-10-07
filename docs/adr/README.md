@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**124 ADR.**
+**125 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -130,3 +130,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0121](0121-schema-1-85-la-provenance-des-degats-et-les-replacements.md) | 2026-10-08 | acceptée | Schéma 1.85 — la provenance des dégâts marqués, et le doublement des dégâts reçus |
 | [0122](0122-schema-cardast-2-172-la-portee-dun-mot-clef-ignore.md) | 2026-10-08 | acceptée | Schéma CardAst 2.172 — la portée « here » d'un mot-clef ignoré |
 | [0123](0123-schema-1-86-la-remise-jusqua-son-usage.md) | 2026-10-08 | acceptée | Schéma 1.86 — la remise retardée qui dure jusqu'à son usage |
+| [0124](0124-schema-1-87-un-flow-accorde-au-trash.md) | 2026-10-08 | acceptée | Schéma 1.87 et CardAst 2.173 — un `[Flow]` accordé au Trash, les cartes brûlées notées |
