@@ -220,6 +220,19 @@ final class UnleashedRemainderBindingsAndCostsTest extends KernelTestCase
 
         $killable = array_column($view->legalFor($board, 0, $kill->requirement, 'p0:heedless', chosen: [0 => 'p0:dear']), 'instanceId');
         self::assertSame(['p0:big'], $killable, 'rule 355.16 : le Kill couvre la cible choisie');
+
+        // 357.2 — `TargetRequirement` `#la-population-dun-cout` : le Kill payé (l'unité au Trash), la
+        // cible reste légale — la 355.16 a eu sa réponse. Sans cela l'item restait Pending (le gel de la
+        // mesure, graine 1 de `Baron Do Mf Things`).
+        $item = new ChainItem('p0:heedless', 0, ChainItemKind::Spell, ChainItemStatus::Pending, ['target:0' => 'p0:dear']);
+        $item->recordPaidDesignation('p0:big');
+        $board->pushChainItem($item);
+        $big = $board->player(0)->base->find('p0:big');
+        self::assertNotNull($big);
+        $board->player(0)->base->remove('p0:big');
+        $board->player(0)->trash->add($big);
+        $legal = array_column($view->legalFor($board, 0, $requirement, 'p0:heedless'), 'instanceId');
+        self::assertContains('p0:dear', $legal, 'rule 357.2 : le coût payé ne retire pas la cible');
     }
 
     /** @return list<string> */

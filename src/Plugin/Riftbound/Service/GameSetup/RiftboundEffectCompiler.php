@@ -7751,7 +7751,10 @@ final readonly class RiftboundEffectCompiler
 
             $kill = $cost->costs->kill->requirement;
             $steps[$rank] = $step->withRequirement($step->requirement->withColocated(
-                new TargetRequirement(...array_merge(get_object_vars($kill), ['printedCostAtLeastOfStep' => $rank])),
+                new TargetRequirement(...array_merge(get_object_vars($kill), [
+                    'printedCostAtLeastOfStep' => $rank,
+                    'boundsAPaidCost' => true,
+                ])),
             ));
         }
 
@@ -7830,7 +7833,9 @@ final readonly class RiftboundEffectCompiler
             }
 
             $paid = $costs->exhaust->requirement->withExclusion(TargetExclusion::ofStep($rank));
-            $steps[$rank] = $step->withRequirement($step->requirement->withColocated($paid));
+            $steps[$rank] = $step->withRequirement($step->requirement->withColocated(
+                new TargetRequirement(...array_merge(get_object_vars($paid), ['boundsAPaidCost' => true])),
+            ));
 
             return [
                 new ActivationCosts(

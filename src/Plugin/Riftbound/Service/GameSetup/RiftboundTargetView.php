@@ -295,6 +295,12 @@ final readonly class RiftboundTargetView implements AffectedObjects
             return $legal;
         }
 
+        // 357.2 (task-191) — `TargetRequirement` `#la-population-dun-cout` : le coût est payé, la
+        // 355.16 a eu sa réponse (l'objet tué n'est plus là pour la redonner).
+        if ($later->boundsAPaidCost && $board->chain()->oldestPending()?->paidDesignation() !== null) {
+            return $legal;
+        }
+
         // <a id="la-suite-doit-pouvoir-repondre"></a>
         // 355.16 — une candidate n'est offerte que si la clause qui se bornera à SA Location y a
         // encore une réponse ({@see TargetRequirement} `#le-lieu-que-la-suite-exige`). La question

@@ -516,6 +516,13 @@ final readonly class TargetRequirement
          * la cible de ce rang (task-191) — « *They cannot choose* » ce qui rendrait la suite illégale.
          */
         public ?int $printedCostAtLeastOfStep = null,
+        /**
+         * <a id="la-population-dun-cout"></a>
+         * **357.2 / 355.16 — cette clause est la population d'un COÛT** (task-191) : portée en
+         * `$colocated` par une cible, elle ne contraint que tant que le coût n'est pas PAYÉ — l'objet
+         * payé parti (un Kill), la question de la 355.16 a déjà eu sa réponse.
+         */
+        public bool $boundsAPaidCost = false,
     ) {
         if ($choosesOnlyStep !== null && $chooses === null) {
             throw new \LogicException('Rule 359.3.e.9.a: "it and no other" bounds what the item chooses.');
