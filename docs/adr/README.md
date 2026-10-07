@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**123 ADR.**
+**124 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -129,3 +129,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0120](0120-schema-1-84-la-liaison-de-pas.md) | 2026-10-08 | acceptée | Schéma 1.84 — la liaison de pas : ce qu'un pas lit d'un pas antérieur qui n'est pas une cible |
 | [0121](0121-schema-1-85-la-provenance-des-degats-et-les-replacements.md) | 2026-10-08 | acceptée | Schéma 1.85 — la provenance des dégâts marqués, et le doublement des dégâts reçus |
 | [0122](0122-schema-cardast-2-172-la-portee-dun-mot-clef-ignore.md) | 2026-10-08 | acceptée | Schéma CardAst 2.172 — la portée « here » d'un mot-clef ignoré |
+| [0123](0123-schema-1-86-la-remise-jusqua-son-usage.md) | 2026-10-08 | acceptée | Schéma 1.86 — la remise retardée qui dure jusqu'à son usage |

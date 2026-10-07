@@ -287,3 +287,16 @@ task-171 — `Ancient Henge`). `add:amount:{X}:{instance}`, un geste par X de 1 
 `#un-add-a-montant`), hors Chain et sans annulation (`AddAbilities` `#payer-pour-ajouter`) ; la capacité n'est jamais
 offerte en `activate:`. Servi sans `instanceId` : l'écran ne le compose pas (`plateau.md` `#le-montant-dun-add`).
 Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
+
+<a id="lenveloppe-empowered-sur-une-remise"></a>
+**« *[EMPOWERED][>] YOUR SPELLS COST [1][A] LESS, TO A MINIMUM OF [1]* » EST UNE REMISE CONDITIONNÉE** (828.1.b.1,
+828.1.c, 356.4.b, 356.4.e, task-195 — `Applied Researchers`). L'enveloppe `[Empowered]` lit un `[Text]` de remise par
+le lecteur de coût (`EmpoweredAbility` `#lenveloppe`), la condition `is_empowered` relue sur la source à chaque calcul ;
+le plancher est celui de CETTE remise. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
+
+<a id="un-surcout-au-lieu-de"></a>
+**« *OPPONENTS' SPELLS COST [1] MORE. IF THIS IS [EMPOWERED], THEY COST [1][A] MORE INSTEAD* » EST UN SEUL SURCOÛT**
+(356.5, 369.1, 135.2.e.5, task-195 — `Helm of Suppression`). Le « *instead* » d'un coût pose deux modificateurs aux
+conditions disjointes (`CostModifierShape` `#au-lieu-de`, `CostModifier` `#au-lieu-de`) ; un surcoût de `[A]` rejoint la
+composante `[A]` du coût et non la couleur de la carte (`CostResolver`) — ce qui change aussi le surcoût de `Vex,
+Cheerless`. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).

@@ -462,3 +462,10 @@ lus par la vue de ciblage et par le balayage du Board ; le vocabulaire est ferm�
 **« *A CARD WITH MY NAME* » COMPARE DEUX NOMS IMPRIMÉS** (132.1, task-194). Une relation à la source, jamais un `cardId` —
 deux impressions ont deux identifiants et un nom (`TargetRequirement` `#du-nom-de-la-source`, `PrintedCharacteristics`
 `#le-nom`) ; lue par la vue, `BoardPopulation` et `CostResolver::countedInTrash()`. Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
+
+<a id="un-choix-sous-condition"></a>
+**« *IF YOU CONTROL 7 OR MORE RUNES, CHOOSE AN ENEMY GEAR* » EST UN CHOIX GARDÉ** (355.5, 359.3.e.6, 359.3.e.14.a,
+task-195 — `Tomb-Raider Barbara`). Un `choose` qui est le seul `then` d'un `conditional` sans `else` est un pas GARDÉ par
+le prédicat (`RiftboundEffectCompiler` `#un-choix-sous-condition`, `EffectStep` `#garde-par-un-seuil`) : sa cible n'est
+demandée que si la condition tient à la mise sur la Chain, et ce qui lit la liaison ensuite est ignoré avec lui. L'état
+de la cible (Empowered) se lit ensuite sur le rang lié. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).

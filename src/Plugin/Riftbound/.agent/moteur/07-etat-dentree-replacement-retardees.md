@@ -407,3 +407,18 @@ Le Combat passe (417.6). Mesure : [task-194](../../../../../docs/tasks/task-194-
 (`LayersResolver` `#ignorer-a-lassignation`) ; « *here* » est porté par la grammaire depuis CardAst 2.172
 ([ADR 0122](../../../../../docs/adr/0122-schema-cardast-2-172-la-portee-dun-mot-clef-ignore.md)). `[Deflect]` (`Heisho`,
 `Decree of Insight`) n'est pas de cette famille et garde son refus. Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
+
+<a id="la-remise-jusqua-son-usage"></a>
+**« *YOUR NEXT CARD COSTS [2][A][A] LESS* » DURE JUSQU'À SON USAGE** (390.4, 419, 383.2.a.1, task-195 — `Astral
+Heron`). Une remise retardée sans borne de temps a sa fenêtre, `until_consumed` (`DelayedWindow` `#jusqua-son-usage`,
+schéma 1.86, [ADR 0123](../../../../../docs/adr/0123-schema-1-86-la-remise-jusqua-son-usage.md)) : la 317.2.c ne la ferme pas, la carte qu'elle remise la consomme. « *your next card* » se lit sur
+les cartes qui se jouent (unité, gear, sort), et la condition de source de tête est relevée dans la Trigger Condition
+(`TriggerEventConditionShape` `#letat-de-la-source`). Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
+
+<a id="une-procedure-remplacee"></a>
+**UNE PASSIVE DU BOARD PEUT REMPLACER UNE PROCÉDURE DU JEU** (369.1, 370.1.b, 315.3.b, 468.1, 471.2, 115.1.c,
+task-195 — `Sandstone Chimera`, `Otterpus`). `ProcedureReplacement` (`#une-procedure-remplacee`) porte la procédure
+(`ReplacedProcedure` : la tâche de la Channel Phase, le Score d'un Conquer ou d'un Hold), un nombre, la condition de la
+source et le tour du joueur qui accomplit ; `ProcedureReplacements` la relit au site — `RiftboundTurnEngine` (le nombre
+de runes, la 485.7 ajoutée après), `ScoreHolds` et `CombatProcess` (le point devient une pioche, posée seulement à un
+point qui serait scoré). Lue pour CHAQUE joueur, quel que soit le contrôleur de la source. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).

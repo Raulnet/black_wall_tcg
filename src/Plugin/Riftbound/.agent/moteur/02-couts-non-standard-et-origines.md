@@ -218,3 +218,9 @@ qu'une AUTRE carte a été finalisée par ce siège ce tour (`AnotherCardFinaliz
 **« *IF YOU PLAYED THIS FROM YOUR HAND* » LIT L'ORIGINE DE L'ITEM QUI RÉSOUT** (419.1.a, 811.3, task-180 — `Back Off`) :
 `SourceWasPlayedFromHand` relit `ChainItem::$origin` sur l'item dont l'instance est la source de la résolution ; joué
 depuis la face cachée (811.1.c.3), il répond non. Rien n'est stocké de plus. Mesure : [task-180](../../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures).
+
+<a id="disempower-en-effet"></a>
+**DISEMPOWER EST AUSSI UN EFFET** (442.1, 442.1.a.1, 390.2, task-195 — `Sanction`, `Tomb-Raider Barbara`).
+`ExecutableEffect::Disempower` (`#disempower`) : une cible, aucun nombre, aucun cri ; un objet hors du Board est ignoré,
+un objet non Empowered ne change pas. L'inverse retardé de `Sanction` (« *Disempower it at end of turn* ») passe par la
+capacité retardée liée existante. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
