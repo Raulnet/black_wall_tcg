@@ -469,3 +469,9 @@ task-195 — `Tomb-Raider Barbara`). Un `choose` qui est le seul `then` d'un `co
 le prédicat (`RiftboundEffectCompiler` `#un-choix-sous-condition`, `EffectStep` `#garde-par-un-seuil`) : sa cible n'est
 demandée que si la condition tient à la mise sur la Chain, et ce qui lit la liaison ensuite est ignoré avec lui. L'état
 de la cible (Empowered) se lit ensuite sur le rang lié. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
+
+<a id="sous-la-might-de-la-source"></a>
+**« *A GEAR WITH ENERGY COST NO MORE THAN MY MIGHT* » EST UN PLAFOND DÉRIVÉ** (206, 710, 355.9.b, task-196 — `Noxian
+Demolitionist`). `TargetCostBound::$energyAtMostSourceMight` borne le coût imprimé de la candidate par la Might COURANTE de
+la source, lue par `RiftboundTargetView` une fois pour le lot ; sans Might lue, rien n'est admis. Mesure :
+[task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).

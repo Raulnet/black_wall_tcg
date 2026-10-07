@@ -15,20 +15,20 @@
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 18 Ko | ~4364 | 13 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 32 Ko | ~7904 | 26 |
-| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 20 Ko | ~4904 | 14 |
+| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 20 Ko | ~5064 | 15 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 26 Ko | ~6526 | 26 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 8 Ko | ~2010 | 5 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 37 Ko | ~9194 | 34 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 17 Ko | ~4321 | 10 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 39 Ko | ~9850 | 46 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 25 Ko | ~6321 | 25 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 40 Ko | ~9976 | 47 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 26 Ko | ~6620 | 27 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 23 Ko | ~5831 | 24 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 28 Ko | ~6916 | 20 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
-| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 23 Ko | ~5796 | 20 |
+| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 25 Ko | ~6208 | 23 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7230 | 26 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 27 Ko | ~6746 | 24 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 28 Ko | ~6893 | 25 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5268 | 11 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 14 Ko | ~3401 | 8 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
@@ -94,6 +94,7 @@
 | `#une-inscription-derriere-une-porte` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#une-inscription-derriere-une-porte) | UNE INSCRIPTION SEULE DERRIÈRE UNE PORTE PORTE LE RANG DE LA PORTE | 383.3.a |
 | `#le-may-en-tete-dune-sequence` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#le-may-en-tete-dune-sequence) | « *YOU MAY PAY [1]. IF YOU DO, …* » EN TÊTE D'UNE SÉQUENCE EST LE COÛT DE BASE | 383.3 |
 | `#la-designation-en-tete-du-then` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#la-designation-en-tete-du-then) | UNE PORTE DE COÛT DONT LE `THEN` S'OUVRE SUR SA PROPRE DÉSIGNATION LA HISSE | 355, 424.3, 411 |
+| `#n-objets-pour-un-cout` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#n-objets-pour-un-cout) | « *YOU MAY KILL 3 OTHER FRIENDLY UNITS AND/OR GEAR TO SCORE 1 POINT* » DÉSIGNE N OBJETS À UN RANG | 355 |
 | `#la-destination-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-dun-move) | Ce que la 449.1 ajoute au genre `choice` | 449.1, 446.1, 107.1.d, 144.4, 420.2, 448, 810.1.c.1, 144, 355.10.d.2, 450, 451, 452 (+1) |
 | `#la-destination-derivee-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-derivee-dun-move) | ET LA DESTINATION SE DÉRIVE AUSSI SOUVENT QU'ELLE SE DEMANDE | 359.3.f.1, 464.2.c, 355.10.b, 446.1 |
 | `#la-destination-dun-token` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-dun-token) | LA 439.2.b.1 EST LE TROISIÈME APPELANT DU MÊME ARRÊT | 439.2.b.1, 449.1, 419.3, 355.2.a, 439.2.c, 439, 359.3.f, 359.3.e.6, 355.10.d.2, 190.3.a, 190.3.a.1, 185.2.a (+2) |
@@ -224,6 +225,7 @@
 | `#un-filtre-de-domaine` | [`10-ciblage.md`](moteur/10-ciblage.md#un-filtre-de-domaine) | « *AN ENEMY CALM UNIT* » FILTRE PAR DOMAINE | 164 |
 | `#le-nom-de-la-source` | [`10-ciblage.md`](moteur/10-ciblage.md#le-nom-de-la-source) | « *A CARD WITH MY NAME* » COMPARE DEUX NOMS IMPRIMÉS | 132 |
 | `#un-choix-sous-condition` | [`10-ciblage.md`](moteur/10-ciblage.md#un-choix-sous-condition) | « *IF YOU CONTROL 7 OR MORE RUNES, CHOOSE AN ENEMY GEAR* » EST UN CHOIX GARDÉ | 355, 359.3.e, 359.3.e.14 |
+| `#sous-la-might-de-la-source` | [`10-ciblage.md`](moteur/10-ciblage.md#sous-la-might-de-la-source) | « *A GEAR WITH ENERGY COST NO MORE THAN MY MIGHT* » EST UN PLAFOND DÉRIVÉ | 355.9 |
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-carte-face-cachee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-face-cachee) | ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE | 107.3, 107.3.e, 190.2, 107.3.c, 107.3.f |
 | `#une-condition-se-compose` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-se-compose) | ET UNE CONDITION SE COMPOSE — `not`, `and`, `or` | 364.3.a, 323.2, 740.2.a, 476 |
@@ -249,6 +251,8 @@
 | `#chacun-des-siens` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#chacun-des-siens) | « *EACH PLAYER / EACH OPPONENT / THE DEFENDER MUST KILL ONE OF THEIR UNITS* » EST ACCOMPLI PAR LE SIÈGE NOMMÉ | 411, 355.10, 303.2 |
 | `#des-degats-recus-ce-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#des-degats-recus-ce-tour) | « *IF I HAVEN'T BEEN DEALT DAMAGE THIS TURN* » SE LIT AU REGISTRE DU TOUR | 417, 417.1.e, 437 |
 | `#letat-de-la-source-dans-la-condition` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#letat-de-la-source-dans-la-condition) | « *AT THE END OF YOUR TURN, IF I'M AT A BATTLEFIELD, …* » : LE « IF » EST DANS LA TRIGGER CONDITION | 383.2.a.1, 317.1 |
+| `#quelque-chose-dans-un-etat` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#quelque-chose-dans-un-etat) | « *IF YOU CONTROL SOMETHING THAT'S [EMPOWERED]* » EST UNE POPULATION DÉCRITE PAR UN ÉTAT | 441, 356.4 |
+| `#un-fait-du-tour-dans-un-effet` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#un-fait-du-tour-dans-un-effet) | — | 383.1, 419.4, 185 |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 477.3.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 416, 108.2, 416.6, 476 |
 | `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 424.1.a.2, 416 |
@@ -332,6 +336,9 @@
 | `#un-add-a-montant` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-add-a-montant) | « *[E]: PAY ANY AMOUNT OF ENERGY TO [ADD] THAT MUCH [A]* » EST UN GESTE QUI PORTE SON MONTANT | 204.3, 429 |
 | `#lenveloppe-empowered-sur-une-remise` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#lenveloppe-empowered-sur-une-remise) | « *[EMPOWERED][>] YOUR SPELLS COST [1][A] LESS, TO A MINIMUM OF [1]* » EST UNE REMISE CONDITIONNÉE | 828.1.b, 828.1, 356.4 |
 | `#un-surcout-au-lieu-de` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-surcout-au-lieu-de) | « *OPPONENTS' SPELLS COST [1] MORE. IF THIS IS [EMPOWERED], THEY COST [1][A] MORE INSTEAD* » EST UN SEUL SURC… | 356, 369, 135.2.e |
+| `#un-cout-a-formes` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-cout-a-formes) | « *[EMPOWER] — [1] OR [BODY] (PAY EITHER COST)* » EST UN COÛT À FORMES | 827.1.c, 356.2 |
+| `#un-add-au-lieu-de` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-add-au-lieu-de) | « *[E]: [ADD] [1]. IF THIS IS [EMPOWERED], [ADD] [2] INSTEAD* » EST UN SEUL [ADD] | 429, 828.1 |
+| `#ignorer-deflect-en-payant` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#ignorer-deflect-en-payant) | « *IGNORE [DEFLECT] WHILE PAYING THIS SPELL'S COST* » EST UN FAIT DU COÛT | 809.1, 356.2.a |
 | `#grain-action` — ### Le grain d'un refus est l'ACTION, jamais la carte | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#grain-action) | « Jamais silencieusement faux » est le principe | 351.1 |
 | `#trois-engine-facts-de-moins` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#trois-engine-facts-de-moins) | IL RESTE DEUX `EngineFact`, et la task-87 en a retiré TROIS le même jour | 355.8, 416, 413, 809.1.c, 356.2 |
 | `#une-activee-a-resolu` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#une-activee-a-resolu) | Il n'en reste aucun : `ability_activated` est crié à la RÉSOLUTION d'une capacité activée posée sur la Chain | 377.2, 429.2, 444.2.a, 319.6, 124.1, 421, 107.3.e, 424, 440, 108, 166, 423 |
@@ -383,6 +390,7 @@
 | `#depuis-une-location` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#depuis-une-location) | « *WHEN I MOVE FROM A LOCATION* » EST TOUT MOVE | 420 |
 | `#un-tag-exige` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-tag-exige) | « *WHEN YOU PLAY ME OR ANOTHER DRAGON* » EXIGE UN TAG DU SUJET | 150, 383.2 |
 | `#la-condition-sort-du-sujet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#la-condition-sort-du-sujet) | « *WHILE I'M AT A BATTLEFIELD* » DANS LA CLAUSE EST LA CONDITION DE LA SOURCE, PAS UN LIEU DU FAIT | 383.2.a |
+| `#une-mort-ici` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#une-mort-ici) | « *WHEN AN ENEMY UNIT HERE DIES* » SE LIT SUR LA LOCATION QUE LA MORT NOTE | 359.3.f, 808.1.d, 383.3 |
 | `#la-charge-utile-dun-fait` — ### Un fait porte une CHARGE UTILE (`EmittedEvent.facts`, schéma 1.42) | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-charge-utile-dun-fait) | Six clefs, un vocabulaire FERMÉ, et une clef ABSENTE dit « non mesuré » | 357.2, 469.1, 355.9.a.2, 340.1, 355.8, 356.7, 444.1, 465.2.c.4, 464.2, 170.11, 708, 740.2.a (+3) |
 | `#une-branche-ne-suspend-pas` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#une-branche-ne-suspend-pas) | UN PAS DE BRANCHE QUI CHOISIRAIT UNE CASE EST REFUSÉ | 439.2.b.1, 449.1 |
 | `#direction-from` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#direction-from) | `direction: from` SE LIT SUR LA LOCATION QUITTÉE | 420 |

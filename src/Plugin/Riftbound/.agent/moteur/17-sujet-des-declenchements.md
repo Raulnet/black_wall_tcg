@@ -327,3 +327,10 @@ l'objet du fait, qui survivent au changement de zone. Mesure : [task-182](../../
 task-184 — `Pyke, Returned`, `Vex, Apathetic`) : une condition que la grammaire reconnaît est retirée de la clause avant la
 lecture du sujet (`AstAssembler`), donc « *an enemy unit dies* » garde un lieu `any` et « *an opponent plays a unit* »
 retrouve son objet. Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).
+
+<a id="une-mort-ici"></a>
+**« *WHEN AN ENEMY UNIT HERE DIES* » SE LIT SUR LA LOCATION QUE LA MORT NOTE** (359.3.f.1, 808.1.d.3, 383.3.e,
+task-196 — `Nasus, Guardian of Knowledge`). `Kill::announce()` note la Location de l'objet (`EventFact::At`) avant de le
+déplacer ; `is_at_my_battlefield` sur une mort est lu comme `location: here` (`RiftboundEffectCompiler`
+`#ici-ecrit-en-predicat`) et comparé à la Location de la source (`TriggerListener` `#un-jeu-ici`). Mesure :
+[task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).

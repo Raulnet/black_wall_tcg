@@ -831,3 +831,10 @@ panneau de la Chain ne dit pas pourquoi la capacité d'un lieu tenu par l'advers
 le menu contextuel offrira DEUX entrées pour la même carte, chacune avec son prix. Le moteur ne l'offre pas encore
 ([task-193](../../../../docs/tasks/task-193-le-reliquat-d-unl-3-jouer-hors-du-chemin-les-replacements-et-les-degats.md#unl-laisse-ouvert-193)). Remontée consignée, zéro ligne de JS.
 
+
+<a id="un-cout-a-formes-a-lecran"></a>
+**Un coût d'activation à formes n'affiche que sa première** (827.1.c.3 — `Legion Marauder`, « *[Empower] — [1] or
+[Body]* ») : l'offre et le journal portent `cost` = la première forme, alors que le paiement retient la forme que le pool
+couvre (`CardCost` `#lune-ou-lautre-forme`). L'écran ne dit pas qu'un `[Body]` payerait aussi
+([task-196](../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#ecarts-196)). Remontée
+consignée, zéro ligne de JS.

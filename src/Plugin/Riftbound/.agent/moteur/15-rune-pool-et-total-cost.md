@@ -300,3 +300,21 @@ le plancher est celui de CETTE remise. Mesure : [task-195](../../../../../docs/t
 conditions disjointes (`CostModifierShape` `#au-lieu-de`, `CostModifier` `#au-lieu-de`) ; un surcoût de `[A]` rejoint la
 composante `[A]` du coût et non la couleur de la carte (`CostResolver`) — ce qui change aussi le surcoût de `Vex,
 Cheerless`. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
+
+<a id="un-cout-a-formes"></a>
+**« *[EMPOWER] — [1] OR [BODY] (PAY EITHER COST)* » EST UN COÛT À FORMES** (827.1.c.3, task-196 — `Legion Marauder`).
+`CardCost::$alternatives` porte les autres formes (`CardCost` `#lune-ou-lautre-forme`) : `variants()` rend chaque forme, le
+`PaymentSolver` offre la réunion de leurs options, et le paiement retient la première forme que le pool couvre — l'ordre du
+texte, comme la remise « *[1] or [A]* ». Une addition (356.2) se distribue sur chaque forme. Mesure : [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
+
+<a id="un-add-au-lieu-de"></a>
+**« *[E]: [ADD] [1]. IF THIS IS [EMPOWERED], [ADD] [2] INSTEAD* » EST UN SEUL [ADD]** (429.2, 828.1.c, task-196 —
+`Platewyrm Egg`). L'offre (`RiftboundActivatedAdds::insteadOf()`, la source passée par `RiftboundBaseView`) et la
+résolution (le montant conditionnel `#fusionner`, `readsSource`) lisent le même statut de la même source ; sans source,
+rien n'est offert. Mesure : [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
+
+<a id="ignorer-deflect-en-payant"></a>
+**« *IGNORE [DEFLECT] WHILE PAYING THIS SPELL'S COST* » EST UN FAIT DU COÛT** (809.1.c, 356.2.a.2, task-196 — `Decree
+of Insight`). Le compilateur retire la phrase de l'effet ; `RiftboundDeflectCost` `#ignorer-en-payant` la relit pour la
+carte dont on paie le coût (nommée par l'offre, ou la carte de l'item), au seul site qui chiffre le surcoût. Mesure :
+[task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).

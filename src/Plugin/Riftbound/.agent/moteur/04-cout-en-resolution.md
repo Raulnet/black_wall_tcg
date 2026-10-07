@@ -232,3 +232,10 @@ en résolution (`Void Burrower`). Mesure : [task-181](../../../../../docs/tasks/
 pas d'avant la porte amorcent la lecture (la main d'en face, désignée par un rang antérieur), un `discard` LIÉ ne
 s'arrête pas (lu sur le pas), et « *they draw 1* » est pioché par le joueur désigné (`Draw`, huitième effet
 `performedByChosenSeat()`). Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).
+
+<a id="n-objets-pour-un-cout"></a>
+**« *YOU MAY KILL 3 OTHER FRIENDLY UNITS AND/OR GEAR TO SCORE 1 POINT* » DÉSIGNE N OBJETS À UN RANG** (355.12, 355.13,
+task-196 — `Bottled Constellation`). Un coût qui tue EXACTEMENT N objets porte une contrainte `minimum = maximum = N` au
+rang de la porte (`RiftboundEffectCompiler` `#n-objets-pour-un-cout`) ; payer les tue tous ou n'en tue aucun quand l'un
+est parti (`EffectExecutor` `#n-objets-pour-un-cout`, `ChainItem::designationsAt()`). « *up to N* » garde son refus.
+Mesure : [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).

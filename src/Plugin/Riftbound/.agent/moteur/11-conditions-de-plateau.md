@@ -282,3 +282,16 @@ Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-
 l'exemple que la règle imprime, 317.1.a, task-194 — `Sona, Harmonious`). Un état de la SOURCE en tête de l'effet est
 relevé dans la condition quand l'effet DÉSIGNE (`TriggerEventConditionShape` `#letat-de-la-source`) ; les effets qui ne
 désignent pas restent en branche, écart nommé. Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
+
+<a id="quelque-chose-dans-un-etat"></a>
+**« *IF YOU CONTROL SOMETHING THAT'S [EMPOWERED]* » EST UNE POPULATION DÉCRITE PAR UN ÉTAT** (441.2, 356.4.b, task-196 —
+`Shock Blast`). Un état seul dit quoi chercher (`ExistenceConditionShape` `#quelque-chose-dans-un-etat`, `TargetRequirement`
+admet une contrainte sans type quand elle porte un état) ; une population sans type ni tag balaie aussi la Legend Zone
+(`BoardPopulation` `#quelque-chose`). Mesure : [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
+
+<a id="un-fait-du-tour-dans-un-effet"></a>
+**« *IF YOU'VE PLAYED A NON-TOKEN UNIT, A NON-TOKEN GEAR, AND A SPELL THIS TURN* » EST UNE CONDITION D'EFFET SUR LE
+REGISTRE** (383.1.b, 419.4.b, 185.1, task-196 — `Swain, Visionary`). Le prédicat d'effet lit `event_occurred` par le
+lecteur des conditions d'usage (`RiftboundEffectCompiler` `#un-fait-du-tour-dans-un-effet`), « *non-token* » survit
+(`EventOccurredThisTurn` `#non-jeton`) ; un `card_played` d'un AUTRE siège garde son refus (`Crumbling Sands`). Mesure :
+[task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
