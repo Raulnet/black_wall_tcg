@@ -264,6 +264,29 @@ ne garde que les Battlefields sans unité ni contrôleur ; aucun, aucun Move (35
 unités du rang (`EffectExecutor` `#n-objets-une-case`) : la légalité de chacune est lue AVANT le premier départ, la
 case était open quand elle a été nommée. Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
 
+<a id="le-filtre-de-lieux"></a>
+**« *TO A BATTLEFIELD YOU CONTROL* », « *TO AN OCCUPIED ENEMY BATTLEFIELD* », « *WHERE YOU HAVE UNITS* » : UN FILTRE DE
+LIEUX** (449.1, 355.4, 170.11.a, 199.1, task-192 — `Call to Battle`, `Maduli the Gatekeeper`, `Moonfall` ; `Shadow
+Dash` et `Resonating Strike` en VEN, `Cataclysm` en RAD). `LocationFilter` dit d'un Battlefield son contrôleur (lu sur
+le Battlefield, jamais sur son carton) et ce qui l'occupe (« *occupied* » = une unité présente ; la grammaire l'écrit
+`containsFilter`, CardAst 2.170). UN filtre, lu à deux endroits : la destination d'un Move
+(`EffectStep::$destinationFilter`, par `destinationsForStep()`) et un Battlefield désigné
+(`TargetRequirement::$battlefieldIs`, par `RiftboundTargetView`). Une destination liée (« *the same battlefield* ») est
+inscrite au rang du Move, là où son objet est arrivé. Mesure : [task-192](../../../../../docs/tasks/task-192-le-reliquat-d-unl-2-le-lieu-choisi-le-choix-et-les-arrets.md#mesures).
+
+<a id="la-condition-de-la-destination"></a>
+**« *MOVE ME TO … IF MY MIGHT IS GREATER THAN THE TOTAL MIGHT OF ENEMY UNITS THERE* » SE LIT À LA CASE NOMMÉE**
+(359.3.f.2, 449.1, task-192 — `Maduli the Gatekeeper`). `MightAgainstDestination` compare deux montants dérivés — la
+Might courante de l'objet déplacé, la somme des Might courantes d'une population à la destination —, lue après la
+réponse et juste avant le Move (`EffectStep::$destinationGate`) ; fausse, le Move n'a pas lieu. La 377.2.b ne s'y
+applique pas : la carte ne conditionne pas l'activation, elle pose un « *if* » sur l'instruction.
+
+<a id="echanger-deux-designes"></a>
+**« *MOVE EACH TO THE OTHER'S LOCATION* » : DEUX DÉSIGNÉS ÉCHANGENT LEURS LOCATIONS** (420.1, 816.3, task-192 —
+`Smoke and Mirrors`). Le jumeau d'`#echanger-deux-places` entre deux objets désignés (`EffectStep::$exchangesWithStep`) :
+les deux Locations sont lues avant le premier Move, et « *if at least one of them has [Temporary]* » se lit à
+l'exécution par `KeywordsResolver::has()` (imprimé, accordé à durée ou en continu). Mesure : [task-192](../../../../../docs/tasks/task-192-le-reliquat-d-unl-2-le-lieu-choisi-le-choix-et-les-arrets.md#mesures).
+
 <a id="vers-ta-base"></a>
 **« *MOVE AN ENEMY GEAR TO YOUR BASE* » : LA BASE DU SIÈGE DE L'INSTRUCTION** (449.1, 740.1.a, task-169 — `Akshan,
 Mischievous`). `role: controller` sur une cible ennemie n'a qu'une lecture — le corpus écrit `controller_of_binding`

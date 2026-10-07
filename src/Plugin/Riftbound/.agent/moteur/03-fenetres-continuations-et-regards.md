@@ -328,6 +328,13 @@ qui a des candidates peut décliner par l'entrée sans instance de la même offr
 (`RiftboundEachSeatChoice` `#decliner`, `EffectStep` `#chaque-siege-peut`). Les unités désignées
 retournent ensemble à la main de leur propriétaire. Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
 
+<a id="un-siege-deplace-le-sien"></a>
+**« *CHOOSE AN OPPONENT. THEY MOVE A UNIT THEY CONTROL TO THE SAME BATTLEFIELD* » EST LE MÊME ARRÊT, POUR UN MOVE**
+(411.1, 355.10.e, 355.4.a, task-192 — `Call to Battle`). L'unité n'est pas une cible : l'adversaire la désigne en
+résolution parmi les siennes (`onlyOpponentsDesignate`, un seul adversaire en Duel), une unité déjà à la destination
+n'est pas offerte (`PlayCard::eachSeatViewpoint()`, `awayFrom`), et le Move va là où est l'objet du rang lié — la case
+où le premier Move vient d'arriver (`EffectExecutor` `#un-siege-deplace-le-sien`). Mesure : [task-192](../../../../../docs/tasks/task-192-le-reliquat-d-unl-2-le-lieu-choisi-le-choix-et-les-arrets.md#mesures).
+
 <a id="dans-son-trash"></a>
 **« *RECYCLE 3 FROM YOUR TRASH* » : L'ARRÊT `trash_choice`** (416.6, schéma 1.64,
 [ADR 0095](../../../../../docs/adr/0095-schema-1-64-les-objets-tues-pour-payer.md), task-156 — `Dr. Mundo,

@@ -414,6 +414,13 @@ toutes ensemble, chacune sous le Main Deck de son propriétaire (`recycleTargets
 `TargetRequirement::$awayFromSource`, lu par la même comparaison de deux Locations ; « *to my battlefield* » est la
 Location de la source (la grammaire l'écrit comme « *to here* »). Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).
 
+<a id="ailleurs-que-le-designe"></a>
+**« *AND ANOTHER UNIT YOU CONTROL AT A DIFFERENT LOCATION* » BORNE LA SECONDE CIBLE PAR LA PREMIÈRE** (355.5, 355.16,
+811.1.d.2.a, task-192 — `Smoke and Mirrors` ; `Resonating Strike` en VEN) : `TargetRequirement::$notAtLocationOfStep`,
+le jumeau inversé de `$atLocationOfStep` (CardAst 2.170, `notAtLocationOf`) ; la 355.16 tient la première par
+`colocated`, et la seconde n'est pas bornée au Battlefield caché (`admitsALocationBound()`, la 811.1.d.2.a cite la
+carte). Mesure : [task-192](../../../../../docs/tasks/task-192-le-reliquat-d-unl-2-le-lieu-choisi-le-choix-et-les-arrets.md#mesures).
+
 <a id="lun-de-ces-tags"></a>
 **« *A BIRD, CAT, DOG, OR PORO* » EST UNE DISJONCTION DE TAGS** (150.2, 133.8.a, task-185 — `Starhound`, `Stalking
 Wolf`) : une liste de plusieurs tags se range dans `TargetRequirement::$anyTags` (un seul suffit), jamais dans `$tags`

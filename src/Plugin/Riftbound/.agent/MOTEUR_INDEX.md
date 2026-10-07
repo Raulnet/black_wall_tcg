@@ -14,14 +14,14 @@
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 17 Ko | ~4228 | 12 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 31 Ko | ~7726 | 25 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 32 Ko | ~7904 | 26 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 20 Ko | ~4904 | 14 |
-| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 24 Ko | ~5982 | 23 |
+| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 26 Ko | ~6526 | 26 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 8 Ko | ~2010 | 5 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 31 Ko | ~7822 | 27 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 17 Ko | ~4121 | 9 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 36 Ko | ~9117 | 41 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 37 Ko | ~9275 | 42 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 24 Ko | ~6060 | 23 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 22 Ko | ~5568 | 22 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 27 Ko | ~6766 | 19 |
@@ -73,6 +73,7 @@
 | `#chaque-siege-garde` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#chaque-siege-garde) | — | 411, 355.10, 303.2, 359.3.e, 416.1.b, 416.1, 108.7, 416.5.a |
 | `#les-autres-choisissent` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#les-autres-choisissent) | — | 411, 355.10, 303.2, 740.1 |
 | `#chaque-siege-peut-rendre` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#chaque-siege-peut-rendre) | « *EACH PLAYER MAY RETURN A UNIT* » EST LE MÊME ARRÊT, AVEC UN REFUS OFFERT | 411, 355.10, 740.1.a |
+| `#un-siege-deplace-le-sien` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-siege-deplace-le-sien) | « *CHOOSE AN OPPONENT. THEY MOVE A UNIT THEY CONTROL TO THE SAME BATTLEFIELD* » EST LE MÊME ARRÊT, POUR UN MO… | 411, 355.10, 355.4 |
 | `#dans-son-trash` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#dans-son-trash) | « *RECYCLE 3 FROM YOUR TRASH* » : L'ARRÊT `trash_choice` | 416, 108.2.d, 422.1.a |
 | `#le-you-may-dune-branche` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-you-may-dune-branche) | UN « *YOU MAY* » QUI EST TOUTE UNE BRANCHE SE POSE AU RANG DU CONDITIONAL | 383.3.a |
 | `#un-pas-rejoue` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-pas-rejoue) | UNE QUESTION POSÉE AU MILIEU D'UN CLEANUP REJOUE LE PAS AU LIEU DE LE REPRENDRE | 371.2, 370.1 |
@@ -111,6 +112,9 @@
 | `#la-ou-sont-les-siens` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-ou-sont-les-siens) | « *MOVE AN ENEMY UNIT TO A LOCATION WHERE THERE'S A UNIT WITH THE SAME CONTROLLER* » BORNE LA QUESTION DE LA… | 449.1, 449, 198, 446, 198.1, 446.1 |
 | `#leurs-proprietaires` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#leurs-proprietaires) | « *RETURN X AND Y TO THEIR OWNERS' HANDS* » : CHACUN CHEZ LE SIEN | 056, 186, 186.1 |
 | `#un-battlefield-open` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#un-battlefield-open) | « *MOVE ANY NUMBER OF YOUR UNITS TO AN OPEN BATTLEFIELD* » : LA QUESTION DE LA 449.1 BORNÉE AUX BATTLEFIELDS… | 449.1, 170.11, 449, 355, 359.3.e.6 |
+| `#le-filtre-de-lieux` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-filtre-de-lieux) | — | 449, 355, 170.11, 199 |
+| `#la-condition-de-la-destination` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-condition-de-la-destination) | « *MOVE ME TO … IF MY MIGHT IS GREATER THAN THE TOTAL MIGHT OF ENEMY UNITS THERE* » SE LIT À LA CASE NOMMÉE | 359.3.f, 449, 377.2.b |
+| `#echanger-deux-designes` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#echanger-deux-designes) | « *MOVE EACH TO THE OTHER'S LOCATION* » : DEUX DÉSIGNÉS ÉCHANGENT LEURS LOCATIONS | 420, 816 |
 | `#vers-ta-base` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#vers-ta-base) | « *MOVE AN ENEMY GEAR TO YOUR BASE* » : LA BASE DU SIÈGE DE L'INSTRUCTION | 449, 740.1, 323.7 |
 | `#le-lieu-du-fait` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-lieu-du-fait) | « *MOVE ME TO THAT BATTLEFIELD* » EST LE LIEU OÙ LE FAIT EST ARRIVÉ | 383.4, 423 |
 | `#la-ou-le-move-est-parti` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-ou-le-move-est-parti) | « *PLAY A SPRITE THERE* » NAÎT À L'ORIGINE DU MOVE | 420 |
@@ -202,6 +206,7 @@
 | `#lui-et-aucun-autre` | [`10-ciblage.md`](moteur/10-ciblage.md#lui-et-aucun-autre) | « *AN ENEMY SPELL OR ABILITY THAT CHOOSES IT AND NO OTHER FRIENDLY UNIT* » BORNE CE QUE L'ITEM A CHOISI | 359.3.e.9, 383.4.b, 355.16 |
 | `#le-trash-den-face` | [`10-ciblage.md`](moteur/10-ciblage.md#le-trash-den-face) | « *UP TO 3 CARDS FROM OPPONENTS' TRASHES* » EST UNE POPULATION DE CIBLES | 355.10, 355, 416 |
 | `#ailleurs-que-la-source` | [`10-ciblage.md`](moteur/10-ciblage.md#ailleurs-que-la-source) | « *AT A DIFFERENT LOCATION* » EST LE CONTRAIRE DE « *HERE* » | 359.3.f, 446 |
+| `#ailleurs-que-le-designe` | [`10-ciblage.md`](moteur/10-ciblage.md#ailleurs-que-le-designe) | « *AND ANOTHER UNIT YOU CONTROL AT A DIFFERENT LOCATION* » BORNE LA SECONDE CIBLE PAR LA PREMIÈRE | 355, 811.1.d.2, 355.16, 811.1.d.2.a |
 | `#lun-de-ces-tags` | [`10-ciblage.md`](moteur/10-ciblage.md#lun-de-ces-tags) | « *A BIRD, CAT, DOG, OR PORO* » EST UNE DISJONCTION DE TAGS | 150, 133.8 |
 | `#sans-ce-mot-clef` | [`10-ciblage.md`](moteur/10-ciblage.md#sans-ce-mot-clef) | « *WITHOUT [TEMPORARY]* » EXCLUT UN MOT-CLEF IMPRIMÉ OU ACCORDÉ | 477.2, 816 |
 | `#la-liaison-de-pas` | [`10-ciblage.md`](moteur/10-ciblage.md#la-liaison-de-pas) | UN PAS LIT CE QU'UN PAS ANTÉRIEUR A DÉSIGNÉ SANS EN FAIRE UNE CIBLE PAR LA LIAISON DE PAS | 355.10, 357, 424 |
