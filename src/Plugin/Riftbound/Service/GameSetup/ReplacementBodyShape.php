@@ -98,12 +98,12 @@ final class ReplacementBodyShape
             return [self::read($replacement, $trailing, $binding), null];
         }
 
-        // « *ITS CONTROLLER may pay* » (`Altar of Blood`) : le payeur est le contrôleur de l'objet et non
-        // celui du Replacement (374), et l'artefact ne porte ni « *here* » ni « *during combat* ».
-        // Refusé par son nom plutôt que lu comme la question du contrôleur de la source.
+        // 190.6.c / 374 (task-187) — « *ITS CONTROLLER may pay* » (`Altar of Blood`) : le payeur est le
+        // contrôleur de l'objet qui allait mourir, et c'est lui qui décide (`#le-payeur-est-son-controleur`).
+        // Tout autre payeur garde son refus nommé.
         $payer = $replacement['payer'] ?? null;
 
-        if ($payer !== null) {
+        if ($payer !== null && !self::paidByTheObjectsController($replacement, $binding)) {
             $role = is_array($payer) && is_string($payer['role'] ?? null) ? $payer['role'] : 'shape';
 
             throw new UnreadableReplacementBody('optional:payer:'.$role);
@@ -113,6 +113,23 @@ final class ReplacementBodyShape
             self::read($replacement['then'] ?? null, $trailing, $binding),
             self::costOf($replacement['cost'] ?? null),
         ];
+    }
+
+    /**
+     * <a id="le-payeur-est-son-controleur"></a>
+     * **190.6.c / 374 — « *If a unit here would die …, ITS CONTROLLER may pay … instead* »** (`Altar of
+     * Blood`, task-187) : la capacité nomme le joueur qui choisit — le contrôleur de l'objet LIÉ — et
+     * c'est lui qui la contrôle (190.6.c) ; la question de la 371.2.a lui est posée et il paie de son pool
+     * ({@see \App\Plugin\Riftbound\Game\Replacement\DeathReplacement} `#son-controleur-choisit`).
+     *
+     * @param array<string, mixed> $replacement un `cost_gated` optionnel
+     */
+    public static function paidByTheObjectsController(array $replacement, string $binding): bool
+    {
+        $payer = $replacement['payer'] ?? null;
+
+        return is_array($payer) && ($payer['role'] ?? null) === 'controller_of_binding'
+            && ($payer['targetBindingId'] ?? null) === $binding;
     }
 
     /**

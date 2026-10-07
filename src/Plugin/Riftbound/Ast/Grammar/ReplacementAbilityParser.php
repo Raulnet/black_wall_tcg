@@ -380,12 +380,10 @@ final class ReplacementAbilityParser
      * rule 424/425's Cost-based choice, the exact CostGatedEffectNode shape
      * already used everywhere else in this schema) - `replacement` is
      * `EffectNode`-typed precisely so a `cost_gated` wrapper fits here
-     * without a schema change. "during combat" (narrowing WHICH deaths this
-     * watches, not evidenced with a dedicated field anywhere in
-     * WouldInsteadEffectNode - 'event' is a closed 2-value enum with no
-     * sub-qualifier) is matched literally but left unrepresented, the same
-     * established "here" omission Soraka's own skeleton already accepts
-     * (see this class's own docblock). "a unit" (no controller restriction,
+     * without a schema change. "here" and "during combat" narrow WHICH deaths
+     * this watches; since task-187 both are named on the subject filter
+     * (`is_at_my_battlefield`, `is_in_combat` - rule 740.2.c's own term), where
+     * they used to be matched and dropped. "a unit" (no controller restriction,
      * unlike Soraka's "another unit you control") - either player's unit
      * dying here triggers this, and it is always THAT unit's own controller
      * ("its controller", ReferenceNode role='owner_of_binding'... rule 189's
@@ -425,10 +423,13 @@ final class ReplacementAbilityParser
             'kind' => 'would_instead',
             'subject' => [
                 'bindingId' => $subjectBindingId, 'determiner' => 'a', 'quantity' => null,
+                // task-187 — "a unit HERE would die DURING COMBAT": both words now land on the subject,
+                // `is_at_my_battlefield` (359.3.f.1) and `is_in_combat` (740.2.c, the rule's own term),
+                // where they were matched and dropped.
                 'filter' => [
                     'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
-                    'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [],
-                    'hasKeywordIds' => [], 'excludes' => null,
+                    'controller' => null, 'namedConditions' => ['is_at_my_battlefield', 'is_in_combat'],
+                    'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,
                 ],
                 'zone' => null, 'reference' => null,
             ],

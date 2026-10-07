@@ -105,28 +105,22 @@ final class DeathReplacementShapeTest extends TestCase
     }
 
     /**
-     * **« *ITS CONTROLLER may pay* »** (`Altar of Blood`) : le payeur n'est pas le contrôleur du
-     * Replacement (374), et l'artefact ne porte ni « *here* » ni « *during combat* » — refusé par
-     * son nom plutôt que lu comme la question du contrôleur de la source.
+     * **« *ITS CONTROLLER may pay* »** (`Altar of Blood`, task-187) : le payeur est le contrôleur de l'objet
+     * qui allait mourir, et c'est lui qui choisit (190.6.c, 374) ; « *here* » et « *during combat* » sont
+     * lus sur l'objet (359.3.f.1, 740.2.c). Elle était le témoin d'une carte refusée qui ne remplace rien —
+     * le corpus n'en porte plus : le lecteur de production rend `[]` sur un refus (`deathReplacements()`).
      */
-    public function test_a_replacement_paid_by_the_dying_units_controller_is_refused_by_its_name(): void
+    public function test_a_replacement_paid_by_the_dying_units_controller_is_chosen_by_it(): void
     {
-        $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('would_instead:die:optional:payer:controller_of_binding');
+        $read = DeathReplacementShape::replacementsIn($this->abilityOf(self::ALTAR));
 
-        DeathReplacementShape::replacementsIn($this->abilityOf(self::ALTAR));
-    }
-
-    /**
-     * **La stance du refus : une carte dont UNE passive n'est pas lisible n'en remplace AUCUNE.**
-     *
-     * Le lecteur de production avale le refus et rend `[]` — la mort a lieu, ce qui est le défaut
-     * de la 428 et le côté sûr. Une carte que le compilateur refuse n'atteint de toute façon jamais
-     * le Board.
-     */
-    public function test_a_refused_card_replaces_nothing_at_all(): void
-    {
-        self::assertSame([], $this->printed()->deathReplacements(self::ALTAR));
+        self::assertCount(1, $read);
+        self::assertTrue($read[0]->chosenByTheObjectsController, 'rule 190.6.c : « its controller »');
+        self::assertTrue($read[0]->inCombat, 'rule 740.2.c : « during combat »');
+        self::assertTrue($read[0]->atSourceLocation, 'rule 359.3.f.1 : « here »');
+        self::assertNull($read[0]->friendlyOnly, 'rule 740.1.a : « a unit », des deux camps');
+        self::assertNotNull($read[0]->optionalCost, 'rule 371.2 : « may pay »');
+        self::assertCount(1, $this->printed()->deathReplacements(self::ALTAR));
         self::assertCount(1, $this->printed()->deathReplacements(self::THE_BOSS), 'task-160 : lue');
     }
 

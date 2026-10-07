@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Combat\CombatStep;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
@@ -20,6 +22,7 @@ use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
@@ -43,6 +46,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class UnleashedBattlefieldsTest extends KernelTestCase
 {
     private const ABANDONED_HALL = 'unl-205-219';
+
+    private const ALTAR_OF_BLOOD = 'unl-206-219';
 
     private const BLACK_FLAME_ALTAR = 'unl-208-219';
 
@@ -345,6 +350,44 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
         self::assertSame(1, $this->chainSize($board), 'rule 383.2.a.1 : [4] ou plus');
         $this->action()->resolve($board);
         self::assertNotNull($board->suspendedResolution(), 'rule 436.1 : [Predict] regarde le dessus du deck');
+    }
+
+    /**
+     * 190.6.c / 371.2.a / 740.2.c / 418.1 / 455 — « *If a unit here would die during combat, its controller may pay
+     * [A][A][A] to heal it, exhaust it, and recall it instead* » : la question va au contrôleur de l’unité, qui paie.
+     */
+    public function test_altar_of_blood_lets_the_dying_units_controller_buy_it_back_during_combat(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::ALTAR_OF_BLOOD)->isExecutable, (string) $this->compiler()->compile(self::ALTAR_OF_BLOOD)->detail);
+
+        $board = $this->board(self::ALTAR_OF_BLOOD);
+        $board->battlefieldAt(0)->setController(0);
+        $kill = $this->service(Kill::class);
+        $unit = new CardInstance('p1:def', self::VANILLA, 1, 1, ZoneId::Battlefield);
+        $board->battlefieldAt(0)->units->add($unit);
+        $unit->addStatusMarker(Showdown::DEFENDER);
+
+        self::assertFalse($kill->isReplaced($board, $unit), 'rule 740.2.c : aucun Combat ouvert');
+
+        $board->beginShowdown(new Showdown(0, CombatStep::Showdown, 0, 1));
+
+        try {
+            $kill->byInstruction($board, $unit);
+            self::fail('rule 371.2.a : le moteur ne répond pas à sa place');
+        } catch (ReplacementChoiceRequired $required) {
+            self::assertSame(1, $required->seatIndex, 'rule 190.6.c : « its controller », pas le contrôleur du lieu');
+            self::assertSame(3, $required->cost?->resources->anyPower, 'rule 444.1 : [A][A][A]');
+        }
+
+        $board->player(1)->addPower('fury', 3);
+        $unit->markDamage(5);
+        $board->replacementChoices()->decide($unit->instanceId, true);
+        self::assertFalse($kill->byInstruction($board, $unit), 'rule 370.1.c : remplacée');
+        self::assertNotNull($board->player(1)->base->find('p1:def'), 'rule 455 : « recall it »');
+        self::assertTrue($unit->isExhausted(), 'rule 414 : « exhaust it »');
+        self::assertSame(0, $unit->damage(), 'rule 418.1 : « heal it »');
+        self::assertSame(0, $board->player(1)->powerAvailable('fury'), 'rule 444.1 : payé de son pool');
     }
 
     /** 419.4.a — un permanent joué : le fait note la Location où il est joué (`PlayCard` `#la-ou-le-permanent-est-joue`). */

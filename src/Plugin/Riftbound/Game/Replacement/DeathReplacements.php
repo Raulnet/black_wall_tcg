@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -149,7 +150,11 @@ final readonly class DeathReplacements
                     $all[] = new ApplicableDeathReplacement(
                         $source,
                         $replacement,
-                        controllerIndex: $source->controllerIndex(),
+                        // 190.6.c (task-187) — « *ITS CONTROLLER may pay* » : le contrôleur de l'objet
+                        // choisit et paie (`DeathReplacement` `#son-controleur-choisit`).
+                        controllerIndex: $replacement->chosenByTheObjectsController
+                            ? $dying->controllerIndex()
+                            : $source->controllerIndex(),
                         printedIndex: $rank,
                     );
                 }
@@ -242,6 +247,12 @@ final readonly class DeathReplacements
             if (!$state->admits($dying)) {
                 return false;
             }
+        }
+
+        // 740.2.c (task-187) — « *during combat* » (`DeathReplacement` `#en-combat`) : au Battlefield du
+        // Combat courant et désigné, la lecture d'une cible (`TargetRequirement` `#en-combat`).
+        if ($replacement->inCombat && !(new TargetRequirement(['unit'], inCombat: true))->admitsCombat($game, $dying)) {
+            return false;
         }
 
         // <a id="moins-de-might-que-moi"></a>

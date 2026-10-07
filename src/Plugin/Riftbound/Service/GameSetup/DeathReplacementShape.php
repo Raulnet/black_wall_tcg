@@ -66,7 +66,8 @@ use App\Plugin\Riftbound\Game\Replacement\ReplacementInstruction;
  * décisions demandées avant le Cleanup » que la task-124 nommait
  * ({@see \App\Plugin\Riftbound\Game\Replacement\ReplacementChoices} `#rejouer-le-pas`,
  * [ADR 0098](../../../../../docs/adr/0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md)).
- * `Altar of Blood` garde son refus propre (`capability_condition`, « *during combat* »).
+ * `Altar of Blood` (task-187) y entre : « *during combat* » est l'état de l'objet (`DeathReplacement`
+ * `#en-combat`) et « *its controller may pay* » nomme le joueur qui choisit (`#son-controleur-choisit`).
  */
 final class DeathReplacementShape
 {
@@ -80,6 +81,9 @@ final class DeathReplacementShape
 
     /** 359.3.f.1 — « *here* », écrit en prédicat par la grammaire. */
     private const HERE = 'is_at_my_battlefield';
+
+    /** 740.2.c (task-187) — « *during combat* », `DeathReplacement` `#en-combat`. */
+    private const IN_COMBAT = 'is_in_combat';
 
     /** 141.1 — le seul type que le corpus écrive sur cette famille. */
     private const UNIT = 'unit';
@@ -120,9 +124,8 @@ final class DeathReplacementShape
         }
 
         // 363 — une passive n'a pas de durée, elle a une condition ; et celle-ci n'en lit aucune.
-        // « *If a unit here would die **during combat*** » (`Altar of Blood`) est une CIRCONSTANCE
-        // et non une population : elle demande un prédicat sur l'état de la partie (464), que le
-        // registre ne sait pas évaluer. Refusée par son nom, avec le `scope` qui la porte.
+        // « *during combat* » (`Altar of Blood`) est lu sur l'OBJET depuis la task-187
+        // (`DeathReplacement` `#en-combat`) ; une condition de capacité garde son refus nommé.
         if (($ability['condition'] ?? null) !== null) {
             throw self::refuse('capability_condition');
         }
@@ -154,9 +157,10 @@ final class DeathReplacementShape
             throw self::refuse(self::DEATH.':subject:unbound');
         }
 
-        [$friendlyOnly, $excludesSource, $states, $here] = self::population($subject);
+        [$friendlyOnly, $excludesSource, $states, $here, $inCombat] = self::population($subject);
 
         [$body, $optionalCost] = self::body($head, array_slice($steps, 1), $binding);
+        $replacement = is_array($head['replacement'] ?? null) ? $head['replacement'] : [];
 
         // 141.1 — `population()` a déjà refusé toute autre classification : le booléen est donc
         // toujours vrai, et il est écrit plutôt que supposé pour que le jour où la famille
@@ -171,6 +175,10 @@ final class DeathReplacementShape
             // 371.2 (task-160) — `#loptionnel-est-refuse`, devenu une question.
             optionalCost: $optionalCost,
             belowSourceMight: $belowSourceMight,
+            // 190.6.c (task-187) — « *ITS CONTROLLER may pay* » (`DeathReplacement` `#son-controleur-choisit`).
+            chosenByTheObjectsController: $optionalCost !== null
+                && ReplacementBodyShape::paidByTheObjectsController($replacement, $binding),
+            inCombat: $inCombat,
         )];
     }
 
@@ -221,7 +229,7 @@ final class DeathReplacementShape
      *
      * @param array<string, mixed> $subject
      *
-     * @return array{0: bool|null, 1: bool, 2: list<TargetState>, 3: bool}
+     * @return array{0: bool|null, 1: bool, 2: list<TargetState>, 3: bool, 4: bool}
      *
      * @throws EffectNotCompilable
      */
@@ -275,9 +283,15 @@ final class DeathReplacementShape
         // `states()`, qui ne lit que le vocabulaire d'une cible.
         $named = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
         $here = in_array(self::HERE, $named, true);
-        $filter['namedConditions'] = array_values(array_filter($named, static fn (mixed $n): bool => $n !== self::HERE));
+        // 740.2.c (task-187) — « *during combat* » (`Altar of Blood`, `DeathReplacement` `#en-combat`) :
+        // une circonstance de l'objet que le point d'interception relit, retirée avant `states()`.
+        $inCombat = in_array(self::IN_COMBAT, $named, true);
+        $filter['namedConditions'] = array_values(array_filter(
+            $named,
+            static fn (mixed $n): bool => $n !== self::HERE && $n !== self::IN_COMBAT,
+        ));
 
-        return [$friendlyOnly, $excludes !== null, self::states($filter), $here];
+        return [$friendlyOnly, $excludes !== null, self::states($filter), $here, $inCombat];
     }
 
     /**

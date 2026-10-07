@@ -83,6 +83,20 @@ final readonly class DeathReplacement
          * donc un booléen à part plutôt qu'une borne de `$states`.
          */
         public bool $belowSourceMight = false,
+        /**
+         * <a id="son-controleur-choisit"></a>
+         * **190.6.c / 374 — le contrôleur de l'objet qui allait mourir CHOISIT et PAIE** (task-187,
+         * `Altar of Blood` : « *its controller may pay [A][A][A] …* ») : la question de la 371.2.a lui
+         * est posée, et non au contrôleur de la source.
+         */
+        public bool $chosenByTheObjectsController = false,
+        /**
+         * <a id="en-combat"></a>
+         * **740.2.c — « *would die DURING COMBAT* »** (task-187, `Altar of Blood`) : l'objet est EN
+         * COMBAT au moment de l'événement — au Battlefield du Combat courant et désigné Attacker ou
+         * Defender, la lecture d'une cible (`TargetRequirement` `#en-combat`).
+         */
+        public bool $inCombat = false,
     ) {
     }
 }
