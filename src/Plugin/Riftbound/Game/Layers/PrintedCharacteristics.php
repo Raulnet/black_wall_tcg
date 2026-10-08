@@ -265,6 +265,16 @@ interface PrintedCharacteristics
     public function procedureReplacements(string $cardId): array;
 
     /**
+     * **369.1 / 370.1.b — ce que cette carte fait d'une carte qui irait au Trash de son contrôleur** (task-202,
+     * {@see TrashReplacement} `#le-trash-remplace`), `[]` pour une carte qui n'en remplace aucune ou dont la forme
+     * ne se lit pas — le côté sûr, la carte étant refusée par ailleurs. Lue par
+     * {@see \App\Plugin\Riftbound\Game\Action\ZoneTransfer} `#vers-le-trash`.
+     *
+     * @return list<TrashReplacement>
+     */
+    public function trashReplacements(string $cardId): array;
+
+    /**
      * **369.1 / 370.1.b / 355.9 — les instructions qu'un item qui CHOISIT cette carte voit remplacées** (task-197,
      * {@see ChosenReplacement} `#remplacer-ce-qui-me-choisit`), `[]` pour une carte qui n'en porte aucune ou dont la
      * forme ne se lit pas — ne rien remplacer est le côté sûr, la carte étant refusée par ailleurs.

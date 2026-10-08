@@ -132,6 +132,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->chosenReplacements($cardId);
     }
 
+    /** 369.1 (task-202) — les arrivées au Trash remplacées, DÉLÉGUÉES et non comptées. */
+    public function trashReplacements(string $cardId): array
+    {
+        return $this->inner->trashReplacements($cardId);
+    }
+
     /** 369.1 — les procédures remplacées, DÉLÉGUÉES et non comptées. */
     public function procedureReplacements(string $cardId): array
     {

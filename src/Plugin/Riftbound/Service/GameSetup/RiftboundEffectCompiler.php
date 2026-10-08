@@ -2575,6 +2575,14 @@ final readonly class RiftboundEffectCompiler
                 return [];
             }
 
+            // 369.1 / 370.1.b (task-202) — « *If a card would go to your trash …, banish it instead* » : relu au
+            // point de passage de toute arrivée au Trash ({@see TrashReplacementShape}, `ZoneTransfer` `#vers-le-trash`).
+            if (TrashReplacementShape::reads($ability)) {
+                TrashReplacementShape::read($ability);
+
+                return [];
+            }
+
             if (!EntryStateShape::reads($ability)) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedAbility,

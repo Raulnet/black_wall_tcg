@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -81,9 +82,47 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * Location), donc la quitter ne crie rien. **Les deux chemins de rune** — le recyclage de la 164.2
  * et le Rune Deck de `AddAbilities` — ne passent pas ici et ne crient pas : l'unique écoutante du
  * corpus (`Treasure Trove`, « *When this leaves the board* ») n'écoute qu'elle-même, un gear.
+ *
+ * <a id="vers-le-trash"></a>
+ * ## Toute arrivée au Trash traverse CE point, et un Replacement du Trash s'y lit (task-202)
+ *
+ * ```
+ * 108.2.b. This space is where cards are placed when they are killed or discarded, when they finish being
+ *          executed as spells, when they are moved to the trash as an effect, etc.
+ * 370.1.c. Replacement Effects are applied before any qualifying event has actually occurred.
+ * 370.4.   A Game Object can apply its Replacement Effects to any qualifying events that occur simultaneously
+ *          with it leaving the zone that its Replacement Effect is active in.
+ * ```
+ *
+ * Les sites qui posent une carte au Trash — `Discard` (422), `Kill` (428), `Burn` (440), `PlaceInZone`, la
+ * sortie de la Chain (`LeaveChain`, 359.3.d / 425.1.a.1) et le retrait des cartes cachées (`Cleanup`, 466.5.c)
+ * — passent TOUS ici depuis la task-202 (relevé au `grep` du lancement). « *If a card would go to your trash
+ * from anywhere other than your Main Deck, banish it instead* » (`Endless Riches`,
+ * {@see \App\Plugin\Riftbound\Game\Layers\TrashReplacement} `#le-trash-remplace`) se lit donc en UN point,
+ * avec l'origine (la zone d'avant `moveTo()`) et le propriétaire (127.1) : la carte part au Bannissement de
+ * son propriétaire, le Bannissement est crié (427, la Game Action qui remplace, 370.1.b) et la carte notée
+ * bannie par la source (427.3). `left_board` reste crié — la carte quitte bien le Board —, et rien n'est crié
+ * d'une entrée au Trash, qui n'a pas eu lieu.
+ *
+ * **Un site qui passerait une AUTRE zone que le Trash du propriétaire LÈVE** (127.1, 359.3.d : « *the Trash of
+ * the owning player* ») : le Replacement lirait le mauvais propriétaire — la stance de `RevealFromDeck`
+ * `#le-passage-oblige`. Un site qui contournerait ce point se verrait au `grep` (`ZoneTransferTest`, aucun
+ * `->trash->add(` ni `moveTo(ZoneId::Trash)` ailleurs dans `Game/`).
+ *
+ * **Deux sources** (deux `Endless Riches`) : la 372 donne l'ordre au contrôleur de l'objet, et les deux ont le
+ * même effet — la première trouvée s'applique, la seconde n'a plus d'événement à remplacer (370.2 : la carte va
+ * au Bannissement, qu'aucune ne regarde). **La source elle-même** qui quitte le Board vers le Trash s'applique
+ * à sa propre arrivée (370.4) : l'appelant l'a déjà retirée de sa zone, donc elle est relue sur la carte.
  */
 final readonly class ZoneTransfer
 {
+    public function __construct(
+        // 363 / 369.1 (task-202) — de quoi dire si une source remplace l'arrivée au Trash. `null` est le régime
+        // d'un plateau monté à la main : rien n'y remplace une arrivée au Trash.
+        private ?PrintedCharacteristics $printed = null,
+    ) {
+    }
+
     /**
      * **Déplace la carte vers `$to` et l'ajoute à la zone d'arrivée**, puis applique la 186.1.
      *
@@ -94,14 +133,71 @@ final readonly class ZoneTransfer
      */
     public function into(Boardgame $game, CardInstance $card, ZoneId $to, Zone $arrival): void
     {
+        $by = null;
+
+        if ($to === ZoneId::Trash) {
+            $by = $this->trashReplacedBy($game, $card, $arrival);
+        }
+
+        if ($by !== null) {
+            // 370.1.b / 427 — l'arrivée au Trash est remplacée par un Bannissement, crié avant le déplacement
+            // comme celui de `Banish::announce()`, au siège du joueur qui bannit (le contrôleur de la source).
+            $game->emit(new EmittedEvent(GameEvent::Banish, $by->controllerIndex(), $card->instanceId));
+            $to = ZoneId::Banishment;
+            $arrival = $game->player($card->ownerIndex())->banishment;
+        }
+
         $seat = $this->leavesTheBoard($card, $to) ? $card->controllerIndex() : null;
         // 124.1 — dégâts, compteur de Buff, statut Empowered, Might observée et attache tombent
         // ici, quand la ligne Board / Non-Board est franchie.
         $card->moveTo($to);
         $arrival->add($card);
+        // 427.3 — la carte est bannie PAR la source du Replacement (`CardInstance` `#banni-par`).
+        if ($by !== null) {
+            $card->markBanishedBy($by->instanceId);
+        }
 
         $this->applyTokenCessation($card, $to, $arrival);
         $this->announceDeparture($game, $card, $seat);
+    }
+
+    /**
+     * **369.1 / 370.1.c — la source dont le Replacement envoie cette carte au Bannissement au lieu du Trash, ou
+     * `null`** (`#vers-le-trash`). Lue AVANT le déplacement : la zone d'origine est encore celle de la carte.
+     *
+     * @throws \LogicException 127.1 / 359.3.d — l'appelant passe une autre zone que le Trash du propriétaire
+     */
+    public function trashReplacedBy(Boardgame $game, CardInstance $card, ?Zone $arrival = null): ?CardInstance
+    {
+        $owner = $game->player($card->ownerIndex());
+
+        if ($arrival !== null && $arrival !== $owner->trash) {
+            throw new \LogicException(sprintf(
+                'Rule 127.1: card "%s" goes to a trash that is not its owner\'s.',
+                $card->instanceId,
+            ));
+        }
+
+        if ($this->printed === null) {
+            return null;
+        }
+
+        // 370.4 — la source qui quitte elle-même le Board : l'appelant l'a retirée de sa zone, elle est relue ici.
+        $itself = $card->zone()->isOnBoard() && $card->zone() !== ZoneId::FacedownZone ? [$card] : [];
+
+        foreach ([...$itself, ...$this->boardObjectsOf($game, $owner->index)] as $source) {
+            if ($source->controllerIndex() !== $owner->index) {
+                continue;
+            }
+
+            foreach ($this->printed->trashReplacements($source->cardId) as $replacement) {
+                if ($replacement->qualifies($card->zone())) {
+                    return $source;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -132,6 +228,24 @@ final readonly class ZoneTransfer
         $from = $card->zone();
 
         return $from->isOnBoard() && $from !== ZoneId::FacedownZone && !$to->isOnBoard();
+    }
+
+    /**
+     * 107 — les objets du Board que ce siège contrôle : sa Base, sa Legend Zone, et ses unités et gears aux
+     * Battlefields. Une carte face cachée n'a pas de texte (421.3), elle n'y est pas.
+     *
+     * @return list<CardInstance>
+     */
+    private function boardObjectsOf(Boardgame $game, int $seatIndex): array
+    {
+        $player = $game->player($seatIndex);
+        $objects = [...$player->base->cards(), ...$player->legendZone->cards()];
+
+        foreach ($game->battlefields() as $battlefield) {
+            $objects = [...$objects, ...$battlefield->units->cards()];
+        }
+
+        return $objects;
     }
 
     /** Le cri `left_board`, après le déplacement, au siège du contrôleur d'avant. */

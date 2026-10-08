@@ -126,6 +126,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, list<\App\Plugin\Riftbound\Game\Layers\ProcedureReplacement>> 369.1 — les procédures remplacées */
     private array $procedureCache = [];
 
+    /** @var array<string, list<\App\Plugin\Riftbound\Game\Layers\TrashReplacement>> 369.1 — le Trash remplacé */
+    private array $trashCache = [];
+
     /** @var array<string, list<\App\Plugin\Riftbound\Game\Layers\ChosenReplacement>> 370.1.b — les instructions remplacées */
     private array $chosenCache = [];
 
@@ -467,6 +470,36 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         }
 
         return $this->chosenCache[$cardId] = $replacements;
+    }
+
+    /**
+     * 369.1 / 370.1.b (task-202) — {@see TrashReplacementShape}, le lecteur du compilateur ; `[]` pour une forme
+     * qu'il refuse (la carte n'est alors pas jouable).
+     */
+    public function trashReplacements(string $cardId): array
+    {
+        if (isset($this->trashCache[$cardId])) {
+            return $this->trashCache[$cardId];
+        }
+
+        $artifact = $this->cardAst->read($cardId);
+        $replacements = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !TrashReplacementShape::reads($ability)) {
+                continue;
+            }
+
+            try {
+                $replacements[] = TrashReplacementShape::read($ability);
+            } catch (EffectNotCompilable) {
+                $replacements = [];
+
+                break;
+            }
+        }
+
+        return $this->trashCache[$cardId] = $replacements;
     }
 
     public function procedureReplacements(string $cardId): array
