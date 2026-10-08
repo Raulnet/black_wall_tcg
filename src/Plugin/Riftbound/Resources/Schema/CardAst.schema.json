@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.176"
+                "2.177"
             ]
         },
         "cardId": {
@@ -2978,9 +2978,10 @@
                 "modeRestriction": {
                     "enum": [
                         "unrecorded",
-                        "not_chosen_this_turn"
+                        "not_chosen_this_turn",
+                        "not_already_chosen"
                     ],
-                    "$comment": "Schema 2.163 adds 'not_chosen_this_turn': the TURN idiom, which both of its wordings share - 'one you've not chosen this turn' (Udyr, Wildman, ogn-157-298) and 'one that hasn't been chosen this turn' (Aphelios, Exalted) - a mode this same ability already took in the current turn is not offered (rule 355.3 makes the choice; the engine reads what was chosen from its turn ledger). 'unrecorded' keeps the [Repeat] idiom (Curtain Call). Schema 2.153. An AVEU: the card restricts WHICH mode may be taken (rule 355.3 makes the choice, the restriction is a text of the card) and the grammar has not recorded it, so this node offers every mode where the card offers a subset. Five corpus cards under TWO idioms whose scope differs - 'you've not chosen this turn' (Udyr, ogn-157-298) and 'that hasn't been chosen this turn' (Aphelios, Exalted, sfd-049-221/sfd-224-221/sfd-224-star-221) bound the choice to a TURN, while 'you haven't already chosen' (Curtain Call, unl-182-219) bounds it to the repeats of one spell ([Repeat], rule 820). A key named after either idiom would state the other one falsely, which is why this is an admission rather than a named restriction, on the model of TriggerNode.subject: unrecorded. Key omitted entirely when the card restricts nothing, which is the other fifteen choice nodes; the loss is also priced at the `SequenceEffectParser::choiceModeRestriction` site of the run journal."
+                    "$comment": "Schema 2.177 adds 'not_already_chosen': the [Repeat] idiom - 'one you haven't already chosen' (Curtain Call, unl-182-219) - bounds the choice to the executions of ONE chain item (rule 820.2: each additional execution makes its own choices, 820.1.c.2 / 820.3: one per Repeat instance paid), so a mode an earlier execution of the same item took is not offered again. With both idioms named, 'unrecorded' has no occupant left. Schema 2.163 adds 'not_chosen_this_turn': the TURN idiom, which both of its wordings share - 'one you've not chosen this turn' (Udyr, Wildman, ogn-157-298) and 'one that hasn't been chosen this turn' (Aphelios, Exalted) - a mode this same ability already took in the current turn is not offered (rule 355.3 makes the choice; the engine reads what was chosen from its turn ledger). 'unrecorded' keeps the [Repeat] idiom (Curtain Call). Schema 2.153. An AVEU: the card restricts WHICH mode may be taken (rule 355.3 makes the choice, the restriction is a text of the card) and the grammar has not recorded it, so this node offers every mode where the card offers a subset. Five corpus cards under TWO idioms whose scope differs - 'you've not chosen this turn' (Udyr, ogn-157-298) and 'that hasn't been chosen this turn' (Aphelios, Exalted, sfd-049-221/sfd-224-221/sfd-224-star-221) bound the choice to a TURN, while 'you haven't already chosen' (Curtain Call, unl-182-219) bounds it to the repeats of one spell ([Repeat], rule 820). A key named after either idiom would state the other one falsely, which is why this is an admission rather than a named restriction, on the model of TriggerNode.subject: unrecorded. Key omitted entirely when the card restricts nothing, which is the other fifteen choice nodes; the loss is also priced at the `SequenceEffectParser::choiceModeRestriction` site of the run journal."
                 }
             }
         },
@@ -4575,7 +4576,7 @@
                             }
                         ]
                     },
-                    "$comment": "One entry = the (only) cost. More than one entry means PAY ANY ONE of these (an OR, unlike ActivatedAbilityNode.costs' implicit AND) - e.g. Curtain Call: 'Repeat - [E] / [Fury] / [E][Fury]'. Confirmed rare: 1/23 corpus Repeat cards uses alternatives: every other card has a single-element array. An entry may itself be an ARRAY of 2+ CostNode (schema 2.131, the same single-or-array pattern already used by consequence and CostGatedEffectNode.cost), meaning those are AND-joined WITHIN that one alternative: a printed symbol run like '[E]1[Fury]' (Blast Corps Cadet sfd-013-221), '[Body][Body]' (Akshan sfd-109-221) or '[Rainbow][Rainbow]' (Dragon Roost ven-157-166) parses to several CostNodes that must all be paid. Those three cards previously recorded only the FIRST node and silently discarded the rest - a strictly cheaper cost than printed, which is why the generalization the earlier version of this comment declined is now built."
+                    "$comment": "One entry = the (only) cost. Schema 2.177 (task-206): for a KEYWORD node, more than one entry means as many INSTANCES of the keyword, each paid or not paid individually (rule 820.1.c.2 / 820.3 - Curtain Call: '[Repeat] [1] / [A] / [1][A]', whose reminder reads 'You may pay EACH additional cost'), not PAY ANY ONE as this comment read before. Confirmed rare: 1/23 corpus Repeat cards prints several instances: every other card has a single-element array. An entry may itself be an ARRAY of 2+ CostNode (schema 2.131, the same single-or-array pattern already used by consequence and CostGatedEffectNode.cost), meaning those are AND-joined WITHIN that one alternative: a printed symbol run like '[E]1[Fury]' (Blast Corps Cadet sfd-013-221), '[Body][Body]' (Akshan sfd-109-221) or '[Rainbow][Rainbow]' (Dragon Roost ven-157-166) parses to several CostNodes that must all be paid. Those three cards previously recorded only the FIRST node and silently discarded the rest - a strictly cheaper cost than printed, which is why the generalization the earlier version of this comment declined is now built."
                 },
                 "consequence": {
                     "anyOf": [

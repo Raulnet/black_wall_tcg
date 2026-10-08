@@ -81,7 +81,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
         // « *for each buff you spend* », `#pour-chaque-buff-depense`) : la ligne a disparu.
         // task-191 — `Square Up` est sortie : son `[Repeat]` à défausse se déclare par la clef des coûts
         // de carte (`AdditionalCostShape` `#repeat-par-le-cout-de-carte`).
-        'additional_cost:repeat:instances' => 1,
+        // task-206 — `Curtain Call` est sortie : ses trois instances se lisent (`AdditionalCostShape` `#les-instances`).
     ];
 
     /**
@@ -117,7 +117,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
 
         // La somme d'abord : c'est elle qui dit qu'aucune carte n'a été perdue en chemin, et une
         // ligne qui manquerait la ferait tomber avant que le tableau ne dise laquelle.
-        self::assertSame(1, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
+        self::assertSame(0, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
         self::assertSame(self::SHAPES, $counts, 'rule 356.2 : chaque forme du corpus porte son nom');
     }
 
@@ -179,7 +179,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
             ++$refused;
         }
 
-        self::assertSame(1, $refused, 'la seule qui reste refusée sous ce motif l’est (task-206 : `Dragon Roost` est sortie)');
+        self::assertSame(0, $refused, 'aucune ne reste refusée sous ce motif (task-206 : `Dragon Roost` et `Curtain Call` sont sorties)');
     }
 
     /**
@@ -377,13 +377,22 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
      */
     public function test_several_repeat_instances_are_named_apart(): void
     {
-        self::assertSame('additional_cost:repeat:instances', AdditionalCostShape::nameOf([
+        // task-206 — des instances de ressources se lisent ; une instance illisible garde le nom.
+        self::assertNull(AdditionalCostShape::nameOf([
             'optional' => true,
             'keywordId' => 'repeat',
             'costChoices' => [
                 ['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => null],
                 ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null],
+            ],
+            'consequence' => null,
+        ]));
+        self::assertSame('additional_cost:repeat:instances', AdditionalCostShape::nameOf([
+            'optional' => true,
+            'keywordId' => 'repeat',
+            'costChoices' => [
                 ['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => null],
+                ['kind' => 'discard', 'amount' => ['kind' => 'constant', 'amount' => 1]],
             ],
             'consequence' => null,
         ]));

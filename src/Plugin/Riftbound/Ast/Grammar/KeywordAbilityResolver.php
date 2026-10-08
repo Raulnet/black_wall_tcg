@@ -817,8 +817,11 @@ final class KeywordAbilityResolver
         // Confirmed by all 23 corpus Repeat cards: the trailer is ALWAYS just a
         // cost (never cost+effect like Equip) - the consequence is fixed by the
         // keyword itself (see AdditionalCostAbilityNode's $comment in the schema).
-        // "/" separates ALTERNATIVE costs (pay any ONE) - rare (1/23 cards,
-        // Curtain Call), but cheap to support since it's a simple split.
+        // "/" separates the INSTANCES of the keyword (rule 820.1.c.2: "If a spell or
+        // ability has more than one instance of Repeat, each Cost may be paid or not
+        // paid individually" - Curtain Call's own reminder: "You may pay EACH
+        // additional cost") - rare (1/23 cards), but cheap to support since it's a
+        // simple split.
         $alternatives = array_map('trim', explode('/', $trailerText));
         $costChoices = [];
 
@@ -828,9 +831,16 @@ final class KeywordAbilityResolver
             }
             $tokens = $this->lexer->tokenize($alternative);
             $parsed = $this->costParser->parseSegment($tokens);
-            // Each alternative is expected to be a single cost (no corpus
-            // example combines multiple AND-joined costs within one "/" branch).
-            $costChoices[] = $parsed[0] ?? ['kind' => 'unresolved', 'rawText' => $alternative, 'reason' => 'empty cost alternative'];
+            // Task-206 - one instance can print TWO resources: "[Repeat] [4][Mind]"
+            // (Rocket Barrage sfd-077-221), Curtain Call's third instance "[1][A]".
+            // Keeping only $parsed[0] dropped the Power in silence; a conjunction is
+            // written as a CostNode LIST, the AND-joined form PlayCostAbilityParser
+            // already emits inside costChoices.
+            $costChoices[] = match (count($parsed)) {
+                0 => ['kind' => 'unresolved', 'rawText' => $alternative, 'reason' => 'empty cost alternative'],
+                1 => $parsed[0],
+                default => $parsed,
+            };
         }
 
         if ($costChoices === []) {

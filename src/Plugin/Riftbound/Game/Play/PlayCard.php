@@ -289,6 +289,7 @@ final readonly class PlayCard
      * @param list<FormProvenance> $offeredProvenances celle que l'OFFRE portait pour cette forme
      * @param bool $imposesTheSourceLocation 355.2.b (task-206) — la forme déclarée impose la Location du lieu qui
      *                                       l'offre (`#la-location-imposee`)
+     * @param non-empty-list<int>|null $repeatInstances 820.1.c.2 (task-206) — les instances de `[Repeat]` déclarées
      *
      * @throws TurnRuleViolationException 419.1.a (la carte n'est ni en main ni en Champion Zone),
      *                                    355.2.a (Location invalide), 338.1.a.2 (timing en Closed
@@ -316,6 +317,7 @@ final readonly class PlayCard
         array $provenances = [],
         array $offeredProvenances = [],
         bool $imposesTheSourceLocation = false,
+        ?array $repeatInstances = null,
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin(
             $game,
@@ -443,6 +445,12 @@ final readonly class PlayCard
         // « payé » : la décision, pas le paiement, qui aura lieu à l'étape 4.
         foreach ($declaredCosts as $declared) {
             $item->choose($declared->value, true);
+        }
+
+        // 820.1.c.2 / 820.3 (task-206) — QUELLES instances de `[Repeat]` sont payées, quand il y en a plusieurs
+        // (`ChainItem` `#les-instances-de-repeat`) : la résolution exécute une fois de plus par instance.
+        if ($repeatInstances !== null && in_array(AdditionalCost::Repeat, $declaredCosts, true)) {
+            $item->choose(ChainItem::REPEAT_INSTANCES, $repeatInstances);
         }
 
         $game->pushChainItem($item);

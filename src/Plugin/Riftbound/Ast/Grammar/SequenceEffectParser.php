@@ -4115,6 +4115,13 @@ final class SequenceEffectParser
             // engine keeps in its turn ledger. The [Repeat] idiom ("you haven't already chosen",
             // Curtain Call) has no "this turn" and keeps its avowal below.
             $choice['modeRestriction'] = 'not_chosen_this_turn';
+        } elseif ($restrictionWords !== [] && $this->restrictsToModesNotAlreadyChosen($restrictionWords)) {
+            // Schema 2.177 (task-206): the [Repeat] idiom is recorded too - "Choose one you haven't
+            // ALREADY chosen" (Curtain Call, unl-182-219) has no "this turn": it bounds the choice to
+            // the executions of ONE chain item (rule 820.2: each additional execution makes its own
+            // choices; 820.1.c.2 / 820.3: one per Repeat instance paid). The two idioms now have their
+            // own names, so neither states the other falsely.
+            $choice['modeRestriction'] = 'not_already_chosen';
         } elseif ($restrictionWords !== []) {
             $choice['modeRestriction'] = 'unrecorded';
             $this->discardJournal?->record(
@@ -7727,6 +7734,29 @@ final class SequenceEffectParser
             static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
             array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation),
         ));
+    }
+
+    /**
+     * "one you haven't ALREADY chosen" (Curtain Call) - a negation, then "already chosen" closing the
+     * restriction, and no "this turn" (schema 2.177, the [Repeat] idiom).
+     *
+     * @param list<LexicalToken> $restrictionWords
+     */
+    private function restrictsToModesNotAlreadyChosen(array $restrictionWords): bool
+    {
+        $raw = array_map(static fn (LexicalToken $t): string => strtolower($t->raw), $restrictionWords);
+
+        if (count($raw) < 3 || array_slice($raw, -2) !== ['already', 'chosen']) {
+            return false;
+        }
+
+        foreach (array_slice($raw, 0, -2) as $word) {
+            if ($word === 'not' || str_ends_with($word, "n't") || str_ends_with($word, "n’t")) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

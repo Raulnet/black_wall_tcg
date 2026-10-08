@@ -581,7 +581,14 @@ final readonly class RiftboundPlayableCards
         // déclaration est un choix (355.15), donc rien du plateau ne la retrouve. Sans elle, un
         // paiement en deux temps (444) repaierait l'imprimé et l'unité entrerait épuisée
         // ({@see AdditionalCost} `#declare-jamais-derive`).
-        return $playable?->withDeclared(AdditionalCost::declaredOn($item)[0] ?? null);
+        $declared = AdditionalCost::declaredOn($item)[0] ?? null;
+        $instances = $item->choice(ChainItem::REPEAT_INSTANCES);
+
+        // 820.1.c.2 (task-206) — une combinaison d'instances se relit par sa clef (`#les-combinaisons-de-repeat`).
+        return $playable?->withDeclared(
+            $declared,
+            $declared === AdditionalCost::Repeat && is_array($instances) && $instances !== [] ? AdditionalCost::repeatForm(array_values(array_map(intval(...), $instances))) : null,
+        );
     }
 
     /** `#une-forme-ouverte-par-le-tour` — le coût OUVERT sous lequel cet item a été joué, ou `null`. */
@@ -872,6 +879,26 @@ final readonly class RiftboundPlayableCards
                 $this->costs->grantedRepeatCost($board, $seatIndex, $board->findCard($instanceId)),
             );
 
+            // 820.1.c.2 / 820.3 (task-206) — plusieurs instances de `[Repeat]`, ou une qu'un objet du Board accorde :
+            // l'offre les énumère en combinaisons (`#les-combinaisons-de-repeat`) à la place de la forme `repeat`.
+            $repeats = $this->repeatCombinations(
+                $board,
+                $seatIndex,
+                $card,
+                $cost,
+                $sources,
+                $player->spendableEnergy($payable),
+                $player->spendablePower($payable),
+            );
+
+            if ($repeats !== null) {
+                $additional = [
+                    'options' => [...array_diff_key($additional['options'], [AdditionalCost::Repeat->value => true]), ...$repeats['options']],
+                    'written' => [...array_diff_key($additional['written'], [AdditionalCost::Repeat->value => true]), ...$repeats['written']],
+                    'totals' => [...array_diff_key($additional['totals'], [AdditionalCost::Repeat->value => true]), ...$repeats['totals']],
+                ];
+            }
+
             // 356.2.b.1 / 355.2.b (task-206) — le coût qu'un LIEU offre à cette carte (`#le-cout-dun-lieu`).
             $offered = $this->offeredByABattlefield(
                 $board,
@@ -933,7 +960,10 @@ final readonly class RiftboundPlayableCards
                 isNonUnitGear: $this->isNonUnitGear($card),
                 // 356.2.b / 805.2 — les coûts additionnels OPTIONNELS déclarables ici et maintenant
                 // (`#accelerate`), et les façons de payer chaque total.
-                additionalCosts: array_map(AdditionalCost::from(...), array_keys($additional['options'])),
+                additionalCosts: array_values(array_unique(
+                    array_map(static fn (string|int $form): AdditionalCost => AdditionalCost::ofForm((string) $form) ?? AdditionalCost::from((string) $form), array_keys($additional['options'])),
+                    SORT_REGULAR,
+                )),
                 additionalOptions: $offered === null ? $additional['options'] : [...$additional['options'], AdditionalCost::Offered->value => $offered['options']],
                 // 820.1.c — le montant que la CARTE écrit, porté ici comme `cost` et `isReaction`
                 // le sont : `PlayCard` est une fonction pure d'un plateau et ne lit aucun corpus,
@@ -972,6 +1002,8 @@ final readonly class RiftboundPlayableCards
                 provenance: $provenances[$instanceId] ?? null,
                 // 356.2.b.1 / 355.2.b (task-206) — `#le-cout-dun-lieu`.
                 offeredAt: $offered['at'] ?? [],
+                // 820.1.c.2 / 366.2.a (task-206) — la provenance d'une instance qu'un objet du Board accorde.
+                declaredProvenances: $repeats['provenances'] ?? [],
             );
         }
 
@@ -1190,6 +1222,206 @@ final readonly class RiftboundPlayableCards
             $locations,
             fn (PlayLocation $location): bool => $this->ambush->grants($board, $seatIndex, $location),
         ));
+    }
+
+    /**
+     * <a id="les-combinaisons-de-repeat"></a>
+     * **820.1.c.2 / 820.3 — les instances de `[Repeat]` de cette carte, offertes en COMBINAISONS** (task-206), ou
+     * `null` quand il n'y en a qu'une, imprimée ou accordée par une fenêtre du tour — la forme `repeat` d'avant
+     * reste alors seule.
+     *
+     * ```
+     * 820.1.c.2. If a spell or ability has more than one instance of Repeat, each Cost may be paid or not paid
+     *            individually.
+     * 820.3.     Multiple instances of Repeat can be paid for separately. The spell or ability's instructions will be
+     *            executed an additional time on resolution for each instance of Repeat that is paid for.
+     * ```
+     *
+     * Les instances sont celles que la carte IMPRIME (`Curtain Call` : trois), puis celles qu'une passive du Board
+     * ACCORDE (`Syndra, Transcendent` en showdown : une de plus, de provenance Syndra). Chaque sous-ensemble non vide
+     * dont le pool couvre le total est une forme, clefée `repeat.{rangs}` (`AdditionalCost` `#les-combinaisons`) ;
+     * une seule instance accordée garde la clef `repeat`, sa provenance dans l'identifiant. **N instances font
+     * 2^N − 1 formes déclarées** : c'est une mesure, jamais un seuil (le cadrage de la task-206 le nomme).
+     *
+     * @param array<string, mixed> $card
+     * @param list<PaymentSource>  $sources
+     * @param array<string, int>   $poolPower
+     *
+     * @return array{options: array<string, non-empty-list<PaymentOption>>, written: array<string, CardCost>, totals: array<string, CardCost>, provenances: array<string, list<FormProvenance>>}|null
+     */
+    private function repeatCombinations(
+        Boardgame $board,
+        int $seatIndex,
+        array $card,
+        CardCost $printed,
+        array $sources,
+        int $poolEnergy,
+        array $poolPower,
+    ): ?array {
+        $instances = $this->repeatInstances($board, $seatIndex, $card);
+        $granted = array_filter($instances, static fn (array $instance): bool => $instance[1] !== null);
+
+        if (count($instances) < 2 && $granted === []) {
+            return null;
+        }
+
+        $forms = ['options' => [], 'written' => [], 'totals' => [], 'provenances' => []];
+        $count = count($instances);
+        // 820.2 / 355.3 / 355.8 — « *one you haven't already chosen* » : une exécution de plus demande un mode JOUABLE
+        // de plus. Une combinaison qui ferait exécuter plus de fois qu'il n'y a de modes jouables poserait une question
+        // sans réponse ; elle n'est pas offerte.
+        $playableModes = $this->exclusivePlayableModes($board, $seatIndex, $card, $printed, $sources, $poolEnergy, $poolPower);
+
+        for ($mask = 1; $mask < (1 << $count); ++$mask) {
+            $ranks = array_values(array_filter(range(0, $count - 1), static fn (int $rank): bool => ($mask & (1 << $rank)) !== 0));
+
+            if ($playableModes !== null && count($ranks) + 1 > $playableModes) {
+                continue;
+            }
+            $key = $count === 1 ? AdditionalCost::Repeat->value : AdditionalCost::repeatForm($ranks);
+            $written = $this->writtenFor($instances, $ranks);
+            $total = AdditionalCost::Repeat->appliedTo($printed, $written);
+            $forms['totals'][$key] = $total;
+            $options = $this->solver->options($total, $sources, $poolEnergy, $poolPower);
+
+            if ($options === []) {
+                continue;
+            }
+
+            $forms['options'][$key] = $options;
+            $forms['written'][$key] = $written;
+            $provenances = array_values(array_filter(array_map(static fn (int $rank): ?FormProvenance => $instances[$rank][1], $ranks)));
+
+            if ($provenances !== []) {
+                $forms['provenances'][$key] = $provenances;
+            }
+        }
+
+        return $forms;
+    }
+
+    /**
+     * `#les-combinaisons-de-repeat` — combien de modes de cette carte sont jouables maintenant (355.8), quand chaque
+     * exécution en prend un différent ; `null` quand la carte ne borne pas ainsi ses modes.
+     *
+     * @param array<string, mixed> $card
+     * @param list<PaymentSource>  $sources
+     * @param array<string, int>   $poolPower
+     */
+    private function exclusivePlayableModes(
+        Boardgame $board,
+        int $seatIndex,
+        array $card,
+        CardCost $printed,
+        array $sources,
+        int $poolEnergy,
+        array $poolPower,
+    ): ?int {
+        $modes = $this->effects->exclusiveModeCountOf((string) $card['cardId']);
+
+        if ($modes === null) {
+            return null;
+        }
+
+        $budget = new DeflectBudget($this->solver, $printed, $sources, $poolEnergy, $poolPower);
+
+        return count(array_filter(
+            range(0, $modes - 1),
+            fn (int $rank): bool => $this->targets->satisfiableWithMode($board, $seatIndex, (string) $card['cardId'], $rank, $budget),
+        ));
+    }
+
+    /**
+     * `#les-combinaisons-de-repeat` — les instances de `[Repeat]` de cette carte : imprimées, ou celle d'une fenêtre
+     * du tour quand la carte n'en imprime aucune (`CostResolver` `#un-repeat-accorde`), puis celles que les passives
+     * du Board que ce siège contrôle accordent (`RiftboundEffectCompiler` `#un-repeat-accorde-par-une-passive`).
+     *
+     * @param array<string, mixed> $card
+     *
+     * @return list<array{0: CardCost, 1: FormProvenance|null}>
+     */
+    private function repeatInstances(Boardgame $board, int $seatIndex, array $card): array
+    {
+        $instanceId = is_string($card['instanceId'] ?? null) ? $card['instanceId'] : null;
+        $instance = $instanceId === null ? null : $board->findCard($instanceId);
+        $instances = array_map(
+            static fn (CardCost $cost): array => [$cost, null],
+            $this->effects->repeatInstancesOf((string) $card['cardId']),
+        );
+
+        $window = $instances === [] ? $this->costs->grantedRepeatCost($board, $seatIndex, $instance) : null;
+
+        if ($window !== null) {
+            $instances[] = [$window, null];
+        }
+
+        if (!in_array(self::SPELL_TYPE, is_array($card['types'] ?? null) ? $card['types'] : [], true)) {
+            return $instances;
+        }
+
+        foreach ($this->boardObjectsOf($board, $seatIndex) as $object) {
+            $grant = $this->effects->grantedRepeatOf($object->cardId);
+
+            if ($grant !== null && ($grant->condition?->isSatisfiedBy($board, $seatIndex, $object->instanceId) ?? true)) {
+                $instances[] = [$grant->cost, FormProvenance::board($object->instanceId)];
+            }
+        }
+
+        return $instances;
+    }
+
+    /**
+     * 363 — les objets du Board que ce siège contrôle : sa Base, sa Legend Zone, ses unités aux Battlefields.
+     *
+     * @return list<CardInstance>
+     */
+    private function boardObjectsOf(Boardgame $board, int $seatIndex): array
+    {
+        $player = $board->player($seatIndex);
+        $objects = [...$player->base->cards(), ...$player->legendZone->cards()];
+
+        foreach ($board->battlefields() as $battlefield) {
+            $objects = [...$objects, ...$battlefield->units->cards()];
+        }
+
+        return array_values(array_filter($objects, static fn (CardInstance $object): bool => $object->controllerIndex() === $seatIndex));
+    }
+
+    /**
+     * 820.3 — la somme des instances retenues : ce que la forme ajoute au coût (356.2).
+     *
+     * @param list<array{0: CardCost, 1: FormProvenance|null}> $instances
+     * @param list<int>                                         $ranks
+     */
+    private function writtenFor(array $instances, array $ranks): CardCost
+    {
+        $written = new CardCost(0, 0);
+
+        foreach ($ranks as $rank) {
+            $written = $written->plus($instances[$rank][0]);
+        }
+
+        return $written;
+    }
+
+    /**
+     * `#les-combinaisons-de-repeat` — le montant `[Repeat]` qu'un item a DÉCLARÉ, relu sur ses instances (355.15), ou
+     * `null` quand ce chiffrage ne porte pas d'item ou que la carte n'a pas de `[Repeat]`.
+     *
+     * @param array<string, mixed> $card
+     */
+    private function declaredRepeatOf(Boardgame $board, int $seatIndex, array $card, ?ChainItem $item): ?CardCost
+    {
+        $instances = $this->repeatInstances($board, $seatIndex, $card);
+
+        if ($instances === []) {
+            return null;
+        }
+
+        $ranks = $item?->choice(ChainItem::REPEAT_INSTANCES);
+        $ranks = is_array($ranks) ? array_values(array_filter($ranks, static fn (mixed $rank): bool => is_int($rank) && isset($instances[$rank]))) : [0];
+
+        return $this->writtenFor($instances, $ranks);
     }
 
     /**
@@ -2002,8 +2234,9 @@ final readonly class RiftboundPlayableCards
             // 820.1.c — le montant écrit sur la carte, lu ici parce que ce site EST le seul qui
             // tienne à la fois le corpus et le plateau. `null` quand la carte n'a pas de `[Repeat]`
             // chiffrable, et `totalOn()` ne le lit que si l'item en a déclaré un.
-            writtenAdditional: $this->effects->repeatCostOf((string) $card['cardId'])
-                ?? $this->costs->grantedRepeatCost($board, $seatIndex, is_string($instanceId) ? $board->findCard($instanceId) : null),
+            // 820.1.c.2 (task-206) — la somme des instances DÉCLARÉES, imprimées ou accordées
+            // (`#les-combinaisons-de-repeat`).
+            writtenAdditional: $this->declaredRepeatOf($board, $seatIndex, $card, $item),
             // 419.1.a — d'OÙ cette carte partirait, pour que l'offre chiffre exactement ce que
             // `PlayCard::complete()` repaiera ({@see PlayOriginRequirement}). Elle est DÉRIVÉE de
             // la zone qui tient l'instance, et jamais supposée : l'offre traverse la main, la

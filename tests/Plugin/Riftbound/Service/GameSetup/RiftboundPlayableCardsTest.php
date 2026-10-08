@@ -1184,6 +1184,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-174-219',
         'unl-177-219',
         'unl-177a-219',
+        'unl-182-219', // task-206 — 820.1.c.2, trois instances de [Repeat] (`Curtain Call`)
         'unl-188-219',
         'unl-194-219',
         'unl-220-219',
@@ -1917,6 +1918,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // task-185 — Ivern, Friend to All ×2.
         'unl-177-219',
         'unl-177a-219',
+        'unl-182-219', // task-206 — 820.1.c.2, trois instances de [Repeat] (`Curtain Call`)
         'unl-188-219',
         'unl-194-219',
         // task-186 — Mirror Image : « *a copy of that unit* » (477.1.b), une unité à choisir.

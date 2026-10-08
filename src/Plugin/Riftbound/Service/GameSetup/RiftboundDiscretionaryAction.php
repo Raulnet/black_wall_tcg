@@ -9,7 +9,6 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
 use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
-use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
@@ -188,10 +187,8 @@ final readonly class RiftboundDiscretionaryAction
             // l'appelant : `declarableCosts()` ne l'a retenue que parce qu'elle est payable, donc
             // une liste vide ici dirait que l'énumération et la décision ne sont plus d'accord —
             // le refus du bas de la méthode, sur un autre champ.
-            $declared = $play['additionalCost'] === null
-                ? null
-                : AdditionalCost::tryFrom($play['additionalCost']);
-            $options = $playable->optionsFor($declared);
+            // 820.1.c.2 (task-206) — par la CLEF de la forme : une combinaison de `[Repeat]` n'est pas une valeur.
+            $options = $playable->optionsFor($play['additionalCost']);
 
             if ($options === []) {
                 throw new \LogicException(sprintf(

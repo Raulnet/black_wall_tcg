@@ -881,7 +881,10 @@ final class RiftboundPassiveAbilityTest extends TestCase
                         // de couche : `PermissionGrants` le lit (`AccelerateGrantShape`).
                         && !AccelerateGrantShape::isAccelerateGrant($ability)
                         // 819 (task-165) — `[Quick-Draw]` accordé en main, la même stance.
-                        && !QuickDrawGrantShape::isQuickDrawGrant($ability));
+                        && !QuickDrawGrantShape::isQuickDrawGrant($ability)
+                        // 820.1.c / 366.2.a (task-206) — `[Repeat]` accordé à des sorts en main, la même stance : l'offre le
+                        // lit (`RiftboundEffectCompiler` `#un-repeat-accorde-par-une-passive`).
+                        && !RiftboundEffectCompiler::isGrantedRepeat($ability));
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {

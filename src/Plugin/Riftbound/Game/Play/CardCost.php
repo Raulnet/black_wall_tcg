@@ -183,7 +183,15 @@ final readonly class CardCost
             return $this->distributedPlus($other);
         }
 
-        $domains = array_values(array_unique([...$this->domains, ...$other->domains]));
+        // 163.2 / 820.1.c (task-206) — un côté qui ne porte AUCUN Power n'apporte pas ses domaines quand l'autre en
+        // porte : « *[Repeat] [2][Chaos]* » accordé à un sort Mind sans Power se paie en Chaos, et fondre le Mind de
+        // la carte en aurait fait un Power « un de chaque » que personne ne demande. Deux côtés sans Power fondent
+        // leurs domaines comme avant — un `[Accelerate]` posé ensuite (805.1.a) les lit.
+        $colored = array_values(array_unique([
+            ...($this->power > 0 ? $this->domains : []),
+            ...($other->power > 0 ? $other->domains : []),
+        ]));
+        $domains = $colored !== [] ? $colored : array_values(array_unique([...$this->domains, ...$other->domains]));
 
         return new self(
             $this->energy + $other->energy,

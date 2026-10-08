@@ -200,6 +200,46 @@ enum AdditionalCost: string
      */
     case Offered = 'offered';
 
+    /** 820.1.c.2 (task-206) — le préfixe de la clef d'une COMBINAISON d'instances de `[Repeat]`. */
+    private const REPEAT_FORM = 'repeat.';
+
+    /**
+     * <a id="les-combinaisons"></a>
+     * **820.1.c.2 / 820.3 — la clef d'une forme qui déclare CERTAINES instances de `[Repeat]`** (task-206) :
+     * `repeat.0.2` pour la première et la troisième. Une carte à une seule instance garde `repeat`.
+     *
+     * @param list<int> $ranks les rangs des instances payées, dans l'ordre imprimé
+     */
+    public static function repeatForm(array $ranks): string
+    {
+        return self::REPEAT_FORM . implode('.', $ranks);
+    }
+
+    /**
+     * Le coût qu'une clef de forme déclare — sa valeur, ou une combinaison de `[Repeat]` — ou `null` quand la
+     * clef n'en nomme aucun (`#les-combinaisons`).
+     */
+    public static function ofForm(string $form): ?self
+    {
+        return self::tryFrom($form) ?? (self::instancesOfForm($form) === null ? null : self::Repeat);
+    }
+
+    /**
+     * Les rangs d'instances qu'une clef de combinaison nomme, ou `null` quand ce n'en est pas une.
+     *
+     * @return non-empty-list<int>|null
+     */
+    public static function instancesOfForm(string $form): ?array
+    {
+        if (preg_match('/^repeat((?:\.\d+)+)$/', $form, $match) !== 1) {
+            return null;
+        }
+
+        $ranks = array_map(intval(...), explode('.', substr($match[1], 1)));
+
+        return $ranks === array_values(array_unique($ranks)) ? $ranks : null;
+    }
+
     /** La règle qui décrit ce surcoût — celle qu'un refus cite. */
     public function rule(): string
     {

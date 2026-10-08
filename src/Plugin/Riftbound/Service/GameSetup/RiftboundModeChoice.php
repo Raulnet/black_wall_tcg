@@ -189,6 +189,12 @@ final readonly class RiftboundModeChoice
         $playable = [];
 
         foreach ($question->modes as $rank => $steps) {
+            // 820.2 / 355.3 (task-206) — « *one you haven't already chosen* » : ce qu'une exécution précédente du
+            // même item a pris n'est pas offert (`ModeQuestion` `#pas-deux-fois-par-item`).
+            if (in_array($rank, $question->excludedModes, true)) {
+                continue;
+            }
+
             if ($this->targets->satisfiableWithMode($board, $item->controllerIndex, $card->cardId, $rank, $budget)) {
                 $playable[$rank] = $steps;
             }
@@ -286,21 +292,22 @@ final readonly class RiftboundModeChoice
             return false;
         }
 
-        $question = $this->questionOn($board, $item);
+        $resolved = false;
 
-        if ($question === null) {
-            return false;
+        // 820.2 (task-206) — une exécution répétée pose SA question une fois la précédente tranchée
+        // (`RiftboundEffectCompiler` `#un-mode-par-execution`) : la réponse unique se repose à chaque fois.
+        while (($question = $this->questionOn($board, $item)) !== null) {
+            $playable = $this->playableModes($board, $item, $question);
+
+            if (count($playable) !== 1) {
+                return $resolved;
+            }
+
+            $this->record($board, $item, $question->stepIndex, (int) array_key_first($playable));
+            $resolved = true;
         }
 
-        $playable = $this->playableModes($board, $item, $question);
-
-        if (count($playable) !== 1) {
-            return false;
-        }
-
-        $this->record($board, $item, $question->stepIndex, (int) array_key_first($playable));
-
-        return true;
+        return $resolved;
     }
 
     /**

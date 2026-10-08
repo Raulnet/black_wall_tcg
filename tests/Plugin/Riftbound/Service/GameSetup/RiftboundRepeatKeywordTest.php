@@ -157,30 +157,16 @@ final class RiftboundRepeatKeywordTest extends TestCase
     }
 
     /**
-     * **Les DEUX formes que ce moteur ne sait pas chiffrer portent leur nom** — mesurées, une carte
-     * chacune, et la somme des vingt est close dans le dossier de la task-82.
+     * **Plus aucune forme de `[Repeat]` n'est refusée** : la dernière — plusieurs instances (`Curtain Call`) — est
+     * lue par la task-206, en combinaisons (820.1.c.2) ; il n'y a pas de montant UNIQUE, mais une liste d'instances.
      */
-    #[DataProvider('namedRefusals')]
-    public function test_a_repeat_outside_the_perimeter_is_refused_by_its_name(string $cardId, string $detail): void
+    public function test_several_instances_are_read_as_a_list(): void
     {
         $this->skipWithoutCorpus();
 
-        $compilation = $this->compiler()->compile($cardId);
-
-        self::assertFalse($compilation->isExecutable, $cardId);
-        self::assertSame($detail, $compilation->detail);
-        self::assertNull($this->compiler()->repeatCostOf($cardId), 'et aucun montant n’est chiffré');
-    }
-
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function namedRefusals(): iterable
-    {
-        // 357.2 — un coût non standard pose une QUESTION à l'étape 2, qu'aucun coût additionnel de
-        // ce moteur ne sait poser.
-        // 820.3 — trois instances font huit combinaisons, et l'offre est une liste de FORMES.
-        yield 'plusieurs instances (Curtain Call)' => [self::THREE_REPEATS, 'additional_cost:repeat:instances'];
+        self::assertTrue($this->compiler()->compile(self::THREE_REPEATS)->isExecutable);
+        self::assertNull($this->compiler()->repeatCostOf(self::THREE_REPEATS), 'aucun montant UNIQUE');
+        self::assertCount(3, $this->compiler()->repeatInstancesOf(self::THREE_REPEATS));
     }
 
     /**
@@ -310,9 +296,11 @@ final class RiftboundRepeatKeywordTest extends TestCase
                 ++$seen;
                 // task-191 — un `[Repeat]` à coût non standard est lisible SANS montant : il passe par
                 // la clef des coûts de carte (`AdditionalCostShape` `#repeat-par-le-cout-de-carte`).
+                // task-206 — plusieurs instances se chiffrent par LISTE (`AdditionalCostShape` `#les-instances`).
                 self::assertSame(
                     AdditionalCostShape::nameOf($node) === null,
                     AdditionalCostShape::repeatCostOf($node) !== null
+                        || AdditionalCostShape::repeatInstancesOf($node) !== null
                         || (AdditionalCostShape::isRepeatPaidByTheCardPath($node) && AdditionalCostShape::costOf($node) !== null),
                     basename($file, '.json') . ' : le refus et le montant nomment la même forme',
                 );

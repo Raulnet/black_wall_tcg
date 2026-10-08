@@ -986,24 +986,27 @@ final readonly class RiftboundTurnActions
                 // parce que ne rien déclarer est toujours légal (805.2 : « *Optional* »).
                 // `RiftboundPlayableCards` `#la-forme-declaree-seule` — une forme nue impayable
                 // n'est pas énumérée (`options` vide) ; seules ses formes déclarées le sont.
+                // 820.1.c.2 (task-206) — une forme est une CLEF : la valeur d'un coût, ou une combinaison de
+                // `[Repeat]` (`AdditionalCost` `#les-combinaisons`).
                 $forms = $play->optionsFor(null) === []
-                    ? $play->declarableCosts()
-                    : [null, ...$play->declarableCosts()];
+                    ? $play->declarableForms()
+                    : [null, ...$play->declarableForms()];
 
                 if (!in_array($location?->id(), $printed, true)) {
                     $forms = [];
                 }
 
                 if ($location !== null && in_array(AdditionalCost::Offered, $play->declarableCostsAt($location), true)) {
-                    $forms[] = AdditionalCost::Offered;
+                    $forms[] = AdditionalCost::Offered->value;
                 }
 
-                foreach ($forms as $declared) {
+                foreach ($forms as $form) {
+                    $declared = $form === null ? null : AdditionalCost::ofForm($form);
                     // 356.2.b.1 / 356.1.a (task-206) — d'OÙ vient la forme, quand ce n'est pas de la carte
                     // ({@see RiftboundPlayableCard} `#les-provenances-dune-forme`).
-                    $provenances = $play->provenancesFor($declared?->value, $location?->id());
+                    $provenances = $play->provenancesFor($form, $location?->id());
                     $action = [
-                        'id' => self::playActionId($play->instanceId, $location?->id(), $declared?->value, $provenances),
+                        'id' => self::playActionId($play->instanceId, $location?->id(), $form, $provenances),
                         'type' => $type,
                         'rule' => $rule,
                         // Servis à côté de l'identifiant et jamais découpés dedans : un identifiant
@@ -1025,6 +1028,13 @@ final readonly class RiftboundTurnActions
                         // littéral : un second optionnel écrirait la sienne plutôt que de se faire
                         // passer pour celui-là (`RiftboundPlayableCard` `#au-plus-un`).
                         $action[$declared->value] = true;
+                    }
+
+                    // 820.1.c.2 (task-206) — les instances de `[Repeat]` que la forme déclare, servies pour composer.
+                    $ranks = $form === null ? null : AdditionalCost::instancesOfForm($form);
+
+                    if ($ranks !== null) {
+                        $action['repeatInstances'] = $ranks;
                     }
 
                     if ($provenances !== []) {
@@ -1087,7 +1097,7 @@ final readonly class RiftboundTurnActions
     private static function bareActionId(string $instanceId, ?string $destination, ?string $additionalCost): string
     {
         if ($destination === null) {
-            if ($additionalCost !== null && AdditionalCost::from($additionalCost)->unitsOnly()) {
+            if ($additionalCost !== null && AdditionalCost::ofForm($additionalCost)?->unitsOnly() === true) {
                 throw new \LogicException(sprintf(
                     'Rule 805.1: "%s" declares the "%s" additional cost without a Location, which only a Unit can have.',
                     $instanceId,
@@ -1354,7 +1364,7 @@ final readonly class RiftboundTurnActions
         $segments = explode(':', $rest);
         $additionalCost = null;
 
-        if (count($segments) > 1 && AdditionalCost::tryFrom(end($segments)) !== null) {
+        if (count($segments) > 1 && AdditionalCost::ofForm(end($segments)) !== null) {
             $additionalCost = (string) array_pop($segments);
         }
 
@@ -1381,7 +1391,7 @@ final readonly class RiftboundTurnActions
         // 805.1 — un coût d'UNITÉ déclaré sans Location ne désigne rien : `playActionId()` refuse
         // de l'écrire, donc le relire serait relire un identifiant que ce moteur n'émet pas. La
         // 820, elle, n'exige aucune Location, et `play:{id}:repeat` se relit sans destination.
-        if ($additionalCost !== null && AdditionalCost::from($additionalCost)->unitsOnly()) {
+        if ($additionalCost !== null && AdditionalCost::ofForm($additionalCost)?->unitsOnly() === true) {
             return null;
         }
 

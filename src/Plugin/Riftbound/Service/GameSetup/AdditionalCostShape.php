@@ -260,11 +260,11 @@ final class AdditionalCostShape
     private static function refusalOf(array $node, ?AdditionalCostReaders $readers): ?string
     {
         if (($node['keywordId'] ?? null) === AdditionalCost::Repeat->value) {
-            // 820.1.c.2 / 820.3 — « *each Cost may be paid or not paid individually* ». Trois
-            // instances font huit combinaisons, ce que `RiftboundPlayableCard` `#au-plus-un` nomme
-            // déjà comme le jour où l'offre cessera d'être une liste de formes.
+            // 820.1.c.2 / 820.3 — « *each Cost may be paid or not paid individually* ». Lisibles depuis la
+            // task-206 quand chaque instance est une ressource de la 163 (`#les-instances`) : l'offre les
+            // énumère en COMBINAISONS (`RiftboundPlayableCards` `#les-combinaisons-de-repeat`).
             if (count(self::choicesOf($node)) > 1) {
-                return self::PREFIX.':repeat:instances';
+                return self::repeatInstancesOf($node) === null ? self::PREFIX.':repeat:instances' : null;
             }
 
             // 356.7 — une seule instance, et il reste à savoir si son coût est une RESSOURCE. Le
@@ -877,15 +877,70 @@ final class AdditionalCostShape
      */
     public static function repeatCostOf(array $node): ?CardCost
     {
-        if (($node['keywordId'] ?? null) !== AdditionalCost::Repeat->value || count(self::choicesOf($node)) !== 1) {
+        $instances = count(self::choicesOf($node)) === 1 ? self::repeatInstancesOf($node) : null;
+
+        return $instances === null ? null : $instances[0];
+    }
+
+    /**
+     * <a id="les-instances"></a>
+     * **820.1.c.2 / 820.3 — le montant de CHAQUE instance de `[Repeat]` que la carte imprime**, dans l'ordre
+     * imprimé, ou `null` quand l'une n'est pas une ressource de la 163 (task-206, `Curtain Call` : « *[Repeat] [1] /
+     * [A] / [1][A]* »).
+     *
+     * ```
+     * 820.1.c.2. If a spell or ability has more than one instance of Repeat, each Cost may be paid or not paid
+     *            individually.
+     * 820.3.     Multiple instances of Repeat can be paid for separately.
+     * ```
+     *
+     * **Un `[A]` se lit** (135.2.e.5) : `PaymentSolver` sait le payer depuis la task-104 (`#any-power`), et le
+     * refus qui le tenait dehors disait l'inverse.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return non-empty-list<CardCost>|null
+     */
+    public static function repeatInstancesOf(array $node): ?array
+    {
+        $choices = self::choicesOf($node);
+
+        if (($node['keywordId'] ?? null) !== AdditionalCost::Repeat->value || $choices === []) {
             return null;
         }
 
+        $instances = [];
+
+        foreach ($choices as $choice) {
+            $cost = self::instanceCostOf(is_array($choice) && array_is_list($choice) ? $choice : [$choice]);
+
+            if ($cost === null) {
+                return null;
+            }
+
+            $instances[] = $cost;
+        }
+
+        return $instances;
+    }
+
+    /**
+     * `#les-instances` — une instance lue en `CardCost`, ou `null` quand une part n'est pas une ressource.
+     *
+     * @param list<mixed> $parts
+     */
+    private static function instanceCostOf(array $parts): ?CardCost
+    {
         $energy = 0;
         $power = 0;
+        $anyPower = 0;
         $domains = [];
 
-        foreach (self::partsOf($node) as $part) {
+        foreach ($parts as $part) {
+            if (!is_array($part)) {
+                return null;
+            }
+
             $amount = is_int($part['amount'] ?? null) ? $part['amount'] : null;
             $domain = is_string($part['domain'] ?? null) ? $part['domain'] : null;
 
@@ -901,10 +956,15 @@ final class AdditionalCostShape
                 continue;
             }
 
-            // 163.2 — un Power SANS domaine est un `[A]` (135.2.e.5), que `PaymentSolver` n'a aucun
-            // producteur pour payer : refusé par son nom plutôt qu'offert impayable.
-            if (($part['resource'] ?? null) !== 'power' || $domain === null) {
+            if (($part['resource'] ?? null) !== 'power') {
                 return null;
+            }
+
+            // 135.2.e.5 (task-206) — un Power SANS domaine est un `[A]`, que `PaymentSolver` paie (`#les-instances`).
+            if ($domain === null) {
+                $anyPower += $amount;
+
+                continue;
             }
 
             $power += $amount;
@@ -914,7 +974,7 @@ final class AdditionalCostShape
             }
         }
 
-        return new CardCost($energy, $power, $domains);
+        return new CardCost($energy, $power, $domains, $anyPower);
     }
 
     /**

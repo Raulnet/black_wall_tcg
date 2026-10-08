@@ -232,6 +232,14 @@ final class ChainItem implements \JsonSerializable
     public const BURNED_PREFIX = 'burned';
 
     /**
+     * <a id="les-instances-de-repeat"></a>
+     * **820.1.c.2 / 820.3 — les instances de `[Repeat]` que l'étape 2 a déclarées** (task-206, schéma 1.92,
+     * `Curtain Call`), par leur rang IMPRIMÉ puis accordé. Absente quand la carte n'en a qu'une : « *payé* » est
+     * alors la clef `repeat` seule, la lecture exacte d'un état 1.91.
+     */
+    public const REPEAT_INSTANCES = 'repeat_instances';
+
+    /**
      * `#les-cartes-brulees` — les cartes brûlées au rang `$rank`.
      *
      * @param list<string> $instanceIds
@@ -1248,6 +1256,15 @@ final class ChainItem implements \JsonSerializable
                 && (!is_array($value) || array_filter($value, static fn (mixed $id): bool => !is_string($id)) !== [])
             ) {
                 throw new \UnexpectedValueException(sprintf('Rule 440.1: "%s" does not list burned cards.', $key));
+            }
+
+            // 820.1.c.2 (schéma 1.92, task-206) — `#les-instances-de-repeat`. Absente d'un état 1.91, et « un seul
+            // `[Repeat]` payé » en est la lecture EXACTE : le compilateur refusait `additional_cost:repeat:instances`.
+            if ($key === self::REPEAT_INSTANCES
+                && (!is_array($value) || $value === [] || !array_is_list($value)
+                    || array_filter($value, static fn (mixed $rank): bool => !is_int($rank) || $rank < 0) !== [])
+            ) {
+                throw new \UnexpectedValueException('Rule 820.1.c.2: "repeat_instances" must list instance ranks.');
             }
 
             // 422.1.a (schéma 1.79) — `#la-carte-defaussee`. Absente d'un état 1.78, et « aucune carte

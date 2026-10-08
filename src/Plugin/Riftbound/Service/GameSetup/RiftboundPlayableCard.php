@@ -161,7 +161,32 @@ final readonly class RiftboundPlayableCard
          * @var array<string, FormProvenance>
          */
         public array $offeredAt = [],
+        /**
+         * 820.1.c.2 (task-206) — la clef de la forme déclarée quand elle n'est pas la valeur de `$declared` : une
+         * COMBINAISON d'instances de `[Repeat]` (`repeat.0.2`, `AdditionalCost` `#les-combinaisons`). `null` sinon.
+         */
+        public ?string $declaredForm = null,
     ) {
+    }
+
+    /** 356.2.b.1 — la clef de la forme déclarée (`$declaredForm`, ou la valeur du coût), `null` pour la nue. */
+    public function declaredKey(): ?string
+    {
+        return $this->declaredForm ?? $this->declared?->value;
+    }
+
+    /**
+     * 820.1.c.2 (task-206) — les clefs des formes déclarables à toute Location, dans l'ordre de l'offre : la valeur
+     * d'un coût, ou une combinaison de `[Repeat]` (`#au-plus-un`).
+     *
+     * @return list<string>
+     */
+    public function declarableForms(): array
+    {
+        return array_values(array_filter(
+            array_map(strval(...), array_keys($this->additionalOptions)),
+            static fn (string $form): bool => $form !== AdditionalCost::Offered->value,
+        ));
     }
 
     /**
@@ -277,7 +302,7 @@ final readonly class RiftboundPlayableCard
      * verdict d'une lecture du plateau, et le muter ferait qu'un lecteur plus tardif lise autre
      * chose que ce que l'offre a construit.
      */
-    public function withDeclared(?AdditionalCost $declared): self
+    public function withDeclared(?AdditionalCost $declared, ?string $form = null): self
     {
         return new self(
             $this->instanceId,
@@ -306,6 +331,7 @@ final readonly class RiftboundPlayableCard
             provenance: $this->provenance,
             declaredProvenances: $this->declaredProvenances,
             offeredAt: $this->offeredAt,
+            declaredForm: $form,
         );
     }
 
@@ -325,8 +351,8 @@ final readonly class RiftboundPlayableCard
         // 356.2 — le total que l'offre a chiffré au site unique quand elle l'a publié, et l'addition
         // de la 356.2 sinon. Les deux rendent le même nombre pour `[Accelerate]` et `[Repeat]` ;
         // pour un coût de CARTE, seul le premier sait lire sa remise et son écrasement de base.
-        return $this->additionalTotals[$this->declared->value]
-            ?? $this->declared->appliedTo($this->cost, $this->writtenCostFor($this->declared));
+        return $this->additionalTotals[(string) $this->declaredKey()]
+            ?? $this->declared->appliedTo($this->cost, $this->writtenCostFor($this->declaredKey()));
     }
 
     /**
@@ -350,11 +376,11 @@ final readonly class RiftboundPlayableCard
      *
      * @return list<PaymentOption>
      */
-    public function optionsFor(?AdditionalCost $declared): array
+    public function optionsFor(AdditionalCost|string|null $declared): array
     {
         return $declared === null
             ? $this->options
-            : ($this->additionalOptions[$declared->value] ?? []);
+            : ($this->additionalOptions[is_string($declared) ? $declared : $declared->value] ?? []);
     }
 
     /**
@@ -396,9 +422,9 @@ final readonly class RiftboundPlayableCard
         return $applies ? $this->cardAdditional->costs->xp : 0;
     }
 
-    public function writtenCostFor(?AdditionalCost $declared): ?CardCost
+    public function writtenCostFor(AdditionalCost|string|null $declared): ?CardCost
     {
-        return $declared === null ? null : ($this->additionalWritten[$declared->value] ?? null);
+        return $declared === null ? null : ($this->additionalWritten[is_string($declared) ? $declared : $declared->value] ?? null);
     }
 
     /**
@@ -461,6 +487,7 @@ final readonly class RiftboundPlayableCard
             provenance: $this->provenance,
             declaredProvenances: $this->declaredProvenances,
             offeredAt: $this->offeredAt,
+            declaredForm: $this->declaredForm,
         );
     }
 
@@ -563,7 +590,7 @@ final readonly class RiftboundPlayableCard
         // 356 — la forme DÉCLARÉE et pas l'imprimée : un joueur qui annonce un `[Accelerate]` doit
         // payer 1 Energy et 1 Power de plus, donc un pool qui couvrait l'imprimé peut ne plus
         // couvrir le total (`AdditionalCost` `#la-356-existe-enfin`).
-        foreach ($this->optionsFor($this->declared) as $option) {
+        foreach ($this->optionsFor($this->declaredKey()) as $option) {
             if ($option->isEmpty()) {
                 return true;
             }

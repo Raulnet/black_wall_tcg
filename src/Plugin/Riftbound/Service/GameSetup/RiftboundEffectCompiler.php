@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
 use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
@@ -636,6 +637,9 @@ final readonly class RiftboundEffectCompiler
 
     /** 355.3 — « *one you've not chosen this turn* » (CardAst 2.163, `ModeQuestion` `#pas-deux-fois-par-tour`). */
     private const NOT_CHOSEN_THIS_TURN = 'not_chosen_this_turn';
+
+    /** CardAst 2.177 (task-206) — « *Choose one you haven't already chosen* », l'idiome du `[Repeat]` (`#un-mode-par-execution`). */
+    private const NOT_ALREADY_CHOSEN = 'not_already_chosen';
 
     /** 415.1 / 355.9.a / 355.9.a.4 — « *something* » sur le Board (`#quelque-chose-dexhausted`). */
     private const BOARD_OBJECT_TYPES = ['unit', 'gear', 'rune', 'legend'];
@@ -2328,7 +2332,14 @@ final readonly class RiftboundEffectCompiler
         }
 
         // 820.1.d — un `[Repeat]` PAYÉ à l'étape 2 fait exécuter les instructions une fois de
-        // plus, et le compilateur l'écrit (`#repeat-paye`).
+        // plus, et le compilateur l'écrit (`#repeat-paye`). 820.2 / 820.2.a (task-206) — une carte MODALE
+        // choisit son mode à CHAQUE exécution (`#un-mode-par-execution`).
+        if ($mode === null && $this->extraExecutions($choices, $abilities) > 0 && $this->hasRootChoice($abilities)) {
+            $steps = $this->repeatedModes($steps, $abilities, $choices, $mode);
+
+            return ['effect' => $steps === [] || $mode !== null ? null : new CompiledEffect($steps), 'inert' => $inert];
+        }
+
         $steps = $this->repeated($steps, $choices, $abilities);
 
         // Aucune instruction : la carte est exécutable et n'a rien à exécuter (`EffectCompilation`).
@@ -2385,22 +2396,176 @@ final readonly class RiftboundEffectCompiler
         // l'étape 2 répète (`AdditionalCost` `#declare-vaut-paye`). 820.1.c.1 / 357.2 (task-191) — un
         // `[Repeat]` à coût non standard se déclare par la clef des coûts de carte
         // ({@see AdditionalCostShape} `#repeat-par-le-cout-de-carte`).
-        $paid = ($choices[AdditionalCost::Repeat->value] ?? null) === true
-            || (($choices[AdditionalCost::Card->value] ?? null) === true && $this->repeatsByTheCardPath($abilities));
-
-        if (!$paid) {
-            return $steps;
-        }
+        $times = $this->extraExecutions($choices, $abilities);
+        $once = $steps;
 
         // 820.2.a — la seconde exécution fait ses PROPRES choix, donc un pas qui cite un rang doit
         // citer celui de SA moitié : « *They deal damage equal to their Mights* » lirait sinon les
         // cibles du premier duel ({@see EffectStep} `#les-rangs-dune-seconde-execution`).
-        $again = array_map(
-            static fn (EffectStep $step): EffectStep => $step->withShiftedRanks(count($steps)),
-            $steps,
-        );
+        // 820.3 (task-206) — une exécution de plus PAR instance payée.
+        for ($execution = 1; $execution <= $times; ++$execution) {
+            $start = count($steps);
+            $steps = [...$steps, ...array_map(
+                static fn (EffectStep $step): EffectStep => $step->withShiftedRanks($start),
+                $once,
+            )];
+        }
 
-        return [...$steps, ...$again];
+        return $steps;
+    }
+
+    /**
+     * **820.1.d / 820.3 — combien d'exécutions DE PLUS l'étape 2 a payées** : une par instance de `[Repeat]`
+     * déclarée (`ChainItem` `#les-instances-de-repeat`), une seule quand la clef `repeat` est seule (un état 1.91).
+     *
+     * @param array<string, mixed> $choices
+     * @param array<mixed>         $abilities
+     */
+    private function extraExecutions(array $choices, array $abilities): int
+    {
+        // 356.2.b.1 — l'absence de déclaration est le cas par défaut ; seul un `true` inscrit à
+        // l'étape 2 répète (`AdditionalCost` `#declare-vaut-paye`). 820.1.c.1 / 357.2 (task-191) — un
+        // `[Repeat]` à coût non standard se déclare par la clef des coûts de carte
+        // ({@see AdditionalCostShape} `#repeat-par-le-cout-de-carte`).
+        $paid = ($choices[AdditionalCost::Repeat->value] ?? null) === true
+            || (($choices[AdditionalCost::Card->value] ?? null) === true && $this->repeatsByTheCardPath($abilities));
+
+        if (!$paid) {
+            return 0;
+        }
+
+        $instances = $choices[ChainItem::REPEAT_INSTANCES] ?? null;
+
+        return is_array($instances) ? count($instances) : 1;
+    }
+
+    /**
+     * La carte porte-t-elle un `choice` à la RACINE de son effet — celui que `retainedMode()` tranche au rang 0 ?
+     *
+     * @param array<mixed> $abilities
+     */
+    private function hasRootChoice(array $abilities): bool
+    {
+        foreach ($abilities as $ability) {
+            $effect = is_array($ability) && ($ability['kind'] ?? null) === 'spell_effect' ? ($ability['effect'] ?? null) : null;
+            $effect = $effect === null ? null : NestedChoiceShape::distribute(ToOrFromBaseShape::merge($effect));
+
+            if (is_array($effect) && ($effect['kind'] ?? null) === 'choice') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * <a id="un-mode-par-execution"></a>
+     * **820.2 / 820.2.a — une carte MODALE répétée choisit son mode à chaque exécution** (task-206).
+     *
+     * ```
+     * 820.2.   When a spell or ability's effect is performed an additional time with Repeat, choices must be made
+     *          at the usual time during the Make Relevant Choices step of Playing a Card.
+     * 820.2.a. Choices made for the additional execution do not have to be the same as the choices made for the
+     *          initial execution. Example: Rocket Barrage … they may choose the same mode or a different one …
+     * ```
+     *
+     * La concaténation de `#repeat-paye` recopiait la BRANCHE retenue, donc la seconde exécution reprenait le mode
+     * de la première — ce que l'exemple même de la 820.2.a dément. Chaque exécution recompile la carte avec SON
+     * mode, clefé par le rang où elle commence (`mode:{rang}`, la clef « par rang » de tout le moteur) ; une
+     * exécution dont le mode n'est pas tranché pose sa question et arrête la liste. « *Choose one you haven't
+     * already chosen* » (`Curtain Call`, CardAst 2.177) retire de chaque question les modes que les exécutions
+     * précédentes ont pris (`ModeQuestion::$excludedModes`).
+     *
+     * @param list<EffectStep>     $steps   la PREMIÈRE exécution, déjà aplatie sous `mode:0`
+     * @param array<mixed>         $abilities
+     * @param array<string, mixed> $choices
+     *
+     * @return list<EffectStep>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function repeatedModes(array $steps, array $abilities, array $choices, ?ModeQuestion &$mode): array
+    {
+        $taken = [$choices[self::MODE_CHOICE_KEY . self::ROOT_MODE_STEP] ?? null];
+        $times = $this->extraExecutions($choices, $abilities);
+
+        for ($execution = 1; $execution <= $times; ++$execution) {
+            $start = count($steps);
+            $chosen = $choices[self::MODE_CHOICE_KEY . $start] ?? null;
+            $again = [...$choices, self::MODE_CHOICE_KEY . self::ROOT_MODE_STEP => $chosen];
+            $question = null;
+            $inert = [];
+            $added = [];
+
+            if ($chosen === null) {
+                unset($again[self::MODE_CHOICE_KEY . self::ROOT_MODE_STEP]);
+            }
+
+            // `$abilities` est déjà réécrit par `fromAbilities()` ; seule la réécriture qui lit les choix se rejoue.
+            foreach (PaidCostChoiceShape::rewrite($abilities, $again) as $index => $ability) {
+                $added = [...$added, ...$this->assertOneAbility($ability, (int) $index, $again, $question, $inert)];
+            }
+
+            if ($question !== null) {
+                $mode = new ModeQuestion(
+                    $start,
+                    $question->modes,
+                    askedToAnOpponent: $question->askedToAnOpponent,
+                    notChosenThisTurn: $question->notChosenThisTurn,
+                    excludedModes: $this->notAlreadyChosen($abilities) ? array_values(array_filter($taken, is_int(...))) : [],
+                );
+
+                return $steps;
+            }
+
+            $taken[] = $chosen;
+            $steps = [...$steps, ...array_map(static fn (EffectStep $step): EffectStep => $step->withShiftedRanks($start), $added)];
+        }
+
+        return $steps;
+    }
+
+    /**
+     * 820.2 / 355.3 (task-206) — le nombre de modes d'une carte dont chaque exécution prend un mode que les autres
+     * n'ont pas pris (« *you haven't already chosen* »), ou `null` quand la carte ne borne pas ainsi ses modes : l'offre
+     * n'offre pas plus d'exécutions qu'il n'y a de modes jouables (`RiftboundPlayableCards` `#les-combinaisons-de-repeat`).
+     */
+    public function exclusiveModeCountOf(string $cardId): ?int
+    {
+        $abilities = $this->artifact($cardId)['abilities'] ?? null;
+
+        if (!is_array($abilities) || !$this->notAlreadyChosen($abilities)) {
+            return null;
+        }
+
+        foreach ($abilities as $ability) {
+            $effect = is_array($ability) && ($ability['kind'] ?? null) === 'spell_effect' ? ($ability['effect'] ?? null) : null;
+
+            if (is_array($effect) && is_array($effect['modes'] ?? null)) {
+                return count($effect['modes']);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * CardAst 2.177 — la carte borne-t-elle chaque mode aux exécutions qui ne l'ont pas pris (« *you haven't already
+     * chosen* ») ?
+     *
+     * @param array<mixed> $abilities
+     */
+    private function notAlreadyChosen(array $abilities): bool
+    {
+        foreach ($abilities as $ability) {
+            $effect = is_array($ability) && ($ability['kind'] ?? null) === 'spell_effect' ? ($ability['effect'] ?? null) : null;
+
+            if (is_array($effect) && ($effect['modeRestriction'] ?? null) === self::NOT_ALREADY_CHOSEN) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -2717,6 +2882,14 @@ final readonly class RiftboundEffectCompiler
         // ouvert par un fait du tour (`#un-cout-ouvert-par-le-tour`). Rien à exécuter ici : l'offre relit l'artefact.
         if ($this->isOpenedAlternateCost($ability)) {
             $this->openedAlternateCost($ability);
+
+            return null;
+        }
+
+        // 820.1.c / 363 (task-206) — « *your spells have [Repeat] [2][Chaos]* » : rien à exécuter ici, l'offre relit
+        // l'artefact (`#un-repeat-accorde-par-une-passive`).
+        if (self::isGrantedRepeat($ability)) {
+            $this->grantedRepeat($ability);
 
             return null;
         }
@@ -8114,6 +8287,113 @@ final readonly class RiftboundEffectCompiler
         return $nodes;
     }
 
+    /**
+     * **820.1.c.2 / 820.3 — le montant de chaque instance de `[Repeat]` que la carte imprime** (task-206), `[]` quand
+     * elle n'en imprime aucune ou que ce moteur ne sait pas les lire ({@see AdditionalCostShape} `#les-instances`).
+     *
+     * @return list<CardCost>
+     */
+    public function repeatInstancesOf(string $cardId): array
+    {
+        foreach ($this->additionalCostNodesOf($cardId) as $node) {
+            if (AdditionalCostShape::nameOf($node, $this->additionalCostReaders()) === null
+                && !AdditionalCostShape::isRepeatPaidByTheCardPath($node)
+            ) {
+                $instances = AdditionalCostShape::repeatInstancesOf($node);
+
+                if ($instances !== null) {
+                    return $instances;
+                }
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * **820.1.c / 366.2.a — le `[Repeat]` qu'une passive de cette carte ACCORDE aux sorts de son contrôleur**
+     * (task-206, `Syndra, Transcendent` : « *While I'm in a showdown, your spells have [Repeat] [2][Chaos]* »), ou
+     * `null` — par le lecteur de la compilation (`#un-repeat-accorde-par-une-passive`).
+     */
+    public function grantedRepeatOf(string $cardId): ?GrantedRepeat
+    {
+        $artifact = $this->artifact($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !self::isGrantedRepeat($ability)) {
+                continue;
+            }
+
+            try {
+                return $this->grantedRepeat($ability);
+            } catch (EffectNotCompilable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * `#un-repeat-accorde-par-une-passive` — une passive qui accorde `[Repeat]` à une population ?
+     *
+     * @param array<mixed> $ability
+     */
+    public static function isGrantedRepeat(array $ability): bool
+    {
+        $modifier = is_array($ability['modifier'] ?? null) ? $ability['modifier'] : [];
+
+        return ($ability['kind'] ?? null) === 'static'
+            && ($modifier['kind'] ?? null) === 'modifier'
+            && ($modifier['operation'] ?? null) === 'grant_keyword'
+            && ($modifier['grantedKeywordId'] ?? null) === AdditionalCost::Repeat->value;
+    }
+
+    /**
+     * <a id="un-repeat-accorde-par-une-passive"></a>
+     * **820.1.c / 363 / 366.2.a — « *While I'm in a showdown, your spells have [Repeat] [2][Chaos]* »** (task-206).
+     *
+     * Une passive du Board (363) qui accorde à « *your spells* » — en MAIN, puisque c'est de là qu'ils se jouent —
+     * un `[Repeat]` dont elle imprime le coût (CardAst 2.177 `grantedCost`). Une forme se lit : la population est
+     * « chaque sort ami », sans autre filtre ni zone ; le coût est une ressource de la 163 ; la condition, absente ou
+     * lue par `SourceConditionShape` sur la source (`SourceIsInShowdown`). L'offre la relit à chaque question et en
+     * fait une instance de plus (`RiftboundPlayableCards` `#les-combinaisons-de-repeat`), de provenance la source.
+     *
+     * @param array<mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function grantedRepeat(array $ability): GrantedRepeat
+    {
+        $modifier = $ability['modifier'];
+        $target = is_array($modifier['target'] ?? null) ? $modifier['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $cost = $this->resourcesOf($modifier['grantedCost'] ?? null);
+        $condition = $ability['condition'] ?? null;
+        $extra = array_filter(
+            $filter,
+            static fn (mixed $value, string $field): bool => !in_array($field, ['cardTypeIds', 'controller'], true) && $value !== null && $value !== [],
+            ARRAY_FILTER_USE_BOTH,
+        );
+
+        if ($cost === null || ($target['determiner'] ?? null) !== 'each' || ($filter['cardTypeIds'] ?? null) !== [RiftboundPlayableCards::SPELL_TYPE]
+            || ($filter['controller'] ?? null) !== 'friendly' || $extra !== [] || ($target['zone'] ?? null) !== null
+            || ($target['reference'] ?? null) !== null || ($modifier['amount'] ?? null) !== null
+            || (($modifier['duration']['kind'] ?? 'permanent') !== 'permanent')
+            || ($condition !== null && !SourceConditionShape::reads(is_array($condition) ? $condition : null))
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, 'grant_keyword:repeat');
+        }
+
+        try {
+            $predicate = is_array($condition) ? SourceConditionShape::read($condition) : null;
+        } catch (UnreadableExistence $refusal) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, 'grant_keyword:repeat:condition:' . $refusal->detail);
+        }
+
+        return new GrantedRepeat($cost, $predicate);
+    }
+
     public function repeatCostOf(string $cardId): ?CardCost
     {
         $artifact = $this->artifact($cardId);
@@ -9513,7 +9793,11 @@ final readonly class RiftboundEffectCompiler
         // L'autre idiome (« *you haven't already chosen* », [Repeat]) garde son aveu.
         $notChosenThisTurn = ($node['modeRestriction'] ?? null) === self::NOT_CHOSEN_THIS_TURN;
 
-        if (($node['modeRestriction'] ?? null) !== null && !$notChosenThisTurn) {
+        // CardAst 2.177 (task-206) — l'idiome du `[Repeat]` (« *you haven't already chosen* ») se lit : il borne les
+        // exécutions d'UN item, lu par `#un-mode-par-execution`, et ne retire rien de la première.
+        if (($node['modeRestriction'] ?? null) !== null && !$notChosenThisTurn
+            && $node['modeRestriction'] !== self::NOT_ALREADY_CHOSEN
+        ) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
                 'choice:restriction:' . (is_string($node['modeRestriction']) ? $node['modeRestriction'] : 'malformed'),

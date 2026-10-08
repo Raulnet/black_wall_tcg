@@ -837,8 +837,10 @@ final readonly class RiftboundPlayCardAction
         // 356.2.b.1 — la seconde moitié de l'étape 2, lue de l'identifiant (`#declare`). Le
         // vocabulaire est fermé : `tryFrom()` rend `null` sur un mot qu'aucun coût ne nomme, et
         // `assertDeclaredCosts()` refuse ensuite un coût que la carte n'offre pas.
-        $declared = $additionalCost === null ? null : AdditionalCost::tryFrom($additionalCost);
-        $playable = $playable->withDeclared($declared);
+        // 820.1.c.2 (task-206) — une COMBINAISON d'instances de `[Repeat]` déclare `[Repeat]` (`AdditionalCost`
+        // `#les-combinaisons`), et sa clef suit la carte jusqu'au paiement.
+        $declared = $additionalCost === null ? null : AdditionalCost::ofForm($additionalCost);
+        $playable = $playable->withDeclared($declared, $declared === null ? null : $additionalCost);
 
         // 355.8 — posée AVANT la 354 : la carte ne peut pas être mise sur la Chain si une de ses
         // instructions n'a aucune cible légale (`RiftboundTargetChoice` `#aucune`). Le filtre de
@@ -912,10 +914,12 @@ final readonly class RiftboundPlayCardAction
             // portait pour cette forme : `begin()` vérifie qu'elles sont la même ({@see FormProvenance}
             // `#verifiee-a-letape-2`).
             provenances: array_map(FormProvenance::fromId(...), $provenances),
-            offeredProvenances: $playable->provenancesFor($declared?->value, $location->id()),
+            offeredProvenances: $playable->provenancesFor($playable->declaredKey(), $location->id()),
             // 355.2.b (task-206) — « *they play it to THIS battlefield* » : le coût offert par un lieu impose sa
             // Location ({@see \App\Plugin\Riftbound\Game\Play\OfferedAdditionalCost} `#la-location-imposee`).
             imposesTheSourceLocation: $declared === AdditionalCost::Offered,
+            // 820.1.c.2 / 820.3 (task-206) — les instances de `[Repeat]` que la forme déclare (`#les-combinaisons`).
+            repeatInstances: $additionalCost === null ? null : AdditionalCost::instancesOfForm($additionalCost),
         );
 
         // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de
@@ -1198,6 +1202,18 @@ final readonly class RiftboundPlayCardAction
 
         $playable = $this->playables->pending($board, $seatIndex, $base)
             ?? throw new \LogicException('Rule 337.1: the Pending Chain Item stopped being playable mid-choice.');
+
+        // 820.2 (task-206) — une exécution répétée a SON mode (`RiftboundEffectCompiler` `#un-mode-par-execution`) :
+        // une réponse unique se pose, une vraie question arrête le pas, avant les cibles (355.3 puis 355.5).
+        $item = $board->chain()->oldestPending();
+
+        if ($item !== null && $this->modes->resolveObviousMode($board)) {
+            $this->targets->resolveObviousChoices($board, $item, $this->playables->pendingDeflectBudget($board));
+        }
+
+        if ($this->modes->outstanding($board) !== null) {
+            return $outcome;
+        }
 
         if ($this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board)) !== null) {
             return $outcome;
@@ -3209,7 +3225,7 @@ final readonly class RiftboundPlayCardAction
             // 820.1.c — le montant que la CARTE écrit pour le coût DÉCLARÉ, lu de l'offre et jamais
             // du corpus : c'est la même frontière que `carriesAmbush` et `isNonUnitGear` juste
             // au-dessus ({@see \App\Plugin\Riftbound\Game\Play\AdditionalCost} `#qui-ecrit-le-montant`).
-            writtenAdditional: $playable->writtenCostFor($playable->declared),
+            writtenAdditional: $playable->writtenCostFor($playable->declaredKey()),
             // 356.2.b.1 — le coût additionnel DÉCLARÉ, lu de l'offre et jamais du corpus
             // ({@see RiftboundPlayableCard} `#le-cout-additionnel-a-payer`).
             cardAdditional: $playable->additionalCostToRecompute(),

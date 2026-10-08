@@ -278,6 +278,11 @@ final readonly class RiftboundSeatGestures
             $gesture['offeredBy'] = $action['offeredBy'];
         }
 
+        // 820.1.c.2 (task-206) — les instances de `[Repeat]` d'une forme combinée (`repeat.0.2`), pour composer.
+        if (is_array($action['repeatInstances'] ?? null)) {
+            $gesture['repeatInstances'] = $action['repeatInstances'];
+        }
+
         if (is_int($action['abilityIndex'] ?? null)) {
             $gesture['abilityIndex'] = $action['abilityIndex'];
         }

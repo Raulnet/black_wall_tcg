@@ -323,21 +323,16 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
     }
 
     /**
-     * Les textes que la task-184 n'ouvre pas gardent leur refus PAR SON NOM, et chacun dit le
-     * travail qu'il attend. `Maduli the Gatekeeper` entre par la task-192 (`UnleashedRemainderChosenPlacesTest`),
-     * `Cursed Sarcophagus` par la task-193 (`UnleashedRemainderPlayAndDamageTest`).
+     * Les textes que la task-184 n'ouvrait pas sont tous entrés. `Maduli the Gatekeeper` par la task-192
+     * (`UnleashedRemainderChosenPlacesTest`), `Cursed Sarcophagus` par la task-193 (`UnleashedRemainderPlayAndDamageTest`),
+     * `Syndra, Transcendent` par la task-206 (`RepeatInstancesAndGrantedRepeatTest`).
      */
-    public function test_the_texts_left_out_keep_a_named_refusal(): void
+    public function test_the_texts_left_out_have_all_entered(): void
     {
         $this->skipWithoutArtifacts();
 
-        foreach ([
-            self::SYNDRA => 'grant_keyword:repeat',
-        ] as $cardId => $detail) {
-            $compiled = $this->compiler()->compile($cardId);
-            self::assertFalse($compiled->isExecutable, $cardId);
-            self::assertSame($detail, $compiled->detail, $cardId);
-        }
+        $compiled = $this->compiler()->compile(self::SYNDRA);
+        self::assertTrue($compiled->isExecutable, (string) $compiled->detail);
     }
 
     private function fund(Boardgame $board): void

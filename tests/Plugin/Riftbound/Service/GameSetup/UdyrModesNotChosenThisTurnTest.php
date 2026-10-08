@@ -45,9 +45,9 @@ final class UdyrModesNotChosenThisTurnTest extends KernelTestCase
         $reader = static::getContainer()->get(RiftboundCardAstReader::class);
         \assert($reader instanceof RiftboundCardAstReader);
         self::assertStringContainsString(
-            '"modeRestriction":"unrecorded"',
+            '"modeRestriction":"not_already_chosen"',
             (string) json_encode($reader->read('unl-182-219')),
-            'l’idiome [Repeat] (Curtain Call) n’a pas de « this turn » : il garde son aveu',
+            'l’idiome [Repeat] (Curtain Call) n’a pas de « this turn » : il a son propre nom (CardAst 2.177)',
         );
     }
 

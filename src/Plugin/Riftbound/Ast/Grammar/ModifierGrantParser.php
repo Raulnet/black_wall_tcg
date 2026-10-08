@@ -853,6 +853,39 @@ final class ModifierGrantParser
     }
 
     /**
+     * The cost a granted COST-typed keyword prints right after itself - a run of resource symbols (rule
+     * 820.1.c, "[Repeat] [2][Chaos]") - as one ResourceCostNode or an AND-joined list of 2+, with the number
+     * of symbol tokens it consumed; `[null, 0]` when no symbol follows.
+     *
+     * @param list<LexicalToken> $words
+     *
+     * @return array{0: array<mixed>|null, 1: int}
+     */
+    private function printedKeywordCost(array $words, int $from): array
+    {
+        $symbols = [];
+
+        for ($j = $from; $j < count($words) && $words[$j]->type === LexicalTokenType::Symbol; $j++) {
+            $symbols[] = $words[$j];
+        }
+
+        if ($symbols === []) {
+            return [null, 0];
+        }
+
+        $costs = array_values(array_filter(
+            (new CostClauseParser($this->targetParser))->parseSegment($symbols),
+            static fn (array $cost): bool => ($cost['kind'] ?? null) === 'resource',
+        ));
+
+        return match (count($costs)) {
+            0 => [null, 0],
+            1 => [$costs[0], count($symbols)],
+            default => [$costs, count($symbols)],
+        };
+    }
+
+    /**
      * @param list<LexicalToken> $tokens
      * @return list<array>
      */
@@ -888,6 +921,17 @@ final class ModifierGrantParser
                 if ($costPhraseLen > 0) {
                     $grantedCost = $target['reference'] ?? ['role' => 'self'];
                     $i += $costPhraseLen;
+                }
+            }
+            // "your spells have [Repeat] [2][Chaos]" (Syndra, Transcendent unl-146-219, task-206) - rule
+            // 820.1.c: "Repeat is formatted 'Repeat [Cost]'", and the granted keyword PRINTS its cost as a
+            // symbol run. The run was dropped here without trace, so the grant read as a [Repeat] of no
+            // cost at all. Same COST-typed keywords as the "equal to its cost" branch above.
+            if ($grantedCost === null && $normalized === 'repeat') {
+                [$printedCost, $symbols] = $this->printedKeywordCost($words, $i);
+                if ($printedCost !== null) {
+                    $grantedCost = $printedCost;
+                    $i += $symbols;
                 }
             }
             if ($grantedCost === null && $i < $count && ctype_digit($words[$i]->raw)) {

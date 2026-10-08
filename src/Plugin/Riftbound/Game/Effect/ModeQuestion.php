@@ -71,6 +71,16 @@ final readonly class ModeQuestion
          * ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger} `#les-modes-deja-choisis`).
          */
         public bool $notChosenThisTurn = false,
+        /**
+         * <a id="pas-deux-fois-par-item"></a>
+         * **820.2 / 355.3 — « *Choose one you haven't already chosen* »** (`Curtain Call`, task-206, CardAst 2.177) :
+         * les modes que les exécutions PRÉCÉDENTES du même item ont pris, qui ne sont pas offerts à celle-ci
+         * (`RiftboundEffectCompiler` `#un-mode-par-execution`). Vide pour la première exécution et pour toute autre
+         * carte.
+         *
+         * @var list<int>
+         */
+        public array $excludedModes = [],
     ) {
         if (count($modes) < 2) {
             // Le schéma CardAst exige `minItems: 2`, et un « choix » d'un seul mode n'en est pas un

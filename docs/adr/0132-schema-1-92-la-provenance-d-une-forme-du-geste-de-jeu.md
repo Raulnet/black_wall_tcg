@@ -49,6 +49,13 @@ Sous le même numéro, deux valeurs que la provenance rend nécessaires (T2) :
   lieu offre (`Dragon Roost`, « *Any player may pay [A][A] … to play a Dragon* ») ; la provenance est le lieu, et
   `PlayCard::begin()` en tire la Location imposée (355.2.b, `#la-location-imposee`).
 
+Et une clef que la provenance d'une instance rend nécessaire (T3) :
+
+- **la clef de choix `repeat_instances`** (`ChainItem::REPEAT_INSTANCES`, 820.1.c.2 / 820.3) — la liste des rangs
+  d'instances de `[Repeat]` que l'étape 2 a déclarées, quand la carte en a plusieurs — imprimées (`Curtain Call`) ou
+  accordées par une passive du Board (`Syndra, Transcendent`, sa provenance dans `provenances`). La résolution exécute
+  une fois de plus par instance ; absente, « payé » vaut une fois.
+
 Un payload 1.91 se lit « ***toute forme venait de la carte jouée*** », lecture EXACTE : le compilateur refusait les
 cartes dont l'offre vient d'ailleurs (`additional_cost:applies_to_other`, `static:cost_gated`,
 `grant_keyword:repeat`). La relecture **LÈVE** sur une provenance qui n'est pas une chaîne, sur une chaîne vide ou

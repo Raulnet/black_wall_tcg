@@ -1396,9 +1396,11 @@ final class Boardgame implements \JsonSerializable
      * un objet du Board ou le registre du tour, `ChainItem` `#la-provenance-de-la-forme`), la valeur
      * `opened_this_turn` d'`alternateCost` (356.1.a / 366.2.a, un coût imprimé qu'un fait du tour ouvre depuis la
      * main : `Jhin, Meticulous Killer`) et la clef de choix `offered` (356.2.b.1 « *or another card* », le coût
-     * qu'un lieu offre : `Dragon Roost`). Un payload 1.91 se lit « ***toute forme venait de la carte jouée*** »,
-     * lecture EXACTE : le compilateur refusait les cartes dont l'offre vient d'ailleurs. La relecture **LÈVE** sur
-     * une provenance ou un coût alternatif illisibles.
+     * qu'un lieu offre : `Dragon Roost`), et la clef de choix `repeat_instances` (820.1.c.2 / 820.3, les instances
+     * de `[Repeat]` payées : `Curtain Call`, `Syndra, Transcendent`). Un payload 1.91 se lit « ***toute forme venait
+     * de la carte jouée, et un `[Repeat]` payé l'était une fois*** », lecture EXACTE : le compilateur refusait les
+     * cartes dont l'offre vient d'ailleurs et `additional_cost:repeat:instances`. La relecture **LÈVE** sur une
+     * provenance, un coût alternatif ou une liste d'instances illisibles.
      */
     public const SCHEMA_VERSION = '1.92';
 

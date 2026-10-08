@@ -78,7 +78,12 @@ final class AstAssembler
     // 2.176 (task-201, ADR 0128) — `CostModifierNode.appliesToZone` : la zone d'où la carte remisée est JOUÉE,
     // que la relative « *Spells with [Flow] you play FROM YOUR TRASH* » (`Stargazer`) écrivait sur le sujet et que
     // le nœud jetait (419.1.a). Présent seulement quand le sujet en nomme une ; un artefact change.
-    private const SCHEMA_VERSION = '2.176';
+    // 2.177 (task-206, ADR 0133) — `ChoiceEffectNode.modeRestriction: not_already_chosen`, l'idiome du `[Repeat]`
+    // (« *Choose one you haven't already chosen* », `Curtain Call`, 820.2) que l'aveu `unrecorded` portait ; les
+    // entrées de `costChoices` d'un mot-clef sont ses INSTANCES (820.1.c.2), et une instance à deux ressources
+    // garde les deux (« *[1][A]* », « *[4][Mind]* ») ; le coût d'un `[Repeat]` ACCORDÉ est relevé en `grantedCost`
+    // (« *your spells have [Repeat] [2][Chaos]* », `Syndra, Transcendent`). Aucun champ ne s'ajoute.
+    private const SCHEMA_VERSION = '2.177';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.
