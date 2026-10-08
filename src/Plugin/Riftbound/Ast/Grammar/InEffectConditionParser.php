@@ -782,9 +782,13 @@ final class InEffectConditionParser
         // opponent HAS played") rather than as the contraction above, which is why the
         // fixed-skeleton match could not stretch to cover it.
         //
-        // "another" is the determiner and adds nothing to record: the countered spell is
-        // already excluded from the count by not being this one, and the event check asks
-        // only whether such a play happened.
+        // "ANOTHER spell" (task-205) is an exclusion, and the countered spell is what it
+        // excludes: a spell on the Chain has been Finalized (419.4.b), so the very spell the
+        // counter targets HAS been played this turn and would satisfy the check on its own -
+        // the card would counter any spell. The exclusion points at the target of the
+        // instruction this condition guards, which this parser cannot see: it is written as a
+        // dangling `target_binding`, and `SequenceEffectParser::tryParseTrailingIf()` binds it
+        // to the designating instruction of the same sentence.
         if (($canon[0] ?? null) === 'a' && ($canon[1] ?? null) === 'opponent'
             && ($canon[2] ?? null) === 'have' && ($canon[3] ?? null) === 'play'
             && ($canon[4] ?? null) === 'another' && ($canon[5] ?? null) === 'spell'
@@ -792,7 +796,7 @@ final class InEffectConditionParser
         ) {
             return [
                 'kind' => 'event_occurred', 'eventId' => 'card_played', 'scope' => 'this_turn',
-                'filter' => ['cardTypeIds' => ['spell'], 'tags' => [], 'lacksTags' => [], 'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
+                'filter' => ['cardTypeIds' => ['spell'], 'tags' => [], 'lacksTags' => [], 'controller' => 'enemy', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => ['role' => 'target_binding', 'targetBindingId' => null], 'statComparisons' => []],
                 'count' => null, 'sourceCardTypeIds' => null, 'phase' => null,
             ];
         }

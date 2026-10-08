@@ -9553,6 +9553,10 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
+            // 355.9.b (task-205) — « *Counter a spell if an opponent has played ANOTHER spell* »
+            // (`#la-designation-de-lexclu`).
+            $node = $this->hoistTheExcludedDesignation($node, $steps, $bindings) ?? $node;
+
             $steps[] = $this->conditionalStep($node, $bindings, $steps, $looksBack);
 
             return;
@@ -14658,7 +14662,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         if (EventOccurredConditionShape::reads($condition)) {
-            return [$this->turnHistoryPredicate($condition), null];
+            return $this->turnHistoryPredicate($condition, $bindings);
         }
 
         // 359.3.e.14 / 355.9 — « *if it's a gear* » : l'objet qu'un pas ANTÉRIEUR a nommé
@@ -14819,28 +14823,104 @@ final readonly class RiftboundEffectCompiler
      * this turn* »** (`Swain, Visionary`) : une condition d'effet sur le registre du tour, lue par le
      * lecteur des conditions d'usage (`EventOccurredConditionShape`, task-170) et relue à la résolution.
      *
-     * **Seul un fait du SIÈGE qui demande se lit ici** (« *you've* ») : un `card_played` d'un AUTRE
-     * siège (« *if an opponent has played another spell* », `Crumbling Sands`) garde son refus sous son
-     * nom — le lecteur compte les faits du siège qui demande (`#un-fait-du-siege`), et « *another* »
-     * n'est pas écrit (task-195, écart n°2).
+     * <a id="un-autre-sort-que-le-contre"></a>
+     * **Un fait du SIÈGE qui demande** (« *you've* ») **ou d'un siège ADVERSE** (« *if an opponent has
+     * played ANOTHER spell* », `Crumbling Sands`, task-205) : le second exclut l'objet que l'instruction
+     * gardée désigne (`EventOccurredThisTurn` `#un-autre-que-le-designe`), la liaison `excludes` étant
+     * relue au rang que `#la-designation-de-lexclu` a hissé — ce rang devient le SUJET du prédicat
+     * (`ConditionalInstruction` `#le-sujet`). Un `card_played` sans contrôleur garde son refus.
      *
      * @param array<string, mixed> $condition
+     * @param array<string, int>   $bindings
+     *
+     * @return array{BoardPredicate, int|null}
      *
      * @throws EffectNotCompilable
      */
-    private function turnHistoryPredicate(array $condition): BoardPredicate
+    private function turnHistoryPredicate(array $condition, array $bindings = []): array
     {
         $controller = is_array($condition['filter'] ?? null) ? ($condition['filter']['controller'] ?? null) : null;
 
-        if (($condition['eventId'] ?? null) === GameEvent::CardPlayed->value && $controller !== TargetController::Friendly->value) {
+        if (($condition['eventId'] ?? null) === GameEvent::CardPlayed->value
+            && !in_array($controller, [TargetController::Friendly->value, TargetController::Enemy->value], true)
+        ) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:event_occurred:card_played');
         }
 
+        $excluded = $condition['filter']['excludes']['targetBindingId'] ?? null;
+        $rank = is_string($excluded) ? ($bindings[$excluded] ?? null) : null;
+
         try {
-            return EventOccurredConditionShape::read($condition, $this->printed);
+            return [EventOccurredConditionShape::read($condition, $this->printed, $rank !== null), $rank];
         } catch (UnreadableExistence $refusal) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:' . $refusal->detail);
         }
+    }
+
+    /**
+     * <a id="la-designation-de-lexclu"></a>
+     * **355.5 / 355.9.b / 359.3.e.14 — la cible d'une instruction GARDÉE que sa condition exclut** (task-205,
+     * `Crumbling Sands` : « *Counter a spell if an opponent has played another spell this turn* »).
+     *
+     * Un pas de branche ne porte pas de cible (`#les-rangs-dune-branche`), et la condition doit connaître
+     * l'objet désigné pour l'écarter de son compte. La désignation de la branche est donc HISSÉE au rang
+     * d'avant le `conditional`, comme celle d'une porte (`#la-seconde-designation`) : elle se fait à
+     * l'étape 2 du Process of Play (355.5, la cible d'un sort se choisit quand il est joué), la branche
+     * agit sur la liaison (359.3.e.14), et un objet parti rend l'instruction ignorée (359.3.e.6). La
+     * contrainte est celle de l'instruction elle-même — sur la Chain pour un `counter`
+     * (`ExecutableEffect::targetsTheChain()`, 355.9.a.2).
+     *
+     * Seule une branche d'UNE instruction dont la cible porte la liaison que la condition exclut est
+     * hissée ; `null` partout ailleurs.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @return array<string, mixed>|null le `conditional` réécrit, ou `null` quand rien ne se hisse
+     *
+     * @throws EffectNotCompilable
+     */
+    private function hoistTheExcludedDesignation(array $node, array &$steps, array &$bindings): ?array
+    {
+        $then = is_array($node['then'] ?? null) ? $node['then'] : [];
+        $excluded = $node['condition']['filter']['excludes']['targetBindingId'] ?? null;
+        $target = is_array($then['target'] ?? null) ? $then['target'] : null;
+        $executable = ExecutableEffect::tryFrom(is_string($then['effectId'] ?? null) ? $then['effectId'] : '');
+
+        if (($node['condition']['kind'] ?? null) !== 'event_occurred' || !is_string($excluded)
+            || ($node['else'] ?? null) !== null || ($then['kind'] ?? null) !== 'action' || $executable === null
+            || $target === null || ($target['bindingId'] ?? null) !== $excluded || ($target['reference'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        $this->push(
+            $steps,
+            $bindings,
+            new EffectStep(
+                effect: new DesignationInstruction(),
+                requirement: $this->requirement(
+                    $then,
+                    'target',
+                    $executable->value,
+                    onChain: $executable->targetsTheChain(),
+                    bindings: $bindings,
+                ),
+            ),
+            ['target' => $target],
+        );
+
+        $node['then']['target'] = [
+            'bindingId' => null,
+            'determiner' => self::SELF_DETERMINER,
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => $excluded],
+        ];
+
+        return $node;
     }
 
     /**

@@ -179,9 +179,9 @@ final class VendettaRanksFiftyNineToEightyTest extends KernelTestCase
 
     /**
      * 383.1.b / 419.4.b / 185.1 — « *When I conquer, if you've played a non-token unit, a non-token gear, and a
-     * spell this turn, you score 1 point.* » ; `Crumbling Sands` (un fait d'un AUTRE siège) garde son refus.
+     * spell this turn, you score 1 point.* » ; `Crumbling Sands` (un fait d'un AUTRE siège) entre à la task-205.
      */
-    public function test_swain_reads_three_facts_of_the_turn_and_crumbling_sands_keeps_its_refusal(): void
+    public function test_swain_reads_three_facts_of_the_turn_and_crumbling_sands_reads_an_opponents(): void
     {
         $this->skipWithoutArtifacts();
 
@@ -190,7 +190,7 @@ final class VendettaRanksFiftyNineToEightyTest extends KernelTestCase
         self::assertNotNull($effect);
 
         $sands = $this->compiler()->compile(self::CRUMBLING_SANDS);
-        self::assertSame('conditional:event_occurred:card_played', $sands->detail, 'task-195 écart n°2');
+        self::assertTrue($sands->isExecutable, 'task-205 : « another » lié à la cible du counter');
     }
 
     /**

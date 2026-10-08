@@ -20,7 +20,6 @@ use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Turn\ProcedureReplacements;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundLimitedSpellReader;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -293,18 +292,16 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
     }
 
     /**
-     * 425.1 / 419.4.b — « *Counter a spell if an opponent has played ANOTHER spell this turn.* » : la grammaire ne
-     * garde pas « another » (le sort contré est finalisé, donc compté), et la carte garde son refus nommé.
+     * 425.1 / 419.4.b — « *Counter a spell if an opponent has played ANOTHER spell this turn.* » : entrée à la
+     * task-205 (`TurnFactsTheGrammarLostTest`), « another » lié à la cible du counter.
      * 355.5 / 459 — `Decree of Focus` : la restriction de la cible n'est pas écrite (`unrecordedRestriction`).
      */
-    public function test_crumbling_sands_and_decree_of_focus_keep_their_named_refusals(): void
+    public function test_crumbling_sands_enters_and_decree_of_focus_keeps_its_named_refusal(): void
     {
         $this->skipWithoutArtifacts();
 
         $sands = $this->compiler()->compile(self::CRUMBLING_SANDS);
-        self::assertFalse($sands->isExecutable);
-        self::assertSame(EffectCompilationRefusal::UnsupportedNode, $sands->refusal);
-        self::assertSame('conditional:event_occurred:card_played', $sands->detail);
+        self::assertTrue($sands->isExecutable, 'task-205');
 
         $focus = $this->compiler()->compile(self::DECREE_OF_FOCUS);
         self::assertFalse($focus->isExecutable);

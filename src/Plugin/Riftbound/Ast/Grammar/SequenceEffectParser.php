@@ -7254,7 +7254,48 @@ final class SequenceEffectParser
             return null;
         }
 
+        [$condition, $thenEffect] = self::bindTheExcludedDesignation($condition, $thenEffect);
+
         return ['kind' => 'conditional', 'condition' => $condition, 'then' => $thenEffect, 'else' => null];
+    }
+
+    /** Task-205 - the fixed literal of `bindTheExcludedDesignation()`, never a counter draw. */
+    public const EXCLUDED_DESIGNATION_BINDING = 'excluded_designation_1';
+
+    /**
+     * Rule 355.9.b / 419.4.b (task-205) - "Counter a spell if an opponent has played ANOTHER
+     * spell this turn" (Crumbling Sands ven-039-166): the condition's turn fact must not count
+     * the object the guarded instruction DESIGNATES. `InEffectConditionParser` writes the
+     * exclusion as a dangling `target_binding`; this binds it to the designation of the
+     * instruction of the same sentence, for whatever instruction designates (an action or a
+     * modifier with a described, unbound target) - never for the printed card.
+     *
+     * The id is a fixed literal (docs/CARDAST.md#discipline-schema): a counter draw here would
+     * renumber every artifact after this one. Nothing is bound when the guarded instruction
+     * designates nothing: the reference stays dangling, which `report-gaps` shows.
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, mixed> $then
+     *
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>}
+     */
+    private static function bindTheExcludedDesignation(array $condition, array $then): array
+    {
+        $excludes = $condition['filter']['excludes'] ?? null;
+        $target = $then['target'] ?? null;
+
+        if (($condition['kind'] ?? null) !== 'event_occurred' || !is_array($excludes)
+            || ($excludes['role'] ?? null) !== 'target_binding' || ($excludes['targetBindingId'] ?? null) !== null
+            || !in_array($then['kind'] ?? null, ['action', 'modifier'], true) || !is_array($target)
+            || ($target['bindingId'] ?? null) !== null || ($target['reference'] ?? null) !== null
+        ) {
+            return [$condition, $then];
+        }
+
+        $then['target']['bindingId'] = self::EXCLUDED_DESIGNATION_BINDING;
+        $condition['filter']['excludes']['targetBindingId'] = self::EXCLUDED_DESIGNATION_BINDING;
+
+        return [$condition, $then];
     }
 
     private function isEmbeddedIf(array $sentence): bool

@@ -29,6 +29,16 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * `#le-nieme-objet-filtre`). Un état (`namedConditions`), un mot-clef ou une comparaison de stat
  * tombent avec la zone (124.1) : ils sont refusés par leur champ plutôt que lus sur un objet qui ne
  * les porte plus.
+ *
+ * <a id="un-autre-que-le-designe"></a>
+ * ## « *an opponent has played ANOTHER spell* » (task-205)
+ *
+ * Deux lectures de plus, toutes deux d'un `card_played` (`EventOccurredThisTurn`
+ * `#un-autre-que-le-designe`) : `controller: enemy` dit le fait d'un siège ADVERSE — la face ennemie
+ * de `#un-fait-du-siege`, le siège d'un fait étant celui qui a joué (411.1) ; `excludes` lié à la
+ * cible de l'instruction gardée (`target_binding`, 355.9.b) écarte le fait de l'objet désigné. Cette
+ * liaison ne se lit que là où l'appelant connaît le rang lié (`$bindsTheExcluded`, la condition d'un
+ * `conditional`) : ailleurs, elle garde le refus `event_occurred:filter:excludes`.
  */
 final class EventOccurredConditionShape
 {
@@ -58,8 +68,11 @@ final class EventOccurredConditionShape
      *
      * @throws UnreadableExistence
      */
-    public static function read(array $condition, PrintedCharacteristics $printed): BoardPredicate
-    {
+    public static function read(
+        array $condition,
+        PrintedCharacteristics $printed,
+        bool $bindsTheExcluded = false,
+    ): BoardPredicate {
         $eventId = is_string($condition['eventId'] ?? null) ? $condition['eventId'] : 'none';
         $event = GameEvent::emitted($eventId);
 
@@ -85,21 +98,43 @@ final class EventOccurredConditionShape
         // (419.4.b : « *Non-triggered abilities that check cards being played do so by means of
         // referencing whether said cards have been Finalized* ») ; un `chosen` se compte (« *twice* »)
         // et se borne à la sorte de l'item qui a choisi (355.6, « *with spells or unit abilities* »).
-        $bySeat = $event !== GameEvent::PermanentKilled;
+        // `#un-autre-que-le-designe` (task-205) — « *an OPPONENT has played* » : le siège du fait est un autre.
+        $byOpponent = $event === GameEvent::CardPlayed
+            && ($condition['filter']['controller'] ?? null) === TargetController::Enemy->value;
+        $bySeat = $event !== GameEvent::PermanentKilled && !$byOpponent;
         $read = $event === GameEvent::CardPlayed ? GameEvent::CardFinalized : $event;
         $count = self::countOf($condition['count'] ?? null, $event);
         $causes = self::causesOf($condition['sourceCardTypeIds'] ?? null, $event);
+        $excludesSubject = self::excludesTheDesignated($condition['filter'] ?? null, $bindsTheExcluded);
+        $filter = self::filterOf($condition['filter'] ?? null, $excludesSubject);
 
         return new EventOccurredThisTurn(
             $read,
-            self::filterOf($condition['filter'] ?? null),
+            // Le siège dit déjà l'adversaire : le contrôleur de l'objet n'est pas relu (un sort joué
+            // depuis le Trash d'un autre resterait joué par son joueur, 411.1).
+            $byOpponent ? new TargetRequirement($filter->cardTypeIds, null, tags: $filter->tags) : $filter,
             $printed,
             $bySeat,
             $count,
             $causes,
             $phase === null ? null : Phase::Beginning,
             self::excludesTokens($condition['filter'] ?? null),
+            $excludesSubject,
+            $byOpponent,
         );
+    }
+
+    /**
+     * `#un-autre-que-le-designe` — `excludes` est-il la liaison de l'objet que l'instruction gardée
+     * désigne ? Lue seulement quand l'appelant tient le rang lié ; toute autre forme est refusée par
+     * `filterOf()` sous son nom.
+     */
+    private static function excludesTheDesignated(mixed $filter, bool $bindsTheExcluded): bool
+    {
+        $excludes = is_array($filter) ? ($filter['excludes'] ?? null) : null;
+
+        return $bindsTheExcluded && is_array($excludes) && ($excludes['role'] ?? null) === 'target_binding'
+            && is_string($excludes['targetBindingId'] ?? null);
     }
 
     /** « *twice* » — un compte constant, lu sur un `chosen` seulement (`#un-fait-du-siege`). */
@@ -145,7 +180,7 @@ final class EventOccurredConditionShape
     /**
      * @throws UnreadableExistence
      */
-    private static function filterOf(mixed $filter): TargetRequirement
+    private static function filterOf(mixed $filter, bool $excludesTheDesignated = false): TargetRequirement
     {
         if (!is_array($filter)) {
             throw new UnreadableExistence('event_occurred:filter:none');
@@ -155,6 +190,11 @@ final class EventOccurredConditionShape
             // 185.1 (task-196) — « *non-token* » : l'identité de jeton survit (`EventOccurredThisTurn`
             // `#non-jeton`), et c'est le seul état nié qu'un fait passé sache relire.
             if ($field === 'lacksNamedConditions' && $value === [self::TOKEN]) {
+                continue;
+            }
+
+            // `#un-autre-que-le-designe` (task-205) — l'exclusion de l'objet désigné, déjà lue.
+            if ($field === 'excludes' && $excludesTheDesignated) {
                 continue;
             }
 

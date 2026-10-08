@@ -49,6 +49,23 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * | `$bySeat` | « ***you've** played* », « ***you've** chosen* » — le fait est celui du siège qui demande (le choisisseur d'un `chosen`, `GameEvent` `#un-cri-par-cible`) | `Emperor of the Sands`, `Prodigal Explorer` |
  * | `$atLeast` | « *… **twice** this turn* » — un COMPTE de faits, une cible ennemie choisie deux fois comptant deux (355.6) | `Prodigal Explorer` |
  * | `$causes` | « *with spells or **unit** abilities* » — la sorte de l'item qui a choisi (`EventFact` `#la-capacite-dune-unite`) | `Prodigal Explorer` |
+ *
+ * <a id="un-autre-que-le-designe"></a>
+ * ## « *an opponent has played ANOTHER spell* » — deux champs de plus depuis la task-205
+ *
+ * ```
+ * 419.4.b. Non-triggered abilities that check cards being played do so by means of referencing
+ *          whether said cards have been Finalized.
+ * 355.9.b. It meets all targeting restrictions.
+ * ```
+ *
+ * `Crumbling Sands` (« *Counter a spell if an opponent has played another spell this turn* ») : le
+ * sort que la carte contre est sur la Chain, donc **finalisé** — il est au registre et suffirait à
+ * lui seul. `$excludesSubject` écarte le fait dont l'objet EST le sujet de la condition, c'est-à-dire
+ * l'objet que l'instruction gardée a désigné (`ConditionalInstruction` `#le-sujet`), **par identité
+ * d'instance** : un second exemplaire du même sort compte. `$byOpponent` dit « *an opponent has
+ * played* » : le fait est celui d'un AUTRE siège que celui qui demande (740.1.a), le siège du fait
+ * étant celui qui a joué (411.1) — la face ennemie de `$bySeat`.
  */
 final readonly class EventOccurredThisTurn implements BoardPredicate
 {
@@ -77,7 +94,14 @@ final readonly class EventOccurredThisTurn implements BoardPredicate
          * passé.
          */
         private bool $excludesTokens = false,
+        /** `#un-autre-que-le-designe` — le fait dont l'objet est le sujet ne compte pas. */
+        private bool $excludesSubject = false,
+        /** `#un-autre-que-le-designe` — le fait est celui d'un siège adverse. */
+        private bool $byOpponent = false,
     ) {
+        if ($bySeat && $byOpponent) {
+            throw new \LogicException('Rule 740.1.a: a fact is either the asking seat\'s or an opponent\'s.');
+        }
     }
 
     public function rule(): string
@@ -110,6 +134,8 @@ final readonly class EventOccurredThisTurn implements BoardPredicate
 
             if ($entry->event !== $this->event || $entry->sourceInstanceId === null
                 || ($this->bySeat && $entry->seatIndex !== $seatIndex)
+                || ($this->byOpponent && $entry->seatIndex === $seatIndex)
+                || ($this->excludesSubject && $entry->sourceInstanceId === $subject)
                 || !$this->causedAsWritten($entry->facts)
             ) {
                 continue;
