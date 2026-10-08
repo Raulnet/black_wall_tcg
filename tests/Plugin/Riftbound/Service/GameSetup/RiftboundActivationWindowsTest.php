@@ -268,8 +268,8 @@ final class RiftboundActivationWindowsTest extends TestCase
             }
         }
 
-        // **64 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
-        self::assertCount(64, $carriers, 'les cartes du corpus dont une capacité activée porte une permission');
+        // **66 le 2026-10-08 : deux des 29 cartes Radiance révélées après la 188 portent une activée à permission.**
+        self::assertCount(66, $carriers, 'les cartes du corpus dont une capacité activée porte une permission');
 
         // task-51 tranche 1 — 429.2 : celles-ci n'ADDent que des ressources et résolvent
         // IMMÉDIATEMENT à leur finalisation (337.2), donc elles n'ouvrent ni la 338.1.a ni la

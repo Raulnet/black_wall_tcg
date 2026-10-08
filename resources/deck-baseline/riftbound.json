@@ -2,7 +2,7 @@
     "schemaVersion": "1.0",
     "game": "riftbound",
     "algorithmVersion": "3.4",
-    "generatedAt": "2026-10-06T08:27:37+00:00",
+    "generatedAt": "2026-10-08T20:22:10+00:00",
     "corpus": {
         "deckCount": 37,
         "provenance": "37 liste(s) mesurée(s) sur 37 en base (37 importée(s), 0 construite(s) dans l’application). Échantillon de construction, pas un échantillon de méta : les quantiles décrivent ces listes-là.",

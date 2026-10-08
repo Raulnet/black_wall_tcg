@@ -154,10 +154,10 @@ final class RiftboundPassiveAbilityTest extends TestCase
             }
         }
 
-        // **60 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
-        self::assertSame(['abilities' => 60, 'effectTextAbilities' => 3], $sections, 'rule 363 (`#la-mesure`)');
+        // **61 le 2026-10-08 : une passive de Might parmi les 29 cartes Radiance révélées après la 188.**
+        self::assertSame(['abilities' => 61, 'effectTextAbilities' => 3], $sections, 'rule 363 (`#la-mesure`)');
         self::assertSame(
-            ['self' => 41, 'each:enemy' => 2, 'each:friendly' => 17, 'each:any' => 3], // self 35 → 41, task-188
+            ['self' => 41, 'each:enemy' => 2, 'each:friendly' => 18, 'each:any' => 3], // self 35 → 41, task-188 ; each:friendly 17 → 18 le 2026-10-08 (Radiance, 29 cartes révélées après la 188)
             $scopes,
             'rule 740.1.a : les quatre portées du corpus',
         );

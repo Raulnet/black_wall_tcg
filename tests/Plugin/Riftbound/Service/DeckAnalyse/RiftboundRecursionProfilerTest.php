@@ -275,7 +275,9 @@ final class RiftboundRecursionProfilerTest extends TestCase
             'unl-142-219' => ['unit'],   // Heedless Resurrection
             'unl-168-219' => ['unit'],   // Undying Loyalty
         ];
-        $selfPlaying = ['ogn-037-298', 'unl-025-219', 'unl-186-219'];
+        $selfPlaying = ['ogn-037-298', 'unl-025-219', 'unl-186-219',
+            'rad-120-167', // corpus 2026-10-08 : Meticulous Restorationist (RAD) — « play me from your trash »
+        ];
         $blanket = ['ven-022-166'];      // Endless Riches
 
         foreach ($targeted as $originId => $cardTypeIds) {
@@ -532,9 +534,10 @@ final class RiftboundRecursionProfilerTest extends TestCase
             }
         }
 
-        // **47 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
+        // **48 le 2026-10-08 : `rad-076-167` (Sneaky Zeebles, « When I conquer, [Add] [A] »), parmi les 29 cartes
+        // Radiance révélées après la 188.**
         self::assertCount(
-            47,
+            48,
             $found,
             'The corpus resource sources changed — update src/Plugin/Riftbound/document/deck-analyse/kpi-supply.md#kpi-27.',
         );

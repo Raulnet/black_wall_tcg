@@ -911,12 +911,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogs-015-024',
         'rad-003-167', // task-188 : entrée avec le Set
         'rad-005-167', // task-188 : entrée avec le Set
+        'rad-008-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-014-167', // task-188 : entrée avec le Set
         'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (414.4)
         'rad-036-167', // task-188 : entrée avec le Set
         'rad-049-167', // task-188 : entrée avec le Set
         'rad-058-167', // task-188 : entrée avec le Set
         'rad-071-167', // task-188 : entrée avec le Set
+        'rad-075-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
+        'rad-076-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-081-167', // task-188 : entrée avec le Set
         'rad-083-167', // task-188 : entrée avec le Set
         'rad-086-167', // task-188 : entrée avec le Set
@@ -1613,15 +1616,21 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogs-022-024',
         'rad-003-167', // task-188 : entrée avec le Set
         'rad-005-167', // task-188 : entrée avec le Set
+        'rad-008-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-014-167', // task-188 : entrée avec le Set
         'rad-025-167', // task-188 : entrée avec le Set
+        'rad-028-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
+        'rad-029-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (414.4)
         'rad-036-167', // task-188 : entrée avec le Set
         'rad-049-167', // task-188 : entrée avec le Set
+        'rad-051-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-058-167', // task-188 : entrée avec le Set
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
         'rad-071-167', // task-188 : entrée avec le Set
+        'rad-075-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
+        'rad-076-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-081-167', // task-188 : entrée avec le Set
         'rad-083-167', // task-188 : entrée avec le Set
         'rad-086-167', // task-188 : entrée avec le Set
@@ -2116,6 +2125,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogs-020-024',
         'ogs-022-024',   // Final Spark — `deal_damage`
         'rad-025-167', // task-188 : entrée avec le Set
+        'rad-028-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188 — un coût additionnel qui exhauste / rend une unité amie
+        'rad-029-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188 — un coût additionnel qui exhauste / rend une unité amie
+        'rad-051-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188 — un coût additionnel qui exhauste / rend une unité amie
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
         'sfd-001-221',
@@ -2238,6 +2250,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-005-298',
         // **355.10.b (task-196)** — `Shock Blast` : « *Deal 4 to a unit at a battlefield* ».
         'ven-059-166',
+        'rad-051-167', // corpus 2026-10-08 : Parallel Convergence (RAD) — « Deal 5 to a unit at a battlefield »
     ];
 
     /** `Cloud Drake` — la première Play Effect jouable du corpus (383.4.a). */
