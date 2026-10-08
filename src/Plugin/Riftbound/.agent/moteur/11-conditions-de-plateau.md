@@ -203,6 +203,13 @@ Might courante (710) et la solitude de l'unité AVANT le déplacement, sur la ch
 `DepartureNoteConditionShape` lit ces deux formes en `NotedAtDeparture`, toute autre garde `conditional:look_back`.
 Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
 
+<a id="la-might-du-rang-parti"></a>
+**« *KILL A UNIT. THEN, IF IT HAD 3 [M] OR LESS* » SE LIT SUR LA MIGHT NOTÉE AU RANG DU DÉPART** (808.1.d.3, 710,
+359.3.e.12, task-203 — `Death from Below`). Une comparaison de Might sur un rang lié qui tue ou bannit son objet devient
+`SubjectNotedMightIs` ; l'exécuteur note la Might avant ce rang, sur l'item qui résout, pour les seuls rangs qu'une
+condition relit (`EffectExecutor` `#la-might-notee-avant-le-depart`) ; tout autre rang garde
+`conditional:comparison:stat:might:target_binding`. Mesure : [task-203](../../../../../docs/tasks/task-203-death-from-below-et-dancing-grenade-la-lecture-litterale.md#mesures).
+
 <a id="equipe"></a>
 **« *IF IT'S EQUIPPED* » SE LIT SUR UN RANG DÉSIGNÉ** (818.3, task-165 — `Azir, Ascendant`) : `BoundObjectIsEquipped`,
 un état dérivé des cartes attachées de l'instant et de leur tag. Sous « *you may attach one of its Equipment to me* »

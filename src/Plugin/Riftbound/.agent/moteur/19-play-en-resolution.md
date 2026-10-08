@@ -194,3 +194,11 @@ jamais que le sien. Mesure : [task-199](../../../../../docs/tasks/task-199-ven-r
 L'effet actif `grant_ability` (schéma 1.73) l'adresse ; l'offre la propose à l'objet désigné comme une capacité empruntée
 au texte du sort (`RiftboundActivations::grantedByEffects()`), et l'item de Chain la relit dans la liste `granted`
 (`RiftboundActivation` `#accordee-par-un-effet`). Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).
+
+<a id="un-sort-qui-se-rejoue"></a>
+**« *YOU MAY PLAY THIS FROM YOUR TRASH* » SUR UN SORT QUI RÉSOUT EST INERTE** (359.3.d, 419.1.a, 419.3.c, 359.3.e.6,
+task-203 — `Death from Below`, `Dancing Grenade`). La carte est sur la Chain quand son texte s'exécute : un `play` sur
+`self` à la racine d'un `spell_effect` devient une `InertInstruction` (`ReplayOnTheChainShape` `#la-zone-exigee`), avec
+le « *you may* » et la porte de coût qu'il emporte ; rien ne s'offre ni ne se rejoue, `effects:coverage` la nomme et le
+journal de la résolution porte `detail.inert_instruction`. Décision : [ADR 0129](../../../../../docs/adr/0129-la-lecture-litterale-d-un-sort-rejoue-depuis-la-chain.md) ;
+mesure : [task-203](../../../../../docs/tasks/task-203-death-from-below-et-dancing-grenade-la-lecture-litterale.md#mesures).

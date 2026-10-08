@@ -22,7 +22,7 @@
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 19 Ko | ~4857 | 14 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 42 Ko | ~10546 | 52 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 28 Ko | ~6942 | 29 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 28 Ko | ~7106 | 30 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 24 Ko | ~5960 | 25 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 29 Ko | ~7326 | 23 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
@@ -30,7 +30,7 @@
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7357 | 27 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 28 Ko | ~7004 | 26 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5268 | 11 |
-| [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 15 Ko | ~3780 | 11 |
+| [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 16 Ko | ~3982 | 12 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
 
 ## Ancres et titres
@@ -262,6 +262,7 @@
 | `#letat-dune-cible` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#letat-dune-cible) | L'ÉTAT D'UNE CIBLE, LU À LA RÉSOLUTION | 359.3.e, 359.3.e.12 |
 | `#le-sujet-est-la-source` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#le-sujet-est-la-source) | UN PRÉDICAT DE SOURCE DANS UNE BRANCHE REÇOIT LA SOURCE | 359.3.f |
 | `#la-note-de-depart` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#la-note-de-depart) | UNE CONDITION DE DEATHKNELL SE LIT SUR LA NOTE PRISE À LA MORT | 808.1.d, 740.2, 710 |
+| `#la-might-du-rang-parti` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#la-might-du-rang-parti) | « *KILL A UNIT. THEN, IF IT HAD 3 [M] OR LESS* » SE LIT SUR LA MIGHT NOTÉE AU RANG DU DÉPART | 808.1.d, 359.3.e |
 | `#equipe` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#equipe) | « *IF IT'S EQUIPPED* » SE LIT SUR UN RANG DÉSIGNÉ | 818 |
 | `#le-power-du-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#le-power-du-tour) | « *IF YOU'VE SPENT AT LEAST [A][A] THIS TURN* » LIT LE COMPTE DU JOUEUR | 444, 364.3 |
 | `#un-fait-du-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#un-fait-du-tour) | UNE CONDITION D'USAGE PEUT LIRE LE REGISTRE DU TOUR | 377.2, 419.4, 355 |
@@ -452,6 +453,7 @@
 | `#la-zone-du-designe` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#la-zone-du-designe) | « *CHOOSE A UNIT IN YOUR TRASH … PLAY IT* » JOUE DEPUIS LA ZONE DE LA DÉSIGNATION | 419, 355 |
 | `#le-trash-dun-autre` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#le-trash-dun-autre) | « *CHOOSE A UNIT IN THEIR TRASH AND PLAY IT* » JOUE DEPUIS LE TRASH D'EN FACE | 419, 355.10, 108.2 |
 | `#accordee-par-un-effet` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#accordee-par-un-effet) | « *THIS TURN, … GIVE IT "[A][A]: READY ME."* » : UNE ACTIVÉE ACCORDÉE PAR UN EFFET | 477.2 |
+| `#un-sort-qui-se-rejoue` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#un-sort-qui-se-rejoue) | « *YOU MAY PLAY THIS FROM YOUR TRASH* » SUR UN SORT QUI RÉSOUT EST INERTE | 359.3, 419.1, 419.3, 359.3.e |
 | ### Ce que la Chain attend encore de ses producteurs | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | L'ordre est lu et jamais recalculé | 329, 330.1, 310, 311, 313.2, 313.5, 337, 340, 328, 340.1, 337.2, 429.2 (+19) |
 | ### Ce que le Cleanup constate, et ce qu'il ne décide jamais | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | — | 323, 323.2, 464.2.c.3.a, 323.6, 190.4.c, 323.7, 149.3, 323.8, 323.9, 323.10, 323.8.a, 323.11 (+8) |
 | `#pas-la-might` | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md#pas-la-might) | UN AVEU EST SÛR LÀ OÙ IL EST LU, ET PAS EN SOI | 323.5, 323.7, 431.3.c.1, 472, 321, 431.3.c |
