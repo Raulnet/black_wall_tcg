@@ -16,6 +16,8 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
+use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Turn\ProcedureReplacements;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -77,6 +79,28 @@ final class EndlessRichesTest extends KernelTestCase
 
         $board->player(0)->setEnergy(0);
         self::assertNull($this->trashPlayOf($board, 0, 'p0:spell'), 'rule 356 : le coût imprimé se paie');
+    }
+
+    /**
+     * 354 / 356 — la carte jouée a quitté sa zone pour la Chain avant que son coût ne soit déterminé : `Rhasa the
+     * Sunderer` (« *I cost [1] less for each card in your trash* ») jouée depuis le Trash ne se compte pas elle-même.
+     * L'offre, qui la lit encore au Trash, dit le prix que le paiement exigera (le gel de la graine 3 d'`Endless Jinx`).
+     */
+    public function test_a_card_played_from_the_trash_does_not_count_itself_in_the_trash(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $rhasa = new CardInstance('p0:rhasa', 'ogn-195-298', 0, 0, ZoneId::Trash);
+        $board->player(0)->trash->add($rhasa);
+
+        for ($i = 0; $i < 3; ++$i) {
+            $board->player(0)->trash->add(new CardInstance('p0:dead:'.$i, self::VANILLA, 0, 0, ZoneId::Trash));
+        }
+
+        $total = $this->service(CostResolver::class)->totalFor($board, 0, new CardCost(10, 1, ['chaos']), $rhasa, playedFrom: ZoneId::Trash);
+
+        self::assertSame(7, $total->energy, 'rule 356 : trois cartes au Trash, pas quatre');
     }
 
     /** Schéma 1.89 — la valeur d'item `trash_permission` survit au snapshot, et la relecture la rend telle quelle. */

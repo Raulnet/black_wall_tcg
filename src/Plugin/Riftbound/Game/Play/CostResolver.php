@@ -994,6 +994,13 @@ final readonly class CostResolver
         }
 
         foreach ($game->player($controller)->trash->cards() as $card) {
+            // 354 / 356 (task-202) — la carte dont on calcule le coût a quitté sa zone pour la Chain AVANT que
+            // le Total Cost ne soit déterminé : jouée depuis le Trash (`Endless Riches`), elle n'y compte pas, et
+            // l'offre (qui la lit encore au Trash) doit dire le même prix que le paiement.
+            if ($card->instanceId === $source->instanceId) {
+                continue;
+            }
+
             if ($name !== null && $this->printed->nameOf($card) !== $name) {
                 continue;
             }
