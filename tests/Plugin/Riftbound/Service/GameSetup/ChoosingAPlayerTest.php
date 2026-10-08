@@ -56,7 +56,7 @@ final class ChoosingAPlayerTest extends KernelTestCase
         self::REFUSED => 1,
     ];
 
-    /** `Kharox` (ven-114-166) — un joueur désigné, puis un `play` depuis le Trash d'un AUTRE. */
+    /** `Kharox` (ven-114-166) — un joueur désigné, puis un `play` depuis le Trash d'un AUTRE (entrée task-199). */
     private const REFUSED = 'ven-114-166';
 
     /**
@@ -146,13 +146,11 @@ final class ChoosingAPlayerTest extends KernelTestCase
     {
         $compilation = $this->compilationOf(self::REFUSED);
 
-        self::assertNull($compilation->effect, 'la carte reste refusée');
-        self::assertNotNull($compilation->refusal);
-        self::assertStringNotContainsString(
-            'filter:no_type',
-            (string) $compilation->detail,
-            '355.9.a : le `choose` de joueur n’est plus le motif',
-        );
+        // task-199 — `Kharox` ENTRE : son « *you may do this:* » est un Reflexive Trigger (387.1) dont la branche
+        // joue depuis le Trash d'en face (`PlayCard` `#le-trash-dun-autre`). Le `choose` de joueur du rang 0
+        // reste ce que ce test mesurait : il n'est plus aucun motif.
+        self::assertNotNull($compilation->effect, 'la carte entre (task-199)');
+        self::assertNull($compilation->refusal);
     }
 
     private function firstRequirementRole(string $cardId): ?TargetPlayerRole

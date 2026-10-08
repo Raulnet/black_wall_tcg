@@ -244,7 +244,8 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
         $claw = $this->compiler()->compile(self::WILD_CLAW);
         self::assertFalse($claw->isExecutable);
         self::assertSame(EffectCompilationRefusal::TargetingEffect, $claw->refusal);
-        self::assertSame('optional:empower:determiner:self', $claw->detail);
+        // task-199 — le « *do this* » est un Reflexive Trigger (CardAst 2.174) : la branche bute sur son « *it* ».
+        self::assertSame('empower:determiner:self', $claw->detail);
 
         $stargazer = $this->compiler()->compile(self::STARGAZER);
         self::assertFalse($stargazer->isExecutable);

@@ -3056,6 +3056,14 @@ final readonly class RiftboundEffectCompiler
             // l'appliquer. Ce qui est rendu ici est jeté — le résolveur relit l'artefact à chaque
             // lecture (`ContinuousGrant` `#derive-jamais-stocke`), et c'est cette relecture qui est
             // la seule source. Garder le résultat en ferait une seconde, à tenir d'accord.
+            // 828.1.b.1 + 363 (task-199) — un `[Text]` qui vise une POPULATION est une passive amie sous
+            // la condition de l'enveloppe ({@see EmpoweredAbility} `#une-population-sous-lenveloppe`).
+            if (EmpoweredAbility::targetsAPopulation($ability)) {
+                PassiveAbility::friendlyGrantsIn($ability, $this->printed);
+
+                return null;
+            }
+
             EmpoweredAbility::grantsIn($ability);
 
             return null;
@@ -6882,7 +6890,9 @@ final readonly class RiftboundEffectCompiler
                 || in_array(self::REACTION_KEYWORD, $permissive, true),
             restriction: $restriction,
             discount: $discount,
-            condition: $restriction === ActivationRestriction::TurnHistory ? $this->activationCondition($ability) : null,
+            condition: in_array($restriction, [ActivationRestriction::TurnHistory, ActivationRestriction::OncePerTurn], true)
+                ? $this->activationCondition($ability)
+                : null,
         );
     }
 
@@ -7141,6 +7151,18 @@ final readonly class RiftboundEffectCompiler
         // 377.2.b (task-165) — « *Use only once per turn* » : une mémoire de tour sur la capacité
         // (`ActivationRestriction` `#une-fois-par-tour`). Une condition à côté resterait refusée.
         if ($frequency === ActivationRestriction::OncePerTurn->value && ($restriction['condition'] ?? null) === null) {
+            return ActivationRestriction::OncePerTurn;
+        }
+
+        // 377.2.b (task-199) — « *Use only if you've chosen an enemy unit this turn AND only once each turn* »
+        // (`Hungry Wolf`) : DEUX conditions d'usage, toutes deux vraies. La fréquence est la restriction de
+        // la capacité, la condition sur le registre du tour voyage à côté comme prédicat
+        // (`RiftboundActivation` `#deux-conditions`), lu par `activationCondition()`.
+        if ($frequency === ActivationRestriction::OncePerTurn->value
+            && EventOccurredConditionShape::reads(is_array($restriction['condition'] ?? null) ? $restriction['condition'] : null)
+        ) {
+            $this->activationCondition($ability);
+
             return ActivationRestriction::OncePerTurn;
         }
 
@@ -8229,6 +8251,7 @@ final readonly class RiftboundEffectCompiler
             inCombat: $requirement->inCombat,
             equipped: $requirement->equipped,
             anyTags: $requirement->anyTags,
+            lacksTags: $requirement->lacksTags,
         ));
     }
 
@@ -8422,6 +8445,7 @@ final readonly class RiftboundEffectCompiler
             inCombat: $requirement->inCombat,
             equipped: $requirement->equipped,
             anyTags: $requirement->anyTags,
+            lacksTags: $requirement->lacksTags,
         );
     }
 
@@ -8994,6 +9018,80 @@ final readonly class RiftboundEffectCompiler
         $this->flattenInto($node['then'] ?? null, $branch, $branchBindings, $looksBack);
 
         return new EffectStep(new ReflexiveTriggerInstruction(null, false, [['tags' => $tags, 'steps' => $branch]], revealedAtStep: $rank));
+    }
+
+    /**
+     * <a id="do-this-sans-condition"></a>
+     * **387.1 / 387.2 / 388.1 / 383.3.a.3 — « *Then you may do this: Choose a unit in their trash and play it,
+     * ignoring its cost.* »** (`Kharox`, task-199).
+     *
+     * « *Do this:* » fait du corps un Reflexive Trigger (387.1, CardAst 2.174 `reflexive`) : il n'est pas exécuté
+     * dans la capacité qui le crée, il devient un item Pending de la même capacité (388.1), dont les cibles se
+     * choisissent à sa finalisation et auquel l'adversaire peut répondre. Aucune condition ne le précède, donc
+     * il est toujours posé (387.2, {@see ReflexiveTriggerInstruction} `#sans-condition`) — sauf si le
+     * contrôleur décline le « *you may* », qui marque le PAS (383.3.a.3, `EffectStep::$optional`) : décliner
+     * ne pose rien, et la résolution finit.
+     *
+     * **« *their trash* » nomme le joueur que le rang ANTÉRIEUR a désigné** (« *choose an opponent* »), et la
+     * branche est compilée à part : le rang n'y désigne rien. La lecture est celle de
+     * `#le-role-plutot-que-le-rang` — la désignation liée doit être un JOUEUR de rôle `opponent`, et en Duel
+     * c'est le Trash du camp ennemi (485, 740.1.a) ; toute autre liaison garde le refus de `chooseZone()`.
+     *
+     * Un Reflexive Trigger posé par un SORT ou une activée n'a pas de rang de capacité à relire, et garde le
+     * refus `reflexive:not_triggered` (`Wild Claw`).
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @param-out list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function reflexiveOptionalInto(array $node, array &$steps, array &$bindings, bool $looksBack): void
+    {
+        $body = $this->withDesignatedOpponentAsRole($node['effect'] ?? null, $bindings, $steps);
+        $branch = [];
+        $branchBindings = [];
+        $this->flattenInto($body, $branch, $branchBindings, $looksBack);
+
+        if ($branch === []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'reflexive:no_branch');
+        }
+
+        $steps[] = new EffectStep(
+            new ReflexiveTriggerInstruction(null, false, [['steps' => $branch]], always: true),
+            optional: true,
+        );
+    }
+
+    /**
+     * `#do-this-sans-condition` — un propriétaire de zone lié à une désignation de JOUEUR `opponent` du rang
+     * antérieur, réécrit en rôle (`all_opponents`) ; tout le reste est rendu tel quel.
+     *
+     * @param array<string, int> $bindings
+     * @param list<EffectStep>   $steps
+     */
+    private function withDesignatedOpponentAsRole(mixed $node, array $bindings, array $steps): mixed
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        $owner = $node['owner'] ?? null;
+
+        if (array_key_exists('zoneId', $node) && is_array($owner) && ($owner['role'] ?? null) === 'target_binding') {
+            $rank = $bindings[(string) ($owner['targetBindingId'] ?? '')] ?? null;
+            $designation = $rank === null ? null : ($steps[$rank] ?? null);
+
+            if ($designation !== null && ($designation->requirement?->isPlayer() ?? false)
+                && $designation->requirement->playerRole === TargetPlayerRole::Opponent
+            ) {
+                $node['owner'] = ['role' => 'all_opponents'];
+            }
+        }
+
+        return array_map(fn (mixed $child): mixed => $this->withDesignatedOpponentAsRole($child, $bindings, $steps), $node);
     }
 
     /**
@@ -10258,6 +10356,14 @@ final readonly class RiftboundEffectCompiler
             && ($inner['source']['role'] ?? null) === self::EACH_PLAYER_ROLE
         ) {
             $steps[] = $this->designatedByEachSeat($inner, ExecutableEffect::Return->value, ExecutableEffect::Return, true);
+
+            return;
+        }
+
+        // 387.1 / 388.1 (task-199) — « *Then you may do this: …* » : un Reflexive Trigger que le
+        // contrôleur peut refuser de créer (`#do-this-sans-condition`).
+        if (($node['reflexive'] ?? false) === true) {
+            $this->reflexiveOptionalInto($node, $steps, $bindings, $looksBack);
 
             return;
         }
@@ -15033,6 +15139,14 @@ final readonly class RiftboundEffectCompiler
 
         // 740.1.a — seule la zone du CHOISISSEUR se nomme « *your* » : une désignation dans la zone
         // d'un autre siège ou de chaque siège garde la lecture d'avant, et son refus.
+        // 419.3 / 355.10.a (task-199) — « *Choose a unit in THEIR trash and play it* » (`Kharox`) : le Trash d'en
+        // face, que la désignation a borné (`PlayCard` `#le-trash-dun-autre`).
+        if ($zone === TargetZone::Trash && $requirement?->zoneOwner === TargetController::Enemy && !$requirement->everyOwner) {
+            $node['fromZone'] = ['zoneId' => $zone->value, 'owner' => ['role' => 'all_opponents']];
+
+            return $node;
+        }
+
         if ($zone === null || $requirement === null || $requirement->zoneOwner !== null || $requirement->everyOwner) {
             return $node;
         }
@@ -19720,6 +19834,8 @@ final readonly class RiftboundEffectCompiler
             tags: count($target['filter']['tags'] ?? []) > 1 ? [] : $this->targetTags($target, $effectId),
             // 150.2 / 133.8.a (task-185) — `TargetRequirement` `#lun-de-ces-tags`.
             anyTags: count($target['filter']['tags'] ?? []) > 1 ? $this->targetTags($target, $effectId) : [],
+            // 133.8.a / 150.2 (task-199) — « *a NON-DRAGON unit* » (`TargetRequirement` `#sans-ce-tag`).
+            lacksTags: $this->targetTags($target, $effectId, 'lacksTags'),
             // 164.1 (task-194) — « *an enemy Calm unit* » (`TargetRequirement` `#lun-de-ces-domaines`).
             anyDomains: $this->targetDomains($target, $effectId),
             // 108.3.e / 127.1 (task-160) — `TargetRequirement` `#la-zone-ou-le-board`, `#que-tu-possedes`.
@@ -20098,10 +20214,10 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function targetTags(array $target, string $effectId): array
+    private function targetTags(array $target, string $effectId, string $field = 'tags'): array
     {
         $tags = [];
-        $printed = is_array($target['filter']['tags'] ?? null) ? $target['filter']['tags'] : [];
+        $printed = is_array($target['filter'][$field] ?? null) ? $target['filter'][$field] : [];
 
         // « *a Bird, Cat, Dog, or Poro* » (`Starhound`, unl-219) écrit une DISJONCTION dans la même
         // liste : l'appelant range une liste à plusieurs éléments dans `TargetRequirement::$anyTags`
@@ -21071,6 +21187,11 @@ final readonly class RiftboundEffectCompiler
             // 133.8.a / 127.1 (task-160) — `targetTags()` et `targetOwnedByChooser()` lisent ces deux
             // champs : ce qui est CONSOMMÉ ailleurs n'est pas refusé ici.
             if ($field === 'tags' || $field === 'ownedBy') {
+                continue;
+            }
+
+            // 133.8.a / 150.2 (task-199) — `targetTags()` lit aussi ce champ (`TargetRequirement` `#sans-ce-tag`).
+            if ($field === 'lacksTags') {
                 continue;
             }
 

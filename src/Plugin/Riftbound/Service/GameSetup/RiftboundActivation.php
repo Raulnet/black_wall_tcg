@@ -192,6 +192,15 @@ final readonly class RiftboundActivation
             return $this->condition?->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId) ?? false;
         }
 
+        // <a id="deux-conditions"></a>
+        // 377.2.b (task-199) — une fréquence ET un fait du tour (`Hungry Wolf`) : le prédicat d'abord,
+        // puis la restriction, toutes deux vraies.
+        if ($this->condition !== null
+            && !$this->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId)
+        ) {
+            return false;
+        }
+
         return $this->restriction === null
             || $this->restriction->satisfiedBy($game, $source, $this->abilityIndex, $this->copies);
     }
@@ -221,6 +230,42 @@ final readonly class RiftboundActivation
             $this->isAction,
             $options,
             $this->restriction,
+            $this->discount,
+            $this->borrowed,
+            $this->condition,
+            $this->copies,
+        );
+    }
+
+    /**
+     * `#deux-conditions` (task-199) — la condition d'usage qui MANQUE : le fait du tour quand c'est lui
+     * (`TurnHistory`), la restriction de la capacité sinon. Le motif grisé d'une capacité à deux
+     * conditions nomme ainsi celle qui bloque, jamais l'autre.
+     */
+    public function unmetRestriction(Boardgame $game, CardInstance $source): ?ActivationRestriction
+    {
+        if ($this->condition !== null && $this->restriction !== ActivationRestriction::TurnHistory
+            && !$this->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId)
+        ) {
+            return ActivationRestriction::TurnHistory;
+        }
+
+        return $this->restriction;
+    }
+
+    /** `#deux-conditions` — la même capacité, grisée sous la condition qui lui manque. */
+    public function restrictedBy(?ActivationRestriction $restriction): self
+    {
+        return new self(
+            $this->instanceId,
+            $this->cardId,
+            $this->abilityIndex,
+            $this->costs,
+            $this->effect,
+            $this->isReaction,
+            $this->isAction,
+            $this->options,
+            $restriction,
             $this->discount,
             $this->borrowed,
             $this->condition,

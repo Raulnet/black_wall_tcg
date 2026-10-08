@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\ControlsABattlefieldWithOccupants;
 use App\Plugin\Riftbound\Game\Effect\Condition\ControlsAFacedownCard;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountMatches;
@@ -235,7 +236,7 @@ final class ExistenceConditionShape
         // 190.2 — « *if an opponent controls a battlefield* » : une CASE et non un objet
         // (`#un-battlefield-nest-pas-un-objet`).
         if (($filter['cardTypeIds'] ?? null) === [self::BATTLEFIELD]) {
-            return self::battlefieldControl($filter, $determiner, $here);
+            return self::battlefieldControl($filter, $determiner, $here, $printed);
         }
 
         $requirement = new TargetRequirement(
@@ -400,12 +401,23 @@ final class ExistenceConditionShape
      *
      * @throws UnreadableExistence
      */
-    private static function battlefieldControl(array $filter, mixed $determiner, bool $here): BoardPredicate
-    {
+    private static function battlefieldControl(
+        array $filter,
+        mixed $determiner,
+        bool $here,
+        PrintedCharacteristics $printed,
+    ): BoardPredicate {
         if ($determiner !== 'a') {
             throw new UnreadableExistence(
                 'battlefield:determiner:' . (is_string($determiner) ? $determiner : 'none'),
             );
+        }
+
+        // 170.11.a (task-199) — « *a battlefield with exactly two units there* » : la case est bornée par ce
+        // qui l'OCCUPE (`containsFilter` + `containsCount`, CardAst 2.174), lu pour les deux camps
+        // ({@see ControlsABattlefieldWithOccupants} `#une-case-et-ses-occupants`).
+        if (is_array($filter['containsFilter'] ?? null)) {
+            return self::battlefieldWithOccupants($filter, $here, $printed);
         }
 
         if (self::controllerIn($filter) !== TargetController::Enemy) {
@@ -421,6 +433,59 @@ final class ExistenceConditionShape
         }
 
         return new OpponentControlsABattlefield();
+    }
+
+    /**
+     * **190.2 / 170.11.a — un Battlefield d'un camp, borné par le COMPTE de ses occupants** (task-199).
+     *
+     * Le camp doit être nommé (190.2.b : une case sans contrôleur n'est d'aucun camp), le compte doit
+     * être écrit (`containsCount`), et la population des occupants se lit par les mêmes lecteurs
+     * qu'une existence — type, contrôleur. Tout autre critère, sur la case ou sur ses occupants,
+     * refuse par son nom (`battlefield:occupants:…`) : l'ignorer compterait PLUS que la carte.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws UnreadableExistence
+     */
+    private static function battlefieldWithOccupants(
+        array $filter,
+        bool $here,
+        PrintedCharacteristics $printed,
+    ): BoardPredicate {
+        $camp = self::controllerIn($filter)
+            ?? throw new UnreadableExistence('battlefield:occupants:controller:none');
+        $count = is_array($filter['containsCount'] ?? null) ? $filter['containsCount'] : null;
+        $comparison = $count === null || !is_string($count['determiner'] ?? null)
+            ? null
+            : CountComparison::tryFrom($count['determiner']);
+
+        if ($comparison === null || !is_int($count['amount'] ?? null)) {
+            // « *a battlefield where you have units* » sans compte : une présence, qu'aucune
+            // condition du corpus n'écrit (le Move de `Shadow Dash` la lit comme destination).
+            throw new UnreadableExistence('battlefield:occupants:count');
+        }
+
+        if ($here || self::stateIn($filter) !== null || self::printedTagsIn($filter) !== []) {
+            throw new UnreadableExistence('battlefield:filter');
+        }
+
+        $contains = is_array($filter['containsFilter']) ? $filter['containsFilter'] : [];
+
+        foreach ($contains as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'controller'], true)
+                && $value !== null && $value !== [] && $value !== false
+            ) {
+                throw new UnreadableExistence('battlefield:occupants:filter:' . $field);
+            }
+        }
+
+        return new ControlsABattlefieldWithOccupants(
+            $camp,
+            new TargetRequirement(self::typesIn($contains), self::controllerIn($contains)),
+            $comparison,
+            $count['amount'],
+            new BoardPopulation($printed),
+        );
     }
 
     /**

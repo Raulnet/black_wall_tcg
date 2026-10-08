@@ -331,6 +331,12 @@ final class PlayEffectShape
         // écrit `owner: null` pour la main (« *from hand* », le possessif implicite) et
         // `{role: controller}` pour le Trash ; toute autre forme nommerait un siège que rien ne
         // résout, donc elle est refusée plutôt que lue comme « le mien ».
+        // 419.3 / 355.10.a (task-199) — le Trash d'EN FACE, quand une désignation l'a borné
+        // (`RiftboundEffectCompiler::withDesignatedOrigin()`, `PlayCard` `#le-trash-dun-autre`).
+        if ($zone === TargetZone::Trash && $role === 'all_opponents') {
+            return;
+        }
+
         if ($role !== null && $role !== 'controller') {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,

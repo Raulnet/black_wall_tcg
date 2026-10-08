@@ -98,8 +98,11 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * **La SEPTIÈME depuis la task-198** : `Tornado Warrior` ENTRE — « *something here* » est un permanent de ce
      * Battlefield (355.9.a, `RiftboundEffectCompiler` `#quelque-chose-ici`). `Ocean Drake` (ven-115-166) tient le
      * rôle, par une exclusion de tag que la cible ne lit pas : `optional:return:filter:lacksTags`.
+     *
+     * **La HUITIÈME depuis la task-199** : `Ocean Drake` ENTRE (« *non-Dragon* », `TargetRequirement`
+     * `#sans-ce-tag`). `Fallen Feline` (ven-132-166) tient le rôle : nommer un sort (762) n'a pas d'arrêt.
      */
-    private const REFUSED_UNIT = 'ven-115-166';
+    private const REFUSED_UNIT = 'ven-132-166';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';
@@ -135,9 +138,9 @@ final class GameSessionUnplayableHandTest extends WebTestCase
 
         self::assertSame([
             'layer' => 'not_executable',
-            'reason' => 'targeting_effect',
+            'reason' => 'unsupported_node',
             'rule' => '340.1',
-            'detail' => 'optional:return:filter:lacksTags',
+            'detail' => 'name_tag',
         ], $card['unplayable']);
     }
 

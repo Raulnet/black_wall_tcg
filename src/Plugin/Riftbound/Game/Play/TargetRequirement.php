@@ -485,6 +485,15 @@ final readonly class TargetRequirement
          */
         public array $anyTags = [],
         /**
+         * <a id="sans-ce-tag"></a>
+         * **133.8.a / 150.2 — « *a NON-DRAGON unit* »** (task-199, `Ocean Drake`) : les tags du corpus, en
+         * `originId`, qu'aucune candidate ne doit porter — le jumeau négatif de `$tags`, lu par le même
+         * prédicat ({@see admitsTags()}). Vide n'écarte personne.
+         *
+         * @var list<string>
+         */
+        public array $lacksTags = [],
+        /**
          * <a id="sans-ce-mot-clef"></a>
          * **477.2.a / 816.3 — « *a friendly unit WITHOUT [Temporary]* »** (task-185, `Shadow's Call`) :
          * le mot-clef que la candidate du Board ne doit PAS avoir, imprimé OU accordé (« *whether or
@@ -850,6 +859,11 @@ final readonly class TargetRequirement
             }
         }
 
+        // 133.8.a (task-199) — `#sans-ce-tag` : aucun.
+        if (array_intersect($this->lacksTags, $tags) !== []) {
+            return false;
+        }
+
         // 150.2 (task-185) — `#lun-de-ces-tags` : un seul suffit.
         return $this->anyTags === [] || array_intersect($this->anyTags, $tags) !== [];
     }
@@ -874,7 +888,7 @@ final readonly class TargetRequirement
     /** Cette clause lit-elle un TAG de la candidate ? — la garde de ses lecteurs, qui paient la lecture. */
     public function readsTags(): bool
     {
-        return $this->tag !== null || $this->tags !== [] || $this->anyTags !== [];
+        return $this->tag !== null || $this->tags !== [] || $this->anyTags !== [] || $this->lacksTags !== [];
     }
 
     /**
@@ -1111,7 +1125,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int, equipped?: true}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int, equipped?: true, lacksTags?: list<string>}
      */
     public function describe(): array
     {
@@ -1203,6 +1217,11 @@ final readonly class TargetRequirement
         // 150.2 (task-185) — `#lun-de-ces-tags`, absente sauf posée.
         if ($this->anyTags !== []) {
             $shape['anyTags'] = $this->anyTags;
+        }
+
+        // 133.8.a (task-199) — `#sans-ce-tag`, absente sauf posée.
+        if ($this->lacksTags !== []) {
+            $shape['lacksTags'] = $this->lacksTags;
         }
 
         // 132.1 (task-194) — `#du-nom-de-la-source`, absente sauf posée.

@@ -2040,6 +2040,13 @@ final readonly class EffectExecutor
         $origin = $game->topChainItem()
             ?? throw new \LogicException('Rule 388.1: a reflexive trigger is created by a resolving ability.');
 
+        // `ReflexiveTriggerInstruction` `#sans-condition` (task-199) — 387.2 : la branche est toujours posée.
+        if ($reflexive->always) {
+            $this->pushBranches($game, $origin, [0]);
+
+            return;
+        }
+
         // `ReflexiveTriggerInstruction` `#le-type-du-defausse` (task-181) — rien n'est révélé : les
         // types de la carte notée à la défausse désignent la ou les branches.
         if ($reflexive->discardedAtStep !== null) {

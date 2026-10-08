@@ -246,7 +246,10 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
                         && !CostModifierShape::isCostAbility($ability)
                         // task-197 — un Replacement « *that chooses me* » est lu à l'instruction, pas par les
                         // accords (`ChosenReplacementShape`, `EffectExecutor` `#remplacer-ce-qui-me-choisit`).
-                        && !ChosenReplacementShape::reads($ability));
+                        && !ChosenReplacementShape::reads($ability)
+                        // task-199 — un `[Text]` qui vise une POPULATION est lu par la passive amie
+                        // (`EmpoweredAbility` `#une-population-sous-lenveloppe`), pas par `empoweredGrants()`.
+                        && !EmpoweredAbility::targetsAPopulation($ability));
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {

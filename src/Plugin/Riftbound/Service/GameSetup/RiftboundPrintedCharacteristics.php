@@ -344,6 +344,12 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 continue;
             }
 
+            // 828.1.b.1 + 363 (task-199) — un `[Text]` qui vise une POPULATION est lu par `friendlyGrants()`
+            // ({@see EmpoweredAbility} `#une-population-sous-lenveloppe`).
+            if (EmpoweredAbility::targetsAPopulation($ability)) {
+                continue;
+            }
+
             // 370.1.b (task-197) — un Replacement « *that chooses me* » n'accorde rien en continu : il est lu à
             // l'instruction par `chosenReplacements()`.
             if (ChosenReplacementShape::reads($ability)) {
@@ -1361,7 +1367,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             // `friendlyGrantsIn()` refuse le premier sous `static:triggered`, le `catch` rend `[]`
             // et la seconde devient MUETTE sur une carte que le compilateur accepte désormais — le
             // défaut exact que `RiftboundPassiveAbilityTest` `#un-seul-lecteur` existe pour voir.
-            if (EmpoweredAbility::isDependentAbility($ability)
+            if ((EmpoweredAbility::isDependentAbility($ability) && !EmpoweredAbility::targetsAPopulation($ability))
                 || LegionAbility::isDependentAbility($ability)
                 || PassiveAbility::isRestriction($ability)
                 || PassiveAbility::isPermissionGrant($ability)

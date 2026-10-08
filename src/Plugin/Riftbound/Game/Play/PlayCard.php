@@ -312,6 +312,9 @@ final readonly class PlayCard
             $fromBanishment,
             $fromFacedown,
             $fromPool,
+            // 419.3 / 355.10.a (task-199) — une Limited Action joue la carte que sa clause a désignée, d'un
+            // Trash qui peut être celui d'EN FACE (`#le-trash-dun-autre`).
+            $fromTrash && $limited,
         );
         // 419.3.a — « *This treats Play as a **Limited Action*** » : la 338.1.a.2 borne les
         // Discretionary Actions (353) et non celles-ci. Un effet qui joue une carte le fait
@@ -6026,6 +6029,7 @@ final readonly class PlayCard
         bool $fromBanishment = false,
         bool $fromFacedown = false,
         bool $fromPool = false,
+        bool $fromAnyTrash = false,
     ): array {
         $player = $game->player($seatIndex);
 
@@ -6059,6 +6063,19 @@ final readonly class PlayCard
         if ($fromTrash) {
             // 829.1.b / 419.1.a — voir `#la-troisieme`.
             $zones[] = $player->trash;
+        }
+
+        if ($fromAnyTrash) {
+            // <a id="le-trash-dun-autre"></a>
+            // 419.3 / 355.10.a (task-199) — « *Choose a unit in THEIR trash and play it* » (`Kharox`) : une
+            // Limited Action joue la carte que sa clause a DÉSIGNÉE, et la désignation a borné la zone —
+            // le Trash d'un autre joueur compris, zone publique (108.2.d). Lu après le sien, la stance du
+            // Bannissement ci-dessous ; l'offre d'un `[Flow]` n'ouvre jamais que le sien (`#la-troisieme`).
+            foreach ($game->players() as $owner) {
+                if ($owner->index !== $seatIndex) {
+                    $zones[] = $owner->trash;
+                }
+            }
         }
 
         if ($fromBanishment) {

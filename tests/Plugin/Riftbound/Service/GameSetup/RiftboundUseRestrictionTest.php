@@ -287,6 +287,8 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-104-166',
             'ven-110-166',
             'ven-110a-166',
+            // task-199 — `Kharox` : son « *do this* » est un Reflexive Trigger (387.1, CardAst 2.174).
+            'ven-114-166',
             'ven-122-166',
             // 428.1.a (task-149) — `Escaped Grayback` : son `[Empower]` se paie en TUANT une unité
             // amie désignée ({@see \App\Plugin\Riftbound\Game\Play\ActivationKill}).
@@ -295,6 +297,9 @@ final class RiftboundUseRestrictionTest extends TestCase
             // c'est-à-dire un `repeat` autour d'un `create_token`. Le déroulé à la compilation la
             // fait entrer, et le motif `unsupported_node: repeat` a disparu de la liste ci-dessus.
             'ven-128-166',
+            // task-199 — `Aurok General` : une population sous l'enveloppe (`EmpoweredAbility`
+            // `#une-population-sous-lenveloppe`).
+            'ven-130-166',
             // 189 / 455 (task-130) — `Glowstone` : sa capacité à `[Disempower]` fait qu'un joueur
             // DÉSIGNÉ prend le contrôle du gear et le rappelle à SA Base (411.1, 455).
             'ven-133-166',

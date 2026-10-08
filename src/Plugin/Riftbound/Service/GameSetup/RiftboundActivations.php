@@ -297,7 +297,9 @@ final readonly class RiftboundActivations
                 // honnête : tout ce qui précède est satisfait, donc la restriction est bien le seul
                 // obstacle de ce qui atterrit dans la seconde liste.
                 if (!$activation->restrictionIsMet($board, $card)) {
-                    $restricted[] = $activation->withOptions($options);
+                    $restricted[] = $activation
+                        ->restrictedBy($activation->unmetRestriction($board, $card))
+                        ->withOptions($options);
 
                     continue;
                 }

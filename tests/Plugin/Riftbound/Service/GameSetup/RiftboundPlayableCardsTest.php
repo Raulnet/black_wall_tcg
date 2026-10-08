@@ -1269,12 +1269,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-110a-166',
         'ven-112-166',
         'ven-112a-166',
+        'ven-114-166',
+        'ven-117-166',
         'ven-118-166',
         'ven-120-166',
         'ven-122-166',
         'ven-123-166',
         'ven-124-166',
+        'ven-125-166',
         'ven-128-166',
+        'ven-130-166',
         'ven-133-166',
         'ven-135-166',
         'ven-135a-166',
@@ -1994,13 +1998,17 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-110a-166',
         'ven-112-166',
         'ven-112a-166',
+        'ven-114-166',
         'ven-116-166',
+        'ven-117-166',
         'ven-118-166',
         'ven-120-166',
         'ven-122-166',
         'ven-123-166',
         'ven-124-166',
+        'ven-125-166',
         'ven-128-166',
+        'ven-130-166',
         'ven-133-166',
         'ven-135-166',
         'ven-135a-166',
@@ -2315,8 +2323,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **La SIXIÈME depuis la task-196** : `Noxian Demolitionist` ENTRE — le plafond par la Might de la source
      * se lit (`TargetCostBound` `#sous-la-might-de-la-source`). `Ocean Drake` (ven-115-166) tient le rôle, par
      * un filtre de ciblage refusé : `optional:return:filter:lacksTags`.
+     *
+     * **La SEPTIÈME depuis la task-199** : `Ocean Drake` ENTRE (`TargetRequirement` `#sans-ce-tag`). `Rebuttal`
+     * (ven-152-166) tient le rôle : sa clause de désignation n'est pas enregistrée (`choose:unrecorded_restriction`).
      */
-    private const REFUSED_BY_TARGETING = 'ven-115-166';
+    private const REFUSED_BY_TARGETING = 'ven-152-166';
 
     /**
      * `Arena Bar` — un Gear que le moteur sait poser (149.2) et dont l'EFFET le refuse.
@@ -3160,9 +3171,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // **task-158** — `Baited Hook` entre (`PoolSelection` `#une-borne-de-might`) ; `Wild Claw`
             // descend d'un cran, sur l'`[Empower]` de sa source.
             'targeting_effect:optional:choose:filter:no_type' => 1,
+            // **task-199** — trois lignes sortent : `Ocean Drake` (« *non-Dragon* », `TargetRequirement`
+            // `#sans-ce-tag`) ENTRE ; `Kharox` (« *you may do this:* », un Reflexive Trigger, CardAst 2.174)
+            // ENTRE ; `Wild Claw` quitte l'enveloppe — son « *do this* » est un Reflexive Trigger dont la
+            // branche bute sur son « *it* » (`empower:determiner:self`), hors de ce recensement.
             // **task-166** — `Tail-Cloaked Matriarch` descend d'un cran : son Trash se désigne
             // (`#la-seconde-designation`), et c'est le `play` de la carte liée qui bloque.
-            'targeting_effect:optional:empower:determiner:self' => 1,
             // **355.8 (task-87)** — les deux `Blade Dancer` : le cri de la 355.8 les fait
             // tomber une couche plus bas, sur le « *you may exhaust me* » qu'elles enveloppent.
             // task-135 — `Tornado Warrior` (ven-099-166) entre dans ce recensement parce que sa
@@ -3189,11 +3203,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // PROFOND (une population sans TYPE), et `Ocean Drake` — dont la task-122 avait fait
             // descendre le refus d'un cran sur son « *you may return* » — n'a plus de motif du
             // tout, sa carte étant entrée.
-            'targeting_effect:optional:return:filter:lacksTags' => 1,
                     // −1 le 2026-09-24 (task-155) : `Zenith Blade` entre — « *that enemy unit's
                     // battlefield* » désigne la cible du stun (CardAst 2.164, 446.1).
-                    'targeting_effect:optional:sequence' => 1,
-            // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
+                    // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
             // avait nommées non écrites compilent — « *to here* » (359.3.f.1, la Location de la
             // source) et « *to base* » sur une cible AMIE (740.1.a) —, donc `Blitzcrank` et
             // `Reaver's Row` cessent de buter là.
@@ -3351,7 +3363,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **15 → 14 le 2026-10-08 (task-196)** : `Noxian Demolitionist` ENTRE (`TargetCostBound`
         // `#sous-la-might-de-la-source`).
         // **14 → 13 le 2026-10-08 (task-198)** : `Tornado Warrior` ENTRE (« *something here* », `#quelque-chose-ici`).
-        self::assertSame(13, $counted, 'la somme est CLOSE : 13 depuis que Tornado Warrior entre (task-198, −1), 14 depuis que Noxian Demolitionist entre (task-196, −1), 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
+        // **13 → 10 le 2026-10-08 (task-199)** : `Ocean Drake` et `Kharox` ENTRENT, `Wild Claw` quitte l'enveloppe.
+        self::assertSame(10, $counted, 'la somme est CLOSE : 10 depuis qu\'Ocean Drake et Kharox entrent et que Wild Claw quitte l\'enveloppe (task-199, −3), 13 depuis que Tornado Warrior entre (task-198, −1), 14 depuis que Noxian Demolitionist entre (task-196, −1), 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
     }
 
     /**
@@ -3698,7 +3711,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'p0:'.self::REFUSED_BY_TARGETING.':1' => [
                 'not_executable',
                 'targeting_effect',
-                'optional:return:filter:lacksTags',
+                'choose:unrecorded_restriction',
             ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`

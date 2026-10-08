@@ -1199,18 +1199,24 @@ final class SemanticCompletenessTest extends TestCase
      * `Sacred Protector` — "I don't deal combat damage UNLESS I'M AT A BATTLEFIELD WITH
      * EXACTLY ONE OTHER UNIT YOU CONTROL."
      *
-     * Same clause position, a predicate the condition grammar cannot place — so the exception
-     * is an AVOWAL rather than a guess. Answering the prefix `is_at_battlefield` would have
-     * been worse than the silence it replaces: it says TRUE where the card says false, i.e.
-     * lifts a restriction the card keeps.
+     * Same clause position. Until task-199 the condition grammar could not place the predicate
+     * and kept an AVOWAL; answering the prefix `is_at_battlefield` alone would have lifted a
+     * restriction the card keeps. Both clauses are now read: the source at a battlefield AND
+     * exactly one other friendly unit there.
      */
-    public function test_an_unless_clause_the_grammar_cannot_place_is_avowed_and_not_dropped(): void
+    public function test_an_unless_clause_is_read_as_the_negated_population_condition(): void
     {
         $ability = $this->assemble('ven-129-166')['abilities'][0];
 
         self::assertSame('deal_combat_damage', $ability['modifier']['permissionId']);
         self::assertSame('not', $ability['condition']['op']);
-        self::assertSame('unresolved', $ability['condition']['conditions'][0]['kind']);
+        // task-199 (CardAst 2.174) — « I'm at a battlefield » ET le compte exact « here ».
+        $both = $ability['condition']['conditions'][0];
+        self::assertSame('and', $both['op']);
+        self::assertSame('is_at_battlefield', $both['conditions'][0]['conditionId']);
+        self::assertSame('exactly', $both['conditions'][1]['target']['determiner']);
+        self::assertSame(1, $both['conditions'][1]['target']['quantity']['amount']);
+        self::assertSame(['role' => 'self'], $both['conditions'][1]['target']['filter']['excludes']);
     }
 
     /**

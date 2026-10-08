@@ -131,6 +131,7 @@ final class InEffectConditionParser
             ?? $this->tryParseBoundStatComparison($canon, $words)
             ?? $this->tryParseEnemyUnitAloneHere($canon, $words)
             ?? $this->tryParseThereIsExactCount($canon, $words)
+            ?? $this->tryParseSourceAtBattlefieldWithCount($canon)
             ?? $this->tryParseIsYourTurn($canon)
             ?? $this->tryParseDuringShowdownsHere($canon)
             ?? $this->tryParseChosenObjectThisTurn($canon)
@@ -558,6 +559,67 @@ final class InEffectConditionParser
         }
 
         return ['kind' => 'existence', 'negated' => false, 'target' => $target];
+    }
+
+    /**
+     * "I have [Shield 3] while I'M AT A BATTLEFIELD WITH EXACTLY ONE OTHER UNIT YOU CONTROL."
+     * (Disciple of Shen ven-117-166) / "I don't deal combat damage unless I'M AT A BATTLEFIELD WITH
+     * EXACTLY ONE OTHER UNIT YOU CONTROL." (Sacred Protector ven-129-166) - task-199.
+     *
+     * The same exact-count existence tryParseThereIsExactCount builds for Shen's "there is exactly one
+     * other unit you control HERE", said from the source's side: "I'm at a battlefield" is the "here"
+     * (rule 141.1.a.1 - the source's Location) narrowed to a Battlefield, which is exactly what the
+     * `zone: {battlefield, location: self}` the "here" branch writes already says - a source at its
+     * Base is not "at a battlefield" - hence the explicit is_at_battlefield clause. "with" then counts what
+     * OCCUPIES that Location (rule 170.11.a). Gated on the OPERATOR "exactly" (canonical 'equal'), the
+     * only count the corpus writes after it; the object phrase must be consumed whole.
+     *
+     * Before this branch the leading "I'm" matched nothing, so the trailing "while" was not claimed
+     * (StaticAbilityParser::splitTrailingCondition) and Disciple's grant read as PERMANENT - more
+     * than the card - and Sacred Protector's "unless" kept an unresolved node.
+     *
+     * @param list<string> $canon
+     * @return array<string, mixed>|null a ConditionNode-shaped array, or null
+     */
+    private function tryParseSourceAtBattlefieldWithCount(array $canon): ?array
+    {
+        if (array_slice($canon, 0, 6) !== ["i'm", 'at', 'a', 'battlefield zone', 'with', 'equal']) {
+            return null;
+        }
+
+        $countWord = $canon[6] ?? '';
+        $count = self::NUMBER_WORDS[$countWord] ?? (ctype_digit($countWord) ? (int) $countWord : null);
+        $rest = array_slice($canon, 7);
+        if ($count === null || $rest === []) {
+            return null;
+        }
+
+        $match = $this->targetParser->parse($rest);
+        if ($match === null || $match['consumed'] !== count($rest)
+            || !is_array($match['target']['filter'] ?? null)
+            || ($match['target']['filter']['cardTypeIds'] ?? []) === []
+        ) {
+            return null;
+        }
+
+        $target = $match['target'];
+        $target['determiner'] = 'exactly';
+        $target['quantity'] = ['kind' => 'constant', 'amount' => $count];
+        $target['zone'] = [
+            'zoneId' => 'battlefield', 'owner' => null,
+            'location' => TargetNodeFactory::forReference(['role' => 'self']),
+        ];
+
+        // Two clauses, as printed: "I'm at a battlefield" (the 'is_at_battlefield' predicate on the
+        // source, Renata's "only while I'm at a battlefield") AND the count "here". The "here" alone
+        // would also read a source at its Base, whose Location is the Base (141.1.a.1).
+        return [
+            'kind' => 'logical', 'op' => 'and',
+            'conditions' => [
+                ['kind' => 'named', 'conditionId' => 'is_at_battlefield', 'of' => $this->asTargetNode(['role' => 'self'])],
+                ['kind' => 'existence', 'negated' => false, 'target' => $target],
+            ],
+        ];
     }
 
     private function tryParseEnemyUnitAloneHere(array $canon, array $words): ?array
@@ -1719,6 +1781,14 @@ final class InEffectConditionParser
                 // without this site a partial answer would read as a complete one - the exact
                 // failure mode step 11 exists to close.
                 $leftover = array_slice($existenceWords, $targetMatch['consumed']);
+                $target = $targetMatch['target'];
+                $occupants = $this->battlefieldOccupantCount($target, $leftover);
+                if ($occupants !== null) {
+                    $target['filter']['containsFilter'] = $occupants[0];
+                    $target['filter']['containsCount'] = $occupants[1];
+                    $targetMatch['target'] = $target;
+                    $leftover = [];
+                }
                 if ($leftover !== []) {
                     $this->discardJournal?->record(
                         'InEffectConditionParser::existenceQualifier',
@@ -1746,6 +1816,47 @@ final class InEffectConditionParser
         }
 
         return null;
+    }
+
+    /**
+     * "you control a battlefield WITH EXACTLY TWO UNITS THERE" (Keeper of Law ven-119-166, task-199)
+     * - the qualifier the existence branch above used to journal as dropped. Rule 198.1 makes a
+     * Battlefield a Location objects occupy, and `containsFilter` (schema 2.135) already narrows a
+     * Location by WHAT occupies it ("a battlefield where you have units"); this adds HOW MANY,
+     * `containsCount` (schema 2.174). "there" is the Location just named (359.3.f.1) and closes the
+     * phrase; the counted objects are of any controller, the card naming none.
+     *
+     * Only a Battlefield population takes it, and only "with" + the operator "exactly" + a number +
+     * an object phrase consumed whole + "there": anything else stays journaled as a dropped
+     * qualifier rather than half-read.
+     *
+     * @param array<string, mixed> $target the battlefield the existence describes
+     * @param list<string> $leftover the words the target parser did not consume
+     * @return array{0: array<string, mixed>, 1: array{determiner: string, amount: int}}|null
+     */
+    private function battlefieldOccupantCount(array $target, array $leftover): ?array
+    {
+        if (!is_array($target['filter'] ?? null) || ($target['filter']['cardTypeIds'] ?? null) !== ['battlefield']
+            || array_slice($leftover, 0, 2) !== ['with', 'equal'] || end($leftover) !== 'there'
+        ) {
+            return null;
+        }
+
+        $countWord = $leftover[2] ?? '';
+        $count = self::NUMBER_WORDS[$countWord] ?? (ctype_digit($countWord) ? (int) $countWord : null);
+        $phrase = array_slice($leftover, 3, -1);
+        if ($count === null || $phrase === []) {
+            return null;
+        }
+
+        $match = $this->targetParser->parse($phrase);
+        if ($match === null || $match['consumed'] !== count($phrase) || !is_array($match['target']['filter'] ?? null)
+            || ($match['target']['filter']['cardTypeIds'] ?? []) === []
+        ) {
+            return null;
+        }
+
+        return [$match['target']['filter'], ['determiner' => 'exactly', 'amount' => $count]];
     }
 
     /** NamedConditionNode.of is a TargetNode, not a ReferenceNode - wrap the bound reference the same way pronoun targets already do elsewhere. */

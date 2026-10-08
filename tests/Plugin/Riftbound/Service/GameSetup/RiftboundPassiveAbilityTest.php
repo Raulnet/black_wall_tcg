@@ -385,21 +385,23 @@ final class RiftboundPassiveAbilityTest extends TestCase
     }
 
     /**
-     * **La portée `self` refuse un mot-clef accordé comme elle refuse un montant** — même contrôle,
-     * même motif (`PassiveAbility` `#pas-la-portee-self-non-plus-pour-un-mot-clef`).
+     * **La portée `self` d'un mot-clef accordé s'ouvre sous une condition** — la stance du montant
+     * (`PassiveAbility` `#pas-la-portee-self-non-plus-pour-un-mot-clef`).
      *
-     * `Disciple of Shen` imprime « *I have [Shield]* », à condition nulle, portée `self` et X constant.
-     * `Ancient Warmonger` et `Repair Specialist` ont quitté ce cas le 2026-10-01 (task-168) : leur X
-     * est un COMPTE, et la portée `self` s'ouvre pour un montant dérivé (`#self-avec-un-montant-compte`).
+     * `Disciple of Shen` imprime « *I have [Shield 3] while I'm at a battlefield with exactly one other unit you
+     * control* » ; la grammaire perdait le « *while* » (condition nulle, refusée `static:target:self`) jusqu'à la
+     * task-199, qui lit la population exacte du lieu (CardAst 2.174). L'accord est désormais `sourceOnly` et
+     * CONDITIONNEL — jamais permanent.
      */
-    public function test_a_self_scoped_granted_keyword_is_refused_like_a_self_scoped_amount(): void
+    public function test_a_self_scoped_granted_keyword_is_read_under_its_condition(): void
     {
         $this->skipWithoutCorpus();
 
-        $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('static:target:self');
+        $grants = PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::DISCIPLE_OF_SHEN, 0), new DeclaredCharacteristics());
 
-        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::DISCIPLE_OF_SHEN, 0), new DeclaredCharacteristics());
+        self::assertCount(1, $grants);
+        self::assertTrue($grants[0]->sourceOnly);
+        self::assertNotNull($grants[0]->condition, 'rule 364.3.a : « while »');
     }
 
     /**
@@ -557,8 +559,9 @@ final class RiftboundPassiveAbilityTest extends TestCase
         self::assertSame(14, $dependent, 'rule 828 : routées vers `EmpoweredAbility`');
         // **14 le 2026-10-07 : la passive conditionnelle de `Kai'Sa, Rebel` (« While I'm in a showdown, your
         // spells have [Reaction] »), rad-063-167.**
-        self::assertSame(14, $conditionNonNull, '⚖️ n°1 : hors du prédicat `null` seul');
-        self::assertSame(29, $conditionNull, 'ce que cette famille a réellement à lire');
+        // **15 et 28 le 2026-10-08 (task-199) : `Disciple of Shen` retrouve son « while » (CardAst 2.174).**
+        self::assertSame(15, $conditionNonNull, '⚖️ n°1 : hors du prédicat `null` seul');
+        self::assertSame(28, $conditionNull, 'ce que cette famille a réellement à lire');
     }
 
     /**

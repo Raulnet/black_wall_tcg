@@ -71,7 +71,7 @@ final class AstAssembler
     // et `Kennen, Storm of Shuriken` seraient indistinguables, et un chantier ne se suivrait pas
     // au grep. **Le texte n'a pas changé**, donc `computedFromRulesTextHash` ne bouge pas : c'est
     // la version du schéma qui dit que l'artefact a changé.
-    private const SCHEMA_VERSION = '2.173';
+    private const SCHEMA_VERSION = '2.174';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.
@@ -2075,9 +2075,78 @@ final class AstAssembler
 
                 return [$restriction, array_slice($tokens, 0, $i)];
             }
+
+            $restriction = $this->chosenThisTurnRestriction($canon, $cardTypeIds);
+            if ($restriction !== null) {
+                return [$restriction, array_slice($tokens, 0, $i)];
+            }
         }
 
         return [null, $tokens];
+    }
+
+    /**
+     * "Use only if you've chosen an enemy unit this turn AND ONLY ONCE EACH TURN." (Hungry Wolf
+     * ven-125-166, task-199) - rule 377.2.b: TWO conditions on using one Activated Ability, both of
+     * which must hold. The first is the counted-event sibling of Prodigal Explorer's skeleton just
+     * above (rule 355.10's 'choose', `eventId: chosen`, scope this_turn, at least once); the second
+     * is Azir's frequency (`once_per_turn`, rule 383.3.e's "once each turn" said of an activation).
+     * Both land on the ONE UseRestrictionNode, whose two fields are independent - until now the
+     * sentence was read by the effect grammar as a third instruction ("restrict_permission
+     * activate_this_ability" while the event held), which a reader refused by name.
+     *
+     * Written for X object ("a/an", an optional "opponent", one card type) and with or without the
+     * trailing frequency; anything else keeps its current handling.
+     *
+     * @param list<string> $canon the sentence after "Use", punctuation stripped
+     * @param list<string> $cardTypeIds the closed card-type words
+     * @return array<string, mixed>|null a UseRestrictionNode-shaped array
+     */
+    private function chosenThisTurnRestriction(array $canon, array $cardTypeIds): ?array
+    {
+        $frequency = null;
+        $tail = array_slice($canon, -5);
+        if ($tail === ['and', 'only', 'once', 'each', 'turn'] || $tail === ['and', 'only', 'once', 'per', 'turn']) {
+            $frequency = 'once_per_turn';
+            $canon = array_slice($canon, 0, -5);
+        }
+
+        if (array_slice($canon, 0, 4) !== ['only', 'if', "you've", 'chosen'] || end($canon) !== 'this turn') {
+            return null;
+        }
+
+        $object = array_slice($canon, 4, -1);
+        if (in_array($object[0] ?? null, ['a', 'an'], true)) {
+            $object = array_slice($object, 1);
+        }
+
+        $controller = null;
+        if (($object[0] ?? null) === 'opponent') {
+            $controller = 'enemy';
+            $object = array_slice($object, 1);
+        }
+
+        if (count($object) !== 1 || !in_array($object[0], $cardTypeIds, true)) {
+            return null;
+        }
+
+        return [
+            'kind' => 'use_restriction',
+            'purposes' => null,
+            'frequency' => $frequency,
+            'condition' => [
+                'kind' => 'event_occurred',
+                'eventId' => 'chosen',
+                'filter' => [
+                    'cardTypeIds' => [$object[0]], 'tags' => [], 'lacksTags' => [],
+                    'controller' => $controller, 'namedConditions' => [], 'lacksNamedConditions' => [],
+                    'hasKeywordIds' => [], 'excludes' => null,
+                ],
+                'scope' => 'this_turn',
+                'count' => null,
+                'sourceCardTypeIds' => null,
+            ],
+        ];
     }
 
     /**

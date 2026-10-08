@@ -5909,9 +5909,11 @@ final class SequenceEffectParser
      * ("for each unit this kills, do this: ..."), and splitAtDoThisOrFirstComma
      * handles both. This third form has neither - just an optional wrapper -
      * so nothing split it and the whole sentence fell through as one
-     * unrecognised leaf. Produces the ordinary OptionalEffectNode any other
-     * "you may <effect>" produces; "do this:" itself carries no meaning
-     * beyond announcing where the effect starts.
+     * unrecognised leaf. Produces the OptionalEffectNode any other "you may
+     * <effect>" produces, marked `reflexive` since schema 2.174 (task-199):
+     * rule 387.1 makes "do this:" the mark of a Reflexive Trigger, whose body
+     * is a new Pending Chain Item (388.1) and not an instruction of the
+     * ability that creates it.
      *
      * @param list<LexicalToken> $sentence
      * @return array<string, mixed>|null
@@ -6513,7 +6515,10 @@ final class SequenceEffectParser
             ? ['kind' => 'sequence', 'steps' => $chooseThenAction]
             : $this->parseWithPossiblePronounSubject($body);
 
-        return ['kind' => 'optional', 'effect' => $effect];
+        // 387.1 (task-199, CardAst 2.174) — « *Reflexive Triggers can be recognized by the phrase "Do
+        // this:"* » : the body is a Reflexive Trigger the controller may decline to create, not an
+        // instruction resolved inside the ability.
+        return ['kind' => 'optional', 'effect' => $effect, 'reflexive' => true];
     }
 
     private function tryParseStatGrantAmplifier(array $sentence): ?array

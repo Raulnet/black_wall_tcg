@@ -77,8 +77,18 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
          * (711, elle est au Trash) sur la charge utile de son item (`EventFact::Might`).
          */
         public ?int $burnedAtStep = null,
+        /**
+         * <a id="sans-condition"></a>
+         * **387.2 (task-199) — « *If no condition is present in the ability then the Reflexive Trigger will
+         * always be added to the Chain* »** (`Kharox` : « *Then you may do this: Choose a unit in their trash
+         * and play it, ignoring its cost.* ») : aucun sélecteur, la seule branche est posée. Le « *you may* »
+         * qui la précède est porté par le PAS (`EffectStep::$optional`, 383.3.a.3) : décliner ne pose rien.
+         */
+        public bool $always = false,
     ) {
-        if (($revealsTopOf !== null) + ($discardedAtStep !== null) + ($revealedAtStep !== null) + ($burnedAtStep !== null) !== 1) {
+        if (($revealsTopOf !== null) + ($discardedAtStep !== null) + ($revealedAtStep !== null) + ($burnedAtStep !== null)
+            + ($always ? 1 : 0) !== 1
+        ) {
             throw new \LogicException('Rule 387.1.b: a reflexive branch is selected by exactly one thing.');
         }
 
@@ -88,6 +98,10 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
 
         if ($branches === []) {
             throw new \LogicException('Rule 387.1.b: a reflexive trigger has at least one branch.');
+        }
+
+        if ($always && count($branches) !== 1) {
+            throw new \LogicException('Rule 387.2: a reflexive trigger without a condition creates one ability.');
         }
 
         foreach ($branches as $branch) {
@@ -156,6 +170,10 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
 
     public function label(): string
     {
+        if ($this->always) {
+            return 'reflexive:always';
+        }
+
         return 'reflexive:' . implode('|', array_map(
             static fn (array $branch): string => (string) ($branch['domain'] ?? $branch['type'] ?? ''),
             $this->branches,

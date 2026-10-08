@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.173"
+                "2.174"
             ]
         },
         "cardId": {
@@ -648,6 +648,34 @@
                         }
                     ],
                     "$comment": "Schema 2.135. Narrows a LOCATION by what occupies it: 'move an enemy unit to a battlefield WHERE YOU HAVE UNITS' (Shadow Dash ven-148-166), 'to a location WHERE THERE'S A UNIT WITH THE SAME CONTROLLER' (Temptation sfd-129-221). Rule 197 makes a Location a place objects occupy, and nothing else in this node can express a predicate about those occupants - 'namedConditions' holds predicates about the candidate ITSELF (is_open, is_at_my_battlefield), and the closest existing entry, 'is_open' (rule 169.10.c: unoccupied AND uncontrolled), is both coarser and about the wrong thing. Distinct from 'targetsFilter', which describes what a SPELL chooses rather than what a place holds. Both corpus cards lost their whole destination clause before this existed. Emitted only when a card states such a clause, so every other selector keeps its shape."
+                },
+                "containsCount": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "determiner",
+                                "amount"
+                            ],
+                            "properties": {
+                                "determiner": {
+                                    "type": "string",
+                                    "enum": [
+                                        "exactly"
+                                    ]
+                                },
+                                "amount": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                }
+                            }
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Schema 2.174 (task-199). HOW MANY objects matching 'containsFilter' occupy the Location: 'if you control a battlefield WITH EXACTLY TWO UNITS THERE' (Keeper of Law ven-119-166). Rule 170.11.a reads a Battlefield by what occupies it; 'containsFilter' says WHAT occupies it, this says how many. 'exactly' is the only count the corpus writes after 'with'. Emitted only with a containsFilter and only when a card states the count - one corpus card."
                 },
                 "hasNamedTag": {
                     "type": [
@@ -2965,6 +2993,11 @@
                 },
                 "effect": {
                     "$ref": "#/$defs/EffectNode"
+                },
+                "reflexive": {
+                    "type": "boolean",
+                    "const": true,
+                    "$comment": "Schema 2.174 (task-199). Rule 387.1: 'Reflexive Triggers can be recognized by the phrase \"Do this:\"'. 'Then YOU MAY DO THIS: Choose a unit in their trash and play it, ignoring its cost.' (Kharox ven-114-166), 'Then you may do this: Empower it.' (Wild Claw ven-089-166) - the body is a Reflexive Trigger (rule 388.1: a new ability added to the Chain as a Pending Item, its targets chosen there), which the controller may decline to create. Until 2.174 'do this:' was read as announcing where the effect starts and nothing more, so the node was the plain 'you may <effect>' resolved inside the ability. Emitted only when true - two corpus cards."
                 }
             }
         },

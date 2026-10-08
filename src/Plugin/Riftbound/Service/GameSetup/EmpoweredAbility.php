@@ -192,6 +192,37 @@ final class EmpoweredAbility
     }
 
     /**
+     * <a id="une-population-sous-lenveloppe"></a>
+     * **828.1.b.1 + 363 — le `[Text]` vise-t-il une POPULATION ?** (task-199, `Aurok General` : « *[Empowered][>]
+     * Your units that are [Empowered] have +2 [M] (including me)* »)
+     *
+     * La 828.1.b.1 fait gagner un `[Text]` à la carte, et ce `[Text]`-là est une passive de la 363 qui touche
+     * d'AUTRES objets : « *this card gains* » porte sur la capacité, pas sur ses cibles. Elle se lit donc par le
+     * lecteur de la passive amie (`PassiveAbility::friendlyGrantsIn()`), la condition de la 828.1.c étant
+     * celle que la capacité porte déjà (`is_empowered` sur la source, lue en `SubjectHasState` et relue à
+     * chaque calcul) — le chemin de `LevelAbility::targetsAPopulation()` mot pour mot, sous l'autre Dependent
+     * Ability. Un `[Text]` qui vise `self` garde `grantsIn()`.
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function targetsAPopulation(array $ability): bool
+    {
+        if (!self::isDependentAbility($ability)) {
+            return false;
+        }
+
+        $modifier = $ability['modifier'] ?? null;
+
+        if (!is_array($modifier) || ($modifier['kind'] ?? null) !== 'modifier') {
+            return false;
+        }
+
+        $target = $modifier['target'] ?? null;
+
+        return is_array($target) && ($target['determiner'] ?? null) === 'each';
+    }
+
+    /**
      * **Ce que le `[Text]` ACCORDE**, ou un refus qui nomme ce qu'il demanderait d'autre.
      *
      * <a id="les-formes"></a>
@@ -205,7 +236,7 @@ final class EmpoweredAbility
      * | `modifier` de couche Ability, `grant_keyword`, `self` (477.2) | 22 | selon la **famille** — `GrantableKeywords` décide |
      * | `triggered` (828.1.d) | 9 | oui, par `triggeredIn()` |
      * | `restrict_permission`, `stat_grant_amplifier`, `replacement`, `activated`, `cost_modifier` | 8 | non, chacune par son nom |
-     * | un `modifier` sur `each` (« *Your units that are Empowered have +2 [M]* ») | 3 | non — `static:empowered:target:each` |
+     * | un `modifier` sur `each` (« *Your units that are Empowered have +2 [M]* ») | 3 | par la passive amie (`#une-population-sous-lenveloppe`, task-199) |
      *
      * **`[Deflect]` est refusé par sa famille et non par un nom écrit ici** : `GrantableKeywords`
      * ne le connaît pas, donc le refus est `unsupported_keyword: grant_keyword:deflect` comme
