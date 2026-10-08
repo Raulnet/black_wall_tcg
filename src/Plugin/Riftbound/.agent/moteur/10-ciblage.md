@@ -490,3 +490,7 @@ classification, une clause bornée par « *here* » désigne une unité ou un ge
 **« *MOVE ME AND A SHADOW CLONE YOU CONTROL TO EACH OTHER'S LOCATIONS* » EST L'ÉCHANGE DE `TIDETURNER`** (420.1,
 task-198 — `Zed, Without a Sound`), en deux nœuds dont le second porte la désignation (`#echanger-avec-le-designe`).
 Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
+
+<a id="sans-ce-tag"></a>
+**« *A NON-DRAGON UNIT* » ÉCARTE UN TAG** (133.8.a, 150.2, task-199 — `Ocean Drake`). `TargetRequirement::$lacksTags`, le
+jumeau négatif de `$tags`, lu par le même `admitsTags()` : aucune candidate ne porte l'un de ces tags. Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).

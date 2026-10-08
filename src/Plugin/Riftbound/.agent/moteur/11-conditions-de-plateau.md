@@ -300,3 +300,11 @@ lecteur des conditions d'usage (`RiftboundEffectCompiler` `#un-fait-du-tour-dans
 **« *IF IT HAS 3 [M] OR LESS* » LIT LA MIGHT COURANTE DE L'OBJET DÉSIGNÉ** (710, 359.3.e.14, task-198 — `Wind and
 Ghosts`, `Lacerate`). `SubjectMightIs`, le pendant numérique de `#letat-dune-cible`, sur un rang qui DÉSIGNE seulement ;
 « *if it HAD* » après un Kill (`Death from Below`) reste un look-back refusé. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
+
+<a id="la-population-exacte-dun-lieu"></a>
+**« *WHILE I'M AT A BATTLEFIELD WITH EXACTLY ONE OTHER UNIT YOU CONTROL* » ET « *A BATTLEFIELD WITH EXACTLY TWO UNITS
+THERE* » SONT DES COMPTES À UN LIEU** (170.11.a, 198.1, 364.3.a, task-199 — `Disciple of Shen`, `Sacred Protector`, `Keeper
+of Law`, CardAst 2.174). Le premier est la source à un Battlefield ET le compte `exactly` « *here* » de `Shen`
+(`CountMatches`) ; « *unless* » le nie. Le second est une case du camp de la source bornée par le compte de ses
+occupants, de tout camp (`ControlsABattlefieldWithOccupants`, `ExistenceConditionShape` `#un-battlefield-nest-pas-un-objet`).
+Rien n'est stocké : contrôle et occupation se relisent à chaque question. Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).

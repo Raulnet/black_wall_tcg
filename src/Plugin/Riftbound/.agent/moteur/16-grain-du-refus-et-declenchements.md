@@ -350,3 +350,9 @@ cette phase, et ne compte que les faits criés pendant elle (`TurnLedger` `#la-p
 l'unité tuée pour payer un coût additionnel est tenue dans `pendingTriggers` tant que l'item le plus ancien de la Chain
 est une CARTE Pending (`Boardgame` `#une-carte-en-cours-de-jeu`) — ni posée, ni ordonnée (383.3.d) avant que le paiement
 soit fini. Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
+
+<a id="deux-conditions-dusage"></a>
+**« *USE ONLY IF YOU'VE CHOSEN AN ENEMY UNIT THIS TURN AND ONLY ONCE EACH TURN* » SONT DEUX CONDITIONS D'USAGE** (377.2.b,
+383.3.e, task-199 — `Hungry Wolf`). La fréquence est la restriction de la capacité (`#une-fois-par-tour`), le fait du tour
+voyage à côté comme prédicat (`RiftboundActivation` `#deux-conditions`) ; le motif grisé nomme celle qui manque. Mesure :
+[task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).

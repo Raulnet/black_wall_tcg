@@ -435,3 +435,10 @@ EST UN REPLACEMENT D'INSTRUCTION** (369.1, 370.1.b, 370.1.c, 355.9, 828.1.c, tas
 instructions qualifiantes (`ChosenInstruction`) et le `+N [M]` posé à la place ; `EffectExecutor`
 `#remplacer-ce-qui-me-choisit` l'applique avant l'instruction, quand l'objet figure parmi les désignations de l'item et
 que la Dependent Ability est active. Une population (`each`) ne choisit pas : rien n'est remplacé. Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
+
+<a id="une-population-sous-lenveloppe"></a>
+**« *[EMPOWERED][>] YOUR UNITS THAT ARE [EMPOWERED] HAVE +2 [M]* » EST UNE PASSIVE AMIE SOUS L'ENVELOPPE** (828.1.b.1, 363,
+task-199 — `Aurok General`). Un `[Text]` qui vise une population se lit par `PassiveAbility::friendlyGrantsIn()`, la
+condition `is_empowered` de la source relue à chaque calcul (`EmpoweredAbility` `#une-population-sous-lenveloppe`) ; `Mel`
+garde `static:empowered:target:each` (une interdiction de contre et un amplificateur, que la passive amie ne lit pas).
+Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).

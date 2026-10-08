@@ -374,3 +374,10 @@ SIÈGE** (383.3.a.3, 411.1, 303.2.a, task-171 — `Card Sharp`, schéma 1.75). `
 l'arrêt `resolution_cost` posée à chaque siège dans l'ordre du tour (`rescost:accept` / `rescost:decline` sur la source),
 la réponse figée sous `eachseat:{rang}:{siège}` ; le « oui » d'un adversaire rapporte aussitôt son jeton au contrôleur.
 « *opponent* » est lu sur la convention du parseur, l'artefact ne le portant pas. Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
+
+<a id="do-this-sans-condition"></a>
+**« *THEN YOU MAY DO THIS: …* » EST UN REFLEXIVE TRIGGER SANS CONDITION** (387.1, 387.2, 388.1, 383.3.a.3, task-199 —
+`Kharox`, CardAst 2.174 `reflexive`). Le pas porte une `ReflexiveTriggerInstruction` `always` marquée « *you may* » :
+accepter pose la branche en item Pending de la même capacité (ses cibles se choisissent à sa finalisation), décliner ne
+pose rien. « *their trash* » nomme le joueur que le rang antérieur a désigné, lu en rôle (`#le-role-plutot-que-le-rang`).
+Un « *do this* » posé par un SORT n'a pas d'adresse (`Wild Claw`). Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).

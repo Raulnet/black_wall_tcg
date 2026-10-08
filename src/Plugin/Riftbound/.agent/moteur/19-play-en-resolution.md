@@ -182,3 +182,9 @@ ou sans cible (419.3.c), rien n'est recyclé. Mesure : [task-168](../../../../..
 **« *CHOOSE A UNIT IN YOUR TRASH … PLAY IT* » JOUE DEPUIS LA ZONE DE LA DÉSIGNATION** (419.3, 355.5, task-198 —
 `Tail-Cloaked Matriarch`). Un `play` sans origine lié à une désignation dans une zone du choisisseur en prend la zone
 (`RiftboundEffectCompiler::withDesignatedOrigin()`). Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
+
+<a id="le-trash-dun-autre"></a>
+**« *CHOOSE A UNIT IN THEIR TRASH AND PLAY IT* » JOUE DEPUIS LE TRASH D'EN FACE** (419.3, 355.10.a, 108.2.d, task-199 —
+`Kharox`). La désignation borne la zone (`zoneOwner: enemy`), `withDesignatedOrigin()` en prend l'origine, et une Limited
+Action lit les Trash des autres sièges après le sien (`PlayCard` `#le-trash-dun-autre`) ; l'offre d'un `[Flow]` n'ouvre
+jamais que le sien. Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
