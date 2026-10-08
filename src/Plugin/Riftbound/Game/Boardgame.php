@@ -1383,8 +1383,15 @@ final class Boardgame implements \JsonSerializable
      * `CopyOf` `#tant-que-attache`). Un payload 1.89 se lit « ***rien n'a été nommé, toute copie est
      * permanente*** », lecture EXACTE : le compilateur refusait `name_tag` et `static:choose`. La relecture
      * **LÈVE** sur un arrêt, un vocabulaire ou une clef de capacité inconnus.
+     *
+     * **1.91** (task-205, [ADR 0131](../../../../docs/adr/0131-schema-1-91-le-cout-de-base-d-une-capacite-activee.md)) —
+     * la clef de fait `base_energy_cost` (206.1, l'Energy du coût de BASE d'une capacité activée, `EventFact`
+     * `#le-cout-de-base`), portée par l'item d'une activation et par le fait `ability_activated` qu'il crie à sa
+     * résolution (377.2.a) : `Curator of the Sands`. Un payload 1.90 se lit « ***aucune capacité activée n'a dit
+     * son coût de base*** », lecture EXACTE : le compilateur refusait la carte (`filter:none`). La relecture
+     * **LÈVE** sur une clef de fait inconnue (`EventFact::from()`).
      */
-    public const SCHEMA_VERSION = '1.90';
+    public const SCHEMA_VERSION = '1.91';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

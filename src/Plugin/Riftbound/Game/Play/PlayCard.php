@@ -577,6 +577,9 @@ final readonly class PlayCard
         int $empowerBound = 1,
         // 477.2.a (task-200) — la liste où le rang se lit (`RiftboundActivation` `#accordee-par-un-effet`).
         AbilitySection $section = AbilitySection::RulesText,
+        // 206.1 (task-205) — l'Energy du coût de BASE de la capacité (`EventFact::BaseEnergyCost`) : une
+        // valeur, comme la restriction (§7.3) ; `null` n'en pose aucune.
+        ?int $baseEnergyCost = null,
     ): ChainItem {
         $source = $this->sourceOnBoard($game, $seatIndex, $instanceId);
         $this->assertActivationTiming($game, $seatIndex, $permission);
@@ -599,6 +602,7 @@ final readonly class PlayCard
             awaitsController: true,
             borrowedCardId: $borrowedCardId,
             sourceAbilitySection: $section,
+            facts: $baseEnergyCost === null ? new EventFacts() : (new EventFacts())->with(EventFact::BaseEnergyCost, $baseEnergyCost),
         );
         $game->pushChainItem($item);
 
@@ -1050,14 +1054,15 @@ final readonly class PlayCard
     /**
      * 377.2.a — le cri d'une capacité activée qui a résolu, la source en `sourceInstanceId` et le fait
      * `of_gear` quand elle est un gear (`EventFact::OfGear`). Une source qui a quitté le Board reste
-     * nommée (377.3.a.1 : l'item ne dépend plus d'elle) et n'est un gear que si on la retrouve.
+     * nommée (377.3.a.1 : l'item ne dépend plus d'elle) et n'est un gear que si on la retrouve. La
+     * charge utile de l'ITEM voyage avec — le coût de base posé à l'activation (206.1, task-205).
      */
     private function emitActivatedAbility(Boardgame $game, ChainItem $item): void
     {
         $source = $game->findCard((string) $item->instanceId);
         $facts = $source !== null && in_array('gear', $this->playDestinations->cardTypesOf($source), true)
-            ? (new EventFacts())->with(EventFact::OfGear, true)
-            : new EventFacts();
+            ? $item->facts->with(EventFact::OfGear, true)
+            : $item->facts;
 
         $game->emit(new EmittedEvent(GameEvent::AbilityActivated, $item->controllerIndex, $item->instanceId, facts: $facts));
     }

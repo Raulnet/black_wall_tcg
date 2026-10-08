@@ -23,6 +23,7 @@ use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -1751,7 +1752,7 @@ final readonly class RiftboundTriggerDetector
             // parle d'un participant que s'il EST cette source.
             $facts = $instanceId === $event->sourceInstanceId ? $event->facts : null;
 
-            if ($this->passesFilter($board, $source, $listener, $instanceId, $facts)) {
+            if ($this->passesFilter($board, $source, $listener, $instanceId, $facts, $event->event)) {
                 // 383.4.a — l'objet RETENU, et non un compteur : c'est lui que l'item portera
                 // jusqu'à sa résolution (`#un-objet-par-depart`).
                 $matching[] = $instanceId;
@@ -1799,6 +1800,7 @@ final readonly class RiftboundTriggerDetector
         TriggerListener $listener,
         string $instanceId,
         ?EventFacts $facts = null,
+        ?GameEvent $event = null,
     ): bool {
         $instance = $board->findCard($instanceId);
         if ($instance === null) {
@@ -1818,7 +1820,7 @@ final readonly class RiftboundTriggerDetector
         }
 
         foreach ($listener->statFloors as $stat => $floor) {
-            if ($this->printedCost($described, $stat) < $floor) {
+            if ($this->costOf($described, $stat, $event, $facts) < $floor) {
                 return false;
             }
         }
@@ -1843,6 +1845,27 @@ final readonly class RiftboundTriggerDetector
                 $listener->readsAMight() ? $this->layers->of($board, $instance) : null,
             )
             && $listener->admitsObject($source['selfInstanceId'], $instanceId);
+    }
+
+    /**
+     * <a id="le-cout-de-base-dune-capacite"></a>
+     * **206 / 206.1 — le coût que le seuil compare** (task-205) : celui de la CARTE pour un fait de carte
+     * (206, l'imprimé), celui de BASE de la CAPACITÉ pour un `ability_activated` (206.1), lu sur le fait
+     * (`EventFact::BaseEnergyCost`) — l'objet de ce fait est la source, dont l'imprimé n'est pas le coût de
+     * la capacité. Jamais le total payé (356.4 : une remise change ce qui est payé). Un fait qui ne porte
+     * pas la base, ou une autre statistique sur une capacité, vaut `-1` : rien n'est admis.
+     *
+     * @param array<string, mixed> $described
+     */
+    private function costOf(array $described, string $stat, ?GameEvent $event, ?EventFacts $facts): int
+    {
+        if ($event !== GameEvent::AbilityActivated) {
+            return $this->printedCost($described, $stat);
+        }
+
+        $base = $stat === 'energy_cost' ? $facts?->count(EventFact::BaseEnergyCost) : null;
+
+        return $base ?? -1;
     }
 
     /**

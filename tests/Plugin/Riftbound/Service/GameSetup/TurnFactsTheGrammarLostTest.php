@@ -10,12 +10,17 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivation;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -29,6 +34,20 @@ final class TurnFactsTheGrammarLostTest extends KernelTestCase
 
     /** `Hextech Ray` — un sort sans condition. */
     private const SPELL = 'ogn-009-298';
+
+    private const CURATOR = 'ven-145-166';
+
+    /** `Steel Paws` — `[Empower] [7]`, une capacité activée au coût de BASE [7] sur une unité à [1]. */
+    private const STEEL_PAWS = 'ven-043-166';
+
+    /** `Rage Amplifier` — `[Empower] [6][Fury]`, une capacité activée au coût de base [6]. */
+    private const RAGE_AMPLIFIER = 'ven-018-166';
+
+    /** `Mega-Mech` — une unité imprimée à [7]. */
+    private const SEVEN = 'ogn-088-298';
+
+    /** `Cloud Drake` — une unité imprimée à [6]. */
+    private const SIX = 'ven-048-166';
 
     public function test_crumbling_sands_designates_its_spell_before_the_condition(): void
     {
@@ -77,14 +96,113 @@ final class TurnFactsTheGrammarLostTest extends KernelTestCase
         self::assertSame(ZoneId::Chain, $board->findCard('p1:spell')?->zone(), 'rule 740.1.a : « an opponent »');
     }
 
-    /** Le sort adverse est sur la Chain, finalisé (419.4.b) : il est au registre du tour. */
-    private function boardWithTheEnemySpell(): Boardgame
+    public function test_curator_compiles_its_two_clauses(): void
     {
-        $board = Boardgame::newDuel('m-205-t1', 'Alice', 'Bo', rngSeed: 205);
+        $this->skipWithoutArtifacts();
+
+        foreach ([self::CURATOR, 'ven-192-166', 'ven-192-star-166'] as $card) {
+            $compilation = $this->compiler()->compile($card);
+            self::assertTrue($compilation->isExecutable, $card . ' : ' . $compilation->detail);
+        }
+    }
+
+    public function test_curator_hears_an_activated_ability_of_base_cost_seven_even_discounted(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $activation = $this->activationOf(self::STEEL_PAWS);
+        self::assertSame(7, $activation->baseEnergy(), 'rule 206.1 : le coût de base');
+        $discounted = $activation->withCost(new CardCost(5, 0));
+        self::assertSame(7, $discounted->baseEnergy(), 'rule 206.1 : « ignoring any alterations to that base cost »');
+
+        $board = $this->curatorBoard();
+        $board->player(0)->base->add(new CardInstance('p0:paws', self::STEEL_PAWS, 0, 0, ZoneId::Base));
+        $item = $this->playCard()->activate($board, 0, 'p0:paws', $activation->abilityIndex, baseEnergyCost: $discounted->baseEnergy());
+        self::assertSame(7, $item->facts->count(EventFact::BaseEnergyCost), 'rule 206.1 : porté par l’item');
+        $item->finalize();
+        $this->playCard()->resolveTopItem($board, null);
+
+        self::assertSame([self::CURATOR], $this->heard($board), 'rule 377.2.a / 206.1 : une activée à [7] a résolu');
+    }
+
+    public function test_curator_does_not_hear_an_activated_ability_of_base_cost_six(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $activation = $this->activationOf(self::RAGE_AMPLIFIER);
+        self::assertSame(6, $activation->baseEnergy());
+
+        $board = $this->curatorBoard();
+        $board->player(0)->base->add(new CardInstance('p0:amp', self::RAGE_AMPLIFIER, 0, 0, ZoneId::Base));
+        $item = $this->playCard()->activate($board, 0, 'p0:amp', $activation->abilityIndex, baseEnergyCost: $activation->baseEnergy());
+        $item->finalize();
+        $this->playCard()->resolveTopItem($board, null);
+
+        self::assertNotContains(self::CURATOR, $this->heard($board), 'rule 206.1 : [6] n’est pas « [7] or more »');
+    }
+
+    public function test_curator_hears_a_card_printed_at_seven(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->curatorBoard();
+        $board->player(0)->base->add(new CardInstance('p0:mech', self::SEVEN, 0, 0, ZoneId::Base));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:mech', facts: (new EventFacts())->with(EventFact::EnergySpent, 5)));
+
+        self::assertSame([self::CURATOR], $this->heard($board), 'rule 206 : le coût imprimé, même remisé à [5] payés');
+    }
+
+    public function test_curator_does_not_hear_a_card_printed_at_six_whatever_was_paid(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->curatorBoard();
+        $board->player(0)->base->add(new CardInstance('p0:drake', self::SIX, 0, 0, ZoneId::Base));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:drake', facts: (new EventFacts())->with(EventFact::EnergySpent, 7)));
+
+        self::assertNotContains(self::CURATOR, $this->heard($board), 'rule 206 / 356.4 : [7] payés pour une carte imprimée à [6] — jamais le total payé');
+    }
+
+    private function curatorBoard(): Boardgame
+    {
+        $board = $this->freshBoard();
+        $board->player(0)->legendZone->add(new CardInstance('p0:curator', self::CURATOR, 0, 0, ZoneId::LegendZone));
+
+        return $board;
+    }
+
+    private function activationOf(string $cardId): RiftboundActivation
+    {
+        $activations = $this->compiler()->activations($cardId, 'p0:x');
+        self::assertNotSame([], $activations, $cardId);
+
+        return $activations[0];
+    }
+
+    /** @return list<string> */
+    private function heard(Boardgame $board): array
+    {
+        $detector = static::getContainer()->get(RiftboundTriggerDetector::class);
+        \assert($detector instanceof RiftboundTriggerDetector);
+
+        return array_column($detector->detect($board), 'cardId');
+    }
+
+    private function freshBoard(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-205', 'Alice', 'Bo', rngSeed: 205);
         $board->markMulliganed(0);
         $board->markMulliganed(1);
         $board->setPhase(Phase::Main);
         $board->openMainPhase();
+
+        return $board;
+    }
+
+    /** Le sort adverse est sur la Chain, finalisé (419.4.b) : il est au registre du tour. */
+    private function boardWithTheEnemySpell(): Boardgame
+    {
+        $board = $this->freshBoard();
 
         $target = new ChainItem('p1:spell', 1, ChainItemKind::Spell);
         $target->finalize();

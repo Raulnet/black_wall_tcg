@@ -6372,10 +6372,17 @@ final readonly class RiftboundEffectCompiler
 
         $types = is_array($inner['cardTypeIds'] ?? null) ? $inner['cardTypeIds'] : [];
         $comparisons = is_array($inner['statComparisons'] ?? null) ? $inner['statComparisons'] : [];
+        $floors = $this->statFloors($comparisons);
+
+        // 206.1 (task-205) — le seuil d'une capacité activée lit son coût de BASE en Energy, porté par le
+        // fait (`RiftboundTriggerDetector` `#le-cout-de-base-dune-capacite`) ; un autre coût n'y est pas.
+        if (in_array(GameEvent::AbilityActivated, $events, true) && array_diff(array_keys($floors), ['energy_cost']) !== []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'stat_of_ability:power_cost');
+        }
 
         return [
             array_values(array_map(strval(...), $types)),
-            $this->statFloors($comparisons),
+            $floors,
             $this->subjectController($inner['controller'] ?? null),
             $this->subjectConditions($inner['namedConditions'] ?? null, $events),
             $this->excludesTheSource($inner['excludes'] ?? null),

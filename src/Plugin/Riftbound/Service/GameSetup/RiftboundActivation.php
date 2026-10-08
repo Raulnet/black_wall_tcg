@@ -121,7 +121,21 @@ final readonly class RiftboundActivation
          * L'item de Chain la porte (`ChainItem::$sourceAbilitySection`) et la résolution la relit là.
          */
         public AbilitySection $section = AbilitySection::RulesText,
+        /**
+         * <a id="le-cout-de-base"></a>
+         * **206.1 — l'Energy du coût de BASE de cette capacité** (task-205, `Curator of the Sands` : « *an activated
+         * ability with Energy cost [7] or more* ») : l'imprimé, que `withCost()` remplace dans `$costs` par le prix
+         * remisé du plateau. `null` tant qu'aucune remise ne l'a remplacé — `$costs` porte alors l'imprimé lui-même.
+         * Il voyage jusqu'au fait `ability_activated` (`EventFact::BaseEnergyCost`).
+         */
+        public ?int $baseEnergy = null,
     ) {
+    }
+
+    /** `#le-cout-de-base` — 206.1 : jamais le prix remisé que `withCost()` a posé. */
+    public function baseEnergy(): int
+    {
+        return $this->baseEnergy ?? $this->costs->resources->energy;
     }
 
     /** `#accordee-par-un-effet` — la même capacité, lue dans une autre liste. */
@@ -143,6 +157,7 @@ final readonly class RiftboundActivation
             $this->copies,
             $this->empowerBound,
             $section,
+            $this->baseEnergy,
         );
     }
 
@@ -165,6 +180,7 @@ final readonly class RiftboundActivation
             $this->copies,
             $this->empowerBound,
             $this->section,
+            $this->baseEnergy,
         );
     }
 
@@ -213,6 +229,7 @@ final readonly class RiftboundActivation
             $this->copies,
             $this->empowerBound,
             $this->section,
+            $this->baseEnergy(),
         );
     }
 
@@ -282,6 +299,7 @@ final readonly class RiftboundActivation
             $this->copies,
             $this->empowerBound,
             $this->section,
+            $this->baseEnergy,
         );
     }
 
@@ -320,6 +338,7 @@ final readonly class RiftboundActivation
             $this->copies,
             $this->empowerBound,
             $this->section,
+            $this->baseEnergy,
         );
     }
 
@@ -342,6 +361,7 @@ final readonly class RiftboundActivation
             $this->copies,
             $empowerBound,
             $this->section,
+            $this->baseEnergy,
         );
     }
 
@@ -364,6 +384,7 @@ final readonly class RiftboundActivation
             $copies,
             $this->empowerBound,
             $this->section,
+            $this->baseEnergy,
         );
     }
 

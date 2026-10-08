@@ -145,6 +145,8 @@ final readonly class RiftboundActivateAction
             $activation->copies,
             $activation->empowerBound,
             $activation->section,
+            // 206.1 (task-205) — `RiftboundActivation` `#le-cout-de-base`.
+            $activation->baseEnergy(),
         );
 
         // 402.2 — les choix de l'étape 2, et la 355.10.d.2 pour celles qui n'ont qu'une candidate :

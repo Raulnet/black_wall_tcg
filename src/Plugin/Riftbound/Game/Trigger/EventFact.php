@@ -185,6 +185,25 @@ enum EventFact: string
      */
     case At = 'at';
 
+    /**
+     * <a id="le-cout-de-base"></a>
+     * **206.1 — l'Energy du coût de BASE de la capacité activée qui a résolu** (schéma 1.91, task-205,
+     * [ADR 0131](../../../../../docs/adr/0131-schema-1-91-le-cout-de-base-d-une-capacite-activee.md)).
+     *
+     * ```
+     * 206.1. Effects that need to determine an ability's cost for any purpose use its base cost,
+     *        ignoring any alterations to that base cost unless otherwise specified.
+     * ```
+     *
+     * « *When you play a unit, gear, or ACTIVATED ABILITY with Energy cost [7] or more* » (`Curator of the
+     * Sands`, l'exemple même de la 206.1) : une capacité n'est pas une carte, rien du corpus ne la chiffre
+     * une fois sur la Chain, et une remise (« *costs [1] less for each point …* ») change ce qui est PAYÉ,
+     * jamais la base. Posée par `PlayCard::activate()` sur l'item, à partir de l'imprimé de la capacité
+     * (`RiftboundActivation` `#le-cout-de-base`), et recopiée sur le fait `ability_activated` qu'il crie
+     * à sa résolution (377.2.a). ABSENTE sur tout autre fait.
+     */
+    case BaseEnergyCost = 'base_energy_cost';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -206,6 +225,7 @@ enum EventFact: string
             self::HiddenAt => '811.1.d.2',
             self::OfGear => '377.2.a',
             self::At => '383.4.a',
+            self::BaseEnergyCost => '206.1',
         };
     }
 
@@ -220,7 +240,7 @@ enum EventFact: string
     {
         return match ($this) {
             self::CauseKind => is_string($value) && ChainItemKind::tryFrom($value) !== null,
-            self::EnergySpent, self::ExcessDamage, self::MightyParticipants => is_int($value) && $value >= 0,
+            self::EnergySpent, self::ExcessDamage, self::MightyParticipants, self::BaseEnergyCost => is_int($value) && $value >= 0,
             self::Might => is_int($value),
             self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned, self::Buffed,
             self::Alone, self::CauseUnit, self::OfGear => is_bool($value),

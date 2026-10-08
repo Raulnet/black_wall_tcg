@@ -687,12 +687,20 @@ final class TriggerClauseParser
      * [E]7 OR MORE, you may exhaust me to ready up to 2 runes." (Curator of
      * the Sands ven-145-166/ven-192-166).
      *
-     * Two things the ordinary grammar cannot express together: an object
-     * list that mixes CARD TYPES with ACTIVATED ABILITIES (an ability is not
-     * a card - rule 417.6.b.2.a - so it cannot join cardTypeIds), and a cost
-     * threshold on the thing played. "Playing" an activated ability is loose
-     * printed wording for Using one (rule 377), which is a different event,
-     * hence the two EventIds joined by 'or'.
+     * Rule 206 / 206.1 (task-205): the object list names TWO natures, and each is measured by a
+     * different cost. A unit or gear is a CARD - "use its printed or copied cost" (206) - and an
+     * activated ability is not one - "use its base cost" (206.1, whose worked example is this very
+     * card). "Playing" an activated ability is loose printed wording for using one
+     * (377.2: "Card text will refer to activating Activated Abilities with the word use or play"),
+     * which is a different event: two Conditions of one ability (383.2.a), written as the head
+     * clause (`card_played`, a filtered unit or gear) and one `alternatives` clause
+     * (`ability_activated`, a filtered ability with no card type). Both filters say the same
+     * threshold; WHICH cost it reads is the event's to say, never the total paid (356.4: a
+     * discount alters what is paid, not the printed or base cost).
+     *
+     * Before task-205 the clause was a single `filtered` subject whose restriction sat in a
+     * `matches_filter` the assembler never carried over, so the artifact said "any card or
+     * ability at any cost" - the object was lost without a diagnostic.
      *
      * @param list<LexicalToken> $tokens
      * @return array{triggerNode: array, remainderTokens: list<LexicalToken>}|null
@@ -738,32 +746,51 @@ final class TriggerClauseParser
 
         return [
             'triggerNode' => [
-                'events' => ['card_played', 'ability_activated'],
-                'logic' => 'or',
+                'events' => ['card_played'],
+                'logic' => null,
                 'reference' => ['role' => 'controller'],
-                'subject' => TriggerSubject::filteredByConditions(),
-                'filters' => [[
-                    'kind' => 'matches_filter',
-                    'of' => ['role' => 'event_param', 'eventParam' => 'card'],
-                    'filter' => [
-                        'cardTypeIds' => ['unit', 'gear'], 'tags' => [], 'lacksTags' => [], 'controller' => null,
-                        'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [],
-                        'excludes' => null, 'includesAbilities' => true,
-                        'statComparisons' => [[
-                            'kind' => 'comparison',
-                            'operator' => 'greater_than_or_equal',
-                            'left' => [
-                                'kind' => 'stat_ref', 'stat' => 'energy_cost',
-                                'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
-                                'aggregation' => null,
-                            ],
-                            'right' => ['kind' => 'constant', 'amount' => $threshold],
-                        ]],
-                    ],
+                'subject' => TriggerSubject::filtered(self::costAtLeast(['unit', 'gear'], $threshold)),
+                'filters' => [],
+                'alternatives' => [[
+                    'events' => ['ability_activated'],
+                    'logic' => null,
+                    'reference' => ['role' => 'controller'],
+                    'subject' => TriggerSubject::filtered(self::costAtLeast([], $threshold)),
                 ]],
                 '_unparsedContext' => [],
             ],
             'remainderTokens' => $commaIndex !== null ? array_slice($tokens, $commaIndex + 1) : [],
+        ];
+    }
+
+    /**
+     * "a <types> with Energy cost [N] or more" as a TargetNode - the shape every other cost-bounded
+     * trigger subject of the corpus writes (Lux, Illuminated ogs-006-024).
+     *
+     * @param list<string> $cardTypeIds
+     *
+     * @return array<string, mixed>
+     */
+    private static function costAtLeast(array $cardTypeIds, int $threshold): array
+    {
+        return [
+            'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
+            'filter' => [
+                'cardTypeIds' => $cardTypeIds, 'tags' => [], 'lacksTags' => [], 'controller' => null,
+                'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,
+                'statComparisons' => [[
+                    'kind' => 'comparison',
+                    'operator' => 'greater_than_or_equal',
+                    'left' => [
+                        'kind' => 'stat_ref', 'stat' => 'energy_cost',
+                        'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                        'aggregation' => null,
+                    ],
+                    'right' => ['kind' => 'constant', 'amount' => $threshold],
+                ]],
+                'hasNamedTag' => null,
+            ],
+            'zone' => null, 'reference' => null,
         ];
     }
 
