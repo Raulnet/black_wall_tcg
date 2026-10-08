@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -43,6 +44,11 @@ final class VendettaBattlefieldsTest extends KernelTestCase
     private const STARGAZER = 'ven-098-166';
 
     private const HEISHO = 'ven-158-166';
+
+    private const KINKOU_TEMPLE = 'ven-159-166';
+
+    /** Une unité à `[Tank]` imprimé. */
+    private const TANK = 'ogn-054-298';
 
     private const PROTECTIVE_SANDS = 'ven-162-166';
 
@@ -254,6 +260,26 @@ final class VendettaBattlefieldsTest extends KernelTestCase
 
         self::assertSame(0, $deflect->valueOf($board, 0, $here), 'rule 809.1.c : ici, [Deflect] est ignoré');
         self::assertGreaterThan(0, $deflect->valueOf($board, 0, $there), 'rule 190.6 : « here » seulement');
+    }
+
+    /** 815 / 477.2.a / 190.6 — « *Units here with [Tank] have +1 [M]* » : entrée avec la 187 (`FriendlyGrant` `#avec-ce-mot-clef`), constatée. */
+    public function test_kinkou_temple_strengthens_the_tank_units_there_on_both_sides(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::KINKOU_TEMPLE)->isExecutable, 'rule 815 : la passive se lit');
+
+        $board = $this->board(self::KINKOU_TEMPLE);
+        foreach (['p0:tank' => [0, 0], 'p1:tank' => [1, 0], 'p0:plain' => [0, 0], 'p0:away' => [0, 1]] as $id => [$seat, $at]) {
+            $board->battlefieldAt($at)->units->add(new CardInstance($id, $id === 'p0:plain' ? self::VANILLA : self::TANK, $seat, $seat, ZoneId::BattlefieldZone));
+        }
+
+        $layers = $this->service(LayersResolver::class);
+        $might = fn (string $id): ?int => $layers->of($board, $board->findCard($id) ?? throw new \LogicException());
+        $away = $might('p0:away');
+        self::assertNotNull($away);
+        self::assertSame($away + 1, $might('p0:tank'), 'rule 477.2.a : +1 [M] à une unité à [Tank] ici');
+        self::assertSame($away + 1, $might('p1:tank'), 'rule 190.6 : des deux côtés');
+        self::assertSame(3, $might('p0:plain'), 'rule 815 : sans [Tank], rien');
     }
 
     /** @return list<string> */

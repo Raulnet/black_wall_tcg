@@ -136,3 +136,44 @@ est **nommé et cadré à part**, pas écrit ici.
 
 −9 textes VEN, plus le reliquat. **VEN à zéro refusée**, ou la liste nommée de ce qui reste. Aucun
 schéma attendu des neuf lieux ; le reliquat peut en demander un.
+
+<a id="ven-laisse-ouvert"></a>
+## Ce que VEN laisse ouvert — le reliquat (n°10), relevé au lancement
+
+Relevé sur `main` `f99b34fa` + task-201 (T1, T2) : **11 impressions VEN refusées, 8 noms**. Aucune n'entre en T3 —
+chacune demande une tranche ou une task à elle, et le cadrage les veut nommées et cadrées à part, pas écrites ici. Chaque
+ligne reprend le refus, la raison et le coût **tels que la task qui l'a laissée les a nommés** (sa section « Écarts au
+cadrage, nommés »), relus contre l'artefact au lancement : aucun refus n'a changé de nom depuis la 202.
+
+| Rang | Carte | Refus | Task | Raison | Coût |
+|---|---|---|---|---|---|
+| 39 | `Crumbling Sands` | `unsupported_node: conditional:event_occurred:card_played` | 195 (écart n°2) | la grammaire jette « *another* » ; un sort sur la Chain est finalisé (419.4.b), donc le sort contré compterait et la carte jouerait FAUSSE | CardAst (un `excludes` du fait pointant la cible du `counter`, qui n'a pas de liaison) + le filtre d'exclusion au registre — une tranche avec sa grammaire |
+| 40 | `Decree of Focus` | `targeting_effect: choose:unrecorded_restriction` | 195 (écart n°3) | la grammaire avoue « *in combat with an enemy Fury unit or being chosen by an enemy Fury spell* » | CardAst (une disjonction de deux relations) + deux prédicats de cible (459, 164.1, 355.9) — une tranche avec sa grammaire ; Sideboard d'une liste |
+| 69 | `Mel, Newly Awakened` ×2 | `unsupported_ability: static:empowered:target:each` | 196 (écart n°3) | ses deux `[Text]` sont des populations sous `[Empowered]` sans lecteur : « *can't be countered* » (425.1) passif et un amplificateur de -[M] | une `PassivePermission` de plus relue par `Counter::perform()` sous la condition de la source, et un lecteur d'amplificateur — une tranche moteur |
+| 89 | `Wild Claw` | `targeting_effect: empower:determiner:self` | 197 (écart n°3), 199 | « *Then you may do this: Empower it* » est un Reflexive Trigger (387.1, 388.1) posé par un SORT ; ce moteur ne pose un Reflexive que depuis une déclenchée | le Reflexive posé par un sort (un rang de capacité à relire sur un sort) — une tranche moteur |
+| 132 | `Fallen Feline` | `unsupported_node: name_tag` | 199 (écart n°2) | nommer un tag en résolution (762) | un arrêt de plus (`SuspensionStage`, schéma d'état), un énumérateur sur un vocabulaire, une politique CPU, la valeur mémorisée sur l'instance (un champ d'état) et deux lecteurs — une task avec son schéma |
+| 137 | `Shady Spectacles` | `unsupported_ability: static:choose` | 200 (écart n°3) | « *As this is attached to a unit, choose another friendly unit* » : un choix posé à l'attache (718) | le même arrêt mémorisé que `Fallen Feline`, à l'attache, puis la copie révocable (477.1.b) — une task avec son schéma |
+| 145, 192, 192★ | `Curator of the Sands` ×3 | `unsupported_trigger: filter:none` | 200 (écart n°2) | la grammaire PERD le sujet « *a unit, gear, or activated ability with Energy cost [7] or more* » | le sujet à deux natures (coût imprimé 206, coût de base 206.1) dans la grammaire, un fait `ability_activated` qui porte le coût de base (un `EventFact`, schéma d'état) et le filtre d'écoute — une tranche à elle |
+| 157 | `Dragon Roost` | `unsupported_ability: additional_cost:applies_to_other` | **201** (écart n°5) | un coût additionnel OPTIONNEL qu'une AUTRE carte offre à tout joueur (356.2.b.1 « *or another card* »), dont le paiement impose la Location (355.2.b) | la déclaration à l'étape 2 d'un coût que la carte jouée n'imprime pas (un champ de l'item, donc un schéma d'état), l'offre par forme ET par Location, et le journal — une tranche moteur ; aucune liste ne la joue |
+
+<a id="regroupements-transversaux"></a>
+### Les regroupements transversaux proposés — ce qui débloquerait plusieurs Sets d'un coup
+
+Cinq chantiers couvrent tout ce que VEN laisse ouvert, et trois débordent sur UNL. Chacun se cadre comme une task à part :
+
+1. **Nommer / choisir en résolution, mémorisé sur l'instance** — `Fallen Feline` (VEN 132), `Shady Spectacles` (VEN 137),
+   `The List` (UNL 138) ; à cadrer avec eux `Deceiver` ×3 et `Mirror Image` (UNL, la même mémoire d'un choix). Une
+   `SuspensionStage` de plus, un énumérateur sur un vocabulaire fermé (noms de sorts, tags de `TagVocabulary`, unités
+   amies), une politique CPU par genre, et **un champ d'état sur `CardInstance`** : un schéma et son ADR. Le plus large
+   des cinq — six impressions sur deux Sets.
+2. **Le Reflexive Trigger posé par un sort** — `Wild Claw` (VEN 89), et `Stargazer` n'en dépend plus (entrée ici). Un
+   rang de capacité relu sur un sort résolu (387.1, 388.1) ; aucun schéma attendu.
+3. **Les deux pertes de grammaire d'un fait du tour** — `Crumbling Sands` (« *another* » jeté) et `Curator of the
+   Sands` ×3 (le sujet à deux natures), avec `Undying Loyalty` (UNL 168, la condition liée en avant). Trois tranches de
+   CardAst qui partagent le même lecteur (`EventOccurredConditionShape`, le registre du tour) ; `Curator` seul monte le
+   schéma d'état (un `EventFact` de coût de base).
+4. **Les populations passives sous `[Empowered]`** — `Mel` ×2 : une `PassivePermission` relue au contre (425.1) et un
+   amplificateur de -[M] ; un chantier moteur sans grammaire.
+5. **Les coûts offerts par une autre carte** — `Dragon Roost` (VEN 157), et du même côté de l'offre `Curtain Call`
+   (UNL 182, des instances de `[Repeat]` à combiner) et `Jhin` ×2 (UNL 89, un coût alternatif au choix) : l'offre cesse
+   d'être une liste de formes de la carte jouée seule. `Decree of Focus` reste à part (une grammaire de cible).
