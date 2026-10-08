@@ -844,3 +844,11 @@ consignée, zéro ligne de JS.
 servent le booléen `empowered`, le compte n'est servi nulle part ; l'écran ne dit pas « ×3 » comme il le dit d'un Buff
 ([task-200](../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#ecarts-200)). Remontée
 consignée, zéro ligne de JS.
+
+<a id="jouer-depuis-le-trash-a-lecran"></a>
+**Une carte du Trash jouable au coût imprimé n'est pas distinguée à l'écran** (419.1.a — `Endless Riches`, « *You may
+play cards from your trash* ») : l'offre la sert par le même geste `play:` qu'un `[Flow]` (origine Trash, `alternateCost:
+trash_permission`, son coût imprimé), donc le menu contextuel d'une carte du Trash la porte comme il porte un Flow ;
+rien ne dit au joueur QUI ouvre son Trash ni que le prix est l'imprimé, et l'écran n'a pas été rejoué sur une partie
+qui pose la carte ([task-202](../../../../docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md#ecarts-202)).
+Remontée consignée, zéro ligne de JS.

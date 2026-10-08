@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**127 ADR.**
+**128 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -133,3 +133,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0124](0124-schema-1-87-un-flow-accorde-au-trash.md) | 2026-10-08 | acceptée | Schéma 1.87 et CardAst 2.173 — un `[Flow]` accordé au Trash, les cartes brûlées notées |
 | [0125](0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md) | 2026-10-08 | acceptée | CardAst 2.174 — la population exacte d'un lieu, et le « *do this* » d'un Reflexive Trigger |
 | [0126](0126-schema-1-88-plusieurs-empowerments.md) | 2026-10-08 | acceptée | Schéma 1.88 et CardAst 2.175 — un objet Empowered plusieurs fois, sous permission |
+| [0127](0127-schema-1-89-jouer-depuis-le-trash-au-cout-imprime.md) | 2026-10-08 | acceptée | Schéma 1.89 — jouer depuis le Trash au coût imprimé, sous une permission du Board |

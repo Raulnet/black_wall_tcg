@@ -13,14 +13,14 @@
 | Fichier | Taille | Tokens | Ancres |
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
-| [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 18 Ko | ~4364 | 13 |
+| [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 18 Ko | ~4589 | 14 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 33 Ko | ~8207 | 28 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 23 Ko | ~5688 | 19 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 26 Ko | ~6526 | 26 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 9 Ko | ~2130 | 6 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 39 Ko | ~9812 | 38 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 41 Ko | ~10236 | 40 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
-| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 19 Ko | ~4706 | 13 |
+| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 19 Ko | ~4857 | 14 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 42 Ko | ~10546 | 52 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 28 Ko | ~6942 | 29 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 24 Ko | ~5960 | 25 |
@@ -52,6 +52,7 @@
 | `#lannulation-suit-la-ressource` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource) | L'ANNULATION SUIT LA RESSOURCE. | 377.2 |
 | `#429-1-nautorise-rien` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#429-1-nautorise-rien) | LA 429.1 N'AUTORISE AUCUNE ANNULATION | 429.1 |
 | `#legion-depuis-le-trash` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#legion-depuis-le-trash) | UNE LEGION ABILITY OUVRE LE TRASH | 366, 812.1 |
+| `#le-trash-ouvert` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#le-trash-ouvert) | UNE PASSIVE DU BOARD OUVRE LE TRASH DE SON CONTRÔLEUR AU COÛT IMPRIMÉ | 419.1, 366, 356, 354 |
 | `#joue-depuis-la-main` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#joue-depuis-la-main) | « *IF YOU PLAYED THIS FROM YOUR HAND* » LIT L'ORIGINE DE L'ITEM QUI RÉSOUT | 419.1, 811, 811.1.c.3 |
 | `#disempower-en-effet` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#disempower-en-effet) | DISEMPOWER EST AUSSI UN EFFET | 442, 442.1.a, 390 |
 | `#le-smart-pass` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-smart-pass) | LE SMART PASS | 338.1, 347, 354.1, 337.1, 312.1.b, 419.3, 338.1.a, 347.1, 429.2, 338.1.b, 347.2, 310 (+4) |
@@ -168,6 +169,8 @@
 | `#ignorer-un-mot-clef-a-lassignation` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#ignorer-un-mot-clef-a-lassignation) | « *YOU IGNORE [TANK] WHILE ASSIGNING COMBAT DAMAGE HERE* » RETIRE UNE CONTRAINTE D'ASSIGNATION | 815.1, 826, 465.2.c |
 | `#la-remise-jusqua-son-usage` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#la-remise-jusqua-son-usage) | « *YOUR NEXT CARD COSTS [2][A][A] LESS* » DURE JUSQU'À SON USAGE | 390, 383.2.a, 317.2.c |
 | `#une-procedure-remplacee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-procedure-remplacee) | UNE PASSIVE DU BOARD PEUT REMPLACER UNE PROCÉDURE DU JEU | 369, 370.1, 315.3, 468, 471, 115.1, 485.7 |
+| `#sauter-la-pioche` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#sauter-la-pioche) | « *SKIP YOUR DRAW PHASE* » EST UNE PROCÉDURE REMPLACÉE PAR RIEN | 443, 443.2, 315.4, 315.4.b |
+| `#le-trash-remplace` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-trash-remplace) | « *IF A CARD WOULD GO TO YOUR TRASH …, BANISH IT INSTEAD* » SE LIT AU POINT DE PASSAGE DE TOUTE ARRIVÉE AU TR… | 369, 370.1, 370, 427, 127, 370.4, 427.3 |
 | `#une-condition-niee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-condition-niee) | « *IF YOUR SCORE IS NOT WITHIN 3 POINTS OF THE VICTORY SCORE, I ENTER READY* » EST UNE CONDITION NIÉE | 369, 194, 483 |
 | `#remplacer-ce-qui-me-choisit` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#remplacer-ce-qui-me-choisit) | — | 369, 370.1, 355, 828.1 |
 | `#une-population-sous-lenveloppe` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-population-sous-lenveloppe) | « *[EMPOWERED][>] YOUR UNITS THAT ARE [EMPOWERED] HAVE +2 [M]* » EST UNE PASSIVE AMIE SOUS L'ENVELOPPE | 828.1.b |
@@ -189,6 +192,7 @@
 | `#banni-avec` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#banni-avec) | « *BANISHED WITH THIS* » EST UNE PROVENANCE | 427, 427.3 |
 | `#bannies-avec-moi` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#bannies-avec-moi) | « *IF THERE ARE FOUR SPELLS BANISHED WITH ME, PUT EACH IN ITS TRASH* » LIT LA MÊME PROVENANCE | 427, 359.3.f.1 |
 | `#bannir-depuis-une-zone` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#bannir-depuis-une-zone) | BANNIR DEPUIS UNE ZONE HORS BOARD, PUIS JOUER CE QU'ON A BANNI EN PAYANT | 427, 108 |
+| `#toute-la-zone` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#toute-la-zone) | « *BANISH YOUR HAND AND TRASH* » EST LA POPULATION ENTIÈRE D'UNE ZONE | 427, 355.10 |
 | `#replace` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#replace) | REMPLACER (438) N'EST PAS BANNIR | 438, 438.1.a, 438.5, 438.7.b, 438.7.c, 438.6 |
 | `#ils-recyclent` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#ils-recyclent) | « *THEY RECYCLE THAT CARD* » EST ACCOMPLI PAR LE JOUEUR DÉSIGNÉ | 411, 424.3 |
 | `#tous-les-trashes` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#tous-les-trashes) | « *FROM TRASHES* », « *FROM ANY TRASH* » NOMMENT LE TRASH DE CHAQUE JOUEUR | 108.2, 127 |

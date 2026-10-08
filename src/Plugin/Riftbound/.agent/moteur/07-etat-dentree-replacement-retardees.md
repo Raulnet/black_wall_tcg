@@ -423,6 +423,23 @@ source et le tour du joueur qui accomplit ; `ProcedureReplacements` la relit au 
 de runes, la 485.7 ajoutée après), `ScoreHolds` et `CombatProcess` (le point devient une pioche, posée seulement à un
 point qui serait scoré). Lue pour CHAQUE joueur, quel que soit le contrôleur de la source. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
 
+<a id="sauter-la-pioche"></a>
+**« *SKIP YOUR DRAW PHASE* » EST UNE PROCÉDURE REMPLACÉE PAR RIEN** (443.1, 443.2, 443.2.a, 315.4.b, task-202 —
+`Endless Riches`). `ReplacedProcedure::DrawPhase`, montant 0, `controllerOnly` (« *YOUR* ») : `ProcedureReplacementShape`
+lit un `replacement` sur `draw_phase_started` du contrôleur vers `no_effect` (une ligne par procédure sautable),
+`ProcedureReplacements::skipsDrawPhase()` le relit à la tâche, et `RiftboundTurnEngine` `#la-pioche-sautee` n'accomplit
+pas la 315.4.b — ni pioche, ni Burn Out, rien de crié ; la tâche reste dans la file. Mesure : [task-202](../../../../docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md#mesures).
+
+<a id="le-trash-remplace"></a>
+**« *IF A CARD WOULD GO TO YOUR TRASH …, BANISH IT INSTEAD* » SE LIT AU POINT DE PASSAGE DE TOUTE ARRIVÉE AU TRASH**
+(369.1, 370.1.b, 370.1.c, 370.4, 427.3, 127.1, task-202 — `Endless Riches`). Les six sites qui posent une carte au
+Trash (`Discard`, `Kill`, `Burn`, `PlaceInZone`, `LeaveChain`, le retrait des cartes cachées du `Cleanup`) passent
+par `ZoneTransfer::into()` (`#vers-le-trash`) ; `TrashReplacement` (les origines écartées : « *other than your Main
+Deck* ») y est relu sur les objets du Board que le PROPRIÉTAIRE de la carte contrôle, la source comprise quand elle
+part elle-même (370.4). La carte va au Bannissement, le Bannissement est crié et noté par la source (427.3) ;
+`left_board` reste crié, aucune entrée au Trash. Un appelant qui passe un autre Trash que celui du propriétaire LÈVE,
+et `ZoneTransferTest` tient le `grep` des sites. Mesure : [task-202](../../../../docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md#mesures).
+
 <a id="une-condition-niee"></a>
 **« *IF YOUR SCORE IS NOT WITHIN 3 POINTS OF THE VICTORY SCORE, I ENTER READY* » EST UNE CONDITION NIÉE** (369.3, 194.3, 483.3,
 task-197 — `Corrupted Dragon`). `EntryStateShape` `#une-condition-niee` lit un `logical: not` à un membre par le lecteur

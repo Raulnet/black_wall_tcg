@@ -215,6 +215,13 @@ banished with this. (You must pay its costs.)* » désigne au Bannissement (`Tar
 bannie par CETTE source (`TargetRequirement` `#bannie-par-la-source`, `PlayEffectShape` `#bannie-avec-la-source`) et la
 joue depuis là sans aucune remise. Mesure : [task-193](../../../../../docs/tasks/task-193-le-reliquat-d-unl-3-jouer-hors-du-chemin-les-replacements-et-les-degats.md#mesures).
 
+<a id="toute-la-zone"></a>
+**« *BANISH YOUR HAND AND TRASH* » EST LA POPULATION ENTIÈRE D'UNE ZONE** (427.1, 427.5, 355.10.d, task-202 —
+`Endless Riches`). La grammaire écrit le déterminant `all` sans filtre avec la zone d'origine ; le compilateur le relit
+en `each` marqué `wholeZone` (`RiftboundEffectCompiler` `#toute-la-zone`), et la MAIN du contrôleur n'est une origine
+du Banish que sous cette marque (une population entière ne désigne rien, donc la main privée n'ouvre aucune question).
+Mesure : [task-202](../../../../docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md#mesures).
+
 <a id="replace"></a>
 **REMPLACER (438) N'EST PAS BANNIR** (438.4, task-179 — `Green Father`, `Brush`). `Game/Action/Replace` pose un jeton
 de Battlefield à la place d'un lieu sous la MÊME instance (438.1.a) : ce qui visait le lieu le vise encore, les effets

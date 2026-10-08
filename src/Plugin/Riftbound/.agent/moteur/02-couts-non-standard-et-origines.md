@@ -214,6 +214,15 @@ trash for [X]* » est un coût qui remplace l'imprimé (`AlternatePlayCost::Legi
 qu'une AUTRE carte a été finalisée par ce siège ce tour (`AnotherCardFinalizedThisTurn`), par le même balayage que le
 `[Flow]` (`RiftboundPlayableCards::fromTrash()`). Il ne bannit rien à la sortie de Chain. Mesure : [task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures).
 
+<a id="le-trash-ouvert"></a>
+**UNE PASSIVE DU BOARD OUVRE LE TRASH DE SON CONTRÔLEUR AU COÛT IMPRIMÉ** (419.1.a, 366.1, task-202 — `Endless
+Riches`, « *You may play cards from your trash* »). `OptionalPlayShape::opensTrashToPlay()` lit la forme exacte (un
+`play` `each` sans filtre depuis le Trash du contrôleur) ; `RiftboundPlayableCards::fromTrash()` offre chaque carte du
+Trash du siège pour son coût IMPRIMÉ (la 356 dessus) tant qu'un objet du Board qu'il contrôle porte la permission,
+après le `[Flow]` et la Legion (un geste par carte). L'item porte `AlternatePlayCost::TrashPermission` (schéma 1.89,
+ADR 0127) et ne bannit rien par lui-même. Une carte jouée depuis le Trash ne s'y compte pas dans « *for each card in
+your trash* » (354 → 356, `CostResolver::countedInTrash()`). Mesure : [task-202](../../../../docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md#mesures).
+
 <a id="joue-depuis-la-main"></a>
 **« *IF YOU PLAYED THIS FROM YOUR HAND* » LIT L'ORIGINE DE L'ITEM QUI RÉSOUT** (419.1.a, 811.3, task-180 — `Back Off`) :
 `SourceWasPlayedFromHand` relit `ChainItem::$origin` sur l'item dont l'instance est la source de la résolution ; joué
