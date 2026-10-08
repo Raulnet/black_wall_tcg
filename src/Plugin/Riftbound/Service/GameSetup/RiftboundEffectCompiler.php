@@ -99,6 +99,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\LimitedPlay;
 use App\Plugin\Riftbound\Game\Play\LimitedPlayCost;
 use App\Plugin\Riftbound\Game\Play\MightBound;
+use App\Plugin\Riftbound\Game\Play\OfferedAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PurposeClause;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
@@ -2712,6 +2713,14 @@ final readonly class RiftboundEffectCompiler
      */
     private function assertStaticAbility(array $ability, int $abilityIndex): ?InertTrigger
     {
+        // 356.1.a / 366.2.a (task-206) — « *If …, you may play me for [Cost]* » : un coût qui remplace l'imprimé,
+        // ouvert par un fait du tour (`#un-cout-ouvert-par-le-tour`). Rien à exécuter ici : l'offre relit l'artefact.
+        if ($this->isOpenedAlternateCost($ability)) {
+            $this->openedAlternateCost($ability);
+
+            return null;
+        }
+
         // 356.2.b.1 / 363 (task-183) — « *If you've played a spell this turn, you may pay [C] as an
         // additional cost to play me* » : une passive qui OFFRE un coût additionnel sous condition
         // (`#un-cout-sous-condition`). Rien à exécuter ici : l'offre et le Total Cost relisent l'artefact.
@@ -7624,6 +7633,156 @@ final readonly class RiftboundEffectCompiler
         }
 
         return false;
+    }
+
+    /**
+     * 133.8 — les tags IMPRIMÉS d'une instance, par le lecteur des caractéristiques imprimées : ce que
+     * `OfferedAdditionalCost::admits()` confronte (task-206).
+     *
+     * @return list<string>
+     */
+    public function printedTagsOf(CardInstance $card): array
+    {
+        return $this->printed->tagsOf($card);
+    }
+
+    /**
+     * **356.2.b.1 « *or another card* » — le coût optionnel que cette carte OFFRE à d'autres** (task-206,
+     * `Dragon Roost`), ou `null` — par le lecteur de la compilation ({@see AdditionalCostShape}
+     * `#le-cout-dun-autre`) : une forme que le compilateur refuse n'est offerte nulle part.
+     */
+    public function offeredAdditionalCostOf(string $cardId): ?OfferedAdditionalCost
+    {
+        foreach ($this->additionalCostNodesOf($cardId) as $node) {
+            $offered = AdditionalCostShape::offeredOf($node);
+
+            if ($offered !== null) {
+                return $offered;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * **356.1.a / 366.2.a — le coût imprimé qu'un fait du tour OUVRE à la place du coût de base** (task-206,
+     * `Jhin, Meticulous Killer`), ou `null` — par le lecteur de la compilation (`#un-cout-ouvert-par-le-tour`).
+     */
+    public function openedAlternateCostOf(string $cardId): ?OpenedAlternateCost
+    {
+        $artifact = $this->artifact($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !$this->isOpenedAlternateCost($ability)) {
+                continue;
+            }
+
+            try {
+                return $this->openedAlternateCost($ability);
+            } catch (EffectNotCompilable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * `#un-cout-ouvert-par-le-tour` — une passive « *If …, you may play me for [Cost]* » ?
+     *
+     * @param array<mixed> $ability
+     */
+    private function isOpenedAlternateCost(array $ability): bool
+    {
+        $modifier = is_array($ability['modifier'] ?? null) ? $ability['modifier'] : [];
+        $then = is_array($modifier['then'] ?? null) ? $modifier['then'] : [];
+
+        return ($ability['kind'] ?? null) === 'static' && ($ability['condition'] ?? null) === null
+            && ($modifier['kind'] ?? null) === 'conditional' && ($modifier['else'] ?? null) === null
+            && ($then['kind'] ?? null) === 'cost_gated'
+            && ($then['then']['kind'] ?? null) === 'action' && ($then['then']['effectId'] ?? null) === 'play'
+            && ($then['then']['target']['reference']['role'] ?? null) === self::SELF_ROLE;
+    }
+
+    /**
+     * <a id="un-cout-ouvert-par-le-tour"></a>
+     * **356.1.a / 366.2.a — « *If you've spent [4] or more to play a spell this turn, you may play me for
+     * [Mind]* »** (task-206, `Jhin, Meticulous Killer`).
+     *
+     * ```
+     * 356.1.a. If an ability or instruction allows you to play a card "for [Cost]", replace the card's Base
+     *          Costs with [Cost].
+     * 366.2.a. These apply at all times in any zone from which the card with the ability can be played.
+     * ```
+     *
+     * La grammaire l'écrit comme une passive dont la condition garde un `cost_gated` OPTIONNEL qui joue la carte
+     * elle-même : c'est un coût qui REMPLACE l'imprimé (356.1.a), offert depuis la main et la Champion Zone tant
+     * que la condition tient. Il se lit en ressources (un `CardCost`), sans destination écrite (la 355.2 reste
+     * celle d'une unité), et la condition par le lecteur des comparaisons — `ResourceSpentThisTurn`, la somme du
+     * registre du tour de la task-131, celle que `Prepared Neophyte` lit pour la même phrase. Toute autre forme
+     * garde son refus par son nom.
+     *
+     * @param array<mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function openedAlternateCost(array $ability): OpenedAlternateCost
+    {
+        $modifier = $ability['modifier'];
+        $condition = is_array($modifier['condition'] ?? null) ? $modifier['condition'] : null;
+        $gate = $modifier['then'];
+        $play = $gate['then'];
+        $cost = $this->resourcesOf($gate['cost'] ?? null);
+
+        if ($condition === null || !ComparisonConditionShape::readsResourceSpent($condition) || $cost === null
+            || ($gate['optional'] ?? null) !== true || ($play['toZone'] ?? null) !== null
+            || ($play['fromZone'] ?? null) !== null || ($play['_unparsedContext'] ?? []) !== []
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'static:cost_gated');
+        }
+
+        try {
+            $predicate = ComparisonConditionShape::read($condition, $this->printed, null);
+        } catch (UnreadableExistence $refusal) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'static:cost_gated:condition:' . $refusal->detail);
+        }
+
+        return new OpenedAlternateCost($cost, $predicate);
+    }
+
+    /**
+     * 163 — un coût de ressources de l'artefact (un nœud ou une liste de nœuds) lu en `CardCost`, ou `null`
+     * quand une part n'est pas une ressource que la 163 compte.
+     */
+    private function resourcesOf(mixed $cost): ?CardCost
+    {
+        $parts = is_array($cost) && array_is_list($cost) ? $cost : [$cost];
+        [$energy, $power, $any, $domains] = [0, 0, 0, []];
+
+        foreach ($parts as $part) {
+            $amount = is_array($part) && is_int($part['amount'] ?? null) ? $part['amount'] : null;
+            $domain = is_array($part) && is_string($part['domain'] ?? null) ? $part['domain'] : null;
+
+            if (!is_array($part) || ($part['kind'] ?? null) !== 'resource' || $amount === null || $amount < 0) {
+                return null;
+            }
+
+            $resource = $part['resource'] ?? null;
+
+            if ($resource === 'energy' && $domain === null) {
+                $energy += $amount;
+            } elseif ($resource === 'power' && $domain === null) {
+                // 135.2.e.5 — `[A]`, un Power de n'importe quel domaine.
+                $any += $amount;
+            } elseif ($resource === 'power') {
+                $power += $amount;
+                $domains[] = $domain;
+            } else {
+                return null;
+            }
+        }
+
+        return new CardCost($energy, $power, array_values(array_unique($domains)), $any);
     }
 
     /**

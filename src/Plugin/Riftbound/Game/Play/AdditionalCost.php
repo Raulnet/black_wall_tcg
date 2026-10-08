@@ -190,13 +190,23 @@ enum AdditionalCost: string
      */
     case Card = 'additional';
 
+    /**
+     * <a id="offert"></a>
+     * **356.2.b.1 « *or another card* » — le coût optionnel qu'un AUTRE objet du Board offre à cette carte**
+     * (task-206, schéma 1.92, `Dragon Roost` : « *Any player may pay [A][A] as an additional cost to play a
+     * Dragon* »). Son montant est écrit sur l'objet qui l'offre et arrive en argument comme celui d'un
+     * `[Repeat]` ; sa provenance voyage dans l'identifiant et sur l'item ({@see FormProvenance}), et sa
+     * conséquence — la Location imposée (355.2.b) — est vérifiée par `PlayCard::begin()`.
+     */
+    case Offered = 'offered';
+
     /** La règle qui décrit ce surcoût — celle qu'un refus cite. */
     public function rule(): string
     {
         return match ($this) {
             self::Accelerate => '805.1.a',
             self::Repeat => '820.1.c.1',
-            self::Card => '356.2.b.1',
+            self::Card, self::Offered => '356.2.b.1',
         };
     }
 
@@ -215,7 +225,7 @@ enum AdditionalCost: string
             self::Accelerate => false,
             // 356.2.b.1 — « *you may discard 1 as an additional cost* » : c'est la CARTE qui dit
             // quoi payer, comme la 820.1.c le laisse à la carte pour `[Repeat]` (`#card`).
-            self::Repeat, self::Card => true,
+            self::Repeat, self::Card, self::Offered => true,
         };
     }
 
@@ -235,6 +245,9 @@ enum AdditionalCost: string
             // 356.2 ne réserve rien : les 36 nœuds sans mot-clef du corpus sont sur des unités
             // comme sur des sorts, donc `play:{id}:additional` existe **sans** Location.
             self::Repeat, self::Card => false,
+            // 355.2.b — « *they play it to this battlefield* » : la forme n'existe qu'avec la Location qu'elle
+            // impose, donc son identifiant en porte toujours une.
+            self::Offered => true,
         };
     }
 
@@ -262,6 +275,8 @@ enum AdditionalCost: string
             // 356.2.b.1 — cette clef ne sert QU'à la forme non mandatory : un coût obligatoire
             // (356.2.a.1) ne se déclare pas, donc il n'atteint jamais cette enum (`#card`).
             self::Card => true,
+            // 356.2.b.1 — « *Any player MAY pay* ».
+            self::Offered => true,
         };
     }
 
@@ -295,7 +310,7 @@ enum AdditionalCost: string
             // instruction, un coût de base écrasé), jamais un état d'entrée : les 36 nœuds du
             // corpus sont mesurés, aucun n'écrit « *I enter ready* ». L'état d'entrée, lui, a ses
             // quatre sources nommées ({@see PlayCard} `#trois-lectures`).
-            self::Card => false,
+            self::Card, self::Offered => false,
         };
     }
 
@@ -347,6 +362,10 @@ enum AdditionalCost: string
             self::Card => throw new \LogicException(
                 'Rule 356.2.b.1: a card additional cost is applied by CostResolver, never by appliedTo().',
             ),
+            // 356.2.b.1 (task-206) — le montant est écrit sur l'objet qui OFFRE (`#offert`), et il arrive.
+            self::Offered => $printed->plus($written ?? throw new \LogicException(
+                'Rule 356.2.b.1: the offered cost is written on the Board object that offers it and must be passed in.',
+            )),
         };
     }
 
@@ -369,8 +388,10 @@ enum AdditionalCost: string
     {
         // `CardCost` `#plus` — l'addition qui sait si « l'un ou l'autre » (135.2.e.6.c) survit. Le
         // `[A]` n'entre pas : ni l'imprimé ni un `[Repeat]` écrit n'en portent.
+        // 820.1.c.2 (task-206) — un `[Repeat] [A]` existe (`Curtain Call`) : le `[A]` ÉCRIT entre désormais,
+        // celui de l'imprimé reste hors du calcul comme avant (aucune carte n'en imprime).
         return $printed->withAmounts($printed->energy, $printed->power, 0)
-            ->plus($written->withAmounts($written->energy, $written->power, 0));
+            ->plus($written);
     }
 
     /**

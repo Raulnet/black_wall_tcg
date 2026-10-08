@@ -56,4 +56,23 @@ enum AlternatePlayCost: string
      * (`ZoneTransfer` `#vers-le-trash`).
      */
     case TrashPermission = 'trash_permission';
+
+    /**
+     * <a id="ouvert-par-le-tour"></a>
+     * **356.1.a / 366.2.a — « *If you've spent [4] or more to play a spell this turn, you may play me for [Mind]* »**
+     * (`Jhin, Meticulous Killer`, task-206, schéma 1.92) : un coût qui REMPLACE l'imprimé, ouvert depuis la MAIN
+     * (et la Champion Zone) par un fait du registre du tour. La carte ne quitte aucune zone inhabituelle et ne
+     * bannit rien ; c'est une SECONDE forme de la même instance, que la provenance `turn` distingue
+     * ({@see FormProvenance}).
+     */
+    case OpenedThisTurn = 'opened_this_turn';
+
+    /**
+     * 419.1.a — ce coût alternatif fait-il jouer la carte depuis le TRASH ? Vrai des trois coûts du Trash
+     * (829.1.b, 812.1.c, 419.1.a), faux du coût que le tour ouvre en main (`#ouvert-par-le-tour`).
+     */
+    public function playsFromTheTrash(): bool
+    {
+        return $this !== self::OpenedThisTurn;
+    }
 }

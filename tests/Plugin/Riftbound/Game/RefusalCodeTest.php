@@ -263,6 +263,7 @@ final class RefusalCodeTest extends TestCase
             // (`PlayCard` `#la-provenance`).
             'AdditionalCostNotOffered', // 356.2.b.1
             'AdditionalCostNotOffered', // 356.2.b.1 / 366.1
+            'IllegalLocation',        // 355.2.b (task-206, aucun lieu n'offrait le coût déclaré)
             'NotAReaction',           // 338.1.a.2
             // 380 / 381 / 145.2 / 151.2 (task-29) — les trois refus d'une ACTIVATION, dans l'ordre
             // de leur portée. Deux d'entre eux réemploient un code posé ailleurs, ce que
@@ -295,6 +296,7 @@ final class RefusalCodeTest extends TestCase
             // retire ce que la 355.2.a donnait sans condition. Même code que les trois voisins,
             // pour la raison qui les réunit déjà — « cette Location n'est pas offerte ».
             'IllegalLocation',        // 054.1
+            'IllegalLocation',        // 355.2.b (task-206, la Location qu'un coût offert impose)
             // 811.1.d.1 / 811.1.d.1.a (task-135) — une carte jouée depuis sa FACE CACHÉE doit
             // l'être au Battlefield où elle était cachée, gear compris. Même code que ses quatre
             // voisins et pour la même raison — « cette Location n'est pas offerte » —, et il est

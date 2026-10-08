@@ -890,13 +890,15 @@ final readonly class RiftboundPlayCardAction
             // `Game/` ne lit aucun corpus : le second est le fait d'artefact qui rend le refus de
             // `assertDeclaredCosts()` `#offerts` possible sans une lecture depuis le moteur.
             $declared === null ? [] : [$declared],
-            $playable->declarableCosts(),
+            // 355.2.b (task-206) — à CETTE Location, plus le coût qu'un lieu y offre (`#le-cout-dun-lieu`).
+            $playable->declarableCostsAt($location),
             // 829.1.c.1 — POUR QUOI la carte est jouée, et 419.1.a — d'où elle a le DROIT de
             // partir. Les deux viennent de l'offre, jamais d'une relecture du Trash : une carte y
             // est jouable parce qu'un texte l'autorise, et le seul endroit qui ait lu ce texte est
             // celui qui l'a énumérée (`RiftboundPlayableCards` `#troisieme-origine`).
             $playable->alternateCost,
-            $playable->alternateCost !== null,
+            // 356.1.a (task-206) — un coût que le tour OUVRE se paie depuis la main, pas depuis le Trash.
+            $playable->alternateCost?->playsFromTheTrash() === true,
             // 811.1.b / 419.1.a — la CINQUIÈME origine, ouverte par l'offre et par elle seule : une
             // carte n'est jamais jouable parce qu'elle est face cachée, c'est un texte de mot-clef
             // qui l'autorise et le seul endroit qui l'ait lu est celui qui l'a énumérée
@@ -910,7 +912,10 @@ final readonly class RiftboundPlayCardAction
             // portait pour cette forme : `begin()` vérifie qu'elles sont la même ({@see FormProvenance}
             // `#verifiee-a-letape-2`).
             provenances: array_map(FormProvenance::fromId(...), $provenances),
-            offeredProvenances: $playable->provenancesFor($declared?->value),
+            offeredProvenances: $playable->provenancesFor($declared?->value, $location->id()),
+            // 355.2.b (task-206) — « *they play it to THIS battlefield* » : le coût offert par un lieu impose sa
+            // Location ({@see \App\Plugin\Riftbound\Game\Play\OfferedAdditionalCost} `#la-location-imposee`).
+            imposesTheSourceLocation: $declared === AdditionalCost::Offered,
         );
 
         // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de

@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
+use App\Plugin\Riftbound\Game\Play\FormProvenance;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
@@ -214,6 +215,11 @@ final readonly class RiftboundPlayableCards
             ...$player->championZone->cards(),
         ]);
 
+        // 356.1.a / 366.2.a (task-206) — la SECONDE forme d'une carte de la main ou de la Champion Zone, sous un coût
+        // qu'un fait du tour ouvre (`#une-forme-ouverte-par-le-tour`).
+        $opened = $this->underAnOpenedCost($board, $seatIndex, $base, [...$player->hand->cards(), ...$player->championZone->cards()]);
+        $openedIds = array_map(static fn (RiftboundPlayableCard $play): string => $play->instanceId, $opened);
+
         return [
             // 829.1.b — le Trash vient EN DERNIER, pour la raison qui met déjà la Champion Zone
             // après la main (`#deux-origines`) : la liste d'avant reste un **préfixe** de celle-ci,
@@ -226,11 +232,57 @@ final readonly class RiftboundPlayableCards
                 ...$verdicts['plays'],
                 ...$this->fromTrash($board, $seatIndex, $base),
                 ...$this->fromFacedown($board, $seatIndex, $base),
+                // `#une-forme-ouverte-par-le-tour` — EN DERNIER, pour la raison qui y met déjà le Trash : la liste
+                // d'avant reste un préfixe de celle-ci.
+                ...$opened,
             ],
             // 419.1.a / `.agent/routing.md` — **AUCUN verdict pour le Trash**, et c'est une
-            // décision et non un oubli (`#pas-de-verdict-au-trash`).
-            'unplayable' => $verdicts['unplayable'],
+            // décision et non un oubli (`#pas-de-verdict-au-trash`). Une carte qu'une forme OUVERTE rend jouable
+            // n'est pas « injouable » : son verdict de forme imprimée est retiré.
+            'unplayable' => array_values(array_filter(
+                $verdicts['unplayable'],
+                static fn (UnplayableHandCard $card): bool => !in_array($card->instanceId, $openedIds, true),
+            )),
         ];
+    }
+
+    /**
+     * <a id="une-forme-ouverte-par-le-tour"></a>
+     * **356.1.a / 366.2.a — les cartes de la main et de la Champion Zone qu'un fait du tour rend jouables sous un
+     * AUTRE coût** (task-206, `Jhin, Meticulous Killer` : « *If you've spent [4] or more to play a spell this
+     * turn, you may play me for [Mind]* »).
+     *
+     * Une SECONDE forme de la même instance, à côté de l'imprimée : sa provenance est le registre du tour
+     * ({@see FormProvenance} `#trois-provenances`), et c'est elle que l'identifiant écrit (`play:{id}@turn`) et
+     * que `find()` reconnaît. La condition est relue à chaque offre ; une condition fausse n'est pas un verdict,
+     * c'est l'absence de question (`#pas-de-verdict-au-trash`). La cascade d'`among()` s'applique telle quelle sur
+     * le coût qui remplace l'imprimé (356.1.a, puis la 356.3 et la 356.4 dessus).
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     * @param list<CardInstance> $candidates
+     *
+     * @return list<RiftboundPlayableCard>
+     */
+    private function underAnOpenedCost(Boardgame $board, int $seatIndex, array $base, array $candidates): array
+    {
+        [$cards, $costs, $kinds, $provenances] = [[], [], [], []];
+
+        foreach ($candidates as $card) {
+            $opened = $this->effects->openedAlternateCostOf($card->cardId);
+
+            if ($opened === null || !$opened->condition->isSatisfiedBy($board, $seatIndex, $card->instanceId)) {
+                continue;
+            }
+
+            $cards[] = $card;
+            $costs[$card->instanceId] = $opened->cost;
+            $kinds[$card->instanceId] = AlternatePlayCost::OpenedThisTurn;
+            $provenances[$card->instanceId] = FormProvenance::turn();
+        }
+
+        return $cards === []
+            ? []
+            : $this->among($board, $seatIndex, $base, $cards, $costs, alternateKinds: $kinds, provenances: $provenances)['plays'];
     }
 
     /**
@@ -510,13 +562,19 @@ final readonly class RiftboundPlayableCards
             ? PlayLocation::fromId($hiddenAt)->battlefieldIndex()
             : null;
         $facedownAt = $battlefield === null ? [] : [$card->instanceId => $battlefield];
+        // 356.1.a / 355.15 (task-206) — une carte jouée sous un coût que le tour OUVRAIT se relit sous ce coût, sans
+        // reposer la condition : la forme est un choix de l'étape 2 (`#une-forme-ouverte-par-le-tour`).
+        $opened = $this->openedCostOfItem($item, $card->cardId);
         $playable = $this->among(
             $board,
             $seatIndex,
             $base,
             [$card],
+            $opened === null ? [] : [$card->instanceId => $opened],
             facedownAt: $facedownAt,
             limitedCosts: $limitedCosts,
+            alternateKinds: $opened === null ? [] : [$card->instanceId => AlternatePlayCost::OpenedThisTurn],
+            provenances: $opened === null ? [] : [$card->instanceId => FormProvenance::turn()],
         )['plays'][0] ?? null;
 
         // 356.2.b.1 — ce que l'étape 2 a DÉCLARÉ, relu sur l'item et jamais redérivé : une
@@ -524,6 +582,14 @@ final readonly class RiftboundPlayableCards
         // paiement en deux temps (444) repaierait l'imprimé et l'unité entrerait épuisée
         // ({@see AdditionalCost} `#declare-jamais-derive`).
         return $playable?->withDeclared(AdditionalCost::declaredOn($item)[0] ?? null);
+    }
+
+    /** `#une-forme-ouverte-par-le-tour` — le coût OUVERT sous lequel cet item a été joué, ou `null`. */
+    private function openedCostOfItem(?ChainItem $item, string $cardId): ?CardCost
+    {
+        return $item?->alternateCost === AlternatePlayCost::OpenedThisTurn
+            ? $this->effects->openedAlternateCostOf($cardId)?->cost
+            : null;
     }
 
     /**
@@ -579,6 +645,10 @@ final readonly class RiftboundPlayableCards
      *                                                CACHÉE ; vide pour toutes les autres origines
      * @param array<string, \App\Plugin\Riftbound\Game\Play\LimitedPlayCost> $limitedCosts 419.3.b —
      *                                                par instance, `#les-termes-dune-frame`
+     * @param array<string, AlternatePlayCost> $alternateKinds 356.1.a (task-206) — par instance, POUR QUOI un coût
+     *                                                alternatif est offert quand l'appelant le sait déjà
+     * @param array<string, FormProvenance> $provenances 356.1.a (task-206) — par instance, la provenance de la
+     *                                                forme (`RiftboundPlayableCard` `#la-provenance`)
      *
      * @return array{plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>}
      */
@@ -590,6 +660,8 @@ final readonly class RiftboundPlayableCards
         array $alternateCosts = [],
         array $facedownAt = [],
         array $limitedCosts = [],
+        array $alternateKinds = [],
+        array $provenances = [],
     ): array {
         $player = $board->player($seatIndex);
         $sources = $this->sourcesOn($base);
@@ -800,6 +872,17 @@ final readonly class RiftboundPlayableCards
                 $this->costs->grantedRepeatCost($board, $seatIndex, $board->findCard($instanceId)),
             );
 
+            // 356.2.b.1 / 355.2.b (task-206) — le coût qu'un LIEU offre à cette carte (`#le-cout-dun-lieu`).
+            $offered = $this->offeredByABattlefield(
+                $board,
+                $seatIndex,
+                $card,
+                $cost,
+                $sources,
+                $player->spendableEnergy($payable),
+                $player->spendablePower($payable),
+            );
+
             $playable[] = new RiftboundPlayableCard(
                 instanceId: (string) $card['instanceId'],
                 cardId: (string) $card['cardId'],
@@ -851,14 +934,14 @@ final readonly class RiftboundPlayableCards
                 // 356.2.b / 805.2 — les coûts additionnels OPTIONNELS déclarables ici et maintenant
                 // (`#accelerate`), et les façons de payer chaque total.
                 additionalCosts: array_map(AdditionalCost::from(...), array_keys($additional['options'])),
-                additionalOptions: $additional['options'],
+                additionalOptions: $offered === null ? $additional['options'] : [...$additional['options'], AdditionalCost::Offered->value => $offered['options']],
                 // 820.1.c — le montant que la CARTE écrit, porté ici comme `cost` et `isReaction`
                 // le sont : `PlayCard` est une fonction pure d'un plateau et ne lit aucun corpus,
                 // donc ce que la carte dit lui arrive en argument.
-                additionalWritten: $additional['written'],
+                additionalWritten: $offered === null ? $additional['written'] : [...$additional['written'], AdditionalCost::Offered->value => $offered['written']],
                 // 356.2 — le total chiffré par le site unique pour chaque forme déclarable
                 // ({@see RiftboundPlayableCard} `#au-plus-un`).
-                additionalTotals: $additional['totals'],
+                additionalTotals: $offered === null ? $additional['totals'] : [...$additional['totals'], AdditionalCost::Offered->value => $offered['total']],
                 // 356.2 — le coût additionnel COMPILÉ de cette carte, porté ici comme `cost` et
                 // `isReaction` le sont : `PlayCard` est une fonction pure d'un plateau et ne lit
                 // aucun corpus (§7.3), donc ce que la carte écrit lui arrive en argument.
@@ -868,6 +951,7 @@ final readonly class RiftboundPlayableCards
                 // Chain (829.1.b.1) — jamais l'origine, que trois familles partagent.
                 alternateCost: match (true) {
                     !isset($alternateCosts[$instanceId]) => null,
+                    isset($alternateKinds[$instanceId]) => $alternateKinds[$instanceId],
                     $this->effects->flowCostOf((string) $card['cardId']) !== null,
                     $this->hasGrantedFlow($board, $instanceId) => AlternatePlayCost::Flow,
                     $this->effects->legionTrashCostOf((string) $card['cardId']) !== null
@@ -884,6 +968,10 @@ final readonly class RiftboundPlayableCards
                 baseCost: $this->baseCostOf($card, $alternateCosts[$instanceId] ?? null),
                 // 419.3.b (task-161) — `#les-termes-dune-frame`.
                 limitedCost: $limitedCosts[$instanceId] ?? null,
+                // 356.1.a (task-206) — `RiftboundPlayableCard` `#la-provenance`.
+                provenance: $provenances[$instanceId] ?? null,
+                // 356.2.b.1 / 355.2.b (task-206) — `#le-cout-dun-lieu`.
+                offeredAt: $offered['at'] ?? [],
             );
         }
 
@@ -1105,6 +1193,75 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
+     * <a id="le-cout-dun-lieu"></a>
+     * **356.2.b.1 « *or another card* » / 355.2.b — le coût optionnel qu'un BATTLEFIELD offre à cette carte, et la
+     * Location qu'il impose** (task-206, `Dragon Roost` : « *Any player may pay [A][A] as an additional cost to play
+     * a Dragon. If they do, they play it to this battlefield.* »), ou `null`.
+     *
+     * - **pour tout joueur** : ni le contrôle du lieu ni le siège ne bornent l'offre (190.6.a, la capacité nomme
+     *   « *Any player* ») ;
+     * - **pour X lieu, X tag** : la population est lue par `OfferedAdditionalCost::admits()`, sur les tags
+     *   IMPRIMÉS (133.8) ;
+     * - **la Location est imposée** (355.2.b) : la forme n'existe qu'à ce lieu, clefée par lui (`at`), avec la
+     *   provenance du lieu ; un lieu que la 054.1 ferme à cette carte n'offre rien (« *Can't beats Can* ») ;
+     * - **une unité seulement** : « *play it to this battlefield* » donne une Location, ce que la 355.2 réserve aux
+     *   unités — le corpus n'a aucun Dragon d'une autre sorte (21 cartes, toutes des unités).
+     *
+     * **Un seul montant par forme** : deux lieux qui offriraient deux montants différents à la même carte ne
+     * tiennent pas sous une clef, et le second est écarté — aucun occupant (`Dragon Roost` est le seul lieu de la
+     * forme), borne nommée.
+     *
+     * @param array<string, mixed> $card
+     * @param list<PaymentSource>  $sources
+     * @param array<string, int>   $poolPower
+     *
+     * @return array{at: non-empty-array<string, FormProvenance>, options: non-empty-list<PaymentOption>, written: CardCost, total: CardCost}|null
+     */
+    private function offeredByABattlefield(
+        Boardgame $board,
+        int $seatIndex,
+        array $card,
+        CardCost $printed,
+        array $sources,
+        int $poolEnergy,
+        array $poolPower,
+    ): ?array {
+        $types = array_values(array_map(strval(...), is_array($card['types'] ?? null) ? $card['types'] : []));
+        $instance = $board->findCard((string) $card['instanceId']);
+
+        if (!in_array(self::UNIT_TYPE, $types, true) || $instance === null) {
+            return null;
+        }
+
+        $tags = $this->effects->printedTagsOf($instance);
+        [$at, $written] = [[], null];
+
+        foreach ($board->battlefields() as $index => $battlefield) {
+            $offer = $this->effects->offeredAdditionalCostOf($battlefield->card->cardId);
+            $location = PlayLocation::battlefield($index);
+
+            if ($offer === null || !$offer->toItsBattlefield || !$offer->admits($types, $tags)
+                || ($written !== null && $written != $offer->cost)
+                || $this->allowed($board, $seatIndex, (string) $card['cardId'], true, [$location]) === []
+            ) {
+                continue;
+            }
+
+            $written = $offer->cost;
+            $at[$location->id()] = FormProvenance::board($battlefield->card->instanceId);
+        }
+
+        if ($at === [] || $written === null) {
+            return null;
+        }
+
+        $total = AdditionalCost::Offered->appliedTo($printed, $written);
+        $options = $this->solver->options($total, $sources, $poolEnergy, $poolPower);
+
+        return $options === [] ? null : ['at' => $at, 'options' => $options, 'written' => $written, 'total' => $total];
+    }
+
+    /**
      * **356.2.b / 805.2 — les coûts additionnels OPTIONNELS que ce siège peut déclarer sur cette
      * carte, ici et maintenant**, avec les façons de payer chaque total.
      *
@@ -1187,6 +1344,9 @@ final readonly class RiftboundPlayableCards
                 // Un OBLIGATOIRE (356.2.a.1) n'est pas déclarable : il est déjà dans `$printed`,
                 // que `costOf()` a chiffré avec lui.
                 AdditionalCost::Card => $this->effects->cardAdditionalCostOf($cardId),
+                // 356.2.b.1 (task-206) — offert par un LIEU et à ce lieu seulement (`#le-cout-dun-lieu`) : il n'est
+                // pas une forme de toutes les Locations, donc pas de cette liste.
+                AdditionalCost::Offered => null,
             };
 
             // 356.2.a.1 — un coût additionnel OBLIGATOIRE ne se déclare pas, il s'applique : il n'a
@@ -1827,7 +1987,7 @@ final readonly class RiftboundPlayableCards
         // 829.1.c.1 — « *an alternative cost, **replacing** the base cost of the card* ». L'entrée
         // du calcul change, la suite ne bouge pas d'une ligne : la 356.3, la 356.4 et le plancher
         // de la 356.6 s'appliquent sur ce montant-là, par le même site que sur un imprimé.
-        $printed = $this->baseCostOf($card, $alternate);
+        $printed = $this->baseCostOf($card, $alternate ?? $this->openedCostOfItem($item, (string) $card['cardId']));
 
         $instanceId = $card['instanceId'] ?? null;
 

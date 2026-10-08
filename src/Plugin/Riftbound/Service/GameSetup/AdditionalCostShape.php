@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationSpendBuff;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\OfferedAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetState;
@@ -58,8 +59,8 @@ use App\Plugin\Riftbound\Game\Play\TargetZone;
  * - **un coût qu'un AUTRE objet impose** (356.2.a.1 « *or another card* », 356.4.a) — `Dragon Roost`
  *   (ven-157-166) dit « *Any player may pay … as an additional cost to play a **Dragon*** » : ce
  *   n'est pas le coût de cette carte, c'est une passive (363) qui taxe **les autres**. Son artefact
- *   le porte en deux champs (`payer`, `appliesTo`) qu'aucun autre nœud n'écrit, et le refus le dit
- *   plutôt que de le compter avec les coûts de soi ;
+ *   le porte en deux champs (`payer`, `appliesTo`) qu'aucun autre nœud n'écrit ; il se lit par
+ *   `offeredOf()` depuis la task-206 (`#le-cout-dun-autre`), et garde le refus `applies_to_other` sinon ;
  * - **`[Repeat]`** (820) — le seul de la famille dont la conséquence ne soit pas une instruction
  *   mais une **répétition** de tout ce que la carte fait (820.1.d.1), avec sa propre salve de choix
  *   (820.2.a). Le nommer par son mot-clef est ce qui garde sa ligne lisible : le travail est la
@@ -131,6 +132,12 @@ final class AdditionalCostShape
      */
     private static function read(array $node, ?AdditionalCostReaders $readers): array
     {
+        // 356.2.b.1 « *or another card* » (task-206) — un coût qu'un objet impose aux AUTRES n'est jamais le coût
+        // de cette carte : lisible, il n'a rien à rendre ici, et l'offre le lit par `offeredOf()`.
+        if (($node['appliesTo'] ?? null) !== null || ($node['payer'] ?? null) !== null) {
+            return [null, self::offeredOf($node) === null ? self::PREFIX . ':applies_to_other' : null];
+        }
+
         $refusal = self::refusalOf($node, $readers);
 
         if ($refusal !== null) {
@@ -175,19 +182,83 @@ final class AdditionalCostShape
     }
 
     /**
+     * <a id="le-cout-dun-autre"></a>
+     * **356.2.b.1 « *or another card* » / 355.2.b — le coût OPTIONNEL qu'une passive offre à d'AUTRES cartes**
+     * (task-206, `Dragon Roost` : « *Any player may pay [A][A] as an additional cost to play a Dragon. If they do,
+     * they play it to this battlefield.* »), ou `null` quand ce moteur ne sait pas le lire.
+     *
+     * Une forme et une seule se lit, pour X tag et X montant : un payeur « *any player* » (190.6.a), une
+     * population filtrée par ses tags et ses types et rien d'autre, un coût en ressources de la 163, et une
+     * conséquence qui est le JEU de la carte taxée vers CE lieu (355.2.b,
+     * {@see OfferedAdditionalCost} `#la-location-imposee`) — ou aucune. Tout autre champ garde le refus
+     * `applies_to_other` par son nom.
+     *
+     * @param array<string, mixed> $node
+     */
+    public static function offeredOf(array $node): ?OfferedAdditionalCost
+    {
+        $target = $node['appliesTo'] ?? null;
+        $filter = is_array($target) && is_array($target['filter'] ?? null) ? $target['filter'] : null;
+
+        if (($node['payer']['role'] ?? null) !== 'any_player' || ($node['optional'] ?? null) !== true
+            || ($node['keywordId'] ?? null) !== null || $filter === null
+            || ($target['zone'] ?? null) !== null || ($target['reference'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'tags'], true) && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        $costs = self::componentsOf($node, null);
+        $toItsBattlefield = self::playsToTheSourceBattlefield($node['consequence'] ?? null, $target['bindingId'] ?? null);
+
+        if ($costs === null || $costs->xp !== 0 || $costs->discard !== null || $costs->kill !== null
+            || $costs->spendBuff !== null || $costs->exhaust !== null || $costs->returned !== null
+            || ($node['consequence'] !== null && !$toItsBattlefield)
+        ) {
+            return null;
+        }
+
+        return new OfferedAdditionalCost(
+            $costs->resources,
+            array_values(array_map(strval(...), is_array($filter['tags'] ?? null) ? $filter['tags'] : [])),
+            array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [])),
+            $toItsBattlefield,
+        );
+    }
+
+    /**
+     * 355.2.b — « *they play it to THIS battlefield* » : la conséquence est-elle le jeu de la carte taxée (la
+     * liaison de `appliesTo`) vers le lieu qui porte la passive, et rien d'autre ?
+     */
+    private static function playsToTheSourceBattlefield(mixed $consequence, mixed $binding): bool
+    {
+        if (!is_array($consequence) || !is_string($binding)) {
+            return false;
+        }
+
+        $location = is_array($consequence['toZone']['location'] ?? null) ? $consequence['toZone']['location'] : [];
+
+        return ($consequence['kind'] ?? null) === 'action'
+            && ($consequence['effectId'] ?? null) === 'play'
+            && ($consequence['target']['reference']['role'] ?? null) === 'target_binding'
+            && ($consequence['target']['reference']['targetBindingId'] ?? null) === $binding
+            && ($consequence['toZone']['zoneId'] ?? null) === 'battlefield'
+            && ($location['reference']['role'] ?? null) === 'self'
+            && ($consequence['_unparsedContext'] ?? []) === [];
+    }
+
+    /**
      * Le motif de refus, ou `null` quand la forme est lisible.
      *
      * @param array<string, mixed> $node
      */
     private static function refusalOf(array $node, ?AdditionalCostReaders $readers): ?string
     {
-        // 356.2.a.1 / 356.4.a — « *on the card being played **or another card*** ». Un coût que
-        // cette carte impose aux AUTRES n'est pas son coût : c'est une passive (363), et la 356.2
-        // ne l'applique pas au même Chain Item.
-        if (($node['appliesTo'] ?? null) !== null || ($node['payer'] ?? null) !== null) {
-            return self::PREFIX.':applies_to_other';
-        }
-
         if (($node['keywordId'] ?? null) === AdditionalCost::Repeat->value) {
             // 820.1.c.2 / 820.3 — « *each Cost may be paid or not paid individually* ». Trois
             // instances font huit combinaisons, ce que `RiftboundPlayableCard` `#au-plus-un` nomme

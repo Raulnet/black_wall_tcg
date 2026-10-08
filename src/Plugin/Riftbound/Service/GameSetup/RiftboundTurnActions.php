@@ -971,6 +971,15 @@ final readonly class RiftboundTurnActions
             // Une carte qui n'entre nulle part (un sort) n'a aucune Location à nommer : elle rend
             // UNE action sans destination — voir `#deux-formes`.
             $locations = $play->locations() ?: [null];
+            $printed = array_map(static fn (?PlayLocation $location): ?string => $location?->id(), $locations);
+
+            // 355.2.b (task-206) — une Location qu'un coût OFFERT impose et que la 355.2.a ne donnait pas
+            // (`RiftboundPlayableCards` `#le-cout-dun-lieu`) : elle ne porte que la forme qui l'impose.
+            foreach ($play->offeredLocations() as $offered) {
+                if (!in_array($offered->id(), $printed, true)) {
+                    $locations[] = $offered;
+                }
+            }
 
             foreach ($locations as $location) {
                 // 356.2.b — la forme nue, puis une par coût additionnel déclarable. `null` en tête
@@ -981,10 +990,18 @@ final readonly class RiftboundTurnActions
                     ? $play->declarableCosts()
                     : [null, ...$play->declarableCosts()];
 
+                if (!in_array($location?->id(), $printed, true)) {
+                    $forms = [];
+                }
+
+                if ($location !== null && in_array(AdditionalCost::Offered, $play->declarableCostsAt($location), true)) {
+                    $forms[] = AdditionalCost::Offered;
+                }
+
                 foreach ($forms as $declared) {
                     // 356.2.b.1 / 356.1.a (task-206) — d'OÙ vient la forme, quand ce n'est pas de la carte
                     // ({@see RiftboundPlayableCard} `#les-provenances-dune-forme`).
-                    $provenances = $play->provenancesFor($declared?->value);
+                    $provenances = $play->provenancesFor($declared?->value, $location?->id());
                     $action = [
                         'id' => self::playActionId($play->instanceId, $location?->id(), $declared?->value, $provenances),
                         'type' => $type,

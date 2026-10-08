@@ -184,9 +184,8 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
         $this->skipWithoutArtifacts();
 
         foreach ([
-            // 366.2.a — un coût alternatif depuis la main, au choix : une seconde forme du geste de jeu.
-            'unl-089-219' => 'static:cost_gated',
-            'unl-089a-219' => 'static:cost_gated',
+            // `Jhin, Meticulous Killer` ×2 est sortie de cette liste par la task-206 (356.1.a, la seconde forme du
+            // geste de jeu) : `CostsOfferedElsewhereTest`.
             // 411.1 / 419.3 / 390.5 — l'ADVERSAIRE joue une carte de sa main révélée.
             'unl-139-219' => 'reveal.from:hand:owner:chosen_opponent',
             // 371.1 / 371.2.b — un Replacement optionnel au site de création d'un token.

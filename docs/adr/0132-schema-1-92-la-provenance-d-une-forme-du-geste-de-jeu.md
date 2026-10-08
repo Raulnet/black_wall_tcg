@@ -40,6 +40,15 @@ des provenances de la forme sous laquelle la carte a été jouée (`FormProvenan
   diffèrent ou quand l'objet du Board n'y est plus (356.2.b.1, `additional_cost_not_offered`), et l'inscrit sur
   l'item avant de retirer la carte de sa zone.
 
+Sous le même numéro, deux valeurs que la provenance rend nécessaires (T2) :
+
+- **`alternateCost: opened_this_turn`** (`AlternatePlayCost::OpenedThisTurn`, 356.1.a / 366.2.a) — la carte a été
+  jouée depuis la main sous un coût imprimé qu'un fait du tour ouvre (`Jhin, Meticulous Killer`, « *for [Mind]* ») ;
+  la provenance `turn` distingue cette seconde forme de l'imprimée ;
+- **la clef de choix `offered`** (`AdditionalCost::Offered`, 356.2.b.1) — l'item a déclaré le coût optionnel qu'un
+  lieu offre (`Dragon Roost`, « *Any player may pay [A][A] … to play a Dragon* ») ; la provenance est le lieu, et
+  `PlayCard::begin()` en tire la Location imposée (355.2.b, `#la-location-imposee`).
+
 Un payload 1.91 se lit « ***toute forme venait de la carte jouée*** », lecture EXACTE : le compilateur refusait les
 cartes dont l'offre vient d'ailleurs (`additional_cost:applies_to_other`, `static:cost_gated`,
 `grant_keyword:repeat`). La relecture **LÈVE** sur une provenance qui n'est pas une chaîne, sur une chaîne vide ou

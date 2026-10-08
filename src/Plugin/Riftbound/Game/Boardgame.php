@@ -1393,9 +1393,12 @@ final class Boardgame implements \JsonSerializable
      *
      * **1.92** (task-206, [ADR 0132](../../../../docs/adr/0132-schema-1-92-la-provenance-d-une-forme-du-geste-de-jeu.md)) —
      * la clef d'item `provenances` (356.2.b.1 / 356.1.a, d'OÙ vient la forme sous laquelle la carte a été jouée :
-     * un objet du Board ou le registre du tour, `ChainItem` `#la-provenance-de-la-forme`). Un payload 1.91 se lit
-     * « ***toute forme venait de la carte jouée*** », lecture EXACTE : le compilateur refusait les quatre cartes
-     * dont l'offre vient d'ailleurs. La relecture **LÈVE** sur une provenance illisible.
+     * un objet du Board ou le registre du tour, `ChainItem` `#la-provenance-de-la-forme`), la valeur
+     * `opened_this_turn` d'`alternateCost` (356.1.a / 366.2.a, un coût imprimé qu'un fait du tour ouvre depuis la
+     * main : `Jhin, Meticulous Killer`) et la clef de choix `offered` (356.2.b.1 « *or another card* », le coût
+     * qu'un lieu offre : `Dragon Roost`). Un payload 1.91 se lit « ***toute forme venait de la carte jouée*** »,
+     * lecture EXACTE : le compilateur refusait les cartes dont l'offre vient d'ailleurs. La relecture **LÈVE** sur
+     * une provenance ou un coût alternatif illisibles.
      */
     public const SCHEMA_VERSION = '1.92';
 

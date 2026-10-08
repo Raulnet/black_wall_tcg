@@ -154,7 +154,36 @@ final readonly class RiftboundPlayableCard
          * @var array<string, list<FormProvenance>>
          */
         public array $declaredProvenances = [],
+        /**
+         * 356.2.b.1 / 355.2.b (task-206) — les Locations où un LIEU offre son coût à cette carte, et la provenance
+         * de chacune (`RiftboundPlayableCards` `#le-cout-dun-lieu`) : la forme `offered` n'existe qu'à elles.
+         *
+         * @var array<string, FormProvenance>
+         */
+        public array $offeredAt = [],
     ) {
+    }
+
+    /**
+     * 355.2.b (task-206) — les Locations qu'un coût OFFERT impose, dans l'ordre du plateau (`#le-cout-dun-lieu`).
+     *
+     * @return list<PlayLocation>
+     */
+    public function offeredLocations(): array
+    {
+        return array_map(PlayLocation::fromId(...), array_keys($this->offeredAt));
+    }
+
+    /**
+     * 356.2.b — les coûts déclarables À CETTE Location : ceux de toutes, plus celui qu'un lieu y offre.
+     *
+     * @return list<AdditionalCost>
+     */
+    public function declarableCostsAt(?PlayLocation $location): array
+    {
+        return $location !== null && isset($this->offeredAt[$location->id()])
+            ? [...$this->additionalCosts, AdditionalCost::Offered]
+            : $this->additionalCosts;
     }
 
     /**
@@ -182,12 +211,14 @@ final readonly class RiftboundPlayableCard
      *
      * @return list<FormProvenance>
      */
-    public function provenancesFor(?string $declaredKey): array
+    public function provenancesFor(?string $declaredKey, ?string $locationId = null): array
     {
-        return [
-            ...($this->provenance === null ? [] : [$this->provenance]),
-            ...($declaredKey === null ? [] : ($this->declaredProvenances[$declaredKey] ?? [])),
-        ];
+        // 355.2.b — le coût qu'un LIEU offre a la provenance du lieu de CETTE Location (`$offeredAt`).
+        $declared = $declaredKey === AdditionalCost::Offered->value
+            ? (isset($this->offeredAt[(string) $locationId]) ? [$this->offeredAt[(string) $locationId]] : [])
+            : ($declaredKey === null ? [] : ($this->declaredProvenances[$declaredKey] ?? []));
+
+        return [...($this->provenance === null ? [] : [$this->provenance]), ...$declared];
     }
 
     /**
@@ -274,6 +305,7 @@ final readonly class RiftboundPlayableCard
             limitedCost: $this->limitedCost,
             provenance: $this->provenance,
             declaredProvenances: $this->declaredProvenances,
+            offeredAt: $this->offeredAt,
         );
     }
 
@@ -428,6 +460,7 @@ final readonly class RiftboundPlayableCard
             limitedCost: $this->limitedCost,
             provenance: $this->provenance,
             declaredProvenances: $this->declaredProvenances,
+            offeredAt: $this->offeredAt,
         );
     }
 

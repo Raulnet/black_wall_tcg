@@ -18,7 +18,6 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\AccelerateGrantShape;
 use App\Plugin\Riftbound\Service\GameSetup\ComparisonConditionShape;
 use App\Plugin\Riftbound\Service\GameSetup\CostModifierShape;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\EmpoweredAbility;
 use App\Plugin\Riftbound\Service\GameSetup\LevelAbility;
@@ -702,55 +701,20 @@ final class RiftboundPassiveAbilityTest extends TestCase
 
     /**
      * <a id="les-six-refus-de-la-131"></a>
-     * **Les SIX cartes de la task-131 qui restent dehors, chacune sous SON nom** — et la carte
-     * réelle, jamais un nœud retapé (`#rien-nest-fabrique`).
-     *
-     * | Carte | Refus | Ce qu'il faudrait |
-     * |---|---|---|
-     * | `Sivir, Mercenary` ×2 | `condition:resource_spent:power` | une clef `power_spent` de la 1.42 **et** une charge utile sur le cri d'un permanent (419.4.a) |
-     *
-     * **`Jhin, Meticulous Killer` ×2 n'est pas dans cette table** : sa condition est lue, et ce qui
-     * la refuse est sa FORME — un coût alternatif conditionnel (829, dont `AlternatePlayCost` n'a
-     * qu'une valeur et aucune condition), compté sous `static:cost_gated` avec trois autres cartes.
-     * Le test ci-dessous l'y tient quand même, parce qu'un refus qui se déplacerait sans qu'on le
-     * voie est ce que cette table existe pour empêcher.
-     *
-     * @param list<string> $cardIds
+     * **Les cartes de la task-131 qui restaient dehors sont toutes entrées.** `Sivir, Mercenary` ×2 par la task-168
+     * (`PowerSpentThisTurn`) ; `Jhin, Meticulous Killer` ×2 par la task-206 : sa condition était lue, et sa FORME —
+     * un coût qui remplace l'imprimé depuis la main, ouvert par le registre du tour (356.1.a, 366.2.a) — l'est
+     * désormais (`RiftboundEffectCompiler` `#un-cout-ouvert-par-le-tour`).
      */
-    #[DataProvider('taskOneThirtyOneRefusals')]
-    public function test_the_six_cards_left_out_are_refused_by_their_own_name(array $cardIds, string $detail): void
+    public function test_the_last_cards_of_task_131_left_the_table(): void
     {
         $this->skipWithoutCorpus();
 
-        foreach ($cardIds as $cardId) {
+        foreach (['unl-089-219', 'unl-089a-219'] as $cardId) {
             $compilation = $this->compiler()->compile($cardId);
 
-            self::assertFalse($compilation->isExecutable, $cardId.' est refusée');
-            self::assertSame(
-                EffectCompilationRefusal::UnsupportedAbility,
-                $compilation->refusal,
-                $cardId,
-            );
-            self::assertSame($detail, $compilation->detail, $cardId);
+            self::assertTrue($compilation->isExecutable, $cardId . ' : ' . $compilation->detail);
         }
-    }
-
-    /**
-     * @return iterable<string, array{list<string>, string}>
-     */
-    public static function taskOneThirtyOneRefusals(): iterable
-    {
-        // `Sivir, Mercenary` ×2 a QUITTÉ cette table le 2026-10-01 (task-168) : le Power dépensé ce
-        // tour est tenu par le joueur (schéma 1.72, `PowerSpentThisTurn`).
-        // `Forbidding Waste` a QUITTÉ cette table le 2026-10-07 (task-187) : « *alone* » se compte au siège
-        // de l'unité visée (`UnitIsAlone` `#ami-du-sujet`).
-        // `Symbol of the Solari` a QUITTÉ cette table le 2026-09-24 (task-157) : son égalité de
-        // Combat est un remplacement du 3d (740.3.a, 466.1.a.2), lu par `CombatTieReplacementShape`
-        // et vérifié par `tests/Plugin/Riftbound/Game/Cleanup/CombatTieReplacementTest.php`.
-        yield 'un coût alternatif CONDITIONNEL' => [
-            ['unl-089-219', 'unl-089a-219'],
-            'static:cost_gated',
-        ];
     }
 
     /**

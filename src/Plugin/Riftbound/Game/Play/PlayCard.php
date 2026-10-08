@@ -287,6 +287,8 @@ final readonly class PlayCard
      * @param list<FormProvenance> $provenances        356.2.b.1 / 356.1.a (task-206) — d'OÙ vient la forme que
      *                                                 ce siège déclare (`#la-provenance`)
      * @param list<FormProvenance> $offeredProvenances celle que l'OFFRE portait pour cette forme
+     * @param bool $imposesTheSourceLocation 355.2.b (task-206) — la forme déclarée impose la Location du lieu qui
+     *                                       l'offre (`#la-location-imposee`)
      *
      * @throws TurnRuleViolationException 419.1.a (la carte n'est ni en main ni en Champion Zone),
      *                                    355.2.a (Location invalide), 338.1.a.2 (timing en Closed
@@ -313,6 +315,7 @@ final readonly class PlayCard
         bool $carriesOptionalAdditionalCost = false,
         array $provenances = [],
         array $offeredProvenances = [],
+        bool $imposesTheSourceLocation = false,
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin(
             $game,
@@ -370,6 +373,8 @@ final readonly class PlayCard
             $isNonUnitGear,
             $card->cardId,
             $facedownAt,
+            // 355.2.b (task-206) — le lieu dont la passive a été payée : la Location qu'il impose (`#la-location-imposee`).
+            $imposesTheSourceLocation ? $this->imposedBattlefield($game, $instanceId, $provenances) : null,
         );
         $this->assertDeclaredCosts($instanceId, $declaredCosts, $offeredCosts);
         // 356.2.b.1 / 356.1.a (task-206) — la provenance de la forme, vérifiée à l'étape 2 (`#la-provenance`).
@@ -6530,6 +6535,31 @@ final readonly class PlayCard
         }
     }
 
+    /**
+     * `#la-location-imposee` — le Battlefield dont la carte est l'objet du Board qui offre la forme, ou une levée :
+     * un coût qui impose son lieu sans qu'un lieu l'offre ne désigne rien (355.2.b).
+     *
+     * @param list<FormProvenance> $provenances
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function imposedBattlefield(Boardgame $game, string $instanceId, array $provenances): int
+    {
+        foreach ($provenances as $provenance) {
+            foreach ($game->battlefields() as $index => $battlefield) {
+                if ($battlefield->card->instanceId === $provenance->sourceInstanceId) {
+                    return $index;
+                }
+            }
+        }
+
+        throw new TurnRuleViolationException(
+            sprintf('Rule 355.2.b: no battlefield offered the cost "%s" declares.', $instanceId),
+            '355.2.b',
+            RefusalCode::IllegalLocation,
+        );
+    }
+
     private function assertTiming(Boardgame $game, bool $isReaction): void
     {
         if ($game->chainIsEmpty() || $isReaction) {
@@ -6750,6 +6780,7 @@ final readonly class PlayCard
         bool $isNonUnitGear,
         string $cardId,
         ?int $facedownAt = null,
+        ?int $imposedAt = null,
     ): void {
         // 054.1 / 054.2 — « *Can't beats Can* », et c'est le SEUL refus de cette méthode qui se
         // pose avant la Base : le « *only* » de `Perched Grimwyrm` retire ce que la 355.2.a donnait
@@ -6771,6 +6802,22 @@ final readonly class PlayCard
         // sont donc écartés pour cette origine — le 149.2 parce que la règle le nomme, le 355.2.a
         // parce que la 107.3.c garantissait déjà le contrôle du lieu quand la carte y a été cachée.
         // La 054.1 ci-dessus, elle, s'applique : « *Can't beats Can* » précède tout accord.
+        // <a id="la-location-imposee"></a>
+        // 355.2.b (task-206) — « *Such locations become Valid for the purposes of Playing the Unit* » : un coût qu'un
+        // lieu offre et qu'on a payé rend son lieu valide ET l'impose (« *they play it to this battlefield* »,
+        // `Dragon Roost`). La forme de la 811.1.d.1 juste en dessous, posée APRÈS la 054.1.
+        if ($imposedAt !== null && $location->battlefieldIndex !== $imposedAt) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 355.2.b: the paid cost imposes battlefield %d, not "%s".',
+                $imposedAt,
+                $location->id(),
+            ), '355.2.b', RefusalCode::IllegalLocation);
+        }
+
+        if ($imposedAt !== null) {
+            return;
+        }
+
         if ($facedownAt !== null) {
             if ($location->battlefieldIndex === $facedownAt) {
                 return;

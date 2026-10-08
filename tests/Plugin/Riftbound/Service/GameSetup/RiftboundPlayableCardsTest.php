@@ -1128,6 +1128,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-087-219',
         'unl-087a-219',
         'unl-088-219', // task-182
+        'unl-089-219', // task-206 — 356.1.a, un coût que le tour ouvre (`Jhin`)
+        'unl-089a-219', // task-206
         'unl-090-219', // task-182
         'unl-090a-219', // task-182
         'unl-091-219',
@@ -1852,6 +1854,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-087-219',
         'unl-087a-219',
         'unl-088-219', // task-182
+        'unl-089-219', // task-206 — 356.1.a, un coût que le tour ouvre (`Jhin`)
+        'unl-089a-219', // task-206
         'unl-090-219', // task-182
         'unl-090a-219', // task-182
         'unl-091-219',

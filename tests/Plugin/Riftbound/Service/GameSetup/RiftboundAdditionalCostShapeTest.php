@@ -69,7 +69,8 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
      * `additional_cost:repeat:discard`, la forme du coût prenant celle du mot-clef.
      */
     private const SHAPES = [
-        'additional_cost:applies_to_other' => 1,
+        // task-206 — `Dragon Roost` est sortie : « *Any player may pay [A][A] … to play a Dragon* » se lit
+        // (`AdditionalCostShape` `#le-cout-dun-autre`), la ligne `applies_to_other` a disparu.
         // task-156 — le Kill et l'épuisement qui DÉSIGNENT se lisent (`AdditionalCostShape`
         // `#tuer-ou-epuiser`). **Task-185** — les trois dernières lignes de Kill sont sorties :
         // `Sacrifice` (« *[Mighty]* », 708 — `RiftboundEffectCompiler` `#une-cible-mighty`), `Stalking
@@ -116,7 +117,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
 
         // La somme d'abord : c'est elle qui dit qu'aucune carte n'a été perdue en chemin, et une
         // ligne qui manquerait la ferait tomber avant que le tableau ne dise laquelle.
-        self::assertSame(2, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
+        self::assertSame(1, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
         self::assertSame(self::SHAPES, $counts, 'rule 356.2 : chaque forme du corpus porte son nom');
     }
 
@@ -178,7 +179,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
             ++$refused;
         }
 
-        self::assertSame(2, $refused, 'les 2 qui restent refusées sous ce motif le sont toutes');
+        self::assertSame(1, $refused, 'la seule qui reste refusée sous ce motif l’est (task-206 : `Dragon Roost` est sortie)');
     }
 
     /**

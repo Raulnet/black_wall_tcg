@@ -271,6 +271,13 @@ final readonly class RiftboundSeatGestures
             }
         }
 
+        // 356.2.b.1 / 356.1.a (task-206) — la provenance d'une forme, recopiée de l'offre pour composer
+        // `play:…@{provenance}` (`RiftboundTurnActions` `#la-provenance`). Aucun écran ne la lit encore (remontée
+        // `plateau.md` `#une-seconde-forme-du-geste-de-jeu`).
+        if (is_array($action['offeredBy'] ?? null)) {
+            $gesture['offeredBy'] = $action['offeredBy'];
+        }
+
         if (is_int($action['abilityIndex'] ?? null)) {
             $gesture['abilityIndex'] = $action['abilityIndex'];
         }
