@@ -9,8 +9,10 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
@@ -48,6 +50,15 @@ final class TurnFactsTheGrammarLostTest extends KernelTestCase
 
     /** `Cloud Drake` — une unité imprimée à [6]. */
     private const SIX = 'ven-048-166';
+
+    /** « *This costs [2] less if you choose a Bird, Cat, Dog, or Poro.* » — [2] et un Power Order. */
+    private const UNDYING_LOYALTY = 'unl-168-219';
+
+    /** `Daring Poro` — une unité Poro à [2]. */
+    private const PORO = 'ogn-210-298';
+
+    /** `Shipyard Skulker` — une unité Pirate, Bilgewater. */
+    private const PIRATE = 'ogn-175-298';
 
     public function test_crumbling_sands_designates_its_spell_before_the_condition(): void
     {
@@ -161,6 +172,57 @@ final class TurnFactsTheGrammarLostTest extends KernelTestCase
         $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:drake', facts: (new EventFacts())->with(EventFact::EnergySpent, 7)));
 
         self::assertNotContains(self::CURATOR, $this->heard($board), 'rule 206 / 356.4 : [7] payés pour une carte imprimée à [6] — jamais le total payé');
+    }
+
+    public function test_undying_loyalty_is_discounted_by_the_poro_it_chose(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::UNDYING_LOYALTY)->isExecutable);
+        [$board, $loyalty] = $this->loyaltyBoard();
+
+        self::assertSame(0, $this->loyaltyCost($board, $loyalty, 'p0:poro')->energy, 'rule 356.4.b : une cible Poro, [2] de moins');
+        self::assertSame(1, $this->loyaltyCost($board, $loyalty, 'p0:poro')->power, 'rule 356.4.b : la remise ne touche que l’Energy');
+    }
+
+    public function test_undying_loyalty_keeps_its_price_for_another_target_and_without_a_choice(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        [$board, $loyalty] = $this->loyaltyBoard();
+
+        self::assertSame(2, $this->loyaltyCost($board, $loyalty, 'p0:pirate')->energy, 'rule 356.4.b : une autre cible, aucune remise');
+        self::assertSame(2, $this->loyaltyCost($board, $loyalty, null)->energy, 'rule 355.5 : rien de choisi, l’offre chiffre au plus cher');
+    }
+
+    /** @return array{Boardgame, CardInstance} */
+    private function loyaltyBoard(): array
+    {
+        $board = $this->freshBoard();
+        $loyalty = new CardInstance('p0:loyalty', self::UNDYING_LOYALTY, 0, 0, ZoneId::Hand);
+        $board->player(0)->hand->add($loyalty);
+        $board->player(0)->trash->add(new CardInstance('p0:poro', self::PORO, 0, 0, ZoneId::Trash));
+        $board->player(0)->trash->add(new CardInstance('p0:pirate', self::PIRATE, 0, 0, ZoneId::Trash));
+
+        return [$board, $loyalty];
+    }
+
+    /** Le Total Cost à l'étape 3 (356), l'item portant la désignation de l'étape 2 (355.5) au rang du jeu. */
+    private function loyaltyCost(Boardgame $board, CardInstance $loyalty, ?string $chosen): CardCost
+    {
+        $item = null;
+
+        if ($chosen !== null) {
+            $item = new ChainItem('p0:loyalty', 0, ChainItemKind::Spell);
+            $item->choose(ChainItem::TARGET_CHOICE_PREFIX . ':0', $chosen);
+        }
+
+        $costs = static::getContainer()->get(CostResolver::class);
+        \assert($costs instanceof CostResolver);
+        $printed = static::getContainer()->get(PrintedCharacteristics::class);
+        \assert($printed instanceof PrintedCharacteristics);
+
+        return $costs->totalFor($board, 0, $printed->printedCostOf($loyalty), $loyalty, $item);
     }
 
     private function curatorBoard(): Boardgame

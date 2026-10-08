@@ -19,7 +19,6 @@ use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCards;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
@@ -43,7 +42,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | `Find Your Center` (ogn-047-298) | les POINTS d'en face contre le Victory Score (469.1) |
  * | `Sky Splitter` (ogn-014-298) | la plus HAUTE Might amie, couches comprises (477), plancher de la 356.6 |
  * | `Vaults of Helia` (unl-219-219) | un surcoût « *this turn* » = la passive retardée `each` de la 86 |
- * | `Undying Loyalty` (unl-168-219) | refusée par son nom : la grammaire a perdu sa condition |
+ * | `Undying Loyalty` (unl-168-219) | entrée à la task-205 : sa condition, liée en avant, se lit avec l'item (`TurnFactsTheGrammarLostTest`) |
  */
 final class SpellOwnCostTest extends KernelTestCase
 {
@@ -311,19 +310,14 @@ final class SpellOwnCostTest extends KernelTestCase
     // Compilation — entrantes et refus nommé
     // -----------------------------------------------------------------------------------------
 
-    public function test_the_four_entrants_compile_and_the_lost_condition_is_refused_by_name(): void
+    public function test_the_five_entrants_compile(): void
     {
         $this->skipWithoutArtifacts();
 
-        foreach ([self::SURGE, self::CENTER, self::SPLITTER, self::VAULTS] as $cardId) {
+        // `Undying Loyalty` est entrée à la task-205 : sa condition n'est plus perdue, elle est liée en avant.
+        foreach ([self::SURGE, self::CENTER, self::SPLITTER, self::VAULTS, self::LOYALTY] as $cardId) {
             self::assertTrue($this->compiler()->compile($cardId)->isExecutable, $cardId);
         }
-
-        $loyalty = $this->compiler()->compile(self::LOYALTY);
-
-        self::assertFalse($loyalty->isExecutable);
-        self::assertSame(EffectCompilationRefusal::UnsupportedNode, $loyalty->refusal);
-        self::assertSame('cost_modifier:condition:unrecorded', $loyalty->detail);
     }
 
     /** **356.4.a — la remise n'est PAS une instruction** : rien d'elle ne résout avec le sort. */

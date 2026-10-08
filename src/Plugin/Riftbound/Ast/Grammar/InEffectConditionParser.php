@@ -135,6 +135,7 @@ final class InEffectConditionParser
             ?? $this->tryParseIsYourTurn($canon)
             ?? $this->tryParseDuringShowdownsHere($canon)
             ?? $this->tryParseChosenObjectThisTurn($canon)
+            ?? $this->tryParseYouChooseObject($canon)
             ?? $this->tryParseThereIsObject($canon)
             ?? $this->tryParseYouHaveExactCount($canon)
             ?? $this->tryParseRevealedObject($canon, $words)
@@ -409,6 +410,39 @@ final class InEffectConditionParser
         return [
             'kind' => 'event_occurred', 'eventId' => 'chosen', 'filter' => $match['target']['filter'],
             'scope' => 'this_turn', 'count' => null, 'sourceCardTypeIds' => null, 'phase' => null,
+        ];
+    }
+
+    /**
+     * "This costs [2] less IF YOU CHOOSE A BIRD, CAT, DOG, OR PORO." (Undying Loyalty
+     * unl-168-219, task-205) - a condition on the object a LATER instruction of the same spell
+     * designates: rule 356.4.b reads discounts at step 3 of playing, AFTER the choices of step 2
+     * (355.5), so "you choose" names that designation. Written as a `matches_filter` on a
+     * dangling `target_binding`, which `SequenceEffectParser::bindForwardChoice()` binds FORWARD
+     * to the designating instruction - the only antecedent the sentence has is after it.
+     *
+     * @param list<string> $canon
+     * @return array<string, mixed>|null a ConditionNode-shaped array, or null
+     */
+    private function tryParseYouChooseObject(array $canon): ?array
+    {
+        // "choose" canonicalises to `chosen` (docs/CARDAST.md §2: verified at the tokenizer).
+        if (($canon[0] ?? null) !== 'you' || ($canon[1] ?? null) !== 'chosen') {
+            return null;
+        }
+
+        $objectWords = array_slice($canon, 2);
+        $match = $this->targetParser->parse($objectWords);
+        if ($match === null || $match['consumed'] !== count($objectWords)
+            || !is_array($match['target']['filter'] ?? null) || ($match['target']['filter']['tags'] ?? []) === []
+        ) {
+            return null;
+        }
+
+        return [
+            'kind' => 'matches_filter',
+            'of' => ['role' => 'target_binding', 'targetBindingId' => null],
+            'filter' => $match['target']['filter'],
         ];
     }
 

@@ -8867,11 +8867,42 @@ final readonly class RiftboundEffectCompiler
             self::paidBindingsOfAdditionalCost($ability['additionalCost'] ?? null),
         );
         $steps = $this->boundBySpellPaidCost($ability, $steps);
+        $this->assertForwardRanksDesignate($ability['effect'] ?? null, $steps);
 
         $this->assertNoSelfExclusion($steps);
         $this->assertNoReflexive($steps);
 
         return $steps;
+    }
+
+    /**
+     * <a id="le-rang-lie-en-avant"></a>
+     * **356.4.b / 355.5 — le rang qu'une remise liée en avant relit DÉSIGNE-t-il ?** (task-205, `Undying
+     * Loyalty`). `CostModifierShape::forwardRanks()` compte les pas du sort tels que l'artefact les écrit ; ce
+     * site vérifie sur l'effet COMPILÉ que le pas de ce rang porte bien une cible (355.5), et refuse par son nom
+     * sinon (`cost_modifier:condition:forward_rank`). **Borne nommée** : un aplatissement qui insérerait un pas
+     * DÉSIGNANT avant lui (une désignation hissée) décalerait le rang sans que ce garde le voie — l'unique occupant
+     * (`Undying Loyalty`, un pas de jeu depuis le Trash) n'en insère aucun, et une seconde carte de cette forme
+     * demanderait que l'aplatissement rende ses liaisons.
+     *
+     * @param list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertForwardRanksDesignate(mixed $effect, array $steps): void
+    {
+        $ranks = CostModifierShape::forwardRanks($effect);
+        $raw = is_array($effect) && is_array($effect['steps'] ?? null) ? $effect['steps'] : [];
+
+        foreach ($raw as $step) {
+            $binding = CostModifierShape::isOwnCostStep($step) && is_array($step)
+                ? ($step['condition']['of']['targetBindingId'] ?? null)
+                : null;
+
+            if (is_string($binding) && isset($ranks[$binding]) && ($steps[$ranks[$binding]] ?? null)?->requirement === null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_modifier:condition:forward_rank');
+            }
+        }
     }
 
     /**
@@ -8907,11 +8938,13 @@ final readonly class RiftboundEffectCompiler
         }
 
         $kept = [];
+        // `CostModifierShape` `#la-condition-liee-en-avant` (task-205).
+        $forwardRanks = CostModifierShape::forwardRanks($effect);
 
         foreach ($effect['steps'] as $step) {
             if (CostModifierShape::isOwnCostStep($step)) {
                 /** @var array<string, mixed> $step */
-                CostModifierShape::ownCostOf($step, $this->printed);
+                CostModifierShape::ownCostOf($step, $this->printed, $forwardRanks);
 
                 continue;
             }

@@ -1200,6 +1200,8 @@ final class SequenceEffectParser
         // which is what it is for - the same lesson, and the same landing place, as the
         // `self` fallback recorded below.
 
+        $steps = self::bindForwardChoice($steps);
+
         if ($antecedentBindingId !== null) {
             $antecedentIsPlace = $this->bindingNamesBattlefield($steps, $antecedentBindingId);
             $steps = array_map(
@@ -7257,6 +7259,56 @@ final class SequenceEffectParser
         [$condition, $thenEffect] = self::bindTheExcludedDesignation($condition, $thenEffect);
 
         return ['kind' => 'conditional', 'condition' => $condition, 'then' => $thenEffect, 'else' => null];
+    }
+
+    /** Task-205 - the fixed literal of `bindForwardChoice()`, never a counter draw. */
+    public const FORWARD_CHOICE_BINDING = 'forward_choice_1';
+
+    /**
+     * Rule 356.4.b / 355.5 (task-205) - "This costs [2] less IF YOU CHOOSE a Bird, Cat, Dog, or
+     * Poro. Play a unit ... from your trash" (Undying Loyalty unl-168-219): a discount whose
+     * condition reads what a LATER instruction of the same spell designates. Discounts are applied
+     * at step 3 of playing, after the choices of step 2, so the antecedent is forward - the one
+     * direction every other antecedent pass of this parser never looks.
+     *
+     * Bound only for a `conditional` cost modifier whose condition is a `matches_filter` on a
+     * dangling `target_binding`, to the FIRST later instruction (action or modifier) that
+     * designates a described, unbound target; nothing else moves. The id is a fixed literal
+     * (docs/CARDAST.md#discipline-schema).
+     *
+     * @param array<array<string, mixed>> $steps
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function bindForwardChoice(array $steps): array
+    {
+        foreach ($steps as $i => $step) {
+            $of = $step['condition']['of'] ?? null;
+
+            if (($step['kind'] ?? null) !== 'conditional' || ($step['then']['kind'] ?? null) !== 'cost_modifier'
+                || ($step['condition']['kind'] ?? null) !== 'matches_filter' || !is_array($of)
+                || ($of['role'] ?? null) !== 'target_binding' || ($of['targetBindingId'] ?? null) !== null
+            ) {
+                continue;
+            }
+
+            foreach (array_slice($steps, $i + 1, null, true) as $j => $later) {
+                $target = $later['target'] ?? null;
+
+                if (!in_array($later['kind'] ?? null, ['action', 'modifier'], true) || !is_array($target)
+                    || ($target['bindingId'] ?? null) !== null || ($target['reference'] ?? null) !== null
+                ) {
+                    continue;
+                }
+
+                $steps[$j]['target']['bindingId'] = self::FORWARD_CHOICE_BINDING;
+                $steps[$i]['condition']['of']['targetBindingId'] = self::FORWARD_CHOICE_BINDING;
+
+                break;
+            }
+        }
+
+        return array_values($steps);
     }
 
     /** Task-205 - the fixed literal of `bindTheExcludedDesignation()`, never a counter draw. */

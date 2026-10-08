@@ -1362,10 +1362,12 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             ? $effect['steps']
             : [$effect];
         $modifiers = [];
+        // `CostModifierShape` `#la-condition-liee-en-avant` (task-205).
+        $forwardRanks = CostModifierShape::forwardRanks($effect);
 
         foreach ($steps as $step) {
             if (is_array($step) && CostModifierShape::isOwnCostStep($step)) {
-                $modifiers[] = CostModifierShape::ownCostOf($step, $this);
+                $modifiers[] = CostModifierShape::ownCostOf($step, $this, $forwardRanks);
             }
         }
 

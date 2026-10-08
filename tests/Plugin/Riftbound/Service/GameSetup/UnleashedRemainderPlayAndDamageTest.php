@@ -193,7 +193,7 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
             'unl-086-219' => 'replacement:card_played',
             // `Death from Below` et `Dancing Grenade` sont sorties de cette liste par la task-203 (lecture A,
             // ADR 0129) : `ReplayOnTheChainLiteralReadingTest`.
-            'unl-168-219' => 'cost_modifier:condition:unrecorded',
+            // `Undying Loyalty` est sortie de cette liste par la task-205 : `TurnFactsTheGrammarLostTest`.
             'unl-182-219' => 'additional_cost:repeat:instances',
             'unl-146-219' => 'grant_keyword:repeat',
             'unl-199-219' => 'optional:discard:suspends',

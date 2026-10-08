@@ -187,6 +187,13 @@ final readonly class CostModifier
          * item, rien n'est choisi : la remise ne s'applique pas (l'offre chiffre au plus cher).
          */
         public ?TargetRequirement $choosesOneOf = null,
+        /**
+         * <a id="la-cible-dun-rang"></a>
+         * **356.4.b / 355.5 — « *if you choose a Bird, Cat, Dog, or Poro* »** (`Undying Loyalty`, task-205) : la
+         * cible qu'une instruction PRÉCISE du sort a désignée à l'étape 2 répond à cette description
+         * ({@see StepDesignation}). Lue sur l'item, `null` partout ailleurs.
+         */
+        public ?StepDesignation $designatedAtStep = null,
     ) {
         if ($onlyOnEmpower && !$onActivationCost) {
             throw new \LogicException('Rule 827.1.c.3: an Empower cost discount is an activation cost discount.');
@@ -273,6 +280,7 @@ final readonly class CostModifier
             onlyOnEmpower: $this->onlyOnEmpower,
             carriesKeyword: $this->carriesKeyword,
             choosesOneOf: $this->choosesOneOf,
+            designatedAtStep: $this->designatedAtStep,
         );
     }
 
@@ -303,6 +311,7 @@ final readonly class CostModifier
             onlyOnEmpower: $this->onlyOnEmpower,
             carriesKeyword: $this->carriesKeyword,
             choosesOneOf: $this->choosesOneOf,
+            designatedAtStep: $this->designatedAtStep,
         );
     }
 }

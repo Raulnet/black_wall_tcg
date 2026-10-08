@@ -935,6 +935,11 @@ final readonly class CostResolver
             return null;
         }
 
+        // `CostModifier` `#la-cible-dun-rang` (task-205) — la cible que ce rang a désignée répond-elle ?
+        if ($modifier->designatedAtStep !== null && !$this->designatedAsWritten($game, $modifier->designatedAtStep, $item)) {
+            return null;
+        }
+
         // 355.6 / 356.4.d (task-168) — « *that choose me* » : la carte jouée a désigné la SOURCE à
         // l'étape 2 (`CostModifier` `#qui-me-choisit`). Sans item, rien n'est encore choisi.
         if ($modifier->onlyIfItChoosesTheSource
@@ -1226,6 +1231,22 @@ final readonly class CostResolver
         }
 
         return false;
+    }
+
+    /**
+     * 356.4.b / 355.5 (task-205) — la PREMIÈRE désignation du rang que la remise nomme, relue sur l'item
+     * ({@see StepDesignation}) : ses types et ses tags imprimés (133.8, une carte du Trash garde les siens).
+     * Sans item, ou sans désignation à ce rang, rien n'a été choisi.
+     */
+    private function designatedAsWritten(Boardgame $game, StepDesignation $designation, ?ChainItem $item): bool
+    {
+        $instanceId = $item?->firstDesignationByRank()[$designation->step] ?? null;
+        $chosen = $instanceId === null ? null : $game->findCard($instanceId);
+
+        return $chosen !== null
+            && ($designation->requirement->cardTypeIds === []
+                || $designation->requirement->admitsTypes($this->printed->cardTypesOf($chosen)))
+            && $designation->requirement->admitsTags($this->printed->tagsOf($chosen));
     }
 
     /** 359.3.f.1 — l'objet est-il à la Location de la source (le lieu lui-même pour un carton de Battlefield) ? */

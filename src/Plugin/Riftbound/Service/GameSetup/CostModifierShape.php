@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\PlayOriginRequirement;
+use App\Plugin\Riftbound\Game\Play\StepDesignation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -207,12 +208,10 @@ final class CostModifierShape
      *
      * <a id="la-condition-perdue"></a>
      * **Une remise de la carte jouée SANS condition et à montant ÉCRIT est une condition PERDUE** :
-     * une carte qui se remiserait toujours imprimerait un coût plus bas. Le seul occupant du corpus
-     * est `Undying Loyalty` (unl-168-219, « *This costs [2] less **if you choose a Bird, Cat, Dog,
-     * or Poro*** ») dont la grammaire a laissé tomber la clause sans diagnostic — et la lire
-     * remiserait la carte à chaque fois, c'est-à-dire PLUS que la carte. Le refus nomme ce que
-     * l'artefact montre (`condition:unrecorded`) ; la condition elle-même, un CHOIX de cible que la
-     * 355.5 fait après la 356, resterait refusée le jour où la grammaire l'écrirait.
+     * une carte qui se remiserait toujours imprimerait un coût plus bas. Le refus nomme ce que
+     * l'artefact montre (`condition:unrecorded`) ; il n'a plus d'occupant depuis la task-205 —
+     * `Undying Loyalty` (« *if you choose a Bird, Cat, Dog, or Poro* ») écrit sa condition, liée EN
+     * AVANT à la cible que le sort désigne (`#la-condition-liee-en-avant`).
      */
     public static function isOwnCostStep(mixed $node): bool
     {
@@ -235,28 +234,32 @@ final class CostModifierShape
      * refus `unsupported_node: cost_modifier:*`.
      *
      * @param array<string, mixed> $node un pas pour lequel `isOwnCostStep()` répond vrai
+     * @param array<string, int>   $forwardRanks `#la-condition-liee-en-avant` — le rang compilé de chaque
+     *                                           instruction du sort qui porte une liaison ({@see forwardRanks()})
      *
      * @throws EffectNotCompilable
      */
-    public static function ownCostOf(array $node, PrintedCharacteristics $printed): CostModifier
+    public static function ownCostOf(array $node, PrintedCharacteristics $printed, array $forwardRanks = []): CostModifier
     {
         try {
             $condition = null;
             $origin = null;
+            $designated = null;
             $step = $node;
 
             if (($node['kind'] ?? null) === 'conditional') {
                 $raw = is_array($node['condition'] ?? null) ? $node['condition'] : [];
                 $step = is_array($node['then'] ?? null) ? $node['then'] : [];
-                $origin = self::originIn($raw);
-                $condition = $origin === null ? self::predicateFor($raw, $printed) : null;
+                $designated = self::forwardDesignation($raw, $forwardRanks);
+                $origin = $designated === null ? self::originIn($raw) : null;
+                $condition = $designated === null && $origin === null ? self::predicateFor($raw, $printed) : null;
             }
 
-            if ($condition === null && $origin === null && self::writtenAmount($step)) {
+            if ($condition === null && $origin === null && $designated === null && self::writtenAmount($step)) {
                 throw self::refuse('condition:unrecorded');
             }
 
-            return self::modifierOf($step, $condition, $origin);
+            return self::modifierOf($step, $condition, $origin, $designated);
         } catch (EffectNotCompilable $refusal) {
             $detail = str_starts_with($refusal->detail, self::PREFIX)
                 ? self::SPELL_PREFIX . substr($refusal->detail, strlen(self::PREFIX))
@@ -264,6 +267,91 @@ final class CostModifierShape
 
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $detail);
         }
+    }
+
+    /**
+     * <a id="la-condition-liee-en-avant"></a>
+     * **356.4.b / 355.5 — « *This costs [2] less IF YOU CHOOSE a Bird, Cat, Dog, or Poro* »** (`Undying Loyalty`,
+     * task-205) : la condition de la remise lit la cible qu'une instruction POSTÉRIEURE du sort désigne — la
+     * grammaire la lie en avant (`matches_filter` sur la liaison `forward_choice_1`). Les remises s'appliquent à
+     * l'étape 3, après les choix de l'étape 2 : la remise est lue AVEC l'item, sur la désignation de ce rang
+     * ({@see StepDesignation}, `CostResolver` `#la-cible-dun-rang`), la stance de `CostModifier` `#selon-ses-cibles`.
+     *
+     * Le filtre ne lit que ce qui se lit sur une carte d'une zone quelconque — ses types et ses tags imprimés
+     * (133.8) ; tout autre champ refuse par son nom. Un rang inconnu refuse
+     * (`condition:matches_filter:forward_rank`). `null` quand la condition n'est pas une liaison en avant.
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, int>   $forwardRanks
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function forwardDesignation(array $condition, array $forwardRanks): ?StepDesignation
+    {
+        $binding = $condition['of']['targetBindingId'] ?? null;
+
+        if (($condition['kind'] ?? null) !== 'matches_filter' || ($condition['of']['role'] ?? null) !== 'target_binding'
+            || !is_string($binding)
+        ) {
+            return null;
+        }
+
+        $rank = $forwardRanks[$binding] ?? throw self::refuse('condition:matches_filter:forward_rank');
+        $filter = is_array($condition['filter'] ?? null) ? $condition['filter'] : [];
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'tags'], true) && $value !== null && $value !== []) {
+                throw self::refuse('condition:matches_filter:' . (is_string($field) ? $field : 'malformed'));
+            }
+        }
+
+        $tags = [];
+
+        foreach (is_array($filter['tags'] ?? null) ? $filter['tags'] : [] as $label) {
+            $tags[] = (is_string($label) ? TagVocabulary::originIdOf($label) : null)
+                ?? throw self::refuse('condition:matches_filter:tag:' . (is_string($label) ? $label : 'shape'));
+        }
+
+        $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
+
+        return new StepDesignation($rank, new TargetRequirement(
+            $types,
+            tags: count($tags) === 1 ? $tags : [],
+            anyTags: count($tags) > 1 ? $tags : [],
+        ));
+    }
+
+    /**
+     * `#la-condition-liee-en-avant` — le rang COMPILÉ de chaque instruction d'un sort qui porte une liaison :
+     * l'index parmi les pas qui résolvent, la remise sur soi et l'ignorance d'un `[Deflect]` en paiement étant
+     * retirées (`RiftboundEffectCompiler` `#la-remise-de-la-carte-jouee`). Le compilateur vérifie que ce rang
+     * désigne bien (`RiftboundEffectCompiler` `#le-rang-lie-en-avant`).
+     *
+     * @return array<string, int>
+     */
+    public static function forwardRanks(mixed $effect): array
+    {
+        $steps = is_array($effect) && ($effect['kind'] ?? null) === 'sequence' && is_array($effect['steps'] ?? null)
+            ? array_values($effect['steps'])
+            : [];
+        $ranks = [];
+        $rank = 0;
+
+        foreach ($steps as $step) {
+            if (self::isOwnCostStep($step) || (is_array($step) && RiftboundDeflectCost::isIgnoredWhilePaying($step))) {
+                continue;
+            }
+
+            $binding = is_array($step) ? ($step['target']['bindingId'] ?? null) : null;
+
+            if (is_string($binding)) {
+                $ranks[$binding] = $rank;
+            }
+
+            ++$rank;
+        }
+
+        return $ranks;
     }
 
     /**
@@ -395,6 +483,8 @@ final class CostModifierShape
         array $step,
         ?BoardPredicate $condition,
         ?PlayOriginRequirement $origin = null,
+        // `#la-condition-liee-en-avant` (task-205).
+        ?StepDesignation $designated = null,
     ): CostModifier {
         $scope = $step['appliesTo'] ?? null;
 
@@ -531,6 +621,7 @@ final class CostModifierShape
             onlyOnEmpower: $empower,
             carriesKeyword: $carries,
             choosesOneOf: $chooses,
+            designatedAtStep: $designated,
         );
     }
 
