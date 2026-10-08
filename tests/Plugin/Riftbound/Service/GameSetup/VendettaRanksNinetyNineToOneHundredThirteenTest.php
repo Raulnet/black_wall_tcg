@@ -12,6 +12,8 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\Condition\SubjectNotedMightIs;
+use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
@@ -31,7 +33,6 @@ use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -311,7 +312,8 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
     /**
      * Ce qui n'entre que par la règle relue : `Decree of Discord` était entrée avant la task ; `Lacerate`
      * (rang 127) entre par la même comparaison que `Wind and Ghosts` ; `Death from Below` lit la Might d'un
-     * objet TUÉ (« *if it HAD* ») et garde son refus — un look-back.
+     * objet TUÉ (« *if it HAD* ») : depuis la task-203, sur la Might NOTÉE avant le Kill (`SubjectNotedMightIs`),
+     * jamais sur la Might courante d'un objet parti.
      */
     public function test_the_comparison_reads_a_designated_object_only(): void
     {
@@ -320,10 +322,11 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
         self::assertTrue($this->compiler()->compile(self::DECREE_OF_DISCORD)->isExecutable);
         self::assertTrue($this->compiler()->compile(self::LACERATE)->isExecutable);
 
-        $death = $this->compiler()->compile(self::DEATH_FROM_BELOW);
-        self::assertFalse($death->isExecutable);
-        self::assertSame(EffectCompilationRefusal::UnsupportedNode, $death->refusal);
-        self::assertSame('conditional:comparison:stat:might:target_binding', $death->detail);
+        $death = $this->compiler()->compile(self::DEATH_FROM_BELOW)->effect;
+        self::assertNotNull($death);
+        $conditional = $death->steps[1]->effect;
+        self::assertInstanceOf(ConditionalInstruction::class, $conditional);
+        self::assertInstanceOf(SubjectNotedMightIs::class, $conditional->condition);
     }
 
     private function flowPlayOf(Boardgame $board, string $instanceId): ?AlternatePlayCost

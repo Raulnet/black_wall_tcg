@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\RiftboundEffectsCoverageMeasure;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -31,6 +32,9 @@ final class ReplayOnTheChainLiteralReadingTest extends KernelTestCase
 {
     /** « *Kill a unit at a battlefield. Then, if it had 3 [M] or less, you may play this from your trash for [A].* » */
     private const DEATH_FROM_BELOW = 'unl-186-219';
+
+    /** « *Deal 2 to a unit. Its controller may play this spell again for [A]. If they do, …* » */
+    private const DANCING_GRENADE = 'unl-020-219';
 
     /** `Shipyard Skulker` — une unité sans texte, 3 [M]. */
     private const VANILLA = 'ogn-175-298';
@@ -94,6 +98,66 @@ final class ReplayOnTheChainLiteralReadingTest extends KernelTestCase
         self::assertSame(5, $item->notedMight(0));
         self::assertSame(ZoneId::Trash, $board->findCard('p0:dfb')?->zone());
         self::assertNull($board->suspendedResolution());
+    }
+
+    /**
+     * 411.1 / 419.1.a / 419.3.c — « *Its controller may play this spell again for [A]. If they do, …* » : la porte
+     * entière est inerte, le prix étant celui du jeu ; le Deal s'exécute, aucune question n'est posée au
+     * contrôleur de la cible, et la carte finit au Trash.
+     */
+    public function test_dancing_grenade_deals_two_and_is_never_played_again(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compile(self::DANCING_GRENADE)->effect;
+        self::assertNotNull($effect);
+        self::assertCount(2, $effect->steps, 'le Deal, puis la porte inerte — le Bonus Damage n\'est pas écrit');
+        self::assertSame(ExecutableEffect::DealDamage, $effect->steps[0]->effect);
+        self::assertInstanceOf(InertInstruction::class, $effect->steps[1]->effect);
+        self::assertSame(['play:self:by:controller_of_binding'], $effect->inertInstructions());
+
+        $board = $this->board();
+        $board->player(0)->hand->add(new CardInstance('p0:grenade', self::DANCING_GRENADE, 0, 0, ZoneId::Hand));
+        $board->player(0)->setEnergy(2);
+        $board->player(0)->addPower('fury', 1);
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:there', self::BIG_VANILLA, 1, 1, ZoneId::Battlefield));
+        $board->player(1)->setEnergy(5);
+        $board->player(1)->addPower('fury', 2);
+
+        // 355.10.d.2 — la seule unité du Board : désignée sans question.
+        $this->action()->play($board, 0, 'p0:grenade', $this->base($board));
+        $outcome = $this->action()->resolve($board);
+
+        self::assertSame(2, $board->findCard('p1:there')?->damage(), 'rule 417 : « Deal 2 »');
+        self::assertSame(ZoneId::Trash, $board->findCard('p0:grenade')?->zone(), 'rule 359.3.d');
+        self::assertSame([], $board->chain()->items(), 'rien ne revient sur la Chain');
+        self::assertNull($board->suspendedResolution(), 'rule 419.3.c : aucune question au contrôleur de la cible');
+        self::assertSame(['play:self:by:controller_of_binding'], $outcome->detail['inert_instruction'] ?? null);
+        self::assertSame(5, $board->player(1)->energy(), 'aucun [A] payé');
+    }
+
+    /**
+     * Le verdict : `effects:coverage` classe les deux cartes « exécutables avec une instruction inerte », la
+     * sœur de la ligne des déclencheurs inertes — c'est l'instruction qui est inerte, pas la carte.
+     */
+    public function test_coverage_names_both_cards_as_executable_with_an_inert_instruction(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $measure = static::getContainer()->get(RiftboundEffectsCoverageMeasure::class);
+        \assert($measure instanceof RiftboundEffectsCoverageMeasure);
+        $result = $measure->measure([
+            ['id' => self::DEATH_FROM_BELOW, 'name' => 'Death from Below'],
+            ['id' => self::DANCING_GRENADE, 'name' => 'Dancing Grenade'],
+            ['id' => self::VANILLA, 'name' => 'Shipyard Skulker'],
+        ]);
+
+        self::assertSame([
+            self::DEATH_FROM_BELOW => ['play:self:from:trash'],
+            self::DANCING_GRENADE => ['play:self:by:controller_of_binding'],
+        ], $result['inertInstructions']);
+        self::assertSame(2, $result['totals']['inertInstruction']);
+        self::assertSame(0, $result['totals']['refused']);
     }
 
     /**

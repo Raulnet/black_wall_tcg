@@ -78,6 +78,17 @@ final class ReplayOnTheChainShape
             return self::selfPlay($node['effect']);
         }
 
+        // 383.3.a.3 / 419.3.c — « *may play this spell again FOR [A]. IF THEY DO, …* » : le prix est celui du
+        // jeu, et ce qui suit le « *if they do* » dépend de lui — la porte entière est inerte (`#la-zone-exigee`).
+        if ($kind === 'cost_gated' && is_array($node['then'] ?? null)) {
+            $then = $node['then'];
+            $first = ($then['kind'] ?? null) === 'sequence' && is_array($then['steps'][0] ?? null)
+                ? $then['steps'][0]
+                : $then;
+
+            return self::selfPlay($first);
+        }
+
         return self::selfPlay($node);
     }
 
@@ -94,8 +105,12 @@ final class ReplayOnTheChainShape
             return null;
         }
 
-        if (($node['source'] ?? null) !== null) {
-            return null;
+        // 411.1 — « *ITS CONTROLLER may play this spell again* » (`Dancing Grenade`) : un autre siège peut
+        // être nommé, la carte reste sur la Chain et aucune zone d'où l'on joue ne la porte (419.1.a).
+        $by = $node['source']['role'] ?? null;
+
+        if (is_string($by)) {
+            return 'play:self:by:' . $by;
         }
 
         $zone = $node['fromZone']['zoneId'] ?? null;

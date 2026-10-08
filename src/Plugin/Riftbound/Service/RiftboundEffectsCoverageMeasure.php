@@ -85,7 +85,8 @@ final readonly class RiftboundEffectsCoverageMeasure
      *     refusedCards: array<string, list<string>>,
      *     inert: array<string, array<string, int>>,
      *     inertCards: array<string, list<string>>,
-     *     totals: array{corpus: int, playable: int, effectFree: int, refused: int, inert: int}
+     *     inertInstructions: array<string, list<string>>,
+     *     totals: array{corpus: int, playable: int, effectFree: int, refused: int, inert: int, inertInstruction: int}
      * }
      */
     public function measure(array $cards): array
@@ -96,6 +97,7 @@ final readonly class RiftboundEffectsCoverageMeasure
         $refusedCards = [];
         $inert = [];
         $inertCards = [];
+        $inertInstructions = [];
 
         foreach ($cards as $card) {
             $cardId = (string) ($card['id'] ?? '');
@@ -118,6 +120,14 @@ final readonly class RiftboundEffectsCoverageMeasure
                 if (!in_array($cardId, $inertCards[$case] ?? [], true)) {
                     $inertCards[$case][] = $cardId;
                 }
+            }
+
+            // 419.3.c (task-203) — la sœur du déclencheur inerte, à l'échelle d'une INSTRUCTION
+            // (`CompiledEffect` `#les-instructions-inertes`) : la carte s'exécute, une de ses phrases ne fait rien.
+            $instructions = $compilation->effect?->inertInstructions() ?? [];
+
+            if ($instructions !== []) {
+                $inertInstructions[$cardId] = $instructions;
             }
 
             // 355.3 — une carte MODALE compile un effet ; lequel est une décision de son
@@ -159,12 +169,14 @@ final readonly class RiftboundEffectsCoverageMeasure
             'refusedCards' => $refusedCards,
             'inert' => $inert,
             'inertCards' => $inertCards,
+            'inertInstructions' => $inertInstructions,
             'totals' => [
                 'corpus' => count($cards),
                 'playable' => count($playable),
                 'effectFree' => count($effectFree),
                 'refused' => count($cards) - count($playable) - count($effectFree),
                 'inert' => count(array_unique(array_merge(...array_values($inertCards ?: [[]])))),
+                'inertInstruction' => count($inertInstructions),
             ],
         ];
     }

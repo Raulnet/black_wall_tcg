@@ -32,52 +32,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class PlayEffectShapeTest extends KernelTestCase
 {
     /**
-     * **Les NEUF cartes que le compilateur refuse sur un nœud `play`, et le chantier de chacune.**
-     *
-     * Le détail est celui que `riftbound:effects:coverage` compte, enveloppe comprise : un « *you
-     * may* » **préfixe** le refus intérieur au lieu de le remplacer
-     * ({@see RiftboundEffectCompiler} `#le-detail-de-linterieur`).
-     *
-     * @return iterable<string, array{string, string}>
-     */
-    public static function refusedOnThePlayNode(): iterable
-    {
-        // 359.3 (task-161) — un sort joué en résolution est POSÉ et la résolution extérieure PARQUE
-        // (`PlayCard` `#un-sort-joue-en-resolution`) : les deux `Kai'Sa, Evolutionary` sont ENTRÉES.
-        // 390.3.a (task-168) — `Fizz, Trickster` est ENTRÉE : « *Recycle that spell after you play it* »
-        // est la forme de Kai'Sa, sous la condition que le rang ait joué (`RiftboundEffectCompiler`
-        // `#apres-lavoir-joue`).
-
-        // 424 (task-136) — les QUATRE cartes qui choisissaient « *parmi un lot que `reveal` vient
-        // de montrer* » sont ENTRÉES : l'énumérateur existe, et le refus `play:pool_selection`
-        // reste écrit sans occupant ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection}).
-        // 427.4.a (task-145) — `Reinforce` et `Void Burrower` (sfd-243), dont le `banish` est la
-        // PRISE du lot, sont ENTRÉES : lue dans l'idiome, la liaison a le rang du lot
-        // (`RiftboundEffectCompiler` `#bannir-puis-jouer-dans-un-lot`).
-
-        // 419.1.a — la grammaire n'a enregistré aucune zone et la clause décrit un FILTRE : rien
-        // ne dit où chercher, donc rien ne peut ouvrir la zone.
-        // 419.1.a (task-164) — `Rell, Magnetic` est ENTRÉE : une carte désignée sans zone se cherche
-        // en main (`PlayEffectShape` `#la-main-par-defaut`).
-
-        // 411.1 — « *its controller may play this spell again* » : le champ `source` est LU depuis
-        // la task-94, et c'est le RÔLE qui refuse — `controller_of_binding` désigne un siège que ce
-        // moteur ne résout pas, là où `owner_of_binding` est celui de la carte jouée.
-        yield 'Dancing Grenade' => ['unl-020-219', 'play:source:controller_of_binding'];
-    }
-
-    #[DataProvider('refusedOnThePlayNode')]
-    public function test_the_twelve_cards_refused_on_a_play_node_name_what_they_need(
-        string $cardId,
-        string $expected,
-    ): void {
-        $compilation = $this->compiler()->compile($cardId);
-
-        self::assertFalse($compilation->isExecutable, $cardId);
-        self::assertSame($expected, $compilation->detail, $cardId);
-    }
-
-    /**
      * **Les ONZE cartes qui entrent** — six par la task-88, quatre par la task-94, une par la
      * task-126.
      *
@@ -131,46 +85,27 @@ final class PlayEffectShapeTest extends KernelTestCase
     }
 
     /**
-     * **Les DEUX cartes dont l'effet joue `self` depuis le Trash, et ce qui les retient.**
-     *
-     * C'est l'autre moitié de `#zero-occupant`, et la plus utile : elle nomme, carte par carte, le
-     * travail qui débloquerait la tranche. Aucune n'est refusée pour un **rang** — le bornage « la
-     * dernière instruction » du ⚖️ n°2 n'a donc jamais eu l'occasion de mordre.
-     *
-     * **`Immortal Phoenix` (ogn-037-298) a QUITTÉ cette liste à la task-126**, et son histoire est
-     * celle du grain d'un refus : celle que la 383.2.c.1 cite en exemple et que le ⚖️ n°4 de la
-     * task-65 (« le Trash ÉCOUTE ») visait a changé de camp quatre fois — le **sujet** de son
-     * déclenchement (un trou de grammaire, pas de zone), le `event_qualifier` de la task-71, la
-     * **charge utile** de la task-98, puis le coût **composite** de son « you may ». Elle compile
-     * aujourd'hui, et figure parmi les entrantes ci-dessus. Ouvrir le Trash aux écoutes n'aurait
-     * fait écouter personne à aucun de ces quatre moments.
+     * **Les DEUX sorts qui s'ordonnent de se jouer pendant qu'ils résolvent** — sortis des refus par la
+     * task-203 (lecture A, ADR 0129). Le refus de `Dancing Grenade` (`play:source:controller_of_binding`, le
+     * dernier nœud `play` refusé du corpus) et celui de `Death from Below` (le look-back de sa Might) sont
+     * levés : la carte est sur la Chain quand l'instruction s'exécute (359.3.d), rien n'est éligible (419.3.c),
+     * et le `play` est compilé en instruction INERTE (`ReplayOnTheChainShape` `#la-zone-exigee`).
      *
      * @return iterable<string, array{string, string}>
      */
-    public static function selfPlaysFromTrash(): iterable
+    public static function spellsThatPlayThemselves(): iterable
     {
-        // **Task-122** : le refus a cessé d'être un mot de FORME et nomme son chantier — un coût
-        // ALTERNATIF sous `[Legion]` (829.1.c.1, 812.1.c). La carte n'a pas bougé.
-        // **Task-179** : `Undying Legion` a quitté cette liste (`OptionalPlayShape` `#legion-depuis-le-trash`).
-        // Task-84 : son refus DIT désormais ce qui manque. « *if it **had** 3 [M] or less* » lit la
-        // Might d'un objet **lié** — un *look-back* —, et `lastObservedMight` (schéma 1.19) ne peut
-        // pas y répondre : `CardInstance::moveTo()` le remet à `null` au changement de zone
-        // (124.1 / 709), c'est-à-dire sur la transition même que le `kill` provoque. Ce qui
-        // débloquerait la carte est un INSTANTANÉ pris au moment du fait
-        // (`ComparisonConditionShape` `#le-look-back-na-pas-de-memoire`).
-        yield 'Death from Below' => ['unl-186-219', 'conditional:comparison:stat:might:target_binding'];
+        yield 'Dancing Grenade' => ['unl-020-219', 'play:self:by:controller_of_binding'];
+        yield 'Death from Below' => ['unl-186-219', 'play:self:from:trash'];
     }
 
-    #[DataProvider('selfPlaysFromTrash')]
-    public function test_a_self_replay_is_held_by_something_other_than_its_play_node(
-        string $cardId,
-        string $expected,
-    ): void {
+    #[DataProvider('spellsThatPlayThemselves')]
+    public function test_a_spell_that_plays_itself_compiles_its_play_as_inert(string $cardId, string $inert): void
+    {
         $compilation = $this->compiler()->compile($cardId);
 
-        self::assertFalse($compilation->isExecutable, $cardId);
-        self::assertSame($expected, $compilation->detail, $cardId);
-        self::assertStringStartsNotWith('play', (string) $compilation->detail, 'le nœud `play` n’est pas atteint');
+        self::assertTrue($compilation->isExecutable, sprintf('%s : %s', $cardId, (string) $compilation->detail));
+        self::assertSame([$inert], $compilation->effect?->inertInstructions(), $cardId);
     }
 
     private function compiler(): RiftboundEffectCompiler

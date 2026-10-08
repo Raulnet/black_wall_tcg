@@ -129,18 +129,19 @@ final class RiftboundReportEffectCoverageCommand extends Command
      */
     private function render(SymfonyStyle $io, array $measure, mixed $refusal): string
     {
-        /** @var array{corpus: int, playable: int, effectFree: int, refused: int, inert: int} $totals */
+        /** @var array{corpus: int, playable: int, effectFree: int, refused: int, inert: int, inertInstruction: int} $totals */
         $totals = $measure['totals'];
 
         $io->title('Couverture des effets');
         $io->text(sprintf(
             '%d cartes du corpus : <info>%d jouables avec effet</info>, %d exécutables sans effet, %d refusées'
-            . ' — dont %d exécutables parce qu’un déclencheur est inerte.',
+            . ' — dont %d exécutables parce qu’un déclencheur est inerte, %d exécutables avec une instruction inerte.',
             $totals['corpus'],
             $totals['playable'],
             $totals['effectFree'],
             $totals['refused'],
             $totals['inert'],
+            $totals['inertInstruction'],
         ));
 
         /** @var list<array{id: string, status: string, rule: string|null}> $effects */
@@ -169,6 +170,7 @@ final class RiftboundReportEffectCoverageCommand extends Command
         $io->table(['motif', 'cartes', 'en tête'], $rows);
 
         $this->renderInert($io, $measure);
+        $this->renderInertInstructions($io, $measure);
 
         if (is_string($refusal)) {
             $this->renderOneRefusal($io, $measure, $refusal);
@@ -206,6 +208,31 @@ final class RiftboundReportEffectCoverageCommand extends Command
             $rows[] = [$case, array_sum($events), $this->headOf($events)];
         }
         $io->table(['cas', 'capacités', 'en tête'], $rows);
+    }
+
+    /**
+     * **Les instructions inertes** (task-203) — la sœur du tableau du dessus, à l'échelle d'une INSTRUCTION :
+     * la carte s'exécute, et une de ses phrases ne fait rien par la lecture que la règle impose
+     * (`InertInstruction` `#la-lecture-litterale`). Le verdict dit que c'est l'instruction qui est inerte, pas
+     * la carte ; une errata qui rouvrirait la lecture ferait sortir la carte de cette ligne.
+     *
+     * @param array<string, mixed> $measure
+     */
+    private function renderInertInstructions(SymfonyStyle $io, array $measure): void
+    {
+        /** @var array<string, list<string>> $instructions */
+        $instructions = $measure['inertInstructions'];
+
+        if ($instructions === []) {
+            return;
+        }
+
+        $io->section('Les cartes exécutables avec une instruction inerte — à relire à chaque révision du règlement');
+        $rows = [];
+        foreach ($instructions as $cardId => $inert) {
+            $rows[] = [$cardId, implode(', ', $inert)];
+        }
+        $io->table(['cardId', 'instruction inerte'], $rows);
     }
 
     /**
@@ -270,6 +297,8 @@ final class RiftboundReportEffectCoverageCommand extends Command
             // Même raison que `refusals` : ce sont des comptes, et ils doivent être relus par qui
             // livre un émetteur — un `no_producer` qui gagne un producteur referme des cartes.
             'inert' => $measure['inert'],
+            // task-203 — les cartes qui s'exécutent avec une instruction inerte, par leur nom (deux au corpus).
+            'inertInstructions' => $measure['inertInstructions'],
         ], \JSON_PRETTY_PRINT | \JSON_UNESCAPED_UNICODE));
     }
 }

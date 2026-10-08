@@ -191,10 +191,8 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
             'unl-139-219' => 'reveal.from:hand:owner:chosen_opponent',
             // 371.1 / 371.2.b — un Replacement optionnel au site de création d'un token.
             'unl-086-219' => 'replacement:card_played',
-            // `Death from Below` est sortie de cette liste par la task-203 (lecture A, ADR 0129) :
-            // `ReplayOnTheChainLiteralReadingTest`.
-            // 359.3.d / 419.1.a — le sort rejoué alors qu'il est encore sur la Chain.
-            'unl-020-219' => 'play:source:controller_of_binding',
+            // `Death from Below` et `Dancing Grenade` sont sorties de cette liste par la task-203 (lecture A,
+            // ADR 0129) : `ReplayOnTheChainLiteralReadingTest`.
             'unl-168-219' => 'cost_modifier:condition:unrecorded',
             'unl-182-219' => 'additional_cost:repeat:instances',
             'unl-146-219' => 'grant_keyword:repeat',
