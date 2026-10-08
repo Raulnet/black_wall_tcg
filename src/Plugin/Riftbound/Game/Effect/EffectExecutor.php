@@ -412,6 +412,14 @@ final readonly class EffectExecutor
             // `moveToChosenLocation()` exécute celui de la 449.1. Cette boucle ne fait que
             // s'arrêter.
             if ($step->effect instanceof CostGatedInstruction) {
+                // 359.3.d (task-201) — `CostGatedInstruction` `#une-porte-gardee` : la condition fausse, rien à
+                // demander, l'instruction est ignorée.
+                if ($step->effect->guard !== null
+                    && !$step->effect->guard->isSatisfiedBy($game, $seatIndex, null, $facts)
+                ) {
+                    continue;
+                }
+
                 // 383.3.b (task-198) — un coût OBLIGATOIRE qui désigne se paie en passant, sans
                 // question ({@see CostGatedInstruction} `#le-cout-impose`).
                 if ($step->effect->mandatory) {

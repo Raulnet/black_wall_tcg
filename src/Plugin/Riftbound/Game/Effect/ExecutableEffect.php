@@ -1140,7 +1140,10 @@ enum ExecutableEffect: string implements CompiledInstruction
         // Les trois s'exécutent une fois par siège, dans l'ordre du tour (303.2.a), et aucun des
         // trois ne pose de question — le channel n'en a jamais eu, la pioche non plus (413.1), et
         // la défausse d'une main entière n'en laisse aucune (422.1.a).
-        return $this === self::Channel || $this === self::Discard || $this === self::Draw;
+        // 429.1 / 190.6.c (task-201) — « *the attacker and defender each [Add] [1]* » (`Threshold of the
+        // Gray`) : le Rune Pool de CHAQUE joueur — les deux seuls joueurs d'un Combat en Duel —, aucune
+        // question non plus.
+        return $this === self::Channel || $this === self::Discard || $this === self::Draw || $this === self::AddResource;
     }
 
     /**

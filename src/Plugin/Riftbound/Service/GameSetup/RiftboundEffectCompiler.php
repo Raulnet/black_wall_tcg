@@ -2921,6 +2921,14 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 809.1.c / 190.6 (task-201) — « *Players ignore [Deflect] while paying for spells and abilities
+            // choosing something here* » ({@see IgnoreDeflectHereShape}) : jeté ici, relu par `RiftboundDeflectCost`.
+            if (IgnoreDeflectHereShape::isIgnoredDeflect($ability)) {
+                IgnoreDeflectHereShape::assertReadable($ability);
+
+                return null;
+            }
+
             // 437.1.b / 364.3.a (task-194) — « *While you control 7 or more runes, prevent all damage that
             // enemy spells and abilities would deal to me* » ({@see SpellDamagePreventionShape}) : jeté ici,
             // relu par `DamagePrevention` `#le-prevent-permanent` à chaque dégât.
@@ -13323,6 +13331,20 @@ final readonly class RiftboundEffectCompiler
         // refusé par son nom — `branch()` ne s'arrête devant rien, et une porte de coût y LEVAIT
         // (`Protective Sands`, trouvé par la paire `Renekton Nexus` / `Garen Proving Grounds`).
         $hoisted = $else === [] && count($then) === 1 && $then[0]->isOptional();
+
+        // <a id="la-porte-dune-branche"></a>
+        // 359.3.d / 383.3.a.3 (task-201) — « *When you conquer here, if you control 4 or fewer runes, you may
+        // pay [1] to draw 1* » (`Protective Sands`) : une branche qui n'est QU'UNE porte de coût sur des
+        // ressources devient la porte elle-même, gardée par la condition (`CostGatedInstruction`
+        // `#une-porte-gardee`). La condition ne lit aucun objet désigné : un sujet garde le refus.
+        $gate = $then[0]->effect ?? null;
+
+        if ($else === [] && count($then) === 1 && $gate instanceof CostGatedInstruction && $subjectStep === null
+            && !$gate->mandatory && !$gate->punitive && $gate->designates === null && !$gate->declaresTarget
+            && $then[0]->requirement === null && !$this->asksTheSource($node['condition'] ?? null)
+        ) {
+            return new EffectStep($gate->guardedBy($predicate), byPlayerOfEvent: $then[0]->byPlayerOfEvent);
+        }
 
         foreach ($hoisted ? [] : [...$then, ...$else] as $nested) {
             if ($nested->isOptional() || $nested->effect instanceof CostGatedInstruction) {

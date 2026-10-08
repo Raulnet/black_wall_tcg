@@ -15,11 +15,14 @@ use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
+use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundDeflectCost;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -38,6 +41,18 @@ final class VendettaBattlefieldsTest extends KernelTestCase
     private const SANDSWEPT_TOMB = 'ven-164-166';
 
     private const STARGAZER = 'ven-098-166';
+
+    private const HEISHO = 'ven-158-166';
+
+    private const PROTECTIVE_SANDS = 'ven-162-166';
+
+    private const THRESHOLD_OF_THE_GRAY = 'ven-166-166';
+
+    /** Une unité à `[Deflect]` imprimé. */
+    private const DEFLECT_UNIT = 'ogn-013-298';
+
+    /** Une rune. */
+    private const RUNE = 'ogn-126-298';
 
     /** Une carte à `[Reaction]` imprimé. */
     private const REACTION_CARD = 'ogn-033-298';
@@ -176,6 +191,75 @@ final class VendettaBattlefieldsTest extends KernelTestCase
         self::assertSame(1, $either($here, true), 'rule 356.4 : « [1] or [A] less », tranché au paiement');
         self::assertSame(0, $either($here, false), 'rule 827.1.c.3 : l’[Empower] seulement');
         self::assertSame(0, $either($base, true), 'rule 190.6 : « here »');
+    }
+
+    /** 464.1 / 429.1 / 190.6.c — « *When combat starts here, the attacker and defender each [Add] [1]* ». */
+    public function test_threshold_of_the_gray_adds_one_energy_to_each_player_when_combat_starts_there(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::THRESHOLD_OF_THE_GRAY)->isExecutable, 'rule 429.1 : chacun [Add]');
+
+        $board = $this->board(self::THRESHOLD_OF_THE_GRAY);
+        $board->battlefieldAt(0)->setController(1);
+        $board->emit(new EmittedEvent(GameEvent::CombatOpened, 0, 'bf:1', []));
+        self::assertNotContains(self::THRESHOLD_OF_THE_GRAY, $this->heard($board), 'rule 190.6 : « here » — un Combat ailleurs ne compte pas');
+
+        $board->emit(new EmittedEvent(GameEvent::CombatOpened, 0, 'bf:0', []));
+        self::assertContains(self::THRESHOLD_OF_THE_GRAY, $this->heard($board), 'rule 464.1 : le Combat s’ouvre ici');
+
+        $effect = $this->compiler()->compileAbility(self::THRESHOLD_OF_THE_GRAY, 0)->effect;
+        self::assertNotNull($effect);
+        $board->pushChainItem(new ChainItem('bf:0', 1, ChainItemKind::Ability, ChainItemStatus::Finalized, sourceAbilityIndex: 0));
+        $this->service(PlayCard::class)->resolveTopItem($board, $effect);
+
+        self::assertSame([1, 1], [$board->player(0)->energy(), $board->player(1)->energy()], 'rule 429.1 : un [1] dans chaque Rune Pool');
+    }
+
+    /** 383.4.c / 359.3.d / 383.3.a.3 — la porte de coût ne se pose que si la condition tient. */
+    public function test_protective_sands_asks_to_pay_one_only_while_its_controller_has_four_runes_or_fewer(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::PROTECTIVE_SANDS)->isExecutable, 'rule 359.3.d : la porte gardée se lit');
+
+        $effect = $this->compiler()->compileAbility(self::PROTECTIVE_SANDS, 0)->effect;
+        self::assertNotNull($effect);
+
+        foreach ([[4, true], [5, false]] as [$runes, $asks]) {
+            $board = $this->board(self::PROTECTIVE_SANDS);
+            $board->battlefieldAt(0)->setController(0);
+
+            for ($i = 0; $i < $runes; ++$i) {
+                $board->player(0)->base->add(new CardInstance('p0:rune' . $i, self::RUNE, 0, 0, ZoneId::Base));
+            }
+
+            $board->pushChainItem(new ChainItem('bf:0', 0, ChainItemKind::Ability, ChainItemStatus::Finalized, sourceAbilityIndex: 0));
+            $this->service(PlayCard::class)->resolveTopItem($board, $effect);
+
+            self::assertSame($asks, $board->suspendedResolution() !== null, sprintf('rule 359.3.d : %d runes', $runes));
+        }
+    }
+
+    /** 809.1.c / 190.6 — « *Players ignore [Deflect] while paying for spells and abilities choosing something here* ». */
+    public function test_heisho_lets_every_player_ignore_deflect_on_objects_there(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::HEISHO)->isExecutable, 'rule 809.1.c : la passive se lit');
+
+        $board = $this->board(self::HEISHO);
+        $here = new CardInstance('p1:here', self::DEFLECT_UNIT, 1, 1, ZoneId::BattlefieldZone);
+        $there = new CardInstance('p1:there', self::DEFLECT_UNIT, 1, 1, ZoneId::BattlefieldZone);
+        $board->battlefieldAt(0)->units->add($here);
+        $board->battlefieldAt(1)->units->add($there);
+        $deflect = $this->service(RiftboundDeflectCost::class);
+
+        self::assertSame(0, $deflect->valueOf($board, 0, $here), 'rule 809.1.c : ici, [Deflect] est ignoré');
+        self::assertGreaterThan(0, $deflect->valueOf($board, 0, $there), 'rule 190.6 : « here » seulement');
+    }
+
+    /** @return list<string> */
+    private function heard(Boardgame $board): array
+    {
+        return array_column($this->service(RiftboundTriggerDetector::class)->detect($board), 'cardId');
     }
 
     private function board(string $battlefield): Boardgame

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 
 /**
@@ -134,6 +135,15 @@ final readonly class CostGatedInstruction implements CompiledInstruction
          * @var list<EffectStep>
          */
         public array $otherwise = [],
+        /**
+         * <a id="une-porte-gardee"></a>
+         * **359.3.d / 383.3.a.3 (task-201) — « *if you control 4 or fewer runes, you may pay [1] to draw 1* »**
+         * (`Protective Sands`) : la condition d'un `conditional` dont la SEULE branche est cette porte. Elle
+         * se relit à la résolution, au rang de la porte : fausse, l'instruction est ignorée sans question
+         * (une question sans issue ne se pose pas, la stance de `#le-you-may-dune-branche`) ; vraie, la porte
+         * s'arrête comme les autres. `null` partout ailleurs.
+         */
+        public ?BoardPredicate $guard = null,
     ) {
         if ($mandatory && ($designates === null || $punitive || $chosenAmount)) {
             throw new \LogicException('Rule 383.3.b: only a designating cost is paid without a question.');
@@ -170,6 +180,22 @@ final readonly class CostGatedInstruction implements CompiledInstruction
     public function rule(): string
     {
         return '383.3.a.3';
+    }
+
+    /** `#une-porte-gardee` — cette porte, sous la condition d'une branche. */
+    public function guardedBy(BoardPredicate $guard): self
+    {
+        if ($this->guard !== null || $this->mandatory || $this->punitive || $this->designates !== null) {
+            throw new \LogicException('Rule 359.3.d: only an unguarded question on resources is guarded by a branch.');
+        }
+
+        return new self(
+            $this->cost,
+            $this->then,
+            chosenAmount: $this->chosenAmount,
+            otherwise: $this->otherwise,
+            guard: $guard,
+        );
     }
 
     /**

@@ -106,6 +106,12 @@ final readonly class RiftboundDeflectCost
             return 0;
         }
 
+        // `IgnoreDeflectHereShape` `#ignorer-ici` (task-201) — l'objet choisi est À un lieu dont une passive fait
+        // ignorer `[Deflect]` à tout joueur (`Heisho, Shell of the World`).
+        if ($this->ignoredHere($board, $card)) {
+            return 0;
+        }
+
         // ⚖️ n°2 de la task-91 (option A) — la valeur **RÉSOLUE**, imprimé et accords confondus
         // (809.2), lue par le seul lecteur qui sache les sommer (`LayersResolver`
         // `#huit-sources`). Un item de la Chain (355.9.a.2) n'est à aucune Location du Board, donc
@@ -136,6 +142,27 @@ final readonly class RiftboundDeflectCost
 
             foreach ($steps as $step) {
                 if (is_array($step) && self::isIgnoredWhilePaying($step)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * `IgnoreDeflectHereShape` `#ignorer-ici` (task-201) — l'objet est-il à un Battlefield dont le carton fait
+     * ignorer `[Deflect]` ? Relu à chaque paiement (363) : rien n'est stocké.
+     */
+    private function ignoredHere(Boardgame $board, CardInstance $card): bool
+    {
+        foreach ($board->battlefields() as $battlefield) {
+            if (!$battlefield->units->contains($card->instanceId)) {
+                continue;
+            }
+
+            foreach ($this->ast?->read($battlefield->card->cardId)['abilities'] ?? [] as $ability) {
+                if (is_array($ability) && IgnoreDeflectHereShape::isIgnoredDeflect($ability)) {
                     return true;
                 }
             }
