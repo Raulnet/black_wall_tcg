@@ -260,6 +260,12 @@ désigne, sa carte est une cible de l'item (zone publique), et la porte `CostGat
 passant par la boucle d'`EffectExecutor` ; le `then` ne suit que si la carte est encore au Trash (359.3.e.6). Écart : la
 383.3.b.1 le paierait à la finalisation, ce moteur à la résolution sur la cible choisie à l'étape 2. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
 
+<a id="une-porte-gardee"></a>
+**« *IF YOU CONTROL 4 OR FEWER RUNES, YOU MAY PAY [1] TO DRAW 1* » EST UNE PORTE GARDÉE** (359.3.d, 383.3.a.3, 383.4.c,
+task-201 — `Protective Sands`). Une branche qui n'est qu'une porte de coût sur des ressources devient la porte, sa
+condition portée en `CostGatedInstruction::$guard` (`RiftboundEffectCompiler` `#la-porte-dune-branche`) et relue au rang de
+la porte : fausse, aucune question. Mesure : [task-201](../../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#mesures).
+
 <a id="sinon"></a>
 **« *YOU MAY PAY [A]. IF YOU DO, … OTHERWISE, COUNTER IT* » : DÉCLINER EXÉCUTE LA BRANCHE** (383.3.a.3, 425, task-200 —
 `Rebuttal`). `CostGatedInstruction::$otherwise`, exécutée par `EffectExecutor::performDeclinedGate()` quand le

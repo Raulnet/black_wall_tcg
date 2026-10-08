@@ -852,3 +852,11 @@ trash_permission`, son coût imprimé), donc le menu contextuel d'une carte du T
 rien ne dit au joueur QUI ouvre son Trash ni que le prix est l'imprimé, et l'écran n'a pas été rejoué sur une partie
 qui pose la carte ([task-202](../../../../docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md#ecarts-202)).
 Remontée consignée, zéro ligne de JS.
+
+<a id="le-prix-dun-lieu-a-lecran"></a>
+**Le prix d'une carte sous un lieu qui la taxe ou la remise ne dit pas pourquoi** (356.3, 356.4, 206.1 — `Mystic Vortex`,
+`Sandswept Tomb`, `Piltovan Forge`, `Risen Altar`) : l'offre sert le prix déjà modifié, sans sa source ; `Sandswept Tomb`
+ne remise qu'au paiement (les cibles de l'item), donc la carte en main s'affiche au prix plein et se paie moins cher, et la
+remise « *[1] or [A]* » d'un `[Empower]` sous `Risen Altar` arrive par le `eitherDiscount` du coût d'activation, que
+l'écran n'a pas été rejoué à montrer ([task-201](../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#ecarts-201)).
+Remontée consignée, zéro ligne de JS.

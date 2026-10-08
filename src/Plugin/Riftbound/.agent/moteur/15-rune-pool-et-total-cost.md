@@ -266,8 +266,14 @@ celui qu'une carte écrit) est remisé avant les remises du total, par chaque so
 <a id="le-carton-dun-lieu"></a>
 **LE CARTON D'UN BATTLEFIELD CONTRÔLÉ EST UNE SOURCE DE COÛT DE SON CONTRÔLEUR** (199.1, 190.6.a, 190.6.d, task-171 —
 `Marai Spire`, `Ornn's Forge`). `CostResolver` le balaie avec les objets des deux Boards et lit « *friendly* » sur le
-contrôleur du LIEU (`#le-carton-dun-lieu`), jamais sur l'instance (son propriétaire) ; un lieu sans contrôleur n'est pas
-balayé. Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
+contrôleur du LIEU (`#le-carton-dun-lieu`), jamais sur l'instance (son propriétaire). Un lieu sans contrôleur est balayé
+pour ce qui ne nomme pas « *you* » (`#le-lieu-sans-controleur`). Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
+
+<a id="le-lieu-sans-controleur"></a>
+**UN LIEU SANS CONTRÔLEUR TAXE ET REMISE TOUT JOUEUR, SAUF CE QUI NOMME « *YOU* »** (190.6.b, 190.6.d, task-201 —
+`Mystic Vortex`, `Sandswept Tomb`). Le carton d'un Battlefield non contrôlé est balayé par `CostResolver`
+(`#le-lieu-sans-controleur`) ; une remise qui nomme un camp, un premier du tour, un compte ou une activation y est
+ignorée — « *you* » n'y désigne personne. Mesure : [task-201](../../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#mesures).
 
 <a id="un-seul-mot-clef"></a>
 **« *FRIENDLY [REPEAT] COSTS COST [1] LESS* » EST LA REMISE DE COMPOSANTE BORNÉE À UN MOT-CLEF** (356.4.c, 820.1.c.1,
@@ -312,6 +318,38 @@ texte, comme la remise « *[1] or [A]* ». Une addition (356.2) se distribue sur
 `Platewyrm Egg`). L'offre (`RiftboundActivatedAdds::insteadOf()`, la source passée par `RiftboundBaseView`) et la
 résolution (le montant conditionnel `#fusionner`, `readsSource`) lisent le même statut de la même source ; sans source,
 rien n'est offert. Mesure : [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
+
+<a id="un-mot-clef-porte"></a>
+**« *CARDS WITH [REACTION] COST [A] MORE* », « *SPELLS WITH [FLOW] … COST [2] LESS* » LISENT UN MOT-CLEF PORTÉ** (356.3,
+356.4, 811.6, 819.1.b, 822.1.b, 829.1.b, task-201 — `Mystic Vortex`, `Stargazer`). `CostModifier::$carriesKeyword` :
+`[Reaction]` imprimé, ou donné par la règle (jouée face cachée, `[Quick-Draw]`, `[Ambush]`) ; `[Flow]` imprimé seul
+(`CostResolver` `#porter-un-mot-clef`). « *you play from your trash* » est l'origine `PlayOriginRequirement::FromTrash`
+(CardAst 2.176, [ADR 0128](../../../../../docs/adr/0128-cardast-2-176-la-zone-d-ou-une-carte-remisee-est-jouee.md)).
+Mesure : [task-201](../../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#mesures).
+
+<a id="selon-ses-cibles"></a>
+**« *EACH SPELL THAT CHOOSES ONE OR MORE UNITS HERE THAT ARE FRIENDLY TO IT COSTS [A] LESS* » LIT LES CIBLES DE L'ITEM**
+(355.9, 356.4, 359.3.f.4, task-201 — `Sandswept Tomb`). `CostModifier::$choosesOneOf` : une cible choisie à l'étape 2,
+amie du joueur qui joue, au lieu de la source ; sans item, rien n'est choisi et l'offre chiffre au plus cher. Mesure :
+[task-201](../../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#mesures).
+
+<a id="les-remises-dactivation"></a>
+**UNE REMISE D'ACTIVATION NE TOUCHE QU'UNE CAPACITÉ, UNE REMISE DE CARTE JOUÉE QU'UNE CARTE** (206.1, 356.4.a, 827.1.c.3,
+task-201 — `Piltovan Forge`, `Risen Altar`). `CostModifier::$onActivationCost` décrit la SOURCE de la capacité (« *friendly
+gear* », « *your units here* ») et seul `CostResolver::totalForAbility()` la balaie (`#les-remises-dactivation`) ;
+« *[Empower] costs* » se borne à l'`[Empower]` (sa restriction `not_empowered`), « *the first … each turn* » au registre
+`ability_activated`. Mesure : [task-201](../../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#mesures).
+
+<a id="ignorer-deflect-ici"></a>
+**« *PLAYERS IGNORE [DEFLECT] WHILE PAYING FOR SPELLS AND ABILITIES CHOOSING SOMETHING HERE* » EST UN FAIT DU LIEU**
+(809.1.c, 356.2.a.2, 190.6, task-201 — `Heisho, Shell of the World`). `IgnoreDeflectHereShape` laisse passer la passive ;
+`RiftboundDeflectCost` `#ignorer-ici` la relit pour tout objet choisi À ce lieu, pour tout joueur, contrôlé ou non. Mesure :
+[task-201](../../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#mesures).
+
+<a id="chacun-ajoute"></a>
+**« *THE ATTACKER AND DEFENDER EACH [ADD] [1]* » EST UN [ADD] PAR SIÈGE** (429.1, 464.1, 190.6.c, task-201 — `Threshold of
+the Gray`). `ExecutableEffect::AddResource` est accompli par chaque siège (`performedByEachSeat()`) : les deux joueurs d'un
+Combat en Duel, dans l'ordre du tour. Mesure : [task-201](../../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#mesures).
 
 <a id="ignorer-deflect-en-payant"></a>
 **« *IGNORE [DEFLECT] WHILE PAYING THIS SPELL'S COST* » EST UN FAIT DU COÛT** (809.1.c, 356.2.a.2, task-196 — `Decree
