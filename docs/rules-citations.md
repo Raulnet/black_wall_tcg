@@ -8,9 +8,9 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 53 764 |
+| Citations retenues | 53 780 |
 | — structurelles | 5 659 |
-| — documentaires | 34 193 |
+| — documentaires | 34 209 |
 | — historiques | 13 912 |
 | Règles distinctes citées | 1 701 |
 | Fichiers citants | 1 364 |
@@ -26,17 +26,17 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | docs | 15 557 |
 | src/Plugin/Riftbound | 26 081 |
 | tests/Api | 1 739 |
-| tests/Plugin/Riftbound | 10 316 |
+| tests/Plugin/Riftbound | 10 332 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 53 764.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 53 780.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 23 514 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 23 526 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 550 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 2 926 | une date `AAAA-MM-JJ` |
+| date | 2 941 | une date `AAAA-MM-JJ` |
 | millier | 2 908 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 2 676 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
@@ -405,7 +405,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 187.9 | — | 29 | 3 | 23 | 3 | `tests/Plugin/Riftbound/Service/GameSetup/UnleashedRanksHundredFortyFourToHundredSixtyThreeTest.php`,… |
 | 187.10 | — | 4 | 0 | 4 | 0 | `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php`, `docs/CARDAST.md`, `tests/Plugin/Riftbound/Ast/SemanticCompletenessTest.php` |
 | 187.11 | — | 8 | 3 | 0 | 5 | `docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md`, `tests/Plugin/Riftbound/Command/RiftboundDiscoverKeywordsCommandTest.php`,… |
-| 188 | Control | 8 | 0 | 4 | 4 | `docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md`,… |
+| 188 | Control | 24 | 0 | 20 | 4 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`,… |
 | 189 | Control | 132 | 21 | 87 | 24 | `tests/Plugin/Riftbound/Game/Effect/EffectExecutorTest.php`, `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`,… |
 | 190 | Battlefields | 33 | 0 | 10 | 23 | `docs/tasks/task-191-le-reliquat-d-unl-1-les-liaisons-entre-pas-et-les-couts.md`,… |
 | 190.1 | Control | 3 | 0 | 0 | 3 | `docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md` |
