@@ -312,7 +312,7 @@ final class VendettaRanksTwoToTwentyNineTest extends KernelTestCase
 
         $compilation = $this->compiler()->compile(self::ENDLESS_RICHES);
         self::assertFalse($compilation->isExecutable);
-        self::assertSame('banish:determiner:all', $compilation->detail);
+        self::assertSame('static:optional:from:trash', $compilation->detail);
     }
 
     private function board(): Boardgame

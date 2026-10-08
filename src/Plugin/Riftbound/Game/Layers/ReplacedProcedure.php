@@ -13,8 +13,8 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * ```
  *
  * Une valeur par procédure dont le moteur possède le site, et pas une de plus : la tâche de la Channel Phase
- * (315.3.b, `RiftboundTurnEngine`) et le Score d'un Conquer ou d'un Hold (468.1 / 471.2, `ScoreHolds` et
- * `CombatProcess`). Une autre procédure remplacée garde le refus de sa carte, sous le nom de l'événement
+ * (315.3.b, `RiftboundTurnEngine`), le Score d'un Conquer ou d'un Hold (468.1 / 471.2, `ScoreHolds` et
+ * `CombatProcess`) et la Draw Phase sautée (315.4 / 443, `RiftboundTurnEngine`, task-202). Une autre procédure remplacée garde le refus de sa carte, sous le nom de l'événement
  * qu'elle regarde.
  */
 enum ReplacedProcedure: string
@@ -25,11 +25,19 @@ enum ReplacedProcedure: string
     /** 468.1 / 471.2 — scorer 1 point d'un Conquer ou d'un Hold : le point devient une pioche. */
     case ScoreFromConquerOrHold = 'score_from_conquer_or_hold';
 
+    /**
+     * 315.4 / 443.1 (task-202) — la Draw Phase du joueur, remplacée par RIEN (443.2 : « *Skipped … replaced with
+     * nothing* ») : la tâche 315.4.b n'est pas accomplie, et rien de ce qui se déclencherait dessus ne se
+     * déclenche (443.2.a). `$amount` vaut 0.
+     */
+    case DrawPhase = 'draw_phase';
+
     public function rule(): string
     {
         return match ($this) {
             self::ChannelRunes => '315.3.b',
             self::ScoreFromConquerOrHold => '468.1',
+            self::DrawPhase => '443.2',
         };
     }
 }

@@ -10208,15 +10208,57 @@ final readonly class RiftboundEffectCompiler
     private static function banishedFromZone(array $node): ?TargetZone
     {
         $from = $node['fromZone'] ?? null;
+        $zone = is_array($from) ? TargetZone::tryFrom(is_string($from['zoneId'] ?? null) ? $from['zoneId'] : '') : null;
 
-        if (!is_array($from) || ($from['zoneId'] ?? null) !== TargetZone::Trash->value
+        // 108.7 (task-202) — la MAIN du contrôleur, pour la seule population entière (`#toute-la-zone`) :
+        // « *banish your hand* » ne désigne personne, donc la main privée (108.7) n'ouvre aucune question.
+        $hand = $zone === TargetZone::Hand && ($node['target']['wholeZone'] ?? null) === true;
+
+        if (!is_array($from) || ($zone !== TargetZone::Trash && !$hand)
             || !is_array($from['owner'] ?? null) || ($from['owner']['role'] ?? null) !== self::CONTROLLER_ROLE
             || ($from['location'] ?? null) !== null
         ) {
             return null;
         }
 
-        return TargetZone::Trash;
+        return $zone;
+    }
+
+    /**
+     * <a id="toute-la-zone"></a>
+     * **427.1 / 427.5 — « *Banish your hand and trash* »** (task-202, `Endless Riches`) : la grammaire écrit le
+     * déterminant `all` sans aucun filtre et la zone d'origine (`fromZone`, la main ou le Trash du
+     * contrôleur). C'est la population ENTIÈRE de la zone, ce que le `each` de la 355.10.d décrit déjà quand son
+     * filtre est vide : le nœud est relu comme tel, marqué `wholeZone` (la main n'est lue que sous cette marque,
+     * `#bannir-depuis-une-zone`). Toute autre forme `all` (un filtre, un nombre, sans zone) reste telle quelle
+     * et garde son refus `banish:determiner:all`.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array<string, mixed>
+     */
+    private static function wholeZoneAsEach(array $node): array
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        if (($target['determiner'] ?? null) !== 'all' || ($target['quantity'] ?? null) !== null
+            || ($target['zone'] ?? null) !== null || ($target['reference'] ?? null) !== null
+            || !is_array($node['fromZone'] ?? null)
+        ) {
+            return $node;
+        }
+
+        foreach ($filter as $value) {
+            if ($value !== null && $value !== []) {
+                return $node;
+            }
+        }
+
+        $node['target']['determiner'] = self::EACH_DETERMINER;
+        $node['target']['wholeZone'] = true;
+
+        return $node;
     }
 
     /**
@@ -16781,6 +16823,10 @@ final readonly class RiftboundEffectCompiler
         if ($splits) {
             $node = $this->splitAsUpTo($node);
         }
+
+        // 427.1 / 427.5 (task-202) — « *banish your hand and trash* » : TOUTE la population d'une zone
+        // (`#toute-la-zone`), relue comme le `each` de la 355.10.d sans filtre.
+        $node = $effect === ExecutableEffect::Banish ? self::wholeZoneAsEach($node) : $node;
 
         // <a id="changer-de-zone"></a>
         // 108 / 124 — la FORME d'un changement de zone par instruction, lue avant tout le reste

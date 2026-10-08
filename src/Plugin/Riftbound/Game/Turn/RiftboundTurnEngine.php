@@ -418,12 +418,30 @@ final readonly class RiftboundTurnEngine
             TurnTaskId::AwakenReady => ['readied' => $this->readyAll->controlledBy($game, $turnPlayer)],
             TurnTaskId::BeginningHold => ['held' => $this->scoreHolds->forTurnPlayer($game)],
             TurnTaskId::ChannelRunes => $this->channelPhase($game, $turnPlayer),
-            TurnTaskId::DrawCard => $this->turnDraw->forTurnPlayer($game),
+            TurnTaskId::DrawCard => $this->drawPhase($game, $turnPlayer),
             TurnTaskId::MainRunePool => $this->openMainPhase($game),
             TurnTaskId::EndingExpiration => $this->expireTurn->apply($game),
             TurnTaskId::BeginningEffects => $this->beginningEffects($game, $turnPlayer),
             TurnTaskId::EndingEffects => $this->endingEffects($game, $turnPlayer),
         };
+    }
+
+    /**
+     * <a id="la-pioche-sautee"></a>
+     * **315.4.b — the Turn Player draws 1, unless the Draw Phase is SKIPPED** (443.2, task-202 —
+     * `ProcedureReplacements` `#sauter-la-pioche`). A skipped phase is replaced with nothing: no draw, no Burn
+     * Out, and nothing cried (443.2.a). The task itself stays in the walk — the procedure is read when it is
+     * carried out, never removed from the queue — and its detail says so (`skipped`).
+     *
+     * @return array<string, mixed>
+     */
+    private function drawPhase(Boardgame $game, int $seatIndex): array
+    {
+        if ($this->procedures?->skipsDrawPhase($game, $seatIndex) === true) {
+            return ['drawn' => [], 'burnOuts' => [], 'skipped' => true];
+        }
+
+        return $this->turnDraw->forTurnPlayer($game);
     }
 
     /**

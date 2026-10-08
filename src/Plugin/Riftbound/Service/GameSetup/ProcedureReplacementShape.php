@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Layers\ReplacedProcedure;
  * |---|---|---|
  * | une passive (`static`, condition de source) dont le `modifier` remplace `channel_phase_started` par un `channel` de N | 315.3.b | `Sandstone Chimera` |
  * | un `replacement` sur `conquered` / `held` de tout joueur, remplacé par une pioche de N, `until_turn` | 468.1 / 471.2 | `Otterpus` |
+ * | un `replacement` sur `draw_phase_started` du contrôleur, remplacé par `no_effect` (« *Skip your Draw Phase* ») | 315.4 / 443.2 | `Endless Riches` (task-202) |
  *
  * Le lecteur est PARTAGÉ par le compilateur (qui accepte la carte) et par
  * `RiftboundPrintedCharacteristics::procedureReplacements()` (qui la rend au site) — `#jamais-deux-listes`.
@@ -33,6 +34,14 @@ final class ProcedureReplacementShape
     /** « *players* » / « *a player* » — la procédure de CHAQUE joueur. */
     private const EVERY_PLAYER = ['each_player', 'any_player'];
 
+    /**
+     * 443.1 (task-202) — « *Skip your [procedure]* » : l'événement de début de la procédure regardé sur le
+     * contrôleur, remplacé par rien (`no_effect`). Une ligne par procédure dont le moteur possède le site.
+     *
+     * @var array<string, ReplacedProcedure>
+     */
+    private const SKIPPABLE = ['draw_phase_started' => ReplacedProcedure::DrawPhase];
+
     /** @param array<string, mixed> $ability */
     public static function reads(array $ability): bool
     {
@@ -47,6 +56,16 @@ final class ProcedureReplacementShape
     public static function read(array $ability): ProcedureReplacement
     {
         $procedure = self::procedureOf($ability) ?? throw self::refuse('shape');
+
+        // 443.2 — sautée : remplacée par rien, pour le seul contrôleur de la source (« *your* »).
+        if (self::skipped($ability) !== null) {
+            if (($ability['condition'] ?? null) !== null || ($ability['useRestriction'] ?? null) !== null) {
+                throw self::refuse('skip:condition');
+            }
+
+            return new ProcedureReplacement($procedure, 0, controllerOnly: true);
+        }
+
         $node = self::replacementNode($ability);
         $replacement = is_array($node['replacement'] ?? null) ? $node['replacement'] : [];
         $amount = $replacement['amount'] ?? null;
@@ -94,6 +113,12 @@ final class ProcedureReplacementShape
             return null;
         }
 
+        $skipped = self::skipped($ability);
+
+        if ($skipped !== null) {
+            return $skipped;
+        }
+
         $watched = is_array($node['watchedEvent'] ?? null) ? $node['watchedEvent'] : [];
         $events = is_array($watched['events'] ?? null) ? array_values($watched['events']) : [];
         $role = is_array($watched['reference'] ?? null) ? ($watched['reference']['role'] ?? null) : null;
@@ -116,6 +141,32 @@ final class ProcedureReplacementShape
         return ($ability['kind'] ?? null) === 'replacement' && $sorted === self::SCORES && $effect === 'draw'
             ? ReplacedProcedure::ScoreFromConquerOrHold
             : null;
+    }
+
+    /**
+     * 443.1 / 443.4 — « *Skip your [procedure]* » : un `replacement` sur le début d'une procédure du contrôleur,
+     * remplacé par `no_effect`. `null` pour toute autre forme.
+     *
+     * @param array<string, mixed> $ability
+     */
+    private static function skipped(array $ability): ?ReplacedProcedure
+    {
+        if (($ability['kind'] ?? null) !== 'replacement') {
+            return null;
+        }
+
+        $watched = is_array($ability['watchedEvent'] ?? null) ? $ability['watchedEvent'] : [];
+        $events = is_array($watched['events'] ?? null) ? array_values($watched['events']) : [];
+        $role = is_array($watched['reference'] ?? null) ? ($watched['reference']['role'] ?? null) : null;
+        $replacement = is_array($ability['replacement'] ?? null) ? $ability['replacement'] : [];
+
+        if (count($events) !== 1 || !is_string($events[0]) || $role !== 'controller'
+            || ($replacement['kind'] ?? null) !== 'no_effect'
+        ) {
+            return null;
+        }
+
+        return self::SKIPPABLE[$events[0]] ?? null;
     }
 
     /**

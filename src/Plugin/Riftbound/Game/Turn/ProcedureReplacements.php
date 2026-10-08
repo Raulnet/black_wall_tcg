@@ -16,8 +16,8 @@ use App\Plugin\Riftbound\Game\Layers\ReplacedProcedure;
  * (task-195, `ProcedureReplacement` `#une-procedure-remplacee`).
  *
  * Il lit les passives des objets du Board des DEUX joueurs (107 — « *players* », « *a player* ») au moment de la
- * procédure, et applique la valeur : `Game/` applique, il ne lit jamais le corpus (ADR 0065). Les trois sites
- * qui l'appellent — la Channel Phase, le Hold, le Conquer — ne savent rien d'une carte.
+ * procédure, et applique la valeur : `Game/` applique, il ne lit jamais le corpus (ADR 0065). Les quatre sites
+ * qui l'appellent — la Channel Phase, la Draw Phase, le Hold, le Conquer — ne savent rien d'une carte.
  */
 final class ProcedureReplacements
 {
@@ -71,6 +71,16 @@ final class ProcedureReplacements
     }
 
     /**
+     * <a id="sauter-la-pioche"></a>
+     * **315.4 / 443.2 remplacée — « *Skip your Draw Phase* »** (task-202) : `true` quand la Draw Phase de ce siège
+     * est remplacée par rien. L'appelant n'accomplit alors pas la tâche 315.4.b, et rien n'est crié (443.2.a).
+     */
+    public function skipsDrawPhase(Boardgame $game, int $seatIndex): bool
+    {
+        return $this->active($game, ReplacedProcedure::DrawPhase, $seatIndex) !== [];
+    }
+
+    /**
      * Les remplacements de cette procédure qui valent pour ce siège, maintenant.
      *
      * @return list<ProcedureReplacement>
@@ -82,6 +92,11 @@ final class ProcedureReplacements
         foreach ($this->boardObjects($game) as $source) {
             foreach ($this->printed->procedureReplacements($source->cardId) as $replacement) {
                 if ($replacement->procedure !== $procedure) {
+                    continue;
+                }
+
+                // 443.1 (task-202) — « *YOUR Draw Phase* » : la procédure du seul contrôleur de la source.
+                if ($replacement->controllerOnly && $source->controllerIndex() !== $seatIndex) {
                     continue;
                 }
 

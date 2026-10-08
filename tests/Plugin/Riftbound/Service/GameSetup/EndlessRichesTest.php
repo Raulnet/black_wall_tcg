@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Action\Discard;
+use App\Plugin\Riftbound\Game\Battlefield;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
+use App\Plugin\Riftbound\Game\Effect\EffectAddress;
+use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
+use App\Plugin\Riftbound\Game\Turn\ProcedureReplacements;
+use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
+use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
+use App\Plugin\Riftbound\Game\ZoneId;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * **Task-202 — `Endless Riches`, ses quatre textes** : chacun par la règle qu'il ouvre, à l'étage de la
+ * COMPILATION et à celui du PLATEAU (les services réels, l'artefact réel).
+ *
+ * > *When you play this, banish your hand and trash, then [Burn 7]. / Skip your Draw Phase. / You may play cards
+ * > from your trash. / If a card would go to your trash from anywhere other than your Main Deck, banish it instead.*
+ */
+final class EndlessRichesTest extends KernelTestCase
+{
+    private const ENDLESS_RICHES = 'ven-022-166';
+
+    /** `Shipyard Skulker` — une unité sans texte, 3 [M]. */
+    private const VANILLA = 'ogn-175-298';
+
+    /** `Bandle Tree` — un Battlefield dont le texte ne touche à rien ici. */
+    private const BATTLEFIELD = 'ogn-278-298';
+
+    /**
+     * 427.1 / 427.5 / 440.1 — « *banish your hand and trash, then [Burn 7]* » : la population ENTIÈRE des deux
+     * zones du contrôleur (`#toute-la-zone`), puis sept cartes du dessus du Main Deck au Trash — qui y RESTENT,
+     * le quatrième texte écartant le Main Deck.
+     */
+    public function test_the_play_effect_banishes_the_whole_hand_and_trash_then_burns_seven(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compileAt(new EffectAddress(self::ENDLESS_RICHES, AbilitySection::RulesText, 0))->effect;
+        self::assertNotNull($effect);
+        self::assertSame(ExecutableEffect::Banish, $effect->steps[0]->effect);
+        self::assertSame(TargetZone::Hand, $effect->steps[0]->eachRequirement?->zone, 'rule 427.1 : la main');
+        self::assertSame(TargetZone::Trash, $effect->steps[1]->eachRequirement?->zone, 'rule 427.1 : le Trash');
+
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:riches', self::ENDLESS_RICHES, 0, 0, ZoneId::Base));
+        $board->player(0)->hand->add(new CardInstance('p0:held', self::VANILLA, 0, 0, ZoneId::Hand));
+        $board->player(0)->hand->add(new CardInstance('p0:field', self::BATTLEFIELD, 0, 0, ZoneId::Hand));
+        $board->player(0)->trash->add(new CardInstance('p0:dead', self::VANILLA, 0, 0, ZoneId::Trash));
+        $board->player(1)->hand->add(new CardInstance('p1:held', self::VANILLA, 1, 1, ZoneId::Hand));
+
+        for ($i = 0; $i < 9; ++$i) {
+            $board->player(0)->mainDeck->add(new CardInstance('p0:deck:'.$i, self::VANILLA, 0, 0, ZoneId::MainDeck));
+        }
+
+        $this->executor()->execute($board, 0, $effect, sourceInstanceId: 'p0:riches');
+
+        self::assertSame(0, $board->player(0)->hand->count(), '« banish your hand » : sans filtre');
+        self::assertSame(ZoneId::Banishment, $board->findCard('p0:dead')?->zone(), '« and trash »');
+        self::assertSame(ZoneId::Hand, $board->findCard('p1:held')?->zone(), '« YOUR hand »');
+        self::assertSame(3, $board->player(0)->banishment->count());
+        self::assertSame(7, $board->player(0)->trash->count(), 'rule 440.1 : [Burn 7], depuis le Main Deck');
+    }
+
+    /**
+     * 443.1 / 443.2 / 315.4.b — « *Skip your Draw Phase* » : la tâche 315.4.b est remplacée par rien pour le
+     * contrôleur de la source, et pour lui seul ; rien n'est pioché.
+     */
+    public function test_skip_your_draw_phase_replaces_the_task_with_nothing_for_its_controller_only(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:riches', self::ENDLESS_RICHES, 0, 0, ZoneId::Base));
+        $procedures = $this->service(ProcedureReplacements::class);
+        self::assertTrue($procedures->skipsDrawPhase($board, 0), 'rule 443.2');
+        self::assertFalse($procedures->skipsDrawPhase($board, 1), '« YOUR Draw Phase »');
+
+        $board->player(0)->mainDeck->add(new CardInstance('p0:top', self::VANILLA, 0, 0, ZoneId::MainDeck));
+        $board->setPhase(Phase::Draw);
+        $outcome = $this->service(RiftboundTurnEngine::class)->perform($board, TurnTaskId::DrawCard);
+
+        self::assertTrue($outcome->detail['skipped'] ?? false);
+        self::assertSame(0, $board->player(0)->hand->count(), 'rule 443.2 : remplacée par rien');
+        self::assertSame(1, $board->player(0)->mainDeck->count());
+    }
+
+    /**
+     * 369.1 / 370.1.b — « *If a card would go to your trash from anywhere other than your Main Deck, banish it
+     * instead* », lu par le service réel au point de passage (`ZoneTransfer` `#vers-le-trash`).
+     */
+    public function test_a_discard_goes_to_banishment_while_the_card_is_on_the_board(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:riches', self::ENDLESS_RICHES, 0, 0, ZoneId::Base));
+        $board->player(0)->hand->add(new CardInstance('p0:held', self::VANILLA, 0, 0, ZoneId::Hand));
+
+        $this->service(Discard::class)->fromHand($board, 0, 'p0:held');
+
+        self::assertSame(ZoneId::Banishment, $board->findCard('p0:held')?->zone(), 'rule 370.1.b');
+        self::assertSame('p0:riches', $board->findCard('p0:held')->banishedBy(), 'rule 427.3');
+    }
+
+    private function board(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-202', 'Alice', 'Bo', rngSeed: 202, firstPlayerIndex: 0);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+        $board->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', self::BATTLEFIELD, 0, 0, ZoneId::BattlefieldZone)),
+            new Battlefield(new CardInstance('bf:1', self::BATTLEFIELD, 1, 1, ZoneId::BattlefieldZone)),
+        ]);
+
+        return $board;
+    }
+
+    private function compiler(): RiftboundEffectCompiler
+    {
+        return $this->service(RiftboundEffectCompiler::class);
+    }
+
+    private function executor(): EffectExecutor
+    {
+        return $this->service(EffectExecutor::class);
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private function service(string $class): object
+    {
+        self::bootKernel();
+        $service = self::getContainer()->get($class);
+        self::assertInstanceOf($class, $service);
+
+        return $service;
+    }
+
+    private function skipWithoutArtifacts(): void
+    {
+        if ($this->service(RiftboundCardAstReader::class)->read(self::ENDLESS_RICHES) === null) {
+            self::markTestSkipped('Artefacts CardAst absents — `php bin/console riftbound:ast:generate` d’abord.');
+        }
+    }
+}
