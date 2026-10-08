@@ -30,6 +30,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\ItIsYourTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
@@ -652,6 +653,9 @@ final readonly class RiftboundEffectCompiler
     /** 464.2.c.3 — « *in combat* », une dérivation et non un état ({@see TargetRequirement} `#en-combat`). */
     private const TARGET_IN_COMBAT = 'is_in_combat';
 
+    /** 308.1 / 344.1 (task-200) — « *a friendly unit in a showdown* » (`TargetRequirement` `#en-showdown`). */
+    private const TARGET_IN_SHOWDOWN = 'is_in_showdown';
+
     /** 477.2.a (task-167) — « *give … my keywords* » (`#mes-mots-clefs`). */
     private const GRANT_KEYWORDS_OF = 'grant_keywords_of';
 
@@ -689,6 +693,8 @@ final readonly class RiftboundEffectCompiler
         'tags',
         // 185.1 (task-187) — « *a NON-TOKEN unit* » (`TriggerListener` `#sans-cet-etat`).
         'lacksNamedConditions',
+        // 127.1 (task-200) — « *a card YOU OWN* » (`TriggerListener` `#que-tu-possedes`).
+        'ownedBy',
     ];
 
     /**
@@ -1323,6 +1329,13 @@ final readonly class RiftboundEffectCompiler
         if (is_array($ability) && LevelAbility::triggeredIn($ability) !== null) {
             $ability = LevelAbility::triggeredIn($ability);
             $kind = 'triggered';
+        }
+
+        // 828.1.b.1 (task-200) — le rang d'une Empowered Ability qui niche une ACTIVÉE désigne cette
+        // capacité-là ({@see EmpoweredAbility} `#une-activee-sous-lenveloppe`).
+        if (is_array($ability) && EmpoweredAbility::activatedIn($ability) !== null) {
+            $ability = EmpoweredAbility::activatedIn($ability);
+            $kind = 'activated';
         }
 
         // 477.2.a (task-171) — le rang d'une passive qui ACCORDE une capacité activée désigne cette
@@ -2708,6 +2721,16 @@ final readonly class RiftboundEffectCompiler
         if (GrantedActivationShape::isGrant($ability)) {
             GrantedActivationShape::populationIn($ability);
             $this->assertActivatable(GrantedActivationShape::grantedIn($ability));
+
+            return null;
+        }
+
+        // 828.1.b.1 (task-200) — une ACTIVÉE sous l'enveloppe `[Empowered]` ({@see EmpoweredAbility}
+        // `#une-activee-sous-lenveloppe`) : activable par ce moteur, sans quoi l'offre la sauterait en silence.
+        $empoweredActivated = EmpoweredAbility::activatedIn($ability);
+
+        if ($empoweredActivated !== null) {
+            $this->assertActivatable($empoweredActivated);
 
             return null;
         }
@@ -5592,7 +5615,8 @@ final readonly class RiftboundEffectCompiler
 
         $filterNode = $this->reconcileSubjectFilter($subject['filter'] ?? null, $matchesFilter);
         [$filterNode, $location, $departsFromHere] = self::hereWrittenAsAPredicate($filterNode, $events, $location, $departsFromHere);
-        [$cardTypeIds, $statFloors, $controller, $conditions, $excludesSelf, $lacksTags, $tags, $lacksConditions] = $this->filter($filterNode, $events);
+        [$cardTypeIds, $statFloors, $controller, $conditions, $excludesSelf, $lacksTags, $tags, $lacksConditions, $ownedByController]
+            = $this->filter($filterNode, $events);
 
         // <a id="ordinal-et-filtre"></a>
         // 383.1 — **un rang ne se compte pas sur un sujet FILTRÉ**, et c'est un refus et non un
@@ -5662,6 +5686,7 @@ final readonly class RiftboundEffectCompiler
             lacksTags: $lacksTags,
             tags: $tags,
             lacksConditions: $lacksConditions,
+            ownedByController: $ownedByController,
         );
     }
 
@@ -6279,7 +6304,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @param list<GameEvent> $events les faits écoutés — lus pour le seul refus de `#un-etat-qui-tombe`
      *
-     * @return array{list<string>, array<string, int>, TargetController|null, list<SubjectCondition>, bool, list<string>, list<string>, list<SubjectCondition>}
+     * @return array{list<string>, array<string, int>, TargetController|null, list<SubjectCondition>, bool, list<string>, list<string>, list<SubjectCondition>, bool}
      *
      * @throws EffectNotCompilable
      */
@@ -6330,7 +6355,29 @@ final readonly class RiftboundEffectCompiler
             $this->lackedTags($inner['lacksTags'] ?? null),
             $this->lackedTags($inner['tags'] ?? null, 'tags'),
             $this->lackedConditions($inner['lacksNamedConditions'] ?? null),
+            self::ownedByController($inner['ownedBy'] ?? null),
         ];
+    }
+
+    /**
+     * `filter.ownedBy` (task-200) — « *a card you own* » : le PROPRIÉTAIRE de l'objet du fait est le
+     * contrôleur de la source (127.1, `TriggerListener` `#que-tu-possedes`), ou un refus nommé pour un
+     * autre référent — zéro occupant au corpus.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function ownedByController(mixed $owner): bool
+    {
+        if ($owner === null || $owner === []) {
+            return false;
+        }
+
+        $role = is_array($owner) ? ($owner['role'] ?? null) : null;
+
+        return $role === 'controller' ? true : throw new EffectNotCompilable(
+            EffectCompilationRefusal::UnsupportedTrigger,
+            'filter.ownedBy:' . (is_string($role) ? $role : 'malformed'),
+        );
     }
 
     /**
@@ -6796,7 +6843,65 @@ final readonly class RiftboundEffectCompiler
      */
     public function addressedActivations(string $cardId, string $instanceId): array
     {
-        return [...$this->activations($cardId, $instanceId), ...$this->grantedActivations($cardId, $instanceId)];
+        return [
+            ...$this->activations($cardId, $instanceId),
+            ...$this->empoweredActivations($cardId, $instanceId),
+            ...$this->grantedActivations($cardId, $instanceId),
+            ...$this->grantedByEffectActivations($cardId, $instanceId),
+        ];
+    }
+
+    /**
+     * 477.2.a (task-200) — les capacités ACTIVÉES que l'effet de cette carte accorde (« *give it "[A][A]: Ready
+     * me."* », `Dominus`), chacune adressée par le rang du pas qui l'accorde dans la liste `granted`
+     * ({@see AbilitySection} `#accordee`). L'offre ne les lit que sur l'objet qu'un effet actif désigne
+     * (`RiftboundActivations::activationsOf()`), et l'item de Chain les relit par cette adresse.
+     *
+     * @return list<RiftboundActivation>
+     */
+    public function grantedByEffectActivations(string $cardId, string $instanceId): array
+    {
+        $activations = [];
+
+        foreach ($this->grantedAbilitiesOf($cardId) as $rank => $ability) {
+            if (($ability['kind'] ?? null) !== 'activated') {
+                continue;
+            }
+
+            $activation = $this->activationOf($cardId, $instanceId, $rank, $ability, null);
+
+            if ($activation !== null) {
+                $activations[] = $activation->inSection(AbilitySection::Granted);
+            }
+        }
+
+        return $activations;
+    }
+
+    /**
+     * 828.1.b.1 / 828.1.c (task-200) — les capacités activées que cette carte GAGNE tant qu'elle est
+     * Empowered ({@see EmpoweredAbility} `#une-activee-sous-lenveloppe`), chacune adressée par le rang
+     * de sa Dependent Ability. L'offre ne les lit que sur une source Empowered.
+     *
+     * @return list<RiftboundActivation>
+     */
+    public function empoweredActivations(string $cardId, string $instanceId): array
+    {
+        $artifact = $this->artifact($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+        $cardWide = UseMyAbilitiesShape::restrictionIn($abilities);
+        $activations = [];
+
+        foreach ($abilities as $index => $ability) {
+            $nested = is_array($ability) ? EmpoweredAbility::activatedIn($ability) : null;
+            $activation = $nested === null ? null : $this->activationOf($cardId, $instanceId, (int) $index, $nested, $cardWide);
+
+            if ($activation !== null) {
+                $activations[] = $activation;
+            }
+        }
+
+        return $activations;
     }
 
     /**
@@ -11282,6 +11387,13 @@ final readonly class RiftboundEffectCompiler
             $restAt = $take === null ? $restAt : $at + 3;
         }
 
+        // 413.1 (task-200) — « *You may choose a card from among them and draw it.* » (`Lightning Rush`) : la
+        // désignation et la pioche sont deux nœuds frères (`#choisir-puis-piocher`), le reste un rang plus loin.
+        if ($take === null && isset($siblings[$at + 3])) {
+            $take = $this->poolChooseThenDrawSiblings($siblings[$at + 1], $siblings[$at + 2], $look['binding']);
+            $restAt = $take === null ? $restAt : $at + 3;
+        }
+
         $rest = $this->poolRestOf($siblings[$restAt], $look['binding']);
 
         if ($take === null || $rest === null) {
@@ -12255,6 +12367,51 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="choisir-puis-piocher"></a>
+     * **355.12 / 413.1 — « *You may choose a card from among them and draw it* »** (`Lightning Rush`, task-200) :
+     * la prise du lot est un `choose` OPTIONNEL suivi d'une pioche LIÉE, deux nœuds frères — la forme de
+     * `#piocher-dans-un-lot` (`Called Shot`) écrite en deux temps. « *a card* » ne nomme aucune classification,
+     * et ce n'est pas un trou : la population est le LOT (355.9.a, des cartes d'une zone hors Board), dont toute
+     * carte est candidate. Seule cette forme est lue — un `choose` `a` sans filtre, puis un `draw` qui renvoie à
+     * sa liaison ; toute autre rend `null`.
+     *
+     * @return array{effectId: string, node: array<string, mixed>, optional: bool, binding: ?string, banishes: bool, types: list<string>}|null
+     */
+    private function poolChooseThenDrawSiblings(mixed $take, mixed $draw, string $looked): ?array
+    {
+        $choose = is_array($take) && ($take['kind'] ?? null) === 'optional' && is_array($take['effect'] ?? null)
+            ? $take['effect']
+            : [];
+        $target = is_array($choose['target'] ?? null) ? $choose['target'] : [];
+        $binding = $target['bindingId'] ?? null;
+
+        if (($choose['kind'] ?? null) !== 'choose' || !is_string($binding) || !is_array($draw)
+            || ($target['determiner'] ?? null) !== 'a'
+            || $this->referencedBinding($target['fromAmong'] ?? null, 'target_binding') !== $looked
+            || ($draw['kind'] ?? null) !== 'action'
+            || ($draw['effectId'] ?? null) !== ExecutableEffect::Draw->value
+            || $this->referencedBinding($draw['target']['reference'] ?? null, 'target_binding') !== $binding
+        ) {
+            return null;
+        }
+
+        foreach (is_array($target['filter'] ?? null) ? $target['filter'] : [] as $value) {
+            if ($value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        return [
+            'effectId' => ExecutableEffect::Draw->value,
+            'node' => $draw,
+            'optional' => true,
+            'binding' => $binding,
+            'banishes' => false,
+            'types' => [],
+        ];
+    }
+
+    /**
      * **416 / 413 — le troisième nœud dit ce que deviennent les cartes NON prises**, ou `null`.
      *
      * @param array<string, mixed> $node
@@ -12271,6 +12428,14 @@ final readonly class RiftboundEffectCompiler
             || $this->referencedBinding($target['fromAmong'] ?? null, 'target_binding') !== $looked
         ) {
             return null;
+        }
+
+        // 124 (task-200) — « *Put the rest into your trash* » (`PoolRest` `#au-trash`) : une mise en zone
+        // vers le Trash du contrôleur, et aucune autre destination.
+        if (($node['effectId'] ?? null) === ExecutableEffect::PlaceInZone->value) {
+            return ($node['toZone']['zoneId'] ?? null) === 'trash' && ($node['toZone']['owner']['role'] ?? null) === 'controller'
+                ? PoolRest::Trash
+                : null;
         }
 
         return match ($node['effectId'] ?? null) {
@@ -12784,8 +12949,17 @@ final readonly class RiftboundEffectCompiler
     private function choiceUnderCondition(array $node, array &$steps, array &$bindings, bool $looksBack): bool
     {
         $then = $node['then'] ?? null;
+        // <a id="une-suite-sous-le-tour"></a>
+        // 304 / 402.2 (task-200) — « *If it's your turn, move a friendly unit in a showdown to base and if
+        // I'm [Empowered], ready it.* » (`Rogue Assassin`) : une SUITE qui désigne, gardée par un fait du
+        // TOUR. Sa cible se désigne à l'étape des choix comme celle d'un `choose` gardé, et chaque pas est
+        // gardé par le même prédicat : le Turn Player ne change pas pendant une résolution (306), donc le
+        // relire à chaque pas est le lire une fois. Un autre prédicat — qu'un pas de la suite pourrait
+        // rendre faux — garde le refus de `conditionalStep()`.
+        $underTheTurn = is_array($then) && ($then['kind'] ?? null) === 'sequence'
+            && $this->readsOnlyTheTurn($node['condition'] ?? null);
 
-        if (!is_array($then) || ($then['kind'] ?? null) !== 'choose' || ($node['else'] ?? null) !== null
+        if (!is_array($then) || (($then['kind'] ?? null) !== 'choose' && !$underTheTurn) || ($node['else'] ?? null) !== null
             || $this->asksTheSource($node['condition'] ?? null)) {
             return false;
         }
@@ -12806,6 +12980,14 @@ final readonly class RiftboundEffectCompiler
         }
 
         return true;
+    }
+
+    /** `#une-suite-sous-le-tour` — « *If it's your turn* », la condition sur le Turn Player (304) et rien d'autre. */
+    private function readsOnlyTheTurn(mixed $condition): bool
+    {
+        return is_array($condition) && ($condition['kind'] ?? null) === 'named'
+            && ($condition['conditionId'] ?? null) === 'is_your_turn'
+            && ($condition['of']['reference']['role'] ?? null) === 'controller';
     }
 
     /**
@@ -13386,11 +13568,10 @@ final readonly class RiftboundEffectCompiler
         // règle ne décrit et qu'aucun nœud du corpus ne porte, refusée ici comme en tête, et pour
         // les DEUX issues : elle ferait exécuter quelque chose quand on ne paie pas, ce qui n'a de
         // sens ni pour une porte ni pour une séquence.
-        if (($node['else'] ?? null) !== null) {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedNode,
-                $optional ? 'cost_gated:resolution:else' : 'cost_gated:sequence:else',
-            );
+        // `CostGatedInstruction` `#sinon` (task-200) — « *Otherwise, counter it* » se lit sur une porte
+        // OPTIONNELLE en résolution (`costGatedStep()`) ; une suite obligatoire n'a pas de « sinon ».
+        if (($node['else'] ?? null) !== null && !$optional) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:sequence:else');
         }
 
         // `#le-cout-impose-qui-designe` (task-198) — un coût obligatoire qui désigne une carte d'un Trash
@@ -13806,6 +13987,10 @@ final readonly class RiftboundEffectCompiler
         // seul oui/non de la 383.3.a.3, et accepter tue (428) avant d'exécuter le `then`.
         $designation = $this->designatingComponent($cost, 'cost_gated:resolution');
 
+        if ($designation !== null && ($node['else'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:resolution:designates:else');
+        }
+
         if ($designation !== null) {
             $designated = $this->designatedFamily($designation)
                 ?? throw new \LogicException('A designating cost component has a family.');
@@ -13840,10 +14025,16 @@ final readonly class RiftboundEffectCompiler
             throw new \LogicException('Rule 383.3.b: only a designating cost is paid without a question.');
         }
 
+        // `CostGatedInstruction` `#sinon` (task-200) — la branche d'un refus de payer, compilée comme le `then`.
+        $otherwise = ($node['else'] ?? null) === null
+            ? []
+            : $this->branchSteps($node['else'], $bindings, 'else', $looksBack, 'cost_gated:resolution', $outer);
+
         return new EffectStep(
             new CostGatedInstruction(
                 $this->optionalCostOf($cost, 'cost_gated:resolution'),
                 $then,
+                otherwise: $otherwise,
             ),
             // 411.1 — « *When a player plays a unit here, **THEY** may pay [1] …* » : la porte
             // appartient au siège que son `then` nomme, sans quoi la question serait posée au
@@ -14324,6 +14515,14 @@ final readonly class RiftboundEffectCompiler
         // l'item : un sujet rendu ici affirmerait un antécédent que la carte n'écrit pas.
         if ($kind === 'named' && ($condition['conditionId'] ?? null) === self::PAID_ADDITIONAL_COST) {
             return [new AdditionalCostWasPaid(), null];
+        }
+
+        // 304 (task-200) — « *If it's your turn* » (`Rogue Assassin`) : le siège qui résout est le Turn
+        // Player ({@see ItIsYourTurn}). Un autre référent que le contrôleur n'a aucun occupant.
+        if ($kind === 'named' && ($condition['conditionId'] ?? null) === 'is_your_turn'
+            && ($condition['of']['reference']['role'] ?? null) === 'controller'
+        ) {
+            return [new ItIsYourTurn(), null];
         }
 
         // 812.1.c (task-158) — la condition d'un `[Legion]` posée sur une instruction
@@ -15942,11 +16141,15 @@ final readonly class RiftboundEffectCompiler
         $granted = is_array($node['grantedAbility'] ?? null) ? $node['grantedAbility'] : null;
         $kind = is_string($granted['kind'] ?? null) ? $granted['kind'] : 'none';
 
-        if ($granted === null || $kind !== 'triggered') {
+        // 477.2.a (task-200) — « *give it "[A][A]: Ready me."* » (`Dominus`) : une capacité ACTIVÉE accordée,
+        // offerte à l'objet qui la reçoit tant que l'effet dure (`RiftboundActivation` `#accordee-par-un-effet`).
+        if ($granted !== null && $kind === 'activated') {
+            $this->assertActivatable($granted);
+        } elseif ($granted === null || $kind !== 'triggered') {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'grant_ability:' . $kind);
         }
 
-        if ($this->listenersIn([$granted]) === []) {
+        if ($kind === 'triggered' && $this->listenersIn([$granted]) === []) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'grant_ability:triggered:unheard');
         }
 
@@ -19824,6 +20027,12 @@ final readonly class RiftboundEffectCompiler
                 is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
                 true,
             ),
+            // 308.1 / 344.1 (task-200) — « *a friendly unit in a showdown* » (`TargetRequirement` `#en-showdown`).
+            inShowdown: in_array(
+                self::TARGET_IN_SHOWDOWN,
+                is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
+                true,
+            ),
             // 198.2 / 199.1 / 198.1 / 420.1 (task-157) — `#la-zone-comme-perimetre`.
             atLocationOfStep: $bound['atLocationOfStep'],
             atBase: $bound['atBase'],
@@ -20837,6 +21046,7 @@ final readonly class RiftboundEffectCompiler
                 || $condition === self::DIFFERENT_LOCATION
                 || $condition === self::TARGET_SAME_CONTROLLER
                 || $condition === self::TARGET_IN_COMBAT || $condition === self::TARGET_EQUIPPED
+                || $condition === self::TARGET_IN_SHOWDOWN
                 // 427.3 (task-193) — lu par `requirement()` dans le seul Bannissement (`#bannie-par-la-source`).
                 || $condition === self::BANISHED_WITH_ME
             ) {

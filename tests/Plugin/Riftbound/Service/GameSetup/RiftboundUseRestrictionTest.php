@@ -303,14 +303,25 @@ final class RiftboundUseRestrictionTest extends TestCase
             // 189 / 455 (task-130) — `Glowstone` : sa capacité à `[Disempower]` fait qu'un joueur
             // DÉSIGNÉ prend le contrôle du gear et le rappelle à SA Base (411.1, 455).
             'ven-133-166',
+            // 441.1.c.1 (task-200) — `Kayle, Justified` ×2 : la permission d'être Empowered trois fois.
+            'ven-134-166',
             // 355.9.b (task-101) — les trois `Ambessa, Redeemed and Fallen` : leur Empowered
             // Ability tue « *an enemy unit with less Might than me* », donc c'est la BORNE de Might
             // qui les tenait dehors et non leur mot-clef.
             'ven-136-166',
             'ven-136a-166',
+            // 304 / 308.1 (task-200) — `Rogue Assassin` ×3 : une suite gardée par le Turn Player.
+            'ven-139-166',
+            // 828.1.b.1 (task-200) — `Defender of Tomorrow` ×3 : une activée sous l'enveloppe.
+            'ven-149-166',
             'ven-181-166',
+            'ven-185-166',
             'ven-187-166',
             'ven-188-166',
+            'ven-189-166',
+            'ven-189-star-166',
+            'ven-194-166',
+            'ven-194-star-166',
         ], array_keys($executable), 'rule 828.1.b.1 : leur Dependent Ability compile (`#le-zero-a-rougi`)');
     }
 

@@ -251,7 +251,20 @@ final readonly class TriggerListener
          * @var list<SubjectCondition>
          */
         public array $lacksConditions = [],
+        /**
+         * <a id="que-tu-possedes"></a>
+         * **127.1 — « *When you banish a card YOU OWN* »** (`Master of Shadows`, task-200) : le
+         * PROPRIÉTAIRE de l'objet du fait doit être le contrôleur de la source. La propriété ne
+         * change jamais (127.1), donc elle se relit au look-back sur un objet déjà banni.
+         */
+        public bool $ownedByController = false,
     ) {
+    }
+
+    /** `#que-tu-possedes` — l'objet du fait appartient-il au contrôleur de la source ? */
+    public function admitsOwner(int $sourceController, int $objectOwner): bool
+    {
+        return !$this->ownedByController || $sourceController === $objectOwner;
     }
 
     /** `#la-190-6-c` — la même oreille, dont l'item part au siège du fait. */
@@ -300,6 +313,7 @@ final readonly class TriggerListener
             ordinalPhase: $this->ordinalPhase,
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
+            ownedByController: $this->ownedByController,
         );
     }
 
@@ -405,6 +419,7 @@ final readonly class TriggerListener
             ordinalPhase: $this->ordinalPhase,
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
+            ownedByController: $this->ownedByController,
         );
     }
 
@@ -452,6 +467,7 @@ final readonly class TriggerListener
             ordinalPhase: $this->ordinalPhase,
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
+            ownedByController: $this->ownedByController,
         );
     }
 
@@ -676,6 +692,7 @@ final readonly class TriggerListener
             ordinalPhase: $this->ordinalPhase,
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
+            ownedByController: $this->ownedByController,
         );
     }
 
@@ -748,6 +765,7 @@ final readonly class TriggerListener
             ordinalPhase: $this->ordinalPhase,
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
+            ownedByController: $this->ownedByController,
         );
     }
 
@@ -805,6 +823,7 @@ final readonly class TriggerListener
             ordinalPhase: $this->ordinalPhase,
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
+            ownedByController: $this->ownedByController,
         );
     }
 

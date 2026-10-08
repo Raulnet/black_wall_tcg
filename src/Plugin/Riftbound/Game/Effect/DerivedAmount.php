@@ -270,7 +270,10 @@ final readonly class DerivedAmount
             );
         }
 
-        if (($factor === null) !== ($population === null && $lotSize === null && $killedAtStep === null)) {
+        $counted = $population !== null || $lotSize !== null || $killedAtStep !== null;
+
+        // 441.1.c.1 (task-200) — une valeur sans couche (`PlayerStat`) PEUT porter un facteur imprimé.
+        if (($counted && $factor === null) || (!$counted && $playerStat === null && $factor !== null)) {
             throw new \LogicException('Rule 359.3.f.4: a counted population carries its factor, the other forms carry none.');
         }
 
@@ -364,9 +367,10 @@ final readonly class DerivedAmount
      * Elle se lit comme `[Level N]` lit l'XP (824.1.b) — sur le joueur, jamais sur un objet —, donc
      * une PASSIVE peut la porter sans relancer le point fixe de la 476 : ce n'est pas une Might.
      */
-    public static function ofPlayerStat(PlayerStat $stat): self
+    public static function ofPlayerStat(PlayerStat $stat, ?int $factor = null): self
     {
-        return new self(null, null, null, playerStat: $stat);
+        // 441.1.c.1 (task-200) — « *+2 [M] for EACH time* » : le facteur imprimé, `null` (un) sinon.
+        return new self(null, $factor, null, playerStat: $stat);
     }
 
     /** 807.1.b.2 / 807.2 — « *equal to my [Assault]* » (`#la-valeur-dun-mot-clef`). */

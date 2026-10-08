@@ -1361,8 +1361,14 @@ final class Boardgame implements \JsonSerializable
      * Relic`). Un payload 1.86 se lit « ***aucun [Flow] accordé, aucune carte brûlée notée*** », lecture EXACTE : le
      * compilateur refusait les deux cartes. La relecture **LÈVE** sur un mot-clef inconnu (`GrantableKeywords::from()`)
      * et sur une note qui n'est pas une liste d'instances.
+     *
+     * **1.88** (task-200, [ADR 0126](../../../../docs/adr/0126-schema-1-88-plusieurs-empowerments.md)) — la clef
+     * d'instance `empowerments` (441.1.c.1, le compte d'Empower au-delà de un sous une permission, `Kayle, Justified` :
+     * `CardInstance` `#un-compte-sous-permission`). Un payload 1.87 se lit « ***Empowered au plus une fois*** », lecture
+     * EXACTE : rien n'accordait la permission. La relecture **LÈVE** sur un compte qui n'est pas un entier supérieur à
+     * un porté par un objet Empowered.
      */
-    public const SCHEMA_VERSION = '1.87';
+    public const SCHEMA_VERSION = '1.88';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

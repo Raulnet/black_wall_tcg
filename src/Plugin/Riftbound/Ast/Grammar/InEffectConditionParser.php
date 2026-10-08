@@ -1139,6 +1139,34 @@ final class InEffectConditionParser
             return ['kind' => 'named', 'conditionId' => 'is_mighty', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 
+        $timesWord = $afterIAm[1] ?? '';
+
+        if ($afterIAm !== null && ($afterIAm[0] ?? null) === 'empowered'
+            && (isset(self::NUMBER_WORDS[$timesWord]) || ctype_digit($timesWord))
+            && in_array($afterIAm[2] ?? null, ['time', 'times'], true)
+        ) {
+            // "While I'm [Empowered] three times, I have [Deflect 3] and [Ganking]." (Kayle,
+            // Justified ven-134-166/ven-185-166, task-200) - rule 441.1.c.1 lets a Game Object be
+            // Empowered several times, so "three times" is a COUNT of the Empowered status, not the
+            // binary state: answering `is_empowered` would grant both keywords from the first
+            // Empower on. The count reached (>=), the reading of "N times" in a passive (364.3.a);
+            // under the card's own bound ("up to three times") it is also the exact count.
+            return [
+                'kind' => 'comparison',
+                'operator' => 'greater_than_or_equal',
+                'left' => [
+                    'kind' => 'stat_ref',
+                    'stat' => 'empowered',
+                    'of' => $this->asTargetNode(['role' => 'self']),
+                    'aggregation' => null,
+                ],
+                'right' => [
+                    'kind' => 'constant',
+                    'amount' => self::NUMBER_WORDS[$timesWord] ?? (int) $timesWord,
+                ],
+            ];
+        }
+
         if ($afterIAm !== null && array_slice($afterIAm, 0, 1) === ['empowered']) {
             // "When I move, you may deal 1 to a unit at a battlefield I moved
             // to or from. If I'm [Empowered], deal 2 instead." (Akali, Deadly

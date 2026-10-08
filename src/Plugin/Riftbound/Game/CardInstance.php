@@ -121,10 +121,17 @@ final class CardInstance implements \JsonSerializable
      * « *Empowered is a **binary state*** », et la 441.1.b le redit du côté du geste. Il n'y a
      * donc rien à déduire, et un entier serait un état que la règle nomme impossible.
      *
+     * <a id="un-compte-sous-permission"></a>
      * **La 441.1.c.1 nomme l'exception** (« *Some effects may grant a Game Object permission to be
-     * Empowered multiple times* »), exactement comme la 426.1.b.2 le fait pour le Buff. Aucune
-     * carte du corpus ne l'accorde — mesuré : deux nœuds seulement portent `be_empowered_again`,
-     * et aucun n'est compilable —, donc le champ reste binaire jusqu'à ce qu'un producteur existe.
+     * Empowered multiple times. Such an effect ignores this restriction.* »), exactement comme la
+     * 426.1.b.2 le fait pour le Buff, et `Kayle, Justified` l'accorde (« *I can be [Empowered] up to
+     * three times* », task-200, [ADR 0126](../../../../docs/adr/0126-schema-1-88-plusieurs-empowerments.md)).
+     * Le champ est donc devenu un COMPTE — combien de fois l'objet a été Empowered —, et l'état de
+     * la 441.1.a se LIT dessus (`isEmpowered()` : au moins une fois). La borne n'est pas ici : elle
+     * vient de la permission, que la Game Action lit (`Empower` `#sous-permission`) ; sans
+     * permission elle vaut 1 et la 441.1.b est la phrase d'avant. Le payload garde la clef
+     * `empowered` (le booléen de la 441.1.a, que les vues servent) et n'écrit le compte que
+     * quand il dépasse un (`empowerments`, schéma 1.88).
      *
      * <a id="pourquoi-ici"></a>
      * ## Pourquoi il a le droit d'être ici — la frontière de `$buffed`, mot pour mot
@@ -140,7 +147,7 @@ final class CardInstance implements \JsonSerializable
      * 441 ne borne l'état à un tour, et une liste accepte deux entrées identiques là où la 441.1.a
      * n'en connaît qu'une. Les deux moitiés de l'option B étaient donc fausses.
      */
-    private bool $empowered = false;
+    private int $empowerments = 0;
 
     /**
      * **423.1.a — cette unité est-elle Stunned ?**, un état binaire du Board.
@@ -593,7 +600,7 @@ final class CardInstance implements \JsonSerializable
             // 705 — voir `#705-ici`.
             $this->buffs = 0;
             // 441.2 — voir `#441-2-ici`.
-            $this->empowered = false;
+            $this->empowerments = 0;
             // 124.1 / 124.2 — voir `$stunned` `#stun-tombe`.
             $this->stunned = false;
             // 124.1 / 709 — un nouvel objet n'a rien constaté (`$lastObservedMight` `#elle-tombe`).
@@ -833,7 +840,13 @@ final class CardInstance implements \JsonSerializable
     /** 441.1.a / 441.2 — cet objet porte-t-il le statut Empowered ? (`#binaire-par-la-regle`) */
     public function isEmpowered(): bool
     {
-        return $this->empowered;
+        return $this->empowerments > 0;
+    }
+
+    /** 441.1.c.1 — combien de fois cet objet a été Empowered (`#un-compte-sous-permission`). */
+    public function empowermentCount(): int
+    {
+        return $this->empowerments;
     }
 
     /**
@@ -859,15 +872,19 @@ final class CardInstance implements \JsonSerializable
      * la 441 et la 442 sont deux Game Actions distinctes, et une seule des deux nomme un
      * événement (`Disempower` `#la-441-a-lenvers-sauf-sur-un-point`).
      */
-    public function empower(): bool
+    public function empower(int $bound = 1): bool
     {
-        if ($this->empowered) {
+        // 441.1.c.1 — « *Such an effect ignores this restriction* » : la borne vient de la
+        // permission, lue par la Game Action (`Empower` `#sous-permission`), jamais ici.
+        if ($this->empowerments >= $bound) {
             // 441.1.b — « *An Empowered Game Object can not be Empowered.* » 441.1.c le redit du
             // côté de l'instruction : « *nothing additional happens* ».
             return false;
         }
 
-        return $this->empowered = true;
+        ++$this->empowerments;
+
+        return true;
     }
 
     /**
@@ -893,12 +910,14 @@ final class CardInstance implements \JsonSerializable
      */
     public function disempower(): bool
     {
-        if (!$this->empowered) {
+        if ($this->empowerments === 0) {
             // 442.1.a — « *Disempowering affects only cards that are currently Empowered.* »
             return false;
         }
 
-        $this->empowered = false;
+        // 442.1 — « *removing the Empowered status* » : le statut entier, quel que soit le compte
+        // qu'une permission a laissé monter (`#un-compte-sous-permission`).
+        $this->empowerments = 0;
 
         return true;
     }
@@ -1070,7 +1089,10 @@ final class CardInstance implements \JsonSerializable
             'buffs' => $this->buffs,
             // 441.1.a — l'état que la 441 pose, un booléen parce que la règle écrit « *binary
             // state* » (`$empowered` `#binaire-par-la-regle`).
-            'empowered' => $this->empowered,
+            'empowered' => $this->empowerments > 0,
+            // 441.1.c.1 (schéma 1.88) — ABSENTE tant que le compte ne dépasse pas un
+            // (`#un-compte-sous-permission`) : « Empowered une fois » est déjà dit par la clef d'avant.
+            ...($this->empowerments > 1 ? ['empowerments' => $this->empowerments] : []),
             // 423.1.a — le statut que la 423 pose, un booléen parce que la règle écrit « *binary
             // state* » (`$stunned` `#binaire-par-la-regle-aussi`).
             'stunned' => $this->stunned,
@@ -1199,7 +1221,10 @@ final class CardInstance implements \JsonSerializable
         // relire un snapshot n'est pas Empowerer un objet, et la 441.1.b ferait rendre `false` là
         // où l'état stocké dit `true`. Un payload 1.25 n'a pas la clef et se lit « aucun statut »,
         // ce qui est la lecture EXACTE — rien ne pouvait Empowerer avant la task-41.
-        $instance->empowered = (bool) ($data['empowered'] ?? false);
+        //
+        // **Schéma 1.88 (ADR 0126)** — `empowerments` porte le compte au-delà de un ; un payload 1.87
+        // ne l'a pas et se lit « au plus une fois », lecture EXACTE : rien n'accordait la 441.1.c.1.
+        $instance->empowerments = self::empowermentsFrom($data);
 
         // Écrit directement plutôt que par `stun()`, pour la raison de la ligne au-dessus : relire
         // un snapshot n'est pas Stunner une unité, et la 423.1.a.1 ferait rendre `false` là où
@@ -1323,6 +1348,31 @@ final class CardInstance implements \JsonSerializable
         }
 
         return null;
+    }
+
+    /**
+     * 441.1.c.1 (schéma 1.88) — `#un-compte-sous-permission` relu. Sans la clef, le booléen de la
+     * 441.1.a vaut zéro ou un ; avec elle, un entier supérieur à un sur un objet Empowered, sinon LÈVE.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function empowermentsFrom(array $data): int
+    {
+        $empowered = (bool) ($data['empowered'] ?? false);
+
+        if (!array_key_exists('empowerments', $data)) {
+            return $empowered ? 1 : 0;
+        }
+
+        $count = $data['empowerments'];
+
+        if (!is_int($count) || $count < 2 || !$empowered) {
+            throw new \InvalidArgumentException(
+                'Schema 1.88: "empowerments" is a count above one on an Empowered object (441.1.c.1).',
+            );
+        }
+
+        return $count;
     }
 
     /**

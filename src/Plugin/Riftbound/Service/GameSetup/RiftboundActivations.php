@@ -7,11 +7,14 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
+use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
@@ -128,6 +131,8 @@ final readonly class RiftboundActivations
         // 356.4.a / 402.2 — ce que la remise VAUT sur ce plateau, chiffré avant d'entrer dans le
         // Total Cost ({@see RiftboundActivationDiscount} `#le-patron-du-deflect-a-lenvers`).
         private RiftboundActivationDiscount $discounts,
+        // 441.1.c.1 (task-200) — la borne d'Empower d'une source (`PermissionGrants` `#la-borne`).
+        private PermissionGrants $grants,
     ) {
     }
 
@@ -253,6 +258,12 @@ final readonly class RiftboundActivations
                 // autre texte, une fois (`RiftboundActivation` `#les-exemplaires`).
                 $copies = $activation->borrowed ? 1 : TextCopies::of($board, $card, $this->printed);
                 $activation = $activation->withCopies($copies);
+
+                // 441.1.c.1 (task-200) — la borne d'Empower de la source, lue sur le plateau pour la
+                // restriction `not_empowered` (`RiftboundActivation` `$empowerBound`).
+                if ($activation->restriction === ActivationRestriction::NotEmpowered) {
+                    $activation = $activation->withEmpowerBound($this->grants->empowermentBound($board, $card));
+                }
 
                 // 357.2 — voir `#completable`. Un coût non standard se compare à un ÉTAT de la
                 // source, pas à un nombre : une source déjà épuisée ne peut pas payer un `exhaust`
@@ -554,6 +565,34 @@ final readonly class RiftboundActivations
     }
 
     /**
+     * 477.2.a (task-200) — les capacités activées qu'un EFFET ACTIF accorde à cet objet pour sa durée
+     * (`RiftboundActivation` `#accordee-par-un-effet`) : le texte est celui de la carte qui l'accorde,
+     * la source est l'objet qui la reçoit — une capacité empruntée (`borrowedBy()`).
+     *
+     * @return list<RiftboundActivation>
+     */
+    private function grantedByEffects(Boardgame $board, CardInstance $card): array
+    {
+        $activations = [];
+
+        foreach ($board->activeEffects() as $effect) {
+            if ($effect->operation !== ModifierOperation::GrantAbility || $effect->targetInstanceId !== $card->instanceId
+                || $effect->grantedCardId === null || $effect->grantedIndex === null
+            ) {
+                continue;
+            }
+
+            foreach ($this->effects->grantedByEffectActivations($effect->grantedCardId, $card->instanceId) as $activation) {
+                if ($activation->abilityIndex === $effect->grantedIndex) {
+                    $activations[] = $activation->borrowedBy($card->instanceId);
+                }
+            }
+        }
+
+        return $activations;
+    }
+
+    /**
      * <a id="emprunter"></a>
      * **Les capacités activées que cette source porte** — les siennes, puis celles qu'elle
      * EMPRUNTE (477.2, task-149, `Heimerdinger, Inventor`).
@@ -572,7 +611,11 @@ final readonly class RiftboundActivations
     {
         $activations = [
             ...$this->effects->activations($card->cardId, $card->instanceId),
+            // 828.1.c (task-200) — une activée sous `[Empowered]` n'existe que sur une source Empowered
+            // ({@see EmpoweredAbility} `#une-activee-sous-lenveloppe`) : ni offerte ni grisée autrement.
+            ...($card->isEmpowered() ? $this->effects->empoweredActivations($card->cardId, $card->instanceId) : []),
             ...$this->grantedTo($board, $seatIndex, $card),
+            ...$this->grantedByEffects($board, $card),
         ];
         $lenders = $this->effects->lendersOf($card->cardId);
 

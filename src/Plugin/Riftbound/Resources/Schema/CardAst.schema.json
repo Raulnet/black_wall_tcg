@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.174"
+                "2.175"
             ]
         },
         "cardId": {

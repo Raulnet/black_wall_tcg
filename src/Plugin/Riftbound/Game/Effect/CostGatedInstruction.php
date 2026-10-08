@@ -124,6 +124,16 @@ final readonly class CostGatedInstruction implements CompiledInstruction
          * `#le-cout-impose-qui-designe`).
          */
         public bool $mandatory = false,
+        /**
+         * <a id="sinon"></a>
+         * **« *You may pay [A]. If you do, … Otherwise, counter it.* »** (`Rebuttal`, task-200) : ce que la
+         * résolution exécute quand le contrôleur DÉCLINE la porte (383.3.a.3) — la branche que la carte
+         * écrit à la place du simple retrait. Vide pour toute autre porte ; jamais sur une porte inversée
+         * (`#un-unless-est-une-porte-inversee`), dont décliner exécute déjà `$then`.
+         *
+         * @var list<EffectStep>
+         */
+        public array $otherwise = [],
     ) {
         if ($mandatory && ($designates === null || $punitive || $chosenAmount)) {
             throw new \LogicException('Rule 383.3.b: only a designating cost is paid without a question.');

@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
@@ -35,6 +36,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
 use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
+use App\Plugin\Riftbound\Game\Effect\PlacementDestination;
 use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
 use App\Plugin\Riftbound\Game\Effect\PoolRest;
 use App\Plugin\Riftbound\Game\Effect\PoolSelection;
@@ -558,10 +560,14 @@ final readonly class PlayCard
         // 377.2.b / 136.2.c (task-190) — combien d'exemplaires la source porte (`RiftboundActivation`
         // `#les-exemplaires`) : une valeur, comme la restriction elle-même (§7.3).
         int $copies = 1,
+        // 441.1.c.1 (task-200) — la borne d'Empower de la source (`RiftboundActivation` `$empowerBound`).
+        int $empowerBound = 1,
+        // 477.2.a (task-200) — la liste où le rang se lit (`RiftboundActivation` `#accordee-par-un-effet`).
+        AbilitySection $section = AbilitySection::RulesText,
     ): ChainItem {
         $source = $this->sourceOnBoard($game, $seatIndex, $instanceId);
         $this->assertActivationTiming($game, $seatIndex, $permission);
-        $this->assertUseRestriction($game, $source, $restriction, $abilityIndex, $copies);
+        $this->assertUseRestriction($game, $source, $restriction, $abilityIndex, $copies, $empowerBound);
 
         // 377.2.b (task-165) — l'usage borné à une fois par tour s'inscrit AU registre dès
         // l'activation (`ActivationRestriction` `#une-fois-par-tour`).
@@ -579,6 +585,7 @@ final readonly class PlayCard
             sourceAbilityIndex: $abilityIndex,
             awaitsController: true,
             borrowedCardId: $borrowedCardId,
+            sourceAbilitySection: $section,
         );
         $game->pushChainItem($item);
 
@@ -1808,6 +1815,19 @@ final readonly class PlayCard
 
         if ($gate instanceof EachSeatMayInstruction) {
             $item->choose(EachSeatMayInstruction::choiceKey($suspended->stepIndex, $seatIndex), 'declined');
+        }
+
+        // `CostGatedInstruction` `#sinon` (task-200) — « *Otherwise, counter it* » : décliner exécute la branche.
+        if ($gate instanceof CostGatedInstruction && !$gate->punitive && $gate->otherwise !== [] && $effect !== null) {
+            $this->effects->performDeclinedGate(
+                $game,
+                $item->controllerIndex,
+                $effect,
+                $suspended->stepIndex,
+                $targets,
+                $item->instanceId,
+                $item->identity,
+            );
         }
 
         if ($gate instanceof CostGatedInstruction && $gate->punitive && $effect !== null) {
@@ -4289,6 +4309,15 @@ final readonly class PlayCard
             return;
         }
 
+        // 124 (task-200) — « *Put the rest into your trash* » (`PoolRest` `#au-trash`).
+        if ($pool->rest === PoolRest::Trash) {
+            foreach ($rest as $card) {
+                $this->placeInZoneAction->perform($game, $card, PlacementDestination::Trash);
+            }
+
+            return;
+        }
+
         foreach ($rest as $card) {
             $player->mainDeck->remove($card->instanceId);
         }
@@ -4492,6 +4521,15 @@ final readonly class PlayCard
         if ($pool->rest === PoolRest::Draw) {
             foreach ($rest as $card) {
                 $this->drawAction->named($game, $player, $card->instanceId);
+            }
+
+            return;
+        }
+
+        // 124 (task-200) — `PoolRest` `#au-trash`, le même geste qu'au rang de la prise.
+        if ($pool->rest === PoolRest::Trash) {
+            foreach ($rest as $card) {
+                $this->placeInZoneAction->perform($game, $card, PlacementDestination::Trash);
             }
 
             return;
@@ -6418,8 +6456,9 @@ final readonly class PlayCard
         ?ActivationRestriction $restriction,
         int $abilityIndex = 0,
         int $copies = 1,
+        int $empowerBound = 1,
     ): void {
-        if ($restriction === null || $restriction->satisfiedBy($game, $source, $abilityIndex, $copies)) {
+        if ($restriction === null || $restriction->satisfiedBy($game, $source, $abilityIndex, $copies, $empowerBound)) {
             return;
         }
 

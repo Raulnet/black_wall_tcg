@@ -75,6 +75,9 @@ final readonly class PassiveGrant
          * vraie ».
          */
         public ?BoardPredicate $condition = null,
+        // 441.1.c.1 (task-200) — « *up to three times* » : la borne d'un droit qui se COMPTE
+        // (`GrantedPermission` `#plusieurs-empowerments`), `null` quand l'accord n'en porte pas.
+        public ?int $times = null,
     ) {
     }
 }

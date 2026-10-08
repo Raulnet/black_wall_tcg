@@ -344,6 +344,12 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 continue;
             }
 
+            // 828.1.b.1 (task-200) — une ACTIVÉE sous l'enveloppe n'accorde rien en continu : l'offre la lit
+            // ({@see EmpoweredAbility} `#une-activee-sous-lenveloppe`).
+            if (EmpoweredAbility::activatedIn($ability) !== null) {
+                continue;
+            }
+
             // 828.1.b.1 + 363 (task-199) — un `[Text]` qui vise une POPULATION est lu par `friendlyGrants()`
             // ({@see EmpoweredAbility} `#une-population-sous-lenveloppe`).
             if (EmpoweredAbility::targetsAPopulation($ability)) {

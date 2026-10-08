@@ -556,11 +556,14 @@ final class RiftboundPassiveAbilityTest extends TestCase
         // **56 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
         // **57 le 2026-10-07 : `rad-063-167` (Kai'Sa), révélée après la 188 et entrée par le runbook.**
         self::assertSame(57, $total, 'rule 477.2 : la population totale');
-        self::assertSame(14, $dependent, 'rule 828 : routées vers `EmpoweredAbility`');
+        // **12 depuis la task-200 : « *While I'm [Empowered] three times* » (`Kayle` ×2) est un compte (441.1.c.1).**
+        self::assertSame(12, $dependent, 'rule 828 : routées vers `EmpoweredAbility`');
         // **14 le 2026-10-07 : la passive conditionnelle de `Kai'Sa, Rebel` (« While I'm in a showdown, your
         // spells have [Reaction] »), rad-063-167.**
         // **15 et 28 le 2026-10-08 (task-199) : `Disciple of Shen` retrouve son « while » (CardAst 2.174).**
-        self::assertSame(15, $conditionNonNull, '⚖️ n°1 : hors du prédicat `null` seul');
+        // **17 depuis la task-200 : la passive de `Kayle` ×2 (« *While I'm [Empowered] three times* ») sort de
+        // la famille Empowered et porte une comparaison.**
+        self::assertSame(17, $conditionNonNull, '⚖️ n°1 : hors du prédicat `null` seul');
         self::assertSame(28, $conditionNull, 'ce que cette famille a réellement à lire');
     }
 

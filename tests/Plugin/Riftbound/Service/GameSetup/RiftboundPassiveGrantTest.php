@@ -28,7 +28,6 @@ use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PlayPermissions;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\PassiveAbility;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics;
 use Doctrine\ORM\EntityManagerInterface;
@@ -135,34 +134,20 @@ final class RiftboundPassiveGrantTest extends TestCase
     }
 
     /**
-     * **Les quatre droits sans lecteur gardent leur refus SOUS LEUR NOM**, et sous un nom
-     * **distinct** de celui d'une restriction : `multiple_buffs` est écrit des DEUX côtés au
-     * corpus (`PassiveAbility` `#un-nom-a-part`).
-     *
-     * @return iterable<string, array{0: string, 1: string}>
+     * **Le dernier droit sans lecteur est lu depuis la task-200** — `be_empowered_again` (441.1.c.1,
+     * `Kayle, Justified`) est servi par `PermissionGrants::empowermentBound()`, avec sa BORNE
+     * (« *up to three times* », `PassiveGrant::$times`). Les tasks 148 et 159 avaient déjà retiré
+     * `multiple_buffs`, `hide_additional_card_here` et la restriction rangée en accord ; la liste
+     * des refus nommés de cette famille est vide.
      */
-    public static function namedRefusals(): iterable
+    public function test_the_last_right_without_a_reader_is_now_read_with_its_bound(): void
     {
-        // **Task-148** — `Lee Sin, Ascetic` (ogn-078-298) a quitté cette liste : `multiple_buffs`
-        // est LU par `Buff::place()` sur un compteur devenu entier (schéma 1.58).
-        // **Task-159** — `Bandle Tree` (ogn-278-298) a quitté cette liste : `hide_additional_card_here`
-        // est LU par `PermissionGrants::maximumOccupancy()` (107.3.b.1).
-        // **Task-148** — `Mageseeker Warden` (ogn-070-298) a quitté cette liste : la restriction que
-        // la grammaire range en accord est LUE comme telle (`PassiveAbility` `#un-only-range-en-accord`).
-        yield 'Kayle — le compteur d’Empowered (441.1.c.1)' => [
-            'ven-134-166', 'static:granted_permission:be_empowered_again',
-        ];
-    }
+        $grants = PassiveAbility::permissionGrantsIn($this->grantAbility('ven-134-166', 0), $this->printed());
 
-    #[DataProvider('namedRefusals')]
-    public function test_a_right_without_a_reader_is_refused_by_its_name(string $cardId, string $detail): void
-    {
-        try {
-            PassiveAbility::permissionGrantsIn($this->grantAbility($cardId, 0), $this->printed());
-            self::fail($cardId . ' devait être refusée : ' . $detail);
-        } catch (EffectNotCompilable $refusal) {
-            self::assertSame($detail, $refusal->detail);
-        }
+        self::assertCount(1, $grants);
+        self::assertSame(GrantedPermission::MultipleEmpowerments, $grants[0]->permission);
+        self::assertSame(3, $grants[0]->times, '441.1.c.1 — « up to three times »');
+        self::assertTrue($grants[0]->sourceOnly, '« I can be » : la source');
     }
 
     /**

@@ -49,12 +49,23 @@ enum PlayerStat: string
      */
     case BattlefieldsControlled = 'battlefields_controlled';
 
+    /**
+     * <a id="le-compte-dempower"></a>
+     * **441.1.c.1 — « *I have +2 [M] for each time I'm [Empowered]* »** (`Kayle, Justified`,
+     * task-200) : combien de fois la SOURCE a été Empowered. Ce n'est pas un fait du joueur mais un
+     * état de l'objet (`CardInstance` `#un-compte-sous-permission`) ; il est ici pour la raison qui
+     * y met les points : aucune couche de la 477 ne le calcule, donc une PASSIVE le lit sans la
+     * 478-479. Le référent est la source (« *I'm* »), jamais un autre objet.
+     */
+    case Empowerments = 'empowered';
+
     /** La règle qui fonde cette lecture. */
     public function rule(): string
     {
         return match ($this) {
             self::Points => '194',
             self::OtherBattlefieldsControlled, self::BattlefieldsControlled => '190.2',
+            self::Empowerments => '441.1.c.1',
         };
     }
 
@@ -66,6 +77,11 @@ enum PlayerStat: string
     {
         if ($this === self::Points) {
             return $game->player($seatIndex)->points();
+        }
+
+        if ($this === self::Empowerments) {
+            // `#le-compte-dempower` — une source qui a quitté le Board ne compte rien (441.2).
+            return $sourceInstanceId === null ? 0 : ($game->findCard($sourceInstanceId)?->empowermentCount() ?? 0);
         }
 
         $count = 0;

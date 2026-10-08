@@ -586,6 +586,16 @@ final readonly class TargetRequirement
          * d'`$attachedToSource`. Une source sans nom n'en partage aucun : rien n'est admis.
          */
         public bool $sharesNameWithSource = false,
+        /**
+         * <a id="en-showdown"></a>
+         * **308.1 / 344.1 — « *a friendly unit IN A SHOWDOWN* »** (`Rogue Assassin`, task-200) : une unité
+         * au Battlefield du Showdown COURANT, Combat compris (308.1 : « *If a Showdown or Combat is in
+         * progress* »). Le pendant de `#en-combat` sans la désignation : il se DÉRIVE de la Location de
+         * l'objet et du Showdown ouvert, par le prédicat de source `is_in_showdown`
+         * ({@see \App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown}) appliqué à chaque
+         * candidate — hors Showdown, la population est VIDE.
+         */
+        public bool $inShowdown = false,
     ) {
         if ($onePerLocation && $maximum === null) {
             throw new \LogicException('Rule 355.13: one object per Location is a designation of several objects.');
@@ -897,6 +907,13 @@ final readonly class TargetRequirement
      */
     public function admitsCombat(Boardgame $game, CardInstance $instance): bool
     {
+        // 308.1 / 344.1 (task-200) — `#en-showdown`.
+        if ($this->inShowdown
+            && !(new SourceIsInShowdown())->isSatisfiedBy($game, $instance->controllerIndex(), $instance->instanceId)
+        ) {
+            return false;
+        }
+
         if (!$this->inCombat) {
             return true;
         }
@@ -1125,7 +1142,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int, equipped?: true, lacksTags?: list<string>}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int, equipped?: true, lacksTags?: list<string>, inShowdown?: true}
      */
     public function describe(): array
     {
@@ -1193,6 +1210,11 @@ final readonly class TargetRequirement
         // 427.3 (task-193) — absente sauf posée.
         if ($this->banishedBySource) {
             $shape['banishedBySource'] = true;
+        }
+
+        // 308.1 (task-200) — absente sauf posée.
+        if ($this->inShowdown) {
+            $shape['inShowdown'] = true;
         }
 
         // 359.3.f.1 (task-183) — absente sauf posée.

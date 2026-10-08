@@ -1280,11 +1280,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-128-166',
         'ven-130-166',
         'ven-133-166',
+        'ven-134-166',   // task-200 — Kayle, Justified (441.1.c.1)
         'ven-135-166',
         'ven-135a-166',
         'ven-136-166',
         'ven-136a-166',
         'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
+        'ven-156-166',   // task-200 — Lightning Rush, le reste du lot au Trash (124)
         'ven-173-166',
         'ven-174-166',
         'ven-175-166',
@@ -1293,6 +1295,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-178-166',
         'ven-181-166',
         'ven-182-166',
+        'ven-185-166',   // task-200 — Kayle, Justified (Signature)
         'ven-187-166',
         'ven-188-166',
         'ven-sp1-006',
@@ -2010,12 +2013,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-128-166',
         'ven-130-166',
         'ven-133-166',
+        'ven-134-166',   // task-200 — Kayle, Justified (441.1.c.1)
         'ven-135-166',
         'ven-135a-166',
         'ven-136-166',
         'ven-136a-166',
+        'ven-142-166',   // task-200 — Dominus, une activée accordée (477.2.a)
         'ven-146-166',
         'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
+        'ven-156-166',   // task-200 — Lightning Rush
         'ven-173-166',
         'ven-174-166',
         'ven-175-166',
@@ -2024,6 +2030,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-178-166',
         'ven-181-166',
         'ven-182-166',
+        'ven-185-166',   // task-200 — Kayle, Justified (Signature)
         'ven-187-166',
         'ven-188-166',
         'ven-sp1-006',
@@ -2185,6 +2192,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // donc la carte cesse d'être refusée — et elle CIBLE (« deal 3 to a unit at … »).
         // fait apparaître compile, et son second `+1` est LIÉ à la cible du premier (359.3.e.14).
         // liste qui cible sans qu'on sache ENCORE avec quelle instruction — ses deux modes
+        // 432.1 / 477.2.a (task-200) — `Dominus` : « *double a unit's Might and give it "[A][A]: Ready me."* ».
+        'ven-142-166',
         'ven-146-166',
     ];
 
@@ -2326,8 +2335,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * **La SEPTIÈME depuis la task-199** : `Ocean Drake` ENTRE (`TargetRequirement` `#sans-ce-tag`). `Rebuttal`
      * (ven-152-166) tient le rôle : sa clause de désignation n'est pas enregistrée (`choose:unrecorded_restriction`).
+     *
+     * **La HUITIÈME depuis la task-200** : `Rebuttal` ENTRE — « *with Energy cost no more than [4]* » est relevé
+     * (206). `Decree of Focus` (ven-040-166) tient le rôle, par le même aveu `choose:unrecorded_restriction`.
      */
-    private const REFUSED_BY_TARGETING = 'ven-152-166';
+    private const REFUSED_BY_TARGETING = 'ven-040-166';
 
     /**
      * `Arena Bar` — un Gear que le moteur sait poser (149.2) et dont l'EFFET le refuse.
@@ -3170,7 +3182,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // pas du seul `play` : ces lignes disent enfin quel chantier rouvrirait la carte.
             // **task-158** — `Baited Hook` entre (`PoolSelection` `#une-borne-de-might`) ; `Wild Claw`
             // descend d'un cran, sur l'`[Empower]` de sa source.
-            'targeting_effect:optional:choose:filter:no_type' => 1,
+            // **task-200** — `Lightning Rush` ENTRE (`#choisir-puis-piocher`, le reste au Trash) :
+            // `targeting_effect:optional:choose:filter:no_type` (1) disparaît.
             // **task-199** — trois lignes sortent : `Ocean Drake` (« *non-Dragon* », `TargetRequirement`
             // `#sans-ce-tag`) ENTRE ; `Kharox` (« *you may do this:* », un Reflexive Trigger, CardAst 2.174)
             // ENTRE ; `Wild Claw` quitte l'enveloppe — son « *do this* » est un Reflexive Trigger dont la
@@ -3278,7 +3291,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // **task-125** — `:suspends` perd `move` : deux questions au même rang sont
             // SÉQUENTIELLES, donc rien n'est niché dans rien. `unl-133-219` bute désormais plus
             // profond, sur le `determiner: self` de son propre `stun`.
-        ], $tally, '383.3.a.3 — seize lignes nommées (task-198 : `Tornado Warrior` est sortie), et pas un `optional` nu qui survivrait');
+        ], $tally, '383.3.a.3 — les lignes nommées (task-200 : `Lightning Rush` est sortie), et pas un `optional` nu qui survivrait');
 
         // 51 → 46 avec la task-83, et c'est le SECOND mouvement de ce compteur qui descende —
         // le premier (task-78) faisait disparaître un nœud, celui-ci fait entrer des CARTES : le
@@ -3364,7 +3377,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `#sous-la-might-de-la-source`).
         // **14 → 13 le 2026-10-08 (task-198)** : `Tornado Warrior` ENTRE (« *something here* », `#quelque-chose-ici`).
         // **13 → 10 le 2026-10-08 (task-199)** : `Ocean Drake` et `Kharox` ENTRENT, `Wild Claw` quitte l'enveloppe.
-        self::assertSame(10, $counted, 'la somme est CLOSE : 10 depuis qu\'Ocean Drake et Kharox entrent et que Wild Claw quitte l\'enveloppe (task-199, −3), 13 depuis que Tornado Warrior entre (task-198, −1), 14 depuis que Noxian Demolitionist entre (task-196, −1), 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
+        // **10 → 9 le 2026-10-08 (task-200)** : `Lightning Rush` ENTRE (`#choisir-puis-piocher`).
+        self::assertSame(9, $counted, 'la somme est CLOSE : 9 depuis que Lightning Rush entre (task-200, −1), 10 depuis qu\'Ocean Drake et Kharox entrent et que Wild Claw quitte l\'enveloppe (task-199, −3), 13 depuis que Tornado Warrior entre (task-198, −1), 14 depuis que Noxian Demolitionist entre (task-196, −1), 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
     }
 
     /**

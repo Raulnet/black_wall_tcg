@@ -324,7 +324,16 @@ final class SequenceEffectParser
                     }
                 }
 
-                $this->priceChooseObjectResidue($steps, $targetWords, $match, $afterSecond ?? null);
+                $this->priceChooseObjectResidue(
+                    $steps,
+                    $targetWords,
+                    $match,
+                    $afterSecond ?? null,
+                    array_values(array_filter(
+                        array_slice($sentence, 1),
+                        static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+                    )),
+                );
                 unset($afterSecond);
                 $i++;
                 continue;
@@ -1980,9 +1989,15 @@ final class SequenceEffectParser
      * @param list<string>               $targetWords the canonicals after "Choose"
      * @param array<string, mixed>|null  $match       the first target's parse
      * @param list<string>|null          $afterSecond what is left after a second object was read
+     * @param list<LexicalToken>         $targetTokens the tokens of `$targetWords`, punctuation dropped
      */
-    private function priceChooseObjectResidue(array &$steps, array $targetWords, ?array $match, ?array $afterSecond): void
-    {
+    private function priceChooseObjectResidue(
+        array &$steps,
+        array $targetWords,
+        ?array $match,
+        ?array $afterSecond,
+        array $targetTokens = [],
+    ): void {
         if ($match === null) {
             return;
         }
@@ -2031,6 +2046,32 @@ final class SequenceEffectParser
         }
 
         if ($this->recordChosenPlaceQualifier($steps, $lastChoose, $residue)) {
+            return;
+        }
+
+        // Task-200: "Choose a spell WITH ENERGY COST NO MORE THAN [4]" (Rebuttal ven-152-166) - the printed
+        // ceiling of the chosen object's Energy cost (rule 206), recorded as the same `statComparisons` entry
+        // the "Counter a spell that costs no more than [4]" form writes. "no more than" is ONE Operator token
+        // (`at most`) and the ceiling a Symbol token carrying its number - both verified at the tokenizer.
+        $ceiling = $afterSecond === null ? ($targetTokens[count($targetTokens) - 1] ?? null) : null;
+        if ($residue === ['with', 'energy', 'cost', 'at most', 'energy'] && $ceiling instanceof LexicalToken
+            && $ceiling->type === LexicalTokenType::Symbol && $ceiling->numericValue !== null
+        ) {
+            $steps[$lastChoose]['target']['filter']['statComparisons'] = [
+                ...($steps[$lastChoose]['target']['filter']['statComparisons'] ?? []),
+                [
+                    'kind' => 'comparison',
+                    'operator' => 'less_than_or_equal',
+                    'left' => [
+                        'kind' => 'stat_ref',
+                        'stat' => 'energy_cost',
+                        'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                        'aggregation' => null,
+                    ],
+                    'right' => ['kind' => 'constant', 'amount' => $ceiling->numericValue],
+                ],
+            ];
+
             return;
         }
 

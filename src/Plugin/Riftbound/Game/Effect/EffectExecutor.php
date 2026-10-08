@@ -2566,7 +2566,7 @@ final readonly class EffectExecutor
         if ($derived->playerStat !== null) {
             // 194 / 740.1.a — une ressource du contrôleur de la résolution (`#une-ressource-du-joueur`) ;
             // 190.2 (task-171) — les AUTRES lieux qu'il contrôle ({@see PlayerStat} `#les-autres-battlefields`).
-            return $derived->playerStat->valueFor($game, $seatIndex, $sourceInstanceId);
+            return ($derived->factor ?? 1) * $derived->playerStat->valueFor($game, $seatIndex, $sourceInstanceId);
         }
 
         if ($derived->keywordValue !== null) {
@@ -4440,6 +4440,28 @@ final readonly class EffectExecutor
     ): void {
         foreach ($this->punitiveGate($effect, $stepIndex)->then as $suffered) {
             $this->perform($game, $seatIndex, $suffered, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
+        }
+    }
+
+    /**
+     * `CostGatedInstruction` `#sinon` (task-200) — la porte DÉCLINÉE exécute sa branche « *Otherwise* », au nom
+     * du contrôleur de la résolution, sur la même table de cibles.
+     *
+     * @param array<int, string> $targets
+     */
+    public function performDeclinedGate(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+        EventIdentity $identity = new EventIdentity(),
+    ): void {
+        $gate = ($effect->steps[$stepIndex] ?? null)?->effect;
+
+        foreach ($gate instanceof CostGatedInstruction ? $gate->otherwise : [] as $otherwise) {
+            $this->perform($game, $seatIndex, $otherwise, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
         }
     }
 

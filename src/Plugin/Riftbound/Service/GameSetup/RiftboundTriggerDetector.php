@@ -1834,7 +1834,9 @@ final readonly class RiftboundTriggerDetector
             return false;
         }
 
+        // 127.1 (task-200) — « *a card you own* » (`TriggerListener` `#que-tu-possedes`).
         return $listener->admitsController($source['controllerIndex'], $instance->controllerIndex())
+            && $listener->admitsOwner($source['controllerIndex'], $instance->ownerIndex())
             && $listener->admitsConditions(
                 $instance,
                 $facts,

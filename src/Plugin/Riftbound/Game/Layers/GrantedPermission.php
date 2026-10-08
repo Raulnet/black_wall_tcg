@@ -63,7 +63,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * (144.4), la septième dans `Buff::place()` (426.1.b.2, task-148). Les **deux** autres
  * `permissionId` que le corpus accorde gardent leur refus nommé
  * (`static:granted_permission:{id}`), chacun disant le chantier qui l'ouvrirait :
- * `be_empowered_again` (441.1.c.1 — `CardInstance::$empowered` est un booléen) ; la huitième,
+ * `be_empowered_again` est lue depuis la task-200 (441.1.c.1, `#plusieurs-empowerments`) ; la huitième,
  * `hide_additional_card_here`, est lue depuis la task-159 (107.3.b.1, `#une-carte-cachee-de-plus`).
  * `play_units_to_base` n'en est plus un : c'est une
  * RESTRICTION que la grammaire range en accord, lue comme telle depuis la task-148
@@ -126,6 +126,16 @@ enum GrantedPermission: string
     case MultipleBuffs = 'multiple_buffs';
 
     /**
+     * <a id="plusieurs-empowerments"></a>
+     * **441.1.c.1** — « *I can be [Empowered] up to three times* » (`Kayle, Justified`, task-200) :
+     * l'objet peut être Empowered plusieurs fois, jusqu'à la borne que l'accord porte
+     * ({@see PassiveGrant::$times}). Lu par `Empower::perform()` et par la restriction d'usage
+     * de `[Empower]` (827.1.c.1, `ActivationRestriction::NotEmpowered`), au même compte
+     * ({@see PermissionGrants::empowermentBound()}).
+     */
+    case MultipleEmpowerments = 'be_empowered_again';
+
+    /**
      * <a id="une-carte-cachee-de-plus"></a>
      * 107.3.b.1 — « *You may hide an additional card here* » (`Bandle Tree`, ogn-278-298, task-159) :
      * l'occupation maximale de la Facedown Zone de CE Battlefield monte d'une carte, lue par
@@ -162,6 +172,7 @@ enum GrantedPermission: string
             self::PlayToOpenBattlefield => '355.2.b',
             self::MoveHereFromAnywhere => '144.4',
             self::MultipleBuffs => '426.1.b.2',
+            self::MultipleEmpowerments => '441.1.c.1',
             self::HideAdditionalCardHere => '107.3.b.1',
             self::AccelerateOutsideTheHand => '805',
             self::QuickDrawInHand => '819',

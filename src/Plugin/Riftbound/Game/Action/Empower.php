@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
@@ -78,6 +79,18 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 final readonly class Empower
 {
     /**
+     * <a id="sous-permission"></a>
+     * **441.1.c.1** — « *Some effects may grant a Game Object permission to be Empowered multiple
+     * times. Such an effect ignores this restriction.* » La borne est lue ici, jamais par l'objet
+     * (`PermissionGrants` `#la-borne`) : la stance de `Buff` `#plusieurs`. Sans lecteur (un test
+     * qui construit l'action nue), elle vaut 1 et la 441.1.b est la phrase d'avant.
+     */
+    public function __construct(
+        private ?PermissionGrants $grants = null,
+    ) {
+    }
+
+    /**
      * **441.1** — poser le statut, puis crier **si** on l'a posé (`#le-buff-rejoue`).
      *
      * L'événement part **après**, comme celui d'un Buff (426) et d'une défausse (422.1.b), et à
@@ -92,7 +105,7 @@ final readonly class Empower
      */
     public function perform(Boardgame $game, int $seatIndex, CardInstance $object): bool
     {
-        if (!$object->empower()) {
+        if (!$object->empower($this->grants?->empowermentBound($game, $object) ?? 1)) {
             return false;
         }
 

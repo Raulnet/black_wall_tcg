@@ -134,6 +134,32 @@ final class EmpoweredAbility
     }
 
     /**
+     * <a id="une-activee-sous-lenveloppe"></a>
+     * **828.1.b.1 / 828.1.c — une capacité ACTIVÉE sous l'enveloppe** (`Defender of Tomorrow`, task-200),
+     * ou `null` si le `[Text]` n'en est pas une.
+     *
+     * « *[Empowered][>] [1], [E]: Ready 2 gear.* » : la carte GAGNE une activée tant qu'elle est
+     * Empowered (828.1.b.1), et elle n'existe pas autrement (828.1.c) — l'offre ne la propose donc
+     * que sur une source Empowered (`RiftboundActivations::activationsOf()`), et rien ne la grise.
+     * Comme le déclenchement niché, elle garde le RANG de sa capacité englobante : c'est l'adresse
+     * que l'item de Chain porte (`RiftboundEffectCompiler::compileAt()`).
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function activatedIn(array $ability): ?array
+    {
+        if (!self::isDependentAbility($ability)) {
+            return null;
+        }
+
+        $modifier = $ability['modifier'] ?? null;
+
+        return is_array($modifier) && ($modifier['kind'] ?? null) === 'activated' ? $modifier : null;
+    }
+
+    /**
      * **828.1.d — le déclenchement NICHÉ**, ou `null` si le `[Text]` n'en est pas un.
      *
      * Il est rendu **tel quel** pour que `assertTriggerable()` le lise comme n'importe quel autre :

@@ -99,6 +99,33 @@ final readonly class PermissionGrants
      * le tag `Equipment` (133.8.a), et une passive AMIE l'accorde. Le seul lecteur des deux sites qui
      * en ont besoin — l'offre (819.1.b) et le détecteur (819.1.d).
      */
+    /**
+     * <a id="la-borne"></a>
+     * **441.1.b / 441.1.c.1 — combien de fois cet objet peut-il être Empowered ?** Un sans
+     * permission (441.1.b) ; la plus haute borne des accords `be_empowered_again` qui l'atteignent
+     * sinon (« *Such an effect ignores this restriction* »), sans limite pour un accord sans borne.
+     * Lue par la Game Action (`Empower` `#sous-permission`) et par l'offre de `[Empower]`
+     * (827.1.c.1), au même compte.
+     */
+    public function empowermentBound(Boardgame $game, CardInstance $object): int
+    {
+        $bound = 1;
+
+        foreach ($this->sources($game) as [$source, $sourceLocation]) {
+            foreach ($this->printed->permissionGrants($source->cardId) as $grant) {
+                if ($grant->permission !== GrantedPermission::MultipleEmpowerments
+                    || !$this->reaches($game, $grant, $source, $sourceLocation, $object)
+                ) {
+                    continue;
+                }
+
+                $bound = max($bound, $grant->times ?? PHP_INT_MAX);
+            }
+        }
+
+        return $bound;
+    }
+
     public function grantsQuickDraw(Boardgame $game, int $seatIndex, CardInstance $card, ?ZoneId $origin): bool
     {
         return $origin === ZoneId::Hand

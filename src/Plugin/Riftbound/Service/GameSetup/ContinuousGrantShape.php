@@ -218,7 +218,7 @@ final class ContinuousGrantShape
                 EffectLayer::Ability,
                 $operation,
                 $keyword,
-                $derived->playerStat !== null ? 1 : (int) $derived->factor,
+                (int) ($derived->factor ?? 1),
                 $derived->population,
                 $derived->playerStat,
             );
@@ -280,7 +280,7 @@ final class ContinuousGrantShape
                 $operation,
                 null,
                 // 194 — une ressource du joueur a un facteur implicite de 1 (`#une-ressource-du-joueur`).
-                $derived->playerStat !== null ? 1 : (int) $derived->factor,
+                (int) ($derived->factor ?? 1),
                 $derived->population,
                 $derived->playerStat,
             );

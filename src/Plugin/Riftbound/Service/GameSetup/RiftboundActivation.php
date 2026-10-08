@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
@@ -106,7 +107,43 @@ final readonly class RiftboundActivation
          * turn* » : N usages par tour, un par exemplaire). Posé par l'offre (`RiftboundActivations::onBoard()`).
          */
         public int $copies = 1,
+        /**
+         * 441.1.c.1 / 827.1.c.1 (task-200) — combien de fois la source peut être Empowered, lu sur le
+         * plateau par l'offre (`PermissionGrants` `#la-borne`) et passé à la restriction
+         * `not_empowered` : « *I can be [Empowered] up to three times* » (`Kayle, Justified`).
+         */
+        public int $empowerBound = 1,
+        /**
+         * <a id="accordee-par-un-effet"></a>
+         * **477.2.a (task-200) — la LISTE où le rang se lit** : `granted` pour une capacité activée qu'un
+         * effet actif accorde (« *give it "[A][A]: Ready me."* », `Dominus`), adressée par le rang du pas
+         * de la carte qui l'accorde ({@see \App\Plugin\Riftbound\Game\Chain\AbilitySection} `#accordee`).
+         * L'item de Chain la porte (`ChainItem::$sourceAbilitySection`) et la résolution la relit là.
+         */
+        public AbilitySection $section = AbilitySection::RulesText,
     ) {
+    }
+
+    /** `#accordee-par-un-effet` — la même capacité, lue dans une autre liste. */
+    public function inSection(AbilitySection $section): self
+    {
+        return new self(
+            $this->instanceId,
+            $this->cardId,
+            $this->abilityIndex,
+            $this->costs,
+            $this->effect,
+            $this->isReaction,
+            $this->isAction,
+            $this->options,
+            $this->restriction,
+            $this->discount,
+            $this->borrowed,
+            $this->condition,
+            $this->copies,
+            $this->empowerBound,
+            $section,
+        );
     }
 
     /** 477.2 — la même capacité, jouée par une AUTRE source qui l'emprunte (`#empruntee`). */
@@ -126,6 +163,8 @@ final readonly class RiftboundActivation
             true,
             $this->condition,
             $this->copies,
+            $this->empowerBound,
+            $this->section,
         );
     }
 
@@ -167,6 +206,8 @@ final readonly class RiftboundActivation
             $this->borrowed,
             $this->condition,
             $this->copies,
+            $this->empowerBound,
+            $this->section,
         );
     }
 
@@ -202,7 +243,7 @@ final readonly class RiftboundActivation
         }
 
         return $this->restriction === null
-            || $this->restriction->satisfiedBy($game, $source, $this->abilityIndex, $this->copies);
+            || $this->restriction->satisfiedBy($game, $source, $this->abilityIndex, $this->copies, $this->empowerBound);
     }
 
     /**
@@ -234,6 +275,8 @@ final readonly class RiftboundActivation
             $this->borrowed,
             $this->condition,
             $this->copies,
+            $this->empowerBound,
+            $this->section,
         );
     }
 
@@ -270,6 +313,30 @@ final readonly class RiftboundActivation
             $this->borrowed,
             $this->condition,
             $this->copies,
+            $this->empowerBound,
+            $this->section,
+        );
+    }
+
+    /** 441.1.c.1 — la borne d'Empower de la source, lue sur le plateau (`$empowerBound`). */
+    public function withEmpowerBound(int $empowerBound): self
+    {
+        return new self(
+            $this->instanceId,
+            $this->cardId,
+            $this->abilityIndex,
+            $this->costs,
+            $this->effect,
+            $this->isReaction,
+            $this->isAction,
+            $this->options,
+            $this->restriction,
+            $this->discount,
+            $this->borrowed,
+            $this->condition,
+            $this->copies,
+            $empowerBound,
+            $this->section,
         );
     }
 
@@ -290,6 +357,8 @@ final readonly class RiftboundActivation
             $this->borrowed,
             $this->condition,
             $copies,
+            $this->empowerBound,
+            $this->section,
         );
     }
 

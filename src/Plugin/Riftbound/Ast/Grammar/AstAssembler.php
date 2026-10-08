@@ -71,7 +71,11 @@ final class AstAssembler
     // et `Kennen, Storm of Shuriken` seraient indistinguables, et un chantier ne se suivrait pas
     // au grep. **Le texte n'a pas changé**, donc `computedFromRulesTextHash` ne bouge pas : c'est
     // la version du schéma qui dit que l'artefact a changé.
-    private const SCHEMA_VERSION = '2.174';
+    // 2.175 (task-200, ADR 0126) — aucun champ ne s'ajoute : « *While I'm [Empowered] three times* »
+    // s'écrit en comparaison sur le compte `stat_ref empowered` (441.1.c.1) et non en `is_empowered`, et
+    // « *Choose a spell with Energy cost no more than [4]* » relève sa borne en `statComparisons` au lieu
+    // de l'aveu `unrecordedRestriction`. Trois artefacts changent.
+    private const SCHEMA_VERSION = '2.175';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

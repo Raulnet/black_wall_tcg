@@ -8,6 +8,8 @@ use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
+use App\Plugin\Riftbound\Game\Effect\Condition\SourceEmpowermentsAre;
+use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
@@ -710,7 +712,50 @@ final class PassiveAbility
             throw self::refuse('granted_permission:'.(is_string($id) ? $id : 'none'));
         }
 
-        return self::grantedPopulation($step, $permission, $condition);
+        $grant = self::grantedPopulation($step, $permission, $condition);
+        $times = self::grantedTimes($step, $permission);
+
+        if ($times === null) {
+            return $grant;
+        }
+
+        return new PassiveGrant(
+            $grant->permission,
+            $grant->unitsOnly,
+            $grant->friendlyOnly,
+            $grant->atSourceLocation,
+            $grant->excludesSource,
+            $grant->sourceOnly,
+            $grant->condition,
+            $times,
+        );
+    }
+
+    /**
+     * <a id="la-borne-dun-droit"></a>
+     * **441.1.c.1 — « *up to three times* »** (`Kayle, Justified`, task-200) : la borne d'un droit
+     * qui se compte, un montant CONSTANT. Seul `be_empowered_again` en porte une au corpus, et un
+     * montant sur un autre droit n'a aucun lecteur : il garde un refus nommé plutôt que d'être jeté.
+     *
+     * @param array<string, mixed> $step
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function grantedTimes(array $step, GrantedPermission $permission): ?int
+    {
+        $amount = $step['amount'] ?? null;
+
+        if ($amount === null) {
+            return null;
+        }
+
+        $times = is_array($amount) && ($amount['kind'] ?? null) === 'constant' ? ($amount['amount'] ?? null) : null;
+
+        if ($permission !== GrantedPermission::MultipleEmpowerments || !is_int($times) || $times < 1) {
+            throw self::refuse('granted_permission:amount:'.$permission->value);
+        }
+
+        return $times;
     }
 
     /**
@@ -1393,6 +1438,14 @@ final class PassiveAbility
             return self::aloneOrRefuse($node ?? [], $printed);
         }
 
+        // 441.1.c.1 (task-200) — « *While I'm [Empowered] three times* » (`Kayle, Justified`) : le
+        // COMPTE d'Empower de la source ({@see SourceEmpowermentsAre}), qu'aucune couche ne calcule.
+        $empowerments = self::empowermentsConditionOf($node);
+
+        if ($empowerments !== null) {
+            return $empowerments;
+        }
+
         // 190.6.a / 190.6.d (task-171) — « *While you control this battlefield* » (`Forge of the
         // Fluft`) : {@see ControlledBattlefieldShape} `#while-you-control-this-battlefield`.
         if (ControlledBattlefieldShape::reads($node)) {
@@ -1441,6 +1494,30 @@ final class PassiveAbility
         }
 
         throw self::refuse('condition:'.self::conditionName($condition));
+    }
+
+    /**
+     * <a id="le-compte-dempower"></a>
+     * **441.1.c.1 — le compte d'Empower de la source comparé à un nombre imprimé** (task-200),
+     * `null` pour toute autre forme : le reste de `conditionOf()` la lit ou la refuse par son nom.
+     *
+     * @param array<string, mixed>|null $node
+     */
+    private static function empowermentsConditionOf(?array $node): ?BoardPredicate
+    {
+        $left = is_array($node['left'] ?? null) ? $node['left'] : [];
+        $right = is_array($node['right'] ?? null) ? $node['right'] : [];
+        $operator = StatComparison::tryFrom((string) ($node['operator'] ?? ''));
+
+        if (($node['kind'] ?? null) !== 'comparison' || ($left['kind'] ?? null) !== 'stat_ref'
+            || ($left['stat'] ?? null) !== 'empowered' || ($left['of']['reference']['role'] ?? null) !== 'self'
+            || ($left['aggregation'] ?? null) !== null || $operator === null
+            || ($right['kind'] ?? null) !== 'constant' || !is_int($right['amount'] ?? null)
+        ) {
+            return null;
+        }
+
+        return new SourceEmpowermentsAre($operator, $right['amount']);
     }
 
     /**

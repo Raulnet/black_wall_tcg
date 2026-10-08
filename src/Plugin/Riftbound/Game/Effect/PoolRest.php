@@ -24,4 +24,13 @@ enum PoolRest: string
 
     /** 413 — « *Draw any you did not play this way* » (`Void Rush`, sfd-188-221). */
     case Draw = 'draw';
+
+    /**
+     * <a id="au-trash"></a>
+     * **124 — « *Put the rest into your trash* »** (`Lightning Rush`, task-200) : le reste du lot quitte le
+     * Main Deck pour le Trash de son propriétaire, une carte à la fois et par son nom
+     * (`PlaceInZone`, la destination `trash`). Ce n'est ni un Recycle (416) ni un Burn (440, qui prend le
+     * DESSUS du deck sans regarder) : ce sont CELLES du lot.
+     */
+    case Trash = 'trash';
 }

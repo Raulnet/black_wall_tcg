@@ -113,9 +113,11 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
         }
 
         // **45 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
-        self::assertSame(45, $abilities, 'rule 828.1 : les Dependent Abilities du corpus');
-        self::assertSame(41, count($cards), 'quatre cartes en portent deux');
-        self::assertSame(['abilities' => 45], $sections, 'rule 136.2.b : aucune en section 136 (`#la-mesure`)');
+        // **43 depuis la task-200 : « *While I'm [Empowered] three times* » (`Kayle, Justified` ×2) est un
+        // COMPTE (441.1.c.1), plus le booléen `is_empowered` — la passive quitte la famille.**
+        self::assertSame(43, $abilities, 'rule 828.1 : les Dependent Abilities du corpus');
+        self::assertSame(39, count($cards), 'quatre cartes en portent deux');
+        self::assertSame(['abilities' => 43], $sections, 'rule 136.2.b : aucune en section 136 (`#la-mesure`)');
     }
 
     /**
@@ -249,7 +251,10 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
                         && !ChosenReplacementShape::reads($ability)
                         // task-199 — un `[Text]` qui vise une POPULATION est lu par la passive amie
                         // (`EmpoweredAbility` `#une-population-sous-lenveloppe`), pas par `empoweredGrants()`.
-                        && !EmpoweredAbility::targetsAPopulation($ability));
+                        && !EmpoweredAbility::targetsAPopulation($ability)
+                        // task-200 — une ACTIVÉE sous l'enveloppe est lue par l'offre
+                        // (`EmpoweredAbility` `#une-activee-sous-lenveloppe`), pas par `empoweredGrants()`.
+                        && EmpoweredAbility::activatedIn($ability) === null);
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {

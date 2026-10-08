@@ -407,8 +407,15 @@ final class RiftboundActivationWindowsTest extends TestCase
                 // 420.1 (task-198) — `Zed, Without a Sound` ×2, une activée `[Action]` qui échange deux Locations.
                 'ven-112-166',
                 'ven-112a-166',
+                // 806 (task-200) — `Rogue Assassin` ×3 et `Master of Shadows` ×3, deux activées `[Action]`.
+                'ven-139-166',
+                'ven-143-166',
                 'ven-147-166',
                 'ven-155-166',
+                'ven-189-166',
+                'ven-189-star-166',
+                'ven-191-166',
+                'ven-191-star-166',
                 'ven-193-166',
                 'ven-193-star-166', // task-188 — impression étoilée entrée avec le Set
                 'ven-197-166',

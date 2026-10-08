@@ -225,7 +225,10 @@ final class DerivedAmountShape
             ? $of['reference']['role']
             : 'none';
 
-        if ($role !== 'controller' || ($of['bindingId'] ?? null) !== null) {
+        // `PlayerStat` `#le-compte-dempower` (task-200) — le compte d'Empower est celui de la SOURCE.
+        $expected = $stat === PlayerStat::Empowerments ? 'self' : 'controller';
+
+        if ($role !== $expected || ($of['bindingId'] ?? null) !== null) {
             throw new UnreadableDerivedAmount('stat_ref:' . $stat->value . ':' . $role);
         }
 
@@ -434,6 +437,16 @@ final class DerivedAmountShape
             return $tags === []
                 ? throw new UnreadableDerivedAmount('tag_coverage_count:tags')
                 : DerivedAmount::ofTagCoverage($left['amount'], $tags, self::population($among, $allowsMight, bindings: $bindings));
+        }
+
+        // `PlayerStat` `#le-compte-dempower` (task-200) — « *+2 [M] for each time I'm [Empowered]* » : un
+        // facteur imprimé fois une valeur qu'aucune couche ne calcule.
+        if (($right['kind'] ?? null) === 'stat_ref' && PlayerStat::tryFrom((string) ($right['stat'] ?? '')) !== null) {
+            $stat = self::playerStatAmount($right)->playerStat;
+
+            return $stat === null
+                ? throw new UnreadableDerivedAmount('binary:right:stat_ref')
+                : DerivedAmount::ofPlayerStat($stat, $left['amount']);
         }
 
         if (($right['kind'] ?? null) !== 'count') {
