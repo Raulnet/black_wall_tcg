@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Damage\BonusDamageModifier;
 use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
+use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\EntryState;
@@ -274,7 +275,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      * diverger : un `[Ganking]` que `readKeywords()` retiendrait sans que celle-ci le voie serait
      * une permission perdue en silence.
      */
-    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword|TriggeredKeyword|PrintedOnlyKeyword $keyword): bool
+    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword|TriggeredKeyword|PrintedOnlyKeyword|AlternateCostKeyword $keyword): bool
     {
         return array_key_exists(
             $keyword->value,
@@ -1454,7 +1455,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
         $values = [];
         foreach ($abilities as $ability) {
-            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'keyword') {
+            // 829.1.c (task-201) — `[Flow] [Cost]` s'écrit `alternate_play_cost` : le MÊME mot-clef imprimé, que
+            // « *Spells with [Flow]* » (`Stargazer`) lit par `hasKeyword()`.
+            if (!is_array($ability) || !in_array($ability['kind'] ?? null, ['keyword', 'alternate_play_cost'], true)) {
                 continue;
             }
 

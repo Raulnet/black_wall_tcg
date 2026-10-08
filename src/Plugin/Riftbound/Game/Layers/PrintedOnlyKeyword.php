@@ -27,4 +27,11 @@ enum PrintedOnlyKeyword: string
 {
     /** 811 — Hidden. */
     case Hidden = 'hidden';
+
+    /**
+     * 808 / 308.1.a (task-201) — Reaction : un mot-clef de TIMING, qu'aucune famille n'accorde. Son lecteur
+     * est une remise ou un surcoût filtré (« *cards with [Reaction] cost [A] more* », `Mystic Vortex`), qui
+     * ajoute ce que la règle donne sans l'imprimer (`CostResolver` `#porter-un-mot-clef`).
+     */
+    case Reaction = 'reaction';
 }

@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnotherCardFinalizedThisTurn;
 use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
+use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
@@ -1461,15 +1462,16 @@ final readonly class RiftboundPlayableCards
                 // remise imprimée passe par le MÊME site que partout ailleurs ({@see CostResolver}
                 // `#la-remise-imprimee`). Sans elle, l'attente `pay` d'une capacité à remise
                 // demanderait une rune de trop.
-                return $activation->discount === null
-                    ? $activation->cost()
-                    : $this->costs->totalForAbility(
-                        $board,
-                        $seatIndex,
-                        $activation->costs,
-                        $source,
-                        printedDiscount: $this->discounts->resolve($board, $seatIndex, $source, $activation, $item),
-                    );
+                // 206.1 (task-201) — une remise d'activation du Board atteint aussi une capacité sans remise
+                // imprimée (`CostResolver` `#les-remises-dactivation`) : le même appel que l'offre.
+                return $this->costs->totalForAbility(
+                    $board,
+                    $seatIndex,
+                    $activation->costs,
+                    $source,
+                    printedDiscount: $this->discounts->resolve($board, $seatIndex, $source, $activation, $item),
+                    empower: $activation->restriction === ActivationRestriction::NotEmpowered,
+                );
             }
 
             return null;

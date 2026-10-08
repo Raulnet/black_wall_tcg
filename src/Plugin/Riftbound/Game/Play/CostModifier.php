@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
+use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
+use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
@@ -153,7 +155,43 @@ final readonly class CostModifier
          * @var list<string>
          */
         public array $coveredTags = [],
+        /**
+         * <a id="le-cout-dune-activation"></a>
+         * **206.1 / 356.4 / 399 — la remise porte sur le coût d'une CAPACITÉ ACTIVÉE** (`Piltovan Forge`,
+         * `Risen Altar`, task-201) et jamais sur celui d'une carte jouée : `$appliesTo` décrit alors la
+         * SOURCE de la capacité (« *friendly gear* », « *your units here* »), et seul
+         * {@see CostResolver::totalForAbility()} la balaie. Réciproquement, une remise de carte jouée ne
+         * touche plus aucune activation (356.4.a : « *the card being played* »).
+         */
+        public bool $onActivationCost = false,
+        /**
+         * **827.1.c.3 — « *[Empower] costs …* »** (`Risen Altar`) : la remise d'activation ne vaut que pour
+         * la capacité d'`[Empower]` (827.1.c.1, sa restriction `not_empowered`). N'a de sens qu'avec
+         * `$onActivationCost`.
+         */
+        public bool $onlyOnEmpower = false,
+        /**
+         * <a id="un-mot-clef-porte"></a>
+         * **356.3 / 356.4 — « *cards with [Reaction]* », « *Spells with [Flow]* »** (`Mystic Vortex`,
+         * `Stargazer`, task-201) : la carte jouée doit porter ce mot-clef. `[Reaction]` se lit IMPRIMÉ, ou
+         * porté par la règle — une carte cachée jouée face cachée (811.6), `[Quick-Draw]` (819.1.b), `[Ambush]`
+         * (822.1.b) — ({@see CostResolver} `#porter-un-mot-clef`) ; `[Flow]` se lit imprimé.
+         */
+        public PrintedOnlyKeyword|AlternateCostKeyword|null $carriesKeyword = null,
+        /**
+         * <a id="selon-ses-cibles"></a>
+         * **355.9 / 356.4 / 359.3.f.4 — « *Each spell that chooses one or more units here that are friendly
+         * to it* »** (`Sandswept Tomb`, task-201) : au moins une des cibles que l'item a choisies à l'étape 2
+         * (355.5, lues avant le paiement, 357) répond à cette description — son `controller` relatif au
+         * contrôleur de la CARTE JOUÉE (« *friendly to it* »), `atSourceLocation` au lieu de la source. Sans
+         * item, rien n'est choisi : la remise ne s'applique pas (l'offre chiffre au plus cher).
+         */
+        public ?TargetRequirement $choosesOneOf = null,
     ) {
+        if ($onlyOnEmpower && !$onActivationCost) {
+            throw new \LogicException('Rule 827.1.c.3: an Empower cost discount is an activation cost discount.');
+        }
+
         if ($coveredTags !== [] && $countedBy === null) {
             throw new \LogicException('Rule 356.4.b: a tag coverage counts the tags of a population.');
         }
@@ -188,7 +226,7 @@ final readonly class CostModifier
     /** 356.4.a — ce modificateur porte-t-il sur la carte qui l'imprime ? (`#deux-sources`) */
     public function isOwnCost(): bool
     {
-        return $this->appliesTo === null && !$this->onOptionalAdditionalCosts;
+        return $this->appliesTo === null && !$this->onOptionalAdditionalCosts && !$this->onActivationCost;
     }
 
     /** Rien à retrancher ni à ajouter : la compilation l'a lu, il ne pèse sur aucune composante. */
@@ -231,6 +269,10 @@ final readonly class CostModifier
             firstEachTurn: $this->firstEachTurn,
             excludesTokens: $this->excludesTokens,
             coveredTags: $this->coveredTags,
+            onActivationCost: $this->onActivationCost,
+            onlyOnEmpower: $this->onlyOnEmpower,
+            carriesKeyword: $this->carriesKeyword,
+            choosesOneOf: $this->choosesOneOf,
         );
     }
 
@@ -257,6 +299,10 @@ final readonly class CostModifier
             firstEachTurn: $this->firstEachTurn,
             excludesTokens: $this->excludesTokens,
             coveredTags: $this->coveredTags,
+            onActivationCost: $this->onActivationCost,
+            onlyOnEmpower: $this->onlyOnEmpower,
+            carriesKeyword: $this->carriesKeyword,
+            choosesOneOf: $this->choosesOneOf,
         );
     }
 }

@@ -234,7 +234,7 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
 
     /**
      * Ce qui n'entre pas VRAI garde son refus nommé : `Wild Claw` (le « *do this* » d'un sort, 387.1 / 388.1) et
-     * `Stargazer` (l'origine « *from your trash* » perdue par la grammaire, 829.1.b) ; `Shadowblade Lurker` était
+     * `Stargazer` (entrée par la task-201, son origine écrite par CardAst 2.176) ; `Shadowblade Lurker` était
      * entrée par la task-194.
      */
     public function test_what_does_not_enter_keeps_its_named_refusal(): void
@@ -247,9 +247,9 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
         // task-199 — le « *do this* » est un Reflexive Trigger (CardAst 2.174) : la branche bute sur son « *it* ».
         self::assertSame('empower:determiner:self', $claw->detail);
 
-        $stargazer = $this->compiler()->compile(self::STARGAZER);
-        self::assertFalse($stargazer->isExecutable);
-        self::assertSame('static:cost_modifier:filter:hasKeywordIds', $stargazer->detail);
+        // task-201 — l'origine est écrite (CardAst 2.176 `appliesToZone`) et le `[Flow]` porté se lit : elle entre
+        // (`VendettaBattlefieldsTest`).
+        self::assertTrue($this->compiler()->compile(self::STARGAZER)->isExecutable);
 
         self::assertTrue($this->compiler()->compile(self::SHADOWBLADE_LURKER)->isExecutable);
     }

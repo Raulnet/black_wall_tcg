@@ -196,6 +196,11 @@ final readonly class RiftboundActivation
                 $this->costs->recycle,
                 $this->costs->discard,
                 $this->costs->kill,
+                // task-201 — les trois composantes qui désignent et que la remise perdait : une capacité
+                // remisée par un lieu (`Risen Altar`) garde ce qu'elle fait désigner.
+                $this->costs->spendBuff,
+                $this->costs->exhaust,
+                $this->costs->returned,
             ),
             $this->effect,
             $this->isReaction,

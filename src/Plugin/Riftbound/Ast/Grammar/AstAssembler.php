@@ -75,7 +75,10 @@ final class AstAssembler
     // s'écrit en comparaison sur le compte `stat_ref empowered` (441.1.c.1) et non en `is_empowered`, et
     // « *Choose a spell with Energy cost no more than [4]* » relève sa borne en `statComparisons` au lieu
     // de l'aveu `unrecordedRestriction`. Trois artefacts changent.
-    private const SCHEMA_VERSION = '2.175';
+    // 2.176 (task-201, ADR 0128) — `CostModifierNode.appliesToZone` : la zone d'où la carte remisée est JOUÉE,
+    // que la relative « *Spells with [Flow] you play FROM YOUR TRASH* » (`Stargazer`) écrivait sur le sujet et que
+    // le nœud jetait (419.1.a). Présent seulement quand le sujet en nomme une ; un artefact change.
+    private const SCHEMA_VERSION = '2.176';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

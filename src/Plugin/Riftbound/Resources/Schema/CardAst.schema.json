@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.175"
+                "2.176"
             ]
         },
         "cardId": {
@@ -2002,6 +2002,10 @@
                         }
                     ],
                     "$comment": "Added (schema 2.99). Required (non-null) when appliesTo='matching_keyword_additional_cost', and ALSO usable with appliesTo='ability_activation_cost' since schema 2.130 to name WHICH keyword-granted activated ability is being discounted - Risen Altar (ven-163-166): '[Empower] costs of your units here cost [E]1 or [Rainbow] less.' Empower is an activated ability (rule 827), not an additional cost, so its cost is an activation cost; without this field the modifier would silently discount EVERY activated ability those units have. Originally: required (non-null) only when appliesTo='matching_keyword_additional_cost' - names WHICH keyword's own Optional Additional Cost is being reduced (Marai Spire: 'repeat'). Null for every other appliesTo value."
+                },
+                "appliesToZone": {
+                    "$ref": "#/$defs/ZoneRefNode",
+                    "$comment": "Added (schema 2.176, task-201) for Stargazer (ven-098-166): 'Spells with [Flow] you play FROM YOUR TRASH cost [E]2 less, to a minimum of [E]1.' Rule 419.1.a - the zone the matching card is PLAYED from. TargetPhraseParser already read the relative clause into the subject TargetNode.zone; the cost modifier copied only the subject's filter and dropped it, so the artifact discounted a [Flow] spell played from the hand too - WIDER than the card. Optional and non-required: absent on every other CostModifierNode, whose subject names no zone."
                 },
                 "appliesToOrdinal": {
                     "anyOf": [

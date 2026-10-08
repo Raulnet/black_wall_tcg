@@ -540,6 +540,15 @@ final class StaticAbilityParser
             if (($subjectMatch['target']['reference'] ?? null) === null) {
                 $costModifier['appliesTo'] = 'matching_play_cost';
                 $costModifier['appliesToFilter'] = $subjectMatch['target']['filter'];
+
+                // "Spells with [Flow] you play FROM YOUR TRASH cost [E]2 less" (Stargazer,
+                // ven-098-166, schema 2.176) - the relative clause TargetPhraseParser already
+                // read into the subject's zone (rule 419.1.a: where the card is played FROM).
+                // Copying only the filter dropped it, and the artifact then discounted a [Flow]
+                // spell played from the hand too - WIDER than the card. Absent otherwise.
+                if (($subjectMatch['target']['zone'] ?? null) !== null) {
+                    $costModifier['appliesToZone'] = $subjectMatch['target']['zone'];
+                }
             }
 
             // "I cost [E]2 less AND ENTER READY." (Monch, unl-035-219) -

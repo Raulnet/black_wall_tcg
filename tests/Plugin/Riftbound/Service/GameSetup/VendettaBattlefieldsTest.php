@@ -1,0 +1,227 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Battlefield;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\CostResolver;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\ZoneId;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * **Task-201 — les neuf Battlefields de VEN** : une capacité de lieu vaut pour ce qui est « *here* », pour
+ * TOUT joueur sauf mention (190.6), et un lieu NON contrôlé est balayé pour ce qui ne nomme pas « *you* »
+ * (`CostResolver` `#le-lieu-sans-controleur`).
+ */
+final class VendettaBattlefieldsTest extends KernelTestCase
+{
+    private const MYSTIC_VORTEX = 'ven-160-166';
+
+    private const PILTOVAN_FORGE = 'ven-161-166';
+
+    private const RISEN_ALTAR = 'ven-163-166';
+
+    private const SANDSWEPT_TOMB = 'ven-164-166';
+
+    private const STARGAZER = 'ven-098-166';
+
+    /** Une carte à `[Reaction]` imprimé. */
+    private const REACTION_CARD = 'ogn-033-298';
+
+    /** Un sort à `[Flow]` (`alternate_play_cost`). */
+    private const FLOW_SPELL = 'ven-003-166';
+
+    /** `Blood Rush` — un sort. */
+    private const SPELL = 'sfd-003-221';
+
+    /** `Scrapheap` — un gear. */
+    private const GEAR = 'ogn-182-298';
+
+    /** `Shipyard Skulker` — une unité sans texte. */
+    private const VANILLA = 'ogn-175-298';
+
+    /** `Bandle Tree` — un Battlefield dont le texte ne touche à rien ici. */
+    private const BATTLEFIELD = 'ogn-278-298';
+
+    /** 356.3 / 308.1 / 190.6.b — un surcoût de `[A]` pour tout joueur, pendant un Showdown À ce lieu, contrôlé ou non. */
+    public function test_mystic_vortex_taxes_reaction_cards_during_a_showdown_there_for_any_player(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::MYSTIC_VORTEX)->isExecutable, 'rule 356.3 : la passive se lit');
+
+        $board = $this->board(self::MYSTIC_VORTEX);
+        $reaction = new CardInstance('p1:reaction', self::REACTION_CARD, 1, 1, ZoneId::Hand);
+        $plain = new CardInstance('p1:plain', self::VANILLA, 1, 1, ZoneId::Hand);
+        $cost = fn (CardInstance $card, ZoneId $from = ZoneId::Hand): int => $this->costs()
+            ->totalFor($board, 1, new CardCost(1, 0), $card, playedFrom: $from)->anyPower;
+
+        self::assertSame(0, $cost($reaction), 'rule 308.1 : hors d’un Showdown, rien');
+
+        $board->beginShowdown(new Showdown(1));
+        self::assertSame(0, $cost($reaction), 'rule 190.6 : « here » — un Showdown ailleurs ne compte pas');
+
+        $board->endShowdown();
+        $board->beginShowdown(new Showdown(0));
+        self::assertSame(1, $cost($reaction), 'rule 190.6.b : lieu non contrôlé, « cards » vaut pour tout joueur');
+        self::assertSame(0, $cost($plain), 'rule 356.3 : « cards with [Reaction] » seulement');
+        self::assertSame(1, $cost($plain, ZoneId::FacedownZone), 'rule 811.6 : une carte jouée face cachée a [Reaction]');
+
+        $board->battlefieldAt(0)->setController(0);
+        self::assertSame(1, $cost($reaction), 'rule 190.6.a : contrôlé par l’adversaire, le surcoût me touche aussi');
+    }
+
+    /** 419.1.a / 829.1.b / 356.4.e — « *Spells with [Flow] you play from your trash* », et pas depuis la main. */
+    public function test_stargazer_discounts_only_flow_spells_played_from_the_trash(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::STARGAZER)->isExecutable, 'rule 419.1.a : l’origine est écrite (CardAst 2.176)');
+
+        $board = $this->board(self::BATTLEFIELD);
+        $board->player(0)->base->add(new CardInstance('p0:stargazer', self::STARGAZER, 0, 0, ZoneId::Base));
+        $flow = new CardInstance('p0:flow', self::FLOW_SPELL, 0, 0, ZoneId::Trash);
+        $spell = new CardInstance('p0:spell', self::SPELL, 0, 0, ZoneId::Trash);
+        $cost = fn (CardInstance $card, ZoneId $from, int $seat = 0): int => $this->costs()
+            ->totalFor($board, $seat, new CardCost(4, 0), $card, playedFrom: $from)->energy;
+
+        self::assertSame(2, $cost($flow, ZoneId::Trash), 'rule 356.4.b : [2] de moins depuis le Trash');
+        self::assertSame(4, $cost($flow, ZoneId::Hand), 'rule 419.1.a : depuis la main, aucune remise');
+        self::assertSame(4, $cost($spell, ZoneId::Trash), 'rule 829 : « with [Flow] »');
+        self::assertSame(4, $cost(new CardInstance('p1:flow', self::FLOW_SPELL, 1, 1, ZoneId::Trash), ZoneId::Trash, 1), 'rule 740.1.a : « you play »');
+        self::assertSame(1, $this->costs()->totalFor($board, 0, new CardCost(2, 0), $flow, playedFrom: ZoneId::Trash)->energy, 'rule 356.4.e : « to a minimum of [1] »');
+    }
+
+    /** 355.9 / 359.3.f.4 — « *Each spell that chooses one or more units here that are friendly to it* ». */
+    public function test_sandswept_tomb_discounts_a_spell_that_chose_a_friendly_unit_there(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::SANDSWEPT_TOMB)->isExecutable, 'rule 355.9 : la passive se lit');
+
+        $board = $this->board(self::SANDSWEPT_TOMB);
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:here', self::VANILLA, 0, 0, ZoneId::BattlefieldZone));
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:here', self::VANILLA, 1, 1, ZoneId::BattlefieldZone));
+        $board->player(0)->base->add(new CardInstance('p0:base', self::VANILLA, 0, 0, ZoneId::Base));
+        $spell = new CardInstance('p0:spell', self::SPELL, 0, 0, ZoneId::Chain);
+        $board->chain()->zone->add($spell);
+        $cost = fn (?string $chosen): int => $this->costs()->totalFor(
+            $board,
+            0,
+            new CardCost(1, 1, ['fury']),
+            $spell,
+            $chosen === null ? null : new ChainItem('p0:spell', 0, ChainItemKind::Spell, ChainItemStatus::Pending, [ChainItem::TARGET_CHOICE_PREFIX . ':0' => $chosen]),
+        )->power;
+
+        self::assertSame(1, $cost(null), 'rule 357 : sans item, rien de choisi, aucune remise');
+        self::assertSame(0, $cost('p0:here'), 'rule 356.4 : une unité amie ici choisie — [A] de moins');
+        self::assertSame(1, $cost('p1:here'), 'rule 359.3.f.4 : « friendly to it »');
+        self::assertSame(1, $cost('p0:base'), 'rule 190.6 : « here »');
+    }
+
+    /** 206.1 / 419.4.b — la première capacité activée d'un gear ami du tour, tant que le lieu est contrôlé. */
+    public function test_piltovan_forge_discounts_the_first_friendly_gear_activation_each_turn(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::PILTOVAN_FORGE)->isExecutable, 'rule 206.1 : la passive se lit');
+
+        $board = $this->board(self::PILTOVAN_FORGE);
+        $gear = new CardInstance('p0:gear', self::GEAR, 0, 0, ZoneId::Base);
+        $unit = new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Base);
+        $board->player(0)->base->add($gear);
+        $board->player(0)->base->add($unit);
+        $cost = fn (CardInstance $source): int => $this->costs()
+            ->totalForAbility($board, 0, new ActivationCosts(new CardCost(2, 0)), $source)->energy;
+
+        self::assertSame(2, $cost($gear), 'rule 190.6.d : « while you control this battlefield »');
+
+        $board->battlefieldAt(0)->setController(0);
+        self::assertSame(1, $cost($gear), 'rule 206.1 : [1] de moins');
+        self::assertSame(2, $cost($unit), 'rule 206.1 : « gear » seulement');
+        self::assertSame(2, $this->costs()->totalFor($board, 0, new CardCost(2, 0), $gear, playedFrom: ZoneId::Hand)->energy, 'rule 356.4.a : jouer un gear n’est pas une activation');
+
+        $board->emit(new EmittedEvent(GameEvent::AbilityActivated, 0, 'p0:unit'));
+        self::assertSame(1, $cost($gear), 'rule 206.1 : une activation d’unité ne consomme pas le rang');
+
+        $board->emit(new EmittedEvent(GameEvent::AbilityActivated, 0, 'p0:gear'));
+        self::assertSame(2, $cost($gear), 'rule 419.4.b : la seconde du tour paie plein tarif');
+    }
+
+    /** 827.1.c.3 / 356.4 — « *[Empower] costs of your units here cost [1] or [A] less* ». */
+    public function test_risen_altar_discounts_the_empower_cost_of_friendly_units_there(): void
+    {
+        $this->skipWithoutArtifacts();
+        self::assertTrue($this->compiler()->compile(self::RISEN_ALTAR)->isExecutable, 'rule 827.1.c.3 : la passive se lit');
+
+        $board = $this->board(self::RISEN_ALTAR);
+        $board->battlefieldAt(0)->setController(0);
+        $here = new CardInstance('p0:here', self::VANILLA, 0, 0, ZoneId::BattlefieldZone);
+        $base = new CardInstance('p0:base', self::VANILLA, 0, 0, ZoneId::Base);
+        $board->battlefieldAt(0)->units->add($here);
+        $board->player(0)->base->add($base);
+        $either = fn (CardInstance $source, bool $empower): int => $this->costs()
+            ->totalForAbility($board, 0, new ActivationCosts(new CardCost(2, 0)), $source, empower: $empower)->eitherDiscount;
+
+        self::assertSame(1, $either($here, true), 'rule 356.4 : « [1] or [A] less », tranché au paiement');
+        self::assertSame(0, $either($here, false), 'rule 827.1.c.3 : l’[Empower] seulement');
+        self::assertSame(0, $either($base, true), 'rule 190.6 : « here »');
+    }
+
+    private function board(string $battlefield): Boardgame
+    {
+        $board = Boardgame::newDuel('m-201', 'Alice', 'Bo', rngSeed: 201, firstPlayerIndex: 0);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+        $board->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', $battlefield, 0, 0, ZoneId::BattlefieldZone)),
+            new Battlefield(new CardInstance('bf:1', self::BATTLEFIELD, 1, 1, ZoneId::BattlefieldZone)),
+        ]);
+
+        return $board;
+    }
+
+    private function compiler(): RiftboundEffectCompiler
+    {
+        return $this->service(RiftboundEffectCompiler::class);
+    }
+
+    private function costs(): CostResolver
+    {
+        return $this->service(CostResolver::class);
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private function service(string $class): object
+    {
+        $service = static::getContainer()->get($class);
+        \assert($service instanceof $class);
+
+        return $service;
+    }
+
+    private function skipWithoutArtifacts(): void
+    {
+        if ($this->service(RiftboundCardAstReader::class)->read(self::MYSTIC_VORTEX) === null) {
+            self::markTestSkipped('Artefacts CardAst absents — `php bin/console riftbound:ast:generate` d’abord.');
+        }
+    }
+}

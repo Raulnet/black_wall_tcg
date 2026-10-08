@@ -45,11 +45,15 @@ enum PlayOriginRequirement: string
     /** 419.1.a — « *from anywhere other than your hand* ». */
     case OtherThanHand = 'other_than_hand';
 
+    /** 419.1.a / 829.1.b (task-201) — « *Spells with [Flow] you play FROM YOUR TRASH* » (`Stargazer`). */
+    case FromTrash = 'from_trash';
+
     /** Cet acte de jeu satisfait-il la clause ? (`#une-origine-inconnue-repond-non`) */
     public function admits(?ZoneId $origin): bool
     {
         return match ($this) {
             self::OtherThanHand => $origin !== null && $origin !== ZoneId::Hand,
+            self::FromTrash => $origin === ZoneId::Trash,
         };
     }
 }

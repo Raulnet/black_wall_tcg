@@ -13,8 +13,12 @@ use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
+use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
+use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\TextCopies;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -286,6 +290,14 @@ final readonly class CostResolver
      * @param CostModifier|null $printedDiscount 356.4.a — ce que la capacité écrit sur SON coût
      *                                           (`#la-remise-imprimee`), `null` quand elle n'écrit
      *                                           rien
+     * @param bool $empower 827.1.c.1 — la capacité est l'`[Empower]` de la source (`CostModifier::$onlyOnEmpower`)
+     *
+     * <a id="les-remises-dactivation"></a>
+     * **206.1 / 356.4 (task-201) — seules les remises d'ACTIVATION du Board atteignent ce coût**
+     * (`CostModifier` `#le-cout-dune-activation`) : « *the first friendly gear activated ability* »
+     * (`Piltovan Forge`), « *[Empower] costs of your units here* » (`Risen Altar`). Une remise de carte
+     * jouée — la sienne (« *I cost less* ») ou celle d'une autre source — ne touche plus aucune capacité
+     * (356.4.a : « *the card being played* ») ; elle les atteignait par ce balayage partagé.
      *
      * @return CardCost le reste dû en ressources ; les coûts NON STANDARD de la 357.2 ne passent
      *                  pas par ici (`ActivationCosts` les garde à part) et c'est l'appelant qui
@@ -298,8 +310,12 @@ final readonly class CostResolver
         CardInstance $source,
         array $extra = [],
         ?CostModifier $printedDiscount = null,
+        bool $empower = false,
     ): CardCost {
-        $modifiers = [...$this->modifiersReaching($game, $seatIndex, $source), ...$extra];
+        $modifiers = [
+            ...$this->modifiersReaching($game, $seatIndex, $source, activation: true, empower: $empower),
+            ...$extra,
+        ];
 
         if ($printedDiscount !== null) {
             // 356.4.a — la MÊME porte que celle d'une passive du Board : `reaches()` relit la
@@ -721,12 +737,15 @@ final readonly class CostResolver
         CardInstance $played,
         ?ZoneId $playedFrom = null,
         ?ChainItem $item = null,
+        bool $activation = false,
+        bool $empower = false,
     ): array {
         $reaching = [];
 
         // 356.4.a, première moitié — « the card being played ». Elle est en main ou sur la Chain,
         // donc le balayage ci-dessous ne la voit pas : c'est une lecture à part (`#deux-sources`).
-        foreach ($this->printed->costModifiers($played) as $modifier) {
+        // Une capacité n'est pas une carte jouée (`#les-remises-dactivation`, task-201).
+        foreach ($activation ? [] : $this->printed->costModifiers($played) as $modifier) {
             if (!$modifier->isOwnCost()) {
                 continue;
             }
@@ -749,12 +768,13 @@ final readonly class CostResolver
         // jouer — dépenser une fenêtre `first` en affichant un prix la ferait disparaître pour une
         // carte qu'on n'a pas jouée. La consommation vit dans `consumeDelayedDiscounts()`, appelée
         // par le seul chemin qui paie vraiment.
-        foreach ($this->delayedDiscounts($game, $seatIndex, $played) as $entry) {
+        foreach ($activation ? [] : $this->delayedDiscounts($game, $seatIndex, $played) as $entry) {
             $reaching[] = [$entry[1], 1];
         }
 
-        // 356.4.a, seconde moitié — « any other card or effect », sur les DEUX Boards.
-        foreach ($this->boardObjects($game) as $source) {
+        // 356.4.a, seconde moitié — « any other card or effect », sur les DEUX Boards — et le carton d'un
+        // lieu NON contrôlé (190.6.b, task-201, `#le-lieu-sans-controleur`).
+        foreach ($this->boardObjects($game, withUncontrolled: true) as $source) {
             // 356.4.a / 136.2.c (task-190) — une source dont le texte est présent N fois remet ou
             // surcoûte N fois (`TextCopies` `#la-source-unique`).
             $copies = TextCopies::of($game, $source, $this->printed);
@@ -762,11 +782,14 @@ final readonly class CostResolver
             foreach (TextCopies::repeat($this->printed->costModifiers($source), $copies) as $modifier) {
                 if ($modifier->isOwnCost() || $modifier->onOptionalAdditionalCosts
                     || $source->instanceId === $played->instanceId
+                    // `#les-remises-dactivation` — une remise d'activation n'atteint qu'une capacité, et
+                    // réciproquement.
+                    || $modifier->onActivationCost !== $activation
                 ) {
                     continue;
                 }
 
-                $entry = $this->reaches($game, $modifier, $source, $played, $seatIndex, $playedFrom, $item);
+                $entry = $this->reaches($game, $modifier, $source, $played, $seatIndex, $playedFrom, $item, $empower);
 
                 if ($entry !== null) {
                     $reaching[] = $entry;
@@ -879,8 +902,36 @@ final readonly class CostResolver
         int $seatIndex,
         ?ZoneId $playedFrom = null,
         ?ChainItem $item = null,
+        bool $empower = false,
     ): ?array {
         if ($modifier->isNeutral()) {
+            return null;
+        }
+
+        // <a id="le-lieu-sans-controleur"></a>
+        // 190.6.b / 190.6.d (task-201) — le carton d'un lieu NON contrôlé est balayé (« *During showdowns
+        // here, cards with [Reaction] cost [A] more* » vaut pour TOUT joueur, `Mystic Vortex`), mais « *you* »
+        // n'y désigne personne : une remise qui nomme un camp, un premier du tour ou une activation (toutes
+        // relatives à « *you* ») est ignorée.
+        if ($this->isUncontrolledBattlefield($game, $source)
+            && ($modifier->appliesTo?->controller !== null || $modifier->firstEachTurn || $modifier->onActivationCost
+                || $modifier->countedBy !== null || $modifier->countedEvent !== null)
+        ) {
+            return null;
+        }
+
+        // 827.1.c.3 (task-201) — « *[Empower] costs* » : la capacité payée est-elle l'`[Empower]` ?
+        if ($modifier->onlyOnEmpower && !$empower) {
+            return null;
+        }
+
+        // `CostModifier` `#un-mot-clef-porte` (task-201) — la carte jouée porte-t-elle le mot-clef ?
+        if ($modifier->carriesKeyword !== null && !$this->carries($played, $modifier->carriesKeyword, $playedFrom)) {
+            return null;
+        }
+
+        // `CostModifier` `#selon-ses-cibles` (task-201) — l'item a-t-il choisi ce que la remise décrit ?
+        if ($modifier->choosesOneOf !== null && !$this->choseOneOf($game, $modifier->choosesOneOf, $source, $item, $seatIndex)) {
             return null;
         }
 
@@ -914,13 +965,21 @@ final readonly class CostResolver
             return null;
         }
 
+        // 190.6 / 359.3.f.1 (task-201) — « *your units HERE* » (`Risen Altar`) : la Location de la source.
+        if ($modifier->appliesTo?->atSourceLocation === true && !$this->atLocationOf($game, $played, $source)) {
+            return null;
+        }
+
         // 185.1 — « *non-token* » (`CostModifier::$excludesTokens`, task-171).
         if ($modifier->excludesTokens && $played->isToken) {
             return null;
         }
 
         // 419.4.b — « *the first … played each turn* » (`CostModifier` `#le-premier-du-tour`).
-        if ($modifier->firstEachTurn && $this->anotherAdmittedFinalized($game, $modifier, $controller, $played)) {
+        if ($modifier->firstEachTurn && ($modifier->onActivationCost
+            ? $this->anotherAdmittedActivated($game, $modifier, $controller)
+            : $this->anotherAdmittedFinalized($game, $modifier, $controller, $played))
+        ) {
             return null;
         }
 
@@ -1115,6 +1174,105 @@ final readonly class CostResolver
     }
 
     /**
+     * <a id="porter-un-mot-clef"></a>
+     * **`CostModifier` `#un-mot-clef-porte` (task-201) — la carte jouée porte-t-elle ce mot-clef ?**
+     *
+     * ```
+     * 811.6.   A card that is Hidden gains Reaction while facedown or played from facedown …
+     * 819.1.b. Cards with Quick-Draw have Reaction inherently.
+     * 822.1.b. … "I have [Reaction] as long as I'm being played to a battlefield where you control Units."
+     * ```
+     *
+     * `[Reaction]` se lit imprimé, ou donné par la règle : jouée depuis une Facedown Zone (811.6),
+     * `[Quick-Draw]` (819.1.b) ou `[Ambush]` (822.1.b). L'`[Ambush]` est compté sans lire la destination :
+     * le seul lecteur (`Mystic Vortex`) est borné à un Showdown, où une unité sans `[Action]` ne se joue
+     * QUE par l'`[Ambush]` (308.1.a) — nommé, task-201 écart. `[Flow]` se lit imprimé.
+     */
+    private function carries(CardInstance $played, PrintedOnlyKeyword|AlternateCostKeyword $keyword, ?ZoneId $playedFrom): bool
+    {
+        if ($this->printed->hasKeyword($played, $keyword)) {
+            return true;
+        }
+
+        return $keyword === PrintedOnlyKeyword::Reaction
+            && ($playedFrom === ZoneId::FacedownZone
+                || $this->printed->hasKeyword($played, TriggeredKeyword::QuickDraw)
+                || $this->printed->hasKeyword($played, PlayKeyword::Ambush));
+    }
+
+    /**
+     * `CostModifier` `#selon-ses-cibles` (task-201) — une des cibles que l'item a choisies (355.5) est-elle
+     * de ces types, amie du joueur qui JOUE la carte (« *friendly to it* », 359.3.f.4) et, quand la remise
+     * le dit, au lieu de la source ? Sans item rien n'est choisi.
+     */
+    private function choseOneOf(
+        Boardgame $game,
+        TargetRequirement $requirement,
+        CardInstance $source,
+        ?ChainItem $item,
+        int $seatIndex,
+    ): bool {
+        foreach ($item === null ? [] : $item->chosenTargets() as $instanceId) {
+            $chosen = $game->findCard($instanceId);
+
+            if ($chosen === null || $chosen->controllerIndex() !== $seatIndex
+                || !$requirement->admitsTypes($this->printed->cardTypesOf($chosen))
+                || ($requirement->atSourceLocation && !$this->atLocationOf($game, $chosen, $source))
+            ) {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /** 359.3.f.1 — l'objet est-il à la Location de la source (le lieu lui-même pour un carton de Battlefield) ? */
+    private function atLocationOf(Boardgame $game, CardInstance $object, CardInstance $source): bool
+    {
+        $here = $game->locationOfDesignated($source->instanceId);
+
+        return $here !== null && $game->locationOf($object->instanceId) === $here;
+    }
+
+    /** 190.6.b — ce carton est-il celui d'un Battlefield que personne ne contrôle ? */
+    private function isUncontrolledBattlefield(Boardgame $game, CardInstance $source): bool
+    {
+        foreach ($game->battlefields() as $battlefield) {
+            if ($battlefield->card->instanceId === $source->instanceId) {
+                return $battlefield->controllerIndex() === null;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * `#le-premier-du-tour`, sur une ACTIVATION (206.1, task-201) — une capacité d'une source que cette
+     * remise admet a-t-elle déjà été activée par ce siège ce tour ? Le registre porte `ability_activated`
+     * (377.2.a), crié à la RÉSOLUTION : une activation encore sur la Chain ne compte pas (task-201 écart).
+     */
+    private function anotherAdmittedActivated(Boardgame $game, CostModifier $modifier, int $controller): bool
+    {
+        foreach ($game->turnLedger()->entries() as $entry) {
+            if ($entry->event !== GameEvent::AbilityActivated || $entry->seatIndex !== $controller
+                || $entry->sourceInstanceId === null
+            ) {
+                continue;
+            }
+
+            $card = $game->findCard($entry->sourceInstanceId);
+
+            if ($card !== null && ($modifier->appliesTo === null || $this->admits($modifier->appliesTo, $controller, $card, $controller))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * <a id="le-carton-dun-lieu"></a>
      * **190.2 / 190.6.a — le contrôleur d'un objet du Board**, celui d'un carton de Battlefield se
      * lisant sur le LIEU (task-171) : l'instance du carton garde le siège de son propriétaire, or
@@ -1146,7 +1304,7 @@ final readonly class CostResolver
      *
      * @return list<CardInstance>
      */
-    private function boardObjects(Boardgame $game): array
+    private function boardObjects(Boardgame $game, bool $withUncontrolled = false): array
     {
         $objects = [];
 
@@ -1161,7 +1319,7 @@ final readonly class CostResolver
                 $objects[] = $unit;
             }
 
-            if ($battlefield->controllerIndex() !== null) {
+            if ($battlefield->controllerIndex() !== null || $withUncontrolled) {
                 $objects[] = $battlefield->card;
             }
         }

@@ -59,6 +59,8 @@ final readonly class SourceIsInShowdown implements BoardPredicate
 
         // 344.1 — « à » ce Battlefield-là, et pas à un autre : une unité qui se bat ailleurs n'est
         // pas dans ce Showdown, et le plateau n'en connaît qu'un à la fois (335).
-        return $game->locationOf($subject) === 'battlefield:'.$showdown->battlefieldIndex;
+        // 190 / 359.3.f.1 (task-201) — le carton d'un Battlefield EST sa Location (« *During showdowns here* »,
+        // `Mystic Vortex`) : `locationOfDesignated()` le dit, et rend `locationOf()` pour tout autre objet.
+        return $game->locationOfDesignated($subject) === 'battlefield:'.$showdown->battlefieldIndex;
     }
 }

@@ -703,7 +703,9 @@ final readonly class TargetRequirement
         // **La TROISIÈME est un ÉTAT du Board** (441.2, task-196) : « *something that's [Empowered]* »
         // décrit sa population par un état que seuls des Game Objects du Board portent — la population
         // est bornée par lui (`BoardPopulation` `#quelque-chose`).
-        if ($cardTypeIds === [] && $zone === null && $tags === [] && $anyTags === [] && $state === null) {
+        // **La QUATRIÈME est un MOT-CLEF** (task-201) : « *cards with [Reaction]* » (`Mystic Vortex`) ne nomme
+        // aucune classification, et le mot-clef borne la population aussi bien qu'un tag.
+        if ($cardTypeIds === [] && $zone === null && $tags === [] && $anyTags === [] && $state === null && $keyword === null) {
             // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
             // serait jamais jouable — un refus de compilation est la réponse, pas un objet vide.
             //

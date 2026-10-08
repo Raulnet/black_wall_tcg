@@ -9,7 +9,9 @@ use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Effect\DerivedStat;
+use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
@@ -57,7 +59,22 @@ final class CostModifierShape
     private const KIND = 'cost_modifier';
 
     /** 356.4.a — les deux moitiés que ce moteur sait lire (`CostModifier` `#deux-sources`). */
-    private const READ_SCOPES = ['own_play_cost', 'matching_play_cost', self::OPTIONAL_COSTS_SCOPE, self::KEYWORD_COST_SCOPE];
+    private const READ_SCOPES = [
+        'own_play_cost',
+        'matching_play_cost',
+        self::OPTIONAL_COSTS_SCOPE,
+        self::KEYWORD_COST_SCOPE,
+        self::ACTIVATION_SCOPE,
+    ];
+
+    /** 206.1 / 399 (task-201) — le coût d'une capacité ACTIVÉE (`CostModifier` `#le-cout-dune-activation`). */
+    private const ACTIVATION_SCOPE = 'ability_activation_cost';
+
+    /** 827.1.c.3 (task-201) — « *[Empower] costs* », la seule capacité de mot-clef qu'une remise d'activation nomme. */
+    private const EMPOWER = 'empower';
+
+    /** 190.6 / 359.3.f.1 (task-201) — « *here* » sur le filtre d'une passive : le lieu de sa source. */
+    private const HERE = 'is_at_my_battlefield';
 
     /** 356.4.c / 820.1.c.1 (task-171) — « *friendly [Repeat] costs* » (`CostModifier` `#un-seul-mot-clef`). */
     private const KEYWORD_COST_SCOPE = 'matching_keyword_additional_cost';
@@ -410,11 +427,18 @@ final class CostModifierShape
         // Forge`) : le rang 1 d'un fait `card_played` du tour, relu au registre à chaque calcul
         // (`CostModifier` `#le-premier-du-tour`). Rien n'est stocké — `Boardgame::turnLedger()`
         // porte les finalisations du tour depuis la task-75. Toute autre forme garde son refus.
-        $first = self::isFirstPlayedEachTurn($step['appliesToOrdinal'] ?? null);
+        $activation = $scope === self::ACTIVATION_SCOPE;
+        // 206.1 (task-201) — « *the first friendly gear ACTIVATED ability played each turn* » (`Piltovan
+        // Forge`) : le même rang 1 du tour, sur le fait `ability_activated` (377.2.a) au lieu de `card_played`.
+        $first = self::isFirstEachTurn($step['appliesToOrdinal'] ?? null, $activation ? 'ability_activated' : 'card_played');
 
-        if (($step['appliesToOrdinal'] ?? null) !== null && (!$first || $scope !== 'matching_play_cost')) {
+        if (($step['appliesToOrdinal'] ?? null) !== null
+            && (!$first || ($scope !== 'matching_play_cost' && !$activation))
+        ) {
             throw self::refuse('ordinal');
         }
+
+        $empower = $activation ? self::activationKeywordOf($step) : false;
 
         if (($step['linkedCostBinding'] ?? null) !== null) {
             throw self::refuse('linked_cost_binding');
@@ -479,13 +503,18 @@ final class CostModifierShape
             throw self::refuse('appliesTo:'.$scope.':shape');
         }
 
+        // task-201 — les trois champs du filtre qu'une passive de lieu écrit et que `appliesTo()` ne lit
+        // pas : le mot-clef porté, « *here* » et les cibles choisies (`#les-champs-dun-lieu`).
+        [$filter, $carries, $here, $chooses] = self::extrasOf($filter);
+        $origin = self::playedFromOf($step['appliesToZone'] ?? null, $origin);
+
         return new CostModifier(
             $direction,
             $energy,
             $power,
             $domain,
             self::minimumOf($step['minimumCost'] ?? null, $direction),
-            $scope === self::OWN_SCOPE || $optional ? null : self::appliesTo($filter),
+            $scope === self::OWN_SCOPE || $optional ? null : self::appliesTo($filter, $here, $carries),
             self::countedEvent($step['countedBy'] ?? null) === null ? self::countedBy($step['countedBy'] ?? null) : null,
             $condition,
             $origin,
@@ -498,7 +527,128 @@ final class CostModifierShape
             firstEachTurn: $first,
             excludesTokens: $excludesTokens,
             coveredTags: self::coveredTags($step['countedBy'] ?? null),
+            onActivationCost: $activation,
+            onlyOnEmpower: $empower,
+            carriesKeyword: $carries,
+            choosesOneOf: $chooses,
         );
+    }
+
+    /**
+     * 827.1.c.3 (task-201) — `true` quand la remise d'activation ne vaut que pour l'`[Empower]`, `false`
+     * quand elle vaut pour toute capacité activée de la source ; tout autre mot-clef refuse par son nom.
+     *
+     * @param array<string, mixed> $step
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function activationKeywordOf(array $step): bool
+    {
+        $id = $step['appliesToKeywordId'] ?? null;
+
+        if ($id !== null && $id !== self::EMPOWER) {
+            throw self::refuse('appliesTo:'.self::ACTIVATION_SCOPE.':keyword:'.(is_string($id) ? $id : 'shape'));
+        }
+
+        return $id === self::EMPOWER;
+    }
+
+    /**
+     * <a id="les-champs-dun-lieu"></a>
+     * **Les champs du filtre qu'une passive de lieu écrit** (task-201) — retirés du filtre et portés à part :
+     *
+     * | Champ | Ce qu'il dit | Où il se lit |
+     * |---|---|---|
+     * | `hasKeywordIds` (un seul) | « *cards with [Reaction]* », « *Spells with [Flow]* » | `CostModifier::$carriesKeyword` |
+     * | `namedConditions: [is_at_my_battlefield]` | « *your units HERE* » (190.6, 359.3.f.1) | `TargetRequirement::$atSourceLocation` |
+     * | `targetsFilter` | « *that chooses one or more units here that are friendly to it* » (355.9) | `CostModifier::$choosesOneOf` |
+     *
+     * Un mot-clef que ni `PrintedOnlyKeyword` ni `AlternateCostKeyword` ne nomment refuse par son nom ; deux
+     * mots-clefs aussi (aucun occupant).
+     *
+     * @return array{0: mixed, 1: PrintedOnlyKeyword|AlternateCostKeyword|null, 2: bool, 3: TargetRequirement|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function extrasOf(mixed $filter): array
+    {
+        if (!is_array($filter)) {
+            return [$filter, null, false, null];
+        }
+
+        $carries = null;
+        $ids = is_array($filter['hasKeywordIds'] ?? null) ? array_values($filter['hasKeywordIds']) : [];
+
+        if ($ids !== []) {
+            $id = count($ids) === 1 && is_string($ids[0]) ? $ids[0] : 'several';
+            $carries = PrintedOnlyKeyword::tryFrom($id) ?? AlternateCostKeyword::tryFrom($id)
+                ?? throw self::refuse('filter:hasKeywordIds:'.$id);
+            $filter['hasKeywordIds'] = [];
+        }
+
+        $here = ($filter['namedConditions'] ?? null) === [self::HERE];
+
+        if ($here) {
+            $filter['namedConditions'] = [];
+        }
+
+        $chooses = is_array($filter['targetsFilter'] ?? null) ? self::chosenOf($filter['targetsFilter']) : null;
+        unset($filter['targetsFilter']);
+
+        return [$filter, $carries, $here, $chooses];
+    }
+
+    /**
+     * `#les-champs-dun-lieu` — « *one or more units here that are friendly to it* » : des types, « *here* »,
+     * et « *friendly to it* » (`controllerRef: controller_of_filtered_object`, 359.3.f.4) lu en `Friendly`
+     * relativement au contrôleur de la CARTE JOUÉE (`CostModifier` `#selon-ses-cibles`).
+     *
+     * @param array<string, mixed> $targets
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function chosenOf(array $targets): TargetRequirement
+    {
+        $types = array_values(array_map(strval(...), is_array($targets['cardTypeIds'] ?? null) ? $targets['cardTypeIds'] : []));
+        $here = ($targets['namedConditions'] ?? null) === [self::HERE];
+        $friendlyToIt = ($targets['controllerRef'] ?? null) === ['role' => 'controller_of_filtered_object'];
+
+        foreach ($targets as $field => $value) {
+            if (in_array($field, ['cardTypeIds', 'controllerRef'], true) || ($field === 'namedConditions' && $here)) {
+                continue;
+            }
+
+            if ($value !== null && $value !== []) {
+                throw self::refuse('filter:targetsFilter:'.$field);
+            }
+        }
+
+        if ($types === [] || !$friendlyToIt) {
+            throw self::refuse('filter:targetsFilter:'.($types === [] ? 'no_type' : 'controller'));
+        }
+
+        return new TargetRequirement($types, TargetController::Friendly, atSourceLocation: $here);
+    }
+
+    /**
+     * 419.1.a / 829.1.b (task-201) — « *you play FROM YOUR TRASH* » (CardAst 2.176 `appliesToZone`) : la zone
+     * d'où la carte doit partir. Seul le Trash du joueur qui joue est lu ; une seconde origine refuse.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function playedFromOf(mixed $zone, ?PlayOriginRequirement $origin): ?PlayOriginRequirement
+    {
+        if ($zone === null) {
+            return $origin;
+        }
+
+        $zoneId = is_array($zone) && is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'shape';
+
+        if ($origin !== null || $zoneId !== 'trash' || ($zone['owner'] ?? null) !== ['role' => 'controller']) {
+            throw self::refuse('appliesToZone:'.$zoneId);
+        }
+
+        return PlayOriginRequirement::FromTrash;
     }
 
     /**
@@ -530,12 +680,12 @@ final class CostModifierShape
     /** 133.8.a — « *for each of the following tags among …* » (`#la-couverture-des-tags`). */
     private const TAG_COVERAGE = 'tag_coverage_count';
 
-    /** `#le-premier-du-tour` — « *the first … played each turn* », et aucune autre forme d'ordinal. */
-    private static function isFirstPlayedEachTurn(mixed $ordinal): bool
+    /** `#le-premier-du-tour` — « *the first … each turn* », sur ce fait-là et aucune autre forme d'ordinal. */
+    private static function isFirstEachTurn(mixed $ordinal, string $eventId): bool
     {
         return is_array($ordinal) && ($ordinal['kind'] ?? null) === 'ordinal_occurrence'
             && ($ordinal['ordinal'] ?? null) === 1 && ($ordinal['scope'] ?? null) === 'this_turn'
-            && ($ordinal['eventId'] ?? null) === 'card_played' && ($ordinal['phase'] ?? null) === null;
+            && ($ordinal['eventId'] ?? null) === $eventId && ($ordinal['phase'] ?? null) === null;
     }
 
     /**
@@ -747,8 +897,11 @@ final class CostModifierShape
      *
      * @throws EffectNotCompilable
      */
-    private static function appliesTo(mixed $filter): TargetRequirement
-    {
+    private static function appliesTo(
+        mixed $filter,
+        bool $here = false,
+        PrintedOnlyKeyword|AlternateCostKeyword|null $keywordBound = null,
+    ): TargetRequirement {
         if (!is_array($filter)) {
             throw self::refuse('filter:none');
         }
@@ -762,7 +915,8 @@ final class CostModifierShape
         $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
         $tags = self::tagsOf($filter['tags'] ?? null);
 
-        if ($types === [] && $tags === []) {
+        // task-201 — « *cards with [Reaction]* » : le mot-clef porté borne la population (`#les-champs-dun-lieu`).
+        if ($types === [] && $tags === [] && $keywordBound === null) {
             throw self::refuse('filter:no_type');
         }
 
@@ -775,6 +929,9 @@ final class CostModifierShape
         return new TargetRequirement(
             $types,
             is_string($controller) ? TargetController::from($controller) : null,
+            // 190.6 / 359.3.f.1 (task-201) — « *your units HERE* » (`#les-champs-dun-lieu`).
+            atSourceLocation: $here,
+            keyword: $keywordBound instanceof PrintedOnlyKeyword ? $keywordBound : null,
             tags: $tags,
         );
     }

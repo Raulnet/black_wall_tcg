@@ -155,17 +155,21 @@ final readonly class RiftboundActivations
         RiftboundActivation $activation,
         ?ChainItem $item = null,
     ): RiftboundActivation {
-        if ($activation->discount === null) {
-            return $activation;
-        }
-
-        return $activation->withCost($this->costs->totalForAbility(
+        // 206.1 / 356.4 (task-201) — une remise d'ACTIVATION du Board (`CostResolver` `#les-remises-dactivation`)
+        // atteint aussi une capacité qui n'imprime aucune remise : le prix est donc toujours demandé, et
+        // l'activation n'est réécrite que s'il a bougé.
+        $resolved = $this->costs->totalForAbility(
             $board,
             $seatIndex,
             $activation->costs,
             $source,
             printedDiscount: $this->discounts->resolve($board, $seatIndex, $source, $activation, $item),
-        ));
+            empower: $activation->restriction === ActivationRestriction::NotEmpowered,
+        );
+
+        return $activation->discount === null && $resolved == $activation->costs->resources
+            ? $activation
+            : $activation->withCost($resolved);
     }
 
     /**
