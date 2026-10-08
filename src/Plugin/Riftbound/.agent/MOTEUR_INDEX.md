@@ -15,7 +15,7 @@
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 18 Ko | ~4589 | 14 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 33 Ko | ~8207 | 28 |
-| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 23 Ko | ~5688 | 19 |
+| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 23 Ko | ~5826 | 20 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 26 Ko | ~6526 | 26 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 9 Ko | ~2130 | 6 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 41 Ko | ~10236 | 40 |
@@ -26,7 +26,7 @@
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 24 Ko | ~5960 | 25 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 29 Ko | ~7326 | 23 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
-| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 25 Ko | ~6208 | 23 |
+| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 28 Ko | ~7078 | 29 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7357 | 27 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 28 Ko | ~7004 | 26 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5268 | 11 |
@@ -101,6 +101,7 @@
 | `#desempouvoir-pour-payer` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#desempouvoir-pour-payer) | « *YOU MAY DISEMPOWER SOMETHING YOU CONTROL TO …* » DÉSIGNE UN OBJET EMPOWERED | 442.1, 355, 442.1.a |
 | `#you-may-burn` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#you-may-burn) | « *YOU MAY [BURN 1] TO …* » EST UN COÛT DE BASE QUI NE POSE AUCUNE QUESTION | 383.3, 440.3, 440 |
 | `#le-cout-impose-qui-designe` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#le-cout-impose-qui-designe) | UN COÛT OBLIGATOIRE QUI DÉSIGNE UNE CARTE D'UN TRASH SE PAIE SANS QUESTION | 383.3, 355.10, 427, 359.3.e.6, 383.3.b.1 |
+| `#une-porte-gardee` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#une-porte-gardee) | « *IF YOU CONTROL 4 OR FEWER RUNES, YOU MAY PAY [1] TO DRAW 1* » EST UNE PORTE GARDÉE | 359.3, 383.3.a, 383.4 |
 | `#sinon` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#sinon) | « *YOU MAY PAY [A]. IF YOU DO, … OTHERWISE, COUNTER IT* » : DÉCLINER EXÉCUTE LA BRANCHE | 383.3.a |
 | `#la-destination-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-dun-move) | Ce que la 449.1 ajoute au genre `choice` | 449.1, 446.1, 107.1.d, 144.4, 420.2, 448, 810.1.c.1, 144, 355.10.d.2, 450, 451, 452 (+1) |
 | `#la-destination-derivee-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-derivee-dun-move) | ET LA DESTINATION SE DÉRIVE AUSSI SOUVENT QU'ELLE SE DEMANDE | 359.3.f.1, 464.2.c, 355.10.b, 446.1 |
@@ -360,6 +361,7 @@
 | `#qui-me-choisit` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#qui-me-choisit) | « *YOUR SPELLS THAT CHOOSE ME* » SE LIT SUR L'ITEM | 355, 383.4.b, 356.4 |
 | `#les-couts-optionnels` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#les-couts-optionnels) | « *OPTIONAL ADDITIONAL COSTS YOU PAY COST [1] OR [A] LESS* » EST UNE REMISE DE COMPOSANTE | 356.4, 356.4.f |
 | `#le-carton-dun-lieu` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#le-carton-dun-lieu) | LE CARTON D'UN BATTLEFIELD CONTRÔLÉ EST UNE SOURCE DE COÛT DE SON CONTRÔLEUR | 199, 190.6 |
+| `#le-lieu-sans-controleur` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#le-lieu-sans-controleur) | UN LIEU SANS CONTRÔLEUR TAXE ET REMISE TOUT JOUEUR, SAUF CE QUI NOMME « *YOU* » | 190.6 |
 | `#un-seul-mot-clef` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-seul-mot-clef) | « *FRIENDLY [REPEAT] COSTS COST [1] LESS* » EST LA REMISE DE COMPOSANTE BORNÉE À UN MOT-CLEF | 356.4, 820.1.c |
 | `#le-premier-du-tour` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#le-premier-du-tour) | « *THE FIRST FRIENDLY NON-TOKEN GEAR PLAYED EACH TURN COSTS [1] LESS* » SE LIT AU REGISTRE DU TOUR | 419.4, 185 |
 | `#un-add-a-montant` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-add-a-montant) | « *[E]: PAY ANY AMOUNT OF ENERGY TO [ADD] THAT MUCH [A]* » EST UN GESTE QUI PORTE SON MONTANT | 204.3, 429 |
@@ -367,6 +369,11 @@
 | `#un-surcout-au-lieu-de` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-surcout-au-lieu-de) | « *OPPONENTS' SPELLS COST [1] MORE. IF THIS IS [EMPOWERED], THEY COST [1][A] MORE INSTEAD* » EST UN SEUL SURC… | 356, 369, 135.2.e |
 | `#un-cout-a-formes` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-cout-a-formes) | « *[EMPOWER] — [1] OR [BODY] (PAY EITHER COST)* » EST UN COÛT À FORMES | 827.1.c, 356.2 |
 | `#un-add-au-lieu-de` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-add-au-lieu-de) | « *[E]: [ADD] [1]. IF THIS IS [EMPOWERED], [ADD] [2] INSTEAD* » EST UN SEUL [ADD] | 429, 828.1 |
+| `#un-mot-clef-porte` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-mot-clef-porte) | « *CARDS WITH [REACTION] COST [A] MORE* », « *SPELLS WITH [FLOW] … COST [2] LESS* » LISENT UN MOT-CLEF PORTÉ | 356, 811, 819.1, 822.1, 829.1 |
+| `#selon-ses-cibles` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#selon-ses-cibles) | « *EACH SPELL THAT CHOOSES ONE OR MORE UNITS HERE THAT ARE FRIENDLY TO IT COSTS [A] LESS* » LIT LES CIBLES DE… | 355, 356, 359.3.f |
+| `#les-remises-dactivation` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#les-remises-dactivation) | UNE REMISE D'ACTIVATION NE TOUCHE QU'UNE CAPACITÉ, UNE REMISE DE CARTE JOUÉE QU'UNE CARTE | 206, 356.4, 827.1.c |
+| `#ignorer-deflect-ici` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#ignorer-deflect-ici) | « *PLAYERS IGNORE [DEFLECT] WHILE PAYING FOR SPELLS AND ABILITIES CHOOSING SOMETHING HERE* » EST UN FAIT DU L… | 809.1, 356.2.a, 190 |
+| `#chacun-ajoute` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#chacun-ajoute) | « *THE ATTACKER AND DEFENDER EACH [ADD] [1]* » EST UN [ADD] PAR SIÈGE | 429, 464, 190.6 |
 | `#ignorer-deflect-en-payant` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#ignorer-deflect-en-payant) | « *IGNORE [DEFLECT] WHILE PAYING THIS SPELL'S COST* » EST UN FAIT DU COÛT | 809.1, 356.2.a |
 | `#grain-action` — ### Le grain d'un refus est l'ACTION, jamais la carte | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#grain-action) | « Jamais silencieusement faux » est le principe | 351.1 |
 | `#trois-engine-facts-de-moins` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#trois-engine-facts-de-moins) | IL RESTE DEUX `EngineFact`, et la task-87 en a retiré TROIS le même jour | 355.8, 416, 413, 809.1.c, 356.2 |
