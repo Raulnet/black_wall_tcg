@@ -14,23 +14,23 @@
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 18 Ko | ~4364 | 13 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 32 Ko | ~7904 | 26 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 32 Ko | ~8078 | 27 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 22 Ko | ~5550 | 18 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 26 Ko | ~6526 | 26 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 9 Ko | ~2130 | 6 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 38 Ko | ~9516 | 36 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 39 Ko | ~9676 | 37 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 19 Ko | ~4706 | 13 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 41 Ko | ~10313 | 50 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 27 Ko | ~6736 | 28 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 42 Ko | ~10404 | 51 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 28 Ko | ~6942 | 29 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 24 Ko | ~5960 | 25 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 29 Ko | ~7148 | 22 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 25 Ko | ~6208 | 23 |
-| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7230 | 26 |
+| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7357 | 27 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 28 Ko | ~6893 | 25 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5268 | 11 |
-| [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 14 Ko | ~3509 | 9 |
+| [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 15 Ko | ~3641 | 10 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
 
 ## Ancres et titres
@@ -80,6 +80,7 @@
 | `#un-pas-rejoue` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-pas-rejoue) | UNE QUESTION POSÉE AU MILIEU D'UN CLEANUP REJOUE LE PAS AU LIEU DE LE REPRENDRE | 371.2, 370.1 |
 | `#le-token-cite` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-token-cite) | « *PLAY A TOKEN. YOU MAY PAY [Y] TO READY IT* » : L'OBJET CRÉÉ EST NOTÉ À SON RANG | 359.3.e, 439 |
 | `#chaque-siege-peut-jouer` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#chaque-siege-peut-jouer) | — | 383.3.a, 411, 303.2 |
+| `#do-this-sans-condition` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#do-this-sans-condition) | « *THEN YOU MAY DO THIS: …* » EST UN REFLEXIVE TRIGGER SANS CONDITION | 387, 388, 383.3.a |
 | `#le-cout-en-resolution` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#le-cout-en-resolution) | Ce que la 383.3.a.3 ajoute au genre `choice` | 383.3.a.3, 359.3.e.6 |
 | `#un-unless` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-unless) | « *… UNLESS ITS CONTROLLER …* » EST UNE PORTE INVERSÉE, POSÉE À L'AUTRE SIÈGE | 383.3.a, 189, 444.1 |
 | `#un-cout-composite` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-cout-composite) | UN COÛT OPTIONNEL EST UN `ActivationCosts` ENTIER, ET SES PARTS S'ADDITIONNENT | 356, 357, 135.2.e, 357.2, 355.12, 112, 102, 117, 444.1, 455, 414.4, 730.2 (+12) |
@@ -167,6 +168,7 @@
 | `#une-procedure-remplacee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-procedure-remplacee) | UNE PASSIVE DU BOARD PEUT REMPLACER UNE PROCÉDURE DU JEU | 369, 370.1, 315.3, 468, 471, 115.1, 485.7 |
 | `#une-condition-niee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-condition-niee) | « *IF YOUR SCORE IS NOT WITHIN 3 POINTS OF THE VICTORY SCORE, I ENTER READY* » EST UNE CONDITION NIÉE | 369, 194, 483 |
 | `#remplacer-ce-qui-me-choisit` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#remplacer-ce-qui-me-choisit) | — | 369, 370.1, 355, 828.1 |
+| `#une-population-sous-lenveloppe` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-population-sous-lenveloppe) | « *[EMPOWERED][>] YOUR UNITS THAT ARE [EMPOWERED] HAVE +2 [M]* » EST UNE PASSIVE AMIE SOUS L'ENVELOPPE | 828.1.b |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 421, 811.1.c.1, 811.1.c.2, 429.2, 107.3.a, 811.1.b, 402.3, 310, 421.2.a, 107.3.c, 107.3.b, 811.5 (+12) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.2.a, 355.15, 355.9.a.2, 355.9.a |
@@ -238,6 +240,7 @@
 | `#le-designe-par-son-role` | [`10-ciblage.md`](moteur/10-ciblage.md#le-designe-par-son-role) | « *GIVE THE FRIENDLY UNIT +2 [M]* » RENVOIE AU CHOIX DE MÊME FILTRE | 359.3.e, 355 |
 | `#quelque-chose-ici` | [`10-ciblage.md`](moteur/10-ciblage.md#quelque-chose-ici) | « *SOMETHING HERE* » EST UN PERMANENT DE CE BATTLEFIELD | 355.9, 441 |
 | `#echanger-avec-le-designe` | [`10-ciblage.md`](moteur/10-ciblage.md#echanger-avec-le-designe) | « *MOVE ME AND A SHADOW CLONE YOU CONTROL TO EACH OTHER'S LOCATIONS* » EST L'ÉCHANGE DE `TIDETURNER` | 420 |
+| `#sans-ce-tag` | [`10-ciblage.md`](moteur/10-ciblage.md#sans-ce-tag) | « *A NON-DRAGON UNIT* » ÉCARTE UN TAG | 133.8, 150 |
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-carte-face-cachee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-face-cachee) | ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE | 107.3, 107.3.e, 190.2, 107.3.c, 107.3.f |
 | `#une-condition-se-compose` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-se-compose) | ET UNE CONDITION SE COMPOSE — `not`, `and`, `or` | 364.3.a, 323.2, 740.2.a, 476 |
@@ -266,6 +269,7 @@
 | `#quelque-chose-dans-un-etat` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#quelque-chose-dans-un-etat) | « *IF YOU CONTROL SOMETHING THAT'S [EMPOWERED]* » EST UNE POPULATION DÉCRITE PAR UN ÉTAT | 441, 356.4 |
 | `#un-fait-du-tour-dans-un-effet` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#un-fait-du-tour-dans-un-effet) | — | 383.1, 419.4, 185 |
 | `#la-might-dun-designe` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#la-might-dun-designe) | « *IF IT HAS 3 [M] OR LESS* » LIT LA MIGHT COURANTE DE L'OBJET DÉSIGNÉ | 359.3.e |
+| `#la-population-exacte-dun-lieu` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#la-population-exacte-dun-lieu) | — | 170.11, 198, 364.3 |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 477.3.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 416, 108.2, 416.6, 476 |
 | `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 424.1.a.2, 416 |
@@ -382,6 +386,7 @@
 | `#un-cout-applique-jamais-du` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#un-cout-applique-jamais-du) | UN COÛT APPLIQUÉ À UNE ACTION QUE CE MOTEUR N'OFFRE PAS N'EST JAMAIS DÛ | 204, 144 |
 | `#pendant-ta-phase` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#pendant-ta-phase) | « *THE FIRST TIME … DURING YOUR BEGINNING PHASE EACH TURN* » BORNE LE RANG À UNE PHASE | 383 |
 | `#pendant-un-paiement` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#pendant-un-paiement) | CE QUI PART PENDANT QU'UNE CARTE EST JOUÉE ATTEND SA FINALISATION | 383, 383.3.d |
+| `#deux-conditions-dusage` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#deux-conditions-dusage) | « *USE ONLY IF YOU'VE CHOSEN AN ENEMY UNIT THIS TURN AND ONLY ONCE EACH TURN* » SONT DEUX CONDITIONS D'USAGE | 377.2, 383.3 |
 | `#le-sujet-est-un-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet) | LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI | 740.1.a, 705, 124.1, 189, 709 |
 | `#un-etat-note-par-le-fait` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-etat-note-par-le-fait) | UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT | 423.1, 359.3.e, 124.1, 428.1.a |
 | `#un-fait-de-nimporte-quel-siege` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege) | `role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT | 383, 411, 411.1, 190.2, 383.3.d, 383.4.a, 359.3.e.6, 383.3.a, 383.1 |
@@ -428,6 +433,7 @@
 | `#la-main-par-defaut` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#la-main-par-defaut) | « *YOU MAY PLAY AN EQUIPMENT …, IGNORING ITS COST* » CHERCHE EN MAIN | 419.1, 419.3 |
 | `#apres-lavoir-joue` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#apres-lavoir-joue) | « *RECYCLE THAT SPELL AFTER YOU PLAY IT* » EST LE RECYCLAGE LIÉ DE KAI'SA, SOUS CONDITION | 390.3, 419, 359.3.e.14, 359.3.d, 419.3.c |
 | `#la-zone-du-designe` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#la-zone-du-designe) | « *CHOOSE A UNIT IN YOUR TRASH … PLAY IT* » JOUE DEPUIS LA ZONE DE LA DÉSIGNATION | 419, 355 |
+| `#le-trash-dun-autre` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#le-trash-dun-autre) | « *CHOOSE A UNIT IN THEIR TRASH AND PLAY IT* » JOUE DEPUIS LE TRASH D'EN FACE | 419, 355.10, 108.2 |
 | ### Ce que la Chain attend encore de ses producteurs | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | L'ordre est lu et jamais recalculé | 329, 330.1, 310, 311, 313.2, 313.5, 337, 340, 328, 340.1, 337.2, 429.2 (+19) |
 | ### Ce que le Cleanup constate, et ce qu'il ne décide jamais | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | — | 323, 323.2, 464.2.c.3.a, 323.6, 190.4.c, 323.7, 149.3, 323.8, 323.9, 323.10, 323.8.a, 323.11 (+8) |
 | `#pas-la-might` | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md#pas-la-might) | UN AVEU EST SÛR LÀ OÙ IL EST LU, ET PAS EN SOI | 323.5, 323.7, 431.3.c.1, 472, 321, 431.3.c |

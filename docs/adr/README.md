@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**125 ADR.**
+**126 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -131,3 +131,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0122](0122-schema-cardast-2-172-la-portee-dun-mot-clef-ignore.md) | 2026-10-08 | acceptée | Schéma CardAst 2.172 — la portée « here » d'un mot-clef ignoré |
 | [0123](0123-schema-1-86-la-remise-jusqua-son-usage.md) | 2026-10-08 | acceptée | Schéma 1.86 — la remise retardée qui dure jusqu'à son usage |
 | [0124](0124-schema-1-87-un-flow-accorde-au-trash.md) | 2026-10-08 | acceptée | Schéma 1.87 et CardAst 2.173 — un `[Flow]` accordé au Trash, les cartes brûlées notées |
+| [0125](0125-cardast-2-174-la-population-dun-lieu-et-le-do-this.md) | 2026-10-08 | acceptée | CardAst 2.174 — la population exacte d'un lieu, et le « *do this* » d'un Reflexive Trigger |
