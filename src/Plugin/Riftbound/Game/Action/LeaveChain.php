@@ -72,6 +72,14 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final readonly class LeaveChain
 {
+    public function __construct(
+        // 359.3.d / 425.1.a.1 (task-202) — le point de passage d'un changement de zone : la sortie de
+        // la Chain y passe comme les six autres ({@see ZoneTransfer} `#vers-le-trash`), pour qu'un
+        // Replacement du Trash se lise en un seul point.
+        private ZoneTransfer $zones = new ZoneTransfer(),
+    ) {
+    }
+
     public function perform(Boardgame $game, ChainItem $item): ?CardInstance
     {
         // 392 — un item RETARDÉ n'a posé aucune carte sur la Chain, donc il n'en retire aucune :
@@ -87,14 +95,12 @@ final readonly class LeaveChain
 
         $owner = $game->player($card->ownerIndex());
 
-        // 186.1 n'a rien à faire ici, dans l'une ou l'autre branche : un TOKEN cesse d'exister dès
-        // qu'il atteint une Non-Board Zone autre que la Chain, donc aucun ne peut être au Trash pour
-        // en être rejoué. C'est pourquoi ce site pose la carte lui-même, sans passer par
-        // `ZoneTransfer` — la même écriture que la sortie au Trash a toujours eue.
+        // 186.1 / 124.1 (task-202) — par le point de passage, comme toute autre arrivée : la Chain n'est
+        // pas sur le Board (108.1), donc rien n'y est crié, et un TOKEN qui atteint le Trash y cesse
+        // d'exister (186.1) — la ligne que ce site écrivait lui-même jusqu'à la task-202, sans elle.
         $to = $item->alternateCost === AlternatePlayCost::Flow ? ZoneId::Banishment : ZoneId::Trash;
 
-        $card->moveTo($to);
-        ($to === ZoneId::Banishment ? $owner->banishment : $owner->trash)->add($card);
+        $this->zones->into($game, $card, $to, $to === ZoneId::Banishment ? $owner->banishment : $owner->trash);
 
         return $card;
     }

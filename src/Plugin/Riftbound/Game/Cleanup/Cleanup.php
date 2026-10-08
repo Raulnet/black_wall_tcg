@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Cleanup;
 
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
@@ -160,6 +161,9 @@ final class Cleanup
         // (`#legalite-remplacee`). `null` chez les montages à la main des tests : le 3d rappelle
         // alors les seuls Attackers, le défaut de la 466.1.a.2.
         private readonly ?PrintedCharacteristics $printed = null,
+        // 466.5.c (task-202) — le point de passage d'un changement de zone : le retrait d'une carte
+        // cachée vers le Trash y passe comme toute autre arrivée ({@see ZoneTransfer} `#vers-le-trash`).
+        private readonly ZoneTransfer $zones = new ZoneTransfer(),
     ) {
     }
 
@@ -1271,8 +1275,8 @@ final class Cleanup
                 $game->emit(new EmittedEvent(GameEvent::Reveal, $card->ownerIndex(), null, [$card->instanceId]));
 
                 $battlefield->facedownZone->remove($card->instanceId);
-                $card->moveTo(ZoneId::Trash);
-                $game->player($card->ownerIndex())->trash->add($card);
+                // 107.3.e — une Facedown Zone n'est pas une Location : rien n'y est crié au départ.
+                $this->zones->into($game, $card, ZoneId::Trash, $game->player($card->ownerIndex())->trash);
                 $recalled[] = $card->instanceId;
             }
         }
