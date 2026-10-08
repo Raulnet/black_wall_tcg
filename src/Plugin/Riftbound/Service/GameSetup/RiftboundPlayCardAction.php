@@ -2593,6 +2593,7 @@ final readonly class RiftboundPlayCardAction
         // même champ que le reste, plutôt que par un second identifiant d'action — un pas raconte
         // ce qu'il a fait, et ce qu'il a fait est « j'ai commencé à résoudre ».
         $suspendedAt = $board->suspendedResolution()?->stepIndex;
+        $inert = $compilation->effect?->inertInstructions() ?? [];
 
         return new TurnTaskOutcome(
             // Deux identifiants et deux règles, parce que ce sont deux résolutions différentes :
@@ -2622,6 +2623,10 @@ final readonly class RiftboundPlayCardAction
                 // 355.15 — ce que l'item visait au moment de résoudre. Absent quand rien n'était
                 // ciblé, plutôt qu'une table vide qui se lirait comme « les cibles ont disparu ».
                 ...($chosen === [] ? [] : ['targets' => $chosen]),
+                // 419.3.c / 359.3.e.6 (task-203, lecture A) — l'instruction que cette carte imprime et qui ne fait
+                // rien quand elle résout (`InertInstruction` `#la-lecture-litterale`) : « *play this from your
+                // trash* » n'a rien offert, rien rejoué. Absent sur toute carte qui n'en porte pas.
+                ...($inert === [] ? [] : ['inert_instruction' => $inert]),
                 // 422.1.a — absent quand la résolution est allée jusqu'au bout, ce qui est le cas
                 // ordinaire : présent, il dit à quel rang elle s'est arrêtée pour demander.
                 ...($suspendedAt === null ? [] : ['suspendedAt' => $suspendedAt]),

@@ -38,6 +38,7 @@ use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
 use App\Plugin\Riftbound\Game\Effect\Condition\BanishedWithTheSource;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
+use App\Plugin\Riftbound\Game\Effect\Condition\SubjectNotedMightIs;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\ChosenInstruction;
@@ -350,6 +351,7 @@ final readonly class EffectExecutor
             static fn (EffectStep $step): ?int => $step->controllerOfStep,
             $effect->steps,
         ), static fn (?int $rank): bool => $rank !== null);
+        $notedMights = self::notedMightRanks($effect);
 
         foreach ($effect->steps as $index => $step) {
             if ($index < $fromStep) {
@@ -372,6 +374,10 @@ final readonly class EffectExecutor
 
             if (in_array($index, $readControllers, true)) {
                 $controllers[$index] = $this->onBoard($game, $step, $targets[$index] ?? null)?->controllerIndex();
+            }
+
+            if (in_array($index, $notedMights, true)) {
+                $this->noteMightBeforeDeparture($game, $step, $index, $targets[$index] ?? null);
             }
 
             if ($step->controllerOfStep !== null) {
@@ -786,6 +792,13 @@ final readonly class EffectExecutor
         if ($step->effect instanceof ShortfallInstruction) {
             // 430.5 — un manque ne se lit que dans la boucle d'`execute()` (`#le-manque-est-transitoire`).
             throw new \LogicException('Rule 430.5: a shortfall is read by the resolution loop only.');
+        }
+
+        // 419.3.c / 359.3.e.6 (task-203, lecture A) — une instruction INERTE ne fait rien, et c'est tout ce
+        // qu'elle a à faire ici ({@see InertInstruction} `#la-lecture-litterale`) : rien ne s'offre, rien ne
+        // se mémorise, rien ne se rejoue.
+        if ($step->effect instanceof InertInstruction) {
+            return;
         }
 
         // 359.3.d / 740 — un `conditional` est un pas comme un autre, et sa condition se lit ICI,
@@ -1928,6 +1941,43 @@ final readonly class EffectExecutor
      * par la Game Action unique du recyclage, qui crie `recycle` (416.1). Un objet qui n'est plus sur
      * le Board n'est pas recyclé (359.3.e.6).
      */
+    /**
+     * <a id="la-might-notee-avant-le-depart"></a>
+     * **808.1.d.3 / 359.3.e.12 (task-203) — les rangs dont une condition relit la Might APRÈS le départ**
+     * (`Death from Below`, « *Kill a unit … Then, if it HAD 3 [M] or less* ») : lus une fois sur l'effet,
+     * comme `$readControllers`, et sur les seules conditions qui les relisent
+     * ({@see SubjectNotedMightIs} `#la-note-du-rang`) — aucun autre Kill ne note rien.
+     *
+     * @return list<int>
+     */
+    private static function notedMightRanks(CompiledEffect $effect): array
+    {
+        $ranks = [];
+
+        foreach ($effect->steps as $step) {
+            if ($step->effect instanceof ConditionalInstruction && $step->effect->condition instanceof SubjectNotedMightIs) {
+                $ranks[] = $step->effect->condition->rank;
+            }
+        }
+
+        return $ranks;
+    }
+
+    /**
+     * `#la-might-notee-avant-le-depart` — la Might COURANTE (710) de l'objet de ce rang, notée sur l'item qui
+     * résout AVANT qu'il parte, la stance de `recycleFromTheBoard()` (`ChainItem` `#la-might-notee`). Un
+     * objet déjà parti n'a rien à noter (359.3.e.12) : la condition répondra non.
+     */
+    private function noteMightBeforeDeparture(Boardgame $game, EffectStep $step, int $index, ?string $chosen): void
+    {
+        $card = $this->onBoard($game, $step, $chosen);
+        $might = $card === null ? null : (new DepartureNote($this->might))->mightOf($game, $card);
+
+        if ($might !== null) {
+            $game->topChainItem()?->recordNotedMight($index, $might);
+        }
+    }
+
     private function recycleFromTheBoard(Boardgame $game, CardInstance $card, int $stepIndex): void
     {
         // 808.1.d.3 (task-165) — la Might de l'unité est NOTÉE avant qu'elle parte, sur l'item qui

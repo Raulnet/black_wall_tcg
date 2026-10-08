@@ -37,6 +37,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
 use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectMightIs;
+use App\Plugin\Riftbound\Game\Effect\Condition\SubjectNotedMightIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
@@ -53,6 +54,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
 use App\Plugin\Riftbound\Game\Effect\GainTagInstruction;
+use App\Plugin\Riftbound\Game\Effect\InertInstruction;
 use App\Plugin\Riftbound\Game\Effect\LocationFilter;
 use App\Plugin\Riftbound\Game\Effect\MightAgainstDestination;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
@@ -8270,7 +8272,10 @@ final readonly class RiftboundEffectCompiler
     {
         try {
             $steps = $this->flatten(
-                OtherThanTheDesignatedShape::rewriteOnASpell($this->withoutOwnCost($ability['effect'] ?? null)),
+                OtherThanTheDesignatedShape::rewriteOnASpell(
+                    // 359.3.d / 419.3.c (task-203) — `ReplayOnTheChainShape` `#la-zone-exigee`.
+                    ReplayOnTheChainShape::rewriteOnASpell($this->withoutOwnCost($ability['effect'] ?? null)),
+                ),
                 paidBindings: self::paidBindingsOfAdditionalCost($ability['additionalCost'] ?? null),
             );
         } catch (EffectNotCompilable) {
@@ -8835,7 +8840,10 @@ final readonly class RiftboundEffectCompiler
         // 355.9.b (task-164) — « *other* » sur un SORT désigne la cible sœur qui précède
         // ({@see OtherThanTheDesignatedShape} `#sur-un-sort`).
         $steps = $this->flatten(
-            OtherThanTheDesignatedShape::rewriteOnASpell($this->withoutOwnCost($ability['effect'] ?? null)),
+            OtherThanTheDesignatedShape::rewriteOnASpell(
+                // 359.3.d / 419.3.c (task-203) — `ReplayOnTheChainShape` `#la-zone-exigee`.
+                ReplayOnTheChainShape::rewriteOnASpell($this->withoutOwnCost($ability['effect'] ?? null)),
+            ),
             false,
             $choices,
             $mode,
@@ -9377,6 +9385,15 @@ final readonly class RiftboundEffectCompiler
         // GARDÉ par le seuil (`EffectStep` `#garde-par-un-seuil`).
         if ($kind === LevelAbility::GATED) {
             $this->levelGatedInto($node, $steps, $bindings, $looksBack);
+
+            return;
+        }
+
+        // 359.3.d / 419.3.c (task-203, lecture A) — un sort qui s'ordonne de se jouer pendant qu'il résout : la
+        // zone exigée n'est jamais celle où il est, l'instruction est INERTE ({@see InertInstruction}
+        // `#la-lecture-litterale`). Un pas qui ne fait rien, et que la mesure et le journal voient.
+        if ($kind === ReplayOnTheChainShape::KIND) {
+            $this->push($steps, $bindings, new EffectStep(new InertInstruction(is_string($node['instruction'] ?? null) ? $node['instruction'] : 'malformed')), $node);
 
             return;
         }
@@ -13314,8 +13331,18 @@ final readonly class RiftboundEffectCompiler
         // `ComparisonConditionShape` `#le-look-back-na-pas-de-memoire` — « *Kill a unit. Then, if it HAD 3 [M]
         // or less* » (`Death from Below`) lit la Might d'un objet que le rang lié vient de faire partir : la Might
         // COURANTE ({@see SubjectMightIs}) ne se lit que sur un objet seulement DÉSIGNÉ (task-198).
+        // <a id="la-might-notee-du-depart"></a>
+        // 808.1.d.3 / 359.3.e.12 (task-203) — sur un rang qui fait PARTIR son objet du Board (Kill, Banish), la
+        // Might est celle NOTÉE avant le départ ({@see SubjectNotedMightIs} `#la-note-du-rang`) ; tout autre rang
+        // garde le refus — un « *has* » lu après un Deal ne regarde pas en arrière.
         if ($predicate instanceof SubjectMightIs && !(($steps[(int) $subjectStep] ?? null)?->effect instanceof DesignationInstruction)) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:comparison:stat:might:target_binding');
+            $departing = ($steps[(int) $subjectStep] ?? null)?->effect;
+
+            if ($departing !== ExecutableEffect::Kill && $departing !== ExecutableEffect::Banish) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:comparison:stat:might:target_binding');
+            }
+
+            $predicate = new SubjectNotedMightIs($predicate->comparison, $predicate->quantity, (int) $subjectStep);
         }
 
         $then = $this->branchSteps($node['then'] ?? null, $bindings, 'then', $looksBack, outer: $steps);

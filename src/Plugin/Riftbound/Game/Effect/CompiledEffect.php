@@ -147,4 +147,31 @@ final readonly class CompiledEffect
 
         return true;
     }
+
+    /**
+     * <a id="les-instructions-inertes"></a>
+     * **419.3.c / 359.3.e.6 (task-203) — les instructions INERTES que cet effet porte**, à son niveau ou dans
+     * la branche d'une condition ({@see InertInstruction} `#la-lecture-litterale`) : ce que
+     * `riftbound:effects:coverage` compte et ce que le journal d'une résolution consigne
+     * (`detail.inert_instruction`). Vide pour toute carte qui n'en imprime pas.
+     *
+     * @return list<string>
+     */
+    public function inertInstructions(): array
+    {
+        $inert = [];
+        $steps = $this->steps;
+
+        while ($steps !== []) {
+            $step = array_shift($steps);
+
+            if ($step->effect instanceof InertInstruction) {
+                $inert[] = $step->effect->instruction;
+            } elseif ($step->effect instanceof ConditionalInstruction) {
+                array_push($steps, ...$step->effect->then, ...$step->effect->else);
+            }
+        }
+
+        return $inert;
+    }
 }
