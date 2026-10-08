@@ -860,3 +860,13 @@ ne remise qu'au paiement (les cibles de l'item), donc la carte en main s'affiche
 remise « *[1] or [A]* » d'un `[Empower]` sous `Risen Altar` arrive par le `eitherDiscount` du coût d'activation, que
 l'écran n'a pas été rejoué à montrer ([task-201](../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#ecarts-201)).
 Remontée consignée, zéro ligne de JS.
+
+<a id="nommer-dans-un-long-vocabulaire"></a>
+**Une question de nommage sert un vocabulaire long, sans recherche** (762 / 763 — `Fallen Feline`, `The List`, `Shady
+Spectacles`) : `awaiting.detail` d'un arrêt `naming` porte `vocabulary` et `options` (`{rank, value, label}`) — ~260 noms
+de sorts, 117 tags, ou quelques unités amies —, et le navigateur compose `name:{stepIndex}:{rank}`. L'écran ne sait pas
+encore rendre cette septième forme de `choice` : il lui faudrait une liste filtrable (recherche par nom, tri) plutôt
+qu'une rangée de boutons, et la valeur nommée devrait se lire sur la carte qui l'a nommée (`named`, servie dans l'état)
+([task-204](../../../../docs/tasks/task-204-nommer-ou-choisir-en-resolution-memorise-sur-l-instance.md#ecarts-204)).
+Remontée consignée, zéro ligne de JS.
+

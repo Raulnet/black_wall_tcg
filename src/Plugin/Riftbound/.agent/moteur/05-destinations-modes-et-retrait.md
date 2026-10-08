@@ -309,3 +309,15 @@ ignorer l'instruction. Mesure : [task-181](../../../../../docs/tasks/task-181-un
 Friend to All`, schéma 1.82, [ADR 0117](../../../../../docs/adr/0117-schema-1-82-le-lieu-du-tue-et-le-tag-choisi.md)) : le pas qui réemploie l'option est écrit avec SA valeur dans chaque branche
 (`OptionChoiceShape` `#ivern`), `GainTagInstruction` pose le tag sur la source (`CardInstance` `#les-tags-gagnes`), et
 tout lecteur de tags l'entend. Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
+
+<a id="nommer-en-resolution"></a>
+**« *NAME A SPELL* », « *NAME A TAG* », « *CHOOSE ANOTHER FRIENDLY UNIT* » SONT UN SEUL ARRÊT** (762, 763, 355.5,
+task-204 — `Fallen Feline`, `The List`, `Shady Spectacles`, schéma 1.90, [ADR 0130](../../../../../docs/adr/0130-schema-1-90-nommer-en-resolution-memorise-sur-l-instance.md)) :
+`SuspensionStage::Naming`, une résolution arrêtée pendant que son contrôleur nomme une valeur d'un vocabulaire FERMÉ
+(`NamingVocabulary` — les noms des sorts du corpus, `TagVocabulary`, les autres unités amies du Board), énuméré par
+`RiftboundNamingChoice` et répondu par `name:{étape}:{k}` ; la valeur est écrite sur la SOURCE, clefée par la capacité
+qui nomme (`CardInstance` `#ce-qui-a-ete-nomme`), et relue par trois lecteurs : le sort nommé refusé aux adversaires
+(`PermissionRestrictions` `#le-sort-nomme`), la cible « *with the named tag* » (`TargetRequirement` `#du-tag-nomme`) et
+la copie tenue par un attaché (`CopyOf` `#tant-que-attache`, rendue par le Cleanup). Le moment est celui de l'item qui
+résout — la déclenchée de pose, ou l'`[Equip]` de la carte pour « *As this is attached* » (`AttachedChoiceShape`). La
+politique CPU `most_read_name` lit une vue publique et avoue `first_offered_name`. Mesure : [task-204](../../../../../docs/tasks/task-204-nommer-ou-choisir-en-resolution-memorise-sur-l-instance.md#mesures).

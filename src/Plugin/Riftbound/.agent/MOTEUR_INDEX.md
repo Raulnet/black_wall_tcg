@@ -16,7 +16,7 @@
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 18 Ko | ~4589 | 14 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 33 Ko | ~8207 | 28 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 23 Ko | ~5826 | 20 |
-| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 26 Ko | ~6526 | 26 |
+| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 28 Ko | ~6866 | 27 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 9 Ko | ~2130 | 6 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 41 Ko | ~10236 | 40 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
@@ -129,6 +129,7 @@
 | `#le-lieu-du-fait` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-lieu-du-fait) | « *MOVE ME TO THAT BATTLEFIELD* » EST LE LIEU OÙ LE FAIT EST ARRIVÉ | 383.4, 423 |
 | `#la-ou-le-move-est-parti` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-ou-le-move-est-parti) | « *PLAY A SPRITE THERE* » NAÎT À L'ORIGINE DU MOVE | 420 |
 | `#le-tag-choisi` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-tag-choisi) | « *CHOOSE BIRD, CAT, DOG, OR PORO. I GAIN THAT TAG* » EST UN MODE PAR OPTION | 355, 477.1 |
+| `#nommer-en-resolution` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#nommer-en-resolution) | « *NAME A SPELL* », « *NAME A TAG* », « *CHOOSE ANOTHER FRIENDLY UNIT* » SONT UN SEUL ARRÊT | 355 |
 | `#un-siege-qui-joue-dans-un-showdown` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-joue-dans-un-showdown) | ET IL JOUE DANS UN SHOWDOWN, PAR LE MÊME CHEMIN | 338.1, 347.2, 347.1.a, 355, 355.8, 444, 347 |
 | `#un-siege-qui-repond` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-repond) | UN SIÈGE CPU RÉPOND DANS LA FENÊTRE, ET IL JOUE PAR LE CHEMIN DE L'HUMAIN. | 338.1.a.4, 355.8, 444, 813.1.c.1, 336, 310.2, 425, 355.9.a, 355.9.c, 330.1 |
 | ### Ce que l'OFFRE porte, et ce qu'elle refuse | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | exécuter | 353, 340 |
