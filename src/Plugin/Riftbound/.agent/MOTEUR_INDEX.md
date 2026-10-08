@@ -22,13 +22,13 @@
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 19 Ko | ~4857 | 14 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 42 Ko | ~10546 | 52 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 28 Ko | ~7106 | 30 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 29 Ko | ~7293 | 31 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 24 Ko | ~5960 | 25 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 29 Ko | ~7326 | 23 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
-| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 28 Ko | ~7078 | 29 |
+| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 29 Ko | ~7242 | 30 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7357 | 27 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 28 Ko | ~7004 | 26 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 29 Ko | ~7207 | 27 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5268 | 11 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 16 Ko | ~3982 | 12 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
@@ -281,6 +281,7 @@
 | `#un-fait-du-tour-dans-un-effet` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#un-fait-du-tour-dans-un-effet) | — | 383.1, 419.4, 185 |
 | `#la-might-dun-designe` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#la-might-dun-designe) | « *IF IT HAS 3 [M] OR LESS* » LIT LA MIGHT COURANTE DE L'OBJET DÉSIGNÉ | 359.3.e |
 | `#la-population-exacte-dun-lieu` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#la-population-exacte-dun-lieu) | — | 170.11, 198, 364.3 |
+| `#un-autre-que-le-designe` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#un-autre-que-le-designe) | « *COUNTER A SPELL IF AN OPPONENT HAS PLAYED ANOTHER SPELL THIS TURN* » N'EST PAS VRAI DU SEUL SORT CONTRÉ | 419.4, 355.9, 740.1 |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 477.3.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 416, 108.2, 416.6, 476 |
 | `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 424.1.a.2, 416 |
@@ -373,6 +374,7 @@
 | `#un-add-au-lieu-de` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-add-au-lieu-de) | « *[E]: [ADD] [1]. IF THIS IS [EMPOWERED], [ADD] [2] INSTEAD* » EST UN SEUL [ADD] | 429, 828.1 |
 | `#un-mot-clef-porte` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-mot-clef-porte) | « *CARDS WITH [REACTION] COST [A] MORE* », « *SPELLS WITH [FLOW] … COST [2] LESS* » LISENT UN MOT-CLEF PORTÉ | 356, 811, 819.1, 822.1, 829.1 |
 | `#selon-ses-cibles` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#selon-ses-cibles) | « *EACH SPELL THAT CHOOSES ONE OR MORE UNITS HERE THAT ARE FRIENDLY TO IT COSTS [A] LESS* » LIT LES CIBLES DE… | 355, 356, 359.3.f |
+| `#la-cible-dun-rang` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#la-cible-dun-rang) | « *THIS COSTS [2] LESS IF YOU CHOOSE A BIRD, CAT, DOG, OR PORO* » LIT LA CIBLE D'UN RANG PRÉCIS DE L'ITEM | 356.4, 355 |
 | `#les-remises-dactivation` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#les-remises-dactivation) | UNE REMISE D'ACTIVATION NE TOUCHE QU'UNE CAPACITÉ, UNE REMISE DE CARTE JOUÉE QU'UNE CARTE | 206, 356.4, 827.1.c |
 | `#ignorer-deflect-ici` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#ignorer-deflect-ici) | « *PLAYERS IGNORE [DEFLECT] WHILE PAYING FOR SPELLS AND ABILITIES CHOOSING SOMETHING HERE* » EST UN FAIT DU L… | 809.1, 356.2.a, 190 |
 | `#chacun-ajoute` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#chacun-ajoute) | « *THE ATTACKER AND DEFENDER EACH [ADD] [1]* » EST UN [ADD] PAR SIÈGE | 429, 464, 190.6 |
@@ -431,6 +433,7 @@
 | `#la-condition-sort-du-sujet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#la-condition-sort-du-sujet) | « *WHILE I'M AT A BATTLEFIELD* » DANS LA CLAUSE EST LA CONDITION DE LA SOURCE, PAS UN LIEU DU FAIT | 383.2.a |
 | `#une-mort-ici` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#une-mort-ici) | « *WHEN AN ENEMY UNIT HERE DIES* » SE LIT SUR LA LOCATION QUE LA MORT NOTE | 359.3.f, 808.1.d, 383.3 |
 | `#que-tu-possedes` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#que-tu-possedes) | « *WHEN YOU BANISH A CARD YOU OWN* » LIT LE PROPRIÉTAIRE | 127 |
+| `#le-cout-de-base-dune-capacite` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-cout-de-base-dune-capacite) | « *WHEN YOU PLAY A UNIT, GEAR, OR ACTIVATED ABILITY WITH ENERGY COST [7] OR MORE* » EST UNE CONDITION À DEUX… | 206, 377.2, 383.2, 206.1, 356.4 |
 | `#la-charge-utile-dun-fait` — ### Un fait porte une CHARGE UTILE (`EmittedEvent.facts`, schéma 1.42) | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-charge-utile-dun-fait) | Six clefs, un vocabulaire FERMÉ, et une clef ABSENTE dit « non mesuré » | 357.2, 469.1, 355.9.a.2, 340.1, 355.8, 356.7, 444.1, 465.2.c.4, 464.2, 170.11, 708, 740.2.a (+3) |
 | `#une-branche-ne-suspend-pas` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#une-branche-ne-suspend-pas) | UN PAS DE BRANCHE QUI CHOISIRAIT UNE CASE EST REFUSÉ | 439.2.b.1, 449.1 |
 | `#direction-from` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#direction-from) | `direction: from` SE LIT SUR LA LOCATION QUITTÉE | 420 |

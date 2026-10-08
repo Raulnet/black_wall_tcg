@@ -333,6 +333,13 @@ Mesure : [task-201](../../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-n
 amie du joueur qui joue, au lieu de la source ; sans item, rien n'est choisi et l'offre chiffre au plus cher. Mesure :
 [task-201](../../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#mesures).
 
+<a id="la-cible-dun-rang"></a>
+**« *THIS COSTS [2] LESS IF YOU CHOOSE A BIRD, CAT, DOG, OR PORO* » LIT LA CIBLE D'UN RANG PRÉCIS DE L'ITEM** (356.4.b, 355.5,
+task-205 — `Undying Loyalty`). La grammaire lie la condition EN AVANT à l'instruction qui désigne (`forward_choice_1`) ;
+`CostModifier::$designatedAtStep` (`StepDesignation`) relit la désignation de ce rang à l'étape 3, ses types et tags
+imprimés ; sans item l'offre chiffre au plus cher, et le compilateur vérifie que le rang désigne
+(`RiftboundEffectCompiler` `#le-rang-lie-en-avant`). Mesure : [task-205](../../../../../docs/tasks/task-205-les-faits-du-tour-que-la-grammaire-perd.md#mesures).
+
 <a id="les-remises-dactivation"></a>
 **UNE REMISE D'ACTIVATION NE TOUCHE QU'UNE CAPACITÉ, UNE REMISE DE CARTE JOUÉE QU'UNE CARTE** (206.1, 356.4.a, 827.1.c.3,
 task-201 — `Piltovan Forge`, `Risen Altar`). `CostModifier::$onActivationCost` décrit la SOURCE de la capacité (« *friendly

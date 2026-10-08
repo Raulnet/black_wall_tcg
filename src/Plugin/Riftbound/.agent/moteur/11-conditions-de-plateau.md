@@ -315,3 +315,11 @@ of Law`, CardAst 2.174). Le premier est la source à un Battlefield ET le compte
 (`CountMatches`) ; « *unless* » le nie. Le second est une case du camp de la source bornée par le compte de ses
 occupants, de tout camp (`ControlsABattlefieldWithOccupants`, `ExistenceConditionShape` `#un-battlefield-nest-pas-un-objet`).
 Rien n'est stocké : contrôle et occupation se relisent à chaque question. Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
+
+<a id="un-autre-que-le-designe"></a>
+**« *COUNTER A SPELL IF AN OPPONENT HAS PLAYED ANOTHER SPELL THIS TURN* » N'EST PAS VRAI DU SEUL SORT CONTRÉ** (419.4.b,
+355.9.b, 740.1.a, task-205 — `Crumbling Sands`). Le sort sur la Chain est finalisé, donc au registre du tour ; la grammaire
+lie « *another* » à la cible du `counter` (`excludes` → `excluded_designation_1`), le compilateur hisse cette désignation
+avant le `conditional` (`RiftboundEffectCompiler` `#la-designation-de-lexclu`) et `EventOccurredThisTurn`
+(`#un-autre-que-le-designe`) écarte le fait de l'objet désigné, par instance, en ne comptant que les faits d'un siège
+adverse. Mesure : [task-205](../../../../../docs/tasks/task-205-les-faits-du-tour-que-la-grammaire-perd.md#mesures).

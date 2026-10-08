@@ -339,3 +339,11 @@ déplacer ; `is_at_my_battlefield` sur une mort est lu comme `location: here` (`
 **« *WHEN YOU BANISH A CARD YOU OWN* » LIT LE PROPRIÉTAIRE** (127.1, task-200 — `Master of Shadows`).
 `TriggerListener::$ownedByController` : le propriétaire de l'objet du fait est le contrôleur de la source ; la propriété
 ne change jamais, donc elle se relit au look-back sur une carte déjà bannie. Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).
+
+<a id="le-cout-de-base-dune-capacite"></a>
+**« *WHEN YOU PLAY A UNIT, GEAR, OR ACTIVATED ABILITY WITH ENERGY COST [7] OR MORE* » EST UNE CONDITION À DEUX CLAUSES**
+(206, 206.1, 377.2.a, 383.2.a, task-205 — `Curator of the Sands`). La tête écoute `card_played` (une unité ou un gear, le
+coût IMPRIMÉ de la carte, 206), l'alternative `ability_activated` (le coût de BASE de la capacité, 206.1) ; le seuil ne lit
+jamais le total payé (356.4). La base voyage de l'activation au fait (`EventFact::BaseEnergyCost`, schéma 1.91,
+[ADR 0131](../../../../../docs/adr/0131-schema-1-91-le-cout-de-base-d-une-capacite-activee.md)) et le détecteur la lit
+(`RiftboundTriggerDetector` `#le-cout-de-base-dune-capacite`). Mesure : [task-205](../../../../../docs/tasks/task-205-les-faits-du-tour-que-la-grammaire-perd.md#mesures).

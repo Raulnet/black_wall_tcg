@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**131 ADR.**
+**132 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -137,3 +137,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0128](0128-cardast-2-176-la-zone-d-ou-une-carte-remisee-est-jouee.md) | 2026-10-08 | acceptée | CardAst 2.176 — la zone d'où une carte remisée est jouée |
 | [0129](0129-la-lecture-litterale-d-un-sort-rejoue-depuis-la-chain.md) | 2026-10-08 | acceptée | Un sort qui s'ordonne de se rejouer pendant qu'il résout : la lecture littérale (A) |
 | [0130](0130-schema-1-90-nommer-en-resolution-memorise-sur-l-instance.md) | 2026-10-08 | acceptée | Schéma 1.90 — nommer en résolution, mémorisé sur l'instance |
+| [0131](0131-schema-1-91-le-cout-de-base-d-une-capacite-activee.md) | 2026-10-08 | acceptée | Schéma 1.91 — le coût de base d'une capacité activée, porté par son fait |
