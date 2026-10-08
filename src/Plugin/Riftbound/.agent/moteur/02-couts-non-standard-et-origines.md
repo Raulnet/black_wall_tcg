@@ -233,3 +233,13 @@ depuis la face cachée (811.1.c.3), il répond non. Rien n'est stocké de plus. 
 `ExecutableEffect::Disempower` (`#disempower`) : une cible, aucun nombre, aucun cri ; un objet hors du Board est ignoré,
 un objet non Empowered ne change pas. L'inverse retardé de `Sanction` (« *Disempower it at end of turn* ») passe par la
 capacité retardée liée existante. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
+
+<a id="la-provenance-dune-forme"></a>
+**UNE FORME DU GESTE DE JEU A UNE PROVENANCE** (356.2.b.1, 356.1.a, 366.2.a, task-206 — `Dragon Roost`, `Jhin, Meticulous
+Killer`, `Syndra, Transcendent`). L'offre compose les formes imprimées, celles qu'un objet du Board accorde (un coût
+qu'un lieu offre à tout joueur et la Location qu'il impose, 355.2.b ; un `[Repeat]` accordé aux sorts en main) et celles
+qu'un fait du tour ouvre (un coût qui remplace l'imprimé, seconde forme de la même instance). La provenance s'écrit en
+queue de l'identifiant (`play:…@{instance}`, `@turn`), se stocke sur l'item (`ChainItem` `#la-provenance-de-la-forme`,
+schéma 1.92, ADR 0132) et `PlayCard::begin()` la vérifie à l'étape 2 (`#la-provenance`) : déclarée = offerte, objet
+encore sur le Board. Plusieurs instances de `[Repeat]` s'offrent en combinaisons (820.1.c.2, `repeat.{rangs}`), une
+exécution répétée choisit SON mode (820.2). Mesure : [task-206](../../../../../docs/tasks/task-206-les-couts-offerts-hors-de-la-carte-jouee.md#mesures).

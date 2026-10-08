@@ -826,10 +826,14 @@ panneau de la Chain ne dit pas pourquoi la capacité d'un lieu tenu par l'advers
 `#la-190-6-c`). Remontée consignée, zéro ligne de JS.
 
 <a id="une-seconde-forme-du-geste-de-jeu"></a>
-**Un coût alternatif depuis la main se choisit au geste de jeu** (366.2.a — `Jhin, Meticulous Killer`, refus nommé
-`static:cost_gated`) : le jour où le moteur offre la seconde forme du geste (`play:{instance}` sous un coût alternatif),
-le menu contextuel offrira DEUX entrées pour la même carte, chacune avec son prix. Le moteur ne l'offre pas encore
-([task-193](../../../../docs/tasks/task-193-le-reliquat-d-unl-3-jouer-hors-du-chemin-les-replacements-et-les-degats.md#unl-laisse-ouvert-193)). Remontée consignée, zéro ligne de JS.
+**Une forme du geste de jeu peut venir d'ailleurs que de la carte** (356.1.a / 366.2.a — `Jhin, Meticulous Killer`) : un
+coût que le tour ouvre fait offrir DEUX entrées pour la même carte, chacune avec son prix ; l'identifiant porte la provenance en queue (`play:{id}:base@turn`, `offeredBy: ["turn"]`) et l'écran ne sait pas encore
+la composer ni la nommer. Trois autres formes du même geste attendent l'écran : le coût qu'un lieu offre à une autre carte,
+servi seulement à la Location qu'il impose (`play:{id}:battlefield:{n}:offered@{lieu}`, `Dragon Roost`), les
+combinaisons d'instances de `[Repeat]` (`play:{id}:repeat.0.2`, `repeatInstances` — jusqu'à 15 entrées pour `Curtain Call`
+sous `Syndra`) et le `[Repeat]` qu'une passive du Board accorde (`play:{id}:repeat@{source}`)
+([task-206](../../../../docs/tasks/task-206-les-couts-offerts-hors-de-la-carte-jouee.md#ecarts-206)). Remontée consignée,
+zéro ligne de JS.
 
 
 <a id="un-cout-a-formes-a-lecran"></a>

@@ -13,7 +13,7 @@
 | Fichier | Taille | Tokens | Ancres |
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
-| [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 18 Ko | ~4589 | 14 |
+| [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 19 Ko | ~4844 | 15 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 33 Ko | ~8207 | 28 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 23 Ko | ~5826 | 20 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 28 Ko | ~6866 | 27 |
@@ -55,6 +55,7 @@
 | `#le-trash-ouvert` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#le-trash-ouvert) | UNE PASSIVE DU BOARD OUVRE LE TRASH DE SON CONTRÔLEUR AU COÛT IMPRIMÉ | 419.1, 366, 356, 354 |
 | `#joue-depuis-la-main` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#joue-depuis-la-main) | « *IF YOU PLAYED THIS FROM YOUR HAND* » LIT L'ORIGINE DE L'ITEM QUI RÉSOUT | 419.1, 811, 811.1.c.3 |
 | `#disempower-en-effet` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#disempower-en-effet) | DISEMPOWER EST AUSSI UN EFFET | 442, 442.1.a, 390 |
+| `#la-provenance-dune-forme` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#la-provenance-dune-forme) | UNE FORME DU GESTE DE JEU A UNE PROVENANCE | 356.2.b, 356.1, 366.2, 355.2.b, 820.1.c, 820.2 |
 | `#le-smart-pass` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-smart-pass) | LE SMART PASS | 338.1, 347, 354.1, 337.1, 312.1.b, 419.3, 338.1.a, 347.1, 429.2, 338.1.b, 347.2, 310 (+4) |
 | `#les-taps-du-showdown` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#les-taps-du-showdown) | LE SIÈGE QUI TIENT LA FENÊTRE TAPE SES RUNES — LE FOCUS D'UN SHOWDOWN COMME LA PRIORITY D'UNE CHAIN | 164, 347, 338.1, 429.3, 347.1, 338.1.a, 429.2, 429.2.a, 347.2.a, 339.1 |
 | `#un-lot-nest-pas-un-pas` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-lot-nest-pas-un-pas) | UN LOT DE DÉCLENCHEMENTS QUI ATTEND SON ORDRE N'EST PAS UN PAS DU MOTEUR | 383.3.d, 315, 317 |
