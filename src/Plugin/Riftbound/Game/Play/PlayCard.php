@@ -284,6 +284,9 @@ final readonly class PlayCard
      * @param list<AdditionalCost> $declaredCosts 356.2.b.1 — ce que ce siège déclare payer en plus
      * @param list<AdditionalCost> $offeredCosts  805.2 / 356.2.b — ce que la CARTE offre, résolu par
      *                                            le corpus hors de cette couche (`#offerts`)
+     * @param list<FormProvenance> $provenances        356.2.b.1 / 356.1.a (task-206) — d'OÙ vient la forme que
+     *                                                 ce siège déclare (`#la-provenance`)
+     * @param list<FormProvenance> $offeredProvenances celle que l'OFFRE portait pour cette forme
      *
      * @throws TurnRuleViolationException 419.1.a (la carte n'est ni en main ni en Champion Zone),
      *                                    355.2.a (Location invalide), 338.1.a.2 (timing en Closed
@@ -308,6 +311,8 @@ final readonly class PlayCard
         bool $fromFacedown = false,
         bool $fromPool = false,
         bool $carriesOptionalAdditionalCost = false,
+        array $provenances = [],
+        array $offeredProvenances = [],
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin(
             $game,
@@ -367,6 +372,8 @@ final readonly class PlayCard
             $facedownAt,
         );
         $this->assertDeclaredCosts($instanceId, $declaredCosts, $offeredCosts);
+        // 356.2.b.1 / 356.1.a (task-206) — la provenance de la forme, vérifiée à l'étape 2 (`#la-provenance`).
+        $this->assertProvenances($game, $instanceId, $provenances, $offeredProvenances);
 
         // 354.1 — poser l'item ferme l'état ; 328 pose le carton dans la Non-Board Zone qu'est la
         // Chain, et l'item à côté de lui (`Chain` docblock `#deux-collections`).
@@ -422,6 +429,7 @@ final readonly class PlayCard
             origin: $origin->id,
             alternateCost: $alternateCost,
             facts: $facts,
+            provenances: $provenances,
         );
         $item->choose('location', $location->id());
 
@@ -6469,6 +6477,56 @@ final readonly class PlayCard
                 $instanceId,
                 $cost->value,
             ), $cost->rule(), RefusalCode::AdditionalCostNotOffered);
+        }
+    }
+
+    /**
+     * <a id="la-provenance"></a>
+     * **356.2.b.1 / 356.1.a / 366.2.a — la provenance d'une forme, vérifiée à l'étape 2** (task-206,
+     * {@see FormProvenance} `#verifiee-a-letape-2`).
+     *
+     * ```
+     * 356.2.b.1. Some Optional Costs specified by Passive Abilities on the card being played or another
+     *            card are Non-Mandatory, and must be paid only if the player made the choice to pay them
+     *            in step 2.
+     * ```
+     *
+     * Deux refus, et chacun garde un mensonge différent hors de la Chain :
+     *
+     * | Ce qui ne tient pas | Le refus |
+     * |---|---|
+     * | l'identifiant déclare une provenance que l'offre ne portait pas pour CETTE forme (ou l'inverse) | 356.2.b.1, `additional_cost_not_offered` |
+     * | l'objet du Board qui offre la forme n'y est plus | 356.2.b.1, `additional_cost_not_offered` — une passive hors du Board ne spécifie rien (366.1) |
+     *
+     * **`Game/` ne relit pas la passive** : il ne lit aucun corpus. Ce qu'il vérifie est ce qu'il sait lire —
+     * que la forme déclarée est celle que l'offre a servie, et que son objet est encore sur le Board. Posé
+     * AVANT le retrait de la carte de sa zone, comme `assertDeclaredCosts()` : rien n'est à défaire.
+     *
+     * @param list<FormProvenance> $declared
+     * @param list<FormProvenance> $offered
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertProvenances(Boardgame $game, string $instanceId, array $declared, array $offered): void
+    {
+        if (FormProvenance::idsOf($declared) !== FormProvenance::idsOf($offered)) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 356.2.b.1: card "%s" is not offered under the form provenance "%s".',
+                $instanceId,
+                implode(',', FormProvenance::idsOf($declared)),
+            ), '356.2.b.1', RefusalCode::AdditionalCostNotOffered);
+        }
+
+        foreach ($declared as $provenance) {
+            $source = $provenance->sourceInstanceId === null ? null : $game->findCard($provenance->sourceInstanceId);
+
+            if ($provenance->sourceInstanceId !== null && ($source === null || !$source->zone()->isOnBoard())) {
+                throw new TurnRuleViolationException(sprintf(
+                    'Rule 356.2.b.1: the Board object "%s" that offered this form to "%s" is no longer on the Board.',
+                    $provenance->sourceInstanceId,
+                    $instanceId,
+                ), '356.2.b.1', RefusalCode::AdditionalCostNotOffered);
+            }
         }
     }
 

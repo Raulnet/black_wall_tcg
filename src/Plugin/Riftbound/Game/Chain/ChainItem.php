@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
+use App\Plugin\Riftbound\Game\Play\FormProvenance;
 use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
@@ -391,6 +392,18 @@ final class ChainItem implements \JsonSerializable
          * autre item, ABSENTE du payload alors.
          */
         public readonly ?int $reflexiveBranch = null,
+        /**
+         * <a id="la-provenance-de-la-forme"></a>
+         * **356.2.b.1 / 356.1.a — d'OÙ vient la forme sous laquelle cette carte a été jouée**, quand ce
+         * n'est pas d'elle-même (task-206, schéma 1.92, ADR 0132) : un objet du Board dont une passive
+         * offre un coût (`Dragon Roost`, `Syndra, Transcendent`), ou le registre du tour qui ouvre un coût
+         * imprimé (`Jhin, Meticulous Killer`). Un CHOIX de l'étape 2 (355.15), vérifié par
+         * `PlayCard::begin()` ({@see FormProvenance} `#verifiee-a-letape-2`) : rien du plateau ne le
+         * redérive une fois l'objet parti. Vide sur tout autre item, la clef ABSENTE du payload alors.
+         *
+         * @var list<FormProvenance>
+         */
+        public readonly array $provenances = [],
     ) {
         if (($this->delayedAddress === null) !== ($this->delayedStepIndex === null)) {
             // Une recette à moitié écrite ne se relit pas : les deux moitiés arrivent ensemble ou
@@ -1082,7 +1095,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string, reflexiveBranch?: int, playedBy?: int}
+     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string, reflexiveBranch?: int, playedBy?: int, provenances?: list<string>}
      */
     public function jsonSerialize(): array
     {
@@ -1151,6 +1164,11 @@ final class ChainItem implements \JsonSerializable
         // schéma 1.68 — ABSENTE tant que le contrôle du sort n'a pas changé (`#le-controleur-change`).
         if ($this->playedBy !== null) {
             $payload['playedBy'] = $this->playedBy;
+        }
+
+        // schéma 1.92 — ABSENTE quand la forme vient de la carte jouée (`#la-provenance-de-la-forme`).
+        if ($this->provenances !== []) {
+            $payload['provenances'] = array_map(static fn (FormProvenance $provenance): string => $provenance->id(), $this->provenances);
         }
 
         return $payload;
@@ -1336,6 +1354,10 @@ final class ChainItem implements \JsonSerializable
             // `reveal.target:zone:rune_deck`, donc aucun Reflexive Trigger n'a créé d'item (ADR 0099).
             // La relecture LÈVE sur une valeur qui n'est pas un rang.
             reflexiveBranch: self::reflexiveBranchIn($data),
+            // Absente d'un état 1.91, et une liste vide en est la lecture EXACTE : le compilateur refusait
+            // `additional_cost:applies_to_other`, `static:cost_gated` et `grant_keyword:repeat`, donc toute forme
+            // venait de la carte jouée (ADR 0132). La relecture LÈVE sur ce qui ne nomme aucune provenance.
+            provenances: FormProvenance::listFrom($data['provenances'] ?? null),
         );
 
         // 444.1 — absent d'un état 1.41, et `null` en est la lecture EXACTE : rien ne notait ce

@@ -174,7 +174,9 @@ final readonly class RiftboundDiscretionaryAction
         }
 
         foreach ($offer['plays'] as $playable) {
-            if ($playable->instanceId !== $play['instanceId']) {
+            // 356.1.a (task-206) — une même instance peut être offerte sous deux formes (`Jhin`) : celle que
+            // l'identifiant nomme ({@see RiftboundPlayableCard::isTheForm()}).
+            if ($playable->instanceId !== $play['instanceId'] || !$playable->isTheForm($play['provenances'])) {
                 continue;
             }
 
@@ -276,6 +278,8 @@ final readonly class RiftboundDiscretionaryAction
                 // la PREMIÈRE forme offerte, et l'offre range la nue en tête
                 // (`RiftboundTurnActions` `#une-action-par-forme`).
                 $play['additionalCost'],
+                // 356.2.b.1 / 356.1.a (task-206) — d'OÙ vient la forme (`RiftboundTurnActions` `#la-provenance`).
+                $play['provenances'],
             );
         }
 

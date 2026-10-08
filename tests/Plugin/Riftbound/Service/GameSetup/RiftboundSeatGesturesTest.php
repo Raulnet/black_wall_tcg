@@ -392,11 +392,11 @@ final class RiftboundSeatGesturesTest extends TestCase
         self::assertSame(['play:p0:accel:0:base', 'play:p0:accel:0:base:accelerate'], $ids);
 
         self::assertSame(
-            ['instanceId' => 'p0:accel:0', 'destination' => 'base', 'additionalCost' => null],
+            ['instanceId' => 'p0:accel:0', 'destination' => 'base', 'additionalCost' => null, 'provenances' => []],
             RiftboundTurnActions::parsePlay($ids[0]),
         );
         self::assertSame(
-            ['instanceId' => 'p0:accel:0', 'destination' => 'base', 'additionalCost' => 'accelerate'],
+            ['instanceId' => 'p0:accel:0', 'destination' => 'base', 'additionalCost' => 'accelerate', 'provenances' => []],
             RiftboundTurnActions::parsePlay($ids[1]),
         );
     }

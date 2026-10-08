@@ -897,12 +897,17 @@ final readonly class RiftboundPlayableCards
      * exécute et celui qui énumère doivent répondre à la même question par le même code, sinon la
      * liste offerte et ce que le serveur accepte finissent par diverger.
      *
+     * **356.1.a (task-206) — la FORME que l'identifiant nomme**, quand une instance en a deux : celle dont la
+     * provenance propre est écrite (`play:{id}@turn`), et la forme imprimée sinon
+     * ({@see RiftboundPlayableCard::isTheForm()}).
+     *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     * @param list<string> $provenanceIds ce que l'identifiant écrit après ses `@`
      */
-    public function find(Boardgame $board, int $seatIndex, array $base, string $instanceId): ?RiftboundPlayableCard
+    public function find(Boardgame $board, int $seatIndex, array $base, string $instanceId, array $provenanceIds = []): ?RiftboundPlayableCard
     {
         foreach ($this->of($board, $seatIndex, $base) as $playable) {
-            if ($playable->instanceId === $instanceId) {
+            if ($playable->instanceId === $instanceId && $playable->isTheForm($provenanceIds)) {
                 return $playable;
             }
         }

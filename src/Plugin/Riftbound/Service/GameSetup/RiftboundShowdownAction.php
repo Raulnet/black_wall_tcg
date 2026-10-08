@@ -178,6 +178,8 @@ final readonly class RiftboundShowdownAction
             // 356.2.b.1 — voir `RiftboundTurnActions` `#troisieme-segment` : un coût additionnel
             // optionnel est un choix de l'étape 2, donc il voyage dans l'identifiant.
             $play['additionalCost'],
+            // 356.2.b.1 / 356.1.a (task-206) — d'OÙ vient la forme (`RiftboundTurnActions` `#la-provenance`).
+            $play['provenances'],
         );
     }
 }

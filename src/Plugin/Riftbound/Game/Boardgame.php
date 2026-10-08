@@ -1390,8 +1390,14 @@ final class Boardgame implements \JsonSerializable
      * résolution (377.2.a) : `Curator of the Sands`. Un payload 1.90 se lit « ***aucune capacité activée n'a dit
      * son coût de base*** », lecture EXACTE : le compilateur refusait la carte (`filter:none`). La relecture
      * **LÈVE** sur une clef de fait inconnue (`EventFact::from()`).
+     *
+     * **1.92** (task-206, [ADR 0132](../../../../docs/adr/0132-schema-1-92-la-provenance-d-une-forme-du-geste-de-jeu.md)) —
+     * la clef d'item `provenances` (356.2.b.1 / 356.1.a, d'OÙ vient la forme sous laquelle la carte a été jouée :
+     * un objet du Board ou le registre du tour, `ChainItem` `#la-provenance-de-la-forme`). Un payload 1.91 se lit
+     * « ***toute forme venait de la carte jouée*** », lecture EXACTE : le compilateur refusait les quatre cartes
+     * dont l'offre vient d'ailleurs. La relecture **LÈVE** sur une provenance illisible.
      */
-    public const SCHEMA_VERSION = '1.91';
+    public const SCHEMA_VERSION = '1.92';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

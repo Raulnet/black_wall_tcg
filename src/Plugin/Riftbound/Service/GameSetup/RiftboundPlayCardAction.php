@@ -23,6 +23,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCostComponent;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\FormProvenance;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -798,6 +799,7 @@ final readonly class RiftboundPlayCardAction
      * `PlayCard::assertDeclaredCosts()` `#offerts`.
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     * @param list<string> $provenances
      *
      * @throws TurnRuleViolationException
      */
@@ -808,8 +810,11 @@ final readonly class RiftboundPlayCardAction
         array $base,
         ?string $destination = null,
         ?string $additionalCost = null,
+        // 356.2.b.1 / 356.1.a (task-206) — la provenance que l'identifiant écrit (`RiftboundTurnActions`
+        // `#la-provenance`), relue ici et VÉRIFIÉE à l'étape 2 par `PlayCard::begin()`.
+        array $provenances = [],
     ): TurnTaskOutcome {
-        $playable = $this->playables->find($board, $seatIndex, $base, $instanceId);
+        $playable = $this->playables->find($board, $seatIndex, $base, $instanceId, $provenances);
 
         if ($playable === null) {
             // La liste des actions légales a été construite par le même service quelques lignes
@@ -901,6 +906,11 @@ final readonly class RiftboundPlayCardAction
             // décide si le fait `additional_cost_paid` est posé (schéma 1.53) : lu de l'offre comme
             // `carriesAmbush` et `isNonUnitGear`, parce que `Game/` ne lit aucun corpus (§7.3).
             carriesOptionalAdditionalCost: $playable->cardAdditional?->optional === true,
+            // 356.2.b.1 / 356.1.a (task-206) — la provenance DÉCLARÉE par l'identifiant, et celle que l'offre
+            // portait pour cette forme : `begin()` vérifie qu'elles sont la même ({@see FormProvenance}
+            // `#verifiee-a-letape-2`).
+            provenances: array_map(FormProvenance::fromId(...), $provenances),
+            offeredProvenances: $playable->provenancesFor($declared?->value),
         );
 
         // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de

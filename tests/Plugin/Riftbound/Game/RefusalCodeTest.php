@@ -259,6 +259,10 @@ final class RefusalCodeTest extends TestCase
             // (338.1.a.2) et la Location (355.2.a) : l'ordre du Process of Play, alors que ce
             // recensement suit l'ordre du FICHIER — d'où sa place ici, avant les trois.
             'AdditionalCostNotOffered', // 356.2.b / 805.1.a
+            // 356.2.b.1 (task-206) — la provenance d'une forme : déclarée ≠ offerte, puis l'objet du Board parti
+            // (`PlayCard` `#la-provenance`).
+            'AdditionalCostNotOffered', // 356.2.b.1
+            'AdditionalCostNotOffered', // 356.2.b.1 / 366.1
             'NotAReaction',           // 338.1.a.2
             // 380 / 381 / 145.2 / 151.2 (task-29) — les trois refus d'une ACTIVATION, dans l'ordre
             // de leur portée. Deux d'entre eux réemploient un code posé ailleurs, ce que

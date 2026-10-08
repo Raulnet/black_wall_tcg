@@ -211,11 +211,11 @@ final class RiftboundRepeatKeywordTest extends TestCase
         self::assertSame(['play:p0:rush:0', 'play:p0:rush:0:repeat'], $ids, 'rule 820.1.c.1');
 
         self::assertSame(
-            ['instanceId' => 'p0:rush:0', 'destination' => null, 'additionalCost' => null],
+            ['instanceId' => 'p0:rush:0', 'destination' => null, 'additionalCost' => null, 'provenances' => []],
             RiftboundTurnActions::parsePlay($ids[0]),
         );
         self::assertSame(
-            ['instanceId' => 'p0:rush:0', 'destination' => null, 'additionalCost' => 'repeat'],
+            ['instanceId' => 'p0:rush:0', 'destination' => null, 'additionalCost' => 'repeat', 'provenances' => []],
             RiftboundTurnActions::parsePlay($ids[1]),
             'la queue reconnue est le VOCABULAIRE des coûts, pas un littéral',
         );

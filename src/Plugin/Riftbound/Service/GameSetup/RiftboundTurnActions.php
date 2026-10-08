@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\FormProvenance;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -137,6 +138,9 @@ final readonly class RiftboundTurnActions
      * l'écran la distinction que le serveur doit tenir.
      */
     public const PLAY = 'play';
+
+    /** `#la-provenance` — le séparateur de la provenance d'une forme, qu'aucune instance ni Location n'écrit. */
+    public const PROVENANCE_SEPARATOR = '@';
 
     /**
      * Le préfixe du **Standard Move** (144).
@@ -978,8 +982,11 @@ final readonly class RiftboundTurnActions
                     : [null, ...$play->declarableCosts()];
 
                 foreach ($forms as $declared) {
+                    // 356.2.b.1 / 356.1.a (task-206) — d'OÙ vient la forme, quand ce n'est pas de la carte
+                    // ({@see RiftboundPlayableCard} `#les-provenances-dune-forme`).
+                    $provenances = $play->provenancesFor($declared?->value);
                     $action = [
-                        'id' => self::playActionId($play->instanceId, $location?->id(), $declared?->value),
+                        'id' => self::playActionId($play->instanceId, $location?->id(), $declared?->value, $provenances),
                         'type' => $type,
                         'rule' => $rule,
                         // Servis à côté de l'identifiant et jamais découpés dedans : un identifiant
@@ -1001,6 +1008,12 @@ final readonly class RiftboundTurnActions
                         // littéral : un second optionnel écrirait la sienne plutôt que de se faire
                         // passer pour celui-là (`RiftboundPlayableCard` `#au-plus-un`).
                         $action[$declared->value] = true;
+                    }
+
+                    if ($provenances !== []) {
+                        // `#la-provenance` — servie à côté de l'identifiant, pour la raison qui y sert déjà
+                        // `destination` : le navigateur compose, il ne découpe pas.
+                        $action['offeredBy'] = array_map(static fn (FormProvenance $provenance): string => $provenance->id(), $provenances);
                     }
 
                     $actions[] = $action;
@@ -1029,12 +1042,33 @@ final readonly class RiftboundTurnActions
      * majorité des 20 nœuds du corpus sont des **sorts**, qui n'entrent nulle part (359.3.d). La
      * forme `play:{id}:repeat` à deux segments est donc légitime, et `parsePlay()` la relit par la
      * même queue reconnue.
+     *
+     * <a id="la-provenance"></a>
+     * **356.2.b.1 / 356.1.a (task-206) — la provenance d'une forme s'écrit EN QUEUE, après un `@`** :
+     * `play:{id}:battlefield:1:offered@{instance du lieu}`, `play:{id}:base@turn`. Une forme imprimée n'en a
+     * aucune ({@see FormProvenance} `#trois-provenances`), donc tout identifiant d'avant reste identique. Le
+     * séparateur est un caractère qu'aucune instance ni aucune Location n'écrit, et c'est ce qui permet de le
+     * détacher avant toute découpe par la droite (`#decoupe`).
+     *
+     * @param list<FormProvenance> $provenances
      */
     public static function playActionId(
         string $instanceId,
         ?string $destination = null,
         ?string $additionalCost = null,
+        array $provenances = [],
     ): string {
+        $suffix = implode('', array_map(
+            static fn (FormProvenance $provenance): string => self::PROVENANCE_SEPARATOR . $provenance->id(),
+            $provenances,
+        ));
+
+        return self::bareActionId($instanceId, $destination, $additionalCost) . $suffix;
+    }
+
+    /** `play:` sans provenance — la forme d'avant la task-206, inchangée. */
+    private static function bareActionId(string $instanceId, ?string $destination, ?string $additionalCost): string
+    {
         if ($destination === null) {
             if ($additionalCost !== null && AdditionalCost::from($additionalCost)->unitsOnly()) {
                 throw new \LogicException(sprintf(
@@ -1269,7 +1303,10 @@ final readonly class RiftboundTurnActions
      * fermé, aucune instance ne finit par un de ses mots (elles finissent par un nombre) et aucune
      * Location non plus (`base`, `battlefield:{n}`).
      *
-     * @return array{instanceId: string, destination: ?string, additionalCost: ?string}|null
+     * **La provenance se détache EN PREMIER** (`#la-provenance`), avant le coût et la Location : elle est
+     * après eux, derrière un séparateur qu'aucun autre segment n'écrit.
+     *
+     * @return array{instanceId: string, destination: ?string, additionalCost: ?string, provenances: list<string>}|null
      */
     public static function parsePlay(string $actionId): ?array
     {
@@ -1278,10 +1315,24 @@ final readonly class RiftboundTurnActions
             return null;
         }
 
-        $rest = substr($actionId, strlen($prefix));
-        if ($rest === '') {
+        $parts = explode(self::PROVENANCE_SEPARATOR, substr($actionId, strlen($prefix)));
+        $rest = array_shift($parts);
+        if ($rest === '' || in_array('', $parts, true)) {
             return null;
         }
+
+        $parsed = self::parseBarePlay($rest);
+
+        return $parsed === null ? null : [...$parsed, 'provenances' => $parts];
+    }
+
+    /**
+     * La découpe d'un `play:` sans sa provenance (`#queue-optionnelle`, `#le-cout-en-premier`).
+     *
+     * @return array{instanceId: string, destination: ?string, additionalCost: ?string}|null
+     */
+    private static function parseBarePlay(string $rest): ?array
+    {
 
         $segments = explode(':', $rest);
         $additionalCost = null;

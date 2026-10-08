@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\FormProvenance;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 
@@ -137,7 +138,56 @@ final readonly class RiftboundPlayableCard
          * contrôleur. Redérivés à chaque lecture, portés ici pour `complete()`.
          */
         public ?\App\Plugin\Riftbound\Game\Play\LimitedPlayCost $limitedCost = null,
+        /**
+         * <a id="la-provenance"></a>
+         * 356.1.a / 366.2.a (task-206) — d'OÙ vient CETTE forme de la carte, quand ce n'est pas d'elle-même :
+         * une même instance peut être offerte deux fois, sous son coût imprimé et sous un coût qu'un fait du
+         * tour ouvre (`Jhin, Meticulous Killer`). `null` pour la forme imprimée ({@see FormProvenance}
+         * `#trois-provenances`).
+         */
+        public ?FormProvenance $provenance = null,
+        /**
+         * 356.2.b.1 (task-206) — la provenance de chaque coût déclarable qu'un AUTRE objet offre, clefée par
+         * l'identifiant de sa forme (`Dragon Roost`, `Syndra, Transcendent`). Absente pour un coût que la carte
+         * imprime.
+         *
+         * @var array<string, list<FormProvenance>>
+         */
+        public array $declaredProvenances = [],
     ) {
+    }
+
+    /**
+     * 356.1.a (task-206) — cette offre est-elle celle que l'identifiant nomme ? Sa provenance PROPRE
+     * (`#la-provenance`) doit y être écrite, et une offre sans provenance propre répond à tout identifiant
+     * qui n'en nomme pas une autre : `play:{id}@turn` désigne la forme ouverte, `play:{id}` l'imprimée.
+     *
+     * @param list<string> $provenanceIds ce que l'identifiant écrit après ses `@`
+     */
+    public function isTheForm(array $provenanceIds): bool
+    {
+        if ($this->provenance !== null) {
+            return in_array($this->provenance->id(), $provenanceIds, true);
+        }
+
+        return !in_array(FormProvenance::TURN, $provenanceIds, true);
+    }
+
+    /**
+     * <a id="les-provenances-dune-forme"></a>
+     * **356.2.b.1 — les provenances de la forme que l'identifiant `play:` nomme** : celle de la carte offerte
+     * (`#la-provenance`), puis celles du coût déclaré. Vide pour toute forme imprimée — le cas de toutes les
+     * formes d'avant la task-206 —, et c'est ce que `PlayCard::begin()` vérifie à l'étape 2
+     * ({@see FormProvenance} `#verifiee-a-letape-2`).
+     *
+     * @return list<FormProvenance>
+     */
+    public function provenancesFor(?string $declaredKey): array
+    {
+        return [
+            ...($this->provenance === null ? [] : [$this->provenance]),
+            ...($declaredKey === null ? [] : ($this->declaredProvenances[$declaredKey] ?? [])),
+        ];
     }
 
     /**
@@ -222,6 +272,8 @@ final readonly class RiftboundPlayableCard
             fromFacedown: $this->fromFacedown,
             baseCost: $this->baseCost,
             limitedCost: $this->limitedCost,
+            provenance: $this->provenance,
+            declaredProvenances: $this->declaredProvenances,
         );
     }
 
@@ -374,6 +426,8 @@ final readonly class RiftboundPlayableCard
             fromFacedown: $this->fromFacedown,
             baseCost: $this->baseCost,
             limitedCost: $this->limitedCost,
+            provenance: $this->provenance,
+            declaredProvenances: $this->declaredProvenances,
         );
     }
 
