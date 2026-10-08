@@ -297,6 +297,7 @@ final class Cleanup
         $this->dropEffectsOnAbsentObjects($game);             // 323.3 (fin) — 124.1
         $this->returnControlOfAbsentSources($game);           // 323.3 (fin) — 390.5.b
         $orphaned = $this->detachFromAbsentTopMost($game);    // 323.3 (fin) — 719.5
+        $this->revertCopiesNoLongerHeld($game);               // 718.1 / 477.1.b (task-204)
 
         $healed = $pools = [];
         // 3c — le MÊME soin dans les deux Special Cleanups, et la 143.3.b le dit ainsi : les
@@ -889,6 +890,33 @@ final class Cleanup
 
             if ($effect->operation === ModifierOperation::GainControl) {
                 $game->findCard($effect->targetInstanceId)?->setController($effect->amount);
+            }
+        }
+    }
+
+    /**
+     * <a id="la-copie-qui-ne-tient-plus"></a>
+     * **718.1 / 477.1.b — « *for as long as this is attached to it* »** (task-204, `CopyOf` `#tant-que-attache`) :
+     * un objet dont la copie est TENUE par un attaché qui ne lui est plus attaché — détaché, parti, attaché
+     * ailleurs — redevient ce qu'il était. Lu après le détachement de la 719.5, pour qu'un porteur mort ou un
+     * gear parti rendent la copie au même Cleanup. Toutes les zones : une copie partie du Board avec son gear
+     * redevient elle-même là où elle est.
+     */
+    private function revertCopiesNoLongerHeld(Boardgame $game): void
+    {
+        foreach ($game->allZones() as $zone) {
+            foreach ($zone->cards() as $card) {
+                $holderId = $card->copyOf?->whileAttachedBy;
+
+                if ($holderId === null) {
+                    continue;
+                }
+
+                $holder = $game->findCard($holderId);
+
+                if ($holder === null || $holder->attachedToInstanceId() !== $card->instanceId || !$holder->zone()->isOnBoard()) {
+                    $game->replaceCard($card->revertingTheCopy());
+                }
             }
         }
     }

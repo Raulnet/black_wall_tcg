@@ -338,7 +338,8 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
 
     /**
      * Ce qui reste dehors, par son nom : `Curator of the Sands` (le sujet « *a unit, gear, or activated ability with
-     * Energy cost [7] or more* » n'est pas relevé, 206.1) et `Shady Spectacles` (un choix POSÉ à l'attache).
+     * Energy cost [7] or more* » n'est pas relevé, 206.1). `Shady Spectacles` (un choix POSÉ à l'attache) entre par la
+     * task-204 (`ChoiceAsAttachedCopyTest`).
      */
     public function test_what_stays_out_keeps_its_name(): void
     {
@@ -347,10 +348,6 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
         $curator = $this->compiler()->compile(self::CURATOR_OF_THE_SANDS);
         self::assertFalse($curator->isExecutable);
         self::assertSame('filter:none', $curator->detail);
-
-        $spectacles = $this->compiler()->compile(self::SHADY_SPECTACLES);
-        self::assertFalse($spectacles->isExecutable);
-        self::assertSame('static:choose', $spectacles->detail);
     }
 
     /** @return list<\App\Plugin\Riftbound\Service\GameSetup\RiftboundActivation> */

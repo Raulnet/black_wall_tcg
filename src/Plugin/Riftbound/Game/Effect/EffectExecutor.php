@@ -859,6 +859,14 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 477.1.b / 718.1 (task-204) — « *The equipped unit becomes a copy of that unit for as long as this
+        // is attached to it* » ({@see NamedCopyInstruction}).
+        if ($step->effect instanceof NamedCopyInstruction) {
+            $this->copyWhileAttached($game, $step->effect, $sourceInstanceId);
+
+            return;
+        }
+
         // 477.1.a (task-185) — « *I gain that tag* » : la SOURCE, si elle est encore sur le Board
         // (359.3.e.6), gagne le tag ({@see GainTagInstruction} `#pourquoi`).
         if ($step->effect instanceof GainTagInstruction) {
@@ -2269,6 +2277,29 @@ final readonly class EffectExecutor
                 reflexiveBranch: $branch,
             ));
         }
+    }
+
+    /**
+     * `NamedCopyInstruction` — le porteur de la source devient la copie de l'unité qu'elle a choisie, la copie
+     * TENUE par la source (`CopyOf` `#tant-que-attache`). Rien quand la source n'est plus attachée, quand rien
+     * n'a été choisi ou quand l'unité choisie n'est plus sur le Board (359.3.e.6).
+     */
+    private function copyWhileAttached(Boardgame $game, NamedCopyInstruction $copy, ?string $sourceInstanceId): void
+    {
+        $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+        $bearerId = $source?->attachedToInstanceId();
+        $bearer = $bearerId === null ? null : $game->findCard($bearerId);
+        $chosenId = $source?->namedBy($copy->namedBy)?->value;
+        $chosen = $chosenId === null ? null : $game->findCard($chosenId);
+
+        if ($source === null || $bearer === null || $chosen === null
+            || !$source->zone()->isOnBoard() || !$bearer->zone()->isOnBoard() || !$chosen->zone()->isOnBoard()
+        ) {
+            return;
+        }
+
+        $own = $bearer->copyOf !== null ? $bearer->copyOf->ownMight : $this->printed?->mightOf($bearer);
+        $game->replaceCard($bearer->becomingACopyOf($chosen->cardId, $own, $source->instanceId));
     }
 
     /**

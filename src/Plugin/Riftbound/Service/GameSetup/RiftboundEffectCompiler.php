@@ -1376,6 +1376,9 @@ final readonly class RiftboundEffectCompiler
                     self::paidBindingsOf($ability),
                 );
                 $this->assertNoReflexive($steps);
+                // 718 / 477.1.b (task-204) — l'`[Equip]` qui attache la carte fait le choix « *As this is
+                // attached* » de ses passives, dans la même résolution (`AttachedChoiceShape` `#le-choix-a-lattache`).
+                $steps = [...$steps, ...$this->attachedChoiceSteps($abilities, $section, $ability)];
             } catch (EffectNotCompilable $refusal) {
                 return EffectCompilation::refused($refusal->refusal, $refusal->detail);
             }
@@ -2881,6 +2884,12 @@ final readonly class RiftboundEffectCompiler
             if (CopyTextShape::isCopyText($ability)) {
                 CopyTextShape::assertReadable($ability);
 
+                return null;
+            }
+
+            // 718 / 477.1.b (task-204) — « *As this is attached to a unit, choose another friendly unit …* » :
+            // posée par l'`[Equip]` de la carte (`AttachedChoiceShape` `#le-choix-a-lattache`).
+            if (AttachedChoiceShape::reads($ability)) {
                 return null;
             }
 
@@ -13497,6 +13506,32 @@ final readonly class RiftboundEffectCompiler
         }
 
         return new EffectStep(new ReflexiveTriggerInstruction(null, false, $branches, discardedAtStep: $rank));
+    }
+
+    /**
+     * `AttachedChoiceShape` `#le-choix-a-lattache` — les pas que cette activée ajoute après son `attach` de
+     * soi-même : ceux de chaque passive « *As this is attached* » de la MÊME section.
+     *
+     * @param array<mixed> $abilities
+     * @param array<mixed> $ability
+     *
+     * @return list<EffectStep>
+     */
+    private function attachedChoiceSteps(array $abilities, AbilitySection $section, array $ability): array
+    {
+        if (!AttachedChoiceShape::attachesItself($ability)) {
+            return [];
+        }
+
+        $steps = [];
+
+        foreach ($abilities as $index => $other) {
+            if (is_array($other) && is_int($index) && AttachedChoiceShape::reads($other)) {
+                $steps = [...$steps, ...AttachedChoiceShape::stepsFor($section, $index)];
+            }
+        }
+
+        return $steps;
     }
 
     /**

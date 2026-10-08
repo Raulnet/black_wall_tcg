@@ -1161,6 +1161,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-130-219',
         'unl-135-219',
         'unl-136-219',
+        'unl-138-219',   // task-204 — The List (763)
         'unl-141-219',
         'unl-145-219',
         'unl-145a-219',
@@ -1289,6 +1290,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-135a-166',
         'ven-136-166',
         'ven-136a-166',
+        'ven-137-166',   // task-204 — Shady Spectacles (718, 477.1.b)
         'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ven-156-166',   // task-200 — Lightning Rush, le reste du lot au Trash (124)
         'ven-173-166',
@@ -1885,6 +1887,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-130-219',
         'unl-135-219',
         'unl-136-219',
+        'unl-138-219',   // task-204 — The List (763)
         'unl-141-219',
         'unl-145-219',
         'unl-145a-219',
@@ -2029,6 +2032,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-135a-166',
         'ven-136-166',
         'ven-136a-166',
+        'ven-137-166',   // task-204 — Shady Spectacles (718, 477.1.b)
         'ven-142-166',   // task-200 — Dominus, une activée accordée (477.2.a)
         'ven-146-166',
         'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
