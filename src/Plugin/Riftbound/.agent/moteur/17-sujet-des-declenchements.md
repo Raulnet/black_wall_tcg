@@ -334,3 +334,8 @@ task-196 — `Nasus, Guardian of Knowledge`). `Kill::announce()` note la Locatio
 déplacer ; `is_at_my_battlefield` sur une mort est lu comme `location: here` (`RiftboundEffectCompiler`
 `#ici-ecrit-en-predicat`) et comparé à la Location de la source (`TriggerListener` `#un-jeu-ici`). Mesure :
 [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
+
+<a id="que-tu-possedes"></a>
+**« *WHEN YOU BANISH A CARD YOU OWN* » LIT LE PROPRIÉTAIRE** (127.1, task-200 — `Master of Shadows`).
+`TriggerListener::$ownedByController` : le propriétaire de l'objet du fait est le contrôleur de la source ; la propriété
+ne change jamais, donc elle se relit au look-back sur une carte déjà bannie. Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).

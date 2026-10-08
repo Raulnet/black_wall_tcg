@@ -494,3 +494,9 @@ Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tor
 <a id="sans-ce-tag"></a>
 **« *A NON-DRAGON UNIT* » ÉCARTE UN TAG** (133.8.a, 150.2, task-199 — `Ocean Drake`). `TargetRequirement::$lacksTags`, le
 jumeau négatif de `$tags`, lu par le même `admitsTags()` : aucune candidate ne porte l'un de ces tags. Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
+
+<a id="en-showdown"></a>
+**« *A FRIENDLY UNIT IN A SHOWDOWN* » SE DÉRIVE DU SHOWDOWN OUVERT** (308.1, 344.1, task-200 — `Rogue Assassin`).
+`TargetRequirement::$inShowdown`, lu par le prédicat de source `SourceIsInShowdown` appliqué à chaque candidate ; hors
+Showdown la population est vide. « *If it's your turn* » (304, `ItIsYourTurn`) garde la suite entière, sa cible désignée à
+l'étape des choix (`RiftboundEffectCompiler` `#une-suite-sous-le-tour`). Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).

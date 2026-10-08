@@ -838,3 +838,9 @@ le menu contextuel offrira DEUX entrées pour la même carte, chacune avec son p
 couvre (`CardCost` `#lune-ou-lautre-forme`). L'écran ne dit pas qu'un `[Body]` payerait aussi
 ([task-196](../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#ecarts-196)). Remontée
 consignée, zéro ligne de JS.
+
+<a id="un-compte-dempower-a-lecran"></a>
+**Un objet Empowered plusieurs fois s'affiche « empowered » sans nombre** (441.1.c.1 — `Kayle, Justified`) : les vues
+servent le booléen `empowered`, le compte n'est servi nulle part ; l'écran ne dit pas « ×3 » comme il le dit d'un Buff
+([task-200](../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#ecarts-200)). Remontée
+consignée, zéro ligne de JS.

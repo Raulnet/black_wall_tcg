@@ -442,3 +442,9 @@ task-199 — `Aurok General`). Un `[Text]` qui vise une population se lit par `P
 condition `is_empowered` de la source relue à chaque calcul (`EmpoweredAbility` `#une-population-sous-lenveloppe`) ; `Mel`
 garde `static:empowered:target:each` (une interdiction de contre et un amplificateur, que la passive amie ne lit pas).
 Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
+
+<a id="une-activee-sous-lenveloppe"></a>
+**« *[EMPOWERED][>] [1], [E]: READY 2 GEAR* » EST UNE ACTIVÉE QUI N'EXISTE QUE SOUS L'ENVELOPPE** (828.1.b.1, 828.1.c,
+task-200 — `Defender of Tomorrow`). `EmpoweredAbility::activatedIn()` la reconnaît, `RiftboundEffectCompiler::
+empoweredActivations()` l'adresse par le rang de sa Dependent Ability, et l'offre ne la lit que sur une source Empowered
+— ni offerte ni grisée autrement. Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).

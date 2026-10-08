@@ -188,3 +188,9 @@ ou sans cible (419.3.c), rien n'est recyclé. Mesure : [task-168](../../../../..
 `Kharox`). La désignation borne la zone (`zoneOwner: enemy`), `withDesignatedOrigin()` en prend l'origine, et une Limited
 Action lit les Trash des autres sièges après le sien (`PlayCard` `#le-trash-dun-autre`) ; l'offre d'un `[Flow]` n'ouvre
 jamais que le sien. Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
+
+<a id="accordee-par-un-effet"></a>
+**« *THIS TURN, … GIVE IT "[A][A]: READY ME."* » : UNE ACTIVÉE ACCORDÉE PAR UN EFFET** (477.2.a, task-200 — `Dominus`).
+L'effet actif `grant_ability` (schéma 1.73) l'adresse ; l'offre la propose à l'objet désigné comme une capacité empruntée
+au texte du sort (`RiftboundActivations::grantedByEffects()`), et l'item de Chain la relit dans la liste `granted`
+(`RiftboundActivation` `#accordee-par-un-effet`). Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).

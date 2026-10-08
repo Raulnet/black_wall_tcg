@@ -354,3 +354,10 @@ du deck la lit sur le texte imprimé (`RiftboundDeckLegality`). Mesure : [task-1
 **UN `[FLOW]` ACCORDÉ VIT SUR UNE CARTE DU TRASH** (829, 477.2, schéma 1.87, task-198 — `Kennen, Storm of Shuriken`).
 `AlternateCostKeyword::Flow`, septième famille des mots-clefs accordés ; le Cleanup le garde tant que la carte est au
 Trash, l'offre la joue pour son coût IMPRIMÉ (« *equal to its cost* ») et la 829.1.b la bannit. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
+
+<a id="plusieurs-empowerments"></a>
+**« *I CAN BE [EMPOWERED] UP TO THREE TIMES* » EST UNE PERMISSION BORNÉE** (441.1.c.1, schéma 1.88, task-200 — `Kayle,
+Justified`). `GrantedPermission::MultipleEmpowerments` porte sa borne (`PassiveGrant::$times`) ; `PermissionGrants::
+empowermentBound()` la lit pour `Empower` et pour la restriction `not_empowered` de `[Empower]` (827.1.c.1), au même
+compte. L'instance compte ses Empower (`CardInstance` `#un-compte-sous-permission`), le booléen de la 441.1.a se lit
+dessus, et « *three times* » est une comparaison sur ce compte (`SourceEmpowermentsAre`). Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).

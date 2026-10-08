@@ -259,3 +259,9 @@ Burn Out compris, crié une fois (`EffectExecutor::burnAsCost()`). Mesure : [tas
 désigne, sa carte est une cible de l'item (zone publique), et la porte `CostGatedInstruction::$mandatory` est payée en
 passant par la boucle d'`EffectExecutor` ; le `then` ne suit que si la carte est encore au Trash (359.3.e.6). Écart : la
 383.3.b.1 le paierait à la finalisation, ce moteur à la résolution sur la cible choisie à l'étape 2. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
+
+<a id="sinon"></a>
+**« *YOU MAY PAY [A]. IF YOU DO, … OTHERWISE, COUNTER IT* » : DÉCLINER EXÉCUTE LA BRANCHE** (383.3.a.3, 425, task-200 —
+`Rebuttal`). `CostGatedInstruction::$otherwise`, exécutée par `EffectExecutor::performDeclinedGate()` quand le
+contrôleur décline la porte ; une porte qui désigne garde son refus avec un « sinon » (`cost_gated:resolution:designates:
+else`), une suite obligatoire aussi (`cost_gated:sequence:else`). Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).

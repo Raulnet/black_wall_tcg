@@ -381,3 +381,9 @@ la réponse figée sous `eachseat:{rang}:{siège}` ; le « oui » d'un adversair
 accepter pose la branche en item Pending de la même capacité (ses cibles se choisissent à sa finalisation), décliner ne
 pose rien. « *their trash* » nomme le joueur que le rang antérieur a désigné, lu en rôle (`#le-role-plutot-que-le-rang`).
 Un « *do this* » posé par un SORT n'a pas d'adresse (`Wild Claw`). Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
+
+<a id="le-reste-au-trash"></a>
+**« *YOU MAY CHOOSE A CARD FROM AMONG THEM AND DRAW IT. PUT THE REST INTO YOUR TRASH* »** (424, 413.1, 124, task-200 —
+`Lightning Rush`). La prise est un `choose` optionnel suivi d'une pioche liée (`RiftboundEffectCompiler`
+`#choisir-puis-piocher`), « *a card* » ne borne rien (le lot est la population), et le reste part au Trash par
+`PlaceInZone` (`PoolRest::Trash`). Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).
