@@ -406,6 +406,9 @@ final readonly class RiftboundAdvanceSession
             // 355.14.e (task-145) — la MÊME profondeur encore : une répartition à trancher.
             $this->playCard->pendingSplits($board) !== []
                 => $this->chooseSplit($session, $board, $awaited, $profile),
+            // 762 / 763 (task-204) — la MÊME profondeur : une valeur à nommer.
+            $this->playCard->pendingNamings($board) !== []
+                => $this->chooseName($session, $board, $awaited, $profile),
             // 383.3.d — après la suspension et AVANT la Chain, parce que ces capacités n'y sont pas
             // encore (`RiftboundTurnEngine` `#ordre-des-declenchements`). L'ordre de lecture est le
             // même que celui de la projection et que celui d'`awaitedSeat()`, sans quoi l'écran et
@@ -1292,6 +1295,51 @@ final readonly class RiftboundAdvanceSession
             detail: $triggered === []
                 ? [...$outcome->detail, ...$scores]
                 : [...$outcome->detail, ...$scores, 'triggered' => $triggered],
+        );
+    }
+
+    /**
+     * <a id="nommer"></a>
+     * **762 / 763 — un siège CPU NOMME une valeur** (task-204) : la politique du profil
+     * (`most_read_name`, son aveu `first_offered_name` quand aucune lecture ne tranche) répond sur la
+     * vue du service, et la décision est consignée comme une répartition l'est. **Aucun drain ici**,
+     * pour la raison de `#ne-pas-drainer-ici` (321).
+     */
+    private function chooseName(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+    ): AdvancedStep {
+        $policy = $profile->naming;
+        $alternatives = $this->playCard->pendingNamings($board);
+        $view = $this->playCard->namingViewFor($board)
+            ?? throw new \LogicException('Rule 762: a naming step was entered with nothing to name.');
+        $decidedBy = $policy->decidedBy($view);
+
+        $outcome = $this->playCard->chooseName($board, $seat, $policy->choose($view));
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $decidedBy,
+            alternatives: $alternatives,
+            detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $decidedBy,
+            detail: $outcome->detail,
         );
     }
 

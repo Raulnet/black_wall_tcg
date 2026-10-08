@@ -42,21 +42,41 @@ final readonly class CopyOf implements \JsonSerializable
         public string $ownCardId,
         /** 477.1.b.1.a — la Might imprimée de l'objet lui-même, que la copie ne remplace pas */
         public ?int $ownMight,
+        /**
+         * <a id="tant-que-attache"></a>
+         * **718.1 / 477.1.b (task-204, schéma 1.90)** — l'attaché qui TIENT la copie (« *The equipped unit
+         * becomes a copy of that unit for as long as this is attached to it* », `Shady Spectacles`), `null`
+         * pour une copie permanente. Le Cleanup rend l'objet à ce qu'il était dès que cet attaché ne l'est
+         * plus à lui (`Cleanup` `#la-copie-qui-ne-tient-plus`). ABSENT du payload quand `null`.
+         */
+        public ?string $whileAttachedBy = null,
     ) {
         if ($ownCardId === '') {
             throw new \LogicException('Rule 477.1.b: a copy remembers what the object was.');
         }
+
+        if ($whileAttachedBy === '') {
+            throw new \LogicException('Rule 718.1: a copy held by an attachment names that attachment.');
+        }
     }
 
-    /** @return array{ownCardId: string, ownMight: int|null} */
+    /** @return array{ownCardId: string, ownMight: int|null, whileAttachedBy?: string} */
     public function jsonSerialize(): array
     {
-        return ['ownCardId' => $this->ownCardId, 'ownMight' => $this->ownMight];
+        $mark = ['ownCardId' => $this->ownCardId, 'ownMight' => $this->ownMight];
+
+        if ($this->whileAttachedBy !== null) {
+            $mark['whileAttachedBy'] = $this->whileAttachedBy;
+        }
+
+        return $mark;
     }
 
     /**
      * **La relecture LÈVE** sur une marque qui ne dit pas ce que l'objet était, ou dont la Might n'est
-     * pas un entier : un payload d'un moteur plus récent ne se lit pas à moitié.
+     * pas un entier : un payload d'un moteur plus récent ne se lit pas à moitié. Schéma 1.90 — un
+     * `whileAttachedBy` qui n'est pas un identifiant LÈVE aussi ; un payload 1.89 n'a pas la clef et se lit
+     * « toute copie est permanente », la lecture EXACTE (rien ne posait de copie tenue par un attaché).
      *
      * @param array<string, mixed> $data
      */
@@ -64,11 +84,16 @@ final readonly class CopyOf implements \JsonSerializable
     {
         $own = $data['ownCardId'] ?? null;
         $might = $data['ownMight'] ?? null;
+        $holder = $data['whileAttachedBy'] ?? null;
 
         if (!is_string($own) || ($might !== null && !is_int($might))) {
             throw new \InvalidArgumentException('Schema 1.79: "copyOf" names the object and its own Might.');
         }
 
-        return new self($own, $might);
+        if ($holder !== null && (!is_string($holder) || $holder === '')) {
+            throw new \InvalidArgumentException('Schema 1.90: "copyOf.whileAttachedBy" is an instance identifier.');
+        }
+
+        return new self($own, $might, $holder);
     }
 }

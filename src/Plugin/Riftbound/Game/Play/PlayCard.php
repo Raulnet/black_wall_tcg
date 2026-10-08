@@ -35,6 +35,9 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
+use App\Plugin\Riftbound\Game\Effect\NamedChoice;
+use App\Plugin\Riftbound\Game\Effect\NameInstruction;
+use App\Plugin\Riftbound\Game\Effect\NamingVocabulary;
 use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
 use App\Plugin\Riftbound\Game\Effect\PlacementDestination;
 use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
@@ -1311,6 +1314,17 @@ final readonly class PlayCard
                 continue;
             }
 
+            // 762 / 763 (task-204) — le contrôleur NOMME une valeur (`#nommer`).
+            if ($effect->steps[$suspendedAt]->effect instanceof NameInstruction) {
+                if ($this->openNaming($game, $item, $effect->steps[$suspendedAt]->effect, $suspendedAt)) {
+                    return true;
+                }
+
+                $step = $suspendedAt + 1;
+
+                continue;
+            }
+
             // 751 (task-162) — les cibles d'un item finalisé se refont (`#nouveaux-choix`).
             if ($effect->steps[$suspendedAt]->effect instanceof NewChoicesInstruction) {
                 if ($this->openNewChoices($game, $item, $effect->steps[$suspendedAt]->effect, $suspendedAt, $single)) {
@@ -2313,6 +2327,93 @@ final readonly class PlayCard
             1,
             SuspensionStage::Target,
         ));
+    }
+
+    /**
+     * <a id="nommer"></a>
+     * **762 / 763 — la résolution s'arrête : son contrôleur NOMME une valeur** (task-204, schéma 1.90,
+     * {@see SuspensionStage::Naming}). Rien n'est demandé quand la source a quitté le Board (359.3.e.6 :
+     * il n'y aurait personne pour s'en souvenir), ni quand le vocabulaire des unités amies est vide —
+     * la question n'aurait aucune réponse. Les deux autres vocabulaires (le corpus, la 763.1) ne le sont
+     * jamais. `remaining` vaut 1 : une valeur, une fois.
+     */
+    private function openNaming(Boardgame $game, ChainItem $item, NameInstruction $naming, int $stepIndex): bool
+    {
+        $source = $game->findCard($item->sourceInstanceId());
+
+        if ($source === null || !$source->zone()->isOnBoard()) {
+            return false;
+        }
+
+        if ($naming->vocabulary === NamingVocabulary::OtherFriendlyUnit
+            && $this->effects->otherFriendlyUnits($game, $source, $item->controllerIndex) === []
+        ) {
+            return false;
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->sourceInstanceId(),
+            $item->controllerIndex,
+            $stepIndex,
+            1,
+            SuspensionStage::Naming,
+        ));
+
+        return true;
+    }
+
+    /**
+     * **762 / 763 — le contrôleur a nommé `$value`**, et la SOURCE s'en souvient
+     * (`CardInstance` `#ce-qui-a-ete-nomme`), sous la clef de la capacité qui nomme
+     * ({@see NameInstruction} `#un-arret-trois-moments`). La réponse ne reprend pas : c'est
+     * `resumeResolution()` qui repartira au rang suivant, au pas d'après.
+     *
+     * L'appartenance de la valeur au vocabulaire est vérifiée par le service qui l'énumère — `Game/` ne
+     * lit pas le corpus (§7.3) ; une unité amie se revérifie ici, sur le Board.
+     *
+     * @throws TurnRuleViolationException 762 / 337.1 — rien n'attend, pas ce siège, ou une unité hors de la liste
+     */
+    public function name(Boardgame $game, int $seatIndex, CompiledEffect $effect, string $value): NamedChoice
+    {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForAName()) {
+            throw new TurnRuleViolationException('Rule 762: no resolution is waiting for a value to be named.', '762', RefusalCode::NobodyIsAwaited);
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf('Rule 762: seat %d is resolving this effect, not seat %d.', $suspended->seatIndex, $seatIndex), '762', RefusalCode::NotYourSeat);
+        }
+
+        $item = $game->topChainItem()
+            ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
+        $naming = $effect->steps[$suspended->stepIndex]->effect ?? null;
+
+        if (!$naming instanceof NameInstruction) {
+            throw new \LogicException('Rule 762: the suspended step does not name anything.');
+        }
+
+        $source = $game->findCard($item->sourceInstanceId());
+
+        if ($naming->vocabulary === NamingVocabulary::OtherFriendlyUnit && ($source === null || !in_array(
+            $value,
+            array_map(static fn (CardInstance $unit): string => $unit->instanceId, $this->effects->otherFriendlyUnits($game, $source, $seatIndex)),
+            true,
+        ))) {
+            throw new TurnRuleViolationException(sprintf('Rule 355.5: "%s" is not another friendly unit.', $value), '355.5', RefusalCode::ActionNotOffered);
+        }
+
+        $choice = new NamedChoice($naming->vocabulary, $value);
+        $source?->name(self::namingKey($item, $naming), $choice);
+        $game->answerSuspendedResolution();
+
+        return $choice;
+    }
+
+    /** `#nommer` — la clef de la capacité qui nomme : celle que l'instruction désigne, sinon celle de l'item. */
+    public static function namingKey(ChainItem $item, NameInstruction $naming): string
+    {
+        return $naming->forAbility ?? NamedChoice::keyOf($item->sourceAbilitySection, $item->sourceAbilityIndex ?? 0);
     }
 
     /**

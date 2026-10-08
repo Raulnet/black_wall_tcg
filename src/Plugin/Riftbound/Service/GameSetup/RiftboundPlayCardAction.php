@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Location\LocationView;
+use App\Plugin\Riftbound\Game\Decision\Naming\NamingView;
 use App\Plugin\Riftbound\Game\Decision\Split\SplitView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
@@ -142,7 +143,99 @@ final readonly class RiftboundPlayCardAction
         // ({@see RiftboundEachSeatChoice} `#un-seul-lecteur`), le raisonnement de
         // `#onze-dependances` mot pour mot.
         private RiftboundEachSeatChoice $eachSeatChoice,
+        // 762 / 763 (task-204) — le DIX-SEPTIÈME arrêt, lu par un lecteur UNIQUE
+        // ({@see RiftboundNamingChoice} `#un-seul-lecteur`), le raisonnement de `#onze-dependances`.
+        private RiftboundNamingChoice $naming,
     ) {
+    }
+
+    /**
+     * <a id="offre-de-nommage"></a>
+     * **762 / 763 — les valeurs offertes à un nommage ouvert**, `[]` quand aucun n'est attendu.
+     *
+     * @return list<array{id: string, type: string, rule: string, stepIndex: int, value: string, label: string}>
+     */
+    public function pendingNamings(Boardgame $board): array
+    {
+        return $this->namingChoice($board)['actions'] ?? [];
+    }
+
+    /**
+     * La question servie par `awaiting.detail` ({@see RiftboundNamingChoice::detail()}).
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, vocabulary: string, rule: string, options: list<array{rank: int, value: string, label: string}>}|null
+     */
+    public function pendingNamingDetail(Boardgame $board): ?array
+    {
+        $outstanding = $this->namingChoice($board);
+
+        return $outstanding === null ? null : $this->naming->detail($outstanding);
+    }
+
+    /** Les mêmes valeurs, dans la forme qu'une politique CPU consulte (`NamingView`). */
+    public function namingViewFor(Boardgame $board): ?NamingView
+    {
+        $outstanding = $this->namingChoice($board);
+
+        return $outstanding === null ? null : $this->naming->viewFor($outstanding, $board);
+    }
+
+    /**
+     * **762 / 763 — le siège NOMME une valeur**, et la source s'en souvient (`PlayCard::name()`). Un pas
+     * et une décision consignée ; la reprise est le pas suivant du moteur.
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    public function chooseName(Boardgame $board, int $seatIndex, string $actionId): TurnTaskOutcome
+    {
+        $outstanding = $this->namingChoice($board)
+            ?? throw new TurnRuleViolationException(
+                'Rule 762: no resolution is waiting for a value to be named.',
+                '762',
+                RefusalCode::NobodyIsAwaited,
+            );
+
+        $value = $this->naming->valueFor($actionId, $outstanding['actions']);
+        [, , $compilation] = $this->resolving($board);
+        $choice = $this->playCard->name(
+            $board,
+            $seatIndex,
+            $compilation->effect ?? throw new \LogicException('Rule 762: a suspended resolution has no compiled effect.'),
+            $value,
+        );
+
+        return new TurnTaskOutcome(
+            actionId: $actionId,
+            rule: $choice->vocabulary->rule(),
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $outstanding['suspended']->instanceId,
+                'stepIndex' => $outstanding['suspended']->stepIndex,
+                // La valeur nommée, en clair : le journal la relit sans recomposer l'énumération.
+                'named' => $choice->jsonSerialize(),
+            ],
+        );
+    }
+
+    /**
+     * `#offre-de-nommage` — l'arrêt ouvert, lu AVANT `resolving()` (qui recompile) pour ne rien payer
+     * quand aucun nommage n'est attendu.
+     *
+     * @return array{suspended: SuspendedResolution, vocabulary: \App\Plugin\Riftbound\Game\Effect\NamingVocabulary, actions: list<array{id: string, type: string, rule: string, stepIndex: int, value: string, label: string}>}|null
+     */
+    private function namingChoice(Boardgame $board): ?array
+    {
+        $suspended = $board->suspendedResolution();
+
+        if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForAName()) {
+            return null;
+        }
+
+        [$item, , $compilation] = $this->resolving($board);
+
+        return $compilation->effect === null ? null : $this->naming->outstanding($board, $compilation->effect, $item);
     }
 
     /**

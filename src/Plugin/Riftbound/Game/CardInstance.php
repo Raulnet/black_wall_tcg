@@ -337,6 +337,65 @@ final class CardInstance implements \JsonSerializable
         }
     }
 
+    /**
+     * <a id="ce-qui-a-ete-nomme"></a>
+     * **762 / 763 — ce que cet objet a NOMMÉ ou CHOISI en résolution**, clefé par la capacité qui a
+     * nommé (`NamedChoice::keyOf()`, task-204, schéma 1.90, [ADR 0130](../../../../docs/adr/0130-schema-1-90-nommer-en-resolution-memorise-sur-l-instance.md)) :
+     * « *When you play me, name a spell* » (`Fallen Feline`), « *As you play this, name a tag* » (`The
+     * List`), « *As this is attached to a unit, choose another friendly unit* » (`Shady Spectacles`).
+     * Rien ne le redérive — la réponse n'est écrite nulle part ailleurs une fois la résolution finie —,
+     * donc il se STOCKE. Un objet qui franchit la ligne Board / hors Board est un nouvel objet (124.1)
+     * et l'oublie (`moveTo()`). Sérialisé, ABSENT quand vide ; une valeur ou un vocabulaire illisible
+     * LÈVE à la relecture.
+     *
+     * @var array<string, \App\Plugin\Riftbound\Game\Effect\NamedChoice>
+     */
+    private array $named = [];
+
+    /**
+     * `#ce-qui-a-ete-nomme` — tout ce que l'objet a nommé, par capacité.
+     *
+     * @return array<string, \App\Plugin\Riftbound\Game\Effect\NamedChoice>
+     */
+    public function named(): array
+    {
+        return $this->named;
+    }
+
+    /** `#ce-qui-a-ete-nomme` — écrit par la seule réponse à l'arrêt `naming` (`PlayCard::name()`). */
+    public function name(string $abilityKey, \App\Plugin\Riftbound\Game\Effect\NamedChoice $choice): void
+    {
+        if (!\App\Plugin\Riftbound\Game\Effect\NamedChoice::isAKey($abilityKey)) {
+            throw new \LogicException(sprintf('Rule %s: "%s" is not an ability key.', $choice->vocabulary->rule(), $abilityKey));
+        }
+
+        $this->named[$abilityKey] = $choice;
+    }
+
+    /**
+     * `#ce-qui-a-ete-nomme` — LA valeur de ce vocabulaire que l'objet a nommée, `null` quand il n'en a
+     * nommé aucune (ou plusieurs : aucun texte du corpus ne nomme deux fois dans un même vocabulaire, et
+     * choisir l'une des deux serait un lecteur qui devine).
+     */
+    public function namedValue(\App\Plugin\Riftbound\Game\Effect\NamingVocabulary $vocabulary): ?string
+    {
+        $values = [];
+
+        foreach ($this->named as $choice) {
+            if ($choice->vocabulary === $vocabulary) {
+                $values[] = $choice->value;
+            }
+        }
+
+        return count($values) === 1 ? $values[0] : null;
+    }
+
+    /** `#ce-qui-a-ete-nomme` — la valeur que CETTE capacité a nommée, ou `null`. */
+    public function namedBy(string $abilityKey): ?\App\Plugin\Riftbound\Game\Effect\NamedChoice
+    {
+        return $this->named[$abilityKey] ?? null;
+    }
+
     /** `#remplace-par` — le jeton qui a remplacé cette carte, ou `null`. */
     public function replacedBy(): ?string
     {
@@ -609,6 +668,8 @@ final class CardInstance implements \JsonSerializable
             $this->attachedToInstanceId = null;
             // 124.1 / 477.1.a — `#les-tags-gagnes` : un nouvel objet n'a rien gagné.
             $this->gainedTags = [];
+            // 124.1 / 762 (task-204) — `#ce-qui-a-ete-nomme` : un nouvel objet n'a rien nommé.
+            $this->named = [];
         }
 
         // 421.4 — une carte qui QUITTE une Facedown Zone n'y est plus cachée, donc le tour où elle
@@ -1118,6 +1179,11 @@ final class CardInstance implements \JsonSerializable
             ...($this->copyOf === null ? [] : ['copyOf' => $this->copyOf->jsonSerialize()]),
             // 477.1.a (schéma 1.82) — ABSENTE quand l'objet n'a rien gagné (`#les-tags-gagnes`).
             ...($this->gainedTags === [] ? [] : ['gainedTags' => $this->gainedTags]),
+            // 762 / 763 (schéma 1.90) — ABSENTE quand l'objet n'a rien nommé (`#ce-qui-a-ete-nomme`).
+            ...($this->named === [] ? [] : ['named' => array_map(
+                static fn (\App\Plugin\Riftbound\Game\Effect\NamedChoice $choice): array => $choice->jsonSerialize(),
+                $this->named,
+            )]),
         ];
     }
 
@@ -1132,13 +1198,33 @@ final class CardInstance implements \JsonSerializable
      * copie de copie, la marque d'origine, inchangée (477.1.b.1.b). Les caractéristiques DÉCLARÉES d'un
      * token (439.2) tombent : ses types et ses tags sont désormais ceux de la carte copiée.
      */
-    public function becomingACopyOf(string $cardId, ?int $ownMight): self
+    public function becomingACopyOf(string $cardId, ?int $ownMight, ?string $whileAttachedBy = null): self
     {
         $payload = $this->jsonSerialize();
         unset($payload['declared']);
         $payload['cardId'] = $cardId;
-        $payload['copyOf'] = ($this->copyOf ?? new \App\Plugin\Riftbound\Game\Layers\CopyOf($this->cardId, $ownMight))
-            ->jsonSerialize();
+        $mark = $this->copyOf ?? new \App\Plugin\Riftbound\Game\Layers\CopyOf($this->cardId, $ownMight);
+        // 477.1.b / 718.1 (task-204) — `CopyOf` `#tant-que-attache` : la marque dit QUEL attaché tient la
+        // copie ; une copie qu'aucun attaché ne tient est permanente.
+        $payload['copyOf'] = (new \App\Plugin\Riftbound\Game\Layers\CopyOf($mark->ownCardId, $mark->ownMight, $whileAttachedBy))->jsonSerialize();
+
+        return self::fromArray($payload);
+    }
+
+    /**
+     * **477.1.b / 718.1 — le même objet, RENDU à ce qu'il était** (task-204, `CopyOf` `#tant-que-attache`) :
+     * la copie que tenait un attaché cesse, l'objet reprend l'identifiant qu'il portait avant toute copie
+     * (« *for as long as this is attached to it* »). Rien d'autre ne bouge — dégâts, états, compteurs.
+     */
+    public function revertingTheCopy(): self
+    {
+        if ($this->copyOf === null) {
+            return $this;
+        }
+
+        $payload = $this->jsonSerialize();
+        $payload['cardId'] = $this->copyOf->ownCardId;
+        unset($payload['copyOf']);
 
         return self::fromArray($payload);
     }
@@ -1272,8 +1358,39 @@ final class CardInstance implements \JsonSerializable
             throw new \InvalidArgumentException('Schema 1.82: "gainedTags" lists tag identifiers.');
         }
         $instance->gainedTags = $gained;
+        $instance->named = self::namedIn($data);
 
         return $instance;
+    }
+
+    /**
+     * 762 / 763 (schéma 1.90) — un payload 1.89 n'a pas la clef et se lit « aucun objet n'a rien nommé »,
+     * la lecture EXACTE : le compilateur refusait `name_tag` et `static:choose`. Une clef qui n'est pas
+     * une adresse de capacité, ou une valeur illisible, LÈVE (`#ce-qui-a-ete-nomme`).
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, \App\Plugin\Riftbound\Game\Effect\NamedChoice>
+     */
+    private static function namedIn(array $data): array
+    {
+        $named = $data['named'] ?? [];
+
+        if (!is_array($named) || ($named !== [] && array_is_list($named))) {
+            throw new \InvalidArgumentException('Schema 1.90: "named" maps an ability key to a named value.');
+        }
+
+        $choices = [];
+
+        foreach ($named as $key => $choice) {
+            if (!is_string($key) || !\App\Plugin\Riftbound\Game\Effect\NamedChoice::isAKey($key) || !is_array($choice)) {
+                throw new \InvalidArgumentException('Schema 1.90: "named" maps an ability key to a named value.');
+            }
+
+            $choices[$key] = \App\Plugin\Riftbound\Game\Effect\NamedChoice::fromArray($choice);
+        }
+
+        return $choices;
     }
 
     /**

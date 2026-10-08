@@ -471,6 +471,8 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             $this->playCard->pendingResolutionCosts($board) !== [] => AwaitingKind::Choice,
             // 355.14.e (task-145) — la MÊME profondeur : une résolution arrêtée sur une répartition.
             $this->playCard->pendingSplits($board) !== [] => AwaitingKind::Choice,
+            // 762 / 763 (task-204) — la MÊME profondeur : une résolution arrêtée sur un nommage.
+            $this->playCard->pendingNamings($board) !== [] => AwaitingKind::Choice,
             // 383.3.d — plusieurs capacités d'un même siège sont parties et attendent leur ORDRE.
             // Lu APRÈS la suspension (321 interdit un Cleanup pendant une résolution, donc les deux
             // ne peuvent pas être ouverts ensemble) et AVANT la Chain, parce que ces capacités n'y
@@ -566,11 +568,19 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             ...($kind === AwaitingKind::Choice && $this->playCard->pendingSplits($board) !== []
                 ? ['detail' => $this->splitDetail($board)]
                 : []),
+            // **762 / 763 — la SEPTIÈME source de ce genre, servie aux DEUX sièges** (task-204) : un
+            // vocabulaire du corpus ou du Board est de l'Information Publique (107.1.d). Elle change de
+            // FORME — `vocabulary` et `options` (`{rank, value, label}`) au lieu de `candidates`
+            // ({@see RiftboundNamingChoice::detail()}).
+            ...($kind === AwaitingKind::Choice && $this->playCard->pendingNamings($board) !== []
+                ? ['detail' => $this->playCard->pendingNamingDetail($board)]
+                : []),
             ...($kind === AwaitingKind::Choice
                 && $this->playCard->pendingModes($board) === []
                 && $this->playCard->pendingLocations($board) === []
                 && $this->playCard->pendingResolutionCosts($board) === []
                 && $this->playCard->pendingSplits($board) === []
+                && $this->playCard->pendingNamings($board) === []
                 && ($awaited === $forSeat
                     || $this->playCard->activationCostIsPublic($board)
                     // 424.1 — un lot RÉVÉLÉ est présenté « *to all players* », donc ses candidates

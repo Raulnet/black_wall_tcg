@@ -479,6 +479,13 @@ final readonly class EffectExecutor
                 return $index;
             }
 
+            // <a id="nommer-sarrete"></a>
+            // 762 / 763 (task-204) — le contrôleur NOMME une valeur dans un vocabulaire fermé : `PlayCard`
+            // pose la question et la réponse écrit la valeur sur la source ({@see NameInstruction}).
+            if ($step->effect instanceof NameInstruction) {
+                return $index;
+            }
+
             // <a id="jouer-sarrete-aussi"></a>
             // 419.3 — le CINQUIÈME arrêt, et le premier dont la raison ne soit PAS une question :
             // le geste est un Process of Play entier (354-359), que seul `PlayCard` sait dérouler
@@ -3626,6 +3633,42 @@ final readonly class EffectExecutor
         }
 
         return $this->actedUpon($game, $step, $this->chosenFor($step, $stepIndex, $targets, $identity), $sourceInstanceId);
+    }
+
+    /**
+     * <a id="les-autres-unites-amies"></a>
+     * **355.5 / 740.1.a — « *choose ANOTHER friendly unit* »** (task-204, {@see NamingVocabulary::OtherFriendlyUnit}) :
+     * les unités du Board que `$seatIndex` contrôle, sauf la source et l'objet auquel elle est attachée, dans
+     * l'ordre du Board (la Base, puis chaque Battlefield). Le SEUL lecteur de cette population : l'arrêt qui
+     * décide s'il y a lieu de demander (`PlayCard` `#nommer`), la garde qui refuse une réponse hors liste
+     * (`PlayCard::name()`) et l'énumérateur qui l'offre (`RiftboundNamingChoice`) — jamais deux listes.
+     *
+     * @return list<CardInstance>
+     */
+    public function otherFriendlyUnits(Boardgame $game, CardInstance $source, int $seatIndex): array
+    {
+        $zones = [$game->player($seatIndex)->base];
+
+        foreach ($game->battlefields() as $battlefield) {
+            $zones[] = $battlefield->units;
+        }
+
+        $units = [];
+
+        foreach ($zones as $zone) {
+            foreach ($zone->cards() as $card) {
+                if ($card->instanceId === $source->instanceId || $card->instanceId === $source->attachedToInstanceId()
+                    || $card->controllerIndex() !== $seatIndex
+                    || !in_array('unit', $this->printed?->cardTypesOf($card) ?? [], true)
+                ) {
+                    continue;
+                }
+
+                $units[] = $card;
+            }
+        }
+
+        return $units;
     }
 
     /**

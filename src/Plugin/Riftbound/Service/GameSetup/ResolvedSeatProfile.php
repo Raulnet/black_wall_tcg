@@ -11,6 +11,8 @@ use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mode\ModePolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
+use App\Plugin\Riftbound\Game\Decision\Naming\MostReadNamingPolicy;
+use App\Plugin\Riftbound\Game\Decision\Naming\NamingPolicy;
 use App\Plugin\Riftbound\Game\Decision\OptionalCost\OptionalCostPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
@@ -115,6 +117,10 @@ final readonly class ResolvedSeatProfile
         // `#une-politique-pour-tous-les-genres`). `null` pour tout profil sauf `plays_everything` :
         // le défaut ne regarde pas plus loin.
         public ?BestAfterStatePolicy $lookahead = null,
+        // 762 / 763 — **la SIXIÈME hors de `policyFor()`** (task-204), sous le même genre que les
+        // cinq précédentes : quelle valeur je nomme ({@see NamingPolicy} `#une-septieme-question-sous-choice`).
+        // Un défaut que tout profil reçoit, et aucun `behaviour` ne le nomme (ADR 0065).
+        public NamingPolicy $naming = new MostReadNamingPolicy(),
     ) {
     }
 

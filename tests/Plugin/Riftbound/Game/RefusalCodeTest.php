@@ -118,6 +118,10 @@ final class RefusalCodeTest extends TestCase
             'CostNotPayable',
             'NobodyIsAwaited',
             'NotYourSeat',
+            // 762 / 763 (task-204) — nommer en résolution (`PlayCard` `#nommer`, `RiftboundNamingChoice`).
+            'NobodyIsAwaited',
+            'NotYourSeat',
+            'ActionNotOffered',
             // 422.1.a — la réponse à une résolution suspendue (tranche 7b) : rien n'attend, ou ce
             // n'est pas ce siège-là qu'on attend.
             'NobodyIsAwaited',
@@ -375,6 +379,10 @@ final class RefusalCodeTest extends TestCase
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMulliganActions.php' => [
             'ActionNotOffered',       // 117.1
         ],
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundNamingChoice.php' => [
+            // 762 / 763 (task-204) — nommer en résolution (`PlayCard` `#nommer`, `RiftboundNamingChoice`).
+            'ActionNotOffered',
+        ],
         // 383.3.d — l'appartenance à la liste des ORDRES offerts, sixième énumération et même code
         // que les cinq autres : la question est toujours « cet identifiant était-il dans la liste ».
         // Ce que celle-ci énumère n'est pourtant pas de la même nature — ce sont des permutations
@@ -384,6 +392,8 @@ final class RefusalCodeTest extends TestCase
             'ActionNotOffered',       // 383.3.d
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php' => [
+            // 762 / 763 (task-204) — nommer en résolution (`PlayCard` `#nommer`, `RiftboundNamingChoice`).
+            'NobodyIsAwaited',
             // 355.14.e (task-145) — `chooseSplit()` : plus aucune répartition attendue.
             'NobodyIsAwaited',
             // 383.3.a.3 (task-81 T2) — plus aucun coût à décider, alors qu'on répond à une attente

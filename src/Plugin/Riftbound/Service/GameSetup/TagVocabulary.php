@@ -90,6 +90,17 @@ final class TagVocabulary
     }
 
     /**
+     * **763.1 — l'étiquette IMPRIMÉE de chaque tag, par `originId`** (task-204) : ce qu'un écran montre
+     * quand une résolution fait nommer un tag (`RiftboundNamingChoice`).
+     *
+     * @return array<string, string>
+     */
+    public static function labelsByOriginId(): array
+    {
+        return array_flip(self::vocabulary());
+    }
+
+    /**
      * @return array<string, string>
      */
     private static function vocabulary(): array

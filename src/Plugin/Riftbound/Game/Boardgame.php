@@ -1374,8 +1374,17 @@ final class Boardgame implements \JsonSerializable
      * Riches`). Un payload 1.88 se lit « ***aucune carte jouée depuis le Trash sous une permission*** », lecture
      * EXACTE : le compilateur refusait la carte. La relecture **LÈVE** sur une valeur inconnue
      * (`AlternatePlayCost::from()`).
+     *
+     * **1.90** (task-204, [ADR 0130](../../../../docs/adr/0130-schema-1-90-nommer-en-resolution-memorise-sur-l-instance.md)) —
+     * l'arrêt `suspended.stage: naming` (762 / 763, une résolution arrêtée pendant que son contrôleur nomme une
+     * valeur dans un vocabulaire fermé, `SuspensionStage` `#nommer`), la clef d'instance `named` (ce que l'objet
+     * a nommé, par capacité, `CardInstance` `#ce-qui-a-ete-nomme` : `Fallen Feline`, `The List`, `Shady
+     * Spectacles`) et la clef de copie `copyOf.whileAttachedBy` (477.1.b / 718.1, la copie que tient un attaché,
+     * `CopyOf` `#tant-que-attache`). Un payload 1.89 se lit « ***rien n'a été nommé, toute copie est
+     * permanente*** », lecture EXACTE : le compilateur refusait `name_tag` et `static:choose`. La relecture
+     * **LÈVE** sur un arrêt, un vocabulaire ou une clef de capacité inconnus.
      */
-    public const SCHEMA_VERSION = '1.89';
+    public const SCHEMA_VERSION = '1.90';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

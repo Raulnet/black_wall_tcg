@@ -401,6 +401,17 @@ enum SuspensionStage: string
      */
     case RuneOrder = 'rune_order';
 
+    /**
+     * <a id="nommer"></a>
+     * **762 / 763 — « *name a spell* », « *name a tag* », « *choose another friendly unit* »**
+     * (task-204, schéma 1.90, [ADR 0130](../../../../../docs/adr/0130-schema-1-90-nommer-en-resolution-memorise-sur-l-instance.md)) :
+     * une RÉSOLUTION arrêtée pendant que son contrôleur nomme une valeur dans un vocabulaire fermé
+     * ({@see \App\Plugin\Riftbound\Game\Effect\NamingVocabulary}), énuméré par le service et jamais saisi
+     * libre. La réponse écrit la valeur sur la SOURCE (`CardInstance` `#ce-qui-a-ete-nomme`) ; la
+     * reprise repart au rang suivant. Le vocabulaire se relit sur le pas recompilé, jamais ici.
+     */
+    case Naming = 'naming';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -420,6 +431,7 @@ enum SuspensionStage: string
             self::NewChoices => '751',
             self::Subset => '355.11.b',
             self::RuneOrder => '416.5.a',
+            self::Naming => '762',
         };
     }
 
@@ -451,6 +463,8 @@ enum SuspensionStage: string
             self::TrashChoice, self::NewChoices => false,
             // 355.11.b / 416.5.a — une résolution arrêtée, qui reprend (task-175).
             self::Subset, self::RuneOrder => false,
+            // 762 / 763 (task-204) — une résolution arrêtée, qui reprend au rang suivant.
+            self::Naming => false,
             // 416.3 — comme le `BaseCost` : l'item est Pending, personne n'a résolu, et la réponse
             // rend la capacité finalisable plutôt qu'elle ne reprend une exécution
             // (`#pourquoi-pas-basecost`).
@@ -492,6 +506,8 @@ enum SuspensionStage: string
             self::EachSeatChoice, self::TrashChoice, self::NewChoices => false,
             // 355.11.b — des cibles du Board ; 416.5.a — des runes de la Base.
             self::Subset, self::RuneOrder => false,
+            // 762 / 763 — une valeur d'un vocabulaire, jamais une carte d'une main.
+            self::Naming => false,
         };
     }
 
@@ -593,5 +609,11 @@ enum SuspensionStage: string
     public function asksForARuneOrder(): bool
     {
         return $this === self::RuneOrder;
+    }
+
+    /** 762 / 763 — le contrôleur nomme une valeur dans un vocabulaire fermé (`#nommer`). */
+    public function asksForAName(): bool
+    {
+        return $this === self::Naming;
     }
 }
