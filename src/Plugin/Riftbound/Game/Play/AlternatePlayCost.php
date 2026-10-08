@@ -44,4 +44,16 @@ enum AlternatePlayCost: string
      * seul `[Flow]` —, donc {@see \App\Plugin\Riftbound\Game\Action\LeaveChain} ne le lit pas.
      */
     case Legion = 'legion';
+
+    /**
+     * <a id="le-trash-ouvert"></a>
+     * **419.1.a / 366.1 — « *You may play cards from your trash* »** (`Endless Riches`, task-202, schéma 1.89) :
+     * la carte est jouée depuis le Trash pour son coût IMPRIMÉ, sous la permission d'un objet du Board que son
+     * contrôleur contrôle. Ce n'est pas un coût qui remplace l'imprimé — c'est l'imprimé —, mais c'est la même
+     * question que ce champ existe pour répondre : POUR QUOI la carte a été offerte depuis le Trash. Elle ne
+     * bannit RIEN par elle-même ({@see \App\Plugin\Riftbound\Game\Action\LeaveChain} ne lit que `Flow`) ; la
+     * sortie vers le Trash est celle de tout sort, et un Replacement du Trash la lit au point de passage
+     * (`ZoneTransfer` `#vers-le-trash`).
+     */
+    case TrashPermission = 'trash_permission';
 }

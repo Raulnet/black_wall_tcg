@@ -302,17 +302,14 @@ final class VendettaRanksTwoToTwentyNineTest extends KernelTestCase
     }
 
     /**
-     * **Endless Riches** : quatre textes dont le dernier — « *If a card would go to your trash from anywhere other
-     * than your Main Deck, banish it instead* » — demande un passage obligé vers le Trash ; la carte garde son
-     * refus nommé, et sa task dédiée est cadrée (`docs/tasks/task-194-*.md#endless-riches-194`).
+     * **Endless Riches** : ses quatre textes entrent par sa task dédiée (task-202) — le passage obligé vers le Trash,
+     * le Skip de la Draw Phase, le Banish d'une zone entière et le Trash ouvert au coût imprimé (`EndlessRichesTest`).
      */
-    public function test_endless_riches_keeps_its_named_refusal(): void
+    public function test_endless_riches_enters_through_its_dedicated_task(): void
     {
         $this->skipWithoutArtifacts();
 
-        $compilation = $this->compiler()->compile(self::ENDLESS_RICHES);
-        self::assertFalse($compilation->isExecutable);
-        self::assertSame('static:optional:from:trash', $compilation->detail);
+        self::assertTrue($this->compiler()->compile(self::ENDLESS_RICHES)->isExecutable);
     }
 
     private function board(): Boardgame

@@ -7583,6 +7583,24 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **419.1.a / 366.1 — cette carte ouvre-t-elle le Trash de son contrôleur à toutes ses cartes, pour leur coût
+     * imprimé ?** (`Endless Riches`, task-202) — par le lecteur de la compilation
+     * ({@see OptionalPlayShape} `#le-trash-ouvert`) : une forme qui compile est une forme que l'offre ouvre.
+     */
+    public function opensTrashToPlay(string $cardId): bool
+    {
+        $artifact = $this->artifact($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (is_array($ability) && OptionalPlayShape::opensTrashToPlay($ability)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * **187.9 / 369.3 — la carte du Battlefield-jeton que cette unité ajoute en entrant, et où elle
      * entre** (task-184, `Baron Nashor`), ou `null` — par le lecteur de la compilation
      * ({@see EntryLocationTokenShape} `#un-lieu-ajoute`). Une forme illisible n'ajoute rien : la

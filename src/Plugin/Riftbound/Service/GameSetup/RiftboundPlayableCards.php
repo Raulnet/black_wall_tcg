@@ -272,7 +272,8 @@ final readonly class RiftboundPlayableCards
         foreach ($board->player($seatIndex)->trash->cards() as $card) {
             $cost = $this->effects->flowCostOf($card->cardId)
                 ?? $this->grantedFlowCostOf($board, $card)
-                ?? $this->legionCostOf($board, $seatIndex, $card);
+                ?? $this->legionCostOf($board, $seatIndex, $card)
+                ?? $this->permittedCostOf($board, $seatIndex, $card);
 
             if ($cost === null) {
                 continue;
@@ -308,6 +309,40 @@ final readonly class RiftboundPlayableCards
     {
         foreach ($board->activeEffectsOn($instanceId) as $effect) {
             if ($effect->keyword === AlternateCostKeyword::Flow) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * <a id="le-trash-ouvert"></a>
+     * **419.1.a / 366.1 — le coût IMPRIMÉ d'une carte du Trash qu'un objet du Board ouvre au jeu** (« *You may play
+     * cards from your trash* », `Endless Riches`, task-202), ou `null` quand aucun objet que ce siège contrôle ne
+     * porte la permission. Le coût est l'imprimé (`baseCostOf()`, le site qui le lit déjà), et la 356 s'applique
+     * dessus comme depuis la main. Le Flow et la Legion passent AVANT : une carte qui porte son propre coût du
+     * Trash est offerte pour lui — un geste par carte (`#pas-de-verdict-au-trash`).
+     */
+    private function permittedCostOf(Boardgame $board, int $seatIndex, CardInstance $card): ?CardCost
+    {
+        return $this->trashOpened($board, $seatIndex)
+            ? $this->baseCostOf($this->hands->describe([$card])[0], null)
+            : null;
+    }
+
+    /** `#le-trash-ouvert` — un objet du Board que ce siège contrôle porte-t-il la permission ? */
+    private function trashOpened(Boardgame $board, int $seatIndex): bool
+    {
+        $player = $board->player($seatIndex);
+        $objects = [...$player->base->cards(), ...$player->legendZone->cards()];
+
+        foreach ($board->battlefields() as $battlefield) {
+            $objects = [...$objects, ...$battlefield->units->cards()];
+        }
+
+        foreach ($objects as $object) {
+            if ($object->controllerIndex() === $seatIndex && $this->effects->opensTrashToPlay($object->cardId)) {
                 return true;
             }
         }
@@ -823,7 +858,11 @@ final readonly class RiftboundPlayableCards
                     !isset($alternateCosts[$instanceId]) => null,
                     $this->effects->flowCostOf((string) $card['cardId']) !== null,
                     $this->hasGrantedFlow($board, $instanceId) => AlternatePlayCost::Flow,
-                    default => AlternatePlayCost::Legion,
+                    $this->effects->legionTrashCostOf((string) $card['cardId']) !== null
+                        && $alternateCosts[$instanceId] == $this->effects->legionTrashCostOf((string) $card['cardId'])
+                        => AlternatePlayCost::Legion,
+                    // 419.1.a (task-202) — `#le-trash-ouvert` : l'imprimé, sous une permission du Board.
+                    default => AlternatePlayCost::TrashPermission,
                 },
                 // 811.1.b / 419.1.a — D'OÙ cette carte est offerte, et c'est ce champ seul que
                 // `PlayCard::begin()` lira pour ouvrir la CINQUIÈME zone (`#cinquieme-origine`).

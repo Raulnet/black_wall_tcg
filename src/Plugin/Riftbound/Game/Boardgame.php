@@ -1367,8 +1367,15 @@ final class Boardgame implements \JsonSerializable
      * `CardInstance` `#un-compte-sous-permission`). Un payload 1.87 se lit « ***Empowered au plus une fois*** », lecture
      * EXACTE : rien n'accordait la permission. La relecture **LÈVE** sur un compte qui n'est pas un entier supérieur à
      * un porté par un objet Empowered.
+     *
+     * **1.89** (task-202, [ADR 0127](../../../../docs/adr/0127-schema-1-89-jouer-depuis-le-trash-au-cout-imprime.md)) —
+     * la valeur d'item `alternateCost: trash_permission` (419.1.a / 366.1, une carte jouée depuis le Trash pour son
+     * coût IMPRIMÉ sous la permission d'un objet du Board, `AlternatePlayCost` `#le-trash-ouvert` : `Endless
+     * Riches`). Un payload 1.88 se lit « ***aucune carte jouée depuis le Trash sous une permission*** », lecture
+     * EXACTE : le compilateur refusait la carte. La relecture **LÈVE** sur une valeur inconnue
+     * (`AlternatePlayCost::from()`).
      */
-    public const SCHEMA_VERSION = '1.88';
+    public const SCHEMA_VERSION = '1.89';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

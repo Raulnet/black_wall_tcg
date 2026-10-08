@@ -16,7 +16,6 @@ use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PlayPermissions;
 use App\Plugin\Riftbound\Game\ZoneId;
-use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\OptionalPlayShape;
 use App\Plugin\Riftbound\Service\GameSetup\PassiveAbility;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -106,27 +105,16 @@ final class RiftboundOptionalPlayGrantTest extends TestCase
     }
 
     /**
-     * **Ce qui reste refusé porte son nom**, et le nom dit le chantier plutôt que la forme.
-     *
-     * @return iterable<string, array{0: string, 1: string}>
+     * **Task-202** : `Endless Riches` a quitté la liste des refus nommés — « *You may play cards from your trash* »
+     * ouvre une ORIGINE (`OptionalPlayShape` `#le-trash-ouvert`) et n'accorde aucun droit de Location. Task-179 :
+     * `Undying Legion` l'avait quittée de la même façon (`#legion-depuis-le-trash`).
      */
-    public static function namedRefusals(): iterable
+    public function test_a_permission_to_play_from_the_trash_grants_no_location(): void
     {
-        // **Task-179** : `Undying Legion` a quitté cette liste (`OptionalPlayShape` `#legion-depuis-le-trash`).
-        yield 'Endless Riches — une permission de JOUEUR, pas de la source' => [
-            'ven-022-166', 'static:optional:from:trash',
-        ];
-    }
+        $ability = $this->optionalAbility('ven-022-166');
 
-    #[DataProvider('namedRefusals')]
-    public function test_what_stays_out_is_refused_by_its_name(string $cardId, string $detail): void
-    {
-        try {
-            OptionalPlayShape::permissionGrantsIn($this->optionalAbility($cardId));
-            self::fail($cardId . ' devait être refusée : ' . $detail);
-        } catch (EffectNotCompilable $refusal) {
-            self::assertSame($detail, $refusal->detail);
-        }
+        self::assertTrue(OptionalPlayShape::opensTrashToPlay($ability));
+        self::assertSame([], OptionalPlayShape::permissionGrantsIn($ability));
     }
 
     /**

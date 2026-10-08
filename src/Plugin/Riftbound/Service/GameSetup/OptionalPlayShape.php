@@ -112,6 +112,13 @@ final class OptionalPlayShape
             return [];
         }
 
+        // 419.1.a / 366.1 (task-202) — « *You may play cards from your trash* » : une ORIGINE ouverte à toutes
+        // les cartes du Trash du contrôleur, que l'offre du Trash relit (`#le-trash-ouvert`). Aucun droit de
+        // Location, donc rien ici.
+        if (self::opensTrashToPlay($ability)) {
+            return [];
+        }
+
         if (($effect['alternateCost'] ?? null) !== null) {
             // 829.1.c.1 / 812.1.c — un coût qui REMPLACE l'imprimé, sous la condition d'un
             // `[Legion]`. `AlternatePlayCost` n'a qu'une valeur et aucune condition, donc la lire
@@ -246,6 +253,52 @@ final class OptionalPlayShape
                 throw self::refuse('target:self:filter:'.(is_string($field) ? $field : 'shape'));
             }
         }
+    }
+
+    /**
+     * <a id="le-trash-ouvert"></a>
+     * **419.1.a / 366.1 — « *You may play cards from your trash* »** (`Endless Riches`, task-202) : une permission
+     * de JOUEUR, portée par un objet du Board, qui ouvre le Trash de son contrôleur à TOUTES ses cartes, pour leur
+     * coût imprimé. La forme est exacte : un « *you may* » statique, un `play` depuis le Trash du contrôleur, une
+     * population `each` sans filtre ni référence, ni coût alternatif, ni destination, ni condition. Toute autre
+     * forme rend `false` et garde sa route (un refus `static:optional:` sous son nom).
+     *
+     * ```
+     * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion zone.
+     * ```
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function opensTrashToPlay(array $ability): bool
+    {
+        $modifier = is_array($ability['modifier'] ?? null) ? $ability['modifier'] : [];
+        $effect = is_array($modifier['effect'] ?? null) ? $modifier['effect'] : [];
+        $from = is_array($effect['fromZone'] ?? null) ? $effect['fromZone'] : [];
+        $target = is_array($effect['target'] ?? null) ? $effect['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        if (($ability['kind'] ?? null) !== 'static' || ($modifier['kind'] ?? null) !== 'optional'
+            || ($ability['condition'] ?? null) !== null || ($effect['effectId'] ?? null) !== 'play'
+            || ($from['zoneId'] ?? null) !== ZoneId::Trash->value || ($from['owner'] ?? null) !== ['role' => 'controller']
+            || ($target['determiner'] ?? null) !== 'each' || ($target['reference'] ?? null) !== null
+            || ($target['quantity'] ?? null) !== null || ($target['zone'] ?? null) !== null
+        ) {
+            return false;
+        }
+
+        foreach (['alternateCost', 'toZone', 'ignoresCost', 'costReduction', 'source'] as $field) {
+            if (($effect[$field] ?? null) !== null && ($effect[$field] ?? null) !== []) {
+                return false;
+            }
+        }
+
+        foreach ($filter as $value) {
+            if ($value !== null && $value !== []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
