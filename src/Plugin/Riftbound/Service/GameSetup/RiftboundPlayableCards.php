@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnotherCardFinalizedThisTurn;
 use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
+use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
@@ -618,6 +619,16 @@ final readonly class RiftboundPlayableCards
             $forbidden = $player->forbiddenToPlay(array_values(array_map(strval(...), $card['types'] ?? [])));
             if ($forbidden !== null) {
                 $unplayable[] = UnplayableHandCard::because($instanceId, UnplayableReason::PlayForbidden, $forbidden->value);
+
+                continue;
+            }
+
+            // <a id="le-sort-nomme"></a>
+            // 054.1 / 762 (task-204) — « *opponents can't play spells with that name* » : le lecteur unique
+            // (`PermissionRestrictions` `#le-sort-nomme`), la même cascade pour toute zone d'où l'on joue.
+            $instance = $board->findCard($instanceId);
+            if ($instance !== null && $this->playPermissions->forbidsTheNamedSpell($board, $seatIndex, $instance)) {
+                $unplayable[] = UnplayableHandCard::because($instanceId, UnplayableReason::PlayForbidden, PassivePermission::PlayNamedSpells->value);
 
                 continue;
             }

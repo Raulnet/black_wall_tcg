@@ -259,6 +259,15 @@ final readonly class PlayPermissions
      * le camp est lu relativement au siège qui JOUE (740.1.a — « *your opponents'* »), et le
      * « *here* » est la Location de la source.
      */
+    /**
+     * **054.1 / 762 — « *opponents can't play spells with that name* »** (task-204) : la délégation au
+     * lecteur unique ({@see PermissionRestrictions::forbidsTheNamedSpell()} `#le-sort-nomme`).
+     */
+    public function forbidsTheNamedSpell(Boardgame $game, int $seatIndex, CardInstance $card): bool
+    {
+        return $this->restrictions->forbidsTheNamedSpell($game, $seatIndex, $card) !== null;
+    }
+
     public function forbidsFromFacedown(Boardgame $game, int $seatIndex, CardInstance $card, int $battlefieldIndex): bool
     {
         $isUnit = in_array('unit', $this->printed->cardTypesOf($card), true);

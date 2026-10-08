@@ -94,6 +94,9 @@ final class RefusalCodeTest extends TestCase
             // (`#un-droit-retire-a-un-joueur`) : l'offre ne porte pas la carte, donc ce refus n'est
             // atteignable qu'en la contournant — le code des énumérateurs.
             'ActionNotOffered',
+            // 054.1 / 762 (task-204) — le sort NOMMÉ par une source adverse, le même refus doublé
+            // (`PermissionRestrictions` `#le-sort-nomme`).
+            'ActionNotOffered',
             // 204.3.b / 444.1 (task-158) — `payChosenAmount()` : l'instruction ne demande aucun montant,
             // ou le pool ne couvre pas le X nommé (`CostGatedInstruction` `#un-montant-choisi`).
             'ActionNotOffered',

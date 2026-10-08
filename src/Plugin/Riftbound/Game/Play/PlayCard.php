@@ -344,6 +344,16 @@ final readonly class PlayCard
                 RefusalCode::ActionNotOffered,
             );
         }
+
+        // 054.1 / 762 (task-204) — le sort que la source d'en face a NOMMÉ (`PermissionRestrictions`
+        // `#le-sort-nomme`) : refusé ici aussi, l'offre pouvant être contournée.
+        if ($kind === ChainItemKind::Spell && $this->playPermissions->forbidsTheNamedSpell($game, $seatIndex, $card)) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 054.1: seat %d may not play a spell with the name an opposing card named.', $seatIndex),
+                '054.1',
+                RefusalCode::ActionNotOffered,
+            );
+        }
         // 811.1.d.1 — le Battlefield où la carte était cachée, lu AVANT qu'elle ne quitte sa zone :
         // c'est lui que la Location doit nommer, gear compris (811.1.d.1.a). `null` partout ailleurs.
         $facedownAt = $fromFacedown ? $this->facedownBattlefieldOf($game, $instanceId) : null;

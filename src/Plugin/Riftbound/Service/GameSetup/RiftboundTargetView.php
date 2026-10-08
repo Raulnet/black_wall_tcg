@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
+use App\Plugin\Riftbound\Game\Effect\NamingVocabulary;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
@@ -664,6 +665,16 @@ final readonly class RiftboundTargetView implements AffectedObjects
             $candidates = $name === null ? [] : array_values(array_filter(
                 $candidates,
                 fn (array $candidate): bool => $this->printed->nameOf($candidate[0]) === $name,
+            ));
+        }
+
+        // 763 (task-204) — « *with the named tag* » ({@see TargetRequirement} `#du-tag-nomme`).
+        if ($requirement->hasNamedTag) {
+            $source = $sourceInstanceId === null ? null : $board->findCard($sourceInstanceId);
+            $tag = $source?->namedValue(NamingVocabulary::Tag);
+            $candidates = $tag === null ? [] : array_values(array_filter(
+                $candidates,
+                fn (array $candidate): bool => in_array($tag, $this->printed->tagsOf($candidate[0]), true),
             ));
         }
 

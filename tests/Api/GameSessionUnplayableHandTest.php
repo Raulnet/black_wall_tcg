@@ -101,8 +101,11 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      *
      * **La HUITIÈME depuis la task-199** : `Ocean Drake` ENTRE (« *non-Dragon* », `TargetRequirement`
      * `#sans-ce-tag`). `Fallen Feline` (ven-132-166) tient le rôle : nommer un sort (762) n'a pas d'arrêt.
+     *
+     * **La NEUVIÈME depuis la task-204** : `Fallen Feline` ENTRE (l'arrêt `naming`). `Mel, Newly Awakened`
+     * (ven-069-166) tient le rôle, par une passive Empowered qui vise chaque objet : `static:empowered:target:each`.
      */
-    private const REFUSED_UNIT = 'ven-132-166';
+    private const REFUSED_UNIT = 'ven-069-166';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';
@@ -138,9 +141,9 @@ final class GameSessionUnplayableHandTest extends WebTestCase
 
         self::assertSame([
             'layer' => 'not_executable',
-            'reason' => 'unsupported_node',
+            'reason' => 'unsupported_ability',
             'rule' => '340.1',
-            'detail' => 'name_tag',
+            'detail' => 'static:empowered:target:each',
         ], $card['unplayable']);
     }
 

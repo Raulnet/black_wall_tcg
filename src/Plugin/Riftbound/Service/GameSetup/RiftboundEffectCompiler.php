@@ -9398,6 +9398,14 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 762 / 763 (task-204) — « *name a spell* », « *name a tag* » : la résolution s'arrête et son
+        // contrôleur nomme ({@see NameShape}, `SuspensionStage` `#nommer`).
+        if ($kind === NameShape::KIND) {
+            $this->push($steps, $bindings, new EffectStep(NameShape::instructionOf($node)), $node);
+
+            return;
+        }
+
         // 713 / 715.1 (task-194) — « *This deals 1 Bonus Damage for each card with this name in your trash* » :
         // pas un pas de plus, le Bonus du Deal d'avant (`EffectStep` `#son-bonus-de-degats`).
         if ($kind === 'modifier' && ($node['attribute'] ?? null) === self::BONUS_DAMAGE_ATTRIBUTE) {
@@ -20114,6 +20122,8 @@ final readonly class RiftboundEffectCompiler
             mightBound: $mightBound,
             // 355.9.b — « *another* » ({@see TargetExclusion} `#deux-formes-un-champ`).
             excludes: $this->targetExclusion($target, $effectId, $bindings),
+            // 763 (task-204) — « *with the named tag* » (`TargetRequirement` `#du-tag-nomme`).
+            hasNamedTag: ($target['filter']['hasNamedTag'] ?? null) === true,
             // 355.13 / 355.14 — « *up to N* », ou le N EXACT d'un « *Ready 2 runes* »
             // (`#combien-de-designations`). Les deux vivent dans les mêmes champs parce que la
             // question posée au contrôleur est la même à un plancher près.
@@ -21528,6 +21538,11 @@ final readonly class RiftboundEffectCompiler
 
             // 164.1 (task-194) — `targetDomains()` lit ce champ (`TargetRequirement` `#lun-de-ces-domaines`).
             if ($field === 'domainIds') {
+                continue;
+            }
+
+            // 763 (task-204) — `requirement()` le porte (`TargetRequirement` `#du-tag-nomme`).
+            if ($field === 'hasNamedTag' && $value === true) {
                 continue;
             }
 

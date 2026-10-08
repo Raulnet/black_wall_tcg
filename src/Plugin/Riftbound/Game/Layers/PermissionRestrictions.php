@@ -205,6 +205,40 @@ final readonly class PermissionRestrictions
     }
 
     /**
+     * <a id="le-sort-nomme"></a>
+     * **054.1 / 762 — une passive vivante interdit-elle à ce SIÈGE de jouer CE sort, par son nom ?**
+     * (task-204, {@see PassivePermission} `#jouer-le-sort-nomme`) — la source qui l'interdit, ou `null`.
+     *
+     * Le camp et la condition (« *While I'm at a battlefield* ») se lisent comme pour un Score
+     * (`#un-droit-de-joueur`) ; ce qui s'ajoute est le NOM : celui de la carte jouée (132, imprimé ou copié)
+     * comparé à celui que la source a nommé (`CardInstance` `#ce-qui-a-ete-nomme`). Une source qui n'a rien
+     * nommé n'interdit rien. Le SEUL lecteur : l'offre (`RiftboundPlayableCards` `#le-sort-nomme`) et le
+     * Process of Play (`PlayCard` `#un-droit-retire-a-un-joueur`) l'appellent tous les deux.
+     */
+    public function forbidsTheNamedSpell(Boardgame $game, int $seatIndex, CardInstance $card): ?CardInstance
+    {
+        if (!in_array('spell', $this->printed->cardTypesOf($card), true)) {
+            return null;
+        }
+
+        $name = $this->printed->nameOf($card);
+
+        foreach ($this->sources($game) as [$source]) {
+            foreach ($this->printed->permissionRestrictions($source->cardId) as $restriction) {
+                if ($restriction->permission === PassivePermission::PlayNamedSpells
+                    && $this->forbidsThisSeat($game, $restriction, $source, $seatIndex, PassivePermission::PlayNamedSpells)
+                    && $name !== null
+                    && $source->namedValue(\App\Plugin\Riftbound\Game\Effect\NamingVocabulary::SpellName) === $name
+                ) {
+                    return $source;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * `#un-score-a-un-lieu` — le droit, le camp, la borne de tour et la condition de CETTE
      * restriction visent-ils ce siège ? Le lieu est confronté par l'appelant.
      */

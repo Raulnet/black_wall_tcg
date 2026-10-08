@@ -166,6 +166,17 @@ enum PassivePermission: string
      */
     case BePlayed = 'be_played';
 
+    /**
+     * <a id="jouer-le-sort-nomme"></a>
+     * **054.1 / 762 — « *While I'm at a battlefield, opponents can't play spells with that name* »**
+     * (`Fallen Feline`, task-204) : le droit de JOUER un sort, retiré aux ADVERSAIRES du contrôleur de la
+     * source (740.1.a), pour le seul NOM que la source a nommé (`CardInstance` `#ce-qui-a-ete-nomme`). La
+     * grammaire le porte en `permissionFilter: {hasNamedCard: true}` ; une restriction sans ce filtre
+     * (« *can't play spells* » tout court) garde son refus par son nom. Lu par
+     * {@see PermissionRestrictions::forbidsTheNamedSpell()} à l'offre ET au Process of Play.
+     */
+    case PlayNamedSpells = 'play_spells';
+
     /** La règle dont le droit est retiré — celle qu'un refus ou une offre cite. */
     public function rule(): string
     {
@@ -183,6 +194,7 @@ enum PassivePermission: string
             self::ScorePoints => '471.1',
             self::ScoreHere => '470',
             self::BePlayed => '366.1',
+            self::PlayNamedSpells => '054.1',
         };
     }
 

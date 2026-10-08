@@ -1134,6 +1134,16 @@ final class PassiveAbility
             return self::opponentsCannotScore($target, $filter, $condition);
         }
 
+        // 054.1 / 762 (task-204) — « *opponents can't play spells with that name* » : le même siège que
+        // `ScorePoints`, et le filtre du NOM nommé exigé (`PassivePermission` `#jouer-le-sort-nomme`).
+        if ($permission === PassivePermission::PlayNamedSpells) {
+            if (($step['permissionFilter'] ?? null) !== ['hasNamedCard' => true]) {
+                throw self::refuse('permission:'.PassivePermission::PlayNamedSpells->value.':unnamed');
+            }
+
+            return self::opponentsCannotScore($target, $filter, $condition, PassivePermission::PlayNamedSpells);
+        }
+
         if ($permission === PassivePermission::ScoreHere) {
             return self::playersCannotScoreHere($target, $filter, $condition);
         }
@@ -1271,10 +1281,14 @@ final class PassiveAbility
      *
      * @throws EffectNotCompilable
      */
-    private static function opponentsCannotScore(array $target, array $filter, ?BoardPredicate $condition): PassiveRestriction
-    {
+    private static function opponentsCannotScore(
+        array $target,
+        array $filter,
+        ?BoardPredicate $condition,
+        PassivePermission $permission = PassivePermission::ScorePoints,
+    ): PassiveRestriction {
         $role = is_array($target['reference'] ?? null) ? ($target['reference']['role'] ?? null) : null;
-        $prefix = 'permission:'.PassivePermission::ScorePoints->value.':target:';
+        $prefix = 'permission:'.$permission->value.':target:';
 
         if (($target['determiner'] ?? null) !== self::SELF || $role !== 'all_opponents') {
             throw self::refuse($prefix.(is_string($role) ? $role : 'shape'));
@@ -1287,7 +1301,7 @@ final class PassiveAbility
         }
 
         return new PassiveRestriction(
-            PassivePermission::ScorePoints,
+            $permission,
             unitsOnly: false,
             friendlyOnly: false,
             atSourceLocation: false,

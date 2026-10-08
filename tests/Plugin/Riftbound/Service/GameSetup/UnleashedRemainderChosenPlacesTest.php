@@ -259,7 +259,6 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
         $this->skipWithoutArtifacts();
 
         foreach ([
-            'unl-138-219' => 'name_tag',
             'unl-199-219' => 'optional:discard:suspends',
             'unl-235-219' => 'optional:discard:suspends',
             'unl-235-star-219' => 'optional:discard:suspends',

@@ -196,7 +196,6 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
             'unl-168-219' => 'cost_modifier:condition:unrecorded',
             'unl-182-219' => 'additional_cost:repeat:instances',
             'unl-146-219' => 'grant_keyword:repeat',
-            'unl-138-219' => 'name_tag',
             'unl-199-219' => 'optional:discard:suspends',
             'unl-235-219' => 'optional:discard:suspends',
             'unl-235-star-219' => 'optional:discard:suspends',

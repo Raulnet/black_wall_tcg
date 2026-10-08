@@ -596,6 +596,14 @@ final readonly class TargetRequirement
          * candidate — hors Showdown, la population est VIDE.
          */
         public bool $inShowdown = false,
+        /**
+         * <a id="du-tag-nomme"></a>
+         * **763 — « *a unit WITH THE NAMED TAG* »** (`The List`, task-204) : la candidate porte le tag que la
+         * SOURCE a nommé (`CardInstance` `#ce-qui-a-ete-nomme`). Une RELATION à la source, lue là où la source
+         * est connue (le balayage), la stance de `#du-nom-de-la-source` ; une source qui n'a rien nommé n'admet
+         * personne.
+         */
+        public bool $hasNamedTag = false,
     ) {
         if ($onePerLocation && $maximum === null) {
             throw new \LogicException('Rule 355.13: one object per Location is a designation of several objects.');

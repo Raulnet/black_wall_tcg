@@ -39,8 +39,6 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
 
     private const ISOLATE = 'unl-124-219';
 
-    private const THE_LIST = 'unl-138-219';
-
     private const BONE_SKEWER = 'unl-139-219';
 
     private const EVELYNN = 'unl-141-219';
@@ -267,8 +265,8 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
 
     /**
      * Les textes que la task-183 n'ouvre pas gardent leur refus PAR SON NOM, et chacun dit le travail qu'il
-     * attend : le jeu par l'adversaire d'une carte de sa main révélée (424.3.a, 411), le tag nommé à la pose
-     * (763). `Elder Dragon` (le létal par source, 142.4.c) entre par la task-193 (`UnleashedRemainderPlayAndDamageTest`).
+     * attend : le jeu par l'adversaire d'une carte de sa main révélée (424.3.a, 411). Le tag nommé à la pose
+     * (763, `The List`) entre par la task-204 (`NamedInResolutionCardsTest`). `Elder Dragon` (le létal par source, 142.4.c) entre par la task-193 (`UnleashedRemainderPlayAndDamageTest`).
      */
     public function test_the_texts_left_out_keep_a_named_refusal(): void
     {
@@ -276,7 +274,6 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
 
         foreach ([
             self::BONE_SKEWER => 'reveal.from:hand:owner:chosen_opponent',
-            self::THE_LIST => 'name_tag',
         ] as $cardId => $detail) {
             $compiled = $this->compiler()->compile($cardId);
             self::assertFalse($compiled->isExecutable, $cardId);
