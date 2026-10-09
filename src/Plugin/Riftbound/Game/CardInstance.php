@@ -560,7 +560,7 @@ final class CardInstance implements \JsonSerializable
         // en porterait aurait deux sources pour la même question, et rien ne dirait laquelle gagne.
         if ($declared !== null && !$isToken) {
             throw new \LogicException(sprintf(
-                'Rule 439.2: only a created object carries declared characteristics (%s).',
+                'Rule 440.2: only a created object carries declared characteristics (%s).',
                 $instanceId,
             ));
         }
@@ -1502,7 +1502,7 @@ final class CardInstance implements \JsonSerializable
 
         if (DeclaredTokenCharacteristics::namesADeclaredObject($cardId)) {
             throw new \InvalidArgumentException(sprintf(
-                'Rule 439.2: a created object without a corpus card carries its declared characteristics (%s).',
+                'Rule 440.2: a created object without a corpus card carries its declared characteristics (%s).',
                 $cardId,
             ));
         }
@@ -1528,7 +1528,7 @@ final class CardInstance implements \JsonSerializable
 
         if (!is_int($count) || $count < 2 || !$empowered) {
             throw new \InvalidArgumentException(
-                'Schema 1.88: "empowerments" is a count above one on an Empowered object (441.1.c.1).',
+                'Schema 1.88: "empowerments" is a count above one on an Empowered object (442.1.c.1).',
             );
         }
 

@@ -356,7 +356,7 @@ final class StandardMove
         if ($unit === null || $this->origin($game, $unit) === null) {
             throw new TurnRuleViolationException(
                 sprintf('"%s" is not a Permanent on the Board, so nothing can Move it.', $instanceId),
-                '446.1',
+                '448.1',
                 RefusalCode::CardNotOnBoard,
             );
         }

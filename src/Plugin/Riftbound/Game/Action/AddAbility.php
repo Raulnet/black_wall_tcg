@@ -68,7 +68,7 @@ final readonly class AddAbility
         public int $energyAlongside = 0,
     ) {
         if ($energyAlongside < 0 || ($energyAlongside > 0 && ($resource !== self::POWER || $purpose !== null))) {
-            throw new \InvalidArgumentException('Rule 429.5: only an unbounded Power add carries Energy alongside it.');
+            throw new \InvalidArgumentException('Rule 430.5: only an unbounded Power add carries Energy alongside it.');
         }
         if ($resource !== self::ENERGY && $resource !== self::POWER) {
             throw new \InvalidArgumentException(sprintf('"%s" is neither Energy nor Power.', $resource));

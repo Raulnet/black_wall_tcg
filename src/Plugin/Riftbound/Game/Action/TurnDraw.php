@@ -80,7 +80,7 @@ final class TurnDraw
 
             if (count($burnOuts) >= $limit) {
                 throw new \LogicException(sprintf(
-                    'Seat %d burned out %d times without the game ending (rule 431.3.a).',
+                    'Seat %d burned out %d times without the game ending (rule 432.3.a).',
                     $player->index,
                     count($burnOuts),
                 ));

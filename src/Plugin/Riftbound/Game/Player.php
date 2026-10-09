@@ -569,7 +569,7 @@ final class Player implements \JsonSerializable
         $spent = $data['powerSpentThisTurn'] ?? 0;
 
         if (!is_int($spent) || $spent < 0) {
-            throw new \InvalidArgumentException('Rule 444.1: the Power spent this turn is a count.');
+            throw new \InvalidArgumentException('Rule 445.1: the Power spent this turn is a count.');
         }
 
         $player->powerSpentThisTurn = $spent;

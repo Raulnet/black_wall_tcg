@@ -100,7 +100,7 @@ final readonly class DeclaredTokenCharacteristics implements \JsonSerializable
             // 440.2 — « *the characteristics specified by the Game Effect* » : un objet sans
             // classification n'est décrit par rien, et le compilateur le refuse par son nom
             // (`create_token:undescribed_types:{nom}`) bien avant d'arriver ici.
-            throw new \LogicException('Rule 439.2: a created object declares at least one card type.');
+            throw new \LogicException('Rule 440.2: a created object declares at least one card type.');
         }
 
         if (in_array('unit', $cardTypeIds, true) && $might === null) {

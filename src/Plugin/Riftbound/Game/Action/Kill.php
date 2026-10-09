@@ -328,7 +328,7 @@ final readonly class Kill
         // du code moteur qui s'est trompé, jamais un joueur.
         $object = $step->on === ReplacementObject::Source
             ? ($source ?? throw new \LogicException(
-                'Rule 392: a delayed replacement has no source on the board to act on.',
+                'Rule 393: a delayed replacement has no source on the board to act on.',
             ))
             : $dying;
 

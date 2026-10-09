@@ -112,13 +112,13 @@ enum AwaitingKind: string
     {
         return match ($this) {
             self::Mulligan => '117',
-            self::Discretionary => '410.1',
+            self::Discretionary => '411.1',
             self::Reaction => '309.1.a',
             self::Showdown => '308.1.a',
             self::Target => '355.8',
-            self::Pay => '444',
+            self::Pay => '445',
             self::OrderTriggers => '382',
-            self::Choice => '422.1.a',
+            self::Choice => '423.1.a',
             self::None => null,
         };
     }

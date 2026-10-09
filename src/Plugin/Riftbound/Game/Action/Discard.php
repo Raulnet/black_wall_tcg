@@ -85,10 +85,10 @@ final readonly class Discard
 
         if ($card === null) {
             throw new TurnRuleViolationException(sprintf(
-                'Rule 422.1: card "%s" is not in seat %d\'s hand, so it cannot be discarded.',
+                'Rule 423.1: card "%s" is not in seat %d\'s hand, so it cannot be discarded.',
                 $instanceId,
                 $seatIndex,
-            ), '422.1', RefusalCode::NotInHand);
+            ), '423.1', RefusalCode::NotInHand);
         }
 
         $hand->remove($instanceId);

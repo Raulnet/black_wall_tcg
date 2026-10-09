@@ -2361,7 +2361,7 @@ final class Boardgame implements \JsonSerializable
     {
         if ($this->showdown !== null) {
             throw new \LogicException(sprintf(
-                'Rule 460: a Showdown is already in progress at Battlefield %d.',
+                'Rule 462: a Showdown is already in progress at Battlefield %d.',
                 $this->showdown->battlefieldIndex,
             ));
         }
@@ -2445,7 +2445,7 @@ final class Boardgame implements \JsonSerializable
             return;
         }
 
-        throw new \LogicException('Rule 437.3: the active effect to replace is not on the board.');
+        throw new \LogicException('Rule 438.3: the active effect to replace is not on the board.');
     }
 
     /**
@@ -3920,7 +3920,7 @@ final class Boardgame implements \JsonSerializable
         if ($head !== null && $head->instanceId === null
             && $game->chain->oldestPending()?->delayedAddress === null
         ) {
-            throw new \LogicException('Rule 392: a suspension with no source must ask about a delayed ability.');
+            throw new \LogicException('Rule 393: a suspension with no source must ask about a delayed ability.');
         }
 
         // Absent d'un état 1.27, et **zéro** en est la lecture EXACTE : la 186 réserve la Création
@@ -3954,7 +3954,7 @@ final class Boardgame implements \JsonSerializable
     private static function shownFrom(mixed $raw, int $seats): array
     {
         if (!is_array($raw)) {
-            throw new \InvalidArgumentException('Rule 424.1: what a step showed is a list.');
+            throw new \InvalidArgumentException('Rule 425.1: what a step showed is a list.');
         }
 
         $shown = [];
@@ -3962,13 +3962,13 @@ final class Boardgame implements \JsonSerializable
             $kind = is_array($entry) ? ($entry['kind'] ?? null) : null;
             $seat = is_array($entry) ? ($entry['seat'] ?? null) : null;
             if (!in_array($kind, ['reveal', 'banish'], true) || !is_int($seat) || $seat < 0 || $seat >= $seats) {
-                throw new \InvalidArgumentException(sprintf('Rule 424.1: "%s" is not something a step shows.', json_encode($entry)));
+                throw new \InvalidArgumentException(sprintf('Rule 425.1: "%s" is not something a step shows.', json_encode($entry)));
             }
 
             $cards = [];
             foreach (is_array($entry['cards'] ?? null) ? $entry['cards'] : [] as $card) {
                 if (!is_array($card) || !is_string($card['instanceId'] ?? null) || !is_string($card['cardId'] ?? null)) {
-                    throw new \InvalidArgumentException(sprintf('Rule 424.1: "%s" does not name a card.', json_encode($card)));
+                    throw new \InvalidArgumentException(sprintf('Rule 425.1: "%s" does not name a card.', json_encode($card)));
                 }
                 $cards[] = ['instanceId' => $card['instanceId'], 'cardId' => $card['cardId']];
             }

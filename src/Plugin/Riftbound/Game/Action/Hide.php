@@ -136,8 +136,8 @@ final readonly class Hide
             // L'offre n'énumère un `hide:` que si le coût est payable (une offre doit être vraie),
             // donc y arriver quand même est un contournement de la liste.
             throw new TurnRuleViolationException(
-                'Rule 444.1: the Rune Pool does not hold the cost of hiding this card.',
-                '444.1',
+                'Rule 445.1: the Rune Pool does not hold the cost of hiding this card.',
+                '445.1',
                 RefusalCode::CostNotPayable,
             );
         }
@@ -201,10 +201,10 @@ final readonly class Hide
         }
 
         throw new TurnRuleViolationException(sprintf(
-            'Rule 421.2.a: card "%s" is neither in seat %d\'s hand nor in their Champion Zone.',
+            'Rule 422.2.a: card "%s" is neither in seat %d\'s hand nor in their Champion Zone.',
             $instanceId,
             $seatIndex,
-        ), '421.2.a', RefusalCode::NotInHand);
+        ), '422.2.a', RefusalCode::NotInHand);
     }
 
     /**

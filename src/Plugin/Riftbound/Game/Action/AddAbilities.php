@@ -147,8 +147,8 @@ final class AddAbilities
 
         if ($card->isExhausted()) {
             throw new TurnRuleViolationException(
-                'Rule 415.1: this card is already exhausted, so an exhaust cost cannot be paid with it.',
-                '415.1',
+                'Rule 416.1: this card is already exhausted, so an exhaust cost cannot be paid with it.',
+                '416.1',
                 RefusalCode::CardAlreadyExhausted,
             );
         }
@@ -181,16 +181,16 @@ final class AddAbilities
 
         if ($card->isExhausted()) {
             throw new TurnRuleViolationException(
-                'Rule 415.1: this card is already exhausted, so an exhaust cost cannot be paid with it.',
-                '415.1',
+                'Rule 416.1: this card is already exhausted, so an exhaust cost cannot be paid with it.',
+                '416.1',
                 RefusalCode::CardAlreadyExhausted,
             );
         }
 
         if ($amount < 1 || $player->energy() < $amount) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 204.3.b: %d Energy cannot be paid from a pool of %d.', $amount, $player->energy()),
-                '204.3.b',
+                sprintf('Rule 204.3.a: %d Energy cannot be paid from a pool of %d.', $amount, $player->energy()),
+                '204.3.a',
                 RefusalCode::CostNotPayable,
             );
         }
@@ -221,15 +221,15 @@ final class AddAbilities
         if (!$rune->isExhausted()) {
             throw new TurnRuleViolationException(
                 'This card is already readied.',
-                '415.1',
+                '416.1',
                 RefusalCode::CardAlreadyReadied,
             );
         }
 
         if (!$this->takeBackResources($game, $seatIndex, $adds)) {
             throw new TurnRuleViolationException(
-                'Rule 429.1: what this card added has been spent, so exhausting it cannot be undone.',
-                '429.1',
+                'Rule 430.1: what this card added has been spent, so exhausting it cannot be undone.',
+                '430.1',
                 RefusalCode::AddedResourcesSpent,
             );
         }
@@ -309,8 +309,8 @@ final class AddAbilities
     {
         if (!$game->isFloatingRune($seatIndex, $instanceId)) {
             throw new TurnRuleViolationException(
-                'Rule 416.1: only a rune Recycled this Main Phase can be taken back.',
-                '416.1',
+                'Rule 417.1: only a rune Recycled this Main Phase can be taken back.',
+                '417.1',
                 RefusalCode::RuneNotFloating,
             );
         }
@@ -325,7 +325,7 @@ final class AddAbilities
 
             throw new TurnRuleViolationException(
                 'This rune is no longer where it was Recycled to.',
-                '416.1.b',
+                '417.1.b',
                 RefusalCode::RecycledRuneMoved,
             );
         }
