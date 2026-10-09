@@ -323,3 +323,15 @@ lie « *another* » à la cible du `counter` (`excludes` → `excluded_designati
 avant le `conditional` (`RiftboundEffectCompiler` `#la-designation-de-lexclu`) et `EventOccurredThisTurn`
 (`#un-autre-que-le-designe`) écarte le fait de l'objet désigné, par instance, en ne comptant que les faits d'un siège
 adverse. Mesure : [task-205](../../../../../docs/tasks/task-205-les-faits-du-tour-que-la-grammaire-perd.md#mesures).
+
+<a id="mighty-ou-quil-soit"></a>
+**« *REVEAL THE TOP CARD … IF IT'S [MIGHTY], DRAW IT. OTHERWISE, RECYCLE IT* » LIT MIGHTY HORS DU BOARD** (707, 708, 711,
+424.1.a.2, task-212 — `Raving Witness`) : la carte révélée est relue au dessus du deck, sa Might imprimée comparée à 5,
+et ce qui n'est pas une unité n'est pas Mighty (`SubjectIsMighty` `#mighty-ou-quil-soit`). Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
+
+<a id="une-branche-a-la-place"></a>
+**« *IF IT'S YOUR TURN AND YOU PLAYED THIS FROM FACE DOWN, PLAY THREE READY GOLD GEAR TOKENS INSTEAD* » GARDE DEUX
+BRANCHES** (359.3.e, 304, 811, 419.1.a, task-212 — `The Waters' Wage`) : une condition qui ne lit que le Turn Player et
+l'origine de l'item qui résout (`ItemWasPlayedFromFacedown` `#joue-depuis-la-face-cachee`) ne change pas pendant la
+résolution, donc le pas d'avant est gardé par sa négation et la branche par elle (`RiftboundEffectCompiler`
+`#une-branche-a-la-place`). « *if it's not your turn* » est un `not` (`Momentary Companion`). Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).

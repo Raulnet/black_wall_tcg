@@ -347,3 +347,9 @@ coût IMPRIMÉ de la carte, 206), l'alternative `ability_activated` (le coût de
 jamais le total payé (356.4). La base voyage de l'activation au fait (`EventFact::BaseEnergyCost`, schéma 1.91,
 [ADR 0131](../../../../../docs/adr/0131-schema-1-91-le-cout-de-base-d-une-capacite-activee.md)) et le détecteur la lit
 (`RiftboundTriggerDetector` `#le-cout-de-base-dune-capacite`). Mesure : [task-205](../../../../../docs/tasks/task-205-les-faits-du-tour-que-la-grammaire-perd.md#mesures).
+
+<a id="au-dessus-de-chaque-autre"></a>
+**« *WHEN YOU PLAY A UNIT WITH MIGHT GREATER THAN EACH OTHER UNIT ON THE BOARD* » LIT UNE MARGE DE MIGHT** (710, 383.2.c,
+task-212 — `Titanic Shrine`) : la Might courante de l'unité jouée contre la plus haute des autres unités du Board, à la
+détection (`TriggerListener` `#au-dessus-de-chaque-autre`, `RiftboundTriggerDetector` `#la-marge`). « *a card with
+Energy cost [7] or more* » (`Meticulous Restorationist`) est le seuil de coût imprimé que le filtre lisait déjà. Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).

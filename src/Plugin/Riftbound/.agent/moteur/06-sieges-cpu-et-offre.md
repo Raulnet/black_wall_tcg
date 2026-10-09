@@ -106,3 +106,9 @@ les deux camps quand la population ne nomme qu'un lieu, « *Units here have "…
 **« *EACH PLAYER DISCARDS 1* » EST DÉSIGNÉ PAR CHAQUE SIÈGE DANS SA MAIN** (422.1.a, 411.1, 303.2.a, task-198 — `Minah
 Swiftfoot`). L'arrêt de « *Each player kills one of their units* » posé sur la main (`EachSeatDesignation`
 `#une-main-gardee`), question masquée à l'autre siège ; les cartes désignées sont défaussées ensemble. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
+
+<a id="toi-et-ce-joueur"></a>
+**« *CHOOSE AN OPPONENT. YOU AND THAT PLAYER EACH DRAW 1* » EST DEUX PAS, LE SECOND ACCOMPLI PAR LE JOUEUR CHOISI** (411.1,
+413, 355.9.a, task-212 — `Suave Negotiator`) : la grammaire écrit deux `draw`, l'acteur du second lié au `choose` de
+joueur de la séquence (CardAst 2.181) ; `source: {role: controller}` est lu pour tout effet qu'un siège accomplit.
+Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).

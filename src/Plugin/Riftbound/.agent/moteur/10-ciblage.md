@@ -519,3 +519,18 @@ l'étape des choix (`RiftboundEffectCompiler` `#une-suite-sous-le-tour`). Mesure
 170.11.a, 439.2.c, task-210 — `Rally for War`) : « *occupied* » est le `containsFilter` d'une unité, « *enemy* » le
 contrôle du lieu (`LocationFilter`), et « *there* » la table figée du rang qui a désigné (`CreatedToken`
 `#au-battlefield-designe`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
+
+<a id="qui-a-bouge-ce-tour"></a>
+**« *MOVE AN ENEMY UNIT THAT MOVED THIS TURN* » DÉSIGNE PARMI LES UNITÉS QUE LE REGISTRE DU TOUR A VU BOUGER** (420.1,
+task-212 — `Siren's Song`) : `has_moved_this_turn` (CardAst 2.181) est le prédicat de source « *if I moved this turn* »
+posé sur chaque candidate (`TargetRequirement` `#qui-a-bouge-ce-tour`). Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
+
+<a id="dans-les-bases"></a>
+**« *DEAL 3 TO ALL UNITS IN BASES* » ATTEINT LA BASE DE CHAQUE JOUEUR** (417.1, 107.1, 355.10.d, task-212 — `Avalanche`) :
+le pluriel sans déterminant est le `allLocations` de « *at battlefields* », zone `base`. Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
+
+<a id="la-designation-dun-you-may-garde"></a>
+**« *IF THERE ARE 4 OR MORE UNITS THERE, YOU MAY RETURN AN ENEMY UNIT THERE* » DÉSIGNE À L'ÉTAPE 2 ET DEMANDE À LA
+RÉSOLUTION** (355.5, 383.3.a.3, 359.3.e.6, 056.2, task-212 — `Bedeviling Stranger`) : la cible de l'action gardée est
+hissée avant le `conditional` (`RiftboundEffectCompiler` `#la-designation-dun-you-may-garde`), le « *you may* » ne se pose
+que si la condition tient. Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).

@@ -285,3 +285,14 @@ else`), une suite obligatoire aussi (`cost_gated:sequence:else`). Mesure : [task
 task-211 — `Riven, Broken Blade`) : le coût d'une instruction se paie à la résolution pour obtenir l'effet, sans
 question ; une suite plate étourdirait même sans buff. Sans buff à dépenser, rien n'est payé et le mode est inerte
 (`CostGatedInstruction` `#ma-propre-amelioration`, `RiftboundEffectCompiler` `#ma-propre-amelioration`). Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).
+
+<a id="exhaust-me"></a>
+**« *WHEN YOU PLAY A UNIT …, EXHAUST ME TO DRAW 1* » EST UN COÛT DE BASE PAYÉ À LA FINALISATION** (204.3.a, 383.3.b,
+383.3.b.1, 414.1.c, task-212 — `Titanic Shrine`) : en tête de l'effet d'une déclenchée, le coût d'une instruction est
+son coût de base ; la source s'épuise sans question (`PlayCard` `#epuiser-la-source`), et une source déjà épuisée ne paie
+rien — la capacité est retirée (`chain:base_cost_unpaid`). Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
+
+<a id="payer-est-deja-un-choix"></a>
+**« *PAY [CHAOS] TO DRAW 1* » EST UNE QUESTION, JAMAIS UN COÛT IMPOSÉ** (444.2, 204.3.b, 383.3.a.3, task-212 — `Reckless
+Innovator`) : la 444.2 laisse le joueur ne pas payer, l'instruction étant alors ignorée ; la porte est celle d'un
+« *you may pay X to* » (`RiftboundEffectCompiler` `#payer-est-deja-un-choix`). Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).

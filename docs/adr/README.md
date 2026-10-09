@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**139 ADR.**
+**140 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -145,3 +145,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0136](0136-schema-1-94-la-creation-remplacee-et-l-identite-d-un-retarde.md) | 2026-10-09 | acceptée | Schéma 1.94 — la création remplacée et l'identité d'un retardé |
 | [0137](0137-schema-1-95-jouer-depuis-le-bannissement-et-la-question-a-l-entree.md) | 2026-10-09 | acceptée | Schéma 1.95 — jouer depuis le Bannissement, et la question à l'entrée |
 | [0138](0138-schema-1-96-l-epuisement-crie-et-la-retardee-a-n-occurrences.md) | 2026-10-09 | acceptée | Schéma 1.96 — l'épuisement crié, et la retardée à N occurrences |
+| [0139](0139-cardast-2-181-deux-faits-nommes-et-trois-lectures-du-cout-dans-l-instruction.md) | 2026-10-09 | acceptée | CardAst 2.181 — deux faits nommés, et trois lectures du coût dans l'instruction |

@@ -370,3 +370,9 @@ carte dont on paie le coût (nommée par l'offre, ou la carte de l'item), au seu
 (`useRestriction`, `optional`, CardAst 2.180), et `CostModifierShape` `#une-remise-offerte` la refuse
 (`static:cost_modifier:optional`) plutôt que de l'appliquer à chaque gear et sans choix. Ce qui la rouvrirait : une
 seconde forme de l'offre au prix remisé, l'usage noté au registre du tour, un aveu CPU qui choisisse la forme. Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).
+
+<a id="pose-a-un-battlefield"></a>
+**« *THIS COSTS [2] LESS IF YOU'VE PLAYED A UNIT OR GEAR TO A BATTLEFIELD THIS TURN* » LIT LE LIEU DE POSE AU REGISTRE**
+(356.4.a, 355.2, 383.1.b, task-212 — `Hold 'Em`) : le `card_played` d'un permanent note où il a été posé
+(`EventFact::At`), et la remise de la carte le relit (`EventOccurredConditionShape` `#pose-a-un-battlefield`) — jamais
+le plateau, où l'objet a pu bouger. Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
