@@ -1017,6 +1017,24 @@ enum GameEvent: string
     case UnitReadied = 'unit_readied';
 
     /**
+     * 414 — un Game Object du Board est **épuisé** (task-211, schéma d'état 1.96).
+     *
+     * ```
+     * 414.1. Exhausting is an action that marks a non-spell Game Object on the board as "spent."
+     * 414.2. "Exhausted" is a state for Game Objects on the board that other game effects and rules
+     *        can reference.
+     * ```
+     *
+     * Le jumeau d'`unit_readied`, par le même point de passage
+     * ({@see \App\Plugin\Riftbound\Game\Action\Exhaust} `#le-jumeau-de-ready`) : crié sur la seule
+     * transition (414.1.c), un cri par objet, la SOURCE est l'objet épuisé et le siège son contrôleur —
+     * ce qui laisse « *when I become exhausted* » (`self`) et « *when another friendly unit becomes
+     * exhausted* » (`filtered`) entendre le même cri, chacun par son bout. **Un `[Add]` ne le crie PAS**
+     * (`Exhaust` `#pas-un-add`) : son paiement peut être défait (444.2.a), la stance de `#pas-un-add`.
+     */
+    case UnitExhausted = 'unit_exhausted';
+
+    /**
      * 355.8 — un Game Object est **choisi** comme cible d'un sort ou d'une capacité.
      *
      * ```
@@ -1356,6 +1374,7 @@ enum GameEvent: string
             self::EndingStepStarted => '317.1',
             self::MainPhaseStarted => '316.4',
             self::UnitReadied => '415',
+            self::UnitExhausted => '414',
             self::Chosen => '355.8',
             self::Recycle => '416',
             self::Draw => '413',

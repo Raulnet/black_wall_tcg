@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Disempower;
 use App\Plugin\Riftbound\Game\Action\Draw;
+use App\Plugin\Riftbound\Game\Action\Exhaust;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\LeaveChain;
 use App\Plugin\Riftbound\Game\Action\PlaceInZone;
@@ -2905,7 +2906,8 @@ final readonly class PlayCard
 
         // 357.2 / 355.10.c (task-191) — `ChainItem` `#lobjet-du-cout`.
         $game->chain()->oldestPending()?->recordPaidDesignation($instanceId);
-        $card->setExhausted(true);
+        // 414.3.a / 414.4 (task-211) — un coût d'Exhaust, crié par le point de passage (`Exhaust`).
+        Exhaust::apply($game, $card);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
         $game->answerSuspendedResolution();
 
@@ -6446,7 +6448,8 @@ final readonly class PlayCard
 
         foreach ($costs as $cost) {
             match ($cost) {
-                ActivationCost::Exhaust => $source->setExhausted(true),
+                // 414.3.a (task-211) — `Resplendent Rostrum` : son propre coût fait partir « *when I become exhausted* ».
+                ActivationCost::Exhaust => Exhaust::apply($game, $source),
                 ActivationCost::SpendBuff => $this->buff->spend($game, $seatIndex, $source),
                 ActivationCost::Kill => $this->kill->byInstruction($game, $source),
                 // 427.2 (task-170) — « *Banish this* » : la source part au Bannissement de son

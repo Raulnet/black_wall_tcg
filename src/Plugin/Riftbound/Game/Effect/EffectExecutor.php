@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Action\DepartureNote;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Disempower;
 use App\Plugin\Riftbound\Game\Action\Empower;
+use App\Plugin\Riftbound\Game\Action\Exhaust;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Ready;
@@ -856,7 +857,7 @@ final readonly class EffectExecutor
         // 427.1 / 419.1.a (task-210) — le dessus du Main Deck banni, et la permission de le jouer depuis le
         // Bannissement ({@see BanishFromDeckTopInstruction} `#pourquoi`).
         if ($step->effect instanceof BanishFromDeckTopInstruction) {
-            $this->banishFromDeckTop($game, $seatIndex, $step->effect, $sourceInstanceId);
+            $this->banishFromDeckTop($game, $seatIndex, $step->effect, $sourceInstanceId, $index);
 
             return;
         }
@@ -990,7 +991,10 @@ final readonly class EffectExecutor
                 $seatIndex,
                 $step->derivedAmount,
                 $sourceInstanceId,
-                $this->conditionSubject($step->derivedAmount, $targets, $sourceInstanceId),
+                // `DerivedAmount` `#lobjet-du-fait` (task-211) — l'objet que le fait nommait, porté par l'identité.
+                $step->derivedAmount->readsEventObject
+                    ? $identity->instanceId
+                    : $this->conditionSubject($step->derivedAmount, $targets, $sourceInstanceId),
                 $facts,
                 $targets,
             );
@@ -1395,6 +1399,8 @@ final readonly class EffectExecutor
             $instruction->bound ? $boundTo : null,
             $appliesTo,
             $notedLocation,
+            // 390.2 (task-211) — `DelayedInstruction` `#n-fois` : le compte devient ce qu'il reste.
+            $instruction->times,
         );
     }
 
@@ -2868,7 +2874,7 @@ final readonly class EffectExecutor
         // référents, et c'est la recette qui dit lequel ({@see DerivedAmount}
         // `#la-might-de-celui-qui-frappe`). Le sujet est déjà résolu en instance par
         // `conditionSubject()`, qui lit le rang dans la table figée de la 355.15.
-        $referent = $derived->readsItsSubject() ? $subject : $sourceInstanceId;
+        $referent = $derived->readsItsSubject() || $derived->readsEventObject ? $subject : $sourceInstanceId;
 
         // 359.3.f.2.a — un objet qui a quitté le Board n'a plus de Might à rendre, et la règle fait
         // alors ignorer l'instruction plutôt que d'infliger un nombre inventé. C'est ce qui rend
@@ -2927,6 +2933,12 @@ final readonly class EffectExecutor
         ModifierInstruction $instruction,
         CardInstance $target,
     ): int {
+        if ($step->derivedAmount?->readsModifiedObject === true && $step->derivedAmount->keywordValue !== null) {
+            // 432.1 / 814.2 (task-211) — la valeur SOMMÉE du mot-clef de la cible (`DerivedAmount` `#la-valeur-doublee`),
+            // `0` quand elle ne le porte pas : doubler zéro pose zéro, et le fait a eu lieu.
+            return $this->might->keywordValueOf($game, $target, $step->derivedAmount->keywordValue);
+        }
+
         if ($step->derivedAmount?->readsModifiedObject === true) {
             return max(0, $this->might->of($game, $target) ?? 0);
         }
@@ -2948,7 +2960,16 @@ final readonly class EffectExecutor
      */
     private function setExhausted(Boardgame $game, EffectStep $step, ?string $chosen, bool $exhausted): void
     {
-        $this->onBoard($game, $step, $chosen)?->setExhausted($exhausted);
+        $card = $this->onBoard($game, $step, $chosen);
+
+        if ($card !== null && $exhausted) {
+            // 414 (task-211) — l'instruction `exhaust` d'une carte crie par le point de passage ({@see Exhaust}).
+            Exhaust::apply($game, $card);
+
+            return;
+        }
+
+        $card?->setExhausted($exhausted);
     }
 
     /**
@@ -4831,6 +4852,7 @@ final readonly class EffectExecutor
         int $seatIndex,
         BanishFromDeckTopInstruction $instruction,
         ?string $sourceInstanceId,
+        int $index = 0,
     ): void {
         $top = array_slice(array_reverse($game->player($seatIndex)->mainDeck->cards()), 0, $instruction->count);
 
@@ -4841,6 +4863,19 @@ final readonly class EffectExecutor
                 // `moveTo()` vient d'effacer le champ : il s'écrit APRÈS le passage au Bannissement.
                 $card->permitPlayFromBanishment($seatIndex);
             }
+        }
+
+        // <a id="le-rang-retient-la-bannie"></a>
+        // 419.1.a / 383.3.a.3 (task-211) — « *Banish the top card of your Main Deck. You may play IT, ignoring its
+        // Energy cost* » (`Clocktower Guardian`) : la carte bannie n'est connue qu'ICI, et le pas suivant la nomme.
+        // Le rang la RETIENT sur l'item qui résout, comme la prise d'un lot (`PlayCard` `#bannir-dans-le-lot`) :
+        // `cardToPlay()` la lit alors dans la table de la 355.15 sans qu'un champ de plus soit stocké. Une seule
+        // carte est retenue — « *it* » n'en nomme qu'une ; un deck vide ne retient rien, et le jeu est ignoré.
+        $item = $game->topChainItem();
+        $key = ChainItem::TARGET_CHOICE_PREFIX . ':' . $index;
+
+        if (count($top) === 1 && $item !== null && $item->choice($key) === null) {
+            $item->choose($key, $top[0]->instanceId);
         }
     }
 

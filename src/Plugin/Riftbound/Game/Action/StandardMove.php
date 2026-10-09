@@ -372,7 +372,8 @@ final class StandardMove
         // 144.2 — le Coût, payé avant le déplacement comme tout coût (444). **C'est la SEULE ligne
         // que `byInstruction()` ne partage pas** : la 420.3.a en fait le coût du geste
         // DISCRÉTIONNAIRE, et un Move causé par un effet (420.2.a, 449) n'en a aucun.
-        $unit->setExhausted(true);
+        // 414.3.a (task-211) — un coût d'Exhaust, crié par le point de passage ({@see Exhaust}).
+        Exhaust::apply($game, $unit);
 
         return $this->complete($game, $seatIndex, $unit, $destination);
     }

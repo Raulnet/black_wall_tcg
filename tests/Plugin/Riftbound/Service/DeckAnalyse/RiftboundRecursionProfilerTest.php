@@ -639,7 +639,9 @@ final class RiftboundRecursionProfilerTest extends TestCase
         // `Pendulum Blade`, `Hand Hammer` —, donc ce compte est celui du LECTEUR et pas celui de
         // l'artefact. La cécité est nommée dans `limits.md#determiner-self` et hors périmètre.
         // **105 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
-        self::assertCount(105, $bearers['self'], 'Les vrais `role: self` — inchangés par la task-34.');
+        // **107 depuis la task-211 : les deux `Riven, Deserter` (« *When another friendly unit becomes exhausted, give me
+        // +1 [M] this turn* ») se lisent.**
+        self::assertCount(107, $bearers['self'], 'Les vrais `role: self` — inchangés par la task-34.');
         self::assertCount(
             15,
             array_intersect($references, $bearers['target']),

@@ -290,6 +290,20 @@ final readonly class FriendlyGrant
          * `null` : la population n'en exige aucun.
          */
         public ?GrantableKeyword $keyword = null,
+        /**
+         * <a id="les-gear"></a>
+         * **133.4.a.2 / 809.3 — « *Your GEAR have [Deflect]* »** (`Watchful Curator`, task-211) : la population
+         * est bornée aux GEAR, le second type de permanent (133.4.a.2) — le pendant de `$unitsOnly` (141.1).
+         * ```
+         * 133.4.a.2. Unit and Gear are permanent types.
+         * 809.3.     Deflect, and whether or not a Game Object has Deflect, is a characteristic of the permanent …
+         * ```
+         * Lu dans la collecte du résolveur ({@see LayersResolver} `#chaque-ami`) contre le type IMPRIMÉ
+         * (`PrintedCharacteristics::cardTypesOf()`) : un gear n'a pas de Might, donc le seul accord qui le
+         * touche est un mot-clef de la couche Ability (477.2), et la compilation refuse une hausse de Might
+         * posée sur cette population. Rien n'est stocké, aucun schéma ne monte.
+         */
+        public bool $gearOnly = false,
     ) {
     }
 
@@ -312,6 +326,7 @@ final readonly class FriendlyGrant
             true,
             $this->anySide,
             $this->keyword,
+            $this->gearOnly,
         );
     }
 
@@ -340,6 +355,7 @@ final readonly class FriendlyGrant
             $this->whileSourceMighty,
             $this->anySide,
             $this->keyword,
+            $this->gearOnly,
         );
     }
 
@@ -362,6 +378,7 @@ final readonly class FriendlyGrant
             $this->whileSourceMighty,
             $this->anySide,
             $this->keyword,
+            $this->gearOnly,
         );
     }
 }

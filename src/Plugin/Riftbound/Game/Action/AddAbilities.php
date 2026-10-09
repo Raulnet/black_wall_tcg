@@ -153,6 +153,9 @@ final class AddAbilities
             );
         }
 
+        // 414.3.a / 444.2.a (task-211) — le coût d'un `[Add]` est un Exhaust, et il ne CRIE PAS : le paiement qu'il sert
+        // peut être défait (`#undo`), et un fait que la règle reprend ne doit rien faire partir — la stance de
+        // `GameEvent::AbilityActivated` `#pas-un-add` ({@see Exhaust} `#pas-un-add`).
         $card->setExhausted(true);
         $this->add($game, $seatIndex, $adds);
         // 319.7 — the status of a Game Object just changed (415). See `#menage`.
@@ -192,6 +195,7 @@ final class AddAbilities
             );
         }
 
+        // `Exhaust` `#pas-un-add` — même geste, même silence.
         $card->setExhausted(true);
         $player->setEnergy($player->energy() - $amount);
         $this->add($game, $seatIndex, new AddAbility($unit->resource, $unit->domain, $amount));

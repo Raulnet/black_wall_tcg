@@ -856,6 +856,28 @@
             "description": "A Game Object is marked Ready (rule 415). Distinct from the existing 'ready' EffectDictionary action - this is the triggerable event side. Added: found via corpus card Pirate's Haven: 'When you ready a friendly unit, give it +1 Might this turn.'"
         },
         {
+            "id": "unit_exhausted",
+            "name": "Exhaust",
+            "type": "OTHER",
+            "rawType": null,
+            "aliases": [
+                "become exhausted",
+                "becomes exhausted"
+            ],
+            "triggerable": true,
+            "parameters": [
+                {
+                    "name": "object",
+                    "type": "game_object",
+                    "required": true
+                }
+            ],
+            "conditions": [
+                "fires only when Exhausting actually changes state (an already-Exhausted object is not Exhausted again, rule 414.1.b / 414.1.c)"
+            ],
+            "description": "A Game Object on the board is marked Exhausted (rule 414.1) - by a cost (an activated ability's, a Standard Move's, rule 414.3.a) or by an effect. Rule 414.2 makes Exhausted a state other effects reference. The exact sibling of 'unit_readied'. Added (schema 2.180, task-211): Riven, Broken Blade and Resplendent Rostrum, 'When I become exhausted, ...'."
+        },
+        {
             "id": "card_hidden",
             "name": "Hide",
             "type": "ZONE",

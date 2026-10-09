@@ -362,7 +362,8 @@ final class ActionEffectParser
         // _unparsedContext, zero diagnostics, which is how 7 nodes across
         // Last Stand, Vi and Fiora went unnoticed.
         if ($effectId === 'double') {
-            $possessed = $this->matchPossessedAttribute($canonicalWords, $words, $pos);
+            $possessed = $this->matchPossessedAttribute($canonicalWords, $words, $pos)
+                ?? $this->matchKeywordValueOf($canonicalWords, $words, $pos);
             if ($possessed !== null) {
                 $target = $possessed['target'];
                 $attribute = $possessed['attribute'];
@@ -2853,7 +2854,18 @@ final class ActionEffectParser
             $possessiveRef['its'] = ['role' => 'target_binding', 'targetBindingId' => null];
         }
         $stat = $canonicalWords[$pos + 3] ?? null;
+        $statWords = 1;
         $stats = ['might', 'xp', 'hand_size', 'energy_cost', 'power_cost'];
+
+        // "Deal damage equal to its ENERGY COST to a unit at a battlefield" (Improvised Projectile
+        // rad-056-167, task-211) - "Energy cost" is two tokens, a Resource and the plain word "cost",
+        // folded onto the single stat name `stat_ref` uses everywhere else, exactly as
+        // ModifierGrantParser::matchEqualToPossessedStat() folds it. Rule 206: an effect that reads a
+        // card's cost uses its PRINTED cost.
+        if (in_array($stat, ['energy', 'power'], true) && ($canonicalWords[$pos + 4] ?? null) === 'cost') {
+            $stat .= '_cost';
+            $statWords = 2;
+        }
 
         if (isset($possessiveRef[$possessive ?? '']) && in_array($stat, $stats, true)) {
             return [
@@ -2862,7 +2874,7 @@ final class ActionEffectParser
                     'of' => TargetNodeFactory::forReference($possessiveRef[$possessive]),
                     'aggregation' => null,
                 ],
-                'pos' => $pos + 4,
+                'pos' => $pos + 3 + $statWords,
             ];
         }
 
@@ -2891,6 +2903,50 @@ final class ActionEffectParser
         }
 
         return null;
+    }
+
+    /**
+     * The keywords whose X is a numeric attribute of the object that has them: the Assault Value
+     * (807.1.b.2), the Deflect Value (809.1.b.2), the Shield Value (814.1.b.2) and the Hunt Value
+     * (823.1.c.3). Every other keyword of the dictionary is redundant or valueless, so "double the
+     * [Tank] of …" would name nothing rule 432.1 could increase.
+     */
+    private const VALUED_KEYWORDS = ['assault', 'deflect', 'shield', 'hunt'];
+
+    /**
+     * `the [KEYWORD] of <TARGET>` — "double THE [SHIELD] OF a unit you control here this turn"
+     * (K'Sante, Dauntless rad-045-167/rad-045a-167, task-211).
+     *
+     * Rule 432.1 doubles "a numeric attribute", and a valued keyword's X is one: rules 807.1.b.2,
+     * 809.1.b.2 and 814.1.b.2 name it the Assault/Deflect/Shield Value, and 807.2/809.2/814.2 sum
+     * every instance into a single value - which is what is doubled. The OF-genitive is the spelling
+     * Switcheroo's "swap the Might of" already reads; the keyword, a capitalised word the Lexer does
+     * not know, is recognised through the closed keyword dictionary like "equal to my [Assault]".
+     * The attribute recorded is the keyword id itself (schema 2.180), never a stat it would be confused
+     * with.
+     *
+     * @param list<string>       $canonicalWords
+     * @param list<LexicalToken> $words
+     *
+     * @return array{target: array<string, mixed>, attribute: string, pos: int}|null
+     */
+    private function matchKeywordValueOf(array $canonicalWords, array $words, int $pos): ?array
+    {
+        $keyword = mb_strtolower((string) ($words[$pos + 1]->raw ?? ''));
+
+        if (($canonicalWords[$pos] ?? null) !== 'the' || ($canonicalWords[$pos + 2] ?? null) !== 'of'
+            || !in_array($keyword, self::VALUED_KEYWORDS, true) || !$this->keywordLookup->isKnownKeywordId($keyword)
+        ) {
+            return null;
+        }
+
+        $match = $this->targetParser->parse(array_slice($canonicalWords, $pos + 3));
+
+        if ($match === null) {
+            return null;
+        }
+
+        return ['target' => $match['target'], 'attribute' => $keyword, 'pos' => $pos + 3 + $match['consumed']];
     }
 
     /**

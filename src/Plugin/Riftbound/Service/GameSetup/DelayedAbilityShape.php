@@ -145,6 +145,11 @@ final class DelayedAbilityShape
         // 390.4 contre 390.2 — la charge utile décide, jamais l'événement (`#passive-ou-declencheur`).
         // Ce qui se LIT est une passive ; tout ce qui doit s'EXÉCUTER part sur la Chain.
         if ($event === self::PASSIVE_EVENT && self::isPassivePayload($applied, $kind)) {
+            // `DelayedInstruction` `#n-fois` — une passive retardée ne compte pas ses lectures. Zéro occupant.
+            if (($node['times'] ?? null) !== null) {
+                throw self::refuse('times:passive');
+            }
+
             // 359.3.e.14 — « *when **it** dies* » lie l'entrée à un objet désigné. Une passive
             // retardée décrit une population (355.9.b) et n'en lie aucun ; le lire ici ferait porter
             // la remise ou l'état d'entrée sur une carte qui n'est pas celle qu'on joue.
@@ -378,7 +383,32 @@ final class DelayedAbilityShape
             bound: $bound,
             // 390.5 / 383.4.d.2.b (task-185) — `DelayedInstruction` `#par-un-adversaire`.
             byAnOpponent: ($node['byOpponent'] ?? null) === true,
+            // 390.2 (task-211) — `DelayedInstruction` `#n-fois` : « *the next three times* » (`Fanfare`).
+            times: self::times($node, $quantifier),
         );
+    }
+
+    /**
+     * `DelayedInstruction` `#n-fois` — le nombre de départs d'un « *the next N times* », `null` sans compte. Un
+     * compte sur un autre quantificateur que `first` n'a aucun occupant et garde un refus par son nom.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function times(array $node, DelayedQuantifier $quantifier): ?int
+    {
+        $times = $node['times'] ?? null;
+
+        if ($times === null) {
+            return null;
+        }
+
+        if (!is_int($times) || $times < 2 || $quantifier !== DelayedQuantifier::First) {
+            throw self::refuse('times:'.$quantifier->value);
+        }
+
+        return $times;
     }
 
     /**

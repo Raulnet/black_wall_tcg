@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.179"
+                "2.180"
             ]
         },
         "cardId": {
@@ -201,6 +201,7 @@
                 "chosen",
                 "unit_buffed",
                 "unit_readied",
+                "unit_exhausted",
                 "card_hidden",
                 "buff_spent",
                 "showdown_started",
@@ -2109,6 +2110,21 @@
                     ],
                     "$comment": "Added (schema 2.82) for Vex, Cheerless (sfd-146-221): 'While I'm in combat, friendly spells cost [E]1[Rainbow] less..., and enemy spells cost [E]1[Rainbow] more.' - every CostModifierNode before this card only ever REDUCED a cost (the field name 'reductionPerMatch' assumed it); this is the first corpus evidence of a cost INCREASE. 'decrease' preserves the exact prior meaning for every existing construction site (reductionPerMatch subtracts); 'increase' means reductionPerMatch is ADDED instead. minimumCost is meaningless (and null) when direction='increase' - a floor only makes sense for a shrinking cost."
                 },
+                "useRestriction": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/UseRestrictionNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Schema 2.180 (task-211): 'ONCE EACH TURN, while I'm at a battlefield, you may pay [1][C] less to play a gear.' (Orianna, Mechanical Marvel rad-068-167) - the frequency rule 383.3.e names, said of a passive discount: it applies to at most one matching play each turn. The SAME UseRestrictionNode TriggeredAbilityNode.useRestriction carries for Pyke's 'Once each turn, when ...'. Key omitted when the card states no frequency, which is every other cost modifier."
+                },
+                "optional": {
+                    "const": true,
+                    "$comment": "Schema 2.180 (task-211): 'you MAY pay [1][C] less' (Orianna, Mechanical Marvel) - the discount is offered, not imposed: its controller may play the card at its full cost (rule 356.4.a applies a discount 'by any other card', and the card's own 'you may' leaves the choice to the player). Key omitted when the discount simply applies, which is every other cost modifier."
+                },
                 "linkedCostBinding": {
                     "type": [
                         "string",
@@ -2788,9 +2804,13 @@
                         "energy_cost",
                         "power_cost",
                         "incoming_damage",
+                        "assault",
+                        "deflect",
+                        "shield",
+                        "hunt",
                         null
                     ],
-                    "$comment": "Schema 2.171 (task-193): 'incoming_damage' is what 'Double all damage that would be dealt to it this turn' doubles (Lotus Trap unl-013-219) - a damage Replacement (rules 369.1 / 370.1.b), not an attribute of the object (rule 432.1). Used by 'double' and 'swap_values' (attributeA/attributeB collapse to two ActionEffectNode instances or a dedicated pair - kept as a single 'attribute' plus 'attributeB' below for the swap case)."
+                    "$comment": "Schema 2.180 (task-211): 'assault', 'deflect', 'shield' and 'hunt' are the VALUE of a valued keyword (rules 807.1.b.2, 809.1.b.2, 814.1.b.2, 823.1.c.3) - the numeric attribute 'Double the [Shield] of a unit you control here this turn' doubles (K'Sante, Dauntless rad-045-167, rule 432.1), the summed value of every instance (807.2 / 809.2 / 814.2). Schema 2.171 (task-193): 'incoming_damage' is what 'Double all damage that would be dealt to it this turn' doubles (Lotus Trap unl-013-219) - a damage Replacement (rules 369.1 / 370.1.b), not an attribute of the object (rule 432.1). Used by 'double' and 'swap_values' (attributeA/attributeB collapse to two ActionEffectNode instances or a dedicated pair - kept as a single 'attribute' plus 'attributeB' below for the swap case)."
                 },
                 "attributeB": {
                     "type": [
@@ -3136,6 +3156,11 @@
                         "each"
                     ],
                     "$comment": "'first' (the ORIGINAL 4-card meaning: Ravenborn Tome, Raging Firebrand, Sun Disc, Temporal Portal - all phrased 'The next <filter> you play this turn...') fires once, on the FIRST future object matching 'filter' within 'scope'. 'each' (Confront: 'Units you play this turn enter ready.' - a bare plural subject, no 'the next') instead applies appliedEffect to EVERY future matching object within 'scope', not just the first - a continuous filtered-future effect rather than a one-shot delayed one. Distinguishing wording: 'the next X' -> first; a bare plural type word with no article at all -> each (mirrors the SAME bare-plural-implies-'every' reading TargetPhraseParser already uses for Static subjects like 'Units can't move to base')."
+                },
+                "times": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "$comment": "Schema 2.180 (task-211): 'The NEXT THREE TIMES you play a unit this turn, draw 1.' (Fanfare rad-047-167) - how many future matches a 'first' delayed ability lasts for before it is spent (rule 390.2: a trigger framed in a span of the turn). Key omitted when the card says 'the next' alone, which is every other delayed node: 'first' then means once."
                 },
                 "replacesEvent": {
                     "type": "boolean",

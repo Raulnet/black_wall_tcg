@@ -108,7 +108,41 @@ final readonly class DelayedAbility implements \JsonSerializable
          * morte (392), quand la capacité retardée part. Il voyage jusqu'à l'item sous la même clef de fait.
          */
         public ?string $notedLocation = null,
+        /**
+         * <a id="n-fois"></a>
+         * **390.2 — combien de départs il RESTE à un « *the next N times* »** (task-211, schéma 1.96), `null`
+         * pour toute autre entrée — dont le quantificateur seul dit si elle est encore là.
+         * ```
+         * 390.2. Delayed Triggers are Triggered Abilities that can be recognized by describing a specific time
+         *        of the turn, or by structuring a Triggered Ability with a specific frame of time as a restriction.
+         * ```
+         * « *The next three times you play a unit this turn, draw 1* » (`Fanfare`) part trois fois puis s'épuise ;
+         * la fenêtre du tour la retire sinon (317.2.c). **Stocké parce que rien ne le redérive** : le registre du
+         * tour compte les faits, pas les départs d'une entrée, et deux Fanfare ont chacune leur compte.
+         */
+        public ?int $remaining = null,
     ) {
+    }
+
+    /** `#n-fois` — la même entrée, `$fired` départs plus tard ; `null` quand elle est épuisée. */
+    public function spent(int $fired): ?self
+    {
+        if ($this->remaining === null || $this->remaining - $fired <= 0) {
+            return null;
+        }
+
+        return new self(
+            $this->id,
+            $this->controllerIndex,
+            $this->address,
+            $this->stepIndex,
+            $this->window,
+            $this->quantifier,
+            $this->boundToInstanceId,
+            $this->targetInstanceId,
+            $this->notedLocation,
+            $this->remaining - $fired,
+        );
     }
 
     /** @return array<string, mixed> */
@@ -130,6 +164,8 @@ final readonly class DelayedAbility implements \JsonSerializable
             ...($this->targetInstanceId === null ? [] : ['targetInstanceId' => $this->targetInstanceId]),
             // schéma 1.94 — ABSENTE quand rien n'a été noté (`#le-lieu-note`).
             ...($this->notedLocation === null ? [] : ['notedLocation' => $this->notedLocation]),
+            // schéma 1.96 — ABSENTE hors d'un « *the next N times* » (`#n-fois`).
+            ...($this->remaining === null ? [] : ['remaining' => $this->remaining]),
         ];
     }
 
@@ -169,6 +205,9 @@ final readonly class DelayedAbility implements \JsonSerializable
             // Absente d'un état 1.93, et `null` en est la lecture EXACTE : aucune entrée ne notait de lieu — le
             // compilateur refusait `Iascylla` (`delayed:applied:suspends:move`).
             is_string($data['notedLocation'] ?? null) ? $data['notedLocation'] : null,
+            // Absente d'un état 1.95, et `null` en est la lecture EXACTE : aucune entrée ne comptait ses départs —
+            // le compilateur refusait `Fanfare` (`unresolved`).
+            is_int($data['remaining'] ?? null) ? $data['remaining'] : null,
         );
     }
 }

@@ -1170,6 +1170,11 @@ final readonly class LayersResolver implements UnitMight
             return 0;
         }
 
+        // 133.4.a.2 (task-211) — « *Your gear* » (`FriendlyGrant` `#les-gear`), lu sur le type imprimé.
+        if ($friendly->gearOnly && !in_array('gear', $this->printed->cardTypesOf($card), true)) {
+            return 0;
+        }
+
         // 704 / 185.1 — « *Friendly **buffed** units* » (`FriendlyGrant` `#un-etat`) : un compteur ou
         // une nature de token, stockés sur l'instance — aucune Might n'est lue, donc la 476 tient.
         if ($friendly->state !== null && !$friendly->state->admits($card)) {

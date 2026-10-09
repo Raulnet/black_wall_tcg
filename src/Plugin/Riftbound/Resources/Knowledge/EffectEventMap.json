@@ -135,13 +135,14 @@
         },
         {
             "effectId": "exhaust",
-            "eventId": null,
-            "relation": "none",
+            "eventId": "unit_exhausted",
+            "relation": "produces",
             "rules": [
                 "414.1",
-                "414.1.c"
+                "414.1.c",
+                "414.2"
             ],
-            "condition": "Symétrique exact de Ready (414.1), y compris le « nothing additional happens » sur un objet déjà Exhausted (414.1.c) — mais AUCUN événement du vocabulaire fermé ne le nomme, là où `unit_readied` existe. Asymétrie du dictionnaire, pas du règlement : à rouvrir si une carte du corpus se déclenche sur un Exhaust."
+            "condition": "Symétrique exact de Ready (414.1), y compris le « nothing additional happens » sur un objet déjà Exhausted (414.1.c) : pas de changement d'état, pas d'événement. « Exhausted » est un état que les effets référencent (414.2) — rouvert par la task-211, Riven, Broken Blade et Resplendent Rostrum se déclenchant « When I become exhausted »."
         },
         {
             "effectId": "empower",

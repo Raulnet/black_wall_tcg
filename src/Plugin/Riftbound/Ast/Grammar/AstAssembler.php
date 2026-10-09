@@ -92,7 +92,13 @@ final class AstAssembler
     // vient de poser (liaison fixe `banish_target_1`), à durée `until_next_ending_phase` (317, une fenêtre qui
     // traverse les tours) ; « *It / I can't move this turn* » est le `restrict_permission` `move` de l'objet sujet ;
     // « *You may have me enter ready. If you do, …* » est un Replacement d'entrée `optional` (371.2).
-    private const SCHEMA_VERSION = '2.179';
+    // 2.180 (task-211, ADR 0138) — l'`EventId` `unit_exhausted` (« *When I become / is exhausted* », 414.2) ; la clef
+    // `times` d'un `delayed` (« *The next three times …* », 390.2, `Fanfare`) ; l'`attribute` d'une action peut nommer la
+    // valeur d'un mot-clef à valeur (« *double the [Shield] of …* », 432.1, `K'Sante, Dauntless`) ; un `cost_modifier`
+    // porte `useRestriction` et `optional` (« *Once each turn, … you may pay [1][C] less* », `Orianna`). Le tiret
+    // demi-cadratin est le signe moins (`High Note`), « *Energy cost* » se replie en `energy_cost` derrière « *equal
+    // to its* », et « *have <X>'s base Might become …* » est le `set_trait` de `Dragon Form` (`Piltovan Guidebot`).
+    private const SCHEMA_VERSION = '2.180';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

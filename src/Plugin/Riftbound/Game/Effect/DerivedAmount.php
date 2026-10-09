@@ -241,6 +241,15 @@ final readonly class DerivedAmount
          * l'exécution (`EffectExecutor` `#les-tues-dun-rang`). `null` partout ailleurs.
          */
         public ?int $killedAtStep = null,
+        /**
+         * <a id="lobjet-du-fait"></a>
+         * **206 / 383.4.a — la stat se lit sur l'objet du FAIT déclencheur** (task-211, `Piltovan Guidebot`) :
+         * « *equal to THAT CARD'S Energy cost* », la carte que « *When you play a card* » a jouée. Le coût lu
+         * est l'IMPRIMÉ (206), relu à l'exécution sur l'instance que l'identité de l'item porte
+         * ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#lu-une-fois`). Exclusif de tout autre
+         * sujet : le fait nomme UN objet, et c'est lui.
+         */
+        public bool $readsEventObject = false,
     ) {
         if ($coveredTags !== [] && $population === null) {
             throw new \LogicException('Rule 355.9: a tag coverage is counted over a population.');
@@ -287,9 +296,14 @@ final readonly class DerivedAmount
             throw new \LogicException('Rule 355.9: a counted population reads no designated object.');
         }
 
-        if ($keywordValue !== null && ($subjectStep !== null || $readsSource || $readsModifiedObject)) {
-            // 359.3.f.1 — « *my [Assault]* » : la source, et rien d'autre n'a d'occupant.
+        if ($keywordValue !== null && ($subjectStep !== null || $readsSource || $readsEventObject)) {
+            // 359.3.f.1 — « *my [Assault]* » : la source ; 432.1 (task-211) — ou l'objet DOUBLÉ
+            // (`#la-valeur-doublee`), et rien d'autre n'a d'occupant.
             throw new \LogicException('Rule 807.1.b.2: a keyword value is read on the source of the ability.');
+        }
+
+        if ($readsEventObject && ($stat === null || $subjectStep !== null || $readsSource || $readsModifiedObject)) {
+            throw new \LogicException('Rule 383.4.a: the event object is read for a stat, and it is the only subject.');
         }
 
         if ($playerStat !== null && ($subjectStep !== null || $readsSource || $readsModifiedObject)) {
@@ -301,7 +315,7 @@ final readonly class DerivedAmount
             throw new \LogicException('Rule 359.3.e: a conditional amount carries BOTH numbers the card prints.');
         }
 
-        if ($readsModifiedObject && $stat === null) {
+        if ($readsModifiedObject && $stat === null && $keywordValue === null) {
             // 432.1 — « *that attribute's current value* » : le drapeau n'a de sens que sur la
             // forme qui LIT une caractéristique, et le poser ailleurs ne désignerait rien.
             throw new \LogicException('Rule 432.1: only a stat read can be read on the modified object.');
@@ -371,6 +385,23 @@ final readonly class DerivedAmount
     {
         // 441.1.c.1 (task-200) — « *+2 [M] for EACH time* » : le facteur imprimé, `null` (un) sinon.
         return new self(null, $factor, null, playerStat: $stat);
+    }
+
+    /**
+     * <a id="la-valeur-doublee"></a>
+     * **432.1 / 814.2 — « *double the [Shield] of a unit you control here this turn* »** (`K'Sante, Dauntless`,
+     * task-211) : la valeur SOMMÉE du mot-clef de l'objet MODIFIÉ, lue par cible au moment d'appliquer
+     * (`#la-might-de-lobjet-modifie`) et posée comme un mot-clef accordé de ce montant (432.1.a).
+     */
+    public static function ofModifiedKeywordValue(MightKeyword|AdditionalCostKeyword $keyword): self
+    {
+        return new self(null, null, null, readsModifiedObject: true, keywordValue: $keyword);
+    }
+
+    /** `#lobjet-du-fait` — « *equal to that card's Energy cost* », sur l'objet du fait déclencheur. */
+    public static function ofEventObjectStat(DerivedStat $stat): self
+    {
+        return new self($stat, null, null, readsEventObject: true);
     }
 
     /** 807.1.b.2 / 807.2 — « *equal to my [Assault]* » (`#la-valeur-dun-mot-clef`). */
@@ -485,6 +516,7 @@ final readonly class DerivedAmount
             $this->fact,
             $this->coveredTags,
             $this->killedAtStep === null ? null : $this->killedAtStep + $by,
+            $this->readsEventObject,
         );
     }
 
@@ -501,6 +533,10 @@ final readonly class DerivedAmount
                 return 'stat:' . $this->stat->value . ':bound:' . $this->subjectStep;
             }
 
+            if ($this->readsEventObject) {
+                return 'stat:' . $this->stat->value . ':event_object';
+            }
+
             return 'stat:' . $this->stat->value . ':' . ($this->readsModifiedObject ? 'modified' : 'source');
         }
 
@@ -513,7 +549,7 @@ final readonly class DerivedAmount
         }
 
         if ($this->keywordValue !== null) {
-            return 'keyword_value:' . $this->keywordValue->value;
+            return 'keyword_value:' . $this->keywordValue->value . ($this->readsModifiedObject ? ':modified' : '');
         }
 
         if ($this->condition !== null) {

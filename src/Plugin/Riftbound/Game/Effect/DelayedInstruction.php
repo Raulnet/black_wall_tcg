@@ -251,6 +251,15 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * soit. Posé seulement sur un déclencheur retardé.
          */
         public bool $byAnOpponent = false,
+        /**
+         * <a id="n-fois"></a>
+         * **390.2 — « *The NEXT THREE TIMES you play a unit this turn, draw 1* »** (`Fanfare`, task-211) : le
+         * nombre de faits qu'un déclencheur `first` attend avant d'être épuisé, `null` pour « *the next* »
+         * seul (une fois). Recopié à l'inscription en compte RESTANT sur l'entrée du plateau
+         * ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#n-fois`), décrémenté à chaque départ.
+         * Posé seulement sur un déclencheur retardé `first`.
+         */
+        public ?int $times = null,
     ) {
         if ($waivesEnergyCost && $applies === null) {
             // `#jouer-sans-lenergie` — la permission décrit la carte qu'elle laisse jouer (355.9.b).
@@ -288,6 +297,11 @@ final readonly class DelayedInstruction implements CompiledInstruction
             // retardé fait exception** : la 390.3 NOMME son objet (359.3.e.14), et le décrire
             // remplacerait la mort de n'importe quelle unité amie.
             throw new \LogicException('Rule 390.4: a delayed passive ability describes what it applies to.');
+        }
+
+        if ($times !== null && ($triggered === null || $quantifier !== DelayedQuantifier::First || $times < 2)) {
+            // `#n-fois` — un compte de faits se pose sur un déclencheur « *the next* », et compte au moins deux.
+            throw new \LogicException('Rule 390.2: only a "next N times" delayed trigger counts its occurrences.');
         }
 
         if ($bound && $applies !== null) {
@@ -340,6 +354,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->preventsNextDamage,
             $this->looksAtFacedownCards,
             $this->byAnOpponent,
+            $this->times,
         );
     }
 
@@ -376,6 +391,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             preventsNextDamage: $this->preventsNextDamage,
             looksAtFacedownCards: $this->looksAtFacedownCards,
             byAnOpponent: $this->byAnOpponent,
+            times: $this->times,
         );
     }
 
@@ -408,6 +424,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             preventsNextDamage: $this->preventsNextDamage,
             looksAtFacedownCards: $this->looksAtFacedownCards,
             byAnOpponent: $this->byAnOpponent,
+            times: $this->times,
         );
     }
 

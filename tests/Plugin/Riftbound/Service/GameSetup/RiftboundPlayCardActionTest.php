@@ -60,11 +60,11 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
     private const ADDITIONAL_COST = 'ogn-002-298';
 
     /**
-     * `K'Sante, Dauntless` (Radiance) — un Chosen Champion que le compilateur refuse (`unsupported_effect`) ; `Azir`
-     * jusqu'à la task-165, `Zilean, Time Mage` jusqu'à la task-209 — plus aucun champion des cinq Sets publiés n'est
-     * refusé.
+     * `Kai'Sa, Rebel` (Radiance) — un Chosen Champion que le compilateur refuse (`unsupported_ability` : `[Disarm]`
+     * attend le règlement de Radiance) ; `Azir` jusqu'à la task-165, `Zilean, Time Mage` jusqu'à la task-209,
+     * `K'Sante, Dauntless` jusqu'à la task-211 — plus aucun champion des cinq Sets publiés n'est refusé.
      */
-    private const UNEXECUTABLE_CHAMPION = 'rad-045-167';
+    private const UNEXECUTABLE_CHAMPION = 'rad-063-167';
 
     /**
      * `Crackshot Corsair` — « *When I attack, deal 1 to an enemy unit **here*** » (383.4.e, 359.3.f.1).

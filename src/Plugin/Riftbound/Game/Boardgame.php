@@ -1429,8 +1429,17 @@ final class Boardgame implements \JsonSerializable
      * `Runeblade Anvil`, `Akali, Brash`. Un payload 1.94 se lit « ***aucune carte n'était jouable depuis le
      * Bannissement par l'offre*** », lecture EXACTE : le compilateur refusait `banish:no_target`. La relecture
      * **LÈVE** sur une valeur qui n'est pas un siège.
+     *
+     * **1.96** (task-211, [ADR 0138](../../../../docs/adr/0138-schema-1-96-l-epuisement-crie-et-la-retardee-a-n-occurrences.md)) —
+     * la valeur `unit_exhausted` d'un fait (414.1 / 414.2, le cri d'un objet du Board qui s'épuise, `Exhaust`
+     * `#le-jumeau-de-ready`), que le registre du tour et un déclenchement en attente peuvent désormais porter :
+     * `Riven, Broken Blade`, `Resplendent Rostrum`, `Seraphine, Not Alone` ; et la clef d'entrée retardée
+     * `remaining` (390.2, les départs qui restent à un « *the next N times* », `DelayedAbility` `#n-fois`) :
+     * `Fanfare`. Un payload 1.95 se lit « ***rien ne criait un épuisement, et toute entrée `first` partait une
+     * fois*** », lecture EXACTE : le compilateur refusait `trigger clause: unknown_verb` et `unresolved`. La relecture
+     * **LÈVE** sur un fait inconnu, comme pour toute valeur de `GameEvent`.
      */
-    public const SCHEMA_VERSION = '1.95';
+    public const SCHEMA_VERSION = '1.96';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -2561,6 +2570,8 @@ final class Boardgame implements \JsonSerializable
         ?string $targetInstanceId = null,
         // schéma 1.94 — le lieu que la capacité génératrice a noté ({@see DelayedAbility} `#le-lieu-note`).
         ?string $notedLocation = null,
+        // schéma 1.96 — les départs d'un « *the next N times* » ({@see DelayedAbility} `#n-fois`).
+        ?int $remaining = null,
     ): DelayedAbility {
         $entry = new DelayedAbility(
             sprintf('d:%d', $this->delayedAbilitiesPosted++),
@@ -2572,6 +2583,7 @@ final class Boardgame implements \JsonSerializable
             $boundToInstanceId,
             $targetInstanceId,
             $notedLocation,
+            $remaining,
         );
 
         $this->delayedAbilities[] = $entry;
@@ -2586,6 +2598,25 @@ final class Boardgame implements \JsonSerializable
      * la même entrée dans le même pas (une carte qui entre prête *et* dont le coût était remisé),
      * et faire lever le second ferait d'un ordre d'appel une règle de jeu.
      */
+    /**
+     * **390.2 — l'entrée « *the next N times* » est partie `$fired` fois** ({@see DelayedAbility} `#n-fois`) : son
+     * compte décroît, et elle quitte le plateau à zéro. À sa place dans la liste, pour garder l'ordre de pose.
+     */
+    public function spendDelayedAbility(string $id, int $fired): void
+    {
+        $kept = [];
+
+        foreach ($this->delayedAbilities as $entry) {
+            $entry = $entry->id === $id ? $entry->spent($fired) : $entry;
+
+            if ($entry !== null) {
+                $kept[] = $entry;
+            }
+        }
+
+        $this->delayedAbilities = $kept;
+    }
+
     public function removeDelayedAbility(string $id): void
     {
         $this->delayedAbilities = array_values(array_filter(

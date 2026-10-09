@@ -235,7 +235,10 @@ final readonly class Kill
         (new RunePoolPayment())->spend($player, $cost->resources, $for);
 
         if ($cost->exhaustsSource) {
-            $applicable->source?->setExhausted(true);
+            // 414.3.a (task-211) — un coût d'Exhaust ({@see Exhaust}).
+            if ($applicable->source !== null) {
+                Exhaust::apply($game, $applicable->source);
+            }
         }
 
         return true;
@@ -338,7 +341,7 @@ final readonly class Kill
             ReplacementVerb::Recall => $this->recallTo($game, $object, $step->exhausted),
             // 418 / 143.3 — « *heal it* » sans montant efface les dégâts marqués.
             ReplacementVerb::Heal => $object->healDamage(),
-            ReplacementVerb::Exhaust => $object->setExhausted(true),
+            ReplacementVerb::Exhaust => Exhaust::apply($game, $object),
             // 702.2.b — « *spend its buff* » : le compteur part, et le rendu est jeté (une unité
             // sans compteur ne peut pas en dépenser, ce que la 359.3.e.6 fait ignorer).
             ReplacementVerb::SpendBuff => $object->spendBuff(),
@@ -361,7 +364,7 @@ final readonly class Kill
         }
 
         if ($exhausted) {
-            $card->setExhausted(true);
+            Exhaust::apply($game, $card);
         }
     }
 

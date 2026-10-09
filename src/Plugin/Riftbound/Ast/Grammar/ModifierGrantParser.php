@@ -74,7 +74,7 @@ final class ModifierGrantParser
         $result = [];
         foreach ($tokens as $i => $token) {
             if ($token->type === LexicalTokenType::Punctuation
-                && !($token->raw === '-' && isset($tokens[$i + 1]) && $tokens[$i + 1]->type === LexicalTokenType::Number)
+                && !($token->raw === '-' && isset($tokens[$i + 1]) && self::isSignedAmount($tokens, $i + 1))
             ) {
                 continue;
             }
@@ -82,6 +82,36 @@ final class ModifierGrantParser
         }
 
         return $result;
+    }
+
+    /**
+     * What a '-' sign may stand in front of: a Number ("-2 [M]"), or - since task-211 - the Might
+     * symbol of a grant whose number is what an "equal to" phrase computes ("–[M] this turn equal to
+     * the number of exhausted units you control", High Note rad-048-167). The second form requires
+     * the "equal" that makes it an amount: "give me -[M]" in a list of effects (Sona, Harmonious,
+     * Spirit's Refuge) names a CATEGORY of effect, not a grant, and keeps its sign stripped.
+     *
+     * @param list<LexicalToken> $tokens
+     */
+    private static function isSignedAmount(array $tokens, int $at): bool
+    {
+        if ($tokens[$at]->type === LexicalTokenType::Number) {
+            return true;
+        }
+
+        if ($tokens[$at]->type !== LexicalTokenType::Symbol || $tokens[$at]->canonical !== 'might') {
+            return false;
+        }
+
+        for ($i = $at + 1, $n = count($tokens); $i < $n; $i++) {
+            if ($tokens[$i]->type === LexicalTokenType::Duration) {
+                continue;
+            }
+
+            return $tokens[$i]->type === LexicalTokenType::Operator && $tokens[$i]->canonical === 'equal';
+        }
+
+        return false;
     }
 
     public function __construct(
@@ -700,7 +730,16 @@ final class ModifierGrantParser
         // previously where the compound silently would have gone wrong.
 
         if ($amount === null) {
-            $dynamic = $this->matchEqualToPossessedStat($restWords);
+            // "–[M] this turn EQUAL TO THE NUMBER OF exhausted units you control" (High Note
+            // rad-048-167, task-211) - a grant whose number is a COUNT of a population (rule 414.2:
+            // "Exhausted" is a state effects reference), the counted twin of the possessed stat
+            // below. The CountValueNode is the one "[Assault] equal to the number of …" already
+            // writes (`matchEqualToTheNumberOf()`), read here for a Might grant.
+            $dynamic = $this->matchEqualToPossessedStat($restWords)
+                ?? $this->matchEqualToTheNumberOf(array_values(array_filter(
+                    $rest,
+                    static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+                )), 0);
             if ($dynamic === null) {
                 return null;
             }

@@ -249,9 +249,15 @@ final readonly class CostGatedInstruction implements CompiledInstruction
      * prédicat ne parle pas de ça : il dit qu'un nœud a le droit d'écrire `determiner: self` pour
      * désigner **ce sur quoi il agit** (827.1.b.1). Un `cost_gated` n'agit sur rien.
      */
+    /**
+     * <a id="ma-propre-amelioration"></a>
+     * **204.3.b / 702.2.b — « *SPEND MY BUFF to [Stun] an enemy unit* »** (`Riven, Broken Blade`, task-211) :
+     * la seule porte qui nomme sa propre source — l'unité dont le buff est dépensé est celle qui porte la
+     * capacité (359.3.f.1, « *my* »), jamais une cible. Toute autre porte désigne ou ne nomme rien.
+     */
     public function mayNameItsSource(): bool
     {
-        return false;
+        return $this->designates === ExecutableEffect::SpendBuff && $this->mandatory;
     }
 
     /** `false` — le nombre qu'un `cost_gated` porte est un MONTANT DE COÛT, pas celui d'un effet. */

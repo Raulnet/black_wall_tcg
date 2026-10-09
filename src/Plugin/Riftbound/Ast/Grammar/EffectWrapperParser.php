@@ -368,6 +368,12 @@ final class EffectWrapperParser
         // fixed printed amount). Checked before the cost-gate "to" scan
         // below since the example sentence contains no "to".
         $canonAll = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        $baseMightBecomes = $this->tryParseHaveBaseMightBecome($canonAll, $words);
+        if ($baseMightBecomes !== null) {
+            return $isOptional ? ['kind' => 'optional', 'effect' => $baseMightBecomes] : $baseMightBecomes;
+        }
+
         $reducedByIndex = null;
         for ($i = 0; $i < count($canonAll) - 2; $i++) {
             if ($canonAll[$i] === 'cost' && $canonAll[$i + 1] === 'is' && $canonAll[$i + 2] === 'reduced'
@@ -1971,6 +1977,20 @@ final class EffectWrapperParser
             $quantifier = 'first';
             $cardType = $canon[6];
             $pos = 7;
+        } elseif (($canon[0] ?? null) === 'the' && ($canon[1] ?? null) === 'next'
+            && isset(self::OCCURRENCE_WORDS[$canon[2] ?? '']) && ($canon[3] ?? null) === 'times'
+            && array_slice($canon, 4, 2) === ['you', 'play']
+            && in_array($canon[6] ?? null, ['a', 'an'], true) && isset($canon[7]) && in_array($canon[7], $objectTypeWords, true)
+        ) {
+            // "THE NEXT THREE TIMES you play a unit this turn, draw 1." (Fanfare rad-047-167,
+            // task-211) - the Nami form above, counted: rule 390.2 frames the trigger in the turn, and
+            // the printed number bounds how many times it applies before it is spent. Recorded as
+            // `times` (schema 2.180) on the 'first' quantifier - "the next" still means a FUTURE
+            // match, only the number of matches it lasts for changes.
+            $quantifier = 'first';
+            $times = self::OCCURRENCE_WORDS[$canon[2]];
+            $cardType = $canon[7];
+            $pos = 8;
         } elseif (in_array($canon[0] ?? null, ['the', 'your'], true) && ($canon[1] ?? null) === 'next'
             && isset($canon[2]) && in_array($canon[2], $objectTypeWords, true)
         ) {
@@ -2077,7 +2097,11 @@ final class EffectWrapperParser
             }
             $firstClause = $andIndex !== null ? array_slice($appliedWords, 0, $andIndex) : $appliedWords;
             $firstAction = $this->actionParser->parse($firstClause);
-            if (($firstAction['kind'] ?? null) === 'action') {
+            if (($firstAction['kind'] ?? null) === 'action' && $firstAction['target'] === null && $andIndex === null) {
+                // "…, draw 1." (Fanfare rad-047-167) - an action that names no object at all: it is the
+                // CONTROLLER's, never the played card's, so no event_param is pinned on it.
+                $appliedEffect = $firstAction;
+            } elseif (($firstAction['kind'] ?? null) === 'action') {
                 $firstAction['target']['reference'] = $eventParamRef;
                 if ($andIndex !== null) {
                     $secondAction = $this->actionParser->parse(array_slice($appliedWords, $andIndex + 1));
@@ -2099,7 +2123,15 @@ final class EffectWrapperParser
             return null;
         }
 
-        return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => $quantifier, 'eventId' => 'card_played', 'replacesEvent' => false, 'appliedEffect' => $appliedEffect];
+        $delayed = ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => $quantifier, 'eventId' => 'card_played', 'replacesEvent' => false, 'appliedEffect' => $appliedEffect];
+
+        // Optional-key discipline of ActionEffectNode.replacesPrevious: only "the next N times" carries
+        // it, so every other delayed node stays byte for byte unchanged.
+        if (isset($times)) {
+            $delayed['times'] = $times;
+        }
+
+        return $delayed;
     }
 
     /**
@@ -2421,6 +2453,130 @@ final class EffectWrapperParser
 
         return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'replacesEvent' => false, 'appliedEffect' => $appliedEffect];
     }
+
+    /**
+     * "you may HAVE MY BASE MIGHT BECOME EQUAL TO THAT CARD'S ENERGY COST this turn" (Piltovan Guidebot
+     * rad-057-167, task-211) / "you may HAVE ANOTHER UNIT'S BASE MIGHT BECOME 4 this turn" (Lulu,
+     * Whimsical rad-110-167) - the causative form of Dragon Form's "Its base Might becomes 5 this turn".
+     *
+     * Rule 477.1.a.1 puts the ASSIGNMENT of Might in the trait layer ("A unit's Might becomes 4 this
+     * turn"), and 477.1.c recognises that layer by "become(s)": the node is the `set_trait` Dragon Form
+     * already writes, read for X - any possessor ("my", "its", or a target phrase in the genitive) and
+     * either a printed number or an "equal to" amount. "Base" carries no field, for the reason the Dragon
+     * Form branch gives: a trait-layer assignment IS the base every arithmetic modifier applies on top of.
+     * The leading "you may" is the caller's (rule 383.3.a.3 decides it on resolution).
+     *
+     * @param list<string>       $canon
+     * @param list<LexicalToken> $words
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseHaveBaseMightBecome(array $canon, array $words): ?array
+    {
+        $base = array_search('base', $canon, true);
+
+        if (($canon[0] ?? null) !== 'have' || !is_int($base) || $base < 2
+            || array_slice($canon, $base + 1, 2) !== ['might', 'become']
+        ) {
+            return null;
+        }
+
+        $target = $this->possessorTarget(array_slice($canon, 1, $base - 1));
+        $rest = array_slice($canon, $base + 3);
+        $duration = ['kind' => 'permanent', 'condition' => null];
+
+        if (end($rest) === 'this turn') {
+            $duration = ['kind' => 'this_turn', 'condition' => null];
+            array_pop($rest);
+        }
+
+        $amount = count($rest) === 1 && ($words[$base + 3] ?? null)?->type === LexicalTokenType::Number
+            ? ['kind' => 'constant', 'amount' => (int) $words[$base + 3]->raw]
+            : $this->possessedStatAmount($rest);
+
+        if ($target === null || $amount === null) {
+            return null;
+        }
+
+        return [
+            'kind' => 'modifier',
+            'layer' => 'trait',
+            'operation' => 'set_trait',
+            'target' => $target,
+            'attribute' => 'might',
+            'amount' => $amount,
+            'grantedKeywordId' => null,
+            'grantedAbility' => null,
+            'copySource' => null,
+            'permissionId' => null,
+            'duration' => $duration,
+        ];
+    }
+
+    /**
+     * The object a genitive names: "my" is the source (359.3.f.1), "its"/"their"/"that <noun>'s" an
+     * object named earlier and left dangling for the antecedent pass, anything else a target phrase
+     * whose last word carries the "'s".
+     *
+     * @param list<string> $possessor
+     *
+     * @return array<string, mixed>|null
+     */
+    private function possessorTarget(array $possessor): ?array
+    {
+        if ($possessor === ['my']) {
+            return TargetNodeFactory::forReference(['role' => 'self']);
+        }
+
+        if (in_array($possessor, [['its'], ['their']], true) || (count($possessor) === 2 && $possessor[0] === 'that')) {
+            return TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]);
+        }
+
+        if ($possessor === []) {
+            return null;
+        }
+
+        $last = count($possessor) - 1;
+        $possessor[$last] = preg_replace("/(?:'s|’s)$/u", '', $possessor[$last]) ?? $possessor[$last];
+        $match = $this->targetParser->parse($possessor);
+
+        return $match !== null && $match['consumed'] === count($possessor) ? $match['target'] : null;
+    }
+
+    /**
+     * "equal to <POSSESSOR> Might|Energy cost|Power cost" - a StatRefValueNode on the object the
+     * genitive names (`possessorTarget()`); "Energy cost" is folded onto `energy_cost` (rule 206: the
+     * PRINTED cost).
+     *
+     * @param list<string> $canon
+     *
+     * @return array<string, mixed>|null
+     */
+    private function possessedStatAmount(array $canon): ?array
+    {
+        if (array_slice($canon, 0, 2) !== ['equal', 'to'] || count($canon) < 4) {
+            return null;
+        }
+
+        $phrase = array_slice($canon, 2);
+        $stat = 'might';
+
+        if (in_array($phrase[count($phrase) - 2] ?? null, ['energy', 'power'], true) && end($phrase) === 'cost') {
+            $stat = $phrase[count($phrase) - 2] . '_cost';
+            $phrase = array_slice($phrase, 0, -2);
+        } elseif (end($phrase) === 'might') {
+            $phrase = array_slice($phrase, 0, -1);
+        } else {
+            return null;
+        }
+
+        $of = $this->possessorTarget($phrase);
+
+        return $of === null ? null : ['kind' => 'stat_ref', 'stat' => $stat, 'of' => $of, 'aggregation' => null];
+    }
+
+    /** "the next THREE times" — the occurrences a counted delayed ability lasts for (390.2). */
+    private const OCCURRENCE_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5];
 
     private function parseStatRefValue(array $words): ?array
     {

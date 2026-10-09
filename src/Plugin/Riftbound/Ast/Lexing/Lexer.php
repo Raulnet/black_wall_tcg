@@ -64,7 +64,13 @@ final class Lexer
     // at-least meaning before any parser could see it (The Grand Plaza,
     // ogs-004-024, ogs-023-024 - the only three cards with N+ in real rules
     // text; every other N+ sits in stripped reminder text).
-    private const RAW_LEXEME_PATTERN = "/:rb_[a-z0-9_]+:|[0-9]+\\+?|[A-Za-z']+|[.,;:()\\-—]/u";
+    //
+    // The EN DASH ('–', U+2013) is a lexeme since task-211: High Note (rad-048-167) prints its debuff
+    // "–[M]" with the typographic MINUS, and the pattern used to skip it - the sign vanished before
+    // any token existed, so a decrease could only ever read as an increase. It is the only en dash in
+    // the corpus (measured: one occurrence), and it lexes as the ASCII '-' punctuation token the
+    // grant parser already reads as a sign (`ModifierGrantParser::stripPunctuationKeepSigns()`).
+    private const RAW_LEXEME_PATTERN = "/:rb_[a-z0-9_]+:|[0-9]+\\+?|[A-Za-z']+|[.,;:()\\-—–]/u";
 
     public function __construct(
         private readonly LexiconIndex $lexicon,
@@ -115,8 +121,9 @@ final class Lexer
                 continue;
             }
 
-            if (preg_match('/^[.,;:()\-—]$/u', $lexeme) === 1) {
-                $tokens[] = new LexicalToken(raw: $lexeme, type: LexicalTokenType::Punctuation);
+            if (preg_match('/^[.,;:()\-—–]$/u', $lexeme) === 1) {
+                // '–' (en dash) is the typographic minus sign: one token, spelled '-' (see the pattern).
+                $tokens[] = new LexicalToken(raw: $lexeme === '–' ? '-' : $lexeme, type: LexicalTokenType::Punctuation);
                 $i++;
                 continue;
             }

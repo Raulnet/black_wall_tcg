@@ -76,6 +76,84 @@ final class StaticAbilityParser
     }
 
     /**
+     * "ONCE EACH TURN, while I'm at a battlefield, YOU MAY PAY [1][C] LESS TO PLAY A GEAR." (Orianna,
+     * Mechanical Marvel rad-068-167/rad-068a-167, task-211) - a conditional passive (364.3.a, the
+     * "while") that applies a discount (356.4.a: "by any other card"; 356.4.b: "cost [amount] less") to
+     * the matching play, at most once each turn (383.3.e's frequency, said here of a passive) and only
+     * if its controller wants it.
+     *
+     * The node is Eager Apprentice's `matching_play_cost` reduction, plus two optional keys (schema
+     * 2.180): `useRestriction` - the SAME UseRestrictionNode Pyke's "Once each turn, when …" carries on a
+     * triggered ability (frequency `once_per_turn`) - and `optional: true` for the "you may". Both are
+     * omitted on every other cost modifier, so their artifacts stay byte for byte unchanged. Exact
+     * skeleton, verified against the tokenizer: "Once"/"turn" are plain words, "pay" an Action, the
+     * symbols a run of Symbol tokens, the type word an Object.
+     *
+     * @param list<LexicalToken> $tokens the whole Static-shape group's tokens
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseOncePerTurnOptionalDiscount(array $tokens): ?array
+    {
+        $lead = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $leadCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($lead, 0, 3));
+
+        if ($leadCanon !== ['once', 'each', 'turn']) {
+            return null;
+        }
+
+        $cut = 0;
+        foreach ($tokens as $ti => $t) {
+            if ($t === $lead[2]) {
+                $cut = $ti + 1;
+                break;
+            }
+        }
+        while (isset($tokens[$cut]) && $tokens[$cut]->type === LexicalTokenType::Punctuation) {
+            $cut++;
+        }
+
+        [$conditionTokens, $bodyTokens] = $this->splitLeadingCondition(array_slice($tokens, $cut));
+        $words = array_values(array_filter($bodyTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (array_slice($canon, 0, 3) !== ['you', 'may', 'pay']) {
+            return null;
+        }
+
+        $symbols = [];
+        $i = 3;
+        while (isset($words[$i]) && $words[$i]->type === LexicalTokenType::Symbol) {
+            $symbols[] = $this->costReductionParser->symbolToResourceCost($words[$i]);
+            $i++;
+        }
+
+        $type = $canon[$i + 4] ?? null;
+
+        if ($symbols === [] || array_slice($canon, $i, 3) !== ['less', 'to', 'play']
+            || !in_array($canon[$i + 3] ?? null, ['a', 'an'], true)
+            || !in_array($type, ['unit', 'gear', 'spell'], true) || isset($canon[$i + 5])
+        ) {
+            return null;
+        }
+
+        return [
+            'kind' => 'static',
+            'condition' => $conditionTokens === [] ? null : $this->conditionParser->parse(array_slice($conditionTokens, 1)),
+            'modifier' => [
+                'kind' => 'cost_modifier', 'appliesTo' => 'matching_play_cost',
+                'appliesToFilter' => ['cardTypeIds' => [$type], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly',
+                    'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null],
+                'reductionPerMatch' => count($symbols) === 1 ? $symbols[0] : $symbols,
+                'reductionIsChoice' => null, 'countedBy' => null, 'minimumCost' => null, 'linkedCostBinding' => null,
+                'direction' => 'decrease',
+                'useRestriction' => ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn', 'condition' => null],
+                'optional' => true,
+            ],
+        ];
+    }
+
+    /**
      * "friendly spells cost X less to a minimum of Y, and enemy spells cost
      * X more." (Vex, Cheerless sfd-146-221) - see the call site's own
      * docblock for why this is a narrow literal walk rather than a reuse of
@@ -156,6 +234,11 @@ final class StaticAbilityParser
         $skeleton = $this->tryParseSubjectlessSkeleton($tokens);
         if ($skeleton !== null) {
             return $skeleton;
+        }
+
+        $optionalDiscount = $this->tryParseOncePerTurnOptionalDiscount($tokens);
+        if ($optionalDiscount !== null) {
+            return $optionalDiscount;
         }
 
         [$conditionTokens, $bodyTokens] = $this->splitLeadingCondition($tokens);

@@ -201,8 +201,10 @@ final class ChainYieldTest extends TestCase
         // NOMMÉES ici plutôt qu'écartées — une dixième, ou un autre genre de nœud, rougit toujours.
         // **task-210** — six : `Runeblade Anvil` et les deux `Akali, Brash` sont lues (« *Until your next Ending
         // Phase, you may play that card* », CardAst 2.179).
+        // **task-211** — quatre : `Piltovan Guidebot` et `Lulu, Whimsical` sont lus (« *have <X>'s base Might become
+        // …* », CardAst 2.180).
         self::assertSame(['node:unresolved' => [
-            'rad-057-167', 'rad-099-167', 'rad-110-167',
+            'rad-099-167',
             'rad-145-167', 'rad-162-167', 'rad-171-167',
         ]], $unnamed, 'Un genre de nœud non traité disparaît du rendement.');
     }

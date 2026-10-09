@@ -498,6 +498,11 @@ final readonly class RiftboundTriggerDetector
                 // trois morts sont trois faits. Un événement qui ne nomme aucun objet — une phase —
                 // est un fait unique, ce que rend le `1` de la troisième branche.
                 foreach ($this->delayedFirings($board, $entry, $instruction, $event) as $matched) {
+                    // 390.2 (task-211) — « *the next N times* » ne part pas plus de N fois (`DelayedAbility` `#n-fois`).
+                    if ($entry->remaining !== null && $fired >= $entry->remaining) {
+                        break 2;
+                    }
+
                     $triggered[] = new PendingTrigger(
                         instanceId: null,
                         seatIndex: $entry->controllerIndex,
@@ -525,7 +530,9 @@ final readonly class RiftboundTriggerDetector
                 }
             }
 
-            if ($fired > 0 && $instruction->quantifier === DelayedQuantifier::First) {
+            if ($fired > 0 && $entry->remaining !== null) {
+                $board->spendDelayedAbility($entry->id, $fired);
+            } elseif ($fired > 0 && $instruction->quantifier === DelayedQuantifier::First) {
                 $board->removeDelayedAbility($entry->id);
             }
         }

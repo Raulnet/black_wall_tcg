@@ -57,6 +57,17 @@ final class TriggerVerbMap
         // as the action done TO the unit. Needed as a phrase because
         // "become" is its own MODIFIER token, so the bare-verb table below
         // never sees "ready" at the subject-adjacent position.
+        'become exhaust' => ['unit_exhausted'],
+        // ^ "When I become exhausted, ..." (Riven, Broken Blade rad-043-167/rad-043a-167, Resplendent
+        // Rostrum rad-046-167, task-211) - rule 414.2 makes "Exhausted" a state other effects reference,
+        // and 414.3.a writes that most Exhaust actions are COSTS (an activated ability's, a Standard
+        // Move's): the transition is the event, whatever exhausted the object. "exhausted" canonicalizes
+        // to the Action 'exhaust' (verified at the tokenizer), hence the phrase in that form - the exact
+        // sibling of 'become ready' above. Schema 2.180 adds the 'unit_exhausted' EventId.
+        'is exhaust' => ['unit_exhausted'],
+        // ^ "When another friendly unit IS exhausted, ..." (Riven, Deserter rad-114a-167) - the same
+        // transition in the passive voice, printed on the alternate art of a card whose other printing
+        // (rad-114-167) says "becomes exhausted": one card, one event.
         'leave the play area' => ['left_board'],
         // ^ "When this LEAVES THE BOARD" (Treasure Trove ogn-186-298, the only corpus listener).
         // "the board" canonicalizes to "the play area"; read as the single verb 'leave' below,

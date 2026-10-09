@@ -207,6 +207,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-285-298',
         'ogn-303-298',
         'ogn-303-star-298',
+        'rad-045-167', // task-211 — `K'Sante, Dauntless` : « *When I attack or defend, double the [Shield] …* »
+        'rad-045a-167', // task-211 — `K'Sante, Dauntless` : « *When I attack or defend, double the [Shield] …* »
         'rad-085-167', // task-188 : entrée avec le Set
         'rad-137-167', // task-188 : entrée avec le Set
         'rad-137a-167', // task-188 : entrée avec le Set
@@ -919,7 +921,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-027-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (414.4)
         'rad-036-167', // task-188 : entrée avec le Set
+        'rad-043-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
+        'rad-043a-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
+        'rad-047-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-049-167', // task-188 : entrée avec le Set
+        'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
         'rad-071-167', // task-188 : entrée avec le Set
         'rad-075-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
@@ -928,6 +934,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-083-167', // task-188 : entrée avec le Set
         'rad-086-167', // task-188 : entrée avec le Set
         'rad-086a-167', // task-188 : entrée avec le Set
+        'rad-110-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-118-167', // task-188 : entrée avec le Set
         'rad-119-167', // task-188 : entrée avec le Set
         'rad-126-167', // task-188 : entrée avec le Set
@@ -1642,8 +1649,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-034-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (414.4)
         'rad-036-167', // task-188 : entrée avec le Set
+        'rad-043-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
+        'rad-043a-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
+        'rad-047-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
+        'rad-048-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-049-167', // task-188 : entrée avec le Set
         'rad-051-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
+        'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
@@ -1654,6 +1666,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-083-167', // task-188 : entrée avec le Set
         'rad-086-167', // task-188 : entrée avec le Set
         'rad-086a-167', // task-188 : entrée avec le Set
+        'rad-110-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-118-167', // task-188 : entrée avec le Set
         'rad-119-167', // task-188 : entrée avec le Set
         'rad-126-167', // task-188 : entrée avec le Set
@@ -2157,6 +2170,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-028-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188 — un coût additionnel qui exhauste / rend une unité amie
         'rad-029-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188 — un coût additionnel qui exhauste / rend une unité amie
         'rad-034-167', // task-210 — `Hunker Down` : « *Ready a friendly unit. It can't move this turn* », sa cible amie (355.8)
+        'rad-048-167', // task-211 — `High Note` : « *Give a unit –[M] this turn equal to …* », sa cible (355.8)
         'rad-051-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188 — un coût additionnel qui exhauste / rend une unité amie
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
@@ -2489,10 +2503,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * réellement plutôt que d'offrir tout ce qui s'y trouve.
      *
      * **`Zilean, Time Mage` jusqu'à la task-209**, dont le Replacement au site de création d'un jeton se lit
-     * désormais : `K'Sante, Dauntless` (Radiance, `double:attribute:none`) tient le rôle — plus aucun champion des
-     * cinq Sets publiés n'est refusé.
+     * désormais : `K'Sante, Dauntless` (Radiance, `double:attribute:none`) a tenu le rôle jusqu'à la task-211, dont le
+     * Double d'un mot-clef à valeur se lit (432.1) ; `Kai'Sa, Rebel` (rad-063-167, `[Disarm]`, qui attend le règlement
+     * de Radiance) le tient — plus aucun champion des cinq Sets publiés n'est refusé.
      */
-    private const UNEXECUTABLE_CHAMPION = 'rad-045-167';
+    private const UNEXECUTABLE_CHAMPION = 'rad-063-167';
 
     /** Le Recycle d'une rune ne donne du Power que de sa couleur (164.2.b) — voir `boardHolding()`. */
     private const FURY_RUNE = 'ogn-007-298';
@@ -3293,10 +3308,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // **−1 le 2026-09-29 (task-164)** : `Veiled Temple` ENTRE — le `detach` a son handler.
             // **task-188** — une carte de Radiance (Set partiel) dont le « you may » laisse du texte non lu.
             'unparsed_context:optional:play' => 1,
-            // **task-210** — `Clocktower Guardian` (rad-067-167, task-211) : « *Banish the top card of your Main Deck* » se
-            // lit (`#bannir-le-dessus-du-deck`), et son « *You may play it, ignoring its Energy cost* » bute sur l'origine
-            // que le pas d'avant ne désigne pas.
-            'unsupported_effect:optional:play:from:unrecorded' => 1,
+            // **task-210 → task-211** — la ligne `unsupported_effect:optional:play:from:unrecorded` de `Clocktower Guardian`
+            // disparaît : le rang du Banish retient la carte (`EffectExecutor` `#le-rang-retient-la-bannie`), et la carte ENTRE.
             // **task-188** — une carte de Radiance : un `reveal` dont un champ n'est pas lu.
             'unsupported_field:optional:reveal' => 1,
             // 419.3 (task-88) — les DOUZE cartes qui restaient sous un `optional:play` nu se
@@ -3352,7 +3365,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'unsupported_node:optional:discard:suspends' => 1,
             // **task-188** — trois cartes de Radiance (Set partiel, sans règlement publié) dont le
             // « you may » enveloppe un effet que la grammaire ne lit pas encore (`unresolved`).
-            'unsupported_node:optional:unresolved' => 3,
+            // **−2 le 2026-10-09 (task-211)** : `Piltovan Guidebot` et `Lulu, Whimsical` ENTRENT — « *you may have <X>'s base
+            // Might become …* » est le `set_trait` de `Dragon Form` ; reste une carte de Radiance.
+            'unsupported_node:optional:unresolved' => 1,
             // **task-125** — `:suspends` perd `move` : deux questions au même rang sont
             // SÉQUENTIELLES, donc rien n'est niché dans rien. `unl-133-219` bute désormais plus
             // profond, sur le `determiner: self` de son propre `stun`.
@@ -3446,7 +3461,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **9 → 6 le 2026-10-09 (task-208)** : `Deceiver` ×3 ENTRE (un coût de base composé qui défausse).
         // **6 → 7 le 2026-10-09 (task-210)** : `Clocktower Guardian` (task-211) descend dans l'enveloppe — son Banish du
         // dessus du deck se lit, et le « *You may play it* » qui suit bute sur une origine non désignée.
-        self::assertSame(7, $counted, 'la somme est CLOSE : 7 depuis que Clocktower Guardian descend dans l\'enveloppe (task-210, +1), 6 depuis que Deceiver entre (task-208, −3), 9 depuis que Lightning Rush entre (task-200, −1), 10 depuis qu\'Ocean Drake et Kharox entrent et que Wild Claw quitte l\'enveloppe (task-199, −3), 13 depuis que Tornado Warrior entre (task-198, −1), 14 depuis que Noxian Demolitionist entre (task-196, −1), 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
+        self::assertSame(4, $counted, 'la somme est CLOSE : 4 depuis que Clocktower Guardian, Piltovan Guidebot et Lulu entrent (task-211, −3), 7 depuis que Clocktower Guardian descend dans l\'enveloppe (task-210, +1), 6 depuis que Deceiver entre (task-208, −3), 9 depuis que Lightning Rush entre (task-200, −1), 10 depuis qu\'Ocean Drake et Kharox entrent et que Wild Claw quitte l\'enveloppe (task-199, −3), 13 depuis que Tornado Warrior entre (task-198, −1), 14 depuis que Noxian Demolitionist entre (task-196, −1), 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
     }
 
     /**

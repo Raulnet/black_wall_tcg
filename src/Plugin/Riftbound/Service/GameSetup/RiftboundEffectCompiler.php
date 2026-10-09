@@ -4646,6 +4646,24 @@ final readonly class RiftboundEffectCompiler
      * 427.1 / 108.2.a — un coût « *banish a card from your trash / any trash* » : la carte est cherchée
      * dans un Trash, celui du contrôleur ou celui de chaque joueur.
      */
+    /**
+     * <a id="ma-propre-amelioration"></a>
+     * **204.3.b / 702.2.b / 702.2.b.1 — « *Spend my buff to [Stun] an enemy unit* »** (`Riven, Broken Blade`,
+     * task-211) : un coût dans une instruction, « *[do X] to [do Y]* », que la résolution paie pour obtenir
+     * l'effet (204.3.b). Une suite plate (`costGatedSequenceInto()`) ferait étourdir même sans buff à
+     * dépenser ; la 702.2.b.1 dit qu'un buff ne se dépense pas d'une unité qui n'en a pas, donc rien n'est
+     * payé et l'effet ne suit pas — le mode est inerte, jamais refusé. C'est la porte imposée de
+     * `#le-cout-impose-qui-designe`, posée sur la SOURCE (359.3.f.1, « *my* ») plutôt que sur une cible
+     * ({@see \App\Plugin\Riftbound\Game\Effect\CostGatedInstruction} `#ma-propre-amelioration`).
+     */
+    private function spendsTheSourceBuff(mixed $cost): bool
+    {
+        return is_array($cost) && ($cost['kind'] ?? null) === ExecutableEffect::SpendBuff->value
+            && ($cost['target']['determiner'] ?? null) === self::SELF_DETERMINER
+            && ($cost['target']['reference']['role'] ?? self::SELF_ROLE) === self::SELF_ROLE
+            && ($cost['target']['filter'] ?? []) === [];
+    }
+
     private function designatesACardInAZone(mixed $cost): bool
     {
         return is_array($cost) && ($cost['kind'] ?? null) === ExecutableEffect::Banish->value
@@ -14698,7 +14716,11 @@ final readonly class RiftboundEffectCompiler
 
         // `#le-cout-impose-qui-designe` (task-198) — un coût obligatoire qui désigne une carte d'un Trash
         // se paie sans question, au rang de la porte ; tout autre coût obligatoire est une suite.
-        if (!$optional && !$this->designatesACardInAZone($node['cost'] ?? null)) {
+        // `#ma-propre-amelioration` (task-211) — « *Spend my buff to X* » : le coût d'une instruction (204.3.b) se
+        // paie aussi sans question, et le `then` ne suit que s'il a été payé (702.2.b.1).
+        if (!$optional && !$this->designatesACardInAZone($node['cost'] ?? null)
+            && !$this->spendsTheSourceBuff($node['cost'] ?? null)
+        ) {
             $this->costGatedSequenceInto($node, $steps, $bindings, $looksBack);
 
             return;
@@ -15102,6 +15124,14 @@ final readonly class RiftboundEffectCompiler
 
         $cost = $node['cost'] ?? null;
 
+        if ($mandatory && $this->spendsTheSourceBuff($cost)) {
+            // `#ma-propre-amelioration` (task-211) — la source paie : aucune cible, aucune question.
+            return new EffectStep(
+                new CostGatedInstruction(null, $then, ExecutableEffect::SpendBuff, mandatory: true),
+                onSource: true,
+            );
+        }
+
         // <a id="designe"></a>
         // **355.12 — le coût qui DÉSIGNE : une cible au rang de la porte**, et rien à payer au Rune
         // Pool ({@see CostGatedInstruction} `#le-cout-qui-designe`). L'objet a été choisi à l'étape
@@ -15116,6 +15146,7 @@ final readonly class RiftboundEffectCompiler
         if ($designation !== null) {
             $designated = $this->designatedFamily($designation)
                 ?? throw new \LogicException('A designating cost component has a family.');
+
             $this->assertOneDesignation($designation, 'cost_gated:resolution');
 
             return new EffectStep(
@@ -16511,6 +16542,13 @@ final readonly class RiftboundEffectCompiler
         $bound = $rank === null ? null : ($steps[$rank] ?? null);
         $effect = $bound?->effect;
 
+        // 427.1 / 419.1.a (task-211) — « *Banish the top card of your Main Deck. You may play IT* » (`Clocktower
+        // Guardian`) : la carte que le dessus du deck vient d'envoyer au Bannissement, retenue au rang du Banish
+        // (`EffectExecutor` `#le-rang-retient-la-bannie`) — un Banish, une carte.
+        if ($effect instanceof BanishFromDeckTopInstruction && $effect->count === 1) {
+            return ExecutableEffect::Banish;
+        }
+
         return $effect instanceof ExecutableEffect ? $effect : null;
     }
 
@@ -16686,6 +16724,34 @@ final readonly class RiftboundEffectCompiler
                 ),
                 0,
                 self::DOUBLE_EFFECT,
+            );
+        }
+
+        // <a id="doubler-un-mot-clef"></a>
+        // 432.1 / 432.1.a / 814.2 (task-211) — « *double the [Shield] of a unit you control here this turn* »
+        // (`K'Sante, Dauntless`, CardAst 2.180) : la valeur d'un mot-clef à valeur (807.1.b.2, 809.1.b.2,
+        // 814.1.b.2) est un attribut numérique, et la doubler l'augmente de sa valeur COURANTE — la somme de
+        // toutes ses instances (814.2) —, lue par cible à l'application ({@see DerivedAmount}
+        // `#la-valeur-doublee`) et posée comme un mot-clef ACCORDÉ de ce montant pour la durée dite
+        // (432.1.a, 477.2). Écrit pour X : Assault, Shield, Deflect ; la valeur d'un `[Hunt]` (823.1.c.3)
+        // n'a pas de lecteur et garde son refus (`double:attribute:hunt`).
+        $doubledKeyword = is_string($node['attribute'] ?? null)
+            ? (MightKeyword::tryFrom($node['attribute']) ?? AdditionalCostKeyword::tryFrom($node['attribute']))
+            : null;
+
+        if ($doubledKeyword !== null && ($node['amount'] ?? null) === null && ($node['_unparsedContext'] ?? []) === []) {
+            return $this->modifierOn(
+                $node,
+                $bindings,
+                new ModifierInstruction(
+                    EffectLayer::Ability,
+                    ModifierOperation::GrantKeyword,
+                    $this->modifierDuration($node, self::DOUBLE_EFFECT),
+                    $doubledKeyword,
+                ),
+                null,
+                self::DOUBLE_EFFECT,
+                DerivedAmount::ofModifiedKeywordValue($doubledKeyword),
             );
         }
 
@@ -16905,12 +16971,23 @@ final readonly class RiftboundEffectCompiler
      */
     private function traitReferent(array $amount, array $bindings): DerivedAmount
     {
+        $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
+        $reference = is_array($of['reference'] ?? null) ? $of['reference'] : [];
+
+        // <a id="le-cout-de-la-carte-jouee"></a>
+        // 477.1.a.1 / 206 / 383.4.a (task-211) — « *have my base Might become equal to THAT CARD'S Energy cost
+        // this turn* » (`Piltovan Guidebot`) : le coût IMPRIMÉ de la carte que le fait a jouée, relu à
+        // l'exécution sur l'objet du fait ({@see DerivedAmount} `#lobjet-du-fait`) et posé comme un nombre.
+        if (($amount['stat'] ?? null) === DerivedStat::EnergyCost->value && ($amount['aggregation'] ?? null) === null
+            && ($reference['role'] ?? null) === self::EVENT_PARAM_ROLE
+            && in_array($reference['eventParam'] ?? null, self::FILTERABLE_EVENT_PARAMS, true)
+        ) {
+            return DerivedAmount::ofEventObjectStat(DerivedStat::EnergyCost);
+        }
+
         if (($amount['stat'] ?? null) !== DerivedStat::Might->value || ($amount['aggregation'] ?? null) !== null) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:amount:stat');
         }
-
-        $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
-        $reference = is_array($of['reference'] ?? null) ? $of['reference'] : [];
 
         if (($reference['role'] ?? null) === self::SELF_ROLE) {
             return DerivedAmount::ofSourceStat(DerivedStat::Might);
@@ -17201,6 +17278,16 @@ final readonly class RiftboundEffectCompiler
         // Might COURANTE lue par le même lecteur qu'un compte, une fois, à l'application, puis
         // retenue comme un nombre (`#un-modificateur-compte`).
         if (is_array($node['amount'] ?? null) && in_array($node['amount']['kind'] ?? null, ['binary', 'stat_ref', DerivedAmountShape::BURNED_CARD_MIGHT], true)) {
+            return $this->modifierOn($node, $bindings, $instruction, null, 'modifier', $this->countedModifierAmount($node, $bindings));
+        }
+
+        // <a id="un-compte-nu"></a>
+        // 355.10.d / 414.2 (task-211) — « *Give a unit –[M] this turn equal to the NUMBER OF exhausted units you
+        // control* » (`High Note`) : un compte NU, le facteur un d'un « *for each* » (`#un-modificateur-compte`),
+        // lu par le même lecteur, une fois, à l'application.
+        if (is_array($node['amount'] ?? null) && ($node['amount']['kind'] ?? null) === 'count') {
+            $node['amount'] = ['kind' => 'binary', 'op' => 'multiply', 'left' => ['kind' => 'constant', 'amount' => 1], 'right' => $node['amount']];
+
             return $this->modifierOn($node, $bindings, $instruction, null, 'modifier', $this->countedModifierAmount($node, $bindings));
         }
 

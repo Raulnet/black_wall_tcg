@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
@@ -1879,6 +1880,19 @@ final class PassiveAbility
 
         $tags = self::populationTags($filter);
 
+        // 133.4.a.2 (task-211) — « *Your gear have [Deflect]* » (`FriendlyGrant` `#les-gear`) : la population de
+        // gear n'accorde qu'un mot-clef (477.2), un gear n'ayant pas de Might (141.1) ; le type est retiré du
+        // filtre avant le lecteur de « *units* », qui le refuserait par son nom.
+        $gearOnly = ($filter['cardTypeIds'] ?? null) === ['gear'];
+
+        if ($gearOnly && $grant->layer !== EffectLayer::Ability) {
+            throw self::refuse('target:filter:cardTypeIds:gear:'.$grant->layer->value);
+        }
+
+        if ($gearOnly) {
+            unset($filter['cardTypeIds']);
+        }
+
         return new FriendlyGrant(
             $grant,
             self::unitsOnly($filter),
@@ -1891,6 +1905,7 @@ final class PassiveAbility
             enemyOnly: $controller === self::ENEMY,
             anySide: $controller === null,
             keyword: self::populationKeyword($filter),
+            gearOnly: $gearOnly,
         );
     }
 

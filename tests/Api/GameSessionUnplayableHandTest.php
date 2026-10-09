@@ -111,8 +111,12 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * **La ONZIÈME depuis la task-209** : `Zilean` ENTRE (`CreateToken` `#le-site-de-creation`), et plus aucune unité
      * des cinq Sets publiés n'est refusée. `K'Sante, Dauntless` (Radiance, rad-045-167) tient le rôle, par un
      * « *double* » dont la grammaire ne dit pas l'attribut : `double:attribute:none`.
+     *
+     * **La DOUZIÈME depuis la task-211** : `K'Sante` ENTRE (le Double d'un mot-clef à valeur, 432.1). `Kai'Sa, Rebel`
+     * (Radiance, rad-063-167) tient le rôle, une carte qui porte `[Disarm]` et attend le règlement de Radiance :
+     * `unsupported_ability` · `unresolved`.
      */
-    private const REFUSED_UNIT = 'rad-045-167';
+    private const REFUSED_UNIT = 'rad-063-167';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';
@@ -148,9 +152,9 @@ final class GameSessionUnplayableHandTest extends WebTestCase
 
         self::assertSame([
             'layer' => 'not_executable',
-            'reason' => 'unsupported_effect',
+            'reason' => 'unsupported_ability',
             'rule' => '340.1',
-            'detail' => 'double:attribute:none',
+            'detail' => 'unresolved',
         ], $card['unplayable']);
     }
 

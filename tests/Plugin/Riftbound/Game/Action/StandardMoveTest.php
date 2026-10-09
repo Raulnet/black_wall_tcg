@@ -556,7 +556,7 @@ final class StandardMoveTest extends TestCase
 
         $this->move()->perform($game, 0, $unit->instanceId, PlayLocation::battlefield(0));
 
-        $events = $game->pendingEvents();
+        $events = $this->moveCries($game);
 
         self::assertCount(1, $events, 'un Move, un cri — la 144.3 est écartée');
         self::assertSame(GameEvent::MoveCompleted, $events[0]->event, 'rule 453');
@@ -588,7 +588,7 @@ final class StandardMoveTest extends TestCase
         $this->move(['a-unit' => ['ganking' => 1]])
             ->perform($game, 0, $unit->instanceId, PlayLocation::battlefield(1));
 
-        $events = $game->pendingEvents();
+        $events = $this->moveCries($game);
 
         self::assertCount(1, $events, 'rule 453 — un Move de battlefield à battlefield reste un Move');
         self::assertSame(GameEvent::MoveCompleted, $events[0]->event);
@@ -624,7 +624,7 @@ final class StandardMoveTest extends TestCase
             '719.3.a — il a bien suivi son porteur, ce qui est ce qui rend le silence significatif',
         );
 
-        $events = $game->pendingEvents();
+        $events = $this->moveCries($game);
 
         self::assertCount(1, $events, '453 — un seul Move accompli, donc un seul cri');
         self::assertSame($unit->instanceId, $events[0]->sourceInstanceId, 'et c’est le PORTEUR');
@@ -658,7 +658,7 @@ final class StandardMoveTest extends TestCase
 
         self::assertSame(0, $game->battlefieldAt(0)->contestedBy(), 'rule 450 — le lieu est contesté');
 
-        $events = $game->pendingEvents();
+        $events = $this->moveCries($game);
 
         self::assertNotSame([], $events, 'rule 453 — un Showdown en scène n’étouffe pas le cri');
         self::assertSame(
@@ -671,6 +671,22 @@ final class StandardMoveTest extends TestCase
             $game->battlefieldAt(0)->units->contains($defender->instanceId),
             'le défenseur n’a pas bougé, il est le décor du Showdown',
         );
+    }
+
+    /**
+     * Les cris de la file SANS celui du coût : depuis la task-211, le Standard Move épuise son unité par le point de
+     * passage `Exhaust` (144.2, 414.3.a), qui crie `unit_exhausted` AVANT le Move — le coût se paie avant le geste.
+     * Ce que ces tests mesurent est le cri de la 453, et lui seul.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Trigger\EmittedEvent>
+     */
+    private function moveCries(Boardgame $game): array
+    {
+        $events = $game->pendingEvents();
+        $costs = array_values(array_filter($events, static fn ($event): bool => $event->event === GameEvent::UnitExhausted));
+        self::assertLessThanOrEqual(1, count($costs), 'rule 414.1.c — un coût, un cri au plus');
+
+        return array_values(array_filter($events, static fn ($event): bool => $event->event !== GameEvent::UnitExhausted));
     }
 
     /**

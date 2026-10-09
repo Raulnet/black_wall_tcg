@@ -495,6 +495,22 @@ final class CostModifierShape
             throw self::refuse('appliesTo:'.(is_string($scope) ? $scope : 'none'));
         }
 
+        // <a id="une-remise-offerte"></a>
+        // 356.4.a / 383.3.e (task-211, CardAst 2.180) — « *Once each turn, while I'm at a battlefield, you MAY pay
+        // [1][C] less to play a gear* » (`Orianna, Mechanical Marvel`) : une remise OFFERTE et non imposée, bornée
+        // à un usage par tour. La lire comme une remise ordinaire l'appliquerait à CHAQUE gear et sans que le
+        // joueur la choisisse — plus que la carte. Ce qu'elle demande est une seconde forme de l'offre dont le
+        // prix porte la remise (`AlternatePlayCost`, le geste de `#une-forme-ouverte-par-le-tour`), l'usage noté au
+        // registre du tour à la finalisation (`TurnLedger` `#les-capacites-utilisees`) et un aveu CPU qui choisisse
+        // la forme ; elle garde son refus sous ces deux noms tant qu'aucun de ces trois morceaux n'est écrit.
+        if (($step['optional'] ?? null) === true) {
+            throw self::refuse('optional');
+        }
+
+        if (($step['useRestriction'] ?? null) !== null) {
+            throw self::refuse('use_restriction');
+        }
+
         // Une condition posée sur le pas lui-même (schéma 2.x, `Baccai Sandspinner`) doublerait
         // celle de la capacité : elle est refusée par son nom plutôt qu'ignorée.
         if (($step['condition'] ?? null) !== null) {
