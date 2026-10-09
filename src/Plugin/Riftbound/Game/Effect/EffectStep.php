@@ -657,6 +657,15 @@ final readonly class EffectStep
          * un pas `deal_damage`.
          */
         public ?DerivedAmount $bonusDamage = null,
+        /**
+         * <a id="ladversaire-accomplit"></a>
+         * **411.1 / 485 (task-208) — « *AN OPPONENT reveals their hand* »** (`Bone Skewer`) : le responsable de
+         * l'action est l'adversaire du contrôleur de la résolution, nommé par un RÔLE et non par une désignation
+         * (`chosen_opponent` — aucun pas ne l'a choisi). En Duel la 485 n'en met qu'un en face, donc le rôle
+         * rend un siège ; un Mode à plus de deux sièges demanderait la désignation que la 199 lit déjà
+         * (`#qui-accomplit`). Exclusif de {@see $actorStep} et de {@see $byPlayerOfEvent}.
+         */
+        public bool $byOpponent = false,
     ) {
         $this->assertCoherent();
 
@@ -851,6 +860,7 @@ final readonly class EffectStep
             splitsItsAmount: $this->splitsItsAmount,
             activeWhile: $this->activeWhile,
             bonusDamage: $this->bonusDamage,
+            byOpponent: $this->byOpponent,
         );
     }
 
@@ -949,6 +959,7 @@ final readonly class EffectStep
             splitsItsAmount: $this->splitsItsAmount,
             activeWhile: $this->activeWhile,
             bonusDamage: $this->bonusDamage,
+            byOpponent: $this->byOpponent,
         );
     }
 
@@ -1015,6 +1026,7 @@ final readonly class EffectStep
             splitsItsAmount: $this->splitsItsAmount,
             activeWhile: $gate,
             bonusDamage: $this->bonusDamage,
+            byOpponent: $this->byOpponent,
         );
     }
 
@@ -1122,6 +1134,7 @@ final readonly class EffectStep
             splitsItsAmount: $this->splitsItsAmount,
             activeWhile: $this->activeWhile,
             bonusDamage: $this->bonusDamage,
+            byOpponent: $this->byOpponent,
         );
     }
 
@@ -1151,6 +1164,11 @@ final readonly class EffectStep
         // retombe sur son contrôleur, comme une désignation ignorée.
         if ($this->byPlayerOfEvent) {
             return $identity->seatOr($controllerIndex);
+        }
+
+        // 485 (task-208) — `#ladversaire-accomplit` : le seul siège d'en face.
+        if ($this->byOpponent) {
+            return 1 - $controllerIndex;
         }
 
         if ($this->actorStep === null) {
@@ -1232,6 +1250,8 @@ final readonly class EffectStep
 
         return match (true) {
             $this->effect === ExecutableEffect::Reveal && $this->actorStep !== null => false,
+            // 424.3.a (task-208) — la main de l'adversaire nommé par un rôle (`#ladversaire-accomplit`).
+            $this->effect === ExecutableEffect::Reveal && $this->byOpponent => false,
             $this->effect === ExecutableEffect::Discard && $this->boundToStep !== null => false,
             // 416 (task-154) — « *recycle that card* » : la liaison EST le nombre (une carte).
             $this->effect === ExecutableEffect::Recycle && $this->boundToStep !== null => false,

@@ -90,6 +90,7 @@ final class PlayEffectShape
             || self::zoneOf($node) === TargetZone::Banishment;
         self::assertOrigin($node, $fromBanishment);
         $notedAt = self::notedReductionRank($node, $bindings);
+        $destination = self::destinationOf($node);
 
         return new LimitedPlay(
             new LimitedPlayCost(
@@ -97,9 +98,12 @@ final class PlayEffectShape
                 $notedAt === null ? self::reductionOf($node) : 0,
                 $notedAt,
             ),
-            self::destinationOf($node),
+            $destination,
             $fromBanishment,
             self::byOwner($node),
+            locationOfStep: $destination === LimitedPlayDestination::DesignatedBattlefield
+                ? self::designatedLocationRank($node, $bindings)
+                : null,
         );
     }
 
@@ -337,6 +341,12 @@ final class PlayEffectShape
             return;
         }
 
+        // 419.3 / 424.3.a (task-208) — la MAIN d'en face, révélée et désignée par un pas antérieur, que son
+        // propriétaire joue (`RiftboundEffectCompiler` `#joue-par-ladversaire`).
+        if ($zone === TargetZone::Hand && $role === 'all_opponents' && self::byOwner($node)) {
+            return;
+        }
+
         if ($role !== null && $role !== 'controller') {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,
@@ -402,6 +412,12 @@ final class PlayEffectShape
             return LimitedPlayDestination::BoundOrigin;
         }
 
+        if ($role === 'target_binding' && ($location['determiner'] ?? null) === 'self') {
+            // 355.2.b (task-208) — « *to THAT battlefield* » (`Bone Skewer`) : le Battlefield qu'un rang antérieur a
+            // désigné ({@see LimitedPlayDestination} `#le-battlefield-designe`).
+            return LimitedPlayDestination::DesignatedBattlefield;
+        }
+
         if ($role === 'self' && ($location['determiner'] ?? null) === 'self') {
             // <a id="ici-hors-dun-lot"></a>
             // 359.3.f.1 — « *play a card … from your hand HERE* » (`Ava Achiever`, task-149) : la
@@ -421,6 +437,26 @@ final class PlayEffectShape
         }
 
         return LimitedPlayDestination::FriendlyBattlefield;
+    }
+
+    /**
+     * 355.2.b / 359.3.e.14 (task-208) — le rang qui a désigné « *that battlefield* », ou un refus nommé quand la
+     * liaison n'a été inscrite par aucun pas de la même liste.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function designatedLocationRank(array $node, array $bindings): int
+    {
+        $binding = $node['toZone']['location']['reference']['targetBindingId'] ?? null;
+
+        return (is_string($binding) ? ($bindings[$binding] ?? null) : null)
+            ?? throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                self::PREFIX . ':to:battlefield:binding:unrecorded',
+            );
     }
 
     /**

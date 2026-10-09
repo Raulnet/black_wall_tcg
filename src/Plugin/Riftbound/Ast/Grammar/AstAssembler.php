@@ -83,7 +83,11 @@ final class AstAssembler
     // entrées de `costChoices` d'un mot-clef sont ses INSTANCES (820.1.c.2), et une instance à deux ressources
     // garde les deux (« *[1][A]* », « *[4][Mind]* ») ; le coût d'un `[Repeat]` ACCORDÉ est relevé en `grantedCost`
     // (« *your spells have [Repeat] [2][Chaos]* », `Syndra, Transcendent`). Aucun champ ne s'ajoute.
-    private const SCHEMA_VERSION = '2.177';
+    // 2.178 (task-208, ADR 0135) — « *When they do, [Stun] it* » (`Bone Skewer`) s'écrit en `delayed_ability` dont la
+    // `triggered` écoute `card_played` et est `linkedTo` la carte jouée (390.5), et non plus en pas ordinaire du sort ;
+    // `SelectorFilterNode` gagne `anyOfFilters`, `inCombatWith` et `chosenBy` (`Decree of Focus`, 355.9.b) ; « *you may
+    // <coût> and <coût> to …* » est un `cost_gated` au coût composé (`Deceiver`, 383.3.b).
+    private const SCHEMA_VERSION = '2.178';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

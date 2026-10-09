@@ -1808,6 +1808,18 @@ final readonly class EffectExecutor
      * « une révélation a eu lieu » là où rien n'a été présenté — l'aveu que `EmittedEvent`
      * `#a-quoi` refuse partout ailleurs.
      */
+    /** 355.9.a / 199.1 (task-208) — la position du Battlefield dont la carte est cette instance, ou `null`. */
+    private static function battlefieldIndexOfInstance(Boardgame $game, ?string $instanceId): ?int
+    {
+        foreach ($instanceId === null ? [] : $game->battlefields() as $index => $battlefield) {
+            if ($battlefield->card->instanceId === $instanceId) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
     private function reveal(Boardgame $game, int $seatIndex, EffectStep $step, int $index): void
     {
         if ($step->amount === null) {
@@ -2178,6 +2190,22 @@ final readonly class EffectExecutor
             }
 
             $this->pushBranches($game, $origin, [0]);
+
+            return;
+        }
+
+        // `ReflexiveTriggerInstruction` `#quand-ils-le-font` (task-208) — 390.5 : déclenchée par le jeu que le rang
+        // a provoqué, sur l'objet que ce jeu affecte. Rien de joué : la condition n'est pas remplie.
+        if ($reflexive->playedAtStep !== null) {
+            $carried = $targets[(int) $reflexive->carriesStep] ?? null;
+
+            if ($origin->choice(ChainItem::playedKey($reflexive->playedAtStep)) !== true
+                || !is_string($carried) || $game->findCard($carried) === null
+            ) {
+                return;
+            }
+
+            $this->pushBranches($game, $origin, [0], new EventIdentity($origin->identity->seat, $carried));
 
             return;
         }
@@ -3831,6 +3859,11 @@ final readonly class EffectExecutor
                     // 359.3.f.1 — « *play it here* » lit la Location de la SOURCE, donc elle voyage
                     // jusqu'à l'énumérateur comme elle voyage déjà jusqu'au `move` et au token.
                     $sourceInstanceId,
+                    // 355.2.b (task-208) — « *to that battlefield* » : le Battlefield que le rang lié a désigné
+                    // (`LimitedPlayDestination` `#le-battlefield-designe`), lu dans la table de la 355.15.
+                    $play->locationOfStep === null
+                        ? null
+                        : self::battlefieldIndexOfInstance($game, $targets[$play->locationOfStep] ?? null),
                 );
         }
 

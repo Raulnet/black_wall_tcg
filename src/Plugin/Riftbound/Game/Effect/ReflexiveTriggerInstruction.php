@@ -95,9 +95,19 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
          * quand la branche ne nomme rien d'antérieur.
          */
         public ?int $carriesStep = null,
+        /**
+         * <a id="quand-ils-le-font"></a>
+         * **390.5 / 390.5.a (task-208) — « *They play that unit to that battlefield … WHEN THEY DO, [Stun] it.* »**
+         * (`Bone Skewer`) : une capacité déclenchée ENGENDRÉE par l'effet (une Delayed Linked Ability), dont la
+         * condition est le jeu que le rang `$playedAtStep` provoque (419.3, noté `ChainItem::playedKey()`) et dont
+         * l'objet est celui que ce jeu affecte (390.5.a — {@see $carriesStep}). Le jeu se fait pendant cette
+         * résolution, donc la capacité se déclenche une fois, au plus, et devient un item Pending comme toute
+         * déclenchée (la forme de la 388.1) ; rien de joué (un « *you may* » décliné, 419.3.c) : rien n'est posé.
+         */
+        public ?int $playedAtStep = null,
     ) {
         if (($revealsTopOf !== null) + ($discardedAtStep !== null) + ($revealedAtStep !== null) + ($burnedAtStep !== null)
-            + ($always ? 1 : 0) !== 1
+            + ($always ? 1 : 0) + ($playedAtStep !== null) !== 1
         ) {
             throw new \LogicException('Rule 387.1.b: a reflexive branch is selected by exactly one thing.');
         }
@@ -110,6 +120,9 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
             throw new \LogicException('Rule 387.1.b: a reflexive trigger has at least one branch.');
         }
 
+        if ($playedAtStep !== null && (count($branches) !== 1 || $carriesStep === null)) {
+            throw new \LogicException('Rule 390.5.a: a trigger linked to a play creates one ability about the played object.');
+        }
         if ($always && count($branches) !== 1) {
             throw new \LogicException('Rule 387.2: a reflexive trigger without a condition creates one ability.');
         }

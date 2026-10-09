@@ -264,21 +264,17 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
     }
 
     /**
-     * Les textes que la task-183 n'ouvre pas gardent leur refus PAR SON NOM, et chacun dit le travail qu'il
-     * attend : le jeu par l'adversaire d'une carte de sa main révélée (424.3.a, 411). Le tag nommé à la pose
-     * (763, `The List`) entre par la task-204 (`NamedInResolutionCardsTest`). `Elder Dragon` (le létal par source, 142.4.c) entre par la task-193 (`UnleashedRemainderPlayAndDamageTest`).
+     * Les textes que la task-183 n'ouvrait pas sont tous entrés depuis : le tag nommé à la pose (763, `The List`) par
+     * la task-204 (`NamedInResolutionCardsTest`), `Elder Dragon` (le létal par source, 142.4.c) par la task-193
+     * (`UnleashedRemainderPlayAndDamageTest`), et le jeu par l'adversaire d'une carte de sa main révélée (424.3.a,
+     * 411.1, 390.5 — `Bone Skewer`) par la task-208 (`BoneSkewerDecreeAndDeceiverTest`).
      */
-    public function test_the_texts_left_out_keep_a_named_refusal(): void
+    public function test_the_texts_left_out_have_all_entered(): void
     {
         $this->skipWithoutArtifacts();
 
-        foreach ([
-            self::BONE_SKEWER => 'reveal.from:hand:owner:chosen_opponent',
-        ] as $cardId => $detail) {
-            $compiled = $this->compiler()->compile($cardId);
-            self::assertFalse($compiled->isExecutable, $cardId);
-            self::assertSame($detail, $compiled->detail, $cardId);
-        }
+        $compiled = $this->compiler()->compile(self::BONE_SKEWER);
+        self::assertTrue($compiled->isExecutable, (string) $compiled->detail);
     }
 
     /** @return list<string> */

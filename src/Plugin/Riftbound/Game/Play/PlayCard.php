@@ -318,6 +318,7 @@ final readonly class PlayCard
         array $offeredProvenances = [],
         bool $imposesTheSourceLocation = false,
         ?array $repeatInstances = null,
+        ?int $imposedBattlefield = null,
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin(
             $game,
@@ -376,7 +377,9 @@ final readonly class PlayCard
             $card->cardId,
             $facedownAt,
             // 355.2.b (task-206) — le lieu dont la passive a été payée : la Location qu'il impose (`#la-location-imposee`).
-            $imposesTheSourceLocation ? $this->imposedBattlefield($game, $instanceId, $provenances) : null,
+            // 355.2.b (task-208) — ou le Battlefield qu'un effet DÉSIGNE pour ce jeu (`LimitedPlayDestination`
+            // `#le-battlefield-designe`).
+            $imposesTheSourceLocation ? $this->imposedBattlefield($game, $instanceId, $provenances) : $imposedBattlefield,
         );
         $this->assertDeclaredCosts($instanceId, $declaredCosts, $offeredCosts);
         // 356.2.b.1 / 356.1.a (task-206) — la provenance de la forme, vérifiée à l'étape 2 (`#la-provenance`).
@@ -5522,7 +5525,15 @@ final readonly class PlayCard
             // 427 / 419.1.a — la QUATRIÈME, ouverte par le `banish` du pas lié et par lui seul
             // (`#la-quatrieme`, {@see LimitedPlay} `#la-quatrieme-origine`).
             fromBanishment: $play->fromBanishment,
+            // 355.2.b (task-208) — `LimitedPlayDestination` `#le-battlefield-designe`.
+            imposedBattlefield: $play->destination === LimitedPlayDestination::DesignatedBattlefield
+                ? $destination->battlefieldIndex
+                : null,
         );
+
+        // 390.5 (task-208) — le rang a JOUÉ sa carte, ce que « *When they do* » écoute (`ReflexiveTriggerInstruction`
+        // `#quand-ils-le-font`) : la note de `#note-le-jeu`, posée pour un permanent comme pour un sort.
+        $item->replaceWorkingChoice(ChainItem::playedKey($stepIndex), true);
 
         // 337.2 — un permanent résout dès sa finalisation, donc ce seul appel pose la carte sur le
         // Board et referme l'item. La résolution extérieure n'a rien perdu : son propre item est

@@ -3368,8 +3368,9 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **Les quatre autres formes sont refusées EN LES NOMMANT.**
      *
      * Chacune existe au corpus, et chacune demanderait autre chose que ce que le handler fait :
-     * révéler la main d'en face **sans qu'un pas l'ait désigné** (`chosen_opponent` est un rôle et
-     * non une liaison, la forme de `Bone Skewer`), choisir parmi ce qu'on vient de révéler (une
+     * révéler la main d'en face au nom de quelqu'un d'autre que son propriétaire (`chosen_opponent` est un
+     * rôle, que `Bone Skewer` lit depuis la task-208 quand c'est AUSSI le rôle de celui qui révèle —
+     * `#la-main-de-ladversaire`), choisir parmi ce qu'on vient de révéler (une
      * question de plus), regarder un autre deck que le sien, ou re-révéler une carte prédite.
      *
      * La main d'un joueur DÉSIGNÉ, elle, compile depuis la task-99 (424.3.a) — c'est le test
@@ -3399,11 +3400,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $theirs['target']['zone']['owner'] = ['role' => 'target_binding', 'targetBindingId' => 'binding_32'];
         $this->artifact('theirs', [$this->spellEffect($theirs)]);
 
-        $this->assertRefused(
-            'peek',
-            EffectCompilationRefusal::UnsupportedField,
-            'reveal.from:hand:owner:chosen_opponent',
-        );
+        $this->assertRefused('peek', EffectCompilationRefusal::UnsupportedField, 'reveal.from:hand:source');
         $this->assertRefused('among', EffectCompilationRefusal::UnsupportedField, 'reveal.target:from_among');
         // 108.4 (task-144, ⚖️ n°4) — la Rune Deck garde son refus, sous le nom de SA zone.
         $this->assertRefused('runes', EffectCompilationRefusal::UnsupportedField, 'reveal.target:zone:rune_deck');

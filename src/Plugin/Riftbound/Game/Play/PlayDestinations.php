@@ -86,6 +86,7 @@ final readonly class PlayDestinations
         CardInstance $card,
         LimitedPlay $play,
         ?string $sourceInstanceId = null,
+        ?int $designatedBattlefield = null,
     ): array {
         $types = $this->printed->cardTypesOf($card);
         // 359.2.d / ⚖️ n°2 de la task-136 — `SourceLocation` y figure parce qu'un « *play it here* »
@@ -126,6 +127,15 @@ final readonly class PlayDestinations
             }
 
             return $this->allowed($game, $seatIndex, $card, true, [PlayLocation::fromId($here)]);
+        }
+
+        // 355.2.b (task-208) — « *to that battlefield* » : le Battlefield désigné, valide pour CE jeu même quand le
+        // siège qui joue ne le contrôle pas (`LimitedPlayDestination` `#le-battlefield-designe`). Parti du Board
+        // entre la finalisation et ce rang, il n'ouvre aucune case (419.3.c).
+        if ($play->destination === LimitedPlayDestination::DesignatedBattlefield) {
+            return $designatedBattlefield === null
+                ? []
+                : $this->allowed($game, $seatIndex, $card, true, [PlayLocation::battlefield($designatedBattlefield)]);
         }
 
         // 141.1 — « *play it to base* » : la Base du contrôleur, une case et aucune question.

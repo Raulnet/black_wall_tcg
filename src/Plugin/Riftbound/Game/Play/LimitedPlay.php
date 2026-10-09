@@ -126,6 +126,14 @@ final readonly class LimitedPlay
          * ne choisit pas).
          */
         public bool $eachBanishedWithTheSource = false,
+        /**
+         * 355.2.b / 359.3.e.14 (task-208) — le rang qui a DÉSIGNÉ le Battlefield où la carte entre
+         * ({@see LimitedPlayDestination} `#le-battlefield-designe`), `null` partout ailleurs.
+         */
+        public ?int $locationOfStep = null,
     ) {
+        if (($destination === LimitedPlayDestination::DesignatedBattlefield) !== ($locationOfStep !== null)) {
+            throw new \LogicException('Rule 355.2.b: a designated battlefield is named by exactly one step.');
+        }
     }
 }

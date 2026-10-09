@@ -65,4 +65,13 @@ enum LimitedPlayDestination: string
      * Battlefield n'ouvre aucune case, et la 419.3.c fait alors continuer la résolution.
      */
     case SourceLocation = 'source_location';
+    /**
+     * <a id="le-battlefield-designe"></a>
+     * 355.2.b (task-208) — « *They play that unit TO THAT BATTLEFIELD* » (`Bone Skewer`) : le Battlefield qu'un
+     * rang antérieur a DÉSIGNÉ ({@see LimitedPlay::$locationOfStep}), une case et aucune question. L'effet rend
+     * cette Location valide pour ce jeu (« *Such locations become Valid for the purposes of Playing the Unit* »)
+     * et l'impose (`PlayCard` `#la-location-imposee`), qu'elle soit contrôlée par celui qui joue ou non ; la 054.1
+     * s'y applique comme ailleurs.
+     */
+    case DesignatedBattlefield = 'designated_battlefield';
 }
