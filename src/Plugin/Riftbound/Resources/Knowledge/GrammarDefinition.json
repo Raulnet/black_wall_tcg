@@ -129,7 +129,7 @@
             ],
             "examples": ["[E]: Deal 2 to a unit at a battlefield.", "Add [1][G].", "[1][C]: Draw 1."],
             "astNode": "CostNode",
-            "description": "The base, most common activated-ability cost format: one or more Energy/Power symbol tokens juxtaposed directly before the colon, with no verb. This is distinct from cost_pay_colon_effect: no card text in the core rules examples uses the literal word 'Pay' before a resource cost (see Iron Ballista, rule 417.6.b.2.a, and the Add action's formatting examples, rule 429.5). cost_pay_colon_effect's 'PAY' keyword should be treated as an alias/synonym form to tolerate, not the primary template."
+            "description": "The base, most common activated-ability cost format: one or more Energy/Power symbol tokens juxtaposed directly before the colon, with no verb. This is distinct from cost_pay_colon_effect: no card text in the core rules examples uses the literal word 'Pay' before a resource cost (see Iron Ballista, rule 418.6.b.2.a, and the Add action's formatting examples, rule 430.5). cost_pay_colon_effect's 'PAY' keyword should be treated as an alias/synonym form to tolerate, not the primary template."
         },
         {
             "id": "cost_compound_list_colon_effect",
@@ -146,7 +146,7 @@
                 "Kill this, [2]: Draw 1."
             ],
             "astNode": "CostNode",
-            "description": "An activated ability cost made of two or more heterogeneous cost components (resource, sacrifice/Recycle, Exhaust, Kill, Discard...) joined by commas in a single clause, resolved as a logical AND — all components must be payable for the cost to be paid. This is the dominant real-world format for activated abilities in the core rules' own card examples (Assembly Rig, Garbage Grabber [416.5], Vi Destructive [416.3], rule 428.6's 'Kill this, [2]: Draw 1'), yet no prior grammar rule modeled a multi-cost clause; cost_pay_colon_effect, cost_exhaust_source, cost_discard_to_effect, and cost_channel_resource each only modeled a single isolated cost type. Each component in the list should independently match cost_resource_symbol_colon_effect, cost_exhaust_source, cost_discard_to_effect, cost_channel_resource, or a Recycle/Kill/Sacrifice cost pattern; this rule is the composition/aggregation layer over them, not a replacement."
+            "description": "An activated ability cost made of two or more heterogeneous cost components (resource, sacrifice/Recycle, Exhaust, Kill, Discard...) joined by commas in a single clause, resolved as a logical AND — all components must be payable for the cost to be paid. This is the dominant real-world format for activated abilities in the core rules' own card examples (Assembly Rig, Garbage Grabber [417.5], Vi Destructive [417.3], rule 429.6's 'Kill this, [2]: Draw 1'), yet no prior grammar rule modeled a multi-cost clause; cost_pay_colon_effect, cost_exhaust_source, cost_discard_to_effect, and cost_channel_resource each only modeled a single isolated cost type. Each component in the list should independently match cost_resource_symbol_colon_effect, cost_exhaust_source, cost_discard_to_effect, cost_channel_resource, or a Recycle/Kill/Sacrifice cost pattern; this rule is the composition/aggregation layer over them, not a replacement."
         },
         {
             "id": "cost_recycle_from_zone",
@@ -161,7 +161,7 @@
             ],
             "examples": ["Recycle 1 from your trash: Give me +1 [M] this turn.", "Recycle a unit from your trash, [1][R], [Exhaust]: Play a 3 [M] Mech unit token to your base."],
             "astNode": "CostNode",
-            "description": "Recycling one or more cards from a specified zone (usually the controller's trash) as a cost. If the cost cannot be completed (e.g. no card in the zone, or no card matching the stated qualifier such as 'a unit'), the cost cannot be paid and the ability cannot be activated (rule 416.3). Almost always appears as one component inside a cost_compound_list_colon_effect clause rather than alone."
+            "description": "Recycling one or more cards from a specified zone (usually the controller's trash) as a cost. If the cost cannot be completed (e.g. no card in the zone, or no card matching the stated qualifier such as 'a unit'), the cost cannot be paid and the ability cannot be activated (rule 417.3). Almost always appears as one component inside a cost_compound_list_colon_effect clause rather than alone."
         },
         {
             "id": "cost_channel_resource",

@@ -29,7 +29,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Move X cards into the player's hand (default from Main Deck). See 413. Draw."
+            "description": "Move X cards into the player's hand (default from Main Deck). See 414. Draw."
         },
         {
             "id": "deal_damage",
@@ -65,7 +65,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Mark the specified amount of damage on target unit(s). Only damage can be dealt. See 417. Deal."
+            "description": "Mark the specified amount of damage on target unit(s). Only damage can be dealt. See 418. Deal."
         },
         {
             "id": "heal",
@@ -91,7 +91,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Clear damage from target unit(s). If amount omitted, clear all damage. See 418. Heal."
+            "description": "Clear damage from target unit(s). If amount omitted, clear all damage. See 419. Heal."
         },
         {
             "id": "discard",
@@ -115,7 +115,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Move X cards from the acting player's hand to their trash. See 422. Discard."
+            "description": "Move X cards from the acting player's hand to their trash. See 423. Discard."
         },
         {
             "id": "banish",
@@ -136,7 +136,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Move target card or permanent to Banishment from its current zone. Not a subset of Kill or Discard. See 427. Banish."
+            "description": "Move target card or permanent to Banishment from its current zone. Not a subset of Kill or Discard. See 428. Banish."
         },
         {
             "id": "kill",
@@ -159,7 +159,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Move target permanent from the board to its owner's trash. See 428. Kill."
+            "description": "Move target permanent from the board to its owner's trash. See 429. Kill."
         },
         {
             "id": "add_resource",
@@ -188,7 +188,7 @@
             },
             "duration": null,
             "stackable": true,
-            "description": "Add Energy or domain Power to the acting player's Rune Pool. See 429. Add."
+            "description": "Add Energy or domain Power to the acting player's Rune Pool. See 430. Add."
         },
         {
             "id": "channel",
@@ -216,7 +216,7 @@
             },
             "duration": null,
             "stackable": true,
-            "description": "Put the top X runes from the Rune Deck onto the board (to base), possibly exhausted. See 430. Channel."
+            "description": "Put the top X runes from the Rune Deck onto the board (to base), possibly exhausted. See 431. Channel."
         },
         {
             "id": "burn_out",
@@ -233,7 +233,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Replacement effect performed when attempting to move more cards from Main Deck than available. See 431. Burn Out."
+            "description": "Replacement effect performed when attempting to move more cards from Main Deck than available. See 432. Burn Out."
         },
         {
             "id": "double",
@@ -258,7 +258,7 @@
             },
             "duration": null,
             "stackable": true,
-            "description": "Increase a numeric attribute by an amount equal to its current value for the duration specified by the source effect. See 432. Double."
+            "description": "Increase a numeric attribute by an amount equal to its current value for the duration specified by the source effect. See 433. Double."
         },
         {
             "id": "swap_values",
@@ -288,7 +288,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Reverse two numeric attributes on one or more game objects by increasing one and decreasing the other. See 433. Swap."
+            "description": "Reverse two numeric attributes on one or more game objects by increasing one and decreasing the other. See 434. Swap."
         },
         {
             "id": "attach",
@@ -309,7 +309,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Link cards so one becomes Attached and the other becomes the Top-Most card, appending effect text and might bonuses. See 434. Attach."
+            "description": "Link cards so one becomes Attached and the other becomes the Top-Most card, appending effect text and might bonuses. See 435. Attach."
         },
         {
             "id": "detach",
@@ -328,7 +328,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Unlink attached cards; the detached card ceases being Attached. See 435. Detach."
+            "description": "Unlink attached cards; the detached card ceases being Attached. See 436. Detach."
         },
         {
             "id": "predict",
@@ -351,7 +351,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Look at the top X card(s) of the Main Deck and choose any number to recycle; reorder the rest. Default X=1. See 436. Predict."
+            "description": "Look at the top X card(s) of the Main Deck and choose any number to recycle; reorder the rest. Default X=1. See 437. Predict."
         },
         {
             "id": "prevent_damage",
@@ -382,7 +382,7 @@
             },
             "duration": null,
             "stackable": true,
-            "description": "Reduce damage a unit would take by the specified amount (number or 'All'); tracks remaining prevent value. See 437. Prevent."
+            "description": "Reduce damage a unit would take by the specified amount (number or 'All'); tracks remaining prevent value. See 438. Prevent."
         },
         {
             "id": "replace",
@@ -414,7 +414,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Create a token in place of another object without playing it; the replaced object goes to Banishment; may swap back. See 438. Replace."
+            "description": "Create a token in place of another object without playing it; the replaced object goes to Banishment; may swap back. See 439. Replace."
         },
         {
             "id": "create_object",
@@ -448,7 +448,7 @@
             },
             "duration": null,
             "stackable": true,
-            "description": "Produce one or more game objects directly to specified zones; if zone omitted, use default for type. See 439. Create."
+            "description": "Produce one or more game objects directly to specified zones; if zone omitted, use default for type. See 440. Create."
         },
         {
             "id": "move",
@@ -474,7 +474,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Move a unit between locations on the Board. Not a zone change. See 420–446. Move/Movement."
+            "description": "Move a unit between locations on the Board. Not a zone change. See 421–448. Move/Movement."
         },
         {
             "id": "recall",
@@ -495,7 +495,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Relocate a permanent to its controller's Base without it being a Move. See 454–458. Recalls."
+            "description": "Relocate a permanent to its controller's Base without it being a Move. See 456–460. Recalls."
         },
         {
             "id": "return",
@@ -524,7 +524,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Move a card/permanent to a stated destination zone (almost always its owner's hand in the corpus - board-to-hand bounce or trash-to-hand recursion). Distinct from Recall (rule 449-453, always to Base specifically) despite the English near-synonymy - no dedicated rule section of its own, added after a corpus audit found 36 cards silently mis-mapped to 'recall' via a Lexicon alias that was never actually correct for this verb."
+            "description": "Move a card/permanent to a stated destination zone (almost always its owner's hand in the corpus - board-to-hand bounce or trash-to-hand recursion). Distinct from Recall (rule 451-455, always to Base specifically) despite the English near-synonymy - no dedicated rule section of its own, added after a corpus audit found 36 cards silently mis-mapped to 'recall' via a Lexicon alias that was never actually correct for this verb."
         },
         {
             "id": "hide",
@@ -544,7 +544,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Place a card facedown at a battlefield you control, into its Facedown Zone. See 421. Hide."
+            "description": "Place a card facedown at a battlefield you control, into its Facedown Zone. See 422. Hide."
         },
         {
             "id": "reveal",
@@ -573,7 +573,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Present cards from a private/secret zone to all players; cards remain in their origin zone while revealed. See 424. Reveal."
+            "description": "Present cards from a private/secret zone to all players; cards remain in their origin zone while revealed. See 425. Reveal."
         },
         {
             "id": "counter",
@@ -594,7 +594,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Negate execution/activation/playing of a card or ability; clear it from the chain. See 425. Counter."
+            "description": "Negate execution/activation/playing of a card or ability; clear it from the chain. See 426. Counter."
         },
         {
             "id": "buff",
@@ -613,7 +613,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Place a Buff counter on a unit if it does not have one; confers effects per 701. Buffs. See 426. Buff."
+            "description": "Place a Buff counter on a unit if it does not have one; confers effects per 701. Buffs. See 427. Buff."
         },
         {
             "id": "ready",
@@ -636,7 +636,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Mark a non-spell Game Object on the board as available for action. Symmetric to Exhaust, but usable as a card effect (not only as a cost): 'Players may also Ready Game Objects on the board when effects or spells instruct them to do so.' A Unit that is already Ready cannot be Readied again; nothing additional happens if instructed to do so. See 415. Ready. Note: unlike Ready, Exhaust has no confirmed example in the core rules of being used as a card effect rather than a cost, so it is intentionally not duplicated here as a separate effect entry."
+            "description": "Mark a non-spell Game Object on the board as available for action. Symmetric to Exhaust, but usable as a card effect (not only as a cost): 'Players may also Ready Game Objects on the board when effects or spells instruct them to do so.' A Unit that is already Ready cannot be Readied again; nothing additional happens if instructed to do so. See 416. Ready. Note: unlike Ready, Exhaust has no confirmed example in the core rules of being used as a card effect rather than a cost, so it is intentionally not duplicated here as a separate effect entry."
         },
         {
             "id": "recycle",
@@ -669,7 +669,7 @@
             },
             "duration": null,
             "stackable": true,
-            "description": "Move cards from a specified zone to the bottom of the Main Deck or Rune Deck (randomized for Main Deck when multiple). See 416. Recycle."
+            "description": "Move cards from a specified zone to the bottom of the Main Deck or Rune Deck (randomized for Main Deck when multiple). See 417. Recycle."
         },
         {
             "id": "stun",
@@ -689,7 +689,7 @@
             },
             "duration": "until step 3d of the end of turn cleanup",
             "stackable": false,
-            "description": "Select one or more Units on the Board and render them Stunned (a binary state, 423.1.a). A Stunned Unit does not contribute its might to damage in the combat damage step (423.1.b) but must still take damage equal to its FULL might value to be killed (423.1.c). Stunned Units lose the status during step 3d of the end of turn cleanup (423.1.a.2) - NOT at the beginning of the Ending Step, which is what this entry said until 2026-09-05: 3d is an insertion INSIDE the Ending Step (317.2.c), so the status survives the whole turn including any Showdown. See 423. Stun."
+            "description": "Select one or more Units on the Board and render them Stunned (a binary state, 424.1.a). A Stunned Unit does not contribute its might to damage in the combat damage step (424.1.b) but must still take damage equal to its FULL might value to be killed (424.1.c). Stunned Units lose the status during step 3d of the end of turn cleanup (424.1.a.2) - NOT at the beginning of the Ending Step, which is what this entry said until 2026-09-05: 3d is an insertion INSIDE the Ending Step (317.2.c), so the status survives the whole turn including any Showdown. See 424. Stun."
         },
         {
             "id": "play",
@@ -718,7 +718,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Treat the named card as being played (put on the chain and resolve) when an effect instructs you to play it. See 419. Play. Rule 355.9.a makes the card a TARGET: \"Recycle a unit from your trash\" targets a unit card in your trash, so a play from a named zone chooses its card at step 2 (355.12)."
+            "description": "Treat the named card as being played (put on the chain and resolve) when an effect instructs you to play it. See 420. Play. Rule 355.9.a makes the card a TARGET: \"Recycle a unit from your trash\" targets a unit card in your trash, so a play from a named zone chooses its card at step 2 (355.12)."
         },
         {
             "id": "place_in_zone",
@@ -757,7 +757,7 @@
             },
             "duration": null,
             "stackable": true,
-            "description": "Move one or more cards directly into a specified zone, optionally at a specific position (e.g. the top or bottom of the Main Deck) - unlike Recycle (rule 416, always to the bottom, randomized when multiple cards), 'put'/'place' language lets the effect specify top vs bottom explicitly. CONFIDENCE NOTE, unlike this dictionary's other entries: no single numbered rule defines 'Put'/'Place' as its own Game Action - the core rules only use this phrasing informally within an example for Reveal (rule 424.4.a: 'Put one into your hand and Recycle the other') and never give it a dedicated section. This entry is inferred from consistent card-text usage (Altar of Memories, Minefield, Ravenbloom Conservatory, Keeper's Verdict) rather than from a cited rule - treat with correspondingly lower confidence than the rest of this dictionary, and revisit if a clearer rule reference turns up."
+            "description": "Move one or more cards directly into a specified zone, optionally at a specific position (e.g. the top or bottom of the Main Deck) - unlike Recycle (rule 417, always to the bottom, randomized when multiple cards), 'put'/'place' language lets the effect specify top vs bottom explicitly. CONFIDENCE NOTE, unlike this dictionary's other entries: no single numbered rule defines 'Put'/'Place' as its own Game Action - the core rules only use this phrasing informally within an example for Reveal (rule 425.4.a: 'Put one into your hand and Recycle the other') and never give it a dedicated section. This entry is inferred from consistent card-text usage (Altar of Memories, Minefield, Ravenbloom Conservatory, Keeper's Verdict) rather than from a cited rule - treat with correspondingly lower confidence than the rest of this dictionary, and revisit if a clearer rule reference turns up."
         },
         {
             "id": "gain_xp",
@@ -804,7 +804,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Mark a non-spell Game Object as spent (rule 414). Added: 65 corpus cards use 'enters exhausted' as a replacement effect (e.g. Honeyfruit, Iron Ballista) - real textual evidence now exists, unlike when 'ready' was added earlier and this was deliberately left out for lack of it."
+            "description": "Mark a non-spell Game Object as spent (rule 415). Added: 65 corpus cards use 'enters exhausted' as a replacement effect (e.g. Honeyfruit, Iron Ballista) - real textual evidence now exists, unlike when 'ready' was added earlier and this was deliberately left out for lack of it."
         },
         {
             "id": "gain_point",
@@ -829,7 +829,7 @@
             },
             "duration": null,
             "stackable": true,
-            "description": "Increase a player's Point Total (rule 194.1.c). Distinct from the Score action itself (rule 468, conquering/holding a Battlefield - rule 469) - 'score 1 point' as direct effect text (Draven Audacious, Tryndamere) means gaining a point directly, not re-triggering a conquer/hold. Aliased to 'score'/'scores'/'scored' since that is how the card text phrases it, even though the rules distinguish the two concepts."
+            "description": "Increase a player's Point Total (rule 194.1.c). Distinct from the Score action itself (rule 470, conquering/holding a Battlefield - rule 471) - 'score 1 point' as direct effect text (Draven Audacious, Tryndamere) means gaining a point directly, not re-triggering a conquer/hold. Aliased to 'score'/'scores'/'scored' since that is how the card text phrases it, even though the rules distinguish the two concepts."
         },
         {
             "id": "take_additional_turn",
@@ -891,7 +891,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "The stated player immediately wins the game - rule 323.1's win condition applied as a direct card effect (rule 467 performs the same check at cleanup). Grounded in The Grand Plaza (ogn-293-298, 'you win the game') and unl-088-219; only these two corpus cards state it as effect text."
+            "description": "The stated player immediately wins the game - rule 323.1's win condition applied as a direct card effect (rule 469 performs the same check at cleanup). Grounded in The Grand Plaza (ogn-293-298, 'you win the game') and unl-088-219; only these two corpus cards state it as effect text."
         },
         {
             "id": "empower",
@@ -912,7 +912,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Render one or more game objects Empowered (a binary status). Empowering an already-Empowered object does nothing additional. See 441. Empower."
+            "description": "Render one or more game objects Empowered (a binary status). Empowering an already-Empowered object does nothing additional. See 442. Empower."
         },
         {
             "id": "disempower",
@@ -933,7 +933,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Remove the Empowered status from one or more currently-Empowered game objects; does nothing to objects that are not Empowered. See 442. Disempower."
+            "description": "Remove the Empowered status from one or more currently-Empowered game objects; does nothing to objects that are not Empowered. See 443. Disempower."
         },
         {
             "id": "skip",
@@ -957,7 +957,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Replacement effect that replaces an event or procedure of the turn (e.g. a phase, a move, a point) with nothing. See 443. Skip."
+            "description": "Replacement effect that replaces an event or procedure of the turn (e.g. a phase, a move, a point) with nothing. See 444. Skip."
         },
         {
             "id": "burn",
@@ -980,7 +980,7 @@
             },
             "duration": null,
             "stackable": false,
-            "description": "Move X cards from the top of a player's Main Deck to their trash. Distinct from Burn Out. If instructed to burn more cards than the deck holds, the player burns that many, burns out, and then burns the rest (440.4, see 431. Burn Out). See 440. Burn."
+            "description": "Move X cards from the top of a player's Main Deck to their trash. Distinct from Burn Out. If instructed to burn more cards than the deck holds, the player burns that many, burns out, and then burns the rest (441.4, see 432. Burn Out). See 441. Burn."
         },
         {
             "id": "gain_control",

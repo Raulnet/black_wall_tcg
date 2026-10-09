@@ -28,7 +28,7 @@
                 "player gains Control of a Battlefield they did not yet Score this turn",
                 "Control is established after Contested is applied first"
             ],
-            "description": "A player Scores by gaining Control of a Battlefield they have not yet Scored this turn. 'Conquer abilities' trigger at the Battlefield that was Conquered (rules 464.1, 466.2.a). Referenced by keywords such as Hunt (rule 823)."
+            "description": "A player Scores by gaining Control of a Battlefield they have not yet Scored this turn. 'Conquer abilities' trigger at the Battlefield that was Conquered (rules 466.1, 466.2.a). Referenced by keywords such as Hunt (rule 823)."
         },
         {
             "id": "held",
@@ -57,7 +57,7 @@
                 "player maintains Control of a Battlefield during their Beginning Phase",
                 "only one Score per Battlefield per turn, from either method"
             ],
-            "description": "A player Scores by maintaining Control of a Battlefield during their Beginning Phase. 'Hold abilities' trigger at the Battlefield that was Held (rules 464.2, 466.2.b). Referenced by keywords such as Hunt (rule 823)."
+            "description": "A player Scores by maintaining Control of a Battlefield during their Beginning Phase. 'Hold abilities' trigger at the Battlefield that was Held (rules 466.2, 466.2.b). Referenced by keywords such as Hunt (rule 823)."
         },
         {
             "id": "unit_stunned",
@@ -84,7 +84,7 @@
             "conditions": [
                 "only fires if the unit was not already Stunned (Stun is a binary state; re-stunning does nothing and does not trigger)"
             ],
-            "description": "A Unit is rendered Stunned by a Stun action (rule 423). Example: Eclipse Herald reads 'When you stun an enemy unit, ready me and give me +1 [M] this turn' (rule 423.1.a.1)."
+            "description": "A Unit is rendered Stunned by a Stun action (rule 424). Example: Eclipse Herald reads 'When you stun an enemy unit, ready me and give me +1 [M] this turn' (rule 424.1.a.1)."
         },
         {
             "id": "card_played",
@@ -111,7 +111,7 @@
             "conditions": [
                 "card placed on the Chain and finalized per rules"
             ],
-            "description": "A player places a card on the Chain to be finalized (rules 349, 419)."
+            "description": "A player places a card on the Chain to be finalized (rules 349, 420)."
         },
         {
             "id": "ability_activated",
@@ -137,7 +137,7 @@
             "conditions": [
                 "follows same steps as playing cards"
             ],
-            "description": "An activated ability is put on the Chain and processed (rules 377–405, 399)."
+            "description": "An activated ability is put on the Chain and processed (rules 377–406, 400)."
         },
         {
             "id": "chain_item_resolved",
@@ -190,7 +190,7 @@
                 "default from Main Deck",
                 "Burn Out if deck empty, then continue draw"
             ],
-            "description": "A player takes card(s) from a zone (default Main Deck) to their Hand (rule 413)."
+            "description": "A player takes card(s) from a zone (default Main Deck) to their Hand (rule 414)."
         },
         {
             "id": "card_discarded",
@@ -216,7 +216,7 @@
             "conditions": [
                 "moved from Hand to Trash without being played"
             ],
-            "description": "A card moves from a player's Hand directly to their Trash (rule 422)."
+            "description": "A card moves from a player's Hand directly to their Trash (rule 423)."
         },
         {
             "id": "deal_damage",
@@ -254,7 +254,7 @@
                 "assigning damage is not dealing; damage is dealt simultaneously after assignment in combat",
                 "only valid damage is dealt"
             ],
-            "description": "Damage is marked on unit(s); may be from combat assignment or non-combat Deal actions (rule 417, 460.2)."
+            "description": "Damage is marked on unit(s); may be from combat assignment or non-combat Deal actions (rule 418, 460.2)."
         },
         {
             "id": "permanent_killed",
@@ -287,7 +287,7 @@
                 "origin zone is on-board",
                 "can be Active (instruction), Passive (lethal damage/condition), or via Cleanup"
             ],
-            "description": "A permanent goes to Trash from the board and is considered Killed (rule 428)."
+            "description": "A permanent goes to Trash from the board and is considered Killed (rule 429)."
         },
         {
             "id": "attach",
@@ -313,7 +313,7 @@
             "conditions": [
                 "card becomes Attached to a Top-Most Card"
             ],
-            "description": "Two cards are linked; the attached card appends Effect Text and Might Bonus to the Top-Most card (rule 434). Triggerable corrected from false to true: 'When you attach an Equipment to me...' is a real trigger (Aphelios, Exalted; Jax, Unrelenting)."
+            "description": "Two cards are linked; the attached card appends Effect Text and Might Bonus to the Top-Most card (rule 435). Triggerable corrected from false to true: 'When you attach an Equipment to me...' is a real trigger (Aphelios, Exalted; Jax, Unrelenting)."
         },
         {
             "id": "detach",
@@ -339,7 +339,7 @@
             "conditions": [
                 "card ceases to be Attached"
             ],
-            "description": "Previously linked cards are unlinked; attached state ends (rule 435)."
+            "description": "Previously linked cards are unlinked; attached state ends (rule 436)."
         },
         {
             "id": "recycle",
@@ -368,7 +368,7 @@
                 }
             ],
             "conditions": [],
-            "description": "Cards are moved from a zone back to the Main Deck as specified (rule 416). Triggerable corrected from false to true: 'When you recycle a rune...' (Battle Mistress), 'When you recycle one or more cards...' (Karma, Channeler) are real triggers."
+            "description": "Cards are moved from a zone back to the Main Deck as specified (rule 417). Triggerable corrected from false to true: 'When you recycle a rune...' (Battle Mistress), 'When you recycle one or more cards...' (Karma, Channeler) are real triggers."
         },
         {
             "id": "channel",
@@ -392,7 +392,7 @@
                 }
             ],
             "conditions": [],
-            "description": "A player channels runes per the instruction (rules 430–433)."
+            "description": "A player channels runes per the instruction (rules 431–434)."
         },
         {
             "id": "burn_out",
@@ -413,7 +413,7 @@
             "conditions": [
                 "attempted to draw more cards than available from Main Deck"
             ],
-            "description": "Player performs Burn Out procedure when drawing from an empty deck (rule 431)."
+            "description": "Player performs Burn Out procedure when drawing from an empty deck (rule 432)."
         },
         {
             "id": "ending_step_started",
@@ -487,9 +487,9 @@
                 }
             ],
             "conditions": [
-                "opened per 459 when conditions met and after cleanup"
+                "opened per 461 when conditions met and after cleanup"
             ],
-            "description": "Combat opens at a contested Battlefield and Attacker/Defender roles are established (rules 455, 459)."
+            "description": "Combat opens at a contested Battlefield and Attacker/Defender roles are established (rules 457, 461)."
         },
         {
             "id": "gains_attacker_designation",
@@ -539,7 +539,7 @@
                 }
             ],
             "conditions": [],
-            "description": "A unit gains the Defender designation during Combat (rule 464.2.c.3); Defend Triggers trigger when this occurs (rule 383.4.f)."
+            "description": "A unit gains the Defender designation during Combat (rule 466.2.c.3); Defend Triggers trigger when this occurs (rule 383.4.f)."
         },
         {
             "id": "beginning_phase_started",
@@ -578,7 +578,7 @@
                 }
             ],
             "conditions": [],
-            "description": "During the Turn Player's Awaken Phase (not Beginning Phase), the Turn Player Readies all Game Objects they control that are able to be Readied (rules 315.1, 415). Renamed from 'ready_step_started': there is no step named 'Ready Step' in the rules or in GameStructure.json's turnStructure, and the prior description misattributed this to the Beginning Phase."
+            "description": "During the Turn Player's Awaken Phase (not Beginning Phase), the Turn Player Readies all Game Objects they control that are able to be Readied (rules 315.1, 416). Renamed from 'ready_step_started': there is no step named 'Ready Step' in the rules or in GameStructure.json's turnStructure, and the prior description misattributed this to the Beginning Phase."
         },
         {
             "id": "draw_phase_started",
@@ -598,7 +598,7 @@
                 }
             ],
             "conditions": [],
-            "description": "The Turn Player's Draw Phase begins; the Turn Player draws 1, then each player's Rune Pool empties (rule 413, 315.4). Renamed from 'draw_step_started': per GameStructure.json's turnStructure, Draw Phase is a sibling of Beginning Phase within Start of Turn, not a step nested inside it, and the rules call it 'Draw Phase', not 'Draw Step'."
+            "description": "The Turn Player's Draw Phase begins; the Turn Player draws 1, then each player's Rune Pool empties (rule 414, 315.4). Renamed from 'draw_step_started': per GameStructure.json's turnStructure, Draw Phase is a sibling of Beginning Phase within Start of Turn, not a step nested inside it, and the rules call it 'Draw Phase', not 'Draw Step'."
         },
         {
             "id": "main_phase_started",
@@ -677,9 +677,9 @@
                 }
             ],
             "conditions": [
-                "a card changing game zones does not in itself constitute a Move (rule 446.2); this event is for board-to-board Location changes only"
+                "a card changing game zones does not in itself constitute a Move (rule 448.2); this event is for board-to-board Location changes only"
             ],
-            "description": "A Move action finishes; a Cleanup is then performed (rule 453). Triggerable: corrected from false to true. Rule 359.3.f.3 (Lillia, Fae Fawn: 'when I move from a location...'), rule 375 (Treasure Hunter: 'When I move...'), and rule 411.4 (gear example: 'When you move an enemy unit...') all show real triggered abilities keyed to this event."
+            "description": "A Move action finishes; a Cleanup is then performed (rule 455). Triggerable: corrected from false to true. Rule 359.3.f.3 (Lillia, Fae Fawn: 'when I move from a location...'), rule 375 (Treasure Hunter: 'When I move...'), and rule 412.4 (gear example: 'When you move an enemy unit...') all show real triggered abilities keyed to this event."
         },
         {
             "id": "banish",
@@ -705,7 +705,7 @@
             "conditions": [
                 "not a subset of Kill or Discard"
             ],
-            "description": "A card is moved to Banishment as instructed (rule 427)."
+            "description": "A card is moved to Banishment as instructed (rule 428)."
         },
         {
             "id": "combat_won",
@@ -733,7 +733,7 @@
             "conditions": [
                 "the player received either the Attacker or Defender designation and is the only player with units remaining at the battlefield during the Resolution Step (rule 461.3.a)"
             ],
-            "description": "A player wins a Combat during the Resolution Step's Combat Result determination (rule 461.3.a). Distinct from Conquer/Hold (scoring events, rule 464) and from winning the game (rule 467). Added: found via corpus cards (Draven, Vanquisher; Nidalee, Cat Form; Glorious Executioner; Voidreaver), all reading 'When I/you win a combat...', with no corresponding event until now."
+            "description": "A player wins a Combat during the Resolution Step's Combat Result determination (rule 461.3.a). Distinct from Conquer/Hold (scoring events, rule 466) and from winning the game (rule 469). Added: found via corpus cards (Draven, Vanquisher; Nidalee, Cat Form; Glorious Executioner; Voidreaver), all reading 'When I/you win a combat...', with no corresponding event until now."
         },
         {
             "id": "combat_lost",
@@ -823,9 +823,9 @@
                 }
             ],
             "conditions": [
-                "fires only when a Buff counter is actually placed (a unit that already has a Buff is not Buffed again, rule 426.1.c)"
+                "fires only when a Buff counter is actually placed (a unit that already has a Buff is not Buffed again, rule 427.1.c)"
             ],
-            "description": "A Buff counter is placed on a Unit (rule 426). Distinct from the existing 'buff' EffectDictionary action (the instruction itself) - this is the triggerable event side. Added: found via corpus cards (Mistfall: 'When you buff a friendly unit...'; Simian Ancestor: 'When you buff me...')."
+            "description": "A Buff counter is placed on a Unit (rule 427). Distinct from the existing 'buff' EffectDictionary action (the instruction itself) - this is the triggerable event side. Added: found via corpus cards (Mistfall: 'When you buff a friendly unit...'; Simian Ancestor: 'When you buff me...')."
         },
         {
             "id": "unit_readied",
@@ -851,9 +851,9 @@
                 }
             ],
             "conditions": [
-                "fires only when Readying actually changes state (an already-Ready object is not Readied again, rule 415.1.c)"
+                "fires only when Readying actually changes state (an already-Ready object is not Readied again, rule 416.1.c)"
             ],
-            "description": "A Game Object is marked Ready (rule 415). Distinct from the existing 'ready' EffectDictionary action - this is the triggerable event side. Added: found via corpus card Pirate's Haven: 'When you ready a friendly unit, give it +1 Might this turn.'"
+            "description": "A Game Object is marked Ready (rule 416). Distinct from the existing 'ready' EffectDictionary action - this is the triggerable event side. Added: found via corpus card Pirate's Haven: 'When you ready a friendly unit, give it +1 Might this turn.'"
         },
         {
             "id": "unit_exhausted",
@@ -873,9 +873,9 @@
                 }
             ],
             "conditions": [
-                "fires only when Exhausting actually changes state (an already-Exhausted object is not Exhausted again, rule 414.1.b / 414.1.c)"
+                "fires only when Exhausting actually changes state (an already-Exhausted object is not Exhausted again, rule 415.1.b / 415.1.c)"
             ],
-            "description": "A Game Object on the board is marked Exhausted (rule 414.1) - by a cost (an activated ability's, a Standard Move's, rule 414.3.a) or by an effect. Rule 414.2 makes Exhausted a state other effects reference. The exact sibling of 'unit_readied'. Added (schema 2.180, task-211): Riven, Broken Blade and Resplendent Rostrum, 'When I become exhausted, ...'."
+            "description": "A Game Object on the board is marked Exhausted (rule 415.1) - by a cost (an activated ability's, a Standard Move's, rule 415.3.a) or by an effect. Rule 415.2 makes Exhausted a state other effects reference. The exact sibling of 'unit_readied'. Added (schema 2.180, task-211): Riven, Broken Blade and Resplendent Rostrum, 'When I become exhausted, ...'."
         },
         {
             "id": "card_hidden",
@@ -901,7 +901,7 @@
                 }
             ],
             "conditions": [],
-            "description": "A card is placed facedown at a Battlefield (rule 421. Hide). Added: found via corpus card Katarina, Reckless: 'When you hide a card, ready me.'"
+            "description": "A card is placed facedown at a Battlefield (rule 422. Hide). Added: found via corpus card Katarina, Reckless: 'When you hide a card, ready me.'"
         },
         {
             "id": "buff_spent",
@@ -1021,7 +1021,7 @@
                 }
             ],
             "conditions": [],
-            "description": "The trigger-event counterpart to the 'recall' effect/cost (relocating a permanent to its Base, rule 455 — NOT to a hand: that is `returned`, and rule 456.1 adds that a Recall triggers no Move ability). Added: 'When a unit here is returned to a player's hand...' (Ripper's Bay) had no matching trigger event; 'recall' already existed as an EffectDictionary action and CostNode kind, just never as an EVENT."
+            "description": "The trigger-event counterpart to the 'recall' effect/cost (relocating a permanent to its Base, rule 457 — NOT to a hand: that is `returned`, and rule 458.1 adds that a Recall triggers no Move ability). Added: 'When a unit here is returned to a player's hand...' (Ripper's Bay) had no matching trigger event; 'recall' already existed as an EffectDictionary action and CostNode kind, just never as an EVENT."
         },
         {
             "id": "card_seen_while_looking",
@@ -1034,7 +1034,7 @@
             "triggerable": true,
             "parameters": [],
             "conditions": [],
-            "description": "Une carte est vue en regardant le dessus du deck sans la piocher. Aucune règle ne nomme ce moment — délibérément distinct de Predict (règle 436), que le « don't draw them » de Nocturne, Horrifying exclut."
+            "description": "Une carte est vue en regardant le dessus du deck sans la piocher. Aucune règle ne nomme ce moment — délibérément distinct de Predict (règle 437), que le « don't draw them » de Nocturne, Horrifying exclut."
         },
         {
             "id": "reveal",
@@ -1048,7 +1048,7 @@
             "triggerable": true,
             "parameters": [],
             "conditions": [],
-            "description": "Une carte est révélée (règle 424). Existait côté effet ; câblé côté déclencheur pour Void Hatchling (sfd-018-221), en `watchedEvent` de remplacement."
+            "description": "Une carte est révélée (règle 425). Existait côté effet ; câblé côté déclencheur pour Void Hatchling (sfd-018-221), en `watchedEvent` de remplacement."
         },
         {
             "id": "became_mighty",
@@ -1075,7 +1075,7 @@
             "triggerable": true,
             "parameters": [],
             "conditions": [],
-            "description": "Une carte est renvoyée en main. Distinct de `recalled` (règles 454-458, toujours vers la Base) : dans le corpus, `return` va toujours vers la MAIN. Nommé au participe passé comme recalled/recall."
+            "description": "Une carte est renvoyée en main. Distinct de `recalled` (règles 456-460, toujours vers la Base) : dans le corpus, `return` va toujours vers la MAIN. Nommé au participe passé comme recalled/recall."
         },
         {
             "id": "entered_trash",
@@ -1088,7 +1088,7 @@
             "triggerable": true,
             "parameters": [],
             "conditions": [],
-            "description": "Une carte arrive au trash, quelle que soit la route (règle 108.2.b : tuée, défaussée, sort exécuté, déplacée par effet…). Aucun des ids spécifiques à une route (permanent_killed 428, card_discarded 422, recycle 416, banish 427) ne peut s'y substituer, puisque Endless Riches (ven-022-166) observe l'arrivée sans distinguer la route."
+            "description": "Une carte arrive au trash, quelle que soit la route (règle 108.2.b : tuée, défaussée, sort exécuté, déplacée par effet…). Aucun des ids spécifiques à une route (permanent_killed 429, card_discarded 423, recycle 417, banish 428) ne peut s'y substituer, puisque Endless Riches (ven-022-166) observe l'arrivée sans distinguer la route."
         },
         {
             "id": "combat_ended",
@@ -1101,7 +1101,7 @@
             "triggerable": true,
             "parameters": [],
             "conditions": [],
-            "description": "Un combat se termine — la règle 466.7 nomme l'étape (« 1. Combat ends. ») et la 466.7.b confirme que c'est le moment où les capacités s'y accrochent. Non équivalent à combat_won + combat_lost réunis : la 466.3.d prévoit un cas « No Result » qui termine un combat sans produire ni victoire ni défaite."
+            "description": "Un combat se termine — la règle 468.7 nomme l'étape (« 1. Combat ends. ») et la 468.7.b confirme que c'est le moment où les capacités s'y accrochent. Non équivalent à combat_won + combat_lost réunis : la 468.3.d prévoit un cas « No Result » qui termine un combat sans produire ni victoire ni défaite."
         },
         {
             "id": "channel_phase_started",
@@ -1114,7 +1114,7 @@
             "triggerable": true,
             "parameters": [],
             "conditions": [],
-            "description": "Le début de la Channel Phase (règle 315.3). Complète la famille des débuts de phase. Utilisé uniquement comme `watchedEvent` de remplacement : la 430.4.a fixe la routine (channeler 2 runes) et Sandstone Chimera (ven-036-166) la remplace par une plus petite."
+            "description": "Le début de la Channel Phase (règle 315.3). Complète la famille des débuts de phase. Utilisé uniquement comme `watchedEvent` de remplacement : la 431.4.a fixe la routine (channeler 2 runes) et Sandstone Chimera (ven-036-166) la remplace par une plus petite."
         },
         {
             "id": "became_empowered",
@@ -1128,7 +1128,7 @@
             "triggerable": true,
             "parameters": [],
             "conditions": [],
-            "description": "Le moment où un objet devient Empowered par l'action Empower — la règle 441.2.a l'énonce explicitement comme un événement référençable. Pendant transitionnel de la condition `is_empowered` (441.2), exactement comme became_mighty / is_mighty."
+            "description": "Le moment où un objet devient Empowered par l'action Empower — la règle 442.2.a l'énonce explicitement comme un événement référençable. Pendant transitionnel de la condition `is_empowered` (442.2), exactement comme became_mighty / is_mighty."
         },
         {
             "id": "might_reduced",
@@ -1141,7 +1141,7 @@
             "triggerable": true,
             "parameters": [],
             "conditions": [],
-            "description": "Un modificateur négatif de Might est appliqué (couche arithmétique, règle 472). Aucune règle numérotée ne nomme cette transition — dérivée du texte de Gangplank, Naval (ven-086-166). Nommée d'après la statistique : une carte réduisant une autre stat doit étendre le vocabulaire délibérément."
+            "description": "Un modificateur négatif de Might est appliqué (couche arithmétique, règle 474). Aucune règle numérotée ne nomme cette transition — dérivée du texte de Gangplank, Naval (ven-086-166). Nommée d'après la statistique : une carte réduisant une autre stat doit étendre le vocabulaire délibérément."
         },
         {
             "id": "might_changed",
@@ -1154,7 +1154,7 @@
             "triggerable": true,
             "parameters": [],
             "conditions": [],
-            "description": "La valeur de Might d'un objet change (couche arithmétique, règle 472). Le seuil n'appartient pas à l'événement : il vit dans `TriggerNode.filters`. C'est la décomposition que la 709 fait elle-même pour became_mighty (un changement + un test de seuil)."
+            "description": "La valeur de Might d'un objet change (couche arithmétique, règle 474). Le seuil n'appartient pas à l'événement : il vit dans `TriggerNode.filters`. C'est la décomposition que la 709 fait elle-même pour became_mighty (un changement + un test de seuil)."
         },
         {
             "id": "burn",
@@ -1167,7 +1167,7 @@
             "triggerable": true,
             "parameters": [],
             "conditions": [],
-            "description": "Les N cartes du dessus du Main Deck partent au trash (règle 440), observé plutôt qu'exécuté. Pendant déclencheur de l'EffectId `burn`, comme channel/recycle/banish qui existent des deux côtés. Distinct de `burn_out` (règle 431, deck vide)."
+            "description": "Les N cartes du dessus du Main Deck partent au trash (règle 441), observé plutôt qu'exécuté. Pendant déclencheur de l'EffectId `burn`, comme channel/recycle/banish qui existent des deux côtés. Distinct de `burn_out` (règle 432, deck vide)."
         }
     ]
 }

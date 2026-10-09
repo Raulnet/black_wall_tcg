@@ -167,7 +167,7 @@
             "caseSensitive": false,
             "multiWord": true,
             "pattern": null,
-            "description": "Effect lasts until the end of the current combat (rule 460) - a strictly shorter window than 'this turn', since a turn can hold several showdowns and their combats. ModifierGrantParser::extractTrailingDuration already had a 'this combat' branch mapping to DurationNode.kind='this_combat', but no DURATION entry existed for it, so the words lexed as two ordinary Words and the branch was unreachable: Fortified Position (ogn-279-298) granted its [Shield 2] with duration='permanent', and Fiora, Peerless (sfd-110-221/sfd-110a-221) dropped the phrase into _unparsedContext.",
+            "description": "Effect lasts until the end of the current combat (rule 462) - a strictly shorter window than 'this turn', since a turn can hold several showdowns and their combats. ModifierGrantParser::extractTrailingDuration already had a 'this combat' branch mapping to DurationNode.kind='this_combat', but no DURATION entry existed for it, so the words lexed as two ordinary Words and the branch was unreachable: Fortified Position (ogn-279-298) granted its [Shield 2] with duration='permanent', and Fiora, Peerless (sfd-110-221/sfd-110a-221) dropped the phrase into _unparsedContext.",
             "rawType": null
         },
         {
@@ -246,7 +246,7 @@
             "caseSensitive": false,
             "multiWord": false,
             "pattern": null,
-            "description": "Informal synonym for a unit being Killed (colloquial phrasing, e.g. Deathknell's 'When I die' shorthand in the Keyword Glossary). Canonical formal action is 'kill' (rule 428); this entry intentionally no longer claims 'killed' as an alias to avoid a canonicalization collision.",
+            "description": "Informal synonym for a unit being Killed (colloquial phrasing, e.g. Deathknell's 'When I die' shorthand in the Keyword Glossary). Canonical formal action is 'kill' (rule 429); this entry intentionally no longer claims 'killed' as an alias to avoid a canonicalization collision.",
             "rawType": null
         },
         {
@@ -393,7 +393,7 @@
             "caseSensitive": false,
             "multiWord": false,
             "pattern": null,
-            "description": "Unlink attached cards (rule 435). Narrowed from a prior version: 'unequip' never appears in the core rules, and 'remove' was dropped as an alias because it is dangerously ambiguous (could equally mean Banish, Kill, or removing a Buff counter). The 'unattach' family was added with the Effect Text (136) section: the core rules use 'Unattached' for the very state 718.1 calls 'Detached' (149.3 'an unattached non-Unit Gear', 323.7 'Recall all Unattached non-Unit Gear'), so it is the rulebook's own second word for this action and not a card-text synonym invented here. Corpus reach measured before adding it: three cards print it, and on two of them ('Spinning Axe', 'The Zero Drive') it sits inside reminder text that is stripped upstream — only 'Blighted Battleaxe' reads it as a verb, in its Effect Text.",
+            "description": "Unlink attached cards (rule 436). Narrowed from a prior version: 'unequip' never appears in the core rules, and 'remove' was dropped as an alias because it is dangerously ambiguous (could equally mean Banish, Kill, or removing a Buff counter). The 'unattach' family was added with the Effect Text (136) section: the core rules use 'Unattached' for the very state 718.1 calls 'Detached' (149.3 'an unattached non-Unit Gear', 323.6 'Recall all Unattached non-Unit Gear'), so it is the rulebook's own second word for this action and not a card-text synonym invented here. Corpus reach measured before adding it: three cards print it, and on two of them ('Spinning Axe', 'The Zero Drive') it sits inside reminder text that is stripped upstream — only 'Blighted Battleaxe' reads it as a verb, in its Effect Text.",
             "rawType": null
         },
         {
@@ -547,7 +547,7 @@
             "caseSensitive": false,
             "multiWord": false,
             "pattern": null,
-            "description": "Relocate a permanent to its controller's Base, not counted as a Move (rules 449-453). 'Bounce' was dropped as an alias - it never appears in the core rules and is imported Magic-style slang. 'return' was ALSO folded in here originally on the mistaken assumption the two English words are synonyms - corpus audit found 36 cards using 'return...to HAND' (a different zone from Recall's fixed Base destination, rule 450), none using 'return' to mean Recall's specific Base-only relocation. Split into its own 'return' entry below.",
+            "description": "Relocate a permanent to its controller's Base, not counted as a Move (rules 451-455). 'Bounce' was dropped as an alias - it never appears in the core rules and is imported Magic-style slang. 'return' was ALSO folded in here originally on the mistaken assumption the two English words are synonyms - corpus audit found 36 cards using 'return...to HAND' (a different zone from Recall's fixed Base destination, rule 452), none using 'return' to mean Recall's specific Base-only relocation. Split into its own 'return' entry below.",
             "rawType": null
         },
         {
@@ -561,7 +561,7 @@
             "caseSensitive": false,
             "multiWord": false,
             "pattern": null,
-            "description": "Move a card/permanent to a STATED destination zone (almost always its owner's hand in the corpus - 'return a unit to its owner's hand', 'return a spell from your trash to your hand') - a plain zone-change instruction, no dedicated rule section of its own (unlike Recall, rule 449-453, which is always to Base specifically and never phrased with 'return' in the corpus).",
+            "description": "Move a card/permanent to a STATED destination zone (almost always its owner's hand in the corpus - 'return a unit to its owner's hand', 'return a spell from your trash to your hand') - a plain zone-change instruction, no dedicated rule section of its own (unlike Recall, rule 451-455, which is always to Base specifically and never phrased with 'return' in the corpus).",
             "rawType": null
         },
         {
@@ -595,7 +595,7 @@
             "caseSensitive": false,
             "multiWord": false,
             "pattern": null,
-            "description": "Move a permanent from the board to its owner's trash (rule 428). Renamed from 'destroy': 'Destroy' never appears in the core rules - the defined Game Action is Kill. 'killed' now belongs here exclusively (see 'die' entry, which no longer claims it).",
+            "description": "Move a permanent from the board to its owner's trash (rule 429). Renamed from 'destroy': 'Destroy' never appears in the core rules - the defined Game Action is Kill. 'killed' now belongs here exclusively (see 'die' entry, which no longer claims it).",
             "rawType": null
         },
         {
@@ -623,7 +623,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Reduce the damage a set of game objects would take (rule 437)"
+            "description": "Reduce the damage a set of game objects would take (rule 438)"
         },
         {
             "type": "ACTION",
@@ -637,7 +637,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Bring a new game object into existence in a specified zone (rule 439)"
+            "description": "Bring a new game object into existence in a specified zone (rule 440)"
         },
         {
             "type": "ACTION",
@@ -651,7 +651,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Move cards from the top of a player's Main Deck to their trash (rule 440)"
+            "description": "Move cards from the top of a player's Main Deck to their trash (rule 441)"
         },
         {
             "type": "ACTION",
@@ -665,7 +665,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Render one or more game objects Empowered (rule 441)"
+            "description": "Render one or more game objects Empowered (rule 442)"
         },
         {
             "type": "ACTION",
@@ -680,7 +680,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Remove the Empowered status from one or more game objects (rule 442)"
+            "description": "Remove the Empowered status from one or more game objects (rule 443)"
         },
         {
             "type": "ACTION",
@@ -694,7 +694,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Replace an event or procedure of the turn with nothing (rule 443)"
+            "description": "Replace an event or procedure of the turn with nothing (rule 444)"
         },
         {
             "type": "ACTION",
@@ -708,7 +708,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Double a value such as a unit's Might (rule 432)"
+            "description": "Double a value such as a unit's Might (rule 433)"
         },
         {
             "type": "ACTION",
@@ -722,7 +722,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Exchange two game objects or values (rule 433)"
+            "description": "Exchange two game objects or values (rule 434)"
         },
         {
             "type": "ACTION",
@@ -736,7 +736,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Place a card facedown in a Facedown Zone (rule 421); distinct from the Hidden keyword"
+            "description": "Place a card facedown in a Facedown Zone (rule 422); distinct from the Hidden keyword"
         },
         {
             "type": "ACTION",
@@ -751,7 +751,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Substitute one game object for another (rule 438)"
+            "description": "Substitute one game object for another (rule 439)"
         },
         {
             "type": "ACTION",
@@ -1461,7 +1461,7 @@
             "caseSensitive": false,
             "multiWord": false,
             "pattern": null,
-            "description": "Look at card(s) from the top of the Main Deck and choose whether to Recycle them (rule 436. Predict). Added: was missing despite being a defined Game Action; 'look' was previously misfiled as an alias of the removed, non-existent 'search' action.",
+            "description": "Look at card(s) from the top of the Main Deck and choose whether to Recycle them (rule 437. Predict). Added: was missing despite being a defined Game Action; 'look' was previously misfiled as an alias of the removed, non-existent 'search' action.",
             "rawType": null
         },
         {
@@ -1475,7 +1475,7 @@
             "caseSensitive": false,
             "multiWord": false,
             "pattern": null,
-            "description": "Put Energy or domain Power into the acting player's Rune Pool (rule 429. Add). Added: missing despite being a real EffectDictionary action ('add_resource'), appearing in 46/932 corpus cards (e.g. Chem-Baroness's '[ADD] an additional Energy', Blue Sentinel's 'When I hold, [Add] rune...').",
+            "description": "Put Energy or domain Power into the acting player's Rune Pool (rule 430. Add). Added: missing despite being a real EffectDictionary action ('add_resource'), appearing in 46/932 corpus cards (e.g. Chem-Baroness's '[ADD] an additional Energy', Blue Sentinel's 'When I hold, [Add] rune...').",
             "rawType": null
         },
         {
@@ -1490,7 +1490,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Negate execution/activation/playing of a card or ability (rule 425. Counter). Added: missing despite appearing in Abandon, our very first example card, and being a defined EffectDictionary action ('counter')."
+            "description": "Negate execution/activation/playing of a card or ability (rule 426. Counter). Added: missing despite appearing in Abandon, our very first example card, and being a defined EffectDictionary action ('counter')."
         },
         {
             "type": "ACTION",
@@ -1504,7 +1504,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Mark a non-spell Game Object as available for action (rule 415. Ready). Added: 106 occurrences in the corpus as a plain verb, missing despite 'ready' being added to EffectDictionary."
+            "description": "Mark a non-spell Game Object as available for action (rule 416. Ready). Added: 106 occurrences in the corpus as a plain verb, missing despite 'ready' being added to EffectDictionary."
         },
         {
             "type": "ACTION",
@@ -1518,7 +1518,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Mark a non-spell Game Object as spent (rule 414. Exhaust). Added: appears constantly as a cost/effect verb (47+65 occurrences of 'exhaust'/'exhausted' combined) yet was entirely absent from Lexicon."
+            "description": "Mark a non-spell Game Object as spent (rule 415. Exhaust). Added: appears constantly as a cost/effect verb (47+65 occurrences of 'exhaust'/'exhausted' combined) yet was entirely absent from Lexicon."
         },
         {
             "type": "ACTION",
@@ -1532,7 +1532,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Place a Buff counter on a unit (rule 426. Buff). Added: 136 occurrences in the corpus, missing despite 'buff' being a defined EffectDictionary action."
+            "description": "Place a Buff counter on a unit (rule 427. Buff). Added: 136 occurrences in the corpus, missing despite 'buff' being a defined EffectDictionary action."
         },
         {
             "type": "EVENT",
@@ -1546,7 +1546,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "A player Scores by gaining Control of a Battlefield (rule 464.1). Added: 68 occurrences in the corpus; Conquer/Hold are the game's two scoring methods yet were entirely absent from Lexicon, consistent with the same gap found and fixed earlier in EventDictionary."
+            "description": "A player Scores by gaining Control of a Battlefield (rule 466.1). Added: 68 occurrences in the corpus; Conquer/Hold are the game's two scoring methods yet were entirely absent from Lexicon, consistent with the same gap found and fixed earlier in EventDictionary."
         },
         {
             "type": "EVENT",
@@ -1560,7 +1560,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "A player Scores by maintaining Control of a Battlefield (rule 464.2). Added: 52 occurrences in the corpus, same gap as Conquer above."
+            "description": "A player Scores by maintaining Control of a Battlefield (rule 466.2). Added: 52 occurrences in the corpus, same gap as Conquer above."
         },
         {
             "type": "DETERMINER",
@@ -1741,7 +1741,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "Move a unit between Locations on the Board, not a zone change (rule 420. Move). Split out of the 'put' entry: 23 corpus occurrences of 'move'/'moves'/'moved' were being silently mis-tagged under 'put', a different and unrelated action."
+            "description": "Move a unit between Locations on the Board, not a zone change (rule 421. Move). Split out of the 'put' entry: 23 corpus occurrences of 'move'/'moves'/'moved' were being silently mis-tagged under 'put', a different and unrelated action."
         },
         {
             "type": "EVENT",
@@ -1756,7 +1756,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "A unit gains the Defender designation during Combat (rules 459.2, 460 - EventDictionary 'gains_defender_designation'). Added: 9 occurrences, always paired with 'attack' in corpus text, yet entirely absent from Lexicon until now."
+            "description": "A unit gains the Defender designation during Combat (rules 459.2, 462 - EventDictionary 'gains_defender_designation'). Added: 9 occurrences, always paired with 'attack' in corpus text, yet entirely absent from Lexicon until now."
         },
         {
             "type": "EVENT",
@@ -1770,7 +1770,7 @@
             "multiWord": false,
             "pattern": null,
             "rawType": null,
-            "description": "A Unit is rendered Stunned (rule 423 - EventDictionary 'unit_stunned', added earlier). Added: 'When you stun an enemy unit...' (Eclipse Herald-style triggers) were tagged as plain WORD, missing despite the event already existing in EventDictionary."
+            "description": "A Unit is rendered Stunned (rule 424 - EventDictionary 'unit_stunned', added earlier). Added: 'When you stun an enemy unit...' (Eclipse Herald-style triggers) were tagged as plain WORD, missing despite the event already existing in EventDictionary."
         },
         {
             "type": "EVENT",

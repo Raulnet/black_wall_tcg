@@ -12,94 +12,94 @@
             "eventId": "card_played",
             "relation": "produces",
             "rules": [
-                "419.4",
-                "419.4.a",
-                "419.4.a.1"
+                "420.4",
+                "420.4.a",
+                "420.4.a.1"
             ],
-            "condition": "Déclenche à la RÉSOLUTION de la carte, pas à sa mise sur la Chain (419.4.a). Une carte dont la résolution est empêchée ne déclenche rien (419.4.a.1)."
+            "condition": "Déclenche à la RÉSOLUTION de la carte, pas à sa mise sur la Chain (420.4.a). Une carte dont la résolution est empêchée ne déclenche rien (420.4.a.1)."
         },
         {
             "effectId": "counter",
             "eventId": "card_played",
             "relation": "suppresses",
             "rules": [
-                "425.1.b",
-                "419.4.a.1"
+                "426.1.b",
+                "420.4.a.1"
             ],
-            "condition": "Une carte contrée n'est pas considérée comme jouée pour les capacités qui se déclenchent sur le jeu d'une carte (425.1.b). Le contre ne rembourse aucun coût payé (425.1.c) : ce qui disparaît est l'événement, pas la dépense."
+            "condition": "Une carte contrée n'est pas considérée comme jouée pour les capacités qui se déclenchent sur le jeu d'une carte (426.1.b). Le contre ne rembourse aucun coût payé (426.1.c) : ce qui disparaît est l'événement, pas la dépense."
         },
         {
             "effectId": "discard",
             "eventId": "card_discarded",
             "relation": "produces",
             "rules": [
-                "422.1",
-                "422.1.b"
+                "423.1",
+                "423.1.b"
             ],
-            "condition": "Les capacités « quand je suis défaussé » s'exécutent APRÈS que la défausse a eu lieu (422.1.b)."
+            "condition": "Les capacités « quand je suis défaussé » s'exécutent APRÈS que la défausse a eu lieu (423.1.b)."
         },
         {
             "effectId": "burn",
             "eventId": "burn",
             "relation": "produces",
             "rules": [
-                "440.1.a"
+                "441.1.a"
             ],
-            "condition": "Même formulation que la défausse : les capacités déclenchées s'exécutent après que le burn a eu lieu (440.1.a)."
+            "condition": "Même formulation que la défausse : les capacités déclenchées s'exécutent après que le burn a eu lieu (441.1.a)."
         },
         {
             "effectId": "kill",
             "eventId": "permanent_killed",
             "relation": "produces",
             "rules": [
-                "428.1.a.1.b",
-                "428.5.d"
+                "429.1.a.1.b",
+                "429.5.d"
             ],
-            "condition": "Une capacité qui se déclenche sur sa PROPRE mort (Deathknell) est ajoutée à la Chain avant que l'instruction de Kill soit complétée : son emplacement et ses attributs sont notés à ce moment-là (428.1.a.1.b). L'attribution du Kill vaut pour la source ET pour la capacité qui en émane (428.5.d)."
+            "condition": "Une capacité qui se déclenche sur sa PROPRE mort (Deathknell) est ajoutée à la Chain avant que l'instruction de Kill soit complétée : son emplacement et ses attributs sont notés à ce moment-là (429.1.a.1.b). L'attribution du Kill vaut pour la source ET pour la capacité qui en émane (429.5.d)."
         },
         {
             "effectId": "move",
             "eventId": "move_completed",
             "relation": "produces",
             "rules": [
-                "420.1",
-                "446.2",
-                "446.3.c",
-                "453"
+                "421.1",
+                "448.2",
+                "448.3.c",
+                "455"
             ],
-            "condition": "L'événement est l'ACHÈVEMENT du Move — « When a Move action is complete, perform a Cleanup » (453) —, pas son instruction. Un changement de zone n'est pas un Move (446.2) : seul un changement de Location sur le plateau compte. Le Move n'utilise pas la Chain et ne peut pas être Reacted (446.3.c)."
+            "condition": "L'événement est l'ACHÈVEMENT du Move — « When a Move action is complete, perform a Cleanup » (455) —, pas son instruction. Un changement de zone n'est pas un Move (448.2) : seul un changement de Location sur le plateau compte. Le Move n'utilise pas la Chain et ne peut pas être Reacted (448.3.c)."
         },
         {
             "effectId": "recall",
             "eventId": null,
             "relation": "none",
             "rules": [
-                "455",
-                "456",
-                "456.1"
+                "457",
+                "458",
+                "458.1"
             ],
-            "condition": "Un Recall relocalise un Permanent vers sa BASE sans être un Move (455), et « they do not cause Triggered Abilities to trigger that are triggered by Move actions » (456.1). L'absence est donc ÉCRITE et citée, non déduite d'un silence — c'est le cas qui a fait exister la colonne `relation`."
+            "condition": "Un Recall relocalise un Permanent vers sa BASE sans être un Move (457), et « they do not cause Triggered Abilities to trigger that are triggered by Move actions » (458.1). L'absence est donc ÉCRITE et citée, non déduite d'un silence — c'est le cas qui a fait exister la colonne `relation`."
         },
         {
             "effectId": "stun",
             "eventId": "unit_stunned",
             "relation": "produces",
             "rules": [
-                "423",
-                "423.1.a.1"
+                "424",
+                "424.1.a.1"
             ],
-            "condition": "Sur une unité déjà Stun, l'action a lieu et l'événement non : « They may choose a unit that's already stunned, but if they do, Eclipse Herald will not trigger » (423.1.a.1). Le compte de liens est donc un PLAFOND, jamais un nombre de déclenchements."
+            "condition": "Sur une unité déjà Stun, l'action a lieu et l'événement non : « They may choose a unit that's already stunned, but if they do, Eclipse Herald will not trigger » (424.1.a.1). Le compte de liens est donc un PLAFOND, jamais un nombre de déclenchements."
         },
         {
             "effectId": "buff",
             "eventId": "unit_buffed",
             "relation": "produces",
             "rules": [
-                "426.1.c",
+                "427.1.c",
                 "702.2.a",
                 "702.3"
             ],
-            "condition": "Même forme que le Stun : une unité qui porte déjà un buff peut être choisie mais n'est pas Buffée, donc « its ability will not trigger » (426.1.c). Il ne peut y avoir qu'un buff à la fois sur une unité (702.3)."
+            "condition": "Même forme que le Stun : une unité qui porte déjà un buff peut être choisie mais n'est pas Buffée, donc « its ability will not trigger » (427.1.c). Il ne peut y avoir qu'un buff à la fois sur une unité (702.3)."
         },
         {
             "effectId": "spend_buff",
@@ -117,228 +117,228 @@
             "eventId": "reveal",
             "relation": "produces",
             "rules": [
-                "424",
-                "424.2.b"
+                "425",
+                "425.2.b"
             ],
-            "condition": "Montrer volontairement une information privée n'est PAS révéler et ne déclenche rien (424.2.b)."
+            "condition": "Montrer volontairement une information privée n'est PAS révéler et ne déclenche rien (425.2.b)."
         },
         {
             "effectId": "ready",
             "eventId": "unit_readied",
             "relation": "produces",
             "rules": [
-                "415.1",
-                "415.1.b",
-                "415.1.c"
+                "416.1",
+                "416.1.b",
+                "416.1.c"
             ],
-            "condition": "Une unité déjà Ready ne peut pas être Readied (415.1.b) et « nothing additional happens » (415.1.c) : pas de changement d'état, pas d'événement."
+            "condition": "Une unité déjà Ready ne peut pas être Readied (416.1.b) et « nothing additional happens » (416.1.c) : pas de changement d'état, pas d'événement."
         },
         {
             "effectId": "exhaust",
             "eventId": "unit_exhausted",
             "relation": "produces",
             "rules": [
-                "414.1",
-                "414.1.c",
-                "414.2"
+                "415.1",
+                "415.1.c",
+                "415.2"
             ],
-            "condition": "Symétrique exact de Ready (414.1), y compris le « nothing additional happens » sur un objet déjà Exhausted (414.1.c) : pas de changement d'état, pas d'événement. « Exhausted » est un état que les effets référencent (414.2) — rouvert par la task-211, Riven, Broken Blade et Resplendent Rostrum se déclenchant « When I become exhausted »."
+            "condition": "Symétrique exact de Ready (415.1), y compris le « nothing additional happens » sur un objet déjà Exhausted (415.1.c) : pas de changement d'état, pas d'événement. « Exhausted » est un état que les effets référencent (415.2) — rouvert par la task-211, Riven, Broken Blade et Resplendent Rostrum se déclenchant « When I become exhausted »."
         },
         {
             "effectId": "empower",
             "eventId": "became_empowered",
             "relation": "produces",
             "rules": [
-                "441.2",
-                "441.2.a"
+                "442.2",
+                "442.2.a"
             ],
-            "condition": "Le règlement nomme lui-même l'événement : devenir Empowered par l'action Empower « is an event that can similarly be referenced by game effects and abilities » (441.2.a), distinct de l'état `is_empowered` (441.2)."
+            "condition": "Le règlement nomme lui-même l'événement : devenir Empowered par l'action Empower « is an event that can similarly be referenced by game effects and abilities » (442.2.a), distinct de l'état `is_empowered` (442.2)."
         },
         {
             "effectId": "deal_damage",
             "eventId": "deal_damage",
             "relation": "produces",
             "rules": [
-                "417.1.e.1",
-                "417.6.b.4"
+                "418.1.e.1",
+                "418.6.b.4"
             ],
-            "condition": "Seuls les Valid Damage sont Dealt : des dégâts entièrement prévenus ne déclenchent pas « when I take damage » (417.1.e.1). La responsabilité du Deal revient au contrôleur de la source, ce qui décide quel « when you deal damage » se déclenche (417.6.b.4)."
+            "condition": "Seuls les Valid Damage sont Dealt : des dégâts entièrement prévenus ne déclenchent pas « when I take damage » (418.1.e.1). La responsabilité du Deal revient au contrôleur de la source, ce qui décide quel « when you deal damage » se déclenche (418.6.b.4)."
         },
         {
             "effectId": "prevent_damage",
             "eventId": "deal_damage",
             "relation": "suppresses",
             "rules": [
-                "437",
-                "417.1.e.1"
+                "438",
+                "418.1.e.1"
             ],
-            "condition": "Prévenir n'atténue pas l'événement, il l'annule : les dégâts prévenus ne sont pas Dealt, donc rien ne se déclenche (417.1.e.1)."
+            "condition": "Prévenir n'atténue pas l'événement, il l'annule : les dégâts prévenus ne sont pas Dealt, donc rien ne se déclenche (418.1.e.1)."
         },
         {
             "effectId": "draw",
             "eventId": "draw",
             "relation": "produces",
             "rules": [
-                "413.1",
-                "413.1.a",
-                "431"
+                "414.1",
+                "414.1.a",
+                "432"
             ],
-            "condition": "Prend par défaut sur le dessus du Main Deck (413.1.a). Sur un deck vide, la pioche déclenche le Burn Out (431), qui est un autre événement — le lien reste `draw`."
+            "condition": "Prend par défaut sur le dessus du Main Deck (414.1.a). Sur un deck vide, la pioche déclenche le Burn Out (432), qui est un autre événement — le lien reste `draw`."
         },
         {
             "effectId": "recycle",
             "eventId": "recycle",
             "relation": "produces",
             "rules": [
-                "416.1",
-                "416.4",
-                "416.5"
+                "417.1",
+                "417.4",
+                "417.5"
             ],
-            "condition": "Remet les cartes en FOND de deck (416.1) ; l'effet en recycle autant que possible depuis la zone nommée (416.4), et un recyclage multiple vers le Main Deck se fait dans un ordre aléatoire (416.5)."
+            "condition": "Remet les cartes en FOND de deck (417.1) ; l'effet en recycle autant que possible depuis la zone nommée (417.4), et un recyclage multiple vers le Main Deck se fait dans un ordre aléatoire (417.5)."
         },
         {
             "effectId": "replace",
             "eventId": null,
             "relation": "none",
             "rules": [
-                "438.1.a"
+                "439.1.a"
             ],
-            "condition": "Le token remplaçant est traité comme LE MÊME Game Object que ce qu'il remplace (438.1.a) : rien n'entre ni ne quitte le plateau, donc aucun `entered_board` ni `left_board`. C'est un cas où un appariement par ressemblance aurait inventé deux événements."
+            "condition": "Le token remplaçant est traité comme LE MÊME Game Object que ce qu'il remplace (439.1.a) : rien n'entre ni ne quitte le plateau, donc aucun `entered_board` ni `left_board`. C'est un cas où un appariement par ressemblance aurait inventé deux événements."
         },
         {
             "effectId": "heal",
             "eventId": null,
             "relation": "none",
             "rules": [
-                "418.1",
-                "418.1.a"
+                "419.1",
+                "419.1.a"
             ],
-            "condition": "Effacer des dégâts est un Heal quelle qu'en soit la cause (418.1.a), mais aucun événement du vocabulaire fermé ne le nomme. Même asymétrie que `exhaust` : à rouvrir sur une carte du corpus, pas par symétrie de principe."
+            "condition": "Effacer des dégâts est un Heal quelle qu'en soit la cause (419.1.a), mais aucun événement du vocabulaire fermé ne le nomme. Même asymétrie que `exhaust` : à rouvrir sur une carte du corpus, pas par symétrie de principe."
         },
         {
             "effectId": "attach",
             "eventId": "attach",
             "relation": "produces",
             "rules": [
-                "434.1",
-                "434.2"
+                "435.1",
+                "435.2"
             ],
-            "condition": "Lier deux cartes fait cesser l'une d'être un Game Object indépendant (434.1) : c'est ce changement d'état que l'événement nomme."
+            "condition": "Lier deux cartes fait cesser l'une d'être un Game Object indépendant (435.1) : c'est ce changement d'état que l'événement nomme."
         },
         {
             "effectId": "detach",
             "eventId": "detach",
             "relation": "produces",
             "rules": [
-                "435.1"
+                "436.1"
             ],
-            "condition": "Délier rend son autonomie à la carte attachée (435.1). L'événement `detach` est déclaré `triggerable: false` dans le vocabulaire : le lien existe, aucune capacité du corpus ne s'y accroche."
+            "condition": "Délier rend son autonomie à la carte attachée (436.1). L'événement `detach` est déclaré `triggerable: false` dans le vocabulaire : le lien existe, aucune capacité du corpus ne s'y accroche."
         },
         {
             "effectId": "banish",
             "eventId": "banish",
             "relation": "produces",
             "rules": [
-                "427.1",
-                "427.3.a"
+                "428.1",
+                "428.3.a"
             ],
-            "condition": "Envoie la carte en Banishment (427.1). Deux effets de bannissement distincts ne se référencent pas l'un l'autre, même issus de cartes homonymes (427.3.a) — d'où un événement par instance, jamais un cumul. Déclaré `triggerable: false`."
+            "condition": "Envoie la carte en Banishment (428.1). Deux effets de bannissement distincts ne se référencent pas l'un l'autre, même issus de cartes homonymes (428.3.a) — d'où un événement par instance, jamais un cumul. Déclaré `triggerable: false`."
         },
         {
             "effectId": "channel",
             "eventId": "channel",
             "relation": "produces",
             "rules": [
-                "430.1"
+                "431.1"
             ],
-            "condition": "Met les runes du dessus du Rune Deck sur le plateau (430.1). Déclaré `triggerable: false` : le lien est réel, rien ne s'y déclenche dans le corpus."
+            "condition": "Met les runes du dessus du Rune Deck sur le plateau (431.1). Déclaré `triggerable: false` : le lien est réel, rien ne s'y déclenche dans le corpus."
         },
         {
             "effectId": "burn_out",
             "eventId": "burn_out",
             "relation": "produces",
             "rules": [
-                "431.1",
+                "432.1",
                 "194.1.d"
             ],
-            "condition": "Se produit en tentant de prendre plus de cartes que le Main Deck n'en a (431.1). Conséquence hors du deck : l'adversaire désigné gagne 1 point (194.1.d) — ce qu'un index de pioche ne doit pas oublier de compter comme un coût. Déclaré `triggerable: false`."
+            "condition": "Se produit en tentant de prendre plus de cartes que le Main Deck n'en a (432.1). Conséquence hors du deck : l'adversaire désigné gagne 1 point (194.1.d) — ce qu'un index de pioche ne doit pas oublier de compter comme un coût. Déclaré `triggerable: false`."
         },
         {
             "effectId": "create_object",
             "eventId": "entered_board",
             "relation": "produces",
             "rules": [
-                "439.1",
+                "440.1",
                 "351.1"
             ],
-            "condition": "Créer produit un Game Object qui n'existait pas (439.1) ; un permanent devient Game Object en arrivant sur le plateau (351.1), ce que `entered_board` nomme. Le seul effet dont l'événement porte un AUTRE nom que lui — l'apparier par ressemblance aurait donné `create`, qui n'existe pas."
+            "condition": "Créer produit un Game Object qui n'existait pas (440.1) ; un permanent devient Game Object en arrivant sur le plateau (351.1), ce que `entered_board` nomme. Le seul effet dont l'événement porte un AUTRE nom que lui — l'apparier par ressemblance aurait donné `create`, qui n'existe pas."
         },
         {
             "effectId": "hide",
             "eventId": "card_hidden",
             "relation": "produces",
             "rules": [
-                "421.1"
+                "422.1"
             ],
-            "condition": "Poser une carte face cachée à un battlefield (421.1)."
+            "condition": "Poser une carte face cachée à un battlefield (422.1)."
         },
         {
             "effectId": "predict",
             "eventId": null,
             "relation": "none",
             "rules": [
-                "436.1",
-                "436.2"
+                "437.1",
+                "437.2"
             ],
-            "condition": "Regarder la carte du dessus et choisir de la recycler ou non (436.1) : les deux issues sont déjà nommées ailleurs — `recycle` a son événement, laisser en place n'en a aucun. `card_seen_while_looking` existe dans le vocabulaire mais sa propre entrée dit qu'AUCUNE règle ne nomme ce moment : le lier ici inventerait la règle qui manque."
+            "condition": "Regarder la carte du dessus et choisir de la recycler ou non (437.1) : les deux issues sont déjà nommées ailleurs — `recycle` a son événement, laisser en place n'en a aucun. `card_seen_while_looking` existe dans le vocabulaire mais sa propre entrée dit qu'AUCUNE règle ne nomme ce moment : le lier ici inventerait la règle qui manque."
         },
         {
             "effectId": "skip",
             "eventId": null,
             "relation": "none",
             "rules": [
-                "443.2.a"
+                "444.2.a"
             ],
-            "condition": "« Anything that triggers on the occurrence of the event or procedure of the turn does not trigger » (443.2.a). Le ∅ le plus fort de la table : ce n'est pas l'absence d'un événement, c'est le règlement qui en interdit un."
+            "condition": "« Anything that triggers on the occurrence of the event or procedure of the turn does not trigger » (444.2.a). Le ∅ le plus fort de la table : ce n'est pas l'absence d'un événement, c'est le règlement qui en interdit un."
         },
         {
             "effectId": "disempower",
             "eventId": null,
             "relation": "none",
             "rules": [
-                "442.1",
-                "441.2.a"
+                "443.1",
+                "442.2.a"
             ],
-            "condition": "Retire le statut Empowered (442.1). 441.2.a nomme explicitement l'événement de DEVENIR Empowered et ne dit rien du symétrique : aucun `became_disempowered` n'existe, et l'inventer par symétrie serait la supposition que l'étape refuse."
+            "condition": "Retire le statut Empowered (443.1). 442.2.a nomme explicitement l'événement de DEVENIR Empowered et ne dit rien du symétrique : aucun `became_disempowered` n'existe, et l'inventer par symétrie serait la supposition que l'étape refuse."
         },
         {
             "effectId": "double",
             "eventId": null,
             "relation": "none",
             "rules": [
-                "432.1",
-                "472"
+                "433.1",
+                "474"
             ],
-            "condition": "Augmente un attribut numérique de sa propre valeur (432.1) : couche arithmétique, comme `might_changed` (472). Aucun événement ne nomme le doublement lui-même."
+            "condition": "Augmente un attribut numérique de sa propre valeur (433.1) : couche arithmétique, comme `might_changed` (474). Aucun événement ne nomme le doublement lui-même."
         },
         {
             "effectId": "swap_values",
             "eventId": null,
             "relation": "none",
             "rules": [
-                "433.1"
+                "434.1"
             ],
-            "condition": "Augmente une valeur et en diminue une autre (433.1). Même couche arithmétique, même absence d'événement."
+            "condition": "Augmente une valeur et en diminue une autre (434.1). Même couche arithmétique, même absence d'événement."
         },
         {
             "effectId": "add_resource",
             "eventId": null,
             "relation": "none",
             "rules": [
-                "429.1",
-                "429.2"
+                "430.1",
+                "430.2"
             ],
-            "condition": "Ajoute Energy ou Power au Rune Pool (429.1). 429.2 ne parle que du moment de résolution des capacités qui en ajoutent, jamais d'un événement référençable — aucun `resource_added` n'existe."
+            "condition": "Ajoute Energy ou Power au Rune Pool (430.1). 430.2 ne parle que du moment de résolution des capacités qui en ajoutent, jamais d'un événement référençable — aucun `resource_added` n'existe."
         },
         {
             "effectId": "gain_point",
@@ -346,9 +346,9 @@
             "relation": "none",
             "rules": [
                 "194.1.c",
-                "468.1"
+                "470.1"
             ],
-            "condition": "Une capacité peut instruire un gain de point (194.1.c). `conquered` et `held` nomment les deux FAÇONS de marquer (469), pas le gain lui-même : un point gagné par une capacité n'est ni l'un ni l'autre, alors que tout Scoring est bien un gain de points (468.1). Lier `gain_point` à `conquered` confondrait la partie et le tout."
+            "condition": "Une capacité peut instruire un gain de point (194.1.c). `conquered` et `held` nomment les deux FAÇONS de marquer (471), pas le gain lui-même : un point gagné par une capacité n'est ni l'un ni l'autre, alors que tout Scoring est bien un gain de points (470.1). Lier `gain_point` à `conquered` confondrait la partie et le tout."
         },
         {
             "effectId": "gain_xp",
@@ -395,10 +395,10 @@
             "relation": "produces",
             "rules": [
                 "108.7",
-                "455",
-                "456"
+                "457",
+                "458"
             ],
-            "condition": "Renvoie une carte vers la Main (108.7). AUCUNE règle numérotée ne définit « Return » comme action de jeu — les actions sont 413 à 444 et il n'y figure pas : c'est une tournure du corpus, et `returned` a été ajouté pour elle. Les règles citées sont celles qui le BORNENT : un retour en main n'est pas un Recall, lequel va toujours vers la Base (455) et n'est pas un Move (456)."
+            "condition": "Renvoie une carte vers la Main (108.7). AUCUNE règle numérotée ne définit « Return » comme action de jeu — les actions sont 414 à 445 et il n'y figure pas : c'est une tournure du corpus, et `returned` a été ajouté pour elle. Les règles citées sont celles qui le BORNENT : un retour en main n'est pas un Recall, lequel va toujours vers la Base (457) et n'est pas un Move (458)."
         },
         {
             "effectId": "take_additional_turn",
