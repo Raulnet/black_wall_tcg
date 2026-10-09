@@ -1509,11 +1509,15 @@ final readonly class RiftboundEffectCompiler
      */
     private function reflexiveBranchAt(EffectAddress $address): EffectCompilation
     {
-        $origin = $this->compileAbility(
-            $address->cardId,
-            (int) $address->abilityIndex,
-            $address->section,
-        );
+        // 388.1 (task-207) — une branche posée par un SORT est adressée par la carte seule
+        // (`#un-reflexe-pose-par-un-sort`) : c'est l'effet du sort qui la porte.
+        $origin = $address->abilityIndex === null
+            ? $this->compile($address->cardId)
+            : $this->compileAbility(
+                $address->cardId,
+                $address->abilityIndex,
+                $address->section,
+            );
 
         foreach ($origin->effect->steps ?? [] as $step) {
             $branch = $step->effect instanceof ReflexiveTriggerInstruction
@@ -3277,6 +3281,17 @@ final readonly class RiftboundEffectCompiler
         // d'INSTRUCTION sous l'enveloppe, relu à l'instruction ({@see ChosenReplacementShape}).
         if (ChosenReplacementShape::reads($ability)) {
             ChosenReplacementShape::read($ability);
+
+            return null;
+        }
+
+        // 828.1.b.1 + 363 / 369.1 (task-207) — « *Your spells and abilities can't be countered. If a spell or ability
+        // you control would give -[M] …* » (`Mel`) : deux populations sous l'enveloppe, chacune par son lecteur
+        // ({@see EmpoweredAbility} `#deux-populations-sous-lenveloppe`). Ce qui est rendu est jeté : `Counter` et
+        // l'exécuteur relisent l'artefact à chaque question.
+        if (EmpoweredAbility::readsPopulations($ability)) {
+            EmpoweredAbility::restrictionsIn($ability, $this->printed);
+            EmpoweredAbility::amplifiersIn($ability);
 
             return null;
         }
@@ -9309,7 +9324,7 @@ final readonly class RiftboundEffectCompiler
         $this->assertForwardRanksDesignate($ability['effect'] ?? null, $steps);
 
         $this->assertNoSelfExclusion($steps);
-        $this->assertNoReflexive($steps);
+        $this->assertNoReflexiveButAlways($steps);
 
         return $steps;
     }
@@ -9672,8 +9687,9 @@ final readonly class RiftboundEffectCompiler
      * `#le-role-plutot-que-le-rang` — la désignation liée doit être un JOUEUR de rôle `opponent`, et en Duel
      * c'est le Trash du camp ennemi (485, 740.1.a) ; toute autre liaison garde le refus de `chooseZone()`.
      *
-     * Un Reflexive Trigger posé par un SORT ou une activée n'a pas de rang de capacité à relire, et garde le
-     * refus `reflexive:not_triggered` (`Wild Claw`).
+     * Un Reflexive Trigger posé par une ACTIVÉE garde le refus `reflexive:not_triggered` ; posé par un SORT, il est
+     * lu depuis la task-207 (`#un-reflexe-pose-par-un-sort`, `Wild Claw`), et un « *it* » qui nomme un rang
+     * antérieur est porté par l'item (`#it-dun-pas-precedent`).
      *
      * @param array<string, mixed> $node
      * @param list<EffectStep>     $steps
@@ -9686,6 +9702,8 @@ final readonly class RiftboundEffectCompiler
     private function reflexiveOptionalInto(array $node, array &$steps, array &$bindings, bool $looksBack): void
     {
         $body = $this->withDesignatedOpponentAsRole($node['effect'] ?? null, $bindings, $steps);
+        // 359.3.e.14 / 388.1 (task-207) — `ReflexiveTriggerInstruction` `#lobjet-du-pas-precedent`.
+        [$body, $carried] = $this->withOuterBindingAsEventObject($body, $bindings);
         $branch = [];
         $branchBindings = [];
         $this->flattenInto($body, $branch, $branchBindings, $looksBack);
@@ -9695,9 +9713,52 @@ final readonly class RiftboundEffectCompiler
         }
 
         $steps[] = new EffectStep(
-            new ReflexiveTriggerInstruction(null, false, [['steps' => $branch]], always: true),
+            new ReflexiveTriggerInstruction(null, false, [['steps' => $branch]], always: true, carriesStep: $carried),
             optional: true,
         );
+    }
+
+    /**
+     * <a id="it-dun-pas-precedent"></a>
+     * **359.3.e.14 / 388.1 (task-207) — « *Then you may do this: Empower IT* »** (`Wild Claw`) : la branche nomme
+     * l'objet qu'un rang ANTÉRIEUR de la capacité a désigné. Compilée à part, elle n'a pas ce rang : la référence
+     * est réécrite en objet du fait (`trigger_subject`, 383.4.a), et le rang est rendu pour que l'exécuteur fige
+     * cet objet sur l'item qu'il pose ({@see ReflexiveTriggerInstruction} `#lobjet-du-pas-precedent`). Une
+     * branche qui nommerait DEUX liaisons antérieures refuse par son nom (`reflexive:binding:many`) — un item ne
+     * porte qu'un objet de fait.
+     *
+     * @param array<string, int> $bindings
+     *
+     * @return array{0: mixed, 1: int|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function withOuterBindingAsEventObject(mixed $body, array $bindings): array
+    {
+        $found = [];
+        $rewrite = function (mixed $node) use (&$rewrite, &$found, $bindings): mixed {
+            if (!is_array($node)) {
+                return $node;
+            }
+
+            $id = ($node['role'] ?? null) === self::TARGET_BINDING_ROLE && is_string($node['targetBindingId'] ?? null)
+                ? $node['targetBindingId']
+                : null;
+
+            if ($id !== null && $id !== self::TRIGGER_SUBJECT_BINDING && isset($bindings[$id])) {
+                $found[$id] = $bindings[$id];
+                $node['targetBindingId'] = self::TRIGGER_SUBJECT_BINDING;
+            }
+
+            return array_map($rewrite, $node);
+        };
+        $rewritten = $rewrite($body);
+
+        if (count($found) > 1) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'reflexive:binding:many');
+        }
+
+        return [$rewritten, $found === [] ? null : array_values($found)[0]];
     }
 
     /**
@@ -9740,6 +9801,28 @@ final readonly class RiftboundEffectCompiler
     private function assertNoReflexive(array $steps): void
     {
         if (self::reflexiveRank($steps) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'reflexive:not_triggered');
+        }
+    }
+
+    /**
+     * <a id="un-reflexe-pose-par-un-sort"></a>
+     * **387.2 / 388.1 (task-207) — un SORT pose un Reflexive Trigger SANS condition** (`Wild Claw`) : l'item créé est
+     * la branche du sort lui-même (`ChainItem` `#la-branche-reflexe`, adressée par la carte sans rang de capacité),
+     * et il survit au sort, dont la carte part au Trash à la fin de sa résolution (`LeaveChain`). Un Reflexive
+     * posé par un sort sous un SÉLECTEUR (un domaine, un type, des tags, un Burn) n'a aucun occupant et garde le
+     * refus `reflexive:not_triggered` — l'exécuteur ne le pose que pour une capacité.
+     *
+     * @param list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertNoReflexiveButAlways(array $steps): void
+    {
+        $rank = self::reflexiveRank($steps);
+        $reflexive = $rank === null ? null : $steps[$rank]->effect;
+
+        if ($reflexive instanceof ReflexiveTriggerInstruction && !$reflexive->always) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'reflexive:not_triggered');
         }
     }
@@ -12029,6 +12112,13 @@ final readonly class RiftboundEffectCompiler
         $inner = $this->poolStep($take, $pool, $here, $look['optional']);
 
         $cost = $look['cost'];
+
+        // 359.3.e.14 / 355.15 (task-207) — la carte PRISE est figée à ce rang (`target:{rang}`, `PlayCard`
+        // `#repondre-au-lot`) : sa liaison y renvoie, pour un « *it* » qui la nomme plus loin (`Wild Claw`,
+        // `#do-this-sans-condition`).
+        if (is_string($take['binding'] ?? null)) {
+            $bindings[$take['binding']] = count($steps);
+        }
 
         // 383.3.a.3 — la porte de tête, quand la carte en écrit une. Le `then` est construit ICI
         // et non par `branchSteps()`, qui refuse à juste titre un pas qui s'arrête : ici l'arrêt

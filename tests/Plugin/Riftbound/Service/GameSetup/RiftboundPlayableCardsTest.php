@@ -1241,6 +1241,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-067-166',
         'ven-068-166',
         'ven-068a-166',
+        // 425.1 / 370.1.b (task-207) — `Mel, Newly Awakened` ×2, ses deux populations sous `[Empowered]`
+        // (`EmpoweredAbility` `#deux-populations-sous-lenveloppe`).
+        'ven-069-166',
+        'ven-069a-166',
         'ven-071-166',
         'ven-073-166',
         'ven-074-166',
@@ -1985,6 +1989,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-067-166',
         'ven-068-166',
         'ven-068a-166',
+        // 425.1 / 370.1.b (task-207) — `Mel, Newly Awakened` ×2, ses deux populations sous `[Empowered]`
+        // (`EmpoweredAbility` `#deux-populations-sous-lenveloppe`).
+        'ven-069-166',
+        'ven-069a-166',
         'ven-071-166',
         'ven-072-166',
         'ven-073-166',

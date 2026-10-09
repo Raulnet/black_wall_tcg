@@ -398,6 +398,13 @@ final class ChainItem implements \JsonSerializable
          * rang de capacité que celle-ci — son ORIGINE —, et ce rang dit laquelle de ses branches il
          * est ({@see \App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction}). `null` sur tout
          * autre item, ABSENTE du payload alors.
+         *
+         * <a id="la-branche-dun-sort"></a>
+         * **Un SORT pose aussi un Reflexive Trigger** (schéma 1.93, task-207, ADR 0134 — `Wild Claw` : « *Then you may
+         * do this: Empower it* ») : l'item est une capacité de la carte du sort, SANS rang de capacité
+         * (`sourceAbilityIndex` absent), et son adresse est l'effet de la carte. Il survit au sort (388.1) — la carte
+         * part au Trash à la fin de sa résolution (`LeaveChain`), l'item la retrouve là pour se compiler. Son « *it* »
+         * est l'objet du fait (`eventInstanceId`), figé quand il est posé.
          */
         public readonly ?int $reflexiveBranch = null,
         /**
@@ -426,10 +433,11 @@ final class ChainItem implements \JsonSerializable
         }
 
         if ($this->reflexiveBranch !== null
-            && ($this->kind !== ChainItemKind::Ability || $this->sourceAbilityIndex === null || $this->reflexiveBranch < 0)
+            && ($this->kind !== ChainItemKind::Ability || $this->reflexiveBranch < 0 || $this->sourceKeyword !== null)
         ) {
-            // 388.1 — une branche réflexe est une capacité d'une source, à un rang (`#la-branche-reflexe`).
-            throw new \LogicException('Rule 388.1: only an ability item at a rank is a reflexive branch.');
+            // 388.1 — une branche réflexe est une CAPACITÉ (`#la-branche-reflexe`) : celle d'une source à un rang, ou —
+            // sans rang (schéma 1.93, task-207) — celle d'un SORT, que la carte adresse seule.
+            throw new \LogicException('Rule 388.1: only an ability item is a reflexive branch.');
         }
 
         if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {

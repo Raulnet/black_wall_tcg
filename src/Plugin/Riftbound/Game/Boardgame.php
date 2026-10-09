@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game;
 
 use App\Plugin\Riftbound\Game\Chain\Chain;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
@@ -1401,8 +1402,16 @@ final class Boardgame implements \JsonSerializable
      * de la carte jouée, et un `[Repeat]` payé l'était une fois*** », lecture EXACTE : le compilateur refusait les
      * cartes dont l'offre vient d'ailleurs et `additional_cost:repeat:instances`. La relecture **LÈVE** sur une
      * provenance, un coût alternatif ou une liste d'instances illisibles.
+     *
+     * **1.93** (task-207, [ADR 0134](../../../../docs/adr/0134-schema-1-93-la-branche-reflexe-d-un-sort.md)) — un item
+     * `reflexiveBranch` SANS `sourceAbilityIndex` (387.1 / 388.1, la branche d'un Reflexive Trigger posé par un SORT,
+     * adressée par la carte du sort : `Wild Claw`, `ChainItem` `#la-branche-dun-sort`), son « *it* » porté par
+     * `eventInstanceId`. Un payload 1.92 se lit « ***seule une capacité à un rang posait une branche réflexe*** »,
+     * lecture EXACTE : la relecture levait sur cette forme et le compilateur refusait `reflexive:not_triggered`. La
+     * relecture **LÈVE** toujours sur une branche portée par un item qui n'est pas une capacité, ou par un mot-clef
+     * synthétisé.
      */
-    public const SCHEMA_VERSION = '1.92';
+    public const SCHEMA_VERSION = '1.93';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -2870,6 +2879,25 @@ final class Boardgame implements \JsonSerializable
     /** Rules 340.1/340.4 — the newest item: the one that resolves next, and whose controller gains Priority. */
     public function topChainItem(): ?ChainItem
     {
+        return $this->chain->top();
+    }
+
+    /**
+     * <a id="litem-qui-resout"></a>
+     * **340.1 / 388.1 / 401.2 — l'item qui RÉSOUT**, quand une branche réflexe Pending a été posée au-dessus de lui
+     * pendant sa résolution (task-207) : le plus récent item FINALISÉ, le plus récent tout court sinon. Un Reflexive
+     * Trigger posé derrière une question (« *Then you may do this* » : la réponse exécute le rang, la reprise finit
+     * la résolution) se retrouve en tête AVANT la reprise — `topChainItem()` y aurait lu la branche, qui partage
+     * l'instance de son origine, et l'aurait retirée à la place du sort.
+     */
+    public function resolvingChainItem(): ?ChainItem
+    {
+        foreach (array_reverse($this->chain->items()) as $item) {
+            if ($item->status() === ChainItemStatus::Finalized) {
+                return $item;
+            }
+        }
+
         return $this->chain->top();
     }
 

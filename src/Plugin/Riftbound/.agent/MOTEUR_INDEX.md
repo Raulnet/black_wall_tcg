@@ -14,17 +14,17 @@
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 19 Ko | ~4844 | 15 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 33 Ko | ~8207 | 28 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 34 Ko | ~8425 | 29 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 23 Ko | ~5826 | 20 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 28 Ko | ~6866 | 27 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 9 Ko | ~2130 | 6 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 41 Ko | ~10236 | 40 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 42 Ko | ~10480 | 41 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 19 Ko | ~4857 | 14 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 42 Ko | ~10546 | 52 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 29 Ko | ~7293 | 31 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 24 Ko | ~5960 | 25 |
-| [`13-permissions.md`](moteur/13-permissions.md) | 29 Ko | ~7326 | 23 |
+| [`13-permissions.md`](moteur/13-permissions.md) | 30 Ko | ~7508 | 24 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 29 Ko | ~7242 | 30 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7357 | 27 |
@@ -83,6 +83,7 @@
 | `#le-token-cite` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-token-cite) | « *PLAY A TOKEN. YOU MAY PAY [Y] TO READY IT* » : L'OBJET CRÉÉ EST NOTÉ À SON RANG | 359.3.e, 439 |
 | `#chaque-siege-peut-jouer` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#chaque-siege-peut-jouer) | — | 383.3.a, 411, 303.2 |
 | `#do-this-sans-condition` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#do-this-sans-condition) | « *THEN YOU MAY DO THIS: …* » EST UN REFLEXIVE TRIGGER SANS CONDITION | 387, 388, 383.3.a |
+| `#un-reflexe-pose-par-un-sort` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-reflexe-pose-par-un-sort) | UN SORT POSE AUSSI UN REFLEXIVE TRIGGER, ET IL LUI SURVIT | 387, 388, 359.3.e |
 | `#le-reste-au-trash` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-reste-au-trash) | « *YOU MAY CHOOSE A CARD FROM AMONG THEM AND DRAW IT. PUT THE REST INTO YOUR TRASH* » | 413 |
 | `#le-cout-en-resolution` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#le-cout-en-resolution) | Ce que la 383.3.a.3 ajoute au genre `choice` | 383.3.a.3, 359.3.e.6 |
 | `#un-unless` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-unless) | « *… UNLESS ITS CONTROLLER …* » EST UNE PORTE INVERSÉE, POSÉE À L'AUTRE SIÈGE | 383.3.a, 189, 444.1 |
@@ -178,6 +179,7 @@
 | `#remplacer-ce-qui-me-choisit` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#remplacer-ce-qui-me-choisit) | — | 369, 370.1, 355, 828.1 |
 | `#une-population-sous-lenveloppe` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-population-sous-lenveloppe) | « *[EMPOWERED][>] YOUR UNITS THAT ARE [EMPOWERED] HAVE +2 [M]* » EST UNE PASSIVE AMIE SOUS L'ENVELOPPE | 828.1.b |
 | `#une-activee-sous-lenveloppe` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-activee-sous-lenveloppe) | « *[EMPOWERED][>] [1], [E]: READY 2 GEAR* » EST UNE ACTIVÉE QUI N'EXISTE QUE SOUS L'ENVELOPPE | 828.1.b, 828.1 |
+| `#deux-populations-sous-lenveloppe` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#deux-populations-sous-lenveloppe) | — | 370.1, 355, 828.1.b, 372 |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 421, 811.1.c.1, 811.1.c.2, 429.2, 107.3.a, 811.1.b, 402.3, 310, 421.2.a, 107.3.c, 107.3.b, 811.5 (+12) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.2.a, 355.15, 355.9.a.2, 355.9.a |
@@ -331,6 +333,7 @@
 | `#une-regle-de-construction` | [`13-permissions.md`](moteur/13-permissions.md#une-regle-de-construction) | « *YOUR DECK CAN HAVE ANY NUMBER OF CARDS NAMED SPIDERLING* » NE FAIT RIEN EN PARTIE | 103.2 |
 | `#un-flow-accorde` | [`13-permissions.md`](moteur/13-permissions.md#un-flow-accorde) | UN `[FLOW]` ACCORDÉ VIT SUR UNE CARTE DU TRASH | 477, 829.1.b |
 | `#plusieurs-empowerments` | [`13-permissions.md`](moteur/13-permissions.md#plusieurs-empowerments) | « *I CAN BE [EMPOWERED] UP TO THREE TIMES* » EST UNE PERMISSION BORNÉE | 441.1.c, 827.1.c.1, 441.1.a |
+| `#ne-pas-etre-contre` | [`13-permissions.md`](moteur/13-permissions.md#ne-pas-etre-contre) | « *YOUR SPELLS AND ABILITIES CAN'T BE COUNTERED* » EST UNE PASSIVE LUE À LA RÉSOLUTION DU CONTRE | 425, 054, 359.3.e |
 | `#la-seule-unite-gear` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#la-seule-unite-gear) | UNE carte du corpus est `unit` ET `gear` | 166, 359.2.d, 149.3 |
 | `#executer-n-fois` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#executer-n-fois) | EXÉCUTER N FOIS SE DÉROULE À LA COMPILATION, et l'exécuteur ne gagne aucune boucle | 135.2.b, 820.1.d, 820.1.c.1, 820.2.a, 805.1.a, 820.1.c, 805, 820, 357.2 |
 | `#le-cout-additionnel-dune-carte` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#le-cout-additionnel-dune-carte) | UN COÛT ADDITIONNEL PEUT ÊTRE ÉCRIT PAR LA CARTE, ET IL A DEUX MOITIÉS | 356, 357.2, 356.4.f.1, 805, 820, 355.1.a, 356.7, 403.1.a, 356.2, 356.1, 356.6, 356.4 (+3) |

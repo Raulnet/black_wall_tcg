@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -230,6 +232,39 @@ final readonly class PermissionRestrictions
                     && $name !== null
                     && $source->namedValue(\App\Plugin\Riftbound\Game\Effect\NamingVocabulary::SpellName) === $name
                 ) {
+                    return $source;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * <a id="un-item-qui-ne-se-contre-pas"></a>
+     * **425.1 / 054.1 — une passive vivante interdit-elle de contrer CET item ?** (task-207, {@see PassivePermission}
+     * `#ne-pas-etre-contre`) — la source qui l'interdit, ou `null`.
+     *
+     * Le camp et la condition (« *[Empowered] >* », relue sur la source à chaque question) se lisent comme pour un
+     * droit de siège (`#un-droit-de-joueur`) : le siège est celui qui CONTRÔLE l'item (« *your spells* »). Un item
+     * de capacité n'est visé que si la carte nomme les capacités (`PassiveRestriction` `#et-les-capacites`). Le
+     * SEUL lecteur : `Counter::perform()` (`#un-droit-retire`).
+     */
+    public function forbidsCountering(Boardgame $game, ChainItem $item): ?CardInstance
+    {
+        foreach ($this->sources($game) as [$source]) {
+            foreach ($this->printed->permissionRestrictions($source->cardId) as $restriction) {
+                $reachesKind = $item->kind === ChainItemKind::Ability
+                    ? $restriction->includesAbilities
+                    : $item->kind === ChainItemKind::Spell && in_array('spell', $restriction->cardTypes, true);
+
+                if ($reachesKind && $this->forbidsThisSeat(
+                    $game,
+                    $restriction,
+                    $source,
+                    $item->controllerIndex,
+                    PassivePermission::BeCountered,
+                )) {
                     return $source;
                 }
             }

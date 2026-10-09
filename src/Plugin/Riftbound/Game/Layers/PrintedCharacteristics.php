@@ -284,6 +284,16 @@ interface PrintedCharacteristics
     public function chosenReplacements(string $cardId): array;
 
     /**
+     * **369.1 / 370.1.b / 355.9 — les -[M] que cette carte AMPLIFIE quand un item de son contrôleur les donne à une
+     * unité qu'il choisit** (task-207, {@see MightReductionAmplifier} `#amplifier-un-moins`), `[]` pour une carte qui
+     * n'en porte aucune ou dont la forme ne se lit pas — ne rien amplifier est le côté sûr, la carte étant refusée
+     * par ailleurs.
+     *
+     * @return list<MightReductionAmplifier>
+     */
+    public function mightReductionAmplifiers(string $cardId): array;
+
+    /**
      * <a id="ce-quelle-accorde"></a>
      * **363 / 355.2.b / 144.4 — ce que la passive de cette carte ACCORDE, et à qui.**
      *

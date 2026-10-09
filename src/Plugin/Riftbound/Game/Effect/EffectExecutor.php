@@ -45,6 +45,8 @@ use App\Plugin\Riftbound\Game\Layers\ChosenInstruction;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
+use App\Plugin\Riftbound\Game\Layers\MightReductionAmplification;
+use App\Plugin\Riftbound\Game\Layers\MightReductionAmplifier;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\ResourceBonus;
@@ -829,7 +831,7 @@ final readonly class EffectExecutor
         // 387 / 388.1 (task-162) — révéler, recycler, et POSER la branche que le domaine désigne
         // ({@see ReflexiveTriggerInstruction} `#une-branche-est-un-item`).
         if ($step->effect instanceof ReflexiveTriggerInstruction) {
-            $this->createReflexiveBranch($game, $seatIndex, $step->effect, $index);
+            $this->createReflexiveBranch($game, $seatIndex, $step->effect, $index, $targets);
 
             return;
         }
@@ -1128,7 +1130,10 @@ final readonly class EffectExecutor
                     continue;
                 }
 
-                $this->apply($game, $seat, $step, $object, $sourceInstanceId, $purpose, $address, $index);
+                // 370.1.b / 355.9 / 372 (task-207) — `#amplifier-un-moins`.
+                $amplified = $this->amplifiedForTheChosen($game, $seatIndex, $step, $object, [...$targets, ...$multi], $address);
+
+                $this->apply($game, $seat, $amplified, $object, $sourceInstanceId, $purpose, $address, $index);
             }
         }
     }
@@ -1177,6 +1182,45 @@ final readonly class EffectExecutor
         }
 
         return false;
+    }
+
+    /**
+     * <a id="amplifier-un-moins"></a>
+     * **370.1.b / 370.1.c / 355.9 / 372 — l'instruction qualifiante est-elle AMPLIFIÉE par une passive de son
+     * contrôleur ?** (`Mel, Newly Awakened`, task-207, {@see MightReductionAmplifier} `#amplifier-un-moins`).
+     *
+     * Avant que l'instruction n'agisse (370.1.c) : un modificateur de Might négatif (477.3) dont l'objet est une
+     * Unit du Board et figure parmi les désignations de l'item (« *a unit it chooses* », 355.9 — un membre d'un
+     * `each` n'a pas été choisi). Le montant devient le montant imprimé plus chaque amplificateur actif des objets
+     * que le contrôleur de l'item contrôle ({@see MightReductionAmplification} `#deux-sources-deux-remplacements`),
+     * et c'est CE montant que le snapshotting de la 477.3.b borne ensuite (`#snapshot`). Le pas est rendu tel quel
+     * partout ailleurs, et sur un plateau monté sans corpus.
+     *
+     * @param array<int|string, mixed> $designations les désignations de l'item, tous rangs confondus
+     */
+    private function amplifiedForTheChosen(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        ?string $object,
+        array $designations,
+        ?EffectAddress $address,
+    ): EffectStep {
+        $card = $object === null || $this->printed === null ? null : $game->findCard($object);
+
+        if ($card === null || !$step->effect instanceof ModifierInstruction
+            || $step->effect->layer !== EffectLayer::Arithmetic || $step->effect->operation !== ModifierOperation::Decrease
+            || $step->derivedAmount?->readsModifiedObject === true || !$card->zone()->isOnBoard()
+            || !in_array('unit', $this->printed->cardTypesOf($card), true)
+            || !in_array($object, self::flattened($designations), true)
+        ) {
+            return $step;
+        }
+
+        $additional = (new MightReductionAmplification($this->printed))
+            ->additionalFor($game, $seatIndex, byAbility: $address?->abilityIndex !== null);
+
+        return $additional === 0 ? $step : $step->withResolvedAmount((int) $step->amount + $additional);
     }
 
     /**
@@ -2103,18 +2147,36 @@ final readonly class EffectExecutor
      * et `PlayCard::resolveTopItem()` retire l'item qui résout PAR SON IDENTITÉ
      * (`PlayCard` `#la-branche-au-dessus`). Deck vide, domaine sans branche : rien n'est posé
      * (359.3.e.11).
+     *
+     * @param array<int, string|list<string>> $targets 355.15 — les cibles figées (`#lobjet-du-pas-precedent`)
      */
     private function createReflexiveBranch(
         Boardgame $game,
         int $seatIndex,
         ReflexiveTriggerInstruction $reflexive,
         int $index,
+        array $targets = [],
     ): void {
         $origin = $game->topChainItem()
             ?? throw new \LogicException('Rule 388.1: a reflexive trigger is created by a resolving ability.');
 
         // `ReflexiveTriggerInstruction` `#sans-condition` (task-199) — 387.2 : la branche est toujours posée.
         if ($reflexive->always) {
+            // 359.3.e.14 (task-207) — `ReflexiveTriggerInstruction` `#lobjet-du-pas-precedent` : l'objet que le rang
+            // antérieur a désigné devient l'objet de l'item. Rien de désigné (la prise déclinée, 436.1.a) : l'item
+            // n'aurait aucun objet, et son instruction serait ignorée (359.3.e.6) — rien n'est posé.
+            if ($reflexive->carriesStep !== null) {
+                $carried = $targets[$reflexive->carriesStep] ?? null;
+
+                if (!is_string($carried) || $game->findCard($carried) === null) {
+                    return;
+                }
+
+                $this->pushBranches($game, $origin, [0], new EventIdentity($origin->identity->seat, $carried));
+
+                return;
+            }
+
             $this->pushBranches($game, $origin, [0]);
 
             return;
@@ -2191,9 +2253,17 @@ final readonly class EffectExecutor
      *
      * @param list<int> $branches
      */
-    private function pushBranches(Boardgame $game, ChainItem $origin, array $branches): void
-    {
-        if ($origin->kind !== ChainItemKind::Ability || $origin->sourceAbilityIndex === null) {
+    private function pushBranches(
+        Boardgame $game,
+        ChainItem $origin,
+        array $branches,
+        ?EventIdentity $identity = null,
+    ): void {
+        // 388.1 (task-207) — un SORT pose sa branche sans rang de capacité (`ChainItem` `#la-branche-dun-sort`) : elle
+        // est adressée par la carte du sort, qui part au Trash à la fin de cette résolution et que l'item y retrouve.
+        $bySpell = $origin->kind === ChainItemKind::Spell;
+
+        if (!$bySpell && ($origin->kind !== ChainItemKind::Ability || $origin->sourceAbilityIndex === null)) {
             return;
         }
 
@@ -2202,11 +2272,11 @@ final readonly class EffectExecutor
                 instanceId: $origin->instanceId,
                 controllerIndex: $origin->controllerIndex,
                 kind: ChainItemKind::Ability,
-                sourceAbilityIndex: $origin->sourceAbilityIndex,
+                sourceAbilityIndex: $bySpell ? null : $origin->sourceAbilityIndex,
                 sourceAbilitySection: $origin->sourceAbilitySection,
                 facts: $origin->facts,
-                identity: $origin->identity,
-                borrowedCardId: $origin->borrowedCardId,
+                identity: $identity ?? $origin->identity,
+                borrowedCardId: $bySpell ? null : $origin->borrowedCardId,
                 reflexiveBranch: $branch,
             ));
         }

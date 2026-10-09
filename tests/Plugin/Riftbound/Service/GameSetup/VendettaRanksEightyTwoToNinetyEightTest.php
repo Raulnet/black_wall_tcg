@@ -24,7 +24,6 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -241,11 +240,9 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
     {
         $this->skipWithoutArtifacts();
 
-        $claw = $this->compiler()->compile(self::WILD_CLAW);
-        self::assertFalse($claw->isExecutable);
-        self::assertSame(EffectCompilationRefusal::TargetingEffect, $claw->refusal);
-        // task-199 — le « *do this* » est un Reflexive Trigger (CardAst 2.174) : la branche bute sur son « *it* ».
-        self::assertSame('empower:determiner:self', $claw->detail);
+        // task-199 — le « *do this* » est un Reflexive Trigger (CardAst 2.174) ; task-207 — posé par un SORT, il entre
+        // (`MelAndWildClawTest`).
+        self::assertTrue($this->compiler()->compile(self::WILD_CLAW)->isExecutable);
 
         // task-201 — l'origine est écrite (CardAst 2.176 `appliesToZone`) et le `[Flow]` porté se lit : elle entre
         // (`VendettaBattlefieldsTest`).

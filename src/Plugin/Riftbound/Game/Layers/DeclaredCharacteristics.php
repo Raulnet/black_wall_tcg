@@ -386,6 +386,12 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return [];
     }
 
+    /** 370.1.b (task-207) — un scénario déclaré n'amplifie aucun -[M]. */
+    public function mightReductionAmplifiers(string $cardId): array
+    {
+        return [];
+    }
+
     /** 369.1 (task-202) — un scénario déclaré ne remplace aucune arrivée au Trash. */
     public function trashReplacements(string $cardId): array
     {

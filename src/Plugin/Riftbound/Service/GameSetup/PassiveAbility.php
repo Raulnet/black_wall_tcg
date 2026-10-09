@@ -1148,6 +1148,12 @@ final class PassiveAbility
             return self::playersCannotScoreHere($target, $filter, $condition);
         }
 
+        // 425.1 / 054.1 (task-207) — « *Your spells and abilities can't be countered* » : des ITEMS de la Chain
+        // (`PassivePermission` `#ne-pas-etre-contre`).
+        if ($permission === PassivePermission::BeCountered) {
+            return self::itemsThatCannotBeCountered($target, $filter, $condition);
+        }
+
         if ($determiner === self::SELF) {
             // Un `determiner: self` dont la référence n'est pas la source désigne quelqu'un
             // d'autre — `all_opponents` sur `Tianna Crownguard`, un JOUEUR que rien ne porte
@@ -1227,6 +1233,50 @@ final class PassiveAbility
         } catch (EffectNotCompilable $refusal) {
             throw self::refuse('permission:'.substr($refusal->detail, \strlen(self::PREFIX)));
         }
+    }
+
+    /**
+     * <a id="ne-pas-etre-contre"></a>
+     * **425.1 / 740.1.a — « *Your spells and abilities can't be countered* »** (`Mel, Newly Awakened`, task-207) :
+     * la population est celle des ITEMS de la Chain que le contrôleur de la source contrôle — « *Spell* » et
+     * « *ability* » désignent des objets de la Chain (355.9.a.2). La seule forme lue est celle que la grammaire
+     * écrit : `each`, `cardTypeIds: [spell]`, `controller: friendly`, et `includesAbilities` dit si les capacités
+     * en sont. Tout autre champ, camp ou type refuse par son nom.
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function itemsThatCannotBeCountered(array $target, array $filter, ?BoardPredicate $condition): PassiveRestriction
+    {
+        $prefix = 'permission:'.PassivePermission::BeCountered->value.':';
+
+        if (($target['determiner'] ?? null) !== self::EACH || ($target['reference'] ?? null) !== null) {
+            throw self::refuse($prefix.'target');
+        }
+
+        if (($filter['cardTypeIds'] ?? null) !== ['spell'] || ($filter['controller'] ?? null) !== self::FRIENDLY) {
+            throw self::refuse($prefix.'population');
+        }
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'controller', 'includesAbilities'], true) && $value !== null && $value !== []) {
+                throw self::refuse($prefix.'filter:'.$field);
+            }
+        }
+
+        return new PassiveRestriction(
+            PassivePermission::BeCountered,
+            unitsOnly: false,
+            friendlyOnly: true,
+            atSourceLocation: false,
+            excludesSource: false,
+            sourceOnly: false,
+            condition: $condition,
+            cardTypes: ['spell'],
+            includesAbilities: ($filter['includesAbilities'] ?? null) === true,
+        );
     }
 
     /**

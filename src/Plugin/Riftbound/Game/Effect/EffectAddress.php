@@ -48,12 +48,13 @@ final readonly class EffectAddress
          * <a id="la-branche-reflexe"></a>
          * **387.1.b / 388.1 — la branche d'un Reflexive Trigger** que cet item exécute (task-162,
          * schéma 1.68) : l'adresse est celle de la capacité qui l'a créé, et ce rang dit laquelle de
-         * ses branches ({@see ReflexiveTriggerInstruction}). `null` partout ailleurs.
+         * ses branches ({@see ReflexiveTriggerInstruction}). `null` partout ailleurs. **Sans rang de capacité**, la
+         * branche est celle d'un SORT (task-207, schéma 1.93) : c'est l'effet de la carte qui l'a posée.
          */
         public ?int $reflexiveBranch = null,
     ) {
-        if ($reflexiveBranch !== null && ($abilityIndex === null || $reflexiveBranch < 0)) {
-            throw new \LogicException('Rule 388.1: a reflexive branch belongs to an ability, at a rank.');
+        if ($reflexiveBranch !== null && $reflexiveBranch < 0) {
+            throw new \LogicException('Rule 388.1: a reflexive branch is designated by its rank.');
         }
     }
 }

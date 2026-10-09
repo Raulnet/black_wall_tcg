@@ -177,6 +177,17 @@ enum PassivePermission: string
      */
     case PlayNamedSpells = 'play_spells';
 
+    /**
+     * <a id="ne-pas-etre-contre"></a>
+     * **425.1 / 054.1 — « *Your spells and abilities can't be countered* »** (`Mel, Newly Awakened`, task-207) :
+     * le droit d'être CONTRÉ, retiré aux items de la Chain que le contrôleur de la source contrôle (740.1.a), un
+     * sort (`spell`) et — quand la carte le dit — une capacité ({@see PassiveRestriction::$includesAbilities}).
+     * Le droit n'est porté par aucun objet du Board : la question se pose à l'ITEM, par
+     * {@see PermissionRestrictions::forbidsCountering()}, que `Counter::perform()` lit à la résolution — le
+     * contre est IGNORÉ (359.3.e.6), jamais refusé à l'offre.
+     */
+    case BeCountered = 'be_countered';
+
     /** La règle dont le droit est retiré — celle qu'un refus ou une offre cite. */
     public function rule(): string
     {
@@ -195,6 +206,7 @@ enum PassivePermission: string
             self::ScoreHere => '470',
             self::BePlayed => '366.1',
             self::PlayNamedSpells => '054.1',
+            self::BeCountered => '425.1',
         };
     }
 

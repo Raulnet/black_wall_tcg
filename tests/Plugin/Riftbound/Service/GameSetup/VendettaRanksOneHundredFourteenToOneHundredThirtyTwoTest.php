@@ -25,7 +25,6 @@ use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -303,13 +302,11 @@ final class VendettaRanksOneHundredFourteenToOneHundredThirtyTwoTest extends Ker
     {
         $this->skipWithoutArtifacts();
 
-        $mel = $this->compiler()->compile(self::MEL);
-        self::assertFalse($mel->isExecutable);
-        self::assertSame('static:empowered:target:each', $mel->detail);
+        // task-207 — `Mel` ENTRE (`EmpoweredAbility` `#deux-populations-sous-lenveloppe`).
+        self::assertTrue($this->compiler()->compile(self::MEL)->isExecutable);
 
-        $claw = $this->compiler()->compile(self::WILD_CLAW);
-        self::assertFalse($claw->isExecutable);
-        self::assertSame(EffectCompilationRefusal::TargetingEffect, $claw->refusal);
+        // task-207 — `Wild Claw` ENTRE (`RiftboundEffectCompiler` `#un-reflexe-pose-par-un-sort`).
+        self::assertTrue($this->compiler()->compile(self::WILD_CLAW)->isExecutable);
     }
 
     private function board(): Boardgame

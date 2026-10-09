@@ -254,7 +254,10 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
                         && !EmpoweredAbility::targetsAPopulation($ability)
                         // task-200 — une ACTIVÉE sous l'enveloppe est lue par l'offre
                         // (`EmpoweredAbility` `#une-activee-sous-lenveloppe`), pas par `empoweredGrants()`.
-                        && EmpoweredAbility::activatedIn($ability) === null);
+                        && EmpoweredAbility::activatedIn($ability) === null
+                        // task-207 — des restrictions et des amplificateurs de population sont lus par `Counter` et
+                        // l'exécuteur (`EmpoweredAbility` `#deux-populations-sous-lenveloppe`), pas par `empoweredGrants()`.
+                        && !EmpoweredAbility::readsPopulations($ability));
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {

@@ -1001,7 +1001,8 @@ final readonly class PlayCard
         array $targets = [],
         int $fromStep = 0,
     ): ?CardInstance {
-        $item = $game->topChainItem()
+        // `Boardgame` `#litem-qui-resout` (task-207) — une branche réflexe Pending peut être en tête.
+        $item = ($fromStep > 0 ? $game->resolvingChainItem() : $game->topChainItem())
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
 
         if ($effect !== null) {
@@ -5574,7 +5575,7 @@ final readonly class PlayCard
         // `Boardgame::suspendResolution()` refuse d'en empiler deux.
         $game->clearSuspendedResolution();
 
-        $resumedItem = $game->topChainItem();
+        $resumedItem = $game->resolvingChainItem();
 
         if ($resumedItem !== null && LookBeforeReveal::awaitsReveal($resumedItem, $suspended->stepIndex)) {
             return $this->afterTheLook($game, $resumedItem, $effect, $targets, $suspended->stepIndex);
@@ -5595,7 +5596,7 @@ final readonly class PlayCard
 
         // `#le-reste-attend-le-sort` — le sort du lot a résolu : « *then recycle the rest* ».
         $pool = $resumed?->poolSelectionStep()?->fromPool;
-        $item = $game->topChainItem();
+        $item = $game->resolvingChainItem();
 
         if ($suspended->isParked() && $pool !== null && $item !== null) {
             $this->takeTheWaitingRest($game, $item, $suspended->seatIndex, $pool, $suspended->stepIndex);

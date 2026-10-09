@@ -58,3 +58,21 @@ moteur sans grammaire** et courts : deux textes VEN, trois impressions. Règles 
 ## Sortie attendue
 
 −3 VEN. Aucun schéma attendu. Aucun ⚖️.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-entree-207"></a>
+### Le relevé d'entrée — `main` `f02f5157`, avant toute ligne de code
+
+`make effects-coverage` et `var/set-coverage.php` : **242 / 1000 / 125** (dont 4 déclencheurs inertes, 2 instructions
+inertes) ; OGS 9 · 15 · 0, OGN 84 · 269 · 0, SFD 45 · 243 · 0, **UNL 53 · 229 · 6**, **VEN 39 · 194 · 4**, RAD 12 · 50 · 115
+(Set partiel, non touché). **10 impressions refusées sur les cinq Sets publiés** — les trois de la task sous leur nom :
+
+| Carte | Refus d'entrée |
+|---|---|
+| `ven-069-166`, `ven-069a-166` Mel, Newly Awakened | `unsupported_ability` · `static:empowered:target:each` |
+| `ven-089-166` Wild Claw | `targeting_effect` · `empower:determiner:self` |
+
+Les 7 autres sont celles du [relevé de sortie](#releve-207), inchangées : `unl-050-219` Iascylla, `unl-086-219` Zilean,
+`unl-139-219` Bone Skewer, `unl-199-219` / `unl-235-219` / `unl-235-star-219` Deceiver, `ven-040-166` Decree of Focus.

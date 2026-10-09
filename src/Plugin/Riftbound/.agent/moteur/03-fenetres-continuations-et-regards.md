@@ -380,7 +380,16 @@ la réponse figée sous `eachseat:{rang}:{siège}` ; le « oui » d'un adversair
 `Kharox`, CardAst 2.174 `reflexive`). Le pas porte une `ReflexiveTriggerInstruction` `always` marquée « *you may* » :
 accepter pose la branche en item Pending de la même capacité (ses cibles se choisissent à sa finalisation), décliner ne
 pose rien. « *their trash* » nomme le joueur que le rang antérieur a désigné, lu en rôle (`#le-role-plutot-que-le-rang`).
-Un « *do this* » posé par un SORT n'a pas d'adresse (`Wild Claw`). Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
+Posé par un SORT, il est la branche de la carte (`#un-reflexe-pose-par-un-sort`). Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
+
+<a id="un-reflexe-pose-par-un-sort"></a>
+**UN SORT POSE AUSSI UN REFLEXIVE TRIGGER, ET IL LUI SURVIT** (387.2, 388.1, 359.3.e.14, schéma 1.93, task-207 — `Wild
+Claw`, « *Then you may do this: Empower it* »). L'item est une capacité de la carte du sort SANS rang de capacité
+(`ChainItem` `#la-branche-dun-sort`), recompilée depuis l'effet de la carte retrouvée au Trash ; son « *it* » — l'objet
+qu'un rang antérieur a désigné — est figé sur l'item comme objet du fait (`ReflexiveTriggerInstruction`
+`#lobjet-du-pas-precedent`), rien de désigné ne pose rien. Derrière une question, la reprise finit le plus récent item
+FINALISÉ (`Boardgame` `#litem-qui-resout`). Seul un Reflexive sans condition est lu sur un sort. Mesure :
+[task-207](../../../../../docs/tasks/task-207-mel-et-wild-claw-les-populations-sous-empowered-et-le-reflexive-d-un-sort.md#mesures).
 
 <a id="le-reste-au-trash"></a>
 **« *YOU MAY CHOOSE A CARD FROM AMONG THEM AND DRAW IT. PUT THE REST INTO YOUR TRASH* »** (424, 413.1, 124, task-200 —

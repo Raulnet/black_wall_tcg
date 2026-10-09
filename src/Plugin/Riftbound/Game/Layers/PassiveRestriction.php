@@ -98,6 +98,13 @@ final readonly class PassiveRestriction
          * une borne sur la population.
          */
         public ?int $untilOwnTurn = null,
+        /**
+         * <a id="et-les-capacites"></a>
+         * **425.1.a — « *Your spells AND ABILITIES* »** (`Mel, Newly Awakened`, task-207) : une restriction qui
+         * porte sur des items de la Chain vise aussi les CAPACITÉS (`includesAbilities` de l'artefact). `false`
+         * partout ailleurs — un droit d'objet du Board ne se pose pas à une capacité.
+         */
+        public bool $includesAbilities = false,
     ) {
     }
 }

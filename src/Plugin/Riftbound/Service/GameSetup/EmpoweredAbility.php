@@ -249,6 +249,115 @@ final class EmpoweredAbility
     }
 
     /**
+     * <a id="deux-populations-sous-lenveloppe"></a>
+     * **828.1.b.1 + 363 / 369.1 — le `[Text]` ne parle-t-il QUE d'objets qui ne sont pas la source ?** (task-207,
+     * `Mel, Newly Awakened` : « *[Empowered][>] Your spells and abilities can't be countered. If a spell or ability
+     * you control would give -[M] to a unit it chooses, it gives an additional -1 [M].* »)
+     *
+     * Chaque pas est soit une RESTRICTION de population (`restrict_permission` sur `each` — lue par la passive qui
+     * interdit, {@see PassiveAbility::restrictionsIn()}), soit un AMPLIFICATEUR de -[M] ({@see
+     * MightReductionAmplifierShape}). La 828.1.b.1 fait gagner le `[Text]` à la carte et ces deux phrases-là
+     * portent sur d'autres objets — le chemin de `#une-population-sous-lenveloppe`, sous les deux lecteurs qui
+     * manquaient. Un seul pas d'une autre nature et la capacité garde son lecteur (`grantsIn()`) et son refus.
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function readsPopulations(array $ability): bool
+    {
+        if (!self::isDependentAbility($ability)) {
+            return false;
+        }
+
+        $steps = self::stepsOf($ability);
+
+        foreach ($steps as $step) {
+            $isRestriction = ($step['kind'] ?? null) === 'modifier'
+                && ($step['operation'] ?? null) === 'restrict_permission'
+                && (($step['target'] ?? null)['determiner'] ?? null) === 'each';
+
+            if (!$isRestriction && !MightReductionAmplifierShape::reads($step)) {
+                return false;
+            }
+        }
+
+        return $steps !== [];
+    }
+
+    /**
+     * `#deux-populations-sous-lenveloppe` — les restrictions, sous la condition de la 828.1.c que la capacité
+     * porte déjà (`is_empowered` sur la source, relue à chaque question).
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Layers\PassiveRestriction>
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function restrictionsIn(array $ability, PrintedCharacteristics $printed): array
+    {
+        $restrictions = [];
+
+        foreach (self::stepsOf($ability) as $step) {
+            if (MightReductionAmplifierShape::reads($step)) {
+                continue;
+            }
+
+            try {
+                $restrictions = [...$restrictions, ...PassiveAbility::restrictionsIn(
+                    ['kind' => 'static', 'condition' => $ability['condition'] ?? null, 'modifier' => $step],
+                    $printed,
+                )];
+            } catch (EffectNotCompilable $refusal) {
+                throw new EffectNotCompilable(
+                    $refusal->refusal,
+                    self::PREFIX.ltrim(substr($refusal->detail, \strlen(PassiveAbility::PREFIX)), ':'),
+                );
+            }
+        }
+
+        return $restrictions;
+    }
+
+    /**
+     * `#deux-populations-sous-lenveloppe` — les amplificateurs, actifs sous le statut (828.1.c).
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Layers\MightReductionAmplifier>
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function amplifiersIn(array $ability): array
+    {
+        $amplifiers = [];
+
+        foreach (self::stepsOf($ability) as $step) {
+            if (MightReductionAmplifierShape::reads($step)) {
+                $amplifiers[] = MightReductionAmplifierShape::read($step, self::PREFIX, requiresEmpowered: true);
+            }
+        }
+
+        return $amplifiers;
+    }
+
+    /**
+     * Les pas du `[Text]` : ceux d'une `sequence`, ou le `modifier` seul.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function stepsOf(array $ability): array
+    {
+        $modifier = is_array($ability['modifier'] ?? null) ? $ability['modifier'] : [];
+        $steps = ($modifier['kind'] ?? null) === 'sequence'
+            ? (is_array($modifier['steps'] ?? null) ? $modifier['steps'] : [])
+            : [$modifier];
+
+        return array_values(array_filter($steps, is_array(...)));
+    }
+
+    /**
      * **Ce que le `[Text]` ACCORDE**, ou un refus qui nomme ce qu'il demanderait d'autre.
      *
      * <a id="les-formes"></a>
@@ -261,7 +370,7 @@ final class EmpoweredAbility
      * | `modifier` arithmétique, `might`, `self`, montant **constant** (477.3) | 15 | oui |
      * | `modifier` de couche Ability, `grant_keyword`, `self` (477.2) | 22 | selon la **famille** — `GrantableKeywords` décide |
      * | `triggered` (828.1.d) | 9 | oui, par `triggeredIn()` |
-     * | `restrict_permission`, `stat_grant_amplifier`, `replacement`, `activated`, `cost_modifier` | 8 | non, chacune par son nom |
+     * | `restrict_permission`, `stat_grant_amplifier`, `replacement`, `activated`, `cost_modifier` | 8 | chacune par son lecteur — les deux premiers par `#deux-populations-sous-lenveloppe` (task-207) |
      * | un `modifier` sur `each` (« *Your units that are Empowered have +2 [M]* ») | 3 | par la passive amie (`#une-population-sous-lenveloppe`, task-199) |
      *
      * **`[Deflect]` est refusé par sa famille et non par un nom écrit ici** : `GrantableKeywords`

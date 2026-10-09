@@ -104,8 +104,11 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      *
      * **La NEUVIÈME depuis la task-204** : `Fallen Feline` ENTRE (l'arrêt `naming`). `Mel, Newly Awakened`
      * (ven-069-166) tient le rôle, par une passive Empowered qui vise chaque objet : `static:empowered:target:each`.
+     *
+     * **La DIXIÈME depuis la task-207** : `Mel` ENTRE (`EmpoweredAbility` `#deux-populations-sous-lenveloppe`).
+     * `Zilean, Time Mage` (unl-086-219) tient le rôle, par un Replacement du jeu d'un jeton : `replacement:card_played`.
      */
-    private const REFUSED_UNIT = 'ven-069-166';
+    private const REFUSED_UNIT = 'unl-086-219';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';
@@ -143,7 +146,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
             'layer' => 'not_executable',
             'reason' => 'unsupported_ability',
             'rule' => '340.1',
-            'detail' => 'static:empowered:target:each',
+            'detail' => 'replacement:card_played',
         ], $card['unplayable']);
     }
 

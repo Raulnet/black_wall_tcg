@@ -85,6 +85,16 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
          * qui la précède est porté par le PAS (`EffectStep::$optional`, 383.3.a.3) : décliner ne pose rien.
          */
         public bool $always = false,
+        /**
+         * <a id="lobjet-du-pas-precedent"></a>
+         * **359.3.e.14 / 388.1 (task-207) — « *Then you may do this: Empower IT* »** (`Wild Claw`) : le rang ANTÉRIEUR
+         * de la capacité qui crée le Reflexive Trigger, dont l'objet désigné (la carte jouée depuis le lot) devient
+         * l'objet de l'item créé — son « *it* », lu comme l'objet du fait (`EventIdentity::$instanceId`, 383.4.a) que
+         * la branche nomme. La branche est compilée à part (ses rangs sont les siens) : c'est ce qui transporte la
+         * liaison d'une résolution à l'autre, l'objet étant figé au moment où le Reflexive Trigger est posé. `null`
+         * quand la branche ne nomme rien d'antérieur.
+         */
+        public ?int $carriesStep = null,
     ) {
         if (($revealsTopOf !== null) + ($discardedAtStep !== null) + ($revealedAtStep !== null) + ($burnedAtStep !== null)
             + ($always ? 1 : 0) !== 1

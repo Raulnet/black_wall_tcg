@@ -60,6 +60,18 @@ use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
  * une lecture **statique** du texte à la finalisation, qu'aucun site n'a. Le lecteur est écrit ici
  * parce que le droit existe et qu'un plateau peut le porter ; le producteur qui le rendrait
  * observable en partie ne l'est pas.
+ *
+ * <a id="une-passive-qui-protege"></a>
+ * ## « *Your spells and abilities can't be countered* » — le même droit, porté par une PASSIVE (task-207)
+ *
+ * `Mel, Newly Awakened` le retire, sous `[Empowered]`, à tous les items que son contrôleur contrôle
+ * ({@see \App\Plugin\Riftbound\Game\Layers\PassivePermission} `#ne-pas-etre-contre`). La question se pose ICI,
+ * à la résolution du contre, et nulle part à l'offre : la 425.1 ne fait pas d'un sort protégé une cible
+ * illégale (355.9.b ne nomme que les restrictions de CIBLAGE), donc le contre se joue, se paie et se résout —
+ * et son instruction est ignorée (359.3.e.6), l'item protégé restant sur la Chain. Aucun fait n'est crié : une
+ * instruction ignorée n'a pas d'événement (`#trois-choses-quil-ne-fait-pas`), et le journal des décisions garde
+ * le contre JOUÉ, la Chain d'après dit qu'il n'a rien fait. La condition est relue au même instant : un Mel
+ * qui a quitté le Board, ou perdu l'Empowered (442), ne protège plus rien.
  */
 final readonly class Counter
 {
@@ -94,6 +106,12 @@ final readonly class Counter
 
             // 054.1 / 425.1 — voir `#un-droit-retire` : l'item reste, et le contre ne fait rien.
             if ($this->restrictions->forbiddenByEffect($game, $instanceId, RestrictedPermission::BeCountered)) {
+                return false;
+            }
+
+            // 054.1 / 425.1 / 359.3.e.6 (task-207) — `#une-passive-qui-protege` : la même sortie, lue sur une
+            // passive du Board qui protège les items de son contrôleur.
+            if ($this->restrictions->forbidsCountering($game, $item) !== null) {
                 return false;
             }
 

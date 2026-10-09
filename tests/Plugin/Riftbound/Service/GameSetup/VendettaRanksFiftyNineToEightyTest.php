@@ -23,7 +23,6 @@ use App\Plugin\Riftbound\Game\Play\TargetCostBound;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivatedAdds;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundDeflectCost;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
@@ -270,16 +269,14 @@ final class VendettaRanksFiftyNineToEightyTest extends KernelTestCase
 
     /**
      * 828.1.b.1 — `Mel, Newly Awakened` : la population `each` sous `[Empowered]` (une immunité au Counter et un
-     * amplificateur de -[M]) garde son refus par sa sorte.
+     * amplificateur de -[M]) gardait son refus par sa sorte ; elle ENTRE depuis la task-207 (`MelAndWildClawTest`).
      */
-    public function test_mel_keeps_its_named_refusal(): void
+    public function test_mel_enters_since_task_207(): void
     {
         $this->skipWithoutArtifacts();
 
         $mel = $this->compiler()->compile(self::MEL);
-        self::assertFalse($mel->isExecutable);
-        self::assertSame(EffectCompilationRefusal::UnsupportedAbility, $mel->refusal);
-        self::assertSame('static:empowered:target:each', $mel->detail);
+        self::assertTrue($mel->isExecutable, (string) $mel->detail);
     }
 
     private function board(): Boardgame

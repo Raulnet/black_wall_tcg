@@ -361,3 +361,10 @@ Justified`). `GrantedPermission::MultipleEmpowerments` porte sa borne (`PassiveG
 empowermentBound()` la lit pour `Empower` et pour la restriction `not_empowered` de `[Empower]` (827.1.c.1), au même
 compte. L'instance compte ses Empower (`CardInstance` `#un-compte-sous-permission`), le booléen de la 441.1.a se lit
 dessus, et « *three times* » est une comparaison sur ce compte (`SourceEmpowermentsAre`). Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).
+
+<a id="ne-pas-etre-contre"></a>
+**« *YOUR SPELLS AND ABILITIES CAN'T BE COUNTERED* » EST UNE PASSIVE LUE À LA RÉSOLUTION DU CONTRE** (425.1, 054.1,
+359.3.e.6, task-207 — `Mel, Newly Awakened`, sous `[Empowered]`). `PassivePermission::BeCountered` vise les items de la
+Chain que le contrôleur de la source contrôle (les capacités quand la carte les nomme, `PassiveRestriction::
+$includesAbilities`) ; `PermissionRestrictions::forbidsCountering()` est lue par `Counter::perform()` seul : le contre se
+joue et se résout, son instruction est ignorée (`Counter` `#une-passive-qui-protege`). Mesure : [task-207](../../../../../docs/tasks/task-207-mel-et-wild-claw-les-populations-sous-empowered-et-le-reflexive-d-un-sort.md#mesures).

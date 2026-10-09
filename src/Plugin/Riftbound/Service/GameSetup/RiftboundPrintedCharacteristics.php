@@ -133,6 +133,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, list<\App\Plugin\Riftbound\Game\Layers\ChosenReplacement>> 370.1.b — les instructions remplacées */
     private array $chosenCache = [];
 
+    /** @var array<string, list<\App\Plugin\Riftbound\Game\Layers\MightReductionAmplifier>> 370.1.b — les -[M] amplifiés */
+    private array $mightAmplifierCache = [];
+
     /** @var array<string, list<LevelGrant>> 824.1.b.1 — ce que le `[Level N]` accorde, et sous quel seuil */
     private array $levelCache = [];
 
@@ -471,6 +474,37 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         }
 
         return $this->chosenCache[$cardId] = $replacements;
+    }
+
+    /**
+     * **370.1.b — les amplificateurs de -[M] de cette carte** (task-207), lus par le lecteur du compilateur
+     * ({@see EmpoweredAbility} `#deux-populations-sous-lenveloppe`), même mémoire par `cardId` ; une forme
+     * illisible n'amplifie rien.
+     */
+    public function mightReductionAmplifiers(string $cardId): array
+    {
+        if (isset($this->mightAmplifierCache[$cardId])) {
+            return $this->mightAmplifierCache[$cardId];
+        }
+
+        $artifact = $this->cardAst->read($cardId);
+        $amplifiers = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !EmpoweredAbility::readsPopulations($ability)) {
+                continue;
+            }
+
+            try {
+                $amplifiers = [...$amplifiers, ...EmpoweredAbility::amplifiersIn($ability)];
+            } catch (EffectNotCompilable) {
+                $amplifiers = [];
+
+                break;
+            }
+        }
+
+        return $this->mightAmplifierCache[$cardId] = $amplifiers;
     }
 
     /**
@@ -951,6 +985,18 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         $restrictions = [];
         foreach ($abilities as $ability) {
             if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
+                continue;
+            }
+
+            // 828.1.b.1 (task-207) — une population sous l'enveloppe : les restrictions, sous la condition de
+            // la 828.1.c ({@see EmpoweredAbility} `#deux-populations-sous-lenveloppe`).
+            if (EmpoweredAbility::readsPopulations($ability)) {
+                try {
+                    $restrictions = [...$restrictions, ...EmpoweredAbility::restrictionsIn($ability, $this)];
+                } catch (EffectNotCompilable) {
+                    return [];
+                }
+
                 continue;
             }
 

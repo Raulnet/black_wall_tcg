@@ -456,8 +456,8 @@ que la Dependent Ability est active. Une population (`each`) ne choisit pas : ri
 <a id="une-population-sous-lenveloppe"></a>
 **« *[EMPOWERED][>] YOUR UNITS THAT ARE [EMPOWERED] HAVE +2 [M]* » EST UNE PASSIVE AMIE SOUS L'ENVELOPPE** (828.1.b.1, 363,
 task-199 — `Aurok General`). Un `[Text]` qui vise une population se lit par `PassiveAbility::friendlyGrantsIn()`, la
-condition `is_empowered` de la source relue à chaque calcul (`EmpoweredAbility` `#une-population-sous-lenveloppe`) ; `Mel`
-garde `static:empowered:target:each` (une interdiction de contre et un amplificateur, que la passive amie ne lit pas).
+condition `is_empowered` de la source relue à chaque calcul (`EmpoweredAbility` `#une-population-sous-lenveloppe`) ; les
+deux populations de `Mel` ont leurs lecteurs (`#deux-populations-sous-lenveloppe`).
 Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
 
 <a id="une-activee-sous-lenveloppe"></a>
@@ -465,3 +465,13 @@ Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kh
 task-200 — `Defender of Tomorrow`). `EmpoweredAbility::activatedIn()` la reconnaît, `RiftboundEffectCompiler::
 empoweredActivations()` l'adresse par le rang de sa Dependent Ability, et l'offre ne la lit que sur une source Empowered
 — ni offerte ni grisée autrement. Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).
+
+<a id="deux-populations-sous-lenveloppe"></a>
+**« *IF A SPELL OR ABILITY YOU CONTROL WOULD GIVE -[M] TO A UNIT IT CHOOSES, IT GIVES AN ADDITIONAL -1 [M]* » EST UN
+REPLACEMENT D'INSTRUCTION SOUS L'ENVELOPPE** (370.1.b, 355.9, 372, 828.1.b.1, task-207 — `Mel, Newly Awakened`).
+`EmpoweredAbility::readsPopulations()` lit un `[Text]` fait de restrictions de population et d'amplificateurs
+(`MightReductionAmplifierShape`) ; l'amplificateur est relu en UN site, là où l'exécuteur arrête le montant d'un
+modificateur de Might négatif posé sur une unité que l'item a choisie (`EffectExecutor` `#amplifier-un-moins`), pour
+chaque source Empowered que le contrôleur de l'item contrôle — deux `Mel` font -2 → -4, et l'ordre de la 372 ne change
+pas une somme (`MightReductionAmplification` `#deux-sources-deux-remplacements`). L'interdiction de contre est
+`#ne-pas-etre-contre` (13). Mesure : [task-207](../../../../../docs/tasks/task-207-mel-et-wild-claw-les-populations-sous-empowered-et-le-reflexive-d-un-sort.md#mesures).

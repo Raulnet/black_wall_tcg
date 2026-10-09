@@ -255,6 +255,9 @@ final class RiftboundUseRestrictionTest extends TestCase
             // REMISE (`EmpoweredAbility` `#lenveloppe`).
             'ven-055-166',
             'ven-057-166',
+            // 425.1 / 370.1.b (task-207) — `Mel, Newly Awakened` ×2 (`EmpoweredAbility` `#deux-populations-sous-lenveloppe`).
+            'ven-069-166',
+            'ven-069a-166',
             'ven-070-166',
             // 827.1.c.3 / 827.1.c.2 (task-196) — `Legion Marauder` (un coût à deux formes) et `Platewyrm Egg`
             // (son `[Add]` lu sous le statut de sa source, `RiftboundActivatedAdds` `#un-add-au-lieu-de`).

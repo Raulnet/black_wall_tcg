@@ -133,6 +133,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->chosenReplacements($cardId);
     }
 
+    /** 370.1.b (task-207) — les -[M] amplifiés, DÉLÉGUÉS et non comptés. */
+    public function mightReductionAmplifiers(string $cardId): array
+    {
+        return $this->inner->mightReductionAmplifiers($cardId);
+    }
+
     /** 369.1 (task-202) — les arrivées au Trash remplacées, DÉLÉGUÉES et non comptées. */
     public function trashReplacements(string $cardId): array
     {
