@@ -158,7 +158,7 @@ Beginning Phase suivante ; une main vide : « payer » n'est pas offert).
    THERE* » `self` comme `Deceiver` ; la phrase est laissée à son antécédent (`location_of_binding`), la carte garde son
    refus (`choose:filter:no_type`). RAD reste 12 · 50 · 115.
 10. **`Deceiver` ×3 est « exécutable sans effet »** dans la couverture : une Legend dont la seule capacité est une déclenchée
-    (la stance de `Mel` à la 207) ; elle joue (42 copies dans les 30 parties de `Leblanc Tempo Primer`).
+    (la stance de `Mel` à la task-207) ; elle joue (42 copies dans les 30 parties de `Leblanc Tempo Primer`).
 11. **Le commit T3 laissait un recensement rouge** (`RiftboundPlayableCardsTest`, les « *you may* » refusés : `Deceiver` ×3
     sortait de `optional:discard:suspends`) : corrigé au commit suivant (`7cb8f88d`), avant la mesure.
 12. **Le relevé d'entrée a été REFAIT avant la première ligne** ([`#releve-entree-208`](#releve-entree-208)) : il retrouve
@@ -258,10 +258,10 @@ Rejouer : `make effects-coverage`, `docker compose exec -T php php var/set-cover
 base de dev (`make db`, `cache:clear --no-debug`).
 
 <a id="releve-208"></a>
-## Le relevé des 2 restantes — ce sur quoi la 209 se cadre (`main` + task-208)
+## Le relevé des 2 restantes — ce sur quoi la task-209 se cadre (`main` + task-208)
 
 **2 impressions refusées sur les cinq Sets publiés (2 noms)** : OGS, OGN, SFD, VEN à zéro ; UNL 2. Chacune garde son refus ;
-la 209 les prend.
+la task-209 les prend.
 
 | Carte | Nom | Refus | Détail | Ce qui manque | Task du plan 31 |
 |---|---|---|---|---|---|
