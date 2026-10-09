@@ -29,7 +29,7 @@ final readonly class OfferedLocation
     public function __construct(
         public string $id,
         public int $stepIndex,
-        public string $rule = '449.1',
+        public string $rule = '451.1',
     ) {
     }
 }

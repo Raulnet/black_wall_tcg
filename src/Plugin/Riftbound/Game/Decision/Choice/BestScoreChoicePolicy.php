@@ -60,7 +60,7 @@ final readonly class BestScoreChoicePolicy implements ChoicePolicy, ScoringPolic
         // `ChoiceView` garantit au moins une carte (423.4), donc ce repli est un garde bruyant et
         // non un choix par défaut.
         return $this->scoring->best($view->candidates())
-            ?? throw new \LogicException('Rule 422.1.a: a discard decision was ranked with no candidate.');
+            ?? throw new \LogicException('Rule 423.1.a: a discard decision was ranked with no candidate.');
     }
 
     public function explain(array $candidates): array

@@ -31,7 +31,7 @@ final readonly class LocationView
         public array $locations,
     ) {
         if ($locations === []) {
-            throw new \LogicException('Rule 449.1: a Destination decision was raised with no legal Location.');
+            throw new \LogicException('Rule 451.1: a Destination decision was raised with no legal Location.');
         }
     }
 

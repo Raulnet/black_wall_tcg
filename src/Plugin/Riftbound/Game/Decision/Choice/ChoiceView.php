@@ -55,7 +55,7 @@ final readonly class ChoiceView
             // celui qui pose la question l'applique en amont (`RiftboundDiscardChoice`
             // `#main-vide`). Arriver ici avec une liste vide veut dire que l'offre et l'exécution
             // ont cessé d'être d'accord.
-            throw new \LogicException('Rule 422.4: a discard decision was raised with an empty hand.');
+            throw new \LogicException('Rule 423.4: a discard decision was raised with an empty hand.');
         }
     }
 

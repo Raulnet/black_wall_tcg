@@ -26,7 +26,7 @@ final readonly class OfferedDiscard
     public function __construct(
         public string $id,
         public int $stepIndex,
-        public string $rule = '422.1.a',
+        public string $rule = '423.1.a',
         /**
          * Ce que le moteur a lu de cette carte de main (task-31) — au plus `energy_cost` (163.1),
          * les cinq autres lectures portant sur des objets du Board qu'une main ne contient pas
