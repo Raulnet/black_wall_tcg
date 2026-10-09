@@ -1,5 +1,7 @@
 # Task 06 — Standard Move, Combat, Showdown
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 45 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Dépend de : 02, 03, 04, 05 — la dernière grande structure. Débloque : Conquer (469.1),
 la seconde source de points, et l'indicateur de tour complet (§12.9).**
 

@@ -1,5 +1,7 @@
 # Task 82 — exécuter N FOIS : le nœud `repeat` (« *play four tokens* ») et le mot-clef `[Repeat]` (820)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-05, QUATRIÈME et dernière task du plan 9 (après la 81) — affectée à OPUS**
 (`opus-moteur`, effort medium, en worktree, un seul agent, une commande à la fois). **Deux ⚖️ avec
 recommandation, un troisième tranché par la règle.** Zéro JS/CSS ; **aucun schéma** pour T1, **un

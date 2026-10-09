@@ -1,5 +1,7 @@
 # ADR 0060 — Schéma Boardgame 1.43 — deux droits de plus retirés par un EFFET (`activeEffects[].permission`)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-07
 **Statut** : acceptée
 **Décideur** : ⚖️ n°2 de la task-100, confirmé par Raulnet le 2026-09-07 (option A)

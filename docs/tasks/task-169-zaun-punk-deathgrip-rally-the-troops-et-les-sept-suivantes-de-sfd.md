@@ -1,5 +1,7 @@
 # Task 169 — SFD, rangs 160 à 190 : de Zaun Punk à Forgefire Cape
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 20 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-29 (plan 27, sixième task)**, part au merge de la 168. Règles du plan 27
 inchangées (ordre de collection, code générique, numéros relus dans le texte, relevé d'entrée à
 refaire au lancement). Attendus **déjà écrits** : la condition « if you paid the additional cost »

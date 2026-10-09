@@ -1,5 +1,7 @@
 # Task 190 — Svellsongur : le texte du porteur, deux fois
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 6 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-06**, hors plan 29 : la seconde des deux tasks qui mettent **SFD à zéro
 refusée** (décision Raulnet, 2026-10-06 ; la première est la 189). Règles des plans 27 et 29
 inchangées : code générique, numéros **relus dans le texte** au `grep -nE "^NNN\."`, relevé d'entrée

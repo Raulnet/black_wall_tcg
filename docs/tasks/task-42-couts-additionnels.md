@@ -1,5 +1,7 @@
 # Task 42 — les coûts additionnels de la 356.2 : Accelerate (805), Deflect (809), et les passives « *as an additional cost* »
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 12 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-26, troisième task du troisième plan.** Moteur, **trois tranches**, zéro schéma
 attendu (un choix fait à l'annonce se porte par l'action qui annonce), zéro CSS, un peu de JS
 possible à la tranche 1 (une entrée de menu), et l'attente `pay` qui apprend à dire un surcoût.

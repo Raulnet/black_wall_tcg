@@ -1,5 +1,7 @@
 # Task 05 — Le Cleanup comme mécanique fondamentale
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 12 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Dépend de : 04 (les morts supposent les dégâts ; les Deathknell supposent les
 triggers). Débloque : 06.**
 

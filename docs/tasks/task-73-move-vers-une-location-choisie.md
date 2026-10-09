@@ -1,5 +1,7 @@
 # Task 73 — `move` vers une Location CHOISIE (449) : la destination qu'une résolution demande
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 18 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-05, PREMIÈRE task du plan 8 — affectée à OPUS** (`opus-moteur`, effort
 medium, en worktree, **un seul agent à la fois, une commande à la fois**). **Trois ⚖️ avec
 recommandation, un quatrième tranché par la règle.** Zéro JS/CSS : la porte navigateur d'une

@@ -1,5 +1,7 @@
 # Task 161 — Fox-Fire, Guerilla Warfare, Kai'Sa, Blind Fury, King's Edict
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 14 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-25 (plan 26, troisième task)**, part au merge de la 160. Les sorts et unités
 d'OGN qui restent hors des trois cas lourds de la 162. Règles du plan 24 inchangées ; numéros relus
 dans le texte, à confirmer au `grep`. Aucune de ces cartes n'est dans une liste du corpus : la

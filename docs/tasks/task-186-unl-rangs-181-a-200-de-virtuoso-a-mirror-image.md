@@ -1,5 +1,7 @@
 # Task 186 — UNL, rangs 181 à 200 : de Virtuoso à Mirror Image
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 10 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-06 (plan 29, huitième task)**, part au merge de la 185. Règles du plan
 inchangées : ordre de collection, code générique (écrit pour X, jamais pour la carte imprimée),
 numéros **relus dans le texte** au `grep -nE "^NNN\."`, relevé d'entrée refait au lancement, une

@@ -1,5 +1,7 @@
 # ADR 0095 — Schéma 1.64 — les objets tués pour payer un coût additionnel « any number », et le Trash qu'on désigne en résolution
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-24
 **Statut** : acceptée
 **Décideur** : opus-moteur, sous le cadrage de la task-156 (n°3, aucun ⚖️ ouvert) — un schéma nommé par le brief (« *s'il en faut un, c'est 1.64 avec l'ADR 0095* »)

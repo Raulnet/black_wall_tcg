@@ -1,5 +1,7 @@
 # Task 37 — l'émetteur `move_completed` (453, 319.8) : `Traveling Merchant` bouge enfin
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-25, sur `main` à `503f14c`, à la demande de Raulnet** (« *Traveling Merchant,
 qui lorsqu'il bouge doit trash puis draw* »). Moteur, **une tranche**, zéro schéma, zéro CSS, zéro
 JS — mais c'est la première task du second plan qu'un joueur **voit** : le Move d'une unité qui

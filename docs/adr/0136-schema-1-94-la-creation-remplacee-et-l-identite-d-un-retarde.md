@@ -1,5 +1,7 @@
 # ADR 0136 — Schéma 1.94 — la création remplacée et l'identité d'un retardé
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-09
 **Statut** : acceptée
 **Décideur** : la task-209 (plan 31, la dernière), sans ⚖️ — le cadrage annonçait « *un schéma d'état (le compte de

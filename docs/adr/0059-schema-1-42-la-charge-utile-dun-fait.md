@@ -1,5 +1,7 @@
 # ADR 0059 — Schéma Boardgame 1.42 — un fait porte une CHARGE UTILE (`EmittedEvent.facts`)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 7 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-07
 **Statut** : acceptée
 **Décideur** : ⚖️ n°1 de la task-98, confirmé par Raulnet le 2026-09-07 (option A)

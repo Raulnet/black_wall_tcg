@@ -1,5 +1,7 @@
 # Task 124 — la PILE DE CONTINUATIONS : un pas du moteur qui s'interrompt au milieu et reprend là où il était (359.3, 419.3, 466.1, 370.1.c)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 13 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-15, plan 19 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les trois ⚖️ sont CONFIRMÉS d'avance par Raulnet (2026-09-15,
 « on cadre sur cette base », les recommandations en A).** Zéro JS/CSS. **Un schéma de partie monte,

@@ -1,5 +1,7 @@
 # Task 193 — Le reliquat d'UNL (3/3) : jouer hors du chemin standard, les Replacements et les dégâts
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 24 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-08**, sur la section
 [`#unl-laisse-ouvert`](task-187-unl-rangs-205-a-215-les-huit-battlefields-et-la-fin-du-set.md#unl-laisse-ouvert)
 de la 187 ; troisième et dernière task de reliquat, par mécanique ; part au merge de la 192 et **ferme UNL** —

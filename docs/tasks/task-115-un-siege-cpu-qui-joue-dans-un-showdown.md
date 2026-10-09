@@ -1,5 +1,7 @@
 # Task 115 — un siège CPU qui JOUE dans un Showdown (347.1, 308.1.a) : le jumeau de la task-74, sur l'autre fenêtre
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-14, plan 16 (en queue, après la 114 — « on peut le faire dans le plan 16 »,
 Raulnet le jour même) — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un seul
 agent, une commande à la fois). **RECADRÉE le même jour par Raulnet — « pour le moment, mécaniquement, un CPU doit POUVOIR réagir

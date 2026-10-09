@@ -1,5 +1,7 @@
 # Task 77 — le BACKLOG des mécaniques : une commande qui dit ce que chaque chantier débloque
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-05 (demande Raulnet : « *une cmd console symfony pour lancer ce calcul et
 générer le reporting pour riftbound et ensuite plus tard les autres jeux* »), HORS plan 8 —
 de l'OUTILLAGE, pas une règle du jeu. Affectée à OPUS** (`opus-moteur`, effort medium, en

@@ -1,5 +1,7 @@
 # ADR 0110 — Schéma 1.76 — Replace, et le Trash ouvert par une Legion Ability
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-05
 **Statut** : acceptée
 **Décideur** : cadrage de la task-179 (plan 29), ⚖️ n°1 tranché en A (consigne de Raulnet pour le plan : « *⚖️ en A* ») : écrire la 438 entière, avec `Green Father` comme producteur du jeton `Brush` ; « *UN numéro pour la task* »

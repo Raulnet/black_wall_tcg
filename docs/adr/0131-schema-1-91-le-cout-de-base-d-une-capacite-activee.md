@@ -1,5 +1,7 @@
 # ADR 0131 — Schéma 1.91 — le coût de base d'une capacité activée, porté par son fait
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-08
 **Statut** : acceptée
 **Décideur** : la task-205 (plan 31, regroupement n°3 de la 201), sans ⚖️ — la 206.1 dit quel coût lire, et

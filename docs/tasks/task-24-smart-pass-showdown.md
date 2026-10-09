@@ -1,5 +1,7 @@
 # Task 24 — le Smart Pass sur le Showdown (347, UX §45-46)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-25 (Fable, sur demande de Raulnet). Les deux ⚖️ sont TRANCHÉS le même jour
 (Raulnet) : option A partout — le Combat Showdown est dans la fenêtre, et le scénario task-22 se
 re-dérive avec un deck qui porte `Cleave`.** Pur moteur, une tranche, zéro schéma, zéro CSS, zéro JS. C'est la première des huit suites

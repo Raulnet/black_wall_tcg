@@ -1,5 +1,7 @@
 # Task 149 — un mot-clef DÉCLENCHÉ accordé à une population (Gemcraft Seer, 477.2), une existence dans la Facedown Zone (Mushroom Pouch, 107.3), « *play it here* » hors d'un lot (Ava Achiever, 419.3), la couche TRAIT (Convergent Mutation, 477.1), un compte dans le TRASH (Dr. Mundo, 416.6), un recyclage de SOI en coût de Deathknell (Ekko, 808, 416.3), les capacités EMPRUNTÉES (Heimerdinger, 477.2) et un coût d'activation qui DÉSIGNE sur le Board (Malzahar, 357.2) — huit textes OGN, `ogn-100` à `ogn-113`
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 17 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 > **⚖️ CONFIRMÉS d'avance par Raulnet le 2026-09-23 (« Ok je confirme, a partout », options A)** — la task s'enchaîne au merge de la précédente sans resolliciter.
 >
 > *(au cadrage :)* — huit ⚖️, recommandations en A ; **deux schémas possibles** (n°4 la

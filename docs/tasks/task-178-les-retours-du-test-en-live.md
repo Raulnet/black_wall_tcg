@@ -1,5 +1,7 @@
 # Task 178 — Les retours du test en live
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 15 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Ouverte le 2026-09-30.** Raulnet joue OGS et OGN en partie réelle depuis la clôture du plan 28 ;
 ce dossier reçoit **chaque défaut qu'il rencontre en jouant**, dans l'ordre où il les trouve, et
 chaque entrée est fermée dans une tranche à part. C'est un cahier : il grandit tant que le test

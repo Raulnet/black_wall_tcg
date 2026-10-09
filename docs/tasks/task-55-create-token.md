@@ -1,5 +1,7 @@
 # Task 55 — `create_token` (180-187), le premier Game Object créé EN PARTIE
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-31, CINQUIÈME et dernière task du plan 4 — affectée à OPUS** (mécanisme
 vraiment neuf : fabriquer un Game Object en cours de partie). **Discipline de contexte** : jamais
 un fichier >400 lignes ni une sortie volumineuse en entier ; `grep`/`sed -n` ; coverage par

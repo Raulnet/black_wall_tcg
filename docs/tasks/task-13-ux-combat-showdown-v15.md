@@ -1,5 +1,7 @@
 # Task 13 — UX : Combat, Showdown, et la V1.5 (Drag & Drop, multi-sélection, log)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Volet UX, dernière tranche. Dépend de : 10-12 côté front, 06 côté moteur (Combat et
 Showdown réels). La partie V1.5 (Drag & Drop, log, raccourcis) peut suivre de peu.**
 

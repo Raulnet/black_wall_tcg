@@ -1,5 +1,7 @@
 # Task 210 — RAD, rangs 6 à 34 : de Scorched Earth à Hunker Down
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 26 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-09, première du plan 32** — le plan qui dépile **Radiance au vocabulaire connu** pendant que son
 règlement n'est pas publié. Décision Raulnet du 2026-10-09 : « *en attendant les règles pour le nouveau Set Radiance,
 on peut déjà commencer l'AST des cartes RAD* ». Règles des plans 29 à 31 inchangées : ordre de collection, code

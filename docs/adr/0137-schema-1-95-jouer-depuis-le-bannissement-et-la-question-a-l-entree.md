@@ -1,5 +1,7 @@
 # ADR 0137 — Schéma 1.95 — jouer depuis le Bannissement, et la question à l'entrée
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-09
 **Statut** : acceptée
 **Décideur** : la task-210 (plan 32, la première), sans ⚖️ — le cadrage annonçait « *un numéro (1.95), un ADR (0137) ;

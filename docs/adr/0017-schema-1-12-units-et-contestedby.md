@@ -1,5 +1,7 @@
 # ADR 0017 — Schéma Boardgame 1.12 — `units` et `contestedBy` sur le Battlefield
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-08-15
 **Statut** : acceptée
 **Décideur** : tranché par les règles 141.1.a.1, 323.11 et 464.2.c.1

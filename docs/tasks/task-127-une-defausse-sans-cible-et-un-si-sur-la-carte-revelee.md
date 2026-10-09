@@ -1,5 +1,7 @@
 # Task 127 — une DÉFAUSSE sans cible (422, 411.1) et un « *if it's a gear* » sur la carte révélée (424, 359.3.e) : deux petits lecteurs, dix cartes
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-15, plan 19 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS d'avance par Raulnet (2026-09-15,
 « on cadre sur cette base »).** Zéro JS/CSS, **aucun schéma** : une défausse sans cible est celle

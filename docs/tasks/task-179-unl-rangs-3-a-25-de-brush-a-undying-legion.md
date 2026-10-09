@@ -1,5 +1,7 @@
 # Task 179 — UNL, rangs 3 à 25 : de Brush à Undying Legion
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 17 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-05 (plan 29, première task)**, sur le relevé d'UNL que la 171 a rendu
 ([`#releve-unl`](task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#releve-unl), `main` `5b66b223` :
 185 / 792 / 203, UNL **108 impressions refusées / 88 noms**). Règles du plan 27 inchangées : ordre

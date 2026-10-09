@@ -1,5 +1,7 @@
 # ADR 0048 — Schéma Boardgame 1.35 — `turnLedger`, le registre des faits du tour (383.1.b)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-06
 **Statut** : acceptée
 **Décideur** : ⚖️ n°1 de la task-75, option A, confirmé par Raulnet

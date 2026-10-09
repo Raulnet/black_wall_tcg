@@ -1,5 +1,7 @@
 # Task 156 — Back to Back, Cruel Patron / Commander Ledros / Meditation / Clockwork Keeper, Forge of the Future / Sigil of the Storm / Dr. Mundo, Hidden Blade
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 16 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-24 (plan 25, troisième task)** : les rangs `ogn-206` à `ogn-213`, avec les
 **restes nommés** de coûts additionnels (`ogn-044`, `ogn-048`, `ogn-231`) et de recyclage (`ogn-109`,
 `ogn-287`) tirés à leur mécanique — la 143 les avait nommés sans les écrire. Part au merge de la 155.

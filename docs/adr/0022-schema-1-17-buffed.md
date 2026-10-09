@@ -1,5 +1,7 @@
 # ADR 0022 — Schéma Boardgame 1.17 — `buffed`, un booléen parce que la 702.3 borne le compte à un
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-08-25
 **Statut** : acceptée
 **Décideur** : tranché par les règles 426, 702.3 et 705

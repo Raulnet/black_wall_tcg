@@ -1,5 +1,7 @@
 # Task 64 — `[Level]` (824) : la première Dependent Ability lue sur une ressource du JOUEUR, et l'XP qui se dépense (730.2)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 6 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-04, TROISIÈME task du plan 6 (après la 63) — affectée à OPUS** (`opus-moteur`,
 effort medium). **Le ⚖️ n°1 de ce dossier est CONFIRMÉ par Raulnet le 2026-09-04.**
 **Prérequis : la task-61 mergée** — sa T1 (`[Hunt]`, 823) a écrit le premier

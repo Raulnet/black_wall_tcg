@@ -1,5 +1,7 @@
 # Task 122 — trois formes de passive : une permission ACCORDÉE de jeu, un AMPLIFICATEUR de déclenchement, un état d'entrée à CONDITION (355.2.b, 383.1, 359.2.c)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-14, plan 18 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les trois ⚖️ sont CONFIRMÉS d'avance par Raulnet (2026-09-14,
 « on suit les recommandations en A »).** Zéro JS/CSS, **aucun schéma** : une passive se RELIT

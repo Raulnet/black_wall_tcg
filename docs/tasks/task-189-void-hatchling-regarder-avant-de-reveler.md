@@ -1,5 +1,7 @@
 # Task 189 — Void Hatchling : regarder avant de révéler
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-06**, hors plan 29 : la première des deux tasks qui mettent **SFD à zéro
 refusée** (décision Raulnet, 2026-10-06 ; la seconde est la 190). Règles des plans 27 et 29
 inchangées : code générique, numéros **relus dans le texte** au `grep -nE "^NNN\."`, relevé d'entrée

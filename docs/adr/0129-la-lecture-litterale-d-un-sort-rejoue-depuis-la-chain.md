@@ -1,5 +1,7 @@
 # ADR 0129 — Un sort qui s'ordonne de se rejouer pendant qu'il résout : la lecture littérale (A)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-08
 **Statut** : acceptée
 **Décideur** : Raulnet (décision du 2026-10-08, posée par la task-193 `#la-question-de-death-from-below`, cadrée par la task-203)

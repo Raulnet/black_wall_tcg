@@ -1,5 +1,7 @@
 # ADR 0007 — La 472 n'est pas la seule fin de partie
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-08-12
 **Statut** : acceptée
 **Décideur** : tranché par la règle — 431.3.c.1 et 195 lues au règlement

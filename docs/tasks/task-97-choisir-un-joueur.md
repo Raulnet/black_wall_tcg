@@ -1,5 +1,7 @@
 # Task 97 — CHOISIR UN JOUEUR (355.9.a), puis une carte de sa main RÉVÉLÉE (424.3.a)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 12 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-07, plan 13 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A) ; T1 est une GRAMMAIRE minimale
 (deux phrasings), schéma CardAst inchangé.** Zéro JS/CSS ; **aucun schéma Boardgame** : un joueur

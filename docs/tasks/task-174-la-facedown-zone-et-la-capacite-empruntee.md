@@ -1,5 +1,7 @@
 # Task 174 — La Facedown Zone jouable, et la capacité empruntée
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-30 (plan 28, troisième task)**, part au merge de la 173. Troisième famille des
 questions sans geste : le moteur offre un geste sur une carte que l'écran **ne dessine pas**, ou
 dont il compose mal l'identifiant.

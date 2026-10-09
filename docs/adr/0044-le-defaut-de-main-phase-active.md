@@ -1,5 +1,7 @@
 # ADR 0044 — Le défaut de Main Phase ACTIVE : `first_play_activate_move`
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-05
 **Statut** : acceptée
 **Décideur** : ⚖️ n°3 de la task-69, confirmé par Raulnet le 2026-09-05 (« le défaut ne bouge que sur un chiffre »)

@@ -1,5 +1,7 @@
 # Task 155 — Pack of Wonders, Treasure Trove, Whirlwind, Kayn, Obelisk of Power / The Arena's Greatest, Rhasa, Tideturner / Zenith Blade, Twisted Fate
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 16 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-24 (plan 25, deuxième task)** : les rangs `ogn-181` à `ogn-200`, avec `ogn-284`,
 `ogn-290` et `ogn-262` tirées à leur mécanique. Part au merge de la 154. Mêmes règles de plan que la
 154 ; les numéros de règle se relisent au lancement.

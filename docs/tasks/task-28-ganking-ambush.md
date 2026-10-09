@@ -1,5 +1,7 @@
 # Task 28 — les permissions de Move et de pose : Ganking (810) et Ambush (822)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 6 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée d'avance le 2026-08-25, sur `main` à `54ffb97`.** Moteur, **deux tranches**, zéro schéma
 attendu (un mot-clef accordé voyage déjà dans `activeEffects.keyword`, 1.18), zéro CSS, zéro JS —
 le glissé de la 5.2 et de la tranche 6 gagne des cases parce que le serveur en offre, et pour

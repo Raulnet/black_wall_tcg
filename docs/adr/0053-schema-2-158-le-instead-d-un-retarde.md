@@ -1,5 +1,7 @@
 # ADR 0053 — Schéma CardAst 2.158 — `replacesEvent`, le « *instead* » qui sépare la 390.2 de la 390.3
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-07
 **Statut** : acceptée
 **Décideur** : ⚖️ n°1 de la task-90 (option A), tranché d'avance

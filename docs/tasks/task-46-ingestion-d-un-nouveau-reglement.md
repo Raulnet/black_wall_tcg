@@ -1,5 +1,7 @@
 # Task 46 — Ingérer un nouveau règlement : le chemin PDF → document → diff → base, répétable
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-26.** Hors série, **préparatoire** : un nouveau Set Riftbound sort dans environ
 deux mois (≈ fin octobre 2026) avec un nouveau PDF de règles. Aujourd'hui l'ingestion d'un règlement
 est un savoir-faire **non écrit** : la conversion PDF → Markdown a été faite hors dépôt, la

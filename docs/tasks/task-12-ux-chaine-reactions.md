@@ -1,5 +1,7 @@
 # Task 12 — UX : la Chain, les Reactions, l'animation des pas
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Volet UX. Dépend de : 10-11 côté front, 02-04 côté moteur — la fenêtre de Reactions
 n'existe qu'avant la résolution d'un Spell (337.2/359.3.c, amendement task-03), donc son
 rendu attend le premier Spell jouable (task-04). La surimpression de Chain, elle, a un

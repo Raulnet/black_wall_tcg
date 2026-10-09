@@ -1,5 +1,7 @@
 # Task 94 — `banish` (427), puis REJOUER « *ignoring its cost* » (356.1.b.1) : la suite de la 88
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 16 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-07, plan 12 (la dernière) — affectée à OPUS** (`opus-moteur`, effort medium, en
 worktree, un seul agent, une commande à la fois). **Quatre ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS.
 **Un schéma monte** (⚖️ n°3) : `ChainItem::$origin` gagne la valeur `banishment`, la stance du 1.32

@@ -1,5 +1,7 @@
 # Task 47 — Qui cite quoi : l'impact d'un diff de règles sur le code, les dictionnaires et la doc
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 21 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-26.** Hors série, préparatoire, troisième du triptyque règlement (45 → 46 → 47).
 La task-46 dit **ce qui a changé** dans le règlement ; celle-ci dit **ce que ça touche** dans le
 dépôt, et comment on le traite sans rien oublier. Le projet a fait le choix (README § « Méthode de

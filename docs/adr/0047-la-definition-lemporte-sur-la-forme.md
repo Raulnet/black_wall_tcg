@@ -1,5 +1,7 @@
 # ADR 0047 — La définition l'emporte sur la forme : un texte qui égale la définition d'un mot-clef EST ce mot-clef
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-05
 **Statut** : acceptée
 **Décideur** : Raulnet (⚖️ n°1 de la task-78)

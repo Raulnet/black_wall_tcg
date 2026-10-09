@@ -1,5 +1,7 @@
 # Task 140 — un sort REMISE son propre coût sous condition (356.4.a, 359.3.f.4, 390.4) : « *This costs [2] less if you control a Mech* », « *reduced by the highest Might among units you control* », « *your non-token units cost [1] more this turn* » — cinq cartes, aucun schéma
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 6 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 > **REPRISE dans le plan 23 le 2026-09-22** ([ADR 0074](../adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md)) : ses cartes `Sky Splitter` (`ogn-014`) et `Find Your Center` (`ogn-047`) sont dans la première tranche d'OGN, donc elle passe **après la 143** (`ogn-002`) et **avant la 144** (`ogn-018`). Le cadrage ne change pas d'un mot ; sa mesure publie en plus **la couverture par Set** (ADR 0074 §4).
 
 **Cadrée le 2026-09-16, plan 22 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un

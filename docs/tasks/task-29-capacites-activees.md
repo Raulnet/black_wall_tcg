@@ -1,5 +1,7 @@
 # Task 29 — les capacités activées (376-381, 398, 338.1.a, 347.1)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 30 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée d'avance le 2026-08-25, sur `main` à `54ffb97`.** Moteur, **trois tranches**, un schéma
 probable (un item de Chain de sorte `ability` posé par un joueur, avec son coût pendant), un ⚖️ de
 plateau à part (le geste « activer »). Sixième des huit suites, et la plus grosse : **170 cartes**

@@ -1,5 +1,7 @@
 # Task 41 — Empower (441, 827, 828) : le statut, le mot-clef activé, et l'Empowered Ability
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 21 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-26, seconde task du troisième plan.** Elle s'appelait « `use_restriction` » dans
 le plan validé, et la mesure d'entrée l'a renommée : sur les **62** restrictions d'usage du corpus,
 **50 sont `is_empowered`** — « *Use only if I'm Empowered* » n'est pas une garde d'offre, c'est la

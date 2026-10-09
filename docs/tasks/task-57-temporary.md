@@ -1,5 +1,7 @@
 # Task 57 — `[Temporary]` (816) : le Kill de début de tour, et le premier émetteur de PHASE
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-02, DEUXIÈME task du plan 5 — affectée à OPUS** (décision du 2026-08-31 :
 toutes les tranches moteur vont à Opus). **Discipline de contexte** : jamais un fichier
 >400 lignes ni une sortie volumineuse en entier ; `grep`/`sed -n` par tranches ≤ 80 lignes ;

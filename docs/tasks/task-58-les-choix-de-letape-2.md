@@ -1,5 +1,7 @@
 # Task 58 — Les choix de l'étape 2 (355) : un objet désigné en pas séparé, et les modes à puces
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-03, TROISIÈME task du plan 5 — affectée à OPUS** (`opus-moteur`, effort
 medium). **Discipline de contexte** : jamais un fichier >400 lignes ni une sortie volumineuse en
 entier ; `grep`/`sed -n` par tranches ≤ 80 lignes ; coverage par `--format=json --output=fichier`

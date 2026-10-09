@@ -1,5 +1,7 @@
 # Task 32 — plateau : activer une capacité, équiper un gear (398, 818, UX §41)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 9 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-25, sur `main` à `042e82f` (plan 24→31 terminé).** Front, **deux tranches**,
 zéro `src/` attendu (le moteur est complet des deux côtés depuis les tasks 29 et 30 — un écart se
 nomme), zéro CSS tant que le thème n'a pas de composant (remontée au design). Première des suites

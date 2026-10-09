@@ -1,5 +1,7 @@
 # Task 101 — les NOMBRES DÉRIVÉS (355.9.b, 359.3.f.4, 476) : un filtre sur une stat, un montant égal à une stat, un montant calculé
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-07, plan 14 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS, **aucun schéma** :
 un montant dérivé est une RECETTE recompilée (l'instruction) et une lecture à l'exécution

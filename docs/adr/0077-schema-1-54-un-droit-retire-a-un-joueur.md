@@ -1,5 +1,7 @@
 # ADR 0077 — Schéma 1.54 — un droit retiré à un JOUEUR, pour le tour (054.1)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-23
 **Statut** : acceptée
 **Décideur** : Raulnet (⚖️ n°1 de la task-145, option A, confirmé d'avance le 2026-09-22 — « a partout »)

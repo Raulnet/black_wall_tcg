@@ -1,5 +1,7 @@
 # Task 203 — Death from Below et Dancing Grenade : la lecture littérale (A)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 7 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-08**, première du **plan 31** — le plan des regroupements transversaux qui ferment ce que les cinq
 Sets publiés laissent (25 impressions, 19 noms — [bilan de la 201](task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#bilan-cinq-sets)).
 Elle part en premier parce qu'elle est la moins chère et qu'elle attendait une **décision Raulnet, prise le 2026-10-08 :

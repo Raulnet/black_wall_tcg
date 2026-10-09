@@ -1,5 +1,7 @@
 # Task 66 — `/cards` : filtrer sur PLUSIEURS domaines, avec le symbole de chacun (micro-task)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-04 (demande Raulnet du soir même) — micro-task, affectée à OPUS**
 (`opus-moteur`, effort medium). **Les deux ⚖️ sont CONFIRMÉS par Raulnet le 2026-09-04 (l'union ;
 le bouton `aria-pressed` + JS). Lancée le soir même, en parallèle de la 64** : elle ne touche ni `src/Plugin/`, ni le

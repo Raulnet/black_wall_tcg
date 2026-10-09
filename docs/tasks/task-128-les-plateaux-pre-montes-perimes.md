@@ -1,5 +1,7 @@
 # Task 128 — trois plateaux pré-montés PÉRIMÉS : `make db-e2e` est rouge sur `main` depuis la task-92, et les parcours navigateur ne tournent plus
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-15, micro-task hors plan — affectée à OPUS** (`opus-moteur`, effort medium, en
 worktree, un seul agent, une commande à la fois). **S'insère au merge de la 125, AVANT la 126** :
 c'est un rouge sur `main`, et chaque merge qui déplace un coup CPU élargit la dérive. **Les trois ⚖️

@@ -1,5 +1,7 @@
 # Task 38 — jouer un Gear depuis la main (149, 359.2.d)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-25, sur `main` à `2ae73a4`, sur un trou trouvé par la task-32.** Moteur, **une
 tranche**, zéro schéma (un Gear est une `CardInstance` sur le Board comme une autre), zéro CSS,
 zéro JS (le glissé main → Base de la 5.2 et le menu de la 32 composent `play:{instance}:{location}`

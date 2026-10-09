@@ -1,5 +1,7 @@
 # ADR 0102 — Schéma 1.70 — les règles partielles d'OGS et d'OGN
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-30
 **Statut** : acceptée
 **Décideur** : Raulnet, ⚖️ n°1 et n°2 de la task-175 tranchés d'avance en **A** (n°1 : « *réutiliser la question de la 160 (`ReplacementChoices`) en lui donnant N réponses au lieu de deux, par le champ `answers` de la 172* » ; n°2 : « *poser [l'ordre des runes recyclées] seulement quand les runes recyclées sont de domaines différents* »)

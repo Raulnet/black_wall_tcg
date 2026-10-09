@@ -1,5 +1,7 @@
 # Task 44 — les ACTIVATIONS dans le score (378), et le second run de l'optimiseur
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-26, dernière task du troisième plan — « la donnée avant le jugement ».** Elle
 vient après les quatre autres parce que ce qu'une politique peut choisir aura grandi : des capacités
 qui partent (40), `[Empower]` (41), des coûts optionnels (42), des passives (43). IA, **deux

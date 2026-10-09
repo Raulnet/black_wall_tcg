@@ -1,5 +1,7 @@
 # ADR 0005 — Le Smart Pass
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-08-14
 **Statut** : acceptée
 **Décideur** : Raulnet (arbitrage)

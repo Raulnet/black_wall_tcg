@@ -1,5 +1,7 @@
 # Task 164 — SFD, rangs 1 à 29 : d'Against the Odds à Rek'Sai, Breacher
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 17 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-29 (plan 27, première task)**, part au merge de la 163. Le plan 27 dépile
 **Spiritforged** dans l'ordre de collection, sans sauter une carte
 (`feedback_avancer_par_set_et_par_noyau`) : dix textes par task, huit tasks (164 → 171). Le code

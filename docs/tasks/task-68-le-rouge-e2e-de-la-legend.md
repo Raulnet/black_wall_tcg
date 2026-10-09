@@ -1,5 +1,7 @@
 # Task 68 — le rouge e2e de la Legend : `capacite-offerte` n'offre plus rien, et le moteur a raison
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-05, PREMIÈRE task du plan 7 — affectée à OPUS** (`opus-moteur`, effort medium).
 Une task de **diagnostic borné** : on répare ce qui est cassé, on ne réécrit rien. **Zéro
 `src/Plugin/Riftbound/Game/`, zéro `.agent/`, zéro JS.** Son seul ⚖️ est tranché par Fable, parce

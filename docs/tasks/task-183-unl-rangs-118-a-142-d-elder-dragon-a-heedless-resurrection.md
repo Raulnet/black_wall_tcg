@@ -1,5 +1,7 @@
 # Task 183 — UNL, rangs 118 à 142 : d'Elder Dragon à Heedless Resurrection
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 14 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-06 (plan 29, cinquième task)**, part au merge de la 182. Règles du plan
 inchangées : ordre de collection, code générique (écrit pour X, jamais pour la carte imprimée),
 numéros **relus dans le texte** au `grep -nE "^NNN\."`, relevé d'entrée refait au lancement, une

@@ -1,5 +1,7 @@
 # Task 165 — SFD, rangs 36 à 59 : de Lonely Poro à Svellsongur
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 18 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-29 (plan 27, deuxième task)**, part au merge de la 164. Règles du plan 27
 inchangées (ordre de collection, code générique, numéros relus dans le texte, relevé d'entrée à
 refaire au lancement). Le handler `attach` / `detach` est livré par la 164 (Angle Shot) : cette task

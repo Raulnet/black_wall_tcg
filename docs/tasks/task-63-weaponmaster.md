@@ -1,5 +1,7 @@
 # Task 63 — `[Weaponmaster]` (821) : le Play Effect qui équipe à prix réduit
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-04, DEUXIÈME task du plan 6 (après la 61) — affectée à OPUS** (`opus-moteur`,
 effort medium). **Les trois ⚖️ de ce dossier sont CONFIRMÉS par Raulnet le 2026-09-04.**
 **Prérequis : la task-61 mergée** — sa tranche T2 (`[Quick-Draw]`, 819) est le

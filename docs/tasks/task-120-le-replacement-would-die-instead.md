@@ -1,5 +1,7 @@
 # Task 120 — le REPLACEMENT de la 370 : « *would die … instead* » — le point d'interception AVANT l'événement (370.1.c), pour la mort d'une unité
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 21 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-14, plan 18 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les trois ⚖️ sont CONFIRMÉS d'avance par Raulnet (2026-09-14,
 « on suit les recommandations en A »).** Zéro JS/CSS. **Un schéma de partie monte, 1.48** : un

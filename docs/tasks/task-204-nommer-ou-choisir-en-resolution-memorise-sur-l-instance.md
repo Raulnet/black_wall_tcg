@@ -1,5 +1,7 @@
 # Task 204 — Nommer ou choisir en résolution, mémorisé sur l'instance
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-08**, plan 31. Le regroupement n°1 de la 201
 ([`#regroupements-transversaux`](task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#regroupements-transversaux)) :
 trois cartes sur deux Sets posent la même question — **une valeur choisie pendant une résolution, hors de toute cible,

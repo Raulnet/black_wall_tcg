@@ -1,5 +1,7 @@
 # Task 205 — Les faits du tour que la grammaire perd
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 6 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-08**, plan 31. Le regroupement n°3 de la 201 : trois textes sur deux Sets lisent **un fait du tour**
 (un sort joué, une capacité activée, un coût payé) et la grammaire en perd un morceau — un « *another* », un sujet à deux
 natures, une condition liée en avant. Le lecteur est le même (`EventOccurredConditionShape`, le registre du tour) ; ce

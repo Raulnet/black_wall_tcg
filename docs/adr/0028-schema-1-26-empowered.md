@@ -1,5 +1,7 @@
 # ADR 0028 — Schéma Boardgame 1.26 — `empowered`, le seul champ dont la RÈGLE écrit le type
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 11 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-08-27
 **Statut** : acceptée
 **Décideur** : Raulnet (⚖️ n°1 de la task-41, option A)

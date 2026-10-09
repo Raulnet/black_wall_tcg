@@ -1,5 +1,7 @@
 # Task 188 — Le Set Radiance entre, et le corpus suivi est remis sur sa source
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-05**, hors plan 29 (les 181 → 187 restent UNL). À lancer **entre deux tasks de
 moteur**, jamais pendant : elle déplace le corpus, donc toutes les mesures qui le comptent. Décision
 Raulnet du 2026-10-05 : les cartes neuves entrent, **et** les cartes déjà suivies sont mises à jour.

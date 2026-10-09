@@ -1,5 +1,7 @@
 # ADR 0088 — `rolled_back_from` : un retour arrière est la provenance d'un état, pas une décision ni un fait du jeu
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-08-15
 **Statut** : acceptée
 **Décideur** : Raulnet

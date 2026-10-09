@@ -1,5 +1,7 @@
 # Task 104 — les POCHES FLÉCHÉES du Rune Pool (377.2.b, 429.1, 316.3) : « *Use only to play spells* », sous ses DEUX grammaires — schéma 1.45
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-08, plan 15 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Trois ⚖️, recommandations = options A, À CONFIRMER par Raulnet
 avant le lancement.** Zéro JS/CSS. **Schéma Boardgame 1.45 avec son ADR** : le Rune Pool porte

@@ -1,5 +1,7 @@
 # Task 139 — une passive de LIEU qui vise sa GARNISON, les deux camps (363, 141.1.a.1, 740.1.a) : « *Units here have +1 [M]* », « *Units here have [Ganking]* » — cinq cartes, aucun schéma
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 > **DIFFÉRÉE le 2026-09-22** ([ADR 0074](../adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md)) : les chantiers se dépilent dans l'ordre des Sets, et ses cartes (`ogn-294`, `ogn-297`) sont à la fin de la pile OGN. Le cadrage et ses deux ⚖️ confirmés restent valables tels quels ; **son ⚖️ n°2 (la boucle de `KeywordsResolver::has()` sur une passive) est pris en avance par la task-144** pour `Raging Soul`, et elle le réemploiera.
 
 **Cadrée le 2026-09-16, plan 22 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un

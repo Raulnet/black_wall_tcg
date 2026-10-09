@@ -1,5 +1,7 @@
 # Task 53 — `return` et le `move` D'EFFET (449), les deux handlers de zone
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 12 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-31, troisième task du plan 4 — affectée à SONNET** : les deux mécanismes
 existent (`CardInstance::moveTo()` et la ligne Board/Non-Board de la 124.1 ; `StandardMove` et tout
 ce que la 450-453 lui fait faire). **Règle transverse : rejoue la mesure d'entrée ; si elle

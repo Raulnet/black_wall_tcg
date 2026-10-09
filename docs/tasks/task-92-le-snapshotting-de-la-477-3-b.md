@@ -1,5 +1,7 @@
 # Task 92 — « *-X [M] this turn, to a minimum of 1* » : le SNAPSHOTTING de la 477.3.b
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 10 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-07, plan 12 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS, **aucun schéma**
 (⚖️ n°1) : ce que la règle demande de « se souvenir » est un MONTANT, et `ActiveEffect::$amount`

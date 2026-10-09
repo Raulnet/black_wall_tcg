@@ -1,5 +1,7 @@
 # Task 162 — Mystic Reversal (le contrôle d'un sort et les nouveaux choix), Twisted Fate (les Reflexive Triggers), Divine Judgment (chaque joueur garde deux de chaque)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 21 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-25 (plan 26, quatrième task)**, part au merge de la 161. Les trois textes
 d'OGN que chaque task précédente a laissés parce que chacun demande une **mécanique de Chain** que
 le moteur n'a pas. Trois textes, trois mécaniques, probablement trois ADR : c'est la task la plus

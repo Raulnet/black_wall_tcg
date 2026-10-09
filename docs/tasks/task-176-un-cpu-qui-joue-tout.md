@@ -1,5 +1,7 @@
 # Task 176 — Un CPU qui joue tout ce qu'on lui offre
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 9 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-30 (plan 28, cinquième task)**, part au merge de la 175. Le moteur offre au
 siège CPU des gestes qu'aucune politique ne prend : l'adversaire d'une partie réelle ne montre donc
 **jamais** ces cartes à l'œuvre, et un test en direct ne peut pas les voir. Cette task livre les

@@ -1,5 +1,7 @@
 # Task 173 — Désigner partout : une candidate se marque où qu'elle soit
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 7 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-30 (plan 28, deuxième task)**, part au merge de la 172. Deuxième famille des
 questions sans geste : la réponse **désigne bien un objet**, mais cet objet est à un endroit où
 l'écran ne sait pas marquer une candidate. La 172 a livré le panneau des réponses et le champ

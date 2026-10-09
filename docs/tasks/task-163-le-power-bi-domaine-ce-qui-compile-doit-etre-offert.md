@@ -1,5 +1,7 @@
 # Task 163 — Le Power bi-domaine : ce qui compile doit pouvoir être offert (Siphon Power, Showstopper, Stormbringer)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 7 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-25 (plan 26, cinquième et dernière task)**, part au merge de la 162. Ce n'est
 pas une task de cartes : c'est un chantier de **coût**, nommé par la 157 (écart n°5) — trois cartes
 OGN compilent et ne sont **jamais offertes** en partie, parce qu'elles sont bi-domaine avec un coût

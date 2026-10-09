@@ -1,5 +1,7 @@
 # Task 144 — « *If this kills it* » (323.5, 359.3.e.14), le coût de la DÉFAUSSÉE (359.3.e.13), `[Legion]` en REMISE et en ACTIVÉE (812), « *has discarded this turn* » (383.1, 1.35), les `[Hidden]` d'en face ICI (811) et la RÉVÉLATION d'un autre deck (424) — six textes OGN et leurs compagnes
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 16 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 > **⚖️ CONFIRMÉS d'avance par Raulnet le 2026-09-22 (« a partout », options A)** — la task s'enchaîne au merge de la précédente sans resolliciter.
 
 **Cadrée le 2026-09-22, plan 23 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un

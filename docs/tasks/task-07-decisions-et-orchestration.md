@@ -1,5 +1,7 @@
 # Task 07 — Décisions, orchestration, boucle IA
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 > **LIVRÉE le 2026-08-15** (agent Opus supervisé). Ce qui suit la spec, sous « Livrée », dit ce
 > qui a été écrit, ce qui a été mesuré, et les quatre choses que l'écriture a apprises.
 

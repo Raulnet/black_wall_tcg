@@ -1,5 +1,7 @@
 # Task 19 — Plateau V2 : le JS rend et envoie un geste, il ne décide rien
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 36 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Décidée par Raulnet le 2026-08-16 au soir**, dans le même mouvement que la suppression du
 JavaScript de la vue de partie (commit `c0a05e5`) : « on supprime tout le JS du boardgame et on
 reprend étape par étape ».

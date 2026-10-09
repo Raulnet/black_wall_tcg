@@ -1,5 +1,7 @@
 # Task 145 — un droit retiré à un JOUEUR (Brynhir), la Might qui lit les POINTS (Draven), « *unless its controller …* » (Shakedown), le SPLIT (355.14, Volibear), deux bornes sur un contre (Defy), « *attacks or defends alone* » (Mask of Foresight), le lot puis « *play it* » (Reinforce) et une passive sur les unités BUFFED (Spirit's Refuge) — huit textes OGN et leurs compagnes
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 > **⚖️ CONFIRMÉS d'avance par Raulnet le 2026-09-22 (« a partout », options A)** — la task s'enchaîne au merge de la précédente sans resolliciter.
 
 **Cadrée le 2026-09-22, plan 23 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un

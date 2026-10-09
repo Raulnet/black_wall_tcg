@@ -1,5 +1,7 @@
 # Specs — Workflow d'une partie Riftbound
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 Ces fichiers traduisent la guideline métier
 `.local/boardgame/riftbound-guideline-boardgame-workflow.md` (87 sections, hors dépôt et
 non suivie — **c'est pourquoi ces specs recopient tout ce qui engage** : un fichier hors

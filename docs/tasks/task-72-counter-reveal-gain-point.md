@@ -1,5 +1,7 @@
 # Task 72 — trois handlers : `gain_point` (194.1.c), `reveal` (424), `counter` (425)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 20 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-05, CINQUIÈME task du plan 7 (après la 71) — affectée à OPUS** (`opus-moteur`,
 effort medium). Trois tranches **indépendantes, de la plus petite à la plus grande**, chacune
 livrable et mesurée seule. **Le ⚖️ de règle sur `counter` est CONFIRMÉ par Raulnet le 2026-09-05 : `card_played` est émis à la RÉSOLUTION pour les sorts (419.4.a), mesuré seul avant le handler.** Zéro JS/CSS.

@@ -1,5 +1,7 @@
 # Task 35 — le `conditional` exécuté : « *if* » comme lecture du plateau (740, 355.9.b)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 7 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-25, sur `main` à `042e82f`.** Moteur, **deux tranches**, zéro schéma attendu
 (une condition se lit, elle ne se stocke pas), zéro CSS, zéro JS. **27 cartes** refusées sous
 `unsupported_node: conditional` (126 artefacts en portent un, la plupart refusés plus haut), dont

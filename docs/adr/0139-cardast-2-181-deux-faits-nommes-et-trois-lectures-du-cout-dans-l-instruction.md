@@ -1,5 +1,7 @@
 # ADR 0139 — CardAst 2.181 — deux faits nommés, et trois lectures du coût dans l'instruction
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-09
 **Statut** : acceptée
 **Décideur** : la task-212 (plan 32, la troisième), sans ⚖️ — le cadrage annonçait « *un numéro (1.97), un ADR (0139) ;

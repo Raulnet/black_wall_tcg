@@ -1,5 +1,7 @@
 # Task 160 — Les quatre Legends d'OGN (Nine-Tailed Fox, Unforgiven, Swift Scout, The Boss), Unlicensed Armory et Kraken Hunter
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 9 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-25 (plan 26, deuxième task)**, part au merge de la 159. Quatre Legends = douze
 impressions (trois chacune) pour quatre textes ; Unlicensed Armory partage le refus de The Boss et
 Kraken Hunter est le reste nommé des 151 et 156. Règles du plan 24 inchangées ; numéros relus dans

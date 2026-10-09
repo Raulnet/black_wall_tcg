@@ -1,5 +1,7 @@
 # Task 87 — les ÉMETTEURS `chosen` (355.8), `recycle` (416) et `draw` (413) : trois faits qui ont lieu et que personne ne crie
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 20 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-06, plan 11 (la première) — affectée à OPUS** (`opus-moteur`, effort medium,
 en worktree, un seul agent, une commande à la fois). **Trois ⚖️ avec recommandation, tous sur le
 GRAIN d'un cri.** Zéro JS/CSS, **aucun schéma** : un événement se crie et ne se stocke pas — le

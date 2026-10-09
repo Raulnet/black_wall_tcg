@@ -1,5 +1,7 @@
 # Task 23 — `LayersResolver` : la Might dérivée (473-480)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 38 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-25 (Fable, sur demande de Raulnet). Les quatre ⚖️ sont TRANCHÉS le même jour
 (Raulnet) : option A partout — les effets actifs sur `Boardgame`, Assault + Shield ensemble,
 `projection.battlefields` dès la tranche 0, `DeclaredCharacteristics` pour le simulateur. Les

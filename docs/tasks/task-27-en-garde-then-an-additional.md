@@ -1,5 +1,7 @@
 # Task 27 — `En Garde` : « *then an additional … if …* », un trou de grammaire
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 32 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée d'avance le 2026-08-25, sur `main` à `54ffb97`.** Pipeline **CardAst**, pas moteur : une
 tranche, zéro schéma de partie, zéro CSS. Quatrième des huit suites du plan, et la seule qui touche
 la grammaire. Elle est ici parce qu'elle corrige un artefact **livré en connaissance de cause**

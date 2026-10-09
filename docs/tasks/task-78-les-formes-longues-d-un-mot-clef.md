@@ -1,5 +1,7 @@
 # Task 78 — les FORMES LONGUES d'un mot-clef : un texte qui égale la définition EST le mot-clef
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 11 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-05 (décision Raulnet : « *on peut appliquer ta première recommandation,
 normaliser la grammaire. Voir aussi si d'autres mécaniques de règle n'ont pas le même souci* »),
 HORS plan 8 — une task CardAst, pas une task de moteur. Affectée à OPUS** (`opus-moteur`, effort

@@ -1,5 +1,7 @@
 # Task 71 — le SUJET d'un déclenchement, ce que la grammaire n'enregistre pas (66 cartes)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-05, QUATRIÈME task du plan 7 (après la 70) — affectée à OPUS** (`opus-moteur`,
 effort medium). **Une task CardAst, pas moteur** : lire `docs/CARDAST.md` en entier avant la
 première ligne, et **tenir sa discipline § 2** (copier le dossier d'artefacts avant de régénérer,

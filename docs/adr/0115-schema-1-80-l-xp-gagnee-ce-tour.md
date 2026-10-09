@@ -1,5 +1,7 @@
 # ADR 0115 — Schéma 1.80 — l'XP gagnée ce tour
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-06
 **Statut** : acceptée
 **Décideur** : cadrage de la task-182 — « *Schéma possible (la limite « once each turn » d'un remplacement, une fin

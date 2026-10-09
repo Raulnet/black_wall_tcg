@@ -1,5 +1,7 @@
 # ADR 0026 — Schéma Boardgame 1.24 — `pendingTriggers`, l'instant entre « parti » et « sur la Chain »
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-08-26
 **Statut** : acceptée
 **Décideur** : tranché par la règle 383.3.d

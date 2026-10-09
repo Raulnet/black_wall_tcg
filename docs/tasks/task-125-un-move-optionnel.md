@@ -1,5 +1,7 @@
 # Task 125 — un MOVE optionnel (383.3.a.3, 449.1) : « *When I move, you may move an enemy unit here to a different battlefield* » — deux questions au même rang, l'une après l'autre
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-15, plan 19 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS d'avance par Raulnet (2026-09-15,
 « on cadre sur cette base »).** Zéro JS/CSS, **aucun schéma** : les deux arrêts existent

@@ -1,5 +1,7 @@
 # Task 62 — Le `CLAUDE.md` et les `.agent/*.md` ne portent plus d'historique : les décisions vont en ADR, les livraisons dans leur dossier, les mesures dans `mesures.md`
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-03 (décision Raulnet), RECADRÉE le même jour** : la première version déménageait
 le journal dans `.agent/historique/`, un fichier par source. **Raulnet a tranché autrement, et c'est
 une règle de dépôt** : *l'historique des tasks et des choix de conception se stocke dans des ADR sous

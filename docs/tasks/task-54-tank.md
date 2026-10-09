@@ -1,5 +1,7 @@
 # Task 54 — `[Tank]` (815), l'assignation des dégâts de Combat
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 6 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-31, quatrième task du plan 4 — affectée à SONNET, revue serrée** (elle touche
 qui meurt en Combat). ⚠️ **Discipline de contexte OBLIGATOIRE** (deux agents sont morts dessus au
 plan 4) : jamais un fichier >400 lignes ni une sortie volumineuse en entier ; `grep`/`sed -n`

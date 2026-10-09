@@ -1,5 +1,7 @@
 # Task 151 — une remise par TAG avec plancher (Herald of Scales, 356.4.e, 150.2), l'OBJET d'un fait de Readying (Pirate's Haven, 415, 383.4.a), une remise sur SOI conditionnée par un fait du tour (Spoils of War, 356.4.a, 383.1.b), PRÉVENIR des dégâts (Unyielding Spirit, Ki Barrier, 437), `spend_buff` en coût additionnel de CARTE (Wallop, Call to Glory, Kraken Hunter, 356.2, 702.2.b), un coût de résolution qui DÉSIGNE un buff (Wildclaw Shaman) et « *for each friendly unit, you may …* » (Overt Operation) — huit textes OGN, `ogn-140` à `ogn-153`
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 9 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 > **⚖️ CONFIRMÉS d'avance par Raulnet le 2026-09-23 (« Ok je confirme, a partout », options A)** — la task s'enchaîne au merge de la précédente sans resolliciter.
 >
 > *(au cadrage :)* — huit ⚖️, recommandations en A ; **un schéma possible** (n°4, le

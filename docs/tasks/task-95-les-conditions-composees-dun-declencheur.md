@@ -1,5 +1,7 @@
 # Task 95 — les CONDITIONS COMPOSÉES d'un déclencheur (383.2.a, 383.3.a.3) : « *When you play me **or when I hold*** »
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 7 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-07, plan 13 (la première) — affectée à OPUS** (`opus-moteur`, effort medium, en
 worktree, un seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A) ; T1 est de la
 GRAMMAIRE et précède tout.** Zéro JS/CSS ; **le schéma CardAst monte** (2.159) ; **le schéma

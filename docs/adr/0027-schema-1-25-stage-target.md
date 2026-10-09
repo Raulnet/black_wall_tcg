@@ -1,5 +1,7 @@
 # ADR 0027 — Schéma Boardgame 1.25 — `stage` peut porter `target`, et les deux axes d'un arrêt
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-08-27
 **Statut** : acceptée
 **Décideur** : tranché par la règle 355.5.b

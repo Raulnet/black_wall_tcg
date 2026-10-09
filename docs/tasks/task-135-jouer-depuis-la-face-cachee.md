@@ -1,5 +1,7 @@
 # Task 135 — JOUER depuis la face cachée (811.1.b/d, 811.6, 421.3) : sans coût de base, à ce Battlefield, dans les fenêtres de Réaction — et les sept écoutantes « *from face down* »
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 10 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-16, plan 21 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS d'avance par Raulnet
 (2026-09-16, « ok cadre le plan 21, on suit les recommandations en A »).** Zéro JS/CSS. **Un

@@ -1,5 +1,7 @@
 # Task 138 — l'INSTANCE du fait portée jusqu'à la résolution (411.1, 359.3.e.14, 383.4) : « *a player … **they** may* », « *… to ready **it*** », « *lose control of **that** unit at end of turn* » — huit cartes, UN schéma
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-16, plan 22 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS d'avance par Raulnet
 (2026-09-16, « ok cadre les 4 dossiers », les recommandations en A).** Zéro JS/CSS. **Un schéma de

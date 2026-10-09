@@ -1,5 +1,7 @@
 # ADR 0070 — Schéma 1.49 — la PILE de continuations (419.3, 359.3, 340.1)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-15
 **Statut** : acceptée
 **Décideur** : Raulnet (⚖️ n°1 de la task-124, option A, tranché le 2026-09-15)

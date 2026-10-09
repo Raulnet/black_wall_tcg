@@ -1,5 +1,7 @@
 # Task 90 — le DÉCLENCHEUR RETARDÉ (390.2, 392) : « *When it dies this turn, play a Gold gear* », « *ready 2 runes at the end of this turn* »
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-06, plan 11 (la dernière) — affectée à OPUS** (`opus-moteur`, effort medium,
 en worktree, un seul agent, une commande à la fois). **Trois ⚖️ avec recommandation, dont un de
 GRAMMAIRE qui précède tout ; deux tranchés par la règle.** Zéro JS/CSS ; **le schéma Boardgame

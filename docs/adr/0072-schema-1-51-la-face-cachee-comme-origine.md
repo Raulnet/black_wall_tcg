@@ -1,5 +1,7 @@
 # ADR 0072 — Schéma 1.51 — la FACE CACHÉE comme origine d'un acte de jeu (811.1.b, 419.1.a)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-16
 **Statut** : acceptée
 **Décideur** : Raulnet (⚖️ n°2 de la task-135, option A, confirmé d'avance le 2026-09-16)

@@ -1,5 +1,7 @@
 # Task 107 — QUI channel, et dans quel ÉTAT (430, 430.2, 411.1) : « *Channel 1 rune exhausted* », « *Its owner channels* », « *each player channels* »
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 9 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-08, plan 15 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Deux ⚖️, recommandations = options A, À CONFIRMER par Raulnet
 avant le lancement.** Zéro JS/CSS, **aucun schéma** : une rune channelée est une `CardInstance` à

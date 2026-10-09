@@ -1,5 +1,7 @@
 # Task 39 — le coût de base d'une capacité DÉCLENCHÉE (383.3.b) : `Traveling Merchant` joue enfin
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-25, sur `main` à `9dd7e60` (task-37 livrée), à la suite directe de la demande
 de Raulnet.** Moteur, **une tranche**, zéro CSS, zéro JS ; un schéma si l'item déclenché doit porter
 son coût pendant (1.22 → 1.23 — à mesurer, pas promis). Insérée **avant la 38** : la 37 a rendu son

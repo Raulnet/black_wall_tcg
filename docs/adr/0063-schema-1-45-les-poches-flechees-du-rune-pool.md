@@ -1,5 +1,7 @@
 # ADR 0063 — Schéma 1.45 — les POCHES FLÉCHÉES du Rune Pool (377.2.b, 429.1, 316.3, 002)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-12
 **Statut** : acceptée
 **Décideur** : Raulnet (⚖️ n°2 de la task-104, option A, tranché le 2026-09-12)

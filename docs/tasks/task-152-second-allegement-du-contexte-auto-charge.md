@@ -1,5 +1,7 @@
 # Task 152 — Second allègement du contexte auto-chargé : les treize fichiers repassent sous la limite, par la règle de la 62 et jamais par troncature
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 7 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-24 (demande Raulnet)**. Une task de DOCUMENTATION, zéro ligne de `src/`, sur
 l'arbre principal (aucun worktree, aucune stack Docker : rien ici ne se teste par `make test`).
 Elle est le **second passage** de la [task-62](task-62-alleger-le-contexte-auto-charge.md) : la règle

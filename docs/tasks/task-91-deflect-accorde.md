@@ -1,5 +1,7 @@
 # Task 91 — `[Deflect]` ACCORDÉ (809) : une sixième famille de mot-clef, et un surcoût qui relit le plateau
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-07, plan 12 (la première) — affectée à OPUS** (`opus-moteur`, effort medium,
 en worktree, un seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS.
 **Un schéma monte** (⚖️ n°1) : une valeur de plus dans `activeEffects[].keyword`, la stance des

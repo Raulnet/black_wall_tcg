@@ -1,5 +1,7 @@
 # task-16 — Le producteur de la 355.8, et le handler `kill` derrière lui
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 6 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 > Livrée le 2026-08-15, en deux tranches. `AwaitingKind::Target` avait été nommé par la task-02 et
 > laissé sans producteur pendant cinq tranches ; la roadmap le désignait comme l'item au meilleur
 > rapport travail/gain, parce que **quatre handlers écrits et testés depuis la task-04**

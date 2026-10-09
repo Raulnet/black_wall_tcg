@@ -1,5 +1,7 @@
 # Task 118 — une CONDITION sur une déclenchée (383.2.a) et sur une passive (363) : les prédicats de la task-84, lus à deux sites de plus
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-14, plan 17 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS d'avance par Raulnet (2026-09-14,
 « on suit les recommandations en A »).** Zéro JS/CSS, **aucun schéma** : une condition se RELIT au

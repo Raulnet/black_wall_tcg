@@ -1,5 +1,7 @@
 # ADR 0099 — Schéma 1.68 — la branche réflexe, le contrôle d'un sort et ses nouveaux choix
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 12 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-29
 **Statut** : acceptée
 **Décideur** : Raulnet, ⚖️ n°1 et n°2 de la task-162 tranchés d'avance en **A** (n°1 : « *l'item porte `controllerSeat` (schéma + ADR) et un arrêt `new_choices` qui rejoue la finalisation des choix listés en 752.1 sur l'offre courante* » ; n°2 : « *un item de Chain gagne une origine `reflexive_of: {itemId, branche}` (ADR) ; l'ordre de la 388.2 pour N items* »)

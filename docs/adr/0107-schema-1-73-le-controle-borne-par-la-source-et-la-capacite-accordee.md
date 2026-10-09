@@ -1,5 +1,7 @@
 # ADR 0107 — Schéma 1.73 — le contrôle borné par la source et la capacité accordée
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-01
 **Statut** : acceptée
 **Décideur** : Raulnet pour le contrôle borné d'`Akshan, Mischievous` (⚖️ n°2 de la task-167, tranché en A : « *une `EffectDuration` liée à une instance source, schéma si `ActiveEffect` ne porte pas la source* ») ; cadrage de la task-169 pour la capacité accordée (« *un schéma possible : la capacité accordée pour le tour de Relentless Pursuit* »), la forme tranchée par l'implémentation et nommée comme écart au cadrage

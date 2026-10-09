@@ -1,5 +1,7 @@
 # Task 11 — UX : le plateau jouable V1 (clic seul)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 7 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Volet UX. Dépend de : 10, et suit la task-03 côté moteur (jouer une carte doit exister
 pour être montré). Le Drag & Drop n'est PAS ici (task-13) — le phasage V1 du document UX
 lui-même le dit : tout se joue au clic, le Drag est une addition V1.5.**

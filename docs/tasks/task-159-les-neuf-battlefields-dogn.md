@@ -1,5 +1,7 @@
 # Task 159 — Les neuf battlefields d'OGN : Trifarian War Camp / Windswept Hillock, Aspirant's Climb, The Grand Plaza, Bandle Tree, Fortified Position, Hallowed Tomb, Reckoner's Arena, The Dreaming Tree
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 11 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-25 (plan 26, première task)**, au merge de la 158 qui ferme le plan 25. La pile
 OGN tient en 32 impressions et 22 textes ; celle-ci prend **tous les battlefields**, parce qu'un
 battlefield est dans **une liste sur deux** du corpus (Aspirant's Climb dans six, Windswept Hillock

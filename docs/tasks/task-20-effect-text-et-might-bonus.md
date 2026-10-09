@@ -1,5 +1,7 @@
 # Task 20 — L'Effect Text (136) et le Might Bonus (137) entrent dans le corpus
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Hors de la série 01→13, comme la task-14** : cette task ne traduit pas la guideline workflow
 mais une **perte de données mesurée** par la seconde confrontation « dérivation contre guide »
 (`document/deck-analyse/limits.md#derivation-contre-guide-azir`, 2026-08-17). Cadrée le

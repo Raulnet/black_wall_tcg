@@ -1,5 +1,7 @@
 # Task 70 — `Stun` (423) : l'état, l'effet, l'événement — et le plan de Vex devient réel
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 16 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-05, TROISIÈME task du plan 7 (après la 69) — affectée à OPUS** (`opus-moteur`,
 effort medium). **Deux ⚖️ tranchés par la règle, un troisième nommé hors périmètre.** Zéro JS/CSS.
 

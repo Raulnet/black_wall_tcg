@@ -1,5 +1,7 @@
 # Task 25 — `became_mighty` (709), le premier détecteur de TRANSITION
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 14 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-25, sur `main` à `ad39c08` (task-24 livrée).** Pur moteur, une tranche, un
 schéma (**1.19**), zéro CSS, zéro JS. C'est la deuxième des huit suites planifiées dans
 `.local/last_task_reporting.md`, et c'est le reste le plus daté de la task-23 : un refus **reconduit

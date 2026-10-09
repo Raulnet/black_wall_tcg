@@ -1,5 +1,7 @@
 # ADR 0025 — Schéma Boardgame 1.23 — `stage` : à quel moment du parcours la question a été posée
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-08-26
 **Statut** : acceptée
 **Décideur** : tranché par les règles 383.3.b et 383.3.b.1

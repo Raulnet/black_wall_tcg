@@ -1,5 +1,7 @@
 # ADR 0046 — Schéma Boardgame 1.34 — `suspended.stage` gagne `location`, l'arrêt de la 449.1
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 9 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-05
 **Statut** : acceptée
 **Décideur** : ⚖️ n°1 de la task-73, option A, confirmé par Raulnet

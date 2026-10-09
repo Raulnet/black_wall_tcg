@@ -1,5 +1,7 @@
 # Task 52 — les « you may » (383.3.a), le coût de base OPTIONNEL et l'optionnel en résolution
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-31, deuxième task du plan 4 — affectée à OPUS** : c'est la task du plan la
 plus exposée à un cadrage faux, et la règle transverse vaut dans les deux sens — chaque point
 ci-dessous se REJOUE en mesure d'entrée avant d'écrire. Zéro CSS, zéro JS attendus ; **zéro

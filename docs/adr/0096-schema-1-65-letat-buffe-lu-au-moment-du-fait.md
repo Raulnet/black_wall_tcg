@@ -1,5 +1,7 @@
 # ADR 0096 — Schéma 1.65 — l'état Buffed noté au moment de la mort, et les dégâts infligés comme fait du tour
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-24
 **Statut** : acceptée
 **Décideur** : opus-moteur, sous le cadrage de la task-157 (aucun ⚖️ ouvert) — un schéma nommé par le brief (« *si tu le montes, c'est 1.65 avec l'ADR 0096* »)

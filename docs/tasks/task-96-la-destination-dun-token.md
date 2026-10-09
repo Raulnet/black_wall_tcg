@@ -1,5 +1,7 @@
 # Task 96 — la DESTINATION d'un token (439.2.b.1) : « *to your base or to battlefields you control* »
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 12 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-07, plan 13 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS, **aucun
 schéma** : l'arrêt existe (`SuspensionStage::Location`, 1.34), l'énumérateur existe (la 88), et un

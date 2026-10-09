@@ -1,5 +1,7 @@
 # ADR 0109 — Schéma 1.75 — la capacité activée utilisée, et le oui de chaque siège
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-01
 **Statut** : acceptée
 **Décideur** : cadrage de la task-171 (« *UN SEUL numéro pour la task si un point monte le schéma* ») et brief du reliquat de SFD (Raulnet) : `Prize of Progress` — « *écris-le pour les capacités qui passent par la Chain, et NOMME l'exclusion des Add avec sa règle* » ; `Card Sharp` — « *par siège tour à tour comme `EachSeatDesignation`, puis "for each opponent who did" compte les oui* »

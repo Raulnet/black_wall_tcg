@@ -1,5 +1,7 @@
 # Task 45 — L'index du règlement s'ancre sur le numéro de règle, jamais sur la ligne
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-26 (Raulnet + Claude, revue de `document/RULES_INDEX.md`).** Hors série : elle ne
 traduit pas la guideline mais une **fragilité mesurée** de l'outillage qui sert toutes les autres tasks.
 Première des trois tasks « règlement » (45 → 46 → 47) — celle-ci est le prérequis des deux autres :

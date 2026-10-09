@@ -1,5 +1,7 @@
 # Task 212 — RAD, rangs 70 à 107 : de Hold 'Em à Bedeviling Stranger
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 20 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-09, troisième du plan 32** ([le plan et sa population en
 attente](task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#plan-32)), écrite sur le relevé que la 211 a
 rendu ([`#releve-212`](task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#releve-212)) : **40

@@ -1,5 +1,7 @@
 # Task 02 — Chain, Priority, Focus et états Open/Closed
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 7 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Dépend de : 01. Débloque : 03 (premier producteur), puis tout le reste.**
 
 ## Objectif

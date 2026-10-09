@@ -1,5 +1,7 @@
 # Task 67 — `/cards` : le filtre de domaine devient une LISTE DÉROULANTE à cases, dans l'ordre de la 164.1 (micro-task)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-05 (retour Raulnet sur la task-66, le soir même de sa livraison) — micro-task,
 affectée à OPUS** (`opus-moteur`, effort medium). **Les deux ⚖️ sont tranchés** : le n°1 par Raulnet
 (la liste déroulante à cases à cocher, choisie parmi trois formes), le n°2 par Fable (la colonne

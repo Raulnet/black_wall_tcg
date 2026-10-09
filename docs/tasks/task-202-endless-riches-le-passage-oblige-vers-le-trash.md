@@ -1,5 +1,7 @@
 # Task 202 — Endless Riches : le passage obligé vers le Trash
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 23 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-08**, task dédiée décidée par Raulnet le 2026-10-07 (« si Endless Riches est trop complexe, on
 peut la faire en task dédiée ») et jugée telle par la 194 au relevé d'entrée. Son cadrage est celui que la 194 a écrit
 ([`#endless-riches-194`](task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#endless-riches-194)) ; ce dossier le reprend

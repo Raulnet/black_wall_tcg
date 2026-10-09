@@ -1,5 +1,7 @@
 # Task 207 — Mel et Wild Claw : les populations sous `[Empowered]`, et le Reflexive posé par un sort
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 10 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-08**, plan 31. Les regroupements n°4 et n°2 de la 201, réunis parce qu'ils sont tous deux **du
 moteur sans grammaire** et courts : deux textes VEN, trois impressions. Règles du plan inchangées.
 

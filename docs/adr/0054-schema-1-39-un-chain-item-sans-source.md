@@ -1,5 +1,7 @@
 # ADR 0054 — Schéma Boardgame 1.39 — un Chain Item SANS source, la capacité retardée qui part (390.2, 392)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-07
 **Statut** : acceptée
 **Décideur** : ⚖️ n°2 de la task-90 (option A), tranché d'avance ; ⚖️ n°3 (option A) pour la seconde fenêtre

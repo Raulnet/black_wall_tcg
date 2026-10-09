@@ -1,5 +1,7 @@
 # ADR 0093 — Schéma 1.62 — le Prevent Value (437)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 12 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-24
 **Statut** : acceptée
 **Décideur** : Raulnet (⚖️ n°4 de la task-151, option A, confirmé d'avance le 2026-09-23 — « a partout »)

@@ -1,5 +1,7 @@
 # Task 177 — L'état des unités, et ce que la partie sert sans le montrer
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-30 (plan 28, sixième et dernière task)**, part au merge de la 176. Les trois
 premières tasks du plan rendent toute question **jouable** ; celle-ci rend la partie **lisible**.
 Le serveur sert des faits que l'écran pose sur un attribut, ou qu'il ne pose pas du tout, et

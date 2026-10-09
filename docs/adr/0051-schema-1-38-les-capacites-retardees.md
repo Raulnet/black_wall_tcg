@@ -1,5 +1,7 @@
 # ADR 0051 — Schéma Boardgame 1.38 — `delayedAbilities`, une capacité SANS SOURCE que le plateau porte (390)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 10 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-06
 **Statut** : acceptée
 **Décideur** : ⚖️ n°1 de la task-86 (option A), confirmé par Raulnet le 2026-09-06

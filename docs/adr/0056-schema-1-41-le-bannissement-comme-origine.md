@@ -1,5 +1,7 @@
 # ADR 0056 — Schéma Boardgame 1.41 — `banishment` est une valeur de `chain.items[].origin` (427, 419.1.a)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 9 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-07
 **Statut** : acceptée
 **Décideur** : ⚖️ n°3 de la task-94 (option A), tranché d'avance par Raulnet

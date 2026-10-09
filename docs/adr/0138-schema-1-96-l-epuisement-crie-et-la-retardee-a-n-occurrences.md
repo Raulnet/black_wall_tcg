@@ -1,5 +1,7 @@
 # ADR 0138 — Schéma 1.96 — l'épuisement crié, et la retardée à N occurrences
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-09
 **Statut** : acceptée
 **Décideur** : la task-211 (plan 32, la deuxième), sans ⚖️ — le cadrage annonçait « *un numéro (1.96), un ADR (0138) ;

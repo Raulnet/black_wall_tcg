@@ -1,5 +1,7 @@
 # Task 26 — `spend_buff` (702.2.b), le retrait du compteur
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée d'avance le 2026-08-25, sur `main` à `54ffb97` (task-25 en cours).** Pur moteur, une
 tranche, zéro schéma (le compteur existe), zéro CSS, zéro JS. Troisième des huit suites du plan
 (`.local/last_task_reporting.md`), et la plus petite après la task-24 : le **miroir** de

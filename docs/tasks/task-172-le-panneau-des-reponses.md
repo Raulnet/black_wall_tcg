@@ -1,5 +1,7 @@
 # Task 172 — Le panneau des réponses : toute question posée a un geste
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-30 (plan 28, première task).** Décision Raulnet du même jour : le plan 27 (SFD)
 est en pause après la 166 ; avant de le reprendre, OGS et OGN doivent pouvoir se **jouer en partie
 réelle**. Quatre chantiers, dans cet ordre : l'écran des questions (172 → 174), les règles

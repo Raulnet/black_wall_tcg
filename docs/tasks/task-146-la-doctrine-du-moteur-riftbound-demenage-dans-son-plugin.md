@@ -1,5 +1,7 @@
 # Task 146 — la doctrine du moteur Riftbound DÉMÉNAGE dans son plugin : `.agent/moteur.md` (54 000 tokens, 1 227 règles) devient générique, le Riftbound se consulte par ancre — cinq fichiers, zéro `src/` de code, zéro schéma
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 7 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 > **⚖️ CONFIRMÉS par Raulnet le 2026-09-22 (« Ok, je confirme », options A)** —
 > [ADR 0076](../adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md). La task
 > s'INSÈRE dans le plan 23 au merge de la 143, **avant la 140** : la 143 tient une section de

@@ -1,5 +1,7 @@
 # ADR 0082 — Schéma 1.59 — la couche Trait : une Might POSÉE (477.1)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-23
 **Statut** : acceptée
 **Décideur** : Raulnet (⚖️ n°4 de la task-149, option A, confirmé d'avance le 2026-09-23 — « a partout »)

@@ -1,5 +1,7 @@
 # ADR 0135 — CardAst 2.178 — la déclenchée liée à un jeu, et la disjonction de relations sur une cible
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-09
 **Statut** : acceptée
 **Décideur** : la task-208 (plan 31), sans ⚖️ — le cadrage n'attendait aucun schéma et disait « *si l'un s'impose, il

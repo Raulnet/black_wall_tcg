@@ -1,5 +1,7 @@
 # ADR 0050 — Schéma Boardgame 1.37 — `resolution_cost`, le HUITIÈME arrêt (383.3.a.3)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-06
 **Statut** : acceptée
 **Décideur** : ⚖️ n°2 de la task-81 (option A), confirmé par Raulnet le 2026-09-06

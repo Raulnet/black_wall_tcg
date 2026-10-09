@@ -1,5 +1,7 @@
 # Task 158 — Albus Ferros, Fiora Victorious / Relentless Storm, Baited Hook, Viktor, Super Mega Death Rocket! / Monastery of Hirana, Bullet Time, Noxian Guillotine
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 16 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-24 (plan 25, cinquième task)** : les rangs `ogn-230` à `ogn-254`, avec `ogn-282`
 tirée au `cost_gated`. Part au merge de la 157. Elle ferme le plan 25 ; le plan 26 (les Legends, les
 battlefields et les restes) se cadre à son merge.

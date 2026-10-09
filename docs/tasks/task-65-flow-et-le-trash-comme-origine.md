@@ -1,5 +1,7 @@
 # Task 65 — `[Flow]` (829) et le Trash comme TROISIÈME zone d'origine (419.1.a)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-04, QUATRIÈME task du plan 6 (après la 64) — affectée à OPUS** (`opus-moteur`,
 effort medium). **Les quatre ⚖️ de ce dossier sont CONFIRMÉS par Raulnet le 2026-09-04.**
 Aucun prérequis de task : ce qu'elle ouvre est une ZONE, et c'est la task que

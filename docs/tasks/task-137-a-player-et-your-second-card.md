@@ -1,5 +1,7 @@
 # Task 137 — « *When a PLAYER plays a spell, they may…* » (383.4, 411.1) et « *your SECOND card each turn* » (383.1.b) — deux écritures de grammaire, huit cartes, aucun schéma
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-16, plan 21 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS d'avance par Raulnet
 (2026-09-16, « ok cadre le plan 21, on suit les recommandations en A »).** Zéro JS/CSS, **aucun

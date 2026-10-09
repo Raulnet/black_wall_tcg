@@ -1,5 +1,7 @@
 # ADR 0104 — Schéma 1.71 — ce que le pas a montré, et le « * » d'un tour inséré
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 2 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-30
 **Statut** : acceptée
 **Décideur** : Raulnet, ⚖️ n°11 de la task-177 tranché en **B** le 2026-09-30 (« *une surimpression alimentée par le snapshot du pas, `state.shownThisStep` projeté en `shown`* »), avec les onze autres recommandations de la T0

@@ -1,5 +1,7 @@
 # Task 191 — Le reliquat d'UNL (1/3) : les liaisons entre pas, et les coûts
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 10 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-08**, sur la section
 [`#unl-laisse-ouvert`](task-187-unl-rangs-205-a-215-les-huit-battlefields-et-la-fin-du-set.md#unl-laisse-ouvert)
 de la 187 (`main` `fff71b2e` : 208 / 909 / 221, **UNL 27 impressions refusées / 22 noms**, 43 / 218 / 27). Première

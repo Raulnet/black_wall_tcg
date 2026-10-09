@@ -1,5 +1,7 @@
 # Task 148 — `[Backline]` (826, Caitlyn + neuf compagnes), les DEUX interdits de Mageseeker Warden (355.2, 415), un choix posé à l'ADVERSAIRE (Party Favors, 355.3), un état lu au moment du fait (Solari Shrine, 423.1.a), PLUSIEURS buffs (Lee Sin Ascetic, 426.1.b.2), l'entrée sous condition de score et une passive sur les unités ENNEMIES (Leona, 469.1, 477.3.b) et le contrôle d'un Chain Item (Mystic Reversal, 329) — sept textes OGN, `ogn-068` à `ogn-080`
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 19 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 > **⚖️ CONFIRMÉS d'avance par Raulnet le 2026-09-23 (« Ok je confirme, a partout », options A)** — la task s'enchaîne au merge de la précédente sans resolliciter.
 >
 > *(au cadrage :)* — sept ⚖️, recommandations en A ; **deux schémas possibles** (n°4 et

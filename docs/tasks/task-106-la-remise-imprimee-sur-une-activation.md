@@ -1,5 +1,7 @@
 # Task 106 — la REMISE IMPRIMÉE sur une activation (356.4, 403, 402.2) : « *This ability costs [1] less for each rune you control* »
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-08, plan 15 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Deux ⚖️, recommandations = options A, À CONFIRMER par Raulnet
 avant le lancement.** Zéro JS/CSS, **aucun schéma** : une remise n'a aucune durée et n'expire à

@@ -1,5 +1,7 @@
 # Task 43 — les capacités STATIC (363, 477, 479) : le plus gros motif de refus du corpus
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 18 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-26, quatrième task du troisième plan.** `unsupported_ability: static` refuse
 **146 cartes** — 284 capacités sur 251 cartes en portent une. Moteur **et grammaire** : la première
 tranche est un correctif de pipeline que la task-27 a tarifé et laissé en l'état (le « *here* »

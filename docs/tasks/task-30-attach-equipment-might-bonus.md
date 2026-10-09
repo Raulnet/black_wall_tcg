@@ -1,5 +1,7 @@
 # Task 30 — Attach, Equipment et Might Bonus (434, 716-719, 137, 150.2, 818)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 17 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée d'avance le 2026-08-25, sur `main` à `54ffb97`.** Moteur, **trois tranches**, un schéma
 (l'attache — voir ci-dessous ce qui existe déjà), un champ de projection (`attachments`), zéro CSS
 tant que le thème ne dessine pas un gear attaché (remontée au design). Septième des huit suites,

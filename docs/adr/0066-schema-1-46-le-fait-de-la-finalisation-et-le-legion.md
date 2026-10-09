@@ -1,5 +1,7 @@
 # ADR 0066 — Schéma 1.46 — le FAIT de la finalisation, et l'item né d'un `[Legion]` (329.3, 812)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-14
 **Statut** : acceptée
 **Décideur** : Raulnet (⚖️ n°1 et n°2 de la task-111, options A, tranchés le 2026-09-14)

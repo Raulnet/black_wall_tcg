@@ -1,5 +1,7 @@
 # Task 51 — le handler `add_resource` (429), la 164.2 généralisée
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-30, première task du QUATRIÈME plan (ordre et affectations validés par
 Raulnet : 51 add_resource/Sonnet → 52 optional/Opus → 53 return+move/Sonnet → 54 Tank/Sonnet →
 55 create_token/Opus).** Affectée à **Sonnet** : le mécanisme existe (`AddAbilities` joue la 164.2

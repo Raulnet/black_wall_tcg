@@ -1,5 +1,7 @@
 # ADR 0130 — Schéma 1.90 — nommer en résolution, mémorisé sur l'instance
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-08
 **Statut** : acceptée
 **Décideur** : la task-204 (plan 31, regroupement n°1 de la 201), sans ⚖️ — l'énumérateur des noms de sorts lit le corpus entier parce que la 762 le dit ; un seul numéro de schéma d'état pour la task.

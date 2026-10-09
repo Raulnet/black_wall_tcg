@@ -1,5 +1,7 @@
 # Task 209 — Zilean et Iascylla : la question au site de création d'un jeton, et l'identité d'un retardé
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 7 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-08**, dernière du plan 31. Les deux textes UNL qui restent, chacun « une task avec son schéma »
 (192, 193) : un Replacement OPTIONNEL à un site que la question de Replacement ne connaît pas (la création d'un jeton),
 et une capacité **retardée** qui doit pouvoir suspendre — donc avoir une identité d'item. Deux pièces indépendantes, un

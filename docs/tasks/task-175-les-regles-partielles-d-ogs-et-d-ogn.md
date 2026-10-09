@@ -1,5 +1,7 @@
 # Task 175 — Les règles qu'OGS et OGN appliquent en partie
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-30 (plan 28, quatrième task)**, part au merge de la 174. OGS et OGN sont à
 zéro carte refusée, mais le bilan du plan 26 (dossier de la 163) nomme cinq cas où le moteur
 applique **moins** que la carte. Jamais plus — aucun n'est un effet faux, tous sont un effet

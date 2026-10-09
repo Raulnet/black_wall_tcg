@@ -1,5 +1,7 @@
 # Task 171 — SFD, rangs 208 à 247 : les six battlefields, et la fin du Set
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 20 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-29 (plan 27, huitième et dernière task)**, part au merge de la 170. Règles du
 plan 27 inchangées (ordre de collection, code générique, numéros relus dans le texte, relevé
 d'entrée à refaire au lancement). Cette task **ferme SFD** : tout ce que les 164 → 170 ont laissé

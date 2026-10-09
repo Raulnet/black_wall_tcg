@@ -1,5 +1,7 @@
 # Task 74 — un siège CPU qui RÉAGIT (338.1) : la fenêtre de Reactions cesse d'être un aveu
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 5 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-05, DEUXIÈME task du plan 8 (après la 73) — affectée à OPUS** (`opus-moteur`,
 effort medium, en worktree, un seul agent, une commande à la fois). **Trois ⚖️ avec
 recommandation, un quatrième tranché par la structure.** Zéro JS/CSS : la fenêtre existe déjà pour

@@ -1,5 +1,7 @@
 # Task 31 — `CardScorer`, la première politique qui JUGE
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 8 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée d'avance le 2026-08-25, sur `main` à `54ffb97`.** Couche IA (`.agent/ai.md`), **trois
 tranches plus une mesure**, deux tables qui gagnent un écrivain (`ai_profiles`, `heuristic_weights`),
 zéro règle de jeu nouvelle, zéro CSS. Huitième et dernière des suites : un score ne mesure quelque

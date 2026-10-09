@@ -1,5 +1,7 @@
 # Task 157 — Facebreaker / Siphon Power / Showstopper / Stormbringer, Imperial Decree, Peak Guardian, Solari Chief, Symbol of the Solari, Vanguard Helm
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 11 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-24 (plan 25, quatrième task)** : les rangs `ogn-220` à `ogn-228`, avec `ogn-250`,
 `ogn-266`, `ogn-270` tirées à la mécanique « une ZONE comme périmètre ». Part au merge de la 156.
 

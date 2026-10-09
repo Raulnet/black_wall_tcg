@@ -1,5 +1,7 @@
 # Task 208 — Bone Skewer, Decree of Focus et Deceiver : le jeu par l'autre siège, et les coûts composés en résolution
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 22 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-08**, plan 31. Ce qui reste hors regroupement et ne monte **aucun schéma** : trois textes, cinq
 impressions sur deux Sets. Chacun est « une tranche de grammaire et une de moteur », nommé ainsi par la task qui l'a
 laissé. Règles du plan inchangées.

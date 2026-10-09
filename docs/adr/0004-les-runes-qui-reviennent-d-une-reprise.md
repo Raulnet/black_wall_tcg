@@ -1,5 +1,7 @@
 # ADR 0004 — Les runes qui reviennent d'une reprise
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-08-19
 **Statut** : acceptée
 **Décideur** : Raulnet (⚖️, sous-tranche 5.1.5 de la task-19)

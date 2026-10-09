@@ -1,5 +1,7 @@
 # Task 126 — un coût optionnel COMPOSITE (383.3.a.3, 357.2) : « *you may pay [1] and exhaust this to ready it* » — plusieurs composantes, une seule question
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-15, plan 19 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS d'avance par Raulnet (2026-09-15,
 « on cadre sur cette base »).** Zéro JS/CSS, **aucun schéma** : l'arrêt `ResolutionCost` (1.37)

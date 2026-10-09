@@ -1,5 +1,7 @@
 # ADR 0094 — Schéma 1.63 — d'où part un Move, les modes déjà choisis, et la désignation par siège
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 3 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-24
 **Statut** : acceptée
 **Décideur** : Raulnet (⚖️ n°1 de la task-154, option A, tranché au cadrage le 2026-09-24)

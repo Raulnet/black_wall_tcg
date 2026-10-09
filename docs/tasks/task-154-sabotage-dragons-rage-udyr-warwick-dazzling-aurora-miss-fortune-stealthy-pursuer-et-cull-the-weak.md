@@ -1,5 +1,7 @@
 # Task 154 — Sabotage, Dragon's Rage, Udyr, Warwick, Dazzling Aurora, Miss Fortune, Stealthy Pursuer / Back-Alley Bar, Acceptable Losses / Cull the Weak
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 15 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-24 (plan 25, première task)**, la suite d'OGN par rang de pile après la 151
 ([ADR 0074](../adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md)) : les rangs `ogn-156` à
 `ogn-179`, avec les sœurs de mécanique tirées à elles (`ogn-258`, `ogn-277`, `ogn-209`). Part **au merge

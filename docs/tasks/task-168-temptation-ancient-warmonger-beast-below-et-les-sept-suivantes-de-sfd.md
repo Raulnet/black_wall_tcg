@@ -1,5 +1,7 @@
 # Task 168 — SFD, rangs 129 à 154 : de Temptation à Guards!
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 19 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-09-29 (plan 27, cinquième task)**, part au merge de la 167. Règles du plan 27
 inchangées (ordre de collection, code générique, numéros relus dans le texte, relevé d'entrée à
 refaire au lancement). Attendus **déjà écrits** : le jeu d'un sort depuis la trash (161, Kai'Sa), la

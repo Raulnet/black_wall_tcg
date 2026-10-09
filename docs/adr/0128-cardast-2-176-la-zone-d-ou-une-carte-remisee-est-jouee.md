@@ -1,5 +1,7 @@
 # ADR 0128 — CardAst 2.176 — la zone d'où une carte remisée est jouée
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-08
 **Statut** : acceptée
 **Décideur** : la task-201 (VEN, les neuf Battlefields et la fin du Set), sans ⚖️ — chaque pièce suit une règle lue ; un seul numéro de schéma pour la task, le schéma d'état inchangé (1.89).

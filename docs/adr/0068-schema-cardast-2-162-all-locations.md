@@ -1,5 +1,7 @@
 # ADR 0068 — Schéma CardAst 2.162 — `ZoneRefNode.allLocations` : « *at battlefields* » n'est pas « *at a battlefield* » (355.10.b, 141.1.a.1)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 1 cité ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-09-14
 **Statut** : acceptée
 **Décideur** : tranché par la mesure (task-119, écart au ⚖️ n°2 — options A confirmées d'avance par Raulnet le 2026-09-14)

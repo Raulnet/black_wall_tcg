@@ -1,5 +1,7 @@
 # Task 40 — les émetteurs de COMBAT (464.2.c, 466.3, 469.1) et la cible d'une capacité déclenchée (355.5.b)
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 25 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-08-26, sur `main` à `02a4b5d`, première task du troisième plan** (ordre validé par
 Raulnet : émetteurs de Combat → `use_restriction` → coûts additionnels 356.2 → `static` → les
 activations dans le score). Moteur, **trois tranches**, un schéma possible à la troisième, zéro CSS,

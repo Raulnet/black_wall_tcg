@@ -1,5 +1,7 @@
 # ADR 0108 — Schéma 1.74 — banni avec, et la capacité d'une unité
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-01
 **Statut** : acceptée
 **Décideur** : Raulnet pour la provenance d'un bannissement (⚖️ n°1 de la task-167, tranché en A : « *une provenance sur la carte bannie (`banishedBy: instanceId`), schéma + ADR, relue par tout effet "banished with this"* ») et pour le Prevent de `Counter Strike` (⚖️ n°1 de la task-170, tranché en A : « *écrire `prevent` comme une entrée retardée consommée au premier dégât* ») ; cadrage de la task-170 pour le reste (« *UN SEUL numéro pour la task même si plusieurs points montent le schéma* »)

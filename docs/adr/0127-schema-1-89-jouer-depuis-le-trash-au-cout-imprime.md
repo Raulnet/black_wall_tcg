@@ -1,5 +1,7 @@
 # ADR 0127 — Schéma 1.89 — jouer depuis le Trash au coût imprimé, sous une permission du Board
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 4 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Date** : 2026-10-08
 **Statut** : acceptée
 **Décideur** : la task-202 (`Endless Riches`, task dédiée décidée par Raulnet le 2026-10-07), sans ⚖️ — chaque pièce suit une règle lue ; un seul numéro de schéma d'état pour la task, CardAst inchangé.

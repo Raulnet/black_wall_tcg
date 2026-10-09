@@ -1,5 +1,7 @@
 # Task 194 — VEN, rangs 2 à 29 : de Sona, Harmonious à Ol' Poro
 
+> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 38 cités ici — table de correspondance : [task-216](task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
+
 **Cadrée le 2026-10-07 (plan 30, première task)**, part après la fin d'UNL (187) et son reliquat
 (191 → 193). Règles des plans 27 et 29 inchangées : ordre de collection, code générique (écrit pour
 X, jamais pour la carte imprimée), numéros **relus dans le texte** au `grep -nE "^NNN\."`, relevé
