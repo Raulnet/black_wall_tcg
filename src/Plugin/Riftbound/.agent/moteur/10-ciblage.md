@@ -508,3 +508,14 @@ jumeau négatif de `$tags`, lu par le même `admitsTags()` : aucune candidate ne
 `TargetRequirement::$inShowdown`, lu par le prédicat de source `SourceIsInShowdown` appliqué à chaque candidate ; hors
 Showdown la population est vide. « *If it's your turn* » (304, `ItIsYourTurn`) garde la suite entière, sa cible désignée à
 l'étape des choix (`RiftboundEffectCompiler` `#une-suite-sous-le-tour`). Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).
+
+<a id="un-split-situe"></a>
+**« *DEAL 5 DAMAGE SPLIT AMONG UNITS AT A SINGLE BATTLEFIELD* » EST UN SPLIT DONT LE GROUPE PARTAGE UN LIEU** (355.14,
+355.11.b, task-210 — `Scorched Earth`) : jusqu'à 5 cibles (355.14.c), toutes au même Battlefield (`is_at_same_location`,
+`TargetRequirement::$sameLocation`), réparties en résolution (`SuspensionStage::Split`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
+
+<a id="au-battlefield-designe"></a>
+**« *CHOOSE AN OCCUPIED ENEMY BATTLEFIELD. PLAY THREE … TOKENS THERE* » POSE LES JETONS AU BATTLEFIELD DÉSIGNÉ** (355.5,
+170.11.a, 439.2.c, task-210 — `Rally for War`) : « *occupied* » est le `containsFilter` d'une unité, « *enemy* » le
+contrôle du lieu (`LocationFilter`), et « *there* » la table figée du rang qui a désigné (`CreatedToken`
+`#au-battlefield-designe`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).

@@ -873,6 +873,15 @@ rien ne dit au joueur QUI ouvre son Trash ni que le prix est l'imprimé, et l'é
 qui pose la carte ([task-202](../../../../docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md#ecarts-202)).
 Remontée consignée, zéro ligne de JS.
 
+<a id="jouer-depuis-le-bannissement-a-lecran"></a>
+**Une carte offerte depuis le BANNISSEMENT n'a pas de rendu à elle, ni la question posée à l'ENTRÉE** (419.1.a / 317 —
+`Runeblade Anvil`, `Akali, Brash` ; 371.2 — `Entrenched Boar`) : l'offre sert `play:{instance}` pour une carte du
+Bannissement (`RiftboundPlayableCard::$fromBanishment`), que la main n'affiche pas, et la question `board_entry` est servie
+sous `choice` avec `replacement.site: board_entry`, rendue par le panneau de la question de mort sans dire qu'elle fait
+entrer prête une unité qui ne bougera pas ce tour
+([task-210](../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#ecarts-210)). Remontée
+consignée, zéro ligne de JS.
+
 <a id="le-prix-dun-lieu-a-lecran"></a>
 **Le prix d'une carte sous un lieu qui la taxe ou la remise ne dit pas pourquoi** (356.3, 356.4, 206.1 — `Mystic Vortex`,
 `Sandswept Tomb`, `Piltovan Forge`, `Risen Altar`) : l'offre sert le prix déjà modifié, sans sa source ; `Sandswept Tomb`

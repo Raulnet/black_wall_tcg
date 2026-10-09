@@ -499,3 +499,21 @@ celui du fait générateur — le Hold porte son lieu (`EventFact::At`) — ou c
 les autres arrêts (une main, le dessus du deck, une case, un jeu) restent refusés par leur nom
 (`RiftboundEffectCompiler` `#une-retardee-ne-suspend-pas`), sans occupant.
 Mesure : [task-209](../../../../../docs/tasks/task-209-zilean-et-iascylla-la-question-au-site-de-creation-et-l-identite-d-un-retarde.md#mesures).
+
+<a id="la-question-a-lentree"></a>
+**« *YOU MAY HAVE ME ENTER READY. IF YOU DO, I CAN'T MOVE THIS TURN* » EST LA TROISIÈME SORTE DE QUESTION DE
+REPLACEMENT** (369.3, 371.2, 374, task-210 — `Entrenched Boar`). Le site est l'entrée sur le Board (`ReplacementSite::BoardEntry`,
+schéma 1.95, ADR 0137) : la décision est lue avant l'événement sous l'instance qui entre, sans décision l'acte s'arrête et
+se rejoue (`EntryStateResolver` `#la-question-a-lentree`) ; appliquer fait entrer prête et pose « *can't move this turn* »
+(`EntryState` `#si-vous-le-faites`). Aucun coût (`servesNoCost()`), et la politique CPU est `applies_optional_entry_state`
+(`Game/Decision/Replacement/`, un aveu). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
+
+<a id="tout-controleur"></a>
+**« *OTHER UNITS ENTER READY* » PARLE DES DEUX SIÈGES** (369.3, 363, task-210 — `Firebrand Raider`) : un filtre sans
+contrôleur atteint toute unité qui entre, amie ou ennemie (`FriendlyEntryState` `#tout-controleur`) ; « *friendly* » garde
+son balayage du seul siège de l'entrant. Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
+
+<a id="un-modificateur-a-la-place"></a>
+**« *[BUFF] A UNIT. IF IT'S ALREADY BUFFED, GIVE IT +2 [M] THIS TURN INSTEAD* » CHOISIT ENTRE DEUX INSTRUCTIONS PAR L'ÉTAT DE
+LA CIBLE** (426.1.b.1, task-210 — `Iridescent Avian`) : la réécriture d'`Existential Dread` (`InsteadOnTheTargetStateShape`)
+admet une branche MODIFICATEUR ; « *already* » se lit avant le Buff qu'il remplace. Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).

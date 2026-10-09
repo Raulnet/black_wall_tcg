@@ -404,3 +404,9 @@ sort comme la branche de `#un-reflexe-pose-par-un-sort`. Rien de joué, rien de 
 `Lightning Rush`). La prise est un `choose` optionnel suivi d'une pioche liée (`RiftboundEffectCompiler`
 `#choisir-puis-piocher`), « *a card* » ne borne rien (le lot est la population), et le reste part au Trash par
 `PlaceInZone` (`PoolRest::Trash`). Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).
+
+<a id="le-deck-de-chaque-adversaire"></a>
+**« *REVEAL THE TOP CARD OF EACH OPPONENT'S MAIN DECK* » EST LE LOT DE `Blind Fury`, RÉVÉLÉ PAR LE CONTRÔLEUR** (424.1, 427.1,
+356.1.b.1, task-210 — `Drakehound Packmaster`) : le propriétaire du deck est écrit dans la phrase (`all_opponents`, aucune
+liaison), et le lot, la prise bannie puis jouée sans coût et le reste recyclé sont ceux de `#le-lot-dun-autre`
+(`PoolSelection::$fromOpponent`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).

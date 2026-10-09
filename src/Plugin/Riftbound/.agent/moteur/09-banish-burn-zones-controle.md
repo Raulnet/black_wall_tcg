@@ -246,3 +246,19 @@ la population de `TargetRequirement` `#toutes-les-zones` ; chaque carte rejoint 
 `burned:{rang}` (`ChainItem` `#les-cartes-brulees`) ; « *When you burn a unit this way, do this:* » est un Reflexive
 Trigger dont la branche est choisie par le TYPE de la carte brûlée et lit sa Might imprimée (711) sur la charge utile de
 l'item Pending (`ReflexiveTriggerInstruction` `#le-type-du-brule`). Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
+
+<a id="bannir-le-dessus-du-deck"></a>
+**« *BANISH THE TOP CARD OF YOUR MAIN DECK. UNTIL YOUR NEXT ENDING PHASE, YOU MAY PLAY THAT CARD* » EST UN PAS, ET LA
+PERMISSION EST SUR LA CARTE** (427.1, 419.1.a, 317, task-210 — `Runeblade Anvil`, `Akali, Brash`). Le dessus du deck est
+secret (108.2.a), rien n'y est désigné : le compilateur fusionne le Banish et la permission
+(`BanishFromDeckTopInstruction`, `RiftboundEffectCompiler` `#bannir-le-dessus-du-deck`), l'exécuteur pose le siège sur
+l'instance bannie (`CardInstance` `#jouable-depuis-le-bannissement`, schéma 1.95, ADR 0137), l'offre la sert au coût
+imprimé depuis le Bannissement de son propriétaire (`RiftboundPlayableCards` `#le-bannissement-ouvert`) et la fenêtre se
+ferme au début de l'Ending Phase de ce siège (`RiftboundTurnEngine` `#la-fenetre-se-ferme`). « *Banish me, then play
+me* » joue la SOURCE depuis le Bannissement (`PlayEffectShape` `#la-source-bannie`, `Ekko, Revolutionary`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
+
+<a id="recycler-ses-runes"></a>
+**« *RECYCLE ALL YOUR RUNES* » EST UN ENSEMBLE** (416.1.b, 355.10.d, task-210 — `Coalesced Energy`) : chaque rune que le
+contrôleur contrôle retourne au fond de son Rune Deck, une à une (`RiftboundEffectCompiler` `#recycler-ses-runes`) ; « *X,
+then Y* » sur un groupe est une suite d'instructions et non une porte de coût (204.3, `EffectWrapperParser`
+`#un-groupe-nest-pas-un-cout`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).

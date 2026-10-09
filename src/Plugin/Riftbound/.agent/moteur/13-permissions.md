@@ -368,3 +368,9 @@ dessus, et « *three times* » est une comparaison sur ce compte (`SourceEmpower
 Chain que le contrôleur de la source contrôle (les capacités quand la carte les nomme, `PassiveRestriction::
 $includesAbilities`) ; `PermissionRestrictions::forbidsCountering()` est lue par `Counter::perform()` seul : le contre se
 joue et se résout, son instruction est ignorée (`Counter` `#une-passive-qui-protege`). Mesure : [task-207](../../../../../docs/tasks/task-207-mel-et-wild-claw-les-populations-sous-empowered-et-le-reflexive-d-un-sort.md#mesures).
+
+<a id="pas-pendant-lawaken"></a>
+**« *UNITS DON'T READY DURING THE AWAKEN PHASE* » RETIRE UNE POPULATION DE LA TÂCHE DE LA 315.1.b** (415.3.a, task-210 —
+`Firebrand Raider`) : ni un Skip (443) ni un droit de joueur — la tâche a lieu et ne redresse pas ces objets ; un effet qui
+redresse n'est pas concerné (`PassivePermission` `#pas-pendant-lawaken`, `Ready` `#pas-pendant-lawaken`). « *It / I can't
+move this turn* » est le `restrict_permission` `move` de l'objet sujet (420.1, `Hunker Down`, `Entrenched Boar`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).

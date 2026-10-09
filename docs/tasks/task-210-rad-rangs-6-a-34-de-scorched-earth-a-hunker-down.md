@@ -214,3 +214,266 @@ Draw 1 (lu). Le témoin de deux tests (voir le relevé) change si la carte entre
 fenêtre d'une permission de jeu qui traverse les tours ; la restriction de mouvement d'un objet ; la question au site
 d'entrée) — un numéro (**1.95**), un ADR (**0137**) ; CardAst **2.179** si la grammaire gagne une forme. Aucun ⚖️ : chaque
 carte suit une règle lue, et la population qui attend le règlement est tranchée d'avance (2026-10-06).
+
+## Livrée
+
+Worktree `agent-task-210` (branche `worktree-agent-task-210`), **opus-moteur**, 2026-10-09, sur `main` `b956a3d0`.
+**Les onze textes entrent — les treize impressions** : RAD **12 · 50 · 115 → 15 · 60 · 102**, couverture globale
+245 / 1007 / 115 → **248 / 1017 / 102** ([`#couverture-210`](#couverture-210)) ; les cinq Sets publiés restent à zéro
+refusée. **CardAst 2.179** et **schéma d'état 1.95**, un
+**[ADR 0137](../adr/0137-schema-1-95-jouer-depuis-le-bannissement-et-la-question-a-l-entree.md)** pour les deux. Le
+prochain ADR est **0138**, le prochain schéma d'état **1.96**, le prochain CardAst **2.180**. Aucun ⚖️.
+
+- **T1 — l'origine Banishment et le dessus du deck** (427.1, 419.1.a, 317, 356.1.b.1, 424.1, 411). « *banish the top
+  card of your Main Deck* » est lu (liaison fixe `banish_target_1`) et « *Until your next Ending Phase, you may play
+  that card* » s'écrit `grant_permission` `be_played` à durée `until_next_ending_phase` ; le compilateur fusionne les
+  deux en `BanishFromDeckTopInstruction` (`#bannir-le-dessus-du-deck`), l'exécuteur pose
+  `CardInstance::$playableFromBanishmentBy` (`#jouable-depuis-le-bannissement`), l'offre la sert au coût imprimé
+  (`RiftboundPlayableCards` `#le-bannissement-ouvert`, `RiftboundPlayableCard::$fromBanishment`) et la fenêtre se ferme au
+  début de l'Ending Phase du siège (`RiftboundTurnEngine` `#la-fenetre-se-ferme`) : `Runeblade Anvil`, `Akali, Brash` ×2.
+  `Drakehound Packmaster` : « *the top card of each opponent's Main Deck* » (`all_opponents`) est le lot de `Blind
+  Fury`, révélé par le contrôleur. `Ekko, Revolutionary` ×2 : « *ignoring my cost* » est lu, et la SOURCE que le pas
+  d'avant bannit se joue depuis le Bannissement (`PlayEffectShape` `#la-source-bannie`).
+- **T2 — les Replacements d'entrée et la restriction d'objet** (369.3, 371.2, 374, 363, 315.1.b, 415.3.a, 420.1).
+  `Entrenched Boar` : « *You may have me enter ready. If you do, I can't move this turn* » est un Replacement d'entrée
+  `optional` ; la question se pose au site d'entrée (`ReplacementSite::BoardEntry` `#le-site-dentree`,
+  `EntryStateResolver` `#la-question-a-lentree`), l'acte s'arrête et se rejoue, appliquer pose le `restrict_permission`
+  `move` du tour (`EntryState` `#si-vous-le-faites`) ; la politique CPU est `applies_optional_entry_state`
+  (`Game/Decision/Replacement/`, un aveu). `Hunker Down` : « *It can't move this turn* ». `Firebrand Raider` : « *Other
+  units enter ready* » sans contrôleur atteint les deux sièges (`FriendlyEntryState` `#tout-controleur`), « *Units don't
+  ready during the Awaken Phase* » retire la population du Readying sans effet (`PassivePermission` `#pas-pendant-lawaken`)
+  — **les quatre textes entrent**.
+- **T3 — le Split situé, le choix de zone, le reste** (355.14, 355.11.b, 170.11.a, 190.2.b, 439.2.c, 187.1, 416.1.b,
+  430.2, 426.1.b.1). `Scorched Earth` : « *split among units at a single battlefield* » → `any` + `is_at_same_location`,
+  donc jusqu'à 5 cibles au même lieu. `Rally for War` : « *occupied* » est le `containsFilter` d'une unité sur la
+  désignation, « *there* » le Battlefield désigné (`CreatedToken` `#au-battlefield-designe`). `Coalesced Energy` : « *all
+  your runes* » est le groupe de « *your runes* », et « *X, then Y* » sur un GROUPE est une suite et non une porte de coût
+  (204.3, `EffectWrapperParser` `#un-groupe-nest-pas-un-cout`) ; le recyclage par membre (`#recycler-ses-runes`).
+  `Iridescent Avian` : la réécriture d'`Existential Dread` admet une branche modificateur (`#un-modificateur-a-la-place`).
+
+Code en un commit (`955cee5b`), mesure et documentation ensuite. Les parties scénarisées : `RadianceBanishmentOriginTest`
+(6), `RadianceEntryAndRestrictionTest` (5), `RadianceSplitZoneAndRunesTest` (6).
+
+<a id="ecarts-210"></a>
+### Écarts au cadrage, nommés
+
+1. **T1, T2 et T3 sont un seul commit de code** (`955cee5b`) : les trois tranches touchent les mêmes fichiers
+   (`RiftboundEffectCompiler`, les parseurs de grammaire, le schéma) ; la mesure et la documentation sont à part.
+2. **La séquence d'Ekko n'est pas redressée en `sequence`** : « *Banish X, then play it* » est écrit `cost_gated` depuis
+   `Portal Rescue` (task-94), et le compilateur l'aplatit en deux pas (`costGatedSequenceInto()`) — la même suite. Redresser
+   la seule forme d'Ekko aurait fait deux écritures d'un même idiome. Ce qui change est la lecture d'un « *then* » posé
+   sur un GROUPE (`#un-groupe-nest-pas-un-cout`) : `Coalesced Energy` et `Unchecked Power` (ogn-123-298, artefact changé,
+   compilation identique pas à pas).
+3. **Cinq numéros du cadrage sont relus autrement.** « *348 / 194* » pour le contrôle d'un Battlefield : la 348 ferme un
+   Showdown, la 194 compte les points — le contrôle est la 190.2.b. « *370.3* » pour « *Other units enter ready* » : la
+   370.3 parle d'un Replacement actif dans la zone où son objet entre ; une passive qui parle des autres est la 363. « *432.1.a* »
+   pour `Iridescent Avian` : la 432 est le Double — le Buff est la 426.1.b.1, et la 426.1.c écrit la forme inverse. « *445* »
+   est le titre de section « Movement » : la restriction est le droit `move` retiré (420.1, 054.1). « *430.1* » pour
+   « *exhausted* » : c'est la 430.2. Relus : 054.1, 108.2.a, 108.6.a, 124, 170.11.a, 187.1, 190.2.b, 204.3, 315.1.b, 317,
+   355.5, 355.10.a, 355.10.d, 355.11.b, 355.14.a, 355.14.c, 356.1.b.1, 359.2.b, 359.3.e.6, 363, 369.3, 370.1.c, 371.2,
+   371.2.a, 374, 413.1.a, 415.3.a, 415.3.b, 416.1.b, 416.1.c, 419.1.a, 420.1, 424.1, 426.1.b.1, 427.1, 427.5, 430.2, 439.2.c.
+4. **Le quatrième texte de `Firebrand Raider` entre** (le cadrage le donnait pour candidat au refus nommé) : la tâche de
+   l'Awaken Phase est le seul Readying SANS effet (`Ready::apply()`, `$byAnEffect`), donc la population se lit à ce point
+   de passage, à côté de « *I can't be readied* ».
+5. **« *Until your next Ending Phase* » se ferme au DÉBUT de l'Ending Phase du siège** (la tâche `EndingEffects`, 317.1) :
+   une permission posée pendant l'Ending Phase de ce siège, après cette tâche, attend la suivante. La permission nomme le
+   siège qui a résolu la capacité ; la carte est cherchée dans le Bannissement de chaque propriétaire.
+6. **Les trois listes « d'Ekko » jouent `Ekko, Recurrent`** (ogn-110-298), pas `Ekko, Revolutionary` : aucune liste de
+   référence ne joue l'une des treize impressions (`Voilbear Dragon Storm` joue `Eager Drakehound`, pas `Drakehound
+   Packmaster`). Les quatre paires sont donc attendues identiques graine par graine ([`#cpu-210`](#cpu-210)).
+7. **L'« avant » CPU vient d'un worktree de base** (`var/basewt`, `git worktree` détaché sur `b956a3d0`, son propre
+   `vendor/` et ses artefacts régénérés), parce que la première passe « avant » tournait sur un arbre que la tâche
+   modifiait : elle a été arrêtée et refaite. Seule `Lux Proving Grounds` vient de la première passe — elle ne touche
+   aucune carte de Radiance et rend la référence de la 209 graine par graine. Le worktree de base est retiré en fin de task.
+8. **Deux artefacts hors des treize bougent** : `Clocktower Guardian` (rad-067-167, task-211) — son Banish du dessus se lit,
+   le refus passe de `banish:no_target` à `optional:play:from:unrecorded` (le recensement de
+   `RiftboundPlayableCardsTest` passe de 6 à 7) — et `Unchecked Power` (écart n°2).
+9. **RAD se range 15 · 60 · 102, pas « ~25 · 50 · 102 »** : trois des treize sont des sorts (« avec effet ») ; les dix
+   autres sont des unités et un gear dont le texte n'est pas un effet de jeu (« exécutables sans effet »).
+10. **Le relevé pour la 211 compte 51 noms** (64 impressions), pas 50 ([`#releve-211`](#releve-211)) : le décompte se refait
+    sur le texte, la population « attend le règlement » restant à 30 noms / 38 impressions.
+11. **Le Split situé n'est vérifié qu'à la compilation** (`maximum` 5, `sameLocation`) : la désignation d'un groupe au
+    même lieu est le mécanisme de `Fox-Fire` (355.11.b, task-161), déjà joué.
+12. **Les témoins refusés changent de carte** : `Hunker Down` → `Primordial Roar` (rad-082-167, `[Show Off]`, qui attend
+    le règlement) dans `GameSessionPlaySpellTest` et `RiftboundPlayableCardsTest` ; `ChainYieldTest` perd trois
+    `unresolved` (Anvil, Akali ×2), `RiftboundActivationWindowsTest` gagne Ekko ×2.
+13. **Deux rendus manquent à l'écran** — une carte jouable depuis le Bannissement, la question `board_entry` : remontée
+    consignée (`plateau.md` `#jouer-depuis-le-bannissement-a-lecran`), zéro ligne de JS.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-entree-210"></a>
+### Le relevé d'entrée — `main` `b956a3d0`, avant toute ligne de code
+
+`var/set-coverage.php` : **245 / 1007 / 115** ; OGS 9 · 15 · 0, OGN 84 · 269 · 0, SFD 45 · 243 · 0, UNL 54 · 234 · 0,
+VEN 41 · 196 · 0, **RAD 12 · 50 · 115**. Les treize impressions refusaient comme le relevé du cadrage l'écrit, à une
+exception près : `Ekko, Revolutionary` refusait `unparsed_context` · `play` (« *ignoring my cost* »). `make test` : 4 359.
+
+<a id="couverture-210"></a>
+### La couverture — `make effects-coverage`, et par Set (`var/set-coverage.php`)
+
+| | avant (`b956a3d0`) | après (`955cee5b`) |
+|---|---|---|
+| global (avec effet / sans effet / refusées) | 245 / 1007 / 115 | **248 / 1017 / 102** (dont 4 déclencheurs inertes, 2 instructions inertes) |
+| RAD (177) | 12 · 50 · 115 | **15 · 60 · 102** |
+| OGS · OGN · SFD · UNL · VEN | 0 refusée | 0 refusée |
+
+Diff carte par carte : **quatorze impressions bougent** — les treize, et `Clocktower Guardian` (écart n°8).
+
+| Carte | avant | après |
+|---|---|---|
+| rad-006-167 Scorched Earth | `unsupported_field` · `deal_damage.distribution` | avec effet |
+| rad-007-167 Rally for War | `targeting_effect` · `choose:filter:no_type` | avec effet |
+| rad-012-167 Runeblade Anvil | `targeting_effect` · `banish:no_target` | sans effet |
+| rad-015-167, rad-sp2-005 Akali, Brash | `targeting_effect` · `banish:no_target` | sans effet |
+| rad-016-167 Coalesced Energy | `unparsed_context` · `recycle` | sans effet |
+| rad-018-167 Drakehound Packmaster | `unsupported_field` · `reveal.target:none` | sans effet |
+| rad-019-167 Firebrand Raider | `unsupported_ability` · `replacement:entered_board:filter:controller:any` (+ 4e texte `unresolved`) | sans effet |
+| rad-021-167, rad-021a-167 Ekko, Revolutionary | `unparsed_context` · `play` | sans effet |
+| rad-026-167 Entrenched Boar | `unsupported_ability` · `unresolved` | sans effet |
+| rad-027-167 Iridescent Avian | `unsupported_node` · `conditional:replaces_previous:then:differs` | sans effet |
+| rad-034-167 Hunker Down | `unsupported_node` · `unresolved` | avec effet |
+| rad-067-167 Clocktower Guardian (task-211) | `targeting_effect` · `banish:no_target` | `unsupported_effect` · `optional:play:from:unrecorded` |
+
+<a id="cardast-210"></a>
+### La grammaire — diff de corpus et `make ast-report`
+
+Ligne de base copiée avant toute régénération, binding ids canonicalisés : **14 artefacts sur 1 367** diffèrent — les
+douze impressions dont le texte change (`Iridescent Avian` ne bouge pas : seul le moteur l'attendait), `Clocktower
+Guardian` et `Unchecked Power`.
+
+| Rapport | avant | après |
+|---|---|---|
+| `report-unresolved` | 98 diagnostics, 83 fichiers | **92**, 77 fichiers |
+| `report-unparsed` | 26 cartes, 26 nœuds | **17**, 17 |
+| `report-gaps` | SILENT_DISCARD 4 · NO_ABILITY_FROM_TEXT 1 · DIAGNOSTIC 98 · UNPARSED_CONTEXT 26 · DANGLING_REFERENCE 3 | 4 · 1 · **92** · **17** · **2** |
+
+Les six `unresolved` qui partent : Anvil, Akali ×2, Boar, Hunker Down (×1 chacune) et le 4e texte de Firebrand ; le
+`DANGLING_REFERENCE` qui part est celui de `Clocktower Guardian`.
+
+<a id="cpu-210"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+« Avant » sur `b956a3d0` (le worktree de base `var/basewt`, écart n°7), « après » sur `955cee5b` ; base de dev (`make db`),
+`cache:clear --no-debug` avant la passe « après ». Aucune des quatre listes ne joue l'une des treize impressions (écart n°6).
+
+| Paire (contre Garen Proving Grounds) | avant (V / D, pas, cartes jouées) | après | Graines déplacées |
+|---|---|---|---|
+| Lux Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | aucune — série `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23`, identique à la référence |
+| Lux Infinite Combo | 0-30, 22 976, 1 671 | **0-30, 22 976, 1 671** | aucune — série `21,22,20,19,18,18,20,21,22,22,20,21,23,24,21,19,17,20,22,23,19,19,17,21,19,19,17,29,19,24` |
+| Lux Infinite 1 | 1-29, 27 304, 1 861 | **1-29, 27 304, 1 861** | aucune — série `20,28,26,26,32,26,24,22,27,25,28,29,28,25,27,22,21,28,22,22,19,26,26,27,27,25,21,23,22,18` |
+| Leblanc Tempo Primer | 5-25, 19 103, 1 199 | **5-25, 19 103, 1 199** | aucune — série `17,18,23,26,18,18,19,20,18,24,18,21,18,18,20,26,21,24,25,19,19,18,17,21,24,20,18,24,19,18` |
+
+**L'écart est nul sur les quatre paires, et c'est le résultat attendu** : les trois listes « d'Ekko » jouent `Ekko,
+Recurrent`, que la task ne touche pas, et `Unchecked Power` (dont l'artefact change) n'est dans aucune des quatre.
+**0 gel sur 240 parties** (« Terminées 30/30 », « sans gagnant : 0 » à chaque passe, avant et après).
+
+<a id="gardes-210"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **4 376 tests, OK** (3 notices PHPUnit, les mêmes qu'à la base) — 4 359 à l'entrée, +17 (`RadianceBanishmentOriginTest` 6, `RadianceEntryAndRestrictionTest` 5, `RadianceSplitZoneAndRunesTest` 6) ; recensements tenus (`RiftboundPlayableCardsTest` : 4 cartes jouables de plus, `Hunker Down` dans les sorts ciblés, l'enveloppe nue à 7 ; `RiftboundActivationWindowsTest` : Ekko ×2 ; `ChainYieldTest` : 6 `unresolved` ; les deux témoins refusés) |
+| `make stan` / `make cs-check` | verts ; `phpstan-baseline.neon` inchangé |
+| `make test-suites-check` | vert (4 376) |
+| `make docs-check` / `make moteur-check GAME=riftbound` / `make adr-index` / `make check-anchors` | verts ; `MOTEUR_INDEX` régénéré, l'index des ADR à 138 (ADR 0137) |
+| `make rules-check` | vert APRÈS le dernier commit (recensement des citations régénéré en dernier) |
+| `make db-e2e` | rejoué, manifeste écrit ; `make js-e2e*` **non joués** (Fable au merge), aucune ligne de JS |
+
+`riftbound:playbook:derive` : 37 decks, 0 écrit, 25 inchangés, 12 sans chaîne à dériver — aucun playbook ne bouge.
+
+Rejouer : `make effects-coverage`, `docker compose exec -T php php var/set-coverage.php`, `make ast-report`, puis
+`riftbound:game:measure --no-debug --deck1="…" --deck2="Garen Proving Grounds" --runs=30` (`-d memory_limit=2G`) sur la
+base de dev (`make db`, `cache:clear --no-debug`).
+
+<a id="releve-211"></a>
+## Le relevé pour la 211 — les 64 impressions RAD restantes au vocabulaire connu, par rang
+
+Sur `955cee5b` (`var/set-coverage.php`) : **51 noms, 64 impressions** au vocabulaire connu, et **30 noms, 38
+impressions** qui attendent le règlement ([`#attend-le-reglement`](#attend-le-reglement), inchangés).
+
+| Rang | Carte | Nom | Refus | Détail |
+|---|---|---|---|---|
+| 5 | `rad-sp5-005` | Seraphine, Not Alone | `trigger_subject_unknown` | unrecorded/any |
+| 37 | `rad-037-167` | Watchful Curator | `unsupported_ability` | static:target:filter:cardTypeIds:gear |
+| 43 | `rad-043-167` | Riven, Broken Blade | `unsupported_ability` | unresolved |
+| 43 | `rad-043a-167` | Riven, Broken Blade | `unsupported_ability` | unresolved |
+| 45 | `rad-045-167` | K'Sante, Dauntless | `unsupported_effect` | double:attribute:none |
+| 45 | `rad-045a-167` | K'Sante, Dauntless | `unsupported_effect` | double:attribute:none |
+| 46 | `rad-046-167` | Resplendent Rostrum | `unsupported_ability` | unresolved |
+| 47 | `rad-047-167` | Fanfare | `unsupported_node` | unresolved |
+| 48 | `rad-048-167` | High Note | `unsupported_node` | unresolved |
+| 56 | `rad-056-167` | Improvised Projectile | `targeting_effect` | deal_damage:no_target |
+| 57 | `rad-057-167` | Piltovan Guidebot | `unsupported_node` | optional:unresolved |
+| 67 | `rad-067-167` | Clocktower Guardian | `unsupported_effect` | optional:play:from:unrecorded |
+| 68 | `rad-068-167` | Orianna, Mechanical Marvel | `unsupported_ability` | unresolved |
+| 68 | `rad-068a-167` | Orianna, Mechanical Marvel | `unsupported_ability` | unresolved |
+| 69 | `rad-069-167` | Zero Point Inflection | `trigger_subject_unknown` | unrecorded/any |
+| 70 | `rad-070-167` | Hold 'Em | `unsupported_node` | cost_modifier:condition:unrecorded |
+| 74 | `rad-074-167` | Raving Witness | `unsupported_node` | conditional:unresolved |
+| 79 | `rad-079-167` | Avalanche | `unparsed_context` | deal_damage |
+| 89 | `rad-089-167` | Titanic Shrine | `trigger_subject_unknown` | unrecorded/any |
+| 95 | `rad-095-167` | Momentary Companion | `unsupported_node` | conditional:unresolved |
+| 98 | `rad-098-167` | Siren's Song | `unparsed_context` | move |
+| 99 | `rad-099-167` | Suave Negotiator | `unsupported_node` | unresolved |
+| 100 | `rad-100-167` | The Waters' Wage | `unsupported_node` | conditional:replaces_previous:unresolved |
+| 105 | `rad-105-167` | Reckless Innovator | `unsupported_ability` | unresolved |
+| 107 | `rad-107-167` | Bedeviling Stranger | `targeting_effect` | conditional:then:return |
+| 110 | `rad-110-167` | Lulu, Whimsical | `unsupported_node` | optional:unresolved |
+| 111 | `rad-111-167` | Mechanical Bandit | `unsupported_field` | reveal.target:zone:owner:target_binding |
+| 114 | `rad-114-167` | Riven, Deserter | `unsupported_ability` | unresolved |
+| 114 | `rad-114a-167` | Riven, Deserter | `unsupported_ability` | unresolved |
+| 115 | `rad-115-167` | Transpositionist | `unparsed_context` | optional:play |
+| 120 | `rad-120-167` | Meticulous Restorationist | `trigger_subject_unknown` | unrecorded/any |
+| 129 | `rad-129-167` | Trifarian Captain | `unsupported_field` | optional:reveal |
+| 130 | `rad-130-167` | Battlefield Armorer | `unsupported_trigger` | role:none:reference_differs |
+| 132 | `rad-132-167` | Heimerdinger, Academy Instructor | `unsupported_ability` | unresolved |
+| 138 | `rad-138-167` | Seraphine, Not Alone | `trigger_subject_unknown` | unrecorded/any |
+| 138 | `rad-138a-167` | Seraphine, Not Alone | `trigger_subject_unknown` | unrecorded/any |
+| 139 | `rad-139-167` | Boy Who Shattered Time | `unsupported_node` | delayed:applied:unresolved |
+| 140 | `rad-140-167` | Chronobreak | `unsupported_node` | unresolved |
+| 143 | `rad-143-167` | Iron Revenant | `unsupported_ability` | activated_cost:banish:not_self |
+| 144 | `rad-144-167` | Realm of Death | `unsupported_node` | unresolved |
+| 145 | `rad-145-167` | Lady of Clockwork | `unsupported_node` | unresolved |
+| 147 | `rad-147-167` | Pride of Nazumah | `unsupported_node` | unresolved |
+| 150 | `rad-150-167` | Blade of the Exile | `unsupported_ability` | activated_cost:unresolved |
+| 151 | `rad-151-167` | Starry-Eyed Songstress | `unsupported_ability` | unresolved |
+| 152 | `rad-152-167` | Encore | `targeting_effect` | choose:filter:no_type |
+| 153 | `rad-153-167` | Agony's Embrace | `unsupported_node` | conditional:unresolved |
+| 154 | `rad-154-167` | Last Caress | `unsupported_node` | unresolved |
+| 158 | `rad-158-167` | Black Market | `unsupported_node` | optional:unresolved |
+| 159 | `rad-159-167` | Black Rose Sanctum | `unsupported_ability` | static:for_each |
+| 160 | `rad-160-167` | Cosmic Vista | `unsupported_node` | conditional:unresolved |
+| 162 | `rad-162-167` | Firelights' Hideout | `unsupported_node` | unresolved |
+| 163 | `rad-163-167` | Hunters' Circle | `unsupported_ability` | static:for_each |
+| 164 | `rad-164-167` | Packed Amphitheater | `unsupported_ability` | unresolved |
+| 165 | `rad-165-167` | Rakelstake | `unsupported_ability` | static:for_each |
+| 166 | `rad-166-167` | Ruined Monastery | `unsupported_node` | optional:discard:suspends |
+| 167 | `rad-167-167` | Neeko, Blending In | `unsupported_ability` | static:condition:unresolved |
+| 168 | `rad-168-167` | Boy Who Shattered Time | `unsupported_node` | delayed:applied:unresolved |
+| 170 | `rad-170-167` | Iron Revenant | `unsupported_ability` | activated_cost:banish:not_self |
+| 171 | `rad-171-167` | Lady of Clockwork | `unsupported_node` | unresolved |
+| 172 | `rad-172-167` | Pride of Nazumah | `unsupported_node` | unresolved |
+| 174 | `rad-174-167` | Starry-Eyed Songstress | `unsupported_ability` | unresolved |
+| 175 | `rad-175-167` | Agony's Embrace | `unsupported_node` | conditional:unresolved |
+| 181 | `rad-181-167` | Yone, Blademaster | `trigger_subject_unknown` | self/unrecorded |
+| 184 | `rad-184-167` | Packed Amphitheater | `unsupported_ability` | unresolved |
+
+La 211 prend les rangs 37-69 du plan ([`#plan-32`](#plan-32)) : `Watchful Curator`, `Riven, Broken Blade` ×2,
+`K'Sante, Dauntless` ×2, `Resplendent Rostrum`, `Fanfare`, `High Note`, `Improvised Projectile`, `Piltovan Guidebot`,
+`Clocktower Guardian` (désormais `optional:play:from:unrecorded`), `Orianna, Mechanical Marvel` ×2, `Zero Point
+Inflection` — et `Seraphine, Not Alone` (rad-sp5-005, l'impression spéciale du rang 138) se range avec sa 213.
+
+<a id="journal-des-agent"></a>
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/09-banish-burn-zones-controle.md` — `#bannir-le-dessus-du-deck`, `#recycler-ses-runes`.
+- `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md` — `#la-question-a-lentree`,
+  `#tout-controleur`, `#un-modificateur-a-la-place`.
+- `src/Plugin/Riftbound/.agent/moteur/13-permissions.md` — `#pas-pendant-lawaken`.
+- `src/Plugin/Riftbound/.agent/moteur/10-ciblage.md` — `#un-split-situe`, `#au-battlefield-designe`.
+- `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md` — `#le-deck-de-chaque-adversaire`.
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.95** de la table des versions.
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#jouer-depuis-le-bannissement-a-lecran` (remontée consignée, zéro ligne de JS).
+- `MOTEUR_INDEX.md`, `.agent/mesures.md`, `docs/adr/README.md` et `docs/rules-citations.md` régénérés.
