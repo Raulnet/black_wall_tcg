@@ -88,9 +88,9 @@ enum EffectLayer: string
     public function rule(): string
     {
         return match ($this) {
-            self::Trait => '477.1',
-            self::Ability => '477.2',
-            self::Arithmetic => '477.3',
+            self::Trait => '479.2',
+            self::Ability => '479.3',
+            self::Arithmetic => '479.4',
         };
     }
 }

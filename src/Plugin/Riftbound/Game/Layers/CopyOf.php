@@ -52,7 +52,7 @@ final readonly class CopyOf implements \JsonSerializable
         public ?string $whileAttachedBy = null,
     ) {
         if ($ownCardId === '') {
-            throw new \LogicException('Rule 477.1.b: a copy remembers what the object was.');
+            throw new \LogicException('Rule 479.1: a copy remembers what the object was.');
         }
 
         if ($whileAttachedBy === '') {

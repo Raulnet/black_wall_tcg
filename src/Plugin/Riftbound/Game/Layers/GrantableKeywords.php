@@ -109,7 +109,7 @@ final class GrantableKeywords
     {
         return self::tryFrom($keywordId)
             ?? throw new \ValueError(sprintf(
-                '"%s" is not a keyword any family of this engine grants (rule 477.2).',
+                '"%s" is not a keyword any family of this engine grants (rule 479.3).',
                 $keywordId,
             ));
     }

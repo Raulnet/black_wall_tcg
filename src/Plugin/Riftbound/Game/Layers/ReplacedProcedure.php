@@ -36,8 +36,8 @@ enum ReplacedProcedure: string
     {
         return match ($this) {
             self::ChannelRunes => '315.3.b',
-            self::ScoreFromConquerOrHold => '468.1',
-            self::DrawPhase => '443.2',
+            self::ScoreFromConquerOrHold => '470.1',
+            self::DrawPhase => '444.2',
         };
     }
 }

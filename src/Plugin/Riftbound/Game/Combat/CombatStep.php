@@ -47,9 +47,9 @@ enum CombatStep: string
     public function rule(): string
     {
         return match ($this) {
-            self::Showdown => '464',
-            self::Damage => '465',
-            self::Resolution => '466',
+            self::Showdown => '466',
+            self::Damage => '467',
+            self::Resolution => '468',
         };
     }
 

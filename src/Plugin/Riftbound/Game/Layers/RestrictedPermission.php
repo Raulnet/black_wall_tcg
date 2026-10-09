@@ -82,7 +82,7 @@ enum RestrictedPermission: string
         return match ($this) {
             self::Move => '144',
             self::ChosenByEnemySpells => '758',
-            self::BeCountered => '425.1',
+            self::BeCountered => '426.1',
         };
     }
 }

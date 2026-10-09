@@ -161,7 +161,7 @@ final readonly class ActiveEffect implements \JsonSerializable
             // la mauvaise sous-couche de la 479.4.e. C'est du code moteur qui s'est trompé, jamais
             // un joueur qui a mal cliqué — d'où la `LogicException`, comme `EffectStep` `#coherence`.
             throw new \LogicException(sprintf(
-                'Rule 477.3.c: an active effect carries a magnitude, never a sign, and %d is negative.',
+                'Rule 479.4.c: an active effect carries a magnitude, never a sign, and %d is negative.',
                 $amount,
             ));
         }
@@ -192,7 +192,7 @@ final readonly class ActiveEffect implements \JsonSerializable
     {
         if ($this->operation->layer() !== $this->layer) {
             throw new \LogicException(sprintf(
-                'Rule 477: operation "%s" belongs to layer "%s", not to "%s".',
+                'Rule 479: operation "%s" belongs to layer "%s", not to "%s".',
                 $this->operation->value,
                 $this->operation->layer()->value,
                 $this->layer->value,
@@ -212,7 +212,7 @@ final readonly class ActiveEffect implements \JsonSerializable
         // 438.3.a — un Prevent Value à zéro « *is no longer being tracked* » : l'effet est retiré, jamais
         // stocké vide (`ModifierOperation` `#prevent`).
         if ($this->operation === ModifierOperation::Prevent && $this->amount < 1) {
-            throw new \LogicException(sprintf('Rule 437.3.a: a tracked Prevent Value is positive, not %d.', $this->amount));
+            throw new \LogicException(sprintf('Rule 438.3.a: a tracked Prevent Value is positive, not %d.', $this->amount));
         }
 
         // 144 — une restriction n'a aucune grandeur, exactement comme un mot-clef redondant
@@ -230,14 +230,14 @@ final readonly class ActiveEffect implements \JsonSerializable
             !== ($this->grantedCardId !== null && $this->grantedIndex !== null)
         ) {
             throw new \LogicException(sprintf(
-                'Rule 477.2.a: operation "%s" and a granted ability address do not describe the same effect.',
+                'Rule 479.3.a: operation "%s" and a granted ability address do not describe the same effect.',
                 $this->operation->value,
             ));
         }
 
         if (($this->operation === ModifierOperation::GrantKeyword) !== ($this->keyword instanceof GrantableKeyword)) {
             throw new \LogicException(sprintf(
-                'Rule 477.2: operation "%s" and keyword "%s" do not describe the same effect.',
+                'Rule 479.3: operation "%s" and keyword "%s" do not describe the same effect.',
                 $this->operation->value,
                 $this->keyword instanceof GrantableKeyword ? $this->keyword->value : 'none',
             ));

@@ -348,7 +348,7 @@ final readonly class LayersResolver implements UnitMight
         }
 
         throw new \LogicException(sprintf(
-            'Rule 476: the layers never settled on a Might for "%s" in %d passes.',
+            'Rule 478: the layers never settled on a Might for "%s" in %d passes.',
             $card->instanceId,
             self::MAX_PASSES,
         ));

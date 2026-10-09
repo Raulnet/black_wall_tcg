@@ -59,10 +59,10 @@ enum CombatTaskId: string
     public function rule(): string
     {
         return match ($this) {
-            self::Open => '323.13',
+            self::Open => '323.12',
             self::Close => '348.2',
-            self::Damage => '465',
-            self::Resolve => '466',
+            self::Damage => '467',
+            self::Resolve => '468',
         };
     }
 }

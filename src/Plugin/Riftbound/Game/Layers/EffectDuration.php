@@ -69,8 +69,8 @@ enum EffectDuration: string
         return match ($this) {
             self::ThisTurn => '317.2.c',
             self::Permanent => null,
-            self::ThisCombat => '466.7.c',
-            self::WhileSourceOnBoard => '390.5.b',
+            self::ThisCombat => '468.7.c',
+            self::WhileSourceOnBoard => '391.5.b',
         };
     }
 }

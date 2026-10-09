@@ -132,7 +132,7 @@ final readonly class ContinuousGrant
     private function assertIsCoherent(): void
     {
         if ($this->population !== null && $this->playerStat !== null) {
-            throw new \LogicException('Rule 477.3: a derived grant counts a population OR reads a player stat, never both.');
+            throw new \LogicException('Rule 479.4: a derived grant counts a population OR reads a player stat, never both.');
         }
 
         if (($this->population !== null || $this->playerStat !== null) && $this->layer !== EffectLayer::Arithmetic
@@ -142,7 +142,7 @@ final readonly class ContinuousGrant
             // number of enemy units here* », task-168, `ContinuousGrantShape` `#un-x-compte`), mais
             // seulement une famille à X : un mot-clef redondant n'a aucun nombre à recevoir.
             throw new \LogicException(
-                'Rule 477.3: only an arithmetic grant or a valued keyword derives its amount from a counted population.',
+                'Rule 479.4: only an arithmetic grant or a valued keyword derives its amount from a counted population.',
             );
         }
 
@@ -150,7 +150,7 @@ final readonly class ContinuousGrant
 
         if ($grantsKeyword !== ($this->layer === EffectLayer::Ability)) {
             throw new \LogicException(sprintf(
-                'Rule 477: a "%s" continuous grant cannot sit in the %s layer.',
+                'Rule 479: a "%s" continuous grant cannot sit in the %s layer.',
                 $this->operation->value,
                 $this->layer->value,
             ));
@@ -158,7 +158,7 @@ final readonly class ContinuousGrant
 
         if ($grantsKeyword !== ($this->keyword !== null)) {
             throw new \LogicException(
-                'Rule 477.2: a granted keyword is exactly what a grant_keyword grant carries, and nothing else does.',
+                'Rule 479.3: a granted keyword is exactly what a grant_keyword grant carries, and nothing else does.',
             );
         }
 
@@ -178,12 +178,12 @@ final readonly class ContinuousGrant
         if ($this->minimum !== null
             && ($this->layer !== EffectLayer::Arithmetic || $this->operation !== ModifierOperation::Decrease)
         ) {
-            throw new \LogicException('Rule 477.3.b: only an arithmetic decrease carries a minimum.');
+            throw new \LogicException('Rule 479.4.b: only an arithmetic decrease carries a minimum.');
         }
 
         if ($this->amount < 0) {
             throw new \LogicException(
-                'Rule 477.3.e: the sense of a continuous grant is its operation, never the sign of its amount.',
+                'Rule 479.4.e: the sense of a continuous grant is its operation, never the sign of its amount.',
             );
         }
     }

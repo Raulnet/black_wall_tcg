@@ -141,7 +141,7 @@ final class CombatProcess
     private function performOpen(Boardgame $game): array
     {
         $index = $this->stagedBattlefields($game)[0]
-            ?? throw new \LogicException('Rule 323.13: nothing is Staged.');
+            ?? throw new \LogicException('Rule 323.12: nothing is Staged.');
 
         $asCombat = $game->battlefieldAt($index)->combatIsStaged();
         $showdown = $this->open($game, $index, $asCombat);
@@ -434,7 +434,7 @@ final class CombatProcess
      */
     public function dealCombatDamage(Boardgame $game): array
     {
-        $showdown = $game->showdown() ?? throw new \LogicException('Rule 465: no Combat is in progress.');
+        $showdown = $game->showdown() ?? throw new \LogicException('Rule 467: no Combat is in progress.');
         $battlefield = $game->battlefieldAt($showdown->battlefieldIndex);
 
         $attackers = $showdown->attackerIndex() === null ? [] : $battlefield->unitsOf($showdown->attackerIndex());
@@ -519,7 +519,7 @@ final class CombatProcess
      */
     public function resolveCombat(Boardgame $game): array
     {
-        $showdown = $game->showdown() ?? throw new \LogicException('Rule 466: no Combat is in progress.');
+        $showdown = $game->showdown() ?? throw new \LogicException('Rule 468: no Combat is in progress.');
         $index = $showdown->battlefieldIndex;
 
         // 468.1 / 324 — le Combat Cleanup, avec ses DEUX insertions : 3c (Heal) et 3d (le Recall

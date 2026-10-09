@@ -132,18 +132,18 @@ enum ModifierOperation: string
     public function rule(): string
     {
         return match ($this) {
-            self::Increase => '477.3.e.1',
-            self::Decrease => '477.3.e.2',
-            self::GrantKeyword => '477.2',
+            self::Increase => '479.4.e.1',
+            self::Decrease => '479.4.e.2',
+            self::GrantKeyword => '479.3',
             // 144 — ce que la restriction retire est la liste du Standard Move, pas une couche de
             // la 479 : elle est portée par un `ActiveEffect` pour sa DURÉE (317.2.c), et lue là où
             // la liste se construit.
             self::RestrictPermission => '144',
-            self::SetTrait => '477.1.a.1',
-            self::Prevent => '437.3',
+            self::SetTrait => '479.2.a',
+            self::Prevent => '438.3',
             self::DoubleDamage => '370.1.b',
-            self::GainControl => '477.1.a',
-            self::GrantAbility => '477.2.a',
+            self::GainControl => '479.2.a',
+            self::GrantAbility => '479.3.a',
         };
     }
 
@@ -172,7 +172,7 @@ enum ModifierOperation: string
             self::Decrease => -$amount,
             self::GrantKeyword, self::RestrictPermission, self::SetTrait, self::Prevent, self::GainControl,
             self::GrantAbility, self::DoubleDamage => throw new \LogicException(
-                'Rule 477.2: granting, restricting or setting is not arithmetic — it has no signed amount.',
+                'Rule 479.3: granting, restricting or setting is not arithmetic — it has no signed amount.',
             ),
         };
     }
