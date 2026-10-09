@@ -1071,6 +1071,18 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 383.4.c / 383.4.d (task-208) — « *play a … token THERE* » sous une conquête ou une tenue : le Battlefield objet
+        // du fait (`CreatedToken` `#la-ou-le-fait-a-eu-lieu`). Parti du Board : l'instruction est ignorée (359.3.e.6).
+        if ($step->token?->atTheEventBattlefield === true) {
+            $there = self::battlefieldIndexOfInstance($game, $identity->instanceId);
+
+            if ($there !== null) {
+                $this->createTokens($game, $seatIndex, $step, PlayLocation::battlefield($there));
+            }
+
+            return;
+        }
+
         // 420.1 / 383.4.a — « *moved WITH IT* » : la destination est une coordonnée du FAIT, que
         // seul ce rang connaît ({@see EffectStep} `#avec-lobjet-du-fait`).
         if ($step->movesWithEventObject) {

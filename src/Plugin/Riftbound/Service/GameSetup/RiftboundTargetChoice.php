@@ -1199,7 +1199,15 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
     {
         $from = $item->facts->movedFrom();
 
+        // 383.4.c / 383.4.d (task-208) — un fait de conquête ou de tenue nomme son BATTLEFIELD pour objet (`CombatProcess`,
+        // `Holds`) : il est sa propre Location (199.1). « *another unit THERE* » (`Deceiver`) la lit.
         if ($from === null) {
+            foreach ($board->battlefields() as $index => $battlefield) {
+                if ($item->identity->instanceId !== null && $battlefield->card->instanceId === $item->identity->instanceId) {
+                    return [RiftboundCardLocator::at(ZoneId::Battlefield, $index)];
+                }
+            }
+
             return null;
         }
 

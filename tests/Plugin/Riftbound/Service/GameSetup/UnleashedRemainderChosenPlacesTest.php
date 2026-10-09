@@ -259,9 +259,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
         $this->skipWithoutArtifacts();
 
         foreach ([
-            'unl-199-219' => 'optional:discard:suspends',
-            'unl-235-219' => 'optional:discard:suspends',
-            'unl-235-star-219' => 'optional:discard:suspends',
+            // `Deceiver` ×3 est entrée par la task-208 (`BoneSkewerDecreeAndDeceiverTest`).
             'unl-050-219' => 'delayed:applied:suspends:move',
         ] as $card => $detail) {
             $compilation = $this->compiler()->compile($card);

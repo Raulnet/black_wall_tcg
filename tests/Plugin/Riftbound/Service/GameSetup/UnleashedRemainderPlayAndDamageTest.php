@@ -194,9 +194,7 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
             // `Undying Loyalty` est sortie de cette liste par la task-205 : `TurnFactsTheGrammarLostTest`.
             // `Curtain Call` et `Syndra, Transcendent` sont sorties de cette liste par la task-206 (820.1.c.2, 366.2.a) :
             // `RepeatInstancesAndGrantedRepeatTest`.
-            'unl-199-219' => 'optional:discard:suspends',
-            'unl-235-219' => 'optional:discard:suspends',
-            'unl-235-star-219' => 'optional:discard:suspends',
+            // `Deceiver` ×3 est sortie de cette liste par la task-208 (383.3.b, 356.7, 477.1.b) : `BoneSkewerDecreeAndDeceiverTest`.
             'unl-050-219' => 'delayed:applied:suspends:move',
         ] as $card => $detail) {
             $compilation = $this->compiler()->compile($card);

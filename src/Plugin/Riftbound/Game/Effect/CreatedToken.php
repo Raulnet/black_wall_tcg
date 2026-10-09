@@ -170,6 +170,17 @@ final readonly class CreatedToken
          * Location (197). Exclusif des deux autres lectures de la 439.2 (`choosesLocation`, « *here* »).
          */
         public bool $atTheMoveOrigin = false,
+        /**
+         * <a id="la-ou-le-fait-a-eu-lieu"></a>
+         * **383.4.c / 383.4.d (task-208) — « *When you conquer or hold, … play a ready Reflection unit token THERE* »**
+         * (`Deceiver`) : la case est le Battlefield conquis ou tenu, l'objet du fait (`EventIdentity::$instanceId`, la
+         * carte du Battlefield — `CombatProcess`, `Holds`), lu à la résolution. Un fait sans Battlefield sur le Board
+         * fait ignorer l'instruction (359.3.e.6). Exclusif des autres lectures de la 439.2.
+         */
+        public bool $atTheEventBattlefield = false,
     ) {
+        if ($atTheMoveOrigin && $atTheEventBattlefield) {
+            throw new \LogicException('Rule 439.2: a created object is created at one location.');
+        }
     }
 }

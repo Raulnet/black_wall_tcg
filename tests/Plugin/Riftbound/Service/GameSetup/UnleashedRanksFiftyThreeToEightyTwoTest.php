@@ -323,8 +323,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
     }
 
     /**
-     * ⚖️ n°1 en A — `Keeper of Masks` entre ; `Mirror Image` est entrée à la task-186, `Deceiver` garde un
-     * refus qui nomme ce qui manque.
+     * ⚖️ n°1 en A — `Keeper of Masks` entre ; `Mirror Image` est entrée à la task-186, `Deceiver` à la task-208.
      */
     public function test_the_copy_slice_compiles_keeper_and_names_what_the_two_others_lack(): void
     {
@@ -336,8 +335,9 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         // `#une-autre-source`), et sa grammaire pose la copie et le `[Temporary]` sur le token.
         self::assertTrue($this->compiler()->compile(self::MIRROR_IMAGE)->isExecutable);
 
-        $deceiver = $this->compiler()->compile(self::DECEIVER);
-        self::assertSame(['unsupported_node', 'optional:discard:suspends'], [$deceiver->refusal?->value, $deceiver->detail]);
+        // task-208 — `Deceiver` entre : le coût composé est le coût de base (383.3.b), la source de copie une désignation
+        // (`RiftboundEffectCompiler` `#la-source-est-une-designation`), « there » le Battlefield du fait.
+        self::assertTrue($this->compiler()->compile(self::DECEIVER)->isExecutable);
     }
 
     /**

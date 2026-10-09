@@ -12,17 +12,26 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Combat\CombatStep;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\ActivationCost;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\LimitedPlayDestination;
 use App\Plugin\Riftbound\Game\Play\TargetRelationKind;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundOptionalBaseCost;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetActions;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -51,6 +60,8 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
 
     /** `Charm` — un sort Calm qui désigne une unité. */
     private const CALM_SPELL = 'ogn-043-298';
+
+    private const DECEIVER = 'unl-199-219';
 
     /** `Bandle Tree` — un Battlefield dont le texte ne touche à rien ici. */
     private const BATTLEFIELD = 'ogn-278-298';
@@ -187,6 +198,120 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
             sort($legal);
             self::assertSame($admitted, $legal, (string) json_encode([$enemy, $spell, $caster]));
         }
+    }
+
+    /**
+     * 383.3.a / 383.3.b / 356.7 / 422 / 439 / 477.1.b / 816 — « *When you conquer or hold, you may discard 1 and exhaust
+     * me to play a ready Reflection unit token there. It becomes a copy of another unit there. Give it [Temporary].* » :
+     * la source de copie se désigne à la finalisation (une unité au Battlefield du fait), le oui épuise la Legend, la
+     * défausse suit ; à la résolution, le jeton naît prêt au Battlefield tenu, devient la copie, porte `[Temporary]` —
+     * et meurt au début de la Beginning Phase suivante de son contrôleur.
+     */
+    public function test_deceiver_copies_another_unit_there_and_the_copy_dies_next_turn(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        foreach (['unl-199-219', 'unl-235-219', 'unl-235-star-219'] as $print) {
+            self::assertTrue($this->compiler()->compile($print)->isExecutable, $print);
+        }
+
+        $board = $this->board();
+        $deceiver = new CardInstance('p0:deceiver', self::DECEIVER, 0, 0, ZoneId::LegendZone);
+        $board->player(0)->legendZone->add($deceiver);
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:hero', self::VANILLA, 0, 0, ZoneId::Battlefield));
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:other', self::OTHER_VANILLA, 0, 0, ZoneId::Battlefield));
+        $board->player(1)->base->add(new CardInstance('p1:away', self::VANILLA, 1, 1, ZoneId::Base));
+        $board->player(0)->hand->add(new CardInstance('p0:fodder', self::OTHER_VANILLA, 0, 0, ZoneId::Hand));
+
+        $board->emit(new EmittedEvent(GameEvent::Held, 0, 'bf:0'));
+        $this->service(RiftboundTriggerDetector::class)->detect($board);
+        self::assertCount(1, $board->chain()->items(), 'rule 383.4.d : « when you hold »');
+
+        // 383.3.a — le oui ÉPUISE la Legend ; 383.3.b — la défausse suit ; 355.5 / 355.12 — la source de copie se
+        // désigne à la finalisation, parmi les unités au Battlefield tenu.
+        $seen = [];
+
+        for ($outcome = $this->action()->pendingAbility($board); $outcome !== null && $outcome->actionId !== 'chain:finalize_ability'; $outcome = $this->action()->pendingAbility($board)) {
+            $seen[] = $outcome->actionId;
+
+            if ($outcome->actionId === 'chain:await_optional_cost') {
+                $this->action()->payOptionalBaseCost($board, 0, new ActivationCosts(new CardCost(0, 0), [ActivationCost::Exhaust]));
+                self::assertTrue($deceiver->isExhausted(), 'rule 414 : « exhaust me »');
+            } elseif ($outcome->actionId === 'chain:await_base_cost') {
+                $this->action()->chooseDiscard($board, 0, array_column($this->action()->pendingChoices($board), 'id')[0]);
+            } elseif ($outcome->actionId === 'chain:await_target') {
+                $target = $this->targets()->outstanding($board, null);
+                self::assertNotNull($target);
+                $step = (int) $target['stepIndex'];
+                self::assertSame(
+                    [RiftboundTargetActions::actionId($step, 'p0:hero'), RiftboundTargetActions::actionId($step, 'p0:other')],
+                    array_column($target['actions'], 'id'),
+                    'rule 383.4.d / 355.9 : « another unit there » — les unités au Battlefield tenu, et elles seules',
+                );
+                $this->action()->chooseTarget($board, 0, RiftboundTargetActions::actionId((int) $target['stepIndex'], 'p0:hero'), $this->base($board));
+            } else {
+                self::fail('attente inattendue : ' . $outcome->actionId);
+            }
+        }
+
+        self::assertSame(['chain:await_target', 'chain:await_optional_cost', 'chain:await_base_cost'], $seen);
+        self::assertNotNull($board->player(0)->trash->find('p0:fodder'), 'rule 422 : « discard 1 »');
+        $this->action()->resolve($board);
+
+        $units = array_values(array_filter(
+            $board->battlefieldAt(0)->units->cards(),
+            static fn (CardInstance $unit): bool => !in_array($unit->instanceId, ['p0:hero', 'p0:other'], true),
+        ));
+        self::assertCount(1, $units, 'rule 439 : un jeton « there »');
+        $token = $units[0];
+        self::assertTrue($token->isToken);
+        self::assertFalse($token->isExhausted(), 'rule 439 : « ready »');
+        self::assertSame(self::VANILLA, $token->cardId, 'rule 477.1.b : « a copy of another unit there »');
+        self::assertNotNull($token->copyOf);
+        self::assertTrue(
+            $this->service(KeywordsResolver::class)->has($board, $token, TriggeredKeyword::Temporary),
+            'rule 816 : « Give it [Temporary] »',
+        );
+
+        // 816.1.b — « *At the start of this permanent's controller's Beginning Phase, before scoring, kill this.* »
+        $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 0));
+        self::assertCount(1, $this->service(RiftboundTriggerDetector::class)->detect($board), 'rule 816.1.c');
+        $this->action()->pendingAbility($board);
+        $this->action()->resolve($board);
+        self::assertNull($board->battlefieldAt(0)->units->find($token->instanceId), 'rule 816.1.b : le jeton meurt');
+        self::assertNotNull($board->battlefieldAt(0)->units->find('p0:hero'), 'la source de copie reste');
+    }
+
+    /** 383.3.a / 422.3 — une main vide : « payer » n'est pas offert, la Legend reste prête. */
+    public function test_deceiver_cannot_pay_with_an_empty_hand(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $deceiver = new CardInstance('p0:deceiver', self::DECEIVER, 0, 0, ZoneId::LegendZone);
+        $board->player(0)->legendZone->add($deceiver);
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:hero', self::VANILLA, 0, 0, ZoneId::Battlefield));
+        $board->emit(new EmittedEvent(GameEvent::Held, 0, 'bf:0'));
+        $this->service(RiftboundTriggerDetector::class)->detect($board);
+
+        $outcome = $this->action()->pendingAbility($board);
+
+        while ($outcome?->actionId === 'chain:await_target') {
+            $target = $this->targets()->outstanding($board, null);
+            self::assertNotNull($target);
+            $this->action()->chooseTarget($board, 0, RiftboundTargetActions::actionId((int) $target['stepIndex'], 'p0:hero'), $this->base($board));
+            $outcome = $this->action()->pendingAbility($board);
+        }
+
+        self::assertSame('chain:await_optional_cost', $outcome?->actionId);
+        $cost = $this->compiler()->compileAbility(self::DECEIVER, 0)->optionalBaseCost;
+        self::assertNotNull($cost);
+        self::assertSame([ActivationCost::Exhaust], $cost->nonStandard, 'rule 356.7 : la part que le oui paie');
+        self::assertFalse(
+            $this->service(RiftboundOptionalBaseCost::class)->payable($board, 0, $board->chain()->items()[0], $cost),
+            'rule 422.3 : rien à défausser, « payer » n’est pas offert',
+        );
+        self::assertFalse($deceiver->isExhausted());
     }
 
     private function castBoneSkewer(Boardgame $board, string $battlefield, ?string $unit): void

@@ -210,6 +210,20 @@ final class CostClauseParser
         );
         $rest = array_slice($canonicalWords, 1);
 
+        // "you may DISCARD 1 AND EXHAUST ME to …" (Deceiver unl-199-219, task-208, schema 2.178) - two WORD costs
+        // joined by "and", the word-verb twin of the "[rune] and exhaust" branch above (rule 356.7: a compound cost is
+        // the sum of its parts). Read only when BOTH halves are costs this parser knows; otherwise the segment keeps
+        // its single-verb reading below.
+        $and = array_search('and', $canonicalWords, true);
+        if (is_int($and) && $and > 0 && $canonicalWords[0] === 'discard') {
+            $left = $this->parseSegment(array_slice($segmentTokens, 0, $and));
+            $right = $this->parseSegment(array_slice($segmentTokens, $and + 1));
+            $known = static fn (array $costs): bool => $costs !== [] && !in_array('unresolved', array_column($costs, 'kind'), true);
+            if ($known($left) && $known($right)) {
+                return [...$left, ...$right];
+            }
+        }
+
         $cost = match ($canonicalWords[0] ?? null) {
             'recycle' => $this->parseRecycle($rest),
             'discard' => $this->parseDiscard($rest),

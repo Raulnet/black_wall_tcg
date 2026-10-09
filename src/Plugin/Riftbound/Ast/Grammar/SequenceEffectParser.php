@@ -3970,6 +3970,15 @@ final class SequenceEffectParser
             return 0;
         }
 
+        // "It becomes a copy of ANOTHER unit there." (Deceiver unl-199-219, task-208, schema 2.178) - "another" is
+        // relative to the sentence's subject, the token "It" names, and never to the card printing the ability: the
+        // target parser's `excludes: self` excluded the Legend, which is no unit at a battlefield anyway.
+        if (is_array($copySourceMatch['target']['filter'] ?? null)
+            && ($copySourceMatch['target']['filter']['excludes'] ?? null) === ['role' => 'self']
+        ) {
+            $copySourceMatch['target']['filter']['excludes'] = ['role' => 'target_binding', 'targetBindingId' => $bindingId];
+        }
+
         $steps[] = [
             'kind' => 'modifier', 'layer' => 'trait', 'operation' => 'become_copy_of',
             'target' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $bindingId]),
@@ -6328,6 +6337,17 @@ final class SequenceEffectParser
             ) {
                 return null;
             }
+        }
+
+        // "you may DISCARD 1 AND EXHAUST ME to play a ready Reflection unit token there." (Deceiver unl-199-219,
+        // task-208, schema 2.178) - the same compound cost, opened by the cost verb 'discard': one "you may" for two
+        // components (rule 383.3.b, "immediately following the 'you may'"), then the "to" that separates the cost
+        // from what it pays for. Split, the discard became an optional step of its own and the exhaust a MANDATORY
+        // gate - another ability. CostClauseParser reads the compound.
+        if (in_array('discard', array_slice($canonicalWords, 0, $andIndex), true)
+            && in_array('to', array_slice($canonicalWords, $andIndex + 1), true)
+        ) {
+            return null;
         }
 
         // "gain control of it AND YOU MAY MAKE NEW CHOICES for it" (Rebuttal ven-152-166) -

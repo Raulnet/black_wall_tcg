@@ -1994,10 +1994,18 @@ final class ActionEffectParser
             ];
             $pos++;
         } elseif (in_array($canonicalWords[$pos] ?? null, ['here', 'there'], true)) {
+            // "play a token HERE" is the source's Location (359.3.f.1); "play a token THERE" is a PLACE pronoun,
+            // left dangling for the trigger's event location to answer - "When you conquer or hold, … play a ready
+            // Reflection unit token THERE" (Deceiver unl-199-219, task-208, schema 2.178: the conquered or held
+            // battlefield, 383.4.c / 383.4.d), the reading `move`/`play` already give "there" above.
             $destination = [
                 'zoneId' => 'battlefield',
                 'owner' => null,
-                'location' => TargetNodeFactory::forReference(['role' => 'self']),
+                'location' => TargetNodeFactory::forReference(
+                    $canonicalWords[$pos] === 'here'
+                        ? ['role' => 'self']
+                        : ['role' => 'target_binding', 'targetBindingId' => null],
+                ),
             ];
             $pos++;
         }

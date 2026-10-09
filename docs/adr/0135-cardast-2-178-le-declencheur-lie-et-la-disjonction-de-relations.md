@@ -43,7 +43,10 @@ Trois textes perdaient leur sens dans l'artefact :
   une déclenchée de conquête ou de tenue est la Location du fait (`event_param: battlefield`, 383.4.c / 383.4.d), et
   « *another unit there* » exclut le jeton que la phrase précédente a créé.
 
-Le diff du corpus entier (liaisons canonisées) ne touche que les cinq impressions de la task.
+Le diff du corpus entier (liaisons canonisées) touche **six artefacts** : les cinq impressions de la task, et
+`Rally for War` (rad-007-167, Radiance) — « *play a token THERE* » y était écrit `self` comme chez `Deceiver` ; la phrase
+est désormais laissée à son antécédent (`location_of_binding`), et la carte garde son refus (`choose:filter:no_type`) :
+Radiance n'est pas travaillée avant son règlement.
 
 ## Conséquences
 

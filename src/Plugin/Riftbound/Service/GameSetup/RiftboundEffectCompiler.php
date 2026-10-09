@@ -3970,8 +3970,8 @@ final readonly class RiftboundEffectCompiler
      * puis un paiement obligatoire, c'est-à-dire une autre capacité. La forme est relue ici en un
      * `cost_gated` optionnel au coût composé (`#un-composite-est-une-somme`) ; seul l'épuisement de
      * SOI est replié (414.4 — impossible s'il est déjà épuisé, ce que le payable dit), tout autre « *may* »
-     * rend le nœud intact. `Deceiver` (« *you may discard 1 and exhaust me* ») garde sa forme : la
-     * défausse n'est pas un épuisement de soi, et sa suite (la copie) est refusée par ailleurs.
+     * rend le nœud intact. `Deceiver` (« *you may discard 1 and exhaust me* ») n'y passe pas : la grammaire écrit son
+     * coût composé en UN `cost_gated` depuis le CardAst 2.178 (task-208, `#you-may-discard`).
      */
     private static function withTheMayCostJoined(mixed $effect): mixed
     {
@@ -4139,6 +4139,21 @@ final readonly class RiftboundEffectCompiler
                 return [
                     new CompiledEffect([$this->discardCostStep($cost)]),
                     new ActivationCosts(new CardCost(0, 0)),
+                    $node['then'] ?? null,
+                ];
+            }
+
+            // 383.3.a + 383.3.b + 356.7 (task-208) — « *you may DISCARD 1 AND EXHAUST ME to …* » (`Deceiver`) : UN « *you
+            // may* » pour un coût COMPOSÉ, décidé à la finalisation. Les deux champs sont posés ensemble : le oui paie
+            // les autres composantes (`#un-composite-est-une-somme` — l'épuisement de la source), puis la défausse de la
+            // 422.1.a qu'il ouvre ; une main trop courte retire le « payer » de l'offre (`RiftboundOptionalBaseCost`
+            // `#you-may-discard`, 422.3).
+            $discard = self::theDiscardAmong($cost);
+
+            if ($discard !== null && is_array($cost) && array_is_list($cost)) {
+                return [
+                    new CompiledEffect([$this->discardCostStep($discard)]),
+                    $this->optionalCostOf(array_values(array_filter($cost, static fn (mixed $part): bool => $part !== $discard)), 'cost_gated:optional'),
                     $node['then'] ?? null,
                 ];
             }
@@ -5334,7 +5349,8 @@ final readonly class RiftboundEffectCompiler
      * `gate{then: [then, rest…]}`. Les phrases qui suivent ne s'exécutent que si la capacité est
      * accomplie, ce que la 383.3.a.2 dit (« *considered to have not triggered* »).
      *
-     * **Borné au coût de RESSOURCES** (« *pay [N]* »), le seul que la phrase « *you may pay* » écrive.
+     * **Borné au coût de RESSOURCES** (« *pay [N]* »), le seul que la phrase « *you may pay* » écrive — et, depuis la
+     * task-208, au coût COMPOSÉ qui défausse (`Deceiver`, `#you-may-discard`), dont les phrases qui suivent sont la suite.
      * Une porte qui DÉSIGNE (355.12) ou qui épuise sa source garde la lecture qu'elle a (`Void
      * Burrower`, `#accepter-ouvre-le-lot`) : l'élargir la ferait changer de moment sans que cette
      * task en mesure le coût — nommé dans ses écarts.
@@ -5355,8 +5371,13 @@ final readonly class RiftboundEffectCompiler
             return null;
         }
 
+        // 383.3.b (task-208) — « *you may DISCARD 1 AND EXHAUST ME to play a … token there. It becomes a copy … Give it
+        // [Temporary].* » (`Deceiver`) : un coût COMPOSÉ qui défausse est aussi le coût de base de la capacité
+        // (`#you-may-discard`), et les phrases qui suivent sont sa suite.
+        $paysByDiscarding = self::theDiscardAmong($gate['cost'] ?? null) !== null;
+
         if (($gate['optional'] ?? null) !== true || ($gate['else'] ?? null) !== null
-            || ($gate['cost']['kind'] ?? null) !== 'resource' || ($gate['then'] ?? null) === null
+            || (($gate['cost']['kind'] ?? null) !== 'resource' && !$paysByDiscarding) || ($gate['then'] ?? null) === null
         ) {
             return $node;
         }
@@ -5364,6 +5385,26 @@ final readonly class RiftboundEffectCompiler
         $gate['then'] = ['kind' => 'sequence', 'steps' => [$gate['then'], ...array_slice($steps, 1)]];
 
         return $gate;
+    }
+
+    /**
+     * 383.3.b / 356.7 (task-208) — la composante `discard` UNIQUE d'un coût composé (une liste), ou `null` : un coût
+     * simple, sans défausse, ou avec deux défausses garde sa lecture.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function theDiscardAmong(mixed $cost): ?array
+    {
+        if (!is_array($cost) || !array_is_list($cost) || count($cost) < 2) {
+            return null;
+        }
+
+        $discards = array_values(array_filter(
+            $cost,
+            static fn (mixed $part): bool => is_array($part) && ($part['kind'] ?? null) === ExecutableEffect::Discard->value,
+        ));
+
+        return count($discards) === 1 ? $discards[0] : null;
     }
 
     private static function pricedByTheBaseCost(mixed $then): mixed
@@ -10264,6 +10305,9 @@ final readonly class RiftboundEffectCompiler
             // 477.1.b (task-181) — « *They become copies of me* » (`Keeper of Masks`) : la copie n'est
             // pas un effet de couche stocké mais une caractéristique de l'instance (`CopyInstruction`).
             if (($node['operation'] ?? null) === 'become_copy_of') {
+                // 477.1.b / 355.5 (task-208) — « *a copy of ANOTHER UNIT THERE* » : la source copiée est une
+                // DÉSIGNATION posée avant (`#la-source-est-une-designation`).
+                $node = $this->designateTheCopySource($node, $steps, $bindings);
                 $this->push($steps, $bindings, $this->copyStep($node, $bindings, $steps), $node);
 
                 return;
@@ -11636,7 +11680,11 @@ final readonly class RiftboundEffectCompiler
         // les deux est refusée par son texte, `src/Plugin/Riftbound/.agent/moteur/14-couts-additionnels.md#la-seule-unite-gear`).
         $isUnit = in_array('unit', $types, true);
         $atTheMoveOrigin = $isUnit && self::namesTheMoveOrigin($node['destination'] ?? null);
-        [$choosesLocation, $fromSource] = $atTheMoveOrigin ? [false, false] : $this->tokenDestination($node, $isUnit);
+        // 383.4.c / 383.4.d (task-208) — `CreatedToken` `#la-ou-le-fait-a-eu-lieu`.
+        $atTheEventBattlefield = $isUnit && self::namesTheEventBattlefield($node['destination'] ?? null);
+        [$choosesLocation, $fromSource] = $atTheMoveOrigin || $atTheEventBattlefield
+            ? [false, false]
+            : $this->tokenDestination($node, $isUnit);
 
         // 184.1 — l'état d'entrée est CELUI QUE L'EFFET ÉCRIT, et le descripteur le porte
         // (`CreatedToken` `#le-descripteur-ecrit-letat`). Mesuré : les 32 nœuds Gold disent
@@ -11655,6 +11703,7 @@ final readonly class RiftboundEffectCompiler
                 // 359.3.e.14 (task-168) — `#le-token-cite`.
                 cited: is_string($node['bindingId'] ?? null),
                 atTheMoveOrigin: $atTheMoveOrigin,
+                atTheEventBattlefield: $atTheEventBattlefield,
             ),
             // 439.2.b.1 — la case est une QUESTION (`#ou-le-token-arrive`), et l'arrêt qui la pose
             // est celui de la 449.1 réemployé : même `stage`, même identifiant, aucun schéma.
@@ -11852,6 +11901,22 @@ final readonly class RiftboundEffectCompiler
         $location = is_array($destination) && is_array($destination['location'] ?? null) ? $destination['location'] : [];
 
         return ($location['reference'] ?? null) === ['role' => self::EVENT_PARAM_ROLE, 'eventParam' => 'from']
+            && ($location['bindingId'] ?? null) === null
+            && ($location['filter'] ?? []) === []
+            && ($location['zone'] ?? null) === null;
+    }
+
+    /**
+     * `CreatedToken` `#la-ou-le-fait-a-eu-lieu` (task-208) — « *play a token THERE* » sous « *When you conquer or hold* » :
+     * la grammaire écrit le Battlefield du fait `{role: event_param, eventParam: battlefield}` (383.4.c / 383.4.d),
+     * sans liaison ni filtre. Toute autre forme garde la lecture de `tokenDestination()`.
+     */
+    private static function namesTheEventBattlefield(mixed $destination): bool
+    {
+        $location = is_array($destination) && is_array($destination['location'] ?? null) ? $destination['location'] : [];
+
+        return ($destination['zoneId'] ?? null) === 'battlefield'
+            && ($location['reference'] ?? null) === ['role' => self::EVENT_PARAM_ROLE, 'eventParam' => 'battlefield']
             && ($location['bindingId'] ?? null) === null
             && ($location['filter'] ?? []) === []
             && ($location['zone'] ?? null) === null;
@@ -16698,6 +16763,60 @@ final readonly class RiftboundEffectCompiler
         }
 
         return DerivedAmount::ofBoundStat($rank, DerivedStat::Might);
+    }
+
+    /**
+     * <a id="la-source-est-une-designation"></a>
+     * **477.1.b / 355.5 (task-208) — « *It becomes a copy of ANOTHER UNIT THERE* » désigne l'objet copié** (`Deceiver`) :
+     * la grammaire l'écrit en sélecteur nu (`determiner: a`, sans liaison), là où `Mirror Image` le lie à une
+     * désignation antérieure (« *that unit* », `CopyInstruction` `#une-autre-source`). Il devient un pas de DÉSIGNATION
+     * posé AVANT la copie, lié à un identifiant synthétique que `copiedRank()` lit comme un rang — la forme de
+     * `#le-referent-est-une-designation` pour la couche Trait. C'est une cible de l'item, choisie à sa finalisation
+     * (355.5, 355.12) parmi les unités au Battlefield du fait (« *there* », 383.4.c).
+     *
+     * **« *another* » est le jeton** que le rang lié vient de créer (CardAst 2.178) : il n'existe pas encore quand la
+     * cible se choisit, donc toute unité désignable là-bas est « *another* » — l'exclusion est retirée plutôt que lue
+     * contre un rang qui n'aura d'objet qu'à la résolution. Toute autre exclusion garde sa lecture.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @return array<string, mixed>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function designateTheCopySource(array $node, array &$steps, array &$bindings): array
+    {
+        $source = is_array($node['copySource'] ?? null) ? $node['copySource'] : null;
+
+        if ($source === null || ($source['determiner'] ?? null) !== 'a' || ($source['reference'] ?? null) !== null
+            || ($source['bindingId'] ?? null) !== null
+        ) {
+            return $node;
+        }
+
+        $excluded = $this->referencedBinding($source['filter']['excludes'] ?? null, self::TARGET_BINDING_ROLE);
+        $excludedRank = $excluded === null ? null : ($bindings[$excluded] ?? null);
+
+        if ($excludedRank !== null && ($steps[$excludedRank] ?? null)?->token !== null) {
+            $source['filter']['excludes'] = null;
+        }
+
+        $synthetic = '__copy_source_' . count($steps);
+        $source['bindingId'] = $synthetic;
+        $this->push($steps, $bindings, $this->designationStep(['kind' => 'choose', 'target' => $source], $bindings, $steps), ['target' => $source]);
+
+        $node['copySource'] = [
+            'bindingId' => null,
+            'determiner' => self::SELF_DETERMINER,
+            'quantity' => null,
+            'filter' => ['cardTypeIds' => $source['filter']['cardTypeIds'] ?? []],
+            'zone' => null,
+            'reference' => ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => $synthetic],
+        ];
+
+        return $node;
     }
 
     /**
@@ -22648,6 +22767,12 @@ final readonly class RiftboundEffectCompiler
         }
 
         $role = $reference['role'] ?? null;
+
+        // 383.4.c / 383.4.d (task-208) — « *another unit THERE* » sous « *When you conquer or hold* » (`Deceiver`) : le
+        // Battlefield du fait, que l'item nomme comme l'objet de son fait (`RiftboundTargetChoice` `#la-ou-le-fait-a-eu-lieu`).
+        if ($role === self::EVENT_PARAM_ROLE && ($reference['eventParam'] ?? null) === 'battlefield') {
+            return ['atEventLocations' => true] + $bound;
+        }
 
         if ($role === self::EVENT_PARAM_ROLE) {
             $params = is_array($reference['eventParams'] ?? null) ? $reference['eventParams'] : [];
