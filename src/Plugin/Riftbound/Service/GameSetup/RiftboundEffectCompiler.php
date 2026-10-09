@@ -21068,6 +21068,9 @@ final readonly class RiftboundEffectCompiler
             lacksTags: $this->targetTags($target, $effectId, 'lacksTags'),
             // 164.1 (task-194) — « *an enemy Calm unit* » (`TargetRequirement` `#lun-de-ces-domaines`).
             anyDomains: $this->targetDomains($target, $effectId),
+            // 355.9.b (task-208) — « *in combat with … or being chosen by …* » (`TargetRelationShape`
+            // `#une-disjonction-de-relations`).
+            anyOfRelations: TargetRelationShape::read($target['filter']['anyOfFilters'] ?? null, $effectId),
             // 108.3.e / 127.1 (task-160) — `TargetRequirement` `#la-zone-ou-le-board`, `#que-tu-possedes`.
             alsoOnBoard: $alsoOnBoard,
             ownedByChooser: $this->targetOwnedByChooser($target, $effectId),
@@ -22428,6 +22431,11 @@ final readonly class RiftboundEffectCompiler
 
             // 164.1 (task-194) — `targetDomains()` lit ce champ (`TargetRequirement` `#lun-de-ces-domaines`).
             if ($field === 'domainIds') {
+                continue;
+            }
+
+            // 355.9.b (task-208) — `TargetRelationShape` lit ce champ (`TargetRequirement` `#une-des-relations`).
+            if ($field === 'anyOfFilters') {
                 continue;
             }
 

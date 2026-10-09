@@ -294,9 +294,10 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
     /**
      * 425.1 / 419.4.b — « *Counter a spell if an opponent has played ANOTHER spell this turn.* » : entrée à la
      * task-205 (`TurnFactsTheGrammarLostTest`), « another » lié à la cible du counter.
-     * 355.5 / 459 — `Decree of Focus` : la restriction de la cible n'est pas écrite (`unrecordedRestriction`).
+     * 355.9.b / 459 — `Decree of Focus` : entrée à la task-208 (`BoneSkewerDecreeAndDeceiverTest`), la disjonction de
+     * ses deux relations écrite (CardAst 2.178 `anyOfFilters`, `TargetRequirement` `#une-des-relations`).
      */
-    public function test_crumbling_sands_enters_and_decree_of_focus_keeps_its_named_refusal(): void
+    public function test_crumbling_sands_and_decree_of_focus_enter(): void
     {
         $this->skipWithoutArtifacts();
 
@@ -304,8 +305,7 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
         self::assertTrue($sands->isExecutable, 'task-205');
 
         $focus = $this->compiler()->compile(self::DECREE_OF_FOCUS);
-        self::assertFalse($focus->isExecutable);
-        self::assertSame('choose:unrecorded_restriction', $focus->detail);
+        self::assertTrue($focus->isExecutable, 'task-208 : ' . $focus->detail);
     }
 
     /**

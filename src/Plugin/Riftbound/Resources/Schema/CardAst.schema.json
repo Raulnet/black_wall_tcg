@@ -701,6 +701,36 @@
                 "includesAbilities": {
                     "type": "boolean",
                     "$comment": "Added (schema 2.130) for Mel, Newly Awakened (ven-069-166/ven-069a-166: 'YOUR SPELLS AND ABILITIES can't be countered.' / 'if A SPELL OR ABILITY YOU CONTROL would give...') and Esteemed Hierophant (ven-025-166: 'prevent all damage that ENEMY SPELLS AND ABILITIES would deal to me'). An Ability is not a card - rule 417.6.b.2.a even notes an ability's damage is attributed IN ADDITION to the spell or unit that created it - so it has no CardTypeId and can never join cardTypeIds; this flag records that the selection spans abilities as well as the listed card types. True only where the text actually says so; the key is omitted everywhere else, so no existing filter changes."
+                },
+                "anyOfFilters": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                        "$ref": "#/$defs/SelectorFilterNode"
+                    },
+                    "$comment": "Added (schema 2.178, task-208) for Decree of Focus (ven-040-166): 'Choose a friendly unit THAT'S IN COMBAT WITH an enemy Fury unit OR THAT'S BEING CHOSEN BY an enemy Fury spell.' A DISJUNCTION of targeting restrictions (rule 355.9.b): the candidate is admitted when it satisfies AT LEAST ONE of these nested filters, on top of every other field of the enclosing filter. Each nested filter carries one relation (inCombatWith, chosenBy). Key omitted entirely everywhere else."
+                },
+                "inCombatWith": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/SelectorFilterNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Added (schema 2.178, task-208): the candidate is in the current Combat (rules 459, 464.2.c.3 - it carries the Attacker or Defender designation at the Battlefield of the Combat) and a unit on the OPPOSING side of that Combat satisfies this nested filter ('in combat with an enemy Fury unit'). Key omitted entirely everywhere else."
+                },
+                "chosenBy": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/SelectorFilterNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ],
+                    "$comment": "Added (schema 2.178, task-208): a spell on the Chain that satisfies this nested filter has the candidate among its chosen targets (rules 355.6, 355.15 - 'being chosen by an enemy Fury spell'). The dual of targetsFilter, which filters the SPELL by what it chooses. Key omitted entirely everywhere else."
                 }
             }
         },

@@ -604,6 +604,16 @@ final readonly class TargetRequirement
          * personne.
          */
         public bool $hasNamedTag = false,
+        /**
+         * <a id="une-des-relations"></a>
+         * **355.9.b (task-208) — « *a friendly unit that's in combat with an enemy Fury unit OR that's being chosen by an
+         * enemy Fury spell* »** (`Decree of Focus`) : les RELATIONS que la candidate peut entretenir avec un autre objet
+         * ({@see TargetRelation}), en DISJONCTION — au moins une doit tenir, pour N relations. Lues sur le plateau par
+         * `RiftboundTargetView` `#une-relation-tient`. Vide n'écarte personne.
+         *
+         * @var list<TargetRelation>
+         */
+        public array $anyOfRelations = [],
     ) {
         if ($onePerLocation && $maximum === null) {
             throw new \LogicException('Rule 355.13: one object per Location is a designation of several objects.');
@@ -694,6 +704,8 @@ final readonly class TargetRequirement
                 || $excludes !== null || $maximum !== null || $minimum !== null
                 // 464.2.c.3 / 718 — deux critères d'OBJET de plus (task-150).
                 || $inCombat || $attachedToSource || $equipped
+                // 355.9.b (task-208) — une relation est un critère d'OBJET.
+                || $anyOfRelations !== []
             ) {
                 throw new \LogicException('Rule 355.9.a: a player target carries no object criterion.');
             }
@@ -1152,7 +1164,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int, equipped?: true, lacksTags?: list<string>, inShowdown?: true}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int, equipped?: true, lacksTags?: list<string>, inShowdown?: true, anyOfRelations?: list<string>}
      */
     public function describe(): array
     {
@@ -1264,6 +1276,11 @@ final readonly class TargetRequirement
         // 164.1 (task-194) — `#lun-de-ces-domaines`, absente sauf posée.
         if ($this->anyDomains !== []) {
             $shape['anyDomains'] = $this->anyDomains;
+        }
+
+        // 355.9.b (task-208) — `#une-des-relations`, absente sauf posée.
+        if ($this->anyOfRelations !== []) {
+            $shape['anyOfRelations'] = array_map(static fn (TargetRelation $relation): string => $relation->describe(), $this->anyOfRelations);
         }
 
         // 477.2.a (task-185) — `#sans-ce-mot-clef`, absente sauf posée.

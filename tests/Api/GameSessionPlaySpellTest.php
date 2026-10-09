@@ -85,6 +85,13 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * recycle that card* » est accompli par le joueur désigné (411.1), donc Decree of Strength compile ; Wild Claw
      * garde son refus (le « *do this* » d'un sort) et ne cible rien.
      *
+     * <a id="elle-a-change-208"></a>
+     * **`Hunker Down` (rad-034-167) a remplacé `Decree of Focus` le 2026-10-09** (task-208) : la disjonction de ses deux
+     * relations est écrite (CardAst 2.178), donc Decree of Focus compile — et plus aucun sort des cinq Sets publiés n'est
+     * refusé. Le témoin vient de Radiance, Set PARTIEL dont aucune mécanique n'est écrite avant son règlement : sa grammaire
+     * ne le lit pas (`unsupported_node: unresolved`), et il le restera tant que ce règlement n'est pas publié. Même prix
+     * (1 Energy, aucun Power), même `[Reaction]`.
+     *
      * <a id="elle-a-change-207"></a>
      * **`Decree of Focus` (ven-040-166) a remplacé `Wild Claw` le 2026-10-09** (task-207) : le « *do this* » d'un sort
      * est lu (`RiftboundEffectCompiler` `#un-reflexe-pose-par-un-sort`), donc Wild Claw compile ; Decree of Focus garde
@@ -111,7 +118,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * Celle-ci ne CIBLE rien, donc elle ne peut jamais glisser vers `no_legal_choice` : le seul
      * chemin par lequel elle changerait de couche est un exécuteur pour `shortfall`.
      */
-    private const UNPLAYABLE_SPELL = 'ven-040-166';
+    private const UNPLAYABLE_SPELL = 'rad-034-167';
 
     /**
      * `Progress Day` — 6 Energy + 1 Power Mind, « Draw 4 », et **aucun mot-clef**.

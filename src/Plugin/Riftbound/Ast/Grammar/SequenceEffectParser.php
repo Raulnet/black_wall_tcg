@@ -2087,6 +2087,17 @@ final class SequenceEffectParser
             return;
         }
 
+        // Schema 2.178 (task-208): "Choose a friendly unit THAT'S IN COMBAT WITH an enemy Fury unit OR THAT'S BEING
+        // CHOSEN BY an enemy Fury spell" (Decree of Focus ven-040-166) - rule 355.9.b's targeting restriction is a
+        // DISJUNCTION of relations between the candidate and ANOTHER object, each written as a nested filter that
+        // carries one relation and describes the other object. Recorded rather than avowed, on that shape only.
+        $relations = self::relationDisjunction($residue);
+        if ($relations !== null) {
+            $steps[$lastChoose]['target']['filter']['anyOfFilters'] = $relations;
+
+            return;
+        }
+
         $steps[$lastChoose]['target']['unrecordedRestriction'] = true;
 
         $this->discardJournal?->record(
@@ -2094,6 +2105,84 @@ final class SequenceEffectParser
             'a clause qualifying the object a Choose designates (355.5) is consumed without being represented, so the artifact admits more objects than the card does',
             implode(' ', $residue),
         );
+    }
+
+    /**
+     * Schema 2.178 (task-208) - "that's in combat with <object> or that's being chosen by <object>" read as a list of
+     * nested filters, one per relation, or null when any clause is not exactly a relation this method names.
+     *
+     * The two relations are rule 459 / 464.2.c.3 ("in combat with": the candidate is in the current Combat and a unit
+     * on the OPPOSING side satisfies the nested filter) and rule 355.6 / 355.15 ("being chosen by": a spell on the
+     * Chain whose frozen targets include the candidate satisfies it). Each clause opens on "that's", the relation's
+     * own words follow, and the related object is read by relatedObjectFilter().
+     *
+     * @param list<string> $residue canonical words after the chosen object's phrase
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private static function relationDisjunction(array $residue): ?array
+    {
+        $clauses = [[]];
+        foreach ($residue as $word) {
+            if ($word === 'or') {
+                $clauses[] = [];
+
+                continue;
+            }
+            $clauses[count($clauses) - 1][] = $word;
+        }
+
+        if (count($clauses) < 2) {
+            return null;
+        }
+
+        $filters = [];
+        foreach ($clauses as $clause) {
+            $field = match (array_slice($clause, 0, 4)) {
+                ["that's", 'in', 'combat', 'with'] => 'inCombatWith',
+                ["that's", 'being', 'chosen', 'by'] => 'chosenBy',
+                default => null,
+            };
+            $other = $field === null ? null : self::relatedObjectFilter(array_slice($clause, 4));
+            if ($other === null) {
+                return null;
+            }
+            $filters[] = [$field => $other];
+        }
+
+        return $filters;
+    }
+
+    /**
+     * The OTHER object of a relation: "a(n) <controller> <domain> [<its rune symbol>] <type>" - "an enemy Fury
+     * (:rb_rune_fury:) unit", "an enemy Fury spell". The domain name sits in a fixed slot between the controller and the
+     * type, so it is read even when its rune symbol is not printed (the card prints it once and repeats the bare name
+     * in the second clause); a symbol that names ANOTHER domain than the word refuses the whole phrase.
+     *
+     * @param list<string> $words
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function relatedObjectFilter(array $words): ?array
+    {
+        $controller = match ($words[1] ?? null) {
+            'opponent' => 'enemy',
+            'you' => 'friendly',
+            default => null,
+        };
+        $domain = $words[2] ?? null;
+        if (($words[0] ?? null) !== 'a' || $controller === null
+            || !in_array($domain, ['fury', 'calm', 'mind', 'body', 'chaos', 'order'], true)
+        ) {
+            return null;
+        }
+
+        $at = ($words[3] ?? null) === 'rune_' . $domain ? 4 : 3;
+        if (count($words) !== $at + 1 || !in_array($words[$at], ['unit', 'spell'], true)) {
+            return null;
+        }
+
+        return ['cardTypeIds' => [$words[$at]], 'controller' => $controller, 'domainIds' => [$domain]];
     }
 
     /**

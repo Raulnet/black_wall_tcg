@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Effect\NamingVocabulary;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
@@ -18,7 +19,10 @@ use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\PlayerTarget;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetRelation;
+use App\Plugin\Riftbound\Game\Play\TargetRelationKind;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetTag;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
@@ -964,6 +968,93 @@ final readonly class RiftboundTargetView implements AffectedObjects
     }
 
     /**
+     * <a id="une-relation-tient"></a>
+     * **355.9.b (task-208) — une des relations de la clause tient-elle pour cette candidate ?** ({@see TargetRelation})
+     *
+     * - **459 / 464.2.c.3 — « *in combat with* »** : la candidate est dans le Combat en cours (désignée Attacker ou
+     *   Defender au Battlefield du Combat, `TargetRequirement` `#en-combat`), et une unité de l'AUTRE désignation au
+     *   même Battlefield — le camp opposé, la 462 n'en admettant que deux — est décrite par la relation ;
+     * - **355.6 / 355.15 — « *being chosen by* »** : un sort sur la Chain, décrit par la relation, a la candidate parmi
+     *   ses cibles figées (`ChainItem::chosenTargets()`).
+     *
+     * L'autre objet se lit sur ses caractéristiques IMPRIMÉES (sa classification, ses domaines) et son camp relatif au
+     * siège qui choisit (740.1.a).
+     *
+     * @param list<TargetRelation> $relations
+     */
+    private function holdsARelation(Boardgame $board, array $relations, CardInstance $instance, int $chooserIndex): bool
+    {
+        foreach ($relations as $relation) {
+            $holds = match ($relation->kind) {
+                TargetRelationKind::InCombatWith => $this->inCombatWith($board, $relation, $instance, $chooserIndex),
+                TargetRelationKind::ChosenBy => $this->chosenBy($board, $relation, $instance, $chooserIndex),
+            };
+
+            if ($holds) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** `#une-relation-tient` — 459 / 464.2.c.3 : une unité du camp opposé du Combat en cours, décrite par la relation. */
+    private function inCombatWith(Boardgame $board, TargetRelation $relation, CardInstance $instance, int $chooserIndex): bool
+    {
+        $side = self::combatSide($board, $instance);
+        $location = $side === null ? null : $board->locationOf($instance->instanceId);
+        $index = $location === null ? null : PlayLocation::fromId($location)->battlefieldIndex;
+
+        foreach ($index === null ? [] : $board->battlefieldAt($index)->units->cards() as $other) {
+            $otherSide = self::combatSide($board, $other);
+
+            if ($otherSide !== null && $otherSide !== $side && $relation->admitsOther(
+                $chooserIndex,
+                $other->controllerIndex(),
+                $this->printed->cardTypesOf($other),
+                $this->printed->domainsOf($other),
+            )) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** 464.2.c.3 — la désignation de Combat de cette unité, `null` hors du Combat en cours (`TargetRequirement` `#en-combat`). */
+    private static function combatSide(Boardgame $board, CardInstance $unit): ?string
+    {
+        if (!(new TargetRequirement(['unit'], inCombat: true))->admitsCombat($board, $unit)) {
+            return null;
+        }
+
+        return in_array(Showdown::ATTACKER, $unit->statusMarkers(), true) ? Showdown::ATTACKER : Showdown::DEFENDER;
+    }
+
+    /** `#une-relation-tient` — 355.6 / 355.15 : un sort de la Chain, décrit par la relation, a désigné la candidate. */
+    private function chosenBy(Boardgame $board, TargetRelation $relation, CardInstance $instance, int $chooserIndex): bool
+    {
+        foreach ($board->chain()->items() as $item) {
+            if ($item->kind !== ChainItemKind::Spell || !in_array($instance->instanceId, $item->chosenTargets(), true)) {
+                continue;
+            }
+
+            $card = $board->chain()->zone->find($item->sourceInstanceId());
+
+            if ($card !== null && $relation->admitsOther(
+                $chooserIndex,
+                $item->controllerIndex,
+                $this->printed->cardTypesOf($card),
+                $this->printed->domainsOf($card),
+            )) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * **141.1.a.1** — la Location de cet objet sur le Board, ou `null` s'il n'y en a pas
      * (`#source-introuvable`).
      *
@@ -1336,6 +1427,13 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // 464.2.c.3 — « *in combat* » ({@see TargetRequirement} `#en-combat`), le même prédicat que
         // la condition de source `is_in_combat`, appliqué à la candidate.
         if (!$requirement->admitsCombat($board, $instance)) {
+            return false;
+        }
+
+        // 355.9.b (task-208) — `TargetRequirement` `#une-des-relations` : au moins une relation tient (`#une-relation-tient`).
+        if ($requirement->anyOfRelations !== []
+            && !$this->holdsARelation($board, $requirement->anyOfRelations, $instance, $chooserIndex)
+        ) {
             return false;
         }
 

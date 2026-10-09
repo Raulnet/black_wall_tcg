@@ -2371,8 +2371,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * **La HUITIÈME depuis la task-200** : `Rebuttal` ENTRE — « *with Energy cost no more than [4]* » est relevé
      * (206). `Decree of Focus` (ven-040-166) tient le rôle, par le même aveu `choose:unrecorded_restriction`.
+     *
+     * **La NEUVIÈME depuis la task-208** : `Decree of Focus` ENTRE (la disjonction de ses relations, CardAst 2.178), et plus
+     * aucun sort des cinq Sets publiés n'est refusé. `Hunker Down` (rad-034-167, Radiance — un Set partiel dont aucune
+     * mécanique n'est écrite avant son règlement) tient le rôle, par un texte que la grammaire ne lit pas
+     * (`unsupported_node: unresolved`) : même prix (1 Energy), même couche `not_executable`.
      */
-    private const REFUSED_BY_TARGETING = 'ven-040-166';
+    private const REFUSED_BY_TARGETING = 'rad-034-167';
 
     /**
      * `Arena Bar` — un Gear que le moteur sait poser (149.2) et dont l'EFFET le refuse.
@@ -3757,8 +3762,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // friendly Mech* » ne nomme aucun TYPE, et c'est ce qui la retient (`#la-troisieme-porteuse`).
             'p0:'.self::REFUSED_BY_TARGETING.':1' => [
                 'not_executable',
-                'targeting_effect',
-                'choose:unrecorded_restriction',
+                'unsupported_node',
+                'unresolved',
             ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`

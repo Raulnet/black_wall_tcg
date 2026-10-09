@@ -9,9 +9,12 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Combat\CombatStep;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\LimitedPlayDestination;
+use App\Plugin\Riftbound\Game\Play\TargetRelationKind;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
@@ -19,6 +22,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetActions;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -36,6 +40,17 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
 
     /** `Shipyard Skulker` — une unité sans texte. */
     private const OTHER_VANILLA = 'ogn-175-298';
+
+    private const DECREE_OF_FOCUS = 'ven-040-166';
+
+    /** `Blazing Scorcher` — une unité Fury. */
+    private const FURY_UNIT = 'ogn-001-298';
+
+    /** `Disintegrate` — un sort Fury qui désigne une unité. */
+    private const FURY_SPELL = 'ogn-005-298';
+
+    /** `Charm` — un sort Calm qui désigne une unité. */
+    private const CALM_SPELL = 'ogn-043-298';
 
     /** `Bandle Tree` — un Battlefield dont le texte ne touche à rien ici. */
     private const BATTLEFIELD = 'ogn-278-298';
@@ -119,6 +134,61 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
         self::assertNotNull($board->player(0)->trash->find('p0:skewer'));
     }
 
+    /**
+     * 355.9.b / 459 / 464.2.c.3 / 355.6 — la disjonction : une unité amie en Combat contre une unité ennemie Fury est
+     * admise (première relation), une unité amie désignée par un sort ennemi Fury aussi (seconde) ; en Combat contre
+     * une unité ennemie qui n'est pas Fury, ou désignée par un sort ennemi qui n'est pas Fury, ou par un sort ami,
+     * aucune ne tient.
+     */
+    public function test_decree_of_focus_admits_a_unit_by_either_relation_and_none_otherwise(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compiled = $this->compiler()->compile(self::DECREE_OF_FOCUS);
+        self::assertTrue($compiled->isExecutable, (string) $compiled->detail);
+        $requirement = $compiled->effect?->steps[0]->requirement;
+        self::assertNotNull($requirement);
+        self::assertSame(
+            [TargetRelationKind::InCombatWith, TargetRelationKind::ChosenBy],
+            array_map(static fn ($relation) => $relation->kind, $requirement->anyOfRelations),
+        );
+
+        // [unité ennemie au Combat, sort ennemi sur la Chain, contrôleur du sort, admises]
+        foreach ([
+            [self::FURY_UNIT, null, 1, ['p0:fighter']],
+            [null, self::FURY_SPELL, 1, ['p0:chosen']],
+            [self::FURY_UNIT, self::FURY_SPELL, 1, ['p0:chosen', 'p0:fighter']],
+            [self::VANILLA, self::CALM_SPELL, 1, []],
+            [null, self::FURY_SPELL, 0, []],
+        ] as [$enemy, $spell, $caster, $admitted]) {
+            $board = $this->board();
+            $fighter = new CardInstance('p0:fighter', self::OTHER_VANILLA, 0, 0, ZoneId::Battlefield);
+            $board->battlefieldAt(0)->units->add($fighter);
+            $board->player(0)->base->add(new CardInstance('p0:chosen', self::OTHER_VANILLA, 0, 0, ZoneId::Base));
+            $board->player(0)->base->add(new CardInstance('p0:idle', self::OTHER_VANILLA, 0, 0, ZoneId::Base));
+
+            if ($enemy !== null) {
+                $attacker = new CardInstance('p1:attacker', $enemy, 1, 1, ZoneId::Battlefield);
+                $board->battlefieldAt(0)->units->add($attacker);
+                $board->beginShowdown(new Showdown(0, CombatStep::Showdown, 1, 0));
+                $attacker->addStatusMarker(Showdown::ATTACKER);
+                $fighter->addStatusMarker(Showdown::DEFENDER);
+            }
+
+            if ($spell !== null) {
+                $board->chain()->zone->add(new CardInstance('p' . $caster . ':spell', $spell, $caster, $caster, ZoneId::Chain));
+                $item = new ChainItem('p' . $caster . ':spell', $caster, ChainItemKind::Spell, origin: ZoneId::Hand);
+                $item->choose('target:0', 'p0:chosen');
+                $item->finalize();
+                $board->pushChainItem($item);
+            }
+
+            $legal = array_column($this->view()->legalFor($board, 0, $requirement, 'p0:decree'), 'instanceId');
+            sort($legal);
+            self::assertSame($admitted, $legal, (string) json_encode([$enemy, $spell, $caster]));
+        }
+    }
+
     private function castBoneSkewer(Boardgame $board, string $battlefield, ?string $unit): void
     {
         $board->player(0)->hand->add(new CardInstance('p0:skewer', self::BONE_SKEWER, 0, 0, ZoneId::Hand));
@@ -165,6 +235,11 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
     private function action(): RiftboundPlayCardAction
     {
         return $this->service(RiftboundPlayCardAction::class);
+    }
+
+    private function view(): RiftboundTargetView
+    {
+        return $this->service(RiftboundTargetView::class);
     }
 
     private function targets(): RiftboundTargetChoice
