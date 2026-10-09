@@ -58,3 +58,6 @@ __pycache__/
 /.php-cs-fixer.php
 /.php-cs-fixer.cache
 ###< friendsofphp/php-cs-fixer ###
+
+# Dépôt temporaire du PDF et du Markdown brut d'une révision du règlement (runbook de la 46) : jamais commité
+src/Plugin/Riftbound/document/tmp/
