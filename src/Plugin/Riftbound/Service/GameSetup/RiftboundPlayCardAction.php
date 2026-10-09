@@ -443,7 +443,7 @@ final readonly class RiftboundPlayCardAction
                 $board,
                 $seatIndex,
                 $compilation->effect ?? throw new \LogicException(
-                    'Rule 204.3.b: a suspended resolution has no compiled effect to resume.',
+                    'Rule 204.3.a: a suspended resolution has no compiled effect to resume.',
                 ),
                 $this->targets->chosenOn($item),
                 (int) RiftboundResolutionCost::amountOf($actionId),
@@ -588,8 +588,8 @@ final readonly class RiftboundPlayCardAction
     {
         $outstanding = $this->locationChoice($board)
             ?? throw new TurnRuleViolationException(
-                'Rule 449.1: no resolution is waiting for a Destination to be named.',
-                '449.1',
+                'Rule 451.1: no resolution is waiting for a Destination to be named.',
+                '451.1',
                 RefusalCode::NobodyIsAwaited,
             );
 
@@ -602,7 +602,7 @@ final readonly class RiftboundPlayCardAction
             $board,
             $seatIndex,
             $compilation->effect ?? throw new \LogicException(
-                'Rule 449.1: a suspended resolution has no compiled effect to resume.',
+                'Rule 451.1: a suspended resolution has no compiled effect to resume.',
             ),
             $this->targets->chosenOn($item),
             $destination,
@@ -611,7 +611,7 @@ final readonly class RiftboundPlayCardAction
 
         return new TurnTaskOutcome(
             actionId: $actionId,
-            rule: '449.1',
+            rule: '451.1',
             seatIndex: $seatIndex,
             phase: $board->currentPhase(),
             step: $board->currentStep(),
@@ -971,7 +971,7 @@ final readonly class RiftboundPlayCardAction
         // une question (423.1.a, « *the player … chooses which card(s)* »), donc il faut y répondre
         // avant qu'un pas puisse payer quoi que ce soit (`#le-cout-additionnel-designe`).
         if ($this->openAdditionalCost($board, $playable)) {
-            return $this->outcome($board, $seatIndex, $playable, false, '416.3', $offered, $item->origin);
+            return $this->outcome($board, $seatIndex, $playable, false, '417.3', $offered, $item->origin);
         }
 
         if (!$this->playables->poolCoversPending($board, $seatIndex, $playable)) {
@@ -1809,7 +1809,7 @@ final readonly class RiftboundPlayCardAction
             ActivationCostComponent::Exhaust => $this->playCard->exhaustForCost($board, $seatIndex, $instanceId),
             ActivationCostComponent::Return => $this->playCard->returnForCost($board, $seatIndex, $instanceId),
             null => throw new \LogicException(
-                'Rule 416.3: an activation cost is waiting, but its cost names no component to pay.',
+                'Rule 417.3: an activation cost is waiting, but its cost names no component to pay.',
             ),
         };
     }
@@ -1921,8 +1921,8 @@ final readonly class RiftboundPlayCardAction
     {
         $outstanding = $this->privateZoneChoice($board)
             ?? throw new TurnRuleViolationException(
-                'Rule 422.1.a: no resolution is waiting for a card to be discarded.',
-                '422.1.a',
+                'Rule 423.1.a: no resolution is waiting for a card to be discarded.',
+                '423.1.a',
                 RefusalCode::NobodyIsAwaited,
             );
 
@@ -2124,7 +2124,7 @@ final readonly class RiftboundPlayCardAction
         // texte, et une défausse demandée par une carte que le corpus a cessé de compiler doit
         // pouvoir se faire — c'est ce qu'elle faisait avant de retenir son choix.
         $item = $board->topChainItem()
-            ?? throw new \LogicException('Rule 422.1.a: a discard in resolution has no Chain item to record on.');
+            ?? throw new \LogicException('Rule 423.1.a: a discard in resolution has no Chain item to record on.');
 
         $card = $this->playCard->discard($board, $seatIndex, $instanceId);
 
@@ -2189,8 +2189,8 @@ final readonly class RiftboundPlayCardAction
 
         $card = $board->player($deck)->mainDeck->find($instanceId)
             ?? throw new TurnRuleViolationException(
-                sprintf('Rule 436.1: "%s" is not among the cards being looked at.', $instanceId),
-                '436.1',
+                sprintf('Rule 437.1: "%s" is not among the cards being looked at.', $instanceId),
+                '437.1',
                 RefusalCode::ActionNotOffered,
             );
 
@@ -2233,7 +2233,7 @@ final readonly class RiftboundPlayCardAction
 
         return new TurnTaskOutcome(
             actionId: RiftboundChoiceActions::keepActionId($suspended->stepIndex),
-            rule: '436.1.a',
+            rule: '437.1.a',
             seatIndex: $seatIndex,
             phase: $board->currentPhase(),
             step: $board->currentStep(),
@@ -2262,7 +2262,7 @@ final readonly class RiftboundPlayCardAction
 
         return new TurnTaskOutcome(
             actionId: RiftboundChoiceActions::keepActionId($suspended->stepIndex),
-            rule: '436.1.a',
+            rule: '437.1.a',
             seatIndex: $seatIndex,
             phase: $board->currentPhase(),
             step: $board->currentStep(),
@@ -2354,9 +2354,9 @@ final readonly class RiftboundPlayCardAction
         string $instanceId,
     ): CardInstance {
         $step = $this->eachSeatChoice->stepOf($this->eachSeatEffect($board), $suspended)
-            ?? throw new \LogicException('Rule 411.1: the step each player designates for vanished.');
+            ?? throw new \LogicException('Rule 412.1: the step each player designates for vanished.');
         $card = $board->findCard($instanceId)
-            ?? throw new \LogicException('Rule 411.1: an offered object is nowhere to be found.');
+            ?? throw new \LogicException('Rule 412.1: an offered object is nowhere to be found.');
 
         $this->playCard->designateForEachSeat($board, $seatIndex, $step, $instanceId);
 
@@ -2371,13 +2371,13 @@ final readonly class RiftboundPlayCardAction
     private function declineForEachSeat(Boardgame $board, int $seatIndex, SuspendedResolution $suspended): TurnTaskOutcome
     {
         $step = $this->eachSeatChoice->stepOf($this->eachSeatEffect($board), $suspended)
-            ?? throw new \LogicException('Rule 411.1: the step each player designates for vanished.');
+            ?? throw new \LogicException('Rule 412.1: the step each player designates for vanished.');
 
         $this->playCard->designateForEachSeat($board, $seatIndex, $step, '');
 
         return new TurnTaskOutcome(
             actionId: RiftboundChoiceActions::keepActionId($suspended->stepIndex),
-            rule: '411.1',
+            rule: '412.1',
             seatIndex: $seatIndex,
             phase: $board->currentPhase(),
             step: $board->currentStep(),
@@ -2423,7 +2423,7 @@ final readonly class RiftboundPlayCardAction
         $suspended = $board->suspendedResolution();
 
         if ($suspended === null || !$suspended->stage->paysAnActivationCost() || !$suspended->isAnswered()) {
-            throw new \LogicException('Rule 416.3: no answered recycle cost is waiting to be closed.');
+            throw new \LogicException('Rule 417.3: no answered recycle cost is waiting to be closed.');
         }
 
         $board->clearSuspendedResolution();
@@ -2529,7 +2529,7 @@ final readonly class RiftboundPlayCardAction
 
         return new TurnTaskOutcome(
             actionId: 'chain:resume_resolution',
-            rule: '419.3',
+            rule: '420.3',
             seatIndex: $item->controllerIndex,
             phase: $board->currentPhase(),
             step: $board->currentStep(),
@@ -3026,7 +3026,7 @@ final readonly class RiftboundPlayCardAction
 
             return new TurnTaskOutcome(
                 actionId: 'chain:base_cost_unpaid',
-                rule: '416.3',
+                rule: '417.3',
                 seatIndex: $item->controllerIndex,
                 phase: $board->currentPhase(),
                 step: $board->currentStep(),

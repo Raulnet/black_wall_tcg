@@ -209,15 +209,15 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
         $mainDeck = $this->copies($piles, 'main') + $this->copies($piles, 'champion');
 
         return array_values(array_filter([
-            $this->exactly('Champion Legend', 'legend', $this->copies($piles, 'legend'), 1, '103.1'),
-            $this->atLeast('Main deck', 'mainDeck', $mainDeck, self::MAIN_DECK_MINIMUM, '103.2'),
-            $this->exactly('Rune deck', 'runeDeck', $this->copies($piles, 'rune'), self::RUNE_DECK_SIZE, '103.3.a'),
+            $this->exactly('Champion Legend', 'legend', $this->copies($piles, 'legend'), 1, '103.2'),
+            $this->atLeast('Main deck', 'mainDeck', $mainDeck, self::MAIN_DECK_MINIMUM, '103.3'),
+            $this->exactly('Rune deck', 'runeDeck', $this->copies($piles, 'rune'), self::RUNE_DECK_SIZE, '103.4.a'),
             $this->exactly(
                 'Battlefields',
                 'battlefields',
                 $this->copies($piles, 'battlefield'),
                 self::DUEL_BATTLEFIELDS,
-                '485.4.a',
+                '487.4.a',
             ),
             $this->domainIdentity($piles, $identity),
             $this->chosenChampion($piles),
@@ -270,7 +270,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
                 ? sprintf('Domain Identity respected (%s)', implode(' / ', $identity))
                 : sprintf('%d card(s) outside the Domain Identity', count($offenders)),
             $offenders === [] ? LegalityCheck::PASS : LegalityCheck::FAIL,
-            '103.1.b',
+            '103.2.b',
             $offenders,
             'domainIdentity',
             count($offenders),
@@ -377,7 +377,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
         string $actual,
         string $expected,
     ): LegalityCheck {
-        return new LegalityCheck($label, $status, '103.2.a.2', $cardIds, 'chosenChampion', $actual, $expected);
+        return new LegalityCheck($label, $status, '103.3.a.2', $cardIds, 'chosenChampion', $actual, $expected);
     }
 
     /**
@@ -469,7 +469,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
                 ? 'Battlefields all differently named'
                 : sprintf('%d duplicated Battlefield name(s)', count($duplicates)),
             $duplicates === [] ? LegalityCheck::PASS : LegalityCheck::FAIL,
-            '103.4.c',
+            '103.5.c',
             $duplicates === [] ? [] : array_merge(...array_map(
                 static fn (string $name): array => $idsByName[$name],
                 $duplicates,
@@ -538,7 +538,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
         return new LegalityCheck(
             $this->copyLimitLabel($over, $exempt),
             $over === [] ? LegalityCheck::PASS : LegalityCheck::FAIL,
-            '103.2.b',
+            '103.3.b',
             // Le nom est la clé de la règle, mais l'écran a besoin d'ids pour atteindre la
             // ligne : deux impressions d'un même nom sont deux ids, et toutes deux fautives.
             $over === [] ? [] : array_merge(...array_map(
@@ -636,7 +636,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
         return new LegalityCheck(
             sprintf('Signature cards %d / %d', $copies, self::MAX_SIGNATURE_CARDS),
             $copies <= self::MAX_SIGNATURE_CARDS ? LegalityCheck::PASS : LegalityCheck::FAIL,
-            '103.2.d',
+            '103.3.d',
             $copies <= self::MAX_SIGNATURE_CARDS ? [] : $ids,
             'signatureCards',
             $copies,
@@ -673,7 +673,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
                 ? sprintf('No banned card%s', $where)
                 : sprintf('%d banned card(s)%s', count($banned), $where),
             $banned === [] ? LegalityCheck::PASS : LegalityCheck::FAIL,
-            '103.2.e',
+            '103.3.e',
             $banned,
             'bannedCards',
             count($banned),

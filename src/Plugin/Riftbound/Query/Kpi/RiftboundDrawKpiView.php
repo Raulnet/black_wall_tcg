@@ -63,7 +63,7 @@ final readonly class RiftboundDrawKpiView
             null,
             $exhaustion === null
                 ? sprintf('Pile de %d cartes, jamais épuisée dans la fenêtre.', $payload['mainDeckSize'] ?? 0)
-                : sprintf('Pile épuisée au tour %d (règle 431.2).', $exhaustion),
+                : sprintf('Pile épuisée au tour %d (règle 432.2).', $exhaustion),
             KpiSparkline::fromSeries(
                 KpiFormat::series($payload['byTurn'] ?? [], static fn (array $t): float => (float) $t['remaining']),
                 null,

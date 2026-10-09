@@ -105,7 +105,7 @@ final readonly class RiftboundUnitState
         $rest = $might - array_sum(array_map(static fn (array $cause): int => (int) $cause['amount'], $causes));
         if ($rest !== 0) {
             // `#les-causes` — le reste des couches, non décomposé.
-            $causes[] = ['cause' => 'effects', 'amount' => $rest, 'rule' => '477'];
+            $causes[] = ['cause' => 'effects', 'amount' => $rest, 'rule' => '479'];
         }
 
         return $causes;

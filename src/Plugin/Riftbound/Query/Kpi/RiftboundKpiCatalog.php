@@ -145,7 +145,7 @@ final class RiftboundKpiCatalog
             'title' => 'Jouabilité',
             'question' => "P(l'avoir en main et pouvoir la payer) par tour",
             'params' => ['onThePlay', 'extraRunesByTurn'],
-            'rules' => ['103.3'],
+            'rules' => ['103.4'],
         ],
         11 => [
             'method' => 'openingHandKeep',
@@ -161,7 +161,7 @@ final class RiftboundKpiCatalog
             'title' => 'Épuisement du deck',
             'question' => "Ce qu'il reste de la pile, et le tour où tous les autres cessent de dire vrai",
             'params' => ['turns'],
-            'rules' => ['431.2'],
+            'rules' => ['432.2'],
         ],
         13 => [
             'method' => 'drawPotential',
@@ -215,10 +215,10 @@ final class RiftboundKpiCatalog
             'method' => 'battlefieldSelection',
             'family' => 'board',
             'title' => 'Sélection des battlefields',
-            'question' => 'Avec quel battlefield on jouera (loterie à un tiers, 485.5), et combien de surfaces'
+            'question' => 'Avec quel battlefield on jouera (loterie à un tiers, 487.5), et combien de surfaces'
                 .' le deck peut mettre en jeu',
             'params' => ['battlefieldsInPlay'],
-            'rules' => ['485.4', '485.5'],
+            'rules' => ['487.4', '487.5'],
         ],
         20 => [
             'method' => 'interactionSpeed',
@@ -274,7 +274,7 @@ final class RiftboundKpiCatalog
             'title' => 'Points marqués',
             'question' => "Les points marqués sans conquérir ni tenir — l'autre route vers la victoire",
             'params' => ['victoryScore'],
-            'rules' => ['194.3', '469.2'],
+            'rules' => ['194.3', '471.2'],
         ],
         27 => [
             'method' => 'runePotential',

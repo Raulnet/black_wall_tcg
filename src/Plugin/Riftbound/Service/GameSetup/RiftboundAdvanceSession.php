@@ -1321,7 +1321,7 @@ final readonly class RiftboundAdvanceSession
 
         $alternatives = $this->playCard->pendingChoices($board);
         $view = $this->playCard->choiceViewFor($board, $policy instanceof ScoringPolicy)
-            ?? throw new \LogicException('Rule 422.1.a: a discard step was entered with nothing to choose.');
+            ?? throw new \LogicException('Rule 423.1.a: a discard step was entered with nothing to choose.');
 
         $ahead = $this->lookAhead($session, $board, $seat, $profile, $alternatives);
         $decidedBy = $ahead['by'] ?? $policy->name();
@@ -1476,7 +1476,7 @@ final readonly class RiftboundAdvanceSession
         $policy = $profile->location;
         $alternatives = $this->playCard->pendingLocations($board);
         $view = $this->playCard->locationViewFor($board)
-            ?? throw new \LogicException('Rule 449.1: a Destination step was entered with nothing to choose.');
+            ?? throw new \LogicException('Rule 451.1: a Destination step was entered with nothing to choose.');
 
         $ahead = $this->lookAhead($session, $board, $seat, $profile, $alternatives);
         $decidedBy = $ahead['by'] ?? $policy->name();
@@ -2130,7 +2130,7 @@ final readonly class RiftboundAdvanceSession
 
         if ($source === null) {
             throw new \LogicException(sprintf(
-                'Rule 444: seat %d is a CPU seat and left a Pending Chain Item nothing can pay.',
+                'Rule 445: seat %d is a CPU seat and left a Pending Chain Item nothing can pay.',
                 $seat,
             ));
         }

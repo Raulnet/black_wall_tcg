@@ -126,7 +126,7 @@ final class RiftboundHiddenCards
             if ($found !== null && !self::sameCost($found, $written)) {
                 throw new \LogicException(
                     'Rule 002: two board sources write different costs for hiding a card, '
-                    .'and no site asks the controller which one applies (370.2, 476).',
+                    .'and no site asks the controller which one applies (370.2, 478).',
                 );
             }
 

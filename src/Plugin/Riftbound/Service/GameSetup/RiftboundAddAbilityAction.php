@@ -70,7 +70,7 @@ final readonly class RiftboundAddAbilityAction
         return new TurnTaskOutcome(
             actionId: RiftboundTurnActions::actionId($verb, $instanceId),
             rule: $verb === 'exhaust' || $verb === 'ready' || str_starts_with($verb, RiftboundTurnActions::AMOUNT_VERB . ':')
-                ? '429.2'
+                ? '430.2'
                 : '164.2.b',
             seatIndex: $seat,
             phase: $board->currentPhase(),
@@ -124,8 +124,8 @@ final readonly class RiftboundAddAbilityAction
 
         if ($adds === null) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 204.3.b: card "%s" cannot pay any amount to add.', $card['cardId'] ?? '?'),
-                '204.3.b',
+                sprintf('Rule 204.3.a: card "%s" cannot pay any amount to add.', $card['cardId'] ?? '?'),
+                '204.3.a',
                 RefusalCode::CardAddsNothing,
             );
         }
@@ -150,8 +150,8 @@ final readonly class RiftboundAddAbilityAction
 
         if ($adds === null) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 429.2: card "%s" has no ability that adds resources.', $card['cardId'] ?? '?'),
-                '429.2',
+                sprintf('Rule 430.2: card "%s" has no ability that adds resources.', $card['cardId'] ?? '?'),
+                '430.2',
                 RefusalCode::CardAddsNothing,
             );
         }

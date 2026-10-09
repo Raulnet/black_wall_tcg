@@ -111,7 +111,7 @@ final readonly class RiftboundPaymentAction
             // identifiant d'une autre forme est du code moteur qui a perdu le fil, pas un joueur qui
             // a mal cliqué.
             ?? throw new \LogicException(sprintf(
-                'Rule 444.2.c: "%s" is not one of the Add abilities this payment offers.',
+                'Rule 445.2.c: "%s" is not one of the Add abilities this payment offers.',
                 $actionId,
             ));
 
@@ -240,7 +240,7 @@ final readonly class RiftboundPaymentAction
 
         return new TurnTaskOutcome(
             actionId: RiftboundTurnActions::unplayActionId($instanceId),
-            rule: '444.2.a',
+            rule: '445.2.a',
             seatIndex: $seat,
             phase: $board->currentPhase(),
             step: $board->currentStep(),
@@ -389,7 +389,7 @@ final readonly class RiftboundPaymentAction
             // refermé, donc l'état a changé et le snapshot doit le porter.
             return new TurnTaskOutcome(
                 actionId: 'chain:activation_cost_paid',
-                rule: '416.3',
+                rule: '417.3',
                 seatIndex: $seat,
                 phase: $board->currentPhase(),
                 step: $board->currentStep(),

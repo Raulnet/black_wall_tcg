@@ -155,7 +155,7 @@ final readonly class RiftboundLocationChoice
                 'type' => AwaitingKind::Choice->value,
                 // Portée par l'action pour que l'écran affiche la puce `.rb-ruleref` sur le geste
                 // lui-même, comme la 305 sur son bouton.
-                'rule' => '449.1',
+                'rule' => '451.1',
                 'stepIndex' => $stepIndex,
                 'locationId' => $destination->id(),
                 'index' => $index,
@@ -235,7 +235,7 @@ final readonly class RiftboundLocationChoice
 
         throw new SessionActionRefusedException(
             sprintf('"%s" is not a legal Destination right now.', $actionId),
-            '449.1',
+            '451.1',
             RefusalCode::ActionNotOffered->value,
         );
     }

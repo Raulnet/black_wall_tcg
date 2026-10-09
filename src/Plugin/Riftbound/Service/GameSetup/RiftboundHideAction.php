@@ -64,7 +64,7 @@ final readonly class RiftboundHideAction
 
         return new TurnTaskOutcome(
             actionId: RiftboundTurnActions::hideActionId($instanceId, $destination),
-            rule: '421',
+            rule: '422',
             seatIndex: $seatIndex,
             phase: $phase,
             step: $step,

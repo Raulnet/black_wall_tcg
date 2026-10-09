@@ -289,7 +289,7 @@ final readonly class RiftboundTurnActions
 
         // Les quatre gestes que le plateau porte (164.2, 430.2), énumérés par le seul émetteur qui
         // les connaisse — voir `#un-seul-emetteur-add` pour pourquoi la 445 emprunte le même.
-        foreach ($this->addActions($base, self::TYPE, '429.2', '164.2.b') as $action) {
+        foreach ($this->addActions($base, self::TYPE, '430.2', '164.2.b') as $action) {
             $actions[] = $action;
         }
 
@@ -337,7 +337,7 @@ final readonly class RiftboundTurnActions
             $actions[] = [
                 'id' => self::hideActionId($hide['instanceId'], $destination),
                 'type' => self::TYPE,
-                'rule' => '421',
+                'rule' => '422',
                 'instanceId' => $hide['instanceId'],
                 'cardId' => $hide['cardId'],
                 'destination' => $destination,
@@ -474,7 +474,7 @@ final readonly class RiftboundTurnActions
         ?ChainItem $pending = null,
         ?PendingOptionalCost $optionalCost = null,
     ): array {
-        $actions = $this->addActions($base, AwaitingKind::Pay->value, '444.2.c', '444.2.c');
+        $actions = $this->addActions($base, AwaitingKind::Pay->value, '445.2.c', '445.2.c');
 
         if ($pending !== null) {
             $actions[] = [
@@ -482,7 +482,7 @@ final readonly class RiftboundTurnActions
                 'type' => AwaitingKind::Pay->value,
                 // La règle du GESTE et non celle de l'attente : c'est la 445.2.a qui autorise à
                 // renoncer, quand la 445.2.c autorise à taper. L'écran affiche la puce.
-                'rule' => '444.2.a',
+                'rule' => '445.2.a',
                 'instanceId' => $pending->sourceInstanceId(),
             ];
         }
@@ -662,7 +662,7 @@ final readonly class RiftboundTurnActions
             }
 
             if ($this->undoable($card)) {
-                $actions[] = $this->cardAction($card, 'ready', '429.2', $type);
+                $actions[] = $this->cardAction($card, 'ready', '430.2', $type);
             }
         }
 
@@ -1099,7 +1099,7 @@ final readonly class RiftboundTurnActions
         if ($destination === null) {
             if ($additionalCost !== null && AdditionalCost::ofForm($additionalCost)?->unitsOnly() === true) {
                 throw new \LogicException(sprintf(
-                    'Rule 805.1: "%s" declares the "%s" additional cost without a Location, which only a Unit can have.',
+                    'Rule 805.1.a: "%s" declares the "%s" additional cost without a Location, which only a Unit can have.',
                     $instanceId,
                     $additionalCost,
                 ));

@@ -1446,7 +1446,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
             return false;
         }
 
-        // 477.2.a / 816.3 (task-185) — `TargetRequirement` `#sans-ce-mot-clef`.
+        // 479.3.a / 816.3 (task-185) — `TargetRequirement` `#sans-ce-mot-clef`.
         if ($requirement->lacksKeyword !== null && $this->keywords->has($board, $instance, $requirement->lacksKeyword)) {
             return false;
         }
@@ -1479,7 +1479,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // 355.9.b / 710 — la Might COURANTE, quand la clause en exige une ({@see
         // \App\Plugin\Riftbound\Game\Play\MightBound} `#pourquoi`). Elle vient après le coût
         // imprimé et avant l'Untargetability, dans l'ordre que cette méthode suit depuis toujours :
-        // du critère le moins cher au plus cher. Celui-ci traverse les couches de la 476 pour UNE
+        // du critère le moins cher au plus cher. Celui-ci traverse les couches de la 478 pour UNE
         // carte ; celui d'en dessous balaie les deux Boards.
         if ($requirement->mightBound !== null
             && !$requirement->admitsMight($this->might->of($board, $instance), $bounded)

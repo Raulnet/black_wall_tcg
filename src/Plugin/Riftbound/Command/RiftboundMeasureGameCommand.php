@@ -366,7 +366,7 @@ final class RiftboundMeasureGameCommand extends Command
 
         return match (true) {
             is_array($state['continuations'] ?? null) && $state['continuations'] !== []
-                => 'une résolution suspendue attend (419.3)',
+                => 'une résolution suspendue attend (420.3)',
             is_array($state['pendingTriggers'] ?? null) && $state['pendingTriggers'] !== []
                 => 'un lot de déclenchements attend son ordre (383.3.d)',
             $chain !== [] && $priority === null
@@ -405,7 +405,7 @@ final class RiftboundMeasureGameCommand extends Command
             }
         }
 
-        // 431.2 — les Burn Out d'une pioche, comptés là où `TurnDraw` les rend : une liste
+        // 432.2 — les Burn Out d'une pioche, comptés là où `TurnDraw` les rend : une liste
         // `burnOuts`, une entrée par recyclage forcé. Un pas de pioche peut en porter plusieurs.
         $burnOuts = is_array($detail['burnOuts'] ?? null) ? $detail['burnOuts'] : [];
         $counts['burnOuts'] += count($burnOuts);
@@ -462,7 +462,7 @@ final class RiftboundMeasureGameCommand extends Command
             ['Cartes jouées' => (string) $counts['plays']],
             ['Taps (add:)' => (string) $counts['taps']],
             ['Choix de cible' => (string) $counts['targets']],
-            ['Choix (422.1.a)' => (string) $counts['choices']],
+            ['Choix (423.1.a)' => (string) $counts['choices']],
             ['Résolutions' => (string) $counts['resolutions']],
             ['Burn Out' => (string) $counts['burnOuts']],
         );

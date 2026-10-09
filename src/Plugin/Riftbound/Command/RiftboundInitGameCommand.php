@@ -259,7 +259,7 @@ final class RiftboundInitGameCommand extends Command
                 ),
             ];
             $rows[] = [
-                '  Battlefield (485.5)',
+                '  Battlefield (487.5)',
                 sprintf(
                     '%s selected, %s removed',
                     $result->selectedBattlefields[$player->index],
@@ -298,7 +298,7 @@ final class RiftboundInitGameCommand extends Command
         }
 
         return sprintf(
-            '%s — set aside %s, drew %s (recycled to the bottom, 416.1)',
+            '%s — set aside %s, drew %s (recycled to the bottom, 417.1)',
             $outcome->policyName,
             implode(', ', $outcome->setAsideCardIds),
             implode(', ', $outcome->drawnCardIds),

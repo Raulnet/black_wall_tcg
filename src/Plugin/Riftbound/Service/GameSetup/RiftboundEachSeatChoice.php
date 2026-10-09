@@ -78,7 +78,7 @@ final readonly class RiftboundEachSeatChoice
         // de la MÊME offre, sans instance — la sortie « je ne prends rien » que `keepAction()` sert
         // déjà à la 437.1.a et au « *you may play one* » d'un lot (`RiftboundChoiceActions` `#keep`).
         if ($step->eachSeatMay) {
-            $actions[] = $this->actions->keepAction($suspended->stepIndex, '411.1');
+            $actions[] = $this->actions->keepAction($suspended->stepIndex, '412.1');
         }
 
         return ['suspended' => $suspended, 'actions' => $actions];

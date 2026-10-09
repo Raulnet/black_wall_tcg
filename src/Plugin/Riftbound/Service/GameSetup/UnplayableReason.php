@@ -205,10 +205,10 @@ enum UnplayableReason: string
         return match ($this) {
             self::NotPlayableFromHand => '351',
             self::CostNotRepresentable => '163.2',
-            self::CostNotPayable, self::AwaitingPayment => '444',
+            self::CostNotPayable, self::AwaitingPayment => '445',
             self::NoLegalTarget, self::AwaitingTarget => '355.8',
             self::NoLegalLocation => '355.2',
-            self::AwaitingChoice => '422.1.a',
+            self::AwaitingChoice => '423.1.a',
             self::NobodyIsAwaited => '303',
             self::AwaitingMulligan => '117',
             self::NotYourSeat => '316.5.b',

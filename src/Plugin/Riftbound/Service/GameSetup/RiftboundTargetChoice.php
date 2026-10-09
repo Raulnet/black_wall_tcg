@@ -1062,10 +1062,10 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         }
 
         throw new TurnRuleViolationException(sprintf(
-            'Rule 402.3: ability #%d of "%s" has no legal target, so it cannot be activated.',
+            'Rule 403.3: ability #%d of "%s" has no legal target, so it cannot be activated.',
             $abilityIndex,
             $cardId,
-        ), '402.3', RefusalCode::NoLegalTarget);
+        ), '403.3', RefusalCode::NoLegalTarget);
     }
 
     /**

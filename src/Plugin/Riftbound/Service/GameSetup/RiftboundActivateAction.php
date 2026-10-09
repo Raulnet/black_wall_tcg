@@ -182,7 +182,7 @@ final readonly class RiftboundActivateAction
         if ($activation->costs->questionCount() > 0) {
             $this->playCard->openActivationCost($board, $item, $activation->costs);
 
-            return $this->outcome($board, $seatIndex, $activation, paid: false, rule: '416.3');
+            return $this->outcome($board, $seatIndex, $activation, paid: false, rule: '417.3');
         }
 
         if (!$activation->coveredByPool()) {
@@ -205,7 +205,7 @@ final readonly class RiftboundActivateAction
             payable: $this->playables->pendingPayable($board, $seatIndex),
         );
 
-        return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '406.2');
+        return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '407.2');
     }
 
     /**
@@ -231,7 +231,7 @@ final readonly class RiftboundActivateAction
             payable: $this->playables->pendingPayable($board, $seatIndex),
         );
 
-        return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '406.2');
+        return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '407.2');
     }
 
     /**

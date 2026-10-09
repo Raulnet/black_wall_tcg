@@ -389,7 +389,7 @@ final class RiftboundGameSetup
         if ($battlefieldCount !== self::BATTLEFIELDS_PROVIDED) {
             throw new GameSetupFailedException(
                 sprintf('"%s" provides %d Battlefields, and a player must provide exactly %d.', $deckName, $battlefieldCount, self::BATTLEFIELDS_PROVIDED),
-                '485.4.a',
+                '487.4.a',
                 $deckName,
             );
         }

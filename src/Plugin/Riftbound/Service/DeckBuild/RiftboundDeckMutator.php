@@ -122,7 +122,7 @@ final readonly class RiftboundDeckMutator
         if ($card->isBanned()) {
             throw new DeckMutationRefusedException(
                 sprintf('"%s" is banned in this format.', (string) $card->getName()),
-                '103.2.e',
+                '103.3.e',
                 $group,
             );
         }
@@ -132,7 +132,7 @@ final readonly class RiftboundDeckMutator
         if (in_array($group, self::SINGLETON_GROUPS, true) && $wanted > 1) {
             throw new DeckMutationRefusedException(
                 sprintf('A deck holds a single %s.', $group),
-                $group === RiftboundGroupResolver::LEGEND ? '103.1' : '103.2.a',
+                $group === RiftboundGroupResolver::LEGEND ? '103.2' : '103.3.a',
                 $group,
             );
         }
@@ -168,7 +168,7 @@ final readonly class RiftboundDeckMutator
                 (string) $card->getName(),
                 implode(' / ', $identity),
             ),
-            '103.1.b',
+            '103.2.b',
             $group,
         );
     }
@@ -184,7 +184,7 @@ final readonly class RiftboundDeckMutator
         if ($legend === null) {
             throw new DeckMutationRefusedException(
                 'Choose a Champion Legend first — the Chosen Champion has to match its tag.',
-                '103.2.a.2',
+                '103.3.a.2',
                 RiftboundGroupResolver::CHAMPION,
             );
         }
@@ -197,7 +197,7 @@ final readonly class RiftboundDeckMutator
                     (string) $card->getName(),
                     (string) $legend->getName(),
                 ),
-                '103.2.a.2',
+                '103.3.a.2',
                 RiftboundGroupResolver::CHAMPION,
             );
         }
@@ -215,7 +215,7 @@ final readonly class RiftboundDeckMutator
             if ($line->getCard()?->getName() === $card->getName() && $line->getQuantity() > 0) {
                 throw new DeckMutationRefusedException(
                     sprintf('"%s" is already one of the deck\'s Battlefields.', (string) $card->getName()),
-                    '103.4.c',
+                    '103.5.c',
                     RiftboundGroupResolver::BATTLEFIELD,
                 );
             }
@@ -251,7 +251,7 @@ final readonly class RiftboundDeckMutator
         if ($total > self::MAX_COPIES) {
             throw new DeckMutationRefusedException(
                 sprintf('At most %d copies of "%s".', self::MAX_COPIES, (string) $card->getName()),
-                '103.2.b',
+                '103.3.b',
                 $group,
             );
         }

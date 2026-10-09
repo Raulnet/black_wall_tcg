@@ -140,7 +140,7 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
                 RiftboundSeatPolicyResolver::PLAN.$name,
                 sprintf('Deck plan — %s', $name),
                 sprintf(
-                    'Le profil « Deck plan » avec la politique de Main Phase « %s » (410.1). '
+                    'Le profil « Deck plan » avec la politique de Main Phase « %s » (411.1). '
                     .'Les dix autres genres d\'attente prennent le défaut : un comportement de '
                     .'mesure fait varier une chose à la fois.',
                     $name,

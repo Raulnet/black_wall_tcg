@@ -291,7 +291,7 @@ final readonly class RiftboundResolutionCost
             $actions[] = [
                 'id' => self::amountActionId($suspended->sourceInstanceId(), $amount),
                 'type' => AwaitingKind::Choice->value,
-                'rule' => '204.3.b',
+                'rule' => '204.3.a',
                 'stepIndex' => $suspended->stepIndex,
             ];
         }
@@ -299,7 +299,7 @@ final readonly class RiftboundResolutionCost
         $actions[] = [
             'id' => self::declineActionId($suspended->sourceInstanceId()),
             'type' => AwaitingKind::Choice->value,
-            'rule' => '444.2',
+            'rule' => '445.2',
             'stepIndex' => $suspended->stepIndex,
         ];
 

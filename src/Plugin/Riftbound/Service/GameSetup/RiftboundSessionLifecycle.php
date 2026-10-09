@@ -88,6 +88,6 @@ final readonly class RiftboundSessionLifecycle implements GameSessionLifecycleIn
             return [];
         }
 
-        return ['Rule 472: no player has met the victory condition in the latest snapshot.'];
+        return ['Rule 474: no player has met the victory condition in the latest snapshot.'];
     }
 }

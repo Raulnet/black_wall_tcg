@@ -759,7 +759,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // Inatteignable : `awaiting()` n'a nommé ce genre qu'en constatant `pendingLocations()`
             // non vide, par le même service. Bruyant plutôt que muet.
             ?? throw new \LogicException(
-                'Rule 449.1: the Destination decision vanished between two reads of the same board.',
+                'Rule 451.1: the Destination decision vanished between two reads of the same board.',
             );
 
         return [
@@ -860,7 +860,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         $detail = $this->playCard->pendingChoiceDetail($board)
             // Inatteignable : `awaiting()` n'a nommé ce genre qu'en constatant `pendingChoices()`
             // non vide, par le même service. Bruyant plutôt que muet.
-            ?? throw new \LogicException('Rule 422.1.a: the discard decision vanished between two reads of the same board.');
+            ?? throw new \LogicException('Rule 423.1.a: the discard decision vanished between two reads of the same board.');
 
         return [
             'stepIndex' => $detail['stepIndex'],

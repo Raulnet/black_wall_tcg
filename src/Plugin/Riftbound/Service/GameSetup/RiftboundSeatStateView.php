@@ -38,8 +38,8 @@ final readonly class RiftboundSeatStateView
     private const WINDOWS = [
         'waives_energy_cost' => '356.1.b.2',
         'grants_repeat' => '820.1.c',
-        'hides_ignoring_costs' => '421.2.a',
-        'prevents_spell_and_ability_damage' => '437',
+        'hides_ignoring_costs' => '422.2.a',
+        'prevents_spell_and_ability_damage' => '438',
     ];
 
     public function __construct(
@@ -146,7 +146,7 @@ final readonly class RiftboundSeatStateView
             $shown[] = [
                 'kind' => $entry['kind'],
                 'seat' => $entry['seat'],
-                'rule' => $entry['kind'] === 'reveal' ? '424.1' : '427',
+                'rule' => $entry['kind'] === 'reveal' ? '425.1' : '428',
                 'cards' => array_map(static fn (array $card): array => [
                     'instanceId' => $card['instanceId'],
                     'cardId' => $card['cardId'],

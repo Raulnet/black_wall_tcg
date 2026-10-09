@@ -234,7 +234,7 @@ final readonly class RiftboundModeChoice
 
         if ($playable === []) {
             throw new \LogicException(sprintf(
-                'Rule 402.3: no mode of ability #%d of "%s" is open, so it should never have been activated.',
+                'Rule 403.3: no mode of ability #%d of "%s" is open, so it should never have been activated.',
                 $ability['index'],
                 $ability['cardId'],
             ));

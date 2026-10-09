@@ -361,8 +361,8 @@ final readonly class RiftboundApplySessionAction
                 // 423.1.a — « *the player who is performing the action* » : une cinquième règle
                 // derrière le même code, exactement ce que `RefusalCode` `#codes` décrit.
                 AwaitingKind::Choice => [
-                    sprintf('Rule 422.1.a: seat %d is resolving this effect, not seat %d.', $awaited, $bySeat),
-                    '422.1.a',
+                    sprintf('Rule 423.1.a: seat %d is resolving this effect, not seat %d.', $awaited, $bySeat),
+                    '423.1.a',
                 ],
                 // 383.3.d — « *the player that controls the Abilities* » : une sixième règle
                 // derrière le même code, exactement ce que `RefusalCode` `#codes` décrit.
