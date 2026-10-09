@@ -130,10 +130,10 @@ final class RiftboundLongFormKeywordsCommand extends Command
 
     /**
      * Les **Game Actions** du règlement, dont la portée de ce relevé s'arrête aux mécaniques
-     * qui impriment un rappel. 407 ouvre la famille, 445 la referme.
+     * qui impriment un rappel. 408 ouvre la famille, 447 la referme.
      */
-    private const ACTIONS_FROM = 407;
-    private const ACTIONS_TO = 445;
+    private const ACTIONS_FROM = 408;
+    private const ACTIONS_TO = 447;
 
     /**
      * Les catégories du `Lexicon` qui décident si deux textes font la **même** chose.

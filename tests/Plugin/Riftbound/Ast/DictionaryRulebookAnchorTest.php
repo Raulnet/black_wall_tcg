@@ -44,17 +44,18 @@ final class DictionaryRulebookAnchorTest extends TestCase
     private const KEYWORDS_TO = 829;
 
     /**
-     * Les Game Actions, `## 408. Game Actions`. La 413 les énumère ; les têtes nommées de cette
-     * plage sont ce que le règlement appelle une action.
+     * Les Game Actions, `408. (^) **Game Actions**`. La 413 les énumère ; les têtes nommées de cette
+     * plage sont ce que le règlement appelle une action. La plage s'arrête à la 445 (`Pay`) : la 446
+     * (`Copy`) est une règle NOUVELLE de la révision 2026-10-09, à accompagner par la task-217.
      */
-    private const ACTIONS_FROM = 408;
-    private const ACTIONS_TO = 444;
+    private const ACTIONS_FROM = 409;
+    private const ACTIONS_TO = 445;
 
     /**
      * Les trois têtes nommées de la plage 409-445 qui ne sont PAS une action exécutable, avec le
      * motif de chacune. Une liste d'exceptions sans motif serait une façon de rendre le test vert.
      *
-     * La clef est déclarée `int|string` parce que PHP retourne `'408'` en `int` : le numéro reste
+     * La clef est déclarée `int|string` parce que PHP retourne `'409'` en `int` : le numéro reste
      * une chaîne partout ailleurs dans ce fichier, et c'est le tableau qui ment, pas le code.
      *
      * @var array<int|string, string>

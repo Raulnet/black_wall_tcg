@@ -498,7 +498,7 @@ final class LayersResolverTest extends TestCase
     public function test_an_effect_refuses_a_negative_magnitude(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageMatches('/477\.3\.c/');
+        $this->expectExceptionMessageMatches('/479\.4\.c/');
 
         new ActiveEffect(null, 'i-x', EffectLayer::Arithmetic, ModifierOperation::Increase, -2, EffectDuration::ThisTurn);
     }
@@ -702,7 +702,7 @@ final class LayersResolverTest extends TestCase
     public function test_an_effect_refuses_a_layer_its_operation_does_not_belong_to(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageMatches('/477/');
+        $this->expectExceptionMessageMatches('/479/');
 
         new ActiveEffect(
             null,
@@ -719,7 +719,7 @@ final class LayersResolverTest extends TestCase
     public function test_an_effect_refuses_a_granted_keyword_without_its_keyword(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageMatches('/477\.2/');
+        $this->expectExceptionMessageMatches('/479\.3/');
 
         new ActiveEffect(null, 'i-x', EffectLayer::Ability, ModifierOperation::GrantKeyword, 1, EffectDuration::ThisTurn);
     }
@@ -733,7 +733,7 @@ final class LayersResolverTest extends TestCase
     public function test_a_granted_keyword_has_no_signed_amount(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageMatches('/477\.2/');
+        $this->expectExceptionMessageMatches('/479\.3/');
 
         (new ActiveEffect(
             null,

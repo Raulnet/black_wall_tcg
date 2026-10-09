@@ -204,7 +204,7 @@ final class TheIdentityOfAFactTest extends KernelTestCase
     public function test_two_ways_of_naming_the_performer_raise(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessageMatches('/411\.1/');
+        $this->expectExceptionMessageMatches('/412\.1/');
 
         new EffectStep(ExecutableEffect::Draw, 1, byPlayerOfEvent: true, byEachSeat: true);
     }
