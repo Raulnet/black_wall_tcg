@@ -130,7 +130,7 @@ final class GameSessionActivateTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 410.1');
+        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 411.1');
         self::assertSame(0, $projection['awaiting']['seat']);
 
         $offered = $this->offeredActivation($client, $sessionId);
@@ -159,23 +159,23 @@ final class GameSessionActivateTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 404 / 337.1');
+        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 405 / 337.1');
         self::assertSame(0, $projection['awaiting']['seat'], 'celui qui l’a déclarée');
-        self::assertTrue($projection['state']['closed'], 'rule 401.1');
-        self::assertCount(1, $projection['chain']['items'], 'rule 401.1 : l’item est là');
+        self::assertTrue($projection['state']['closed'], 'rule 402.1');
+        self::assertCount(1, $projection['chain']['items'], 'rule 402.1 : l’item est là');
 
         $item = $projection['chain']['items'][0];
-        self::assertNull($item['card'], 'rule 401.1 : « *no card to represent it* »');
+        self::assertNull($item['card'], 'rule 402.1 : « *no card to represent it* »');
         self::assertNotNull($item['source'], 'la carte qui la PORTE, elle, est nommée');
         self::assertSame(self::SOURCE, $item['source']['cardId']);
         self::assertSame('battlefield:0', $item['source']['location'], 'elle n’a pas bougé (377.3.a.1)');
-        self::assertSame('pending', $item['status'], 'rule 400 / 329.1');
+        self::assertSame('pending', $item['status'], 'rule 401 / 329.1');
 
         // 404.1.a — le reste-à-payer est celui du texte de la capacité, pas celui de la carte.
         self::assertSame(
             ['energy' => 1, 'power' => ['mind' => 1]],
             $projection['awaiting']['detail'],
-            'rule 404.1 : ce qui reste à payer, et jamais une façon de le payer',
+            'rule 405.1 : ce qui reste à payer, et jamais une façon de le payer',
         );
     }
 
@@ -202,19 +202,19 @@ final class GameSessionActivateTest extends WebTestCase
 
         // 407.4 — la fenêtre s'ouvre, exactement comme pour un sort (359.3.c).
         $projection = $this->projection($client, $sessionId);
-        self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 406.4');
-        self::assertSame('finalized', $projection['chain']['items'][0]['status'], 'rule 406.2');
+        self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 407.4');
+        self::assertSame('finalized', $projection['chain']['items'][0]['status'], 'rule 407.2');
 
         // Les deux sièges passent, puis le moteur résout (407.5).
         $this->act($client, $sessionId, 'chain:pass_priority');
         $this->advanceUntilSettled($client, $sessionId);
 
         $projection = $this->projection($client, $sessionId);
-        self::assertSame([], $projection['chain']['items'], 'rule 406.5 : la Chain est vide');
+        self::assertSame([], $projection['chain']['items'], 'rule 407.5 : la Chain est vide');
         self::assertSame(
             $handBefore + 1,
             count($projection['seats'][0]['hand']),
-            'rule 413 : « Draw 1 » a bien été exécuté',
+            'rule 414 : « Draw 1 » a bien été exécuté',
         );
         self::assertSame(
             0,
@@ -303,13 +303,13 @@ final class GameSessionActivateTest extends WebTestCase
         $last = end($rows);
 
         self::assertNotFalse($last);
-        self::assertSame('discretionary', $last->getKind(), 'rule 410.1 : une action de Main Phase');
+        self::assertSame('discretionary', $last->getKind(), 'rule 411.1 : une action de Main Phase');
         self::assertSame('377', $last->getRule());
 
         $detail = $last->getDetail();
         self::assertSame(self::SOURCE, $detail['cardId']);
         self::assertSame(self::ABILITY, $detail['abilityIndex'], 'LAQUELLE des capacités');
-        self::assertArrayNotHasKey('location', $detail, 'rule 401.1 : aucune carte ne se pose');
+        self::assertArrayNotHasKey('location', $detail, 'rule 402.1 : aucune carte ne se pose');
         self::assertArrayNotHasKey('origin', $detail, 'rule 377.3.a.1 : aucune zone quittée');
     }
 
@@ -335,17 +335,17 @@ final class GameSessionActivateTest extends WebTestCase
         $this->answerTheTarget($client, $sessionId);
 
         $projection = $this->projection($client, $sessionId);
-        self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 406.4');
+        self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 407.4');
 
         $source = $this->cardOnBase($projection, self::EXHAUST_SOURCE);
         self::assertNotNull($source);
-        self::assertTrue($source['exhausted'], 'rule 414.5 : le coût a été payé par la source');
+        self::assertTrue($source['exhausted'], 'rule 415.5 : le coût a été payé par la source');
 
         $this->act($client, $sessionId, 'chain:pass_priority');
         $this->advanceUntilSettled($client, $sessionId);
 
         $projection = $this->projection($client, $sessionId);
-        self::assertSame([], $projection['chain']['items'], 'rule 406.5');
+        self::assertSame([], $projection['chain']['items'], 'rule 407.5');
         self::assertSame(0, $projection['seats'][0]['trashCount'], 'rule 377.3.a.1 : rien n’a bougé');
     }
 
@@ -379,7 +379,7 @@ final class GameSessionActivateTest extends WebTestCase
             'actionId' => $activation,
         ]);
 
-        self::assertSame(422, $response['status'], 'rule 414.4 : la source est épuisée');
+        self::assertSame(422, $response['status'], 'rule 415.4 : la source est épuisée');
         self::assertSame('action_not_offered', $response['body']['error']['code']);
     }
 
@@ -410,7 +410,7 @@ final class GameSessionActivateTest extends WebTestCase
 
         $awaiting = $this->projection($client, $sessionId)['awaiting'];
 
-        self::assertSame(AwaitingKind::Pay->value, $awaiting['kind'], 'rule 404 : 1 Energy manque');
+        self::assertSame(AwaitingKind::Pay->value, $awaiting['kind'], 'rule 405 : 1 Energy manque');
         self::assertSame(
             ['energy', 'power', 'paidWith'],
             array_keys($awaiting['detail']),
@@ -533,8 +533,8 @@ final class GameSessionActivateTest extends WebTestCase
         $this->payWithOneRune($client, $sessionId);
 
         $projection = $this->projection($client, $sessionId);
-        self::assertNull($this->cardOnBase($projection, self::KILLS_ITSELF), 'rule 428.2 : elle a quitté la Base');
-        self::assertSame(1, $projection['seats'][0]['trashCount'], 'rule 428.2 : au Trash');
+        self::assertNull($this->cardOnBase($projection, self::KILLS_ITSELF), 'rule 429.2 : elle a quitté la Base');
+        self::assertSame(1, $projection['seats'][0]['trashCount'], 'rule 429.2 : au Trash');
 
         $this->act($client, $sessionId, 'chain:pass_priority');
         $this->advanceUntilSettled($client, $sessionId);
@@ -542,7 +542,7 @@ final class GameSessionActivateTest extends WebTestCase
         self::assertSame(
             $handBefore + 1,
             count($this->projection($client, $sessionId)['seats'][0]['hand']),
-            'rule 406.5 : « Draw 1 » s’exécute, source morte ou non',
+            'rule 407.5 : « Draw 1 » s’exécute, source morte ou non',
         );
     }
 
@@ -581,7 +581,7 @@ final class GameSessionActivateTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 406.4');
+        self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 407.4');
         self::assertSame(
             'legend_zone:0',
             $projection['chain']['items'][0]['source']['location'],

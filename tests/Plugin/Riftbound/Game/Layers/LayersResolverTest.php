@@ -360,10 +360,10 @@ final class LayersResolverTest extends TestCase
         $unit = $this->unit(self::PLAIN, ZoneId::Battlefield);
 
         $game->addActiveEffect($this->effect($unit, ModifierOperation::Decrease, 5));
-        self::assertSame(0, $this->resolver()->of($game, $unit), '143.2.b — traité comme 0');
+        self::assertSame(0, $this->resolver()->of($game, $unit), '143.2.c — traité comme 0');
 
         $game->addActiveEffect($this->effect($unit, ModifierOperation::Increase, 2));
-        self::assertSame(0, $this->resolver()->of($game, $unit), '143.2.b.1 — la valeur réelle est -3, +2 = -1');
+        self::assertSame(0, $this->resolver()->of($game, $unit), '143.2.c.1 — la valeur réelle est -3, +2 = -1');
     }
 
     /**
@@ -680,7 +680,7 @@ final class LayersResolverTest extends TestCase
         $recording = new RecordingCharacteristics($this->printed());
 
         self::assertSame(12, (new LayersResolver($recording))->of($game, $unit), '2 + (2+3) + 1 + 4');
-        self::assertSame(2, $recording->passes(), '476 — un passage qui calcule, un qui confirme');
+        self::assertSame(2, $recording->passes(), '478 — un passage qui calcule, un qui confirme');
     }
 
     /** Une unité que rien ne modifie sort au PREMIER passage — le point fixe ne coûte rien. */
@@ -1115,7 +1115,7 @@ final class LayersResolverTest extends TestCase
 
         $spy = new RecordingCharacteristics($this->printed());
         self::assertSame(4, (new LayersResolver($spy))->of($game, $unit));
-        self::assertSame(2, $spy->passes(), '476 : la lecture du corpus n’est pas ce que la 476 relance');
+        self::assertSame(2, $spy->passes(), '478 : la lecture du corpus n’est pas ce que la 478 relance');
     }
 
     /**
@@ -1292,7 +1292,7 @@ final class LayersResolverTest extends TestCase
 
         $spy = new RecordingCharacteristics($this->printed());
         self::assertSame(4, (new LayersResolver($spy))->of($game, $ally));
-        self::assertSame(2, $spy->passes(), '476 : le balayage du plateau n’est pas un passage');
+        self::assertSame(2, $spy->passes(), '478 : le balayage du plateau n’est pas un passage');
     }
 
     /**
@@ -1332,7 +1332,7 @@ final class LayersResolverTest extends TestCase
         self::assertSame(3, $this->resolver()->of($game, $neophyte), '3 ne suffit pas');
 
         $this->spell($game, 1);
-        self::assertSame(7, $this->resolver()->of($game, $neophyte), '444.1 : 3 + 1 = 4');
+        self::assertSame(7, $this->resolver()->of($game, $neophyte), '445.1 : 3 + 1 = 4');
 
         $game->advanceToNextTurn();
         self::assertSame(3, $this->resolver()->of($game, $neophyte), '383.1.b : le registre est vidé');
@@ -1736,7 +1736,7 @@ final class LayersResolverTest extends TestCase
         $smith = $this->unit(self::SMITH_PER_GEAR, ZoneId::Base);
         $game->player(0)->base->add($smith);
 
-        self::assertSame(2, $this->resolver()->of($game, $smith), '477.3 — aucun gear, aucun bonus');
+        self::assertSame(2, $this->resolver()->of($game, $smith), '479.4 — aucun gear, aucun bonus');
 
         $gear = new CardInstance('i-gear-0', self::A_GEAR, 0, 0, ZoneId::Base);
         $game->player(0)->base->add($gear);
@@ -1919,7 +1919,7 @@ final class LayersResolverTest extends TestCase
 
         $spy = new RecordingCharacteristics($this->printed());
         self::assertSame(4, (new LayersResolver($spy))->of($game, $mech));
-        self::assertSame(2, $spy->passes(), '476 : lire un tag n’est pas un passage de plus');
+        self::assertSame(2, $spy->passes(), '478 : lire un tag n’est pas un passage de plus');
     }
 
     /**

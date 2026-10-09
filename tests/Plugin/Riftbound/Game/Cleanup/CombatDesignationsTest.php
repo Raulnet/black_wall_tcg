@@ -73,7 +73,7 @@ final class CombatDesignationsTest extends TestCase
         self::assertSame(
             [GameEvent::GainsAttackerDesignation->value => [$unit->instanceId]],
             $this->drain($game),
-            '464.2.c.3',
+            '466.2.c.3',
         );
 
         $this->cleanup()->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
@@ -110,7 +110,7 @@ final class CombatDesignationsTest extends TestCase
         self::assertSame(
             [GameEvent::GainsAttackerDesignation->value => [$late->instanceId]],
             $this->drain($game),
-            '464.2.c.3.a — et la première ne recrie pas',
+            '466.2.c.3.a — et la première ne recrie pas',
         );
     }
 
@@ -227,7 +227,7 @@ final class CombatDesignationsTest extends TestCase
 
         self::assertCount(2, $events, 'les deux unités du Battlefield, et rien de plus');
         foreach ($events as $event) {
-            self::assertNotNull($event->sourceInstanceId, '464.2.c.1 — le joueur ne crie pas');
+            self::assertNotNull($event->sourceInstanceId, '466.2.c.1 — le joueur ne crie pas');
         }
     }
 

@@ -65,11 +65,11 @@ final class CombatProcessTest extends TestCase
 
         $showdown = $game->showdown();
         self::assertNotNull($showdown);
-        self::assertTrue($showdown->isCombat(), 'rule 461');
-        self::assertSame(1, $showdown->attackerIndex(), 'rule 464.2.c.1');
-        self::assertSame(0, $showdown->defenderIndex(), 'rule 464.2.c.2');
+        self::assertTrue($showdown->isCombat(), 'rule 463');
+        self::assertSame(1, $showdown->attackerIndex(), 'rule 466.2.c.1');
+        self::assertSame(0, $showdown->defenderIndex(), 'rule 466.2.c.2');
         // 466.2.c.1.a / 345 — l'Attacker gagne le Focus, et 313.2 lui donne Priority avec.
-        self::assertSame(1, $game->focusIndex(), 'rule 464.2.d');
+        self::assertSame(1, $game->focusIndex(), 'rule 466.2.c.1.a');
         self::assertSame(1, $game->priorityIndex(), 'rule 313.2');
     }
 
@@ -163,11 +163,11 @@ final class CombatProcessTest extends TestCase
         $combat->perform($game, CombatTaskId::Damage);
 
         foreach ($battlefield->unitsOf(0) as $defender) {
-            self::assertSame(1, $defender->damage(), 'rules 465.2.c.3 et 465.2.c.4');
+            self::assertSame(1, $defender->damage(), 'rules 467.2.c.3 et 467.2.c.4');
         }
         // Et en retour : trois défenseurs à 1 Might font 3, l'attaquant à 3 Might les encaisse.
-        self::assertSame(3, $battlefield->unitsOf(1)[0]->damage(), 'rule 465.2.b');
-        self::assertSame(CombatStep::Resolution, $game->showdown()?->step(), 'rule 465.3');
+        self::assertSame(3, $battlefield->unitsOf(1)[0]->damage(), 'rule 467.2.b');
+        self::assertSame(CombatStep::Resolution, $game->showdown()?->step(), 'rule 467.3');
     }
 
     /**
@@ -199,9 +199,9 @@ final class CombatProcessTest extends TestCase
         $combat->passFocus($game, 0);
         $combat->perform($game, CombatTaskId::Damage);
 
-        self::assertSame(0, $battlefield->unitsOf(0)[0]->damage(), 'rule 423.1.b');
-        self::assertSame(1, $attacker->damage(), 'rule 465.2.b : le défenseur frappe normalement');
-        self::assertSame(ZoneId::Battlefield, $attacker->zone(), 'rule 423.1.c : 1 < 3');
+        self::assertSame(0, $battlefield->unitsOf(0)[0]->damage(), 'rule 424.1.b');
+        self::assertSame(1, $attacker->damage(), 'rule 467.2.b : le défenseur frappe normalement');
+        self::assertSame(ZoneId::Battlefield, $attacker->zone(), 'rule 424.1.c : 1 < 3');
     }
 
     /**
@@ -225,7 +225,7 @@ final class CombatProcessTest extends TestCase
         $combat->passFocus($game, 0);
         $combat->perform($game, CombatTaskId::Damage);
 
-        self::assertSame(0, $battlefield->unitsOf(1)[0]->damage(), 'rule 423.1.b');
+        self::assertSame(0, $battlefield->unitsOf(1)[0]->damage(), 'rule 424.1.b');
     }
 
     /**
@@ -261,9 +261,9 @@ final class CombatProcessTest extends TestCase
         $combat->passFocus($game, 0);
         $combat->perform($game, CombatTaskId::Damage);
 
-        self::assertSame(0, $battlefield->unitsOf(0)[0]->damage(), 'rule 465.2.a — rien n’est infligé');
-        self::assertSame(1, $attacker->damage(), 'rule 465.2.b : le défenseur frappe normalement');
-        self::assertSame(ZoneId::Battlefield, $attacker->zone(), 'rule 423.1.c lue pour la 054.1 : 1 < 3');
+        self::assertSame(0, $battlefield->unitsOf(0)[0]->damage(), 'rule 467.2.a — rien n’est infligé');
+        self::assertSame(1, $attacker->damage(), 'rule 467.2.b : le défenseur frappe normalement');
+        self::assertSame(ZoneId::Battlefield, $attacker->zone(), 'rule 424.1.c lue pour la 054.1 : 1 < 3');
     }
 
     /**
@@ -355,10 +355,10 @@ final class CombatProcessTest extends TestCase
 
         $this->runCombat($game, $combat);
 
-        self::assertSame(1, $game->battlefieldAt(0)->controllerIndex(), 'rule 466.5');
-        self::assertSame(1, $game->player(1)->points(), 'rules 466.5.d et 469.1');
-        self::assertFalse($game->battlefieldAt(0)->isContested(), 'rule 466.5.a');
-        self::assertNull($game->showdown(), 'rule 466.7');
+        self::assertSame(1, $game->battlefieldAt(0)->controllerIndex(), 'rule 468.5');
+        self::assertSame(1, $game->player(1)->points(), 'rules 468.5.d et 471.1');
+        self::assertFalse($game->battlefieldAt(0)->isContested(), 'rule 468.5.a');
+        self::assertNull($game->showdown(), 'rule 468.7');
         self::assertSame(TurnState::NeutralOpen, $game->turnState());
     }
 
@@ -383,7 +383,7 @@ final class CombatProcessTest extends TestCase
         $game->battlefieldAt(0)->setController(1);
         $this->runCombat($game, $combat);
 
-        self::assertSame(1, $game->player(1)->points(), 'rule 470');
+        self::assertSame(1, $game->player(1)->points(), 'rule 472');
     }
 
     /**
@@ -402,8 +402,8 @@ final class CombatProcessTest extends TestCase
         $game->battlefieldAt(0)->units->add($this->unit(0, 'weak', 5));
         (new ScoreHolds())->forTurnPlayer($game);
 
-        self::assertSame(1, $game->player(0)->points(), 'rule 469.2');
-        self::assertTrue($game->hasScoredThisTurn(0), 'rule 470 — l’ardoise porte le Hold');
+        self::assertSame(1, $game->player(0)->points(), 'rule 471.2');
+        self::assertTrue($game->hasScoredThisTurn(0), 'rule 472 — l’ardoise porte le Hold');
 
         // Le siège 1 le prend, puis le siège 0 le reprend — dans le même tour.
         $game->battlefieldAt(0)->units->remove('p0:weak:5');
@@ -416,7 +416,7 @@ final class CombatProcessTest extends TestCase
         $combat->perform($game, CombatTaskId::Close);
 
         self::assertSame(1, $game->battlefieldAt(0)->controllerIndex(), 'le contrôle a bien changé');
-        self::assertSame(0, $game->player(1)->points(), 'rule 470 — mais plus aucun point ici');
+        self::assertSame(0, $game->player(1)->points(), 'rule 472 — mais plus aucun point ici');
     }
 
     /**
@@ -431,7 +431,7 @@ final class CombatProcessTest extends TestCase
 
         $game->advanceToNextTurn();
 
-        self::assertFalse($game->hasScoredThisTurn(0), 'rule 470 — « per turn »');
+        self::assertFalse($game->hasScoredThisTurn(0), 'rule 472 — « per turn »');
     }
 
     /**
@@ -489,10 +489,10 @@ final class CombatProcessTest extends TestCase
         $combat = $this->combat();
         $this->runCombat($game, $combat);
 
-        self::assertTrue($game->player(1)->base->contains($attacker->instanceId), 'rule 466.1.a.2');
-        self::assertSame(0, $game->battlefieldAt(0)->controllerIndex(), 'rule 466.3.d — No Result');
+        self::assertTrue($game->player(1)->base->contains($attacker->instanceId), 'rule 468.1.a.2');
+        self::assertSame(0, $game->battlefieldAt(0)->controllerIndex(), 'rule 468.3.d — No Result');
         self::assertSame(0, $game->player(1)->points());
-        self::assertSame(0, $game->battlefieldAt(0)->unitsOf(0)[0]->damage(), 'rule 466.1.a.1');
+        self::assertSame(0, $game->battlefieldAt(0)->unitsOf(0)[0]->damage(), 'rule 468.1.a.1');
     }
 
     /**
@@ -517,8 +517,8 @@ final class CombatProcessTest extends TestCase
 
         foreach ($game->allZones() as $zone) {
             foreach ($zone->cards() as $card) {
-                self::assertNotContains(Showdown::ATTACKER, $card->statusMarkers(), 'rule 466.7.a');
-                self::assertNotContains(Showdown::DEFENDER, $card->statusMarkers(), 'rule 466.7.a');
+                self::assertNotContains(Showdown::ATTACKER, $card->statusMarkers(), 'rule 468.7.a');
+                self::assertNotContains(Showdown::DEFENDER, $card->statusMarkers(), 'rule 468.7.a');
             }
         }
     }
@@ -544,8 +544,8 @@ final class CombatProcessTest extends TestCase
         $this->combat()->perform($game, CombatTaskId::Open);
 
         $battlefield = $game->battlefieldAt(0);
-        self::assertContains(Showdown::ATTACKER, $battlefield->unitsOf(1)[0]->statusMarkers(), 'rule 464.2.c.3');
-        self::assertContains(Showdown::DEFENDER, $battlefield->unitsOf(0)[0]->statusMarkers(), 'rule 464.2.c.3');
+        self::assertContains(Showdown::ATTACKER, $battlefield->unitsOf(1)[0]->statusMarkers(), 'rule 466.2.c.3');
+        self::assertContains(Showdown::DEFENDER, $battlefield->unitsOf(0)[0]->statusMarkers(), 'rule 466.2.c.3');
     }
 
     /**
@@ -584,8 +584,8 @@ final class CombatProcessTest extends TestCase
         self::assertSame([1, 4], array_map(
             static fn ($unit): int => $unit->damage(),
             $battlefield->unitsOf(0),
-        ), 'rule 465.2.a — 3 imprimés + 2 d’Assault');
-        self::assertSame(4, $battlefield->unitsOf(1)[0]->damage(), 'rule 465.2.b — 1 + 3 en retour');
+        ), 'rule 467.2.a — 3 imprimés + 2 d’Assault');
+        self::assertSame(4, $battlefield->unitsOf(1)[0]->damage(), 'rule 467.2.b — 1 + 3 en retour');
 
         $combat->perform($game, CombatTaskId::Resolve);
 
@@ -641,7 +641,7 @@ final class CombatProcessTest extends TestCase
                 'combat_ended',
             ],
             $order,
-            'règles 464.1, 464.2.c.3, 466.1, 466.3, 466.5.d puis 466.7 — l’ordre des FAITS',
+            'règles 466.1, 466.2.c.3, 468.1, 468.3, 468.5.d puis 468.7 — l’ordre des FAITS',
         );
     }
 
@@ -663,8 +663,8 @@ final class CombatProcessTest extends TestCase
         $conquered = $this->onlyEvent($game, GameEvent::Conquered);
 
         self::assertSame(1, $conquered->seatIndex, 'le vainqueur');
-        self::assertSame('bf:0', $conquered->sourceInstanceId, 'la localité, 469.1');
-        self::assertSame([$survivor->instanceId], $conquered->participantInstanceIds, 'règle 466.3.c');
+        self::assertSame('bf:0', $conquered->sourceInstanceId, 'la localité, 471.1');
+        self::assertSame([$survivor->instanceId], $conquered->participantInstanceIds, 'règle 468.3.c');
         self::assertTrue($conquered->concerns('bf:0'), '« here »');
         self::assertTrue($conquered->concerns($survivor->instanceId), '« me »');
         self::assertFalse($conquered->concerns('p0:weak:0'), 'le camp qui a perdu n’en hérite pas');
@@ -691,8 +691,8 @@ final class CombatProcessTest extends TestCase
         $game->battlefieldAt(0)->setController(1);
         $this->runCombat($game, $combat);
 
-        self::assertSame(1, $game->player(1)->points(), 'règle 470');
-        self::assertSame([], $this->eventsOf($game, GameEvent::Conquered), 'règle 469.1 — aucun Conquer');
+        self::assertSame(1, $game->player(1)->points(), 'règle 472');
+        self::assertSame([], $this->eventsOf($game, GameEvent::Conquered), 'règle 471.1 — aucun Conquer');
     }
 
     /**
@@ -712,7 +712,7 @@ final class CombatProcessTest extends TestCase
 
         $this->runCombat($game, $this->combat());
 
-        self::assertSame($game->victoryScore - 1, $game->player(1)->points(), 'règle 471.1.b');
+        self::assertSame($game->victoryScore - 1, $game->player(1)->points(), 'règle 473.1.b');
         self::assertSame(1, $game->battlefieldAt(0)->controllerIndex(), 'le contrôle EST établi');
         self::assertSame('bf:0', $this->onlyEvent($game, GameEvent::Conquered)->sourceInstanceId);
     }
@@ -734,7 +734,7 @@ final class CombatProcessTest extends TestCase
 
         $this->runCombat($game, $this->combat());
 
-        self::assertSame([], $this->eventsOf($game, GameEvent::CombatWon), 'règle 466.3.d');
+        self::assertSame([], $this->eventsOf($game, GameEvent::CombatWon), 'règle 468.3.d');
         self::assertSame([], $this->eventsOf($game, GameEvent::Conquered), 'rien n’a été conquis');
     }
 
@@ -793,8 +793,8 @@ final class CombatProcessTest extends TestCase
 
         $facts = $this->onlyEvent($game, GameEvent::Conquered)->facts;
 
-        self::assertSame(2, $facts->count(EventFact::ExcessDamage), '465.2.c.4 : 3 assignés pour 1 létal');
-        self::assertTrue($facts->flag(EventFact::AfterAttack), '464.2.c : c’est l’attaquant qui a pris le lieu');
+        self::assertSame(2, $facts->count(EventFact::ExcessDamage), '467.2.c.4 : 3 assignés pour 1 létal');
+        self::assertTrue($facts->flag(EventFact::AfterAttack), '466.2.c : c’est l’attaquant qui a pris le lieu');
         self::assertFalse(
             $facts->flag(EventFact::OpenBattlefield),
             '170.11.c : un Combat prouve que le lieu était OCCUPÉ',
@@ -832,7 +832,7 @@ final class CombatProcessTest extends TestCase
         self::assertFalse($facts->has(EventFact::AfterAttack), 'aucune désignation : la question ne se pose pas');
         self::assertFalse(
             $facts->has(EventFact::ExcessDamage),
-            '465.1 : aucun Damage Step, donc personne n’a assigné — et « rien assigné » n’est pas « zéro excédent »',
+            '467.1 : aucun Damage Step, donc personne n’a assigné — et « rien assigné » n’est pas « zéro excédent »',
         );
     }
 

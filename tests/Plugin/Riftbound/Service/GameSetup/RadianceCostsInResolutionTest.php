@@ -41,8 +41,8 @@ final class RadianceCostsInResolutionTest extends KernelTestCase
         $effect = $this->compiler()->compileAbility(self::INNOVATOR, 1, choices: ['mode:0' => 1])->effect;
         self::assertNotNull($effect);
         $gate = $effect->steps[0]->effect;
-        self::assertInstanceOf(CostGatedInstruction::class, $gate, 'rule 204.3.b : « Pay [Chaos] to draw 1 »');
-        self::assertFalse($gate->mandatory, 'rule 444.2 : « that player MAY remove that resource »');
+        self::assertInstanceOf(CostGatedInstruction::class, $gate, 'rule 204.3.a : « Pay [Chaos] to draw 1 »');
+        self::assertFalse($gate->mandatory, 'rule 445.2 : « that player MAY remove that resource »');
         self::assertNotNull($gate->cost);
         self::assertSame(1, $gate->cost->resources->power, 'un [Chaos]');
         self::assertSame('chaos', $gate->cost->resources->powerDomain());

@@ -139,8 +139,8 @@ final class WeaponmasterEquipTest extends TestCase
         // le paie pas (`WeaponmasterEquip` écarte tout `questionCount() > 0`).
         self::assertSame(39, $readable, '821.1.c.2 — les coûts que ce moteur sait lire');
         self::assertSame(0, $nonStandard, '357.2 — aucun coût non standard ne survit à la lecture');
-        self::assertSame(1, $recycling, '416.6 — `Last Rites`, lisible mais impayable par la 821');
-        self::assertSame(1, $killing, '428.1.a — `Blade of the Ruined King`, lisible mais impayable par la 821');
+        self::assertSame(1, $recycling, '417.6 — `Last Rites`, lisible mais impayable par la 821');
+        self::assertSame(1, $killing, '429.1.a — `Blade of the Ruined King`, lisible mais impayable par la 821');
     }
 
     /**

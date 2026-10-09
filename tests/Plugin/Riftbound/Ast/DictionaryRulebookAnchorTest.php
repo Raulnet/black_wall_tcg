@@ -62,15 +62,15 @@ final class DictionaryRulebookAnchorTest extends TestCase
     private const NOT_AN_EXECUTED_ACTION = [
         // Le titre de la famille, pas un de ses membres : la 409 ouvre la section que la 413
         // énumère.
-        '408' => 'le titre de la famille des Game Actions',
+        '409' => 'le titre de la famille des Game Actions',
         // « *Responsibility* » dit QUI accomplit une action, jamais laquelle. Il n'y a rien à
         // exécuter, donc rien à faire entrer dans un dictionnaire d'effets.
-        '411' => 'qui accomplit une action, pas une action',
+        '412' => 'qui accomplit une action, pas une action',
         // Payer est une ÉTAPE du Process of Play (l'étape 4 de la 357), pas une instruction qu'un
         // texte de carte demande. `AwaitingKind::Pay` la porte côté moteur ; aucun `effectId` ne
         // peut la produire, et lui en donner un ferait croire qu'une carte peut « payer » quelque
         // chose à la résolution.
-        '444' => 'une étape du Process of Play, jamais une instruction de carte',
+        '445' => 'une étape du Process of Play, jamais une instruction de carte',
     ];
 
     /**
@@ -228,7 +228,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
         }
 
         $actions = self::namedBetween(self::ACTIONS_FROM, self::ACTIONS_TO);
-        self::assertCount(34, $actions, 'La plage 408-444 nomme 34 têtes.');
+        self::assertCount(34, $actions, 'La plage 409-445 nomme 34 têtes.');
 
         foreach ($actions as $number => $name) {
             if (isset(self::NOT_AN_EXECUTED_ACTION[$number])) {

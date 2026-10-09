@@ -59,7 +59,7 @@ final class RiftboundPaymentTapTest extends KernelTestCase
         $board = $this->board();
         $tap = $this->tapFor($board);
 
-        self::assertNotNull($tap, 'rule 444.2.c : le pool est vide, il faut bien taper quelque chose');
+        self::assertNotNull($tap, 'rule 445.2.c : le pool est vide, il faut bien taper quelque chose');
         self::assertStringStartsWith('add:exhaust:', $tap, 'rule 164.2.a avant 164.2.b');
     }
 
@@ -98,7 +98,7 @@ final class RiftboundPaymentTapTest extends KernelTestCase
         $board->player(0)->setEnergy(2);
         $board->player(0)->addPower('mind', 3);
 
-        self::assertNull($this->tapFor($board), 'rule 444.1 : tout est déjà dans le Rune Pool');
+        self::assertNull($this->tapFor($board), 'rule 445.1 : tout est déjà dans le Rune Pool');
     }
 
     /**

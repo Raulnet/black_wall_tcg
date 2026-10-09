@@ -341,7 +341,7 @@ final class RiftboundUseRestrictionTest extends TestCase
         $empowered = $this->unit();
         $empowered->empower();
 
-        self::assertTrue(ActivationRestriction::NotEmpowered->satisfiedBy($this->emptyBoard(), $fresh), 'rule 441.1.a');
+        self::assertTrue(ActivationRestriction::NotEmpowered->satisfiedBy($this->emptyBoard(), $fresh), 'rule 442.1.a');
         self::assertFalse(ActivationRestriction::NotEmpowered->satisfiedBy($this->emptyBoard(), $empowered), 'rule 827.1.c.1');
         // La règle est rendue par l'enum, le CODE ne l'est pas (`#le-code-est-au-site`) : le
         // recensement des refus n'en reconnaît qu'un littéral, donc le `match` vit au `throw`.

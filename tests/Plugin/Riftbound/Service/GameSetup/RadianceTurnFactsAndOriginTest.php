@@ -99,7 +99,7 @@ final class RadianceTurnFactsAndOriginTest extends KernelTestCase
         self::assertNotNull($effect);
         $requirement = $effect->steps[0]->requirement;
         self::assertInstanceOf(TargetRequirement::class, $requirement);
-        self::assertTrue($requirement->movedThisTurn, 'rule 420.1 : « that moved this turn »');
+        self::assertTrue($requirement->movedThisTurn, 'rule 421.1 : « that moved this turn »');
         self::assertSame(TargetController::Enemy, $requirement->controller);
 
         $board = $this->board();
@@ -144,7 +144,7 @@ final class RadianceTurnFactsAndOriginTest extends KernelTestCase
         $this->skipWithoutArtifacts();
 
         $compilation = $this->compiler()->compileAbility(self::SHRINE, 0);
-        self::assertNotNull($compilation->baseCost, 'rule 204.3.a : « exhaust me to » en tête est le coût de base');
+        self::assertNotNull($compilation->baseCost, 'rule 204.1.c : « exhaust me to » en tête est le coût de base');
         self::assertSame(ExecutableEffect::Exhaust, $compilation->baseCost->steps[0]->effect);
 
         $board = $this->board();
@@ -172,7 +172,7 @@ final class RadianceTurnFactsAndOriginTest extends KernelTestCase
         }
         self::assertCount(1, $this->detector()->detect($board));
         $this->finalize($board);
-        self::assertTrue($board->chainIsEmpty(), 'rule 414.1.c : déjà épuisée, elle ne paie rien — la capacité est retirée');
+        self::assertTrue($board->chainIsEmpty(), 'rule 415.1.c : déjà épuisée, elle ne paie rien — la capacité est retirée');
     }
 
     public function test_the_wage_plays_three_ready_gold_from_face_down_on_its_turn_and_one_exhausted_otherwise(): void

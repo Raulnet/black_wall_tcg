@@ -52,9 +52,9 @@ final class RecycleAndDrawShoutTest extends TestCase
 
         $shouted = $this->shouts($game, GameEvent::Recycle);
 
-        self::assertCount(1, $shouted, 'rule 416.1 : UNE action qui déplace X cartes');
+        self::assertCount(1, $shouted, 'rule 417.1 : UNE action qui déplace X cartes');
         self::assertNull($shouted[0]->sourceInstanceId, 'la forme du Burn : aucune source');
-        self::assertSame(0, $shouted[0]->seatIndex, 'rule 416.1.c : le propriétaire');
+        self::assertSame(0, $shouted[0]->seatIndex, 'rule 417.1.c : le propriétaire');
         // 417.5 les remet dans un ORDRE ALÉATOIRE, donc le cri porte l'ensemble et pas une suite.
         self::assertEqualsCanonicalizing(
             ['p0:a', 'p0:b', 'p0:c'],
@@ -90,7 +90,7 @@ final class RecycleAndDrawShoutTest extends TestCase
 
         $shouted = $this->shouts($game, GameEvent::Draw);
 
-        self::assertCount(3, $shouted, 'rule 413.1 : « a single card »');
+        self::assertCount(3, $shouted, 'rule 414.1 : « a single card »');
         self::assertSame(
             [['p0:3'], ['p0:2'], ['p0:1']],
             array_map(static fn (EmittedEvent $f): array => $f->participantInstanceIds, $shouted),
@@ -159,7 +159,7 @@ final class RecycleAndDrawShoutTest extends TestCase
 
         $shouted = $this->shouts($game, GameEvent::Recycle);
 
-        self::assertCount(1, $shouted, 'rule 431.2.b : un acte pour tout le Trash');
+        self::assertCount(1, $shouted, 'rule 432.2.b : un acte pour tout le Trash');
         self::assertCount(3, $shouted[0]->participantInstanceIds);
     }
 

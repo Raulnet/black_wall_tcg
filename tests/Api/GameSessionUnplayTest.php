@@ -91,7 +91,7 @@ final class GameSessionUnplayTest extends WebTestCase
         $this->act($client, $sessionId, 'play:p0:'.self::UNIT.':0:base');
 
         $projection = $this->projection($client, $sessionId);
-        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 444');
+        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 445');
         self::assertSame(0, $projection['awaiting']['seat'], 'rule 337.1 : le contrôleur de l’item');
         self::assertArrayNotHasKey('legalActions', $projection, 'sous-tranche 5.5 : rien n’est énuméré');
 
@@ -127,7 +127,7 @@ final class GameSessionUnplayTest extends WebTestCase
         self::assertSame(
             AwaitingKind::Discretionary->value,
             $projection['awaiting']['kind'],
-            'rule 410.1 : la Main Phase est rendue',
+            'rule 411.1 : la Main Phase est rendue',
         );
         self::assertFalse($projection['state']['closed'], 'rule 310.1 : la Chain n’existe plus');
         self::assertSame([], $projection['chain']['items'], 'rule 330');
@@ -139,8 +139,8 @@ final class GameSessionUnplayTest extends WebTestCase
         );
 
         $rune = $this->runeNamed($projection['seats'][0], $this->runeInstances()[0]);
-        self::assertFalse($rune['exhausted'], 'rule 415.1 : la rune est de nouveau prête');
-        self::assertSame(0, $projection['seats'][0]['energy'], 'rule 429.1 : son Energy repart avec elle');
+        self::assertFalse($rune['exhausted'], 'rule 416.1 : la rune est de nouveau prête');
+        self::assertSame(0, $projection['seats'][0]['energy'], 'rule 430.1 : son Energy repart avec elle');
     }
 
     /**
@@ -163,19 +163,19 @@ final class GameSessionUnplayTest extends WebTestCase
         $journal = $this->journal($client, $sessionId);
         $last = $journal[count($journal) - 1];
 
-        self::assertSame(AwaitingKind::Pay->value, $last['kind'], 'rule 444 : l’attente à laquelle il répond');
-        self::assertSame('444.2.a', $last['rule'], 'la règle du GESTE');
+        self::assertSame(AwaitingKind::Pay->value, $last['kind'], 'rule 445 : l’attente à laquelle il répond');
+        self::assertSame('445.2.a', $last['rule'], 'la règle du GESTE');
         self::assertSame('unplay:p0:'.self::UNIT.':0', $last['actionId']);
         self::assertNull($last['decidedBy'], 'un humain a répondu lui-même');
 
         self::assertContains(
             'add:exhaust:'.$this->runeInstances()[1],
             array_column($last['alternatives'], 'id'),
-            'rule 444.2.c : il pouvait encore taper',
+            'rule 445.2.c : il pouvait encore taper',
         );
 
         self::assertSame(self::UNIT, $last['detail']['cardId']);
-        self::assertSame('hand', $last['detail']['origin'], 'rule 419.1.a : où elle est revenue');
+        self::assertSame('hand', $last['detail']['origin'], 'rule 420.1.a : où elle est revenue');
         self::assertSame([$this->runeInstances()[0]], $last['detail']['returned']['readied']);
         self::assertSame([], $last['detail']['returned']['takenBack']);
         self::assertSame([], $last['detail']['undone'], 'rien n’était posé au-dessus');

@@ -131,7 +131,7 @@ final class KrakenHunterUnforgivenAndNineTailedFoxTest extends KernelTestCase
         $this->action()->chooseLocation($board, 0, $locations[1]['id']);
         $this->action()->resumeResolution($board);
 
-        self::assertNotNull($board->battlefieldAt(1)->units->find('p0:home'), 'rule 420.1');
+        self::assertNotNull($board->battlefieldAt(1)->units->find('p0:home'), 'rule 421.1');
     }
 
     public function test_nine_tailed_fox_compiles_its_attack_trigger_on_a_controlled_battlefield(): void

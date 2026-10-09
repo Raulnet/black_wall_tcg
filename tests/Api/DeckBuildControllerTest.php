@@ -130,7 +130,7 @@ final class DeckBuildControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame('REFUSED', $refusal['error']['code']);
-        self::assertSame('103.2.b', $refusal['error']['rule']);
+        self::assertSame('103.3.b', $refusal['error']['rule']);
         self::assertStringContainsString('3 copies', $refusal['error']['message']);
     }
 
@@ -260,7 +260,7 @@ final class DeckBuildControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $body['data']['report']['errors'], 'Only the over-limit line fails.');
-        self::assertStringContainsString('103.2.b', $body['data']['report']['errors'][0]['reason']);
+        self::assertStringContainsString('103.3.b', $body['data']['report']['errors'][0]['reason']);
         self::assertSame(4, $this->groupCount(['data' => $body['data']['deck']], 'rune'));
     }
 

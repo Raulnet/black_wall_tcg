@@ -59,8 +59,8 @@ final class MysticReversalNewChoicesTest extends KernelTestCase
         $this->action()->resolve($board);
 
         $blast = $board->chain()->items()[0];
-        self::assertSame(0, $blast->controllerIndex, 'rule 191.2 : le sort change de contrôleur');
-        self::assertSame(1, $blast->playedByIndex(), 'rule 419.4.a : il reste joué par le siège 1');
+        self::assertSame(0, $blast->controllerIndex, 'rule 191.3 : le sort change de contrôleur');
+        self::assertSame(1, $blast->playedByIndex(), 'rule 420.4.a : il reste joué par le siège 1');
         self::assertSame(SuspensionStage::NewChoices, $board->suspendedResolution()?->stage);
 
         $ids = array_column($this->action()->pendingTargets($board), 'id');
@@ -74,7 +74,7 @@ final class MysticReversalNewChoicesTest extends KernelTestCase
 
         $this->action()->resolve($board);
 
-        self::assertTrue($board->player(1)->trash->contains('p1:theirs'), 'rule 428 : la nouvelle cible');
+        self::assertTrue($board->player(1)->trash->contains('p1:theirs'), 'rule 429 : la nouvelle cible');
         self::assertSame('battlefield:0', $board->locationOf('p0:mine'));
         self::assertTrue($board->player(1)->trash->contains('p1:blast'), 'rule 359.3.d : au Trash de son PROPRIÉTAIRE');
     }

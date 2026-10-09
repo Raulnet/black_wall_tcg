@@ -79,7 +79,7 @@ final class BoardgameSerializationTest extends TestCase
 
         self::assertSame(1, $rebuilt->battlefields()[0]->controllerIndex());
         self::assertTrue($rebuilt->battlefields()[0]->isContested());
-        self::assertSame(0, $rebuilt->battlefields()[0]->contestedBy(), 'rule 464.2.c.1');
+        self::assertSame(0, $rebuilt->battlefields()[0]->contestedBy(), 'rule 466.2.c.1');
         self::assertNull($rebuilt->battlefields()[1]->controllerIndex());
     }
 
@@ -101,12 +101,12 @@ final class BoardgameSerializationTest extends TestCase
         $showdown = $rebuilt->showdown();
         self::assertNotNull($showdown, 'rule 341');
         self::assertSame(0, $showdown->battlefieldIndex);
-        self::assertSame(CombatStep::Damage, $showdown->step(), 'rule 463');
-        self::assertSame(1, $showdown->attackerIndex(), 'rule 464.2.c.1');
-        self::assertSame(0, $showdown->defenderIndex(), 'rule 464.2.c.2');
+        self::assertSame(CombatStep::Damage, $showdown->step(), 'rule 465');
+        self::assertSame(1, $showdown->attackerIndex(), 'rule 466.2.c.1');
+        self::assertSame(0, $showdown->defenderIndex(), 'rule 466.2.c.2');
         self::assertSame(1, $showdown->consecutivePasses(), 'rule 347.2.a');
 
-        self::assertTrue($rebuilt->hasScoredThisTurn(1), 'rule 470');
+        self::assertTrue($rebuilt->hasScoredThisTurn(1), 'rule 472');
         self::assertFalse($rebuilt->hasScoredThisTurn(0));
 
         // 310.4 — et l'état du tour s'en dérive : un Combat en cours plus une Chain non vide.
@@ -293,9 +293,9 @@ final class BoardgameSerializationTest extends TestCase
 
         self::assertNotNull($suspended);
         self::assertSame('i-spell', $suspended->instanceId);
-        self::assertSame(1, $suspended->seatIndex, 'rule 422.1.a: the player performing the action');
+        self::assertSame(1, $suspended->seatIndex, 'rule 423.1.a: the player performing the action');
         self::assertSame(2, $suspended->stepIndex, 'the rank the resolution stopped at');
-        self::assertSame(3, $suspended->remaining, 'rule 422.5: how many designations are still due');
+        self::assertSame(3, $suspended->remaining, 'rule 423.5: how many designations are still due');
         self::assertFalse($suspended->isAnswered());
     }
 
@@ -421,7 +421,7 @@ final class BoardgameSerializationTest extends TestCase
         self::assertSame(ModifierOperation::Increase, $effects[0]->operation);
         self::assertSame(2, $effects[0]->amount);
         self::assertSame(EffectDuration::ThisTurn, $effects[0]->duration);
-        self::assertNull($effects[0]->keyword, '477.3 — un effet arithmétique n’accorde aucun mot-clef');
+        self::assertNull($effects[0]->keyword, '479.4 — un effet arithmétique n’accorde aucun mot-clef');
 
         // 482.3 — the second one is still second, and a source may legitimately be absent.
         self::assertNull($effects[1]->sourceInstanceId);
@@ -869,7 +869,7 @@ final class BoardgameSerializationTest extends TestCase
         $items = $rebuilt->chain()->items();
         $last = $items[count($items) - 1];
 
-        self::assertTrue($last->awaitsController, 'rule 401.1 : un joueur l’a déclarée');
+        self::assertTrue($last->awaitsController, 'rule 402.1 : un joueur l’a déclarée');
         self::assertTrue($last->awaitsItsController(), 'rule 337.1 : il la paie');
 
         // Et les items déjà là — des cartes et une capacité déclenchée — n'ont pas changé de sens.
@@ -1162,7 +1162,7 @@ final class BoardgameSerializationTest extends TestCase
 
         self::assertNotNull($item);
         self::assertSame(AlternatePlayCost::Flow, $item->alternateCost, 'rule 829.1.c.1');
-        self::assertSame(ZoneId::Trash, $item->origin, 'rule 419.1.a — les deux, et pas l’un pour l’autre');
+        self::assertSame(ZoneId::Trash, $item->origin, 'rule 420.1.a — les deux, et pas l’un pour l’autre');
     }
 
     /**

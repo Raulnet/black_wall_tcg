@@ -58,7 +58,7 @@ final class LinkedObjectReadsTest extends KernelTestCase
         self::assertInstanceOf(ConditionalInstruction::class, $conditional);
         self::assertInstanceOf(BoundObjectHasLethalDamage::class, $conditional->condition);
         self::assertSame(0, $conditional->subjectStep, 'rule 359.3.e.14');
-        self::assertSame('323.5', $conditional->condition->rule());
+        self::assertSame('323.4', $conditional->condition->rule());
     }
 
     /** **323.4 lue à l'exécution** : 3 dégâts sur 3 Might tuent, donc la carte pioche. */
@@ -70,7 +70,7 @@ final class LinkedObjectReadsTest extends KernelTestCase
         $this->playAndResolve($board);
 
         self::assertCount(1, $board->player(0)->hand->cards(), 'rule 359.3.e.14 : la pioche a eu lieu');
-        self::assertSame(0, $board->player(0)->mainDeck->count(), 'rule 413');
+        self::assertSame(0, $board->player(0)->mainDeck->count(), 'rule 414');
     }
 
     /** **Et non létal, rien** : 3 dégâts sur 10 Might ne tuent pas, la branche est ignorée. */
@@ -81,7 +81,7 @@ final class LinkedObjectReadsTest extends KernelTestCase
         $board = $this->boardWith(self::DISINTEGRATE, self::TEN_MIGHT, energy: 4, power: 0);
         $this->playAndResolve($board);
 
-        self::assertSame(3, $board->findCard('p1:target')?->damage(), 'rule 417');
+        self::assertSame(3, $board->findCard('p1:target')?->damage(), 'rule 418');
         self::assertCount(0, $board->player(0)->hand->cards(), 'rule 359.3.e : la condition est fausse');
         self::assertSame(1, $board->player(0)->mainDeck->count());
     }
@@ -111,11 +111,11 @@ final class LinkedObjectReadsTest extends KernelTestCase
 
         $this->playAndResolve($board);
 
-        self::assertNotNull($board->suspendedResolution(), 'rule 422.1.a : la défausse demande');
+        self::assertNotNull($board->suspendedResolution(), 'rule 423.1.a : la défausse demande');
         $this->action()->chooseDiscard($board, 0, 'choice:0:p0:spare');
         $this->action()->resumeResolution($board);
 
-        self::assertTrue($board->player(0)->trash->contains('p0:spare'), 'rule 422.1');
+        self::assertTrue($board->player(0)->trash->contains('p0:spare'), 'rule 423.1');
         self::assertTrue(
             $board->turnLedger()->seatDid(\App\Plugin\Riftbound\Game\Trigger\GameEvent::CardDiscarded, 0),
             '⚖️ n°2 — la défausse d’instruction est au registre, comme celle d’un coût',
@@ -131,7 +131,7 @@ final class LinkedObjectReadsTest extends KernelTestCase
         $board = $this->boardWith(self::GET_EXCITED, self::TEN_MIGHT, energy: 2, power: 1);
         $this->playAndResolve($board);
 
-        self::assertNull($board->suspendedResolution(), 'rule 422.4 : rien à demander');
+        self::assertNull($board->suspendedResolution(), 'rule 423.4 : rien à demander');
         self::assertSame(0, $board->findCard('p1:target')?->damage(), 'rule 359.3.f.2.a');
     }
 

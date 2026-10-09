@@ -30,7 +30,7 @@ final class ReactionWindowRuneTapsTest extends TestCase
             array_column($actions, 'id'),
         );
         self::assertSame('338.1.a', $actions[1]['rule'], 'rule 338.1.a — 164.2.a est [Reaction], donc legally timed');
-        self::assertSame('429.2', $actions[2]['rule'], 'une annulation garde le numéro de ce qu\'elle défait');
+        self::assertSame('430.2', $actions[2]['rule'], 'une annulation garde le numéro de ce qu\'elle défait');
         self::assertSame('338.1.a', $actions[3]['rule'], 'rule 338.1.a — 164.2.b est [Reaction] aussi');
         self::assertSame(AwaitingKind::Reaction->value, $actions[1]['type']);
     }

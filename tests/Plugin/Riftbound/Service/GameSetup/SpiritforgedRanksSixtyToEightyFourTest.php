@@ -105,7 +105,7 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         self::assertNotNull($board->suspendedResolution(), 'rule 383.3.a.3 : « you may »');
 
         $this->playCard()->acceptResolutionCost($board, 0, $effect, [0 => 'p1:ring'], null);
-        self::assertNull($board->player(1)->base->find('p1:ring'), 'rule 428');
+        self::assertNull($board->player(1)->base->find('p1:ring'), 'rule 429');
 
         $golds = array_values(array_filter(
             $board->player(0)->base->cards(),
@@ -154,8 +154,8 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         $board->drainEvents();
 
         $this->scoreHolds()->forTurnPlayer($board);
-        self::assertSame(0, $board->player(0)->points(), 'rule 471.1 : aucun Gain');
-        self::assertTrue($board->hasScoredThisTurn(0), 'rule 470 : le Battlefield est scoré');
+        self::assertSame(0, $board->player(0)->points(), 'rule 473.1 : aucun Gain');
+        self::assertTrue($board->hasScoredThisTurn(0), 'rule 472 : le Battlefield est scoré');
         self::assertContains(GameEvent::Held, array_map(static fn ($event) => $event->event, $board->drainEvents()), 'rule 383.4.d.2.c');
 
         // 363 — « *While I'm at a battlefield* » : à la Base, plus rien n'est interdit.
@@ -163,7 +163,7 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         $board->player(1)->base->add($tianna);
         $board->battlefieldAt(1)->setController(0);
         $this->scoreHolds()->forTurnPlayer($board);
-        self::assertSame(1, $board->player(0)->points(), 'rule 469.2');
+        self::assertSame(1, $board->player(0)->points(), 'rule 471.2');
     }
 
     /** 355.5 / 420.3 / 808.1.d.3 — le Mech se désigne au rang d'avant la porte, puis se joue remisé de la Might notée. */
@@ -187,8 +187,8 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         $board->pushChainItem(new ChainItem('p0:rumble', 0, ChainItemKind::Ability, sourceAbilityIndex: 1));
         $this->playCard()->resolveTopItem($board, $effect, [0 => 'p0:mech', 1 => 'p0:fodder']);
         $this->playCard()->acceptResolutionCost($board, 0, $effect, [0 => 'p0:mech', 1 => 'p0:fodder'], null);
-        self::assertNotNull($board->player(0)->mainDeck->find('p0:fodder'), 'rule 416.1 : recyclée');
-        self::assertSame(ZoneId::Chain, $board->findCard('p0:mech')?->zone(), 'rule 419.3 / 337.2 : joué depuis le Trash, il résout au pas suivant');
+        self::assertNotNull($board->player(0)->mainDeck->find('p0:fodder'), 'rule 417.1 : recyclée');
+        self::assertSame(ZoneId::Chain, $board->findCard('p0:mech')?->zone(), 'rule 420.3 / 337.2 : joué depuis le Trash, il résout au pas suivant');
         self::assertSame(0, $board->player(0)->energy(), 'rule 356.4.a : [7] moins la Might notée (3)');
     }
 
@@ -211,18 +211,18 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         $board->pushChainItem(new ChainItem('p0:jayce', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
         $this->playCard()->resolveTopItem($board, $effect, [0 => 'p0:ring']);
         $this->playCard()->acceptResolutionCost($board, 0, $effect, [0 => 'p0:ring'], null);
-        self::assertNull($board->player(0)->base->find('p0:ring'), 'rule 428');
-        self::assertCount(1, $board->delayedAbilities(), 'rule 390.4 : la fenêtre du tour');
+        self::assertNull($board->player(0)->base->find('p0:ring'), 'rule 429');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 391.4 : la fenêtre du tour');
 
         $printed = $this->costs()->totalFor($board, 0, new \App\Plugin\Riftbound\Game\Play\CardCost(4, 0), $sword, playedFrom: ZoneId::Hand);
         self::assertSame(0, $printed->energy, 'rule 356.1.b.2 : [4] ≤ [7], l’Énergie ignorée');
         $snaxCost = $this->costs()->totalFor($board, 0, new \App\Plugin\Riftbound\Game\Play\CardCost(1, 1, ['calm']), $snax, playedFrom: ZoneId::Hand);
         self::assertSame([0, 1], [$snaxCost->energy, $snaxCost->power], 'rule 356.1.b.2 : la Power reste due');
         $fromTrash = $this->costs()->totalFor($board, 0, new \App\Plugin\Riftbound\Game\Play\CardCost(4, 0), $sword, playedFrom: ZoneId::Trash);
-        self::assertSame(4, $fromTrash->energy, 'rule 419.1.a : « from hand »');
+        self::assertSame(4, $fromTrash->energy, 'rule 420.1.a : « from hand »');
 
         $this->costs()->consumeDelayedDiscounts($board, 0, $sword, ZoneId::Hand);
-        self::assertCount(0, $board->delayedAbilities(), 'rule 390.4 : « a gear », une fois');
+        self::assertCount(0, $board->delayedAbilities(), 'rule 391.4 : « a gear », une fois');
     }
 
     /** 820.1.c / 206 / 391.4 — ⚖️ n°1 en A : le prochain sort reçoit un `[Repeat]` à son coût imprimé, une fois. */
@@ -252,11 +252,11 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         $granted = $this->costs()->grantedRepeatCost($board, 0, $charm);
         self::assertNotNull($granted);
         self::assertSame([1, 1], [$granted->energy, $granted->power], 'rule 206 : le coût IMPRIMÉ');
-        self::assertNull($this->costs()->grantedRepeatCost($board, 0, $unit), 'rule 390.4 : « spell »');
+        self::assertNull($this->costs()->grantedRepeatCost($board, 0, $unit), 'rule 391.4 : « spell »');
         self::assertNull($this->costs()->grantedRepeatCost($board, 1, $charm), 'rule 740.1.a : « you »');
 
         $this->costs()->consumeDelayedDiscounts($board, 0, $charm, ZoneId::Hand);
-        self::assertSame([], $board->delayedAbilities(), 'rule 390.4 : « the next spell »');
+        self::assertSame([], $board->delayedAbilities(), 'rule 391.4 : « the next spell »');
     }
 
     /** 103.2 / 415.4 — « *exhaust your legend* » se lit ; la destination « *an open battlefield* » aussi (task-169). */
@@ -265,9 +265,9 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         $this->skipWithoutArtifacts();
 
         $cost = $this->compiler()->cardAdditionalCostOf(self::BARD);
-        self::assertNotNull($cost, 'rule 103.1 : « your legend » est LA légende');
+        self::assertNotNull($cost, 'rule 103.2 : « your legend » est LA légende');
         self::assertTrue($cost->optional, 'rule 356.2.b.1');
-        self::assertSame(['legend'], $cost->costs->exhaust?->requirement->cardTypeIds, 'rule 414.4');
+        self::assertSame(['legend'], $cost->costs->exhaust?->requirement->cardTypeIds, 'rule 415.4');
         self::assertTrue($this->compiler()->compile(self::BARD)->isExecutable, 'rule 170.11.c (task-169)');
     }
 

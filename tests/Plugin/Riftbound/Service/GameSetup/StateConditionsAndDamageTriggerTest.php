@@ -62,8 +62,8 @@ final class StateConditionsAndDamageTriggerTest extends KernelTestCase
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:stunned']);
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:fresh']);
 
-        self::assertNotNull($board->player(1)->trash->find('p1:stunned'), 'rule 428 : « If it is stunned, kill it »');
-        self::assertTrue($board->player(1)->base->find('p1:fresh')?->isStunned(), 'rule 423 : « Otherwise, stun it »');
+        self::assertNotNull($board->player(1)->trash->find('p1:stunned'), 'rule 429 : « If it is stunned, kill it »');
+        self::assertTrue($board->player(1)->base->find('p1:fresh')?->isStunned(), 'rule 424 : « Otherwise, stun it »');
     }
 
     public function test_peak_guardian_buffs_the_others_only_at_its_own_battlefield(): void
@@ -81,7 +81,7 @@ final class StateConditionsAndDamageTriggerTest extends KernelTestCase
 
         $this->executor()->execute($board, 0, $effect, [], sourceInstanceId: 'p0:guardian');
 
-        self::assertTrue($board->findCard('p0:guardian')?->isBuffed(), 'rule 426 : « buff me »');
+        self::assertTrue($board->findCard('p0:guardian')?->isBuffed(), 'rule 427 : « buff me »');
         self::assertTrue($board->findCard('p0:there')?->isBuffed(), 'rule 359.3.f.1 : « there »');
         self::assertFalse($board->findCard('p0:away')?->isBuffed());
         self::assertFalse($board->findCard('p0:home')?->isBuffed());
@@ -145,20 +145,20 @@ final class StateConditionsAndDamageTriggerTest extends KernelTestCase
         $effect = $this->compiler()->compile(self::IMPERIAL_DECREE)->effect;
         self::assertNotNull($effect);
         $this->executor()->execute($board, 0, $effect);
-        self::assertCount(1, $board->delayedAbilities(), 'rule 390.2 : la retardée est inscrite');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 391.2 : la retardée est inscrite');
 
         $this->executor()->dealSplit($board, ['p1:hit' => 1], 0);
         $this->detector()->detect($board);
 
         $item = $board->chain()->oldestPending() ?? $board->chain()->top();
-        self::assertNotNull($item, 'rule 390.2 : la retardée part');
+        self::assertNotNull($item, 'rule 391.2 : la retardée part');
         self::assertSame('p1:hit', $item->identity->instanceId, 'rule 383.4.a : l’objet du fait');
 
         $this->action()->resolve($board);
 
-        self::assertNotNull($board->player(1)->trash->find('p1:hit'), 'rule 428 : « kill it »');
+        self::assertNotNull($board->player(1)->trash->find('p1:hit'), 'rule 429 : « kill it »');
         self::assertNotNull($board->player(1)->base->find('p1:spared'));
-        self::assertCount(1, $board->delayedAbilities(), 'rule 390.2 : « each » — elle reste pour le tour');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 391.2 : « each » — elle reste pour le tour');
     }
 
     /** 740.3.a (T3) — le corpus porte la forme, et le 3d la lit par le MÊME lecteur que le compilateur. */

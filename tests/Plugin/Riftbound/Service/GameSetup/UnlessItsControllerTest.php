@@ -88,7 +88,7 @@ final class UnlessItsControllerTest extends KernelTestCase
         self::assertInstanceOf(CostGatedInstruction::class, $gate);
         self::assertTrue($gate->punitive);
         self::assertSame(0, $gate->payerStep, '355.5 — le sort visé est désigné au rang de la porte');
-        self::assertSame(2, $gate->cost?->resources->energy, '444.1 — « *pays [2]* »');
+        self::assertSame(2, $gate->cost?->resources->energy, '445.1 — « *pays [2]* »');
         self::assertTrue($step->requirement?->onChain, '355.9.a.2 — un sort sur la Chain');
     }
 
@@ -116,11 +116,11 @@ final class UnlessItsControllerTest extends KernelTestCase
 
             if ($pays) {
                 $this->playCard()->acceptResolutionCost($game, 1, $effect, [0 => 'p1:spell'], null);
-                self::assertSame(0, $game->player(1)->energy(), '444.1 — payé du pool du payeur');
+                self::assertSame(0, $game->player(1)->energy(), '445.1 — payé du pool du payeur');
                 self::assertNotNull($game->chain()->zone->find('p1:spell'), 'le sort reste sur la Chain');
             } else {
                 $this->playCard()->declineResolutionCost($game, 1, $effect, [0 => 'p1:spell']);
-                self::assertNull($game->chain()->zone->find('p1:spell'), '425 — contré');
+                self::assertNull($game->chain()->zone->find('p1:spell'), '426 — contré');
             }
         }
     }

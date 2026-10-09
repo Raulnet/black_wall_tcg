@@ -59,9 +59,9 @@ final class FirstCardInHandPolicyTest extends TestCase
     {
         $view = new ChoiceView(1, 0, 2, [new OfferedDiscard('choice:0:p1:a:0', 0)]);
 
-        self::assertSame(2, $view->remaining, 'rule 422.5');
+        self::assertSame(2, $view->remaining, 'rule 423.5');
         self::assertSame(1, $view->seatIndex);
         self::assertSame(0, $view->stepIndex);
-        self::assertSame('422.1.a', $view->cards[0]->rule);
+        self::assertSame('423.1.a', $view->cards[0]->rule);
     }
 }

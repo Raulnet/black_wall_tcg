@@ -187,7 +187,7 @@ final class EffectExecutorTest extends TestCase
 
         $game->checkVictoryCondition();
 
-        self::assertSame(0, $game->winnerIndex(), 'rule 472 : constatée au Cleanup');
+        self::assertSame(0, $game->winnerIndex(), 'rule 474 : constatée au Cleanup');
     }
 
     /**
@@ -218,11 +218,11 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Reveal, 2),
         ]));
 
-        self::assertCount(5, $game->player(0)->mainDeck->cards(), 'rule 424.1.a.2 : rien ne quitte la zone');
-        self::assertSame($before, $game->player(0)->mainDeck->cards(), 'rule 424.1.b : et rien ne bouge dedans');
+        self::assertCount(5, $game->player(0)->mainDeck->cards(), 'rule 425.1.a.2 : rien ne quitte la zone');
+        self::assertSame($before, $game->player(0)->mainDeck->cards(), 'rule 425.1.b : et rien ne bouge dedans');
 
         $events = $game->drainEvents();
-        self::assertCount(1, $events, 'rule 424.3 : UNE action, donc UN événement');
+        self::assertCount(1, $events, 'rule 425.3 : UNE action, donc UN événement');
         self::assertSame(GameEvent::Reveal, $events[0]->event);
         self::assertSame(0, $events[0]->seatIndex);
         self::assertNull($events[0]->sourceInstanceId, 'un deck n’est pas un Game Object');
@@ -270,7 +270,7 @@ final class EffectExecutorTest extends TestCase
         ]));
 
         $after = $game->player(0)->mainDeck->cards();
-        self::assertCount(7, $after, 'rule 416.1 : rien ne quitte le deck');
+        self::assertCount(7, $after, 'rule 417.1 : rien ne quitte le deck');
         self::assertSame(
             $bottom->instanceId,
             $after[3]->instanceId,
@@ -347,12 +347,12 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Reveal, actorStep: 0),
         ]), [0 => PlayerTarget::of(1)]);
 
-        self::assertSame($before, $game->player(1)->hand->cards(), 'rule 424.1.a.2 : rien ne bouge');
+        self::assertSame($before, $game->player(1)->hand->cards(), 'rule 425.1.a.2 : rien ne bouge');
 
         $events = $game->drainEvents();
-        self::assertCount(1, $events, 'rule 424.3 : UNE action, donc UN événement');
+        self::assertCount(1, $events, 'rule 425.3 : UNE action, donc UN événement');
         self::assertSame(GameEvent::Reveal, $events[0]->event);
-        self::assertSame(1, $events[0]->seatIndex, 'rule 411.1 : le joueur DÉSIGNÉ révèle');
+        self::assertSame(1, $events[0]->seatIndex, 'rule 412.1 : le joueur DÉSIGNÉ révèle');
         self::assertSame(
             array_map(static fn ($card): string => $card->instanceId, $before),
             $events[0]->participantInstanceIds,
@@ -439,11 +439,11 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Burn, 2),
         ]));
 
-        self::assertCount(3, $game->player(0)->mainDeck->cards(), 'rule 440.1 : deux cartes ont quitté le deck');
-        self::assertCount(2, $game->player(0)->trash->cards(), 'rule 440.1 : elles sont au Trash');
+        self::assertCount(3, $game->player(0)->mainDeck->cards(), 'rule 441.1 : deux cartes ont quitté le deck');
+        self::assertCount(2, $game->player(0)->trash->cards(), 'rule 441.1 : elles sont au Trash');
 
         $events = $game->drainEvents();
-        self::assertCount(1, $events, 'rule 440.2 : UNE action, donc UN événement');
+        self::assertCount(1, $events, 'rule 441.2 : UNE action, donc UN événement');
         self::assertSame(GameEvent::Burn, $events[0]->event);
         self::assertSame(0, $events[0]->seatIndex, 'le siège qui a brûlé');
         self::assertNull($events[0]->sourceInstanceId, 'un deck n’est pas un Game Object');
@@ -452,7 +452,7 @@ final class EffectExecutorTest extends TestCase
             $events[0]->participantInstanceIds,
             'les cartes de CET acte, le dessus d’abord',
         );
-        self::assertSame(ZoneId::Trash, $top[0]->zone(), 'rule 440.1.a : elles ont déjà bougé');
+        self::assertSame(ZoneId::Trash, $top[0]->zone(), 'rule 441.1.a : elles ont déjà bougé');
     }
 
     /**
@@ -472,7 +472,7 @@ final class EffectExecutorTest extends TestCase
         ]));
 
         self::assertSame([], $game->drainEvents(), 'rien n’a brûlé, donc rien n’est crié');
-        self::assertSame(2, $game->player(1)->points(), 'rule 431.2.c : un point par Burn Out');
+        self::assertSame(2, $game->player(1)->points(), 'rule 432.2.c : un point par Burn Out');
     }
 
     /** 414 / 414.4 — piocher est la Game Action, pas un pas de la Draw Phase. */
@@ -487,7 +487,7 @@ final class EffectExecutorTest extends TestCase
         ]));
 
         self::assertSame(0, $game->player(0)->hand->count(), 'l’autre siège n’a rien pioché');
-        self::assertSame(3, $game->player(1)->hand->count(), 'rule 413.1');
+        self::assertSame(3, $game->player(1)->hand->count(), 'rule 414.1');
         self::assertSame(2, $game->player(1)->mainDeck->count());
     }
 
@@ -508,9 +508,9 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Draw, 4),
         ]));
 
-        self::assertSame(4, $game->player(0)->hand->count(), 'rule 413.4.c : la pioche est finie');
-        self::assertSame(0, $game->player(0)->trash->count(), 'rule 431.2.a : le Trash a été recyclé');
-        self::assertSame(1, $game->player(1)->points(), 'rule 431.2.c : le Burn Out donne un point à l’adversaire');
+        self::assertSame(4, $game->player(0)->hand->count(), 'rule 414.4.c : la pioche est finie');
+        self::assertSame(0, $game->player(0)->trash->count(), 'rule 432.2.a : le Trash a été recyclé');
+        self::assertSame(1, $game->player(1)->points(), 'rule 432.2.c : le Burn Out donne un point à l’adversaire');
     }
 
     /** 431 / 431.4.b — « Players may also Channel runes when Game Effects direct them to do so ». */
@@ -527,7 +527,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(2, $game->player(0)->runeDeck->count());
 
         foreach ($game->player(0)->base->cards() as $rune) {
-            self::assertFalse($rune->isExhausted(), 'rule 430.2.a : channelées PRÊTES par défaut');
+            self::assertFalse($rune->isExhausted(), 'rule 431.2.a : channelées PRÊTES par défaut');
         }
     }
 
@@ -554,7 +554,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(2, $game->player(0)->base->count());
 
         foreach ($game->player(0)->base->cards() as $rune) {
-            self::assertTrue($rune->isExhausted(), 'rule 430.2');
+            self::assertTrue($rune->isExhausted(), 'rule 431.2');
         }
     }
 
@@ -568,7 +568,7 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Channel, 2, entersExhausted: true),
         ]));
 
-        self::assertSame(1, $game->player(0)->base->count(), 'rule 430.3');
+        self::assertSame(1, $game->player(0)->base->count(), 'rule 431.3');
         self::assertSame(0, $game->player(0)->runeDeck->count());
     }
 
@@ -594,9 +594,9 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Channel, 1, entersExhausted: true, ownerOfStep: 0),
         ]), [0 => 'p0:borrowed:0']);
 
-        self::assertSame(1, $game->player(1)->base->count(), 'rule 411.1 : le propriétaire a channelé');
+        self::assertSame(1, $game->player(1)->base->count(), 'rule 412.1 : le propriétaire a channelé');
         self::assertSame(1, $game->player(1)->runeDeck->count());
-        self::assertTrue($game->player(1)->base->cards()[0]->isExhausted(), 'rule 430.2');
+        self::assertTrue($game->player(1)->base->cards()[0]->isExhausted(), 'rule 431.2');
         self::assertSame(2, $game->player(0)->runeDeck->count(), 'le contrôleur n’a rien channelé');
     }
 
@@ -614,7 +614,7 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Channel, 1, entersExhausted: true, ownerOfStep: 4),
         ]));
 
-        self::assertSame(1, $game->player(0)->base->count(), 'rule 411.1 : le contrôleur par défaut');
+        self::assertSame(1, $game->player(0)->base->count(), 'rule 412.1 : le contrôleur par défaut');
         self::assertSame(0, $game->player(1)->base->count());
     }
 
@@ -640,9 +640,9 @@ final class EffectExecutorTest extends TestCase
         ]));
 
         foreach ([0, 1] as $seat) {
-            self::assertSame(1, $game->player($seat)->base->count(), 'rule 411.1');
-            self::assertSame(1, $game->player($seat)->runeDeck->count(), 'rule 430.1 : son PROPRE deck');
-            self::assertTrue($game->player($seat)->base->cards()[0]->isExhausted(), 'rule 430.2');
+            self::assertSame(1, $game->player($seat)->base->count(), 'rule 412.1');
+            self::assertSame(1, $game->player($seat)->runeDeck->count(), 'rule 431.1 : son PROPRE deck');
+            self::assertTrue($game->player($seat)->base->cards()[0]->isExhausted(), 'rule 431.2');
         }
     }
 
@@ -679,12 +679,12 @@ final class EffectExecutorTest extends TestCase
         $this->executor()->execute($game, 0, new CompiledEffect([
             new EffectStep(ExecutableEffect::Exhaust, null, $card->instanceId),
         ]));
-        self::assertTrue($card->isExhausted(), 'rule 414.1');
+        self::assertTrue($card->isExhausted(), 'rule 415.1');
 
         $this->executor()->execute($game, 0, new CompiledEffect([
             new EffectStep(ExecutableEffect::Ready, null, $card->instanceId),
         ]));
-        self::assertFalse($card->isExhausted(), 'rule 415');
+        self::assertFalse($card->isExhausted(), 'rule 416');
     }
 
     /**
@@ -775,7 +775,7 @@ final class EffectExecutorTest extends TestCase
         $this->executor()->execute($game, 0, new CompiledEffect([
             new EffectStep(ExecutableEffect::Heal, null, $card->instanceId),
         ]));
-        self::assertSame(0, $card->damage(), 'rule 418.1');
+        self::assertSame(0, $card->damage(), 'rule 419.1');
     }
 
     /**
@@ -890,7 +890,7 @@ final class EffectExecutorTest extends TestCase
             [0 => $victim->instanceId],
         );
 
-        self::assertTrue($game->player(1)->trash->contains($victim->instanceId), 'rule 428.2');
+        self::assertTrue($game->player(1)->trash->contains($victim->instanceId), 'rule 429.2');
     }
 
     /**
@@ -910,8 +910,8 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Kill, targetInstanceId: $victim->instanceId),
         ]));
 
-        self::assertFalse($game->player(1)->base->contains($victim->instanceId), 'rule 428.1');
-        self::assertTrue($game->player(1)->trash->contains($victim->instanceId), 'rule 428.2 / 127.1');
+        self::assertFalse($game->player(1)->base->contains($victim->instanceId), 'rule 429.1');
+        self::assertTrue($game->player(1)->trash->contains($victim->instanceId), 'rule 429.2 / 127.1');
         self::assertSame(ZoneId::Trash, $victim->zone());
     }
 
@@ -990,16 +990,16 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Banish, targetInstanceId: $victim->instanceId),
         ]));
 
-        self::assertFalse($game->player(1)->base->contains($victim->instanceId), 'rule 427.2');
-        self::assertTrue($game->player(1)->banishment->contains($victim->instanceId), 'rule 427.1 / 108.6');
-        self::assertFalse($game->player(1)->trash->contains($victim->instanceId), 'rule 427.2.a/b');
+        self::assertFalse($game->player(1)->base->contains($victim->instanceId), 'rule 428.2');
+        self::assertTrue($game->player(1)->banishment->contains($victim->instanceId), 'rule 428.1 / 108.6');
+        self::assertFalse($game->player(1)->trash->contains($victim->instanceId), 'rule 428.2.a/b');
         self::assertSame(ZoneId::Banishment, $victim->zone());
 
         $events = $game->drainEvents();
 
         // 319.6 — puis la sortie du Board, APRÈS le déplacement (task-155).
         self::assertCount(2, $events);
-        self::assertSame(GameEvent::Banish, $events[0]->event, 'rule 427 — et surtout PAS permanent_killed');
+        self::assertSame(GameEvent::Banish, $events[0]->event, 'rule 428 — et surtout PAS permanent_killed');
         self::assertSame(GameEvent::LeftBoard, $events[1]->event);
         self::assertSame($victim->instanceId, $events[0]->sourceInstanceId);
         self::assertSame(1, $events[0]->seatIndex, 'le contrôleur de la carte bannie');
@@ -1023,8 +1023,8 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Banish, targetInstanceId: $card->instanceId),
         ]));
 
-        self::assertFalse($game->player(1)->hand->contains($card->instanceId), 'rule 427.1');
-        self::assertTrue($game->player(1)->banishment->contains($card->instanceId), 'rule 427.2');
+        self::assertFalse($game->player(1)->hand->contains($card->instanceId), 'rule 428.1');
+        self::assertTrue($game->player(1)->banishment->contains($card->instanceId), 'rule 428.2');
     }
 
     /**
@@ -1060,7 +1060,7 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Buff, targetInstanceId: $unit->instanceId),
         ]));
 
-        self::assertTrue($unit->isBuffed(), 'rule 426.1.b');
+        self::assertTrue($unit->isBuffed(), 'rule 427.1.b');
         $events = $game->drainEvents();
         self::assertCount(1, $events);
         self::assertSame(GameEvent::UnitBuffed, $events[0]->event);
@@ -1087,7 +1087,7 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Stun, targetInstanceId: $unit->instanceId),
         ]));
 
-        self::assertTrue($unit->isStunned(), 'rule 423.1');
+        self::assertTrue($unit->isStunned(), 'rule 424.1');
         $events = $game->drainEvents();
         self::assertCount(1, $events);
         self::assertSame(GameEvent::UnitStunned, $events[0]->event);
@@ -1119,7 +1119,7 @@ final class EffectExecutorTest extends TestCase
         $this->executor()->execute($game, 0, $step);
 
         self::assertTrue($unit->isStunned(), 'le statut est toujours là');
-        self::assertSame([], $game->drainEvents(), 'rule 423.1.a.1 : « *will not trigger* »');
+        self::assertSame([], $game->drainEvents(), 'rule 424.1.a.1 : « *will not trigger* »');
     }
 
     /**
@@ -1163,7 +1163,7 @@ final class EffectExecutorTest extends TestCase
             sourceInstanceId: $source->instanceId,
         );
 
-        self::assertTrue($source->isEmpowered(), 'rule 441.1');
+        self::assertTrue($source->isEmpowered(), 'rule 442.1');
         $events = $game->drainEvents();
         self::assertCount(1, $events);
         self::assertSame(GameEvent::BecameEmpowered, $events[0]->event);
@@ -1235,7 +1235,7 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Draw, 2),
         ]));
 
-        self::assertSame(1, $suspendedAt, 'rule 422.1.a : le rang de l’instruction qui demande');
+        self::assertSame(1, $suspendedAt, 'rule 423.1.a : le rang de l’instruction qui demande');
         self::assertSame(1, $game->player(0)->hand->count(), 'rule 359.3.d : le pas d’avant a eu lieu');
     }
 
@@ -1294,9 +1294,9 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Discard, byEachSeat: true, discardsWholeHand: true),
         ]));
 
-        self::assertNull($suspendedAt, '422.1.a : rien à choisir, donc rien à demander');
+        self::assertNull($suspendedAt, '423.1.a : rien à choisir, donc rien à demander');
         self::assertSame(0, $game->player(0)->hand->count(), 'la main du contrôleur est vide');
-        self::assertSame(0, $game->player(1)->hand->count(), '411.1 : celle de l’autre siège aussi');
+        self::assertSame(0, $game->player(1)->hand->count(), '412.1 : celle de l’autre siège aussi');
         self::assertSame(2, $game->player(0)->trash->count());
         self::assertSame(3, $game->player(1)->trash->count(), '127.1 : au Trash de son propriétaire');
     }
@@ -1317,7 +1317,7 @@ final class EffectExecutorTest extends TestCase
         ]));
 
         self::assertSame(0, $suspendedAt);
-        self::assertSame(2, $game->player(0)->hand->count(), '422.1.a : personne n’a encore choisi');
+        self::assertSame(2, $game->player(0)->hand->count(), '423.1.a : personne n’a encore choisi');
     }
 
     /**
@@ -1356,7 +1356,7 @@ final class EffectExecutorTest extends TestCase
                 ]));
 
             self::assertSame($drawn, $game->player(0)->hand->count(), sprintf('un %s', $type));
-            self::assertSame($recycled, $game->player(0)->mainDeck->count(), '416 : recyclée au fond');
+            self::assertSame($recycled, $game->player(0)->mainDeck->count(), '417 : recyclée au fond');
         }
     }
 
@@ -1375,7 +1375,7 @@ final class EffectExecutorTest extends TestCase
         ]));
 
         self::assertSame(0, $suspendedAt);
-        self::assertSame(0, $game->player(0)->trash->count(), 'rule 422.1.a : personne n’a encore choisi');
+        self::assertSame(0, $game->player(0)->trash->count(), 'rule 423.1.a : personne n’a encore choisi');
     }
 
     /** Un effet compilé sans instruction n'est pas un effet — le compilateur rend `null`. */
@@ -1504,7 +1504,7 @@ final class EffectExecutorTest extends TestCase
             sourceInstanceId: 'p0:spell:0',
         );
 
-        self::assertSame(1, $game->activeEffects()[0]->amount, '477.3.b — -4 borné à 1 sur une Might de 2');
+        self::assertSame(1, $game->activeEffects()[0]->amount, '479.4.b — -4 borné à 1 sur une Might de 2');
         self::assertSame(1, (new LayersResolver($printed))->of($game, $unit));
 
         // 479.4.e.1.a — une hausse posée APRÈS ne réveille pas la limitation : le montant est figé.
@@ -1538,7 +1538,7 @@ final class EffectExecutorTest extends TestCase
             sourceInstanceId: 'p0:spell:0',
         );
 
-        self::assertCount(1, $game->activeEffects(), '477.3.b — l’effet est POSÉ');
+        self::assertCount(1, $game->activeEffects(), '479.4.b — l’effet est POSÉ');
         self::assertSame(0, $game->activeEffects()[0]->amount);
         self::assertSame(1, (new LayersResolver($printed))->of($game, $unit));
     }
@@ -1574,7 +1574,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(
             [1, 3],
             array_map(static fn ($effect): int => $effect->amount, $game->activeEffects()),
-            '477.3.b — une borne par cible, jamais une pour l’ensemble',
+            '479.4.b — une borne par cible, jamais une pour l’ensemble',
         );
         self::assertSame(1, (new LayersResolver($printed))->of($game, $small));
         self::assertSame(2, (new LayersResolver($printed))->of($game, $big));
@@ -1697,11 +1697,11 @@ final class EffectExecutorTest extends TestCase
             sourceInstanceId: 'p0:spell:0',
         );
 
-        self::assertSame(3, $game->activeEffects()[0]->amount, '432.1 — +3 sur une Might de 3');
+        self::assertSame(3, $game->activeEffects()[0]->amount, '433.1 — +3 sur une Might de 3');
         self::assertSame(
             EffectDuration::ThisTurn,
             $game->activeEffects()[0]->duration,
-            '432.1.a — la durée est celle que la carte écrit, et elle tombe à la 317.2.c',
+            '433.1.a — la durée est celle que la carte écrit, et elle tombe à la 317.2.c',
         );
         self::assertSame(6, (new LayersResolver($printed))->of($game, $unit));
 
@@ -1747,7 +1747,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(
             [2, 5],
             array_map(static fn ($effect): int => $effect->amount, $game->activeEffects()),
-            '432.1 — chaque unité est lue à SA Might',
+            '433.1 — chaque unité est lue à SA Might',
         );
         self::assertSame(4, (new LayersResolver($printed))->of($game, $small));
         self::assertSame(10, (new LayersResolver($printed))->of($game, $big));
@@ -1793,8 +1793,8 @@ final class EffectExecutorTest extends TestCase
             sourceInstanceId: $unit->instanceId,
         );
 
-        self::assertFalse($unit->isExhausted(), 'rule 415 : « ready me »');
-        self::assertTrue($unit->isBuffed(), 'rule 426 : « buff me »');
+        self::assertFalse($unit->isExhausted(), 'rule 416 : « ready me »');
+        self::assertTrue($unit->isBuffed(), 'rule 427 : « buff me »');
     }
 
     public function test_a_modifier_on_its_own_source_posts_its_effect(): void
@@ -1834,7 +1834,7 @@ final class EffectExecutorTest extends TestCase
             sourceInstanceId: $unit->instanceId,
         );
 
-        self::assertSame(4, $game->activeEffects()[0]->amount, '432.1 — +4 sur une Might de 4');
+        self::assertSame(4, $game->activeEffects()[0]->amount, '433.1 — +4 sur une Might de 4');
         self::assertSame(8, (new LayersResolver($printed))->of($game, $unit));
     }
 
@@ -2150,13 +2150,13 @@ final class EffectExecutorTest extends TestCase
 
         self::assertSame(0, $enemy->controllerIndex(), 'rule 189');
         self::assertSame(1, $enemy->ownerIndex(), 'rule 127.1 : la propriété ne change jamais');
-        self::assertSame(ZoneId::Base, $enemy->zone(), 'rule 455');
+        self::assertSame(ZoneId::Base, $enemy->zone(), 'rule 457');
         self::assertSame(['p1:unit:0'], array_map(
             static fn (CardInstance $c): string => $c->instanceId,
             $game->player(0)->base->cards(),
-        ), 'rule 455 : la Base du NOUVEAU contrôleur');
+        ), 'rule 457 : la Base du NOUVEAU contrôleur');
         self::assertSame([], $game->battlefields()[0]->units->cards(), 'rule 190.4.c');
-        self::assertSame([], $game->drainEvents(), 'rules 189 et 456 : aucun fait n\'est crié');
+        self::assertSame([], $game->drainEvents(), 'rules 189 et 458 : aucun fait n\'est crié');
     }
 
     /**
@@ -2179,13 +2179,13 @@ final class EffectExecutorTest extends TestCase
             new EffectStep(ExecutableEffect::Recall, onSource: true, actorStep: 0),
         ]), targets: [0 => PlayerTarget::of(1)], sourceInstanceId: 'p0:gear:0');
 
-        self::assertSame(1, $gear->controllerIndex(), 'rules 189 et 411.1');
+        self::assertSame(1, $gear->controllerIndex(), 'rules 189 et 412.1');
         self::assertSame(0, $gear->ownerIndex(), 'rule 127.1');
         self::assertSame(['p0:gear:0'], array_map(
             static fn (CardInstance $c): string => $c->instanceId,
             $game->player(1)->base->cards(),
-        ), 'rule 455 : « *their* base »');
-        self::assertTrue($gear->isExhausted(), 'rule 458 : un Recall ne change pas l\'état');
+        ), 'rule 457 : « *their* base »');
+        self::assertTrue($gear->isExhausted(), 'rule 460 : un Recall ne change pas l\'état');
     }
 
     /**
@@ -2232,7 +2232,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(['p1:unit:0'], array_map(
             static fn (CardInstance $c): string => $c->instanceId,
             $game->player(1)->trash->cards(),
-        ), 'rule 428.2 : le Trash du propriétaire');
+        ), 'rule 429.2 : le Trash du propriétaire');
     }
 
     /**
@@ -2578,7 +2578,7 @@ final class EffectExecutorTest extends TestCase
                 )],
             ), [0 => $victim->instanceId], 0, null);
 
-            self::assertSame($attacking ? 4 : 2, $victim->damage(), '464.2.c.3 — la désignation décide');
+            self::assertSame($attacking ? 4 : 2, $victim->damage(), '466.2.c.3 — la désignation décide');
         }
     }
 
@@ -2609,7 +2609,7 @@ final class EffectExecutorTest extends TestCase
             ),
         ]), [], 0, $source->instanceId);
 
-        self::assertSame(4, $victim->damage(), '441.2 — c’est la source qui est Empowered');
+        self::assertSame(4, $victim->damage(), '442.2 — c’est la source qui est Empowered');
     }
 
     /**
@@ -2670,7 +2670,7 @@ final class EffectExecutorTest extends TestCase
             ),
         ]), [], 0, null);
 
-        self::assertSame(4, $stunned->damage(), '423.1.a — celle-ci porte l’état');
+        self::assertSame(4, $stunned->damage(), '424.1.a — celle-ci porte l’état');
         self::assertSame(2, $healthy->damage(), 'celle-là ne le porte pas');
     }
 
@@ -2749,8 +2749,8 @@ final class EffectExecutorTest extends TestCase
             ),
         ]), [0 => $alice->instanceId, 1 => $bob->instanceId], 0, null);
 
-        self::assertSame(5, $alice->damage(), '417 — A prend la Might de B');
-        self::assertSame(3, $bob->damage(), '417 — B prend celle de A, lue AVANT d’avoir été frappé');
+        self::assertSame(5, $alice->damage(), '418 — A prend la Might de B');
+        self::assertSame(3, $bob->damage(), '418 — B prend celle de A, lue AVANT d’avoir été frappé');
     }
 
     /**
@@ -2982,7 +2982,7 @@ final class EffectExecutorTest extends TestCase
             ),
         ]));
 
-        self::assertCount(2, $game->player(0)->mainDeck->cards(), 'rule 424.1.a.2');
+        self::assertCount(2, $game->player(0)->mainDeck->cards(), 'rule 425.1.a.2');
         self::assertSame([$top->instanceId], array_map(
             static fn (CardInstance $c): string => $c->instanceId,
             $game->player(0)->trash->cards(),

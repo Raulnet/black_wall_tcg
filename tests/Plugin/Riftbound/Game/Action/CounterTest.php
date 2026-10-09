@@ -53,9 +53,9 @@ final class CounterTest extends TestCase
 
         self::assertTrue($this->counter()->perform($game, 'p1:spell:0'));
 
-        self::assertSame([], $game->chain()->items(), 'rule 425.1.a');
+        self::assertSame([], $game->chain()->items(), 'rule 426.1.a');
         self::assertNull($game->chain()->zone->find('p1:spell:0'));
-        self::assertNotNull($game->player(1)->trash->find('p1:spell:0'), 'rule 425.1.a.1');
+        self::assertNotNull($game->player(1)->trash->find('p1:spell:0'), 'rule 426.1.a.1');
         self::assertSame(ChainItemKind::Spell, $item->kind);
     }
 
@@ -113,9 +113,9 @@ final class CounterTest extends TestCase
             permission: RestrictedPermission::BeCountered,
         ));
 
-        self::assertFalse($this->counter()->perform($game, 'p1:spell:0'), 'rule 425.1');
+        self::assertFalse($this->counter()->perform($game, 'p1:spell:0'), 'rule 426.1');
         self::assertCount(1, $game->chain()->items(), 'l’item reste finalisé sur la Chain');
-        self::assertNull($game->player(1)->trash->find('p1:spell:0'), 'rule 425.1.a.1 n’a pas eu lieu');
+        self::assertNull($game->player(1)->trash->find('p1:spell:0'), 'rule 426.1.a.1 n’a pas eu lieu');
     }
 
     /** **359.3.e.6** — une cible qui n'est plus là est ignorée, jamais une erreur. */

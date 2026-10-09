@@ -35,7 +35,7 @@ final class SwiftScoutTest extends KernelTestCase
     {
         $this->skipWithoutArtifacts();
 
-        self::assertTrue($this->compiler()->compile(self::SWIFT_SCOUT)->isExecutable, 'rule 108.3.e / 421.2.a');
+        self::assertTrue($this->compiler()->compile(self::SWIFT_SCOUT)->isExecutable, 'rule 108.3.e / 422.2.a');
     }
 
     public function test_the_candidates_are_my_teemos_in_my_champion_zone_and_on_the_board(): void

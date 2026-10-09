@@ -81,7 +81,7 @@ final class EachPlayerKillsAndRevealUntilTest extends KernelTestCase
             array_column($this->action()->pendingChoices($board), 'id'),
         );
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:g2'));
-        self::assertNotNull($board->findCard('p0:g2'), 'rule 428 : rien ne meurt avant que tous aient désigné');
+        self::assertNotNull($board->findCard('p0:g2'), 'rule 429 : rien ne meurt avant que tous aient désigné');
 
         // Puis l'autre siège, qui n'a qu'une réponse — et elle est quand même la sienne (412.1).
         self::assertSame(1, $this->awaitedSeat($board));
@@ -91,7 +91,7 @@ final class EachPlayerKillsAndRevealUntilTest extends KernelTestCase
 
         self::assertTrue($board->player(0)->trash->contains('p0:g2'));
         self::assertTrue($board->player(1)->trash->contains('p1:g1'));
-        self::assertSame('base:0', $board->locationOf('p0:g1'), 'rule 411.1 : un seul par joueur');
+        self::assertSame('base:0', $board->locationOf('p0:g1'), 'rule 412.1 : un seul par joueur');
     }
 
     public function test_a_seat_with_nothing_to_designate_is_not_asked(): void
@@ -126,11 +126,11 @@ final class EachPlayerKillsAndRevealUntilTest extends KernelTestCase
         $board->pushChainItem(new ChainItem('p0:aurora', 0, ChainItemKind::Ability, ChainItemStatus::Finalized, sourceAbilityIndex: 0));
         $this->action()->resolve($board);
 
-        self::assertNull($board->suspendedResolution(), 'rule 431.1.c : aucune question — la prise est déterminée');
-        self::assertNotNull($board->locationOf('p0:unit'), 'rule 419.3 / 356.1.b.1 : l’unité est jouée, coût ignoré');
+        self::assertNull($board->suspendedResolution(), 'rule 432.1.c : aucune question — la prise est déterminée');
+        self::assertNotNull($board->locationOf('p0:unit'), 'rule 420.3 / 356.1.b.1 : l’unité est jouée, coût ignoré');
         $deck = array_map(static fn (CardInstance $card): string => $card->instanceId, $board->player(0)->mainDeck->cards());
         self::assertSame('p0:deep', end($deck) ?: null, 'la carte sous l’unité n’a jamais été révélée : elle reste au dessus');
-        self::assertCount(3, $deck, 'rule 416 : les deux sorts révélés sont au fond');
+        self::assertCount(3, $deck, 'rule 417 : les deux sorts révélés sont au fond');
         self::assertNotSame('p0:deep', $deck[0]);
     }
 

@@ -48,7 +48,7 @@ final class PlayingASpellFromAPoolTest extends KernelTestCase
         $this->action()->resolve($board);
 
         $ids = array_column($this->action()->pendingChoices($board), 'id');
-        self::assertNotContains(RiftboundChoiceActions::actionId(0, 'p0:blast'), $ids, 'rule 358.2 / 419.3.c : une offre doit être vraie');
+        self::assertNotContains(RiftboundChoiceActions::actionId(0, 'p0:blast'), $ids, 'rule 358.2 / 420.3.c : une offre doit être vraie');
         self::assertContains(RiftboundChoiceActions::actionId(0, 'p0:unit'), $ids);
     }
 
@@ -60,13 +60,13 @@ final class PlayingASpellFromAPoolTest extends KernelTestCase
         $this->action()->resolve($board);
 
         $ids = array_column($this->action()->pendingChoices($board), 'id');
-        self::assertContains(RiftboundChoiceActions::actionId(0, 'p0:blast'), $ids, 'rule 419.3 : le sort du lot est offert');
+        self::assertContains(RiftboundChoiceActions::actionId(0, 'p0:blast'), $ids, 'rule 420.3 : le sort du lot est offert');
         self::assertContains(RiftboundChoiceActions::actionId(0, 'p0:unit'), $ids);
 
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:blast'));
 
         self::assertTrue($this->parked($board), 'rule 359.3 : Void Rush attend le sort');
-        self::assertSame('p0:blast', $board->chain()->oldestPending()?->instanceId, 'rule 419.3.b : Pending');
+        self::assertSame('p0:blast', $board->chain()->oldestPending()?->instanceId, 'rule 420.3.b : Pending');
         self::assertNotNull($board->player(0)->mainDeck->find('p0:unit'), '« *then* » : le reste attend la sortie du sort');
 
         $targets = array_column($this->action()->pendingTargets($board), null, 'instanceId');
@@ -80,8 +80,8 @@ final class PlayingASpellFromAPoolTest extends KernelTestCase
         self::assertTrue($this->action()->resumableResolution($board));
         $this->action()->resumeResolution($board);
 
-        self::assertTrue($board->player(1)->trash->contains('p1:unit'), 'rule 428 : le sort a résolu');
-        self::assertNotNull($board->player(0)->hand->find('p0:unit'), 'rule 413.1 : « Draw any you did not play »');
+        self::assertTrue($board->player(1)->trash->contains('p1:unit'), 'rule 429 : le sort a résolu');
+        self::assertNotNull($board->player(0)->hand->find('p0:unit'), 'rule 414.1 : « Draw any you did not play »');
         self::assertTrue($board->chainIsEmpty());
     }
 
@@ -101,7 +101,7 @@ final class PlayingASpellFromAPoolTest extends KernelTestCase
         $board->pushChainItem(new ChainItem('p0:future', 0, ChainItemKind::Spell, ChainItemStatus::Finalized, [], origin: ZoneId::Hand));
 
         $this->action()->resolve($board);
-        self::assertContains(RiftboundChoiceActions::actionId(0, 'p0:blast'), array_column($this->action()->pendingChoices($board), 'id'), 'rule 419.3 : l’Energy est ignorée, le Power couvert');
+        self::assertContains(RiftboundChoiceActions::actionId(0, 'p0:blast'), array_column($this->action()->pendingChoices($board), 'id'), 'rule 420.3 : l’Energy est ignorée, le Power couvert');
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:blast'));
         $this->action()->chooseDiscard($board, 1, RiftboundChoiceActions::actionId(0, 'p1:kept'));
 
@@ -122,7 +122,7 @@ final class PlayingASpellFromAPoolTest extends KernelTestCase
         $this->action()->resolve($board);
         $this->action()->resumeResolution($board);
 
-        self::assertTrue($board->player(1)->trash->contains('p1:unit'), 'rule 428');
+        self::assertTrue($board->player(1)->trash->contains('p1:unit'), 'rule 429');
         self::assertTrue($board->chainIsEmpty(), 'Promising Future a fini');
     }
 

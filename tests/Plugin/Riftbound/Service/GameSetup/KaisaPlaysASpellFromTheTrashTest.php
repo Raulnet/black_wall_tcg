@@ -82,7 +82,7 @@ final class KaisaPlaysASpellFromTheTrashTest extends KernelTestCase
         $this->action()->decideResolutionCost($board, 0, $accept[0]);
 
         self::assertTrue($board->suspendedResolution()?->isParked(), 'rule 359.3 : la résolution extérieure attend le sort');
-        self::assertSame('p0:ray', $board->chain()->oldestPending()?->instanceId, 'rule 419.3.b : le sort est Pending');
+        self::assertSame('p0:ray', $board->chain()->oldestPending()?->instanceId, 'rule 420.3.b : le sort est Pending');
 
         $targets = array_column($this->action()->pendingTargets($board), null, 'instanceId');
         self::assertSame(['p0:kaisa', 'p1:unit'], array_keys($targets), 'rule 355.5 : l’étape 2 du sort, « a unit »');
@@ -101,11 +101,11 @@ final class KaisaPlaysASpellFromTheTrashTest extends KernelTestCase
         self::assertTrue($this->action()->resumableResolution($board), 'le sort est sorti : la résolution reprend');
         $this->action()->resumeResolution($board);
 
-        self::assertTrue($board->player(1)->base->contains('p1:unit') === false, 'rule 417 : 3 dégâts ont été infligés');
+        self::assertTrue($board->player(1)->base->contains('p1:unit') === false, 'rule 418 : 3 dégâts ont été infligés');
         self::assertNull($board->suspendedResolution());
         self::assertTrue($board->chainIsEmpty(), 'la capacité de Kai’Sa a fini');
-        self::assertNull($board->player(0)->trash->find('p0:ray'), 'rule 416 : « Then recycle it »');
-        self::assertSame('p0:ray', $board->player(0)->mainDeck->cards()[0]->instanceId, 'rule 416.1.c : sous le deck');
+        self::assertNull($board->player(0)->trash->find('p0:ray'), 'rule 417 : « Then recycle it »');
+        self::assertSame('p0:ray', $board->player(0)->mainDeck->cards()[0]->instanceId, 'rule 417.1.c : sous le deck');
     }
 
     public function test_an_unpayable_spell_is_not_played_and_is_still_recycled(): void
@@ -136,9 +136,9 @@ final class KaisaPlaysASpellFromTheTrashTest extends KernelTestCase
             $this->action()->resumeResolution($board);
         }
 
-        self::assertNull($board->suspendedResolution(), 'rule 419.3.c : rien n’est joué, la résolution continue');
+        self::assertNull($board->suspendedResolution(), 'rule 420.3.c : rien n’est joué, la résolution continue');
         self::assertTrue($board->chainIsEmpty());
-        self::assertSame('p0:ray', $board->player(0)->mainDeck->cards()[0]->instanceId, 'rule 416 : « Then recycle it » — la carte nommée, restée au Trash');
+        self::assertSame('p0:ray', $board->player(0)->mainDeck->cards()[0]->instanceId, 'rule 417 : « Then recycle it » — la carte nommée, restée au Trash');
     }
 
     private function stillPending(Boardgame $board): bool

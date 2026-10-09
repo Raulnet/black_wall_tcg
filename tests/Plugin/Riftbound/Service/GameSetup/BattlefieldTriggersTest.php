@@ -84,7 +84,7 @@ final class BattlefieldTriggersTest extends KernelTestCase
         $this->executor()->performOptionalStep($board, 0, $effect, 0, [], 'bf:0');
 
         self::assertTrue($board->player(0)->championZone->contains('p0:champion'), 'rule 108.3.c.1');
-        self::assertTrue($board->player(0)->trash->contains('p0:other'), 'rule 103.2.a.3 : un autre nom');
+        self::assertTrue($board->player(0)->trash->contains('p0:other'), 'rule 103.3.a.3 : un autre nom');
 
         // 108.3.c.1 — la zone est occupée : aucune question, rien ne bouge.
         $second = new CardInstance('p0:champion:1', self::VANILLA, 0, 0, ZoneId::Trash, isChosenChampion: true);
@@ -124,7 +124,7 @@ final class BattlefieldTriggersTest extends KernelTestCase
         self::assertSame(EffectDuration::ThisCombat, $board->activeEffectsOn('p0:def')[0]->duration);
 
         $board->expireActiveEffects(EffectDuration::ThisCombat);
-        self::assertSame(3, $layers->of($board, $defender), 'rule 466.7.c');
+        self::assertSame(3, $layers->of($board, $defender), 'rule 468.7.c');
     }
 
     private function board(string $battlefield): Boardgame

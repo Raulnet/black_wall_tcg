@@ -72,7 +72,7 @@ final class DeathReplacementShapeTest extends TestCase
 
         self::assertSame(ReplacementVerb::Recall, $replacement->steps[1]->verb);
         self::assertSame(ReplacementObject::DyingObject, $replacement->steps[1]->on);
-        self::assertTrue($replacement->steps[1]->exhausted, 'rule 414');
+        self::assertTrue($replacement->steps[1]->exhausted, 'rule 415');
     }
 
     /**
@@ -87,11 +87,11 @@ final class DeathReplacementShapeTest extends TestCase
 
         self::assertNotNull($replacement->optionalCost, 'rule 371.2');
         self::assertSame(1, $replacement->optionalCost->resources->anyPower, 'rule 135.2.e.5 : [A]');
-        self::assertTrue($replacement->optionalCost->exhaustsSource, 'rule 414 : « and exhaust me »');
+        self::assertTrue($replacement->optionalCost->exhaustsSource, 'rule 415 : « and exhaust me »');
         self::assertSame(
             [ReplacementVerb::SpendBuff, ReplacementVerb::Recall],
             array_map(static fn (object $step): mixed => $step->verb, $replacement->steps),
-            'rule 702.2.b / 455',
+            'rule 702.2.b / 457',
         );
     }
 

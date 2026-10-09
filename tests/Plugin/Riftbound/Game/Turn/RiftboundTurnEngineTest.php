@@ -136,9 +136,9 @@ final class RiftboundTurnEngineTest extends TestCase
 
         $outcome = $this->engine()->perform($game, TurnTaskId::AwakenReady);
 
-        self::assertSame(['i-mine'], $outcome->detail['readied'], 'rule 415.3.a');
+        self::assertSame(['i-mine'], $outcome->detail['readied'], 'rule 416.3.a');
         self::assertFalse($mine->isExhausted());
-        self::assertTrue($theirs->isExhausted(), 'rule 415.3.a: the Turn Player, not both');
+        self::assertTrue($theirs->isExhausted(), 'rule 416.3.a: the Turn Player, not both');
     }
 
     /**
@@ -158,9 +158,9 @@ final class RiftboundTurnEngineTest extends TestCase
 
         self::assertCount(2, $outcome->detail['channeled'], 'rule 315.3.b');
         self::assertSame($before - 2, $game->player(0)->runeDeck->count());
-        self::assertSame(2, $game->player(0)->base->count(), 'rule 430.1: onto the board');
+        self::assertSame(2, $game->player(0)->base->count(), 'rule 431.1: onto the board');
         foreach ($game->player(0)->base->cards() as $rune) {
-            self::assertFalse($rune->isExhausted(), 'rule 430.2.a');
+            self::assertFalse($rune->isExhausted(), 'rule 431.2.a');
         }
         self::assertSame(Phase::Draw, $game->currentPhase());
     }
@@ -189,7 +189,7 @@ final class RiftboundTurnEngineTest extends TestCase
         $game->advanceToNextTurn();
         $game->setPhase(Phase::Channel);
         $second = $engine->perform($game, TurnTaskId::ChannelRunes);
-        self::assertCount(3, $second->detail['channeled'], 'rule 485.7');
+        self::assertCount(3, $second->detail['channeled'], 'rule 487.7');
         self::assertTrue($second->detail['extra']);
 
         // Tour 3 : le premier joueur de nouveau, et toujours deux.
@@ -213,7 +213,7 @@ final class RiftboundTurnEngineTest extends TestCase
 
         $outcome = $this->engine()->perform($game, TurnTaskId::ChannelRunes);
 
-        self::assertCount(1, $outcome->detail['channeled'], 'rule 430.3');
+        self::assertCount(1, $outcome->detail['channeled'], 'rule 431.3');
         self::assertSame(0, $game->player(0)->runeDeck->count());
     }
 
@@ -243,9 +243,9 @@ final class RiftboundTurnEngineTest extends TestCase
 
         $outcome = $this->engine()->perform($game, TurnTaskId::DrawCard);
 
-        self::assertCount(1, $outcome->detail['burnOuts'], 'rule 431.2');
-        self::assertSame(2, $outcome->detail['burnOuts'][0]['recycled'], 'rule 431.2.b');
-        self::assertSame(1, $outcome->detail['burnOuts'][0]['pointTo'], 'rule 431.2.c');
+        self::assertCount(1, $outcome->detail['burnOuts'], 'rule 432.2');
+        self::assertSame(2, $outcome->detail['burnOuts'][0]['recycled'], 'rule 432.2.b');
+        self::assertSame(1, $outcome->detail['burnOuts'][0]['pointTo'], 'rule 432.2.c');
         self::assertSame(1, $game->player(1)->points());
         self::assertCount(1, $outcome->detail['drawn'], 'rule 315.4.b.2');
         self::assertSame(0, $game->player(0)->trash->count());
@@ -262,7 +262,7 @@ final class RiftboundTurnEngineTest extends TestCase
 
         $this->engine()->perform($game, TurnTaskId::DrawCard);
 
-        self::assertTrue($game->isGameOver(), 'rule 431.3.a into 472');
+        self::assertTrue($game->isGameOver(), 'rule 432.3.a into 474');
         self::assertSame(1, $game->winnerIndex());
         self::assertSame($game->victoryScore, $game->player(1)->points());
         self::assertSame(Phase::Draw, $game->currentPhase(), 'a finished game keeps the pointer where it ended');
@@ -280,8 +280,8 @@ final class RiftboundTurnEngineTest extends TestCase
 
         $outcome = $this->engine()->perform($game, TurnTaskId::BeginningHold);
 
-        self::assertSame(['ogn-bf-001'], $outcome->detail['held'], 'rule 469.2');
-        self::assertSame(1, $game->player(0)->points(), 'rule 471.1');
+        self::assertSame(['ogn-bf-001'], $outcome->detail['held'], 'rule 471.2');
+        self::assertSame(1, $game->player(0)->points(), 'rule 473.1');
         self::assertSame(0, $game->player(1)->points());
     }
 
@@ -390,7 +390,7 @@ final class RiftboundTurnEngineTest extends TestCase
         // the active player's own Main Phase.
         (new AddAbilities($cleanup))->add($game, 1, new AddAbility(AddAbility::POWER, 'chaos', 1));
 
-        self::assertSame(['chaos' => 1], $game->player(1)->powerPool(), '429.1 — the credit really happened');
+        self::assertSame(['chaos' => 1], $game->player(1)->powerPool(), '430.1 — the credit really happened');
 
         // The turn moves on without anyone touching that Power — nothing in this engine reads or
         // clears a Rune Pool outside the 316.3 task itself.
@@ -406,7 +406,7 @@ final class RiftboundTurnEngineTest extends TestCase
         self::assertSame(
             ['energy' => 0, 'power' => ['chaos' => 1]],
             $outcome->detail['emptied'][1],
-            'ce que 316.3 a perdu est bien ce que 429.2 avait réellement ajouté',
+            'ce que 316.3 a perdu est bien ce que 430.2 avait réellement ajouté',
         );
     }
 
@@ -477,7 +477,7 @@ final class RiftboundTurnEngineTest extends TestCase
         $card = $this->mainPhase($this->board());
         $card->pushChainItem(new ChainItem('i-unit', 1, ChainItemKind::Permanent));
 
-        self::assertSame(1, $engine->awaitedSeat($card), 'rules 337.1 / 444 : une carte, elle, doit être payée');
+        self::assertSame(1, $engine->awaitedSeat($card), 'rules 337.1 / 445 : une carte, elle, doit être payée');
     }
 
     /** 339.1 — tous ont passé : la Chain n'attend plus un siège mais le moteur, qui doit résoudre. */

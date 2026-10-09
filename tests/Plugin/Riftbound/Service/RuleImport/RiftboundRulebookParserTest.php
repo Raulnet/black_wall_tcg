@@ -222,11 +222,11 @@ final class RiftboundRulebookParserTest extends TestCase
             "#### 101. Deck Construction\n103.2.b. Your **Main Deck** can include up to 3 copies.\n",
         );
 
-        $rule = $this->entry($result->rules, '103.2.b');
+        $rule = $this->entry($result->rules, '103.3.b');
 
         self::assertSame('Your **Main Deck** can include up to 3 copies.', $rule->text);
         self::assertSame(3, $rule->depth);
-        self::assertSame('103.2', $rule->parentIndex);
+        self::assertSame('103.3', $rule->parentIndex);
         self::assertNull($rule->title);
     }
 

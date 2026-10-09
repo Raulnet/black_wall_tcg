@@ -63,7 +63,7 @@ final class BuffTest extends TestCase
 
         self::assertCount(1, $events);
         self::assertSame(GameEvent::UnitBuffed, $events[0]->event);
-        self::assertSame(1, $events[0]->seatIndex, 'rule 426.2.a : le siège qui exécute');
+        self::assertSame(1, $events[0]->seatIndex, 'rule 427.2.a : le siège qui exécute');
         self::assertSame($unit->instanceId, $events[0]->sourceInstanceId);
     }
 
@@ -97,7 +97,7 @@ final class BuffTest extends TestCase
 
         (new Buff())->place($game, 0, $unit);
 
-        self::assertSame([], $game->drainEvents(), 'rule 426.1.c : sa capacité ne se déclenche pas');
+        self::assertSame([], $game->drainEvents(), 'rule 427.1.c : sa capacité ne se déclenche pas');
     }
 
     /**

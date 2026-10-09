@@ -169,7 +169,7 @@ final class SpellOwnCostTest extends KernelTestCase
 
         $outcome = $this->play($board, $spell);
 
-        self::assertTrue($outcome->detail['paid'], 'rule 444.1 : le prix payé est le prix offert');
+        self::assertTrue($outcome->detail['paid'], 'rule 445.1 : le prix payé est le prix offert');
         self::assertSame(0, $board->player(0)->energy(), 'et il ne reste rien');
     }
 
@@ -185,7 +185,7 @@ final class SpellOwnCostTest extends KernelTestCase
         $spell = $this->inHand($board, self::CENTER);
         $board->player(1)->addPoints($board->victoryScore - 3);
 
-        self::assertSame(1, $this->totalOf($board, $spell)->energy, 'rule 469.1 : 3 − 2');
+        self::assertSame(1, $this->totalOf($board, $spell)->energy, 'rule 471.1 : 3 − 2');
     }
 
     public function test_find_your_center_keeps_its_cost_beyond_three_points(): void
@@ -255,7 +255,7 @@ final class SpellOwnCostTest extends KernelTestCase
         $instruction = $this->compiler()->delayedAt($this->vaults(), 0);
 
         self::assertInstanceOf(DelayedInstruction::class, $instruction);
-        self::assertSame(DelayedWindow::ThisTurn, $instruction->window, 'rule 390.4 : « this turn »');
+        self::assertSame(DelayedWindow::ThisTurn, $instruction->window, 'rule 391.4 : « this turn »');
         self::assertSame(DelayedQuantifier::Each, $instruction->quantifier, 'chaque unité, pas la première');
         self::assertNotNull($instruction->costModifier);
         self::assertSame(CostDirection::Increase, $instruction->costModifier->direction, 'rule 356.3');

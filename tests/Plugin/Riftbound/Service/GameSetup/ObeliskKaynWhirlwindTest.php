@@ -69,7 +69,7 @@ final class ObeliskKaynWhirlwindTest extends KernelTestCase
         // 315.2 — la Beginning Phase du siège 1, qui n'a jamais channelé : c'est sa première.
         $board->emit(new EmittedEvent(GameEvent::BeginningPhaseStarted, 1, null));
         $fired = $this->service(RiftboundTriggerDetector::class)->detect($board);
-        self::assertCount(1, $fired, 'rule 483.7 : la première Beginning Phase du joueur, quel qu’il soit');
+        self::assertCount(1, $fired, 'rule 485.7 : la première Beginning Phase du joueur, quel qu’il soit');
         self::assertSame('bf:0', $fired[0]['instanceId']);
         $board->popChainItem();
 
@@ -96,7 +96,7 @@ final class ObeliskKaynWhirlwindTest extends KernelTestCase
             identity: new EventIdentity(1),
         );
 
-        self::assertSame(1, $board->player(1)->points(), 'rule 411.1 : « that player » est le siège du fait');
+        self::assertSame(1, $board->player(1)->points(), 'rule 412.1 : « that player » est le siège du fait');
         self::assertSame(0, $board->player(0)->points(), 'le contrôleur du battlefield ne gagne rien');
     }
 
@@ -113,9 +113,9 @@ final class ObeliskKaynWhirlwindTest extends KernelTestCase
         self::assertSame(3, $prevention->passing($board, $kayn, 3, true), 'un seul Move : la condition ne tient pas');
 
         $board->turnLedger()->append(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:kayn'));
-        self::assertSame(0, $prevention->passing($board, $kayn, 3, true), 'rule 437.1.b.1.b : deux Moves, rien ne passe');
-        self::assertSame(0, $prevention->passing($board, $kayn, 5, false), 'rule 437.5 : le combat non plus');
-        self::assertSame(DamagePrevention::ALL, $prevention->valueOn($board, $kayn), 'rule 437.5.a : le létal est hors d’atteinte');
+        self::assertSame(0, $prevention->passing($board, $kayn, 3, true), 'rule 438.1.b.1.b : deux Moves, rien ne passe');
+        self::assertSame(0, $prevention->passing($board, $kayn, 5, false), 'rule 438.5 : le combat non plus');
+        self::assertSame(DamagePrevention::ALL, $prevention->valueOn($board, $kayn), 'rule 438.5.a : le létal est hors d’atteinte');
 
         $board->turnLedger()->clear();
         self::assertSame(3, $prevention->passing($board, $kayn, 3, true), 'rule 383.1.b : le registre se vide au tour suivant');
@@ -142,7 +142,7 @@ final class ObeliskKaynWhirlwindTest extends KernelTestCase
         self::assertSame(1, $this->awaited($board));
         $offered = array_column($this->action()->pendingChoices($board), 'id');
         self::assertContains(RiftboundChoiceActions::actionId(0, 'p0:u'), $offered, 'rule 740.1.a : « a unit », n’importe laquelle');
-        self::assertContains(RiftboundChoiceActions::keepActionId(0), $offered, 'rule 411.1 : « may » — décliner est offert');
+        self::assertContains(RiftboundChoiceActions::keepActionId(0), $offered, 'rule 412.1 : « may » — décliner est offert');
         self::assertSame(['answers' => ['keep']], $this->servedAnswers($board, 1), 'task-172 — au siège qui n’a pas joué');
         $this->action()->chooseDiscard($board, 1, RiftboundChoiceActions::actionId(0, 'p0:u'));
 

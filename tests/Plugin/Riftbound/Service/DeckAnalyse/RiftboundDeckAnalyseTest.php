@@ -782,7 +782,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
     {
         $result = $this->analyser->analyse($this->deckWithBattlefieldMakers())->battlefieldSelection;
 
-        self::assertSame(2, $result['inPlay'], 'What rule 485.4 sets up.');
+        self::assertSame(2, $result['inPlay'], 'What rule 487.4 sets up.');
         self::assertSame(3, $result['maxInPlay'], 'Plus the Baron Pit, however many copies add it.');
         self::assertSame(2, $result['tokenBattlefields'], 'Both copies can add it.');
     }

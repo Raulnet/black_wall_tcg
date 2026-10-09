@@ -82,7 +82,7 @@ final class SpendBuffAdditionalCostTest extends KernelTestCase
         $enemy->placeBuff();
         $board->player(1)->base->add($enemy);
 
-        self::assertSame([], $this->additionalFormsOf($board, 'p0:wallop'), 'rule 402.3 : aucun buff ami');
+        self::assertSame([], $this->additionalFormsOf($board, 'p0:wallop'), 'rule 403.3 : aucun buff ami');
 
         $board->player(0)->base->find('p0:unit')?->placeBuff();
         self::assertSame(['additional'], $this->additionalFormsOf($board, 'p0:wallop'), 'rule 702.2.b');
@@ -128,7 +128,7 @@ final class SpendBuffAdditionalCostTest extends KernelTestCase
         self::assertSame(0, $board->player(0)->energy(), 'rule 356.1.b : rien n’a été payé');
 
         $this->action()->resolve($board);
-        self::assertFalse($tired->isExhausted(), 'rule 415 : l’unité est readiée');
+        self::assertFalse($tired->isExhausted(), 'rule 416 : l’unité est readiée');
     }
 
     public function test_wildclaw_designates_a_buffed_friendly_unit_and_gates_both_halves(): void
@@ -170,8 +170,8 @@ final class SpendBuffAdditionalCostTest extends KernelTestCase
         $this->executor()->payCostGate($board, 0, $effect, 0, [0 => 'p0:buffed'], 'p0:shaman');
 
         self::assertFalse($buffed->isBuffed(), 'rule 702.2.b : le buff désigné est dépensé');
-        self::assertTrue($shaman->isBuffed(), 'rule 426 : « buff me »');
-        self::assertFalse($shaman->isExhausted(), 'rule 415 : « ready me »');
+        self::assertTrue($shaman->isBuffed(), 'rule 427 : « buff me »');
+        self::assertFalse($shaman->isExhausted(), 'rule 416 : « ready me »');
     }
 
     public function test_a_designated_unit_that_lost_its_buff_pays_nothing_and_unlocks_nothing(): void

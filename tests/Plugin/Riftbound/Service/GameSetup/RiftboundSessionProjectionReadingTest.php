@@ -60,14 +60,14 @@ final class RiftboundSessionProjectionReadingTest extends KernelTestCase
 
         self::assertSame(1, $served['damage'], '143.1 — servi à la Base aussi');
         self::assertTrue($served['buffed']);
-        self::assertSame(1, $served['buffs'], '426.1.b.2 — le COMPTE');
+        self::assertSame(1, $served['buffs'], '427.1.b.2 — le COMPTE');
         self::assertSame(1, $served['printedMight'], '142.4.b — l’imprimée, que `might` ne dit plus');
         self::assertSame(2, $served['might']);
         self::assertSame(
             [['cause' => 'printed', 'amount' => 1, 'rule' => '142.4.b'], ['cause' => 'buff', 'amount' => 1, 'rule' => '703']],
             $served['mightCauses'],
         );
-        self::assertSame(3, $served['prevent'], '437.3 — prévient encore 3');
+        self::assertSame(3, $served['prevent'], '438.3 — prévient encore 3');
     }
 
     /** `RiftboundUnitState` `#les-causes` — un attaché est nommé, le reste des couches ne l'est pas. */
@@ -83,7 +83,7 @@ final class RiftboundSessionProjectionReadingTest extends KernelTestCase
 
         self::assertSame(['printed', 'attachment', 'effects'], array_column($served['mightCauses'], 'cause'));
         self::assertSame("Doran's Blade", $served['mightCauses'][1]['source']['name']);
-        self::assertSame(3, $served['mightCauses'][2]['amount'], '477 — la différence, jamais une cause inventée');
+        self::assertSame(3, $served['mightCauses'][2]['amount'], '479 — la différence, jamais une cause inventée');
         self::assertNull($served['prevent'], 'aucun Prevent suivi : `null`, pas 0');
     }
 
@@ -116,7 +116,7 @@ final class RiftboundSessionProjectionReadingTest extends KernelTestCase
 
         foreach ([0, 1] as $viewer) {
             $seats = $this->project($board, $viewer)['seats'];
-            self::assertSame('score_points', $seats[0]['conditions'][0]['id'] ?? null, 'rule 471.1');
+            self::assertSame('score_points', $seats[0]['conditions'][0]['id'] ?? null, 'rule 473.1');
             self::assertSame('Tianna Crownguard', $seats[0]['conditions'][0]['source']['name']);
             self::assertSame([], $seats[1]['conditions'], 'le contrôleur de Tianna marque');
             self::assertSame(1, $seats[1]['banishmentCount']);
@@ -153,8 +153,8 @@ final class RiftboundSessionProjectionReadingTest extends KernelTestCase
 
         $shown = $this->project($board, 1)['shown'];
         self::assertSame('reveal', $shown[0]['kind']);
-        self::assertSame('424.1', $shown[0]['rule']);
-        self::assertSame('Cithria of Cloudfield', $shown[0]['cards'][0]['name'], '424.1 — « to all players »');
+        self::assertSame('425.1', $shown[0]['rule']);
+        self::assertSame('Cithria of Cloudfield', $shown[0]['cards'][0]['name'], '425.1 — « to all players »');
 
         $reloaded = Boardgame::fromArray($this->state($board));
         self::assertNotSame([], $reloaded->shownByTheStep(), 'relu : le pas qui l’a écrit');

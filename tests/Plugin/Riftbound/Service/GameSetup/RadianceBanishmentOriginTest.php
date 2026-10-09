@@ -72,13 +72,13 @@ final class RadianceBanishmentOriginTest extends KernelTestCase
         $this->service(EffectExecutor::class)->execute($board, 0, $effect, sourceInstanceId: 'p0:anvil');
 
         $banished = $board->player(0)->banishment->find('p0:top');
-        self::assertNotNull($banished, 'rule 427.1 : le dessus du Main Deck');
-        self::assertSame(0, $banished->playableFromBanishmentBy(), 'rule 419.1.a : la permission nomme celui qui joue');
+        self::assertNotNull($banished, 'rule 428.1 : le dessus du Main Deck');
+        self::assertSame(0, $banished->playableFromBanishmentBy(), 'rule 420.1.a : la permission nomme celui qui joue');
         self::assertNotNull($board->player(0)->mainDeck->find('p0:under'), 'une carte, pas deux');
         self::assertSame([], $this->offeredFromBanishment($board, 1), 'la permission nomme UN siège');
 
         $offered = $this->offeredFromBanishment($board, 0);
-        self::assertCount(1, $offered, 'rule 419.1.a : offerte depuis le Bannissement');
+        self::assertCount(1, $offered, 'rule 420.1.a : offerte depuis le Bannissement');
         self::assertSame(3, $offered[0]->cost->energy, '« You still pay its costs » : le coût imprimé');
 
         $this->action()->play($board, 0, 'p0:top', $this->base($board));
@@ -146,7 +146,7 @@ final class RadianceBanishmentOriginTest extends KernelTestCase
         }
 
         self::assertInstanceOf(PoolSelection::class, $pool);
-        self::assertTrue($pool->fromOpponent, 'rule 424.1 : le deck de chaque adversaire');
+        self::assertTrue($pool->fromOpponent, 'rule 425.1 : le deck de chaque adversaire');
         self::assertFalse($pool->optional, 'rule 355.5 : « Choose one »');
     }
 
@@ -184,8 +184,8 @@ final class RadianceBanishmentOriginTest extends KernelTestCase
 
         $this->resolveAll($board);
 
-        self::assertTrue($board->player(0)->trash->contains('p0:fodder'), 'rule 422 : le coût « Discard 1 »');
-        self::assertNotNull($board->player(0)->base->find('p0:ekko'), 'rule 427.1 puis 419.3 : bannie puis jouée à la Base');
+        self::assertTrue($board->player(0)->trash->contains('p0:fodder'), 'rule 423 : le coût « Discard 1 »');
+        self::assertNotNull($board->player(0)->base->find('p0:ekko'), 'rule 428.1 puis 420.3 : bannie puis jouée à la Base');
         self::assertNull($board->battlefieldAt(0)->units->find('p0:ekko'));
         self::assertSame(0, $board->player(0)->energy(), 'rule 356.1.b.1 : seul le coût de l’activée a été payé');
     }

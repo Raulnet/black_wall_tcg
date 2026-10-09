@@ -144,7 +144,7 @@ final class VendettaRanksTwoToTwentyNineTest extends KernelTestCase
         $target->markDamage(2, 0);
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:hurt'], sourceInstanceId: 'p0:morgana');
-        self::assertSame(4, $target->damage(), 'rule 417.1.c : 2 marqués, 2 de plus');
+        self::assertSame(4, $target->damage(), 'rule 418.1.c : 2 marqués, 2 de plus');
     }
 
     /**
@@ -170,7 +170,7 @@ final class VendettaRanksTwoToTwentyNineTest extends KernelTestCase
         self::assertTrue($conditional->condition->isSatisfiedBy($board, 0, 'p0:poro'), '« if I HAVEN\'T »');
 
         $board->emit(new EmittedEvent(GameEvent::DamageDealt, 1, 'p0:poro'));
-        self::assertTrue($dealt->isSatisfiedBy($board, 0, 'p0:poro'), 'rule 417.1 : au registre du tour');
+        self::assertTrue($dealt->isSatisfiedBy($board, 0, 'p0:poro'), 'rule 418.1 : au registre du tour');
         self::assertFalse($conditional->condition->isSatisfiedBy($board, 0, 'p0:poro'));
         self::assertFalse($dealt->isSatisfiedBy($board, 0, 'p0:other'), 'par instance');
     }
@@ -279,9 +279,9 @@ final class VendettaRanksTwoToTwentyNineTest extends KernelTestCase
         self::assertSame(3, $prevention->passing($board, $hierophant, 3, true, 0), '6 runes : la condition ne tient pas');
 
         $board->player(1)->base->add(new CardInstance('p1:rune6', self::RUNE, 1, 1, ZoneId::Base));
-        self::assertSame(0, $prevention->passing($board, $hierophant, 3, true, 0), 'rule 437.1.b.1.b : « all »');
+        self::assertSame(0, $prevention->passing($board, $hierophant, 3, true, 0), 'rule 438.1.b.1.b : « all »');
         self::assertSame(0, $prevention->passing($board, $hierophant, 5, true, 0), 'jamais consommé');
-        self::assertSame(3, $prevention->passing($board, $hierophant, 3, false, 0), 'rule 417.6 : le Combat passe');
+        self::assertSame(3, $prevention->passing($board, $hierophant, 3, false, 0), 'rule 418.6 : le Combat passe');
         self::assertSame(3, $prevention->passing($board, $hierophant, 3, true, 1), '« ENEMY spells and abilities »');
     }
 

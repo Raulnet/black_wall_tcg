@@ -66,7 +66,7 @@ final class RiftboundModeNeedsATargetTest extends KernelTestCase
     {
         self::assertTrue(
             $this->targets()->satisfiableWithMode($this->board(), 0, self::MODAL, 1, null),
-            'rule 439 : créer des tokens ne désigne personne, donc la 355.8 est vide',
+            'rule 440 : créer des tokens ne désigne personne, donc la 355.8 est vide',
         );
     }
 

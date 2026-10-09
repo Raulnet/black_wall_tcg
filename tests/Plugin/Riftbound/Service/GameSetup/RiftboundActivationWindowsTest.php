@@ -353,7 +353,7 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'ven-sp6-006',
             ],
             array_keys($resolveImmediately),
-            'rule 429.2 : exécutables, mais elles résolvent hors des deux fenêtres — aucune ne les ouvre',
+            'rule 430.2 : exécutables, mais elles résolvent hors des deux fenêtres — aucune ne les ouvre',
         );
 
         // task-54 (2026-08-31) — les DEUX PREMIÈRES du corpus à atteindre ces fenêtres, et c'est

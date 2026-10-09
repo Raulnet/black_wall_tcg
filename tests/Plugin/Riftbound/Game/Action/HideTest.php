@@ -164,7 +164,7 @@ final class HideTest extends TestCase
 
         self::assertCount(1, $events);
         self::assertSame(GameEvent::CardHidden, $events[0]->event);
-        self::assertSame(0, $events[0]->seatIndex, 'rule 411.1 : le siège qui accomplit');
+        self::assertSame(0, $events[0]->seatIndex, 'rule 412.1 : le siège qui accomplit');
         self::assertSame($card->instanceId, $events[0]->sourceInstanceId);
     }
 
@@ -214,7 +214,7 @@ final class HideTest extends TestCase
         $game->player(0)->trash->add($trashed);
 
         $this->assertRefused(
-            '421.2.a',
+            '422.2.a',
             RefusalCode::NotInHand,
             fn () => $this->hide()->perform($game, 0, $trashed->instanceId, 0, $this->anyPower()),
         );
@@ -280,7 +280,7 @@ final class HideTest extends TestCase
         self::assertTrue($game->player(0)->spendPower('fury'), 'le pool est vidé avant le geste');
 
         $this->assertRefused(
-            '444.1',
+            '445.1',
             RefusalCode::CostNotPayable,
             fn () => $this->hide()->perform($game, 0, $card->instanceId, 0, $this->anyPower()),
         );

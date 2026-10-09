@@ -1154,8 +1154,8 @@ final class RiftboundTriggerDetectorTest extends TestCase
     public static function scoringEvents(): iterable
     {
         // 823.1.b — « *both a Conquer and a Hold effect* » : les DEUX, jamais l'un des deux.
-        yield 'conquer (469.1)' => [GameEvent::Conquered];
-        yield 'hold (469.2)' => [GameEvent::Held];
+        yield 'conquer (471.1)' => [GameEvent::Conquered];
+        yield 'hold (471.2)' => [GameEvent::Held];
     }
 
     /**
@@ -1490,7 +1490,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
         self::assertSame([], $this->detector()->detect($board));
 
         $board->emit(new EmittedEvent(GameEvent::Draw, 0, 'p0:d2'));
-        self::assertCount(1, $this->detector()->detect($board), 'rule 413.1');
+        self::assertCount(1, $this->detector()->detect($board), 'rule 414.1');
     }
 
     /**

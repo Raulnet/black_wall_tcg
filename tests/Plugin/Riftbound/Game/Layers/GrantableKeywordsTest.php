@@ -77,7 +77,7 @@ final class GrantableKeywordsTest extends TestCase
     public function test_reading_an_unknown_identifier_throws(): void
     {
         $this->expectException(\ValueError::class);
-        $this->expectExceptionMessage('477.2');
+        $this->expectExceptionMessage('479.3');
 
         GrantableKeywords::from('hidden');
     }

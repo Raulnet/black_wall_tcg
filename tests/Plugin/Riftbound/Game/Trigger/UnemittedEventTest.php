@@ -116,7 +116,7 @@ final class UnemittedEventTest extends TestCase
     {
         self::assertSame(GameEvent::MoveCompleted, GameEvent::emitted('move_completed'));
         self::assertNull(UnemittedEvent::of('move_completed'));
-        self::assertSame('453', GameEvent::MoveCompleted->rule());
+        self::assertSame('455', GameEvent::MoveCompleted->rule());
     }
 
     /**
@@ -133,7 +133,7 @@ final class UnemittedEventTest extends TestCase
     {
         self::assertSame(GameEvent::BecameEmpowered, GameEvent::emitted('became_empowered'));
         self::assertNull(UnemittedEvent::of('became_empowered'));
-        self::assertSame('441.2.a', GameEvent::BecameEmpowered->rule());
+        self::assertSame('442.2.a', GameEvent::BecameEmpowered->rule());
     }
 
     /**
@@ -166,11 +166,11 @@ final class UnemittedEventTest extends TestCase
     {
         self::assertSame(GameEvent::Recycle, GameEvent::emitted('recycle'));
         self::assertNull(UnemittedEvent::of('recycle'));
-        self::assertSame('416', GameEvent::Recycle->rule());
+        self::assertSame('417', GameEvent::Recycle->rule());
 
         self::assertSame(GameEvent::Draw, GameEvent::emitted('draw'));
         self::assertNull(UnemittedEvent::of('draw'));
-        self::assertSame('413', GameEvent::Draw->rule());
+        self::assertSame('414', GameEvent::Draw->rule());
     }
 
     /**

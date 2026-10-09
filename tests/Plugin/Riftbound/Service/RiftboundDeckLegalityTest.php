@@ -66,7 +66,7 @@ final class RiftboundDeckLegalityTest extends TestCase
         $check = $this->find($checks, 'Battlefields');
 
         self::assertSame(LegalityCheck::PASS, $check->status);
-        self::assertSame('485.4.a', $check->rule);
+        self::assertSame('487.4.a', $check->rule);
     }
 
     /**
@@ -123,7 +123,7 @@ final class RiftboundDeckLegalityTest extends TestCase
         $check = $this->find($this->checksFor(['battlefield' => [$banned]]), 'banned');
 
         self::assertSame(LegalityCheck::FAIL, $check->status);
-        self::assertSame('103.2.e', $check->rule);
+        self::assertSame('103.3.e', $check->rule);
     }
 
     /**
@@ -148,7 +148,7 @@ final class RiftboundDeckLegalityTest extends TestCase
         ], $deck), 'Domain Identity');
 
         self::assertSame(LegalityCheck::FAIL, $check->status);
-        self::assertSame('103.1.b', $check->rule);
+        self::assertSame('103.2.b', $check->rule);
         self::assertSame([$offender->getCard()->getId()], $check->cardIds);
     }
 
@@ -176,7 +176,7 @@ final class RiftboundDeckLegalityTest extends TestCase
         );
 
         self::assertSame(LegalityCheck::FAIL, $check->status);
-        self::assertSame('103.4.c', $check->rule);
+        self::assertSame('103.5.c', $check->rule);
     }
 
     /**
@@ -217,7 +217,7 @@ final class RiftboundDeckLegalityTest extends TestCase
         ]), 'Chosen Champion');
 
         self::assertSame(LegalityCheck::PASS, $check->status);
-        self::assertSame('103.2.a.2', $check->rule);
+        self::assertSame('103.3.a.2', $check->rule);
         self::assertSame('chosenChampion', $check->subject);
         self::assertSame([], $check->cardIds, 'Nothing to accuse.');
     }
@@ -260,7 +260,7 @@ final class RiftboundDeckLegalityTest extends TestCase
 
         self::assertSame(LegalityCheck::FAIL, $check->status);
         self::assertStringContainsString('not a champion unit', $check->label);
-        self::assertStringNotContainsString('tag', $check->label, '103.2.d.3, pas une histoire de tag.');
+        self::assertStringNotContainsString('tag', $check->label, '103.3.d.3, pas une histoire de tag.');
     }
 
     /**

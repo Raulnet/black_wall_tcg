@@ -109,7 +109,7 @@ final class VendettaBattlefieldsTest extends KernelTestCase
     public function test_stargazer_discounts_only_flow_spells_played_from_the_trash(): void
     {
         $this->skipWithoutArtifacts();
-        self::assertTrue($this->compiler()->compile(self::STARGAZER)->isExecutable, 'rule 419.1.a : l’origine est écrite (CardAst 2.176)');
+        self::assertTrue($this->compiler()->compile(self::STARGAZER)->isExecutable, 'rule 420.1.a : l’origine est écrite (CardAst 2.176)');
 
         $board = $this->board(self::BATTLEFIELD);
         $board->player(0)->base->add(new CardInstance('p0:stargazer', self::STARGAZER, 0, 0, ZoneId::Base));
@@ -119,7 +119,7 @@ final class VendettaBattlefieldsTest extends KernelTestCase
             ->totalFor($board, $seat, new CardCost(4, 0), $card, playedFrom: $from)->energy;
 
         self::assertSame(2, $cost($flow, ZoneId::Trash), 'rule 356.4.b : [2] de moins depuis le Trash');
-        self::assertSame(4, $cost($flow, ZoneId::Hand), 'rule 419.1.a : depuis la main, aucune remise');
+        self::assertSame(4, $cost($flow, ZoneId::Hand), 'rule 420.1.a : depuis la main, aucune remise');
         self::assertSame(4, $cost($spell, ZoneId::Trash), 'rule 829 : « with [Flow] »');
         self::assertSame(4, $cost(new CardInstance('p1:flow', self::FLOW_SPELL, 1, 1, ZoneId::Trash), ZoneId::Trash, 1), 'rule 740.1.a : « you play »');
         self::assertSame(1, $this->costs()->totalFor($board, 0, new CardCost(2, 0), $flow, playedFrom: ZoneId::Trash)->energy, 'rule 356.4.e : « to a minimum of [1] »');
@@ -176,7 +176,7 @@ final class VendettaBattlefieldsTest extends KernelTestCase
         self::assertSame(1, $cost($gear), 'rule 206.1 : une activation d’unité ne consomme pas le rang');
 
         $board->emit(new EmittedEvent(GameEvent::AbilityActivated, 0, 'p0:gear'));
-        self::assertSame(2, $cost($gear), 'rule 419.4.b : la seconde du tour paie plein tarif');
+        self::assertSame(2, $cost($gear), 'rule 420.4.b : la seconde du tour paie plein tarif');
     }
 
     /** 827.1.c.3 / 356.4 — « *[Empower] costs of your units here cost [1] or [A] less* ». */
@@ -203,7 +203,7 @@ final class VendettaBattlefieldsTest extends KernelTestCase
     public function test_threshold_of_the_gray_adds_one_energy_to_each_player_when_combat_starts_there(): void
     {
         $this->skipWithoutArtifacts();
-        self::assertTrue($this->compiler()->compile(self::THRESHOLD_OF_THE_GRAY)->isExecutable, 'rule 429.1 : chacun [Add]');
+        self::assertTrue($this->compiler()->compile(self::THRESHOLD_OF_THE_GRAY)->isExecutable, 'rule 430.1 : chacun [Add]');
 
         $board = $this->board(self::THRESHOLD_OF_THE_GRAY);
         $board->battlefieldAt(0)->setController(1);
@@ -211,14 +211,14 @@ final class VendettaBattlefieldsTest extends KernelTestCase
         self::assertNotContains(self::THRESHOLD_OF_THE_GRAY, $this->heard($board), 'rule 190.6 : « here » — un Combat ailleurs ne compte pas');
 
         $board->emit(new EmittedEvent(GameEvent::CombatOpened, 0, 'bf:0', []));
-        self::assertContains(self::THRESHOLD_OF_THE_GRAY, $this->heard($board), 'rule 464.1 : le Combat s’ouvre ici');
+        self::assertContains(self::THRESHOLD_OF_THE_GRAY, $this->heard($board), 'rule 466.1 : le Combat s’ouvre ici');
 
         $effect = $this->compiler()->compileAbility(self::THRESHOLD_OF_THE_GRAY, 0)->effect;
         self::assertNotNull($effect);
         $board->pushChainItem(new ChainItem('bf:0', 1, ChainItemKind::Ability, ChainItemStatus::Finalized, sourceAbilityIndex: 0));
         $this->service(PlayCard::class)->resolveTopItem($board, $effect);
 
-        self::assertSame([1, 1], [$board->player(0)->energy(), $board->player(1)->energy()], 'rule 429.1 : un [1] dans chaque Rune Pool');
+        self::assertSame([1, 1], [$board->player(0)->energy(), $board->player(1)->energy()], 'rule 430.1 : un [1] dans chaque Rune Pool');
     }
 
     /** 383.4.c / 359.3.d / 383.3.a.3 — la porte de coût ne se pose que si la condition tient. */
@@ -277,7 +277,7 @@ final class VendettaBattlefieldsTest extends KernelTestCase
         $might = fn (string $id): ?int => $layers->of($board, $board->findCard($id) ?? throw new \LogicException());
         $away = $might('p0:away');
         self::assertNotNull($away);
-        self::assertSame($away + 1, $might('p0:tank'), 'rule 477.2.a : +1 [M] à une unité à [Tank] ici');
+        self::assertSame($away + 1, $might('p0:tank'), 'rule 479.3.a : +1 [M] à une unité à [Tank] ici');
         self::assertSame($away + 1, $might('p1:tank'), 'rule 190.6 : des deux côtés');
         self::assertSame(3, $might('p0:plain'), 'rule 815 : sans [Tank], rien');
     }

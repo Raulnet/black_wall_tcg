@@ -425,7 +425,7 @@ final class GameScenarioRunner
             // 347.2 — la troisième passe du moteur, et la seule qui compte pour fermer un Showdown.
             RiftboundTurnActions::PASS_FOCUS => $this->passFocus($game, $intent['seat']),
             default => throw new \RuntimeException(sprintf(
-                'No scenario intent carries out "%s"; a turn offers rules 305, 353, 144, 338.1, 347 and 444.2.a.',
+                'No scenario intent carries out "%s"; a turn offers rules 305, 353, 144, 338.1, 347 and 445.2.a.',
                 $intent['action'],
             )),
         };
@@ -617,7 +617,7 @@ final class GameScenarioRunner
 
         return new TurnTaskOutcome(
             actionId: $isAbility ? 'chain:resolve_ability' : 'chain:resolve',
-            rule: $isAbility ? '406.5' : '359.3.d',
+            rule: $isAbility ? '407.5' : '359.3.d',
             seatIndex: $item->controllerIndex,
             phase: $game->currentPhase(),
             step: $game->currentStep(),
@@ -671,7 +671,7 @@ final class GameScenarioRunner
             ? $player->championZone
             : $player->hand;
         $card = $origin->cards()[0] ?? throw new \RuntimeException(sprintf(
-            'Rule 419.1.a: the %s of seat %d holds no card to play.',
+            'Rule 420.1.a: the %s of seat %d holds no card to play.',
             $origin->id->value,
             $seat,
         ));
@@ -778,7 +778,7 @@ final class GameScenarioRunner
             ? $player->championZone
             : $player->hand;
         $card = $origin->cards()[0] ?? throw new \RuntimeException(sprintf(
-            'Rule 419.1.a: the %s of seat %d holds no card to play.',
+            'Rule 420.1.a: the %s of seat %d holds no card to play.',
             $origin->id->value,
             $seat,
         ));
@@ -835,7 +835,7 @@ final class GameScenarioRunner
         return new TurnTaskOutcome(
             actionId: sprintf('%s:%s:%d', self::ACTIVATE, $instanceId, $abilityIndex),
             // 407.2 et pas 377 : ce que ce pas a fait est finaliser, l'item étant déjà déclaré.
-            rule: '406.2',
+            rule: '407.2',
             seatIndex: $seat,
             phase: $game->currentPhase(),
             step: $game->currentStep(),
@@ -863,7 +863,7 @@ final class GameScenarioRunner
 
         return new TurnTaskOutcome(
             actionId: RiftboundTurnActions::unplayActionId($pending->sourceInstanceId()),
-            rule: '444.2.a',
+            rule: '445.2.a',
             seatIndex: $seat,
             phase: $game->currentPhase(),
             step: $game->currentStep(),

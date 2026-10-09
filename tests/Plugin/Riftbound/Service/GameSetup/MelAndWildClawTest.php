@@ -67,7 +67,7 @@ final class MelAndWildClawTest extends KernelTestCase
             $restrictions = $this->service(PrintedCharacteristics::class)->permissionRestrictions($mel);
             self::assertCount(1, $restrictions);
             self::assertSame(PassivePermission::BeCountered, $restrictions[0]->permission);
-            self::assertTrue($restrictions[0]->includesAbilities, 'rule 425.1.a : « spells and abilities »');
+            self::assertTrue($restrictions[0]->includesAbilities, 'rule 426.1.a : « spells and abilities »');
         }
     }
 
@@ -171,7 +171,7 @@ final class MelAndWildClawTest extends KernelTestCase
         self::assertNotNull($compiled->effect);
         $last = $compiled->effect->steps[count($compiled->effect->steps) - 1];
         self::assertInstanceOf(ReflexiveTriggerInstruction::class, $last->effect);
-        self::assertTrue($last->effect->always, 'rule 387.2 : aucune condition');
+        self::assertTrue($last->effect->always, 'rule 388.2 : aucune condition');
         self::assertSame(0, $last->effect->carriesStep, 'rule 359.3.e.14 : « it » est la carte prise au rang 0');
         self::assertTrue($last->isOptional(), 'rule 383.3.a.3 : « you may »');
 
@@ -187,17 +187,17 @@ final class MelAndWildClawTest extends KernelTestCase
 
         $this->action()->play($board, 0, 'p0:claw', $this->base($board));
         $this->action()->resolve($board);
-        self::assertSame(SuspensionStage::Predict, $board->suspendedResolution()?->stage, 'rule 436.1 : le lot');
+        self::assertSame(SuspensionStage::Predict, $board->suspendedResolution()?->stage, 'rule 437.1 : le lot');
 
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:gear'));
         $this->action()->resumeResolution($board);
 
         $gear = $board->player(0)->base->find('p0:gear');
-        self::assertNotNull($gear, 'rule 419.3 : le gear banni est joué');
+        self::assertNotNull($gear, 'rule 420.3 : le gear banni est joué');
         self::assertSame(0, $board->player(0)->energy(), 'rule 356.4 : [5] de moins — le gear à 3 ne coûte rien');
         $deck = $board->player(0)->mainDeck->cards();
-        self::assertSame('p0:under', $deck[count($deck) - 1]->instanceId, 'rule 416 : le reste part SOUS la carte d’en dessous');
-        self::assertCount(5, $board->player(0)->mainDeck->cards(), 'rule 416 : le reste recyclé, sous le deck');
+        self::assertSame('p0:under', $deck[count($deck) - 1]->instanceId, 'rule 417 : le reste part SOUS la carte d’en dessous');
+        self::assertCount(5, $board->player(0)->mainDeck->cards(), 'rule 417 : le reste recyclé, sous le deck');
         self::assertFalse($gear->isEmpowered(), 'la question n’est pas encore répondue');
 
         // 383.3.a.3 — « *Then you may do this* » : la question, puis oui.
@@ -206,7 +206,7 @@ final class MelAndWildClawTest extends KernelTestCase
 
         self::assertNotNull($board->player(0)->trash->find('p0:claw'), 'rule 359.3.d : le sort est au Trash');
         $items = $board->chain()->items();
-        self::assertCount(1, $items, 'rule 388.1 : la branche est un item Pending');
+        self::assertCount(1, $items, 'rule 389.1 : la branche est un item Pending');
         self::assertSame(ChainItemKind::Ability, $items[0]->kind);
         self::assertNull($items[0]->sourceAbilityIndex, 'la branche d’un SORT n’a pas de rang de capacité');
         self::assertSame('p0:gear', $items[0]->identity->instanceId, '« it »');
@@ -219,7 +219,7 @@ final class MelAndWildClawTest extends KernelTestCase
         $this->action()->pendingAbility($board);
         $this->action()->resolve($board);
 
-        self::assertTrue($gear->isEmpowered(), 'rule 441.1 : « Empower it »');
+        self::assertTrue($gear->isEmpowered(), 'rule 442.1 : « Empower it »');
         self::assertSame([], $board->chain()->items());
     }
 

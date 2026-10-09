@@ -66,7 +66,7 @@ final class SubjectAndPhasePredicatesTest extends TestCase
         $predicate = new SubjectHasState(TargetState::Attacker);
 
         self::assertSame('is_attacker', $predicate->label());
-        self::assertSame('464.2.c.3', $predicate->rule());
+        self::assertSame('466.2.c.3', $predicate->rule());
     }
 
     /**

@@ -138,9 +138,9 @@ final class UnitExistsTest extends TestCase
     public function test_it_names_itself_by_the_rule_of_the_state_it_seeks(): void
     {
         self::assertSame('exists:is_stunned', $this->predicate()->label());
-        self::assertSame('423.1.a', $this->predicate()->rule());
+        self::assertSame('424.1.a', $this->predicate()->rule());
 
-        self::assertSame('414.1', $this->predicate(state: TargetState::Exhausted)->rule());
+        self::assertSame('415.1', $this->predicate(state: TargetState::Exhausted)->rule());
         self::assertSame('355.9', $this->predicate(state: null)->rule());
     }
 

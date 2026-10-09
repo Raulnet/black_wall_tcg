@@ -24,14 +24,14 @@ final class AnswerVerbTest extends TestCase
     /** @return iterable<string, array{string, AnswerVerb}> */
     public static function offeredAnswers(): iterable
     {
-        yield '436.1.a / 411.1 / 355.13 — predict keep' => [RiftboundChoiceActions::keepActionId(2), AnswerVerb::Keep];
+        yield '437.1.a / 412.1 / 355.13 — predict keep' => [RiftboundChoiceActions::keepActionId(2), AnswerVerb::Keep];
         yield '753 — target keep' => [RiftboundTargetActions::keepId(0), AnswerVerb::Keep];
         yield '355.13 — target done' => [RiftboundTargetActions::doneId(1), AnswerVerb::Done];
         yield '383.3.a — basecost pay' => [RiftboundTurnActions::payBaseCostActionId('p0:legend:0'), AnswerVerb::Pay];
         yield '383.3.a.2 — basecost decline' => [RiftboundTurnActions::declineBaseCostActionId('p0:legend:0'), AnswerVerb::Decline];
         yield '383.3.a.3 — rescost accept' => [RiftboundResolutionCost::acceptActionId('p0:main-3:0'), AnswerVerb::Accept];
         yield '359.3.e.6 — rescost decline' => [RiftboundResolutionCost::declineActionId('p0:main-3:0'), AnswerVerb::Decline];
-        yield '204.3.b — rescost amount' => [RiftboundResolutionCost::amountActionId('p0:main-3:0', 3), AnswerVerb::Amount];
+        yield '204.3.a — rescost amount' => [RiftboundResolutionCost::amountActionId('p0:main-3:0', 3), AnswerVerb::Amount];
         yield '371.2.a — replace accept' => [RiftboundReplacementChoice::acceptActionId('p1:unit'), AnswerVerb::Accept];
         yield '371.2.a — replace decline' => [RiftboundReplacementChoice::declineActionId('p1:unit'), AnswerVerb::Decline];
     }
@@ -46,13 +46,13 @@ final class AnswerVerbTest extends TestCase
     public static function designations(): iterable
     {
         yield '355.8 — une cible' => [RiftboundTargetActions::actionId(0, 'p1:unit')];
-        yield '422.1.a — une carte' => [RiftboundChoiceActions::actionId(0, 'p0:main-2:0')];
+        yield '423.1.a — une carte' => [RiftboundChoiceActions::actionId(0, 'p0:main-2:0')];
         yield '355.9.a — un joueur, énuméré par le detail' => ['target:0:player:1'];
         yield '355.3 — un mode, énuméré par le detail' => ['mode:0:1'];
-        yield '449.1 — une case, énumérée par le detail' => ['location:0:battlefield:1'];
+        yield '451.1 — une case, énumérée par le detail' => ['location:0:battlefield:1'];
         yield '355.14.e — une part, énumérée par le detail' => ['split:0:p1:unit:2'];
-        yield '444.2.c — un tap' => ['add:exhaust:p0:rune-1:0'];
-        yield '444.2.a — une reprise' => ['unplay:p0:main-3:0'];
+        yield '445.2.c — un tap' => ['add:exhaust:p0:rune-1:0'];
+        yield '445.2.a — une reprise' => ['unplay:p0:main-3:0'];
         yield 'un préfixe nu' => [RiftboundResolutionCost::RESOLUTION_COST . ':accept:'];
     }
 
@@ -75,7 +75,7 @@ final class AnswerVerbTest extends TestCase
         self::assertSame(
             ['answers' => ['amount', 'decline'], 'amount' => ['min' => 1, 'max' => 3]],
             AnswerVerb::project($offer),
-            '204.3.b — un montant n’est pas une liste : UN verbe et une borne',
+            '204.3.a — un montant n’est pas une liste : UN verbe et une borne',
         );
     }
 

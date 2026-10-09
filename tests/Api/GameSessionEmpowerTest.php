@@ -107,13 +107,13 @@ final class GameSessionEmpowerTest extends WebTestCase
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->users[0]);
 
-        self::assertFalse($this->sourceIsEmpowered($client, $sessionId), 'rule 441.1.a : rien ne l’a encore posé');
+        self::assertFalse($this->sourceIsEmpowered($client, $sessionId), 'rule 442.1.a : rien ne l’a encore posé');
 
         $this->activate($client, $sessionId);
 
         self::assertTrue(
             $this->sourceIsEmpowered($client, $sessionId),
-            'rules 827.2 / 441.2 : « *the source permanent or legend becomes Empowered* »',
+            'rules 827.2 / 442.2 : « *the source permanent or legend becomes Empowered* »',
         );
     }
 
@@ -254,7 +254,7 @@ final class GameSessionEmpowerTest extends WebTestCase
         self::assertSame(
             [],
             $this->gesturesOfTheSource($client, $sessionId),
-            'rule 404.1 : un coût impayable retire le geste SANS motif — il en aurait deux',
+            'rule 405.1 : un coût impayable retire le geste SANS motif — il en aurait deux',
         );
     }
 

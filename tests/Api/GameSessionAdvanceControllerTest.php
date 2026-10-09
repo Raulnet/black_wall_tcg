@@ -126,7 +126,7 @@ final class GameSessionAdvanceControllerTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
         self::assertSame(Phase::Main->value, $projection['turn']['phase'], 'rule 316.1');
-        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 410.1');
+        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 411.1');
         self::assertSame(0, $projection['awaiting']['seat'], 'rule 316.5.b : le joueur actif');
         self::assertFalse($projection['advance'], 'et le moteur n’a plus rien à faire seul');
     }

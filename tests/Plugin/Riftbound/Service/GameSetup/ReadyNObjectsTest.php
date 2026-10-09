@@ -122,7 +122,7 @@ final class ReadyNObjectsTest extends TestCase
 
         foreach ($compiled->effect->steps as $step) {
             if ($step->effect === ExecutableEffect::Ready) {
-                self::assertNull($step->amount, '415 — le nombre n’est pas un montant d’effet');
+                self::assertNull($step->amount, '416 — le nombre n’est pas un montant d’effet');
                 self::assertNotNull($step->requirement);
 
                 return $step->requirement;

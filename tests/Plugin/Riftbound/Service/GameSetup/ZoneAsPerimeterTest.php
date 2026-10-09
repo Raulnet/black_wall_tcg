@@ -80,8 +80,8 @@ final class ZoneAsPerimeterTest extends KernelTestCase
 
         $this->action()->resolve($board);
 
-        self::assertTrue($board->battlefieldAt(0)->units->find('p0:there')?->isStunned(), 'rule 423');
-        self::assertTrue($board->battlefieldAt(0)->units->find('p1:there')?->isStunned(), 'rule 423');
+        self::assertTrue($board->battlefieldAt(0)->units->find('p0:there')?->isStunned(), 'rule 424');
+        self::assertTrue($board->battlefieldAt(0)->units->find('p1:there')?->isStunned(), 'rule 424');
         self::assertFalse($board->battlefieldAt(1)->units->find('p1:away')?->isStunned());
     }
 
@@ -141,7 +141,7 @@ final class ZoneAsPerimeterTest extends KernelTestCase
         self::assertNotNull($effect);
         $legal = $this->view()->legalFor($board, 0, $effect->targetRequirements()[0]);
         self::assertSame(['p0:home'], array_column($legal, 'instanceId'), 'rule 198.1');
-        self::assertTrue($effect->steps[1]->choosesLocation, 'rule 449.1 : « to a battlefield »');
+        self::assertTrue($effect->steps[1]->choosesLocation, 'rule 451.1 : « to a battlefield »');
     }
 
     /** 355.10.b — le Battlefield d'un `each` est une cible, et « *its Might* » est celle de l'unité choisie. */
@@ -161,7 +161,7 @@ final class ZoneAsPerimeterTest extends KernelTestCase
         self::assertSame(1, $steps[2]->eachRequirement?->atLocationOfStep, 'rule 198.2');
         self::assertSame(0, $steps[2]->derivedAmount?->subjectStep, 'rule 359.3.e.14');
         self::assertSame(0, $steps[3]->boundToStep);
-        self::assertSame(1, $steps[3]->movesToLocationOfStep, 'rule 446.1');
+        self::assertSame(1, $steps[3]->movesToLocationOfStep, 'rule 448.1');
     }
 
     public function test_stormbringer_deals_its_might_there_then_moves_the_unit_there(): void
@@ -177,9 +177,9 @@ final class ZoneAsPerimeterTest extends KernelTestCase
         self::assertNotNull($effect);
         $this->executor()->execute($board, 0, $effect, [0 => 'p0:home', 1 => 'bf:1']);
 
-        self::assertNotNull($board->player(1)->trash->find('p1:target'), 'rule 417 : sa Might, 3 dégâts à 3 [M]');
+        self::assertNotNull($board->player(1)->trash->find('p1:target'), 'rule 418 : sa Might, 3 dégâts à 3 [M]');
         self::assertSame(0, $board->battlefieldAt(0)->units->find('p1:away')?->damage(), 'un autre Battlefield');
-        self::assertSame('battlefield:1', $board->locationOf('p0:home'), 'rule 446.1');
+        self::assertSame('battlefield:1', $board->locationOf('p0:home'), 'rule 448.1');
     }
 
     /** 355.9.a / 198.2 — `Stare Down` (UNL), entrée non annoncée : offerte, puis bornée au Battlefield désigné. */
@@ -229,7 +229,7 @@ final class ZoneAsPerimeterTest extends KernelTestCase
         $board->player(1)->base->add(new CardInstance('p1:home', self::VANILLA, 1, 1, ZoneId::Base));
 
         $legal = $this->view()->legalFor($board, 0, $requirement, eventLocations: ['battlefield:0', 'base:0']);
-        self::assertSame(['p1:from'], array_column($legal, 'instanceId'), 'rule 420.1 : un Battlefield du Move');
+        self::assertSame(['p1:from'], array_column($legal, 'instanceId'), 'rule 421.1 : un Battlefield du Move');
         self::assertSame([], $this->view()->legalFor($board, 0, $requirement), 'aucun fait, aucune candidate');
 
         $bare = new TargetRequirement(['unit'], atBase: true, baseOwner: TargetController::Enemy);

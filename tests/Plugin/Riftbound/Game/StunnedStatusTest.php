@@ -42,7 +42,7 @@ final class StunnedStatusTest extends TestCase
         $unit = $this->unit();
         $unit->stun();
 
-        self::assertFalse($unit->stun(), 'rule 423.1.a.1');
+        self::assertFalse($unit->stun(), 'rule 424.1.a.1');
         self::assertTrue($unit->isStunned(), 'le statut est toujours là');
     }
 

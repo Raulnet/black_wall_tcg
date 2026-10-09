@@ -48,7 +48,7 @@ final class MalzaharKillCostTest extends KernelTestCase
 
         $activation = $this->compiler()->activations($cardId, 'i-source')[0] ?? null;
         self::assertNotNull($activation);
-        self::assertNotNull($activation->costs->kill, '428.1.a — la composante qui désigne');
+        self::assertNotNull($activation->costs->kill, '429.1.a — la composante qui désigne');
         self::assertTrue($activation->costs->kill->requirement->excludes?->isSource(), '`#pas-la-source`');
     }
 
@@ -82,12 +82,12 @@ final class MalzaharKillCostTest extends KernelTestCase
             $this->playCard()->killForCost($game, 0, 'i-enemy');
             self::fail('740.1.a — un objet d’en face n’est pas « friendly »');
         } catch (TurnRuleViolationException $refused) {
-            self::assertSame('428.1.a', $refused->rule);
+            self::assertSame('429.1.a', $refused->rule);
         }
 
         $this->playCard()->killForCost($game, 0, 'i-ally');
 
-        self::assertNull($game->locationOf('i-ally'), '428 — l’allié a quitté le Board');
+        self::assertNull($game->locationOf('i-ally'), '429 — l’allié a quitté le Board');
         self::assertTrue($game->suspendedResolution()?->isAnswered());
     }
 

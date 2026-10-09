@@ -79,7 +79,7 @@ final class RiftboundCorpusLegalityTest extends TestCase
         foreach ($this->lists() as $name => $sections) {
             $main = $this->copies($sections, 'main') + $this->copies($sections, 'champion');
             if ($main < self::MAIN_DECK_MINIMUM) {
-                $violations[] = sprintf('%s: main deck %d < %d (103.2)', $name, $main, self::MAIN_DECK_MINIMUM);
+                $violations[] = sprintf('%s: main deck %d < %d (103.3)', $name, $main, self::MAIN_DECK_MINIMUM);
             }
 
             foreach (self::EXPECTED as $section => $expected) {
@@ -110,7 +110,7 @@ final class RiftboundCorpusLegalityTest extends TestCase
 
             foreach ($byName as $card => $copies) {
                 if ($copies > self::MAX_COPIES && !\in_array($card, $this->unlimitedNames(), true)) {
-                    $violations[] = sprintf('%s: %s ×%d (103.2.b)', $name, $card, $copies);
+                    $violations[] = sprintf('%s: %s ×%d (103.3.b)', $name, $card, $copies);
                 }
             }
         }
@@ -193,7 +193,7 @@ final class RiftboundCorpusLegalityTest extends TestCase
 
             foreach ($byName as $card => $copies) {
                 if ($copies > 1) {
-                    $violations[] = sprintf('%s: %s ×%d (103.4.c)', $name, $card, $copies);
+                    $violations[] = sprintf('%s: %s ×%d (103.5.c)', $name, $card, $copies);
                 }
             }
         }

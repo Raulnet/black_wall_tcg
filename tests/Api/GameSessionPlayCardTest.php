@@ -240,7 +240,7 @@ final class GameSessionPlayCardTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 444');
+        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 445');
         self::assertSame(0, $projection['awaiting']['seat'], 'rule 337.1 : le contrôleur de l’item');
         self::assertTrue($projection['state']['closed'], 'rule 354.1 / 331.1');
         self::assertTrue($projection['chain']['closed']);
@@ -278,13 +278,13 @@ final class GameSessionPlayCardTest extends WebTestCase
 
         self::assertSame([], $projection['chain']['items'], 'rule 340.1 : l’item a résolu');
         self::assertFalse($projection['state']['closed'], 'rule 340.2 : on repart en Open State');
-        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 410.1');
+        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 411.1');
 
         $unit = $this->permanentOf($seat, self::VANILLA_UNIT);
         self::assertNotNull($unit, 'rule 359.2.c : l’unité est entrée sur le plateau');
         self::assertTrue($unit['exhausted'], 'rule 359.2.c : elle entre ÉPUISÉE');
         self::assertCount(3, array_filter($seat['runes'], static fn (array $r): bool => $r['exhausted']), '164.2.a');
-        self::assertSame(0, $seat['energy'], 'rule 444.1 : les trois Energy ont été retirées du pool');
+        self::assertSame(0, $seat['energy'], 'rule 445.1 : les trois Energy ont été retirées du pool');
         self::assertCount(
             1,
             array_filter($seat['hand'], static fn (array $c): bool => $c['cardId'] === self::EXPENSIVE_UNIT),
@@ -318,7 +318,7 @@ final class GameSessionPlayCardTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 444');
+        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 445');
         self::assertSame(
             ['energy' => 3, 'power' => []],
             $projection['awaiting']['detail'],
@@ -336,7 +336,7 @@ final class GameSessionPlayCardTest extends WebTestCase
         $this->tapFury($client, $sessionId, 3);
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 410.1');
+        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 411.1');
         self::assertSame([], $projection['chain']['items'], 'rules 337.2 / 340.1');
         self::assertNotNull($this->permanentOf($projection['seats'][0], self::VANILLA_UNIT));
     }
@@ -398,7 +398,7 @@ final class GameSessionPlayCardTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame([], $projection['chain']['items'], 'rule 429.2 : la capacité résout HORS Chain');
+        self::assertSame([], $projection['chain']['items'], 'rule 430.2 : la capacité résout HORS Chain');
         self::assertFalse(
             $projection['state']['closed'],
             'rule 310.1 : aucune Chain n’existe, donc le tour reste en Neutral Open et la bande se tait',
@@ -406,7 +406,7 @@ final class GameSessionPlayCardTest extends WebTestCase
         self::assertSame(
             AwaitingKind::Discretionary->value,
             $projection['awaiting']['kind'],
-            'rule 429.2.a : ni Priority ni Focus ne passent — la Main Phase n’a pas été interrompue',
+            'rule 430.2.a : ni Priority ni Focus ne passent — la Main Phase n’a pas été interrompue',
         );
 
         // Et le siège d'en face n'a rien reçu non plus : c'est l'autre moitié de « aucune attente

@@ -166,7 +166,7 @@ final class GameSessionCpuReactionTest extends WebTestCase
         self::assertContains(
             AwaitingKind::Pay->value,
             $kinds,
-            'rule 444 : le pool était vide, donc le paiement suit le ciblage',
+            'rule 445 : le pool était vide, donc le paiement suit le ciblage',
         );
 
         // 340.1 — « du plus récent » : la Reaction est entrée après le sort du siège 0, donc elle

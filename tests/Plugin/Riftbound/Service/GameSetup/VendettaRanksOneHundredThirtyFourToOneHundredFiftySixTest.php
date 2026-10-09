@@ -92,8 +92,8 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
         $board->player(0)->base->add($other);
 
         $grants = $this->service(PermissionGrants::class);
-        self::assertSame(3, $grants->empowermentBound($board, $kayle), 'rule 441.1.c.1 : « up to three times »');
-        self::assertSame(1, $grants->empowermentBound($board, $other), 'rule 441.1.b : sans permission');
+        self::assertSame(3, $grants->empowermentBound($board, $kayle), 'rule 442.1.c.1 : « up to three times »');
+        self::assertSame(1, $grants->empowermentBound($board, $other), 'rule 442.1.b : sans permission');
 
         $empower = $this->service(Empower::class);
         $might = $this->service(UnitMight::class);
@@ -105,13 +105,13 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
             self::assertTrue($bounded->restrictionIsMet($board, $kayle), 'rule 827.1.c.1 sous la permission');
             self::assertTrue($empower->perform($board, 0, $kayle));
             self::assertSame($times, $kayle->empowermentCount());
-            self::assertSame($expected, $might->of($board, $kayle), 'rule 441.1.c.1 : +2 [M] par Empower');
+            self::assertSame($expected, $might->of($board, $kayle), 'rule 442.1.c.1 : +2 [M] par Empower');
             self::assertSame($times === 3 ? 3 : 0, $layers->deflectValueOf($board, $kayle), 'rule 809 : au troisième');
             self::assertSame($times === 3, $keywords->has($board, $kayle, MoveKeyword::Ganking), 'rule 811 : au troisième');
         }
 
         self::assertFalse($bounded->restrictionIsMet($board, $kayle), 'la borne atteinte');
-        self::assertFalse($empower->perform($board, 0, $kayle), 'rule 441.1.c : rien de plus');
+        self::assertFalse($empower->perform($board, 0, $kayle), 'rule 442.1.c : rien de plus');
         self::assertSame(3, $kayle->empowermentCount());
 
         // 442.1.b — sans la permission, un second Empower ne fait rien.
@@ -290,7 +290,7 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
                 $this->offered($board),
                 static fn ($a): bool => $a->borrowed && $a->cardId === self::DOMINUS,
             ));
-            self::assertCount($grantedThisTurn ? 1 : 0, $borrowed, 'rule 477.2.a');
+            self::assertCount($grantedThisTurn ? 1 : 0, $borrowed, 'rule 479.3.a');
 
             if ($grantedThisTurn) {
                 self::assertSame('p0:u', $borrowed[0]->instanceId, 'la source est l’unité qui la reçoit');

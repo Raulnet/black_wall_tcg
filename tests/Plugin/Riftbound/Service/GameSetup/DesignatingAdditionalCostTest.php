@@ -45,13 +45,13 @@ final class DesignatingAdditionalCostTest extends KernelTestCase
         $keeper = $this->compiler()->cardAdditionalCostOf(self::KEEPER);
         self::assertNotNull($keeper);
         self::assertTrue($keeper->optional);
-        self::assertSame(0, $keeper->questionCount(), 'rule 444 : une ressource ne désigne rien');
+        self::assertSame(0, $keeper->questionCount(), 'rule 445 : une ressource ne désigne rien');
         self::assertNotNull($keeper->consequence, 'rule 356.4.f.1 : « If you do, draw 1 »');
 
         $meditation = $this->compiler()->cardAdditionalCostOf(self::MEDITATION);
         self::assertNotNull($meditation);
-        self::assertNotNull($meditation->costs->exhaust, 'rule 414.4');
-        self::assertSame(TargetState::Ready, $meditation->costs->exhaust->requirement->state, 'rule 414.1.b');
+        self::assertNotNull($meditation->costs->exhaust, 'rule 415.4');
+        self::assertSame(TargetState::Ready, $meditation->costs->exhaust->requirement->state, 'rule 415.1.b');
         self::assertSame(ActivationCostComponent::Exhaust, $meditation->costs->componentDueAt(1));
         self::assertSame(['exhaust:1'], $meditation->costs->paidWith());
         self::assertNull($meditation->consequence, 'la conséquence d’un sort est dans son effet');
@@ -59,7 +59,7 @@ final class DesignatingAdditionalCostTest extends KernelTestCase
         $patron = $this->compiler()->cardAdditionalCostOf(self::PATRON);
         self::assertNotNull($patron);
         self::assertFalse($patron->optional, 'rule 356.2.a.1');
-        self::assertNotNull($patron->costs->kill, 'rule 428.1.a');
+        self::assertNotNull($patron->costs->kill, 'rule 429.1.a');
         self::assertSame(['kill:1'], $patron->costs->paidWith());
     }
 
@@ -103,10 +103,10 @@ final class DesignatingAdditionalCostTest extends KernelTestCase
 
         $outstanding = $this->costChoice()->outstanding($board);
         self::assertNotNull($outstanding);
-        self::assertSame(['p0:ready'], array_column($outstanding['actions'], 'instanceId'), 'rule 414.4 : un épuisé ne paie rien');
+        self::assertSame(['p0:ready'], array_column($outstanding['actions'], 'instanceId'), 'rule 415.4 : un épuisé ne paie rien');
 
         $this->action()->chooseDiscard($board, 0, $outstanding['actions'][0]['id']);
-        self::assertTrue($ready->isExhausted(), 'rule 414.1');
+        self::assertTrue($ready->isExhausted(), 'rule 415.1');
 
         $this->payment()->completeActivationCost($board);
         $this->action()->resolve($board);
@@ -124,7 +124,7 @@ final class DesignatingAdditionalCostTest extends KernelTestCase
         $board->player(0)->base->add($tired);
         $board->player(0)->setEnergy(10);
 
-        self::assertSame([], $this->additionalFormsOf($board, 'p0:med'), 'rule 402.3 : aucune candidate');
+        self::assertSame([], $this->additionalFormsOf($board, 'p0:med'), 'rule 403.3 : aucune candidate');
 
         $this->action()->play($board, 0, 'p0:med', $this->base($board));
         $this->action()->resolve($board);
@@ -154,7 +154,7 @@ final class DesignatingAdditionalCostTest extends KernelTestCase
         self::assertSame(['p0:victim'], array_column($outstanding['actions'], 'instanceId'));
 
         $this->action()->chooseDiscard($board, 0, $outstanding['actions'][0]['id']);
-        self::assertNotNull($board->player(0)->trash->find('p0:victim'), 'rule 428.2');
+        self::assertNotNull($board->player(0)->trash->find('p0:victim'), 'rule 429.2');
 
         $this->payment()->completeActivationCost($board);
         self::assertNotNull($board->player(0)->base->find('p0:patron'), 'rule 359.2.c');

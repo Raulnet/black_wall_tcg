@@ -2625,7 +2625,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
 
         $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
 
-        self::assertSame([], $verdicts['plays'], '419.1.a - ni l’une ni l’autre');
+        self::assertSame([], $verdicts['plays'], '420.1.a - ni l’une ni l’autre');
         self::assertSame([], $verdicts['unplayable'], 'aucun verdict ne se pose sur le Trash');
     }
 
@@ -2672,7 +2672,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         $total = $playable[0]->withDeclared(AdditionalCost::Accelerate)->totalCost();
         self::assertSame(3, $total->energy);
         self::assertSame(1, $total->power);
-        self::assertSame('fury', $total->powerDomain(), '805.1.a.1 — un Power du domaine de l’unité');
+        self::assertSame('fury', $total->powerDomain(), '805.1.b.1 — un Power du domaine de l’unité');
     }
 
     /**
@@ -3002,7 +3002,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame(
             self::DESIGNATION_LISTENERS_THAT_COMPILE,
             $heard,
-            '464.2.c.3 — les auditeurs des deux désignations ont bougé, mesurez-les '
+            '466.2.c.3 — les auditeurs des deux désignations ont bougé, mesurez-les '
             . '(`#les-designations-ont-deux-auditeurs`)',
         );
     }
@@ -3160,8 +3160,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // « *Disempower me* » compile (443), donc sa carte compile, donc son `effectId: empower`
         // est enfin exécuté (`#la-102-la-rendue-atteignable`).
         $listener = $compiler->compile('ven-151-166');
-        self::assertTrue($listener->isExecutable, '442 — le coût compile, donc la carte compile');
-        self::assertSame([], $listener->inertTriggers, '441.2.a — le cri a son émetteur');
+        self::assertTrue($listener->isExecutable, '443 — le coût compile, donc la carte compile');
+        self::assertSame([], $listener->inertTriggers, '442.2.a — le cri a son émetteur');
 
         // La moitié qui a réellement changé : le fait est CRIÉ, donc il n'a plus de verdict.
         self::assertSame(GameEvent::BecameEmpowered, GameEvent::emitted('became_empowered'));
@@ -3950,12 +3950,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame(
             [self::PLAY_EFFECT_UNIT, self::EXECUTABLE_CHAMPION],
             $offered,
-            '419.1.a — la main d’abord, la Champion Zone ensuite',
+            '420.1.a — la main d’abord, la Champion Zone ensuite',
         );
 
         $champion = $this->playables()->find($board, 0, $this->base($board), 'p0:champion:0');
         self::assertNotNull($champion);
-        self::assertSame(ChainItemKind::Permanent, $champion->kind, '103.2.a.2 — c’est une unité');
+        self::assertSame(ChainItemKind::Permanent, $champion->kind, '103.3.a.2 — c’est une unité');
         self::assertNotSame([], $champion->locations(), '355.2 — elle choisit où elle entre');
     }
 

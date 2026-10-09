@@ -114,7 +114,7 @@ final class PaymentSolverTest extends TestCase
         self::assertSame(
             [PaymentMode::Exhaust, PaymentMode::Recycle],
             array_map(static fn (PaymentSource $s): PaymentMode => $s->mode, $options[0]->sources),
-            'rule 416.1.b : recycler retire la rune du plateau',
+            'rule 417.1.b : recycler retire la rune du plateau',
         );
     }
 

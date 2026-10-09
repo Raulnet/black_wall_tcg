@@ -68,14 +68,14 @@ final class RiftboundPaymentActionTest extends KernelTestCase
 
         $outcome = $this->act($board, 'unplay:p0:'.self::UNIT.':0');
 
-        self::assertSame('444.2.a', $outcome->rule);
+        self::assertSame('445.2.a', $outcome->rule);
         self::assertNotNull($board->player(0)->hand->find('p0:'.self::UNIT.':0'), 'rule 358.5');
-        self::assertFalse($this->rune($board, 'p0:rune:0')->isExhausted(), 'rule 415.1 : de nouveau prête');
-        self::assertSame(0, $board->player(0)->energy(), 'rule 429.1 : ce qu’elle avait ajouté repart avec elle');
+        self::assertFalse($this->rune($board, 'p0:rune:0')->isExhausted(), 'rule 416.1 : de nouveau prête');
+        self::assertSame(0, $board->player(0)->energy(), 'rule 430.1 : ce qu’elle avait ajouté repart avec elle');
 
         self::assertSame(['p0:rune:0'], $outcome->detail['returned']['readied']);
         self::assertSame([], $outcome->detail['returned']['takenBack']);
-        self::assertSame('hand', $outcome->detail['origin'], 'rule 419.1.a');
+        self::assertSame('hand', $outcome->detail['origin'], 'rule 420.1.a');
         self::assertSame(self::UNIT, $outcome->detail['cardId']);
         self::assertSame([], $outcome->detail['undone'], 'rien n’était posé au-dessus');
     }
@@ -128,7 +128,7 @@ final class RiftboundPaymentActionTest extends KernelTestCase
         $outcome = $this->act($board, 'unplay:p0:'.self::UNIT.':0');
 
         self::assertSame(['p0:rune:0'], $outcome->detail['returned']['takenBack']);
-        self::assertNotNull($board->player(0)->base->find('p0:rune:0'), 'rule 416.1 : revenue sur la Base');
+        self::assertNotNull($board->player(0)->base->find('p0:rune:0'), 'rule 417.1 : revenue sur la Base');
         // `['mind' => 0]` et non `[]` : le pool garde la clef qu'un Power y a laissée, ce que la
         // 166.3 rend indifférent — il n'a aucun marqueur physique, seul le compte est un fait.
         self::assertSame(['mind' => 0], $board->player(0)->powerPool(), 'et son Power repart avec elle');
@@ -154,7 +154,7 @@ final class RiftboundPaymentActionTest extends KernelTestCase
         $outcome = $this->act($board, 'unplay:p0:'.self::UNIT.':0');
 
         self::assertSame([], $outcome->detail['returned']['readied']);
-        self::assertTrue($this->rune($board, 'p0:rune:0')->isExhausted(), 'rule 429.1');
+        self::assertTrue($this->rune($board, 'p0:rune:0')->isExhausted(), 'rule 430.1');
         // La CARTE revient quand même : renoncer à payer se fait toujours, seule la rune est perdue.
         self::assertNotNull($board->player(0)->hand->find('p0:'.self::UNIT.':0'), 'rule 358.5');
     }

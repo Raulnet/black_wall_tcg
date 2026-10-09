@@ -116,7 +116,7 @@ final class DiscardedIntoTheTrashTest extends KernelTestCase
         self::assertNotNull($effect);
 
         $play = $effect->steps[0]->play;
-        self::assertNotNull($play, '419.3 — un Limited Play');
+        self::assertNotNull($play, '420.3 — un Limited Play');
         self::assertSame(BaseCostWaiver::All, $play->cost->waiver);
     }
 

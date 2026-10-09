@@ -90,7 +90,7 @@ final class SvellsongurTextTwiceTest extends KernelTestCase
         $this->skipWithoutArtifacts();
 
         self::assertTrue($this->compiler()->compile(self::SVELLSONGUR)->isExecutable);
-        self::assertTrue($this->printed()->copiesTheTopMostText(self::SVELLSONGUR), 'rule 477.1.b');
+        self::assertTrue($this->printed()->copiesTheTopMostText(self::SVELLSONGUR), 'rule 479.1');
         self::assertFalse($this->printed()->copiesTheTopMostText(self::GEAR));
 
         $ability = $this->reader()->read(self::SVELLSONGUR)['abilities'][1] ?? null;
@@ -164,7 +164,7 @@ final class SvellsongurTextTwiceTest extends KernelTestCase
 
         self::assertSame($printed + 1, $this->layers()->of($board, $friend));
         $this->attach($board, 'p0:svell', $garen, ZoneId::BattlefieldZone);
-        self::assertSame($printed + 2, $this->layers()->of($board, $friend), 'rules 477.3 / 136.2.c');
+        self::assertSame($printed + 2, $this->layers()->of($board, $friend), 'rules 479.4 / 136.2.c');
     }
 
     /** `LayersResolver` — un mot-clef à valeur se SOMME (807.2) : `[Assault 2]` deux fois vaut 4. */
@@ -271,7 +271,7 @@ final class SvellsongurTextTwiceTest extends KernelTestCase
         self::assertSame(2, $bonus->forDeal($board, 0, null, $target), 'rule 714');
 
         $this->attach($board, 'p0:rabadon', $annie, ZoneId::Base, self::RABADON);
-        self::assertSame(5, $bonus->forDeal($board, 0, null, $target), 'rule 477.1.b.1.b : le texte IMPRIMÉ, pas l’Effect Text appendu');
+        self::assertSame(5, $bonus->forDeal($board, 0, null, $target), 'rule 479.1.c : le texte IMPRIMÉ, pas l’Effect Text appendu');
     }
 
     /** `RevealFromDeck` — deux Replacements, deux regards (370.2) ; l'exemplaire copié est marqué par la copie. */

@@ -121,7 +121,7 @@ final class RiftboundMeasureGameCommandTest extends KernelTestCase
             ['chain' => ['items' => [$item]], 'priority' => ['priority' => null, 'focus' => null]],
             'Chain non vide (1 item(s)), personne n’a Priority',
         ];
-        yield 'une résolution suspendue' => [['continuations' => [['kind' => 'resolution']]], '419.3'];
+        yield 'une résolution suspendue' => [['continuations' => [['kind' => 'resolution']]], '420.3'];
         yield 'un lot à ordonner' => [['pendingTriggers' => [['event' => 'move_completed']]], '383.3.d'];
         yield 'rien du tout' => [['chain' => ['items' => []]], 'personne n’est attendu'];
     }

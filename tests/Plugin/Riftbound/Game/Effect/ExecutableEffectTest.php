@@ -140,7 +140,7 @@ final class ExecutableEffectTest extends TestCase
             // (437.2), pas une Game Action. Le règlement lui donne son verbe en 437.1 et la range
             // hors du bloc 4xx des Game Actions — la stance de `return` et de `gain_xp`.
             if ($case === ExecutableEffect::Predict) {
-                self::assertSame('436.1', $case->rule(), 'predict cite la règle de la Limited Action');
+                self::assertSame('437.1', $case->rule(), 'predict cite la règle de la Limited Action');
 
                 continue;
             }
@@ -161,7 +161,7 @@ final class ExecutableEffectTest extends TestCase
             // Limited Action (420.3.a). Le règlement ne lui donne aucune section du bloc 4xx des
             // Game Actions — la stance de `predict` juste au-dessus.
             if ($case === ExecutableEffect::Play) {
-                self::assertSame('419.3', $case->rule(), 'play cite la règle de la Limited Action');
+                self::assertSame('420.3', $case->rule(), 'play cite la règle de la Limited Action');
 
                 continue;
             }

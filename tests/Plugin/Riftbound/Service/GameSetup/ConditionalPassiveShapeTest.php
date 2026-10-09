@@ -75,7 +75,7 @@ final class ConditionalPassiveShapeTest extends TestCase
 
         $resolver = new LayersResolver($printed);
 
-        self::assertSame(4, $resolver->of($game, $unit), 'rule 477.3 : 3 + 1');
+        self::assertSame(4, $resolver->of($game, $unit), 'rule 479.4 : 3 + 1');
 
         $source->empower();
 
@@ -83,7 +83,7 @@ final class ConditionalPassiveShapeTest extends TestCase
 
         $source->disempower();
 
-        self::assertSame(4, $resolver->of($game, $unit), 'rule 441 : relue, jamais stockée');
+        self::assertSame(4, $resolver->of($game, $unit), 'rule 442 : relue, jamais stockée');
     }
 
     /**
@@ -117,9 +117,9 @@ final class ConditionalPassiveShapeTest extends TestCase
     public static function playOrigins(): iterable
     {
         yield 'la main — plein tarif' => [ZoneId::Hand, false];
-        yield 'la Champion Zone (419.1.a)' => [ZoneId::ChampionZone, true];
+        yield 'la Champion Zone (420.1.a)' => [ZoneId::ChampionZone, true];
         yield 'le Trash (829.1.b)' => [ZoneId::Trash, true];
-        yield 'le Bannissement (427)' => [ZoneId::Banishment, true];
+        yield 'le Bannissement (428)' => [ZoneId::Banishment, true];
         yield 'aucune origine — un coût d’Equip' => [null, false];
     }
 

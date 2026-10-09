@@ -137,7 +137,7 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
         }
 
         self::assertNotNull($card, 'rule 355.12 : la carte se désigne avec les autres cibles');
-        self::assertSame(TargetController::Enemy, $effect->steps[$card]->requirement?->zoneOwner, 'rule 424.3.a : leur main');
+        self::assertSame(TargetController::Enemy, $effect->steps[$card]->requirement?->zoneOwner, 'rule 425.3.a : leur main');
 
         $board = $this->board();
         $board->player(1)->hand->add(new CardInstance('p1:a', self::VANILLA, 1, 1, ZoneId::Hand));
@@ -156,9 +156,9 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
             'p0:investigator',
         );
 
-        self::assertNotNull($board->player(1)->trash->find('p1:a'), 'rule 422 : ils défaussent cette carte');
-        self::assertNotNull($board->player(1)->hand->find('p1:deck'), 'rule 413 / 411.1 : et piochent, eux');
-        self::assertSame(0, $board->player(0)->hand->count(), 'rule 411.1 : pas le contrôleur');
+        self::assertNotNull($board->player(1)->trash->find('p1:a'), 'rule 423 : ils défaussent cette carte');
+        self::assertNotNull($board->player(1)->hand->find('p1:deck'), 'rule 414 / 412.1 : et piochent, eux');
+        self::assertSame(0, $board->player(0)->hand->count(), 'rule 412.1 : pas le contrôleur');
     }
 
     /**
@@ -202,7 +202,7 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
             $board->battlefieldAt(1)->units->add(new CardInstance('p1:elsewhere', self::VANILLA, 1, 1, ZoneId::Battlefield));
             $this->executor()->execute($board, 0, $effect, [0 => 'p1:a'], 0, 'p0:isolate');
 
-            self::assertNotNull($board->player(1)->base->find('p1:a'), 'rule 420.1 : à sa Base');
+            self::assertNotNull($board->player(1)->base->find('p1:a'), 'rule 421.1 : à sa Base');
             self::assertSame($drawn, $board->player(0)->hand->count(), 'rule 740.2.a : ' . count($enemies) . ' ennemis');
         }
     }
@@ -230,7 +230,7 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
 
         $legal = array_column($this->service(RiftboundTargetView::class)->legalFor($board, 0, $requirement, 'p0:evelynn'), 'instanceId');
         sort($legal);
-        self::assertSame(['p1:base', 'p1:there'], $legal, 'rule 446.1 : toute autre Location');
+        self::assertSame(['p1:base', 'p1:there'], $legal, 'rule 448.1 : toute autre Location');
 
         self::assertTrue($effect->steps[0]->isOptional(), 'rule 383.3.a.3 : « you may »');
         self::assertTrue($effect->steps[0]->derivesLocationFromSource, 'rule 359.3.f.1 : « to my battlefield »');
@@ -255,12 +255,12 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
         $board = $this->board();
         $board->battlefieldAt(0)->units->add(new CardInstance('p1:a', self::VANILLA, 1, 1, ZoneId::Battlefield));
         $this->executor()->execute($board, 0, $once, [0 => 'p1:a'], 0, 'p0:dread');
-        self::assertTrue($board->findCard('p1:a')?->isStunned(), 'rule 423.1 : pas encore étourdie, elle l’est');
+        self::assertTrue($board->findCard('p1:a')?->isStunned(), 'rule 424.1 : pas encore étourdie, elle l’est');
 
         $board = $this->board();
         $board->battlefieldAt(0)->units->add(new CardInstance('p1:a', self::VANILLA, 1, 1, ZoneId::Battlefield));
         $this->executor()->execute($board, 0, $twice, [0 => 'p1:a', 2 => 'p1:a'], 0, 'p0:dread');
-        self::assertNotNull($board->player(1)->hand->find('p1:a'), 'rule 423.1.a.1 / 369.1 : déjà étourdie, renvoyée');
+        self::assertNotNull($board->player(1)->hand->find('p1:a'), 'rule 424.1.a.1 / 369.1 : déjà étourdie, renvoyée');
     }
 
     /**

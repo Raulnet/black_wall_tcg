@@ -61,7 +61,7 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
         self::assertNotNull($banish);
         $each = $banish->steps[0]->eachRequirement;
         self::assertSame(ExecutableEffect::Banish, $banish->steps[0]->effect);
-        self::assertSame(TargetZone::Trash, $each?->zone, 'rule 427.1 : « from any other zone »');
+        self::assertSame(TargetZone::Trash, $each?->zone, 'rule 428.1 : « from any other zone »');
 
         $board = $this->board();
         $board->player(0)->base->add(new CardInstance('p0:sarco', self::CURSED_SARCOPHAGUS, 0, 0, ZoneId::Base));
@@ -71,8 +71,8 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
         $board->player(0)->banishment->add(new CardInstance('p0:other', self::VANILLA, 0, 0, ZoneId::Banishment));
 
         $this->executor()->execute($board, 0, $banish, sourceInstanceId: 'p0:sarco');
-        self::assertSame(ZoneId::Banishment, $board->findCard('p0:dead')?->zone(), 'rule 427.2');
-        self::assertSame('p0:sarco', $board->findCard('p0:dead')->banishedBy(), 'rule 427.3');
+        self::assertSame(ZoneId::Banishment, $board->findCard('p0:dead')?->zone(), 'rule 428.2');
+        self::assertSame('p0:sarco', $board->findCard('p0:dead')->banishedBy(), 'rule 428.3');
         self::assertSame(ZoneId::Trash, $board->findCard('p0:spent')?->zone(), '« all UNITS »');
         self::assertSame(ZoneId::Trash, $board->findCard('p1:dead')?->zone(), '« from YOUR trash »');
 
@@ -87,7 +87,7 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
         self::assertTrue($requirement->banishedBySource);
 
         $legal = array_column($this->service(RiftboundTargetView::class)->legalFor($board, 0, $requirement, 'p0:sarco'), 'instanceId');
-        self::assertSame(['p0:dead'], $legal, 'rule 427.3 : seule la carte bannie par CETTE source');
+        self::assertSame(['p0:dead'], $legal, 'rule 428.3 : seule la carte bannie par CETTE source');
     }
 
     /**

@@ -28,8 +28,8 @@ final class DelayedAbilityShapeTest extends TestCase
 
         self::assertSame(DelayedQuantifier::Each, $read->quantifier);
         self::assertTrue($read->entersReady);
-        self::assertNull($read->costModifier, '390 — une charge utile, jamais deux');
-        $applies = $read->applies ?? self::fail('390.4 — une passive retardée décrit ce qu\'elle atteint');
+        self::assertNull($read->costModifier, '391 — une charge utile, jamais deux');
+        $applies = $read->applies ?? self::fail('391.4 — une passive retardée décrit ce qu\'elle atteint');
         self::assertTrue($applies->admitsType('unit'));
         self::assertFalse($applies->admitsType('spell'));
         self::assertSame(TargetController::Friendly, $applies->controller);

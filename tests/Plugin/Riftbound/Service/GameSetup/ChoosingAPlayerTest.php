@@ -92,7 +92,7 @@ final class ChoosingAPlayerTest extends KernelTestCase
             }
 
             self::assertNotNull($acting, sprintf('%s exécute bien %s', $cardId, $effect->value));
-            self::assertSame(0, $acting->actorStep, '411.1 : le rang du pas qui a désigné le joueur');
+            self::assertSame(0, $acting->actorStep, '412.1 : le rang du pas qui a désigné le joueur');
             self::assertTrue($acting->performedByAnotherSeat());
         }
     }
@@ -108,7 +108,7 @@ final class ChoosingAPlayerTest extends KernelTestCase
         $steps = $this->stepsOf(self::BURNER);
         $burn = $steps[1];
 
-        self::assertSame(1, $burn->actingSeat(0, [0 => 'player:1']), '411.1 : le siège désigné');
+        self::assertSame(1, $burn->actingSeat(0, [0 => 'player:1']), '412.1 : le siège désigné');
         self::assertSame(0, $burn->actingSeat(0, []), '359.3.e.14.a : une désignation ignorée rend le contrôleur');
         self::assertSame(0, $burn->actingSeat(0, [0 => 'p1:main-3:0']), 'un objet n’est pas un siège');
     }

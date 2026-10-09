@@ -66,7 +66,7 @@ final class StunTest extends TestCase
 
         self::assertCount(1, $events);
         self::assertSame(GameEvent::UnitStunned, $events[0]->event);
-        self::assertSame(1, $events[0]->seatIndex, 'rule 423.2.a : le siège qui exécute');
+        self::assertSame(1, $events[0]->seatIndex, 'rule 424.2.a : le siège qui exécute');
         self::assertSame($unit->instanceId, $events[0]->sourceInstanceId);
     }
 
@@ -98,7 +98,7 @@ final class StunTest extends TestCase
 
         (new Stun())->perform($game, 0, $unit);
 
-        self::assertSame([], $game->drainEvents(), 'rule 423.1.a.1 : « *will not trigger* »');
+        self::assertSame([], $game->drainEvents(), 'rule 424.1.a.1 : « *will not trigger* »');
     }
 
     /**

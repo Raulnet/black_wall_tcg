@@ -119,7 +119,7 @@ final class TheIdentityOfAFactTest extends KernelTestCase
 
         self::assertSame(ExecutableEffect::Buff, $buff->effect);
         self::assertTrue($buff->onEventObject, '383.4.a : « it » est l’unité qui vient d’être jouée');
-        self::assertTrue($buff->byPlayerOfEvent, '411.1 : c’est ce siège-là qui buffe');
+        self::assertTrue($buff->byPlayerOfEvent, '412.1 : c’est ce siège-là qui buffe');
     }
 
     /**
@@ -148,7 +148,7 @@ final class TheIdentityOfAFactTest extends KernelTestCase
         }
 
         self::assertInstanceOf(DelayedInstruction::class, $delayed);
-        self::assertFalse($delayed->bound, '390.2 : elle ne surveille aucun objet, la phase suffit');
+        self::assertFalse($delayed->bound, '391.2 : elle ne surveille aucun objet, la phase suffit');
         self::assertNull($delayed->watchesStep, 'ce qu’elle surveille est une PHASE');
         self::assertSame(0, $delayed->appliesToStep, '359.3.e.14 : elle VISE l’unité du rang 0');
 

@@ -254,14 +254,14 @@ final class VendettaRanksOneHundredFourteenToOneHundredThirtyTwoTest extends Ker
         self::assertNotNull($effect);
         $last = $effect->steps[count($effect->steps) - 1];
         self::assertInstanceOf(ReflexiveTriggerInstruction::class, $last->effect);
-        self::assertTrue($last->effect->always, 'rule 387.2 : aucune condition');
+        self::assertTrue($last->effect->always, 'rule 388.2 : aucune condition');
         self::assertTrue($last->isOptional(), 'rule 383.3.a.3 : « you may »');
 
         $branch = $this->compiler()->compileAt(new EffectAddress(self::KHAROX, AbilitySection::RulesText, 1, reflexiveBranch: 0))->effect;
         self::assertNotNull($branch);
         $requirement = $branch->steps[0]->requirement;
         self::assertSame(TargetZone::Trash, $requirement?->zone);
-        self::assertSame(TargetController::Enemy, $requirement->zoneOwner, 'rule 485 : « their trash »');
+        self::assertSame(TargetController::Enemy, $requirement->zoneOwner, 'rule 487 : « their trash »');
         self::assertSame(ExecutableEffect::Play, $branch->steps[1]->effect);
 
         $board = $this->board();

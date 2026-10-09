@@ -71,7 +71,7 @@ final class RadianceDerivedAmountsTest extends KernelTestCase
         self::assertNotNull($effect);
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:target']);
 
-        self::assertSame(max(0, (int) $before - 2), $this->might()->of($board, $target), 'rule 414.2 : deux unités épuisées, -2');
+        self::assertSame(max(0, (int) $before - 2), $this->might()->of($board, $target), 'rule 415.2 : deux unités épuisées, -2');
     }
 
     public function test_improvised_projectile_deals_the_printed_energy_cost_of_the_chosen_gear(): void
@@ -114,7 +114,7 @@ final class RadianceDerivedAmountsTest extends KernelTestCase
         self::assertSame(
             $this->printed()->printedCostOf($played)->energy,
             $this->might()->of($board, $guidebot),
-            'rule 477.1.a.1 : la base POSÉE est le coût imprimé de la carte jouée (206)',
+            'rule 479.2.a : la base POSÉE est le coût imprimé de la carte jouée (206)',
         );
     }
 
@@ -131,7 +131,7 @@ final class RadianceDerivedAmountsTest extends KernelTestCase
         self::assertNotNull($effect);
         $this->executor()->execute($board, 0, $effect, [0 => 'p0:ksante'], sourceInstanceId: 'p0:ksante');
 
-        self::assertSame(2, $this->might()->keywordValueOf($board, $ksante, MightKeyword::Shield), 'rule 432.1 : doublé, 1 + 1');
+        self::assertSame(2, $this->might()->keywordValueOf($board, $ksante, MightKeyword::Shield), 'rule 433.1 : doublé, 1 + 1');
     }
 
     private function board(): Boardgame

@@ -85,7 +85,7 @@ final class GroupSubsetAndRuneOrderTest extends KernelTestCase
         $this->action()->resumeResolution($board);
 
         self::assertSame([], $board->chain()->items(), 'Fox-Fire a fini de résoudre');
-        self::assertTrue($board->player(1)->trash->contains('p1:three'), 'rule 428');
+        self::assertTrue($board->player(1)->trash->contains('p1:three'), 'rule 429');
         self::assertSame('battlefield:0', $board->locationOf('p1:one'), 'hors du sous-ensemble');
         self::assertSame('battlefield:0', $board->locationOf('p1:five'), 'jamais une cible d’origine');
     }
@@ -118,7 +118,7 @@ final class GroupSubsetAndRuneOrderTest extends KernelTestCase
         $this->action()->chooseDiscard($board, 1, RiftboundChoiceActions::actionId(0, 'p1:mind-a'));
         $this->action()->chooseDiscard($board, 1, RiftboundChoiceActions::actionId(0, 'p1:fury-a'));
 
-        self::assertSame(SuspensionStage::RuneOrder, $board->suspendedResolution()?->stage, 'rule 416.5.a');
+        self::assertSame(SuspensionStage::RuneOrder, $board->suspendedResolution()?->stage, 'rule 417.5.a');
         self::assertSame(1, $board->suspendedResolution()->seatIndex, 'le PROPRIÉTAIRE');
         self::assertSame(
             [RiftboundChoiceActions::actionId(0, 'p1:mind-b'), RiftboundChoiceActions::actionId(0, 'p1:fury-b')],
@@ -133,7 +133,7 @@ final class GroupSubsetAndRuneOrderTest extends KernelTestCase
         self::assertSame(
             ['p1:mind-b', 'p1:fury-b'],
             array_map(static fn (CardInstance $card): string => $card->instanceId, array_slice($board->player(1)->runeDeck->cards(), 0, 2)),
-            'rule 416.5.a : la première désignée passe sous le Rune Deck, la suivante sous elle',
+            'rule 417.5.a : la première désignée passe sous le Rune Deck, la suivante sous elle',
         );
     }
 

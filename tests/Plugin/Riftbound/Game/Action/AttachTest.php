@@ -53,8 +53,8 @@ final class AttachTest extends TestCase
         (new Attach())->perform($game, 0, $gear, $unit);
         $game->drainEvents();
 
-        self::assertFalse((new Attach())->perform($game, 0, $gear, $unit), 'rule 434.1.g');
-        self::assertSame([], $game->drainEvents(), 'rule 434.1.h : « nothing additional happens »');
+        self::assertFalse((new Attach())->perform($game, 0, $gear, $unit), 'rule 435.1.g');
+        self::assertSame([], $game->drainEvents(), 'rule 435.1.i : « nothing additional happens »');
         self::assertSame('u-1', $gear->attachedToInstanceId(), 'et le lien tient toujours');
     }
 
@@ -75,7 +75,7 @@ final class AttachTest extends TestCase
         (new Attach())->perform($game, 0, $gear, $second);
 
         self::assertSame('u-2', $gear->attachedToInstanceId());
-        self::assertSame([], $game->attachedTo('u-1'), 'rule 434.1.f : le premier n’a plus rien');
+        self::assertSame([], $game->attachedTo('u-1'), 'rule 435.1.f : le premier n’a plus rien');
         self::assertSame([$gear], $game->attachedTo('u-2'));
     }
 
@@ -96,11 +96,11 @@ final class AttachTest extends TestCase
         (new Attach())->perform($game, 0, $gear, $unit);
 
         self::assertSame(ZoneId::Battlefield, $gear->zone());
-        self::assertTrue($game->battlefieldAt(0)->units->contains('g-1'), 'rule 434.4');
+        self::assertTrue($game->battlefieldAt(0)->units->contains('g-1'), 'rule 435.4');
         self::assertFalse($game->player(0)->base->contains('g-1'), 'il a quitté la Base');
 
         $events = $game->drainEvents();
-        self::assertCount(1, $events, 'rule 434.4.a : aucun move_completed');
+        self::assertCount(1, $events, 'rule 435.4.a : aucun move_completed');
         self::assertSame(GameEvent::Attached, $events[0]->event);
     }
 
@@ -121,7 +121,7 @@ final class AttachTest extends TestCase
 
         (new Attach())->perform($game, 0, $gear, $unit);
 
-        self::assertTrue($gear->isExhausted(), 'rule 434.5, l’exemple du règlement');
+        self::assertTrue($gear->isExhausted(), 'rule 435.5, l’exemple du règlement');
         self::assertFalse($unit->isExhausted(), 'rule 719.4 : deux états distincts');
         self::assertSame(2, $unit->damage(), 'les dégâts marqués ne bougent pas');
     }

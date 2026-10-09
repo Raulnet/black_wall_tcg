@@ -55,7 +55,7 @@ final class DeclaredTokenCharacteristicsTest extends TestCase
         $token = $this->create($game, 0, PlayLocation::base());
 
         self::assertTrue($token->isToken, 'rule 185.1');
-        self::assertSame(self::MECH, $token->cardId, '439.2 — une identité dérivée du nœud');
+        self::assertSame(self::MECH, $token->cardId, '440.2 — une identité dérivée du nœud');
         self::assertSame(ZoneId::Base, $token->zone());
         // 440.4 / 182 — le créateur est contrôleur ET propriétaire.
         self::assertSame(0, $token->ownerIndex());
@@ -135,7 +135,7 @@ final class DeclaredTokenCharacteristicsTest extends TestCase
         $first = $this->create($game, 0, PlayLocation::base());
         $second = $this->create($game, 0, PlayLocation::base());
 
-        self::assertSame($first->cardId, $second->cardId, 'rule 439.2');
+        self::assertSame($first->cardId, $second->cardId, 'rule 440.2');
         // 119 — deux Game Objects distincts pour une même définition.
         self::assertNotSame($first->instanceId, $second->instanceId);
     }
@@ -197,7 +197,7 @@ final class DeclaredTokenCharacteristicsTest extends TestCase
     public function test_a_synthetic_card_id_without_characteristics_raises(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('439.2');
+        $this->expectExceptionMessage('440.2');
 
         CardInstance::fromArray([
             'instanceId' => 't0:' . self::MECH,
@@ -237,7 +237,7 @@ final class DeclaredTokenCharacteristicsTest extends TestCase
     public function test_a_declared_object_without_a_card_type_raises(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('439.2');
+        $this->expectExceptionMessage('440.2');
 
         new DeclaredTokenCharacteristics([], 3, ['mech']);
     }

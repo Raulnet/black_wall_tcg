@@ -55,7 +55,7 @@ final class EndlessRichesTest extends KernelTestCase
 
         $compilation = $this->compiler()->compile(self::ENDLESS_RICHES);
         self::assertTrue($compilation->isExecutable, (string) $compilation->detail);
-        self::assertTrue($this->compiler()->opensTrashToPlay(self::ENDLESS_RICHES), 'rule 419.1.a');
+        self::assertTrue($this->compiler()->opensTrashToPlay(self::ENDLESS_RICHES), 'rule 420.1.a');
     }
 
     /**
@@ -69,7 +69,7 @@ final class EndlessRichesTest extends KernelTestCase
         $board = $this->board();
         $board->player(0)->setEnergy(1);
         $board->player(0)->trash->add(new CardInstance('p0:spell', self::CHEAP_SPELL, 0, 0, ZoneId::Trash));
-        self::assertNull($this->trashPlayOf($board, 0, 'p0:spell'), 'rule 419.1.a : « by default »');
+        self::assertNull($this->trashPlayOf($board, 0, 'p0:spell'), 'rule 420.1.a : « by default »');
 
         $board->player(1)->base->add(new CardInstance('p1:riches', self::ENDLESS_RICHES, 1, 1, ZoneId::Base));
         self::assertNull($this->trashPlayOf($board, 0, 'p0:spell'), '« YOUR trash » : la source adverse n’ouvre rien');
@@ -132,8 +132,8 @@ final class EndlessRichesTest extends KernelTestCase
         $effect = $this->compiler()->compileAt(new EffectAddress(self::ENDLESS_RICHES, AbilitySection::RulesText, 0))->effect;
         self::assertNotNull($effect);
         self::assertSame(ExecutableEffect::Banish, $effect->steps[0]->effect);
-        self::assertSame(TargetZone::Hand, $effect->steps[0]->eachRequirement?->zone, 'rule 427.1 : la main');
-        self::assertSame(TargetZone::Trash, $effect->steps[1]->eachRequirement?->zone, 'rule 427.1 : le Trash');
+        self::assertSame(TargetZone::Hand, $effect->steps[0]->eachRequirement?->zone, 'rule 428.1 : la main');
+        self::assertSame(TargetZone::Trash, $effect->steps[1]->eachRequirement?->zone, 'rule 428.1 : le Trash');
 
         $board = $this->board();
         $board->player(0)->base->add(new CardInstance('p0:riches', self::ENDLESS_RICHES, 0, 0, ZoneId::Base));
@@ -152,7 +152,7 @@ final class EndlessRichesTest extends KernelTestCase
         self::assertSame(ZoneId::Banishment, $board->findCard('p0:dead')?->zone(), '« and trash »');
         self::assertSame(ZoneId::Hand, $board->findCard('p1:held')?->zone(), '« YOUR hand »');
         self::assertSame(3, $board->player(0)->banishment->count());
-        self::assertSame(7, $board->player(0)->trash->count(), 'rule 440.1 : [Burn 7], depuis le Main Deck');
+        self::assertSame(7, $board->player(0)->trash->count(), 'rule 441.1 : [Burn 7], depuis le Main Deck');
     }
 
     /**
@@ -166,7 +166,7 @@ final class EndlessRichesTest extends KernelTestCase
         $board = $this->board();
         $board->player(0)->base->add(new CardInstance('p0:riches', self::ENDLESS_RICHES, 0, 0, ZoneId::Base));
         $procedures = $this->service(ProcedureReplacements::class);
-        self::assertTrue($procedures->skipsDrawPhase($board, 0), 'rule 443.2');
+        self::assertTrue($procedures->skipsDrawPhase($board, 0), 'rule 444.2');
         self::assertFalse($procedures->skipsDrawPhase($board, 1), '« YOUR Draw Phase »');
 
         $board->player(0)->mainDeck->add(new CardInstance('p0:top', self::VANILLA, 0, 0, ZoneId::MainDeck));
@@ -174,7 +174,7 @@ final class EndlessRichesTest extends KernelTestCase
         $outcome = $this->service(RiftboundTurnEngine::class)->perform($board, TurnTaskId::DrawCard);
 
         self::assertTrue($outcome->detail['skipped'] ?? false);
-        self::assertSame(0, $board->player(0)->hand->count(), 'rule 443.2 : remplacée par rien');
+        self::assertSame(0, $board->player(0)->hand->count(), 'rule 444.2 : remplacée par rien');
         self::assertSame(1, $board->player(0)->mainDeck->count());
     }
 
@@ -193,7 +193,7 @@ final class EndlessRichesTest extends KernelTestCase
         $this->service(Discard::class)->fromHand($board, 0, 'p0:held');
 
         self::assertSame(ZoneId::Banishment, $board->findCard('p0:held')?->zone(), 'rule 370.1.b');
-        self::assertSame('p0:riches', $board->findCard('p0:held')->banishedBy(), 'rule 427.3');
+        self::assertSame('p0:riches', $board->findCard('p0:held')->banishedBy(), 'rule 428.3');
     }
 
     private function trashPlayOf(Boardgame $board, int $seat, string $instanceId): ?AlternatePlayCost

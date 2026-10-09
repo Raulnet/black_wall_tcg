@@ -154,7 +154,7 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
         $board->player(0)->hand->add(new CardInstance('p0:hand:0', self::UNIT, 0, 0, ZoneId::Hand));
 
         $read = $this->features()->forOffers($board, 0, [
-            ['id' => 'choice:0:p0:hand:0', 'type' => 'choice', 'rule' => '422.1.a', 'instanceId' => 'p0:hand:0'],
+            ['id' => 'choice:0:p0:hand:0', 'type' => 'choice', 'rule' => '423.1.a', 'instanceId' => 'p0:hand:0'],
         ])['choice:0:p0:hand:0'];
 
         self::assertArrayHasKey(ActionFeature::EnergyCost->value, $read);

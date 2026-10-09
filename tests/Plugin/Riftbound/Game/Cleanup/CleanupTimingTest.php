@@ -335,8 +335,8 @@ final class CleanupTimingTest extends TestCase
 
         // La rune est revenue à sa Base, prête, et le pool est vide : aucun tour de boucle n'a
         // laissé le plateau à moitié défait (322 : « *repeat until nothing is observed* »).
-        self::assertTrue($game->player(0)->base->contains('p0:rune:0'), 'rule 416.1 — reprise');
-        self::assertSame(0, $game->player(0)->energy(), 'rule 429.1 — les deux annulations ont rendu');
+        self::assertTrue($game->player(0)->base->contains('p0:rune:0'), 'rule 417.1 — reprise');
+        self::assertSame(0, $game->player(0)->energy(), 'rule 430.1 — les deux annulations ont rendu');
     }
 
     /**
@@ -467,7 +467,7 @@ final class CleanupTimingTest extends TestCase
         self::assertIsString($source);
 
         $start = strpos($source, 'private function chooseLocation(');
-        self::assertIsInt($start, 'la réponse de la 449.1 a été renommée — relisez ce garde');
+        self::assertIsInt($start, 'la réponse de la 451.1 a été renommée — relisez ce garde');
 
         $end = strpos($source, "\n    /**", $start);
         self::assertIsInt($end);

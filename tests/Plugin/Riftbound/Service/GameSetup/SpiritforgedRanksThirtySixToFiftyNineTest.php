@@ -182,7 +182,7 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
 
             $theirs->setExhausted(!$exhausted);
             $this->executor()->execute($board, 0, $effect, [0 => 'p1:legend']);
-            self::assertSame($exhausted, $theirs->isExhausted(), $exhausted ? 'rule 414' : 'rule 415');
+            self::assertSame($exhausted, $theirs->isExhausted(), $exhausted ? 'rule 415' : 'rule 416');
         }
     }
 
@@ -211,8 +211,8 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
         );
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:source'], sourceInstanceId: 'p0:nsf');
-        self::assertCount(2, $board->chain()->items(), 'rule 425.1.a : la capacité quitte la Chain');
-        self::assertNotNull($board->player(1)->base->find('p1:source'), 'rule 425.1.a.1 : sa source ne bouge pas');
+        self::assertCount(2, $board->chain()->items(), 'rule 426.1.a : la capacité quitte la Chain');
+        self::assertNotNull($board->player(1)->base->find('p1:source'), 'rule 426.1.a.1 : sa source ne bouge pas');
     }
 
     /** 435 / 818.2.a — « *When you attach an Equipment to me* » : le porteur entend le fait `attach`. */
@@ -235,7 +235,7 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
 
         $this->attach()->perform($board, 0, $sword, $aphelios);
         $fired = $this->detector()->detect($board);
-        self::assertCount(1, $fired, 'rule 434 / 818.2.a');
+        self::assertCount(1, $fired, 'rule 435 / 818.2.a');
         self::assertSame(self::APHELIOS, $fired[0]['cardId']);
 
         $modes = $this->compiler()->compileAbility(self::APHELIOS, 0)->mode;
@@ -249,10 +249,10 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
 
         $steps = $this->compiler()->compileAbility(self::AZIR, 0)->effect->steps ?? [];
         self::assertCount(2, $steps);
-        self::assertTrue($steps[0]->exchangesWithSource, 'rule 420.1 : deux Moves');
+        self::assertTrue($steps[0]->exchangesWithSource, 'rule 421.1 : deux Moves');
         self::assertSame(0, $steps[1]->requirement?->attachedToStep, 'rule 818.3 : un de SES Equipment');
         self::assertSame(1, $steps[1]->requirement->maximum, 'rule 355.13 : « you may »');
-        self::assertTrue($steps[1]->attachesChosen, 'rule 434 : à moi');
+        self::assertTrue($steps[1]->attachesChosen, 'rule 435 : à moi');
 
         $board = $this->board();
         $unit = new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Battlefield);

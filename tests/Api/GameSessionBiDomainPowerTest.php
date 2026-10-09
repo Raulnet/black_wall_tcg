@@ -72,7 +72,7 @@ final class GameSessionBiDomainPowerTest extends WebTestCase
         $this->act($client, $sessionId, 'play:p0:'.self::GUERILLA.':0');
 
         $projection = $this->projection($client, $sessionId);
-        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 444');
+        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 445');
         self::assertSame(
             ['energy' => 2, 'power' => [], 'powerOneOf' => ['domains' => ['chaos', 'mind'], 'amount' => 1]],
             $projection['awaiting']['detail'],

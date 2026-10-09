@@ -89,7 +89,7 @@ final class SabotageAndDragonsRageTest extends KernelTestCase
 
         $this->service(EffectExecutor::class)->execute($board, 0, $compiled->effect, $targets);
 
-        self::assertNull($board->player(1)->hand->find('p1:spell'), 'rule 416.1 : elle quitte la main');
+        self::assertNull($board->player(1)->hand->find('p1:spell'), 'rule 417.1 : elle quitte la main');
         self::assertSame('p1:spell', $board->player(1)->mainDeck->cards()[0]->instanceId, 'au FOND du Main Deck');
     }
 
@@ -100,7 +100,7 @@ final class SabotageAndDragonsRageTest extends KernelTestCase
         $compiled = $this->compiler()->compile(self::DRAGONS_RAGE);
         self::assertTrue($compiled->isExecutable, (string) $compiled->detail);
         self::assertNotNull($compiled->effect);
-        self::assertSame(1, $compiled->effect->steps[0]->movesToLocationOfStep, 'rule 446.1 : la destination découle du rang 1');
+        self::assertSame(1, $compiled->effect->steps[0]->movesToLocationOfStep, 'rule 448.1 : la destination découle du rang 1');
         self::assertNotNull($compiled->effect->steps[1]->requirement?->excludes, 'rule 355.9.b : « another »');
 
         $board = $this->board();
@@ -111,8 +111,8 @@ final class SabotageAndDragonsRageTest extends KernelTestCase
 
         $this->service(EffectExecutor::class)->execute($board, 0, $compiled->effect, [0 => 'p1:a', 1 => 'p1:b']);
 
-        self::assertSame('battlefield:1', $board->locationOf('p1:a'), 'rule 446.1 : là où est la seconde');
-        self::assertSame(3, $moved->damage(), 'rule 417 : la Might de l’autre');
+        self::assertSame('battlefield:1', $board->locationOf('p1:a'), 'rule 448.1 : là où est la seconde');
+        self::assertSame(3, $moved->damage(), 'rule 418 : la Might de l’autre');
         self::assertSame(3, $chosen->damage());
     }
 

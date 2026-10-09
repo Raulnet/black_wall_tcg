@@ -76,7 +76,7 @@ final class GameSessionDiscardedTriggerTest extends WebTestCase
             $this->advance($client, $sessionId);
         }
 
-        self::assertTrue($this->onTheBoard($client, $sessionId), '419.3 — « play me » : elle entre au Board');
+        self::assertTrue($this->onTheBoard($client, $sessionId), '420.3 — « play me » : elle entre au Board');
         self::assertNull($this->trashCard($client, $sessionId), 'et elle a quitté le Trash');
     }
 

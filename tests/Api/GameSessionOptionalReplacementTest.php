@@ -66,7 +66,7 @@ final class GameSessionOptionalReplacementTest extends WebTestCase
         self::assertSame(0, $awaiting['seat'], 'rule 374 : le contrôleur de la source');
         self::assertSame('371.2.a', $awaiting['rule']);
         self::assertSame(self::DOOMED, $awaiting['detail']['replacement']['instanceId']);
-        self::assertTrue($awaiting['detail']['replacement']['cost']['exhaustsSource'], 'rule 414');
+        self::assertTrue($awaiting['detail']['replacement']['cost']['exhaustsSource'], 'rule 415');
         self::assertSame(1, $awaiting['detail']['replacement']['cost']['anyPower'], 'rule 135.2.e.5');
         // task-172 — le pool est vide au Combat : `accept` n'est pas offert (une offre doit être vraie),
         // `decline` l'est toujours, et `answers` le dit sans servir aucun identifiant (ADR 0101).
@@ -105,11 +105,11 @@ final class GameSessionOptionalReplacementTest extends WebTestCase
 
         $state = $this->state($client, $sessionId);
         $base = $this->cardsIn($state['players'][0]['base']);
-        self::assertArrayHasKey(self::DOOMED, $base, 'rule 455 : rappelée');
-        self::assertTrue($base[self::DOOMED]['exhausted'], 'rule 414');
+        self::assertArrayHasKey(self::DOOMED, $base, 'rule 457 : rappelée');
+        self::assertTrue($base[self::DOOMED]['exhausted'], 'rule 415');
         self::assertNotContains(self::DOOMED, $this->zone($client, $sessionId, 'trash'));
         $legend = $this->cardsIn($state['players'][0]['legendZone']);
-        self::assertTrue($legend['p0:' . self::THE_BOSS . ':0']['exhausted'], 'rule 414 : « and exhaust me »');
+        self::assertTrue($legend['p0:' . self::THE_BOSS . ':0']['exhausted'], 'rule 415 : « and exhaust me »');
     }
 
     public function test_a_cpu_seat_declines_and_the_journal_names_the_policy(): void
@@ -146,7 +146,7 @@ final class GameSessionOptionalReplacementTest extends WebTestCase
             $this->advance($client, $sessionId);
         }
 
-        self::assertContains(self::DOOMED, $this->zone($client, $sessionId, 'trash'), 'rule 414 : rien ne pourrait payer');
+        self::assertContains(self::DOOMED, $this->zone($client, $sessionId, 'trash'), 'rule 415 : rien ne pourrait payer');
     }
 
     /**
@@ -177,7 +177,7 @@ final class GameSessionOptionalReplacementTest extends WebTestCase
         $this->advanceUntilGone($client, $sessionId);
 
         $state = $this->state($client, $sessionId);
-        self::assertArrayHasKey(self::DOOMED, $this->cardsIn($state['players'][0]['base']), 'rule 455 : la Retraite');
+        self::assertArrayHasKey(self::DOOMED, $this->cardsIn($state['players'][0]['base']), 'rule 457 : la Retraite');
         self::assertFalse($this->cardsIn($state['players'][0]['legendZone'])['p0:' . self::THE_BOSS . ':0']['exhausted'], 'rule 372 : The Boss ne s’est pas appliqué');
     }
 
@@ -191,7 +191,7 @@ final class GameSessionOptionalReplacementTest extends WebTestCase
         $this->advanceUntilGone($client, $sessionId);
 
         $state = $this->state($client, $sessionId);
-        self::assertTrue($this->cardsIn($state['players'][0]['base'])[self::DOOMED]['exhausted'], 'rule 414 : The Boss');
+        self::assertTrue($this->cardsIn($state['players'][0]['base'])[self::DOOMED]['exhausted'], 'rule 415 : The Boss');
         self::assertTrue($this->cardsIn($state['players'][0]['legendZone'])['p0:' . self::THE_BOSS . ':0']['exhausted']);
         self::assertCount(1, $state['delayedAbilities'] ?? [], 'rule 371.2.b : la Retraite n’a pas servi');
     }

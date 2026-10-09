@@ -53,10 +53,10 @@ final class TideturnerZenithBladeTest extends KernelTestCase
 
         $this->service(EffectExecutor::class)->performOptionalStep($board, 0, $compiled->effect, 0, [0 => 'p0:u'], 'p0:tide');
 
-        self::assertSame('battlefield:0', $board->locationOf('p0:tide'), 'rule 420.1 : « move me to its location »');
+        self::assertSame('battlefield:0', $board->locationOf('p0:tide'), 'rule 421.1 : « move me to its location »');
         self::assertSame('base:0', $board->locationOf('p0:u'), '« and it to my original location »');
         $moves = array_filter($board->drainEvents(), static fn ($e): bool => $e->event === GameEvent::MoveCompleted);
-        self::assertCount(2, $moves, 'rule 453 : deux Moves, deux faits');
+        self::assertCount(2, $moves, 'rule 455 : deux Moves, deux faits');
     }
 
     public function test_zenith_blade_moves_to_the_battlefield_of_the_unit_it_stunned(): void
@@ -66,7 +66,7 @@ final class TideturnerZenithBladeTest extends KernelTestCase
         $compiled = $this->compiler()->compile(self::ZENITH);
         self::assertTrue($compiled->isExecutable, (string) $compiled->detail);
         self::assertNotNull($compiled->effect);
-        self::assertSame(0, $compiled->effect->steps[1]->movesToLocationOfStep, 'rule 446.1 : la case du rang 0');
+        self::assertSame(0, $compiled->effect->steps[1]->movesToLocationOfStep, 'rule 448.1 : la case du rang 0');
         self::assertTrue($compiled->effect->steps[1]->isOptional());
 
         $board = $this->board();
@@ -80,7 +80,7 @@ final class TideturnerZenithBladeTest extends KernelTestCase
 
         $executor->performOptionalStep($board, 0, $compiled->effect, 1, $targets, 'p0:zenith');
 
-        self::assertSame('battlefield:1', $board->locationOf('p0:u'), 'rule 446.1 : là où est l’unité stunned');
+        self::assertSame('battlefield:1', $board->locationOf('p0:u'), 'rule 448.1 : là où est l’unité stunned');
     }
 
     private function board(): Boardgame

@@ -50,7 +50,7 @@ final class RiftboundChainViewSuspendedTest extends KernelTestCase
         self::assertSame(
             ['remaining' => 2],
             $items[0]['suspended'],
-            '422.5 — « Discard X » pose X questions, donc un écran qui ne le dirait pas ferait '
+            '423.5 — « Discard X » pose X questions, donc un écran qui ne le dirait pas ferait '
             .'croire à la dernière à chaque fois',
         );
         self::assertArrayNotHasKey(

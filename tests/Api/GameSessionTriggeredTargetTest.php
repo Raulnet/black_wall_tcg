@@ -198,7 +198,7 @@ final class GameSessionTriggeredTargetTest extends WebTestCase
             $units[(string) $card['instanceId']] = $card;
         }
 
-        self::assertArrayNotHasKey($chosen, $units, '417 puis 323.5 — la cible DÉSIGNÉE est morte');
+        self::assertArrayNotHasKey($chosen, $units, '418 puis 323.4 — la cible DÉSIGNÉE est morte');
         self::assertArrayHasKey($spared, $units, 'la seconde ennemie est intacte — rien n’a balayé');
         self::assertSame(0, $units[$spared]['damage']);
     }

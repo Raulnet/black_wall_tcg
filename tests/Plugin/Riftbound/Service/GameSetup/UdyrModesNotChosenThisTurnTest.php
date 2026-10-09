@@ -87,7 +87,7 @@ final class UdyrModesNotChosenThisTurnTest extends KernelTestCase
         $board->turnLedger()->recordChosenMode('p0:udyr', 0, 3);
         self::assertFalse(
             $this->targets()->satisfiableAbility($board, 0, self::UDYR, 0, 'p0:udyr'),
-            'rule 402.3 / 355.16 : les quatre pris, l’activation n’est plus offerte',
+            'rule 403.3 / 355.16 : les quatre pris, l’activation n’est plus offerte',
         );
     }
 

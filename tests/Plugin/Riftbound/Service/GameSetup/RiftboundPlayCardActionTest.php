@@ -102,8 +102,8 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
 
         self::assertNull($board->player(0)->hand->find('p0:unit:0'), 'rule 354 : la carte a quitté la main');
         self::assertNotNull($board->chain()->oldestPending(), 'rule 354.2 : l’item est Pending');
-        self::assertSame('353', $outcome->rule, 'rule 444 : le pas s’arrête AVANT la 359.2.c');
-        self::assertFalse($outcome->detail['paid'], 'rule 444.1 : rien n’a été retiré du Rune Pool');
+        self::assertSame('353', $outcome->rule, 'rule 445 : le pas s’arrête AVANT la 359.2.c');
+        self::assertFalse($outcome->detail['paid'], 'rule 445.1 : rien n’a été retiré du Rune Pool');
         self::assertSame(
             [],
             array_filter(
@@ -155,8 +155,8 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
 
         self::assertTrue($board->chainIsEmpty(), 'rules 337.2 / 340.1 : l’item a résolu');
         self::assertTrue($board->player(0)->base->contains('p0:unit:0'), 'rule 359.2.c');
-        self::assertTrue($outcome->detail['paid'], 'rule 444.1 : le coût a été retiré du pool');
-        self::assertSame(0, $board->player(0)->energy(), 'rule 444.1 : et il ne reste rien');
+        self::assertTrue($outcome->detail['paid'], 'rule 445.1 : le coût a été retiré du pool');
+        self::assertSame(0, $board->player(0)->energy(), 'rule 445.1 : et il ne reste rien');
         self::assertNull(
             $this->action()->remainingCost($board, 0),
             'plus aucun item Pending, donc plus rien à payer',
@@ -198,8 +198,8 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
 
         self::assertNotNull($cost, 'rule 356.2 : son coût additionnel se lit');
         self::assertTrue($cost->optional, 'rule 356.2.b.1 : « *you may* » — il se déclare');
-        self::assertSame(1, $cost->costs->discard?->amount, 'rule 422.5 : une carte à défausser');
-        self::assertSame(1, $cost->questionCount(), 'rule 422.1.a : une question, une réponse');
+        self::assertSame(1, $cost->costs->discard?->amount, 'rule 423.5 : une carte à défausser');
+        self::assertSame(1, $cost->questionCount(), 'rule 423.1.a : une question, une réponse');
         self::assertSame(2, $cost->reduction?->energy, 'rule 356.4.f : payer remise de deux Energy');
         self::assertFalse($cost->waivesBaseCost);
     }
@@ -611,17 +611,17 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
         $suspended = $board->suspendedResolution();
 
         self::assertNotNull($suspended, 'rule 357.2 : le coût additionnel demande');
-        self::assertSame(SuspensionStage::ActivationCost, $suspended->stage, 'rule 416.3 : le MÊME arrêt');
-        self::assertSame(1, $suspended->remaining, 'rule 422.5 : une carte à désigner');
+        self::assertSame(SuspensionStage::ActivationCost, $suspended->stage, 'rule 417.3 : le MÊME arrêt');
+        self::assertSame(1, $suspended->remaining, 'rule 423.5 : une carte à désigner');
         self::assertCount(1, $board->chain()->items(), 'rule 354.1 : l’item est Pending');
 
         $this->action()->chooseDiscard($board, 0, 'choice:0:p0:spare');
 
-        self::assertSame('p0:spare', $board->player(0)->trash->cards()[0]->instanceId, 'rule 422.1 : elle part au Trash');
+        self::assertSame('p0:spare', $board->player(0)->trash->cards()[0]->instanceId, 'rule 423.1 : elle part au Trash');
 
         $outcome = $this->payment()->completeActivationCost($board);
 
-        self::assertNull($board->suspendedResolution(), 'rule 416.3 : l’arrêt est refermé');
+        self::assertNull($board->suspendedResolution(), 'rule 417.3 : l’arrêt est refermé');
         self::assertSame([], $board->chain()->items(), 'rule 337.2 : l’unité a résolu à sa finalisation');
         self::assertNotNull($board->player(0)->base->find('p0:brazen'), 'rule 359.2 : l’unité est posée');
         self::assertSame(2, $board->player(0)->energy(), 'rule 356.4.f : quatre Energy payées, pas six');
@@ -659,7 +659,7 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
         $this->action()->play($board, 0, 'p0:brazen', $base, 'base', 'additional');
         $this->action()->chooseDiscard($board, 0, 'choice:0:p0:spare');
 
-        self::assertSame(0, $board->player(0)->hand->count(), 'rule 422.1 : la défausse a vidé la main');
+        self::assertSame(0, $board->player(0)->hand->count(), 'rule 423.1 : la défausse a vidé la main');
 
         $this->payment()->completeActivationCost($board);
 

@@ -59,8 +59,8 @@ final class RecycleFromAZoneAndLinkedDrawTest extends KernelTestCase
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p0:rune']);
 
-        self::assertNull($board->player(0)->base->find('p0:rune'), 'rule 416.1.b');
-        self::assertSame('p0:rune', $board->player(0)->runeDeck->cards()[0]->instanceId, 'rule 416.1 : sous le deck');
+        self::assertNull($board->player(0)->base->find('p0:rune'), 'rule 417.1.b');
+        self::assertSame('p0:rune', $board->player(0)->runeDeck->cards()[0]->instanceId, 'rule 417.1 : sous le deck');
         self::assertFalse($rune->isExhausted());
     }
 
@@ -84,8 +84,8 @@ final class RecycleFromAZoneAndLinkedDrawTest extends KernelTestCase
         $this->executor()->execute($board, 0, $effect, [0 => ['p0:t', 'p1:t']]);
 
         self::assertSame(0, $board->player(0)->trash->count() + $board->player(1)->trash->count());
-        self::assertNotNull($board->player(0)->mainDeck->find('p0:t'), 'rule 416.1.c');
-        self::assertNotNull($board->player(1)->mainDeck->find('p1:t'), 'rule 416.1.c : chez son propriétaire');
+        self::assertNotNull($board->player(0)->mainDeck->find('p0:t'), 'rule 417.1.c');
+        self::assertNotNull($board->player(1)->mainDeck->find('p1:t'), 'rule 417.1.c : chez son propriétaire');
     }
 
     public function test_mundo_recycles_the_whole_trash_without_asking_when_it_holds_three_or_less(): void
@@ -93,16 +93,16 @@ final class RecycleFromAZoneAndLinkedDrawTest extends KernelTestCase
         $this->skipWithoutArtifacts();
 
         $effect = $this->effectAt(self::MUNDO, 1);
-        self::assertTrue($effect->steps[0]->recyclesFromTrash, 'rule 416.6');
+        self::assertTrue($effect->steps[0]->recyclesFromTrash, 'rule 417.6');
 
         $board = $this->board();
         foreach (['a', 'b'] as $name) {
             $board->player(0)->trash->add(new CardInstance('p0:' . $name, self::VANILLA, 0, 0, ZoneId::Trash));
         }
 
-        self::assertNull($this->executor()->execute($board, 0, $effect), 'rule 416.4 : rien à choisir');
+        self::assertNull($this->executor()->execute($board, 0, $effect), 'rule 417.4 : rien à choisir');
         self::assertSame(0, $board->player(0)->trash->count());
-        self::assertSame(6, $board->player(0)->mainDeck->count(), 'rule 416.1 : les deux sous les quatre');
+        self::assertSame(6, $board->player(0)->mainDeck->count(), 'rule 417.1 : les deux sous les quatre');
     }
 
     public function test_mundo_asks_which_three_when_the_trash_holds_more(): void
@@ -115,7 +115,7 @@ final class RecycleFromAZoneAndLinkedDrawTest extends KernelTestCase
             $board->player(0)->trash->add(new CardInstance('p0:' . $name, self::VANILLA, 0, 0, ZoneId::Trash));
         }
 
-        self::assertSame(0, $this->executor()->execute($board, 0, $effect), 'rule 416.6 : le contrôleur choisit');
+        self::assertSame(0, $this->executor()->execute($board, 0, $effect), 'rule 417.6 : le contrôleur choisit');
 
         $board->suspendResolution(new SuspendedResolution('p0:mundo', 0, 0, 3, SuspensionStage::TrashChoice));
         foreach (['p0:a', 'p0:c', 'p0:d'] as $instanceId) {
@@ -139,7 +139,7 @@ final class RecycleFromAZoneAndLinkedDrawTest extends KernelTestCase
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:unit']);
 
-        self::assertNotNull($board->player(1)->trash->find('p1:unit'), 'rule 428.2');
+        self::assertNotNull($board->player(1)->trash->find('p1:unit'), 'rule 429.2');
         self::assertSame(2, $board->player(1)->hand->count(), 'rule 355.10.d : son contrôleur pioche');
         self::assertSame(0, $board->player(0)->hand->count());
     }

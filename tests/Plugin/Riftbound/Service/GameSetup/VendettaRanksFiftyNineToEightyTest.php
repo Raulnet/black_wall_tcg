@@ -149,7 +149,7 @@ final class VendettaRanksFiftyNineToEightyTest extends KernelTestCase
         self::assertSame(2, $costs->totalFor($board, 0, $printed, $spell)->energy, 'un gear Empowered');
         $gear->disempower();
         $legend->empower();
-        self::assertSame(2, $costs->totalFor($board, 0, $printed, $spell)->energy, 'rule 441.2 : une Legend aussi');
+        self::assertSame(2, $costs->totalFor($board, 0, $printed, $spell)->energy, 'rule 442.2 : une Legend aussi');
     }
 
     /**

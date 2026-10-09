@@ -519,7 +519,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         // constant ferait varier ce qu'il faut désigner pendant qu'on désigne
         // ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
         // `#la-defausse-est-un-cout`).
-        yield 'une défausse dont le montant est dérivé (422.5)' => [
+        yield 'une défausse dont le montant est dérivé (423.5)' => [
             [
                 'kind' => 'discard',
                 'amount' => ['kind' => 'count', 'amount' => null],
@@ -545,7 +545,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         ];
         // 417.6 — un recyclage depuis une AUTRE zone que le Trash. La zone est nommée dans le
         // motif, donc le rapport dit ce qu'il faudrait écrire.
-        yield 'un recyclage depuis une zone que la 416.6 ne sait pas payer' => [
+        yield 'un recyclage depuis une zone que la 417.6 ne sait pas payer' => [
             [
                 'kind' => 'recycle',
                 'amount' => ['kind' => 'constant', 'amount' => 1],
@@ -719,7 +719,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertCount(1, $activations);
         self::assertSame([ActivationCost::Disempower], $activations[0]->nonStandardCosts());
         self::assertSame(['disempower'], $activations[0]->costs->paidWith());
-        self::assertSame('442.1.a.1', ActivationCost::Disempower->rule());
+        self::assertSame('443.1.a.1', ActivationCost::Disempower->rule());
     }
 
     /**
@@ -1448,7 +1448,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $compilation = $this->compiler()->compile('merchant');
 
         self::assertTrue($compilation->isExecutable);
-        self::assertSame([], $compilation->inertTriggers, '453 est crié : plus rien à neutraliser');
+        self::assertSame([], $compilation->inertTriggers, '455 est crié : plus rien à neutraliser');
 
         $listeners = $this->compiler()->listeners('merchant');
         self::assertCount(1, $listeners, 'la capacité écoute pour de bon');
@@ -2285,7 +2285,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $requirements = $compilation->effect->targetRequirements();
 
         self::assertSame([0], array_keys($requirements));
-        self::assertSame(['unit'], $requirements[0]->cardTypeIds, 'rule 423.1 : « *Units* »');
+        self::assertSame(['unit'], $requirements[0]->cardTypeIds, 'rule 424.1 : « *Units* »');
         self::assertSame(TargetController::Enemy, $requirements[0]->controller, 'rule 355.9.b');
         self::assertTrue($requirements[0]->atBattlefield, 'rule 355.10.b');
     }
@@ -2608,7 +2608,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertNotNull($compilation->effect);
         $step = $compilation->effect->steps[0];
         self::assertSame('modifier:might:increase:this_turn', $step->effect->label());
-        self::assertNull($step->amount, '432.1 — la carte ne chiffre rien');
+        self::assertNull($step->amount, '433.1 — la carte ne chiffre rien');
         self::assertNotNull($step->derivedAmount);
         self::assertSame('stat:might:modified', $step->derivedAmount->describe());
         self::assertTrue($step->onSource, '355.10.d — « *my* Might » n’offre aucun choix');
@@ -3149,10 +3149,10 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $compilation = $this->compiler()->compile('stormclaw-ursine');
 
-        self::assertTrue($compilation->isExecutable, 'rule 430.2');
+        self::assertTrue($compilation->isExecutable, 'rule 431.2');
         self::assertNotNull($compilation->effect);
-        self::assertTrue($compilation->effect->steps[0]->entersExhausted, 'rule 430.2');
-        self::assertSame([], $compilation->effect->targetRequirements(), '430.1 — rien à désigner');
+        self::assertTrue($compilation->effect->steps[0]->entersExhausted, 'rule 431.2');
+        self::assertSame([], $compilation->effect->targetRequirements(), '431.1 — rien à désigner');
     }
 
     /** 431.2.a — sans stipulation, la rune entre PRÊTE : l'absence est la règle, pas un aveu. */
@@ -3167,7 +3167,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         self::assertTrue($compilation->isExecutable);
         self::assertNotNull($compilation->effect);
-        self::assertFalse($compilation->effect->steps[0]->entersExhausted, 'rule 430.2.a');
+        self::assertFalse($compilation->effect->steps[0]->entersExhausted, 'rule 431.2.a');
     }
 
     /**
@@ -3247,9 +3247,9 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $compilation = $this->compiler()->compile('retreat');
 
-        self::assertTrue($compilation->isExecutable, 'rule 411.1');
+        self::assertTrue($compilation->isExecutable, 'rule 412.1');
         self::assertNotNull($compilation->effect);
-        self::assertSame(0, $compilation->effect->steps[1]->ownerOfStep, 'rule 411.1');
+        self::assertSame(0, $compilation->effect->steps[1]->ownerOfStep, 'rule 412.1');
         self::assertFalse($compilation->effect->steps[1]->byEachSeat);
     }
 
@@ -3267,7 +3267,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $compilation = $this->compiler()->compile('papertree');
 
-        self::assertTrue($compilation->isExecutable, 'rule 411.1');
+        self::assertTrue($compilation->isExecutable, 'rule 412.1');
         self::assertNotNull($compilation->effect);
         self::assertTrue($compilation->effect->steps[0]->byEachSeat, 'rule 303.2.a');
         self::assertNull($compilation->effect->steps[0]->ownerOfStep);
@@ -3360,7 +3360,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $compilation = $this->compiler()->compile('scry');
 
-        self::assertTrue($compilation->isExecutable, 'rule 424.3');
+        self::assertTrue($compilation->isExecutable, 'rule 425.3');
         self::assertSame(2, $compilation->effect?->steps[0]->amount, 'le nombre vient de la cible');
     }
 
@@ -3440,7 +3440,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $compilation = $this->compiler()->compile('wall');
 
-        self::assertTrue($compilation->isExecutable, 'rule 425');
+        self::assertTrue($compilation->isExecutable, 'rule 426');
 
         $requirement = $compilation->effect?->steps[0]->requirement;
         self::assertNotNull($requirement);
@@ -3612,8 +3612,8 @@ final class RiftboundEffectCompilerTest extends TestCase
         // serait vraie de n'importe quel `modifier` compilé. Elle reviendra avec la seconde couche.
         self::assertSame(ModifierOperation::Increase, $step->effect->operation);
         self::assertSame(EffectDuration::ThisTurn, $step->effect->duration);
-        self::assertSame(2, $step->amount, '477.3 — le montant vit sur le pas, comme celui d’un Draw');
-        self::assertSame('477.3', $step->effect->rule(), 'une couche, jamais une Game Action');
+        self::assertSame(2, $step->amount, '479.4 — le montant vit sur le pas, comme celui d’un Draw');
+        self::assertSame('479.4', $step->effect->rule(), 'une couche, jamais une Game Action');
         self::assertSame('modifier:might:increase:this_turn', $step->effect->label());
 
         // 355.8 — la cible est demandée exactement comme celle d'un `deal_damage`.
@@ -3659,8 +3659,8 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         self::assertInstanceOf(ModifierInstruction::class, $step->effect);
         self::assertSame(ModifierOperation::Decrease, $step->effect->operation);
-        self::assertSame(4, $step->amount, '477.3.b — le X imprimé, JAMAIS le montant limité');
-        self::assertSame(1, $step->effect->minimum, '477.3.b — la borne voyage sur l’instruction');
+        self::assertSame(4, $step->amount, '479.4.b — le X imprimé, JAMAIS le montant limité');
+        self::assertSame(1, $step->effect->minimum, '479.4.b — la borne voyage sur l’instruction');
     }
 
     /**
@@ -3900,7 +3900,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertSame(MightKeyword::Assault, $step->effect->keyword);
         self::assertSame(EffectDuration::ThisTurn, $step->effect->duration);
         self::assertSame(2, $step->amount, '807.1.a — le X vit sur le pas, comme le montant d’un +2');
-        self::assertSame('477.2', $step->effect->rule(), 'la couche Ability, jamais la 477.3');
+        self::assertSame('479.3', $step->effect->rule(), 'la couche Ability, jamais la 479.4');
         self::assertSame('modifier:grant_keyword:assault:this_turn', $step->effect->label());
 
         // 355.8 — la cible est demandée exactement comme celle d'un `deal_damage`.
@@ -5214,7 +5214,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertNotNull($compilation->effect);
         $gate = $compilation->effect->steps[0]->effect;
         self::assertInstanceOf(CostGatedInstruction::class, $gate);
-        self::assertFalse($gate->mandatory, 'rule 444.2 : payer est un choix');
+        self::assertFalse($gate->mandatory, 'rule 445.2 : payer est un choix');
         self::assertSame(1, $gate->cost?->resources->energy);
     }
 
@@ -5529,7 +5529,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             $compilation = $this->compiler()->compileKeywordAbility(TriggeredKeyword::Hunt, $cardId);
 
             self::assertNotNull($compilation->effect, $cardId);
-            self::assertSame(1, $compilation->effect->steps[0]->amount, 'rule 436.3.a: ' . $cardId);
+            self::assertSame(1, $compilation->effect->steps[0]->amount, 'rule 437.3.a: ' . $cardId);
         }
     }
 
@@ -5578,7 +5578,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         self::assertNotNull($effect);
         self::assertTrue($effect->steps[0]->derivesDestinationFromSource(), '359.3.f.1 — « ici »');
-        self::assertFalse($effect->steps[0]->choosesLocation, '449.1 — personne n’est interrogé');
+        self::assertFalse($effect->steps[0]->choosesLocation, '451.1 — personne n’est interrogé');
     }
 
     /**
@@ -5609,7 +5609,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->artifact('movebaseenemy', [$this->spellEffect($enemy)]);
 
         $effect = $this->compiler()->compile('movebaseenemy')->effect;
-        self::assertNotNull($effect, '449.1 — « *to your base* »');
+        self::assertNotNull($effect, '451.1 — « *to your base* »');
         self::assertTrue($effect->steps[0]->movesToControllersBase);
     }
 
@@ -5843,7 +5843,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $compilation = $this->compiler()->compile('verdict');
 
-        self::assertTrue($compilation->isExecutable, 'rule 411.1');
+        self::assertTrue($compilation->isExecutable, 'rule 412.1');
         $effect = $compilation->effect ?? self::fail('verdict should compile');
         $step = $effect->steps[1];
         self::assertSame(0, $step->ownerOfStep, 'rule 127.1');
@@ -5878,14 +5878,14 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $compilation = $this->compiler()->compile('pakaa');
 
-        self::assertTrue($compilation->isExecutable, 'rule 424.1.a.2');
+        self::assertTrue($compilation->isExecutable, 'rule 425.1.a.2');
         $effect = $compilation->effect ?? self::fail('pakaa should compile');
         $step = $effect->steps[1];
-        self::assertTrue($step->placement?->fromTopOfMainDeck, 'rule 424.1.a.2');
+        self::assertTrue($step->placement?->fromTopOfMainDeck, 'rule 425.1.a.2');
         self::assertNull($step->requirement);
         self::assertNull($step->boundToStep);
         // 414.1 — UNE carte, celle du dessus : le nombre est la règle et non la carte.
-        self::assertSame(1, $step->amount, 'rule 424.1.a.2');
+        self::assertSame(1, $step->amount, 'rule 425.1.a.2');
         self::assertSame('place_in_zone:trash', $step->label());
     }
 
@@ -5979,7 +5979,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $compilation = $this->compiler()->compile('possession');
 
-        self::assertTrue($compilation->isExecutable, 'rules 189 et 455');
+        self::assertTrue($compilation->isExecutable, 'rules 189 et 457');
         self::assertNotNull($compilation->effect);
 
         $steps = $compilation->effect->steps;
@@ -5987,7 +5987,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertSame(ExecutableEffect::GainControl, $steps[1]->effect);
         self::assertSame(0, $steps[1]->boundToStep, '355.15 — l\'objet désigné au rang 0');
         self::assertSame(ExecutableEffect::Recall, $steps[2]->effect);
-        self::assertSame(0, $steps[2]->boundToStep, '455 — le même objet');
+        self::assertSame(0, $steps[2]->boundToStep, '457 — le même objet');
     }
 
     /**
@@ -6470,7 +6470,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         ];
         // 467.2.c fait assigner « *among the OTHER's Units* » : une population qui ne redit PAS
         // cette phrase demanderait une assignation ventilée par cible, que rien ne porte.
-        yield 'les dégâts en excès assignés à une population que la 465.2.c ne redit pas' => [
+        yield 'les dégâts en excès assignés à une population que la 467.2.c ne redit pas' => [
             [
                 'kind' => 'comparison',
                 'operator' => 'greater_than_or_equal',
@@ -6520,7 +6520,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         // SourceConditionShape} `#letat-est-le-quatrieme`). Ce qui la refuse ici n'est plus son NOM
         // mais sa PORTÉE : la 359.3.f.1 demande « *I* », et un nœud qui ne le dit pas poserait la
         // question sur un objet que ce lecteur ne sait pas nommer.
-        yield '441.2 — « is Empowered » sans portée : le nom est lu, le sujet non' => [
+        yield '442.2 — « is Empowered » sans portée : le nom est lu, le sujet non' => [
             ['kind' => 'named', 'conditionId' => 'is_empowered'],
             'conditional:subject',
         ];
@@ -7063,10 +7063,10 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     /**
      * <a id="la-main-dun-autre"></a>
-     * **424.3.a — la MAIN d'un joueur désigné se révèle, et la carte s'y choisit** (task-99).
+     * **425.3.a — la MAIN d'un joueur désigné se révèle, et la carte s'y choisit** (task-99).
      *
      * La forme mesurée de `Mindsplitter` (ogn-192-298), quatre pas : désigner un adversaire
-     * (355.9.a), révéler sa main, y choisir une carte, la lui faire défausser (411.1).
+     * (355.9.a), révéler sa main, y choisir une carte, la lui faire défausser (412.1).
      *
      * Ce que ce test tient, et qui ne se lit nulle part ailleurs :
      *
@@ -7086,7 +7086,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $compilation = $this->compiler()->compile('mindsplitter');
 
-        self::assertTrue($compilation->isExecutable, 'rule 424.3.a');
+        self::assertTrue($compilation->isExecutable, 'rule 425.3.a');
 
         self::assertNotNull($compilation->effect);
         $steps = $compilation->effect->steps;
@@ -7095,22 +7095,22 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertTrue($steps[0]->requirement?->isPlayer(), '355.9.a — on désigne un joueur');
 
         self::assertSame(ExecutableEffect::Reveal, $steps[1]->effect);
-        self::assertNull($steps[1]->amount, '424.3.a — une main n\'a pas de nombre');
-        self::assertSame(0, $steps[1]->actorStep, '411.1 — le joueur désigné révèle');
+        self::assertNull($steps[1]->amount, '425.3.a — une main n\'a pas de nombre');
+        self::assertSame(0, $steps[1]->actorStep, '412.1 — le joueur désigné révèle');
 
         self::assertNotNull($steps[2]->requirement);
         self::assertSame(TargetZone::Hand, $steps[2]->requirement->zone);
         self::assertSame(TargetController::Enemy, $steps[2]->requirement->zoneOwner);
-        self::assertSame([], $steps[2]->requirement->cardTypeIds, '424.3.a — « a card », sans type');
+        self::assertSame([], $steps[2]->requirement->cardTypeIds, '425.3.a — « a card », sans type');
 
         self::assertSame(ExecutableEffect::Discard, $steps[3]->effect);
         self::assertSame(2, $steps[3]->boundToStep, '355.15 — la carte désignée au rang 2');
         self::assertFalse($steps[3]->choosesFromHand(), 'la carte est désignée, rien n\'est demandé');
-        self::assertSame(0, $steps[3]->actorStep, '411.1 — c\'est LUI qui défausse');
+        self::assertSame(0, $steps[3]->actorStep, '412.1 — c\'est LUI qui défausse');
     }
 
     /**
-     * **Le même texte avec un `recycle` reste refusé, et il le reste PAR SA FORME** : la 416 a un
+     * **Le même texte avec un `recycle` reste refusé, et il le reste PAR SA FORME** : la 417 a un
      * mot du vocabulaire depuis la T2, mais il n'entre que pour « *recycle the rest* »
      * ({@see \App\Plugin\Riftbound\Game\Effect\ExecutableEffect} `#recycle-une-seule-forme`).
      * `Decree of Strength` et `Sabotage` ne bougent donc pas d'un cran — ce que la task-99 mesure
@@ -7129,11 +7129,11 @@ final class RiftboundEffectCompilerTest extends TestCase
         $steps = $this->compiler()->compile('decree')->effect->steps ?? [];
         self::assertSame(ExecutableEffect::Recycle, $steps[3]->effect ?? null);
         self::assertSame(2, $steps[3]->boundToStep, '355.15 — la carte désignée au rang 2');
-        self::assertSame(0, $steps[3]->actorStep, '411.1 — c\'est LUI qui recycle');
+        self::assertSame(0, $steps[3]->actorStep, '412.1 — c\'est LUI qui recycle');
     }
 
     /**
-     * Les quatre pas de la 424.3.a, avec la Game Action finale en paramètre.
+     * Les quatre pas de la 425.3.a, avec la Game Action finale en paramètre.
      *
      * @return list<array<string, mixed>>
      */

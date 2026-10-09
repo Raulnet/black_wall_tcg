@@ -50,7 +50,7 @@ final class LethalDamageTest extends TestCase
 
         self::assertFalse($predicate->isSatisfiedBy($game, 0, $unit->instanceId));
         $unit->markDamage(3);
-        self::assertTrue($predicate->isSatisfiedBy($game, 0, $unit->instanceId), 'rule 323.5');
+        self::assertTrue($predicate->isSatisfiedBy($game, 0, $unit->instanceId), 'rule 323.4');
         self::assertFalse($predicate->isSatisfiedBy($game, 0, null), 'un sujet absent répond non');
         self::assertFalse($predicate->isSatisfiedBy($game, 0, 'gone'), 'rule 124.1');
     }

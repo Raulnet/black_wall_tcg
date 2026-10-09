@@ -211,7 +211,7 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
         $discount = $this->activationOf(self::GAUNTLETS)->discount;
 
         self::assertNotNull($discount);
-        self::assertNull($discount->modifier, 'rule 402.2 : le montant n’existe pas avant le choix');
+        self::assertNull($discount->modifier, 'rule 403.2 : le montant n’existe pas avant le choix');
         self::assertSame(DerivedStat::Might, $discount->stat);
         self::assertSame(0, $discount->boundToStep, 'rule 355.15 : le rang de l’unique instruction de l’Equip');
     }

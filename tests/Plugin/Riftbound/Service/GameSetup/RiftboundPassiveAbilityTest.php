@@ -554,7 +554,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
 
         // **56 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
         // **57 le 2026-10-07 : `rad-063-167` (Kai'Sa), révélée après la 188 et entrée par le runbook.**
-        self::assertSame(57, $total, 'rule 477.2 : la population totale');
+        self::assertSame(57, $total, 'rule 479.3 : la population totale');
         // **12 depuis la task-200 : « *While I'm [Empowered] three times* » (`Kayle` ×2) est un compte (442.1.c.1).**
         self::assertSame(12, $dependent, 'rule 828 : routées vers `EmpoweredAbility`');
         // **14 le 2026-10-07 : la passive conditionnelle de `Kai'Sa, Rebel` (« While I'm in a showdown, your
@@ -644,7 +644,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
         self::assertSame(4, $grants[0]->grant->amount);
         $condition = $grants[0]->condition;
         self::assertNotNull($condition, '363 : le « *if* » est porté par l’accord');
-        self::assertSame('444.1', $condition->rule());
+        self::assertSame('445.1', $condition->rule());
         self::assertSame('energy_spent_this_turn', $condition->label());
     }
 
@@ -896,7 +896,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
             }
         }
 
-        self::assertSame([], $disagreements, 'rule 477.2 : `#un-seul-lecteur`');
+        self::assertSame([], $disagreements, 'rule 479.3 : `#un-seul-lecteur`');
     }
 
     /**

@@ -115,7 +115,7 @@ final class ResourceSpentThisTurnTest extends TestCase
     /** 445.1 — le numéro de règle cité par la couverture et par le journal. */
     public function test_it_cites_the_rule_that_defines_paying(): void
     {
-        self::assertSame('444.1', $this->atLeastFour()->rule());
+        self::assertSame('445.1', $this->atLeastFour()->rule());
         self::assertSame('energy_spent_this_turn', $this->atLeastFour()->label());
     }
 

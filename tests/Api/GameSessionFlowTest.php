@@ -100,7 +100,7 @@ final class GameSessionFlowTest extends WebTestCase
             array_column($byCard[self::SPELL]['gestures'], 'kind'),
             'rule 829.1.b — le MÊME geste que depuis la main, c’est l’origine qui change',
         );
-        self::assertSame([], $byCard[self::PLAIN]['gestures'], 'rule 419.1.a — et « rien » est une réponse');
+        self::assertSame([], $byCard[self::PLAIN]['gestures'], 'rule 420.1.a — et « rien » est une réponse');
 
         foreach ([self::SPELL, self::PLAIN] as $cardId) {
             self::assertArrayNotHasKey(
@@ -141,7 +141,7 @@ final class GameSessionFlowTest extends WebTestCase
         self::assertSame(
             'trash',
             $state['chain']['items'][0]['origin'] ?? null,
-            'rule 419.1.a — l’item porte la zone d’où la carte est partie',
+            'rule 420.1.a — l’item porte la zone d’où la carte est partie',
         );
         self::assertSame(
             'flow',
@@ -167,7 +167,7 @@ final class GameSessionFlowTest extends WebTestCase
             array_column($player['trash']['cards'], 'cardId'),
             'rule 359.3.d est REMPLACÉE : seule la voisine est restée',
         );
-        self::assertCount(1, $player['hand']['cards'], 'rule 413 — le sort a bien résolu son « Draw 1 »');
+        self::assertCount(1, $player['hand']['cards'], 'rule 414 — le sort a bien résolu son « Draw 1 »');
     }
 
     /** Le moteur fait ses pas jusqu'à n'en avoir plus aucun — la résolution comprise. */

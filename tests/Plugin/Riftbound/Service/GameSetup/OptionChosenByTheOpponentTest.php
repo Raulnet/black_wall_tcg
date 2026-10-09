@@ -37,7 +37,7 @@ final class OptionChosenByTheOpponentTest extends KernelTestCase
 
         self::assertTrue($compilation->isExecutable, (string) $compilation->detail);
         self::assertNotNull($compilation->mode);
-        self::assertTrue($compilation->mode->askedToAnOpponent, '485 — « each other player »');
+        self::assertTrue($compilation->mode->askedToAnOpponent, '487 — « each other player »');
         self::assertCount(2, $compilation->mode->modes, '355.3 — Cards ou Runes');
 
         $cards = $this->compiler()->compile(self::PARTY_FAVORS, ['mode:0' => 0]);
@@ -50,7 +50,7 @@ final class OptionChosenByTheOpponentTest extends KernelTestCase
         self::assertNotNull($runes->effect);
         self::assertSame(ExecutableEffect::Channel, $runes->effect->steps[0]->effect);
         self::assertTrue($runes->effect->steps[0]->byEachSeat);
-        self::assertTrue($runes->effect->steps[0]->entersExhausted, '430.2 — « channel 1 rune exhausted »');
+        self::assertTrue($runes->effect->steps[0]->entersExhausted, '431.2 — « channel 1 rune exhausted »');
     }
 
     /**
@@ -111,8 +111,8 @@ final class OptionChosenByTheOpponentTest extends KernelTestCase
             $this->action()->resolve($board);
         }
 
-        self::assertCount(1, $board->player(0)->hand->cards(), '413 — le contrôleur pioche');
-        self::assertCount(1, $board->player(1)->hand->cards(), '413 — l’adversaire pioche');
+        self::assertCount(1, $board->player(0)->hand->cards(), '414 — le contrôleur pioche');
+        self::assertCount(1, $board->player(1)->hand->cards(), '414 — l’adversaire pioche');
     }
 
     private function compiler(): RiftboundEffectCompiler

@@ -156,20 +156,20 @@ final class UnleashedRanksThreeToTwentyFiveTest extends KernelTestCase
 
         self::assertTrue($replace->replace($board, 0, 'bf:0', self::BRUSH));
         $token = $board->battlefieldAt(0)->card;
-        self::assertSame(['bf:0', self::BRUSH, true], [$token->instanceId, $token->cardId, $token->isToken], 'rule 438.1.a : le même Game Object');
-        self::assertSame(0, $board->battlefieldAt(0)->controllerIndex(), 'rule 438.1 : le contrôle est hérité');
-        self::assertNotNull($board->battlefieldAt(0)->units->find('p0:unit'), 'rule 438.1 : les unités présentes restent');
+        self::assertSame(['bf:0', self::BRUSH, true], [$token->instanceId, $token->cardId, $token->isToken], 'rule 439.1.a : le même Game Object');
+        self::assertSame(0, $board->battlefieldAt(0)->controllerIndex(), 'rule 439.1 : le contrôle est hérité');
+        self::assertNotNull($board->battlefieldAt(0)->units->find('p0:unit'), 'rule 439.1 : les unités présentes restent');
 
         $banished = $board->player(0)->banishment->cards();
-        self::assertCount(1, $banished, 'rule 438.5 : le remplacé part au Bannissement de son propriétaire');
-        self::assertSame([self::BATTLEFIELD, 'bf:0'], [$banished[0]->cardId, $banished[0]->replacedBy()], 'rule 438.5.a : Replaced, pas Banished');
+        self::assertCount(1, $banished, 'rule 439.5 : le remplacé part au Bannissement de son propriétaire');
+        self::assertSame([self::BATTLEFIELD, 'bf:0'], [$banished[0]->cardId, $banished[0]->replacedBy()], 'rule 439.5.a : Replaced, pas Banished');
 
-        self::assertFalse($replace->swapBack($board, 'bf:1'), 'rule 438.7.c : ce lieu n’a rien remplacé');
+        self::assertFalse($replace->swapBack($board, 'bf:1'), 'rule 439.7.c : ce lieu n’a rien remplacé');
         self::assertTrue($replace->swapBack($board, 'bf:0'));
         $back = $board->battlefieldAt(0)->card;
-        self::assertSame(['bf:0', self::BATTLEFIELD, false], [$back->instanceId, $back->cardId, $back->isToken], 'rule 438.7.b');
+        self::assertSame(['bf:0', self::BATTLEFIELD, false], [$back->instanceId, $back->cardId, $back->isToken], 'rule 439.7.b');
         self::assertSame([], $board->player(0)->banishment->cards());
-        self::assertFalse($replace->swapBack($board, 'bf:0'), 'rule 438.7.c : plus rien à échanger');
+        self::assertFalse($replace->swapBack($board, 'bf:0'), 'rule 439.7.c : plus rien à échanger');
         self::assertFalse($replace->replace($board, 0, 'p0:unit', self::BRUSH), 'rule 359.3.e.6 : seul un lieu se remplace');
     }
 
@@ -186,11 +186,11 @@ final class UnleashedRanksThreeToTwentyFiveTest extends KernelTestCase
 
         $father = $this->replaceStepOf(self::GREEN_FATHERS[0], 0);
         self::assertTrue($father->onEventObject, 'rule 383.4.a : « that battlefield »');
-        self::assertSame(self::BRUSH, $father->token?->cardId, 'rule 438.3.b.1 : le jeton est décrit');
+        self::assertSame(self::BRUSH, $father->token?->cardId, 'rule 439.3.b.1 : le jeton est décrit');
 
         $brush = $this->replaceStepOf(self::BRUSH, 1);
-        self::assertTrue($brush->onSource, 'rule 438.7 : « replace this »');
-        self::assertNull($brush->token, 'rule 438.7.b : le Swap Back ne crée rien');
+        self::assertTrue($brush->onSource, 'rule 439.7 : « replace this »');
+        self::assertNull($brush->token, 'rule 439.7.b : le Swap Back ne crée rien');
     }
 
     private function replaceStepOf(string $cardId, int $ability): EffectStep

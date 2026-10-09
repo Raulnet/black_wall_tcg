@@ -62,7 +62,7 @@ final class RiftboundPredictChoiceTest extends TestCase
                 static fn (array $action): string => $action['instanceId'],
                 $outstanding['actions'],
             ))),
-            'rule 436.1 : la carte du dessus est regardée la première',
+            'rule 437.1 : la carte du dessus est regardée la première',
         );
     }
 
@@ -81,9 +81,9 @@ final class RiftboundPredictChoiceTest extends TestCase
         $actions = $this->predictChoice()->outstanding($board)['actions'] ?? [];
 
         self::assertCount(2, $actions, 'une candidate, plus la sortie');
-        self::assertSame('predict:3:keep', $actions[1]['id'], 'rule 436.1.a');
+        self::assertSame('predict:3:keep', $actions[1]['id'], 'rule 437.1.a');
         self::assertSame('', $actions[1]['instanceId'], 'elle ne désigne aucune carte');
-        self::assertSame('436.1.a', $actions[1]['rule']);
+        self::assertSame('437.1.a', $actions[1]['rule']);
 
         // Elle n'est PAS une candidate : l'écran n'a rien à en dessiner dans la liste, alors que
         // `POST /action` la vérifie comme les autres (`RiftboundChoiceActions` `#keep`).
@@ -103,7 +103,7 @@ final class RiftboundPredictChoiceTest extends TestCase
         $board = $this->boardWithADeckOf(['fond', 'dessus']);
 
         $board->suspendResolution($this->predicting(1));
-        self::assertNull($this->discardChoice()->outstanding($board), 'rule 422.1.a : pas une main');
+        self::assertNull($this->discardChoice()->outstanding($board), 'rule 423.1.a : pas une main');
         self::assertNotNull($this->predictChoice()->outstanding($board));
 
         $board->clearSuspendedResolution();
@@ -111,7 +111,7 @@ final class RiftboundPredictChoiceTest extends TestCase
         $board->suspendResolution(new SuspendedResolution('p0:source', 0, 3, 1));
 
         self::assertNotNull($this->discardChoice()->outstanding($board));
-        self::assertNull($this->predictChoice()->outstanding($board), 'rule 436.1 : pas un deck');
+        self::assertNull($this->predictChoice()->outstanding($board), 'rule 437.1 : pas un deck');
     }
 
     /**
@@ -130,9 +130,9 @@ final class RiftboundPredictChoiceTest extends TestCase
             // 423.4 — `ChoiceView` refuse une offre VIDE, et une prédiction n'en produit jamais :
             // la sortie de la 437.1.a en fait toujours partie, même quand rien n'est recyclable.
             $policy->choose(new ChoiceView(0, 3, 1, [
-                new OfferedDiscard(RiftboundChoiceActions::keepActionId(3), 3, '436.1.a'),
+                new OfferedDiscard(RiftboundChoiceActions::keepActionId(3), 3, '437.1.a'),
             ])),
-            'rule 436.1.a',
+            'rule 437.1.a',
         );
     }
 
@@ -151,8 +151,8 @@ final class RiftboundPredictChoiceTest extends TestCase
         self::assertSame(
             RiftboundChoiceActions::actionId(3, 'p0:deck:2'),
             $policy->choose(new ChoiceView(0, 3, 1, [
-                new OfferedDiscard(RiftboundChoiceActions::actionId(3, 'p0:deck:2'), 3, '436.1'),
-                new OfferedDiscard(RiftboundChoiceActions::actionId(3, 'p0:deck:1'), 3, '436.1'),
+                new OfferedDiscard(RiftboundChoiceActions::actionId(3, 'p0:deck:2'), 3, '437.1'),
+                new OfferedDiscard(RiftboundChoiceActions::actionId(3, 'p0:deck:1'), 3, '437.1'),
             ])),
             'rule 124 : « *Put 1* » ne se décline pas',
         );

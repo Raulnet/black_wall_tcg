@@ -114,11 +114,11 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
         $detector = $this->service(RiftboundTriggerDetector::class);
 
         $this->accept($board, 'p0:cheap', 3, accepts: false);
-        self::assertSame(0, $board->player(0)->banishment->count(), 'rule 419.4.a : moins de [4], aucune question');
+        self::assertSame(0, $board->player(0)->banishment->count(), 'rule 420.4.a : moins de [4], aucune question');
 
         foreach ([1, 2, 3] as $n) {
             $this->accept($board, 'p0:spell'.$n, 6);
-            self::assertSame('p0:virtuoso', $board->player(0)->banishment->find('p0:spell'.$n)?->banishedBy(), 'rule 427.3');
+            self::assertSame('p0:virtuoso', $board->player(0)->banishment->find('p0:spell'.$n)?->banishedBy(), 'rule 428.3');
         }
 
         $board->player(0)->mainDeck->add(new CardInstance('p0:top', self::VANILLA, 0, 0, ZoneId::MainDeck));
@@ -127,8 +127,8 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
         $this->accept($board, 'p0:spell4', 6);
         self::assertSame(0, $board->player(0)->banishment->count(), 'rule 124 : « put each in its trash »');
         self::assertSame(5, $board->player(0)->trash->count(), 'les quatre, et le sort à [3]');
-        self::assertSame($hand + 1, $board->player(0)->hand->count(), 'rule 413 : draw 1');
-        self::assertSame(max(0, $runes - 4), $board->player(0)->runeDeck->count(), 'rule 430 : channel 4');
+        self::assertSame($hand + 1, $board->player(0)->hand->count(), 'rule 414 : draw 1');
+        self::assertSame(max(0, $runes - 4), $board->player(0)->runeDeck->count(), 'rule 431 : channel 4');
     }
 
     /**
@@ -149,7 +149,7 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
 
         $tokens = $board->player(0)->base->cards();
         self::assertCount(1, $tokens, 'rule 187.6 : un token, dans MA base');
-        self::assertSame(self::VANILLA, $tokens[0]->cardId, 'rule 477.1.b : la copie de l’unité choisie');
+        self::assertSame(self::VANILLA, $tokens[0]->cardId, 'rule 479.1 : la copie de l’unité choisie');
         self::assertFalse($tokens[0]->isExhausted(), 'rule 187.6 : « ready »');
         $keywords = $this->service(KeywordsResolver::class);
         self::assertTrue($keywords->has($board, $tokens[0], TriggeredKeyword::Temporary), 'rule 816 : sur le token');
@@ -209,7 +209,7 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
         self::assertSame(2, $board->findCard('p1:a')?->damage(), 'lethal_in_order : la plus petite part létale à la première');
         self::assertSame(1, $board->findCard('p1:b')?->damage(), 'rule 355.10.d.2 : le reste');
         $this->action()->resumeResolution($board);
-        self::assertSame(1, $board->player(0)->xp(), 'rule 387.1 : une seule tuée');
+        self::assertSame(1, $board->player(0)->xp(), 'rule 388.1 : une seule tuée');
 
         $pending = new ChainItem('p0:alpha2', 0, ChainItemKind::Spell);
         $pending->choose(RiftboundTargetChoice::choiceKey(0), 'p0:dealer');
@@ -270,7 +270,7 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
     {
         $board->player(0)->trash->add(new CardInstance($spell, self::BIG_SPELL, 0, 0, ZoneId::Trash));
         $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, $spell, facts: (new EventFacts())->with(EventFact::EnergySpent, $energy)));
-        self::assertCount(1, $this->service(RiftboundTriggerDetector::class)->detect($board), 'rule 419.4.a');
+        self::assertCount(1, $this->service(RiftboundTriggerDetector::class)->detect($board), 'rule 420.4.a');
         $this->action()->resolve($board);
         $actions = $this->action()->pendingResolutionCosts($board);
         self::assertSame($accepts, $actions !== [], 'rule 383.3.a.3 : « you may » sous la condition');

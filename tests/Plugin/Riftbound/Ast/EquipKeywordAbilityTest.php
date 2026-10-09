@@ -233,7 +233,7 @@ final class EquipKeywordAbilityTest extends TestCase
             }
         }
 
-        self::assertSame([], $hostless, 'Règle 434.1.a : une attache nomme deux cartes, pas une.');
+        self::assertSame([], $hostless, 'Règle 435.1.a : une attache nomme deux cartes, pas une.');
     }
 
     private function hasHostlessAttach(mixed $node): bool

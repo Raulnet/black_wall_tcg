@@ -69,7 +69,7 @@ final class RiftboundCreateTokenTest extends TestCase
 
         self::assertNotNull($effect);
         $step = $effect->steps[0];
-        self::assertSame(ExecutableEffect::CreateObject, $step->effect, 'rule 439');
+        self::assertSame(ExecutableEffect::CreateObject, $step->effect, 'rule 440');
         self::assertNotNull($step->token);
         self::assertSame('sfd-t03', $step->token->cardId, '187.5 — l’identité vient du corpus');
         self::assertFalse($step->token->entersReady, '184.1 — la carte imprime « exhausted »');
@@ -148,7 +148,7 @@ final class RiftboundCreateTokenTest extends TestCase
         $step = $this->compiler()->compile('chosen')->effect?->steps[0];
 
         self::assertNotNull($step);
-        self::assertTrue($step->choosesLocation, '439.2.b.1 — la case est une question');
+        self::assertTrue($step->choosesLocation, '440.2.b.1 — la case est une question');
         self::assertFalse($step->derivesDestinationFromSource());
 
         $here = $this->createToken(['unit'], 'Recruit', 1);
@@ -309,7 +309,7 @@ final class RiftboundCreateTokenTest extends TestCase
 
         $foreign = $base(['unit'], 'Recruit', 1);
         $foreign['destination'] = ['zoneId' => 'base', 'owner' => ['role' => 'opponent']];
-        yield 'la Base de quelqu’un d’autre (439.2.c)'
+        yield 'la Base de quelqu’un d’autre (440.2.c)'
             => [$foreign, 'create_token:destination:base:owner:opponent'];
     }
 
@@ -351,7 +351,7 @@ final class RiftboundCreateTokenTest extends TestCase
 
         self::assertTrue(
             $goldItself->isExecutable,
-            'task-112 : la carte Gold compile — un `kill` sur soi (428) et un [Add] [A] (163.2.b)',
+            'task-112 : la carte Gold compile — un `kill` sur soi (429) et un [Add] [A] (163.2.b)',
         );
     }
 
@@ -435,10 +435,10 @@ final class RiftboundCreateTokenTest extends TestCase
         self::assertCount(1, $steps);
         self::assertSame(ExecutableEffect::CreateObject, $steps[0]->effect);
         self::assertNotNull($steps[0]->token);
-        self::assertSame('token:mech:unit:3', $steps[0]->token->cardId, '439.2');
+        self::assertSame('token:mech:unit:3', $steps[0]->token->cardId, '440.2');
 
         $declared = $steps[0]->token->declared;
-        self::assertNotNull($declared, 'la 439.2 met les caractéristiques dans l’effet');
+        self::assertNotNull($declared, 'la 440.2 met les caractéristiques dans l’effet');
         self::assertSame(3, $declared->might);
         self::assertSame(['unit'], $declared->cardTypeIds);
         // 150.2 — l’`originId` du plateau et jamais l’étiquette imprimée : sans la traduction,

@@ -44,7 +44,7 @@ final class MeasuredSeedReplayTest extends KernelTestCase
     /** @return iterable<string, array{string, string, int}> */
     public static function measuredSeeds(): iterable
     {
-        yield 'la retardée qui cible (392, 355.5.b)' => ['jinx_champion_deck_origin', 'lee_sin_champion_deck', 3];
+        yield 'la retardée qui cible (393, 355.5.b)' => ['jinx_champion_deck_origin', 'lee_sin_champion_deck', 3];
         yield 'le retrait qui rend la parole (383.3.b.1, 337.4)' => ['renekton_draft', 'zed_look_at_the_moves', 17];
         yield 'le même retrait, sous un Conquer adverse' => ['jinx_champion_deck_origin', 'lee_sin_champion_deck', 16];
         yield 'le coût additionnel payé relu (356.4.f.1, task-178)' => ['lux_proving_grounds', 'jinx_champion_deck_origin', 18];

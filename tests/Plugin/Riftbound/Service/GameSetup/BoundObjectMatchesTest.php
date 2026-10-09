@@ -65,7 +65,7 @@ final class BoundObjectMatchesTest extends KernelTestCase
     {
         $steps = $this->spellStepsOf(self::KILLED);
 
-        self::assertSame(ExecutableEffect::Kill, $steps[0]->effect, '428 : la cible est désignée au rang 0');
+        self::assertSame(ExecutableEffect::Kill, $steps[0]->effect, '429 : la cible est désignée au rang 0');
 
         foreach ([1, 2] as $rank) {
             $conditional = $steps[$rank]->effect;
@@ -149,23 +149,23 @@ final class BoundObjectMatchesTest extends KernelTestCase
         $steps = $this->stepsOf(self::REVEALED, 0);
 
         self::assertSame(ExecutableEffect::Reveal, $steps[0]->effect);
-        self::assertSame(1, $steps[0]->amount, '424.3 : une carte');
+        self::assertSame(1, $steps[0]->amount, '425.3 : une carte');
 
         $conditional = $steps[1]->effect;
         self::assertInstanceOf(ConditionalInstruction::class, $conditional);
         self::assertSame(0, $conditional->subjectStep);
-        self::assertTrue($conditional->subjectIsTopOfMainDeck, '424.1.a.2 : rien n’a bougé, donc rien n’est stocké');
+        self::assertTrue($conditional->subjectIsTopOfMainDeck, '425.1.a.2 : rien n’a bougé, donc rien n’est stocké');
         self::assertSame('matches_filter:gear', $conditional->condition->label());
 
         self::assertSame(
             [ExecutableEffect::Draw, 1],
             [$conditional->then[0]->effect, $conditional->then[0]->amount],
-            '413.1 : une carte, celle du dessus',
+            '414.1 : une carte, celle du dessus',
         );
         self::assertSame(
             [ExecutableEffect::Recycle, 1],
             [$conditional->else[0]->effect, $conditional->else[0]->amount],
-            '416 : la même',
+            '417 : la même',
         );
     }
 
@@ -181,7 +181,7 @@ final class BoundObjectMatchesTest extends KernelTestCase
     {
         // 436 — `Veiled Temple` a cessé d'être un occupant de ce paragraphe : la task-164 écrit le
         // `detach` qu'elle nommait (`EffectStep` `#entre-deux-designes`).
-        self::assertNull($this->compilationOf(self::NO_HANDLER, 0)->detail, 'rule 435');
+        self::assertNull($this->compilationOf(self::NO_HANDLER, 0)->detail, 'rule 436');
 
         // 124 — `Pakaa Protector` a cessé d'être un occupant de ce paragraphe : la task-129 écrit
         // le `place_in_zone` qu'elle nommait, donc la carte compile ses deux branches.

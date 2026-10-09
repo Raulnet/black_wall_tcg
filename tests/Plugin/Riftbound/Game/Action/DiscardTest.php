@@ -40,8 +40,8 @@ final class DiscardTest extends TestCase
         $discarded = (new Discard(new ZoneTransfer()))->fromHand($game, 0, $card->instanceId);
 
         self::assertSame($card, $discarded);
-        self::assertSame(0, $game->player(0)->hand->count(), 'rule 422.1 : elle a quitté la main');
-        self::assertSame(1, $game->player(0)->trash->count(), 'rule 422.1 : elle est au Trash');
+        self::assertSame(0, $game->player(0)->hand->count(), 'rule 423.1 : elle a quitté la main');
+        self::assertSame(1, $game->player(0)->trash->count(), 'rule 423.1 : elle est au Trash');
         self::assertSame(ZoneId::Trash, $card->zone());
     }
 
@@ -66,7 +66,7 @@ final class DiscardTest extends TestCase
         self::assertSame(GameEvent::CardDiscarded, $events[0]->event);
         self::assertSame(1, $events[0]->seatIndex, 'le siège dont l’action a produit le fait');
         self::assertSame($card->instanceId, $events[0]->sourceInstanceId, '383.4.a : à QUOI c’est arrivé');
-        self::assertSame(ZoneId::Trash, $card->zone(), 'rule 422.1.b : la carte a déjà bougé');
+        self::assertSame(ZoneId::Trash, $card->zone(), 'rule 423.1.b : la carte a déjà bougé');
     }
 
     /**
@@ -84,7 +84,7 @@ final class DiscardTest extends TestCase
         try {
             (new Discard(new ZoneTransfer()))->fromHand($game, 0, 'p1:elsewhere:0');
         } catch (TurnRuleViolationException $refusal) {
-            self::assertSame('422.1', $refusal->rule);
+            self::assertSame('423.1', $refusal->rule);
             self::assertSame(RefusalCode::NotInHand->value, $refusal->refusalCode);
             self::assertSame([], $game->drainEvents(), 'rien n’est arrivé, donc rien n’est crié');
 

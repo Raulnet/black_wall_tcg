@@ -116,7 +116,7 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p0:big', 1 => 'p0:other'], sourceInstanceId: 'p0:deathgrip');
 
-        self::assertTrue($board->player(0)->trash->contains('p0:big'), 'rule 428');
+        self::assertTrue($board->player(0)->trash->contains('p0:big'), 'rule 429');
         self::assertSame(11, $this->might()->of($board, $other), 'rule 808.1.d.3 : la Might notée, 8');
         self::assertSame($hand + 1, $board->player(0)->hand->count(), 'Draw 1');
     }
@@ -130,7 +130,7 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
         self::assertNotNull($effect);
         $delayed = $effect->steps[0]->effect;
         self::assertInstanceOf(DelayedInstruction::class, $delayed);
-        self::assertSame(GameEvent::CardPlayed, $delayed->event, 'rule 419.4.a');
+        self::assertSame(GameEvent::CardPlayed, $delayed->event, 'rule 420.4.a');
 
         $triggered = $delayed->triggered;
         self::assertNotNull($triggered);
@@ -139,11 +139,11 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
         $board = $this->board();
         $board->player(0)->base->add(new CardInstance('p0:played', self::VANILLA, 0, 0, ZoneId::Base));
         $this->executor()->execute($board, 0, $effect, [], sourceInstanceId: 'p0:rally');
-        self::assertCount(1, $board->delayedAbilities(), 'rule 390.2');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 391.2');
 
         $board->drainEvents();
         $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:played'));
-        self::assertCount(1, $this->detector()->detect($board), 'rule 390.2 : une unité amie jouée');
+        self::assertCount(1, $this->detector()->detect($board), 'rule 391.2 : une unité amie jouée');
 
         $board->drainEvents();
         $board->emit(new EmittedEvent(GameEvent::CardPlayed, 1, 'p0:played'));
@@ -189,7 +189,7 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
         $effect = $this->compiler()->compile(self::RELENTLESS)->effect;
         self::assertNotNull($effect);
         self::assertTrue($effect->steps[1]->isOptional(), 'rule 383.3.a.3 : « You may attach »');
-        self::assertSame(0, $effect->steps[1]->attachesToStep, 'rule 434 : à l’unité déplacée');
+        self::assertSame(0, $effect->steps[1]->attachesToStep, 'rule 435 : à l’unité déplacée');
         self::assertSame(0, $effect->steps[1]->requirement?->controllerOfStep, 'rule 740.1 : « with the same controller »');
 
         $board = $this->board();
@@ -201,7 +201,7 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
             $board->activeEffects(),
             static fn (ActiveEffect $active): bool => $active->operation === ModifierOperation::GrantAbility,
         ));
-        self::assertCount(1, $granted, 'rule 477.2.a');
+        self::assertCount(1, $granted, 'rule 479.3.a');
         self::assertSame([self::RELENTLESS, 2, EffectDuration::ThisTurn], [$granted[0]->grantedCardId, $granted[0]->grantedIndex, $granted[0]->duration]);
         self::assertEquals($granted[0], ActiveEffect::fromArray(json_decode((string) json_encode($granted[0]), true)), 'schéma 1.73');
 
@@ -227,8 +227,8 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
 
         $effect = $this->compiler()->compileAbility(self::AKSHAN, 2)->effect;
         self::assertNotNull($effect);
-        self::assertTrue($effect->steps[0]->movesToControllersBase, 'rule 449.1 : « to your base »');
-        self::assertTrue($effect->steps[1]->controlsWhileSourceOnBoard, 'rule 390.5.b');
+        self::assertTrue($effect->steps[0]->movesToControllersBase, 'rule 451.1 : « to your base »');
+        self::assertTrue($effect->steps[1]->controlsWhileSourceOnBoard, 'rule 391.5.b');
 
         $board = $this->board();
         $akshan = new CardInstance('p0:akshan', self::AKSHAN, 0, 0, ZoneId::Base);
@@ -238,17 +238,17 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:cape'], sourceInstanceId: 'p0:akshan');
 
-        self::assertTrue($board->player(0)->base->contains('p1:cape'), 'rule 449.1 : la Base du lanceur');
-        self::assertSame(0, $cape->controllerIndex(), 'rule 477.1.a');
-        self::assertSame('p0:akshan', $cape->attachedToInstanceId(), 'rule 434 : « attach it to me »');
+        self::assertTrue($board->player(0)->base->contains('p1:cape'), 'rule 451.1 : la Base du lanceur');
+        self::assertSame(0, $cape->controllerIndex(), 'rule 479.2.a');
+        self::assertSame('p0:akshan', $cape->attachedToInstanceId(), 'rule 435 : « attach it to me »');
 
         $board->player(0)->base->remove('p0:akshan');
         $akshan->moveTo(ZoneId::Trash);
         $board->player(0)->trash->add($akshan);
         $this->cleanup()->becomesOutstanding($board, CleanupTrigger::MoveCompleted);
 
-        self::assertSame(1, $cape->controllerIndex(), 'rule 390.5.b : rendu');
-        self::assertTrue($board->player(1)->base->contains('p1:cape'), 'rule 323.7 : rappelé chez son contrôleur');
+        self::assertSame(1, $cape->controllerIndex(), 'rule 391.5.b : rendu');
+        self::assertTrue($board->player(1)->base->contains('p1:cape'), 'rule 323.6 : rappelé chez son contrôleur');
     }
 
     /** 170.11.c / 355.13 — UN battlefield open pour toutes les unités désignées. */

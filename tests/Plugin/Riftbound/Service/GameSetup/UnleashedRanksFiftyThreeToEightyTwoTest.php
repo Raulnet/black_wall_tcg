@@ -112,7 +112,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
                 : $this->atBase($board, 'p1:enemy', self::VANILLA, 1);
 
             $this->service(Stun::class)->perform($board, 0, $enemy);
-            self::assertSame($atABattlefield ? 1 : 0, $this->triggered($board, 'p0:vex'), $atABattlefield ? 'rule 383.1' : 'rule 420.2.a : en Base');
+            self::assertSame($atABattlefield ? 1 : 0, $this->triggered($board, 'p0:vex'), $atABattlefield ? 'rule 383.1' : 'rule 421.2.a : en Base');
         }
     }
 
@@ -177,7 +177,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
             ));
 
             self::assertCount(1, $sprites, 'rule 187.2');
-            self::assertSame($expected, $board->locationOf($sprites[0]->instanceId), 'rule 420.1 : « there »');
+            self::assertSame($expected, $board->locationOf($sprites[0]->instanceId), 'rule 421.1 : « there »');
         }
 
         $board = $this->board();
@@ -208,7 +208,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         self::assertSame('enemy', $requirement->controller?->value, 'la grammaire garde « enemy » sur le groupe');
         self::assertTrue($requirement->sameController, 'rule 355.11 : « with the same controller »');
         self::assertSame(8, $requirement->totalMightAtMost, 'rule 355.11 : la somme du groupe');
-        self::assertTrue($effect->steps[0]->choosesLocation, 'rule 449.1 : « to a single location »');
+        self::assertTrue($effect->steps[0]->choosesLocation, 'rule 451.1 : « to a single location »');
 
         $board = $this->board();
         $this->unitAt($board, 'p1:a', 1, 0);
@@ -231,7 +231,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         self::assertFalse($among->admitsPrintedCost(3, null), 'rule 206 : 3 < 4');
         self::assertTrue($among->admitsPrintedCost(4, null), 'rule 206 : « or more »');
         self::assertTrue($among->admitsPrintedCost(7, 1));
-        self::assertSame(ExecutableEffect::Recycle, $effect->steps[1]->effect, 'rule 416.5 : le reste');
+        self::assertSame(ExecutableEffect::Recycle, $effect->steps[1]->effect, 'rule 417.5 : le reste');
     }
 
     /** 355.9.a / 418 — « *Deal 4 to that unit and 1 to each other enemy unit there* ». */
@@ -253,7 +253,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         self::assertSame(
             [4, 1, 0, 0],
             [$chosen->damage(), $other->damage(), $elsewhere->damage(), $friend->damage()],
-            'rules 355.9.a / 417 : deux Deals, un seul lieu',
+            'rules 355.9.a / 418 : deux Deals, un seul lieu',
         );
     }
 
@@ -279,7 +279,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         self::assertNotNull($effect);
         $reflexive = $effect->steps[2]->effect;
         self::assertInstanceOf(ReflexiveTriggerInstruction::class, $reflexive);
-        self::assertSame(1, $reflexive->discardedAtStep, 'rule 387.1.b : la défausse du rang 1');
+        self::assertSame(1, $reflexive->discardedAtStep, 'rule 388.1.b : la défausse du rang 1');
         self::assertSame(ExecutableEffect::Discard, $effect->steps[1]->effect);
 
         foreach ([self::A_SPELL => [0], self::PATCHED_POROBOT => [1, 2], self::VANILLA => [2]] as $discarded => $branches) {
@@ -299,7 +299,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
             self::assertSame(
                 $branches,
                 array_map(static fn (ChainItem $branch): ?int => $branch->reflexiveBranch, $created),
-                'rule 387.1.b : ' . $discarded,
+                'rule 388.1.b : ' . $discarded,
             );
         }
 
@@ -370,15 +370,15 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
 
         foreach ($copies as $copy) {
             self::assertTrue($copy->isToken, 'rule 185.1.a : toujours un token');
-            self::assertSame(self::KEEPER_OF_MASKS, $copy->cardId, 'rule 477.1.b.1.a : les traits copiables');
+            self::assertSame(self::KEEPER_OF_MASKS, $copy->cardId, 'rule 479.1.b.1 : les traits copiables');
             self::assertNotNull($copy->copyOf);
-            self::assertSame(0, $printed->mightOf($copy), 'rule 477.1.b.1.a : la Might ne se copie pas (187.6)');
+            self::assertSame(0, $printed->mightOf($copy), 'rule 479.1.b.1 : la Might ne se copie pas (187.6)');
             self::assertSame(0, $this->service(LayersResolver::class)->of($board, $copy));
             self::assertSame($printed->cardTypesOf($keeper), $printed->cardTypesOf($copy));
             self::assertSame($printed->tagsOf($keeper), $printed->tagsOf($copy));
             self::assertTrue(
                 $this->service(KeywordsResolver::class)->has($board, $copy, TriggeredKeyword::Temporary),
-                'rule 477.1.b.1.a : le Rules Text, [Temporary] compris',
+                'rule 479.1.b.1 : le Rules Text, [Temporary] compris',
             );
         }
 
@@ -396,7 +396,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         $again = $copy->becomingACopyOf(self::VANILLA, 5);
 
         self::assertSame(['token:reflection:unit:0', 0], [$copy->copyOf?->ownCardId, $copy->copyOf?->ownMight]);
-        self::assertSame(['token:reflection:unit:0', 0], [$again->copyOf?->ownCardId, $again->copyOf?->ownMight], 'rule 477.1.b.1.b');
+        self::assertSame(['token:reflection:unit:0', 0], [$again->copyOf?->ownCardId, $again->copyOf?->ownMight], 'rule 479.1.c');
         self::assertSame(self::VANILLA, $again->cardId);
 
         $payload = $copy->jsonSerialize();

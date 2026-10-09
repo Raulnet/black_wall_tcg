@@ -146,7 +146,7 @@ final class RiftboundPassiveGrantTest extends TestCase
 
         self::assertCount(1, $grants);
         self::assertSame(GrantedPermission::MultipleEmpowerments, $grants[0]->permission);
-        self::assertSame(3, $grants[0]->times, '441.1.c.1 — « up to three times »');
+        self::assertSame(3, $grants[0]->times, '442.1.c.1 — « up to three times »');
         self::assertTrue($grants[0]->sourceOnly, '« I can be » : la source');
     }
 
@@ -194,7 +194,7 @@ final class RiftboundPassiveGrantTest extends TestCase
         self::assertSame(
             [],
             $this->ids($offer->locationsFor($game, 1, 'rengar')),
-            '464.2.c.1 — le défenseur n’attaque pas',
+            '466.2.c.1 — le défenseur n’attaque pas',
         );
     }
 

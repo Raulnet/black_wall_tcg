@@ -113,9 +113,9 @@ final class RadianceEntryAndRestrictionTest extends KernelTestCase
 
         $this->action()->resolve($board);
 
-        self::assertFalse($unit->isExhausted(), 'rule 415');
-        self::assertTrue($this->service(PermissionRestrictions::class)->forbiddenByEffect($board, 'p0:unit', RestrictedPermission::Move), 'rule 420.1 / 445');
-        self::assertNotNull($board->player(0)->hand->find('p0:draw'), 'rule 413');
+        self::assertFalse($unit->isExhausted(), 'rule 416');
+        self::assertTrue($this->service(PermissionRestrictions::class)->forbiddenByEffect($board, 'p0:unit', RestrictedPermission::Move), 'rule 421.1 / 447');
+        self::assertNotNull($board->player(0)->hand->find('p0:draw'), 'rule 414');
     }
 
     public function test_firebrand_readies_every_other_entering_unit_and_stops_the_awaken_readying(): void

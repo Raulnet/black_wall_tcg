@@ -33,7 +33,7 @@ final class ExistenceConditionShapeTest extends TestCase
         $predicate = ExistenceConditionShape::read($this->condition(), $this->printed());
 
         self::assertSame('exists:is_stunned', $predicate->label());
-        self::assertSame('423.1.a', $predicate->rule());
+        self::assertSame('424.1.a', $predicate->rule());
     }
 
     /**
@@ -229,7 +229,7 @@ final class ExistenceConditionShapeTest extends TestCase
         $predicate = ExistenceConditionShape::read($this->condition(named: ['is_ready']), $this->printed());
 
         self::assertSame('exists:is_ready', $predicate->label());
-        self::assertSame('415.2', $predicate->rule());
+        self::assertSame('416.2', $predicate->rule());
 
         $game = $this->boardWithTwoBattlefields();
         $exhausted = new CardInstance('p1:tired', 'a-unit', 1, 1, ZoneId::Battlefield);

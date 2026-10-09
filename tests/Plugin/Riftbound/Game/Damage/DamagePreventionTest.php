@@ -48,18 +48,18 @@ final class DamagePreventionTest extends KernelTestCase
         $this->executor()->execute($board, 0, $effect, [0 => 'p0:unit'], 0, 'p0:ki');
 
         $prevent = $board->activeEffectsOn('p0:unit');
-        self::assertCount(1, $prevent, 'rule 437.1.b.1');
+        self::assertCount(1, $prevent, 'rule 438.1.b.1');
         self::assertSame(ModifierOperation::Prevent, $prevent[0]->operation);
-        self::assertSame(7, $prevent[0]->amount, 'rule 437.1.b.1.a : la Prevent Value');
+        self::assertSame(7, $prevent[0]->amount, 'rule 438.1.b.1.a : la Prevent Value');
         self::assertSame(EffectDuration::ThisTurn, $prevent[0]->duration);
 
         $this->deal($board, 'p0:unit', 5);
-        self::assertSame(0, $unit->damage(), 'rule 437.2 : 5 − 7, jamais moins que zéro (437.2.a)');
-        self::assertSame(2, $board->activeEffectsOn('p0:unit')[0]->amount, 'rule 437.3.b : la valeur réduite');
+        self::assertSame(0, $unit->damage(), 'rule 438.2 : 5 − 7, jamais moins que zéro (438.2.a)');
+        self::assertSame(2, $board->activeEffectsOn('p0:unit')[0]->amount, 'rule 438.3.b : la valeur réduite');
 
         $this->deal($board, 'p0:unit', 4);
-        self::assertSame(2, $unit->damage(), 'rule 437.2 : 4 − 2');
-        self::assertSame([], $board->activeEffectsOn('p0:unit'), 'rule 437.3.a : à zéro, l’effet expire');
+        self::assertSame(2, $unit->damage(), 'rule 438.2 : 4 − 2');
+        self::assertSame([], $board->activeEffectsOn('p0:unit'), 'rule 438.3.a : à zéro, l’effet expire');
     }
 
     public function test_unyielding_spirit_prevents_spell_damage_to_every_unit_this_turn(): void
@@ -75,16 +75,16 @@ final class DamagePreventionTest extends KernelTestCase
         self::assertNotNull($compiled->effect);
         $window = $compiled->effect->steps[0]->effect;
         self::assertInstanceOf(DelayedInstruction::class, $window);
-        self::assertTrue($window->preventsSpellAndAbilityDamage, '417.6 — les sorts ET les capacités');
+        self::assertTrue($window->preventsSpellAndAbilityDamage, '418.6 — les sorts ET les capacités');
 
-        self::assertNotNull($compiled->effect->address, 'rule 390.4 : l’adresse de l’effet qui l’inscrit');
+        self::assertNotNull($compiled->effect->address, 'rule 391.4 : l’adresse de l’effet qui l’inscrit');
         $this->executor()->execute($board, 0, $compiled->effect, [], 0, 'p0:spirit');
-        self::assertCount(1, $board->delayedAbilities(), 'rule 390.4 : une passive retardée, pour le tour');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 391.4 : une passive retardée, pour le tour');
 
         $this->deal($board, 'p0:unit', 3);
         $this->deal($board, 'p1:unit', 3);
-        self::assertSame(0, $mine->damage(), 'rule 437 : « all » — un dégât de sort');
-        self::assertSame(0, $theirs->damage(), 'rule 437 : toute unité, des deux côtés');
+        self::assertSame(0, $mine->damage(), 'rule 438 : « all » — un dégât de sort');
+        self::assertSame(0, $theirs->damage(), 'rule 438 : toute unité, des deux côtés');
 
         $board->expireDelayedAbilities();
         $this->deal($board, 'p0:unit', 3);

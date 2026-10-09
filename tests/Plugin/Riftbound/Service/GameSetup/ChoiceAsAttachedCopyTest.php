@@ -73,7 +73,7 @@ final class ChoiceAsAttachedCopyTest extends KernelTestCase
         $this->action()->resumeResolution($board);
 
         $bearer = $board->findCard('p0:three');
-        self::assertSame(self::FIVE, $bearer?->cardId, 'rule 477.1.b : le porteur est une copie de l’unité choisie');
+        self::assertSame(self::FIVE, $bearer?->cardId, 'rule 479.1 : le porteur est une copie de l’unité choisie');
         self::assertSame('p0:spectacles', $bearer->copyOf?->whileAttachedBy);
         self::assertSame(NamingVocabulary::OtherFriendlyUnit, $board->findCard('p0:spectacles')->namedBy('rules_text:1')?->vocabulary);
 

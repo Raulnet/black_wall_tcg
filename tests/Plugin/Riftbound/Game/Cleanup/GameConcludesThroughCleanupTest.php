@@ -82,12 +82,12 @@ final class GameConcludesThroughCleanupTest extends TestCase
 
         $turns = $this->playToTheEnd($game, $engine);
 
-        self::assertTrue($game->isGameOver(), 'rule 472: une partie doit se terminer');
+        self::assertTrue($game->isGameOver(), 'rule 474: une partie doit se terminer');
         self::assertNotNull($game->winnerIndex());
         self::assertSame(
             self::VICTORY_SCORE,
             $game->player((int) $game->winnerIndex())->points(),
-            'rule 431.2.c: un point par Burn Out, et pas un de plus après la victoire',
+            'rule 432.2.c: un point par Burn Out, et pas un de plus après la victoire',
         );
         self::assertLessThan(self::MAX_TURNS, $turns);
     }

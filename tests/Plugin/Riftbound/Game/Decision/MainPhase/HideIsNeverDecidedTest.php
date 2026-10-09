@@ -103,7 +103,7 @@ final class HideIsNeverDecidedTest extends TestCase
     private function view(array ...$actions): MainPhaseView
     {
         return new MainPhaseView(0, array_values(array_map(
-            static fn (array $a): OfferedAction => new OfferedAction($a[1], $a[0], '410.1'),
+            static fn (array $a): OfferedAction => new OfferedAction($a[1], $a[0], '411.1'),
             $actions,
         )));
     }

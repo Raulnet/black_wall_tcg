@@ -104,7 +104,7 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         self::assertSame(
             ExecutableEffect::GainPoint,
             $activations[1]->effect?->steps[0]->effect,
-            'rule 194.1.c : un point GAGNÉ par une activée, pas un Score (469)',
+            'rule 194.1.c : un point GAGNÉ par une activée, pas un Score (471)',
         );
     }
 
@@ -138,10 +138,10 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         $effect = $this->compiler()->compile(self::CALLED_SHOT)->effect;
         self::assertNotNull($effect);
         $step = $effect->steps[0];
-        self::assertSame(ExecutableEffect::Draw, $step->effect, 'rule 413.1');
-        self::assertSame(PoolRest::Recycle, $step->fromPool?->rest, 'rule 416');
+        self::assertSame(ExecutableEffect::Draw, $step->effect, 'rule 414.1');
+        self::assertSame(PoolRest::Recycle, $step->fromPool?->rest, 'rule 417');
         self::assertFalse($step->fromPool->public, 'rule 108.2.a : « Look », pas « Reveal »');
-        self::assertFalse($step->fromPool->optional, 'rule 413.1 : « Draw one », pas « you may »');
+        self::assertFalse($step->fromPool->optional, 'rule 414.1 : « Draw one », pas « you may »');
 
         $board = $this->board();
         $board->pushChainItem(new ChainItem('p0:shot', 0, ChainItemKind::Spell));
@@ -150,18 +150,18 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         self::assertNotNull($item);
 
         $looked = $this->candidates()->forStep($board, 0, $step, $item);
-        self::assertCount(2, $looked, 'rule 436.1 : le dessus du Main Deck, deux cartes');
+        self::assertCount(2, $looked, 'rule 437.1 : le dessus du Main Deck, deux cartes');
         $board->drainEvents();
 
         self::assertFalse($this->playCard()->takeFromPool($board, 0, $item, $effect, [], $looked[0]->instanceId));
-        self::assertTrue($board->player(0)->hand->contains($looked[0]->instanceId), 'rule 413.1');
+        self::assertTrue($board->player(0)->hand->contains($looked[0]->instanceId), 'rule 414.1');
         self::assertContains(
             GameEvent::Draw,
             array_map(static fn ($event) => $event->event, $board->drainEvents()),
-            'rule 413.1 : une PIOCHE, et elle crie',
+            'rule 414.1 : une PIOCHE, et elle crie',
         );
         $deck = $board->player(0)->mainDeck->cards();
-        self::assertSame($looked[1]->instanceId, $deck[0]->instanceId, 'rule 416.1 : sous le deck');
+        self::assertSame($looked[1]->instanceId, $deck[0]->instanceId, 'rule 417.1 : sous le deck');
     }
 
     /** 818.3 / 418.6.b.3 / 436 — l'unité ÉQUIPÉE frappe de sa Might, puis perd l'Equipment désigné. */
@@ -173,7 +173,7 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         self::assertNotNull($effect);
         self::assertCount(3, $effect->steps);
         self::assertTrue($effect->steps[0]->requirement?->equipped, 'rule 818.3');
-        self::assertSame(0, $effect->steps[2]->requirement?->attachedToStep, 'rule 435 : un de SES Equipment');
+        self::assertSame(0, $effect->steps[2]->requirement?->attachedToStep, 'rule 436 : un de SES Equipment');
 
         $board = $this->board();
         $equipped = new CardInstance('p0:equipped', self::VANILLA, 0, 0, ZoneId::Base);
@@ -201,12 +201,12 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
             'instanceId',
         );
         sort($detachable);
-        self::assertSame(['p0:ring', 'p0:sword'], $detachable, 'rule 435.3 : l’effet choisit lequel');
+        self::assertSame(['p0:ring', 'p0:sword'], $detachable, 'rule 436.3 : l’effet choisit lequel');
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p0:equipped', 1 => 'p1:enemy', 2 => 'p0:sword'], sourceInstanceId: 'p0:strike');
-        self::assertSame(3 + 1 + 3, $enemy->damage(), 'rule 417.6.b.3 : la Might de l’unité, Equipment compris (718.4)');
-        self::assertNull($sword->attachedToInstanceId(), 'rule 435.1');
-        self::assertSame('p0:equipped', $ring->attachedToInstanceId(), 'rule 435 : UN Equipment');
+        self::assertSame(3 + 1 + 3, $enemy->damage(), 'rule 418.6.b.3 : la Might de l’unité, Equipment compris (718.4)');
+        self::assertNull($sword->attachedToInstanceId(), 'rule 436.1');
+        self::assertSame('p0:equipped', $ring->attachedToInstanceId(), 'rule 436 : UN Equipment');
     }
 
     /** 821.1.c / 435 / 383.3.b — l'attache de `[Weaponmaster]` crie, et Jax l'entend. */
@@ -227,7 +227,7 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         self::assertSame('p0:jax', $sword->attachedToInstanceId(), 'rule 821.1.c');
 
         $fired = $this->detector()->detect($board);
-        self::assertSame([self::JAX], array_column($fired, 'cardId'), 'rule 434 : « When you attach an Equipment to me »');
+        self::assertSame([self::JAX], array_column($fired, 'cardId'), 'rule 435 : « When you attach an Equipment to me »');
     }
 
     /** 479.3.a / 479.4.b / 809.2 — les mots-clefs que Kato A, et +[M] égal à sa Might, à la MÊME unité. */
@@ -237,7 +237,7 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
 
         $effect = $this->compiler()->compileAbility(self::KATO, 1)->effect;
         self::assertNotNull($effect);
-        self::assertSame(0, $effect->steps[1]->boundToStep, 'rule 477 : « a friendly unit » est UNE unité');
+        self::assertSame(0, $effect->steps[1]->boundToStep, 'rule 479 : « a friendly unit » est UNE unité');
 
         $board = $this->board();
         $kato = new CardInstance('p0:kato', self::KATO, 0, 0, ZoneId::Base);
@@ -257,8 +257,8 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         $this->executor()->execute($board, 0, $effect, [0 => 'p0:unit'], sourceInstanceId: 'p0:kato');
 
         self::assertSame(1, $this->layers()->keywordValueOf($board, $unit, AdditionalCostKeyword::Deflect), 'rule 809.1.b.3 : l’imprimé');
-        self::assertSame(2, $this->layers()->keywordValueOf($board, $unit, MightKeyword::Assault), 'rule 477.2.a : l’accordé, sa valeur');
-        self::assertSame(3 + 3, $this->might()->of($board, $unit), 'rule 477.3.b : +[M] égal à la Might de Kato');
+        self::assertSame(2, $this->layers()->keywordValueOf($board, $unit, MightKeyword::Assault), 'rule 479.3.a : l’accordé, sa valeur');
+        self::assertSame(3 + 3, $this->might()->of($board, $unit), 'rule 479.4.b : +[M] égal à la Might de Kato');
         self::assertSame(1, $this->layers()->keywordValueOf($board, $kato, AdditionalCostKeyword::Deflect), 'aucune somme croisée');
     }
 

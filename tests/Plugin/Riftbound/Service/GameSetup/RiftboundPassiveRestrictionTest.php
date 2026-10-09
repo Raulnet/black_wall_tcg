@@ -346,7 +346,7 @@ final class RiftboundPassiveRestrictionTest extends TestCase
         self::assertContains(
             'battlefield:1',
             $this->ids($move->destinationsByInstruction($game, $theirs)),
-            '446.1 — et RIEN d’autre ne bouge : l’autre lieu reste offert',
+            '448.1 — et RIEN d’autre ne bouge : l’autre lieu reste offert',
         );
         self::assertSame([], $this->ids($move->destinations($game, 0, $source)), 'la source s’interdit elle aussi');
     }
@@ -411,7 +411,7 @@ final class RiftboundPassiveRestrictionTest extends TestCase
         ]);
         $readied = (new ReadyAll(new Ready(new PermissionRestrictions($printed))))->controlledBy($game, 0);
 
-        self::assertSame([$neighbour->instanceId], $readied, '415.3.a — un seul objet a changé d’état');
+        self::assertSame([$neighbour->instanceId], $readied, '416.3.a — un seul objet a changé d’état');
         self::assertTrue($maduli->isExhausted(), '054.1 — « I can\'t be readied »');
     }
 
@@ -484,7 +484,7 @@ final class RiftboundPassiveRestrictionTest extends TestCase
         );
         self::assertTrue(
             $play->forbids($game, 1, 'grimwyrm', true, PlayLocation::battlefield(0)),
-            '469.1 — et c’est le SIÈGE qui a conquis, pas le lieu',
+            '471.1 — et c’est le SIÈGE qui a conquis, pas le lieu',
         );
     }
 
@@ -594,10 +594,10 @@ final class RiftboundPassiveRestrictionTest extends TestCase
 
         $ready = new Ready($this->restrictions(['warden' => $this->wardenRestrictions()]));
 
-        self::assertFalse($ready->apply($game, $enemy, 1, byAnEffect: true), '415 — un sort ne la redresse pas');
+        self::assertFalse($ready->apply($game, $enemy, 1, byAnEffect: true), '416 — un sort ne la redresse pas');
         self::assertTrue($enemy->isExhausted());
         self::assertTrue($ready->apply($game, $friend, 0, byAnEffect: true), '740.1.a — le camp de la Warden');
-        self::assertTrue($ready->apply($game, $enemy, 1), '415.3.a — l’Awakening Phase n’est ni un sort ni une capacité');
+        self::assertTrue($ready->apply($game, $enemy, 1), '416.3.a — l’Awakening Phase n’est ni un sort ni une capacité');
     }
 
     /**

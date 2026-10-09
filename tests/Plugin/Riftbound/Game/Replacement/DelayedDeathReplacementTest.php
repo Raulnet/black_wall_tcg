@@ -62,8 +62,8 @@ final class DelayedDeathReplacementTest extends TestCase
 
         self::assertFalse($this->kill($game)->byInstruction($game, $unit), 'rule 370.1.c');
 
-        self::assertTrue($game->player(0)->base->contains($unit->instanceId), 'rule 455');
-        self::assertTrue($unit->isExhausted(), 'rule 414');
+        self::assertTrue($game->player(0)->base->contains($unit->instanceId), 'rule 457');
+        self::assertTrue($unit->isExhausted(), 'rule 415');
         self::assertFalse($game->player(0)->trash->contains($unit->instanceId));
         self::assertSame([], $this->killsCriedFor($game), 'rule 370.1.a.1');
     }
@@ -86,7 +86,7 @@ final class DelayedDeathReplacementTest extends TestCase
         self::assertSame([], $game->delayedAbilities(), '« *the NEXT time* »');
 
         self::assertTrue($this->kill($game)->byInstruction($game, $unit), 'la seconde mort a lieu');
-        self::assertTrue($game->player(0)->trash->contains($unit->instanceId), 'rule 428.2');
+        self::assertTrue($game->player(0)->trash->contains($unit->instanceId), 'rule 429.2');
     }
 
     /**
@@ -155,8 +155,8 @@ final class DelayedDeathReplacementTest extends TestCase
         );
 
         self::assertFalse($kill->byInstruction($game, $unit), 'rule 370.1.c');
-        self::assertTrue($game->player(0)->banishment->contains($unit->instanceId), 'rule 427');
-        self::assertFalse($game->player(0)->trash->contains($unit->instanceId), 'rule 427.2.a');
+        self::assertTrue($game->player(0)->banishment->contains($unit->instanceId), 'rule 428');
+        self::assertFalse($game->player(0)->trash->contains($unit->instanceId), 'rule 428.2.a');
         self::assertSame([], $this->killsCriedFor($game), 'rule 370.1.a.1');
         self::assertSame([], $game->delayedAbilities(), '« *first* » : l’entrée a servi');
     }

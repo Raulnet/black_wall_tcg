@@ -41,10 +41,10 @@ final class ZoneTransferTest extends TestCase
         self::assertSame(ZoneId::Banishment, $card->zone(), 'rule 370.1.b : banish it instead');
         self::assertSame(0, $game->player(0)->trash->count(), 'rien n’entre au Trash');
         self::assertSame(1, $game->player(0)->banishment->count());
-        self::assertSame($source->instanceId, $card->banishedBy(), 'rule 427.3 : banni par la source');
+        self::assertSame($source->instanceId, $card->banishedBy(), 'rule 428.3 : banni par la source');
 
         $events = array_map(static fn ($event): GameEvent => $event->event, $game->drainEvents());
-        self::assertSame([GameEvent::Banish, GameEvent::CardDiscarded], $events, '427 : le Bannissement est crié');
+        self::assertSame([GameEvent::Banish, GameEvent::CardDiscarded], $events, '428 : le Bannissement est crié');
     }
 
     public function test_a_card_from_the_main_deck_still_goes_to_the_trash(): void

@@ -89,7 +89,7 @@ final class DamagedSomethingAndDeparturesTest extends KernelTestCase
         self::assertNotNull($compiled->effect, (string) $compiled->detail);
         $requirement = $compiled->effect->steps[0]->requirement;
         self::assertNotNull($requirement);
-        self::assertSame(['unit', 'gear', 'rune', 'legend'], $requirement->cardTypeIds, 'rule 415.1 / 355.9.a');
+        self::assertSame(['unit', 'gear', 'rune', 'legend'], $requirement->cardTypeIds, 'rule 416.1 / 355.9.a');
         self::assertSame(TargetState::Exhausted, $requirement->state);
 
         $board = $this->board();
@@ -108,7 +108,7 @@ final class DamagedSomethingAndDeparturesTest extends KernelTestCase
         $candidates = array_column($this->targetView()->legalFor($board, 0, $requirement, 'p0:mf'), 'instanceId');
         sort($candidates);
 
-        self::assertSame(['p0:legend', 'p0:rune'], $candidates, 'rule 355.9.b « else » ; 415.2 : prêt n’est pas candidat');
+        self::assertSame(['p0:legend', 'p0:rune'], $candidates, 'rule 355.9.b « else » ; 416.2 : prêt n’est pas candidat');
     }
 
     public function test_a_move_carries_the_location_it_left(): void
@@ -123,8 +123,8 @@ final class DamagedSomethingAndDeparturesTest extends KernelTestCase
             static fn ($entry): bool => $entry->event === GameEvent::MoveCompleted,
         ));
         self::assertCount(1, $moves);
-        self::assertSame('battlefield:0', $moves[0]->facts->movedFrom(), 'rule 420.1 : la Location QUITTÉE');
-        self::assertSame(EventFact::MovedFrom->rule(), '420.1');
+        self::assertSame('battlefield:0', $moves[0]->facts->movedFrom(), 'rule 421.1 : la Location QUITTÉE');
+        self::assertSame(EventFact::MovedFrom->rule(), '421.1');
     }
 
     public function test_stealthy_pursuer_is_moved_with_the_unit_it_follows(): void
@@ -151,7 +151,7 @@ final class DamagedSomethingAndDeparturesTest extends KernelTestCase
             new EventIdentity(0, $followed->instanceId),
         );
 
-        self::assertSame('battlefield:1', $board->locationOf($pursuer->instanceId), 'rule 420.1 : là où l’unité est arrivée');
+        self::assertSame('battlefield:1', $board->locationOf($pursuer->instanceId), 'rule 421.1 : là où l’unité est arrivée');
     }
 
     private function at(Boardgame $board, int $battlefield, CardInstance $card): CardInstance

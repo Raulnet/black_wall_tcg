@@ -78,7 +78,7 @@ final class RadiancePopulationsAndLotsTest extends KernelTestCase
         self::assertNotNull($effect);
         $conditional = $effect->steps[1]->effect;
         self::assertInstanceOf(ConditionalInstruction::class, $conditional);
-        self::assertTrue($conditional->subjectIsTopOfMainDeck, 'rule 424.1.a.2 : la carte révélée reste sur le deck');
+        self::assertTrue($conditional->subjectIsTopOfMainDeck, 'rule 425.1.a.2 : la carte révélée reste sur le deck');
 
         foreach ([[self::MIGHTY, true], [self::UNIT, false]] as [$top, $drawn]) {
             $board = $this->board();
@@ -88,7 +88,7 @@ final class RadiancePopulationsAndLotsTest extends KernelTestCase
             $this->executor()->execute($board, 0, $effect, [], sourceInstanceId: 'p0:witness');
 
             self::assertSame($drawn, $board->player(0)->hand->contains('p0:top'), $drawn ? 'rule 711 : 8 imprimée, Mighty — tirée' : '3 : pas Mighty');
-            self::assertSame(!$drawn, $board->player(0)->mainDeck->contains('p0:top'), $drawn ? '' : 'rule 416.1.a : recyclée sous le Main Deck');
+            self::assertSame(!$drawn, $board->player(0)->mainDeck->contains('p0:top'), $drawn ? '' : 'rule 417.1.a : recyclée sous le Main Deck');
         }
     }
 
@@ -98,7 +98,7 @@ final class RadiancePopulationsAndLotsTest extends KernelTestCase
 
         $effect = $this->compiler()->compileAbility(self::NEGOTIATOR, 0)->effect;
         self::assertNotNull($effect);
-        self::assertSame(0, $effect->steps[2]->actorStep, 'rule 411.1 : « that player » — le joueur du rang 0');
+        self::assertSame(0, $effect->steps[2]->actorStep, 'rule 412.1 : « that player » — le joueur du rang 0');
 
         $board = $this->board();
         $board->player(0)->mainDeck->add(new CardInstance('p0:deck', self::UNIT, 0, 0, ZoneId::MainDeck));
@@ -106,8 +106,8 @@ final class RadiancePopulationsAndLotsTest extends KernelTestCase
 
         $this->executor()->execute($board, 0, $effect, [0 => 'player:1'], sourceInstanceId: 'p0:negotiator');
 
-        self::assertTrue($board->player(0)->hand->contains('p0:deck'), 'rule 413 : « You … draw 1 »');
-        self::assertTrue($board->player(1)->hand->contains('p1:deck'), 'rule 413 : « … and that player … draw 1 »');
+        self::assertTrue($board->player(0)->hand->contains('p0:deck'), 'rule 414 : « You … draw 1 »');
+        self::assertTrue($board->player(1)->hand->contains('p1:deck'), 'rule 414 : « … and that player … draw 1 »');
     }
 
     public function test_the_stranger_designates_up_front_and_asks_only_when_four_units_are_there(): void

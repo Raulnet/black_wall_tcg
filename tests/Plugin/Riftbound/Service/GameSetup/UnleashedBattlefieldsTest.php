@@ -95,7 +95,7 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
         $board->emit(new EmittedEvent(GameEvent::CardPlayed, 1, 'p1:spell'));
         $this->detector()->detect($board);
         $items = $board->chain()->items();
-        self::assertCount(1, $items, 'rule 419.4.a');
+        self::assertCount(1, $items, 'rule 420.4.a');
         self::assertSame(1, $items[0]->controllerIndex, 'rule 190.6.c : le joueur du sort la contrôle, pas le contrôleur du lieu');
 
         self::assertSame('chain:await_target', $this->action()->pendingAbility($board)?->actionId, 'rule 355 : la cible à la finalisation');
@@ -155,8 +155,8 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
         $this->action()->resolve($board);
 
         $rune = $board->findCard('p1:rune');
-        self::assertNotNull($board->player(1)->base->find('p1:rune'), 'rule 430 : « channel 1 rune », par ce joueur');
-        self::assertTrue($rune?->isExhausted(), 'rule 430 : « exhausted »');
+        self::assertNotNull($board->player(1)->base->find('p1:rune'), 'rule 431 : « channel 1 rune », par ce joueur');
+        self::assertTrue($rune?->isExhausted(), 'rule 431 : « exhausted »');
         self::assertSame(0, $board->player(1)->energy(), 'rule 383.3.b : [1] payé');
     }
 
@@ -202,7 +202,7 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
         $this->action()->resolve($board);
         $this->action()->decideResolutionCost($board, 1, 'rescost:accept:bf:0');
         $this->action()->resumeResolution($board);
-        self::assertNotNull($board->player(1)->base->find('p1:old'), 'rule 420.1 : « move … to its base »');
+        self::assertNotNull($board->player(1)->base->find('p1:old'), 'rule 421.1 : « move … to its base »');
         self::assertNotNull($board->battlefieldAt(0)->units->find('p1:new'));
 
         $board->battlefieldAt(0)->units->add(new CardInstance('p1:third', self::VANILLA, 1, 1, ZoneId::Battlefield));
@@ -304,10 +304,10 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
             $this->service(RiftboundActivations::class)->of($board, 0, $this->base($board, 0)),
             static fn ($activation): bool => $activation->borrowed && $activation->cardId === self::GARDENS_OF_BECOMING,
         ));
-        self::assertSame(['p0:here'], array_map(static fn ($a): string => $a->instanceId, $granted), 'rule 477.2.a : « units HERE », l’adversaire du contrôleur compris');
+        self::assertSame(['p0:here'], array_map(static fn ($a): string => $a->instanceId, $granted), 'rule 479.3.a : « units HERE », l’adversaire du contrôleur compris');
 
         $this->service(RiftboundActivateAction::class)->activate($board, 0, 'p0:here', $granted[0]->abilityIndex, $granted, self::GARDENS_OF_BECOMING);
-        self::assertTrue($board->findCard('p0:here')?->isExhausted() ?? false, 'rule 414 : « [E] » — l’unité paie');
+        self::assertTrue($board->findCard('p0:here')?->isExhausted() ?? false, 'rule 415 : « [E] » — l’unité paie');
         $this->action()->resolve($board);
         self::assertSame(1, $board->player(0)->xp(), 'rule 730.1 : « Gain 1 XP », pour son contrôleur');
     }
@@ -349,7 +349,7 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
         $this->detector()->detect($board);
         self::assertSame(1, $this->chainSize($board), 'rule 383.2.a.1 : [4] ou plus');
         $this->action()->resolve($board);
-        self::assertNotNull($board->suspendedResolution(), 'rule 436.1 : [Predict] regarde le dessus du deck');
+        self::assertNotNull($board->suspendedResolution(), 'rule 437.1 : [Predict] regarde le dessus du deck');
     }
 
     /**
@@ -377,17 +377,17 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
             self::fail('rule 371.2.a : le moteur ne répond pas à sa place');
         } catch (ReplacementChoiceRequired $required) {
             self::assertSame(1, $required->seatIndex, 'rule 190.6.c : « its controller », pas le contrôleur du lieu');
-            self::assertSame(3, $required->cost?->resources->anyPower, 'rule 444.1 : [A][A][A]');
+            self::assertSame(3, $required->cost?->resources->anyPower, 'rule 445.1 : [A][A][A]');
         }
 
         $board->player(1)->addPower('fury', 3);
         $unit->markDamage(5);
         $board->replacementChoices()->decide($unit->instanceId, true);
         self::assertFalse($kill->byInstruction($board, $unit), 'rule 370.1.c : remplacée');
-        self::assertNotNull($board->player(1)->base->find('p1:def'), 'rule 455 : « recall it »');
-        self::assertTrue($unit->isExhausted(), 'rule 414 : « exhaust it »');
-        self::assertSame(0, $unit->damage(), 'rule 418.1 : « heal it »');
-        self::assertSame(0, $board->player(1)->powerAvailable('fury'), 'rule 444.1 : payé de son pool');
+        self::assertNotNull($board->player(1)->base->find('p1:def'), 'rule 457 : « recall it »');
+        self::assertTrue($unit->isExhausted(), 'rule 415 : « exhaust it »');
+        self::assertSame(0, $unit->damage(), 'rule 419.1 : « heal it »');
+        self::assertSame(0, $board->player(1)->powerAvailable('fury'), 'rule 445.1 : payé de son pool');
     }
 
     /** 420.4.a — un permanent joué : le fait note la Location où il est joué (`PlayCard` `#la-ou-le-permanent-est-joue`). */

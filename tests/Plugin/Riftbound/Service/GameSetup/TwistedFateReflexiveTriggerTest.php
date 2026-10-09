@@ -67,19 +67,19 @@ final class TwistedFateReflexiveTriggerTest extends KernelTestCase
         $this->action()->resolve($board);
 
         $item = $board->topChainItem();
-        self::assertNotNull($item, 'rule 388.1 : un nouvel item');
-        self::assertSame(1, $item->reflexiveBranch, 'rule 387.1.b : la branche [Mind]');
-        self::assertTrue($item->isPending(), 'rule 388.1 : un Pending Item');
-        self::assertSame(0, $item->controllerIndex, 'rule 191.4.a');
+        self::assertNotNull($item, 'rule 389.1 : un nouvel item');
+        self::assertSame(1, $item->reflexiveBranch, 'rule 388.1.b : la branche [Mind]');
+        self::assertTrue($item->isPending(), 'rule 389.1 : un Pending Item');
+        self::assertSame(0, $item->controllerIndex, 'rule 191.5.a');
         self::assertCount(1, $board->chain()->items(), 'l’item qui a résolu est sorti, pas la branche');
-        self::assertSame('p0:rune', $board->player(0)->runeDeck->cards()[0]->instanceId, 'rule 416.1.b : sous le Rune Deck');
+        self::assertSame('p0:rune', $board->player(0)->runeDeck->cards()[0]->instanceId, 'rule 417.1.b : sous le Rune Deck');
         self::assertSame([], $board->player(0)->hand->cards(), 'rien n’est pioché avant la branche');
 
         $this->action()->pendingAbility($board);
-        self::assertFalse($item->isPending(), 'rule 400.1 : finalisée sans rien demander');
+        self::assertFalse($item->isPending(), 'rule 401.1 : finalisée sans rien demander');
         $this->action()->resolve($board);
 
-        self::assertNotNull($board->player(0)->hand->find('p0:card'), 'rule 413 : Draw 1');
+        self::assertNotNull($board->player(0)->hand->find('p0:card'), 'rule 414 : Draw 1');
         self::assertTrue($board->chainIsEmpty());
     }
 
@@ -92,7 +92,7 @@ final class TwistedFateReflexiveTriggerTest extends KernelTestCase
         $this->action()->pendingAbility($board);
 
         $targets = array_column($this->action()->pendingTargets($board), null, 'instanceId');
-        self::assertSame(['p1:home', 'p1:a', 'p1:b'], array_keys($targets), 'rule 402.2 : « Stun an enemy unit »');
+        self::assertSame(['p1:home', 'p1:a', 'p1:b'], array_keys($targets), 'rule 403.2 : « Stun an enemy unit »');
         $this->action()->chooseTarget($board, 0, (string) $targets['p1:b']['id'], $this->base($board));
         $this->action()->pendingAbility($board);
         $this->action()->resolve($board);
@@ -128,7 +128,7 @@ final class TwistedFateReflexiveTriggerTest extends KernelTestCase
         $this->action()->resolve($board);
 
         self::assertTrue($board->chainIsEmpty(), 'rule 359.3.e.11 : aucune branche ne correspond');
-        self::assertSame('p0:rune', $board->player(0)->runeDeck->cards()[0]->instanceId, 'rule 416.1.b');
+        self::assertSame('p0:rune', $board->player(0)->runeDeck->cards()[0]->instanceId, 'rule 417.1.b');
     }
 
     public function test_the_branch_round_trips_and_is_absent_from_any_other_item(): void
@@ -139,7 +139,7 @@ final class TwistedFateReflexiveTriggerTest extends KernelTestCase
 
         self::assertSame(2, $payload['reflexiveBranch'] ?? null, 'schéma 1.68');
         self::assertSame(2, ChainItem::fromArray($payload)->reflexiveBranch);
-        self::assertSame(2, $item->effectAddress($this->boardWith('p0:tf'))?->reflexiveBranch, 'rule 388.1 : l’adresse la porte');
+        self::assertSame(2, $item->effectAddress($this->boardWith('p0:tf'))?->reflexiveBranch, 'rule 389.1 : l’adresse la porte');
 
         $plain = json_decode((string) json_encode(new ChainItem('p0:tf', 0, ChainItemKind::Ability, sourceAbilityIndex: 0)), true);
         \assert(is_array($plain));

@@ -85,7 +85,7 @@ final class PlayingFromFacedownTest extends KernelTestCase
 
         self::assertCount(1, $plays, 'rule 811.1.b');
         self::assertSame(self::HIDDEN_UNIT, $plays[0]->cardId);
-        self::assertTrue($plays[0]->fromFacedown, '419.1.a — la cinquième origine');
+        self::assertTrue($plays[0]->fromFacedown, '420.1.a — la cinquième origine');
     }
 
     /**
@@ -212,7 +212,7 @@ final class PlayingFromFacedownTest extends KernelTestCase
         \assert($withdrawn instanceof \App\Plugin\Riftbound\Game\Play\PlayCard);
         $withdrawn->withdraw($board, 0, (string) $item->instanceId);
 
-        self::assertSame(1, $board->battlefieldAt(1)->facedownZone->count(), 'rule 419.1.a');
+        self::assertSame(1, $board->battlefieldAt(1)->facedownZone->count(), 'rule 420.1.a');
         self::assertSame(0, $board->battlefieldAt(0)->facedownZone->count(), 'pas l’autre zone');
         self::assertSame(0, $board->chain()->zone->count());
     }
@@ -231,9 +231,9 @@ final class PlayingFromFacedownTest extends KernelTestCase
             static fn (object $event): bool => $event->event->value === 'reveal',
         ));
 
-        self::assertCount(1, $revealed, 'rule 421.4');
+        self::assertCount(1, $revealed, 'rule 422.4');
         self::assertSame([$item->instanceId], $revealed[0]->participantInstanceIds);
-        self::assertNull($revealed[0]->sourceInstanceId, 'la forme du Reveal de la 424');
+        self::assertNull($revealed[0]->sourceInstanceId, 'la forme du Reveal de la 425');
     }
 
     /**

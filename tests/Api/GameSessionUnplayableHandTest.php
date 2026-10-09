@@ -202,7 +202,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
 
         self::assertSame('not_payable', $card['unplayable']['layer']);
         self::assertSame('cost_not_payable', $card['unplayable']['reason']);
-        self::assertSame('444', $card['unplayable']['rule']);
+        self::assertSame('445', $card['unplayable']['rule']);
     }
 
     /**

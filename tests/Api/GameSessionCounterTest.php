@@ -147,14 +147,14 @@ final class GameSessionCounterTest extends WebTestCase
         $this->passUntilResolved($client, $sessionId);
 
         $projection = $this->projection($client, $sessionId);
-        self::assertSame([], $projection['chain']['items'], 'rule 425.1.a : la Chain est vide');
+        self::assertSame([], $projection['chain']['items'], 'rule 426.1.a : la Chain est vide');
 
         $client->loginUser($this->users[0]);
         $projection = $this->projection($client, $sessionId);
-        self::assertCount($before - 1, $this->seat($projection, 0)['hand'], 'rule 425.1.a : « does nothing »');
+        self::assertCount($before - 1, $this->seat($projection, 0)['hand'], 'rule 426.1.a : « does nothing »');
 
         $trash = array_column($this->seat($projection, 0)['trash'], 'instanceId');
-        self::assertContains('p0:' . self::SPELL . ':0', $trash, 'rule 425.1.a.1');
+        self::assertContains('p0:' . self::SPELL . ':0', $trash, 'rule 426.1.a.1');
         self::assertContains('p1:' . self::COUNTER . ':0', array_column(
             $this->seat($projection, 1)['trash'],
             'instanceId',

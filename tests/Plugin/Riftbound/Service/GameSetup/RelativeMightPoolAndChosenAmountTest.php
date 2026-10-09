@@ -50,11 +50,11 @@ final class RelativeMightPoolAndChosenAmountTest extends KernelTestCase
         $compiled = $this->compiler()->compileAbility(self::BAITED_HOOK, 0);
         self::assertTrue($compiled->isExecutable, (string) $compiled->detail);
         $steps = $compiled->effect->steps ?? [];
-        self::assertSame(ExecutableEffect::Kill, $steps[0]->effect, 'rule 428 : « Kill a friendly unit »');
+        self::assertSame(ExecutableEffect::Kill, $steps[0]->effect, 'rule 429 : « Kill a friendly unit »');
         $take = $steps[1];
         self::assertSame(ExecutableEffect::Play, $take->effect);
-        self::assertTrue($take->play?->fromBanishment, 'rule 427 : banie, puis jouée');
-        self::assertSame(5, $take->fromPool?->size, 'rule 431.1.c : les 5 du dessus');
+        self::assertTrue($take->play?->fromBanishment, 'rule 428 : banie, puis jouée');
+        self::assertSame(5, $take->fromPool?->size, 'rule 432.1.c : les 5 du dessus');
         self::assertSame(0, $take->fromPool->mightBound?->ofStep, 'rule 359.3.e.14 : « the killed unit »');
         self::assertSame(1, $take->fromPool->mightBound->offset, '« up to 1 more »');
 
@@ -85,7 +85,7 @@ final class RelativeMightPoolAndChosenAmountTest extends KernelTestCase
         self::assertTrue($compiled->isExecutable, (string) $compiled->detail);
         $gate = $compiled->effect?->steps[1]->effect;
         self::assertInstanceOf(CostGatedInstruction::class, $gate);
-        self::assertTrue($gate->chosenAmount, 'rule 204.3.b');
+        self::assertTrue($gate->chosenAmount, 'rule 204.3.a');
 
         $board = $this->board();
         $board->battlefieldAt(0)->units->add(new CardInstance('p1:there', self::VANILLA, 1, 1, ZoneId::Battlefield));
@@ -105,22 +105,22 @@ final class RelativeMightPoolAndChosenAmountTest extends KernelTestCase
                 RiftboundResolutionCost::declineActionId('p0:bt'),
             ],
             array_column($this->action()->pendingResolutionCosts($board), 'id'),
-            'rule 444.1 : jusqu’à ce que le pool couvre, et le refus de payer (444.2)',
+            'rule 445.1 : jusqu’à ce que le pool couvre, et le refus de payer (445.2)',
         );
 
         self::assertSame(
             ['answers' => ['amount', 'decline'], 'amount' => ['min' => 1, 'max' => 3]],
             $this->servedAnswers($board, 0),
-            'task-172 — rule 204.3.b : un montant est une borne, pas trois verbes',
+            'task-172 — rule 204.3.a : un montant est une borne, pas trois verbes',
         );
 
         $this->action()->decideResolutionCost($board, 0, RiftboundResolutionCost::amountActionId('p0:bt', 2));
         $this->action()->resumeResolution($board);
 
-        self::assertSame(2, $board->findCard('p1:there')?->damage(), 'rule 204.3.b : « deal that much »');
+        self::assertSame(2, $board->findCard('p1:there')?->damage(), 'rule 204.3.a : « deal that much »');
         self::assertSame(0, $board->findCard('p0:mine')?->damage(), '« enemy units »');
         self::assertSame(0, $board->findCard('p1:away')?->damage(), '« at a battlefield » — celui qui est désigné');
-        self::assertSame(1, $board->player(0)->powerPool()['chaos'] ?? 0, 'rule 444.1 : 2 payés sur 3');
+        self::assertSame(1, $board->player(0)->powerPool()['chaos'] ?? 0, 'rule 445.1 : 2 payés sur 3');
     }
 
     private function board(): Boardgame

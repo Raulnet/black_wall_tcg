@@ -70,13 +70,13 @@ final class DiscardWithoutATargetTest extends KernelTestCase
         $step = $this->onlyDiscardIn(self::COUNTED);
 
         self::assertSame(ExecutableEffect::Discard, $step->effect);
-        self::assertSame(2, $step->amount, '422.5 : X est le paramètre de l’action');
+        self::assertSame(2, $step->amount, '423.5 : X est le paramètre de l’action');
         self::assertNull($step->requirement, '355.9 : une défausse ne cible pas');
         self::assertNull($step->boundToStep);
-        self::assertNull($step->actorStep, '411.1 : le contrôleur est le défaut');
+        self::assertNull($step->actorStep, '412.1 : le contrôleur est le défaut');
         self::assertFalse($step->byEachSeat);
         self::assertFalse($step->discardsWholeHand);
-        self::assertTrue($step->choosesFromHand(), '422.1.a : le joueur choisit lesquelles');
+        self::assertTrue($step->choosesFromHand(), '423.1.a : le joueur choisit lesquelles');
     }
 
     /**
@@ -112,15 +112,15 @@ final class DiscardWithoutATargetTest extends KernelTestCase
         self::assertCount(2, $steps);
 
         self::assertSame(ExecutableEffect::Discard, $steps[0]->effect);
-        self::assertTrue($steps[0]->discardsWholeHand, '422.1 : la main est l’objet de l’action');
-        self::assertTrue($steps[0]->byEachSeat, '411.1 / 303.2.a : une fois par siège');
-        self::assertNull($steps[0]->amount, '422.5 : aucun nombre à fabriquer');
+        self::assertTrue($steps[0]->discardsWholeHand, '423.1 : la main est l’objet de l’action');
+        self::assertTrue($steps[0]->byEachSeat, '412.1 / 303.2.a : une fois par siège');
+        self::assertNull($steps[0]->amount, '423.5 : aucun nombre à fabriquer');
         self::assertFalse($steps[0]->needsAmount());
         self::assertFalse($steps[0]->choosesFromHand(), 'une question à réponse unique ne se pose pas');
 
         self::assertSame(ExecutableEffect::Draw, $steps[1]->effect);
         self::assertSame(4, $steps[1]->amount);
-        self::assertTrue($steps[1]->byEachSeat, '413.1 : chacun sur SON Main Deck');
+        self::assertTrue($steps[1]->byEachSeat, '414.1 : chacun sur SON Main Deck');
     }
 
     /**
@@ -132,7 +132,7 @@ final class DiscardWithoutATargetTest extends KernelTestCase
     {
         $compilation = $this->compilationOf(self::REFUSED, 0);
 
-        self::assertNotNull($compilation->mode, '422.1.a : la carte entre, ses deux modes avec');
+        self::assertNotNull($compilation->mode, '423.1.a : la carte entre, ses deux modes avec');
         self::assertNull($compilation->refusal);
     }
 

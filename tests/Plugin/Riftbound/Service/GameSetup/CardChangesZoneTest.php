@@ -148,7 +148,7 @@ final class CardChangesZoneTest extends KernelTestCase
             $placement = $this->placementIn($effect->steps);
 
             self::assertSame($destination, $placement->destination, $cardId);
-            self::assertTrue($placement->fromTopOfMainDeck, $cardId . ' : rule 424.1.a.2');
+            self::assertTrue($placement->fromTopOfMainDeck, $cardId . ' : rule 425.1.a.2');
         }
     }
 

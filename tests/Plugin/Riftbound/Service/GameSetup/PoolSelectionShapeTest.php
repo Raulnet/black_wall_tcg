@@ -49,7 +49,7 @@ final class PoolSelectionShapeTest extends KernelTestCase
             self::assertSame(ExecutableEffect::Play, $step->effect, $cardId);
             self::assertTrue($step->isOptional(), $cardId . ' : rule 383.3.a.3 — « *you may reveal* »');
             self::assertSame(2, $pool->size, $cardId);
-            self::assertTrue($pool->public, $cardId . ' : rule 424.1 — un lot RÉVÉLÉ');
+            self::assertTrue($pool->public, $cardId . ' : rule 425.1 — un lot RÉVÉLÉ');
             self::assertTrue($pool->optional, $cardId . ' : « *You may play one* »');
             self::assertSame(PoolRest::Recycle, $pool->rest, $cardId);
             self::assertSame(
@@ -57,7 +57,7 @@ final class PoolSelectionShapeTest extends KernelTestCase
                 $play->destination,
                 $cardId . ' : rule 359.3.f.1 — « *play it here* »',
             );
-            self::assertTrue($play->fromPool, $cardId . ' : rule 419.1.a — la SIXIÈME origine');
+            self::assertTrue($play->fromPool, $cardId . ' : rule 420.1.a — la SIXIÈME origine');
         }
     }
 
@@ -76,7 +76,7 @@ final class PoolSelectionShapeTest extends KernelTestCase
 
         $inner = $step->poolSelectionStep();
 
-        self::assertNotNull($inner, 'rule 436.1 : la porte porte le pas qui désigne');
+        self::assertNotNull($inner, 'rule 437.1 : la porte porte le pas qui désigne');
 
         $pool = $inner->fromPool;
         $play = $inner->play;
@@ -85,7 +85,7 @@ final class PoolSelectionShapeTest extends KernelTestCase
         self::assertNotNull($play);
         self::assertSame(ExecutableEffect::Play, $inner->effect);
         self::assertSame(2, $pool->size);
-        self::assertTrue($pool->public, 'rule 424.1');
+        self::assertTrue($pool->public, 'rule 425.1');
         self::assertSame(PoolRest::Recycle, $pool->rest);
         self::assertNull($play->cost->waiver, 'rule 356 : Void Burrower n’ignore RIEN');
         self::assertSame(0, $play->cost->reduction, 'elle paie le prix imprimé');
@@ -109,7 +109,7 @@ final class PoolSelectionShapeTest extends KernelTestCase
         self::assertSame(ExecutableEffect::Play, $step->effect);
         self::assertFalse($step->isOptional(), 'le regard n’est pas un « you may » : il a lieu');
         self::assertTrue($pool->optional, '« *You may play one of them* »');
-        self::assertSame(PoolRest::Draw, $pool->rest, 'rule 413.1');
+        self::assertSame(PoolRest::Draw, $pool->rest, 'rule 414.1');
         self::assertSame(2, $play->cost->reduction, 'rule 356.4.a');
         self::assertNull($play->cost->waiver, 'rule 356.1.b : une remise n’est pas un zéro');
     }
@@ -131,7 +131,7 @@ final class PoolSelectionShapeTest extends KernelTestCase
         self::assertSame(ExecutableEffect::PlaceInZone, $step->effect);
         self::assertSame(3, $pool->size);
         self::assertFalse($pool->public, 'rule 108.2.a : on REGARDE, on ne révèle pas');
-        self::assertFalse($pool->optional, 'rule 422.4 par analogie : « *Put 1* » ne se décline pas');
+        self::assertFalse($pool->optional, 'rule 423.4 par analogie : « *Put 1* » ne se décline pas');
         self::assertSame(PoolRest::Recycle, $pool->rest);
         self::assertSame(PlacementDestination::Hand, $step->placement?->destination, 'rule 124');
     }

@@ -135,7 +135,7 @@ final class MulliganMeasurementRunnerTest extends TestCase
         $sides = [];
         foreach ($measurements as $m) {
             $sides[] = [$m->seatIndex, $m->onThePlay];
-            self::assertSame($m->onThePlay ? 2 : 3, $m->runesAtTurnOne(), 'rules 315.3.b and 485.7');
+            self::assertSame($m->onThePlay ? 2 : 3, $m->runesAtTurnOne(), 'rules 315.3.b and 487.7');
         }
         self::assertEqualsCanonicalizing([[0, true], [0, false], [1, true], [1, false]], $sides);
     }

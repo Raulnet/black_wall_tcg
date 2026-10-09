@@ -76,9 +76,9 @@ final class OptionalDeathReplacementTest extends TestCase
 
         self::assertFalse($this->kill()->byInstruction($game, $unit), 'rule 370.1.c');
 
-        self::assertTrue($game->player(0)->base->contains($unit->instanceId), 'rule 455');
-        self::assertTrue($unit->isExhausted(), 'rule 414');
-        self::assertSame(0, $game->player(0)->powerAvailable('fury'), 'rule 444.1 : [Fury] payé');
+        self::assertTrue($game->player(0)->base->contains($unit->instanceId), 'rule 457');
+        self::assertTrue($unit->isExhausted(), 'rule 415');
+        self::assertSame(0, $game->player(0)->powerAvailable('fury'), 'rule 445.1 : [Fury] payé');
         self::assertSame([], $game->delayedAbilities(), '« *next time* » : l’entrée a servi');
         self::assertTrue($game->replacementChoices()->isEmpty(), 'la décision est consommée');
     }
@@ -90,7 +90,7 @@ final class OptionalDeathReplacementTest extends TestCase
 
         $this->kill()->byInstruction($game, $unit);
 
-        self::assertTrue($game->player(0)->trash->contains($unit->instanceId), 'rule 444.1');
+        self::assertTrue($game->player(0)->trash->contains($unit->instanceId), 'rule 445.1');
     }
 
     public function test_the_choices_survive_a_snapshot_and_an_unknown_shape_is_refused(): void

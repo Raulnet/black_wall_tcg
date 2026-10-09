@@ -92,8 +92,8 @@ final class FoxFireAndGuerillaWarfareTest extends KernelTestCase
         $board = $this->board();
         $this->execute($board, self::FOX_FIRE, ['p1:three', 'p1:one']);
 
-        self::assertNotNull($board->player(1)->trash->find('p1:three'), 'rule 428');
-        self::assertNotNull($board->player(1)->trash->find('p1:one'), 'rule 428');
+        self::assertNotNull($board->player(1)->trash->find('p1:three'), 'rule 429');
+        self::assertNotNull($board->player(1)->trash->find('p1:one'), 'rule 429');
         self::assertNull($board->player(1)->trash->find('p1:one-b'));
     }
 
@@ -132,8 +132,8 @@ final class FoxFireAndGuerillaWarfareTest extends KernelTestCase
 
         $this->execute($board, self::EMPERORS_DIVIDE, ['p0:a', 'p0:b']);
 
-        self::assertNotNull($board->player(0)->base->find('p0:a'), 'rule 420.1');
-        self::assertNotNull($board->player(0)->base->find('p0:b'), 'rule 420.1');
+        self::assertNotNull($board->player(0)->base->find('p0:a'), 'rule 421.1');
+        self::assertNotNull($board->player(0)->base->find('p0:b'), 'rule 421.1');
     }
 
     public function test_guerilla_warfare_returns_hidden_cards_and_hides_for_free_this_turn(): void
@@ -155,7 +155,7 @@ final class FoxFireAndGuerillaWarfareTest extends KernelTestCase
 
         $cost = $this->hides()->costOf($board, 0);
         self::assertSame([0, 0, 0], [$cost->energy, $cost->power, $cost->anyPower], 'rule 356.1.b : le coût de base à zéro');
-        self::assertNotSame([], $this->hides()->of($board, 0), 'rule 421.2.a : un pool vide couvre un Hide gratuit');
+        self::assertNotSame([], $this->hides()->of($board, 0), 'rule 422.2.a : un pool vide couvre un Hide gratuit');
         self::assertSame(1, $this->hides()->costOf($board, 1)->anyPower, 'rule 740.1.a : la permission est à son contrôleur seul');
 
         $board->expireDelayedAbilities();

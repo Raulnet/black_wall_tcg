@@ -205,7 +205,7 @@ final class OgnPointsStatesAndDesignationsTest extends KernelTestCase
         $step = $steps[0];
         self::assertSame(ExecutableEffect::Play, $step->effect);
         self::assertSame(['unit'], $step->fromPool?->cardTypeIds);
-        self::assertTrue($step->play?->fromBanishment, '427 — la prise passe par le Bannissement');
+        self::assertTrue($step->play?->fromBanishment, '428 — la prise passe par le Bannissement');
         self::assertTrue($step->play->fromPool);
         self::assertSame(5, $step->play->cost->reduction, '356.4.a — « *reducing its cost by [5]* »');
 

@@ -23,7 +23,7 @@ final class MoveZoneShapeTest extends TestCase
         $shape = new MoveZoneShape();
 
         self::assertFalse($shape->choosesLocation);
-        self::assertFalse($shape->restrictsOrigin(), '447 : ni origine, ni destination');
+        self::assertFalse($shape->restrictsOrigin(), '449 : ni origine, ni destination');
     }
 
     /**
@@ -33,7 +33,7 @@ final class MoveZoneShapeTest extends TestCase
     public function test_the_two_axes_are_independent(): void
     {
         $chosen = new MoveZoneShape(choosesLocation: true);
-        self::assertFalse($chosen->restrictsOrigin(), '449.1 seule');
+        self::assertFalse($chosen->restrictsOrigin(), '451.1 seule');
 
         $restricted = new MoveZoneShape(fromBattlefield: true);
         self::assertFalse($restricted->choosesLocation, '355.10.b seule');

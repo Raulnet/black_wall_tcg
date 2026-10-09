@@ -272,7 +272,7 @@ final class RiftboundDiscoverKeywordsCommandTest extends TestCase
 
         $this->discover(['--write' => true]);
 
-        self::assertSame(['441', '827'], $this->entry('sunder')['rules']['defines']);
+        self::assertSame(['442', '827'], $this->entry('sunder')['rules']['defines']);
     }
 
     /**

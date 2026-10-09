@@ -50,7 +50,7 @@ final class StandardMoveByInstructionTest extends TestCase
             $this->move()->destinationsByInstruction($game, $unit),
         );
 
-        self::assertSame(['base', 'battlefield:1'], $destinations, 'rule 446.1');
+        self::assertSame(['base', 'battlefield:1'], $destinations, 'rule 448.1');
         self::assertSame(
             ['base'],
             array_map(
@@ -73,7 +73,7 @@ final class StandardMoveByInstructionTest extends TestCase
                 static fn (PlayLocation $l): string => $l->id(),
                 $this->move()->destinationsByInstruction($game, $atBase),
             ),
-            'rule 446.1 : la Base d\'où elle vient est exclue',
+            'rule 448.1 : la Base d\'où elle vient est exclue',
         );
     }
 
@@ -104,8 +104,8 @@ final class StandardMoveByInstructionTest extends TestCase
         $unit = $this->unitAtBase($game, 0);
         self::assertTrue($this->move()->byInstruction($game, $unit, PlayLocation::battlefield(1)));
 
-        self::assertTrue($game->battlefieldAt(1)->isContested(), 'rule 450');
-        self::assertSame(0, $game->battlefieldAt(1)->contestedBy(), 'rule 464.2.c.1 : l\'index du siège');
+        self::assertTrue($game->battlefieldAt(1)->isContested(), 'rule 452');
+        self::assertSame(0, $game->battlefieldAt(1)->contestedBy(), 'rule 466.2.c.1 : l\'index du siège');
     }
 
     /**
@@ -122,7 +122,7 @@ final class StandardMoveByInstructionTest extends TestCase
 
         $this->move()->byInstruction($game, $this->unitAtBase($game, 0), PlayLocation::battlefield(1));
 
-        self::assertTrue($game->battlefieldAt(1)->showdownIsStaged(), 'rule 451');
+        self::assertTrue($game->battlefieldAt(1)->showdownIsStaged(), 'rule 453');
     }
 
     /** **455 — le cri part, avec le CONTRÔLEUR de l'unité déplacée et son instance** (189). */
@@ -138,7 +138,7 @@ final class StandardMoveByInstructionTest extends TestCase
             static fn ($e): bool => $e->event === GameEvent::MoveCompleted,
         ));
 
-        self::assertCount(1, $events, 'rule 453');
+        self::assertCount(1, $events, 'rule 455');
         self::assertSame($unit->instanceId, $events[0]->sourceInstanceId, 'rule 383.4.a : laquelle a bougé');
         self::assertSame(0, $events[0]->seatIndex, 'rule 189 : le contrôleur, pas l\'auteur de l\'effet');
     }

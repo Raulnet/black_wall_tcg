@@ -170,7 +170,7 @@ final class GameSessionMoveCompletedTest extends WebTestCase
             'actionId' => 'move:p0:'.self::WITHHELD_UNIT.':0:battlefield:0',
         ]);
 
-        self::assertResponseIsSuccessful('453 — le Move est crié, donc plus rien ne le retient');
+        self::assertResponseIsSuccessful('455 — le Move est crié, donc plus rien ne le retient');
 
         $state = $this->state($client, $sessionId);
 

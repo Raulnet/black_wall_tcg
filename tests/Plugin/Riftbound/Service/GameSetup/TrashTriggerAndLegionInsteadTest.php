@@ -57,7 +57,7 @@ final class TrashTriggerAndLegionInsteadTest extends KernelTestCase
         self::assertSame('chain:finalize_ability', $this->action()->pendingAbility($board)?->actionId);
         $this->action()->resolve($board);
 
-        self::assertNotNull($board->player(0)->trash->find('p0:fodder'), 'rule 422 : « discard 1 »');
+        self::assertNotNull($board->player(0)->trash->find('p0:fodder'), 'rule 423 : « discard 1 »');
         self::assertNotNull($board->player(0)->hand->find('p0:rocket'), 'rule 385.2 : « return this from your trash to your hand »');
     }
 
@@ -98,13 +98,13 @@ final class TrashTriggerAndLegionInsteadTest extends KernelTestCase
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:doomed'], sourceInstanceId: 'p0:guillotine');
         self::assertNotNull($board->player(1)->base->find('p1:doomed'), 'rule 812.1.c : aucune autre carte jouée, pas de Kill immédiat');
-        self::assertCount(1, $board->delayedAbilities(), 'rule 390.2 : la retardée est inscrite');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 391.2 : la retardée est inscrite');
 
         $this->executor()->dealSplit($board, ['p1:doomed' => 1], 0);
         $this->detector()->detect($board);
         $this->action()->resolve($board);
 
-        self::assertNotNull($board->player(1)->trash->find('p1:doomed'), 'rule 428 : « Kill it the next time it takes damage »');
+        self::assertNotNull($board->player(1)->trash->find('p1:doomed'), 'rule 429 : « Kill it the next time it takes damage »');
     }
 
     /** 812.1.b.1 — avec Legion : « *Kill it now instead* », et rien n'est inscrit. */

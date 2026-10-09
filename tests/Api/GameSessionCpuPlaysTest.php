@@ -231,8 +231,8 @@ final class GameSessionCpuPlaysTest extends WebTestCase
 
         foreach ($taps as $tap) {
             self::assertStringStartsWith('add:exhaust:', (string) $tap['actionId'], 'rule 164.2.a');
-            self::assertSame(AwaitingKind::Discretionary->value, $tap['kind'], 'rule 410.1');
-            self::assertSame('429.2', $tap['rule'], 'le mot d’un tap, le même que celui d’un humain');
+            self::assertSame(AwaitingKind::Discretionary->value, $tap['kind'], 'rule 411.1');
+            self::assertSame('430.2', $tap['rule'], 'le mot d’un tap, le même que celui d’un humain');
             self::assertSame(MostRunesReadyPolicy::NAME, $tap['decidedBy'], 'c’est elle qui nomme la rune');
             self::assertSame(
                 $actions[$play],
@@ -323,7 +323,7 @@ final class GameSessionCpuPlaysTest extends WebTestCase
         self::assertNotContains(
             AwaitingKind::Pay->value,
             array_column($entries, 'kind'),
-            'rule 444 : plus aucune Decision Request de paiement pour un siège CPU',
+            'rule 445 : plus aucune Decision Request de paiement pour un siège CPU',
         );
 
         $taps = array_values(array_filter(
@@ -406,7 +406,7 @@ final class GameSessionCpuPlaysTest extends WebTestCase
         self::assertNotSame(
             [],
             $payments,
-            'rule 444.2.c : le siège devait achever un paiement que son tap initial ne couvrait pas',
+            'rule 445.2.c : le siège devait achever un paiement que son tap initial ne couvrait pas',
         );
 
         foreach ($payments as $payment) {

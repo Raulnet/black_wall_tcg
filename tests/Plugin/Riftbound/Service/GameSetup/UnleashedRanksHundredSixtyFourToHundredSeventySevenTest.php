@@ -100,7 +100,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         self::assertFalse($this->isOffered($board, 'p0:sacrifice'), 'rule 708 : aucune unité Mighty');
         self::assertFalse(
             $this->service(RiftboundLimitedSpellReader::class)->playable($board, 0, new CardInstance('p0:pool', self::SACRIFICE, 0, 0, ZoneId::MainDeck)),
-            'rule 204.2.a / 419.3.c : joué par un effet, le coût obligatoire impayable le laisse où il est',
+            'rule 204.2.a / 420.3.c : joué par un effet, le coût obligatoire impayable le laisse où il est',
         );
 
         $board->player(0)->base->add(new CardInstance('p0:big', self::MIGHTY, 0, 0, ZoneId::Base));
@@ -139,7 +139,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         self::assertNotNull($outstanding, 'rule 357.2');
         self::assertSame(['p0:poro'], array_column($outstanding['actions'], 'instanceId'));
         $this->action()->chooseDiscard($board, 0, $outstanding['actions'][0]['id']);
-        self::assertTrue($board->player(0)->trash->contains('p0:poro'), 'rule 428');
+        self::assertTrue($board->player(0)->trash->contains('p0:poro'), 'rule 429');
 
         $this->payment()->completeActivationCost($board);
         self::assertSame('battlefield:0', $board->locationOf('p0:wolf'), 'rule 822.3.a : la permission de la carte');
@@ -198,7 +198,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         $this->skipWithoutArtifacts();
         $step = $this->compiler()->compileAbility(self::ATAKHAN, 2)->effect?->steps[0];
         self::assertNotNull($step);
-        self::assertTrue($step->onlyOpponentsDesignate, 'rule 411.1 : le défenseur');
+        self::assertTrue($step->onlyOpponentsDesignate, 'rule 412.1 : le défenseur');
         self::assertTrue($step->eachSeatDesignates?->atSourceLocation, '« here »');
 
         $board = $this->board();
@@ -211,7 +211,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         $this->action()->resolve($board);
 
         self::assertSame(SuspensionStage::EachSeatChoice, $board->suspendedResolution()?->stage);
-        self::assertSame(1, $board->suspendedResolution()->seatIndex, 'rule 411.1 : le défenseur, jamais le contrôleur');
+        self::assertSame(1, $board->suspendedResolution()->seatIndex, 'rule 412.1 : le défenseur, jamais le contrôleur');
         self::assertSame(
             [RiftboundChoiceActions::actionId(0, 'p1:here')],
             array_column($this->action()->pendingChoices($board), 'id'),
@@ -245,7 +245,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         ));
 
         $legal = $this->service(RiftboundTargetView::class)->legalFor($board, 0, $requirement);
-        self::assertSame(['p0:plain'], array_column($legal, 'instanceId'), 'rule 477.2.a : l’accordé compte');
+        self::assertSame(['p0:plain'], array_column($legal, 'instanceId'), 'rule 479.3.a : l’accordé compte');
 
         $this->service(EffectExecutor::class)->execute($board, 0, $effect, [0 => 'p0:plain']);
         $plain = $board->findCard('p0:plain');
@@ -277,12 +277,12 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         $board->player(1)->base->add(new CardInstance('p1:bird', self::BIRD, 1, 1, ZoneId::Base));
         $executor = $this->service(EffectExecutor::class);
         $executor->execute($board, 0, new CompiledEffect([new EffectStep(new GainTagInstruction('cat'))]), [], 0, 'p0:ivern');
-        self::assertContains('cat', $this->service(PrintedCharacteristics::class)->tagsOf($ivern), 'rule 477.1.a');
+        self::assertContains('cat', $this->service(PrintedCharacteristics::class)->tagsOf($ivern), 'rule 479.2.a');
 
         $score = $this->compiler()->compileAbility(self::IVERN, 1)->effect;
         self::assertNotNull($score);
         $executor->execute($board, 0, $score, [], 0, 'p0:ivern');
-        self::assertSame(0, $board->player(0)->points(), 'rule 471.2 : l’oiseau est ENNEMI');
+        self::assertSame(0, $board->player(0)->points(), 'rule 473.2 : l’oiseau est ENNEMI');
 
         $board->player(0)->base->add(new CardInstance('p0:bird', self::BIRD, 0, 0, ZoneId::Base));
         $executor->execute($board, 0, $score, [], 0, 'p0:ivern');
@@ -304,7 +304,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         self::assertSame(
             [0],
             array_map(static fn ($listener): int => $listener->abilityIndex, $this->compiler()->listeners(self::ASHE)),
-            'rule 390.5 : la liée n’écoute rien par elle-même',
+            'rule 391.5 : la liée n’écoute rien par elle-même',
         );
 
         $effect = $this->compiler()->compileAbility(self::ASHE, 0)->effect;
@@ -324,8 +324,8 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         $board->player(1)->hand->add(new CardInstance('p1:spell', self::SACRIFICE, 1, 1, ZoneId::Hand));
         $this->service(EffectExecutor::class)->execute($board, 0, $effect, [0 => 'player:1', $card => 'p1:spell'], 0, 'p0:ashe');
 
-        self::assertNotNull($board->player(1)->banishment->find('p1:spell'), 'rule 427');
-        self::assertCount(1, $board->delayedAbilities(), 'rule 390.5 : la capacité liée est inscrite');
+        self::assertNotNull($board->player(1)->banishment->find('p1:spell'), 'rule 428');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 391.5 : la capacité liée est inscrite');
         $detector = $this->service(RiftboundTriggerDetector::class);
 
         $board->emit(new EmittedEvent(GameEvent::Held, 0, 'bf:0'));
@@ -334,9 +334,9 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         $board->emit(new EmittedEvent(GameEvent::Held, 1, 'bf:1'));
         $triggered = $detector->detect($board);
         self::assertCount(1, $triggered, 'rule 383.4.d.2.b : le Hold de l’adversaire');
-        self::assertSame([], $board->delayedAbilities(), 'rule 390.5 : « first »');
+        self::assertSame([], $board->delayedAbilities(), 'rule 391.5 : « first »');
         $this->action()->resolve($board);
-        self::assertNotNull($board->player(1)->hand->find('p1:spell'), 'rule 390.5.a : « return it to their hand »');
+        self::assertNotNull($board->player(1)->hand->find('p1:spell'), 'rule 391.5.a : « return it to their hand »');
     }
 
     /**
@@ -352,7 +352,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
         self::assertNotNull($listener);
         self::assertSame(Phase::Beginning, $listener->ordinalPhase, 'rule 315');
         $step = $this->compiler()->compileAbility(self::SHARD, 0)->effect?->steps[0];
-        self::assertTrue($step?->onlyOpponentsDesignate, 'rule 411.1 : « each opponent »');
+        self::assertTrue($step?->onlyOpponentsDesignate, 'rule 412.1 : « each opponent »');
 
         foreach ([[Phase::Beginning, 0, 1], [Phase::Main, 0, 0], [Phase::Beginning, 1, 0]] as [$phase, $turnPlayer, $expected]) {
             $board = Boardgame::newDuel('m-185-shard', 'Alice', 'Bo', rngSeed: 185, firstPlayerIndex: $turnPlayer);

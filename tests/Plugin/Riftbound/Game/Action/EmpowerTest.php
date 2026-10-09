@@ -69,7 +69,7 @@ final class EmpowerTest extends TestCase
 
         self::assertCount(1, $events);
         self::assertSame(GameEvent::BecameEmpowered, $events[0]->event);
-        self::assertSame(1, $events[0]->seatIndex, 'rule 441.3.a : le siège qui exécute');
+        self::assertSame(1, $events[0]->seatIndex, 'rule 442.3.a : le siège qui exécute');
         self::assertSame($unit->instanceId, $events[0]->sourceInstanceId);
     }
 
@@ -105,7 +105,7 @@ final class EmpowerTest extends TestCase
 
         (new Empower())->perform($game, 0, $unit);
 
-        self::assertSame([], $game->drainEvents(), 'rule 441.1.c : rien de plus ne se produit');
+        self::assertSame([], $game->drainEvents(), 'rule 442.1.c : rien de plus ne se produit');
     }
 
     /**

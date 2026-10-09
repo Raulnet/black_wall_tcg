@@ -123,7 +123,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
         self::assertNotContains(
             self::COMPOSED_ABILITY,
             $this->offeredAbilityIndexes($board),
-            'rule 402.3 : une main sans gear ne peut pas payer « Discard a gear »',
+            'rule 403.3 : une main sans gear ne peut pas payer « Discard a gear »',
         );
     }
 
@@ -138,7 +138,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
         self::assertContains(
             self::COMPOSED_ABILITY,
             $this->offeredAbilityIndexes($board),
-            'rule 402.3 : la main porte de quoi payer',
+            'rule 403.3 : la main porte de quoi payer',
         );
     }
 
@@ -154,7 +154,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
         self::assertNotContains(
             self::BARE_ABILITY,
             $this->offeredAbilityIndexes($board),
-            'rule 402.3 : rien à défausser, donc rien à payer',
+            'rule 403.3 : rien à défausser, donc rien à payer',
         );
 
         $this->fillHand($board, [self::A_UNIT]);
@@ -162,7 +162,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
         self::assertContains(
             self::BARE_ABILITY,
             $this->offeredAbilityIndexes($board),
-            'rule 422 : « Discard 1 » nu admet n’importe quelle carte de la main',
+            'rule 423 : « Discard 1 » nu admet n’importe quelle carte de la main',
         );
     }
 
@@ -196,23 +196,23 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
         $this->activateAction()->activate($board, 0, 'p0:cruiser:0', self::COMPOSED_ABILITY, [$activation]);
 
         $suspended = $board->suspendedResolution();
-        self::assertNotNull($suspended, 'rule 422.1.a : le choix des cartes revient au joueur');
+        self::assertNotNull($suspended, 'rule 423.1.a : le choix des cartes revient au joueur');
         self::assertSame(SuspensionStage::ActivationCost, $suspended->stage);
         self::assertSame(1, $suspended->remaining);
         self::assertSame(0, $suspended->seatIndex);
 
         $outstanding = $this->costChoice()->outstanding($board);
-        self::assertNotNull($outstanding, '422.1.a — la main est énumérée');
+        self::assertNotNull($outstanding, '423.1.a — la main est énumérée');
         self::assertSame(
             ['p0:hand:1'],
             array_map(static fn (array $a): string => (string) $a['instanceId'], $outstanding['actions']),
-            'rule 402.3 : SEUL le gear est désignable — le filtre de type borne la population',
+            'rule 403.3 : SEUL le gear est désignable — le filtre de type borne la population',
         );
 
         $this->playCardAction()->chooseDiscard($board, 0, (string) $outstanding['actions'][0]['id']);
 
-        self::assertSame(1, $board->player(0)->hand->count(), 'rule 422.1 : le gear a quitté la main');
-        self::assertNotNull($board->player(0)->trash->find('p0:hand:1'), 'rule 422.1 : et il est au Trash');
+        self::assertSame(1, $board->player(0)->hand->count(), 'rule 423.1 : le gear a quitté la main');
+        self::assertNotNull($board->player(0)->trash->find('p0:hand:1'), 'rule 423.1 : et il est au Trash');
 
         // Le pas du moteur : refermer, puis achever (`RiftboundPaymentAction` `#le-cout-designe-est-paye`).
         self::assertTrue($this->playCardAction()->activationCostIsAnswered($board));
@@ -222,7 +222,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
         self::assertSame(0, $board->player(0)->energy(), 'rule 357.1 — l’Energy est payée');
         self::assertTrue(
             $board->findCard('p0:cruiser:0')?->isExhausted(),
-            'rule 414 — et la source est épuisée',
+            'rule 415 — et la source est épuisée',
         );
     }
 
@@ -248,13 +248,13 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
         self::assertSame(
             ['p0:hand:1'],
             array_map(static fn (array $a): string => (string) $a['instanceId'], $outstanding['actions']),
-            'rule 402.3 : « Discard a spell » n’admet que le sort',
+            'rule 403.3 : « Discard a spell » n’admet que le sort',
         );
 
         $this->playCardAction()->chooseDiscard($board, 0, (string) $outstanding['actions'][0]['id']);
 
-        self::assertNull($board->player(0)->hand->find('p0:hand:1'), 'rule 422.1 : le sort est parti');
-        self::assertNotNull($board->player(0)->trash->find('p0:hand:1'), 'rule 422.1 : et il est au Trash');
+        self::assertNull($board->player(0)->hand->find('p0:hand:1'), 'rule 423.1 : le sort est parti');
+        self::assertNotNull($board->player(0)->trash->find('p0:hand:1'), 'rule 423.1 : et il est au Trash');
 
         $this->paymentAction()->completeActivationCost($board);
 
@@ -342,7 +342,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
         self::assertSame(
             array_sum($amounts),
             $costs->questionCount(),
-            '422.5 + 416.6 — UN arrêt porte la SOMME des deux montants',
+            '423.5 + 417.6 — UN arrêt porte la SOMME des deux montants',
         );
 
         $found = [];
@@ -358,15 +358,15 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
     {
         // Les TROIS formes que le corpus écrit : une défausse de 1 (Sky Cruiser, Mel, Punching
         // Poro) et un recyclage de 1 ou 3 (Vi, Garbage Grabber).
-        yield 'une défausse seule (422)' => [[1, 0], ['discard', null]];
-        yield 'un recyclage seul (416.6)' => [[0, 1], ['recycle', null]];
-        yield 'un recyclage de trois (416.5)' => [
+        yield 'une défausse seule (423)' => [[1, 0], ['discard', null]];
+        yield 'un recyclage seul (417.6)' => [[0, 1], ['recycle', null]];
+        yield 'un recyclage de trois (417.5)' => [
             [0, 3],
             ['recycle', 'recycle', 'recycle', null],
         ];
         // **Zéro occupant au corpus** : ces deux-là éprouvent la CONVENTION d'ordre plutôt qu'une
         // carte — la défausse est demandée en premier (`ActivationCosts` `#la-composante-due`).
-        yield 'une défausse de deux (422.5, sans occupant)' => [
+        yield 'une défausse de deux (423.5, sans occupant)' => [
             [2, 0],
             ['discard', 'discard', null],
         ];

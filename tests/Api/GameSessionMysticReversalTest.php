@@ -49,7 +49,7 @@ final class GameSessionMysticReversalTest extends WebTestCase
         self::assertContains('p1:theirs', $offered, 'rule 751 : la cible se refait sur l’offre courante');
         $state = $this->state($client, $sessionId);
         $theirTrash = array_keys($this->cardsIn($state['players'][1]['trash']));
-        self::assertContains('p1:theirs', $theirTrash, 'rule 428 : la nouvelle cible');
+        self::assertContains('p1:theirs', $theirTrash, 'rule 429 : la nouvelle cible');
         self::assertContains('p1:blast', $theirTrash, 'rule 359.3.d : au Trash de son propriétaire');
         self::assertNotContains('p0:mine', array_keys($this->cardsIn($state['players'][0]['trash'])));
     }

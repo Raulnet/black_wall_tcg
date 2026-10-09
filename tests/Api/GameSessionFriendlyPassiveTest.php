@@ -134,7 +134,7 @@ final class GameSessionFriendlyPassiveTest extends WebTestCase
         self::assertSame(
             $this->printedMight(self::ALLY),
             $ally['might'],
-            '464.2.c : aucune unité de Base ne porte jamais l’attacker designation',
+            '466.2.c : aucune unité de Base ne porte jamais l’attacker designation',
         );
     }
 

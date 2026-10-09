@@ -36,7 +36,7 @@ final class RiftboundDomainIdentityTest extends TestCase
 
         self::assertFalse(
             $this->identity->allows($card, ['fury', 'order']),
-            'Sharing one domain is not enough — 103.1.b.4 requires all of them.',
+            'Sharing one domain is not enough — 103.2.b.4 requires all of them.',
         );
         self::assertTrue($this->identity->allows($card, ['fury', 'chaos']));
     }

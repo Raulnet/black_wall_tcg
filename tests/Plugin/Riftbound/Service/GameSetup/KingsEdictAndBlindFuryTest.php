@@ -49,7 +49,7 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
 
         $step = $this->compiler()->compile(self::KINGS_EDICT)->effect?->steps[0];
         self::assertNotNull($step?->eachSeatDesignates, 'rule 355.10.e : pas une cible');
-        self::assertTrue($step->othersChooseForTheController, 'rule 411.1 : « each OTHER player »');
+        self::assertTrue($step->othersChooseForTheController, 'rule 412.1 : « each OTHER player »');
         self::assertTrue($step->startsWithNextPlayer, 'rule 303.2.a');
     }
 
@@ -69,7 +69,7 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
         $this->action()->resolve($board);
 
         self::assertSame(SuspensionStage::EachSeatChoice, $board->suspendedResolution()?->stage);
-        self::assertSame(1, $board->suspendedResolution()->seatIndex, 'rule 411.1 : le lanceur ne choisit rien');
+        self::assertSame(1, $board->suspendedResolution()->seatIndex, 'rule 412.1 : le lanceur ne choisit rien');
         self::assertSame(
             [RiftboundChoiceActions::actionId(0, 'p1:a'), RiftboundChoiceActions::actionId(0, 'p1:b')],
             array_column($this->action()->pendingChoices($board), 'id'),
@@ -79,7 +79,7 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
         $this->action()->chooseDiscard($board, 1, RiftboundChoiceActions::actionId(0, 'p1:b'));
         $this->action()->resumeResolution($board);
 
-        self::assertTrue($board->player(1)->trash->contains('p1:b'), 'rule 428');
+        self::assertTrue($board->player(1)->trash->contains('p1:b'), 'rule 429');
         self::assertSame('base:1', $board->locationOf('p1:a'));
         self::assertSame('base:0', $board->locationOf('p0:mine'));
     }
@@ -110,7 +110,7 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
         self::assertSame(SuspensionStage::Predict, $board->suspendedResolution()?->stage);
         self::assertSame(0, $board->suspendedResolution()->seatIndex, 'rule 355.5 : le lanceur choisit');
         $ids = array_column($this->action()->pendingChoices($board), 'id');
-        self::assertContains(RiftboundChoiceActions::actionId(0, 'p1:top'), $ids, 'rule 424.1 : le dessus du deck d’en face');
+        self::assertContains(RiftboundChoiceActions::actionId(0, 'p1:top'), $ids, 'rule 425.1 : le dessus du deck d’en face');
         self::assertNotContains(RiftboundChoiceActions::keepActionId(0), $ids, 'rule 355.5 : « Choose one » ne se décline pas');
         self::assertSame([], $this->servedAnswers($board, 0), 'task-172 — aucune réponse sans objet : la clef est ABSENTE');
 
@@ -127,8 +127,8 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
         $this->action()->resumeResolution($board);
 
         $played = $board->player(0)->base->find('p1:top');
-        self::assertNotNull($played, 'rule 419.3 : jouée par le lanceur, à SA Base');
-        self::assertSame(0, $played->controllerIndex(), 'rule 191.1 : qui joue contrôle');
+        self::assertNotNull($played, 'rule 420.3 : jouée par le lanceur, à SA Base');
+        self::assertSame(0, $played->controllerIndex(), 'rule 191.2 : qui joue contrôle');
         self::assertSame(1, $played->ownerIndex(), 'rule 127.1 : la propriété ne change pas');
         self::assertSame(4, $board->player(0)->energy(), 'rule 356.1.b.1 : rien payé pour elle, le sort seul l’a été');
         self::assertNull($board->player(1)->mainDeck->find('p1:top'));
@@ -148,13 +148,13 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
         $board = $this->blindFury(self::BLAST, $board);
 
         self::assertSame(SuspensionStage::Predict, $board->suspendedResolution()?->stage);
-        self::assertContains(RiftboundChoiceActions::actionId(0, 'p1:top'), array_column($this->action()->pendingChoices($board), 'id'), 'rule 419.3 : un sort jouable est offert');
+        self::assertContains(RiftboundChoiceActions::actionId(0, 'p1:top'), array_column($this->action()->pendingChoices($board), 'id'), 'rule 420.3 : un sort jouable est offert');
 
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p1:top'));
 
         self::assertTrue($this->parked($board), 'rule 359.3 : Blind Fury attend le sort');
-        self::assertSame('p1:top', $board->chain()->oldestPending()?->instanceId, 'rule 419.3.b : Pending, au lanceur');
-        self::assertSame(0, $board->chain()->oldestPending()->controllerIndex, 'rule 191.1 : qui joue contrôle');
+        self::assertSame('p1:top', $board->chain()->oldestPending()?->instanceId, 'rule 420.3.b : Pending, au lanceur');
+        self::assertSame(0, $board->chain()->oldestPending()->controllerIndex, 'rule 191.2 : qui joue contrôle');
 
         $targets = array_column($this->action()->pendingTargets($board), null, 'instanceId');
         $this->action()->chooseTarget($board, 0, (string) $targets['p1:unit']['id'], $this->base($board));
@@ -169,7 +169,7 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
         self::assertTrue($this->action()->resumableResolution($board));
         $this->action()->resumeResolution($board);
 
-        self::assertTrue($board->player(1)->trash->contains('p1:unit'), 'rule 428 : le sort a résolu');
+        self::assertTrue($board->player(1)->trash->contains('p1:unit'), 'rule 429 : le sort a résolu');
         self::assertTrue($board->player(1)->trash->contains('p1:top'), 'rule 359.3.d : au Trash de son PROPRIÉTAIRE');
         self::assertTrue($board->chainIsEmpty());
     }
@@ -180,9 +180,9 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
 
         $board = $this->blindFury(self::BLAST);
 
-        self::assertNull($board->suspendedResolution(), 'rule 419.3.c / 355.8 : un sort sans cible n’est pas jouable — rien à choisir');
+        self::assertNull($board->suspendedResolution(), 'rule 420.3.c / 355.8 : un sort sans cible n’est pas jouable — rien à choisir');
         $deck = $board->player(1)->mainDeck->cards();
-        self::assertSame('p1:top', $deck[0]->instanceId, 'rule 416.1.c : sous le deck de son propriétaire');
+        self::assertSame('p1:top', $deck[0]->instanceId, 'rule 417.1.c : sous le deck de son propriétaire');
     }
 
     /** Le siège 0 joue `Blind Fury` sur un adversaire dont le dessus du deck est `$top`. */

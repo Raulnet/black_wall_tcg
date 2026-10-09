@@ -127,7 +127,7 @@ final class GameSessionTemporaryTest extends WebTestCase
         $state = $this->state($client, $sessionId);
         $trash = array_column($state['players'][0]['trash']['cards'] ?? [], 'cardId');
 
-        self::assertContains(self::TEMPORARY, $trash, 'rule 428.1.a.1');
+        self::assertContains(self::TEMPORARY, $trash, 'rule 429.1.a.1');
     }
 
     /**

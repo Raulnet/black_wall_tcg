@@ -115,7 +115,7 @@ final class UnleashedRanksEightyThreeToHundredEightTest extends KernelTestCase
         $this->unitAt($board, 'p0:gem', 0, 0, self::GENTLE_GEMDRAGON);
         $this->unitAt($board, 'p1:played', 1, 0, self::ANOTHER_DRAGON);
         $board->emit(new EmittedEvent(GameEvent::CardPlayed, 1, 'p1:played'));
-        self::assertSame(0, $this->triggered($board, 'p0:gem'), 'rule 411.4 : « you play »');
+        self::assertSame(0, $this->triggered($board, 'p0:gem'), 'rule 412.4 : « you play »');
     }
 
     /**
@@ -186,7 +186,7 @@ final class UnleashedRanksEightyThreeToHundredEightTest extends KernelTestCase
         $this->executor()->execute($board, 0, $mode, [0 => ['p1:t0', 'p1:t1', 'p1:t2']], 0, 'p0:order');
 
         self::assertSame(['p1:t3'], array_map(static fn (CardInstance $c): string => $c->instanceId, $board->player(1)->trash->cards()));
-        self::assertSame($deck + 3, count($board->player(1)->mainDeck->cards()), 'rule 416.1.c : sous le deck du propriétaire');
+        self::assertSame($deck + 3, count($board->player(1)->mainDeck->cards()), 'rule 417.1.c : sous le deck du propriétaire');
     }
 
     /**

@@ -107,7 +107,7 @@ final class UnleashedRemainderBindingsAndCostsTest extends KernelTestCase
         self::assertTrue($this->compiler()->compile(self::FORGOTTEN_SIGNPOST)->isExecutable);
         $activation = $this->compiler()->activations(self::FORGOTTEN_SIGNPOST, 'p0:signpost')[0] ?? null;
         self::assertNotNull($activation);
-        self::assertNotNull($activation->costs->exhaust, 'rule 414.4 : la composante qui désigne');
+        self::assertNotNull($activation->costs->exhaust, 'rule 415.4 : la composante qui désigne');
         self::assertSame(0, $activation->costs->exhaust->requirement->excludes?->ofStep, 'rule 355.16 : le coût exclut la cible');
         self::assertNotNull($activation->effect);
         self::assertSame(StepBinding::PAID_COST, $activation->effect->steps[0]->movesToLocationOfStep);
@@ -145,7 +145,7 @@ final class UnleashedRemainderBindingsAndCostsTest extends KernelTestCase
         $board->clearSuspendedResolution();
 
         $this->executor()->execute($board, 0, $activation->effect, [0 => 'p0:mover'], sourceInstanceId: 'p0:signpost');
-        self::assertSame($board->locationOf('p0:paid'), $board->locationOf('p0:mover'), 'rule 420.1 : là où est l’unité payée');
+        self::assertSame($board->locationOf('p0:paid'), $board->locationOf('p0:mover'), 'rule 421.1 : là où est l’unité payée');
     }
 
     /**
@@ -165,8 +165,8 @@ final class UnleashedRemainderBindingsAndCostsTest extends KernelTestCase
         self::assertNotNull($effect);
         $last = count($effect->steps) - 1;
         $reflexive = $effect->steps[$last]->effect;
-        self::assertInstanceOf(ReflexiveTriggerInstruction::class, $reflexive, 'rule 387.1 : « do this: »');
-        self::assertSame(0, $reflexive->revealedAtStep, 'rule 424.1 : la carte de CE rang');
+        self::assertInstanceOf(ReflexiveTriggerInstruction::class, $reflexive, 'rule 388.1 : « do this: »');
+        self::assertSame(0, $reflexive->revealedAtStep, 'rule 425.1 : la carte de CE rang');
 
         foreach ([[self::PORO, 1], [self::VANILLA, 0]] as [$revealed, $pushed]) {
             $board = $this->board();
@@ -178,12 +178,12 @@ final class UnleashedRemainderBindingsAndCostsTest extends KernelTestCase
 
             $this->executor()->execute($board, 0, $effect, fromStep: $last, sourceInstanceId: 'p0:ivern');
 
-            self::assertCount(1 + $pushed, $board->chain()->items(), 'rule 388.1 / 387.2 : ' . $revealed);
+            self::assertCount(1 + $pushed, $board->chain()->items(), 'rule 389.1 / 388.2 : ' . $revealed);
         }
 
         $branch = $this->compiler()->compileAt(new EffectAddress(self::IVERN, AbilitySection::RulesText, 0, [], 0))->effect;
         self::assertNotNull($branch);
-        self::assertSame(ExecutableEffect::Buff, $branch->steps[0]->effect, 'rule 426.1 : la cible se choisit à la finalisation');
+        self::assertSame(ExecutableEffect::Buff, $branch->steps[0]->effect, 'rule 427.1 : la cible se choisit à la finalisation');
     }
 
     /**

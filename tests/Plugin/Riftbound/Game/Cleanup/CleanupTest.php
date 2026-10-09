@@ -92,7 +92,7 @@ final class CleanupTest extends TestCase
 
         self::assertSame([$unit->instanceId], $report->killed);
         self::assertFalse($game->player(0)->base->contains($unit->instanceId));
-        self::assertTrue($game->player(0)->trash->contains($unit->instanceId), 'rule 428.2');
+        self::assertTrue($game->player(0)->trash->contains($unit->instanceId), 'rule 429.2');
         self::assertSame(ZoneId::Trash, $unit->zone());
         // 124.1 — franchir la frontière Board/Non-Board fait un NOUVEL objet, sans ses dégâts.
         self::assertSame(0, $unit->damage());
@@ -110,7 +110,7 @@ final class CleanupTest extends TestCase
 
         self::assertSame([], $report->killed);
         self::assertTrue($game->player(0)->base->contains($unit->instanceId));
-        self::assertSame(2, $unit->damage(), 'les dégâts restent marqués (417.1.b)');
+        self::assertSame(2, $unit->damage(), 'les dégâts restent marqués (418.1.b)');
     }
 
     /**
@@ -166,8 +166,8 @@ final class CleanupTest extends TestCase
 
         $report = $this->cleanup()->becomesOutstanding($game, CleanupTrigger::BoardChanged);
 
-        self::assertSame([$sentry->instanceId], $report->deathTriggers, 'rule 323.4');
-        self::assertSame([$sentry->instanceId], $report->killed, 'rule 323.5');
+        self::assertSame([$sentry->instanceId], $report->deathTriggers, 'rule 808.1.d.2');
+        self::assertSame([$sentry->instanceId], $report->killed, 'rule 323.4');
 
         // 319.6 — la sortie du Board est un second fait, crié APRÈS le déplacement
         // (`ZoneTransfer` `#quitter-le-board`, task-155) : l'annonce de la mort vient d'abord.
@@ -319,7 +319,7 @@ final class CleanupTest extends TestCase
 
         self::assertSame([$doomed->instanceId], $report->killed, '3a');
         self::assertSame([$scratched->instanceId], $report->healed, '3c');
-        self::assertSame(0, $scratched->damage(), 'rule 418.1');
+        self::assertSame(0, $scratched->damage(), 'rule 419.1');
         self::assertTrue($game->player(0)->trash->contains($doomed->instanceId));
     }
 
@@ -415,7 +415,7 @@ final class CleanupTest extends TestCase
 
         $this->cleanup()->invokeSpecial($game, SpecialCleanup::EndOfTurn);
 
-        self::assertFalse($unit->isStunned(), 'rule 423.1.a.2');
+        self::assertFalse($unit->isStunned(), 'rule 424.1.a.2');
     }
 
     /**
@@ -435,7 +435,7 @@ final class CleanupTest extends TestCase
 
         $this->cleanup()->becomesOutstanding($game, CleanupTrigger::BoardChanged);
 
-        self::assertTrue($unit->isStunned(), 'rule 423.1.a.2 : « end of turn cleanup »');
+        self::assertTrue($unit->isStunned(), 'rule 424.1.a.2 : « end of turn cleanup »');
     }
 
     /**
@@ -453,7 +453,7 @@ final class CleanupTest extends TestCase
 
         $this->cleanup()->invokeSpecial($game, SpecialCleanup::Combat);
 
-        self::assertTrue($unit->isStunned(), 'rule 423.1.a.2 : le 3d de la 466.1 n’est pas celui-là');
+        self::assertTrue($unit->isStunned(), 'rule 424.1.a.2 : le 3d de la 468.1 n’est pas celui-là');
     }
 
     /**
@@ -588,9 +588,9 @@ final class CleanupTest extends TestCase
 
         self::assertContains($gear->instanceId, $report->recalled, 'rule 149.3 : rappelé');
         self::assertTrue($game->player(0)->base->contains($gear->instanceId), 'à la Base de son contrôleur');
-        self::assertSame(ZoneId::Base, $gear->zone(), 'Board → Board : un Recall n’est pas un Kill (454)');
+        self::assertSame(ZoneId::Base, $gear->zone(), 'Board → Board : un Recall n’est pas un Kill (456)');
         self::assertNull($gear->attachedToInstanceId(), 'rule 719.5 : détaché à la sous-étape 3');
-        self::assertTrue($game->player(0)->trash->contains($bearer->instanceId), 'rule 323.5 : le porteur est mort');
+        self::assertTrue($game->player(0)->trash->contains($bearer->instanceId), 'rule 323.4 : le porteur est mort');
         self::assertSame([], $battlefield->units->cards(), 'rule 190.4.c : le lieu est vide pour de bon');
     }
 
@@ -616,7 +616,7 @@ final class CleanupTest extends TestCase
 
         $report = $this->cleanup()->becomesOutstanding($game, CleanupTrigger::BoardChanged);
 
-        self::assertSame([], $report->recalled, 'rule 323.7 : « Unattached » — celui-ci ne l’est pas');
+        self::assertSame([], $report->recalled, 'rule 323.6 : « Unattached » — celui-ci ne l’est pas');
         self::assertTrue($battlefield->units->contains($gear->instanceId), 'rule 719.3 : il suit son porteur');
         self::assertSame($bearer->instanceId, $gear->attachedToInstanceId());
     }
@@ -673,7 +673,7 @@ final class CleanupTest extends TestCase
             static fn (EmittedEvent $event): bool => $event->event === GameEvent::Reveal,
         ));
 
-        self::assertCount(1, $events, 'rule 421.4');
+        self::assertCount(1, $events, 'rule 422.4');
         self::assertSame(1, $events[0]->seatIndex, 'rule 127.1 : « *its OWNER reveals it* »');
         self::assertNull($events[0]->sourceInstanceId);
         self::assertSame([$hidden->instanceId], $events[0]->participantInstanceIds);

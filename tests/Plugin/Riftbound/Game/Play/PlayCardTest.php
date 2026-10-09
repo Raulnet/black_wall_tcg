@@ -128,7 +128,7 @@ final class PlayCardTest extends TestCase
         self::assertSame(ZoneId::Base, $card->zone(), 'rule 359.2.c');
         self::assertTrue($card->isExhausted(), 'rule 359.2.c : elle entre ÉPUISÉE');
         self::assertSame(4, $game->player(0)->base->count(), 'trois runes et l’unité');
-        self::assertSame(0, $game->player(0)->energy(), 'rule 444.1');
+        self::assertSame(0, $game->player(0)->energy(), 'rule 445.1');
     }
 
     /**
@@ -208,7 +208,7 @@ final class PlayCardTest extends TestCase
         ));
 
         self::assertSame(RefusalCode::NotInHand->value, $refusal->refusalCode);
-        self::assertSame('419.1.a', $refusal->rule);
+        self::assertSame('420.1.a', $refusal->rule);
     }
 
     /**
@@ -233,7 +233,7 @@ final class PlayCardTest extends TestCase
         $play = $this->playCard();
         $item = $play->begin($game, 0, 'p0:champ:0', ChainItemKind::Permanent, PlayLocation::base());
 
-        self::assertSame(ZoneId::ChampionZone, $item->origin, 'rule 419.1.a : d’où elle est partie');
+        self::assertSame(ZoneId::ChampionZone, $item->origin, 'rule 420.1.a : d’où elle est partie');
         self::assertSame(0, $game->player(0)->championZone->count(), 'rule 354 : elle a quitté sa zone');
         self::assertNotNull($game->chain()->zone->find('p0:champ:0'), 'rule 328');
 
@@ -276,7 +276,7 @@ final class PlayCardTest extends TestCase
             fromTrash: true,
         );
 
-        self::assertSame(ZoneId::Trash, $item->origin, 'rule 419.1.a : d’où elle est partie');
+        self::assertSame(ZoneId::Trash, $item->origin, 'rule 420.1.a : d’où elle est partie');
         self::assertSame(AlternatePlayCost::Flow, $item->alternateCost, 'rule 829.1.c.1');
         self::assertSame(0, $game->player(0)->trash->count(), 'rule 354 : elle a quitté sa zone');
         self::assertNotNull($game->chain()->zone->find('p0:flow:0'), 'rule 328');
@@ -305,7 +305,7 @@ final class PlayCardTest extends TestCase
         ));
 
         self::assertSame(RefusalCode::NotPlayableFromTrash->value, $refusal->refusalCode);
-        self::assertSame('419.1.a', $refusal->rule);
+        self::assertSame('420.1.a', $refusal->rule);
         self::assertSame(1, $game->player(0)->trash->count(), 'et elle n’a pas bougé');
     }
 
@@ -391,7 +391,7 @@ final class PlayCardTest extends TestCase
 
         $withdrawn = $play->withdraw($game, 0, 'p0:flow:0');
 
-        self::assertSame(ZoneId::Trash, $withdrawn->origin, 'rule 419.1.a : d’où elle venait');
+        self::assertSame(ZoneId::Trash, $withdrawn->origin, 'rule 420.1.a : d’où elle venait');
         self::assertNotNull($game->player(0)->trash->find('p0:flow:0'));
         self::assertSame(ZoneId::Trash, $withdrawn->card->zone());
         self::assertSame(0, $game->player(0)->hand->count(), 'et surtout PAS dans la main');
@@ -622,7 +622,7 @@ final class PlayCardTest extends TestCase
 
         self::assertSame(RefusalCode::CostNotPayable->value, $refusal->refusalCode);
         self::assertSame('358.2', $refusal->rule);
-        self::assertSame(2, $game->player(0)->energy(), 'rule 444.1 : le pool n’a pas été entamé');
+        self::assertSame(2, $game->player(0)->energy(), 'rule 445.1 : le pool n’a pas été entamé');
         self::assertCount(2, array_filter(
             $game->player(0)->base->cards(),
             static fn (CardInstance $card): bool => $card->isExhausted(),
@@ -684,13 +684,13 @@ final class PlayCardTest extends TestCase
         $play->begin($game, 0, 'p0:spell:0', ChainItemKind::Spell, PlayLocation::base());
 
         $atPlay = $game->drainEvents();
-        self::assertSame([], $atPlay, 'rule 419.4.a : rien n’est encore « joué »');
+        self::assertSame([], $atPlay, 'rule 420.4.a : rien n’est encore « joué »');
 
         $game->topChainItem()?->finalize();
         $play->resolveTopItem($game, null);
 
         $events = $game->drainEvents();
-        self::assertCount(1, $events, 'rule 419.4.a : « completed by the resolution »');
+        self::assertCount(1, $events, 'rule 420.4.a : « completed by the resolution »');
         self::assertSame(GameEvent::CardPlayed, $events[0]->event);
         self::assertSame('p0:spell:0', $events[0]->sourceInstanceId);
     }
@@ -744,7 +744,7 @@ final class PlayCardTest extends TestCase
 
         // 420.1.a — une capacité n'a aucune origine parce qu'aucune carte n'a quitté de zone
         // (`ChainItem` `#origin`) : `null` est une information, pas une absence.
-        self::assertNull($item->origin, 'rule 400 : la source ne bouge pas, donc elle ne vient de nulle part');
+        self::assertNull($item->origin, 'rule 401 : la source ne bouge pas, donc elle ne vient de nulle part');
 
         $card = $this->playCard()->resolveTopItem($game, null);
 
@@ -785,16 +785,16 @@ final class PlayCardTest extends TestCase
         self::assertNull($play->resolveTopItem($game, $effect), 'la résolution ne va pas au bout');
 
         $suspended = $game->suspendedResolution();
-        self::assertNotNull($suspended, 'rule 422.1.a : le plateau porte la question');
+        self::assertNotNull($suspended, 'rule 423.1.a : le plateau porte la question');
         self::assertSame('p0:spell:0', $suspended->instanceId);
         self::assertSame(1, $suspended->stepIndex, 'le rang de l’instruction qui demande');
-        self::assertSame(1, $suspended->remaining, 'rule 422.5 : « Discard 1 »');
+        self::assertSame(1, $suspended->remaining, 'rule 423.5 : « Discard 1 »');
         self::assertFalse($game->chainIsEmpty(), 'rule 336 : l’item est toujours là, l’état reste Closed');
         self::assertSame(3, $game->player(0)->hand->count(), '2 en main + la pioche du rang 0');
 
         $play->discard($game, 0, 'p0:unit:0');
 
-        self::assertSame(1, $game->player(0)->trash->count(), 'rule 422.1 : elle est au Trash');
+        self::assertSame(1, $game->player(0)->trash->count(), 'rule 423.1 : elle est au Trash');
         self::assertTrue($game->suspendedResolution()?->isAnswered(), 'plus rien à désigner');
 
         $play->resumeResolution($game, $effect);
@@ -823,7 +823,7 @@ final class PlayCardTest extends TestCase
             new EffectStep(ExecutableEffect::Draw, 1),
         ]));
 
-        self::assertNull($game->suspendedResolution(), 'rule 422.4 : rien à demander');
+        self::assertNull($game->suspendedResolution(), 'rule 423.4 : rien à demander');
         self::assertTrue($game->chainIsEmpty(), 'la résolution est allée jusqu’au bout');
         self::assertSame(1, $game->player(0)->hand->count(), 'la pioche du rang suivant a eu lieu');
     }
@@ -844,7 +844,7 @@ final class PlayCardTest extends TestCase
             new EffectStep(ExecutableEffect::Discard, 2),
         ]));
 
-        self::assertSame(1, $game->suspendedResolution()?->remaining, 'rule 422.4 : autant que possible');
+        self::assertSame(1, $game->suspendedResolution()?->remaining, 'rule 423.4 : autant que possible');
     }
 
     /**
@@ -863,7 +863,7 @@ final class PlayCardTest extends TestCase
 
         $refusal = $this->refusalOf(fn () => $this->playCard()->discard($game, 1, 'p0:unit:0'));
 
-        self::assertSame('422.1.a', $refusal->rule);
+        self::assertSame('423.1.a', $refusal->rule);
         self::assertSame(RefusalCode::NotYourSeat->value, $refusal->refusalCode);
     }
 
@@ -874,7 +874,7 @@ final class PlayCardTest extends TestCase
 
         $refusal = $this->refusalOf(fn () => $this->playCard()->discard($game, 0, 'p0:unit:0'));
 
-        self::assertSame('422.1.a', $refusal->rule);
+        self::assertSame('423.1.a', $refusal->rule);
         self::assertSame(RefusalCode::NobodyIsAwaited->value, $refusal->refusalCode);
     }
 
@@ -910,9 +910,9 @@ final class PlayCardTest extends TestCase
         self::assertNull($play->resolveTopItem($game, $effect), 'la résolution ne va pas au bout');
 
         $suspended = $game->suspendedResolution();
-        self::assertNotNull($suspended, 'rule 436.1 : le plateau porte la question');
+        self::assertNotNull($suspended, 'rule 437.1 : le plateau porte la question');
         self::assertSame(0, $suspended->stepIndex);
-        self::assertSame(2, $suspended->remaining, 'rule 436.3.a : « Predict 2 »');
+        self::assertSame(2, $suspended->remaining, 'rule 437.3.a : « Predict 2 »');
         self::assertSame(
             SuspensionStage::Predict,
             $suspended->stage,
@@ -922,18 +922,18 @@ final class PlayCardTest extends TestCase
         // Le dessus est la DERNIÈRE carte de la zone (`Draw::fromMainDeck()`).
         $play->recyclePredicted($game, 0, 'p0:deck:3');
 
-        self::assertSame(4, $game->player(0)->mainDeck->count(), 'rule 416 : elle reste dans le deck');
+        self::assertSame(4, $game->player(0)->mainDeck->count(), 'rule 417 : elle reste dans le deck');
         self::assertSame(
             'p0:deck:3',
             $game->player(0)->mainDeck->cards()[0]->instanceId,
-            'rule 416.1 : au FOND, donc le dessus s’est refermé',
+            'rule 417.1 : au FOND, donc le dessus s’est refermé',
         );
-        self::assertSame(1, $game->suspendedResolution()?->remaining, 'rule 422.5, lue pour la 436');
+        self::assertSame(1, $game->suspendedResolution()?->remaining, 'rule 423.5, lue pour la 437');
 
         // 437.1.a — « *any number of them* » : le reste est gardé, et la question se referme.
         $play->keepPredicted($game, 0);
 
-        self::assertTrue($game->suspendedResolution()?->isAnswered(), 'rule 436.1.a');
+        self::assertTrue($game->suspendedResolution()?->isAnswered(), 'rule 437.1.a');
 
         $play->resumeResolution($game, $effect);
 
@@ -985,7 +985,7 @@ final class PlayCardTest extends TestCase
 
         $suspended = $game->suspendedResolution();
         self::assertNotNull($suspended);
-        self::assertSame(SuspensionStage::Predict, $suspended->stage, 'rule 436.1 : LAQUELLE ?');
+        self::assertSame(SuspensionStage::Predict, $suspended->stage, 'rule 437.1 : LAQUELLE ?');
         self::assertSame(0, $suspended->stepIndex, 'le MÊME rang : rien n’a été exécuté');
         self::assertSame(1, $suspended->remaining, 'une carte, une fois');
 
@@ -993,7 +993,7 @@ final class PlayCardTest extends TestCase
         $taken = $play->takeRevealed($game, 0, 'p0:deck:3');
 
         self::assertSame('p0:deck:3', $taken->instanceId);
-        self::assertSame(1, $game->player(0)->hand->count(), 'rule 413.1 : elle est en MAIN');
+        self::assertSame(1, $game->player(0)->hand->count(), 'rule 414.1 : elle est en MAIN');
         self::assertTrue($game->suspendedResolution()?->isAnswered());
 
         $play->resumeResolution($game, $effect, [1 => $taken->instanceId]);
@@ -1053,7 +1053,7 @@ final class PlayCardTest extends TestCase
         self::assertSame(
             ZoneId::Trash,
             $game->findCard('p1:gear:0')?->zone(),
-            'rule 428.1.a.1 : le gear désigné est mort',
+            'rule 429.1.a.1 : le gear désigné est mort',
         );
         self::assertSame(1, $game->player(0)->hand->count(), 'rule 383.3.a.3 : le `then` a suivi');
         self::assertTrue($game->suspendedResolution()?->isAnswered());
@@ -1094,8 +1094,8 @@ final class PlayCardTest extends TestCase
 
         $play->acceptResolutionCost($game, 0, $effect, [], $cost);
 
-        self::assertSame([], array_filter($game->player(0)->powerPool()), 'rule 444.1 : le Power est parti');
-        self::assertTrue($source->isExhausted(), 'rule 414.4 : la source a payé avec elle-même');
+        self::assertSame([], array_filter($game->player(0)->powerPool()), 'rule 445.1 : le Power est parti');
+        self::assertTrue($source->isExhausted(), 'rule 415.4 : la source a payé avec elle-même');
         self::assertSame(1, $game->player(0)->hand->count(), 'rule 383.3.a.3 : le `then` a suivi');
     }
 
@@ -1155,7 +1155,7 @@ final class PlayCardTest extends TestCase
         $play->resolveTopItem($enough, $effect, []);
         $play->acceptResolutionCost($enough, 0, $effect, [], $cost);
 
-        self::assertSame(0, array_sum($enough->player(0)->powerPool()), 'rule 444.1 : les quatre sont partis');
+        self::assertSame(0, array_sum($enough->player(0)->powerPool()), 'rule 445.1 : les quatre sont partis');
         self::assertSame(1, $enough->player(0)->hand->count(), 'rule 383.3.a.3 : le `then` a suivi');
     }
 
@@ -1211,11 +1211,11 @@ final class PlayCardTest extends TestCase
         $play->resolveTopItem($game, $effect, [0 => 'p0:unit:0']);
         $play->acceptResolutionCost($game, 0, $effect, [0 => 'p0:unit:0'], $cost);
 
-        self::assertSame(0, $game->player(0)->energy(), 'rule 444.1 : l’Energy est partie');
+        self::assertSame(0, $game->player(0)->energy(), 'rule 445.1 : l’Energy est partie');
         self::assertSame(
             ZoneId::Hand,
             $game->findCard('p0:unit:0')?->zone(),
-            'rule 454 : l’unité désignée est rentrée en main',
+            'rule 456 : l’unité désignée est rentrée en main',
         );
         // Le `then` a tiré une carte, et l'unité retournée en est une seconde.
         self::assertSame(2, $game->player(0)->hand->count(), 'rule 383.3.a.3 : le `then` a suivi');
@@ -1304,7 +1304,7 @@ final class PlayCardTest extends TestCase
         $play->resumeResolution($game, $effect);
 
         self::assertSame(0, $game->player(0)->hand->count(), 'rien n’a été pioché');
-        self::assertSame(5, $game->player(0)->mainDeck->count(), 'rule 416.1 : tout reste au deck');
+        self::assertSame(5, $game->player(0)->mainDeck->count(), 'rule 417.1 : tout reste au deck');
         self::assertSame(
             'p0:deck:0',
             $game->player(0)->mainDeck->cards()[3]->instanceId,
@@ -1326,11 +1326,11 @@ final class PlayCardTest extends TestCase
         $play->resolveTopItem($game, new CompiledEffect([new EffectStep(ExecutableEffect::Predict, 1)]));
 
         $refusal = $this->refusalOf(fn () => $play->recyclePredicted($game, 1, 'p0:deck:1'));
-        self::assertSame('436.1', $refusal->rule);
+        self::assertSame('437.1', $refusal->rule);
         self::assertSame(RefusalCode::NotYourSeat->value, $refusal->refusalCode);
 
         $refusal = $this->refusalOf(fn () => $play->keepPredicted($game, 1));
-        self::assertSame('436.1', $refusal->rule);
+        self::assertSame('437.1', $refusal->rule);
     }
 
     /**
@@ -1366,7 +1366,7 @@ final class PlayCardTest extends TestCase
 
         $suspended = $game->suspendedResolution();
         self::assertNotNull($suspended);
-        self::assertSame(SuspensionStage::Location, $suspended->stage, 'rule 449.1 : OÙ ?');
+        self::assertSame(SuspensionStage::Location, $suspended->stage, 'rule 451.1 : OÙ ?');
         self::assertSame(0, $suspended->stepIndex, 'le MÊME rang : rien n’a bougé');
         self::assertNotNull(
             $game->battlefieldAt(0)->units->find('p1:garrison:0'),
@@ -1382,7 +1382,7 @@ final class PlayCardTest extends TestCase
 
         $play->moveToLocation($game, 0, $effect, [0 => 'p1:garrison:0'], PlayLocation::battlefield(1));
 
-        self::assertNotNull($game->battlefieldAt(1)->units->find('p1:garrison:0'), '446.1 — elle a bougé');
+        self::assertNotNull($game->battlefieldAt(1)->units->find('p1:garrison:0'), '448.1 — elle a bougé');
         self::assertSame(0, $game->battlefieldAt(0)->units->count());
     }
 
@@ -1485,7 +1485,7 @@ final class PlayCardTest extends TestCase
 
         self::assertNotNull(
             $game->battlefieldAt(1)->units->find('p0:pup:0'),
-            '464.2.c — elle arrive là où l’on défend',
+            '466.2.c — elle arrive là où l’on défend',
         );
         self::assertTrue($game->suspendedResolution()?->isAnswered(), 'aucune case n’a été demandée');
     }
@@ -1561,7 +1561,7 @@ final class PlayCardTest extends TestCase
 
         $suspended = $game->suspendedResolution();
         self::assertNotNull($suspended);
-        self::assertSame(SuspensionStage::Predict, $suspended->stage, 'rule 436.1 : LAQUELLE ?');
+        self::assertSame(SuspensionStage::Predict, $suspended->stage, 'rule 437.1 : LAQUELLE ?');
         self::assertSame(0, $suspended->stepIndex, 'le MÊME rang : rien n’a été exécuté');
         self::assertSame(1, $suspended->remaining, 'rule 355.13 : une carte, une fois');
 
@@ -1575,19 +1575,19 @@ final class PlayCardTest extends TestCase
                     static fn (EmittedEvent $event): bool => $event->event === GameEvent::Reveal,
                 )),
             ),
-            'rule 424.1 : les DEUX cartes du lot, le dessus d’abord',
+            'rule 425.1 : les DEUX cartes du lot, le dessus d’abord',
         );
 
         $item = $game->topChainItem();
         self::assertNotNull($item);
         self::assertFalse($play->takeFromPool($game, 0, $item, $effect, [], 'p0:deck:3'));
 
-        self::assertTrue($game->player(0)->base->contains('p0:deck:3'), 'rule 419.3 : elle est JOUÉE');
+        self::assertTrue($game->player(0)->base->contains('p0:deck:3'), 'rule 420.3 : elle est JOUÉE');
         self::assertSame(3, $game->player(0)->mainDeck->count(), 'une carte est sortie du deck');
         self::assertSame(
             'p0:deck:2',
             $game->player(0)->mainDeck->cards()[0]->instanceId,
-            'rule 416 : « le reste » est au FOND, et c’est UNE carte et non deux',
+            'rule 417 : « le reste » est au FOND, et c’est UNE carte et non deux',
         );
     }
 
@@ -1632,13 +1632,13 @@ final class PlayCardTest extends TestCase
         self::assertTrue($play->takeFromPool($game, 0, $item, $effect, [], 'p0:deck:2'), 'la question passe à l’autre siège');
         self::assertSame(1, $game->suspendedResolution()->seatIndex, 'le même rang, l’autre siège, SON deck');
         self::assertSame('p0:deck:2', $game->player(0)->mainDeck->cards()[3]->instanceId, 'la carte gardée reste au dessus');
-        self::assertSame('p0:deck:3', $game->player(0)->mainDeck->cards()[0]->instanceId, '416 — le reste au fond');
+        self::assertSame('p0:deck:3', $game->player(0)->mainDeck->cards()[0]->instanceId, '417 — le reste au fond');
 
         self::assertFalse($play->takeFromPool($game, 1, $item, $effect, [], 'p1:deck:3'));
         $play->resumeResolution($game, $effect);
 
-        self::assertTrue($game->player(0)->base->contains('p0:deck:2'), '419.3 — le siège 0 a joué SA carte');
-        self::assertTrue($game->player(1)->base->contains('p1:deck:3'), '419.3 — le siège 1 a joué SA carte');
+        self::assertTrue($game->player(0)->base->contains('p0:deck:2'), '420.3 — le siège 0 a joué SA carte');
+        self::assertTrue($game->player(1)->base->contains('p1:deck:3'), '420.3 — le siège 1 a joué SA carte');
         self::assertSame(0, $game->player(0)->powerAvailable('fury'), '356.1.b.1 — l’Energy est ignorée, le Power est payé');
         self::assertSame(0, $game->player(1)->powerAvailable('fury'));
         self::assertSame(
@@ -1677,7 +1677,7 @@ final class PlayCardTest extends TestCase
                 $game->player(0)->mainDeck->cards()[0]->instanceId,
                 $game->player(0)->mainDeck->cards()[1]->instanceId,
             ],
-            'rule 416 : LES DEUX sont au fond',
+            'rule 417 : LES DEUX sont au fond',
         );
         self::assertTrue($game->suspendedResolution()?->isAnswered(), 'la question est refermée');
     }
@@ -1700,8 +1700,8 @@ final class PlayCardTest extends TestCase
         self::assertNotNull($item);
         $play->takeFromPool($game, 0, $item, $effect, [], 'p0:deck:3');
 
-        self::assertTrue($game->player(0)->base->contains('p0:deck:3'), 'rule 419.3 : celle-là est jouée');
-        self::assertTrue($game->player(0)->hand->contains('p0:deck:2'), 'rule 413.1 : l’autre est PIOCHÉE');
+        self::assertTrue($game->player(0)->base->contains('p0:deck:3'), 'rule 420.3 : celle-là est jouée');
+        self::assertTrue($game->player(0)->hand->contains('p0:deck:2'), 'rule 414.1 : l’autre est PIOCHÉE');
         self::assertSame(2, $game->player(0)->mainDeck->count());
     }
 
@@ -1741,7 +1741,7 @@ final class PlayCardTest extends TestCase
                 $game->player(0)->mainDeck->cards()[0]->instanceId,
                 $game->player(0)->mainDeck->cards()[1]->instanceId,
             ],
-            'rule 416 : les DEUX autres cartes du lot, et pas une quatrième',
+            'rule 417 : les DEUX autres cartes du lot, et pas une quatrième',
         );
     }
 
@@ -1849,7 +1849,7 @@ final class PlayCardTest extends TestCase
                 $game->player(0)->mainDeck->cards()[0]->instanceId,
                 $game->player(0)->mainDeck->cards()[1]->instanceId,
             ],
-            'rule 416 : le lot ENTIER est recyclé quand même',
+            'rule 417 : le lot ENTIER est recyclé quand même',
         );
     }
 
@@ -1949,7 +1949,7 @@ final class PlayCardTest extends TestCase
 
         $this->playCard()->resolveTopItem($game, $effect, [0 => 'p0:dead:0']);
 
-        self::assertSame(0, $game->player(0)->trash->count(), '419.1.a — elle a quitté le Trash');
+        self::assertSame(0, $game->player(0)->trash->count(), '420.1.a — elle a quitté le Trash');
         self::assertNull($game->suspendedResolution(), 'une seule case : rien à demander');
 
         $entered = $game->player(0)->base->find('p0:dead:0');
@@ -1981,7 +1981,7 @@ final class PlayCardTest extends TestCase
         $this->playCard()->resolveTopItem($game, $effect, [0 => 'p0:dead:0']);
 
         self::assertSame(1, $game->player(0)->trash->count(), '358.2 — rien n’a bougé');
-        self::assertSame(1, $game->player(0)->hand->count(), '419.3.c — « *resolution continues* »');
+        self::assertSame(1, $game->player(0)->hand->count(), '420.3.c — « *resolution continues* »');
     }
 
     /**
@@ -2007,7 +2007,7 @@ final class PlayCardTest extends TestCase
         $play->resolveTopItem($game, $effect, [0 => 'p0:dead:0']);
 
         $suspended = $game->suspendedResolution();
-        self::assertNotNull($suspended, '449.1 — le plateau porte la question');
+        self::assertNotNull($suspended, '451.1 — le plateau porte la question');
         self::assertTrue($suspended->stage->asksForALocation());
         self::assertSame(1, $game->player(0)->trash->count(), 'rien n’est joué tant qu’on demande');
 
@@ -2042,7 +2042,7 @@ final class PlayCardTest extends TestCase
         $this->playCard()->resolveTopItem($game, $effect, []);
 
         self::assertNull($game->suspendedResolution(), '359.3.f.1 — aucune question');
-        self::assertSame(2, $game->battlefieldAt(0)->units->count(), '439.2.c — la garnison plus le token');
+        self::assertSame(2, $game->battlefieldAt(0)->units->count(), '440.2.c — la garnison plus le token');
         self::assertSame(3, $game->player(0)->base->count(), 'les trois runes seules : rien à la Base');
     }
 
@@ -2117,7 +2117,7 @@ final class PlayCardTest extends TestCase
         $play->resolveTopItem($game, $effect, []);
 
         $suspended = $game->suspendedResolution();
-        self::assertNotNull($suspended, '439.2.b.1 — le plateau porte la question');
+        self::assertNotNull($suspended, '440.2.b.1 — le plateau porte la question');
         self::assertTrue($suspended->stage->asksForALocation());
         self::assertSame(0, $suspended->stepIndex, 'le rang du PREMIER token');
 
@@ -2169,7 +2169,7 @@ final class PlayCardTest extends TestCase
 
         $this->playCard()->resolveTopItem($game, $effect, []);
 
-        self::assertSame(1, $game->player(0)->hand->count(), '419.3.c — la résolution continue');
+        self::assertSame(1, $game->player(0)->hand->count(), '420.3.c — la résolution continue');
         self::assertTrue($game->chainIsEmpty(), '340.1 — et elle va jusqu’au bout');
     }
 
@@ -2202,13 +2202,13 @@ final class PlayCardTest extends TestCase
 
         $this->playCard()->resolveTopItem($game, $effect, [0 => 'p1:unit:0']);
 
-        self::assertSame(0, $game->player(1)->banishment->count(), '419.1.a — elle a quitté le Bannissement');
-        self::assertSame(0, $game->player(1)->trash->count(), '427.2.a — un Banish n’est pas un Kill');
-        self::assertNull($game->suspendedResolution(), '446.1 — une seule case, donc aucune question');
+        self::assertSame(0, $game->player(1)->banishment->count(), '420.1.a — elle a quitté le Bannissement');
+        self::assertSame(0, $game->player(1)->trash->count(), '428.2.a — un Banish n’est pas un Kill');
+        self::assertNull($game->suspendedResolution(), '448.1 — une seule case, donc aucune question');
 
         $entered = $game->battlefieldAt(0)->units->find('p1:unit:0');
-        self::assertNotNull($entered, '446.1 — « *to the same location* »');
-        self::assertSame(1, $entered->controllerIndex(), '411.1 / 359.2 — son PROPRIÉTAIRE l’a jouée');
+        self::assertNotNull($entered, '448.1 — « *to the same location* »');
+        self::assertSame(1, $entered->controllerIndex(), '412.1 / 359.2 — son PROPRIÉTAIRE l’a jouée');
         self::assertTrue($entered->isExhausted(), '359.2.c');
         self::assertSame(0, $game->player(0)->energy(), '356.1.b.1 — « *ignoring its cost* »');
     }
@@ -2236,10 +2236,10 @@ final class PlayCardTest extends TestCase
 
         $left = $this->playCard()->resolveTopItem($game, $effect, []);
 
-        self::assertNull($left, '427.2 — la carte était déjà partie quand la 359.3.d est arrivée');
+        self::assertNull($left, '428.2 — la carte était déjà partie quand la 359.3.d est arrivée');
         self::assertTrue($game->chainIsEmpty(), '340.1 — la résolution est allée jusqu’au bout');
-        self::assertSame(1, $game->player(0)->banishment->count(), '427.1 — depuis la Chain');
-        self::assertSame(0, $game->player(0)->trash->count(), '427.2.b — et jamais au Trash');
+        self::assertSame(1, $game->player(0)->banishment->count(), '428.1 — depuis la Chain');
+        self::assertSame(0, $game->player(0)->trash->count(), '428.2.b — et jamais au Trash');
     }
 
     /** 428 + 420.3 — le pas qui rejoue la carte que le rang 0 vient de bannir (412.1, 448.1). */
@@ -2455,7 +2455,7 @@ final class PlayCardTest extends TestCase
 
         $withdrawn = $play->withdraw($game, 0, 'p0:unit:0');
 
-        self::assertSame(ZoneId::Hand, $withdrawn->origin, 'rule 419.1.a : d’où elle venait');
+        self::assertSame(ZoneId::Hand, $withdrawn->origin, 'rule 420.1.a : d’où elle venait');
         self::assertSame([], $withdrawn->undone, 'rien n’était posé au-dessus');
         self::assertNotNull($game->player(0)->hand->find('p0:unit:0'), 'rule 358.5 : elle est rentrée');
         self::assertSame(ZoneId::Hand, $withdrawn->card->zone());
@@ -2714,10 +2714,10 @@ final class PlayCardTest extends TestCase
         self::assertSame(ChainItemKind::Ability, $item->kind);
         self::assertSame(1, $item->sourceAbilityIndex, 'rule 377.1 : laquelle des capacités');
         self::assertNull($item->origin, 'rule 377.3.a.1 : aucune zone quittée');
-        self::assertTrue($item->isPending(), 'rule 401.1');
+        self::assertTrue($item->isPending(), 'rule 402.1');
         self::assertSame($before, $game->player(0)->base->count(), 'la source n’a pas bougé');
         self::assertNotNull($game->player(0)->base->find('p0:src:0'));
-        self::assertNull($game->chain()->zone->find('p0:src:0'), 'rule 401.1 : aucun carton sur la Chain');
+        self::assertNull($game->chain()->zone->find('p0:src:0'), 'rule 402.1 : aucun carton sur la Chain');
         self::assertSame(TurnState::NeutralClosed, $game->turnState(), 'rule 377.3.a.1');
     }
 
@@ -2764,7 +2764,7 @@ final class PlayCardTest extends TestCase
 
         $item = $this->playCard()->activate($game, 0, 'p0:src:0', 0, null, ActivationRestriction::NotEmpowered);
 
-        self::assertTrue($item->isPending(), 'rule 401.1 : la condition est vraie, l’item est posé');
+        self::assertTrue($item->isPending(), 'rule 402.1 : la condition est vraie, l’item est posé');
     }
 
     /**
@@ -2780,7 +2780,7 @@ final class PlayCardTest extends TestCase
         $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
 
         $activated = $this->playCard()->activate($game, 0, 'p0:src:0', 0);
-        self::assertTrue($activated->awaitsItsController(), 'rule 401.1 : il la déclare, il la paie');
+        self::assertTrue($activated->awaitsItsController(), 'rule 402.1 : il la déclare, il la paie');
 
         $triggered = new ChainItem('p0:src:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0);
         self::assertFalse($triggered->awaitsItsController(), 'rule 383.3 : le moteur la finalise');
@@ -2857,7 +2857,7 @@ final class PlayCardTest extends TestCase
         $item = $this->playCard()->activate($game, 1, 'p1:src:0', 0, ActivationPermission::Reaction);
 
         self::assertSame('p1:src:0', $item->instanceId);
-        self::assertSame(0, $item->sourceAbilityIndex, 'rule 401.1 : l’item désigne la capacité');
+        self::assertSame(0, $item->sourceAbilityIndex, 'rule 402.1 : l’item désigne la capacité');
     }
 
     /**
@@ -2935,9 +2935,9 @@ final class PlayCardTest extends TestCase
         $play->activate($game, 0, 'p0:src:0', 0);
         $resolved = $play->complete($game, 0, new CardCost(0, 0));
 
-        self::assertNull($resolved, 'rule 406.2 : elle devient Finalized, elle ne résout pas');
-        self::assertFalse($game->chainIsEmpty(), 'rule 406.4 : l’item attend la fenêtre');
-        self::assertNull($game->chain()->oldestPending(), 'rule 406.1 : plus rien de Pending');
+        self::assertNull($resolved, 'rule 407.2 : elle devient Finalized, elle ne résout pas');
+        self::assertFalse($game->chainIsEmpty(), 'rule 407.4 : l’item attend la fenêtre');
+        self::assertNull($game->chain()->oldestPending(), 'rule 407.1 : plus rien de Pending');
         self::assertSame(0, $game->priorityIndex(), 'rule 337.4 : le contrôleur du prochain item');
     }
 
@@ -3005,9 +3005,9 @@ final class PlayCardTest extends TestCase
         $play->activate($game, 0, 'p0:src:0', 0);
         $play->complete($game, 0, new CardCost(0, 0), nonStandardCosts: [ActivationCost::Exhaust]);
 
-        self::assertTrue($source->isExhausted(), 'rule 414.5 : « *Exhaust me* »');
+        self::assertTrue($source->isExhausted(), 'rule 415.5 : « *Exhaust me* »');
         self::assertNotNull($game->player(0)->base->find('p0:src:0'), 'elle reste sur le Board');
-        self::assertNull($game->chain()->oldestPending(), 'rule 406.2 : l’item est finalisé');
+        self::assertNull($game->chain()->oldestPending(), 'rule 407.2 : l’item est finalisé');
     }
 
     /**
@@ -3030,10 +3030,10 @@ final class PlayCardTest extends TestCase
 
         try {
             $play->complete($game, 0, new CardCost(0, 0), nonStandardCosts: [ActivationCost::Exhaust]);
-            self::fail('rule 414.4 : le coût ne peut pas être complété');
+            self::fail('rule 415.4 : le coût ne peut pas être complété');
         } catch (TurnRuleViolationException $refusal) {
             self::assertSame(RefusalCode::CostNotPayable->value, $refusal->refusalCode);
-            self::assertSame('414.4', $refusal->rule);
+            self::assertSame('415.4', $refusal->rule);
         }
 
         self::assertNotNull($game->chain()->oldestPending(), 'rien n’a été finalisé');
@@ -3062,9 +3062,9 @@ final class PlayCardTest extends TestCase
             nonStandardCosts: [ActivationCost::Exhaust, ActivationCost::Kill],
         );
 
-        self::assertNull($game->player(0)->base->find('p0:src:0'), 'rule 428.2 : elle a quitté la Base');
-        self::assertNotNull($game->player(0)->trash->find('p0:src:0'), 'rule 428.2 : au Trash de son propriétaire');
-        self::assertNull($game->chain()->oldestPending(), 'rule 406.2 : la capacité est finalisée quand même');
+        self::assertNull($game->player(0)->base->find('p0:src:0'), 'rule 429.2 : elle a quitté la Base');
+        self::assertNotNull($game->player(0)->trash->find('p0:src:0'), 'rule 429.2 : au Trash de son propriétaire');
+        self::assertNull($game->chain()->oldestPending(), 'rule 407.2 : la capacité est finalisée quand même');
     }
 
     /**
@@ -3169,7 +3169,7 @@ final class PlayCardTest extends TestCase
 
         self::assertNotNull($accelerated);
         self::assertSame(ZoneId::Base, $accelerated->zone(), 'rule 355.2.a : à sa Base');
-        self::assertFalse($accelerated->isExhausted(), 'rule 805.1.a : elle entre PRÊTE');
+        self::assertFalse($accelerated->isExhausted(), 'rule 805.1.b : elle entre PRÊTE');
         self::assertSame(1, $game->player(0)->energy(), 'rule 357.1 : 2 des 3 Energy sont parties');
 
         $play->begin($game, 0, 'p0:unit:1', ChainItemKind::Permanent, PlayLocation::base());
@@ -3218,7 +3218,7 @@ final class PlayCardTest extends TestCase
 
         self::assertSame(RefusalCode::CostNotPayable->value, $refusal->refusalCode);
         self::assertSame('358.2', $refusal->rule);
-        self::assertSame(1, $game->player(0)->energy(), 'rule 444.1 : le pool n’a pas été entamé');
+        self::assertSame(1, $game->player(0)->energy(), 'rule 445.1 : le pool n’a pas été entamé');
         self::assertSame(1, $game->player(0)->powerAvailable('fury'), 'et le Power non plus');
     }
 
@@ -3249,7 +3249,7 @@ final class PlayCardTest extends TestCase
         ));
 
         self::assertSame(RefusalCode::AdditionalCostNotOffered->value, $refusal->refusalCode);
-        self::assertSame('805.1.a', $refusal->rule);
+        self::assertSame('805.1.b', $refusal->rule);
         self::assertNotNull(
             $game->player(0)->hand->find('p0:unit:0'),
             'rule 354 : la carte n’a même pas quitté sa zone',
@@ -3322,7 +3322,7 @@ final class PlayCardTest extends TestCase
 
         self::assertSame(RefusalCode::CostNotPayable->value, $refusal->refusalCode);
         self::assertSame('358.2', $refusal->rule);
-        self::assertSame(1, $game->player(0)->energy(), 'rule 444.1 : le pool n’a pas été entamé');
+        self::assertSame(1, $game->player(0)->energy(), 'rule 445.1 : le pool n’a pas été entamé');
     }
 
     private function boardWithAGarrison(): Boardgame

@@ -92,7 +92,7 @@ final class VoidHatchlingLookBeforeRevealTest extends KernelTestCase
         $this->action()->resumeResolution($board);
 
         self::assertNull($board->player(0)->hand->find('p0:gear'), 'le gear recyclé n’a pas été révélé');
-        self::assertSame(['p0:gear', 'p0:unit'], $this->bottom($board->player(0)->mainDeck, 2), 'rule 416 : l’unité révélée, recyclée');
+        self::assertSame(['p0:gear', 'p0:unit'], $this->bottom($board->player(0)->mainDeck, 2), 'rule 417 : l’unité révélée, recyclée');
         self::assertTrue($board->chainIsEmpty());
     }
 
@@ -105,7 +105,7 @@ final class VoidHatchlingLookBeforeRevealTest extends KernelTestCase
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::keepActionId(0));
         $this->action()->resumeResolution($board);
 
-        self::assertNotNull($board->player(0)->hand->find('p0:gear'), 'rule 413 : le gear gardé est révélé puis pioché');
+        self::assertNotNull($board->player(0)->hand->find('p0:gear'), 'rule 414 : le gear gardé est révélé puis pioché');
     }
 
     /** ⚖️ n°1 en A — deux Hatchlings, deux regards successifs, le second sur la carte devenue celle du dessus. */
@@ -182,7 +182,7 @@ final class VoidHatchlingLookBeforeRevealTest extends KernelTestCase
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:spell'));
         $this->action()->resumeResolution($board);
 
-        self::assertNotContains('p0:spell', $this->offered($board), 'rule 424.1 : le sort recyclé n’est pas dans le lot');
+        self::assertNotContains('p0:spell', $this->offered($board), 'rule 425.1 : le sort recyclé n’est pas dans le lot');
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::keepActionId(0));
         $this->action()->resumeResolution($board);
 
@@ -207,7 +207,7 @@ final class VoidHatchlingLookBeforeRevealTest extends KernelTestCase
         $board->pushChainItem(new ChainItem('p0:fury', 0, ChainItemKind::Spell, ChainItemStatus::Finalized, [], origin: ZoneId::Hand));
         $this->action()->resolve($board);
 
-        self::assertSame(1, $board->suspendedResolution()?->seatIndex, 'rule 411.1 : le siège qui révèle');
+        self::assertSame(1, $board->suspendedResolution()?->seatIndex, 'rule 412.1 : le siège qui révèle');
         self::assertSame(['p1:top', null], $this->offered($board));
         $this->action()->chooseDiscard($board, 1, RiftboundChoiceActions::actionId(0, 'p1:top'));
         $this->action()->resumeResolution($board);
@@ -233,7 +233,7 @@ final class VoidHatchlingLookBeforeRevealTest extends KernelTestCase
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:first'));
         $this->action()->resumeResolution($board);
 
-        self::assertNotNull($board->locationOf('p0:deep'), 'rule 419.3 : l’unité révélée sous le sort est jouée');
+        self::assertNotNull($board->locationOf('p0:deep'), 'rule 420.3 : l’unité révélée sous le sort est jouée');
         self::assertNotNull($board->player(0)->mainDeck->find('p0:first'), 'l’unité recyclée n’a pas été révélée');
     }
 
@@ -264,11 +264,11 @@ final class VoidHatchlingLookBeforeRevealTest extends KernelTestCase
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:top'));
         $this->action()->resumeResolution($board);
 
-        self::assertSame(['p0:gear', 'p0:top'], $this->offered($board), 'rule 424.4.a : le gear recyclé reste parmi eux');
+        self::assertSame(['p0:gear', 'p0:top'], $this->offered($board), 'rule 425.4.a : le gear recyclé reste parmi eux');
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:top'));
         $this->action()->resumeResolution($board);
 
-        self::assertNotNull($board->player(0)->hand->find('p0:top'), 'rule 413.1 : révélée du fond du deck, piochée');
+        self::assertNotNull($board->player(0)->hand->find('p0:top'), 'rule 414.1 : révélée du fond du deck, piochée');
         $deck = $board->player(0)->mainDeck->cards();
         self::assertSame('p0:under', $deck[count($deck) - 1]->instanceId, 'aucun regard ne l’a vue : elle reste au dessus');
         self::assertCount(4, $deck);

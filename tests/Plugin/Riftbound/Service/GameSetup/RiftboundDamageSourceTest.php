@@ -92,7 +92,7 @@ final class RiftboundDamageSourceTest extends TestCase
 
         [$first, $second] = [$effect->steps[2], $effect->steps[3]];
 
-        self::assertSame(ExecutableEffect::DealDamage, $first->effect, 'rule 417');
+        self::assertSame(ExecutableEffect::DealDamage, $first->effect, 'rule 418');
         self::assertSame(1, $first->boundToStep, 'A frappe B');
         self::assertSame('stat:might:bound:0', $first->derivedAmount?->describe(), 'avec la Might de A');
 
@@ -272,7 +272,7 @@ final class RiftboundDamageSourceTest extends TestCase
 
         $result = $this->compiler()->compile('player-source');
 
-        self::assertNull($result->effect, 'un joueur ne frappe pas (417)');
+        self::assertNull($result->effect, 'un joueur ne frappe pas (418)');
     }
 
     /**
@@ -349,7 +349,7 @@ final class RiftboundDamageSourceTest extends TestCase
             static fn (EmittedEvent $event): bool => $event->event === GameEvent::PermanentKilled,
         ));
 
-        self::assertCount(1, $killed, 'rule 323.5 — elle meurt');
+        self::assertCount(1, $killed, 'rule 323.4 — elle meurt');
         self::assertNull($killed[0]->facts->causeKind(), 'rule 355.9.a.2 — un dégât létal n’a pas de cause');
     }
 

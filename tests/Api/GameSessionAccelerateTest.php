@@ -107,7 +107,7 @@ final class GameSessionAccelerateTest extends WebTestCase
         self::assertArrayNotHasKey('accelerate', $gestures[0], 'la forme NUE ne déclare rien');
         self::assertTrue($gestures[1]['accelerate'], '356.2.b.1 : et la seconde le dit');
         self::assertNull($gestures[0]['unavailable']);
-        self::assertNull($gestures[1]['unavailable'], '805.1.a.1 : le pool peut payer les deux');
+        self::assertNull($gestures[1]['unavailable'], '805.1.b.1 : le pool peut payer les deux');
     }
 
     /**
@@ -130,12 +130,12 @@ final class GameSessionAccelerateTest extends WebTestCase
 
         $awaiting = $this->projection($client, $sessionId)['awaiting'];
 
-        self::assertSame(AwaitingKind::Pay->value, $awaiting['kind'], 'rule 444 : le pool ne couvre pas');
+        self::assertSame(AwaitingKind::Pay->value, $awaiting['kind'], 'rule 445 : le pool ne couvre pas');
         self::assertSame(0, $awaiting['seat']);
         self::assertSame(
             ['energy' => self::PRINTED_ENERGY + 1, 'power' => ['fury' => 1]],
             $awaiting['detail'],
-            'rule 805.1.a : `[1][C]` par-dessus l’imprimé, et le Power est du domaine de la carte',
+            'rule 805.1.b : `[1][C]` par-dessus l’imprimé, et le Power est du domaine de la carte',
         );
     }
 
@@ -169,7 +169,7 @@ final class GameSessionAccelerateTest extends WebTestCase
 
         $accelerated = $this->unitOnBase($projection, copy: 0);
         self::assertNotNull($accelerated, 'rule 359.2.c : elle est bien entrée');
-        self::assertFalse($accelerated['exhausted'], 'rule 805.1.a : PRÊTE');
+        self::assertFalse($accelerated['exhausted'], 'rule 805.1.b : PRÊTE');
 
         $bare = $this->unitOnBase($projection, copy: 1);
         self::assertNotNull($bare);

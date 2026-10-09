@@ -39,8 +39,8 @@ final class RiftboundLongFormKeywordsCommandTest extends TestCase
         ['Backline', '826', 'sfd-173-221'],
         ['Backline', '826', 'sfd-239-221'],
         ['Backline', '826', 'sfd-239-star-221'],
-        ['Burn', '440', 'sfd-212-221'],
-        ['Predict', '436', 'ogn-291-298'],
+        ['Burn', '441', 'sfd-212-221'],
+        ['Predict', '437', 'ogn-291-298'],
     ];
 
     /**
@@ -97,7 +97,7 @@ final class RiftboundLongFormKeywordsCommandTest extends TestCase
             $rules[$row['keyword']] = $row['rule'];
         }
 
-        self::assertSame(['Backline' => '826', 'Burn' => '440', 'Predict' => '436'], $rules);
+        self::assertSame(['Backline' => '826', 'Burn' => '441', 'Predict' => '437'], $rules);
     }
 
     /**

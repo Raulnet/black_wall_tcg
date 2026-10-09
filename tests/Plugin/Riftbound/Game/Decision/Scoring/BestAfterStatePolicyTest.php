@@ -68,7 +68,7 @@ final class BestAfterStatePolicyTest extends TestCase
         $policy = new HidesWhatItCannotPlayPolicy(OrderedMainPhasePolicy::activateBeforeMove());
         $view = new MainPhaseView(0, [
             new OfferedAction('pass', MainPhaseActionKind::Pass, '305'),
-            new OfferedAction('hide:p0:a:battlefield:0', MainPhaseActionKind::Hide, '421', [], 'p0:a'),
+            new OfferedAction('hide:p0:a:battlefield:0', MainPhaseActionKind::Hide, '422', [], 'p0:a'),
         ]);
 
         self::assertSame('hide:p0:a:battlefield:0', $policy->choose($view));
@@ -80,7 +80,7 @@ final class BestAfterStatePolicyTest extends TestCase
         $policy = new HidesWhatItCannotPlayPolicy(OrderedMainPhasePolicy::activateBeforeMove());
         $view = new MainPhaseView(0, [
             new OfferedAction('pass', MainPhaseActionKind::Pass, '305'),
-            new OfferedAction('hide:p0:a:battlefield:0', MainPhaseActionKind::Hide, '421', [], 'p0:a'),
+            new OfferedAction('hide:p0:a:battlefield:0', MainPhaseActionKind::Hide, '422', [], 'p0:a'),
             new OfferedAction('play:p0:a', MainPhaseActionKind::Play, '353', [], 'p0:a'),
         ]);
 

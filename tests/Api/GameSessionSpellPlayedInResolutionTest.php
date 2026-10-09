@@ -59,7 +59,7 @@ final class GameSessionSpellPlayedInResolutionTest extends WebTestCase
 
         $state = $this->state($client, $sessionId);
         self::assertSame([], $state['chain']['items'], 'la Chain se vide : ' . implode(', ', $actions));
-        self::assertArrayNotHasKey(self::THE_RAY, $this->cardsIn($state['players'][0]['trash']), 'rule 416 : « Then recycle it »');
+        self::assertArrayNotHasKey(self::THE_RAY, $this->cardsIn($state['players'][0]['trash']), 'rule 417 : « Then recycle it »');
         self::assertArrayHasKey(self::THE_RAY, $this->cardsIn($state['players'][0]['mainDeck']));
     }
 
@@ -87,8 +87,8 @@ final class GameSessionSpellPlayedInResolutionTest extends WebTestCase
         $trail = implode(', ', $trace);
         self::assertSame([], $state['chain']['items'], $trail);
         self::assertContains('chain:resume_resolution', $trace, 'la résolution parquée reprend : ' . $trail);
-        self::assertArrayHasKey(self::HOMEBOUND, $this->cardsIn($state['players'][0]['hand']), 'rule 419.3 : le sort a résolu — ' . $trail);
-        self::assertArrayHasKey(self::THE_RETREAT, $this->cardsIn($state['players'][0]['mainDeck']), 'rule 416 : « Then recycle it »');
+        self::assertArrayHasKey(self::HOMEBOUND, $this->cardsIn($state['players'][0]['hand']), 'rule 420.3 : le sort a résolu — ' . $trail);
+        self::assertArrayHasKey(self::THE_RETREAT, $this->cardsIn($state['players'][0]['mainDeck']), 'rule 417 : « Then recycle it »');
         self::assertSame(0, $state['players'][0]['energy'], 'rule 356.1.b.2 : rien n’a été payé en Energy');
     }
 

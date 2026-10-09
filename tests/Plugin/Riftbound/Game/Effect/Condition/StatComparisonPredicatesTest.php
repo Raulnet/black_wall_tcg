@@ -139,7 +139,7 @@ final class StatComparisonPredicatesTest extends TestCase
         // Et c'est bien l'ADVERSAIRE qui est lu : le siège 1 regarde le siège 0, qui n'a rien.
         self::assertFalse($predicate->isSatisfiedBy($game, 1, null));
 
-        self::assertSame('469.1', $predicate->rule());
+        self::assertSame('471.1', $predicate->rule());
         self::assertSame('opponent_near_victory:3', $predicate->label());
     }
 

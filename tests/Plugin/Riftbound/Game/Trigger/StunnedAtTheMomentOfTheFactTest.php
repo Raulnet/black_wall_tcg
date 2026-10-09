@@ -46,7 +46,7 @@ final class StunnedAtTheMomentOfTheFactTest extends TestCase
             }
         }
 
-        self::assertTrue($facts['p1:stunned']->flag(EventFact::Stunned), '423.1.a — noté avant le déplacement');
+        self::assertTrue($facts['p1:stunned']->flag(EventFact::Stunned), '424.1.a — noté avant le déplacement');
         self::assertFalse($facts['p1:calm']->has(EventFact::Stunned), 'ABSENTE quand l’objet ne l’était pas');
         self::assertFalse($stunned->isStunned(), '124.1 — l’instance l’a perdu au Trash');
 

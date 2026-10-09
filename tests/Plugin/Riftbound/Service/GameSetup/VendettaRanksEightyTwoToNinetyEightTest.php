@@ -107,7 +107,7 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
         $gate = $effect->steps[1];
         self::assertInstanceOf(CostGatedInstruction::class, $gate->effect);
         self::assertSame(ExecutableEffect::Disempower, $gate->effect->designates);
-        self::assertSame(TargetState::Empowered, $gate->requirement?->state, 'rule 442.1.a : un objet Empowered');
+        self::assertSame(TargetState::Empowered, $gate->requirement?->state, 'rule 443.1.a : un objet Empowered');
 
         foreach ([true => true, false => false] as $empowered => $paid) {
             $board = $this->board();
@@ -146,7 +146,7 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
         $board->player(0)->mainDeck->add(new CardInstance('p0:top', self::VANILLA, 0, 0, ZoneId::MainDeck));
         $item = new ChainItem('p0:disciple', 0, ChainItemKind::Ability, sourceAbilityIndex: 0);
         $this->service(PlayCard::class)->payBurnedBaseCost($board, $item, 1);
-        self::assertSame(0, $board->player(0)->mainDeck->count(), 'rule 440.1 : le dessus du Main Deck');
+        self::assertSame(0, $board->player(0)->mainDeck->count(), 'rule 441.1 : le dessus du Main Deck');
         self::assertSame(1, $board->player(0)->trash->count());
     }
 

@@ -62,7 +62,7 @@ final class ContinuousGrantTest extends TestCase
     public function test_a_grant_keyword_cannot_sit_in_arithmetic(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Rule 477');
+        $this->expectExceptionMessage('Rule 479');
 
         new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::GrantKeyword, MightKeyword::Assault, 1);
     }
@@ -102,7 +102,7 @@ final class ContinuousGrantTest extends TestCase
     public function test_a_negative_amount_is_refused(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('477.3.e');
+        $this->expectExceptionMessage('479.4.e');
 
         new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Decrease, null, -2);
     }

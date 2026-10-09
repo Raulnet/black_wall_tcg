@@ -476,7 +476,7 @@ final class RiftboundSeatGesturesTest extends TestCase
 
         self::assertCount(2, $gestures['p0:cachee:0'], 'rule 811.1.b — un geste par Battlefield libre');
         self::assertSame(['hide', 'hide'], array_column($gestures['p0:cachee:0'], 'kind'));
-        self::assertSame(['421', '421'], array_column($gestures['p0:cachee:0'], 'rule'));
+        self::assertSame(['422', '422'], array_column($gestures['p0:cachee:0'], 'rule'));
         self::assertSame(
             ['battlefield:0', 'battlefield:1'],
             array_column($gestures['p0:cachee:0'], 'destination'),

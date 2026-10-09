@@ -32,7 +32,7 @@ final class HeimerdingerBorrowedAbilitiesTest extends KernelTestCase
         $board = $this->board();
         $borrowed = $this->borrowed($board);
 
-        self::assertNotNull($borrowed, '477.2 — l’ami prête sa capacité [Exhaust]');
+        self::assertNotNull($borrowed, '479.3 — l’ami prête sa capacité [Exhaust]');
         self::assertSame('p0:heimer', $borrowed->instanceId, 'la SOURCE est Heimerdinger');
         self::assertSame(self::LEE_SIN, $borrowed->cardId, 'le TEXTE est celui de Lee Sin');
     }

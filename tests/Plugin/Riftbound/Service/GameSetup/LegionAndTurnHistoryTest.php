@@ -124,7 +124,7 @@ final class LegionAndTurnHistoryTest extends KernelTestCase
             $this->action()->resolve($board);
         }
 
-        self::assertCount(1, $board->delayedAbilities(), 'rule 390.4');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 391.4');
 
         $board->player(0)->setEnergy(3);
         $offer = $this->seatOffer()->of($board, 0);
@@ -132,7 +132,7 @@ final class LegionAndTurnHistoryTest extends KernelTestCase
         $base = $offer['base'];
         $this->action()->play($board, 0, 'p0:unit', $base, 'base');
 
-        self::assertFalse($board->findCard('p0:unit')?->isExhausted(), 'rule 390.4 : elle entre prête');
+        self::assertFalse($board->findCard('p0:unit')?->isExhausted(), 'rule 391.4 : elle entre prête');
     }
 
     /** **Une Legend `[Legion]`** : l'`[Add]` de `Hand of Noxus` suit la même condition. */
@@ -225,7 +225,7 @@ final class LegionAndTurnHistoryTest extends KernelTestCase
         $this->action()->play($board, 0, 'p0:brazen', $base, 'base', 'additional');
         $this->action()->chooseDiscard($board, 0, 'choice:0:p0:spare');
 
-        self::assertTrue($board->turnLedger()->seatDid(GameEvent::CardDiscarded, 0), 'rule 422.1.b');
+        self::assertTrue($board->turnLedger()->seatDid(GameEvent::CardDiscarded, 0), 'rule 423.1.b');
         self::assertTrue((new CardDiscardedThisTurn())->isSatisfiedBy($board, 0, null));
     }
 
@@ -242,7 +242,7 @@ final class LegionAndTurnHistoryTest extends KernelTestCase
 
         (new \App\Plugin\Riftbound\Game\Action\Discard(new \App\Plugin\Riftbound\Game\Action\ZoneTransfer()))->fromHand($board, 0, 'p0:spare');
 
-        self::assertTrue((new CardDiscardedThisTurn())->isSatisfiedBy($board, 0, null), 'rule 422.1.b');
+        self::assertTrue((new CardDiscardedThisTurn())->isSatisfiedBy($board, 0, null), 'rule 423.1.b');
         self::assertFalse((new CardDiscardedThisTurn())->isSatisfiedBy($board, 1, null), '« you »');
     }
 

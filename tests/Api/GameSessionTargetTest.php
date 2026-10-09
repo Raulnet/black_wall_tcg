@@ -171,7 +171,7 @@ final class GameSessionTargetTest extends WebTestCase
         self::assertSame(
             ['p1:' . self::TARGET_UNIT . ':0' => 0, 'p1:' . self::TARGET_UNIT . ':1' => 8],
             $this->damageOnSeatOneBase($client, $sessionId),
-            'rule 417.1.b : « mark the specified amount of Damage on the Unit », et sur elle seule',
+            'rule 418.1.b : « mark the specified amount of Damage on the Unit », et sur elle seule',
         );
     }
 
@@ -521,13 +521,13 @@ final class GameSessionTargetTest extends WebTestCase
 
         $rules = $this->playOutTheChain($client, $sessionId);
 
-        self::assertContains('359.3.d', $rules, 'rule 428.1.a.1 : le sort a résolu et tué');
+        self::assertContains('359.3.d', $rules, 'rule 429.1.a.1 : le sort a résolu et tué');
         self::assertContains('383.3', $rules, 'rule 808 : le Deathknell a résolu à son tour');
 
         $client->loginUser($this->users[1]);
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame(1, $this->seat($projection, 1)['trashCount'], 'rule 428.2 : au Trash du propriétaire');
+        self::assertSame(1, $this->seat($projection, 1)['trashCount'], 'rule 429.2 : au Trash du propriétaire');
         self::assertSame(
             $before + 1,
             $this->seat($projection, 1)['handCount'],

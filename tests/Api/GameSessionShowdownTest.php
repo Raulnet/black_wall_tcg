@@ -192,8 +192,8 @@ final class GameSessionShowdownTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame(1, $this->seat($projection, 0)['points'], 'rules 348.2.a.1 et 469.1');
-        self::assertFalse($projection['state']['showdown'], 'rule 466.7 — le Showdown est fini');
+        self::assertSame(1, $this->seat($projection, 0)['points'], 'rules 348.2.a.1 et 471.1');
+        self::assertFalse($projection['state']['showdown'], 'rule 468.7 — le Showdown est fini');
     }
 
     /**
@@ -293,7 +293,7 @@ final class GameSessionShowdownTest extends WebTestCase
         self::assertSame(
             ['combat:open', 'showdown:pass_focus', 'showdown:pass_focus', 'combat:damage', 'combat:resolve'],
             $steps,
-            'rules 348.1 / 463 — un Combat enchaîne sur ses Steps, et personne n’a été interrogé',
+            'rules 348.1 / 465 — un Combat enchaîne sur ses Steps, et personne n’a été interrogé',
         );
 
         // La même mesure que le test précédent : une seule passe consignée, celle du siège CPU.

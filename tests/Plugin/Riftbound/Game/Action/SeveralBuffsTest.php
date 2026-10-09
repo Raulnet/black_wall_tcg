@@ -40,7 +40,7 @@ final class SeveralBuffsTest extends TestCase
         $buff = new Buff(new PermissionGrants($printed));
 
         foreach ([1, 2, 3] as $expected) {
-            self::assertTrue($buff->place($game, 0, $lee), '426.1.b.2 — « any number of buffs »');
+            self::assertTrue($buff->place($game, 0, $lee), '427.1.b.2 — « any number of buffs »');
             self::assertSame($expected, $lee->buffCount());
         }
 

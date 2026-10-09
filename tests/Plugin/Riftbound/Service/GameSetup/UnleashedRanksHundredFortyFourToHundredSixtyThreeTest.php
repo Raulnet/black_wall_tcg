@@ -106,7 +106,7 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
         self::assertSame($printed, $resolver->of($board, $pigeons), 'rule 364.3.a : seule, elle attaque sans bonus');
 
         $other->addStatusMarker(Showdown::ATTACKER);
-        self::assertSame($printed + 2, $resolver->of($board, $pigeons), 'rule 464.2.c : avec une autre attaquante');
+        self::assertSame($printed + 2, $resolver->of($board, $pigeons), 'rule 466.2.c : avec une autre attaquante');
 
         $pigeons->removeStatusMarker(Showdown::ATTACKER);
         self::assertSame($printed, $resolver->of($board, $pigeons), 'rule 364.3.a : l’autre attaque, pas elle');
@@ -289,7 +289,7 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
         );
 
         $unit = $board->findCard('p1:unit');
-        self::assertTrue($unit?->isStunned(), 'rule 423.1 : « [Stun] it »');
+        self::assertTrue($unit?->isStunned(), 'rule 424.1 : « [Stun] it »');
         self::assertTrue(
             $this->service(PermissionRestrictions::class)->forbiddenByEffect($board, 'p1:unit', RestrictedPermission::Move),
             'rule 144 : « can’t move it this turn »',

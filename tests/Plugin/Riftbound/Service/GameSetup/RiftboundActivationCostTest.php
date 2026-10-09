@@ -85,7 +85,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
         self::assertNotContains(
             self::DISEMPOWER_ABILITY,
             $this->offeredAbilityIndexes($board),
-            'rule 442.1.a.1 : un coût qui ne ferait rien n’est pas payé, donc la capacité n’est pas offerte',
+            'rule 443.1.a.1 : un coût qui ne ferait rien n’est pas payé, donc la capacité n’est pas offerte',
         );
     }
 
@@ -101,7 +101,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
         self::assertContains(
             self::DISEMPOWER_ABILITY,
             $this->offeredAbilityIndexes($board),
-            'rule 442.1 : le statut est là, donc il y a quelque chose à retirer',
+            'rule 443.1 : le statut est là, donc il y a quelque chose à retirer',
         );
     }
 
@@ -123,8 +123,8 @@ final class RiftboundActivationCostTest extends KernelTestCase
 
         $this->activateAction()->activate($board, 0, 'p0:src:0', self::DISEMPOWER_ABILITY, [$activation]);
 
-        self::assertFalse($source->isEmpowered(), 'rule 442.1 : le statut a été retiré pour payer');
-        self::assertTrue($source->isExhausted(), 'rule 414.4 : et l’épuisement du même coût a été payé aussi');
+        self::assertFalse($source->isEmpowered(), 'rule 443.1 : le statut a été retiré pour payer');
+        self::assertTrue($source->isExhausted(), 'rule 415.4 : et l’épuisement du même coût a été payé aussi');
     }
 
     // -----------------------------------------------------------------------------------------
@@ -142,7 +142,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
         self::assertNotContains(
             self::RECYCLE_ABILITY,
             $this->offeredAbilityIndexes($board),
-            'rule 416.3 : un Trash vide ne peut pas payer',
+            'rule 417.3 : un Trash vide ne peut pas payer',
         );
     }
 
@@ -155,7 +155,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
         self::assertContains(
             self::RECYCLE_ABILITY,
             $this->offeredAbilityIndexes($board),
-            'rule 416.3 : l’action peut être accomplie, donc le coût est payable',
+            'rule 417.3 : l’action peut être accomplie, donc le coût est payable',
         );
     }
 
@@ -177,8 +177,8 @@ final class RiftboundActivationCostTest extends KernelTestCase
         $board->player(0)->setEnergy(1);
         $this->fillTrash($board, 3);
 
-        self::assertNotContains('p0:grab:0', $offeredWithTwo, 'rule 416.3 : deux cartes ne paient pas trois');
-        self::assertContains('p0:grab:0', $this->offeredCards($board), 'rule 416.3 : trois cartes, si');
+        self::assertNotContains('p0:grab:0', $offeredWithTwo, 'rule 417.3 : deux cartes ne paient pas trois');
+        self::assertContains('p0:grab:0', $this->offeredCards($board), 'rule 417.3 : trois cartes, si');
     }
 
     /**
@@ -201,19 +201,19 @@ final class RiftboundActivationCostTest extends KernelTestCase
         $this->activateAction()->activate($board, 0, 'p0:vi:0', self::RECYCLE_ABILITY, [$activation]);
 
         $suspended = $board->suspendedResolution();
-        self::assertNotNull($suspended, 'rule 416.6 : le choix des cartes revient au joueur');
+        self::assertNotNull($suspended, 'rule 417.6 : le choix des cartes revient au joueur');
         self::assertSame(SuspensionStage::ActivationCost, $suspended->stage);
         self::assertSame(1, $suspended->remaining);
         self::assertSame(0, $suspended->seatIndex);
 
         $outstanding = $this->trashChoice()->outstanding($board);
-        self::assertNotNull($outstanding, '416.6 — le Trash est énuméré');
+        self::assertNotNull($outstanding, '417.6 — le Trash est énuméré');
         self::assertCount(1, $outstanding['actions']);
 
         $this->playCardAction()->chooseDiscard($board, 0, (string) $outstanding['actions'][0]['id']);
 
-        self::assertSame(0, $board->player(0)->trash->count(), 'rule 416.1 : la carte a quitté le Trash');
-        self::assertSame(1, $board->player(0)->mainDeck->count(), 'rule 416.1 : et elle est sous le Main Deck');
+        self::assertSame(0, $board->player(0)->trash->count(), 'rule 417.1 : la carte a quitté le Trash');
+        self::assertSame(1, $board->player(0)->mainDeck->count(), 'rule 417.1 : et elle est sous le Main Deck');
 
         // Le pas du moteur : refermer, puis achever (`RiftboundPaymentAction` `#le-cout-designe-est-paye`).
         self::assertTrue($this->playCardAction()->activationCostIsAnswered($board));
@@ -222,7 +222,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
         self::assertNull($board->suspendedResolution(), 'l’arrêt est refermé');
 
         $finalized = $board->chain()->items();
-        self::assertCount(1, $finalized, '406.2 — l’item est finalisé et LINGER : ce n’est pas un [Add]');
+        self::assertCount(1, $finalized, '407.2 — l’item est finalisé et LINGER : ce n’est pas un [Add]');
         self::assertSame(ChainItemStatus::Finalized, $finalized[0]->status());
     }
 
@@ -244,7 +244,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
 
         $item = $board->chain()->oldestPending();
         self::assertNotNull($item);
-        self::assertSame([], $item->choices(), 'rule 416.6 : un recyclage de coût ne cible pas');
+        self::assertSame([], $item->choices(), 'rule 417.6 : un recyclage de coût ne cible pas');
     }
 
     // -----------------------------------------------------------------------------------------

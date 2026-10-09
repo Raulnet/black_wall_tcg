@@ -81,7 +81,7 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         self::assertSame($before + 4, $this->layers()->of($board, $mine), 'rule 198.2 : deux ennemis là, pas le troisième');
 
         $board->battlefieldAt(0)->units->add(new CardInstance('p1:late', self::VANILLA, 1, 1, ZoneId::Battlefield));
-        self::assertSame($before + 4, $this->layers()->of($board, $mine), 'rule 477.3.b : le nombre est retenu');
+        self::assertSame($before + 4, $this->layers()->of($board, $mine), 'rule 479.4.b : le nombre est retenu');
     }
 
     /** 807.1.b.2 — « *equal to my [Assault]* » : la valeur du mot-clef de la source. */
@@ -196,13 +196,13 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         );
 
         $this->executor()->execute($board, 0, $attach, [0 => 'p0:unit', 1 => 'p0:sword']);
-        self::assertSame('p0:unit', $board->findCard('p0:sword')?->attachedToInstanceId(), 'rule 434');
+        self::assertSame('p0:unit', $board->findCard('p0:sword')?->attachedToInstanceId(), 'rule 435');
         self::assertSame(1, $board->player(0)->hand->count(), 'Draw 1');
 
         $detach = $this->compiler()->compile(self::ANGLE_SHOT, ['mode:0' => 1])->effect;
         self::assertNotNull($detach);
         $this->executor()->execute($board, 0, $detach, [0 => 'p0:unit', 1 => 'p0:sword']);
-        self::assertNull($board->findCard('p0:sword')->attachedToInstanceId(), 'rule 435');
+        self::assertNull($board->findCard('p0:sword')->attachedToInstanceId(), 'rule 436');
     }
 
     /** 420.1.a / 420.3 / 435 — « *you may play an Equipment … and attach it to me* ». */
@@ -214,10 +214,10 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         self::assertCount(2, $steps);
         self::assertSame(ExecutableEffect::Play, $steps[0]->effect);
         self::assertTrue($steps[0]->isOptional(), 'rule 383.3.a');
-        self::assertSame(TargetZone::Hand, $steps[0]->requirement?->zone, 'rule 419.1.a : la main par défaut');
+        self::assertSame(TargetZone::Hand, $steps[0]->requirement?->zone, 'rule 420.1.a : la main par défaut');
         self::assertSame(ExecutableEffect::Attach, $steps[1]->effect);
-        self::assertSame(0, $steps[1]->boundToStep, 'rule 434 : la carte jouée');
-        self::assertTrue($steps[1]->attachesChosen, 'rule 434 : à la source');
+        self::assertSame(0, $steps[1]->boundToStep, 'rule 435 : la carte jouée');
+        self::assertTrue($steps[1]->attachesChosen, 'rule 435 : à la source');
     }
 
     /** 417 / 383.3.b — le recyclage d'une unité du Board se lit ; la task-165 lit la remise NOTÉE (808.1.d.3). */
@@ -245,7 +245,7 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
 
         $board->player(0)->base->add(new CardInstance('p0:reksai', self::REKSAI, 0, 0, ZoneId::Base));
         self::assertSame([AdditionalCost::Accelerate], $this->declared($board, 'p0:champion'), 'rule 805');
-        self::assertSame([], $this->declared($board, 'p0:hand'), 'rule 419.1.a : pas depuis la main');
+        self::assertSame([], $this->declared($board, 'p0:hand'), 'rule 420.1.a : pas depuis la main');
     }
 
     /**

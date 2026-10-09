@@ -95,7 +95,7 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
         self::assertSame(3, $costs->totalFor($board, 1, $printed, $enemySpell)->energy, '« YOUR spells »');
 
         $researchers->disempower();
-        self::assertSame(3, $costs->totalFor($board, 0, $printed, $spell)->energy, 'rule 442 : la remise tombe avec le statut');
+        self::assertSame(3, $costs->totalFor($board, 0, $printed, $spell)->energy, 'rule 443 : la remise tombe avec le statut');
     }
 
     /**
@@ -145,7 +145,7 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
             self::assertNotNull($effect, 'mode ' . $mode);
             self::assertSame($now, $effect->steps[0]->effect);
             $delayed = $effect->steps[1]->effect;
-            self::assertInstanceOf(DelayedInstruction::class, $delayed, 'rule 390.2 : « at end of turn »');
+            self::assertInstanceOf(DelayedInstruction::class, $delayed, 'rule 391.2 : « at end of turn »');
             self::assertSame($later, $delayed->triggered?->steps[0]->effect);
         }
 
@@ -155,13 +155,13 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
         $effect = $this->compiler()->compile(self::SANCTION, ['mode:0' => 0])->effect;
         self::assertNotNull($effect);
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:unit'], sourceInstanceId: 'p0:sanction');
-        self::assertTrue($unit->isEmpowered(), 'rule 441.1');
-        self::assertCount(1, $board->delayedAbilities(), 'rule 390.2 : l\'inverse attend la fin du tour');
+        self::assertTrue($unit->isEmpowered(), 'rule 442.1');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 391.2 : l\'inverse attend la fin du tour');
 
         $disempower = $this->compiler()->compile(self::SANCTION, ['mode:0' => 1])->effect;
         self::assertNotNull($disempower);
         $this->executor()->execute($board, 0, $disempower, [0 => 'p1:unit'], sourceInstanceId: 'p0:sanction2');
-        self::assertFalse($unit->isEmpowered(), 'rule 442.1');
+        self::assertFalse($unit->isEmpowered(), 'rule 443.1');
     }
 
     /**
@@ -195,11 +195,11 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
         self::assertSame(1, $requirements(), '7 runes : une cible');
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:empowered'], sourceInstanceId: 'p0:barbara');
-        self::assertFalse($empowered->isEmpowered(), 'rule 442.1 : « disempower it »');
+        self::assertFalse($empowered->isEmpowered(), 'rule 443.1 : « disempower it »');
         self::assertSame(ZoneId::Base, $empowered->zone(), 'pas tué');
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:plain'], sourceInstanceId: 'p0:barbara');
-        self::assertSame(ZoneId::Trash, $plain->zone(), 'rule 428 : « Otherwise, kill it »');
+        self::assertSame(ZoneId::Trash, $plain->zone(), 'rule 429 : « Otherwise, kill it »');
     }
 
     /**
@@ -216,7 +216,7 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
         self::assertCount(1, $effect->steps, 'rule 383.2.a.1 : la condition est relevée dans la Trigger Condition');
         $delayed = $effect->steps[0]->effect;
         self::assertInstanceOf(DelayedInstruction::class, $delayed);
-        self::assertSame(DelayedWindow::UntilConsumed, $delayed->window, 'rule 390.4 : jusqu\'à son usage');
+        self::assertSame(DelayedWindow::UntilConsumed, $delayed->window, 'rule 391.4 : jusqu\'à son usage');
 
         $board = $this->board();
         $board->battlefields()[0]->units->add(new CardInstance('p0:heron', self::ASTRAL_HERON, 0, 0, ZoneId::BattlefieldZone));
@@ -237,7 +237,7 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
         self::assertSame(5, $costs->totalFor($board, 1, new CardCost(5, 0), $enemy, playedFrom: ZoneId::Hand)->energy, '« YOUR next card »');
 
         $costs->consumeDelayedDiscounts($board, 0, $unit, ZoneId::Hand);
-        self::assertSame([], $board->delayedAbilities(), 'rule 390.4 : consommée par la carte remisée');
+        self::assertSame([], $board->delayedAbilities(), 'rule 391.4 : consommée par la carte remisée');
     }
 
     /**
@@ -279,7 +279,7 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
         $holds = $this->service(ScoreHolds::class);
 
         $holds->forTurnPlayer($board);
-        self::assertSame(0, $board->player(0)->points(), 'rule 468.1 remplacée : aucun point');
+        self::assertSame(0, $board->player(0)->points(), 'rule 470.1 remplacée : aucun point');
         self::assertCount(1, $board->player(0)->hand->cards(), '« they draw 1 instead »');
 
         for ($turn = 0; $turn < 4; ++$turn) {

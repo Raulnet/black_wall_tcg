@@ -40,7 +40,7 @@ final class RiftboundSessionProjectionBaseTest extends KernelTestCase
 
         self::assertCount(1, $seat['runes'], 'la rune, et elle seule');
         self::assertSame($rune->getOriginId(), $seat['runes'][0]['cardId']);
-        self::assertTrue($seat['runes'][0]['exhausted'], '415.1.a — l’état est celui de l’instance');
+        self::assertTrue($seat['runes'][0]['exhausted'], '416.1.a — l’état est celui de l’instance');
         self::assertNotEmpty($seat['runes'][0]['domains'], 'le domaine, sur quoi le tri s’appuie');
 
         self::assertCount(1, $seat['permanents'], 'le reste de la Base');
@@ -108,7 +108,7 @@ final class RiftboundSessionProjectionBaseTest extends KernelTestCase
         $board->player(0)->legendZone->add($this->instance($legend->getOriginId(), 'l1'));
 
         $domains = array_column($this->project($board)['seats'][0]['recycledRunes'], 'domain');
-        self::assertCount(2, $domains, '103.1.b.2 — les deux domaines de la légende');
+        self::assertCount(2, $domains, '103.2.b.2 — les deux domaines de la légende');
         self::assertSame([0, 0], array_column($this->project($board)['seats'][0]['recycledRunes'], 'count'));
 
         $board->recordRecycledRunes(0, $domains[1], 3);

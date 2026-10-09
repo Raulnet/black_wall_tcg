@@ -140,11 +140,11 @@ final class RadianceSplitZoneAndRunesTest extends KernelTestCase
             $board->player(0)->base->cards(),
             static fn (CardInstance $card): bool => $card->cardId === self::RUNE,
         ));
-        self::assertCount(4, $onBoard, 'rule 416.1.b puis 430 : deux recyclées, quatre channelées');
-        self::assertNull($board->player(0)->base->find('p0:rune-a'), 'rule 416.1.b');
+        self::assertCount(4, $onBoard, 'rule 417.1.b puis 431 : deux recyclées, quatre channelées');
+        self::assertNull($board->player(0)->base->find('p0:rune-a'), 'rule 417.1.b');
 
         foreach ($onBoard as $rune) {
-            self::assertTrue($rune->isExhausted(), 'rule 430.2 : « exhausted »');
+            self::assertTrue($rune->isExhausted(), 'rule 431.2 : « exhausted »');
         }
 
         self::assertCount(3, $board->player(0)->runeDeck->cards(), '7 - 4');
@@ -163,7 +163,7 @@ final class RadianceSplitZoneAndRunesTest extends KernelTestCase
         $plain = new CardInstance('p0:plain', self::UNIT, 0, 0, ZoneId::Base);
         $board->player(0)->base->add($plain);
         $this->service(EffectExecutor::class)->execute($board, 0, $effect, [0 => 'p0:plain'], sourceInstanceId: 'p0:plain');
-        self::assertTrue($plain->isBuffed(), 'rule 426.1.b');
+        self::assertTrue($plain->isBuffed(), 'rule 427.1.b');
         self::assertSame(4, $might->of($board, $plain), '3 + le buff');
 
         $board = $this->board();
@@ -171,7 +171,7 @@ final class RadianceSplitZoneAndRunesTest extends KernelTestCase
         $buffed->placeBuff();
         $board->player(0)->base->add($buffed);
         $this->service(EffectExecutor::class)->execute($board, 0, $effect, [0 => 'p0:buffed'], sourceInstanceId: 'p0:buffed');
-        self::assertSame(1, $buffed->buffCount(), 'rule 426.1.b.1 : pas de second buff');
+        self::assertSame(1, $buffed->buffCount(), 'rule 427.1.b.1 : pas de second buff');
         self::assertSame(6, $might->of($board, $buffed), '3 + 1 + « +2 [M] this turn instead »');
     }
 

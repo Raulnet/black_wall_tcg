@@ -68,7 +68,7 @@ final class MulliganViewFactoryTest extends TestCase
 
         // `assertEquals` and not `assertSame`: the key order is the composition builder's, and
         // pinning it here would assert an accident rather than the twelve runes of 103.4.a.
-        self::assertEquals(['fury' => 6, 'calm' => 6], $one->runeSupply, 'rule 103.3.a: twelve runes');
+        self::assertEquals(['fury' => 6, 'calm' => 6], $one->runeSupply, 'rule 103.4.a: twelve runes');
         self::assertSame($one->runeSupply, $two->runeSupply, 'the same list shuffled twice supplies the same');
     }
 

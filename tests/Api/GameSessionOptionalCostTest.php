@@ -182,7 +182,7 @@ final class GameSessionOptionalCostTest extends WebTestCase
         self::assertSame(
             $mightBefore - 1,
             $this->firstEnemyMight($client, $sessionId),
-            '477.3.e.2 — la baisse de Might que cette capacité applique',
+            '479.4.e.2 — la baisse de Might que cette capacité applique',
         );
     }
 
@@ -251,7 +251,7 @@ final class GameSessionOptionalCostTest extends WebTestCase
         self::assertContains(
             'add:exhaust:p0:' . self::RUNE . ':0',
             $alternatives,
-            '444.2.c — et le tap qu’il a décliné est dans la liste',
+            '445.2.c — et le tap qu’il a décliné est dans la liste',
         );
     }
 

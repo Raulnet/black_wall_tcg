@@ -65,7 +65,7 @@ final class OrderedDeathReplacementsTest extends TestCase
 
         self::assertFalse($this->kill()->byInstruction($game, $unit), 'rule 370.1.c');
 
-        self::assertTrue($game->player(0)->base->contains($unit->instanceId), 'rule 455');
+        self::assertTrue($game->player(0)->base->contains($unit->instanceId), 'rule 457');
         self::assertSame([$armory], array_map(static fn (DelayedAbility $entry): string => $entry->id, $game->delayedAbilities()), 'rule 371.2.b : l’Armory n’a pas servi');
     }
 
@@ -78,7 +78,7 @@ final class OrderedDeathReplacementsTest extends TestCase
         $this->kill()->byInstruction($game, $unit);
 
         self::assertTrue($game->player(0)->base->contains($unit->instanceId));
-        self::assertSame(0, $game->player(0)->powerAvailable('fury'), 'rule 444.1');
+        self::assertSame(0, $game->player(0)->powerAvailable('fury'), 'rule 445.1');
         self::assertSame([$retreat], array_map(static fn (DelayedAbility $entry): string => $entry->id, $game->delayedAbilities()));
     }
 

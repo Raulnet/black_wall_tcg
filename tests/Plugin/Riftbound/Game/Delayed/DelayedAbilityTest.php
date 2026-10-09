@@ -59,7 +59,7 @@ final class DelayedAbilityTest extends TestCase
         $reread = Boardgame::fromArray(json_decode(json_encode($game, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
         $back = $reread->delayedAbilities()[0];
 
-        self::assertEquals($entry, $back, '390 — la recette est recopiée champ par champ');
+        self::assertEquals($entry, $back, '391 — la recette est recopiée champ par champ');
     }
 
     /**
@@ -127,7 +127,7 @@ final class DelayedAbilityTest extends TestCase
 
         $unit = new CardInstance('i-unit-0', 'a-unit', 0, 0, ZoneId::Hand);
 
-        self::assertTrue($resolver->writtenFor($game, 0, $unit, false), '390.4');
+        self::assertTrue($resolver->writtenFor($game, 0, $unit, false), '391.4');
         self::assertCount(1, $game->delayedAbilities(), 'un `each` sert autant de fois que la fenêtre dure');
     }
 

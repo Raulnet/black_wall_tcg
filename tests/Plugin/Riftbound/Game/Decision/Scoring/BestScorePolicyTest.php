@@ -167,14 +167,14 @@ final class BestScorePolicyTest extends TestCase
     public function test_a_discard_policy_only_has_the_printed_cost_to_go_on(): void
     {
         $expensive = new ChoiceView(0, 0, 1, [
-            new OfferedDiscard('choice:0:p0:cheap', 0, '422.1.a', [ActionFeature::EnergyCost->value => 1.0]),
-            new OfferedDiscard('choice:0:p0:dear', 0, '422.1.a', [ActionFeature::EnergyCost->value => 5.0]),
+            new OfferedDiscard('choice:0:p0:cheap', 0, '423.1.a', [ActionFeature::EnergyCost->value => 1.0]),
+            new OfferedDiscard('choice:0:p0:dear', 0, '423.1.a', [ActionFeature::EnergyCost->value => 5.0]),
         ]);
         self::assertSame('choice:0:p0:dear', $this->choice()->choose($expensive));
 
         $tied = new ChoiceView(0, 0, 1, [
-            new OfferedDiscard('choice:0:p0:first', 0, '422.1.a', [ActionFeature::EnergyCost->value => 2.0]),
-            new OfferedDiscard('choice:0:p0:second', 0, '422.1.a', [ActionFeature::EnergyCost->value => 2.0]),
+            new OfferedDiscard('choice:0:p0:first', 0, '423.1.a', [ActionFeature::EnergyCost->value => 2.0]),
+            new OfferedDiscard('choice:0:p0:second', 0, '423.1.a', [ActionFeature::EnergyCost->value => 2.0]),
         ]);
         self::assertSame('choice:0:p0:first', $this->choice()->choose($tied));
     }

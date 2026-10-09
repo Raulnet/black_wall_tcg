@@ -163,7 +163,7 @@ final class ZileanAndIascyllaTest extends KernelTestCase
         $this->action()->resolve($board);
 
         $entries = $board->delayedAbilities();
-        self::assertCount(1, $entries, 'rule 390.2 : la capacité retardée est inscrite');
+        self::assertCount(1, $entries, 'rule 391.2 : la capacité retardée est inscrite');
         self::assertSame('battlefield:0', $entries[0]->notedLocation, 'rule 359.3.f.3.b : le lieu du Hold');
         self::assertSame($entries[0]->jsonSerialize(), DelayedAbility::fromArray($entries[0]->jsonSerialize())->jsonSerialize(), 'schéma 1.94');
 
@@ -175,9 +175,9 @@ final class ZileanAndIascyllaTest extends KernelTestCase
         $board->emit(new EmittedEvent(GameEvent::MainPhaseStarted, 0));
         $this->service(RiftboundTriggerDetector::class)->detect($board);
         $items = $board->chain()->items();
-        self::assertCount(1, $items, 'rule 390.2 : « at the start of your next Main Phase »');
-        self::assertNull($items[0]->instanceId, 'rule 392 : aucune source');
-        self::assertSame($entries[0]->id, $items[0]->delayedId, 'rule 392 : l’identité de l’entrée');
+        self::assertCount(1, $items, 'rule 391.2 : « at the start of your next Main Phase »');
+        self::assertNull($items[0]->instanceId, 'rule 393 : aucune source');
+        self::assertSame($entries[0]->id, $items[0]->delayedId, 'rule 393 : l’identité de l’entrée');
         self::assertSame($items[0]->jsonSerialize(), ChainItem::fromArray($items[0]->jsonSerialize())->jsonSerialize(), 'schéma 1.94');
 
         // 355.5.b — la cible à l'étape 2 : la frame nomme l'item par son identité.
@@ -200,10 +200,10 @@ final class ZileanAndIascyllaTest extends KernelTestCase
         $this->action()->decideResolutionCost($board, 0, RiftboundResolutionCost::acceptActionId($entries[0]->id));
         $this->action()->resumeResolution($board);
 
-        self::assertNotNull($board->battlefields()[0]->units->find('p1:other'), 'rule 420 : vers le lieu du Hold');
+        self::assertNotNull($board->battlefields()[0]->units->find('p1:other'), 'rule 421 : vers le lieu du Hold');
         self::assertNotNull($board->player(0)->base->find('p0:iascylla'), 'Iascylla n’a pas bougé');
         self::assertSame([], $board->chain()->items());
-        self::assertSame([], $board->delayedAbilities(), 'rule 390.2 : « next » — la capacité est partie');
+        self::assertSame([], $board->delayedAbilities(), 'rule 391.2 : « next » — la capacité est partie');
     }
 
     /** 359.3.e.6 — « non » : rien ne bouge, la résolution finit. */

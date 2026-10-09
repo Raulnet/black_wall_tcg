@@ -50,7 +50,7 @@ final class StandardMoveTest extends TestCase
         $this->move()->perform($game, 0, $unit->instanceId, PlayLocation::battlefield(0));
 
         self::assertTrue($game->battlefieldAt(0)->units->contains($unit->instanceId), 'rule 144.4.a');
-        self::assertFalse($game->player(0)->base->contains($unit->instanceId), 'rule 446.3.a');
+        self::assertFalse($game->player(0)->base->contains($unit->instanceId), 'rule 448.3.a');
         self::assertTrue($unit->isExhausted(), 'rule 144.2 — le coût');
         self::assertSame(ZoneId::Battlefield, $unit->zone());
     }
@@ -82,9 +82,9 @@ final class StandardMoveTest extends TestCase
 
         $this->move()->perform($game, 1, $unit->instanceId, PlayLocation::battlefield(0));
 
-        self::assertTrue($game->battlefieldAt(0)->isContested(), 'rule 450');
+        self::assertTrue($game->battlefieldAt(0)->isContested(), 'rule 452');
         // 1 et non 0 : c'est bien le siège qui a bougé qui conteste, pas le premier venu.
-        self::assertSame(1, $game->battlefieldAt(0)->contestedBy(), 'rule 464.2.c.1');
+        self::assertSame(1, $game->battlefieldAt(0)->contestedBy(), 'rule 466.2.c.1');
     }
 
     /**
@@ -127,8 +127,8 @@ final class StandardMoveTest extends TestCase
         // posée par le montage, donc elle n'a rien contesté.
         $this->move()->perform($game, 0, $mine->instanceId, PlayLocation::battlefield(0));
 
-        self::assertTrue($game->battlefieldAt(0)->combatIsStaged(), 'rule 461');
-        self::assertTrue($game->battlefieldAt(0)->showdownIsStaged(), 'rule 323.8');
+        self::assertTrue($game->battlefieldAt(0)->combatIsStaged(), 'rule 463');
+        self::assertTrue($game->battlefieldAt(0)->showdownIsStaged(), 'rule 323.7');
     }
 
     /**
@@ -142,8 +142,8 @@ final class StandardMoveTest extends TestCase
 
         $this->move()->perform($game, 0, $unit->instanceId, PlayLocation::battlefield(0));
 
-        self::assertTrue($game->battlefieldAt(0)->showdownIsStaged(), 'rule 323.8');
-        self::assertFalse($game->battlefieldAt(0)->combatIsStaged(), 'rule 323.9');
+        self::assertTrue($game->battlefieldAt(0)->showdownIsStaged(), 'rule 323.7');
+        self::assertFalse($game->battlefieldAt(0)->combatIsStaged(), 'rule 323.8');
     }
 
     /**
@@ -165,7 +165,7 @@ final class StandardMoveTest extends TestCase
         $unit->setExhausted(false);
         $this->move()->perform($game, 0, $unit->instanceId, PlayLocation::base());
 
-        self::assertFalse($game->battlefieldAt(0)->isContested(), 'rule 323.11');
+        self::assertFalse($game->battlefieldAt(0)->isContested(), 'rule 323.10');
         self::assertNull($game->battlefieldAt(0)->contestedBy());
     }
 
@@ -193,7 +193,7 @@ final class StandardMoveTest extends TestCase
         $elsewhere = $this->unitAtBase($game, 0, copy: 8);
         $this->move()->perform($game, 0, $elsewhere->instanceId, PlayLocation::battlefield(1));
 
-        self::assertFalse($game->battlefieldAt(0)->isContested(), 'rule 323.11 — l’intrus est parti');
+        self::assertFalse($game->battlefieldAt(0)->isContested(), 'rule 323.10 — l’intrus est parti');
     }
 
     /**
@@ -212,7 +212,7 @@ final class StandardMoveTest extends TestCase
 
         $this->move()->perform($game, 0, $unit->instanceId, PlayLocation::base());
 
-        self::assertNull($game->battlefieldAt(0)->controllerIndex(), 'rule 323.6');
+        self::assertNull($game->battlefieldAt(0)->controllerIndex(), 'rule 323.5');
     }
 
     /** **144.2** — une unité épuisée n'a aucune destination : le coût se lit comme une absence d'offre. */
@@ -291,7 +291,7 @@ final class StandardMoveTest extends TestCase
         $move->perform($game, 0, $unit->instanceId, PlayLocation::battlefield(1));
 
         self::assertTrue($game->battlefieldAt(1)->units->contains($unit->instanceId));
-        self::assertFalse($game->battlefieldAt(0)->units->contains($unit->instanceId), '446.3.a');
+        self::assertFalse($game->battlefieldAt(0)->units->contains($unit->instanceId), '448.3.a');
     }
 
     /**
@@ -423,11 +423,11 @@ final class StandardMoveTest extends TestCase
 
         $game->addActiveEffect($this->moveRestriction($unit->instanceId));
 
-        self::assertSame(3, $layers->of($game, $unit), 'rule 477.3 — rien à sommer');
+        self::assertSame(3, $layers->of($game, $unit), 'rule 479.4 — rien à sommer');
         self::assertFalse(
             (new KeywordsResolver(new DeclaredCharacteristics(['a-unit' => 3])))
                 ->has($game, $unit, MoveKeyword::Ganking),
-            'rule 477.2 — aucun mot-clef accordé',
+            'rule 479.3 — aucun mot-clef accordé',
         );
     }
 
@@ -559,7 +559,7 @@ final class StandardMoveTest extends TestCase
         $events = $this->moveCries($game);
 
         self::assertCount(1, $events, 'un Move, un cri — la 144.3 est écartée');
-        self::assertSame(GameEvent::MoveCompleted, $events[0]->event, 'rule 453');
+        self::assertSame(GameEvent::MoveCompleted, $events[0]->event, 'rule 455');
         self::assertSame(0, $events[0]->seatIndex, '189 — le contrôleur de l’unité qui a bougé');
         self::assertSame(
             $unit->instanceId,
@@ -590,7 +590,7 @@ final class StandardMoveTest extends TestCase
 
         $events = $this->moveCries($game);
 
-        self::assertCount(1, $events, 'rule 453 — un Move de battlefield à battlefield reste un Move');
+        self::assertCount(1, $events, 'rule 455 — un Move de battlefield à battlefield reste un Move');
         self::assertSame(GameEvent::MoveCompleted, $events[0]->event);
         self::assertSame($unit->instanceId, $events[0]->sourceInstanceId);
     }
@@ -626,7 +626,7 @@ final class StandardMoveTest extends TestCase
 
         $events = $this->moveCries($game);
 
-        self::assertCount(1, $events, '453 — un seul Move accompli, donc un seul cri');
+        self::assertCount(1, $events, '455 — un seul Move accompli, donc un seul cri');
         self::assertSame($unit->instanceId, $events[0]->sourceInstanceId, 'et c’est le PORTEUR');
     }
 
@@ -656,11 +656,11 @@ final class StandardMoveTest extends TestCase
 
         $this->move()->perform($game, 0, $attacker->instanceId, PlayLocation::battlefield(0));
 
-        self::assertSame(0, $game->battlefieldAt(0)->contestedBy(), 'rule 450 — le lieu est contesté');
+        self::assertSame(0, $game->battlefieldAt(0)->contestedBy(), 'rule 452 — le lieu est contesté');
 
         $events = $this->moveCries($game);
 
-        self::assertNotSame([], $events, 'rule 453 — un Showdown en scène n’étouffe pas le cri');
+        self::assertNotSame([], $events, 'rule 455 — un Showdown en scène n’étouffe pas le cri');
         self::assertSame(
             GameEvent::MoveCompleted,
             $events[0]->event,
@@ -684,7 +684,7 @@ final class StandardMoveTest extends TestCase
     {
         $events = $game->pendingEvents();
         $costs = array_values(array_filter($events, static fn ($event): bool => $event->event === GameEvent::UnitExhausted));
-        self::assertLessThanOrEqual(1, count($costs), 'rule 414.1.c — un coût, un cri au plus');
+        self::assertLessThanOrEqual(1, count($costs), 'rule 415.1.c — un coût, un cri au plus');
 
         return array_values(array_filter($events, static fn ($event): bool => $event->event !== GameEvent::UnitExhausted));
     }

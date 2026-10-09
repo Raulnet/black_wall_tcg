@@ -58,8 +58,8 @@ final class GameSessionFoxFireTest extends WebTestCase
 
         self::assertNotContains('p1:five', $offered, 'rule 355.10.b / 355.16 : la 5 [M] n’est jamais offerte');
         $trash = array_keys($this->cardsIn($this->state($client, $sessionId)['players'][1]['trash']));
-        self::assertContains('p1:three', $trash, 'rule 428');
-        self::assertContains('p1:one', $trash, 'rule 428');
+        self::assertContains('p1:three', $trash, 'rule 429');
+        self::assertContains('p1:one', $trash, 'rule 429');
         self::assertNotContains('p1:five', $trash);
     }
 
@@ -101,7 +101,7 @@ final class GameSessionFoxFireTest extends WebTestCase
         }
 
         $trash = array_keys($this->cardsIn($this->state($client, $sessionId)['players'][1]['trash']));
-        self::assertContains('p1:three', $trash, 'rule 428 : le sous-ensemble');
+        self::assertContains('p1:three', $trash, 'rule 429 : le sous-ensemble');
         self::assertNotContains('p1:one', $trash);
     }
 

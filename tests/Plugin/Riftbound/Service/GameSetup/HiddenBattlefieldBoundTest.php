@@ -38,8 +38,8 @@ final class HiddenBattlefieldBoundTest extends KernelTestCase
         $board = $this->board(ZoneId::FacedownZone);
         $this->action()->resolve($board);
 
-        self::assertNull($board->suspendedResolution(), 'rule 811.1.d.3 : la case n’est pas une question');
-        self::assertCount(1, $board->battlefieldAt(1)->units->cards(), 'rule 811.1.d.3 : au Battlefield où la carte était cachée');
+        self::assertNull($board->suspendedResolution(), 'rule 811.1.d.5 : la case n’est pas une question');
+        self::assertCount(1, $board->battlefieldAt(1)->units->cards(), 'rule 811.1.d.5 : au Battlefield où la carte était cachée');
         self::assertCount(0, $board->player(0)->base->cards());
     }
 

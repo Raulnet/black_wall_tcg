@@ -63,9 +63,9 @@ final class RiftboundLocationChoiceTest extends TestCase
         self::assertSame(
             ['location:0:base', 'location:0:battlefield:1'],
             array_map(static fn (array $a): string => $a['id'], $outstanding['actions']),
-            'rule 446.1 : la Base et l\'AUTRE Battlefield',
+            'rule 448.1 : la Base et l\'AUTRE Battlefield',
         );
-        self::assertSame('449.1', $outstanding['actions'][0]['rule']);
+        self::assertSame('451.1', $outstanding['actions'][0]['rule']);
     }
 
     /**
@@ -111,7 +111,7 @@ final class RiftboundLocationChoiceTest extends TestCase
 
             self::assertNull(
                 $this->choice()->outstanding($board, $effect, 'p0:source', [0 => 'p0:unit']),
-                sprintf('rule 449.1 : « %s » ne demande pas une case', $stage->value),
+                sprintf('rule 451.1 : « %s » ne demande pas une case', $stage->value),
             );
         }
     }
@@ -159,7 +159,7 @@ final class RiftboundLocationChoiceTest extends TestCase
         try {
             // `battlefield:0` est l'ORIGINE : la case existe, l'offre ne la porte pas.
             $choice->locationFor('location:0:battlefield:0', $actions);
-            self::fail('rule 446.1 : l\'origine n\'est pas une destination');
+            self::fail('rule 448.1 : l\'origine n\'est pas une destination');
         } catch (\App\Core\Session\Exception\SessionActionRefusedException $e) {
             self::assertSame(RefusalCode::ActionNotOffered->value, $e->refusalCode);
         }
@@ -177,7 +177,7 @@ final class RiftboundLocationChoiceTest extends TestCase
         self::assertSame('location:0:base', $policy->choose(new LocationView(0, 0, [
             new OfferedLocation('location:0:base', 0),
             new OfferedLocation('location:0:battlefield:1', 0),
-        ])), 'rule 449.1');
+        ])), 'rule 451.1');
     }
 
     /** **Une vue sans candidate n'existe pas** : l'arrêt ne s'ouvre que sur une liste non vide. */

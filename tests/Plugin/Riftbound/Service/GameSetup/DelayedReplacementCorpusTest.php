@@ -55,14 +55,14 @@ final class DelayedReplacementCorpusTest extends TestCase
     public function test_smite_reads_a_single_banish_bound_to_the_struck_unit(): void
     {
         $node = $this->delayedNodeOf(self::SMITE);
-        self::assertSame('this_turn', $node['scope'], 'rule 390.3 : « *this turn* »');
+        self::assertSame('this_turn', $node['scope'], 'rule 391.3 : « *this turn* »');
         self::assertSame('permanent_killed', $node['eventId']);
 
         $instruction = DelayedAbilityShape::read($node);
 
         self::assertTrue($instruction->bound, 'rule 359.3.e.14 : « *it* » est la cible du Deal');
         self::assertCount(1, $instruction->replacement);
-        self::assertSame(ReplacementVerb::Banish, $instruction->replacement[0]->verb, 'rule 427');
+        self::assertSame(ReplacementVerb::Banish, $instruction->replacement[0]->verb, 'rule 428');
         self::assertSame(ReplacementObject::DyingObject, $instruction->replacement[0]->on);
     }
 
@@ -76,7 +76,7 @@ final class DelayedReplacementCorpusTest extends TestCase
         self::assertCount(1, $instruction->replacement);
         self::assertSame(ReplacementVerb::Recall, $instruction->replacement[0]->verb);
         self::assertSame(ReplacementObject::DyingObject, $instruction->replacement[0]->on);
-        self::assertTrue($instruction->replacement[0]->exhausted, 'rule 414');
+        self::assertTrue($instruction->replacement[0]->exhausted, 'rule 415');
     }
 
     /** **359.3.d — trois verbes, dans l'ordre du texte**, et la `sequence` nichée est aplatie. */
@@ -103,7 +103,7 @@ final class DelayedReplacementCorpusTest extends TestCase
         self::assertNotNull($instruction->replacementCost, 'rule 371.2');
         self::assertSame(1, $instruction->replacementCost->resources->power);
         self::assertSame(['fury'], $instruction->replacementCost->resources->domains);
-        self::assertFalse($instruction->replacementCost->exhaustsSource, 'rule 392 : aucune source');
+        self::assertFalse($instruction->replacementCost->exhaustsSource, 'rule 393 : aucune source');
         self::assertTrue($this->compiler()->compile(self::ARMORY)->isExecutable);
     }
 

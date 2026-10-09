@@ -98,9 +98,9 @@ final class GameSessionChoiceTest extends WebTestCase
         $projection = $this->projection($client, $sessionId);
         $awaiting = $projection['awaiting'];
 
-        self::assertSame(AwaitingKind::Choice->value, $awaiting['kind'], 'rule 422.1.a');
-        self::assertSame(0, $awaiting['seat'], 'rule 422.1.a : celui qui exécute l’effet');
-        self::assertSame('422.1.a', $awaiting['rule'], 'et jamais la 355.3, qui n’a aucun producteur');
+        self::assertSame(AwaitingKind::Choice->value, $awaiting['kind'], 'rule 423.1.a');
+        self::assertSame(0, $awaiting['seat'], 'rule 423.1.a : celui qui exécute l’effet');
+        self::assertSame('423.1.a', $awaiting['rule'], 'et jamais la 355.3, qui n’a aucun producteur');
         self::assertTrue($projection['state']['closed'], 'rule 340.1 : rien d’autre ne se produit');
 
         self::assertSame(
@@ -109,7 +109,7 @@ final class GameSessionChoiceTest extends WebTestCase
             'les quatre clefs, exactement',
         );
         self::assertSame(0, $awaiting['detail']['stepIndex']);
-        self::assertSame(1, $awaiting['detail']['remaining'], 'rule 422.5');
+        self::assertSame(1, $awaiting['detail']['remaining'], 'rule 423.5');
         self::assertSame(
             ['instanceId', 'cardId', 'name'],
             array_keys($awaiting['detail']['source']),
@@ -122,7 +122,7 @@ final class GameSessionChoiceTest extends WebTestCase
             self::assertSame(
                 ['instanceId', 'cardId', 'name'],
                 array_keys($candidate),
-                'trois clefs — et pas de `location`, toutes étant dans la même zone (422.1)',
+                'trois clefs — et pas de `location`, toutes étant dans la même zone (423.1)',
             );
             self::assertArrayNotHasKey('id', $candidate, '⚖️ n°1 : le front compose');
         }
@@ -154,13 +154,13 @@ final class GameSessionChoiceTest extends WebTestCase
         self::assertArrayNotHasKey(
             'detail',
             $theirs,
-            '108.7 / 422.1.a — l’autre siège ne lit pas une main masquée, et l’ABSENCE le dit',
+            '108.7 / 423.1.a — l’autre siège ne lit pas une main masquée, et l’ABSENCE le dit',
         );
 
         // Ce qu'il garde, et qui est public (328).
         self::assertSame(AwaitingKind::Choice->value, $theirs['kind']);
         self::assertSame(0, $theirs['seat']);
-        self::assertSame('422.1.a', $theirs['rule']);
+        self::assertSame('423.1.a', $theirs['rule']);
     }
 
     /**
@@ -182,18 +182,18 @@ final class GameSessionChoiceTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
 
-        self::assertSame(1, $projection['seats'][0]['trashCount'], 'rule 422.1 : elle est au Trash');
+        self::assertSame(1, $projection['seats'][0]['trashCount'], 'rule 423.1 : elle est au Trash');
         self::assertSame(1, $projection['seats'][0]['handCount'], 'et elle a quitté la main');
         self::assertSame(
             AwaitingKind::None->value,
             $projection['awaiting']['kind'],
-            'rule 422.5 : plus rien à désigner, le moteur reprend',
+            'rule 423.5 : plus rien à désigner, le moteur reprend',
         );
-        self::assertTrue($projection['advance'], '419.3 — il reste un pas : reprendre la résolution');
+        self::assertTrue($projection['advance'], '420.3 — il reste un pas : reprendre la résolution');
 
         $row = $this->lastDecision($sessionId);
         self::assertSame(AwaitingKind::Choice->value, $row->getKind());
-        self::assertSame('422.1.a', $row->getRule());
+        self::assertSame('423.1.a', $row->getRule());
         self::assertNull($row->getDecidedBy(), 'un humain a répondu lui-même');
         self::assertSame($chosen, $row->getDetail()['discardedInstanceId']);
         self::assertSame(self::OTHER_HAND_CARD, $row->getDetail()['discardedCardId'], 'QUELLE carte');
@@ -226,7 +226,7 @@ final class GameSessionChoiceTest extends WebTestCase
 
         $row = $this->lastDecision($sessionId);
         self::assertSame('refused', $row->getOutcome()->value);
-        self::assertSame('422.1.a', $row->getRule());
+        self::assertSame('423.1.a', $row->getRule());
     }
 
     /**
@@ -268,7 +268,7 @@ final class GameSessionChoiceTest extends WebTestCase
         self::assertNotSame([], $hand);
         foreach ($hand as $card) {
             self::assertSame('awaiting_choice', $card['unplayable']['reason']);
-            self::assertSame('422.1.a', $card['unplayable']['rule']);
+            self::assertSame('423.1.a', $card['unplayable']['rule']);
         }
     }
 

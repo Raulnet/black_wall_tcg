@@ -218,7 +218,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         $host = $byCard[self::HOST_UNIT];
         self::assertSame(0, $host['controller']);
         self::assertSame(self::MARKED_DAMAGE, $host['damage'], '143.1 — les dégâts marqués');
-        self::assertFalse($host['exhausted'], '415.1.a — l’épuisement vit sur l’instance');
+        self::assertFalse($host['exhausted'], '416.1.a — l’épuisement vit sur l’instance');
         // 137.3 / 718.4 — l'imprimée PLUS le Might Bonus de son gear : la valeur servie est celle
         // que le Cleanup compare aux dégâts (142.4.b), jamais celle du corpus.
         self::assertSame(
@@ -226,13 +226,13 @@ final class GameSessionBattlefieldsTest extends WebTestCase
             $host['might'],
             '137.3 — le bonus de l’attaché est dans la Might servie',
         );
-        self::assertFalse($host['buffed'], '426 — aucun compteur sur celle-ci');
+        self::assertFalse($host['buffed'], '427 — aucun compteur sur celle-ci');
 
         $guest = $byCard[self::GUEST_UNIT];
         self::assertSame(1, $guest['controller'], '141.1.a.1 — les deux joueurs au même lieu');
         self::assertSame(0, $guest['damage'], '0 est un FAIT, jamais une absence de réponse');
         self::assertTrue($guest['exhausted']);
-        self::assertTrue($guest['buffed'], '426 / 704 — l’objet posé sur elle');
+        self::assertTrue($guest['buffed'], '427 / 704 — l’objet posé sur elle');
     }
 
     /**
@@ -259,11 +259,11 @@ final class GameSessionBattlefieldsTest extends WebTestCase
             $byCard[(string) $unit['cardId']] = $unit;
         }
 
-        self::assertTrue($byCard[self::HOST_UNIT]['empowered'], '441.1.a — le statut posé');
-        self::assertFalse($byCard[self::HOST_UNIT]['buffed'], '426 — et aucun compteur');
+        self::assertTrue($byCard[self::HOST_UNIT]['empowered'], '442.1.a — le statut posé');
+        self::assertFalse($byCard[self::HOST_UNIT]['buffed'], '427 — et aucun compteur');
 
         self::assertFalse($byCard[self::GUEST_UNIT]['empowered'], 'servie même à `false`');
-        self::assertTrue($byCard[self::GUEST_UNIT]['buffed'], '426 / 704 — l’objet posé sur elle');
+        self::assertTrue($byCard[self::GUEST_UNIT]['buffed'], '427 / 704 — l’objet posé sur elle');
     }
 
     /**
@@ -290,12 +290,12 @@ final class GameSessionBattlefieldsTest extends WebTestCase
             $byCard[(string) $unit['cardId']] = $unit;
         }
 
-        self::assertTrue($byCard[self::GUEST_UNIT]['stunned'], '423.1.a — le statut posé');
+        self::assertTrue($byCard[self::GUEST_UNIT]['stunned'], '424.1.a — le statut posé');
         self::assertFalse($byCard[self::HOST_UNIT]['stunned'], 'servie même à `false`');
 
         $printed = $this->printedMight(self::GUEST_UNIT);
         self::assertNotNull($printed, 'le montage choisit une Unit du corpus');
-        self::assertSame($printed + 1, $byCard[self::GUEST_UNIT]['might'], 'rule 423.1.c');
+        self::assertSame($printed + 1, $byCard[self::GUEST_UNIT]['might'], 'rule 424.1.c');
     }
 
     /**
@@ -315,12 +315,12 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         self::assertNotSame([], $permanents, 'le montage pose une unité à la Base');
 
         foreach ($permanents as $card) {
-            self::assertArrayHasKey('empowered', $card, '441.2 — la Base est sur le Board');
+            self::assertArrayHasKey('empowered', $card, '442.2 — la Base est sur le Board');
             self::assertTrue($card['empowered']);
             // 424.1 — la Base est sur le Board, donc le statut Stunned y est servi aussi
             // (`RiftboundBaseView` `#stunned-a-la-base`). Le montage n'en stunne aucune, et c'est
             // le `false` servi qui compte : la clef est toujours là.
-            self::assertArrayHasKey('stunned', $card, '423.1 — « *Units on the Board* »');
+            self::assertArrayHasKey('stunned', $card, '424.1 — « *Units on the Board* »');
             self::assertFalse($card['stunned']);
         }
     }
@@ -383,7 +383,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
             $byCard[(string) $unit['cardId']] = $unit;
         }
 
-        self::assertArrayNotHasKey(self::GEAR, $byCard, '434.1.b — le gear n’est pas une garnison');
+        self::assertArrayNotHasKey(self::GEAR, $byCard, '435.1.b — le gear n’est pas une garnison');
         self::assertCount(1, $byCard[self::HOST_UNIT]['attachments']);
         self::assertSame([], $byCard[self::GUEST_UNIT]['attachments'], 'servie même vide');
     }

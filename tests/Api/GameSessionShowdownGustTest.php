@@ -50,7 +50,7 @@ final class GameSessionShowdownGustTest extends WebTestCase
         $this->act($client, $sessionId, 'add:exhaust:p0:ven-r05:4');
         $this->act($client, $sessionId, 'add:exhaust:p0:ven-r01:1');
         $awaiting = $this->projection($client, $sessionId)['awaiting'];
-        self::assertSame([AwaitingKind::Showdown->value, 0], [$awaiting['kind'], $awaiting['seat']], '429.2.a — le Focus ne passe pas');
+        self::assertSame([AwaitingKind::Showdown->value, 0], [$awaiting['kind'], $awaiting['seat']], '430.2.a — le Focus ne passe pas');
 
         // 347.1 — le sort n'a pas de Location (355.2) : `play:{instance}`, puis sa cible (355.8).
         $this->act($client, $sessionId, 'play:' . self::GUST);

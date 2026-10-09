@@ -68,7 +68,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
         self::assertNotNull($effect);
         $designation = $effect->steps[0]->requirement;
         self::assertNotNull($designation?->battlefieldIs);
-        self::assertSame(0, $effect->steps[1]->movesToLocationOfStep, 'rule 420.1 : vers le Battlefield désigné');
+        self::assertSame(0, $effect->steps[1]->movesToLocationOfStep, 'rule 421.1 : vers le Battlefield désigné');
         self::assertTrue($effect->steps[1]->isOptional(), 'rule 383.3.a.3 / 355.13 : « You may … up to one »');
         self::assertSame(0, $effect->steps[2]->eachRequirement?->atLocationOfStep, '« enemy units there »');
 
@@ -94,7 +94,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
         self::assertSame(TargetController::Friendly, $effect->steps[0]->destinationFilter?->controller);
         $theirs = $effect->steps[2];
         self::assertSame(ExecutableEffect::Move, $theirs->effect);
-        self::assertTrue($theirs->onlyOpponentsDesignate, 'rule 411.1 : l’adversaire accomplit');
+        self::assertTrue($theirs->onlyOpponentsDesignate, 'rule 412.1 : l’adversaire accomplit');
         self::assertNotNull($theirs->eachSeatDesignates, 'rule 355.10.e : pas une cible');
         self::assertSame(0, $theirs->movesToLocationOfStep, '« the same battlefield »');
 
@@ -106,7 +106,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
         $board->battlefields()[0]->units->add(new CardInstance('p1:already', self::VANILLA, 1, 1, ZoneId::BattlefieldZone));
 
         $destinations = $this->executor()->destinationsForStep($board, $effect, 0, [0 => 'p0:mine'], 'p0:call', 0);
-        self::assertSame(['battlefield:0'], array_map(static fn (PlayLocation $l): string => $l->id(), $destinations), 'rule 449.1');
+        self::assertSame(['battlefield:0'], array_map(static fn (PlayLocation $l): string => $l->id(), $destinations), 'rule 451.1');
 
         $this->executor()->moveToChosenLocation($board, $effect, 0, [0 => 'p0:mine'], 'p0:call', PlayLocation::battlefield(0), seatIndex: 0);
         self::assertSame('battlefield:0', $board->locationOf('p0:mine'));
@@ -123,7 +123,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
         $theirsCard = $board->findCard('p1:theirs');
         self::assertNotNull($theirsCard);
         $this->executor()->moveDesignatedByASeat($board, $theirsCard, 'p0:mine');
-        self::assertSame('battlefield:0', $board->locationOf('p1:theirs'), 'rule 420.1 : là où est la première');
+        self::assertSame('battlefield:0', $board->locationOf('p1:theirs'), 'rule 421.1 : là où est la première');
     }
 
     /**
@@ -197,7 +197,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
         self::assertNotNull($effect);
         $requirements = $effect->targetRequirements();
         self::assertSame(0, $requirements[1]->notAtLocationOfStep);
-        self::assertFalse($requirements[1]->admitsALocationBound(), 'rule 811.1.d.2.a');
+        self::assertFalse($requirements[1]->admitsALocationBound(), 'rule 811.1.d.4');
         self::assertSame(1, $effect->steps[2]->exchangesWithStep);
 
         $board = $this->board();
@@ -208,7 +208,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
         self::assertSame(['p0:bf'], $elsewhere, 'rule 355.5 : « at a different location »');
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p0:base', 1 => 'p0:bf'], sourceInstanceId: 'p0:smoke');
-        self::assertSame('battlefield:0', $board->locationOf('p0:base'), 'rule 420.1 : chacune à la Location de l’autre');
+        self::assertSame('battlefield:0', $board->locationOf('p0:base'), 'rule 421.1 : chacune à la Location de l’autre');
         self::assertSame('base:0', $board->locationOf('p0:bf'));
 
         // Aucune des deux ne porte [Temporary] : rien ne bouge, la pioche a lieu.

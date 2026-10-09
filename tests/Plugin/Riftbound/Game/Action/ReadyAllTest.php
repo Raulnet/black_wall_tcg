@@ -44,7 +44,7 @@ final class ReadyAllTest extends TestCase
         $game->battlefieldAt(0)->units->add($unit);
 
         self::assertSame(['p0:bf-unit'], (new ReadyAll(new Ready(new PermissionRestrictions(new DeclaredCharacteristics()))))->controlledBy($game, 0));
-        self::assertFalse($unit->isExhausted(), '415.3.a');
+        self::assertFalse($unit->isExhausted(), '416.3.a');
     }
 
     /**
@@ -68,7 +68,7 @@ final class ReadyAllTest extends TestCase
         $game->battlefieldAt(0)->units->add($theirs);
 
         self::assertSame(['p0:bf-unit'], (new ReadyAll(new Ready(new PermissionRestrictions(new DeclaredCharacteristics()))))->controlledBy($game, 0));
-        self::assertTrue($theirs->isExhausted(), '415.3.a — chacun redresse les siennes');
+        self::assertTrue($theirs->isExhausted(), '416.3.a — chacun redresse les siennes');
     }
 
     /**

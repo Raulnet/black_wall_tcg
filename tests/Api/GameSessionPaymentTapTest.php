@@ -107,7 +107,7 @@ final class GameSessionPaymentTapTest extends WebTestCase
         $this->act($client, $sessionId, 'play:p0:'.self::UNIT.':0:base');
 
         $projection = $this->projection($client, $sessionId);
-        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 444');
+        self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'rule 445');
         self::assertSame(0, $projection['awaiting']['seat'], 'rule 337.1 : le contrôleur de l’item');
 
         self::assertArrayNotHasKey(
@@ -163,11 +163,11 @@ final class GameSessionPaymentTapTest extends WebTestCase
         self::assertSame($before + 1, $projection['seq'], 'UN pas et un seul, comme un `pay:{n}`');
         self::assertSame([], $projection['chain']['items'], 'rules 337.2 / 340.1 : l’item a résolu');
         self::assertFalse($projection['state']['closed'], 'rule 340.2 : on repart en Open State');
-        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 410.1');
+        self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'rule 411.1');
 
         $unit = $this->permanentOf($projection['seats'][0], self::UNIT);
         self::assertNotNull($unit, 'rule 359.2.c : l’unité est entrée sur le plateau');
-        self::assertSame(0, $projection['seats'][0]['energy'], 'rule 444.1 : les 3 Energy sont retirées');
+        self::assertSame(0, $projection['seats'][0]['energy'], 'rule 445.1 : les 3 Energy sont retirées');
         self::assertArrayNotHasKey(
             'detail',
             $projection['awaiting'],
@@ -229,15 +229,15 @@ final class GameSessionPaymentTapTest extends WebTestCase
         $journal = $this->journal($client, $sessionId);
         $last = $journal[count($journal) - 1];
 
-        self::assertSame(AwaitingKind::Pay->value, $last['kind'], 'rule 444 : l’attente à laquelle il répond');
-        self::assertSame('429.2', $last['rule'], 'le mot du GESTE, celui qu’une Main Phase écrit déjà');
+        self::assertSame(AwaitingKind::Pay->value, $last['kind'], 'rule 445 : l’attente à laquelle il répond');
+        self::assertSame('430.2', $last['rule'], 'le mot du GESTE, celui qu’une Main Phase écrit déjà');
         self::assertSame('add:exhaust:'.$this->runeInstances()[2], $last['actionId']);
         self::assertNull($last['decidedBy'], 'un humain a répondu lui-même');
 
         self::assertContains(
             'add:exhaust:'.$this->runeInstances()[3],
             array_column($last['alternatives'], 'id'),
-            'rule 444.2.c : ce parmi quoi il pouvait choisir',
+            'rule 445.2.c : ce parmi quoi il pouvait choisir',
         );
 
         self::assertNoPaymentRankIn(
@@ -250,7 +250,7 @@ final class GameSessionPaymentTapTest extends WebTestCase
         self::assertSame('base', $last['detail']['played']['location'], 'rule 355.2');
         self::assertTrue(
             $last['detail']['played']['paid'],
-            'rule 444.1 : le coût a été retiré du Rune Pool, que les taps venaient de remplir',
+            'rule 445.1 : le coût a été retiré du Rune Pool, que les taps venaient de remplir',
         );
     }
 
@@ -307,7 +307,7 @@ final class GameSessionPaymentTapTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         $error = json_decode((string) $client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR)['error'];
-        self::assertSame('action_not_offered', $error['code'], 'rule 444 : ce n’était pas dans la liste');
+        self::assertSame('action_not_offered', $error['code'], 'rule 445 : ce n’était pas dans la liste');
     }
 
     /**
@@ -391,13 +391,13 @@ final class GameSessionPaymentTapTest extends WebTestCase
 
         // 445.1 — le play s'est achevé dans le pas du troisième tap, donc le pool est vide.
         $seat = $this->projection($client, $sessionId)['seats'][0];
-        self::assertSame(0, $seat['energy'], 'rule 444.1 : les 3 Energy ont payé la carte');
+        self::assertSame(0, $seat['energy'], 'rule 445.1 : les 3 Energy ont payé la carte');
 
         foreach ([$first, $second, $third] as $instanceId) {
             self::assertSame(
                 ['recycle'],
                 $this->runeGestures($seat, $instanceId),
-                'rule 429.1 — son Energy a servi, donc aucune annulation ; 164.2.b reste',
+                'rule 430.1 — son Energy a servi, donc aucune annulation ; 164.2.b reste',
             );
         }
 

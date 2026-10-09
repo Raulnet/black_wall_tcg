@@ -67,7 +67,7 @@ final class RiftboundActivationNeedsATargetTest extends KernelTestCase
 
         self::assertFalse(
             $this->targets()->satisfiableAbility($board, 0, self::GEAR, 0, 'p0:gear:0'),
-            'rule 402.3 : aucune unité amie sur le Board, donc l’[Equip] n’a aucune option légale',
+            'rule 403.3 : aucune unité amie sur le Board, donc l’[Equip] n’a aucune option légale',
         );
     }
 
@@ -79,7 +79,7 @@ final class RiftboundActivationNeedsATargetTest extends KernelTestCase
 
         self::assertTrue(
             $this->targets()->satisfiableAbility($board, 0, self::GEAR, 0, 'p0:gear:0'),
-            'rule 818.1.b.1 : l’unité amie est une option légale, donc la 402.3 est satisfaite',
+            'rule 818.1.b.1 : l’unité amie est une option légale, donc la 403.3 est satisfaite',
         );
     }
 
@@ -95,9 +95,9 @@ final class RiftboundActivationNeedsATargetTest extends KernelTestCase
 
         try {
             $this->targets()->assertSatisfiableAbility($board, 0, self::GEAR, 0, 'p0:gear:0');
-            self::fail('rule 402.3 : ce geste devait être refusé');
+            self::fail('rule 403.3 : ce geste devait être refusé');
         } catch (TurnRuleViolationException $refusal) {
-            self::assertSame('402.3', $refusal->rule);
+            self::assertSame('403.3', $refusal->rule);
             self::assertSame(RefusalCode::NoLegalTarget->value, $refusal->refusalCode);
         }
     }

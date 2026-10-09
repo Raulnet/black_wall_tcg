@@ -50,14 +50,14 @@ final class DivineJudgmentAndCataclysmicDuelTest extends KernelTestCase
         self::assertCount(1, $judgment->effect->steps);
         $keeps = $judgment->effect->steps[0]->effect;
         self::assertInstanceOf(EachSeatKeepsInstruction::class, $keeps);
-        self::assertSame(ExecutableEffect::Recycle, $keeps->rest, 'rule 416');
+        self::assertSame(ExecutableEffect::Recycle, $keeps->rest, 'rule 417');
         self::assertSame([2, 2, 2, 2], array_column($keeps->populations, 'count'));
 
         $duel = $this->compiler()->compile(self::CATACLYSMIC_DUEL);
         self::assertTrue($duel->isExecutable, (string) $duel->detail);
         $kept = $duel->effect?->steps[0]->effect;
         self::assertInstanceOf(EachSeatKeepsInstruction::class, $kept);
-        self::assertSame(ExecutableEffect::Kill, $kept->rest, 'rule 428');
+        self::assertSame(ExecutableEffect::Kill, $kept->rest, 'rule 429');
         self::assertSame([1], array_column($kept->populations, 'count'));
     }
 
@@ -92,7 +92,7 @@ final class DivineJudgmentAndCataclysmicDuelTest extends KernelTestCase
         self::assertSame(
             [RiftboundChoiceActions::actionId(0, 'p0:ua'), RiftboundChoiceActions::actionId(0, 'p0:ub'), RiftboundChoiceActions::actionId(0, 'p0:uc')],
             array_column($this->action()->pendingChoices($board), 'id'),
-            'rule 411.1 : les unités du siège qui choisit',
+            'rule 412.1 : les unités du siège qui choisit',
         );
 
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:ua'));
@@ -121,10 +121,10 @@ final class DivineJudgmentAndCataclysmicDuelTest extends KernelTestCase
         self::assertSame('base:0', $board->locationOf('p0:uc'));
         self::assertSame('base:0', $board->locationOf('p0:gear'), 'rule 359.3.e.11 : moins de 2, tout est gardé');
         self::assertSame('base:1', $board->locationOf('p1:ua'));
-        self::assertNotNull($board->player(0)->mainDeck->find('p0:ub'), 'rule 416.1.a : au Main Deck');
-        self::assertNotNull($board->player(0)->mainDeck->find('p0:hc'), 'rule 416 : la main aussi');
+        self::assertNotNull($board->player(0)->mainDeck->find('p0:ub'), 'rule 417.1.a : au Main Deck');
+        self::assertNotNull($board->player(0)->mainDeck->find('p0:hc'), 'rule 417 : la main aussi');
         self::assertNotNull($board->player(0)->hand->find('p0:ha'));
-        self::assertNotNull($board->player(1)->runeDeck->find('p1:rc'), 'rule 416.1.b : au Rune Deck');
+        self::assertNotNull($board->player(1)->runeDeck->find('p1:rc'), 'rule 417.1.b : au Rune Deck');
         self::assertSame('base:1', $board->locationOf('p1:ra'));
     }
 
@@ -149,7 +149,7 @@ final class DivineJudgmentAndCataclysmicDuelTest extends KernelTestCase
 
         self::assertSame('base:0', $board->locationOf('p0:a'));
         self::assertSame('base:1', $board->locationOf('p1:b'));
-        self::assertTrue($board->player(1)->trash->contains('p1:a'), 'rule 428');
+        self::assertTrue($board->player(1)->trash->contains('p1:a'), 'rule 429');
     }
 
     private function awaited(Boardgame $board): ?int

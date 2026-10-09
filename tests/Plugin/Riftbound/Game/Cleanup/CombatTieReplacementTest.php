@@ -37,8 +37,8 @@ final class CombatTieReplacementTest extends TestCase
         $this->cleanup()->invokeSpecial($game, SpecialCleanup::Combat);
 
         self::assertSame(0, $game->battlefieldAt(0)->units->count(), 'rule 740.3.a : toutes les unités');
-        self::assertNotNull($game->player(0)->base->find('p0:attacker'), 'rule 455');
-        self::assertNotNull($game->player(1)->base->find('p1:defender'), 'rule 455 : à SA Base');
+        self::assertNotNull($game->player(0)->base->find('p0:attacker'), 'rule 457');
+        self::assertNotNull($game->player(1)->base->find('p1:defender'), 'rule 457 : à SA Base');
     }
 
     public function test_without_it_only_the_attackers_are_recalled(): void
@@ -47,8 +47,8 @@ final class CombatTieReplacementTest extends TestCase
 
         $this->cleanup()->invokeSpecial($game, SpecialCleanup::Combat);
 
-        self::assertNotNull($game->player(0)->base->find('p0:attacker'), 'rule 466.1.a.2');
-        self::assertNotNull($game->battlefieldAt(0)->units->find('p1:defender'), 'rule 466.1.a.2 : les Defenders restent');
+        self::assertNotNull($game->player(0)->base->find('p0:attacker'), 'rule 468.1.a.2');
+        self::assertNotNull($game->battlefieldAt(0)->units->find('p1:defender'), 'rule 468.1.a.2 : les Defenders restent');
     }
 
     /** « *where YOU are the attacker* » — le Symbol du DÉFENSEUR ne remplace rien. */
@@ -58,7 +58,7 @@ final class CombatTieReplacementTest extends TestCase
 
         $this->cleanup()->invokeSpecial($game, SpecialCleanup::Combat);
 
-        self::assertNotNull($game->battlefieldAt(0)->units->find('p1:defender'), 'rule 464.2.c');
+        self::assertNotNull($game->battlefieldAt(0)->units->find('p1:defender'), 'rule 466.2.c');
     }
 
     public function test_the_shape_reads_the_printed_form(): void

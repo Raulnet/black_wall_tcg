@@ -61,7 +61,7 @@ final class BiDomainPowerTest extends TestCase
         $tibbers = CardCost::printed(8, 2, ['fury', 'chaos']);
 
         $accelerated = AdditionalCost::Accelerate->appliedTo($tibbers);
-        self::assertTrue($accelerated->isRepresentable(), 'rule 805.1.a.1 — « one of the domains »');
+        self::assertTrue($accelerated->isRepresentable(), 'rule 805.1.b.1 — « one of the domains »');
         self::assertSame(3, $accelerated->power);
         self::assertTrue($tibbers->plus(new CardCost(1, 0))->isRepresentable());
         self::assertTrue($tibbers->withAnyPower(1)->isRepresentable());

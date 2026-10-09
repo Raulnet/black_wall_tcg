@@ -46,8 +46,8 @@ final class DelayedTriggerTest extends TestCase
 
         $read = ChainItem::fromArray(json_decode(json_encode($item, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR));
 
-        self::assertNull($read->instanceId, '392 — une capacité retardée n’a aucune source');
-        $address = $read->delayedAddress ?? self::fail('390.2 — la recette accompagne l’item');
+        self::assertNull($read->instanceId, '393 — une capacité retardée n’a aucune source');
+        $address = $read->delayedAddress ?? self::fail('391.2 — la recette accompagne l’item');
         self::assertSame('unl-073-219', $address->cardId);
         self::assertSame(0, $address->abilityIndex);
         self::assertSame(1, $read->delayedStepIndex);
@@ -74,7 +74,7 @@ final class DelayedTriggerTest extends TestCase
     public function test_an_item_with_neither_a_source_nor_a_recipe_is_refused(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Rule 392');
+        $this->expectExceptionMessage('Rule 393');
 
         new ChainItem(instanceId: null, controllerIndex: 0, kind: ChainItemKind::Ability);
     }
@@ -83,7 +83,7 @@ final class DelayedTriggerTest extends TestCase
     public function test_half_a_recipe_is_refused(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Rule 390.2');
+        $this->expectExceptionMessage('Rule 391.2');
 
         new ChainItem(
             instanceId: null,
@@ -113,7 +113,7 @@ final class DelayedTriggerTest extends TestCase
         self::assertNull($read->instanceId);
         self::assertSame('unl-095-219', $read->delayedAddress?->cardId);
         self::assertSame(1, $read->delayedStepIndex);
-        self::assertSame(1, $read->seatIndex, '392 / 740.1.a — le contrôleur est celui de l’ENTRÉE');
+        self::assertSame(1, $read->seatIndex, '393 / 740.1.a — le contrôleur est celui de l’ENTRÉE');
     }
 
     /**
@@ -148,7 +148,7 @@ final class DelayedTriggerTest extends TestCase
         self::assertSame(
             [$crossing->id],
             array_map(static fn ($entry): string => $entry->id, $board->delayedAbilities()),
-            '390.2 — « at the start of your next Main Phase » traverse le ménage de fin de tour',
+            '391.2 — « at the start of your next Main Phase » traverse le ménage de fin de tour',
         );
     }
 
@@ -178,7 +178,7 @@ final class DelayedTriggerTest extends TestCase
         self::assertNull($payload['continuations'][0]['instanceId']);
 
         $read = Boardgame::fromArray($payload)->suspendedResolution() ?? self::fail('la frame survit à la relecture');
-        self::assertNull($read->instanceId, '392 — la retardée se retrouve par sa recette, pas par une instance');
+        self::assertNull($read->instanceId, '393 — la retardée se retrouve par sa recette, pas par une instance');
         self::assertSame(SuspensionStage::Target, $read->stage);
     }
 
@@ -186,7 +186,7 @@ final class DelayedTriggerTest extends TestCase
     public function test_a_sourceless_suspension_is_only_ever_a_target(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Rule 392');
+        $this->expectExceptionMessage('Rule 393');
 
         new SuspendedResolution(null, 0, 0, 1, SuspensionStage::Resolution);
     }
@@ -207,7 +207,7 @@ final class DelayedTriggerTest extends TestCase
         $payload['continuations'][0]['instanceId'] = null;
 
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('Rule 392');
+        $this->expectExceptionMessage('Rule 393');
 
         Boardgame::fromArray($payload);
     }

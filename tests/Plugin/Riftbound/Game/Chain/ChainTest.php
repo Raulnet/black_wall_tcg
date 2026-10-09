@@ -152,10 +152,10 @@ final class ChainTest extends TestCase
         ($this->abilities())->exhaust($game, 0, 'p0:rune:0', AddAbility::ruleGrantedRuneEnergy());
 
         self::assertSame(1, $game->player(0)->energy(), 'rule 164.2.a — la capacité a bien résolu');
-        self::assertTrue($game->chainIsEmpty(), 'rule 429.2 — elle ne passe pas par la Chain');
+        self::assertTrue($game->chainIsEmpty(), 'rule 430.2 — elle ne passe pas par la Chain');
         self::assertSame(TurnState::NeutralOpen, $game->turnState(), 'le tour reste ouvert');
-        self::assertSame(0, $game->priorityIndex(), 'rule 429.2.a — Priority n’a pas bougé');
-        self::assertNull($game->focusIndex(), 'rule 429.2.a / 313.5');
+        self::assertSame(0, $game->priorityIndex(), 'rule 430.2.a — Priority n’a pas bougé');
+        self::assertNull($game->focusIndex(), 'rule 430.2.a / 313.5');
     }
 
     /**
@@ -195,11 +195,11 @@ final class ChainTest extends TestCase
 
         ($this->abilities())->exhaust($game, 0, 'p0:sage:0', AddAbility::ruleGrantedRuneEnergy());
 
-        self::assertSame(1, $game->player(0)->energy(), 'rule 429.3.a — elle finalise et résout immédiatement');
-        self::assertCount(1, $game->chain()->items(), 'rule 429.2 — aucun item de plus sur la Chain');
+        self::assertSame(1, $game->player(0)->energy(), 'rule 430.2 — elle finalise et résout immédiatement');
+        self::assertCount(1, $game->chain()->items(), 'rule 430.2 — aucun item de plus sur la Chain');
         self::assertSame('i-opp-spell', $game->topChainItem()?->instanceId);
-        self::assertSame(1, $game->priorityIndex(), 'rule 429.2.a — Priority reste à l’adversaire');
-        self::assertNull($game->focusIndex(), 'rule 429.2.a — et le Focus ne bouge pas non plus');
+        self::assertSame(1, $game->priorityIndex(), 'rule 430.2.a — Priority reste à l’adversaire');
+        self::assertNull($game->focusIndex(), 'rule 430.2.a — et le Focus ne bouge pas non plus');
     }
 
     private function game(): Boardgame

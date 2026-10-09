@@ -69,7 +69,7 @@ final class RiftboundRepeatNodeTest extends TestCase
         self::assertCount($times, $effect->steps, 'rule 135.2.b');
 
         foreach ($effect->steps as $step) {
-            self::assertSame(ExecutableEffect::CreateObject, $step->effect, 'rule 439.1');
+            self::assertSame(ExecutableEffect::CreateObject, $step->effect, 'rule 440.1');
             self::assertSame('ogn-271-298', $step->token?->cardId, 'rule 187.1');
             // Aucun pas ne porte de montant : le nombre est dans la SUITE des rangs, pas dans un
             // champ, ce qui est précisément ce que le déroulé achète.

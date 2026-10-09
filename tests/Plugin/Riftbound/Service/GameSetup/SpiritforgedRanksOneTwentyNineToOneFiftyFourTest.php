@@ -120,8 +120,8 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
 
         $this->executor()->execute($board, 0, $effect, [0 => ['p0:small', 'p1:big']], sourceInstanceId: 'p0:switch');
 
-        self::assertSame(8, $this->might()->of($board, $small), 'rule 433.1.b : +5 à la plus basse');
-        self::assertSame(3, $this->might()->of($board, $big), 'rule 433.1.b : −5 à la plus haute');
+        self::assertSame(8, $this->might()->of($board, $small), 'rule 434.1.b : +5 à la plus basse');
+        self::assertSame(3, $this->might()->of($board, $big), 'rule 434.1.b : −5 à la plus haute');
     }
 
     /** 434.1.c — deux Might égales : l'échange ne pose rien. */
@@ -138,7 +138,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
 
         $this->executor()->execute($board, 0, $effect, [0 => ['p0:a', 'p1:b']], sourceInstanceId: 'p0:switch');
 
-        self::assertCount($before, $board->activeEffects(), 'rule 433.1.c');
+        self::assertCount($before, $board->activeEffects(), 'rule 434.1.c');
     }
 
     /** 359.3.e.14 / 416 — « *ready it* » désigne le token que CETTE résolution vient de créer. */
@@ -162,8 +162,8 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         self::assertNotSame([], $accept, 'rule 383.3.a.3 : « You may pay [Y] »');
         $this->action()->decideResolutionCost($board, 0, $accept[0]);
 
-        self::assertFalse($token->isExhausted(), 'rule 415 : le token créé est redressé');
-        self::assertSame(0, $board->player(0)->powerAvailable('order'), 'rule 204.3.b : le [Y] est payé');
+        self::assertFalse($token->isExhausted(), 'rule 416 : le token créé est redressé');
+        self::assertSame(0, $board->player(0)->powerAvailable('order'), 'rule 204.3.a : le [Y] est payé');
     }
 
     /** 359.3.e.6 — décliner laisse le token épuisé. */
@@ -192,7 +192,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
     {
         $this->skipWithoutArtifacts();
 
-        self::assertTrue($this->compiler()->compile(self::FIZZ)->isExecutable, 'rule 390.3.a');
+        self::assertTrue($this->compiler()->compile(self::FIZZ)->isExecutable, 'rule 391.3.a');
 
         $board = $this->fizzBoard();
         $this->action()->resolve($board);
@@ -211,8 +211,8 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         }
 
         self::assertTrue($board->chainIsEmpty());
-        self::assertNull($board->player(0)->trash->find('p0:ray'), 'rule 390.3.a : recyclé au lieu de rester au Trash');
-        self::assertSame('p0:ray', $board->player(0)->mainDeck->cards()[0]->instanceId, 'rule 416.1.c : sous le deck');
+        self::assertNull($board->player(0)->trash->find('p0:ray'), 'rule 391.3.a : recyclé au lieu de rester au Trash');
+        self::assertSame('p0:ray', $board->player(0)->mainDeck->cards()[0]->instanceId, 'rule 417.1.c : sous le deck');
     }
 
     /** 359.3.e.14.a — décliné, rien n'est joué : « *after you play it* » ne recycle rien. */
@@ -239,7 +239,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
 
         $effect = $this->compiler()->compile(self::TEMPTATION)->effect;
         self::assertNotNull($effect);
-        self::assertTrue($effect->steps[0]->destinationHoldsAFellow, 'rule 449.1');
+        self::assertTrue($effect->steps[0]->destinationHoldsAFellow, 'rule 451.1');
 
         $board = $this->board();
         $board->battlefieldAt(0)->units->add(new CardInstance('p1:moved', self::VANILLA, 1, 1, ZoneId::Battlefield));
@@ -258,7 +258,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
             $this->executor()->destinationsForStep($board, $effect, 0, [0 => 'p1:moved'], 'p0:temptation', 0),
         );
         sort($where);
-        self::assertSame(['base', 'battlefield:1'], $where, 'rule 446.1 : l’origine n’en est pas');
+        self::assertSame(['base', 'battlefield:1'], $where, 'rule 448.1 : l’origine n’en est pas');
     }
 
     /** 807.1.b / 807.2 — le X d'[Assault] est un compte relu à chaque lecture. */
@@ -286,19 +286,19 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
     {
         $this->skipWithoutArtifacts();
 
-        self::assertTrue($this->compiler()->compile(self::HARPOON_SQUAD)->isExecutable, 'rule 447.1');
+        self::assertTrue($this->compiler()->compile(self::HARPOON_SQUAD)->isExecutable, 'rule 449.1');
 
         $board = $this->board();
         $board->player(0)->base->add(new CardInstance('p0:harpoon', self::HARPOON_SQUAD, 0, 0, ZoneId::Base));
         $board->drainEvents();
 
         $board->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:harpoon', facts: EventFacts::none()->with(EventFact::MovedFrom, 'battlefield:0')));
-        self::assertSame([self::HARPOON_SQUAD], array_column($this->detector()->detect($board), 'cardId'), 'rule 447.1');
+        self::assertSame([self::HARPOON_SQUAD], array_column($this->detector()->detect($board), 'cardId'), 'rule 449.1');
 
         $board->player(0)->base->remove('p0:harpoon');
         $board->battlefieldAt(0)->units->add(new CardInstance('p0:harpoon', self::HARPOON_SQUAD, 0, 0, ZoneId::Battlefield));
         $board->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:harpoon', facts: EventFacts::none()->with(EventFact::MovedFrom, 'base:0')));
-        self::assertSame([], $this->detector()->detect($board), 'rule 447.1 : parti de la Base');
+        self::assertSame([], $this->detector()->detect($board), 'rule 449.1 : parti de la Base');
     }
 
     /** 445.1 / 364.3.a — deux Power dépensés ce tour, de n'importe quel domaine, et Sivir a +2 [M] et [Ganking]. */
@@ -317,7 +317,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         self::assertFalse($this->keywords()->has($board, $sivir, MoveKeyword::Ganking));
 
         self::assertTrue($board->player(0)->spendPowerFor('order', 1, null));
-        self::assertSame(6, $this->might()->of($board, $sivir), 'rule 444.1 : deux, de deux domaines');
+        self::assertSame(6, $this->might()->of($board, $sivir), 'rule 445.1 : deux, de deux domaines');
         self::assertTrue($this->keywords()->has($board, $sivir, MoveKeyword::Ganking), 'rule 810');
 
         $read = Player::fromArray(json_decode((string) json_encode($board->player(0)), true));
@@ -416,7 +416,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
     private function onlyToken(Boardgame $board): CardInstance
     {
         $tokens = array_values(array_filter($board->player(0)->base->cards(), static fn (CardInstance $card): bool => $card->isToken));
-        self::assertCount(1, $tokens, 'rule 439.2 : un token créé');
+        self::assertCount(1, $tokens, 'rule 440.2 : un token créé');
 
         return $tokens[0];
     }

@@ -44,7 +44,7 @@ final class PerformMulliganTest extends TestCase
 
         $player = $game->player(0);
         self::assertSame(self::OPENING_HAND, $player->hand->count(), 'rule 117.2');
-        self::assertSame(self::MAIN_DECK_SIZE - self::OPENING_HAND, $player->mainDeck->count(), 'rule 416.1');
+        self::assertSame(self::MAIN_DECK_SIZE - self::OPENING_HAND, $player->mainDeck->count(), 'rule 417.1');
         self::assertSame($before, $this->deckAndHandTotal($game), 'the population is 39 either way');
     }
 

@@ -59,9 +59,9 @@ final class RadianceExhaustAndOccurrencesTest extends KernelTestCase
         $board->player(0)->base->add($unit);
         $board->drainEvents();
 
-        self::assertTrue(Exhaust::apply($board, $unit), 'rule 414.1 : prête, elle s’épuise');
+        self::assertTrue(Exhaust::apply($board, $unit), 'rule 415.1 : prête, elle s’épuise');
         self::assertTrue($unit->isExhausted());
-        self::assertFalse(Exhaust::apply($board, $unit), 'rule 414.1.c : « nothing additional happens »');
+        self::assertFalse(Exhaust::apply($board, $unit), 'rule 415.1.c : « nothing additional happens »');
 
         $cries = array_values(array_filter(
             $board->drainEvents(),
@@ -89,7 +89,7 @@ final class RadianceExhaustAndOccurrencesTest extends KernelTestCase
 
         Exhaust::apply($board, $rostrum);
         $fired = $this->detector()->detect($board);
-        self::assertCount(1, $fired, 'rule 414.3.a : le coût de sa propre activée la fait partir');
+        self::assertCount(1, $fired, 'rule 415.3.a : le coût de sa propre activée la fait partir');
         self::assertSame(self::ROSTRUM, $fired[0]['cardId']);
         self::assertSame('unit_exhausted', $fired[0]['event']);
     }
@@ -101,7 +101,7 @@ final class RadianceExhaustAndOccurrencesTest extends KernelTestCase
         $effect = $this->compiler()->compileAbility(self::RIVEN, 0, choices: ['mode:0' => 1])->effect;
         self::assertNotNull($effect);
         $gate = $effect->steps[1]->effect;
-        self::assertInstanceOf(CostGatedInstruction::class, $gate, 'rule 204.3.b : « Spend my buff to … »');
+        self::assertInstanceOf(CostGatedInstruction::class, $gate, 'rule 204.3.a : « Spend my buff to … »');
         self::assertTrue($gate->mandatory, 'aucune question : le coût d’une instruction se paie s’il le peut');
         self::assertTrue($effect->steps[1]->onSource, '« my buff » : la source paie');
 
@@ -116,7 +116,7 @@ final class RadianceExhaustAndOccurrencesTest extends KernelTestCase
 
         $riven->placeBuff();
         $this->executor()->execute($board, 0, $effect, [0 => 'p1:enemy'], sourceInstanceId: 'p0:riven');
-        self::assertTrue($enemy->isStunned(), 'rule 423.1 : le buff dépensé paie l’étourdissement');
+        self::assertTrue($enemy->isStunned(), 'rule 424.1 : le buff dépensé paie l’étourdissement');
         self::assertFalse($riven->isBuffed(), 'rule 702.2.b : le buff part');
     }
 
@@ -128,7 +128,7 @@ final class RadianceExhaustAndOccurrencesTest extends KernelTestCase
         self::assertNotNull($effect);
         $delayed = $effect->steps[0]->effect;
         self::assertInstanceOf(DelayedInstruction::class, $delayed);
-        self::assertSame(3, $delayed->times, 'rule 390.2 : « the next three times »');
+        self::assertSame(3, $delayed->times, 'rule 391.2 : « the next three times »');
         self::assertSame(DelayedQuantifier::First, $delayed->quantifier);
 
         $board = $this->board();
@@ -157,7 +157,7 @@ final class RadianceExhaustAndOccurrencesTest extends KernelTestCase
             }
         }
 
-        self::assertSame([], $board->delayedAbilities(), 'rule 390.2 : épuisée, elle quitte le plateau');
+        self::assertSame([], $board->delayedAbilities(), 'rule 391.2 : épuisée, elle quitte le plateau');
     }
 
     private function board(): Boardgame

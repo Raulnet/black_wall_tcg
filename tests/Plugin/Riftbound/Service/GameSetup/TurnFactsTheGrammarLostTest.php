@@ -92,7 +92,7 @@ final class TurnFactsTheGrammarLostTest extends KernelTestCase
         $board->emit(new EmittedEvent(GameEvent::CardFinalized, 1, 'p1:earlier'));
         $this->resolveCrumblingSands($board);
 
-        self::assertSame(ZoneId::Trash, $board->findCard('p1:spell')?->zone(), 'rule 425.1.a : contré');
+        self::assertSame(ZoneId::Trash, $board->findCard('p1:spell')?->zone(), 'rule 426.1.a : contré');
     }
 
     public function test_a_spell_of_its_own_controller_does_not_count(): void

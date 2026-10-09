@@ -185,7 +185,7 @@ final class RiftboundGameSetupTest extends TestCase
             $this->runSetup(seed: 42, deckOne: $this->buildDeck(0, battlefields: 2));
             self::fail('a deck providing two Battlefields must not start a game');
         } catch (GameSetupFailedException $e) {
-            self::assertSame('485.4.a', $e->rule);
+            self::assertSame('487.4.a', $e->rule);
         }
     }
 
@@ -265,7 +265,7 @@ final class RiftboundGameSetupTest extends TestCase
 
         $player = $result->game->player(0);
         self::assertSame(4, $player->hand->count(), 'rule 117.2');
-        self::assertSame(self::MAIN_DECK_SIZE - 4, $player->mainDeck->count(), 'rule 416.1');
+        self::assertSame(self::MAIN_DECK_SIZE - 4, $player->mainDeck->count(), 'rule 417.1');
         self::assertSame(2, $result->mulliganOutcomes[0]->count());
         self::assertTrue($result->mulliganOutcomes[1]->isKeep());
     }
@@ -317,7 +317,7 @@ final class RiftboundGameSetupTest extends TestCase
         $restored = Boardgame::fromArray(json_decode($payload, true, 512, JSON_THROW_ON_ERROR));
 
         self::assertSame($payload, json_encode($restored, JSON_THROW_ON_ERROR));
-        self::assertArrayHasKey('recycle:mulligan:0', $restored->rngOperationCounts(), '416.5 must survive');
+        self::assertArrayHasKey('recycle:mulligan:0', $restored->rngOperationCounts(), '417.5 must survive');
     }
 
     /** @return array<int, KeepHandPolicy> */

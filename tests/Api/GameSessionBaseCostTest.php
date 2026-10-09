@@ -118,18 +118,18 @@ final class GameSessionBaseCostTest extends WebTestCase
         $step = $this->advance($client, $sessionId);
         self::assertSame('chain:await_base_cost', $step['actionId']);
         self::assertSame('383.3.b.1', $step['rule']);
-        self::assertSame(1, $step['detail']['due'], '422.5 — le nombre vient de l’instruction');
+        self::assertSame(1, $step['detail']['due'], '423.5 — le nombre vient de l’instruction');
 
         // 4 — 423.1.a : la question est posée au CONTRÔLEUR, et à lui seul.
         $projection = $this->projection($client, $sessionId);
         self::assertSame('choice', $projection['awaiting']['kind']);
         self::assertSame(0, $projection['awaiting']['seat']);
-        self::assertSame('422.1.a', $projection['awaiting']['rule']);
+        self::assertSame('423.1.a', $projection['awaiting']['rule']);
         self::assertSame(1, $projection['awaiting']['detail']['remaining']);
         self::assertCount(
             2,
             $projection['awaiting']['detail']['candidates'],
-            '422.1.a — la main entière est désignable',
+            '423.1.a — la main entière est désignable',
         );
         self::assertFalse($projection['advance'], 'le SIÈGE est attendu, pas le moteur');
 
@@ -141,7 +141,7 @@ final class GameSessionBaseCostTest extends WebTestCase
 
         // La carte est partie au Trash (423), et la main est descendue à une.
         $projection = $this->projection($client, $sessionId);
-        self::assertCount(1, $projection['seats'][0]['hand'], '422 — une carte de moins');
+        self::assertCount(1, $projection['seats'][0]['hand'], '423 — une carte de moins');
 
         // 5 à 7 — le moteur finalise, la fenêtre s'ouvre, les deux sièges passent, ça résout.
         $steps = $this->drain($client, $sessionId);
@@ -151,7 +151,7 @@ final class GameSessionBaseCostTest extends WebTestCase
 
         // 414 — le `then` s'exécute : la main remonte à deux (une défaussée, une piochée).
         $projection = $this->projection($client, $sessionId);
-        self::assertCount(2, $projection['seats'][0]['hand'], '413 — le `draw 1` a eu lieu');
+        self::assertCount(2, $projection['seats'][0]['hand'], '414 — le `draw 1` a eu lieu');
         self::assertSame([], $projection['chain']['items'], '340.2 — la Chain est vide');
     }
 
@@ -182,7 +182,7 @@ final class GameSessionBaseCostTest extends WebTestCase
 
         $projection = $this->projection($client, $sessionId);
         self::assertSame([], $projection['chain']['items'], 'la capacité a quitté la Chain');
-        self::assertCount(0, $projection['seats'][0]['hand'], '413 — et RIEN n’a été pioché');
+        self::assertCount(0, $projection['seats'][0]['hand'], '414 — et RIEN n’a été pioché');
 
         // 411.1 — le siège retrouve sa Main Phase : aucune question n'a été posée, et surtout
         // aucune n'est restée ouverte. C'est ce qui distingue « le coût est impayable » de « le
@@ -232,7 +232,7 @@ final class GameSessionBaseCostTest extends WebTestCase
 
         self::assertSame('choice', $awaiting['kind'], '328 — la question elle-même est publique');
         self::assertSame(0, $awaiting['seat']);
-        self::assertSame('422.1.a', $awaiting['rule']);
+        self::assertSame('423.1.a', $awaiting['rule']);
         self::assertArrayNotHasKey('detail', $awaiting, '108.7 — et sa main ne l’est pas');
     }
 

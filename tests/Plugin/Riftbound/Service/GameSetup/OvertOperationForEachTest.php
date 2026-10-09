@@ -74,7 +74,7 @@ final class OvertOperationForEachTest extends KernelTestCase
         self::assertSame('p0:a', $this->action()->pendingResolutionCostDetail($board)['memberInstanceId'] ?? null);
         self::assertSame(['answers' => ['accept', 'decline']], $this->servedAnswers($board, 0), 'task-172');
         $this->action()->decideResolutionCost($board, 0, RiftboundResolutionCost::acceptActionId('p0:a'));
-        self::assertFalse($first->isExhausted(), 'rule 415 : « ready it »');
+        self::assertFalse($first->isExhausted(), 'rule 416 : « ready it »');
         self::assertFalse($first->isBuffed(), 'rule 702.2.b : son buff est dépensé');
         $this->action()->resumeResolution($board);
 
@@ -97,7 +97,7 @@ final class OvertOperationForEachTest extends KernelTestCase
         self::assertTrue($bare->isExhausted());
         // « Then buff all friendly units » — chacun, dont celui qui vient de dépenser le sien.
         foreach ([$first, $second, $bare] as $unit) {
-            self::assertTrue($unit->isBuffed(), $unit->instanceId . ' : rule 426');
+            self::assertTrue($unit->isBuffed(), $unit->instanceId . ' : rule 427');
         }
     }
 

@@ -76,7 +76,7 @@ final class OgnSeerPouchAvaMundoEkkoTest extends KernelTestCase
 
         $compiled = $this->compiler()->compile('ogn-109-298');
 
-        self::assertTrue($compiled->isExecutable, 'rule 416.6 (task-156)');
+        self::assertTrue($compiled->isExecutable, 'rule 417.6 (task-156)');
     }
 
     /**
@@ -102,7 +102,7 @@ final class OgnSeerPouchAvaMundoEkkoTest extends KernelTestCase
             )]],
         ));
 
-        self::assertTrue($resolver->has($game, $ally, TriggeredKeyword::Vision), '477.2 — un autre ami l’a');
+        self::assertTrue($resolver->has($game, $ally, TriggeredKeyword::Vision), '479.3 — un autre ami l’a');
         self::assertFalse($resolver->has($game, $seer, TriggeredKeyword::Vision), '« *Other* » — pas la source');
         self::assertFalse($resolver->has($game, $enemy, TriggeredKeyword::Vision), '740.1.a — pas l’adversaire');
         self::assertFalse($resolver->has($game, $inHand, TriggeredKeyword::Vision), '363 — une carte en main n’est pas un objet du Board');
@@ -173,7 +173,7 @@ final class OgnSeerPouchAvaMundoEkkoTest extends KernelTestCase
         self::assertContains('i-ekko', array_map(static fn (CardInstance $c): string => $c->instanceId, $game->player(0)->mainDeck->cards()));
         self::assertSame(1, $this->chainSize($game), 'payé — la capacité reste pour être finalisée');
 
-        self::assertFalse($this->playCard()->payRecycledSourceBaseCost($game, $item), '416.3 — elle n’est plus au Trash');
+        self::assertFalse($this->playCard()->payRecycledSourceBaseCost($game, $item), '417.3 — elle n’est plus au Trash');
         self::assertSame(0, $this->chainSize($game), '383.3.b.1 — la capacité est retirée');
     }
 

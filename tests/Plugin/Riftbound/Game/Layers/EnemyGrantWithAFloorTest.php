@@ -47,7 +47,7 @@ final class EnemyGrantWithAFloorTest extends TestCase
 
         self::assertCount(1, $grants);
         self::assertTrue($grants[0]->enemyOnly, '740.1.a — « enemy units »');
-        self::assertSame(1, $grants[0]->minimum, '477.3.b — « to a minimum of 1 »');
+        self::assertSame(1, $grants[0]->minimum, '479.4.b — « to a minimum of 1 »');
         self::assertSame(8, $grants[0]->grant->amount);
         self::assertSame(TargetState::Stunned, $grants[0]->state);
         self::assertTrue($grants[0]->atSourceLocation, '359.3.f.1 — « here »');
@@ -70,7 +70,7 @@ final class EnemyGrantWithAFloorTest extends TestCase
         $resolver = $this->resolver();
 
         self::assertSame(2, $resolver->of($game, $big), '10 − 8');
-        self::assertSame(1, $resolver->of($game, $small), '477.3.b — 3 ne descend pas sous 1');
+        self::assertSame(1, $resolver->of($game, $small), '479.4.b — 3 ne descend pas sous 1');
         self::assertSame(10, $resolver->of($game, $calm), '« Stunned »');
         self::assertSame(10, $resolver->of($game, $away), '« here »');
         self::assertSame(10, $resolver->of($game, $friend), '740.1.a — « enemy »');

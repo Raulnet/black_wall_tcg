@@ -218,12 +218,12 @@ final class GameSessionPlaySpellTest extends WebTestCase
         self::assertSame(1, $this->seat($projection, 0)['trashCount'], 'rule 359.3.d : au Trash du PROPRIÉTAIRE');
         // Deux cartes en main au départ, une jouée, deux piochées : la 414 a bien fait « Draw 2 »,
         // et le compte le dit sans ambiguïté puisque la carte jouée, elle, est au Trash.
-        self::assertCount(3, $projection['seats'][0]['hand'], 'rule 413 : « Draw 2 »');
+        self::assertCount(3, $projection['seats'][0]['hand'], 'rule 414 : « Draw 2 »');
         self::assertSame(4, $this->seat($projection, 0)['mainDeckCount'], 'six moins les deux piochées');
         self::assertSame(
             AwaitingKind::Discretionary->value,
             $projection['awaiting']['kind'],
-            'rule 410.1 : la Main Phase reprend',
+            'rule 411.1 : la Main Phase reprend',
         );
     }
 
@@ -401,7 +401,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
         self::assertSame([], $projection['chain']['items'], 'rule 340.2 : la Chain est vide');
         self::assertSame(2, $this->seat($projection, 0)['trashCount'], 'rule 359.3.d : les deux au Trash');
         // Trois cartes en main au départ, deux jouées, deux fois « Draw 2 ».
-        self::assertCount(5, $projection['seats'][0]['hand'], 'rule 413, deux fois');
+        self::assertCount(5, $projection['seats'][0]['hand'], 'rule 414, deux fois');
     }
 
     /**

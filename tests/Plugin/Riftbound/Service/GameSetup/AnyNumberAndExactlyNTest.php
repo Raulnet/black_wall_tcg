@@ -83,7 +83,7 @@ final class AnyNumberAndExactlyNTest extends KernelTestCase
         $this->action()->chooseDiscard($board, 0, $again['actions'][0]['id']);
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::keepActionId(0));
 
-        self::assertSame(2, $board->player(0)->trash->count(), 'rule 428.2');
+        self::assertSame(2, $board->player(0)->trash->count(), 'rule 429.2');
         self::assertSame(2, $board->chain()->oldestPending()?->killedForAdditionalCost());
 
         $this->payment()->completeActivationCost($board);

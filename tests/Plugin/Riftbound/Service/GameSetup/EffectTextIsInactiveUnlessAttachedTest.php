@@ -142,7 +142,7 @@ final class EffectTextIsInactiveUnlessAttachedTest extends TestCase
     {
         $compiler = $this->compiler();
 
-        self::assertTrue($compiler->effectTextIsHonoured(self::GEAR), '439.2.c — « play … here »');
+        self::assertTrue($compiler->effectTextIsHonoured(self::GEAR), '440.2.c — « play … here »');
         self::assertCount(1, $compiler->activations(self::GEAR, 'i-3'), '818 — son Equip est offert');
     }
 

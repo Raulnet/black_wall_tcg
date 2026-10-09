@@ -157,7 +157,7 @@ final class TreasureTroveRhasaPackOfWondersTest extends KernelTestCase
         self::assertSame([], $board->battlefieldAt(0)->facedownZone->cards(), 'rule 107.3.b : l’occupation est libérée');
 
         $revealed = array_filter($board->drainEvents(), static fn ($event): bool => $event->event === GameEvent::Reveal);
-        self::assertCount(1, $revealed, 'rule 421.4 : révélée en changeant de zone');
+        self::assertCount(1, $revealed, 'rule 422.4 : révélée en changeant de zone');
     }
 
     private function total(Boardgame $board, CardInstance $card, \App\Plugin\Riftbound\Game\Play\CardCost $printed): int

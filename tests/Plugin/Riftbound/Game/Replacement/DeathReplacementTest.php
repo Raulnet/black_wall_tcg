@@ -64,9 +64,9 @@ final class DeathReplacementTest extends TestCase
         self::assertSame([], $report->deathTriggers, 'rule 370.1.a.1 — la mort n’a pas lieu');
         self::assertNotContains($unit->instanceId, $report->killed);
 
-        self::assertTrue($game->player(0)->base->contains($unit->instanceId), 'rule 454');
-        self::assertTrue($unit->isExhausted(), 'rule 414');
-        self::assertTrue($game->player(0)->trash->contains($source->instanceId), 'rule 428.2');
+        self::assertTrue($game->player(0)->base->contains($unit->instanceId), 'rule 456');
+        self::assertTrue($unit->isExhausted(), 'rule 415');
+        self::assertTrue($game->player(0)->trash->contains($source->instanceId), 'rule 429.2');
 
         self::assertSame(
             [$source->instanceId],
@@ -175,11 +175,11 @@ final class DeathReplacementTest extends TestCase
 
         $this->kill($game)->byInstruction($game, $unit);
 
-        self::assertTrue($game->player(0)->base->contains($unit->instanceId), 'rule 454');
+        self::assertTrue($game->player(0)->base->contains($unit->instanceId), 'rule 456');
         self::assertSame([], array_filter(
             $game->pendingEvents(),
             static fn (object $event): bool => $event->event === GameEvent::MoveCompleted,
-        ), 'rule 456');
+        ), 'rule 458');
     }
 
     /**

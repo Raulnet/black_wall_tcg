@@ -140,16 +140,16 @@ final class GameSessionEquipTest extends WebTestCase
         $this->equip($client, $sessionId);
 
         $projection = $this->projection($client, $sessionId);
-        self::assertSame([], $projection['chain']['items'], '406.5 — la Chain est vide');
+        self::assertSame([], $projection['chain']['items'], '407.5 — la Chain est vide');
         self::assertSame(0, $projection['seats'][0]['trashCount'], 'une attache ne consomme rien');
 
         $unit = $this->cardOnBase($projection, self::UNIT);
-        self::assertNotNull($unit, '434.4 — l’unité n’a pas bougé, c’est le gear qui la rejoint');
+        self::assertNotNull($unit, '435.4 — l’unité n’a pas bougé, c’est le gear qui la rejoint');
 
         // 435.1.b / 719.3 — le gear n'est plus une carte de la Base, il est SOUS l'unité.
         self::assertNull(
             $this->cardOnBase($projection, self::GEAR),
-            '434.1.b — un attaché n’est pas une ligne de plus',
+            '435.1.b — un attaché n’est pas une ligne de plus',
         );
         self::assertCount(1, $unit['attachments']);
         self::assertSame(self::GEAR, $unit['attachments'][0]['cardId']);
@@ -193,7 +193,7 @@ final class GameSessionEquipTest extends WebTestCase
         $unit = $this->cardOnBase($this->projection($client, $sessionId), self::UNIT);
         self::assertNotNull($unit);
         self::assertCount(1, $unit['attachments'], '718.5.d — une seule attache');
-        self::assertSame($printed + self::GEAR_BONUS, $unit['might'], '434.1.g — et un seul bonus');
+        self::assertSame($printed + self::GEAR_BONUS, $unit['might'], '435.1.g — et un seul bonus');
     }
 
     /**

@@ -106,7 +106,7 @@ final class UnleashedRanksThirtyOneToFiftyOneTest extends KernelTestCase
         self::assertSame([0], array_keys($effect->targetRequirements($board, 1)), 'rule 824.1.c.1 : l’XP du contrôleur');
 
         $this->executor()->execute($board, 0, $effect, [1 => 'p1:b'], fromStep: 1);
-        self::assertTrue($stunned->isStunned(), 'rule 423.1 : le seuil tient à la résolution');
+        self::assertTrue($stunned->isStunned(), 'rule 424.1 : le seuil tient à la résolution');
     }
 
     /** 824.1.d / 359.3.e.6 — un seuil perdu entre le choix et la résolution fait ignorer le pas. */
@@ -175,7 +175,7 @@ final class UnleashedRanksThirtyOneToFiftyOneTest extends KernelTestCase
 
         $player = $board->player(0);
         $this->service(AddAbilities::class)->add($board, 0, $levelled);
-        self::assertSame([1, 1], [$player->energy(), $player->powerAvailable(AddAbility::UNIVERSAL_POWER)], 'rule 429.5');
+        self::assertSame([1, 1], [$player->energy(), $player->powerAvailable(AddAbility::UNIVERSAL_POWER)], 'rule 430.5');
         self::assertTrue($levelled->stillInPool($player));
         $player->setEnergy(0);
         self::assertFalse($levelled->stillInPool($player), 'l’annulation suit les DEUX ressources');

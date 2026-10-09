@@ -257,7 +257,7 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
             static fn (EffectStep $step): bool => $step->effect === ExecutableEffect::Discard,
         ));
         self::assertCount(1, $discards);
-        self::assertSame(TargetZone::Hand, $discards[0]->eachSeatDesignates?->zone, 'rule 422.1.a : sa propre main');
+        self::assertSame(TargetZone::Hand, $discards[0]->eachSeatDesignates?->zone, 'rule 423.1.a : sa propre main');
     }
 
     /**
@@ -272,7 +272,7 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
         self::assertTrue($this->compiler()->compile(self::ZED_ALT)->isExecutable);
         $effect = $this->compiler()->compileAt(new EffectAddress(self::ZED, AbilitySection::RulesText, 1))->effect;
         self::assertNotNull($effect);
-        self::assertTrue($effect->steps[0]->exchangesWithSource, 'rule 420.1 : deux Moves, un échange');
+        self::assertTrue($effect->steps[0]->exchangesWithSource, 'rule 421.1 : deux Moves, un échange');
         self::assertNotNull($effect->steps[0]->requirement, 'rule 355.9 : « a Shadow Clone you control »');
     }
 
@@ -300,7 +300,7 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
 
             $top = $board->topChainItem();
             self::assertNotNull($top);
-            self::assertSame($reflects, $top !== $origin, $reflects ? 'rule 388.1 : une branche Pending' : 'un sort brûlé : rien');
+            self::assertSame($reflects, $top !== $origin, $reflects ? 'rule 389.1 : une branche Pending' : 'un sort brûlé : rien');
 
             if ($reflects) {
                 self::assertSame(0, $top->reflexiveBranch);

@@ -64,7 +64,7 @@ final class ReplayOnTheChainLiteralReadingTest extends KernelTestCase
         self::assertInstanceOf(SubjectNotedMightIs::class, $conditional->condition);
         self::assertSame(0, $conditional->condition->rank, 'la Might notée au rang du Kill');
         self::assertCount(1, $conditional->then);
-        self::assertFalse($conditional->then[0]->isOptional(), 'rule 419.3.c : rien d\'éligible, rien à offrir');
+        self::assertFalse($conditional->then[0]->isOptional(), 'rule 420.3.c : rien d\'éligible, rien à offrir');
         self::assertInstanceOf(InertInstruction::class, $conditional->then[0]->effect);
         self::assertSame(['play:self:from:trash'], $effect->inertInstructions());
     }
@@ -79,13 +79,13 @@ final class ReplayOnTheChainLiteralReadingTest extends KernelTestCase
 
         [$board, $outcome, $item] = $this->killWithDeathFromBelow(self::VANILLA);
 
-        self::assertSame(ZoneId::Trash, $board->findCard('p1:there')?->zone(), 'rule 428.1');
+        self::assertSame(ZoneId::Trash, $board->findCard('p1:there')?->zone(), 'rule 429.1');
         self::assertSame(3, $item->notedMight(0), 'rule 808.1.d.3 : la Might notée avant le départ');
         self::assertSame(ZoneId::Trash, $board->findCard('p0:dfb')?->zone(), 'rule 359.3.d');
         self::assertSame([], $board->chain()->items());
-        self::assertNull($board->suspendedResolution(), 'rule 419.3.c : rien ne se rejoue, aucune question');
+        self::assertNull($board->suspendedResolution(), 'rule 420.3.c : rien ne se rejoue, aucune question');
         self::assertSame(['play:self:from:trash'], $outcome->detail['inert_instruction'] ?? null);
-        self::assertFalse($this->isOffered($board, 'p0:dfb'), 'rule 419.1.a : rien ne la rejoue depuis le Trash');
+        self::assertFalse($this->isOffered($board, 'p0:dfb'), 'rule 420.1.a : rien ne la rejoue depuis le Trash');
     }
 
     /** La condition fausse (5 [M]) : la même résolution, la branche jamais prise, la note toujours prise. */
@@ -128,10 +128,10 @@ final class ReplayOnTheChainLiteralReadingTest extends KernelTestCase
         $this->action()->play($board, 0, 'p0:grenade', $this->base($board));
         $outcome = $this->action()->resolve($board);
 
-        self::assertSame(2, $board->findCard('p1:there')?->damage(), 'rule 417 : « Deal 2 »');
+        self::assertSame(2, $board->findCard('p1:there')?->damage(), 'rule 418 : « Deal 2 »');
         self::assertSame(ZoneId::Trash, $board->findCard('p0:grenade')?->zone(), 'rule 359.3.d');
         self::assertSame([], $board->chain()->items(), 'rien ne revient sur la Chain');
-        self::assertNull($board->suspendedResolution(), 'rule 419.3.c : aucune question au contrôleur de la cible');
+        self::assertNull($board->suspendedResolution(), 'rule 420.3.c : aucune question au contrôleur de la cible');
         self::assertSame(['play:self:by:controller_of_binding'], $outcome->detail['inert_instruction'] ?? null);
         self::assertSame(5, $board->player(1)->energy(), 'aucun [A] payé');
     }

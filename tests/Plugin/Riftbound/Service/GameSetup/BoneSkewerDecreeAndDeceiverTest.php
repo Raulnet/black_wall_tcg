@@ -80,17 +80,17 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
         self::assertNotNull($compiled->effect);
         $steps = $compiled->effect->steps;
         self::assertCount(5, $steps);
-        self::assertTrue($steps[1]->byOpponent, 'rule 411.1 : « an opponent reveals »');
+        self::assertTrue($steps[1]->byOpponent, 'rule 412.1 : « an opponent reveals »');
         self::assertSame(1, $steps[2]->requirement?->maximum, 'rule 355.13 : « you may choose » admet zéro');
         $play = $steps[3]->play;
         self::assertNotNull($play);
-        self::assertTrue($play->byOwner, 'rule 411.1 : « they play »');
+        self::assertTrue($play->byOwner, 'rule 412.1 : « they play »');
         self::assertSame(LimitedPlayDestination::DesignatedBattlefield, $play->destination);
         self::assertSame(0, $play->locationOfStep, 'rule 355.2.b : « that battlefield »');
         $linked = $steps[4]->effect;
         self::assertInstanceOf(ReflexiveTriggerInstruction::class, $linked);
-        self::assertSame(3, $linked->playedAtStep, 'rule 390.5 : « when they do »');
-        self::assertSame(2, $linked->carriesStep, 'rule 390.5.a : « it » est la carte jouée');
+        self::assertSame(3, $linked->playedAtStep, 'rule 391.5 : « when they do »');
+        self::assertSame(2, $linked->carriesStep, 'rule 391.5.a : « it » est la carte jouée');
     }
 
     /**
@@ -111,22 +111,22 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
 
         $unit = $board->battlefields()[1]->units->find('p1:a');
         self::assertNotNull($unit, 'rule 355.2.b : jouée au Battlefield désigné');
-        self::assertSame(1, $unit->controllerIndex(), 'rule 191.1 : celui qui joue la contrôle');
+        self::assertSame(1, $unit->controllerIndex(), 'rule 191.2 : celui qui joue la contrôle');
         self::assertNotNull($board->player(1)->hand->find('p1:b'), 'l’autre reste en main');
         self::assertSame($energyOfTheOpponent, $board->player(1)->energy(), 'rule 356.1.b : « ignoring any and all costs »');
         self::assertFalse($unit->isStunned(), 'la déclenchée liée n’a pas encore résolu');
 
         $items = $board->chain()->items();
-        self::assertCount(1, $items, 'rule 390.5 : « when they do » est un item Pending');
+        self::assertCount(1, $items, 'rule 391.5 : « when they do » est un item Pending');
         self::assertSame(ChainItemKind::Ability, $items[0]->kind);
-        self::assertSame('p1:a', $items[0]->identity->instanceId, 'rule 390.5.a : « it »');
+        self::assertSame('p1:a', $items[0]->identity->instanceId, 'rule 391.5.a : « it »');
         $read = ChainItem::fromArray($items[0]->jsonSerialize());
         self::assertSame($items[0]->jsonSerialize(), $read->jsonSerialize(), 'schéma 1.93 : relue telle quelle');
 
         $this->action()->pendingAbility($board);
         $this->action()->resolve($board);
 
-        self::assertTrue($unit->isStunned(), 'rule 423 : « [Stun] it »');
+        self::assertTrue($unit->isStunned(), 'rule 424 : « [Stun] it »');
         self::assertSame([], $board->chain()->items());
     }
 
@@ -141,7 +141,7 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
         $this->castBoneSkewer($board, 'bf:1', null);
 
         self::assertNotNull($board->player(1)->hand->find('p1:a'));
-        self::assertSame([], $board->chain()->items(), 'rule 390.5 : aucun jeu, aucun déclenchement');
+        self::assertSame([], $board->chain()->items(), 'rule 391.5 : aucun jeu, aucun déclenchement');
         self::assertNotNull($board->player(0)->trash->find('p0:skewer'));
     }
 
@@ -236,7 +236,7 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
 
             if ($outcome->actionId === 'chain:await_optional_cost') {
                 $this->action()->payOptionalBaseCost($board, 0, new ActivationCosts(new CardCost(0, 0), [ActivationCost::Exhaust]));
-                self::assertTrue($deceiver->isExhausted(), 'rule 414 : « exhaust me »');
+                self::assertTrue($deceiver->isExhausted(), 'rule 415 : « exhaust me »');
             } elseif ($outcome->actionId === 'chain:await_base_cost') {
                 $this->action()->chooseDiscard($board, 0, array_column($this->action()->pendingChoices($board), 'id')[0]);
             } elseif ($outcome->actionId === 'chain:await_target') {
@@ -255,18 +255,18 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
         }
 
         self::assertSame(['chain:await_target', 'chain:await_optional_cost', 'chain:await_base_cost'], $seen);
-        self::assertNotNull($board->player(0)->trash->find('p0:fodder'), 'rule 422 : « discard 1 »');
+        self::assertNotNull($board->player(0)->trash->find('p0:fodder'), 'rule 423 : « discard 1 »');
         $this->action()->resolve($board);
 
         $units = array_values(array_filter(
             $board->battlefieldAt(0)->units->cards(),
             static fn (CardInstance $unit): bool => !in_array($unit->instanceId, ['p0:hero', 'p0:other'], true),
         ));
-        self::assertCount(1, $units, 'rule 439 : un jeton « there »');
+        self::assertCount(1, $units, 'rule 440 : un jeton « there »');
         $token = $units[0];
         self::assertTrue($token->isToken);
-        self::assertFalse($token->isExhausted(), 'rule 439 : « ready »');
-        self::assertSame(self::VANILLA, $token->cardId, 'rule 477.1.b : « a copy of another unit there »');
+        self::assertFalse($token->isExhausted(), 'rule 440 : « ready »');
+        self::assertSame(self::VANILLA, $token->cardId, 'rule 479.1 : « a copy of another unit there »');
         self::assertNotNull($token->copyOf);
         self::assertTrue(
             $this->service(KeywordsResolver::class)->has($board, $token, TriggeredKeyword::Temporary),
@@ -309,7 +309,7 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
         self::assertSame([ActivationCost::Exhaust], $cost->nonStandard, 'rule 356.7 : la part que le oui paie');
         self::assertFalse(
             $this->service(RiftboundOptionalBaseCost::class)->payable($board, 0, $board->chain()->items()[0], $cost),
-            'rule 422.3 : rien à défausser, « payer » n’est pas offert',
+            'rule 423.3 : rien à défausser, « payer » n’est pas offert',
         );
         self::assertFalse($deceiver->isExhausted());
     }

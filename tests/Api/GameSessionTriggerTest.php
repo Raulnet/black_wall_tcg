@@ -155,7 +155,7 @@ final class GameSessionTriggerTest extends WebTestCase
         self::assertSame(0, $resolve['detail']['abilityIndex']);
 
         $after = $this->projection($client, $sessionId);
-        self::assertSame(2, $this->seat($after, 0)['handCount'], 'rule 413 : « draw 1 », une seule fois');
+        self::assertSame(2, $this->seat($after, 0)['handCount'], 'rule 414 : « draw 1 », une seule fois');
         self::assertSame(0, $this->seat($after, 1)['handCount'], 'l’adversaire ne pioche pas');
         self::assertSame([], $after['chain']['items'], 'rule 340.2');
     }
@@ -215,7 +215,7 @@ final class GameSessionTriggerTest extends WebTestCase
 
         $middle = $this->projection($client, $sessionId);
         // Trois cartes au départ, une jouée, une piochée.
-        self::assertCount(3, $middle['seats'][0]['hand'], 'rule 413 : « draw 1 »');
+        self::assertCount(3, $middle['seats'][0]['hand'], 'rule 414 : « draw 1 »');
         self::assertSame([], $middle['chain']['items']);
 
         // …et maintenant le point du test : une AUTRE carte, jouée par le MÊME siège.
@@ -272,9 +272,9 @@ final class GameSessionTriggerTest extends WebTestCase
         self::assertSame(
             [self::SENTRY],
             array_column($this->seat($after, 0)['trash'], 'cardId'),
-            'rule 428.2',
+            'rule 429.2',
         );
-        self::assertCount(1, $after['seats'][0]['hand'], 'rule 413 : « Draw 1 »');
+        self::assertCount(1, $after['seats'][0]['hand'], 'rule 414 : « Draw 1 »');
         self::assertSame(
             [],
             $this->seat($after, 0)['base']['permanents'] ?? [],
@@ -470,7 +470,7 @@ final class GameSessionTriggerTest extends WebTestCase
             }
         }
 
-        self::fail('rule 444 : le coût attend un paiement, et plus aucune rune n’est prête.');
+        self::fail('rule 445 : le coût attend un paiement, et plus aucune rune n’est prête.');
     }
 
     /**

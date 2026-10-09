@@ -77,7 +77,7 @@ final class RulebookControllerTest extends WebTestCase
         $client->request('GET', '/api/rules/riftbound/103.2.b');
         $body = $this->successBody($client);
 
-        self::assertSame('103.2.b', $body['data']['index']);
+        self::assertSame('103.3.b', $body['data']['index']);
         self::assertNotNull($body['data']['text']);
     }
 

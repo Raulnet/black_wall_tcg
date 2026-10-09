@@ -61,12 +61,12 @@ final class BurnTest extends TestCase
 
         $result = $this->burn()->perform($game, 0, 3);
 
-        self::assertCount(3, $result['burned'], '440.4 : les trois cartes demandées ont brûlé');
-        self::assertCount(1, $result['burnOuts'], '431.2 : un seul Burn Out a suffi');
-        self::assertSame(2, $result['burnOuts'][0]['recycled'], '431.2.b : le Trash entier est reparti');
-        self::assertSame(1, $result['burnOuts'][0]['pointTo'], '431.2.c : un adversaire gagne un point');
+        self::assertCount(3, $result['burned'], '441.4 : les trois cartes demandées ont brûlé');
+        self::assertCount(1, $result['burnOuts'], '432.2 : un seul Burn Out a suffi');
+        self::assertSame(2, $result['burnOuts'][0]['recycled'], '432.2.b : le Trash entier est reparti');
+        self::assertSame(1, $result['burnOuts'][0]['pointTo'], '432.2.c : un adversaire gagne un point');
         self::assertSame(1, $game->player(1)->points());
-        self::assertSame(1, $game->player(0)->trash->count(), '431.2.b : le Trash avait été vidé');
+        self::assertSame(1, $game->player(0)->trash->count(), '432.2.b : le Trash avait été vidé');
         self::assertSame(1, $game->player(0)->mainDeck->count());
     }
 
@@ -83,7 +83,7 @@ final class BurnTest extends TestCase
         $result = $this->burn()->perform($game, 0, 3);
 
         self::assertSame([], $result['burned'], 'rien à brûler, donc rien de brûlé');
-        self::assertCount(3, $result['burnOuts'], '431.3.a : un Burn Out par carte manquante');
+        self::assertCount(3, $result['burnOuts'], '432.3.a : un Burn Out par carte manquante');
         self::assertSame(3, $game->player(1)->points());
     }
 

@@ -32,13 +32,13 @@ final class TraitLayerTest extends KernelTestCase
         $resolver = new LayersResolver(new DeclaredCharacteristics(['plain' => 2]));
 
         $game->addActiveEffect($this->set($unit, 5));
-        self::assertSame(5, $resolver->of($game, $unit), '477.1.a.1 — la Might devient 5');
+        self::assertSame(5, $resolver->of($game, $unit), '479.2.a — la Might devient 5');
 
         $game->addActiveEffect(new ActiveEffect(null, $unit->instanceId, EffectLayer::Arithmetic, ModifierOperation::Increase, 1, EffectDuration::ThisTurn));
-        self::assertSame(6, $resolver->of($game, $unit), '477 — la couche 3 s’applique sur ce que la 1 a posé');
+        self::assertSame(6, $resolver->of($game, $unit), '479 — la couche 3 s’applique sur ce que la 1 a posé');
 
         $game->addActiveEffect($this->set($unit, 3));
-        self::assertSame(4, $resolver->of($game, $unit), '480 — la dernière posée gagne');
+        self::assertSame(4, $resolver->of($game, $unit), '482 — la dernière posée gagne');
     }
 
     public function test_a_payload_round_trips_and_an_unknown_operation_throws(): void

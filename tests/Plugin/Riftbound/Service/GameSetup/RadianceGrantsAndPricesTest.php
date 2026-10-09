@@ -79,7 +79,7 @@ final class RadianceGrantsAndPricesTest extends KernelTestCase
         self::assertInstanceOf(BanishFromDeckTopInstruction::class, $effect->steps[0]->effect);
         self::assertSame(ExecutableEffect::Play, $effect->steps[1]->effect);
         self::assertSame(0, $effect->steps[1]->boundToStep, '« play IT » : la carte que le rang 0 a bannie');
-        self::assertTrue($effect->steps[1]->play->fromBanishment ?? false, 'rule 419.1.a : depuis le Bannissement');
+        self::assertTrue($effect->steps[1]->play->fromBanishment ?? false, 'rule 420.1.a : depuis le Bannissement');
 
         $board = $this->board();
         $clocktower = new CardInstance('p0:clocktower', self::CLOCKTOWER, 0, 0, ZoneId::Battlefield);
@@ -92,8 +92,8 @@ final class RadianceGrantsAndPricesTest extends KernelTestCase
 
         $this->resolveAccepting($board);
 
-        self::assertNull($board->player(0)->mainDeck->find('p0:top'), 'rule 427.1 : bannie');
-        self::assertNull($board->player(0)->banishment->find('p0:top'), 'rule 419.1.a : puis jouée depuis le Bannissement');
+        self::assertNull($board->player(0)->mainDeck->find('p0:top'), 'rule 428.1 : bannie');
+        self::assertNull($board->player(0)->banishment->find('p0:top'), 'rule 420.1.a : puis jouée depuis le Bannissement');
         self::assertNotNull($board->player(0)->base->find('p0:top'), 'rule 359.2 : sur le Board');
         self::assertSame(3, $board->player(0)->energy(), 'rule 356.1.b.2 : l’Energy est ignorée, rien n’est payé');
     }

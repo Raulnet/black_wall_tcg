@@ -166,7 +166,7 @@ final class GameSessionChosenChampionTest extends WebTestCase
         self::assertSame(
             ZoneId::ChampionZone->value,
             $play['detail']['origin'],
-            '419.1.a — d’où la carte est partie, ce que la 103.2.a.3 empêche de lire dans son nom',
+            '420.1.a — d’où la carte est partie, ce que la 103.3.a.3 empêche de lire dans son nom',
         );
         self::assertSame('base', $play['detail']['location'], 'rule 355.2 — et où elle est entrée');
     }

@@ -137,7 +137,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         foreach ([TargetState::Detached, TargetState::Attached] as $index => $state) {
             $effect = $activations[$index]->effect;
             self::assertNotNull($effect);
-            self::assertInstanceOf(DesignationInstruction::class, $effect->steps[0]->effect, 'rule 434.3 : l’unité est désignée');
+            self::assertInstanceOf(DesignationInstruction::class, $effect->steps[0]->effect, 'rule 435.3 : l’unité est désignée');
             self::assertSame(ExecutableEffect::Attach, $effect->steps[1]->effect);
             self::assertSame($state, $effect->steps[1]->requirement?->state, 'rule 718.1');
             self::assertSame(0, $effect->steps[1]->attachesToStep);
@@ -154,12 +154,12 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         $attach = $activations[0]->effect;
         self::assertNotNull($attach);
         $this->executor()->execute($board, 0, $attach, [0 => 'p0:first', 1 => 'p0:crown'], sourceInstanceId: 'p0:legend');
-        self::assertSame('p0:first', $crown->attachedToInstanceId(), 'rule 434.1.a.1');
+        self::assertSame('p0:first', $crown->attachedToInstanceId(), 'rule 435.1.a.1');
 
         $move = $activations[1]->effect;
         self::assertNotNull($move);
         $this->executor()->execute($board, 0, $move, [0 => 'p0:second', 1 => 'p0:crown'], sourceInstanceId: 'p0:legend');
-        self::assertSame('p0:second', $crown->attachedToInstanceId(), 'rule 434.1.f : détachée du premier');
+        self::assertSame('p0:second', $crown->attachedToInstanceId(), 'rule 435.1.f : détachée du premier');
     }
 
     /** 377.2.b / 420.4.b — « *Use only if you've played an Equipment this turn* » : la finalisation compte. */
@@ -179,13 +179,13 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         $board->player(0)->base->add($unit);
 
         $board->turnLedger()->append(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:unit'));
-        self::assertFalse($activation->restrictionIsMet($board, $legend), 'rule 419.4.b : une unité n’est pas un Equipment');
+        self::assertFalse($activation->restrictionIsMet($board, $legend), 'rule 420.4.b : une unité n’est pas un Equipment');
 
         $board->turnLedger()->append(new EmittedEvent(GameEvent::CardFinalized, 1, 'p0:crown'));
         self::assertFalse($activation->restrictionIsMet($board, $legend), '« you’ve played » : le siège du fait');
 
         $board->turnLedger()->append(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:crown'));
-        self::assertTrue($activation->restrictionIsMet($board, $legend), 'rule 419.4.b');
+        self::assertTrue($activation->restrictionIsMet($board, $legend), 'rule 420.4.b');
     }
 
     /** 440 / 359.3.f.4 / 355.10.d — un token par Equipment contrôlé, puis deux d'entre eux préparés. */
@@ -205,11 +205,11 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         }
         $board->player(1)->base->add(new CardInstance('p1:eq', self::RABADON, 1, 1, ZoneId::Base));
 
-        self::assertSame(0, $this->executor()->execute($board, 0, $effect, [], sourceInstanceId: 'p0:arise'), 'rule 439.2.b.1 : la case est une question');
+        self::assertSame(0, $this->executor()->execute($board, 0, $effect, [], sourceInstanceId: 'p0:arise'), 'rule 440.2.b.1 : la case est une question');
         $this->executor()->createTokenAtChosenLocation($board, 0, $effect, 0, PlayLocation::base());
 
         $soldiers = array_values(array_filter($board->player(0)->base->cards(), static fn (CardInstance $card): bool => $card->isToken));
-        self::assertCount(3, $soldiers, 'rule 439 : un par Equipment que tu contrôles, pas celui d’en face');
+        self::assertCount(3, $soldiers, 'rule 440 : un par Equipment que tu contrôles, pas celui d’en face');
 
         $this->executor()->execute($board, 0, $effect, [0 => array_map(static fn (CardInstance $card): string => $card->instanceId, $soldiers)], fromStep: 1, sourceInstanceId: 'p0:arise');
         $ready = array_filter($soldiers, static fn (CardInstance $card): bool => !$card->isExhausted());
@@ -306,8 +306,8 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
 
         $this->executor()->execute($board, 0, $effect, [0 => 'p0:unit', 1 => 'p1:strike'], sourceInstanceId: 'p0:riposte');
 
-        self::assertCount(0, $board->chain()->items(), 'rule 425 : le sort quitte la Chain');
-        self::assertTrue($board->player(1)->trash->contains('p1:strike'), 'rule 425.1.a');
+        self::assertCount(0, $board->chain()->items(), 'rule 426 : le sort quitte la Chain');
+        self::assertTrue($board->player(1)->trash->contains('p1:strike'), 'rule 426.1.a');
         self::assertSame(3 + 2, $this->might()->of($board, $unit), 'rule 206 : son coût d’Énergie IMPRIMÉ, 2');
     }
 
@@ -320,7 +320,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         self::assertNotNull($effect);
         $delayed = $effect->steps[1]->effect;
         self::assertInstanceOf(DelayedInstruction::class, $delayed);
-        self::assertSame(DamagePrevention::ALL, $delayed->preventsNextDamage, 'rule 437.1.b.1.b : « prevent it » est All');
+        self::assertSame(DamagePrevention::ALL, $delayed->preventsNextDamage, 'rule 438.1.b.1.b : « prevent it » est All');
 
         $board = $this->board();
         $unit = new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Base);
@@ -328,12 +328,12 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         $hand = $board->player(0)->hand->count();
         $this->executor()->execute($board, 0, $effect, [0 => 'p0:unit'], sourceInstanceId: 'p0:strike');
 
-        self::assertCount(1, $board->delayedAbilities(), 'rule 437.7 : un Replacement retardé');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 438.7 : un Replacement retardé');
         self::assertSame($hand + 1, $board->player(0)->hand->count(), 'Draw 1');
-        self::assertSame(DamagePrevention::ALL, $this->prevention()->valueOn($board, $unit), 'rule 437.5.b : aucune quantité n’est létale');
+        self::assertSame(DamagePrevention::ALL, $this->prevention()->valueOn($board, $unit), 'rule 438.5.b : aucune quantité n’est létale');
 
-        self::assertSame(0, $this->prevention()->passing($board, $unit, 5, true), 'rule 437.4 : rien n’est infligé');
-        self::assertSame(0, $this->prevention()->valueOn($board, $unit), 'rule 437.1.b.2 : « the next time », consommé');
+        self::assertSame(0, $this->prevention()->passing($board, $unit, 5, true), 'rule 438.4 : rien n’est infligé');
+        self::assertSame(0, $this->prevention()->valueOn($board, $unit), 'rule 438.1.b.2 : « the next time », consommé');
         self::assertSame(2, $this->prevention()->passing($board, $unit, 2, false), 'le dégât suivant passe');
     }
 
@@ -348,8 +348,8 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         self::assertTrue($deathknell->steps[0]->onEventObject, 'rule 136.2.d : « me » est le porteur, l’objet de sa mort');
 
         $activation = $this->compiler()->activations(self::ZERO_DRIVE, 'p0:drive')[1];
-        self::assertSame([ActivationCost::Banish], $activation->nonStandardCosts(), 'rule 427 : « Banish this »');
-        self::assertTrue($activation->effect?->steps[0]->play?->eachBanishedWithTheSource, 'rule 427.3');
+        self::assertSame([ActivationCost::Banish], $activation->nonStandardCosts(), 'rule 428 : « Banish this »');
+        self::assertTrue($activation->effect?->steps[0]->play?->eachBanishedWithTheSource, 'rule 428.3');
 
         $board = $this->board();
         $bearer = new CardInstance('p0:bearer', self::VANILLA, 0, 0, ZoneId::Base);
@@ -368,7 +368,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
 
         $this->executor()->execute($board, 0, $deathknell, [], sourceInstanceId: 'p0:drive', identity: new EventIdentity(0, 'p0:bearer'));
         self::assertTrue($board->player(0)->banishment->contains('p0:bearer'), 'rule 808.1.c : « Banish me »');
-        self::assertSame('p0:drive', $bearer->banishedBy(), 'rule 427.3 / 395 : banni AVEC ce gear');
+        self::assertSame('p0:drive', $bearer->banishedBy(), 'rule 428.3 / 396 : banni AVEC ce gear');
         self::assertEquals('p0:drive', CardInstance::fromArray(json_decode((string) json_encode($bearer), true))->banishedBy(), 'schéma 1.74');
 
         $board->player(0)->base->remove('p0:drive');
@@ -376,8 +376,8 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         $board->pushChainItem(new ChainItem('p0:drive', 0, ChainItemKind::Ability, ChainItemStatus::Finalized, [], sourceAbilityIndex: 1));
         $this->action()->resolve($board);
 
-        self::assertSame('base:0', $board->locationOf('p0:bearer'), 'rule 419.3 / 356.1.b.1 : joué, ses coûts ignorés');
-        self::assertTrue($board->player(0)->banishment->contains('p0:stranger'), 'rule 427.3.a : pas banni avec CET objet');
+        self::assertSame('base:0', $board->locationOf('p0:bearer'), 'rule 420.3 / 356.1.b.1 : joué, ses coûts ignorés');
+        self::assertTrue($board->player(0)->banishment->contains('p0:stranger'), 'rule 428.3.a : pas banni avec CET objet');
     }
 
     /** 467.2.c.4 / 383.2.a.1 — « *deal that much* » : l'excédent noté au Conquer, la condition relevée. */
@@ -388,7 +388,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         $effect = $this->compiler()->compileAbility(self::SIVIR, 1)->effect;
         self::assertNotNull($effect);
         $step = $effect->steps[0];
-        self::assertSame('fact:excess_damage', $step->derivedAmount?->describe(), 'rule 465.2.c.4 : « that much »');
+        self::assertSame('fact:excess_damage', $step->derivedAmount?->describe(), 'rule 467.2.c.4 : « that much »');
         self::assertNotNull($step->requirement, 'rule 383.2.a.1 : la cible se choisit à la mise sur la Chain');
 
         $board = $this->board();
@@ -402,7 +402,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         // Le « oui » rejoue le même pas sans sa question : la Deal lit le nombre noté.
         $accepted = new CompiledEffect([new EffectStep(ExecutableEffect::DealDamage, requirement: $step->requirement, derivedAmount: $step->derivedAmount)]);
         $this->executor()->execute($board, 0, $accepted, [0 => 'p1:a'], sourceInstanceId: 'p0:sivir', facts: $facts);
-        self::assertSame(6, $enemy->damage(), 'rule 465.2.c.4 : l’excédent noté');
+        self::assertSame(6, $enemy->damage(), 'rule 467.2.c.4 : l’excédent noté');
     }
 
     private function board(): Boardgame

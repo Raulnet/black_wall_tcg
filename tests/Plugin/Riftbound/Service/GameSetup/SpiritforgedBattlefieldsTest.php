@@ -127,7 +127,7 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
         $unit = new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Base);
         $board->player(0)->base->add($unit);
         $board->emit(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:unit'));
-        self::assertSame(1, $cost($gear), 'rule 419.4.b : une unité jouée ne consomme pas le rang');
+        self::assertSame(1, $cost($gear), 'rule 420.4.b : une unité jouée ne consomme pas le rang');
 
         $token = new CardInstance('p0:token', self::GEAR, 0, 0, ZoneId::Base, isToken: true);
         $board->player(0)->base->add($token);
@@ -141,7 +141,7 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
         self::assertSame(1, $cost($gear), 'rule 740.1.a : une finalisation de l’adversaire ne compte pas');
 
         $board->emit(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:first'));
-        self::assertSame(2, $cost($gear), 'rule 419.4.b : le second gear du tour paie plein tarif');
+        self::assertSame(2, $cost($gear), 'rule 420.4.b : le second gear du tour paie plein tarif');
     }
 
     /** 190.2 / 383.4.c — « *draw 1 for each other battlefield you control* », la source exclue. */
@@ -173,14 +173,14 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
     {
         $this->skipWithoutArtifacts();
 
-        self::assertTrue($this->compiler()->compile(self::FORGE_OF_THE_FLUFT)->isExecutable, 'rule 477.2.a : la passive se lit');
+        self::assertTrue($this->compiler()->compile(self::FORGE_OF_THE_FLUFT)->isExecutable, 'rule 479.3.a : la passive se lit');
 
         $effect = $this->compiler()->compileAbility(self::FORGE_OF_THE_FLUFT, 0)->effect;
         self::assertNotNull($effect, 'le rang de la passive désigne la capacité accordée');
         self::assertContains(
             ExecutableEffect::Attach,
             array_map(static fn ($step) => $step->effect, $effect->steps),
-            'rule 434 : « Attach an Equipment you control to a unit you control »',
+            'rule 435 : « Attach an Equipment you control to a unit you control »',
         );
 
         $board = $this->board(self::FORGE_OF_THE_FLUFT);
@@ -196,12 +196,12 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
 
         $board->battlefieldAt(0)->setController(0);
         $granted = $this->granted($board, 0);
-        self::assertNotNull($granted, 'rule 477.2.a : « friendly legends have … »');
+        self::assertNotNull($granted, 'rule 479.3.a : « friendly legends have … »');
         self::assertSame('p0:legend', $granted->instanceId, 'rule 174.8 : le Legend active');
         self::assertSame(self::FORGE_OF_THE_FLUFT, $granted->cardId, 'le texte est celui de la passive');
 
         $this->activateAction()->activate($board, 0, 'p0:legend', $granted->abilityIndex, [$granted], self::FORGE_OF_THE_FLUFT);
-        self::assertTrue($board->findCard('p0:legend')?->isExhausted() ?? false, 'rule 414 : « [E] » — le Legend paie');
+        self::assertTrue($board->findCard('p0:legend')?->isExhausted() ?? false, 'rule 415 : « [E] » — le Legend paie');
         $item = $board->chain()->items()[0] ?? null;
         self::assertNotNull($item);
         self::assertSame(self::FORGE_OF_THE_FLUFT, $item->effectAddress($board)?->cardId, 'l’item adresse le texte accordé');
@@ -212,15 +212,15 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
     {
         $this->skipWithoutArtifacts();
 
-        self::assertTrue($this->compiler()->compile(self::FORGOTTEN_MONUMENT)->isExecutable, 'rule 470 : la passive se lit');
+        self::assertTrue($this->compiler()->compile(self::FORGOTTEN_MONUMENT)->isExecutable, 'rule 472 : la passive se lit');
 
         $board = $this->board(self::FORGOTTEN_MONUMENT);
         $restrictions = $this->service(PermissionRestrictions::class);
         $forbids = static fn (int $seat, ?int $at): bool => $restrictions->forbidsSeat($board, $seat, PassivePermission::ScorePoints, $at);
 
         self::assertSame([1, 0], [$board->turnsStartedBy(0), $board->turnsStartedBy(1)], 'rule 115.1.c : le premier joueur ouvre');
-        self::assertTrue($forbids(0, 0), 'rule 470 : son premier tour, ici');
-        self::assertFalse($forbids(0, 1), 'rule 470 : « here » — l’autre lieu marque');
+        self::assertTrue($forbids(0, 0), 'rule 472 : son premier tour, ici');
+        self::assertFalse($forbids(0, 1), 'rule 472 : « here » — l’autre lieu marque');
         self::assertFalse($forbids(0, null), 'un Score sans lieu ne lit pas une restriction de lieu');
 
         for ($turn = 2; $turn <= 5; ++$turn) {
@@ -228,11 +228,11 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
         }
 
         self::assertSame([3, 2], [$board->turnsStartedBy(0), $board->turnsStartedBy(1)], 'rule 115.1.c : la file des tours');
-        self::assertFalse($forbids(0, 0), 'rule 470 : son troisième tour, il marque ici');
-        self::assertTrue($forbids(1, 0), 'rule 470 : « their » — l’adversaire n’en est qu’à son deuxième');
+        self::assertFalse($forbids(0, 0), 'rule 472 : son troisième tour, il marque ici');
+        self::assertTrue($forbids(1, 0), 'rule 472 : « their » — l’adversaire n’en est qu’à son deuxième');
 
         $board->advanceToNextTurn();
-        self::assertFalse($forbids(1, 0), 'rule 470 : son troisième tour à lui');
+        self::assertFalse($forbids(1, 0), 'rule 472 : son troisième tour à lui');
     }
 
     /** 377.2.a — « *When you use an activated ability of a gear* » : crié à la résolution, d'un gear. */
@@ -270,8 +270,8 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
     {
         $this->skipWithoutArtifacts();
 
-        self::assertTrue($this->compiler()->compile(self::ANCIENT_HENGE)->isExecutable, 'rule 429.2 : le geste porte le montant');
-        self::assertSame([], $this->compiler()->activations(self::ANCIENT_HENGE, 'p0:henge'), 'rule 429.2 : jamais posé sur la Chain');
+        self::assertTrue($this->compiler()->compile(self::ANCIENT_HENGE)->isExecutable, 'rule 430.2 : le geste porte le montant');
+        self::assertSame([], $this->compiler()->activations(self::ANCIENT_HENGE, 'p0:henge'), 'rule 430.2 : jamais posé sur la Chain');
 
         $board = $this->board(self::BATTLEFIELD);
         $board->player(0)->base->add(new CardInstance('p0:henge', self::ANCIENT_HENGE, 0, 0, ZoneId::Base));
@@ -279,15 +279,15 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
         $base = $this->service(RiftboundBaseView::class)->of($board, 0);
         $ids = array_column($this->service(RiftboundTurnActions::class)->forMainPhase($base), 'id');
 
-        self::assertContains('add:amount:1:p0:henge', $ids, 'rule 204.3.b : « any amount »');
-        self::assertContains('add:amount:2:p0:henge', $ids, 'rule 204.3.b : jusqu’au pool');
-        self::assertNotContains('add:amount:3:p0:henge', $ids, 'rule 444 : pas plus que le pool ne paie');
+        self::assertContains('add:amount:1:p0:henge', $ids, 'rule 204.3.a : « any amount »');
+        self::assertContains('add:amount:2:p0:henge', $ids, 'rule 204.3.a : jusqu’au pool');
+        self::assertNotContains('add:amount:3:p0:henge', $ids, 'rule 445 : pas plus que le pool ne paie');
         self::assertSame(['verb' => 'amount:2', 'instanceId' => 'p0:henge'], RiftboundTurnActions::parse('add:amount:2:p0:henge'));
 
         $this->service(RiftboundAddAbilityAction::class)->perform($board, 0, 'amount:2', 'p0:henge', $base);
-        self::assertSame(0, $board->player(0)->energy(), 'rule 204.3.b : les 2 Energy payées');
+        self::assertSame(0, $board->player(0)->energy(), 'rule 204.3.a : les 2 Energy payées');
         self::assertSame(2, $board->player(0)->powerPool()['universal'] ?? 0, 'rule 163.2.b : « that much [A] »');
-        self::assertTrue($board->findCard('p0:henge')?->isExhausted() ?? false, 'rule 414 : « [E] »');
+        self::assertTrue($board->findCard('p0:henge')?->isExhausted() ?? false, 'rule 415 : « [E] »');
     }
 
     /** 383.3.a.3 / 412.1 / 303.2.a — un oui/non par siège, et un jeton de plus par adversaire qui a dit oui. */
@@ -309,7 +309,7 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
             $this->answer($board, 0, $mine, $effect);
 
             $this->playCard()->resumeResolution($board, $effect);
-            self::assertSame(1, $board->suspendedResolution()?->seatIndex, 'rule 411.1 : l’adversaire répond pour lui');
+            self::assertSame(1, $board->suspendedResolution()?->seatIndex, 'rule 412.1 : l’adversaire répond pour lui');
             $this->answer($board, 1, $theirs, $effect);
 
             $this->playCard()->resumeResolution($board, $effect);

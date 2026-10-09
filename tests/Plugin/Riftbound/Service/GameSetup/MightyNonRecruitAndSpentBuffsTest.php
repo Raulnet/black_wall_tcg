@@ -113,9 +113,9 @@ final class MightyNonRecruitAndSpentBuffsTest extends KernelTestCase
 
         $fiora->placeBuff();
 
-        self::assertSame(5, $layers->of($board, $fiora), 'rule 476.3 : 5 [M], Shield sans effet hors défense');
-        self::assertSame(1, $layers->deflectValueOf($board, $fiora), 'rule 476.3 : Deflect');
-        self::assertTrue($layers->grantsKeywordFromAPassive($board, $fiora, MoveKeyword::Ganking), 'rule 476.3 : Ganking');
+        self::assertSame(5, $layers->of($board, $fiora), 'rule 478.4 : 5 [M], Shield sans effet hors défense');
+        self::assertSame(1, $layers->deflectValueOf($board, $fiora), 'rule 478.4 : Deflect');
+        self::assertTrue($layers->grantsKeywordFromAPassive($board, $fiora, MoveKeyword::Ganking), 'rule 478.4 : Ganking');
     }
 
     /** 702.2.b / 702.3 / 355.13 — un oui/non par unité amie buffée, un rune par buff dépensé. */
@@ -157,13 +157,13 @@ final class MightyNonRecruitAndSpentBuffsTest extends KernelTestCase
 
         self::assertFalse($board->findCard('p0:a')?->isBuffed(), 'rule 702.2.b : dépensé');
         self::assertTrue($board->findCard('p0:b')?->isBuffed(), 'rule 355.13 : décliné');
-        self::assertCount(2, $board->player(0)->runeDeck->cards(), 'rule 430 : un rune par buff dépensé');
+        self::assertCount(2, $board->player(0)->runeDeck->cards(), 'rule 431 : un rune par buff dépensé');
         $channelled = array_values(array_filter(
             $board->player(0)->base->cards(),
             static fn (CardInstance $card): bool => $card->cardId === self::RUNE,
         ));
         self::assertCount(1, $channelled);
-        self::assertTrue($channelled[0]->isExhausted(), 'rule 430.2 : « exhausted »');
+        self::assertTrue($channelled[0]->isExhausted(), 'rule 431.2 : « exhausted »');
     }
 
     private function board(): Boardgame

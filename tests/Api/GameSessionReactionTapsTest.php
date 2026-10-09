@@ -90,9 +90,9 @@ final class GameSessionReactionTapsTest extends WebTestCase
             $this->act($client, $sessionId, sprintf('add:exhaust:p1:%s:%d', self::CALM_RUNE, $copy));
 
             $projection = $this->projection($client, $sessionId);
-            self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 429.2.a : la fenêtre reste ouverte');
-            self::assertSame(1, $projection['awaiting']['seat'], 'rule 429.2.a : la Priority ne passe pas');
-            self::assertCount(1, $projection['chain']['items'], 'rule 429.2 : un Add ne pose aucun item');
+            self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 430.2.a : la fenêtre reste ouverte');
+            self::assertSame(1, $projection['awaiting']['seat'], 'rule 430.2.a : la Priority ne passe pas');
+            self::assertCount(1, $projection['chain']['items'], 'rule 430.2 : un Add ne pose aucun item');
         }
 
         // Le pool porte 3 Energy et 2 Power Calm : la Reaction se finalise sans attente `pay`.
@@ -105,7 +105,7 @@ final class GameSessionReactionTapsTest extends WebTestCase
 
         $client->loginUser($this->users[0]);
         $trash = array_column($this->seat($this->projection($client, $sessionId), 0)['trash'], 'instanceId');
-        self::assertContains('p0:' . self::SPELL . ':0', $trash, 'rule 425.1.a.1 : le sort est contré');
+        self::assertContains('p0:' . self::SPELL . ':0', $trash, 'rule 426.1.a.1 : le sort est contré');
     }
 
     /** Et un tap que l'offre ne porte pas — une rune déjà épuisée — reste refusé sous la 338.1. */

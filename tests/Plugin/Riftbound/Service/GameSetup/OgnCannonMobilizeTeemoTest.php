@@ -99,7 +99,7 @@ final class OgnCannonMobilizeTeemoTest extends KernelTestCase
 
         $game->endShowdown();
         $game->beginShowdown(new Showdown(0, CombatStep::Showdown, 1, 0));
-        self::assertTrue($requirement->admitsCombat($game, $attacker), '464.2.c.3 — désignée, au lieu du Combat');
+        self::assertTrue($requirement->admitsCombat($game, $attacker), '466.2.c.3 — désignée, au lieu du Combat');
         self::assertFalse($requirement->admitsCombat($game, $bystander), '323.2 — sans désignation');
         self::assertTrue((new TargetRequirement(['unit']))->admitsCombat($game, $bystander), 'la clause ne demande rien');
     }
@@ -119,15 +119,15 @@ final class OgnCannonMobilizeTeemoTest extends KernelTestCase
         $full->player(0)->mainDeck->add(new CardInstance('d-1', 'ogn-134-298', 0, 0, ZoneId::MainDeck));
         $this->executor()->execute($full, 0, $effect);
 
-        self::assertCount(1, $full->player(0)->base->cards(), '430 — la rune est posée');
-        self::assertTrue($full->player(0)->base->cards()[0]->isExhausted(), '430.2 — « exhausted »');
+        self::assertCount(1, $full->player(0)->base->cards(), '431 — la rune est posée');
+        self::assertTrue($full->player(0)->base->cards()[0]->isExhausted(), '431.2 — « exhausted »');
         self::assertCount(0, $full->player(0)->hand->cards(), 'rien à piocher : il a pu');
 
         $empty = $this->board();
         $empty->player(0)->mainDeck->add(new CardInstance('d-2', 'ogn-134-298', 0, 0, ZoneId::MainDeck));
         $this->executor()->execute($empty, 0, $effect);
 
-        self::assertCount(1, $empty->player(0)->hand->cards(), '430.5 — il n’a pas pu, il pioche');
+        self::assertCount(1, $empty->player(0)->hand->cards(), '431.5 — il n’a pas pu, il pioche');
     }
 
     /** **431.3 — « *as many as possible* »** : une rune pour deux demandées est un manque. */

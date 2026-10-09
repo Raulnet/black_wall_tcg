@@ -460,16 +460,16 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         $actions = $this->offer()->paymentActions($offer);
 
         $ids = array_column($actions, 'id');
-        self::assertSame('add:exhaust:p0:rune:0', $ids[0], 'rule 444.2.c : les taps en tête');
-        self::assertSame('444.2.c', $actions[0]['rule'], 'la permission qui l’ouvre ICI');
+        self::assertSame('add:exhaust:p0:rune:0', $ids[0], 'rule 445.2.c : les taps en tête');
+        self::assertSame('445.2.c', $actions[0]['rule'], 'la permission qui l’ouvre ICI');
         self::assertSame('pay', $actions[0]['type'], 'rule 312.1.b : ce n’est plus une Discretionary Action');
 
         // Chacune des douze runes est activable par ses DEUX capacités (164.2.a puis 164.2.b), et
         // c'est ce que `GameSessionPaymentTapTest` (a) lisait sur `projection.legalActions` avant
         // que la sous-tranche 5.5 ne retire le champ (`#forme-descendue`).
         for ($i = 0; $i < 12; $i++) {
-            self::assertContains('add:exhaust:p0:rune:'.$i, $ids, 'rule 444.2.c / 164.2.a');
-            self::assertContains('add:recycle:p0:rune:'.$i, $ids, 'rule 444.2.c / 164.2.b');
+            self::assertContains('add:exhaust:p0:rune:'.$i, $ids, 'rule 445.2.c / 164.2.a');
+            self::assertContains('add:recycle:p0:rune:'.$i, $ids, 'rule 445.2.c / 164.2.b');
         }
 
         // Douze runes Mind : douze épuisements puis douze recyclages, rien de flottant — et la
@@ -489,8 +489,8 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         )), 'sous-tranche 5.1.3 : plus aucun rang n’est composé par le serveur');
 
         $withdrawal = $actions[24];
-        self::assertSame('unplay:p0:'.self::UNIT.':0', $withdrawal['id'], 'rule 444.2.a');
-        self::assertSame('444.2.a', $withdrawal['rule'], 'la règle du GESTE, pas celle de l’attente');
+        self::assertSame('unplay:p0:'.self::UNIT.':0', $withdrawal['id'], 'rule 445.2.a');
+        self::assertSame('445.2.a', $withdrawal['rule'], 'la règle du GESTE, pas celle de l’attente');
         self::assertSame('pay', $withdrawal['type']);
         self::assertSame('p0:'.self::UNIT.':0', $withdrawal['instanceId']);
     }
@@ -637,7 +637,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         self::assertContains(
             'play:p0:champion:0:base',
             $ids,
-            '419.1.a — le Chosen Champion se joue depuis sa zone, avec ses Locations comme toute unité',
+            '420.1.a — le Chosen Champion se joue depuis sa zone, avec ses Locations comme toute unité',
         );
 
         // La destination est servie À CÔTÉ de l'identifiant, comme l'instance : un écran doit
@@ -838,7 +838,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         self::assertNotContains(
             'add:ready:p0:rune:0',
             array_column($this->offer()->legalActions($this->offer()->of($board, 0)), 'id'),
-            '429.1 — ce qu’elle a ajouté a servi',
+            '430.1 — ce qu’elle a ajouté a servi',
         );
     }
 
@@ -931,7 +931,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         self::assertContains(
             'add:ready:p0:rune:0',
             array_column($this->offer()->paymentActions($offer), 'id'),
-            '444.2.c — rien n’a encore été dépensé',
+            '445.2.c — rien n’a encore été dépensé',
         );
 
         $board->player(0)->spendEnergy(1);
@@ -939,7 +939,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         self::assertNotContains(
             'add:ready:p0:rune:0',
             array_column($this->offer()->paymentActions($this->offer()->of($board, 0)), 'id'),
-            '429.1 — la même garde, l’autre moment',
+            '430.1 — la même garde, l’autre moment',
         );
     }
 

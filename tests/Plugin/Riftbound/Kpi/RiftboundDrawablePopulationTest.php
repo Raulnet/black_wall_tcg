@@ -127,7 +127,7 @@ final class RiftboundDrawablePopulationTest extends TestCase
         // conditional assertion would make those cases silently untested.
         self::assertSame([], array_values(array_diff(array_unique($samples), $allowed)), sprintf(
             '%s::%s() drew from a population outside %s. A population of %d in particular '
-            . 'would be the Main Deck with the Chosen Champion still in it (103.2.a.1).',
+            . 'would be the Main Deck with the Chosen Champion still in it (103.3.a.1).',
             $family,
             $method,
             implode('/', $allowed),
