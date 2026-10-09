@@ -47,7 +47,7 @@ RULEBOOK = os.path.join(ROOT, 'src/Plugin/Riftbound/document/RiftboundCoreRules_
 # Le bloc décalé. La borne haute est la dernière règle de tête de la partie 400 : une insertion
 # renumérote **tout ce qui suit**, et s'arrêter à 435 laisserait deux règles porter le numéro 436.
 SHIFT_FROM = 432
-SHIFT_TO = 489
+SHIFT_TO = 491
 
 INSERTED = '431.6. A player may not Burn Out more than once per instruction.'
 REWRITTEN = ('819. **Quick-Draw** is a keyword that lets a card be played from the top of a '
@@ -174,7 +174,7 @@ class ImpactTest(unittest.TestCase):
 
         self.assertIn(r's/(^|[^0-9.])435([^0-9]|$)/\1436\2/g', script)
         self.assertIn(r's/(^|[^0-9.])432([^0-9]|$)/\1433\2/g', script)
-        self.assertIn(r's/(^|[^0-9.])434\.1\.g([^0-9]|$)/\1435.1.g\2/g', script)
+        self.assertIn(r's/(^|[^0-9.])435\.1\.g([^0-9]|$)/\1436.1.g\2/g', script)
 
         for line in script:
             self.assertNotEqual('s/432/433/g', line,

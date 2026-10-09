@@ -130,13 +130,16 @@ class DescriptionTest(unittest.TestCase):
         self.assertTrue(bare['165'].startswith('The Rune Pool is a conceptual collection'))
 
         sections = {row['number']: row['description'] for row in self.tables['sections']}
-        self.assertTrue(sections['407'].startswith('Game Actions are actions players may perform'))
+        self.assertTrue(sections['193'].startswith('Players win Riftbound games primarily'), sections['193'])
 
     def test_a_bold_name_alone_is_a_title_and_not_its_own_description(self):
-        """`413. **Draw**` ne dit rien de plus que son nom : écrire « Draw » en face de
-        « Draw » remplacerait une colonne vide par une colonne redondante."""
-        actions = {row['number']: row['description'] for row in self.tables['actions']}
-        self.assertTrue(actions['413'].startswith('Drawing a card takes a single card'))
+        """`414. **Draw**` ne dit rien de plus que son nom : écrire « Draw » en face de
+        « Draw » remplacerait une colonne vide par une colonne redondante.
+
+        Lu dans les concepts nommés depuis la révision 2026-10-09 : la 408 *Game Actions* n'y est
+        plus un titre de section, donc la table des actions est vide (task-216, `#sept-sections`)."""
+        concepts = {row['number']: row['description'] for row in self.tables['concepts']}
+        self.assertTrue(concepts['414'].startswith('Drawing a card takes a single card'))
 
     def test_markdown_emphasis_is_stripped_and_nothing_else(self):
         self.assertEqual('Awaken Phase', index_rulebook.plain('_Awaken Phase_'))
@@ -232,7 +235,7 @@ class CheckTest(unittest.TestCase):
         sans régénérer laissait l'index affirmer l'ancien nom, sans aucun signal."""
         text = index_rulebook.read(RIFTBOUND)
         before = build_from(text)
-        after = build_from(text.replace('431. **Burn Out**', '431. **Burn Down**', 1))
+        after = build_from(text.replace('432. **Burn Out**', '432. **Burn Down**', 1))
         self.assertNotEqual(before, after)
 
 

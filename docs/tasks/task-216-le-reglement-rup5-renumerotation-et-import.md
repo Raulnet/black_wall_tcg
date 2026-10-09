@@ -142,6 +142,7 @@ Sur `main` `ae634962`, dans l'ordre des tranches :
 | T4 | `e2a7239c` | le document RUP5 installé, l'index, les 38 sections, le recensement ; `make db` / `db-test` / `db-e2e` ; `game.rules_version` = `2026-10-09` ; neuf identifiants des scénarios e2e (JSON) ; six tests qui comptaient le règlement |
 | T5 | `7c410135` | `deploy`, `disarm`, `show_off` déclarés (KeywordDictionary 1.2), `Bomb` au vocabulaire (TagDictionary 1.1), CardAst **2.182** ; trois tests de corpus suivent la mesure |
 | T6 | ce commit | la documentation, l'ADR 0140, le cadrage de la [task-217](task-217-accompagner-rup5.md), le recensement en dernier |
+| T6 | (suivant) | les tests Python de l'outillage (`tools/rules/riftbound/test_*.py`) qui lisaient le document suivi : révision, renvoi cassé, 38 sections, 2 452 règles, le bloc décalé du rejeu à blanc, et la fixture d'équivalence de l'index **regelée** sur RUP5 (la preuve de la task-45 portait sur 2026-07-16 ; elle reste dans l'historique git) |
 
 **Comment la renumérotation a été appliquée** : ni par le `sed` de la section 1 (qui aurait renuméroté le diff
 lui-même, `docs/rules-diff-2026-10-09.md`, et ne voyait que 707 numéros en blocs), ni ligne à ligne à l'œil. Une

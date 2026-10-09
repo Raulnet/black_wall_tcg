@@ -58,7 +58,7 @@ class CoverageTest(unittest.TestCase):
         numbered = [offset for offset, line in enumerate(self.lines)
                     if split_rulebook.RULE.match(line.strip())]
 
-        self.assertEqual(2332, len(numbered), 'le document a changé de compte de règles')
+        self.assertEqual(2452, len(numbered), 'le document a changé de compte de règles')
         self.assertEqual([], [offset + 1 for offset in numbered if offset not in covered])
         self.assertEqual([], self.orphans)
 
@@ -78,7 +78,7 @@ class CoverageTest(unittest.TestCase):
 
         self.assertEqual([
             '# Riftbound Core Rules',
-            '#### Last Updated: 2026-07-16',
+            '### Last Updated: 2026-10-09',
             '## 000. Golden and Silver Rules',
             '## 100. Game Concepts',
             '## 300. Playing the Game',
@@ -107,7 +107,7 @@ class CoverageTest(unittest.TestCase):
         indexed = index_rulebook.build(entries, index_rulebook.DESCRIPTION_WIDTH,
                                        'Game Actions', 'Keywords')['sections']
 
-        self.assertEqual(45, len(self.sections))
+        self.assertEqual(38, len(self.sections))
         self.assertEqual([row['number'] for row in indexed],
                          [section.number for section in self.sections])
 
@@ -147,7 +147,7 @@ class NamingTest(unittest.TestCase):
         names = list(self.files)
 
         self.assertIn('001-golden-rule.md', names)
-        self.assertIn('407-game-actions.md', names)
+        self.assertIn('360-abilities.md', names)
         self.assertIn('741-counters.md', names)
         self.assertIn('759-naming-cards-types-and-tags.md', names)
         self.assertIn('800-keywords.md', names)
@@ -171,7 +171,7 @@ class NamingTest(unittest.TestCase):
 
         self.assertIn('ne pas éditer à la main', head)
         self.assertIn('RiftboundCoreRules_en_EN.md', head)
-        self.assertIn('Last Updated: 2026-07-16', head)
+        self.assertIn('Last Updated: 2026-10-09', head)
 
     def test_the_heading_is_the_first_line_after_the_header(self):
         """Un `Read` doit tomber sur la règle, pas sur un préambule qui s'allonge."""
@@ -216,7 +216,7 @@ class DirectoryTest(unittest.TestCase):
 
         count, stale = split_rulebook.write(self.directory, files)
 
-        self.assertEqual(45, count)
+        self.assertEqual(38, count)
         self.assertEqual(['999-section-fantome.md'], stale)
         self.assertEqual([], split_rulebook.check(self.directory, files))
 

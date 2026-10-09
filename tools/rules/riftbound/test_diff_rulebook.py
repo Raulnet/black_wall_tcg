@@ -206,17 +206,19 @@ class RealDocumentTest(unittest.TestCase):
         self.assertEqual(summary['unchanged'], self.result['old']['entries'])
 
     def test_every_cross_reference_of_the_tracked_rulebook_resolves(self):
-        """201 renvois, zéro mort — la moitié « contrôle de forme » du diff.
+        """Aucun renvoi mort hors du seul que le document OFFICIEL porte — la moitié « contrôle de forme ».
 
-        Le compte n'est pas figé ici : ce qui compte est qu'aucun ne pende, et le nombre bougera
+        Le compte n'est pas figé ici : ce qui compte est qu'aucun autre ne pende, et le nombre bougera
         avec le prochain document. Il est borné par le bas pour que le motif ne puisse pas
-        cesser de trouver quoi que ce soit en silence.
+        cesser de trouver quoi que ce soit en silence. Depuis la révision 2026-10-09, la 133.7.b
+        cite la 103.2.d, devenue 103.3.d : un défaut du document officiel, nommé et non corrigé
+        (task-216, écart n°5).
         """
-        self.assertEqual([], self.result['dangling'])
+        self.assertEqual([{'from': '133.7.b', 'to': '103.2.d'}], self.result['dangling'])
         self.assertGreater(self.result['summary']['referencesResolved'], 150)
 
     def test_the_document_declares_the_version_the_index_cites(self):
-        self.assertEqual('2026-07-16', self.result['new']['version'])
+        self.assertEqual('2026-10-09', self.result['new']['version'])
 
 
 class RenderTest(unittest.TestCase):
