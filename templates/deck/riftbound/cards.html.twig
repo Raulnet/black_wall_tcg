@@ -15,10 +15,10 @@
     contredisent la maquette de référence, qui cite des règles inexistantes (`101.2`,
     `101.4`) :
 
-    - le Main Deck est « **at least** 40 cards » (103.2), pas exactement 40 — et le Chosen
+    - le Main Deck est « **at least** 40 cards » (103.3), pas exactement 40 — et le Chosen
       Champion en fait partie, ce que le corpus range dans une section séparée (39 + 1) ;
-    - les trois Battlefields viennent de **485.4.a**, la règle du mode Duel, et non de la
-      construction : 103.4.a renvoie explicitement au mode de jeu.
+    - les trois Battlefields viennent de **487.4.a**, la règle du mode Duel, et non de la
+      construction : 103.5.a renvoie explicitement au mode de jeu.
 
     Le sideboard, lui, **n'apparaît nulle part dans le règlement** — zéro occurrence. Son
     groupe s'affiche donc sans borne ni numéro : inventer un maximum ici écrirait une règle
@@ -49,7 +49,7 @@
 {% set copies = lines|reduce((total, line) => total + line.quantity, 0) %}
 
 {#
-    Le main deck compte le Chosen Champion : c'est la 40ᵉ carte au sens de 103.2.
+    Le main deck compte le Chosen Champion : c'est la 40ᵉ carte au sens de 103.3.
     Afficher « 39 » ici contredirait la checklist de légalité juste au-dessus.
 #}
 {% if section == 'main' %}
