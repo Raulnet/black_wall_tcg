@@ -229,6 +229,14 @@ désignation Attacker ou Defender que la 323.2 pose — dans `RiftboundTargetVie
 `BoardPopulation`. **Hors Combat la population est VIDE** et le sort fait « rien » (359.3.e.6) : le
 cas d'usage est la `[Reaction]` jouée pendant un Combat. Remesure : [task-150](../../../../../docs/tasks/task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md#cpu-150).
 
+<a id="une-des-relations"></a>
+**« *THAT'S IN COMBAT WITH AN ENEMY FURY UNIT OR THAT'S BEING CHOSEN BY AN ENEMY FURY SPELL* » : UNE DISJONCTION DE
+RELATIONS** (355.9.b, 459, 464.2.c.3, 462, 355.6, 355.15, task-208 — `Decree of Focus`, CardAst 2.178). Une relation lie la
+candidate à un AUTRE objet décrit par sa classification, son camp et ses domaines (`TargetRelation`) ; la clause en porte
+N en disjonction (`TargetRequirement` `#une-des-relations`, `TargetRelationShape` `#une-disjonction-de-relations`), et la
+vue des cibles les tient sur le plateau (`RiftboundTargetView` `#une-relation-tient`) : en Combat contre une unité de
+l'autre désignation au même Battlefield, ou désignée par un sort de la Chain. Mesure : [task-208](../../../../../docs/tasks/task-208-bone-skewer-decree-of-focus-et-deceiver-le-jeu-par-l-autre-et-les-couts-composes.md#mesures).
+
 <a id="ready-me-lit-la-source"></a>
 **« *READY ME* » ET « *BUFF ME* » LISENT LA SOURCE** (355.10.d, task-151). Les deux handlers lisaient
 la table des cibles seule (`onBoard()`), donc un pas `onSource` résolvait sans rien faire, en silence

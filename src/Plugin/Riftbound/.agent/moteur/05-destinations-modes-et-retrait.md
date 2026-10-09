@@ -304,6 +304,14 @@ battlefield* » la lit avant le plateau — l'unité a pu mourir ou bouger depui
 `CreatedToken::$atTheMoveOrigin`, lu sur `moved_from` à la résolution, Base comprise ; un fait sans origine fait
 ignorer l'instruction. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
 
+<a id="la-ou-le-fait-a-eu-lieu"></a>
+**« *PLAY A READY REFLECTION UNIT TOKEN THERE. IT BECOMES A COPY OF ANOTHER UNIT THERE* » : LE BATTLEFIELD DU FAIT**
+(383.4.c, 383.4.d, 439.2, 477.1.b, 355.5, task-208 — `Deceiver`). Sous une conquête ou une tenue, « *there* » est le
+Battlefield objet du fait : le jeton y naît (`CreatedToken` `#la-ou-le-fait-a-eu-lieu`), et la source de copie est une
+DÉSIGNATION de l'item parmi les unités qui s'y trouvent (`RiftboundEffectCompiler` `#la-source-est-une-designation`,
+`atEventLocations`, `RiftboundTargetChoice` `#la-ou-le-fait-a-eu-lieu`) ; « *another* » est le jeton, qui n'existe pas
+encore quand elle se choisit. Mesure : [task-208](../../../../../docs/tasks/task-208-bone-skewer-decree-of-focus-et-deceiver-le-jeu-par-l-autre-et-les-couts-composes.md#mesures).
+
 <a id="le-tag-choisi"></a>
 **« *CHOOSE BIRD, CAT, DOG, OR PORO. I GAIN THAT TAG* » EST UN MODE PAR OPTION** (355.3, 477.1.a, task-185 — `Ivern,
 Friend to All`, schéma 1.82, [ADR 0117](../../../../../docs/adr/0117-schema-1-82-le-lieu-du-tue-et-le-tag-choisi.md)) : le pas qui réemploie l'option est écrit avec SA valeur dans chaque branche

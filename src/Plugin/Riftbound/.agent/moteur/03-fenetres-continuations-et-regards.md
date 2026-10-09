@@ -391,6 +391,14 @@ qu'un rang antérieur a désigné — est figé sur l'item comme objet du fait (
 FINALISÉ (`Boardgame` `#litem-qui-resout`). Seul un Reflexive sans condition est lu sur un sort. Mesure :
 [task-207](../../../../../docs/tasks/task-207-mel-et-wild-claw-les-populations-sous-empowered-et-le-reflexive-d-un-sort.md#mesures).
 
+<a id="quand-ils-le-font"></a>
+**« *WHEN THEY DO, [STUN] IT* » EST UNE DÉCLENCHÉE ENGENDRÉE PAR LE JEU QUE L'EFFET PROVOQUE** (390.5, 390.5.a, 388.1,
+task-208 — `Bone Skewer`, CardAst 2.178). La grammaire l'écrit en `delayed_ability` liée (`linkedTo`) à la carte jouée ;
+le compilateur la pose derrière le `play` (`RiftboundEffectCompiler` `#quand-ils-le-font`) et l'exécuteur ne la crée que
+si ce rang a JOUÉ sa carte (`ReflexiveTriggerInstruction` `#quand-ils-le-font`, la note `played:N` de `PlayCard`
+`#note-le-jeu`, posée pour un permanent comme pour un sort) : un item Pending dont l'objet est la carte jouée, posé par un
+sort comme la branche de `#un-reflexe-pose-par-un-sort`. Rien de joué, rien de posé. Mesure : [task-208](../../../../../docs/tasks/task-208-bone-skewer-decree-of-focus-et-deceiver-le-jeu-par-l-autre-et-les-couts-composes.md#mesures).
+
 <a id="le-reste-au-trash"></a>
 **« *YOU MAY CHOOSE A CARD FROM AMONG THEM AND DRAW IT. PUT THE REST INTO YOUR TRASH* »** (424, 413.1, 124, task-200 —
 `Lightning Rush`). La prise est un `choose` optionnel suivi d'une pioche liée (`RiftboundEffectCompiler`

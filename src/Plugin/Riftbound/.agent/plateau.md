@@ -835,6 +835,13 @@ sous `Syndra`) et le `[Repeat]` qu'une passive du Board accorde (`play:{id}:repe
 ([task-206](../../../../docs/tasks/task-206-les-couts-offerts-hors-de-la-carte-jouee.md#ecarts-206)). Remontée consignée,
 zéro ligne de JS.
 
+<a id="le-jeu-par-lautre-siege-a-lecran"></a>
+**Une carte peut entrer sous le contrôle de l'AUTRE siège, depuis sa main, pendant la résolution d'un sort qui n'est pas
+le sien** (419.3, 411.1, 355.2.b — `Bone Skewer`) : la main d'en face est révélée, le lanceur y désigne une unité, et son
+propriétaire la joue sans coût au Battlefield que le lanceur a choisi, puis une déclenchée liée la Stun. L'écran ne dit
+pas que la carte vient de la main adverse ni qui l'a choisie ; la main révélée (424.3.a) n'est pas montrée au lanceur
+comme une population à désigner ([task-208](../../../../docs/tasks/task-208-bone-skewer-decree-of-focus-et-deceiver-le-jeu-par-l-autre-et-les-couts-composes.md#ecarts-208)).
+Remontée consignée, zéro ligne de JS.
 
 <a id="un-cout-a-formes-a-lecran"></a>
 **Un coût d'activation à formes n'affiche que sa première** (827.1.c.3 — `Legion Marauder`, « *[Empower] — [1] or

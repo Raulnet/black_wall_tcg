@@ -189,6 +189,16 @@ ou sans cible (419.3.c), rien n'est recyclé. Mesure : [task-168](../../../../..
 Action lit les Trash des autres sièges après le sien (`PlayCard` `#le-trash-dun-autre`) ; l'offre d'un `[Flow]` n'ouvre
 jamais que le sien. Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
 
+<a id="joue-par-ladversaire"></a>
+**« *AN OPPONENT REVEALS THEIR HAND. YOU MAY CHOOSE A UNIT FROM IT. THEY PLAY THAT UNIT TO THAT BATTLEFIELD, IGNORING ANY
+AND ALL COSTS* » : LE JEU PAR L'AUTRE SIÈGE** (419.3, 411.1, 485, 424.3.a, 355.2.b, 355.12, 355.13, task-208 — `Bone
+Skewer`). « *An opponent* » est un rôle et non une désignation : en Duel le seul siège d'en face révèle sa main
+(`EffectStep` `#ladversaire-accomplit`, `RiftboundEffectCompiler` `#la-main-de-ladversaire`) ; « *you may choose* » se lit
+« *up to one* » (`#you-may-choose`), la carte est une cible du lanceur choisie à l'étape 2 ; « *they* » est son
+propriétaire, qui la joue depuis sa main (`#joue-par-ladversaire`, `LimitedPlay` `#qui-joue`) sans rien payer ni rien
+décider : la case est le Battlefield DÉSIGNÉ (`LimitedPlayDestination` `#le-battlefield-designe`), rendue valide et
+imposée à l'étape 2 même s'il ne la contrôle pas (`PlayCard` `#la-location-imposee`). Mesure : [task-208](../../../../../docs/tasks/task-208-bone-skewer-decree-of-focus-et-deceiver-le-jeu-par-l-autre-et-les-couts-composes.md#mesures).
+
 <a id="accordee-par-un-effet"></a>
 **« *THIS TURN, … GIVE IT "[A][A]: READY ME."* » : UNE ACTIVÉE ACCORDÉE PAR UN EFFET** (477.2.a, task-200 — `Dominus`).
 L'effet actif `grant_ability` (schéma 1.73) l'adresse ; l'offre la propose à l'objet désigné comme une capacité empruntée

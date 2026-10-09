@@ -253,6 +253,14 @@ Mesure : [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shoc
 pas (`RiftboundPlayCardAction::baseCostStep()`, `PlayCard` `#bruler-pour-payer`) — il ne désigne rien et se paie toujours,
 Burn Out compris, crié une fois (`EffectExecutor::burnAsCost()`). Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
 
+<a id="you-may-discard-and"></a>
+**« *YOU MAY DISCARD 1 AND EXHAUST ME TO …* » : UN « YOU MAY » POUR UN COÛT DE BASE COMPOSÉ** (383.3.a, 383.3.b, 356.7,
+422.3, task-208 — `Deceiver`, CardAst 2.178). La grammaire écrit UN `cost_gated` au coût en liste ; le « *you may* » de tête
+en fait le coût de BASE de la déclenchée, décidé à la finalisation : le oui paie les autres composantes (l'épuisement de
+la source), puis la défausse de la 422.1.a qu'il ouvre (`RiftboundEffectCompiler` `#you-may-discard`) ; une main trop
+courte retire « payer » de l'offre. Le cadrage citait la 383.3.a.3 (résolution) : le « *you may* » est la tête de
+l'effet. Mesure : [task-208](../../../../../docs/tasks/task-208-bone-skewer-decree-of-focus-et-deceiver-le-jeu-par-l-autre-et-les-couts-composes.md#mesures).
+
 <a id="le-cout-impose-qui-designe"></a>
 **UN COÛT OBLIGATOIRE QUI DÉSIGNE UNE CARTE D'UN TRASH SE PAIE SANS QUESTION** (383.3.b, 355.10.a, 427.1, task-198 —
 `Gust Monk`). « *banish a card from any trash to give a unit [Assault 2]* » : `banish` est la sixième famille du coût qui

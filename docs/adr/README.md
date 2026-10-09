@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**135 ADR.**
+**136 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -141,3 +141,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0132](0132-schema-1-92-la-provenance-d-une-forme-du-geste-de-jeu.md) | 2026-10-08 | acceptée | Schéma 1.92 — la provenance d'une forme du geste de jeu |
 | [0133](0133-cardast-2-177-les-instances-de-repeat-et-l-idiome-qui-les-borne.md) | 2026-10-08 | acceptée | CardAst 2.177 — les instances de `[Repeat]` et l'idiome qui les borne |
 | [0134](0134-schema-1-93-la-branche-reflexe-d-un-sort.md) | 2026-10-09 | acceptée | Schéma 1.93 — la branche réflexe d'un sort |
+| [0135](0135-cardast-2-178-le-declencheur-lie-et-la-disjonction-de-relations.md) | 2026-10-09 | acceptée | CardAst 2.178 — la déclenchée liée à un jeu, et la disjonction de relations sur une cible |
