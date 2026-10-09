@@ -9,8 +9,11 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Turn\ProcedureReplacements;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * Rule 469.2 (Hold) as rule 315.2.b.2 makes it outstanding: "The Turn Player Holds all
@@ -108,6 +111,10 @@ final class ScoreHolds
                     static fn (CardInstance $unit): string => $unit->instanceId,
                     $battlefield->unitsOf($turnPlayerIndex),
                 ),
+                // 383.4.a / 359.3.f.3.b (task-209) — le LIEU du fait, la clef `at` qui existe depuis la task-181 :
+                // une capacité générée par ce Hold le note (« *this battlefield* », `Iascylla`), et rien d'autre ne
+                // le retrouverait quand elle résout.
+                EventFacts::none()->with(EventFact::At, ZoneId::Battlefield->value . ':' . $index),
             ));
         }
 

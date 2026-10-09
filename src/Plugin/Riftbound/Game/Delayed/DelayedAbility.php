@@ -91,6 +91,23 @@ final readonly class DelayedAbility implements \JsonSerializable
          * d'autre ne saurait dire sur quoi elle agit.
          */
         public ?string $targetInstanceId = null,
+        /**
+         * <a id="le-lieu-note"></a>
+         * **359.3.f.3.a / 359.3.f.3.b — le lieu que la capacité génératrice a NOTÉ**, `null` quand elle n'en a noté
+         * aucun (task-209, schéma 1.94).
+         *
+         * ```
+         * 359.3.f.3.b. … that information may be referenced from the trigger condition of the linked triggered
+         *              ability if specified. Example: Iascylla reads "When I hold, at the start of your next Main
+         *              Phase, you may move an enemy unit to this battlefield." The "this battlefield" in her
+         *              delayed triggered ability refers to the battlefield she held …
+         * ```
+         *
+         * Recopié à l'inscription depuis la charge utile du fait qui a fait partir la capacité génératrice
+         * (`EventFact::At`, posé au moment du fait), et non relu sur la source : Iascylla peut avoir bougé, ou être
+         * morte (392), quand la capacité retardée part. Il voyage jusqu'à l'item sous la même clef de fait.
+         */
+        public ?string $notedLocation = null,
     ) {
     }
 
@@ -111,6 +128,8 @@ final readonly class DelayedAbility implements \JsonSerializable
             // schéma 1.52 — ABSENTE quand l'effet retardé ne vise aucun objet (`#surveille-et-vise`),
             // jamais `null` servi : la stance des deux clefs d'identité d'un item.
             ...($this->targetInstanceId === null ? [] : ['targetInstanceId' => $this->targetInstanceId]),
+            // schéma 1.94 — ABSENTE quand rien n'a été noté (`#le-lieu-note`).
+            ...($this->notedLocation === null ? [] : ['notedLocation' => $this->notedLocation]),
         ];
     }
 
@@ -147,6 +166,9 @@ final readonly class DelayedAbility implements \JsonSerializable
             isset($data['targetInstanceId']) && is_string($data['targetInstanceId'])
                 ? $data['targetInstanceId']
                 : null,
+            // Absente d'un état 1.93, et `null` en est la lecture EXACTE : aucune entrée ne notait de lieu — le
+            // compilateur refusait `Iascylla` (`delayed:applied:suspends:move`).
+            is_string($data['notedLocation'] ?? null) ? $data['notedLocation'] : null,
         );
     }
 }

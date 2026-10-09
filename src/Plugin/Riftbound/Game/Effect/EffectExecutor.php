@@ -894,7 +894,14 @@ final readonly class EffectExecutor
                 return;
             }
 
-            $this->inscribe($game, $seatIndex, $step->effect, $index, $address, $targets);
+            // 359.3.f.3.a / 359.3.f.3.b (task-209) — le lieu que l'effet retardé nommera, NOTÉ maintenant : celui du
+            // fait qui a fait partir cette capacité (« *the battlefield she held* »), ou à défaut celui de la source
+            // à la création (`DelayedAbility` `#le-lieu-note`).
+            $noted = $step->effect->referencesItsLocation()
+                ? $facts->at() ?? ($sourceInstanceId === null ? null : $game->locationOf($sourceInstanceId))
+                : null;
+
+            $this->inscribe($game, $seatIndex, $step->effect, $index, $address, $targets, $noted);
 
             return;
         }
@@ -1145,7 +1152,7 @@ final readonly class EffectExecutor
                 // 370.1.b / 355.9 / 372 (task-207) — `#amplifier-un-moins`.
                 $amplified = $this->amplifiedForTheChosen($game, $seatIndex, $step, $object, [...$targets, ...$multi], $address);
 
-                $this->apply($game, $seat, $amplified, $object, $sourceInstanceId, $purpose, $address, $index);
+                $this->apply($game, $seat, $amplified, $object, $sourceInstanceId, $purpose, $address, $index, $facts);
             }
         }
     }
@@ -1330,6 +1337,7 @@ final readonly class EffectExecutor
         int $index,
         ?EffectAddress $address,
         array $targets,
+        ?string $notedLocation = null,
     ): void {
         // 359.3.e.14 — le rang que l'inscription REGARDE, résolu en instance ici : le pas qui l'a
         // désigné n'existera plus quand l'entrée partira (392, {@see DelayedInstruction}
@@ -1366,6 +1374,7 @@ final readonly class EffectExecutor
             $instruction->quantifier,
             $instruction->bound ? $boundTo : null,
             $appliesTo,
+            $notedLocation,
         );
     }
 
@@ -1489,6 +1498,9 @@ final readonly class EffectExecutor
         // 477.2.a (task-169) — l'adresse et le rang d'une capacité ACCORDÉE (`#accordee`).
         ?EffectAddress $address = null,
         int $index = 0,
+        // 359.3.f.3.b (task-209) — la charge utile de l'item, où une capacité retardée porte le lieu NOTÉ
+        // (`#le-lieu-dun-retarde`).
+        EventFacts $facts = new EventFacts(),
     ): void {
         // 473 / 477.3 — un effet de couche ne « s'effectue » pas, il commence à s'appliquer
         // (`#modifier`). Le `instanceof` plutôt qu'un `case` de plus : les deux natures
@@ -1618,6 +1630,7 @@ final readonly class EffectExecutor
                     $step,
                     $chosen,
                     $sourceInstanceId,
+                    $facts,
                 ),
                 // 464.2.c — « *there* » : la TROISIÈME destination dérivée, relue sur le Showdown
                 // courant au moment de l'exécution (`#la-ou-lon-defend`).
@@ -3540,9 +3553,14 @@ final readonly class EffectExecutor
         EffectStep $step,
         ?string $chosen,
         ?string $sourceInstanceId,
+        EventFacts $facts = new EventFacts(),
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
-        $here = $sourceInstanceId === null ? null : $game->locationOf($sourceInstanceId);
+        // <a id="le-lieu-dun-retarde"></a>
+        // 359.3.f.3.b / 392 (task-209) — une capacité RETARDÉE n'a pas de source : « *this battlefield* » est le lieu
+        // que sa capacité génératrice a NOTÉ, voyagé jusqu'ici sous la clef de fait `at` (`DelayedAbility`
+        // `#le-lieu-note`). Une source, elle, se relit maintenant (359.3.f.2).
+        $here = $sourceInstanceId === null ? $facts->at() : $game->locationOf($sourceInstanceId);
 
         if ($card === null
             || $here === null

@@ -225,6 +225,8 @@ final readonly class RiftboundTriggerDetector
                 identity: $trigger->identity,
                 // 477.2.a (task-169) — le TEXTE d'une capacité accordée (`AbilitySection` `#accordee`).
                 borrowedCardId: $trigger->borrowedCardId,
+                // 392 (task-209) — l'IDENTITÉ d'une capacité retardée (`ChainItem` `#lidentite-dun-retarde`).
+                delayedId: $trigger->delayedId,
             ));
 
             $placed[] = [
@@ -502,7 +504,10 @@ final readonly class RiftboundTriggerDetector
                         abilityIndex: null,
                         section: $entry->address->section,
                         event: $event->event->value,
-                        facts: $event->facts,
+                        // 359.3.f.3.a / 359.3.f.3.b (task-209) — le lieu que la capacité génératrice a NOTÉ
+                        // (`DelayedAbility` `#le-lieu-note`) voyage comme celui d'un fait : c'est lui que
+                        // « *this battlefield* » nomme, et rien du plateau ne le redérive.
+                        facts: $entry->notedLocation === null ? $event->facts : $event->facts->with(EventFact::At, $entry->notedLocation),
                         delayedAddress: $entry->address,
                         delayedStepIndex: $entry->stepIndex,
                         // 392 / schéma 1.52 — une capacité retardée n'a AUCUNE source sur le Board,
@@ -513,6 +518,8 @@ final readonly class RiftboundTriggerDetector
                         // (« *When any unit takes damage this turn, kill IT* », `Imperial Decree`)
                         // porte l'objet qui l'a fait partir : c'est lui que « *it* » nomme.
                         identity: new EventIdentity($event->seatIndex, $entry->targetInstanceId ?? $matched),
+                        // 392 (task-209, schéma 1.94) — l'entrée NOMME l'item qu'elle fait partir.
+                        delayedId: $entry->id,
                     );
                     ++$fired;
                 }

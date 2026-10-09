@@ -175,30 +175,21 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
     }
 
     /**
-     * **Ce qu'UNL laisse ouvert** (`docs/tasks/task-193-*.md#unl-laisse-ouvert-193`) : chaque texte que les
-     * tasks 191 → 193 n'ont pas écrit garde son refus PAR SON NOM — joué approximé, il offrirait plus que la
-     * carte, ou une lecture de règle que le document ne tranche pas.
+     * **Ce qu'UNL laissait ouvert** (`docs/tasks/task-193-*.md#unl-laisse-ouvert-193`) : chaque texte que les tasks
+     * 191 → 193 n'avaient pas écrit a ENTRÉ — `Jhin, Meticulous Killer` ×2 par la task-206 (`CostsOfferedElsewhereTest`),
+     * `Bone Skewer` et `Deceiver` ×3 par la task-208 (`BoneSkewerDecreeAndDeceiverTest`), `Death from Below` et
+     * `Dancing Grenade` par la task-203 (`ReplayOnTheChainLiteralReadingTest`), `Undying Loyalty` par la task-205
+     * (`TurnFactsTheGrammarLostTest`), `Curtain Call` et `Syndra, Transcendent` par la task-206
+     * (`RepeatInstancesAndGrantedRepeatTest`), et les deux derniers par la task-209 (`ZileanAndIascyllaTest`) : un
+     * Replacement optionnel au site de création d'un jeton (371.2.a), une capacité retardée qui s'arrête (392).
      */
-    public function test_what_unleashed_leaves_open_keeps_its_named_refusal(): void
+    public function test_what_unleashed_left_open_has_entered(): void
     {
         $this->skipWithoutArtifacts();
 
-        foreach ([
-            // `Jhin, Meticulous Killer` ×2 est sortie de cette liste par la task-206 (356.1.a, la seconde forme du
-            // geste de jeu) : `CostsOfferedElsewhereTest`.
-            // `Bone Skewer` est sortie de cette liste par la task-208 (411.1 / 419.3 / 390.5) : `BoneSkewerDecreeAndDeceiverTest`.
-            // `Zilean, Time Mage` est sortie de cette liste par la task-209 (370.1.c, 371.2.a) : `ZileanAndIascyllaTest`.
-            // `Death from Below` et `Dancing Grenade` sont sorties de cette liste par la task-203 (lecture A,
-            // ADR 0129) : `ReplayOnTheChainLiteralReadingTest`.
-            // `Undying Loyalty` est sortie de cette liste par la task-205 : `TurnFactsTheGrammarLostTest`.
-            // `Curtain Call` et `Syndra, Transcendent` sont sorties de cette liste par la task-206 (820.1.c.2, 366.2.a) :
-            // `RepeatInstancesAndGrantedRepeatTest`.
-            // `Deceiver` ×3 est sortie de cette liste par la task-208 (383.3.b, 356.7, 477.1.b) : `BoneSkewerDecreeAndDeceiverTest`.
-            'unl-050-219' => 'delayed:applied:suspends:move',
-        ] as $card => $detail) {
+        foreach (['unl-086-219', 'unl-050-219'] as $card) {
             $compilation = $this->compiler()->compile($card);
-            self::assertFalse($compilation->isExecutable, $card);
-            self::assertSame($detail, $compilation->detail, $card);
+            self::assertTrue($compilation->isExecutable, $card . ' : ' . $compilation->detail);
         }
     }
 

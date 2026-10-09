@@ -1232,7 +1232,7 @@ final readonly class PlayCard
                 }
 
                 $game->suspendResolution(new SuspendedResolution(
-                    $item->sourceInstanceId(),
+                    $item->waitingKey(),
                     $item->controllerIndex,
                     $suspendedAt,
                     1,
@@ -1255,7 +1255,7 @@ final readonly class PlayCard
                 }
 
                 $game->suspendResolution(new SuspendedResolution(
-                    $item->sourceInstanceId(),
+                    $item->waitingKey(),
                     $seat,
                     $suspendedAt,
                     1,
@@ -1288,7 +1288,7 @@ final readonly class PlayCard
                     }
 
                     $game->suspendResolution(new SuspendedResolution(
-                        $item->sourceInstanceId(),
+                        $item->waitingKey(),
                         $payer,
                         $suspendedAt,
                         1,
@@ -1299,7 +1299,7 @@ final readonly class PlayCard
                 }
 
                 $game->suspendResolution(new SuspendedResolution(
-                    $item->sourceInstanceId(),
+                    $item->waitingKey(),
                     // 411.1 — « *When a player plays a unit here, **THEY** may pay [1] …* » : la
                     // question va au siège qui a produit le FAIT et non au contrôleur du
                     // Battlefield (190.2), et le paiement vient donc de SON pool. C'est
@@ -2308,7 +2308,7 @@ final readonly class PlayCard
 
         $item = $game->chain()->oldestPending();
 
-        if ($item === null || $item->instanceId !== $suspended->instanceId) {
+        if ($item === null || $item->identityKey() !== $suspended->instanceId) {
             throw new \LogicException(sprintf(
                 'Rule 383.3.a: chain item "%s" is no longer the oldest Pending item.',
                 $suspended->instanceId,
@@ -2357,11 +2357,12 @@ final readonly class PlayCard
         }
 
         $game->suspendResolution(new SuspendedResolution(
-            // 392 / 355.5.b — `null` sur une capacité RETARDÉE, qui n'a aucune source et CIBLE
-            // quand même à son étape 2 (`Targon's Peak`, « *ready 2 runes* ») : l'item se retrouve
-            // par sa RECETTE, et `oldestPending()` le rend sans elle ({@see SuspendedResolution}
-            // `#sans-source`, schéma 1.56).
-            $item->instanceId,
+            // 392 / 355.5.b — une capacité RETARDÉE n'a aucune source et CIBLE quand même à son
+            // étape 2 (`Targon's Peak`, « *ready 2 runes* ») : depuis le schéma 1.94 la frame la nomme
+            // par son IDENTITÉ (`ChainItem` `#lidentite-dun-retarde`), `null` seulement pour un item
+            // relu d'un état 1.93 — l'item se retrouve alors par sa RECETTE, et `oldestPending()` le
+            // rend sans elle ({@see SuspendedResolution} `#sans-source`, schéma 1.56).
+            $item->identityKey(),
             $item->controllerIndex,
             $stepIndex,
             1,

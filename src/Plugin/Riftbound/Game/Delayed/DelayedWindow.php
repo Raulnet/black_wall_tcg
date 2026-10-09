@@ -26,11 +26,9 @@ namespace App\Plugin\Riftbound\Game\Delayed;
  * même commit — « une comparaison à une énumération d'une seule valeur serait une tautologie »
  * cesse d'être vrai à la seconde valeur, ce que le ⚖️ n°1 de la task-86 annonçait.
  *
- * **⚠️ AUCUNE CARTE NE L'INSCRIT AUJOURD'HUI, et c'est mesuré** : `Iascylla` est refusée un cran
- * plus loin (`delayed:applied:suspends:optional` — son effet est un « *you may* », et un arrêt de
- * résolution est clefé par l'instance de l'item suspendu, qu'une capacité retardée n'a pas). La
- * valeur est écrite ici plutôt qu'attendue parce que la version du schéma monte de toute façon à
- * la 1.39 : la porter séparément aurait coûté une 1.40 pour une carte.
+ * **`Iascylla` l'inscrit depuis la task-209** : son effet est un « *you may* », et un arrêt de résolution demande
+ * une identité d'item qu'une capacité retardée n'avait pas — elle porte désormais celle de son entrée (schéma 1.94,
+ * `ChainItem` `#lidentite-dun-retarde`).
  *
  * **`from()` LÈVE sur une valeur inconnue**, la stance de `SuspensionStage::from()` : une fenêtre
  * qu'un moteur plus récent sait tenir ne doit pas se relire comme celle du tour.

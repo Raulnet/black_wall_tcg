@@ -4,22 +4,32 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Action\ScoreHolds;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Decision\Replacement\AppliesTokenCopiesPolicy;
 use App\Plugin\Riftbound\Game\Decision\Replacement\TokenCopiesView;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementQuestion;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementSite;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundReplacementChoice;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundResolutionCost;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetActions;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -31,6 +41,11 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class ZileanAndIascyllaTest extends KernelTestCase
 {
     private const ZILEAN = 'unl-086-219';
+
+    private const IASCYLLA = 'unl-050-219';
+
+    /** `Mega-Mech` — une unité sans texte. */
+    private const VANILLA = 'ogn-088-298';
 
     /** `Production Surge` — « *Play a 3 [M] Mech unit token to your base. Draw 1.* » */
     private const SURGE = 'sfd-076-221';
@@ -119,6 +134,114 @@ final class ZileanAndIascyllaTest extends KernelTestCase
         $old = ReplacementQuestion::fromArray(['instanceId' => 'p1:a', 'seatIndex' => 1], 2);
         self::assertSame(ReplacementSite::Death, $old->site, 'schéma 1.93 : toute question portait sur une mort');
         self::assertArrayNotHasKey('site', $old->jsonSerialize());
+    }
+
+    /**
+     * 390.2 / 392 / 359.3.f.3.b — Iascylla tient bf:0 ; la capacité générée note « *this battlefield* » au fait du
+     * Hold ; Iascylla part à la Base ; au début de la Main Phase suivante la capacité retardée part avec son IDENTITÉ,
+     * désigne une unité ennemie (étape 2), puis s'ARRÊTE sur son « *you may* » (383.3.a.3) — deux arrêts qui nomment
+     * le même item — et « oui » déplace l'unité vers le lieu du Hold, pas vers celui d'Iascylla.
+     */
+    public function test_iascylla_moves_an_enemy_unit_to_the_battlefield_she_held(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->service(RiftboundEffectCompiler::class)->compile(self::IASCYLLA)->isExecutable);
+
+        $board = $this->board();
+        $board->battlefields()[0]->setController(0);
+        $iascylla = new CardInstance('p0:iascylla', self::IASCYLLA, 0, 0, ZoneId::Battlefield);
+        $board->battlefields()[0]->units->add($iascylla);
+        $board->battlefields()[1]->units->add(new CardInstance('p1:foe', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $board->player(1)->base->add(new CardInstance('p1:other', self::VANILLA, 1, 1, ZoneId::Base));
+
+        // 469.2 — le Hold, et son lieu noté au fait (`EventFact::At`).
+        (new ScoreHolds())->forTurnPlayer($board);
+        $this->service(RiftboundTriggerDetector::class)->detect($board);
+        self::assertCount(1, $board->chain()->items(), 'rule 383.4.d : « when I hold »');
+        $this->action()->pendingAbility($board);
+        $this->action()->resolve($board);
+
+        $entries = $board->delayedAbilities();
+        self::assertCount(1, $entries, 'rule 390.2 : la capacité retardée est inscrite');
+        self::assertSame('battlefield:0', $entries[0]->notedLocation, 'rule 359.3.f.3.b : le lieu du Hold');
+        self::assertSame($entries[0]->jsonSerialize(), DelayedAbility::fromArray($entries[0]->jsonSerialize())->jsonSerialize(), 'schéma 1.94');
+
+        // Iascylla quitte le lieu : « *this battlefield* » reste celui qu'elle a tenu.
+        $board->battlefields()[0]->units->remove('p0:iascylla');
+        $iascylla->moveTo(ZoneId::Base);
+        $board->player(0)->base->add($iascylla);
+
+        $board->emit(new EmittedEvent(GameEvent::MainPhaseStarted, 0));
+        $this->service(RiftboundTriggerDetector::class)->detect($board);
+        $items = $board->chain()->items();
+        self::assertCount(1, $items, 'rule 390.2 : « at the start of your next Main Phase »');
+        self::assertNull($items[0]->instanceId, 'rule 392 : aucune source');
+        self::assertSame($entries[0]->id, $items[0]->delayedId, 'rule 392 : l’identité de l’entrée');
+        self::assertSame($items[0]->jsonSerialize(), ChainItem::fromArray($items[0]->jsonSerialize())->jsonSerialize(), 'schéma 1.94');
+
+        // 355.5.b — la cible à l'étape 2 : la frame nomme l'item par son identité.
+        $outcome = $this->action()->pendingAbility($board);
+        self::assertSame('chain:await_target', $outcome?->actionId);
+        self::assertSame($entries[0]->id, $board->suspendedResolution()?->instanceId, 'le premier arrêt nomme l’item');
+        $target = $this->service(RiftboundTargetChoice::class)->outstanding($board, null);
+        self::assertNotNull($target);
+        $this->action()->chooseTarget($board, 0, RiftboundTargetActions::actionId((int) $target['stepIndex'], 'p1:other'), $this->base($board));
+        $this->finalize($board);
+
+        // 383.3.a.3 — le « *you may* » en résolution : le SECOND arrêt nomme le même item.
+        $this->action()->resolve($board);
+        self::assertSame($entries[0]->id, $board->suspendedResolution()?->instanceId, 'le second arrêt nomme l’item');
+        self::assertSame(
+            [RiftboundResolutionCost::acceptActionId($entries[0]->id), RiftboundResolutionCost::declineActionId($entries[0]->id)],
+            array_column($this->action()->pendingResolutionCosts($board), 'id'),
+        );
+
+        $this->action()->decideResolutionCost($board, 0, RiftboundResolutionCost::acceptActionId($entries[0]->id));
+        $this->action()->resumeResolution($board);
+
+        self::assertNotNull($board->battlefields()[0]->units->find('p1:other'), 'rule 420 : vers le lieu du Hold');
+        self::assertNotNull($board->player(0)->base->find('p0:iascylla'), 'Iascylla n’a pas bougé');
+        self::assertSame([], $board->chain()->items());
+        self::assertSame([], $board->delayedAbilities(), 'rule 390.2 : « next » — la capacité est partie');
+    }
+
+    /** 359.3.e.6 — « non » : rien ne bouge, la résolution finit. */
+    public function test_iascylla_declined_moves_nothing(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->battlefields()[0]->setController(0);
+        $board->battlefields()[0]->units->add(new CardInstance('p0:iascylla', self::IASCYLLA, 0, 0, ZoneId::Battlefield));
+        $board->player(1)->base->add(new CardInstance('p1:other', self::VANILLA, 1, 1, ZoneId::Base));
+
+        (new ScoreHolds())->forTurnPlayer($board);
+        $this->service(RiftboundTriggerDetector::class)->detect($board);
+        $this->action()->pendingAbility($board);
+        $this->action()->resolve($board);
+        $id = $board->delayedAbilities()[0]->id;
+
+        $board->emit(new EmittedEvent(GameEvent::MainPhaseStarted, 0));
+        $this->service(RiftboundTriggerDetector::class)->detect($board);
+        // 355.10.d.2 — une seule cible légale : posée sans question.
+        $this->finalize($board);
+        $this->action()->resolve($board);
+        $this->action()->decideResolutionCost($board, 0, RiftboundResolutionCost::declineActionId($id));
+        $this->action()->resumeResolution($board);
+
+        self::assertNotNull($board->player(1)->base->find('p1:other'), 'rule 359.3.e.6 : l’instruction est ignorée');
+        self::assertSame([], $board->chain()->items());
+    }
+
+    /** 337.1 — l'item retardé Pending est finalisé par le moteur, ses questions répondues. */
+    private function finalize(Boardgame $board): void
+    {
+        for ($i = 0; $i < 3 && $board->chain()->items()[0]->status() === ChainItemStatus::Pending; ++$i) {
+            $this->action()->pendingAbility($board);
+        }
+
+        self::assertSame(ChainItemStatus::Finalized, $board->chain()->items()[0]->status());
     }
 
     /**

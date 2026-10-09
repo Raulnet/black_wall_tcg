@@ -419,7 +419,21 @@ final class ChainItem implements \JsonSerializable
          * @var list<FormProvenance>
          */
         public readonly array $provenances = [],
+        /**
+         * <a id="lidentite-dun-retarde"></a>
+         * **392 / 383.3.a.3 — l'IDENTITÉ d'une capacité retardée** (task-209, schéma 1.94, ADR 0136) : l'identifiant de
+         * l'entrée qui l'a fait partir (`d:{n}`, {@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility}), recopié
+         * quand elle part. Une capacité retardée n'a aucune source (`#sans-source`), donc rien d'autre ne nommait l'item
+         * qu'un arrêt de résolution attend (`Iascylla` : « *you may move an enemy unit …* » — la cible à l'étape 2,
+         * puis le « *you may* » en résolution, deux arrêts qui nomment le même item). `null` sur tout autre item, et sur
+         * un item retardé relu d'un état 1.93 — la clef est alors ABSENTE.
+         */
+        public readonly ?string $delayedId = null,
     ) {
+        if ($this->delayedId !== null && $this->delayedAddress === null) {
+            throw new \LogicException('Rule 392: only a delayed ability carries the identity of its entry.');
+        }
+
         if (($this->delayedAddress === null) !== ($this->delayedStepIndex === null)) {
             // Une recette à moitié écrite ne se relit pas : les deux moitiés arrivent ensemble ou
             // l'item n'a pas d'effet du tout (`DelayedAbility` `#la-recette`).
@@ -471,6 +485,26 @@ final class ChainItem implements \JsonSerializable
     {
         return $this->instanceId ?? throw new \LogicException(
             'Rule 392: a delayed ability has no source instance on the board.',
+        );
+    }
+
+    /**
+     * **Ce qui NOMME cet item** — sa source, ou, pour une capacité retardée, son identité (`#lidentite-dun-retarde`) ;
+     * `null` pour un item retardé relu d'un état 1.93.
+     */
+    public function identityKey(): ?string
+    {
+        return $this->instanceId ?? $this->delayedId;
+    }
+
+    /**
+     * **La clef d'un arrêt de résolution** (419.3, 383.3.a.3) — `identityKey()`, et un plantage quand l'item n'en a
+     * aucune : la stance de `sourceInstanceId()`, élargie aux capacités retardées qui ont une identité.
+     */
+    public function waitingKey(): string
+    {
+        return $this->identityKey() ?? throw new \LogicException(
+            'Rule 392: a delayed ability with no identity cannot suspend its resolution.',
         );
     }
 
@@ -1111,7 +1145,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string, reflexiveBranch?: int, playedBy?: int, provenances?: list<string>}
+     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string, reflexiveBranch?: int, playedBy?: int, provenances?: list<string>, delayedId?: string}
      */
     public function jsonSerialize(): array
     {
@@ -1180,6 +1214,11 @@ final class ChainItem implements \JsonSerializable
         // schéma 1.68 — ABSENTE tant que le contrôle du sort n'a pas changé (`#le-controleur-change`).
         if ($this->playedBy !== null) {
             $payload['playedBy'] = $this->playedBy;
+        }
+
+        // schéma 1.94 — ABSENTE sur tout item qui n'est pas une capacité retardée (`#lidentite-dun-retarde`).
+        if ($this->delayedId !== null) {
+            $payload['delayedId'] = $this->delayedId;
         }
 
         // schéma 1.92 — ABSENTE quand la forme vient de la carte jouée (`#la-provenance-de-la-forme`).
@@ -1383,6 +1422,10 @@ final class ChainItem implements \JsonSerializable
             // `additional_cost:applies_to_other`, `static:cost_gated` et `grant_keyword:repeat`, donc toute forme
             // venait de la carte jouée (ADR 0132). La relecture LÈVE sur ce qui ne nomme aucune provenance.
             provenances: FormProvenance::listFrom($data['provenances'] ?? null),
+            // Absente d'un état 1.93, et `null` en est la lecture EXACTE : aucun arrêt de résolution ne nommait une
+            // capacité retardée (`delayed:applied:suspends:*`). La relecture LÈVE (constructeur) sur une identité
+            // portée par un item qui n'est pas retardé.
+            delayedId: is_string($data['delayedId'] ?? null) ? $data['delayedId'] : null,
         );
 
         // 444.1 — absent d'un état 1.41, et `null` en est la lecture EXACTE : rien ne notait ce

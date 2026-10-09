@@ -123,7 +123,8 @@ final readonly class CreateToken
 
         if ($applicable !== null) {
             [$source, $replacement] = $applicable;
-            $key = self::instanceIdFor($game->nextTokenOrdinal(), $token->cardId);
+            // Le rang que le jeton RECEVRA, lu sans le consommer : `forSeat()` le prendra (`#identifiants`).
+            $key = self::instanceIdFor($game->tokensCreated(), $token->cardId);
             $decision = $game->replacementChoices()->consume($key);
 
             if ($decision === null) {
@@ -190,7 +191,7 @@ final readonly class CreateToken
     private function isAUnit(Boardgame $game, int $seatIndex, CreatedToken $token): bool
     {
         $probe = new CardInstance(
-            instanceId: self::instanceIdFor($game->nextTokenOrdinal(), $token->cardId),
+            instanceId: self::instanceIdFor($game->tokensCreated(), $token->cardId),
             cardId: $token->cardId,
             ownerIndex: $seatIndex,
             controllerIndex: $seatIndex,

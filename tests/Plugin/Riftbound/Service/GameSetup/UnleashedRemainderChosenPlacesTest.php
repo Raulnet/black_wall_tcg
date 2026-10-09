@@ -250,21 +250,18 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
     }
 
     /**
-     * 355.1 / 763.1 / 383.3.a.3 / 392 / 390.5.c — les trois textes que la task-192 n'écrit pas gardent leur
-     * refus PAR SON NOM (`docs/tasks/task-192-*.md#ecarts-192`) : les jouer approximés offrirait plus que la
-     * carte.
+     * 355.1 / 763.1 / 383.3.a.3 / 392 / 390.5.c — les trois textes que la task-192 n'écrivait pas ont tous ENTRÉ
+     * (`docs/tasks/task-192-*.md#ecarts-192`) : `Deceiver` ×3 par la task-208 (`BoneSkewerDecreeAndDeceiverTest`),
+     * `Iascylla` par la task-209 — une capacité retardée qui a une IDENTITÉ s'arrête sur son « *you may* »
+     * (`ChainItem` `#lidentite-dun-retarde`, `ZileanAndIascyllaTest`).
      */
-    public function test_the_three_texts_left_open_keep_their_named_refusal(): void
+    public function test_the_three_texts_left_open_have_all_entered(): void
     {
         $this->skipWithoutArtifacts();
 
-        foreach ([
-            // `Deceiver` ×3 est entrée par la task-208 (`BoneSkewerDecreeAndDeceiverTest`).
-            'unl-050-219' => 'delayed:applied:suspends:move',
-        ] as $card => $detail) {
+        foreach (['unl-050-219', 'unl-199-219', 'unl-235-219', 'unl-235-star-219'] as $card) {
             $compilation = $this->compiler()->compile($card);
-            self::assertFalse($compilation->isExecutable, $card);
-            self::assertSame($detail, $compilation->detail, $card);
+            self::assertTrue($compilation->isExecutable, $card . ' : ' . $compilation->detail);
         }
     }
 

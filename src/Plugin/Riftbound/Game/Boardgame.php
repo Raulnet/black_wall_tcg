@@ -1414,9 +1414,14 @@ final class Boardgame implements \JsonSerializable
      * **1.94** (task-209, [ADR 0136](../../../../docs/adr/0136-schema-1-94-la-creation-remplacee-et-l-identite-d-un-retarde.md)) —
      * la clef de question `site` (371.2.a, la SECONDE sorte de question de Replacement : la création d'un jeton,
      * clefée par l'identifiant qu'il recevra, `ReplacementSite` `#deux-sites`) et sa `sourceInstanceId` (374) :
-     * `Zilean, Time Mage`, dont l'application s'inscrit au registre du tour comme un usage de capacité (371.1).
-     * Un payload 1.93 se lit « ***toute question de Replacement portait sur une mort*** », lecture EXACTE : le
-     * compilateur refusait `replacement:card_played`. La relecture **LÈVE** sur un site inconnu.
+     * `Zilean, Time Mage`, dont l'application s'inscrit au registre du tour comme un usage de capacité (371.1) ;
+     * la clef d'item et de déclenchement en attente `delayedId` (392, l'IDENTITÉ d'une capacité retardée, l'entrée
+     * qui l'a fait partir, `ChainItem` `#lidentite-dun-retarde`) et la clef d'entrée retardée `notedLocation`
+     * (359.3.f.3.b, le lieu que la capacité génératrice a noté, `DelayedAbility` `#le-lieu-note`) : `Iascylla`. Un
+     * payload 1.93 se lit « ***toute question de Replacement portait sur une mort, et aucune capacité retardée ne
+     * s'arrêtait en résolution*** », lecture EXACTE : le compilateur refusait `replacement:card_played` et
+     * `delayed:applied:suspends:move`. La relecture **LÈVE** sur un site inconnu, et sur une identité portée par un
+     * item qui n'est pas retardé.
      */
     public const SCHEMA_VERSION = '1.94';
 
@@ -2547,6 +2552,8 @@ final class Boardgame implements \JsonSerializable
         // schéma 1.52 — ce que l'effet retardé VISE, distinct de ce que le déclencheur SURVEILLE
         // ({@see DelayedAbility} `#surveille-et-vise`).
         ?string $targetInstanceId = null,
+        // schéma 1.94 — le lieu que la capacité génératrice a noté ({@see DelayedAbility} `#le-lieu-note`).
+        ?string $notedLocation = null,
     ): DelayedAbility {
         $entry = new DelayedAbility(
             sprintf('d:%d', $this->delayedAbilitiesPosted++),
@@ -2557,6 +2564,7 @@ final class Boardgame implements \JsonSerializable
             $quantifier,
             $boundToInstanceId,
             $targetInstanceId,
+            $notedLocation,
         );
 
         $this->delayedAbilities[] = $entry;

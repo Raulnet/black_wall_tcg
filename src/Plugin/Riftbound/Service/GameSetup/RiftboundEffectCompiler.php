@@ -1798,17 +1798,23 @@ final readonly class RiftboundEffectCompiler
             }
 
             // <a id="une-retardee-ne-suspend-pas"></a>
-            // 419.3 — un arrêt de résolution est clefé par l'INSTANCE de l'item suspendu
+            // 419.3 — un arrêt de résolution est clefé par l'item suspendu
             // ({@see \App\Plugin\Riftbound\Game\Play\SuspendedResolution}), et une capacité
-            // retardée n'en a aucune (392). Refusé par son nom plutôt que suspendu sur une clef
-            // vide : ce qu'il faudrait est une identité d'item que ce moteur n'a pas, et aucune
-            // carte du corpus ne l'exerce (mesuré).
+            // retardée n'a aucune source (392). Depuis le schéma 1.94 (task-209) elle a une
+            // IDENTITÉ — l'identifiant de l'entrée qui l'a fait partir, recopié sur l'item
+            // ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#lidentite-dun-retarde`) —, et
+            // l'arrêt du « *you may* » (383.3.a.3, `ResolutionCost`) la nomme : un « you may » NU
+            // ou une porte de coût passent. Les autres arrêts lisent la SOURCE de l'item à vingt
+            // sites (une main, le dessus du deck, une case, un jeu) et restent refusés par leur
+            // nom : aucune carte du corpus ne les exerce (mesuré).
+            $resolutionCost = $step->isOptional() || $step->effect instanceof CostGatedInstruction;
+
             if ($step->effect->choosesFromHand()
                 || $step->effect->looksAtTheTopOfTheDeck()
                 || $step->choosesLocation
-                || $step->isOptional()
                 || $step->isLimitedPlay()
-                || $step->effect instanceof CostGatedInstruction
+                || ($step->effect instanceof CostGatedInstruction && $step->effect->punitive)
+                || ($resolutionCost && ($step->selectsFromPool() || $step->revealsFromAmongTheTop()))
             ) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedNode,

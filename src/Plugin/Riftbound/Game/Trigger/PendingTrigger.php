@@ -99,7 +99,17 @@ final readonly class PendingTrigger implements \JsonSerializable
          * rang du pas qui l'accorde. `null` partout ailleurs, ABSENTE du payload.
          */
         public ?string $borrowedCardId = null,
+        /**
+         * 392 (task-209, schéma 1.94) — l'IDENTITÉ de la capacité retardée qui part : l'entrée qui l'a fait partir,
+         * recopiée jusqu'à la pose ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#lidentite-dun-retarde`).
+         * `null` partout ailleurs, ABSENTE du payload.
+         */
+        public ?string $delayedId = null,
     ) {
+        if ($this->delayedId !== null && $this->delayedAddress === null) {
+            throw new \LogicException('Rule 392: only a delayed ability carries the identity of its entry.');
+        }
+
         if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {
             // 392 — une capacité SANS source est une retardée, et rien d'autre
             // ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#sans-source`).
@@ -108,7 +118,7 @@ final readonly class PendingTrigger implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string|null, seatIndex: int, abilityIndex: int|null, section: string, event: string, facts: array<string, int|bool|string>, keyword: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string}
+     * @return array{instanceId: string|null, seatIndex: int, abilityIndex: int|null, section: string, event: string, facts: array<string, int|bool|string>, keyword: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string, delayedId?: string}
      */
     public function jsonSerialize(): array
     {
@@ -141,6 +151,11 @@ final readonly class PendingTrigger implements \JsonSerializable
         // 477.2.a (schéma 1.73) — `#accordee`, ABSENTE ailleurs.
         if ($this->borrowedCardId !== null) {
             $payload['borrowedCardId'] = $this->borrowedCardId;
+        }
+
+        // schéma 1.94 — ABSENTE ailleurs que sur une capacité retardée.
+        if ($this->delayedId !== null) {
+            $payload['delayedId'] = $this->delayedId;
         }
 
         return $payload;
@@ -186,6 +201,8 @@ final readonly class PendingTrigger implements \JsonSerializable
             identity: EventIdentity::fromArray($data),
             // Absente d'un état 1.72 : aucune capacité n'était accordée. Lecture EXACTE.
             borrowedCardId: isset($data['borrowedCardId']) ? (string) $data['borrowedCardId'] : null,
+            // Absente d'un état 1.93 : aucune capacité retardée ne nommait son entrée. Lecture EXACTE.
+            delayedId: is_string($data['delayedId'] ?? null) ? $data['delayedId'] : null,
         );
     }
 }

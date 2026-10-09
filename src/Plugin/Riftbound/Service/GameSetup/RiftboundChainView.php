@@ -168,7 +168,8 @@ final readonly class RiftboundChainView
             // 392 — le `!== null` est indispensable depuis qu'un item peut n'avoir aucune source :
             // `null === null` aurait dit « celui-ci est suspendu » de tout item retardé, sur un
             // plateau où rien ne l'est.
-            'suspended' => $suspended !== null && $suspended->instanceId === $item->instanceId
+            // 392 (task-209) — une capacité retardée se nomme par son IDENTITÉ (`ChainItem` `#lidentite-dun-retarde`).
+            'suspended' => $suspended !== null && $suspended->instanceId !== null && $suspended->instanceId === $item->identityKey()
                 ? ['remaining' => $suspended->remaining]
                 : null,
             'card' => $card,

@@ -23,6 +23,21 @@ la CRÉATION d'un jeton (439). La question de Replacement de la task-160 (schém
 la mort, et se clefait par l'instance de l'objet qui allait mourir : un jeton qui n'existe pas encore n'a aucune
 instance sur le plateau, et la relecture de la question (son coût, sa source) passait par cet objet.
 
+`Iascylla` (unl-050-219) — « *When I hold, at the start of your next Main Phase, you may move an enemy unit to this
+battlefield.* » — inscrit une capacité RETARDÉE (390.2) dont l'effet s'arrête sur un « *you may* » (383.3.a.3). Un
+arrêt de résolution nomme l'item qui attend ; une capacité retardée n'a aucune source (392), et la seule question
+qu'elle savait poser était sa cible à l'étape 2, sur une frame sans nom (schéma 1.56). Son « *this battlefield* » est
+le lieu qu'elle a TENU, noté quand la capacité génératrice part (359.3.f.3.b), et non celui où elle se trouve quand
+la capacité retardée résout.
+
+```
+359.3.f.3.a. In the case of a delayed triggered ability, the information is referenced when the triggered ability
+             is created unless specified otherwise.
+359.3.f.3.b. … that information may be referenced from the trigger condition of the linked triggered ability …
+392.         … they are executed when their condition and/or specified time occurs regardless of whether the
+             source of the Delayed Ability is still on the board or not.
+```
+
 ## Décision
 
 **Schéma d'état 1.94**, ce qu'un payload peut désormais PORTER :
@@ -34,10 +49,22 @@ instance sur le plateau, et la relecture de la question (son coût, sa source) p
 - **l'application d'un Replacement au registre du tour** (371.1) — la liste `usedAbilities` de `TurnLedger`
   (377.2.b, task-199) porte désormais aussi « *ce Replacement a été appliqué* », sous la même clef
   `{source}#{rang}` : la valeur est de la même forme, ce qu'elle peut dire est nouveau. Décliner ne l'inscrit pas
-  (371.2.b).
+  (371.2.b) ;
+- **la clef d'item et de déclenchement en attente `delayedId`** (392) — l'IDENTITÉ d'une capacité retardée :
+  l'identifiant de l'entrée qui l'a fait partir (`d:{n}`, déjà porté par `DelayedAbility`), recopié sur le
+  `PendingTrigger` puis sur le `ChainItem` (`#lidentite-dun-retarde`). Les deux arrêts d'`Iascylla` — sa cible à
+  l'étape 2, son « *you may* » en résolution — nomment l'item par elle (`ChainItem::identityKey()`,
+  `waitingKey()`) ;
+- **la clef d'entrée retardée `notedLocation`** (359.3.f.3.a / 359.3.f.3.b, `DelayedAbility` `#le-lieu-note`) — le
+  lieu que l'effet retardé nommera, noté à l'inscription depuis le fait qui a fait partir la capacité génératrice
+  (la clef de fait `at`, que le Hold porte désormais : 383.4.a), ou à défaut le lieu de la source à la création. Il
+  voyage jusqu'à l'item sous la même clef de fait, et `EffectExecutor` `#le-lieu-dun-retarde` le lit quand la source
+  manque. Seule une entrée dont l'effet nomme un lieu de sa source en note un.
 
-Un payload 1.93 se lit « ***toute question de Replacement portait sur une mort*** », lecture EXACTE : le compilateur
-refusait `replacement:card_played`. La relecture **LÈVE** sur un site inconnu (`ReplacementSite::from()`).
+Un payload 1.93 se lit « ***toute question de Replacement portait sur une mort, et aucune capacité retardée ne
+s'arrêtait en résolution*** », lecture EXACTE : le compilateur refusait `replacement:card_played` et
+`delayed:applied:suspends:move`. La relecture **LÈVE** sur un site inconnu (`ReplacementSite::from()`) et sur une
+identité portée par un item qui n'est pas retardé.
 
 ## Conséquences
 
@@ -45,5 +72,10 @@ refusait `replacement:card_played`. La relecture **LÈVE** sur un site inconnu (
   toute création d'un jeton par un effet (`EffectExecutor::createTokens()`).
 - La politique CPU est nommée dans `Game/Decision/Replacement/` — `applies_token_copies`, un aveu
   (`AppliesTokenCopiesPolicy` `#laveu`) : rien à payer, donc « oui » ; aucune règle ne borne le Board.
+- `Iascylla` entre. Un « *you may* » NU ou une porte de coût dans l'effet d'une capacité retardée passe désormais
+  (l'arrêt `ResolutionCost`) ; les autres arrêts (une main, le dessus du deck, une case, un jeu) lisent la SOURCE de
+  l'item et restent refusés par leur nom (`RiftboundEffectCompiler` `#une-retardee-ne-suspend-pas`), sans occupant.
+- Le `detail` du « *you may* » d'une capacité retardée sert l'identité sous `sourceInstanceId` — la clef que le
+  navigateur compose (`rescost:accept:d:{n}`) ; la remontée est consignée au plateau.
 - Aucune ligne de JS : la question est servie sous le genre `choice` existant, avec `replacement.site` dans son
   `detail`.

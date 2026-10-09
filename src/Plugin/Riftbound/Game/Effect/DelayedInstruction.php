@@ -418,6 +418,23 @@ final readonly class DelayedInstruction implements CompiledInstruction
      * `EntryStateResolver` et `CostResolver` lisent leur propre charge (`$entersReady`,
      * `$costModifier`) et n'ont aucune question à poser sur les deux autres.
      */
+    /**
+     * **359.3.f.3 — l'effet retardé nomme-t-il un LIEU de sa source** (« *to this battlefield* », « *here* ») ?
+     * (task-209, `Iascylla`). Une capacité retardée n'a aucune source quand elle résout (392) : le lieu se NOTE à
+     * l'inscription ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#le-lieu-note`), et seule une
+     * entrée qui le lit en note un.
+     */
+    public function referencesItsLocation(): bool
+    {
+        foreach ($this->triggered->steps ?? [] as $step) {
+            if ($step->derivesDestinationFromSource()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function isTrigger(): bool
     {
         return $this->triggered !== null;
