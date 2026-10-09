@@ -84,9 +84,17 @@ final class ChainLinkTest extends TestCase
      */
     public function test_a_restriction_the_grammar_did_not_record_stays_undecided(): void
     {
+        // **task-216 : plus aucune carte du corpus n'écoute un `card_played` à l'objet `unrecorded`** — la dernière,
+        // `rad-155-167` (`Exemplar of Demacia`), lit « *a card with [Deploy]* » depuis que `deploy` est déclaré. Le
+        // contrat ne disparaît pas avec son dernier occupant : la consommatrice est son artefact, objet RETIRÉ.
+        $consumer = $this->artifact('rad-155-167');
+        self::assertIsArray($consumer['abilities'][0]['trigger'] ?? null);
+        $consumer['abilities'][0]['trigger']['subject']['object'] = 'unrecorded';
+        $consumer['abilities'][0]['trigger']['subject']['filter'] = null;
+
         self::assertSame(
             ChainLink::INDETERMINATE,
-            $this->between('sfd-140-221', 'rad-155-167', 'card_played'),
+            $this->link->between($this->artifact('sfd-140-221'), 'sfd-140-221', $consumer, 'rad-155-167', 'card_played'),
         );
     }
 

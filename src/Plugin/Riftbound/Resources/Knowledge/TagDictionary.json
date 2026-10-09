@@ -1,5 +1,5 @@
 {
-    "version": "1.0",
+    "version": "1.1",
     "tags": [
         "Ahri",
         "Akshan",
@@ -12,6 +12,7 @@
         "Bard",
         "Bilgewater",
         "Bird",
+        "Bomb",
         "Blitzcrank",
         "Caitlyn",
         "Cat",
@@ -119,5 +120,5 @@
         "Zaun",
         "Zilean"
     ],
-    "description": "The full set of tags printed on cards across the 952-card corpus (classification.tags in the normalized card data). Deliberately kept as a flat list of literal strings rather than IDs/aliases: SelectorFilterNode.tags in CardAst.schema.json documents tags as an intentionally open, ever-growing vocabulary (champion names, regions like 'Ionia', creature types like 'Mech', categories like 'Equipment'/'Recruit'/'Elite'/'Sentinel'/'Trifarian') printed verbatim on cards - a closed KeywordId-style enum would be wrong here and would need constant edits for every new card. Matching is case-insensitive and singular/plural-tolerant (rtrim 's') against this list; a word not in this list is NOT treated as a tag, even if capitalized, to avoid false positives from ordinary capitalized words (sentence starts, 'I', proper nouns unrelated to tags). 'Shadow Clone' added 2026-08-03: the list was derived from classification.tags, and a TOKEN that has no card of its own in the corpus therefore never entered it - yet cards refer to those tokens by name in target phrases ('Move me and A SHADOW CLONE YOU CONTROL to each other's locations', Zed, Without a Sound ven-112-166). 'Sand Soldier' is in the list only because a printed card happens to carry it. The same check applies to any future token name a card selects by."
+    "description": "The full set of tags printed on cards across the 952-card corpus (classification.tags in the normalized card data). Deliberately kept as a flat list of literal strings rather than IDs/aliases: SelectorFilterNode.tags in CardAst.schema.json documents tags as an intentionally open, ever-growing vocabulary (champion names, regions like 'Ionia', creature types like 'Mech', categories like 'Equipment'/'Recruit'/'Elite'/'Sentinel'/'Trifarian') printed verbatim on cards - a closed KeywordId-style enum would be wrong here and would need constant edits for every new card. Matching is case-insensitive and singular/plural-tolerant (rtrim 's') against this list; a word not in this list is NOT treated as a tag, even if capitalized, to avoid false positives from ordinary capitalized words (sentence starts, 'I', proper nouns unrelated to tags). 'Shadow Clone' added 2026-08-03: the list was derived from classification.tags, and a TOKEN that has no card of its own in the corpus therefore never entered it - yet cards refer to those tokens by name in target phrases ('Move me and A SHADOW CLONE YOU CONTROL to each other's locations', Zed, Without a Sound ven-112-166). 'Sand Soldier' is in the list only because a printed card happens to carry it. The same check applies to any future token name a card selects by. 'Bomb' added 2026-10-10 (task-216): the RUP5 revision of the rulebook names the Bomb gear token (187.12) and lists 'Bomb' among the tags (763.1); like 'Shadow Clone', it is a TOKEN no card of the corpus carries, and Radiance cards select it by name ('kill all other Bombs you control here')."
 }

@@ -3823,9 +3823,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame([
             // 133.8.a — un TAG du corpus sur une clause de CIBLAGE se lit depuis la task-160 ; « *another
             // friendly Mech* » ne nomme aucun TYPE, et c'est ce qui la retient (`#la-troisieme-porteuse`).
+            // task-216 — `unsupported_node` jusqu'au 2026-10-10 : `[Show Off]` DÉCLARÉ (832), le texte
+            // « *[Show Off] a unit* » qui le suit reste à lire et c'est la CAPACITÉ qui retient la carte.
             'p0:'.self::REFUSED_BY_TARGETING.':1' => [
                 'not_executable',
-                'unsupported_node',
+                'unsupported_ability',
                 'unresolved',
             ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],

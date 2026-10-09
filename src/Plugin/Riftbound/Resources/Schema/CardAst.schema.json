@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.181"
+                "2.182"
             ]
         },
         "cardId": {
@@ -249,9 +249,12 @@
                 "backline",
                 "empower",
                 "empowered",
-                "flow"
+                "flow",
+                "deploy",
+                "disarm",
+                "show_off"
             ],
-            "$comment": "Sourced from KeywordDictionary.json (25 entries, verified 1:1 against rules 805-829). 'empower' (rule 827), 'empowered' (rule 828) and 'flow' (rule 829) added (schema 2.128) when the Vendetta set entered the corpus - all three were ALREADY defined in KeywordDictionary.json (the dictionary tracks the rulebook, which documents 827-829 regardless of whether a printed card uses them), so this enum, not the dictionary, was the stale side. All three appear exclusively in the KeywordWithTrailer segment shape, never standalone: Empower carries its activation cost, Empowered its dependent ability, Flow its alternate play cost."
+            "$comment": "Sourced from KeywordDictionary.json (28 entries, verified 1:1 against rules 805-832). 'deploy' (rule 830), 'disarm' (rule 831) and 'show_off' (rule 832) added (schema 2.182, task-216) when the RUP5 revision of the rulebook (2026-10-09) defined the three keywords Radiance prints - DECLARED with their number and form, no mechanic reads them yet. 'empower' (rule 827), 'empowered' (rule 828) and 'flow' (rule 829) added (schema 2.128) when the Vendetta set entered the corpus - all three were ALREADY defined in KeywordDictionary.json (the dictionary tracks the rulebook, which documents 827-829 regardless of whether a printed card uses them), so this enum, not the dictionary, was the stale side. All three appear exclusively in the KeywordWithTrailer segment shape, never standalone: Empower carries its activation cost, Empowered its dependent ability, Flow its alternate play cost."
         },
         "NamedConditionId": {
             "type": "string",

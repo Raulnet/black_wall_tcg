@@ -104,7 +104,10 @@ final class AstAssembler
     // `event_occurred` dont l'objet porte `is_at_battlefield` ; « *in bases* » est le `allLocations` de « *at
     // battlefields* » ; « *it's not your turn* » un `not` ; « *with Might greater than each other unit* » une comparaison à
     // un `stat_ref` `highest` ; « *You and that player each* » deux pas, l'acteur du second lié au joueur choisi.
-    private const SCHEMA_VERSION = '2.181';
+    // 2.182 (task-216, ADR 0140) — trois `KeywordId` : `deploy` (830), `disarm` (831) et `show_off` (832), que la
+    // révision RUP5 du règlement (2026-10-09) définit et que Radiance imprime. DÉCLARÉS avec leur numéro et leur forme ;
+    // aucune mécanique ne les lit, et le compilateur les refuse nommément (`unsupported_keyword:{id}`).
+    private const SCHEMA_VERSION = '2.182';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

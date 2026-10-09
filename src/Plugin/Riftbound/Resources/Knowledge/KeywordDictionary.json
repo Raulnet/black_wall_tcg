@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
+  "version": "1.2",
   "keywords": [
     {
       "id": "accelerate",
@@ -692,6 +692,97 @@
       "rules": {
         "defines": [
           "829"
+        ],
+        "citedBy": []
+      }
+    },
+    {
+      "id": "deploy",
+      "name": "Deploy",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [
+        "Present on Gear",
+        "Played or created only to a battlefield",
+        "A non-Unit Gear with Deploy is not recalled in step 5 of a Cleanup"
+      ],
+      "modifies": [
+        "zone_permission",
+        "survivability"
+      ],
+      "description": "Passive and Triggered Ability keyword on Gear (rule 830). Short for 'This may be played or created to any battlefield', 'Play or create this only to a battlefield', 'If this is not a unit, it is not recalled in cleanups' and 'When an opponent holds here, kill this'. Redundant (830.2). DECLARED by task-216 with its number and its form only: no mechanic reads it yet, a card carrying it is refused with unsupported_keyword:deploy until its own task interprets it.",
+      "printedReminder": "Play this only to a battlefield. When an opponent holds here, kill this.",
+      "reminderVariants": 1,
+      "rules": {
+        "defines": [
+          "830"
+        ],
+        "citedBy": [
+          "187.12"
+        ]
+      }
+    },
+    {
+      "id": "disarm",
+      "name": "Disarm",
+      "defined": true,
+      "category": "COMBAT",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [
+        {
+          "name": "value",
+          "type": "number",
+          "required": false
+        }
+      ],
+      "duration": null,
+      "restrictions": [
+        "Present on Units",
+        "Attack Trigger",
+        "X omitted is 1",
+        "Instances are summed (831.2) and trigger once"
+      ],
+      "modifies": [
+        "might"
+      ],
+      "description": "Triggered Ability keyword on Units, an Attack Trigger formatted 'Disarm X' (rule 831). Short for 'When I attack, give an enemy unit here -X [M] this turn'; X omitted is 1 (831.1.c.3), and every Disarm a unit has or is granted is summed into one Disarm Value that triggers once (831.1.d.1, 831.2). DECLARED by task-216 with its number and its form only: no mechanic reads it yet, a card carrying it is refused with unsupported_keyword:disarm until its own task interprets it.",
+      "printedReminder": "When I attack, give an enemy unit here -N :rb_might: this turn.",
+      "reminderVariants": 4,
+      "rules": {
+        "defines": [
+          "831"
+        ],
+        "citedBy": []
+      }
+    },
+    {
+      "id": "show_off",
+      "name": "Show Off",
+      "defined": true,
+      "category": "OTHER",
+      "rawCategory": null,
+      "aliases": [],
+      "parameters": [],
+      "duration": null,
+      "restrictions": [
+        "Formatted '[Show Off] [Object]'",
+        "Decided while finalizing (832.1.c.2)",
+        "Instances are treated separately (832.2)"
+      ],
+      "modifies": [
+        "dependent_ability"
+      ],
+      "description": "Passive Ability keyword normally on Cards, formatted '[Show Off] [Object]' (rule 832). Short for 'As you play this, you may reveal [Object] from your hand and/or pick [Object] from among friendly game objects on the board'; linked abilities and instructions may reference what was shown off, read at finalization (832.1.d.1). DECLARED by task-216 with its number and its form only: no mechanic reads it yet, a card carrying it is refused with unsupported_keyword:show_off until its own task interprets it.",
+      "printedReminder": "As you play this, you may reveal a unit from hand or pick a friendly unit.",
+      "reminderVariants": 3,
+      "rules": {
+        "defines": [
+          "832"
         ],
         "citedBy": []
       }
