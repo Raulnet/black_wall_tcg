@@ -32,7 +32,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * `GrantableKeyword` `#une-interface-trois-familles` distinguait la Might (`MightKeyword`) et deux
  * permissions (`MoveKeyword`, `PlayKeyword`). Tank n'est ni l'une ni l'autre : il ne rend rien plus
  * fort et n'ouvre aucun geste — il **contraint l'ordre** dans lequel le Combat Damage Step
- * (465.2.c) répartit les dégâts entre les unités d'un même contrôleur. `MightKeyword` `#tank` le
+ * (467.2.c) répartit les dégâts entre les unités d'un même contrôleur. `MightKeyword` `#tank` le
  * nommait comme le faux frère à ne pas laisser entrer tant que rien ne l'appliquait ; ce jour est
  * arrivé, sous sa propre famille plutôt que sous celle de la Might.
  *
@@ -41,7 +41,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * | `MightKeyword` (807, 814) | une **caractéristique** — la Might, donc la 142.4.b, donc qui meurt | `LayersResolver` |
  * | `MoveKeyword` (810) | une **permission de Move** — les Destinations de la 144.4 | `StandardMove` |
  * | `PlayKeyword` (822) | une **permission de pose** — les Locations de la 355.2 | `AmbushPermission` |
- * | `AssignmentKeyword` (815) | l'**ordre d'assignation** des dégâts — 465.2.c | `CombatProcess::assign()` |
+ * | `AssignmentKeyword` (815) | l'**ordre d'assignation** des dégâts — 467.2.c | `CombatProcess::assign()` |
  *
  * <a id="redondant-et-booleen"></a>
  * ## Un booléen et pas un compteur — 815.2 contre 807.2, le même arbitrage que Ganking
@@ -71,7 +71,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * sur `LayersResolver`, et non dans le lecteur qui s'en prive.
  *
  * @see LayersResolver::hasTank()   le lecteur, à côté d'`of()`
- * @see \App\Plugin\Riftbound\Game\Combat\CombatProcess::assign() le seul appelant, à la 465.2.c
+ * @see \App\Plugin\Riftbound\Game\Combat\CombatProcess::assign() le seul appelant, à la 467.2.c
  * @see GrantableKeywords           le registre des familles
  */
 enum AssignmentKeyword: string implements GrantableKeyword

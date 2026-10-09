@@ -186,7 +186,7 @@ final readonly class CardCost
         // 163.2 / 820.1.c (task-206) — un côté qui ne porte AUCUN Power n'apporte pas ses domaines quand l'autre en
         // porte : « *[Repeat] [2][Chaos]* » accordé à un sort Mind sans Power se paie en Chaos, et fondre le Mind de
         // la carte en aurait fait un Power « un de chaque » que personne ne demande. Deux côtés sans Power fondent
-        // leurs domaines comme avant — un `[Accelerate]` posé ensuite (805.1.a) les lit.
+        // leurs domaines comme avant — un `[Accelerate]` posé ensuite (805.1.b) les lit.
         $colored = array_values(array_unique([
             ...($this->power > 0 ? $this->domains : []),
             ...($other->power > 0 ? $other->domains : []),
@@ -371,7 +371,7 @@ final readonly class CardCost
     /**
      * Ce coût, avec d'autres montants et les **mêmes** domaines — lus de la même façon
      * (`#lun-ou-lautre`). Le seul chemin pour rechiffrer un coût sans perdre ce que ses domaines
-     * veulent dire : une remise (356.4), une dispense (356.1.b) ou un `[Accelerate]` (805.1.a)
+     * veulent dire : une remise (356.4), une dispense (356.1.b) ou un `[Accelerate]` (805.1.b)
      * changent un nombre, jamais une couleur.
      */
     public function withAmounts(int $energy, int $power, int $anyPower): self
@@ -432,7 +432,7 @@ final readonly class CardCost
     }
 
     /**
-     * **444.1 / 358.2 — ce Rune Pool suffit-il à payer ce coût ?**
+     * **445.1 / 358.2 — ce Rune Pool suffit-il à payer ce coût ?**
      *
      * <a id="un-seul-lecteur"></a>
      * ## Une seule arithmétique pour deux questions qui doivent s'accorder

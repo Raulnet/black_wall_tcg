@@ -22,14 +22,14 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **356.4.a / 403 — la remise qu'une capacité activée imprime sur son PROPRE coût**, éprouvée sur
+ * **356.4.a / 404 — la remise qu'une capacité activée imprime sur son PROPRE coût**, éprouvée sur
  * les cartes RÉELLES du corpus et sur des plateaux montés à la main.
  *
  * ```
  * 356.4.a. Discounts may be applied by the card being played or by any other card or effect.
  * 356.6.   Energy and Power costs can't be reduced below 0.
- * 399.     Playing or activating Abilities follows the same steps of playing cards.
- * 403.     3. Determine Total Cost.
+ * 400.     Playing or activating Abilities follows the same steps of playing cards.
+ * 404.     3. Determine Total Cost.
  * 131.4.   … re-evaluated whenever the cost is computed.
  * ```
  *
@@ -41,7 +41,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | un COMPTE × constante | `Grumpy Rockbear` (ven-050-166) | `[12] − runes`, plancher de la 356.6 compris |
  * | un compte sur un MOT-CLEF imprimé | `Bashful Bloom` (unl-189-219) | `[4] − 1` par unité amie à `[Temporary]` |
  * | une constante sous CONDITION | `Baccai Sandspinner` (ven-001-166) | `[2]` à 4 runes, `[5]` à 5 |
- * | une STAT de la CIBLE | `Hextech Gauntlets` (unl-188-219) | `[3][A] − la Might de l'unité choisie` (402.2 puis 403), et la remise GARANTIE tant qu'aucune ne l'est |
+ * | une STAT de la CIBLE | `Hextech Gauntlets` (unl-188-219) | `[3][A] − la Might de l'unité choisie` (403.2 puis 404), et la remise GARANTIE tant qu'aucune ne l'est |
  *
  * <a id="rien-nest-fige"></a>
  * ## Le prix est RELU, donc il remonte
@@ -73,7 +73,7 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
     /** `Sprite` (ogn-274-298) — une unité du corpus qui IMPRIME `[Temporary]` (826). */
     private const SPRITE = 'ogn-274-298';
 
-    /** `Body Rune` (ogn-126-298) — une rune ordinaire, channelée à la Base (430.1). */
+    /** `Body Rune` (ogn-126-298) — une rune ordinaire, channelée à la Base (431.1). */
     private const RUNE = 'ogn-126-298';
 
     /** `Cithria of Cloudfield` (ogn-139-298) — une unité à **1** de Might imprimée. */
@@ -199,7 +199,7 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
     }
 
     // -----------------------------------------------------------------------------------------
-    // Une STAT de la CIBLE (402.2 puis 403) — `Hextech Gauntlets`
+    // Une STAT de la CIBLE (403.2 puis 404) — `Hextech Gauntlets`
     // -----------------------------------------------------------------------------------------
 
     /**
@@ -216,7 +216,7 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
         self::assertSame(0, $discount->boundToStep, 'rule 355.15 : le rang de l’unique instruction de l’Equip');
     }
 
-    /** **403 / 710** — sur une unité à 3 de Might, `[3][A]` tombe à `[0][A]` : le Power ne bouge pas. */
+    /** **404 / 710** — sur une unité à 3 de Might, `[3][A]` tombe à `[0][A]` : le Power ne bouge pas. */
     public function test_the_target_stat_discount_reduces_only_the_energy(): void
     {
         $board = $this->boardWith(self::GAUNTLETS);
@@ -238,7 +238,7 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
     }
 
     /**
-     * **402.3 / 358.2 (`#le-plafond`)** — l'offre chiffre AVANT le choix, donc elle publie la remise
+     * **403.3 / 358.2 (`#le-plafond`)** — l'offre chiffre AVANT le choix, donc elle publie la remise
      * que **toute** candidate donnerait : deux candidates, c'est la Might la plus BASSE qui décide.
      *
      * Le cadrage annonçait le plafond, et 30 parties `Vi / Zed` l'ont refusé — la politique désigne
@@ -267,7 +267,7 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
     }
 
     /**
-     * **`#aucune-candidate`** — aucune unité amie : la 402.3 écarte déjà la capacité de l'offre, et
+     * **`#aucune-candidate`** — aucune unité amie : la 403.3 écarte déjà la capacité de l'offre, et
      * ce chemin rend le prix imprimé plutôt qu'une remise chiffrée sur personne.
      */
     public function test_without_any_unit_the_printed_cost_is_returned(): void
@@ -355,7 +355,7 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
     // Le harnais
     // -----------------------------------------------------------------------------------------
 
-    /** Le Total Cost de la capacité à remise de cette carte, sur CE plateau (403). */
+    /** Le Total Cost de la capacité à remise de cette carte, sur CE plateau (404). */
     private function totalOf(Boardgame $board, string $cardId): CardCost
     {
         $activation = $this->activationOf($cardId);
@@ -422,7 +422,7 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
         return $board;
     }
 
-    /** 430.1 — N runes channelées vivent à la Base, donc le balayage du Board les compte. */
+    /** 431.1 — N runes channelées vivent à la Base, donc le balayage du Board les compte. */
     private function channelRunes(Boardgame $board, int $count): void
     {
         for ($i = 0; $i < $count; ++$i) {

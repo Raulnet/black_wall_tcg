@@ -17,7 +17,7 @@ use App\Core\Rule\Import\RulebookParserInterface;
  * # Riftbound Core Rules                 the document title, and the `Last Updated` line
  * ## 000. Golden and Silver Rules        a part
  * #### 101. Deck Construction            a section — and `### 193. Winning` is one too
- * 103.2.b. Your **Main Deck** can…       a rule, at any depth from 1 to 5
+ * 103.3.b. Your **Main Deck** can…       a rule, at any depth from 1 to 5
  * ```
  *
  * **Named after the GAME and not after the format** — the form `MagicRulebookParser` already
@@ -58,7 +58,7 @@ final class RiftboundRulebookParser implements RulebookParserInterface
      */
     private const HEADING = '/^(#{2,6})\s+(\d+)\.\s+(.+?)\s*$/u';
 
-    /** `103.2.b. body` — a rule line, the number being one or more dot-separated segments. */
+    /** `103.3.b. body` — a rule line, the number being one or more dot-separated segments. */
     private const RULE = '/^(\d+(?:\.[0-9a-z]+)*)\.\s+(.+?)\s*$/u';
 
     /** Any heading — numbered or not. Each one reopens a prose window, see `parse()`. */

@@ -9,18 +9,18 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Zone;
 
 /**
- * Rule 415 — Readying, and rule 315.1.b's use of it: "The Turn Player readies all Game Objects
+ * Rule 416 — Readying, and rule 315.1.b's use of it: "The Turn Player readies all Game Objects
  * they control that are able to be readied."
  *
  * **"On the board" is the whole difficulty of this class, and the rules do not spell it out per
- * zone.** 415.1 says Readying marks a non-spell Game Object *on the board*; a card in a hand, a
+ * zone.** 416.1 says Readying marks a non-spell Game Object *on the board*; a card in a hand, a
  * deck or a trash has no orientation to rotate, so it is not a candidate — not because it is
  * "excluded", but because the state does not exist for it. The on-board zones a player owns are
  * therefore the three this class walks (Base, Legend Zone, Champion Zone), plus the Battlefields
  * they Control, which are Game Objects too (a Battlefield IS a card, per GameStructure.json).
  * Hand/Main Deck/Rune Deck/Trash/Banishment are left alone deliberately.
  *
- * **415.1.c makes this idempotent by rule**: "If a Unit is instructed to be Readied while it is
+ * **416.1.c makes this idempotent by rule**: "If a Unit is instructed to be Readied while it is
  * already Ready, nothing additional happens." So the filter on `isExhausted()` is not an
  * optimisation — it is what makes the returned list mean "what this actually changed", which is
  * what a snapshot's reader and the turn's narration both need. Readying everything blindly would
@@ -30,7 +30,7 @@ use App\Plugin\Riftbound\Game\Zone;
  * ## ⚠️ Les unités À un Battlefield manquaient à cette liste — défaut trouvé le 2026-08-25
  *
  * ```
- * 415.3.a. A player Readies all non-spell Game Objects they Control during the Awakening Phase on
+ * 416.3.a. A player Readies all non-spell Game Objects they Control during the Awakening Phase on
  *          their turn.
  * ```
  *
@@ -85,7 +85,7 @@ final class ReadyAll
                 $readied = [...$readied, ...$this->ready($game, $battlefield->card, $playerIndex)];
             }
 
-            // 415.3.a — « *A player Readies **all non-spell Game Objects they Control*** ». Une
+            // 416.3.a — « *A player Readies **all non-spell Game Objects they Control*** ». Une
             // unité **à** un Battlefield en est un (141.1.a.1, 107.1.d), et c'est le CONTRÔLE qui
             // décide et non le lieu : elle se redresse même sur un Battlefield que l'adversaire
             // tient, ce qui est le cas normal d'un attaquant repoussé. Voir `#les-unites-manquaient`.
@@ -98,7 +98,7 @@ final class ReadyAll
     }
 
     /**
-     * 415.1.c et le cri de la 415 vivent tous deux dans {@see Ready} — le point de passage unique
+     * 416.1.c et le cri de la 416 vivent tous deux dans {@see Ready} — le point de passage unique
      * que le handler d'effet `ready` emprunte aussi (`Ready` `#un-seul-point-de-passage`). Cette
      * méthode ne fait plus que traduire son booléen en la liste que l'appelant attend.
      *

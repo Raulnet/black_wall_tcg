@@ -22,7 +22,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **`[Empower]`, de bout en bout sur le chemin HTTP** (827, 441, 377.2.b) — task-41, tranche 2.
+ * **`[Empower]`, de bout en bout sur le chemin HTTP** (827, 442, 377.2.b) — task-41, tranche 2.
  *
  * <a id="le-cycle-entier"></a>
  * ## Ce que ce fichier déroule
@@ -30,7 +30,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * La 827.1.c.1 dit que `[Empower] [Cost]` est « *functionally short for "[Cost]: Empower this. Play
  * only if not Empowered."* », donc la tranche ne se prouve qu'en déroulant les deux moitiés de
  * cette phrase **sur le même plateau** : la capacité est offerte, on la déclare, on la paie, elle
- * résout, le statut est servi (441.2) — et le geste **disparaît de l'offre** pour revenir **grisé**
+ * résout, le statut est servi (442.2) — et le geste **disparaît de l'offre** pour revenir **grisé**
  * avec son motif (377.2.b).
  *
  * Une moitié seule ne prouverait rien : « pas offerte » se lit aussi bien comme « le moteur ne sait
@@ -48,7 +48,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * `Kinkou Lifeblade` est donc **posée** directement à la Base, comme `GameSessionActivateTest` pose
  * `Renata Glasc`. Ce que ça mesure reste réel : la capacité est celle du corpus, son coût est celui
- * que l'artefact écrit (2 Energy, 403.1.a), sa restriction celle que la 827.1.c.1 déplie, et son
+ * que l'artefact écrit (2 Energy, 404.1.a), sa restriction celle que la 827.1.c.1 déplie, et son
  * effet celui que la tranche 1 exécute. Ce qui est simulé est seulement **comment la carte est
  * arrivée là**.
  *
@@ -96,7 +96,7 @@ final class GameSessionEmpowerTest extends WebTestCase
     }
 
     /**
-     * **Le cycle entier — activer, payer, résoudre, et LIRE le statut** (401.1 → 406.5 → 441.2).
+     * **Le cycle entier — activer, payer, résoudre, et LIRE le statut** (402.1 → 407.5 → 442.2).
      *
      * Les quatre étapes passent par les mêmes routes qu'une carte, ce que le ⚖️ n°1 de la task-29 a
      * tranché ; ce que cette tranche y ajoute est la **cinquième** ligne, `empowered: true`, que la
@@ -188,9 +188,9 @@ final class GameSessionEmpowerTest extends WebTestCase
     }
 
     /**
-     * **441.1.c — activer deux fois n'a aucun sens, et ce n'est pas au geste de le dire.**
+     * **442.1.c — activer deux fois n'a aucun sens, et ce n'est pas au geste de le dire.**
      *
-     * La 441.1.b interdit à un objet Empowered de le **devenir** (une issue silencieuse,
+     * La 442.1.b interdit à un objet Empowered de le **devenir** (une issue silencieuse,
      * `CardInstance::empower()` rend `false`) et la 827.1.c.1 interdit d'**activer** la capacité (un
      * refus). Les deux se ressemblent assez pour qu'on les confonde, et c'est la seconde qui agit
      * ici : sans elle, un joueur paierait 2 Energy pour un geste qui ne ferait rien.
@@ -238,19 +238,19 @@ final class GameSessionEmpowerTest extends WebTestCase
         [$client, $sessionId] = $this->game(static function (Boardgame $board): void {
             foreach ($board->player(0)->base->cards() as $card) {
                 if ($card->cardId === self::RUNE) {
-                    // 414.1 — toutes les runes épuisées : plus aucun paiement possible (404.1).
+                    // 415.1 — toutes les runes épuisées : plus aucun paiement possible (405.1).
                     $card->setExhausted(true);
 
                     continue;
                 }
 
-                // 441.1 — et la source est Empowered : les DEUX obstacles sont posés.
+                // 442.1 — et la source est Empowered : les DEUX obstacles sont posés.
                 $card->empower();
             }
         });
         $client->loginUser($this->users[0]);
 
-        // 441.1 — la source est Empowered par le montage : les DEUX obstacles sont posés.
+        // 442.1 — la source est Empowered par le montage : les DEUX obstacles sont posés.
         self::assertSame(
             [],
             $this->gesturesOfTheSource($client, $sessionId),
@@ -259,7 +259,7 @@ final class GameSessionEmpowerTest extends WebTestCase
     }
 
     /**
-     * **401.1 → 406.5** — déclarer, payer les 2 Energy, résoudre.
+     * **402.1 → 407.5** — déclarer, payer les 2 Energy, résoudre.
      *
      * Le paiement passe par les deux capacités de la 164.2 que la sous-tranche 5.1.2 a ouvertes au
      * chemin humain : le joueur tape ses runes et le Process of Play s'achève de lui-même dès que
@@ -275,7 +275,7 @@ final class GameSessionEmpowerTest extends WebTestCase
     }
 
     /**
-     * **406.4 → 406.5** — la fenêtre de la 359.3.c puis la résolution, un pas par appel.
+     * **407.4 → 407.5** — la fenêtre de la 359.3.c puis la résolution, un pas par appel.
      *
      * La boucle lit `projection.advance` avant chaque pas plutôt que d'appeler `POST /advance` en
      * rafale : c'est le champ que le NAVIGATEUR consulte, et c'est en ne le consultant pas que deux
@@ -493,7 +493,7 @@ final class GameSessionEmpowerTest extends WebTestCase
 
         // 164.2.a — CINQ runes pour un coût de 2 Energy, et ce n'est pas une marge de confort :
         // après une première activation il doit en rester assez pour que la SECONDE soit payable,
-        // sans quoi la capacité serait retirée de l'offre par son coût (404.1) et le verdict grisé
+        // sans quoi la capacité serait retirée de l'offre par son coût (405.1) et le verdict grisé
         // ne se servirait pas — `RiftboundActivations` `#restriction` ne le sert que si la
         // restriction est le SEUL obstacle.
         for ($i = 0; $i < 5; ++$i) {

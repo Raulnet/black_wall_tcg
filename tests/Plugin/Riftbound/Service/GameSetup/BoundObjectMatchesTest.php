@@ -18,7 +18,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * ```
  * 359.3.e.14. Some instructions may reference Game Objects affected by … other instructions in a
  *             card. The referenced and referencing instructions are called "linked instructions."
- * 424.1.a.2.  [Revealing] does not cause the card to leave the zone it is in.
+ * 425.1.a.2.  [Revealing] does not cause the card to leave the zone it is in.
  * 189.        [le contrôleur d'un objet ne change pas en changeant de zone]
  * ```
  *
@@ -27,7 +27,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *
  * Une cible **tuée** (`Blood Money`) a été désignée à l'étape 2 : elle vit dans la table de la
  * 355.15, et son rang suffit. Une carte **révélée** (`Apprentice Smith`) n'a été désignée par
- * personne — la 424.1.a.2 la laisse où elle est —, donc « elle » se RELIT au dessus du Main Deck
+ * personne — la 425.1.a.2 la laisse où elle est —, donc « elle » se RELIT au dessus du Main Deck
  * ({@see ConditionalInstruction} `#le-sujet-est-le-dessus-du-deck`). Les deux passent par le même
  * prédicat et le même filtre : ce qui change est d'où vient le sujet.
  *
@@ -44,7 +44,7 @@ final class BoundObjectMatchesTest extends KernelTestCase
     /** `Apprentice Smith` (sfd-041-221) — « *reveal the top card… If it's a gear, draw it* ». */
     private const REVEALED = 'sfd-041-221';
 
-    /** `Veiled Temple` (sfd-221-221) — « *…If it's an Equipment, you may detach it* » (435). */
+    /** `Veiled Temple` (sfd-221-221) — « *…If it's an Equipment, you may detach it* » (436). */
     private const NO_HANDLER = 'sfd-221-221';
 
     /**
@@ -95,7 +95,7 @@ final class BoundObjectMatchesTest extends KernelTestCase
      * <a id="la-somme-close"></a>
      * **La somme CLOSE des cinq cartes que `conditional:matches_filter` comptait sous un mot.**
      *
-     * Deux ENTRENT — le camp d'une cible tuée (189) et le type d'une carte révélée (424.1.a.2) —
+     * Deux ENTRENT — le camp d'une cible tuée (189) et le type d'une carte révélée (425.1.a.2) —
      * et les trois autres descendent d'une couche : le filtre compile, et ce qui bute est l'EFFET
      * que la branche contient. Aucune ne reste sous le motif de départ, et chacune nomme son
      * chantier plutôt qu'une famille (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`).
@@ -111,7 +111,7 @@ final class BoundObjectMatchesTest extends KernelTestCase
                 // donc « *put it in your trash* » et « *put it in your hand* » résolvent.
                 'sfd-215-221' => null,
                 'ven-033-166' => null,
-                // 435 — ENTRÉE à la task-164 : le `detach` qu'elle nommait a son handler.
+                // 436 — ENTRÉE à la task-164 : le `detach` qu'elle nommait a son handler.
                 'sfd-221-221' => null,
             ],
             [
@@ -137,11 +137,11 @@ final class BoundObjectMatchesTest extends KernelTestCase
     }
 
     /**
-     * **424.1.a.2 — la carte RÉVÉLÉE se relit au dessus du Main Deck.**
+     * **425.1.a.2 — la carte RÉVÉLÉE se relit au dessus du Main Deck.**
      *
      * Et les deux branches redisent l'objet de l'action : « *draw it* » prend UNE carte, celle du
-     * dessus (413.1), « *recycle it* » recycle la même (416). La clause n'est donc pas une seconde
-     * cible, c'est la 430.1 lue pour un autre geste
+     * dessus (414.1), « *recycle it* » recycle la même (417). La clause n'est donc pas une seconde
+     * cible, c'est la 431.1 lue pour un autre geste
      * ({@see RiftboundEffectCompiler} `#la-carte-revelee-est-lobjet-de-laction`).
      */
     public function test_a_revealed_card_is_read_from_the_top_of_the_deck(): void
@@ -172,14 +172,14 @@ final class BoundObjectMatchesTest extends KernelTestCase
     /**
      * **Le filtre compile, et ce qui bute est SOUS lui** — un refus qui a changé de couche.
      *
-     * Les deux cartes nomment désormais leur chantier réel : un `detach` (435) et un
+     * Les deux cartes nomment désormais leur chantier réel : un `detach` (436) et un
      * `place_in_zone`, deux effets **sans handler**. C'est ce que ce dossier appelle descendre d'une
      * couche — le camp ne change pas, le travail nommé oui
      * (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`).
      */
     public function test_what_still_refuses_names_the_effect_and_not_the_condition(): void
     {
-        // 435 — `Veiled Temple` a cessé d'être un occupant de ce paragraphe : la task-164 écrit le
+        // 436 — `Veiled Temple` a cessé d'être un occupant de ce paragraphe : la task-164 écrit le
         // `detach` qu'elle nommait (`EffectStep` `#entre-deux-designes`).
         self::assertNull($this->compilationOf(self::NO_HANDLER, 0)->detail, 'rule 435');
 

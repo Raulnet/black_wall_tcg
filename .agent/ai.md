@@ -53,7 +53,7 @@ a le droit d'entrer dans ce vocabulaire. Le test d'entrée est « *le moteur fai
 lecture pour une raison de règle ?* » ; « cette carte est-elle bonne » n'y répond pas. Les **neuf**
 lectures vivent dans le plugin (`Game/Decision/Scoring/ActionFeature`), chacune citant sa règle :
 `might` (142.4.b), `enemy_controlled` (355.9.b), `contested_battlefield` (190.3.a.1), `exhausted`
-(414.1), `in_combat` (464.2.c), `energy_cost` (163.1), `on_board` (106), `might_bonus` (137) et
+(415.1), `in_combat` (466.2.c), `energy_cost` (163.1), `on_board` (106), `might_bonus` (137) et
 `answers_opponent` (338.1.b).
 
 Le vocabulaire sert à EXPRIMER des postures qu'aucune politique ne pouvait dire (`on_board` : poser avant bouger ;

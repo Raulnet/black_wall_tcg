@@ -16,13 +16,13 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **415 / 355.9.a.1 — « *Ready 2 runes* » DÉSIGNE deux objets**, lu sur les artefacts RÉELS du
+ * **416 / 355.9.a.1 — « *Ready 2 runes* » DÉSIGNE deux objets**, lu sur les artefacts RÉELS du
  * corpus (la stance de {@see RiftboundConditionalAmountTest} `#sur-le-corpus`).
  *
  * ```
  * 355.9.a.1. "Unit," "gear," and "rune" refer to objects on the Board unless specified otherwise.
  * 355.10.a.  … e.g., "Ready a legend" targets a legend, because the Legend Zone is Public.
- * 415.1.c.   If a Unit is instructed to be Readied while it is already Ready, nothing additional
+ * 416.1.c.   If a Unit is instructed to be Readied while it is already Ready, nothing additional
  *            happens.
  * ```
  *
@@ -97,7 +97,7 @@ final class ReadyNObjectsTest extends TestCase
         new TargetRequirement(['rune'], minimum: 2);
     }
 
-    /** **415 — « ready 1 » reste la clause à cible unique que 532 cartes écrivent.** */
+    /** **416 — « ready 1 » reste la clause à cible unique que 532 cartes écrivent.** */
     public function test_a_single_object_is_not_a_bounded_clause(): void
     {
         $requirement = new TargetRequirement(['rune']);

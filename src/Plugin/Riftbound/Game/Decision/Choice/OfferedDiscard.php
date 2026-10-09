@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Decision\Choice;
 
 /**
- * Une carte de main que la 422.1.a propose de défausser, telle qu'une politique la voit.
+ * Une carte de main que la 423.1.a propose de défausser, telle qu'une politique la voit.
  *
  * Trois champs, la parenté avec {@see \App\Plugin\Riftbound\Game\Decision\Target\OfferedTarget}
  * est voulue — et ce qu'elle **omet** l'est autant :

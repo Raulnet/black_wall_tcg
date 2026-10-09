@@ -14,19 +14,19 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **440 — Burn**, la Game Action de la task-79 : les N cartes du dessus du Main Deck vont au Trash.
+ * **441 — Burn**, la Game Action de la task-79 : les N cartes du dessus du Main Deck vont au Trash.
  *
  * | Ce qui est vérifié | La règle |
  * |---|---|
- * | les cartes partent du **dessus**, dans l'ordre, vers le Trash du propriétaire | 440.1, 127.1 |
- * | « *Burn 3* » sur un deck de deux brûle 2, fait un Burn Out, puis brûle la 3ᵉ | 440.4, 431.2 |
- * | le Trash final ne porte qu'**une** carte, parce que la 431.2.b a tout recyclé | 431.2.b |
- * | un deck ET un trash vides bouclent sans jamais dépasser le nombre demandé | 431.3.a |
+ * | les cartes partent du **dessus**, dans l'ordre, vers le Trash du propriétaire | 441.1, 127.1 |
+ * | « *Burn 3* » sur un deck de deux brûle 2, fait un Burn Out, puis brûle la 3ᵉ | 441.4, 432.2 |
+ * | le Trash final ne porte qu'**une** carte, parce que la 432.2.b a tout recyclé | 432.2.b |
+ * | un deck ET un trash vides bouclent sans jamais dépasser le nombre demandé | 432.3.a |
  */
 final class BurnTest extends TestCase
 {
     /**
-     * **440.1** — « *moving cards from the top of a player's Main Deck to their trash* ».
+     * **441.1** — « *moving cards from the top of a player's Main Deck to their trash* ».
      *
      * Le dessus est la **fin** de la liste (`Zone::add()`), donc « *Burn 2* » sur un deck de quatre
      * emmène les deux dernières posées, la plus haute d'abord.
@@ -47,7 +47,7 @@ final class BurnTest extends TestCase
     }
 
     /**
-     * **440.4 + 431.2** — « *Burn 3* » sur un deck de deux, le cas que le cadrage nomme.
+     * **441.4 + 432.2** — « *Burn 3* » sur un deck de deux, le cas que le cadrage nomme.
      *
      * Deux cartes brûlent, le Burn Out **recycle le Trash entier dans le Main Deck** — donc les
      * deux qu'on vient d'y mettre —, l'adversaire gagne un point, puis la troisième brûle depuis le
@@ -71,7 +71,7 @@ final class BurnTest extends TestCase
     }
 
     /**
-     * **431.3.a** — un deck vide **et** un trash vide refont un Burn Out par carte restante.
+     * **432.3.a** — un deck vide **et** un trash vide refont un Burn Out par carte restante.
      *
      * La boucle est bornée par `amount` et non par le hasard : trois cartes demandées sur un deck
      * vide font au plus trois tours, et aucune carte ne brûle puisqu'il n'y en a aucune.

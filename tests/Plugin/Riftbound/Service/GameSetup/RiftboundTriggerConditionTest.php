@@ -279,7 +279,7 @@ final class RiftboundTriggerConditionTest extends KernelTestCase
         ];
     }
 
-    /** 430.1 — une rune channelée vit à la Base, donc le balayage du Board la trouve. */
+    /** 431.1 — une rune channelée vit à la Base, donc le balayage du Board la trouve. */
     private function channel(Boardgame $game, int $seatIndex, int $count): void
     {
         for ($i = 0; $i < $count; ++$i) {

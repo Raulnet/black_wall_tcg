@@ -8,7 +8,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 
 /**
  * **Le « *if* » d'une carte, devenu un PAS** (359.3.d, 740) — la troisième nature d'instruction de
- * ce moteur, après la Game Action (408-444) et l'effet de couche (473-480).
+ * ce moteur, après la Game Action (409-445) et l'effet de couche (475-482).
  *
  * <a id="un-pas-et-pas-une-structure"></a>
  * ## Pourquoi elle est un pas et non une structure de `CompiledEffect`
@@ -57,7 +57,7 @@ final readonly class ConditionalInstruction implements CompiledInstruction
      *                                l'absence est ici la même chose que « rien à faire », donc pas
      *                                de `null` à distinguer d'une liste vide
      * @param int|null $subjectStep   le rang dont la cible est le sujet de la condition (`#le-sujet`)
-     * @param bool $subjectIsTopOfMainDeck 424.1.a.2 — le sujet est la carte RÉVÉLÉE, donc le dessus
+     * @param bool $subjectIsTopOfMainDeck 425.1.a.2 — le sujet est la carte RÉVÉLÉE, donc le dessus
      *                                     du Main Deck relu (`#le-sujet-est-le-dessus-du-deck`)
      */
     public function __construct(
@@ -67,11 +67,11 @@ final readonly class ConditionalInstruction implements CompiledInstruction
         public ?int $subjectStep = null,
         /**
          * <a id="le-sujet-est-le-dessus-du-deck"></a>
-         * **424.1.a.2 — le sujet se RELIT au dessus du Main Deck** (task-127).
+         * **425.1.a.2 — le sujet se RELIT au dessus du Main Deck** (task-127).
          *
          * ```
-         * 424.1.a.2. [Revealing] does not cause the card to leave the zone it is in.
-         * 424.1.b.   Revealing does nothing else beyond … become temporarily known information.
+         * 425.1.a.2. [Revealing] does not cause the card to leave the zone it is in.
+         * 425.1.b.   Revealing does nothing else beyond … become temporarily known information.
          * ```
          *
          * « *Reveal the top card of your Main Deck. **If it's a gear**, draw it* » : le pas lié est
@@ -128,14 +128,14 @@ final readonly class ConditionalInstruction implements CompiledInstruction
         return false;
     }
 
-    /** 422.1.a — non : une branche qui ferait choisir dans une main est refusée à la compilation. */
+    /** 423.1.a — non : une branche qui ferait choisir dans une main est refusée à la compilation. */
     public function choosesFromHand(): bool
     {
         return false;
     }
 
     /**
-     * 436.1 — **non**, et pour la raison de la ligne au-dessus : le compilateur refuse un pas de
+     * 437.1 — **non**, et pour la raison de la ligne au-dessus : le compilateur refuse un pas de
      * branche qui suspendrait, donc `execute()` n'a jamais à savoir revenir au milieu d'un
      * `conditional` (`EffectExecutor::branch()`).
      */

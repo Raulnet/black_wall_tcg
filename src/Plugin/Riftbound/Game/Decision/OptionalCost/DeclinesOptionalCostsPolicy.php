@@ -13,8 +13,8 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
  * ## Un nom qui dit ce qu'il fait, jamais une stratégie
  *
  * C'est le huitième aveu de ce dossier, après `pass_always` (338.1), `pass_focus_always` (347.2),
- * `first_play_then_first_move` (410.1), `first_legal_target` (355.8), `first_card_in_hand`
- * (422.1.a), `offer_order` (383.3.d) et `most_runes_ready` (444). Le critère est le même à chaque
+ * `first_play_then_first_move` (411.1), `first_legal_target` (355.8), `first_card_in_hand`
+ * (423.1.a), `offer_order` (383.3.d) et `most_runes_ready` (445). Le critère est le même à chaque
  * fois : **le nom avoue ce que la politique ne sait pas faire**, plutôt qu'une phrase de docblock
  * qui se perdrait dans `session_decisions.decided_by`.
  *

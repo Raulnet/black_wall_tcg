@@ -138,7 +138,7 @@ final class RiftboundHideViewTest extends TestCase
         self::assertSame([], $this->view()->of($game, 0));
     }
 
-    /** **444.1** — une offre doit être vraie (`#une-offre-doit-etre-vraie`). */
+    /** **445.1** — une offre doit être vraie (`#une-offre-doit-etre-vraie`). */
     public function test_nothing_is_offered_when_the_pool_cannot_pay(): void
     {
         $game = $this->board();

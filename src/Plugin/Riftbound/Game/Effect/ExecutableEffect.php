@@ -39,72 +39,72 @@ namespace App\Plugin\Riftbound\Game\Effect;
  */
 enum ExecutableEffect: string implements CompiledInstruction
 {
-    /** 413 — « *Drawing a card takes a single card from a zone and adds it to the player's Hand.* » */
+    /** 414 — « *Drawing a card takes a single card from a zone and adds it to the player's Hand.* » */
     case Draw = 'draw';
 
-    /** 430 — « *taking one or more Runes from the top of a player's Rune Deck and putting them on the board* ». */
+    /** 431 — « *taking one or more Runes from the top of a player's Rune Deck and putting them on the board* ». */
     case Channel = 'channel';
 
     /**
      * <a id="burn"></a>
-     * **440 — Burn** : les N cartes du **dessus du Main Deck** partent au Trash (task-79).
+     * **441 — Burn** : les N cartes du **dessus du Main Deck** partent au Trash (task-79).
      *
      * ```
-     * 440.1. Burning is the act of moving cards from the top of a player's Main Deck to their trash.
-     * 440.2. This action is formatted as "Burn X."   440.2.a. X is the number of cards to be Burned.
-     * 440.4. … If instructed to burn more cards than they have in their main deck, they burn that
-     *        many cards, burn out and then burn the rest. See rule 431. Burn Out.
+     * 441.1. Burning is the act of moving cards from the top of a player's Main Deck to their trash.
+     * 441.2. This action is formatted as "Burn X."   441.2.a. X is the number of cards to be Burned.
+     * 441.4. … If instructed to burn more cards than they have in their main deck, they burn that
+     *        many cards, burn out and then burn the rest. See rule 432. Burn Out.
      * ```
      *
-     * **Le CINQUIÈME effet de ce vocabulaire à ne nommer aucun objet** après `draw` (413),
-     * `channel` (430), `gain_xp` (730.1) et `gain_point` (194.1.c) : ce qui brûle est un **joueur**,
+     * **Le CINQUIÈME effet de ce vocabulaire à ne nommer aucun objet** après `draw` (414),
+     * `channel` (431), `gain_xp` (730.1) et `gain_point` (194.1.c) : ce qui brûle est un **joueur**,
      * donc rien à désigner (355.8) et rien à ignorer si le plateau a bougé. Le nombre EST le
-     * paramètre (440.2.a), et il est **obligatoire** — « *Burn* » nu n'existe pas au règlement, à la
-     * différence du « *Predict* » de la 436.3.a.
+     * paramètre (441.2.a), et il est **obligatoire** — « *Burn* » nu n'existe pas au règlement, à la
+     * différence du « *Predict* » de la 437.3.a.
      *
      * <a id="pas-le-burn-out"></a>
-     * **À ne pas confondre avec le Burn Out** (431), et le dictionnaire d'effets les sépare depuis
+     * **À ne pas confondre avec le Burn Out** (432), et le dictionnaire d'effets les sépare depuis
      * le premier jour : celui-ci prend N cartes du dessus, celui-là répare un deck vide. Le second
      * n'est l'effet d'aucune carte — `effect:burn_out` compte **zéro** nœud au corpus — et il n'a
-     * donc pas de `case` ici ; il arrive **dans** celui-ci quand la 440.4 le demande
+     * donc pas de `case` ici ; il arrive **dans** celui-ci quand la 441.4 le demande
      * ({@see \App\Plugin\Riftbound\Game\Action\Burn} `#la-forme-de-la-pioche`).
      */
     case Burn = 'burn';
 
-    /** 414 — marquer un Game Object du plateau comme « dépensé ». */
+    /** 415 — marquer un Game Object du plateau comme « dépensé ». */
     case Exhaust = 'exhaust';
 
-    /** 415 — marquer un Game Object du plateau comme disponible. */
+    /** 416 — marquer un Game Object du plateau comme disponible. */
     case Ready = 'ready';
 
-    /** 417 — marquer des dégâts sur une unité. Voir `Damage` pour ce que « marquer » veut dire. */
+    /** 418 — marquer des dégâts sur une unité. Voir `Damage` pour ce que « marquer » veut dire. */
     case DealDamage = 'deal_damage';
 
-    /** 418 — effacer les dégâts d'une unité. */
+    /** 419 — effacer les dégâts d'une unité. */
     case Heal = 'heal';
 
     /**
-     * 428.1.a.1 — l'**Active Kill** : un texte de carte ordonne d'emmener un permanent au Trash.
+     * 429.1.a.1 — l'**Active Kill** : un texte de carte ordonne d'emmener un permanent au Trash.
      *
      * <a id="actif"></a>
-     * **Distinct du Kill passif, qui n'est pas un effet.** La 428.1.a.2 (une unité à Lethal Damage)
-     * est constatée par la routine de fin de geste (323.5) et n'a jamais eu besoin d'un handler ;
-     * celui-ci est l'autre moitié de la 428.1.a, et les deux partagent une seule implémentation
+     * **Distinct du Kill passif, qui n'est pas un effet.** La 429.1.a.2 (une unité à Lethal Damage)
+     * est constatée par la routine de fin de geste (323.4) et n'a jamais eu besoin d'un handler ;
+     * celui-ci est l'autre moitié de la 429.1.a, et les deux partagent une seule implémentation
      * (`Kill` `#deux-appelants`) précisément pour qu'elles ne divergent pas sur l'annonce que la
-     * 428.1.a.1.b impose.
+     * 429.1.a.1.b impose.
      */
     case Kill = 'kill';
 
     /**
-     * 422 — **Discard** : une carte passe de la main directement au Trash, « *without activating or
-     * executing its normal rules text* » (422.1).
+     * 423 — **Discard** : une carte passe de la main directement au Trash, « *without activating or
+     * executing its normal rules text* » (423.1).
      *
      * <a id="pas-une-cible"></a>
      * ## Il ne CIBLE pas, et il demande quand même un choix
      *
      * `targeting.required` vaut `false` au dictionnaire, et c'est juste : une carte de main n'est
      * pas un Game Object du Board que la 355.9 rendrait visable — le mot « cible » a un sens précis
-     * (355.8) et une défausse n'en emploie aucun. Ce que la 422.1.a demande est autre chose :
+     * (355.8) et une défausse n'en emploie aucun. Ce que la 423.1.a demande est autre chose :
      * « *The player who is performing the action chooses which cards to send to their **Trash**, and
      * may use **Private Information** to do so.* »
      *
@@ -116,15 +116,15 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Discard = 'discard';
 
     /**
-     * **426 — Buff** : poser un compteur de Buff sur une unité, « *if it does not have one
-     * already* » (426.1.b).
+     * **427 — Buff** : poser un compteur de Buff sur une unité, « *if it does not have one
+     * already* » (427.1.b).
      *
      * <a id="pas-un-modificateur"></a>
-     * ## C'est une Game Action, et pas un `modifier` de la 477.3
+     * ## C'est une Game Action, et pas un `modifier` de la 479.4
      *
      * Un Buff **vaut** +1 Might (703), donc la tentation est de le ranger avec les effets de couche
-     * que la tranche 2 a écrits. La règle dit l'inverse, et de trois façons : la 426.2 en fait une
-     * **Limited Action** (« *Buffing is a Limited Action* »), la 426.1.b décrit un **geste** — poser
+     * que la tranche 2 a écrits. La règle dit l'inverse, et de trois façons : la 427.2 en fait une
+     * **Limited Action** (« *Buffing is a Limited Action* »), la 427.1.b décrit un **geste** — poser
      * un compteur —, et la 704 fait de ce compteur un **Game Object**. Ce que l'exécution laisse
      * derrière elle n'est donc pas un effet à durée mais un objet posé sur l'unité, que la 705
      * retire quand elle quitte le jeu et que la 317.2.c ne regarde pas.
@@ -134,18 +134,18 @@ enum ExecutableEffect: string implements CompiledInstruction
      * contrats qu'`ExecutableEffectTest` confronte, et que `modifier` ne pouvait tenir ni l'un ni
      * l'autre (`CompiledInstruction` `#pourquoi-deux`).
      *
-     * **Il cible** (`targeting.required: true` au dictionnaire, 426.3 : « *Buff [one or more
+     * **Il cible** (`targeting.required: true` au dictionnaire, 427.3 : « *Buff [one or more
      * units]* »), et il ne prend **aucun nombre** : « *Buff 2* » n'existe pas — la quantité est
      * portée par la cible, comme pour `Kill`, et la 702.3 borne à un ce qu'une unité peut porter.
      */
     case Buff = 'buff';
 
     /**
-     * **434 — Attach**, la Game Action qui lie deux cartes du Board (task-30, tranche 2).
+     * **435 — Attach**, la Game Action qui lie deux cartes du Board (task-30, tranche 2).
      *
      * ```
-     * 434.2.     Attaching is a Limited Action.
-     * 434.2.a.   Players may only Attach cards when directed to by Game Effects.
+     * 435.2.     Attaching is a Limited Action.
+     * 435.2.a.   Players may only Attach cards when directed to by Game Effects.
      * 818.1.b.   Equip has a cost to activate and Attaches the card with Equip to a chosen Unit
      *            when the cost is paid.
      * 818.1.b.1. Equip's choice is a Target.
@@ -170,28 +170,28 @@ enum ExecutableEffect: string implements CompiledInstruction
      * attacherait à n'importe quoi — le piège du « structurellement valide, sémantiquement faux »
      * que `docs/CARDAST.md` décrit, dans sa forme la plus coûteuse.
      *
-     * **Il ne prend AUCUN nombre** : on attache une carte à une autre, et la 434.1.b.1 traite le
+     * **Il ne prend AUCUN nombre** : on attache une carte à une autre, et la 435.1.b.1 traite le
      * cas de plusieurs attachés comme plusieurs attaches, pas comme une quantité.
      */
     case Attach = 'attach';
 
     /**
-     * **435 — Detach**, le geste inverse (task-164, `Angle Shot`) : délier une carte ATTACHÉE de son
-     * Top-Most. 435.1.a.1 : détacher une carte qui n'est pas attachée ne fait rien ; 435.4 : elle
+     * **436 — Detach**, le geste inverse (task-164, `Angle Shot`) : délier une carte ATTACHÉE de son
+     * Top-Most. 436.1.a.1 : détacher une carte qui n'est pas attachée ne fait rien ; 436.4 : elle
      * reste à la Location du Top-Most, et un Gear laissé à un Battlefield sera rappelé au Cleanup
-     * (435.4.a, 149.3). Il n'a d'autre forme que celle qui nomme deux objets désignés
+     * (436.4.a, 149.3). Il n'a d'autre forme que celle qui nomme deux objets désignés
      * ({@see EffectStep} `#entre-deux-designes`).
      */
     case Detach = 'detach';
 
     /**
-     * **441 — Empower** : rendre un Game Object du Board *Empowered*, « *if it isn't already* »
-     * (441.1.b).
+     * **442 — Empower** : rendre un Game Object du Board *Empowered*, « *if it isn't already* »
+     * (442.1.b).
      *
      * ```
-     * 441.1.   Empowering is the act of rendering one or more Game Objects Empowered.
-     * 441.3.   Empowering is a Limited Action.
-     * 441.3.a. Players may only Empower Game Objects when directed to by Game Effects.
+     * 442.1.   Empowering is the act of rendering one or more Game Objects Empowered.
+     * 442.3.   Empowering is a Limited Action.
+     * 442.3.a. Players may only Empower Game Objects when directed to by Game Effects.
      * ```
      *
      * Les deux contrats d'`ExecutableEffectTest` sont tenus sans discussion : `empower` est un
@@ -205,7 +205,7 @@ enum ExecutableEffect: string implements CompiledInstruction
      * 827.1.b.1. The source game object is not a target of the Empower ability.
      * ```
      *
-     * `needsTarget()` répond `true` — le dictionnaire le dit, et la 441.1 empowere « *one or more
+     * `needsTarget()` répond `true` — le dictionnaire le dit, et la 442.1 empowere « *one or more
      * Game Objects* » que l'effet peut nommer. Mais la forme du **mot-clef** (827.1.c.1, « *[Cost]:
      * Empower **this*** ») écrit `target: {determiner: self}` sur **64 des 68 nœuds du corpus**, et
      * la règle ci-dessus dit en toutes lettres que ce n'en est pas une cible.
@@ -222,37 +222,37 @@ enum ExecutableEffect: string implements CompiledInstruction
      * c'est ce qui oblige à dire — sur le PAS et non sur l'effet — laquelle des deux lectures
      * s'applique ({@see EffectStep::$onSource}).
      *
-     * **Il ne prend AUCUN nombre** : « *Empower 2* » n'existe pas, la 441.1.a en faisant un état
+     * **Il ne prend AUCUN nombre** : « *Empower 2* » n'existe pas, la 442.1.a en faisant un état
      * binaire ; « *Empower two units* » serait un nombre de CIBLES, comme pour `Buff` et `Kill`.
      */
     case Empower = 'empower';
 
     /**
      * <a id="disempower"></a>
-     * **442 — Disempower** (task-195) : retirer le statut Empowered d'un Game Object du Board, la
+     * **443 — Disempower** (task-195) : retirer le statut Empowered d'un Game Object du Board, la
      * jumelle d'`Empower` (`Disempower` `#la-441-a-lenvers-sauf-sur-un-point`).
      *
      * ```
-     * 442.1.a.1. Game effects that instruct a player to Disempower a card that is not currently
+     * 443.1.a.1. Game effects that instruct a player to Disempower a card that is not currently
      *            Empowered will do nothing.
-     * 442.2.a.   Players may only Disempower Game Objects when directed to by Game Effects.
+     * 443.2.a.   Players may only Disempower Game Objects when directed to by Game Effects.
      * ```
      *
      * Sa Game Action existait comme COÛT (357.2, `ActivationCost::Disempower`) ; elle devient un effet
      * pour « *If it's [Empowered], disempower it* » (`Tomb-Raider Barbara`) et « *Disempower a unit
      * that's [Empowered]* » / « *Disempower it at end of turn* » (`Sanction`). Mêmes axes qu'`Empower`
-     * — une cible, aucun nombre (442.1, un état binaire) —, et aucun cri : la 442 ne nomme aucun fait.
+     * — une cible, aucun nombre (443.1, un état binaire) —, et aucun cri : la 443 ne nomme aucun fait.
      */
     case Disempower = 'disempower';
 
     /**
-     * **423 — Stun** : rendre Stunned une Unit du Board, « *if it isn't already* » (423.1.a.1).
+     * **424 — Stun** : rendre Stunned une Unit du Board, « *if it isn't already* » (424.1.a.1).
      *
      * ```
-     * 423.1.   Stunning is the act of selecting one or more Units on the Board and rendering them
+     * 424.1.   Stunning is the act of selecting one or more Units on the Board and rendering them
      *          Stunned.
-     * 423.2.   Stunning is a Limited Action.
-     * 423.2.a. Players may only Stun Units when directed to by Game Effects.
+     * 424.2.   Stunning is a Limited Action.
+     * 424.2.a. Players may only Stun Units when directed to by Game Effects.
      * ```
      *
      * Les deux contrats d'`ExecutableEffectTest` sont tenus sans discussion : `stun` est un
@@ -284,19 +284,19 @@ enum ExecutableEffect: string implements CompiledInstruction
      * effet y entre le jour où une carte du corpus est refusée sur son `determiner:self`, jamais
      * avant* ».
      *
-     * **Il ne prend AUCUN nombre** : « *Stun 2* » n'existe pas, la 423.1.a en faisant un état
+     * **Il ne prend AUCUN nombre** : « *Stun 2* » n'existe pas, la 424.1.a en faisant un état
      * binaire ; « *Stun two units* » serait un nombre de CIBLES, comme pour `Buff`, `Kill` et
      * `Empower`.
      */
     case Stun = 'stun';
 
     /**
-     * **429 — Add** : créditer le Rune Pool du contrôleur (429.1), pour la partie du vocabulaire
+     * **430 — Add** : créditer le Rune Pool du contrôleur (430.1), pour la partie du vocabulaire
      * que la 164.2 généralisée laissait sans handler (task-51, tranche 1).
      *
      * ```
-     * 429.1.   Adding is the action of putting resources into a player's Rune Pool.
-     * 429.2.   Triggered and activated abilities that Add resources resolve as soon as they are
+     * 430.1.   Adding is the action of putting resources into a player's Rune Pool.
+     * 430.2.   Triggered and activated abilities that Add resources resolve as soon as they are
      *          finalized.
      * ```
      *
@@ -326,8 +326,8 @@ enum ExecutableEffect: string implements CompiledInstruction
      * Les capacités dont la restriction porte sur *l'usage de la capacité elle-même*
      * (`useRestriction`) sont lues par `activationRestriction()`, inchangé.
      *
-     * **Il ne cible jamais** (429.1 ne parle que d'un Rune Pool, qui n'est pas un objet du Board),
-     * et il prend un nombre — celui de la 429.5 (« *Add [2]* » veut dire 2 Energy), donc
+     * **Il ne cible jamais** (430.1 ne parle que d'un Rune Pool, qui n'est pas un objet du Board),
+     * et il prend un nombre — celui de la 430.5 (« *Add [2]* » veut dire 2 Energy), donc
      * `takesAmount()`/`needsAmount()` valent `true` comme pour `Draw`. Ce que ce `case` ajoute à
      * `EffectStep` est deux champs de plus, `$resource` et `$domain` (`EffectStep` `#resource`) :
      * le nombre seul ne dit pas *quoi* créditer, à la différence de `Draw` où « combien de cartes »
@@ -343,8 +343,8 @@ enum ExecutableEffect: string implements CompiledInstruction
      *
      * Les douze autres citent un numéro de `408`-`444` ; celui-ci n'en a aucun. Le corpus imprime
      * « *return it to its owner's hand* », `EffectDictionary.json` le nomme `return` et le classe
-     * `MOVE_ZONE`, et le règlement **ne définit ce verbe nulle part** — la 454-458 ne couvre que le
-     * **Recall**, qui va toujours à la Base et que la 456 déclare ne pas être un Move. Le
+     * `MOVE_ZONE`, et le règlement **ne définit ce verbe nulle part** — la 456-460 ne couvre que le
+     * **Recall**, qui va toujours à la Base et que la 458 déclare ne pas être un Move. Le
      * dictionnaire l'écrit lui-même : « *no dedicated rule section of its own* ».
      *
      * Ce qui est cité à la place est la règle du **fait** : la **124.1**, ce qui arrive à un Game
@@ -374,9 +374,9 @@ enum ExecutableEffect: string implements CompiledInstruction
      * Douze textes du corpus disent le même geste sous deux verbes — « *return a spell from your
      * trash to your hand* », « *put a card from your hand on the top or bottom of your Main
      * Deck* », « *put it in your trash* », « *its owner places it on the top or bottom of their
-     * Main Deck* » — et aucun n'est une Game Action numérotée : ce n'est ni un Recycle (416, qui va
-     * toujours au FOND et toujours au Main Deck), ni une défausse (422.1, « *from their hand* »),
-     * ni un Recall (455, qui va à la Base), ni un Banish (427). Ce qui est cité est donc le **fait**
+     * Main Deck* » — et aucun n'est une Game Action numérotée : ce n'est ni un Recycle (417, qui va
+     * toujours au FOND et toujours au Main Deck), ni une défausse (423.1, « *from their hand* »),
+     * ni un Recall (457, qui va à la Base), ni un Banish (428). Ce qui est cité est donc le **fait**
      * — la **124**, ce qui arrive à un Game Object qui change de zone — et `ExecutableEffectTest`
      * porte l'exception nommée, la stance de `#sans-game-action`.
      *
@@ -406,24 +406,24 @@ enum ExecutableEffect: string implements CompiledInstruction
     case PlaceInZone = 'place_in_zone';
 
     /**
-     * **420 / 449 — le Move causé par un EFFET**, c'est-à-dire un objet qui change de Location sur
+     * **421 / 451 — le Move causé par un EFFET**, c'est-à-dire un objet qui change de Location sur
      * le Board sans que personne n'ait pris de Standard Move (task-53).
      *
      * ```
-     * 420.2.   Moving is a Limited Action.
-     * 420.2.a. Players may only move Game Objects when instructed to do so by Game Effects or costs.
-     * 449.     Spells, Abilities, or other effects may cause a Move to occur.
+     * 421.2.   Moving is a Limited Action.
+     * 421.2.a. Players may only move Game Objects when instructed to do so by Game Effects or costs.
+     * 451.     Spells, Abilities, or other effects may cause a Move to occur.
      * ```
      *
      * Les deux contrats d'`ExecutableEffectTest` sont tenus sans discussion : `move` est un
      * `effectId` réel du vocabulaire fermé (`targeting.required: true`) **et** sa règle est la Game
-     * Action **420**, dont la 420.2.a décrit précisément cet appelant-ci.
+     * Action **421**, dont la 421.2.a décrit précisément cet appelant-ci.
      *
      * <a id="pas-une-seconde-implementation"></a>
      * ## Il ne réécrit RIEN — c'est `StandardMove` qui bouge la carte
      *
-     * `StandardMove::byInstruction()` `#la-meme-machinerie` : Contested (450), le Showdown et le
-     * Combat (451-452), le Cleanup (453), les attachés (719.3.a) et le cri `move_completed` sont
+     * `StandardMove::byInstruction()` `#la-meme-machinerie` : Contested (452), le Showdown et le
+     * Combat (453-454), le Cleanup (455), les attachés (719.3.a) et le cri `move_completed` sont
      * gratuits parce que les deux causes du Move partagent une seule implémentation. Ce que le
      * handler apporte est la **destination**, et rien d'autre.
      *
@@ -437,13 +437,13 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Move = 'move';
 
     /**
-     * **439 — Create** : produire un Game Object qui n'existait pas (task-55).
+     * **440 — Create** : produire un Game Object qui n'existait pas (task-55).
      *
      * ```
-     * 439.1.   Creating is the act of producing a Game Object that previously did not exist in
+     * 440.1.   Creating is the act of producing a Game Object that previously did not exist in
      *          the game.
-     * 439.6.   Creating is a Limited Action.
-     * 439.6.a. Players may only Create Game Objects when directed to by Game Effects.
+     * 440.6.   Creating is a Limited Action.
+     * 440.6.a. Players may only Create Game Objects when directed to by Game Effects.
      * ```
      *
      * <a id="pas-un-case-de-plus"></a>
@@ -452,7 +452,7 @@ enum ExecutableEffect: string implements CompiledInstruction
      * `NodeEffect::ALIASES` apparie les deux **depuis l'étape 14.2** — « *`create_token` est le nœud
      * dédié que le parseur produit là où `create_object` est l'entrée du vocabulaire fermé* ». Ce
      * `case` ne décide donc rien : il reprend la traduction que la couche d'index avait déjà écrite,
-     * sous la règle qu'elle cite (439.1 + 351.1). C'est ce qui évite les deux issues que ce dépôt
+     * sous la règle qu'elle cite (440.1 + 351.1). C'est ce qui évite les deux issues que ce dépôt
      * refuse — un mot de plus dans `EffectDictionary.json` (un vocabulaire fermé ne s'étend pas pour
      * la commodité d'un moteur), et une troisième `CompiledInstruction` pour un geste qui **est** une
      * Game Action numérotée.
@@ -466,7 +466,7 @@ enum ExecutableEffect: string implements CompiledInstruction
      * depuis). Le jour où une carte en écrira un, elle passera par ce même `case` : c'est
      * l'appariement qui l'y amènera, pas une branche de plus.
      *
-     * **Il ne CIBLE pas** — `targeting.required: false` au dictionnaire, et la 439.2 dit pourquoi :
+     * **Il ne CIBLE pas** — `targeting.required: false` au dictionnaire, et la 440.2 dit pourquoi :
      * un objet créé va « *directly to the zones in question* », donc il n'y a rien à désigner. C'est
      * la 185.2.a lue à l'endroit : un token « *can be played* », mais le **créer** n'est pas le
      * jouer.
@@ -490,8 +490,8 @@ enum ExecutableEffect: string implements CompiledInstruction
      * 730.1. To Gain XP, increase the value of XP marked on the Player.
      * ```
      *
-     * Le second effet de ce vocabulaire à ne nommer **aucun objet** après `draw` (413) et
-     * `channel` (430) : ce qui gagne est le contrôleur de l'item qui résout, donc rien à désigner
+     * Le second effet de ce vocabulaire à ne nommer **aucun objet** après `draw` (414) et
+     * `channel` (431) : ce qui gagne est le contrôleur de l'item qui résout, donc rien à désigner
      * (355.8) et rien à ignorer si le plateau a bougé.
      *
      * **Sa règle n'est pas une Game Action 4xx**, et c'est le second cas du dossier après `return`
@@ -502,23 +502,23 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="predict"></a>
-     * **436.1 — regarder le dessus du Main Deck, et choisir combien y recycler.**
+     * **437.1 — regarder le dessus du Main Deck, et choisir combien y recycler.**
      *
      * ```
-     * 436.1.   Predicting a card is the act of looking at a single card from the top of the Main
+     * 437.1.   Predicting a card is the act of looking at a single card from the top of the Main
      *          Deck and choosing whether or not to Recycle it.
-     * 436.1.a. … the Predicting player looks at that many cards and Recycles ANY NUMBER of them
+     * 437.1.a. … the Predicting player looks at that many cards and Recycles ANY NUMBER of them
      *          before putting the rest back on top of their Main Deck in any order.
-     * 436.2.   Predict is a Limited Action.
-     * 436.3.a. If omitted, X is presumed to be 1.
-     * 436.4.   … as many as possible …
+     * 437.2.   Predict is a Limited Action.
+     * 437.3.a. If omitted, X is presumed to be 1.
+     * 437.4.   … as many as possible …
      * ```
      *
-     * **Le second effet de ce dossier à SUSPENDRE une résolution** après `discard` (422.1.a), et
+     * **Le second effet de ce dossier à SUSPENDRE une résolution** après `discard` (423.1.a), et
      * l'axe est distinct plutôt que partagé (`#quatrieme-axe`) : la zone, le geste de la réponse et
      * le statut de « zéro » diffèrent tous les trois.
      *
-     * **Sa règle n'est pas une Game Action 4xx non plus** : la 436.2 en fait une **Limited
+     * **Sa règle n'est pas une Game Action 4xx non plus** : la 437.2 en fait une **Limited
      * Action**, troisième cas du dossier après `return` (124.1) et `gain_xp` (730.1), et
      * `ExecutableEffectTest` porte l'exception NOMMÉE.
      */
@@ -537,20 +537,20 @@ enum ExecutableEffect: string implements CompiledInstruction
      * <a id="pas-un-score"></a>
      * ## Ce n'est PAS un Score, et le dictionnaire le disait déjà
      *
-     * La 467 décrit le **Scoring** — conquérir ou tenir un Battlefield (469) —, c'est-à-dire un fait
+     * La 469 décrit le **Scoring** — conquérir ou tenir un Battlefield (471) —, c'est-à-dire un fait
      * de plateau dont un point est la conséquence. La 194.1.c décrit l'autre porte : un texte de
      * carte qui **instruit** un joueur de gagner des points, sans qu'aucun Battlefield ne change de
      * main. Le corpus imprime les deux avec le même verbe (« *you score 1 point* »), et l'alias
      * `score` de `EffectDictionary.json` est là pour ça — mais les rejouer par `ScoreHolds` ferait
      * tenir un lieu que personne n'occupe.
      *
-     * **Le quatrième effet de ce vocabulaire à ne nommer aucun objet** après `draw` (413),
-     * `channel` (430) et `gain_xp` (730.1) : ce qui gagne est un **joueur**, donc rien à désigner
+     * **Le quatrième effet de ce vocabulaire à ne nommer aucun objet** après `draw` (414),
+     * `channel` (431) et `gain_xp` (730.1) : ce qui gagne est un **joueur**, donc rien à désigner
      * (355.8) et rien à ignorer si le plateau a bougé.
      *
      * **Sa règle n'est pas une Game Action 4xx** — quatrième exception nommée du dossier, après
-     * `return` (124.1), `gain_xp` (730.1) et `predict` (436.1). Le règlement range le point dans les
-     * **Game Concepts** (194) et ne lui donne aucune section 4xx : la 467 nomme le *Score*, pas
+     * `return` (124.1), `gain_xp` (730.1) et `predict` (437.1). Le règlement range le point dans les
+     * **Game Concepts** (194) et ne lui donne aucune section 4xx : la 469 nomme le *Score*, pas
      * l'action de gagner un point.
      *
      * <a id="qui-gagne"></a>
@@ -570,7 +570,7 @@ enum ExecutableEffect: string implements CompiledInstruction
      * ```
      * 195.   A player also wins the game if an effect instructs them to do so, or if they are the
      *        only player remaining in the game.
-     * 472.   … they Win the Game.
+     * 474.   … they Win the Game.
      * ```
      * <a id="par-conclude"></a>
      * ## Une seule façon de gagner
@@ -585,26 +585,26 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="reveal"></a>
-     * **424 — présenter à TOUS les joueurs des cartes d'une zone qu'ils ne voient pas.**
+     * **425 — présenter à TOUS les joueurs des cartes d'une zone qu'ils ne voient pas.**
      *
      * ```
-     * 424.1.     Revealing is the act of presenting a card to all players from a zone that one or
+     * 425.1.     Revealing is the act of presenting a card to all players from a zone that one or
      *            more players do not have access to the information of.
-     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
-     * 424.1.b.   Unless otherwise described, Revealed cards do nothing else beyond become
+     * 425.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 425.1.b.   Unless otherwise described, Revealed cards do nothing else beyond become
      *            temporarily known information to all players.
-     * 424.2.     Revealing is a Limited Action.
-     * 424.3.     This action is formatted as "Reveal cards from [zone]."
+     * 425.2.     Revealing is a Limited Action.
+     * 425.3.     This action is formatted as "Reveal cards from [zone]."
      * ```
      *
      * <a id="ne-fait-rien"></a>
      * ## Le seul handler de ce dossier dont la règle dise qu'il ne fait RIEN
      *
-     * La 424.1.b est explicite : une carte révélée « *does nothing else beyond become temporarily
-     * known information* ». Ce pas ne déplace donc aucune carte (424.1.a.2 — le dessus du Main Deck
+     * La 425.1.b est explicite : une carte révélée « *does nothing else beyond become temporarily
+     * known information* ». Ce pas ne déplace donc aucune carte (425.1.a.2 — le dessus du Main Deck
      * reste le dessus du Main Deck), ne pose aucun état sur un `CardInstance`, et ne monte **aucune
-     * version de schéma** : la 424.1.a.3 fait durer le statut jusqu'à la fin de la résolution, donc
-     * il ne survit à aucun pas et rien n'a à le stocker. C'est la stance de `predict` (436.1) mot
+     * version de schéma** : la 425.1.a.3 fait durer le statut jusqu'à la fin de la résolution, donc
+     * il ne survit à aucun pas et rien n'a à le stocker. C'est la stance de `predict` (437.1) mot
      * pour mot — « *rien des cartes regardées n'est stocké* ».
      *
      * **Ce qu'il produit est un CRI**, et c'est tout : `GameEvent::Reveal` `#reveal-releve`, avec le
@@ -628,24 +628,24 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="counter"></a>
-     * **425 — nier l'exécution d'un sort posé sur la Chain** (task-72).
+     * **426 — nier l'exécution d'un sort posé sur la Chain** (task-72).
      *
      * ```
-     * 425.1.     Countering is the act of negating the execution, activation, or otherwise playing
+     * 426.1.     Countering is the act of negating the execution, activation, or otherwise playing
      *            of a card or ability by a player.
-     * 425.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
-     * 425.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
-     * 425.1.b.   A card that is Countered is not considered to have been played for abilities that
+     * 426.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
+     * 426.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
+     * 426.1.b.   A card that is Countered is not considered to have been played for abilities that
      *            trigger on cards being played.
-     * 425.1.c.   Countering does not refund any costs paid…
+     * 426.1.c.   Countering does not refund any costs paid…
      * ```
      *
      * <a id="la-425-1-b-est-gratuite"></a>
-     * ## La 425.1.b est vraie SANS une ligne de code, et c'est ce que la 419.4.a a payé
+     * ## La 426.1.b est vraie SANS une ligne de code, et c'est ce que la 420.4.a a payé
      *
-     * Un sort ne crie plus `card_played` à la pose mais à sa **résolution** (419.4.a,
-     * `PlayCard` `#419-4-a`). Un sort contré ne résout pas, donc rien n'a été crié : la 425.1.b est
-     * une conséquence de l'endroit où le cri part, jamais une exception à traiter. La 419.4.a.1
+     * Un sort ne crie plus `card_played` à la pose mais à sa **résolution** (420.4.a,
+     * `PlayCard` `#419-4-a`). Un sort contré ne résout pas, donc rien n'a été crié : la 426.1.b est
+     * une conséquence de l'endroit où le cri part, jamais une exception à traiter. La 420.4.a.1
      * l'écrit dans ce sens exact — « *If a game effect prevents the resolution of the card—for
      * example, because the card was countered—abilities that trigger on playing cards will not
      * trigger* ».
@@ -669,19 +669,19 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="play"></a>
-     * **419.3 — jouer une carte PENDANT la résolution d'un effet**, ce que la règle appelle une
+     * **420.3 — jouer une carte PENDANT la résolution d'un effet**, ce que la règle appelle une
      * Limited Action.
      *
      * ```
-     * 419.3.   Game effects may result in cards being played as part of their resolution.
-     * 419.3.a. This treats Play as a Limited Action.
-     * 419.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
+     * 420.3.   Game effects may result in cards being played as part of their resolution.
+     * 420.3.a. This treats Play as a Limited Action.
+     * 420.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
      *          Limited Play Effect.
      * ```
      *
      * **Le seul handler de ce vocabulaire qui ne soit pas une Game Action du bloc 4xx** : jouer une
-     * carte est une Discretionary Action (353) que la 419.3 emprunte, donc la règle citée est la
-     * 419.3 et non un numéro de la famille 408-444.
+     * carte est une Discretionary Action (353) que la 420.3 emprunte, donc la règle citée est la
+     * 420.3 et non un numéro de la famille 409-445.
      *
      * **Il ne s'exécute JAMAIS dans la boucle** ({@see EffectExecutor} `#suspendre`) : le geste est
      * un Process of Play entier, que seul {@see \App\Plugin\Riftbound\Game\Play\PlayCard} sait
@@ -697,18 +697,18 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="banish"></a>
-     * **427 — Banish** : la carte quitte sa zone pour le Bannissement, et ce n'est ni un Kill ni une
+     * **428 — Banish** : la carte quitte sa zone pour le Bannissement, et ce n'est ni un Kill ni une
      * défausse.
      *
      * ```
-     * 427.1.   Banishing is the action of placing a card from any other zone into Banishment.
-     * 427.2.a. Banish is not a subset of Kill.
-     * 427.2.b. Banish is not a subset of Discard.
-     * 427.4.   Banishing is a Limited Action.
+     * 428.1.   Banishing is the action of placing a card from any other zone into Banishment.
+     * 428.2.a. Banish is not a subset of Kill.
+     * 428.2.b. Banish is not a subset of Discard.
+     * 428.4.   Banishing is a Limited Action.
      * ```
      *
-     * **Le seul handler dont la ZONE D'ORIGINE ne soit pas bornée** : la 428.2.a réserve le Kill au
-     * Board, la 422.1.a la défausse à la main, et la 427.1 écrit « *any other zone* » — d'où la
+     * **Le seul handler dont la ZONE D'ORIGINE ne soit pas bornée** : la 429.2.a réserve le Kill au
+     * Board, la 423.1.a la défausse à la main, et la 428.1 écrit « *any other zone* » — d'où la
      * **Chain** comme origine possible, celle d'un « *Banish this* » que le sort écrit dans son
      * propre texte ({@see \App\Plugin\Riftbound\Game\Action\Banish} `#depuis-nimporte-ou`).
      */
@@ -716,34 +716,34 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="replace"></a>
-     * **438 — Replace, et son Swap Back** (task-179) : un jeton de Battlefield prend la place d'un
-     * lieu sous la MÊME instance (438.1.a), ou rend sa place à la carte qu'il avait remplacée
-     * (438.7.b). Le pas porte le jeton dans `token` ; `null` y dit le Swap Back. Le geste est celui
+     * **439 — Replace, et son Swap Back** (task-179) : un jeton de Battlefield prend la place d'un
+     * lieu sous la MÊME instance (439.1.a), ou rend sa place à la carte qu'il avait remplacée
+     * (439.7.b). Le pas porte le jeton dans `token` ; `null` y dit le Swap Back. Le geste est celui
      * de {@see \App\Plugin\Riftbound\Game\Action\Replace}.
      */
     case Replace = 'replace';
 
     /**
      * <a id="recycle"></a>
-     * **416 — placer une carte SOUS son Main Deck**, et le vingt-cinquième mot de ce vocabulaire.
+     * **417 — placer une carte SOUS son Main Deck**, et le vingt-cinquième mot de ce vocabulaire.
      *
      * ```
-     * 416.1. Recycling is the act of placing a card on the bottom of its owner's Main Deck.
-     * 416.5. If 2 or more cards are Recycled to the Main Deck simultaneously, they are placed on
+     * 417.1. Recycling is the act of placing a card on the bottom of its owner's Main Deck.
+     * 417.5. If 2 or more cards are Recycled to the Main Deck simultaneously, they are placed on
      *        the bottom of that deck in a random order.
      * ```
      *
      * <a id="recycle-une-seule-forme"></a>
      * **Il entre pour UNE forme et une seule, et c'est mesuré** : « *Then recycle the rest* »,
      * c'est-à-dire les cartes qu'un `predict` vient de faire regarder et qu'aucun `draw` n'a
-     * prises (424.4.a). Toute autre forme garde un refus **par son nom**
+     * prises (425.4.a). Toute autre forme garde un refus **par son nom**
      * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
      * `#regarder-et-prendre`), donc ce `case` n'ouvre la porte à aucune carte hors des huit que la
      * task-99 instruit — ce que la couverture vérifie plutôt que ce docblock ne le promette.
      *
      * **Le geste lui-même existait déjà** ({@see \App\Plugin\Riftbound\Game\Action\Recycle}) :
-     * trois sites l'appellent — la prédiction (436.1), le Mulligan (117.3) et le Burn Out
-     * (431.2.b). Ce qui manquait était un mot du vocabulaire des EFFETS, donc une façon pour une
+     * trois sites l'appellent — la prédiction (437.1), le Mulligan (117.3) et le Burn Out
+     * (432.2.b). Ce qui manquait était un mot du vocabulaire des EFFETS, donc une façon pour une
      * **carte** de le demander.
      */
     case Recycle = 'recycle';
@@ -761,7 +761,7 @@ enum ExecutableEffect: string implements CompiledInstruction
      * ```
      *
      * <a id="le-nouveau-controleur-est-lacteur"></a>
-     * ## Le nouveau contrôleur est celui qui ACCOMPLIT l'action (411.1)
+     * ## Le nouveau contrôleur est celui qui ACCOMPLIT l'action (412.1)
      *
      * Les trois impressions du corpus le disent de deux façons et une seule lecture les couvre :
      * « *Take control of it* » (`Possession`, `Hostile Takeover`) n'ajoute rien, donc l'acteur est
@@ -772,7 +772,7 @@ enum ExecutableEffect: string implements CompiledInstruction
      *
      * **Rien d'autre n'est écrit, et c'est tout l'intérêt** : la garnison d'un Battlefield est une
      * liste d'instances dont le camp se lit sur `controllerIndex()` (740.1.a), donc « friendly »,
-     * les passives amies, le Contested (190.3.a) et les désignations de Combat (464.2.c.3.a) se
+     * les passives amies, le Contested (190.3.a) et les désignations de Combat (466.2.c.3.a) se
      * RELISENT — aucun schéma ne monte, et aucune de ces lectures n'a une ligne de plus.
      */
     case GainControl = 'gain_control';
@@ -796,18 +796,18 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="recall"></a>
-     * **454-458 — Recall** : le permanent retourne à la Base de son CONTRÔLEUR, et ce n'est pas un
+     * **456-460 — Recall** : le permanent retourne à la Base de son CONTRÔLEUR, et ce n'est pas un
      * Move.
      *
      * ```
-     * 455. A Recall is when a Permanent is relocated from anywhere to its Base without it being a
+     * 457. A Recall is when a Permanent is relocated from anywhere to its Base without it being a
      *      Move.
-     * 456. Recalls are not Moves.
-     * 458. Recalls do not affect the state of the Permanent being recalled.
+     * 458. Recalls are not Moves.
+     * 460. Recalls do not affect the state of the Permanent being recalled.
      * ```
      *
      * **Le geste existait depuis la task-120** ({@see \App\Plugin\Riftbound\Game\Action\Recall}) :
-     * trois sites l'appellent — la 323.7, la 466.1.a.2 et le Replacement de mort de la 370. Ce qui
+     * trois sites l'appellent — la 323.6, la 468.1.a.2 et le Replacement de mort de la 370. Ce qui
      * manquait était un mot du vocabulaire des EFFETS, donc une façon pour une **carte** de le
      * demander — exactement la situation de `Recycle` avant la task-99.
      *
@@ -817,9 +817,9 @@ enum ExecutableEffect: string implements CompiledInstruction
      * « *They gain control of this and recall it. (Send it to **their** base.)* » (`Glowstone`)
      * nomme le joueur choisi sur les DEUX pas, donc `performedByChosenSeat()` répond `true` ici
      * aussi — sans quoi la carte serait refusée sur `recall.source:player`. Ce que l'acteur change
-     * est **rien** : la 455 écrit « *its Base* », c'est-à-dire celle du contrôleur de l'objet, que
+     * est **rien** : la 457 écrit « *its Base* », c'est-à-dire celle du contrôleur de l'objet, que
      * le `gain_control` du rang précédent vient de rendre égal au joueur désigné. Le parenthésé de
-     * la carte décrit donc la conséquence de la 455, il n'ajoute pas une destination.
+     * la carte décrit donc la conséquence de la 457, il n'ajoute pas une destination.
      */
     case Recall = 'recall';
 
@@ -835,7 +835,7 @@ enum ExecutableEffect: string implements CompiledInstruction
      *
      * Un JOUEUR et aucun objet : rien à désigner (355.8), aucun nombre (le corpus n'écrit jamais
      * « deux tours » — deux `Time Warp` font deux tours, 738). Le tour est inséré pour le siège qui
-     * ACCOMPLIT (411.1), le contrôleur de la résolution, dans la file que `Boardgame` porte
+     * ACCOMPLIT (412.1), le contrôleur de la résolution, dans la file que `Boardgame` porte
      * (`Boardgame` `#la-file-des-tours`).
      */
     case TakeAdditionalTurn = 'take_additional_turn';
@@ -864,7 +864,7 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="prevent"></a>
-     * **437 — « *Prevent the next 7 damage that would be dealt to it this turn* »** (`Ki Barrier`,
+     * **438 — « *Prevent the next 7 damage that would be dealt to it this turn* »** (`Ki Barrier`,
      * task-151, ⚖️ n°4 option A, schéma 1.62) : poser un Prevent Value sur l'unité désignée, pour le
      * tour. Le handler écrit un `ActiveEffect` de sorte `prevent` (`ModifierOperation` `#prevent`),
      * que le site des dégâts consomme ({@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention}).
@@ -886,7 +886,7 @@ enum ExecutableEffect: string implements CompiledInstruction
         return $this->value;
     }
 
-    /** Le numéro de la Game Action (408-444) que ce handler effectue. */
+    /** Le numéro de la Game Action (409-445) que ce handler effectue. */
     public function rule(): string
     {
         return match ($this) {
@@ -906,14 +906,14 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Disempower => '442',
             self::Stun => '423',
             self::AddResource => '429',
-            // 420.2.a — « *only move Game Objects when instructed to do so by Game Effects* ».
+            // 421.2.a — « *only move Game Objects when instructed to do so by Game Effects* ».
             self::Move => '420',
             // Aucune Game Action ne nomme le *bounce* — voir `#sans-game-action`.
             self::Return => '124.1',
             // 124 — « *A Game Object that changes zones … becomes a new object* » : aucune Game
             // Action ne nomme ce geste non plus (`#place-in-zone`).
             self::PlaceInZone => '124',
-            // 439.1 — « *the act of producing a Game Object that previously did not exist* ».
+            // 440.1 — « *the act of producing a Game Object that previously did not exist* ».
             self::CreateObject => '439',
             self::GainXp => '730.1',
             self::Predict => '436.1',
@@ -922,24 +922,24 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 195 — gagner par une instruction, hors du bloc 4xx comme le point (`#win-game`).
             self::WinGame => '195',
             self::TakeAdditionalTurn => '735',
-            // 424 — la Game Action que ce handler effectue, et son seul geste est un cri.
+            // 425 — la Game Action que ce handler effectue, et son seul geste est un cri.
             self::Reveal => '424',
             self::Counter => '425',
-            // 419.3 — une Discretionary Action empruntée par une résolution (`#play`).
+            // 420.3 — une Discretionary Action empruntée par une résolution (`#play`).
             self::Play => '419.3',
-            // 427.1 — « *placing a card from any other zone into Banishment* ».
+            // 428.1 — « *placing a card from any other zone into Banishment* ».
             self::Banish => '427',
             self::Replace => '438',
-            // 416.1 — « *placing a card on the bottom of its owner's Main Deck* ».
+            // 417.1 — « *placing a card on the bottom of its owner's Main Deck* ».
             self::Recycle => '416',
             // 189 — le contrôle est décrit dans les Game Concepts, hors du bloc 4xx : ce n'est pas
             // une Game Action nommée mais une ASSOCIATION que la règle laisse changer.
             self::GainControl, self::LoseControl => '189',
-            // 455 — « *relocated from anywhere to its Base without it being a Move* ».
+            // 457 — « *relocated from anywhere to its Base without it being a Move* ».
             self::Recall => '454',
             // 702.2.b — un concept (les buffs), hors du bloc 4xx (`#spend-buff`).
             self::SpendBuff => '702.2.b',
-            // 437.1 — « *Preventing damage is the act of reducing the Damage … * ».
+            // 438.1 — « *Preventing damage is the act of reducing the Damage … * ».
             self::PreventDamage => '437',
         };
     }
@@ -954,19 +954,19 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function needsTarget(): bool
     {
         return match ($this) {
-            // 422.1.a — une défausse fait choisir, mais pas une CIBLE (`Discard` `#pas-une-cible`) :
+            // 423.1.a — une défausse fait choisir, mais pas une CIBLE (`Discard` `#pas-une-cible`) :
             // le dictionnaire dit `targeting.required: false` et `choosesFromHand()` porte l'autre
             // axe.
-            // 429.1 — un Rune Pool n'est pas un objet du Board : rien à désigner (`#pas-runes`).
-            // 439.2 — un objet créé va « *directly to the zones in question* » : rien à désigner
+            // 430.1 — un Rune Pool n'est pas un objet du Board : rien à désigner (`#pas-runes`).
+            // 440.2 — un objet créé va « *directly to the zones in question* » : rien à désigner
             // (`#ce-quil-ne-cree-pas`).
             // 730.1 — un joueur, pas un objet : rien à désigner (`#gain-xp`).
-            // 436.1 — on regarde le dessus de SON deck : rien à désigner sur le Board (`#predict`).
-            // 440.1 — le dessus de SON deck aussi : un joueur brûle, pas un objet (`#burn`).
+            // 437.1 — on regarde le dessus de SON deck : rien à désigner sur le Board (`#predict`).
+            // 441.1 — le dessus de SON deck aussi : un joueur brûle, pas un objet (`#burn`).
             self::Draw, self::Channel, self::Discard, self::AddResource, self::CreateObject, self::Burn,
             // 194.1.c — un joueur, pas un objet : rien à désigner (`#gain-point`).
-            // 424.3 — « *the top N cards of your Main Deck* » : rien à désigner (`#reveal`).
-            // 416 — « *recycle the rest* » ne désigne personne : les cartes sont celles qu'un
+            // 425.3 — « *the top N cards of your Main Deck* » : rien à désigner (`#reveal`).
+            // 417 — « *recycle the rest* » ne désigne personne : les cartes sont celles qu'un
             // `predict` a fait regarder, et rien n'est choisi (`#recycle-une-seule-forme`).
             self::GainXp, self::Predict, self::GainPoint, self::Reveal, self::Recycle => false,
             // 195 — un joueur, pas un objet : rien à désigner (`#win-game`).
@@ -975,27 +975,27 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::TakeAdditionalTurn => false,
             // 704.1 — les buffs sont des compteurs que rien ne cible (`#spend-buff`).
             self::SpendBuff => false,
-            // 437.1.b.1 — « *… dealt to a [unit]* » : le dictionnaire dit `targeting.required: true`.
+            // 438.1.b.1 — « *… dealt to a [unit]* » : le dictionnaire dit `targeting.required: true`.
             self::PreventDamage => true,
-            // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
+            // 427.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
             // et se lit dans `attachTo` (`#deux-selecteurs`), jamais dans `target`.
-            // 441.1 — « *Empowering is the act of rendering one or more Game Objects Empowered* » :
+            // 442.1 — « *Empowering is the act of rendering one or more Game Objects Empowered* » :
             // le dictionnaire dit `targeting.required: true`. La forme du mot-clef nomme sa propre
             // source, ce que `mayNameItsSource()` porte et non ce booléen (`#sa-propre-source`).
             // 355.10.a — « *Return a unit from your trash to your hand* targets a unit card* » ;
-            // 449 — un Move d'effet désigne l'objet qu'il déplace. Les deux nomment parfois leur
+            // 451 — un Move d'effet désigne l'objet qu'il déplace. Les deux nomment parfois leur
             // propre source, ce que `mayNameItsSource()` porte et non ce booléen.
             self::Exhaust, self::Ready, self::DealDamage, self::Heal, self::Kill, self::Buff,
             // 355.5.a — « *"Stun a unit at a battlefield" is a Choice* », l'exemple du règlement
             // lui-même (`#stun-est-un-choix`).
             // 355.9.a.2 — la cible d'un `counter` est sur la CHAIN (`#counter`), et c'est bien
             // une cible de la 355.8 : le dictionnaire dit `targeting.required: true`.
-            // 355.9.a / 419.3 — « *Play a unit from your trash* » désigne une CARTE dans une zone
+            // 355.9.a / 420.3 — « *Play a unit from your trash* » désigne une CARTE dans une zone
             // nommée, et la 355.9.a en donne l'exemple mot pour mot (`TargetZone` `#pourquoi-ici`).
             // La 355.12 la fait choisir à l'étape 2, avec les autres cibles.
-            // 427.1 / dictionnaire — « *Banish target card or permanent* » : `targeting.required:
+            // 428.1 / dictionnaire — « *Banish target card or permanent* » : `targeting.required:
             // true`. La forme `self` (« *Banish this* ») nomme sa propre source, ce que
             // `mayNameItsSource()` porte et non ce booléen.
             // 355.9.a — « *a card in a zone other than the Board* » est une famille de cibles, et
@@ -1005,7 +1005,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 189 — le dictionnaire dit `targeting.required: true` pour les deux verbes de
             // contrôle : « *Take control of **an enemy unit at a battlefield*** » désigne un objet
             // du Board comme n'importe quelle cible de la 355.8.
-            // 455 / dictionnaire — « *Recall a unit* » aussi : `targeting.required: true`. Les
+            // 457 / dictionnaire — « *Recall a unit* » aussi : `targeting.required: true`. Les
             // formes `self` des deux (« *gain control of **this*** », « *recall **it*** ») nomment
             // leur propre source, ce que `mayNameItsSource()` porte et non ce booléen.
             self::GainControl, self::LoseControl, self::Recall,
@@ -1015,17 +1015,17 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="par-un-autre-siege"></a>
-     * **411.1** — cette Game Action peut-elle être accomplie par un joueur DÉSIGNÉ plutôt que par
+     * **412.1** — cette Game Action peut-elle être accomplie par un joueur DÉSIGNÉ plutôt que par
      * le contrôleur de la résolution ?
      *
      * ```
-     * 411.1. Some Game Actions are performed by a player … The player that performs the Game Action
+     * 412.1. Some Game Actions are performed by a player … The player that performs the Game Action
      *        is responsible for it.
      * ```
      *
      * **La liste est MESURÉE et non ouverte** : quatre effets, exactement ceux que le corpus écrit
-     * après « *Choose a player. **They** …* » — la défausse (422), le Burn (440), le point (194.1.c,
-     * que la 428.1.a.1.b paraphrase en « *gain* ») et le token (439.4, dont le joueur désigné est
+     * après « *Choose a player. **They** …* » — la défausse (423), le Burn (441), le point (194.1.c,
+     * que la 429.1.a.1.b paraphrase en « *gain* ») et le token (440.4, dont le joueur désigné est
      * PROPRIÉTAIRE). Un cinquième s'ajoutera avec la carte qui l'écrit, jamais avant : chaque
      * handler doit avoir été relu pour savoir si son « qui » est bien un paramètre et non le
      * contrôleur en dur.
@@ -1037,21 +1037,21 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function performedByChosenSeat(): bool
     {
         return match ($this) {
-            // 424.3.a — « *reveal **your** hand* » : c'est le joueur DÉSIGNÉ qui présente sa main,
+            // 425.3.a — « *reveal **your** hand* » : c'est le joueur DÉSIGNÉ qui présente sa main,
             // pas le contrôleur de la résolution. La cinquième, et la seule dont l'action ne
-            // change rien au plateau (424.1.b).
-            // 189 / 455 — « *Choose a player. **They** gain control of this and recall it* »
+            // change rien au plateau (425.1.b).
+            // 189 / 457 — « *Choose a player. **They** gain control of this and recall it* »
             // (`Glowstone`) : les SIXIÈME et SEPTIÈME, et la première paire dont les deux moitiés
             // arrivent ensemble. Les deux handlers ont été relus pour ça — le premier écrit
             // l'acteur en contrôleur (`#le-nouveau-controleur-est-lacteur`), le second n'en fait
             // rien (`#lacteur-ne-change-pas-la-base`), et c'est la règle qui décide de l'écart.
             self::GainControl, self::Recall,
-            // 413 (task-183) — « *they discard that card and draw 1* » (`Insightful Investigator`) : la
+            // 414 (task-183) — « *they discard that card and draw 1* » (`Insightful Investigator`) : la
             // HUITIÈME. `TurnDraw::forSeat()` prend le siège en paramètre, donc le joueur désigné
             // pioche dans SON deck — relu pour ça.
             self::Draw,
-            // 416 (task-197) — « *They recycle that card* » (`Decree of Strength`) : la NEUVIÈME. Le recyclage
-            // d'une carte désignée la pose sous le Main Deck de son PROPRIÉTAIRE (416.1, `recycleDesignated()`,
+            // 417 (task-197) — « *They recycle that card* » (`Decree of Strength`) : la NEUVIÈME. Le recyclage
+            // d'une carte désignée la pose sous le Main Deck de son PROPRIÉTAIRE (417.1, `recycleDesignated()`,
             // `recycleTarget()`), qui est le joueur désigné quand la carte vient de sa main ; le reste d'un lot
             // (`recycleTheRest()`) part sous le deck du siège qui accomplit — relu pour ça.
             self::Recycle,
@@ -1062,12 +1062,12 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="par-le-siege-du-fait"></a>
-     * **411.1 / 411.4 — l'effet peut-il être accompli par le siège qui a produit le FAIT ?**
+     * **412.1 / 412.4 — l'effet peut-il être accompli par le siège qui a produit le FAIT ?**
      *
      * ```
-     * 411.1. Game Actions may be the responsibility of up to one player. The player that performs
+     * 412.1. Game Actions may be the responsibility of up to one player. The player that performs
      *        the Game Action is responsible for it.
-     * 411.4. If an ability triggers when "you" do something, it triggers when a Game Action that
+     * 412.4. If an ability triggers when "you" do something, it triggers when a Game Action that
      *        you are responsible for occurs.
      * ```
      *
@@ -1079,7 +1079,7 @@ enum ExecutableEffect: string implements CompiledInstruction
      * ({@see EffectStep} `#le-siege-du-fait-accomplit`).
      *
      * **La liste est FERMÉE et MESURÉE sur ce que le corpus écrit après « *a player … they* »** :
-     * la pioche (413.1), le Buff (426) et le Move (420.2.a). Tout autre effet dont le `source`
+     * la pioche (414.1), le Buff (427) et le Move (421.2.a). Tout autre effet dont le `source`
      * nomme le siège du fait est refusé par son nom — laisser passer ferait agir le contrôleur,
      * c'est-à-dire quelqu'un que la carte ne nomme pas. C'est la discipline de
      * `performedByChosenSeat()` mot pour mot.
@@ -1088,7 +1088,7 @@ enum ExecutableEffect: string implements CompiledInstruction
     {
         return match ($this) {
             self::Draw, self::Buff, self::Move => true,
-            // 430 / 194.1.c (task-155) — « *THAT PLAYER channels 1 rune* », « *… gains 1 point* »
+            // 431 / 194.1.c (task-155) — « *THAT PLAYER channels 1 rune* », « *… gains 1 point* »
             // (`Obelisk of Power`, `The Arena's Greatest`) : le joueur dont la phase commence.
             self::Channel, self::GainPoint => true,
             default => false,
@@ -1097,14 +1097,14 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="par-le-proprietaire"></a>
-     * **411.1 / 127.1 — l'effet peut-il être accompli par le PROPRIÉTAIRE d'un objet désigné ?**
+     * **412.1 / 127.1 — l'effet peut-il être accompli par le PROPRIÉTAIRE d'un objet désigné ?**
      *
      * La seconde façon dont le corpus nomme un responsable qui n'est pas le contrôleur, et elle ne
      * ressemble pas à la première : `#par-un-autre-siege` lit un joueur que la 355.9.a a fait
      * DÉSIGNER, celle-ci lit le propriétaire d'un OBJET qu'un pas antérieur a visé — « *Return a
      * friendly unit to its owner's hand. **Its owner** channels 1 rune exhausted* » (`Retreat`).
      *
-     * **La liste est MESURÉE et non ouverte** : un seul effet, le `channel` (430), parce que c'est
+     * **La liste est MESURÉE et non ouverte** : un seul effet, le `channel` (431), parce que c'est
      * la seule carte du corpus qui l'écrive. Un second s'ajoutera avec la carte qui le demande,
      * jamais avant — chaque handler doit avoir été relu pour savoir si son « qui » est bien un
      * paramètre et non le contrôleur en dur.
@@ -1122,25 +1122,25 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="par-chaque-siege"></a>
-     * **411.1 / 303.2.a — l'effet peut-il être accompli par CHAQUE joueur ?**
+     * **412.1 / 303.2.a — l'effet peut-il être accompli par CHAQUE joueur ?**
      *
      * La troisième façon, et la seule dont le rôle soit FIXE : « *When you hold here, **each
      * player** channels 1 rune exhausted* » (`The Papertree`) ne désigne personne, donc rien ne
      * voyage — le pas est exécuté une fois par siège, dans l'ordre du tour.
      *
      * **Même liste mesurée que ci-dessus**, et pour la même raison : `ogn-201-298` et
-     * `ven-111-166` écrivent « *each player discards their hand* », et la 422 appliquée à
+     * `ven-111-166` écrivent « *each player discards their hand* », et la 423 appliquée à
      * plusieurs sièges reste un chantier à part (`RiftboundEffectCompiler` `#defausse-nue`).
      */
     public function performedByEachSeat(): bool
     {
-        // 411.1 / 107 — les trois seuls effets que le corpus fasse accomplir par TOUT LE MONDE :
-        // « *each player channels 1 rune* » (`The Papertree`, 430) et « *Each player discards their
-        // hand, then draws 4* » (`Invert Timelines`, 422 puis 413), qui en nomme deux d'une phrase.
+        // 412.1 / 107 — les trois seuls effets que le corpus fasse accomplir par TOUT LE MONDE :
+        // « *each player channels 1 rune* » (`The Papertree`, 431) et « *Each player discards their
+        // hand, then draws 4* » (`Invert Timelines`, 423 puis 414), qui en nomme deux d'une phrase.
         // Les trois s'exécutent une fois par siège, dans l'ordre du tour (303.2.a), et aucun des
-        // trois ne pose de question — le channel n'en a jamais eu, la pioche non plus (413.1), et
-        // la défausse d'une main entière n'en laisse aucune (422.1.a).
-        // 429.1 / 190.6.c (task-201) — « *the attacker and defender each [Add] [1]* » (`Threshold of the
+        // trois ne pose de question — le channel n'en a jamais eu, la pioche non plus (414.1), et
+        // la défausse d'une main entière n'en laisse aucune (423.1.a).
+        // 430.1 / 190.6.c (task-201) — « *the attacker and defender each [Add] [1]* » (`Threshold of the
         // Gray`) : le Rune Pool de CHAQUE joueur — les deux seuls joueurs d'un Combat en Duel —, aucune
         // question non plus.
         return $this === self::Channel || $this === self::Discard || $this === self::Draw || $this === self::AddResource;
@@ -1161,7 +1161,7 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function targetField(): string
     {
         return match ($this) {
-            // 435 — le détaché est la `target`, le Top-Most l'`attachTo` : les deux sont LIÉS
+            // 436 — le détaché est la `target`, le Top-Most l'`attachTo` : les deux sont LIÉS
             // (`EffectStep` `#entre-deux-designes`), et le premier est ce qu'on désigne.
             self::Attach => 'attachTo',
             self::Detach, self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
@@ -1175,11 +1175,11 @@ enum ExecutableEffect: string implements CompiledInstruction
     }
 
     /**
-     * **422.1.a — l'effet fait-il choisir des cartes dans la MAIN de celui qui l'exécute ?**
+     * **423.1.a — l'effet fait-il choisir des cartes dans la MAIN de celui qui l'exécute ?**
      *
      * <a id="second-axe"></a>
      * Le second axe de `#pas-une-cible`, et le seul champ de cette classe qui ne soit pas recopié du
-     * dictionnaire : `EffectDictionary.json` ne modélise que le ciblage de la 355, et la 422.1.a
+     * dictionnaire : `EffectDictionary.json` ne modélise que le ciblage de la 355, et la 423.1.a
      * décrit une désignation d'une autre nature — dans une zone **privée** (108.7), **pendant** la
      * résolution et non à l'étape 2 du Process of Play.
      *
@@ -1195,17 +1195,17 @@ enum ExecutableEffect: string implements CompiledInstruction
 
     /**
      * <a id="quatrieme-axe"></a>
-     * **436.1 — l'effet fait-il REGARDER le dessus du Main Deck ?**
+     * **437.1 — l'effet fait-il REGARDER le dessus du Main Deck ?**
      *
      * Le QUATRIÈME axe de cette classe, et le jumeau de `choosesFromHand()` — pas son synonyme.
      * Les deux arrêtent la résolution et ouvrent une `AwaitingKind::Choice` sur une zone privée ;
      * trois choses les séparent, et chacune ferait une faute si on les confondait :
      *
-     * | | 422.1.a — la défausse | 436.1 — la prédiction |
+     * | | 423.1.a — la défausse | 437.1 — la prédiction |
      * |---|---|---|
      * | **où** | la main (108.7) | le dessus du Main Deck (108.2.a) |
-     * | **le geste** | défausser (422) | recycler (416) |
-     * | **zéro** | interdit — la 422.4 impose « *as many as possible* » | **une réponse**, que la 436.1.a écrit (« *any number of them* ») |
+     * | **le geste** | défausser (423) | recycler (417) |
+     * | **zéro** | interdit — la 423.4 impose « *as many as possible* » | **une réponse**, que la 437.1.a écrit (« *any number of them* ») |
      *
      * C'est la troisième raison qui décide : une défausse a toujours au moins une candidate et se
      * referme quand `remaining` tombe à zéro ; une prédiction se referme aussi par un **renoncement
@@ -1221,7 +1221,7 @@ enum ExecutableEffect: string implements CompiledInstruction
      *
      * <a id="troisieme-axe"></a>
      * Le troisième axe de cette classe, après `needsTarget()` (355.8) et `choosesFromHand()`
-     * (422.1.a), et le seul qui ne réponde **pas** pour tout le vocabulaire d'un effet : il dit
+     * (423.1.a), et le seul qui ne réponde **pas** pour tout le vocabulaire d'un effet : il dit
      * qu'un nœud de cet effet **a le droit** d'écrire `determiner: self`, pas qu'il le fait. C'est
      * donc le compilateur qui tranche nœud par nœud, et `EffectStep::$onSource` qui porte la
      * réponse jusqu'à l'exécution.
@@ -1245,7 +1245,7 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function mayNameItsSource(): bool
     {
         return $this === self::Empower
-            // 438.7 (task-179) — « *replace THIS with the battlefield it replaced* » (`Brush`).
+            // 439.7 (task-179) — « *replace THIS with the battlefield it replaced* » (`Brush`).
             || $this === self::Replace
             // 355.10.d / 355.10.d.1 — « *programmatically selected … rather than chosen* », borné
             // aux objets « *for which no choice is ever possible* ». « Return ME to my owner's
@@ -1272,7 +1272,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // mesure.
             || $this === self::Ready
             || $this === self::Buff
-            // 204.3.a / 355.10.d (task-212) — « *EXHAUST ME to draw 1* » (`Titanic Shrine`) : le coût de base d'une
+            // 204.1.c / 355.10.d (task-212) — « *EXHAUST ME to draw 1* » (`Titanic Shrine`) : le coût de base d'une
             // déclenchée nomme sa source, sans aucun choix possible (`RiftboundEffectCompiler` `#exhaust-me`).
             || $this === self::Exhaust
             // <a id="frapper-sa-propre-source"></a>
@@ -1321,7 +1321,7 @@ enum ExecutableEffect: string implements CompiledInstruction
      * **355.9.a.2 — la cible de cet effet est-elle sur la CHAIN plutôt que sur le Board ?**
      *
      * Le CINQUIÈME axe de cette classe, après `needsTarget()` (355.8), `choosesFromHand()`
-     * (422.1.a), `mayNameItsSource()` (355.10.d) et `looksAtTheTopOfTheDeck()` (436.1). Il répond
+     * (423.1.a), `mayNameItsSource()` (355.10.d) et `looksAtTheTopOfTheDeck()` (437.1). Il répond
      * `true` pour un seul effet, et pour une raison de règle : la 355.9.a range les cibles en
      * familles, et « *a spell or ability on the chain* » en est une que les cinq champs de
      * `TargetRequirement` ne savaient pas nommer.
@@ -1346,26 +1346,26 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function takesAmount(): bool
     {
         return match ($this) {
-            // 428.6 — « *Kill [one or more permanents]* » : la quantité est portée par la CIBLE
+            // 429.6 — « *Kill [one or more permanents]* » : la quantité est portée par la CIBLE
             // (« kill a unit », « kill all gear »), jamais par un paramètre de l'action.
-            // 426.1.b / 702.3 — un Buff n'a pas de quantité : on en pose UN, ou aucun. « *Buff two
-            // friendly units* » (426.3) est un nombre de CIBLES, pas un paramètre de l'action.
-            // 434.1.b.1 — plusieurs attachés sont plusieurs attaches, jamais une quantité.
-            // 441.1.a — un état BINAIRE : « *Empower 2* » n'existe pas, et « *Empower two units* »
+            // 427.1.b / 702.3 — un Buff n'a pas de quantité : on en pose UN, ou aucun. « *Buff two
+            // friendly units* » (427.3) est un nombre de CIBLES, pas un paramètre de l'action.
+            // 435.1.b.1 — plusieurs attachés sont plusieurs attaches, jamais une quantité.
+            // 442.1.a — un état BINAIRE : « *Empower 2* » n'existe pas, et « *Empower two units* »
             // serait un nombre de cibles (`#sa-propre-source`).
             // Le dictionnaire ne leur donne qu'un paramètre `destination` : « *Return 2* » et
             // « *Move 2* » n'existent pas, et deux objets déplacés sont deux CIBLES.
-            // 423.1.a — un état BINAIRE, comme Empowered : « *Stun 2* » n'existe pas.
+            // 424.1.a — un état BINAIRE, comme Empowered : « *Stun 2* » n'existe pas.
             self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Detach, self::Empower,
-            // 442.1 — Disempowered n'a pas plus de nombre qu'Empowered.
+            // 443.1 — Disempowered n'a pas plus de nombre qu'Empowered.
             self::Disempower,
-            // 425.3 — « *Counter [a card or ability on the chain]* » : aucun paramètre au
+            // 426.3 — « *Counter [a card or ability on the chain]* » : aucun paramètre au
             // dictionnaire, et deux sorts contrés seraient deux CIBLES.
-            // 419.3 — « *Play 2 units* » n'existe pas : deux cartes jouées seraient deux CIBLES,
+            // 420.3 — « *Play 2 units* » n'existe pas : deux cartes jouées seraient deux CIBLES,
             // et le corpus n'en écrit aucune.
-            // 427.5 — « *one or more* » : la quantité est portée par la CIBLE (« banish a unit »),
-            // jamais par un paramètre de l'action, exactement comme la 428.6 pour le Kill.
-            // 189 / 455 — le dictionnaire ne donne de paramètre à aucun des trois : deux objets
+            // 428.5 — « *one or more* » : la quantité est portée par la CIBLE (« banish a unit »),
+            // jamais par un paramètre de l'action, exactement comme la 429.6 pour le Kill.
+            // 189 / 457 — le dictionnaire ne donne de paramètre à aucun des trois : deux objets
             // pris ou renvoyés sont deux CIBLES, jamais une quantité.
             self::GainControl, self::LoseControl, self::Recall,
             self::Return, self::Move, self::Stun, self::Counter,
@@ -1374,22 +1374,22 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 195 — gagner n'a pas de quantité (`#win-game`).
             self::WinGame => false,
             // 702.2.b — le dictionnaire donne un `amount` facultatif (« *spend buffs* »).
-            // 437.1.b.1.a — « *The X is referred to as the Prevent Value* » : le nombre EST le paramètre.
+            // 438.1.b.1.a — « *The X is referred to as the Prevent Value* » : le nombre EST le paramètre.
             self::SpendBuff, self::PreventDamage => true,
-            // 439 / 359.3.f.4 (task-170) — le dictionnaire lui donne un `amount` FACULTATIF (« *one or
+            // 440 / 359.3.f.4 (task-170) — le dictionnaire lui donne un `amount` FACULTATIF (« *one or
             // more game objects* ») : un N LU au plateau (« *a token for each Equipment you control* »,
             // `RiftboundEffectCompiler` `#des-tokens-comptes`). Un N imprimé reste un `repeat` déroulé
             // autour d'UN nœud (`#ce-quil-ne-cree-pas`) ; `needsAmount()` reste faux (un).
             self::CreateObject => true,
-            // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
-            // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
+            // 423.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
+            // 430.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.
-            // 436.3.a — « *Predict X* » : le nombre EST le paramètre, et 1 quand il est omis.
+            // 437.3.a — « *Predict X* » : le nombre EST le paramètre, et 1 quand il est omis.
             self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard,
             // 194.1.c — « *gain one or more points* » : le nombre EST le paramètre.
-            // 440.2.a — « *X is the number of cards to be Burned* » : le nombre EST le paramètre.
+            // 441.2.a — « *X is the number of cards to be Burned* » : le nombre EST le paramètre.
             self::AddResource, self::GainXp, self::Predict, self::GainPoint, self::Reveal,
-            // 416 — le nombre est celui que le `predict` a fait regarder, et le pas le porte
+            // 417 — le nombre est celui que le `predict` a fait regarder, et le pas le porte
             // (`#recycle-une-seule-forme`).
             // 124 — le dictionnaire donne à `place_in_zone` un paramètre `amount` FACULTATIF
             // (« *put 2 cards* »), donc il existe. **Le compilateur le refuse quand même par son
@@ -1404,21 +1404,21 @@ enum ExecutableEffect: string implements CompiledInstruction
      * Le nombre est-il **obligatoire** ?
      *
      * `Heal` est le seul à l'avoir optionnel, et l'absence y a un sens que le règlement donne :
-     * la 418.1 fait du Heal l'effacement des dégâts, sans quantité — « Heal a unit » les efface
+     * la 419.1 fait du Heal l'effacement des dégâts, sans quantité — « Heal a unit » les efface
      * tous, « Heal 2 » en efface deux. Un `null` est donc une instruction, pas une donnée manquante.
      */
     public function needsAmount(): bool
     {
         return match ($this) {
             self::Draw, self::Channel, self::DealDamage, self::Discard, self::AddResource,
-            // 424.3 — le dictionnaire l'exige, et le corpus l'écrit dans la CIBLE
+            // 425.3 — le dictionnaire l'exige, et le corpus l'écrit dans la CIBLE
             // (`#le-nombre-est-dans-la-cible`).
-            // 440.2 — « *Burn X* » : le règlement n'écrit aucun défaut, donc un `burn` sans
+            // 441.2 — « *Burn X* » : le règlement n'écrit aucun défaut, donc un `burn` sans
             // montant est un artefact incomplet et non une instruction (`#burn`).
-            // 416 — « *recycle the rest* » : le nombre est celui que le `predict` a fait regarder,
+            // 417 — « *recycle the rest* » : le nombre est celui que le `predict` a fait regarder,
             // et le pas le porte (`#recycle-une-seule-forme`).
             self::GainXp, self::GainPoint, self::Reveal, self::Burn, self::Recycle => true,
-            // 436.3.a — « *If omitted, X is presumed to be 1* » : le nombre est FACULTATIF, et
+            // 437.3.a — « *If omitted, X is presumed to be 1* » : le nombre est FACULTATIF, et
             // c'est le seul effet du vocabulaire dont la règle écrive le défaut. Le lire par
             // `amount()` seul refuserait les vingt-deux nœuds du corpus qui l'omettent
             // (`RiftboundEffectCompiler` `#combien-de-cartes`).
@@ -1430,7 +1430,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Counter, self::Play, self::Banish, self::PlaceInZone,
             // 735 — aucun nombre (`#un-tour-apres-celui-ci`).
             self::TakeAdditionalTurn, self::SpendBuff, self::Replace => false,
-            // 437.1.b.1.a — le dictionnaire l'exige : un Prevent sans valeur n'absorbe rien.
+            // 438.1.b.1.a — le dictionnaire l'exige : un Prevent sans valeur n'absorbe rien.
             self::PreventDamage => true,
         };
     }

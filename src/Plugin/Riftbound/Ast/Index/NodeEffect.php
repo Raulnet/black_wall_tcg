@@ -28,7 +28,7 @@ namespace App\Plugin\Riftbound\Ast\Index;
  * **Ce que l'alias ne dit surtout pas.** Créer un token n'est pas *jouer une carte* : la règle 185
  * l'écrit en titre — « *Tokens are not cards* » — et 185.2.a précise qu'un token « *can be played
  * … following all the applicable steps for playing a card* » sans jamais en devenir une. Un token
- * créé produit donc `entered_board` (439.1, 351.1, ce que la table dit de `create_object`) et
+ * créé produit donc `entered_board` (440.1, 351.1, ce que la table dit de `create_object`) et
  * **jamais** `card_played`, dont le paramètre `card` est requis par l'`EventDictionary`. La
  * distinction porte tout le crédit de 14.2, et l'inverser relierait `Treasure Hunter` aux
  * écouteurs de « quand tu joues une carte », c'est-à-dire à un événement que sa résolution ne fait
@@ -47,7 +47,7 @@ final readonly class NodeEffect
      * @var array<string, string>
      */
     public const ALIASES = [
-        // 439.1 (Create) + 351.1 : le nœud dédié de la grammaire, sous le nom du dictionnaire.
+        // 440.1 (Create) + 351.1 : le nœud dédié de la grammaire, sous le nom du dictionnaire.
         'create_token' => 'create_object',
     ];
 

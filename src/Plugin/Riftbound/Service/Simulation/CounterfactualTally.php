@@ -11,7 +11,7 @@ use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicy;
  * The counters the counterfactual fills, kept out of the runner so that neither has to hold both
  * the replay logic and four levels of array.
  *
- * **Keyed by seat *and* side**, never averaged across the two. Rule 485.7 gives the seat going
+ * **Keyed by seat *and* side**, never averaged across the two. Rule 487.7 gives the seat going
  * second an extra Rune and the policy reads that number, so one deck faces two different decisions
  * — a single figure over both would describe a match nobody plays. Task 6 learned this the
  * expensive way: a +0.12 gap that looked like a finding about mulligans was the turn order.

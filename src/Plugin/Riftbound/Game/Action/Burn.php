@@ -9,46 +9,46 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **440 — Burn**, la Game Action qui emmène les N cartes du **dessus du Main Deck** au Trash.
+ * **441 — Burn**, la Game Action qui emmène les N cartes du **dessus du Main Deck** au Trash.
  *
  * ```
- * 440.1.   Burning is the act of moving cards from the top of a player's Main Deck to their trash.
- * 440.1.a. "When you burn" abilities or other Triggered Abilities that trigger on burning are
+ * 441.1.   Burning is the act of moving cards from the top of a player's Main Deck to their trash.
+ * 441.1.a. "When you burn" abilities or other Triggered Abilities that trigger on burning are
  *          executed after burning has occurred.
- * 440.2.   This action is formatted as "Burn X."
- * 440.2.a. X is the number of cards to be Burned.
- * 440.3.   Burning is a Limited Action.
- * 440.3.a. Players may only Burn cards when directed to by game effects or costs.
- * 440.4.   When Burning is part of an effect, then a player must Burn as many cards as possible.
+ * 441.2.   This action is formatted as "Burn X."
+ * 441.2.a. X is the number of cards to be Burned.
+ * 441.3.   Burning is a Limited Action.
+ * 441.3.a. Players may only Burn cards when directed to by game effects or costs.
+ * 441.4.   When Burning is part of an effect, then a player must Burn as many cards as possible.
  *          If instructed to burn more cards than they have in their main deck, they burn that many
- *          cards, burn out and then burn the rest. See rule 431. Burn Out.
+ *          cards, burn out and then burn the rest. See rule 432. Burn Out.
  * ```
  *
  * <a id="la-forme-de-la-pioche"></a>
- * ## La 440.4 est la 431.1.b, et c'est `TurnDraw` mot pour mot
+ * ## La 441.4 est la 432.1.b, et c'est `TurnDraw` mot pour mot
  *
  * ```
- * 431.1.b. If a player must put one or more cards from their Main Deck in any other zone, such as
+ * 432.1.b. If a player must put one or more cards from their Main Deck in any other zone, such as
  *          the Trash, in excess of the number of cards in their deck they will do so as much as
  *          possible, perform this action, and then complete the remaining number required.
  * ```
  *
- * Trois temps, et ce sont exactement ceux de la 413.4 que `TurnDraw` séquence pour la pioche :
- * prendre ce qu'on peut (431.2.a), faire le Burn Out (431.2.b et 431.2.c, que
- * {@see BurnOut::forPlayer()} porte), puis **achever** depuis le deck reconstitué (431.2.d).
+ * Trois temps, et ce sont exactement ceux de la 414.4 que `TurnDraw` séquence pour la pioche :
+ * prendre ce qu'on peut (432.2.a), faire le Burn Out (432.2.b et 432.2.c, que
+ * {@see BurnOut::forPlayer()} porte), puis **achever** depuis le deck reconstitué (432.2.d).
  *
  * <a id="on-rebrule-ce-quon-vient-de-bruler"></a>
  * **Le deck reconstitué contient les cartes qu'on vient de brûler**, et ce n'est pas un effet de
- * bord : la 431.2.b recycle **tout** le Trash dans le Main Deck, et un « *Burn 3* » sur un deck de
+ * bord : la 432.2.b recycle **tout** le Trash dans le Main Deck, et un « *Burn 3* » sur un deck de
  * deux a mis ces deux cartes-là au Trash une ligne plus tôt. Le règlement le veut ainsi — il n'y a
- * pas de « sauf ce que l'action en cours vient d'y mettre » —, et l'exemple de la 431.2.d le
+ * pas de « sauf ce que l'action en cours vient d'y mettre » —, et l'exemple de la 432.2.d le
  * confirme pour la pioche. La conséquence à ne pas trouver surprenante : après un « *Burn 3* » sur
  * un deck de deux, le Trash porte **une** carte et non trois.
  *
  * <a id="qui-brule"></a>
  * ## QUI brûle est un argument, et la règle le tranche
  *
- * « *When **you** play me, [Burn 2]* » brûle le **contrôleur** de la capacité (411, le siège de la
+ * « *When **you** play me, [Burn 2]* » brûle le **contrôleur** de la capacité (412, le siège de la
  * résolution) ; « *Choose a player. **They** [Burn 1]* » (`Blade Twirler`, ven-002-166) brûle un
  * joueur **désigné** (355.9.a, task-97). Cette classe n'a pas à connaître la différence — elle
  * reçoit un siège, et c'est {@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#qui-accomplit`
@@ -57,15 +57,15 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="le-plafond"></a>
  * ## La boucle est bornée par `amount`, et cette borne est NATURELLE
  *
- * Un deck vide **et** un trash vide (431.3) refont un Burn Out par carte restante, chacun donnant
- * un point : la 431.3.a en fait la boucle voulue (« *until an opponent passes the Victory Score* »)
+ * Un deck vide **et** un trash vide (432.3) refont un Burn Out par carte restante, chacun donnant
+ * un point : la 432.3.a en fait la boucle voulue (« *until an opponent passes the Victory Score* »)
  * plutôt qu'une erreur. Le nombre de tours est donc borné par `amount` — un Burn Out ne s'obtient
  * qu'en devant une carte, et on n'en doit jamais plus qu'on n'en a demandé.
  *
  * **C'est ce qui distingue ce site de `TurnDraw`**, dont la boucle n'a aucune borne naturelle (elle
  * réessaie jusqu'à avoir pioché) et qui se donne donc le Victory Score plus un, en **levant**
  * au-delà. Ici la borne est le paramètre lui-même : rien à lever, et un Burn qui rend moins de
- * cartes que demandé est exactement le « *as many as possible* » de la 440.4 sur un joueur qui n'a
+ * cartes que demandé est exactement le « *as many as possible* » de la 441.4 sur un joueur qui n'a
  * plus rien.
  */
 final readonly class Burn
@@ -74,19 +74,19 @@ final readonly class Burn
         // 186.1 / 124.1 — le point de passage unique d'un changement de zone ({@see ZoneTransfer}) :
         // une carte brûlée franchit la frontière du Board comme une carte défaussée.
         private ZoneTransfer $zones,
-        // 431.2.b / 431.2.c — le collaborateur, pas une seconde écriture de la règle.
+        // 432.2.b / 432.2.c — le collaborateur, pas une seconde écriture de la règle.
         private BurnOut $burnOut,
     ) {
     }
 
     /**
-     * **440.1 + 440.4** — brûler `$amount` cartes, Burn Out compris.
+     * **441.1 + 441.4** — brûler `$amount` cartes, Burn Out compris.
      *
      * Le **dessus** du Main Deck est la **fin** de la liste (`Zone::add()`), la même lecture que
      * `Draw::fromMainDeck()` et que `RiftboundPredictChoice::topOf()`. Les cartes partent au Trash
      * de leur **propriétaire** (127.1), la distinction que `Discard` et `Kill` tiennent déjà.
      *
-     * **Aucun événement n'est crié ici** : la 440.1.a demande « *after burning has occurred* »,
+     * **Aucun événement n'est crié ici** : la 441.1.a demande « *after burning has occurred* »,
      * c'est-à-dire après le dernier déplacement, et c'est l'appelant qui tient ce moment
      * ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#un-cri-par-acte`). Le crier par
      * carte ferait partir deux fois une écoutante pour une seule instruction.
@@ -106,20 +106,20 @@ final readonly class Burn
         // qu'une carte de plus par carte encore due, donc un Burn Out de plus par carte encore due.
         // C'est ce qui distingue ce site de `TurnDraw`, qui boucle jusqu'à avoir pioché et se borne
         // au Victory Score : ici la boucle a une borne NATURELLE, et un deck comme un trash vides
-        // (431.3) la font simplement atteindre — « *as many as possible* » vaut alors zéro.
+        // (432.3) la font simplement atteindre — « *as many as possible* » vaut alors zéro.
         while (count($burned) < $amount && count($burnOuts) < $amount) {
-            // 431.2.a / 440.4 — « *as many cards as possible* » d'abord.
+            // 432.2.a / 441.4 — « *as many cards as possible* » d'abord.
             $burned = [...$burned, ...$this->fromTopOfDeck($game, $seatIndex, $amount - count($burned))];
 
             if (count($burned) >= $amount) {
                 break;
             }
 
-            // 431.2.b / 431.2.c — le Trash repart sous le deck et un adversaire gagne un point.
+            // 432.2.b / 432.2.c — le Trash repart sous le deck et un adversaire gagne un point.
             $burnOuts[] = $this->burnOut->forPlayer($game, $seatIndex);
 
             if ($game->isGameOver()) {
-                // 431.3.c.1 — « *The player wins immediately, without needing to wait for a cleanup
+                // 432.3.c.1 — « *The player wins immediately, without needing to wait for a cleanup
                 // to occur.* » Achever le Burn ensuite serait du jeu après une victoire, ce que
                 // `TurnDraw` refuse déjà au même endroit.
                 break;
@@ -130,7 +130,7 @@ final readonly class Burn
     }
 
     /**
-     * Ce que le deck peut donner tout de suite, jamais plus — 440.4 « *as many as possible* ».
+     * Ce que le deck peut donner tout de suite, jamais plus — 441.4 « *as many as possible* ».
      *
      * @return list<CardInstance>
      */

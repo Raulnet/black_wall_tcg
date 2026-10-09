@@ -42,7 +42,7 @@ use App\Plugin\Riftbound\Game\Play\CostModifier;
  * ## Elle ne produit pas d'`EffectStep`, et c'est ce qui la distingue d'`abilityModifier()`
  *
  * Le compilateur sait déjà lire un nœud `modifier` — mais il en fait un **pas de résolution**, avec
- * sa cible (355.8), sa durée (477.3) et sa liaison (359.3.e.14). Rien de tout cela n'existe ici :
+ * sa cible (355.8), sa durée (479.4) et sa liaison (359.3.e.14). Rien de tout cela n'existe ici :
  * une passive n'est pas jouée, ne cible rien (828.1.b.1, « *this card gains* ») et n'a pas de durée
  * (363, elle s'applique tant que sa source est là). Les deux lectures ne se recouvrent donc pas —
  * elles portent sur le même **nœud** et répondent à deux questions différentes, et c'est
@@ -82,7 +82,7 @@ use App\Plugin\Riftbound\Game\Play\CostModifier;
  */
 final class EmpoweredAbility
 {
-    /** Le `conditionId` du vocabulaire fermé de `namedConditions` que la 441.1.a fonde. */
+    /** Le `conditionId` du vocabulaire fermé de `namedConditions` que la 442.1.a fonde. */
     public const CONDITION = 'is_empowered';
 
     /**
@@ -196,7 +196,7 @@ final class EmpoweredAbility
      * « *[Empowered][>] Your spells cost [1][A] less, to a minimum of [1]* » (`Applied Researchers`) :
      * la condition de la capacité est `is_empowered` sur la source, que `CostModifierShape` lit comme
      * toute condition de passive de coût (131.4, `SourceConditionShape`) et que `CostResolver` relit à
-     * chaque calcul sur la source — un objet qui perd l'Empowered (442) perd la remise sans qu'aucun
+     * chaque calcul sur la source — un objet qui perd l'Empowered (443) perd la remise sans qu'aucun
      * chemin n'ait à la retirer. Le plancher de la 356.4.e est celui de CETTE remise (`minimumEnergy`).
      *
      * @param array<string, mixed> $ability
@@ -367,8 +367,8 @@ final class EmpoweredAbility
      *
      * | Forme | Nœuds | Servie ? |
      * |---|---|---|
-     * | `modifier` arithmétique, `might`, `self`, montant **constant** (477.3) | 15 | oui |
-     * | `modifier` de couche Ability, `grant_keyword`, `self` (477.2) | 22 | selon la **famille** — `GrantableKeywords` décide |
+     * | `modifier` arithmétique, `might`, `self`, montant **constant** (479.4) | 15 | oui |
+     * | `modifier` de couche Ability, `grant_keyword`, `self` (479.3) | 22 | selon la **famille** — `GrantableKeywords` décide |
      * | `triggered` (828.1.d) | 9 | oui, par `triggeredIn()` |
      * | `restrict_permission`, `stat_grant_amplifier`, `replacement`, `activated`, `cost_modifier` | 8 | chacune par son lecteur — les deux premiers par `#deux-populations-sous-lenveloppe` (task-207) |
      * | un `modifier` sur `each` (« *Your units that are Empowered have +2 [M]* ») | 3 | par la passive amie (`#une-population-sous-lenveloppe`, task-199) |

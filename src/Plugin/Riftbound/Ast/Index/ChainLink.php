@@ -164,7 +164,7 @@ final readonly class ChainLink
      * `onItself()` répond alors `practical`, ce qui est la bonne réponse : on ne sait pas à quoi
      * elle serait attachée, donc on ne peut rien réfuter.
      *
-     * **Ce n'est pas la 434 en général**, et c'est délibéré : la 434 attache n'importe quelle carte
+     * **Ce n'est pas la 435 en général**, et c'est délibéré : la 435 attache n'importe quelle carte
      * à n'importe quelle autre, donc rien ne bornerait le porteur. Ce qui borne ici est le mot-clef
      * qui met la carte en jeu attachée, et il est écrit dans l'artefact.
      *

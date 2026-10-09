@@ -142,7 +142,7 @@ et trois autres endroits du code avaient déjà tranché dans l'autre sens :
 - `StaticAbilityParser` pour Void Gate : « *'here' becomes is_at_my_battlefield (the source
   IS the battlefield)* ».
 
-Ancré dans la règle **462.2.b**, qui traite une référence à « here » comme l'endroit où
+Ancré dans la règle **464.2.b**, qui traite une référence à « here » comme l'endroit où
 l'objet a réellement atterri — donc une localisation, pas un ornement.
 
 Le cas spécial « attacking HERE » disparaît au passage : il aboutissait exactement à la même
@@ -239,8 +239,8 @@ laquelle le KPI de retrait exclut l'effet en entier.
 Le plus propre du corpus, et le plus rentable : **29 nœuds sur 28 cartes, tous exactement
 le mot `exhausted`**, aucune ambiguïté à lever.
 
-La règle 430.2 est explicite — « that rune **enters the board exhausted** rather than
-ready » — et 430.5 donne la forme de surface. La différence est matérielle : une rune
+La règle 431.2 est explicite — « that rune **enters the board exhausted** rather than
+ready » — et 431.5 donne la forme de surface. La différence est matérielle : une rune
 épuisée ne paie pas d'Energy ce tour-ci (164.2.a exige une rune prête), donc « channel 1 »
 et « channel 1 exhausted » produisent la même taille de plateau et une ressource
 utilisable différente.
@@ -265,7 +265,7 @@ Diff mesuré : **28 fichiers**, `channel` passe de 29 nœuds non parsés à **0*
 négatif, aucun `amount` déplacé.
 
 `null` plutôt que `false` quand le mot est absent : null veut dire « la carte n'a rien
-dit », et le défaut « prête » appartient aux règles (430), pas à une assertion que le
+dit », et le défaut « prête » appartient aux règles (431), pas à une assertion que le
 parseur poserait sur chaque nœud.
 
 Aucun KPI ne lit `channel` aujourd'hui, donc aucune valeur d'analyse ne bouge. L'intérêt
@@ -831,7 +831,7 @@ semble étrange — la raison est probablement ici plutôt qu'un bug à re-corri
   2.39), rule 472.2.a. A aussi révélé un bug distinct : la boucle de fusion de types
   multi-mots ne gérait que "X or/and Y" et cassait sur les listes Oxford-comma à 3+
   éléments ("legends, units, and gear") car les virgules sont supprimées avant l'appel.
-- **"Buff" comme nom propre** (rule 426.1.a/702.2.b) : `TargetPhraseParser` ne
+- **"Buff" comme nom propre** (rule 427.1.a/702.2.b) : `TargetPhraseParser` ne
   reconnaissait "buff" QUE comme adjectif, jamais comme nom ("a buff"/"any number of
   buffs"). A résolu ogn-150-298 (Kraken Hunter). + nouveau `EffectId = 'spend_buff'`
   (schéma 2.40) pour "spend" en position d'effet (pas de coût) — a résolu ogn-230-298
@@ -855,7 +855,7 @@ semble étrange — la raison est probablement ici plutôt qu'un bug à re-corri
 - **`ogn-134-298`/`ogn-138-298`**, sur demande explicite malgré la complexité
   architecturale : nouveau `ShortfallEffectNode` (schéma 2.43, `action` +
   `ifShort`) — bundle les deux étapes dans un seul nœud plutôt qu'un mécanisme de
-  référence croisée vers "le résultat de l'étape précédente". Rule 430.4 cite
+  référence croisée vers "le résultat de l'étape précédente". Rule 431.4 cite
   littéralement Catalyst of Aeons comme son propre exemple canonique.
 - **`ogn-140-298` (Herald of Scales)** — pas de bump schéma : `appliesTo:
   'matching_play_cost'` existait déjà (Eager Apprentice), juste jamais relié à la forme
@@ -1105,11 +1105,11 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   - **`sfd-018-221` (Void Hatchling)** — "If you would reveal cards from a deck, look
     at the top card first. You may recycle it. Then reveal those cards." Un TROISIÈME
     sous-motif "would" sans "instead" (les deux autres : `would+instead` → Replacement,
-    et le "enter ready/exhausted" bare). Nouveau `EventId 'reveal'` (rule 424, schéma
+    et le "enter ready/exhausted" bare). Nouveau `EventId 'reveal'` (rule 425, schéma
     2.67) + nouvelle branche dans `AbilityShapeClassifier` (match littéral exact, PAS
     généralisé à "if...would..." sans "instead" — trop risqué de confondre avec un
     conditionnel ordinaire) + `ReplacementAbilityParser::tryParseWouldRevealFromDeck()`
-    reconstruisant à la main le processus Predict (rule 436) + reveal, avec un vrai
+    reconstruisant à la main le processus Predict (rule 437) + reveal, avec un vrai
     `bindingId` liant "the top card" → "those cards" (pas de `targetBindingId: null`
     pendant). **Découverte en creusant, PAS corrigée (voir §8)** : le motif "look at the
     top N card(s) of your Main Deck" (Predict) perd systématiquement la position/zone
@@ -1362,7 +1362,7 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
     existants (The Boss ici, et `EffectWrapperParser::parseWouldInsteadEffect` pour "The
     next time... would...") mis à jour avec `condition: null`.
   - **`sfd-175-221` (Undertitan)** — "As I'm revealed from your deck, [Add] Energy2."
-    Rule 709... pardon, rule 424.1.a.1 : "the act of being Revealed" est référençable
+    Rule 709... pardon, rule 425.1.a.1 : "the act of being Revealed" est référençable
     par une carte elle-même. `AbilityShapeClassifier` routait tout "As X," vers Static
     (branche déjà existante pour "While/As <condition>, <replacement>"/conditions
     passives) — nouvelle branche EXACTE (`as i'm reveal from your main deck`) routant
@@ -1445,7 +1445,7 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   - **`sfd-209-221` (Forgotten Monument)** — "Players can't score here until their third
     turn." Nouveau sujet bare "Players"/"player" dans `TargetPhraseParser` (retour
     anticipé vers `role: 'each_player'`, aucun filtre à construire pour un sujet
-    JOUEUR). Nouveau `PermissionId 'score'` (schéma 2.87, rule 462/463 — l'action
+    JOUEUR). Nouveau `PermissionId 'score'` (schéma 2.87, rule 464/465 — l'action
     Scoring nue, distincte de `score_points` déjà existant qui exige le mot "points"
     après). **Piège évité** : le match de `PermissionModifierParser` est un match de
     PRÉFIXE (`array_slice($words,0,$n)===$phrase`) — matcher juste "score" et retourner
@@ -1531,7 +1531,7 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
     autres cartes partageant ce texte butent sur un SECOND problème distinct (voir §8 :
     `unl-211-219` a un classifieur cassé pour "While X, when Y," ; `unl-181/226/226-star
     -219` (Virtuoso) ont une seconde condition "if there are four spells banished with
-    me" nécessitant un concept "Linked Abilities" (rule 393) non construit).
+    me" nécessitant un concept "Linked Abilities" (rule 394) non construit).
   - **Diff avant/après mesuré** : zéro régression. Compteur : 858 → **862/952**.
   - **`unl-016-219` (Scorchclaw) / `unl-035-219` (Monch) — correctif de PRÉCISION,
     compteur inchangé.** "[Level 3][>] I have +1 Might and enter ready." /
@@ -1788,7 +1788,7 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
   - **`unl-050-219` (Iascylla) + `unl-087-219`/`unl-087a-219` (Blue Sentinel)** —
     "When I hold, at the start of your next Main Phase, you may move an enemy unit to
     this battlefield." / "When I hold, [Add] Rainbow at the start of your next Main
-    Phase." Rule 390.2 (Delayed Triggers, "recognized by describing a specific time of
+    Phase." Rule 391.2 (Delayed Triggers, "recognized by describing a specific time of
     the turn") : un trigger dont la RÉSOLUTION crée un second trigger différé. Nouveau
     `EventId 'main_phase_started'` (schéma 2.94, 4e phase jamais évidencée dans
     `PhaseTriggerParser::PHASE_EVENT_MAP` jusqu'ici) + support de "next" dans
@@ -2119,7 +2119,7 @@ touchant la même branche de code, pas seulement la carte ciblée par le fix ini
     `CreateTokenEffectNode` avant sa découverte) — utilisé comme rôle FIXE (pas un
     binding par-carte), donc "their hand"/"it"/"they" se construisent directement à
     chaque mention sans mécanisme de cross-référence. "When they do, [Stun] it." n'est
-    PAS un vrai trigger différé (rule 391) : jouer et stun ne peuvent qu'arriver
+    PAS un vrai trigger différé (rule 392) : jouer et stun ne peuvent qu'arriver
     ENSEMBLE, conditionnés par LE MÊME choix optionnel — tout le reste (choose + play +
     stun) enveloppé dans UN SEUL `OptionalEffectNode` (même raisonnement que Tideturner).
   - **`unl-140-219` (Conscription)** — "You may spend 5 XP as an additional cost to play
@@ -2235,7 +2235,7 @@ Schéma **2.127 → 2.128** :
   `is_exhausted`/`is_ready`/`is_stunned`), distinct du mot-clé homonyme qui, lui, nomme
   l'habileté dépendante `[Empowered][>] <texte>`. Même distinction état/mot-clé que
   `is_mighty` documente déjà.
-- `EffectId` += `empower` (règle 441) — canonique du Lexicon depuis toujours, jamais
+- `EffectId` += `empower` (règle 442) — canonique du Lexicon depuis toujours, jamais
   câblé faute de carte l'imprimant. Son inverse `disempower` n'est **pas** ajouté : aucun
   parseur ne le construit, et un `EffectId` que rien n'émet serait une affirmation
   invérifiable sur le corpus.
@@ -2312,8 +2312,8 @@ comparant les artefacts non-`ven` : 0 ligne sémantique changée (uniquement
 
 **Schéma 2.128 → 2.129.**
 
-**1. Les trois verbes d'action Vendetta (21 des 52).** `burn` (règle 440), `empower`
-(441), `disempower` (442). Tous les trois étaient **déjà** des canoniques Lexicon de type
+**1. Les trois verbes d'action Vendetta (21 des 52).** `burn` (règle 441), `empower`
+(442), `disempower` (443). Tous les trois étaient **déjà** des canoniques Lexicon de type
 ACTION **et** déjà des entrées `EffectDictionary.json` — seuls `EffectVerbMap` et l'enum
 `EffectId` manquaient. C'est exactement pour ça qu'ils sortaient en « unrecognized leaf
 effect » plutôt qu'en trou de dictionnaire : le tokeniseur les reconnaissait, la
@@ -2322,8 +2322,8 @@ grammaire ne savait pas quoi en faire.
 - `burn` prend un montant sans cible (forme générique de `draw`/`discard`),
   `empower`/`disempower` une cible sans montant (forme de `stun`/`ready`). Les deux
   tombent du chemin générique nombre-puis-syntagme-cible sans aucun cas particulier.
-- `burn` n'est **surtout pas** aliasé sur `burn_out` : la règle 431 (Burn Out) est
-  l'effet de remplacement quand on pioche dans un deck vide, la règle 440 (Burn) est un
+- `burn` n'est **surtout pas** aliasé sur `burn_out` : la règle 432 (Burn Out) est
+  l'effet de remplacement quand on pioche dans un deck vide, la règle 441 (Burn) est un
   mill délibéré. `EffectDictionary.json` les garde séparés depuis toujours pour ça.
 - `disempower` et `burn` avaient été volontairement écartés de l'enum `EffectId` en 2.128
   (« un EffectId que rien ne construit est une affirmation invérifiable ») — ils y entrent
@@ -2444,14 +2444,14 @@ nulle part (`KeywordAbilityNode.reminderText` ne couvre que les segments mot-cl�
 accepté, 20 artefacts étaient dans ce cas avant.
 
 **`DelayedAbilityEffectNode`** (nouveau, dans l'union `EffectNode`) : `AstAssembler`
-construisait déjà un `TriggeredAbilityNode` en position d'`effect` pour la règle 390.2
+construisait déjà un `TriggeredAbilityNode` en position d'`effect` pour la règle 391.2
 (Delayed Trigger — « When I hold, **at the start of your next Main Phase**, you may
 move… », Iascylla `unl-050-219` ; Blue Sentinel `unl-087-219`/`unl-087a-219`), les deux
 sites étant explicitement commentés et rule-cités. Mais `TriggeredAbilityNode` n'est pas
 membre de `EffectNode`, donc les 3 artefacts étaient invalides. Une **enveloppe** à un
 champ plutôt que d'ajouter `TriggeredAbilityNode` dans l'union : l'union reste fermée aux
 habiletés nues (sinon n'importe quel trigger pourrait s'imbriquer n'importe où en silence),
-et le nœud nomme explicitement le concept de la règle 390.2. Distinct de `DelayedEffectNode`,
+et le nœud nomme explicitement le concept de la règle 391.2. Distinct de `DelayedEffectNode`,
 dont la chose surveillée est un OBJET futur (filtre/binding) — ici c'est une PHASE, qui
 n'a aucun objet sur quoi filtrer.
 
@@ -2527,7 +2527,7 @@ vérifié en exécutant le Lexer sur le texte réel, pas supposé.
 d'`unl-020` : les deux diffèrent sur ce qui compte — événements là-bas
 (`EventCountValueNode`), objets ici (`CountValueNode`). Garder la carte qui marche
 intouchée. Nouveau champ `SelectorFilterNode.sharesNameWithSource` (rule 132 Name, rule
-103.2.b « same named card ») ; à noter que « with this name » apparaît aussi sur
+103.3.b « same named card ») ; à noter que « with this name » apparaît aussi sur
 `sfd-190/191/192-221` mais **uniquement dans le reminder text** du mot-clé Unique, jamais
 parsé — `ven-010` est donc son premier usage contraignant.
 
@@ -2658,20 +2658,20 @@ schéma (`python3` + `jsonschema`), `php bin/phpunit` 68/69 (échec
   projet**, et le seul réellement consommé (11 fichiers).
 
 - **Deux `effectId` sans ancrage dans une action nommée (constaté 2026-08-02).** Le contrôle
-  croisé `EffectDictionary` ↔ actions 408-444 est propre à deux exceptions près, dans les
+  croisé `EffectDictionary` ↔ actions 409-445 est propre à deux exceptions près, dans les
   deux sens :
-  - `444. **Pay**` est une action des règles **sans `effectId`**. Probablement volontaire —
+  - `445. **Pay**` est une action des règles **sans `effectId`**. Probablement volontaire —
     payer est une mécanique de coût, modélisée par `CostNode` plutôt que par un effet — mais
     ce n'est écrit nulle part.
   - `return` et `place_in_zone` sont des `effectId` **qui ne correspondent à aucune action
     nommée**. `return` n'apparaît jamais sous la forme `NNN. **Return**` ; il n'existe qu'en
     prose (« return it to your hand »). C'est gênant parce que `return` est l'`effectId`
     central de la borne d'usage (`usage-bound.md`) : toute la récursion trash → main repose
-    dessus. Les 7 autres `effectId` hors 408-444 sont bien ancrés ailleurs (`recall` → 454,
+    dessus. Les 7 autres `effectId` hors 409-445 sont bien ancrés ailleurs (`recall` → 456,
     `gain_xp` → 728, `take_additional_turn` → 734, `gain_control` → 188, `win_game` → 194,
-    `gain_point` → 471, `spend_buff` → 745).
+    `gain_point` → 473, `spend_buff` → 745).
   À trancher : soit documenter que `return`/`place_in_zone` sont des primitives de zone
-  dérivées de la 108 (mouvements entre zones) plutôt que des actions de la 407, soit les
+  dérivées de la 108 (mouvements entre zones) plutôt que des actions de la 408, soit les
   renommer. Ne rien changer avant d'avoir tranché — `return` est utilisé par tout le corpus.
 
 - **`OpenAiSchemaCompatibilityTest` a été SUPPRIMÉ (2026-08-02).** Les entrées de journal
@@ -2828,8 +2828,8 @@ schéma (`python3` + `jsonschema`), `php bin/phpunit` 68/69 (échec
 - **`unl-181-219`/`unl-226-219`/`unl-226-star-219` (Virtuoso)** — après le fix
   `triggering_play` de cette session, il ne reste qu'UN second diagnostic sur ces 3
   cartes : "Then, if there are FOUR SPELLS BANISHED WITH ME, put each in its trash,
-  channel 4 runes, and draw 1." "Banished WITH ME" fait référence à la règle 393
-  (Linked Abilities)/427.3.a : les cartes bannies PAR l'effet banish de CETTE carte
+  channel 4 runes, and draw 1." "Banished WITH ME" fait référence à la règle 394
+  (Linked Abilities)/428.3.a : les cartes bannies PAR l'effet banish de CETTE carte
   spécifique restent LIÉES à elle, distinctes d'objets bannis par un autre effet du
   même nom. Aucun champ existant ne représente "objets dans une zone, liés à une
   source spécifique" (`ZoneRefNode` n'a que `owner`/`location`, pas de concept de

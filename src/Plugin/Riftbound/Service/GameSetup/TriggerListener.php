@@ -48,7 +48,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * <a id="source-ou-participant"></a>
  * **⚠️ Et ce jour-là est ARRIVÉ à moitié, le 2026-08-26 (task-40, tranche 2).** Un fait de joueur —
- * un Conquer (469.1), un Combat gagné (466.3), une désignation posée (464.2.c.3) — porte sa
+ * un Conquer (471.1), un Combat gagné (468.3), une désignation posée (466.2.c.3) — porte sa
  * **localité** en source et les objets qui en **héritent** à côté (`EmittedEvent`
  * `#participants`) : sur le même événement, une unité répond `self` par la liste des participants
  * et un Battlefield répond `here` par la source. Ce que ce docblock annonçait s'est donc produit
@@ -78,7 +78,7 @@ final readonly class TriggerListener
      * @param bool $requiresEmpowered 828.1.c — cette capacité n'est ACTIVE que tant que sa source porte le statut Empowered (`#dependante`)
      * @param bool $requiresLegion 812.1.c — cette capacité n'est ACTIVE que si son contrôleur a Finalized une AUTRE carte ce tour (`#dependante`)
      * @param string|null $turnOwner `self`/`opponent` — la 304 lue relativement au contrôleur, ou `null` quand la clause n'en dit rien (`#circonstances`)
-     * @param string|null $window `showdown` (308.1) / `combat` (464), ou `null`
+     * @param string|null $window `showdown` (308.1) / `combat` (466), ou `null`
      * @param int|null $ordinal 383.1 — « *the [Nth] time … each turn* », le rang que le registre du tour départage (`#ordinal`), ou `null` quand la capacité part à chaque fois
      * @param TargetController|null $controller 740.1.a — le contrôleur que l'OBJET du fait doit avoir, lu relativement à la source (`#le-controleur-de-lobjet`), ou `null` quand le sujet n'en dit rien
      * @param list<SubjectCondition> $conditions les prédicats nommés que l'objet doit satisfaire (`#les-predicats-nommes`), `[]` quand le sujet n'en pose aucun
@@ -129,7 +129,7 @@ final readonly class TriggerListener
         public ?BoardPredicate $condition = null,
         /**
          * <a id="lorigine"></a>
-         * **419.1.a / 811 — D'OÙ la carte jouée devait partir**, ou `null` quand la clause n'en dit
+         * **420.1.a / 811 — D'OÙ la carte jouée devait partir**, ou `null` quand la clause n'en dit
          * rien.
          *
          * La QUATRIÈME circonstance lue ({@see TriggerOrigin}), et la seule qui n'interroge ni le
@@ -150,22 +150,22 @@ final readonly class TriggerListener
         public ?TriggerDesignation $designation = null,
         /**
          * <a id="depuis-ici"></a>
-         * **420.1 — « *When a unit moves FROM here* »** (task-154) : le fait n'est pas arrivé LÀ
+         * **421.1 — « *When a unit moves FROM here* »** (task-154) : le fait n'est pas arrivé LÀ
          * où est la source mais en est PARTI. Il ne se compare donc pas à l'objet du fait
          * (`requiresTheSource()` ne le demande plus) mais à la Location qu'il a quittée, que le
          * cri porte (`EventFact` `#dou-part-le-move`). Deux occupants au corpus : `Back-Alley Bar`
          * (un Battlefield, « *here* ») et `Stealthy Pursuer` (une unité, « *my location* »).
          *
-         * **Le lieu dit QUELLE Origine** (447.1, task-168) : « *here* » compare la Location quittée à
+         * **Le lieu dit QUELLE Origine** (449.1, task-168) : « *here* » compare la Location quittée à
          * celle de la source, « *a battlefield* » (`Harpoon Squad`, « *When I move from a
          * battlefield* ») demande seulement qu'elle soit un Battlefield (`requiresABattlefield()`,
-         * lu sur l'Origine et non sur la Destination). Un Recall n'est pas un Move (456.1) et ne
+         * lu sur l'Origine et non sur la Destination). Un Recall n'est pas un Move (458.1) et ne
          * crie rien ici.
          */
         public bool $departsFromHere = false,
         /**
          * <a id="la-premiere-de-la-partie"></a>
-         * **115.2 / 483.7 — « *each player's FIRST Beginning Phase* »** (task-155) : le fait ne
+         * **115.2 / 485.7 — « *each player's FIRST Beginning Phase* »** (task-155) : le fait ne
          * part que si le siège dont la phase commence n'a encore jamais channelé
          * (`RiftboundEffectCompiler` `#la-premiere-de-la-partie`). Deux occupants au corpus :
          * `Obelisk of Power` et `The Arena's Greatest`.
@@ -210,7 +210,7 @@ final readonly class TriggerListener
         public bool $listensFromTrash = false,
         /**
          * <a id="lattache-a-moi"></a>
-         * **434 / 818.2.a — les TAGS que la carte ATTACHÉE doit porter** (task-165, « *When you
+         * **435 / 818.2.a — les TAGS que la carte ATTACHÉE doit porter** (task-165, « *When you
          * attach an Equipment to me* »), `[]` partout ailleurs : le fait `attach` porte l'attaché en
          * source et le Top-Most en participant, donc « *me* » se reconnaît par le participant et
          * « *an Equipment* » se lit sur la source (`RiftboundEffectCompiler` `#lattache-a-moi`).
@@ -328,7 +328,7 @@ final readonly class TriggerListener
     }
 
     /**
-     * **419.1.a / 811 — ce fait vient-il de la zone que la clause nomme ?**
+     * **420.1.a / 811 — ce fait vient-il de la zone que la clause nomme ?**
      *
      * `true` quand la clause n'en nomme aucune, la stance d'`admitsTheFacts()` : une circonstance
      * absente n'exclut rien. La comparaison vit sur {@see TriggerOrigin} plutôt qu'ici, parce que
@@ -515,7 +515,7 @@ final readonly class TriggerListener
     public function admitsConditions(CardInstance $instance, ?EventFacts $facts = null, ?int $might = null): bool
     {
         foreach ($this->conditions as $condition) {
-            // 124.1 / 423.1.a — un état que le fait a NOTÉ se relit dans sa charge utile
+            // 124.1 / 424.1.a — un état que le fait a NOTÉ se relit dans sa charge utile
             // (`SubjectCondition` `#note-par-le-fait`, schéma 1.57). 710 / 711 — « *Mighty* » lit la
             // Might que le détecteur a résolue (`SubjectCondition` `#mighty`).
             if (!$condition->admits($instance, $facts, $might)) {
@@ -927,7 +927,7 @@ final readonly class TriggerListener
      * <a id="un-battlefield-que-tu-controles"></a>
      * Et ce Battlefield doit-il être CONTRÔLÉ par le contrôleur de la source (190.2.b, 740.1.a) ?
      * « *When an enemy unit attacks a battlefield you control* » (`Nine-Tailed Fox`, task-160) : le
-     * contrôle se lit au moment où l'unité gagne la désignation Attacker (464.2.c.3) — la 190.4.b
+     * contrôle se lit au moment où l'unité gagne la désignation Attacker (466.2.c.3) — la 190.4.b
      * le gèle pendant le Combat, donc c'est encore celui du Defender.
      */
     public function requiresAControlledBattlefield(): bool

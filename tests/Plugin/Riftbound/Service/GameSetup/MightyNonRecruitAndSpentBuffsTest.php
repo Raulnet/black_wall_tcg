@@ -27,7 +27,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 /**
  * **Task-158, T1** — « *another non-Recruit unit* » (`Viktor, Leader`, 133.8.a / 187.1), « *[Mighty]* »
  * lu sur la Might courante ou imprimée (`Relentless Storm`, 708 / 710 / 711), une passive à soi sous
- * « *While I'm [Mighty]* » (`Fiora, Victorious`, l'exemple de la 476.3) et « *spend any number of
+ * « *While I'm [Mighty]* » (`Fiora, Victorious`, l'exemple de la 478.4) et « *spend any number of
  * buffs. For each buff spent, …* » (`Albus Ferros`, 702.2.b / 702.3 / 355.13).
  */
 final class MightyNonRecruitAndSpentBuffsTest extends KernelTestCase
@@ -97,7 +97,7 @@ final class MightyNonRecruitAndSpentBuffsTest extends KernelTestCase
         self::assertFalse(SubjectCondition::Mighty->admits(new CardInstance('x', self::VANILLA, 0, 0, ZoneId::Base)), 'null : pas une Unit');
     }
 
-    /** 476.3 — l'exemple de la règle : 4 [M] sans mot-clef, buffée 5 [M] et les trois mots-clefs. */
+    /** 478.4 — l'exemple de la règle : 4 [M] sans mot-clef, buffée 5 [M] et les trois mots-clefs. */
     public function test_fiora_gains_her_keywords_exactly_while_she_is_mighty(): void
     {
         $this->skipWithoutArtifacts();

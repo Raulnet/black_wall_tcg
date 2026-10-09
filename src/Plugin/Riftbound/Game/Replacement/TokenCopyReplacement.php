@@ -18,7 +18,7 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  * 374.     A Replacement Effect's controller is the player that controls the source …
  * ```
  *
- * Un Replacement d'ÉVÉNEMENT au site de création d'un jeton (439, `CreateToken` `#le-site-de-creation`) : la
+ * Un Replacement d'ÉVÉNEMENT au site de création d'un jeton (440, `CreateToken` `#le-site-de-creation`) : la
  * création qualifiante — un jeton UNIT du contrôleur de la source — est remplacée par elle-même plus
  * `$additionalCopies` jetons identiques, à la même case (355.2.b ne s'y applique pas : la case est celle de
  * l'événement remplacé). Rien n'est stocké de la capacité : la carte est relue à chaque création (363) ; ce qui

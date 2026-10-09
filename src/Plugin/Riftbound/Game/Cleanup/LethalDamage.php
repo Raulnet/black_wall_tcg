@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * ```
  * 142.4.a. Lethal Damage is the amount of marked Damage that will cause a unit to die in a cleanup.
  * 142.4.b. Lethal Damage for a Unit is a non-zero amount greater than or equal to that Unit's Might.
- * 323.5.   3b. All Units that have Lethal Damage marked on them are killed …
+ * 323.4.   3a. All Units that have Lethal Damage marked on them are killed …
  * ```
  *
  * <a id="un-seul-lecteur"></a>

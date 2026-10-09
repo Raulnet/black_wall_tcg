@@ -122,7 +122,7 @@ final readonly class RiftboundEffectsCoverageMeasure
                 }
             }
 
-            // 419.3.c (task-203) — la sœur du déclencheur inerte, à l'échelle d'une INSTRUCTION
+            // 420.3.c (task-203) — la sœur du déclencheur inerte, à l'échelle d'une INSTRUCTION
             // (`CompiledEffect` `#les-instructions-inertes`) : la carte s'exécute, une de ses phrases ne fait rien.
             $instructions = $compilation->effect?->inertInstructions() ?? [];
 
@@ -289,7 +289,7 @@ final readonly class RiftboundEffectsCoverageMeasure
      */
     private function abilitiesIn(string $cardId, AbilitySection $section): array
     {
-        // 477.2.a (task-169) — une capacité ACCORDÉE n'est pas une section imprimée : elle est
+        // 479.3.a (task-169) — une capacité ACCORDÉE n'est pas une section imprimée : elle est
         // écrite dans le pas qui l'accorde, et son verdict est celui de la capacité qui le porte.
         if ($section === AbilitySection::Granted) {
             return [];

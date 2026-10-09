@@ -18,7 +18,7 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
  * Sits in the plugin rather than in `CardRepository` because everything it adds over the
  * Core search is Riftbound: the cost axis is `max(energy, power)` on `CardRiftbound`
  * (see that entity's `getConvertedCost()` for why it is a max and not a sum), and the
- * Domain Identity filter is rule `103.1.b`. `.agent/architecture.md` keeps both out of
+ * Domain Identity filter is rule `103.2.b`. `.agent/architecture.md` keeps both out of
  * `src/Core`.
  *
  * It reuses `CardPage` untouched: paging a list is not a game concept.
@@ -169,12 +169,12 @@ final readonly class RiftboundCardCatalog
     }
 
     /**
-     * Domain Identity (`103.1.b`): a card is playable only if the identity contains **all**
+     * Domain Identity (`103.2.b`): a card is playable only if the identity contains **all**
      * of its domains — so the test is on the domains the card has that the identity does
      * **not**, which is a `NOT EXISTS`, not an `IN`.
      *
      * An `IN` would let a Fury/Chaos card into a Fury/Order deck because one of its two
-     * domains matches, which is precisely what `103.1.b.4` forbids.
+     * domains matches, which is precisely what `103.2.b.4` forbids.
      *
      * @param int[] $identityDomainIds
      */

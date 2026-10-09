@@ -38,7 +38,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * **Il lit le mapping, pas une partie.** Monter les cinq situations demanderait cinq parties
  * complètes, et elles existent déjà, chacune dans son propre test
  * (`GameSessionAdvanceControllerTest` pour la 117 et la Main Phase, `GameSessionPlayCardTest` pour
- * la 444, `GameSessionPlaySpellTest` pour la fenêtre de Reactions, `GameSessionShowdownTest` pour le
+ * la 445, `GameSessionPlaySpellTest` pour la fenêtre de Reactions, `GameSessionShowdownTest` pour le
  * Showdown). Celui-ci répond à l'autre question — *reste-t-il un genre que personne ne sert ?* — et
  * c'est une question sur la table de correspondance.
  *
@@ -187,7 +187,7 @@ final class SeatDecisionContractTest extends KernelTestCase
      *   l'attente `pay` — donc `test_every_produced_awaiting_has_a_human_path()` la couvre déjà par
      *   `AwaitingKind::Pay`, sans qu'un dixième `kind` ait été inventé (⚖️ n°1) ;
      * - la moitié **CPU** est ce champ, et il est hors de `policyFor()` parce que cette fonction
-     *   associe **une** politique à un genre et que `Pay` en a déjà une (444, `most_runes_ready`).
+     *   associe **une** politique à un genre et que `Pay` en a déjà une (445, `most_runes_ready`).
      *   Les deux répondent sous ce genre-là sans répondre à la même question
      *   ({@see \App\Plugin\Riftbound\Game\Decision\OptionalCost\OptionalCostPolicy}
      *   `#une-seconde-question-sous-pay`).

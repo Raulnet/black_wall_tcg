@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
  * Alternative arts and reprints across sets carry the same name and the same rules with
  * different ids — `Kai'Sa, Survivor` is `ogn-039-298`, `ogn-039a-298` and `ven-sp1-006`. The
  * corpus is full of them: **179 names borne by more than one id, 424 cards**, better than a
- * third of it. Rule 103.2.b counts them together ("up to 3 copies of the same **named** card"),
+ * third of it. Rule 103.3.b counts them together ("up to 3 copies of the same **named** card"),
  * and `RiftboundDeckLegality::copyLimit` has always done so.
  *
  * The composition that feeds the hypergeometric KPI keyed by id instead, so a deck holding two

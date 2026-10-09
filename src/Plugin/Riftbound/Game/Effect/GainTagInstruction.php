@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect;
 
 /**
- * **477.1.a — « *I gain that tag* »** (task-185, `Ivern, Friend to All` : « *As you play me, choose
+ * **479.2.a — « *I gain that tag* »** (task-185, `Ivern, Friend to All` : « *As you play me, choose
  * Bird, Cat, Dog, or Poro. I gain that tag.* »).
  *
  * ```
- * 477.1.a. This layer deals with effects that grant, remove, or replace inherent traits of Game
+ * 479.2.a. This layer deals with effects that grant, remove, or replace inherent traits of Game
  *          Objects. Name Super Type Type Tags Controller Cost Domain
  * ```
  *

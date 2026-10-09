@@ -14,7 +14,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * <a id="pas-un-grantable"></a>
  * ## Pourquoi ce n'est pas une famille de {@see GrantableKeywords}
  *
- * Un mot-clef du registre peut être **accordé** (477.2), donc il a un lecteur continu — c'est ce
+ * Un mot-clef du registre peut être **accordé** (479.3), donc il a un lecteur continu — c'est ce
  * que `PassiveAbility` `#un-accord-sans-lecteur` vérifie. `[Hidden]` n'en a aucun : le compilateur
  * l'ignore (811.3, ADR 0006) et ce qu'il autorise est lu sur l'**état** d'une carte (la Facedown
  * Zone, 811.1.b). L'ajouter au registre rendrait accordable un mot que rien n'applique.

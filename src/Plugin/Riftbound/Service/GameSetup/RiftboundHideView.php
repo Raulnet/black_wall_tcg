@@ -11,12 +11,12 @@ use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\Payable;
 
 /**
- * Les **Hide** qu'un siège a sous la main (421, 811.1.b) — quelles cartes peuvent être cachées, et
+ * Les **Hide** qu'un siège a sous la main (422, 811.1.b) — quelles cartes peuvent être cachées, et
  * à quel Battlefield.
  *
  * ```
- * 421.2.     Hiding is a Discretionary Action.
- * 421.2.a.   The Hidden keyword allows a player to pay a cost to Hide a card any time they have a
+ * 422.2.     Hiding is a Discretionary Action.
+ * 422.2.a.   The Hidden keyword allows a player to pay a cost to Hide a card any time they have a
  *            Hidden card in their hand or Champion Zone and meet the prerequisites.
  * 811.1.b.   … While this card is in your hand or in your Champion Zone on your turn during an Open
  *            State, you may pay [A] to hide this facedown at a battlefield you control that doesn't
@@ -26,7 +26,7 @@ use App\Plugin\Riftbound\Game\Play\Payable;
  *            also controls the associated Battlefield.
  * ```
  *
- * Le pendant de {@see RiftboundMoveView} pour la 421 : deux chemins posent la même question — la
+ * Le pendant de {@see RiftboundMoveView} pour la 422 : deux chemins posent la même question — la
  * projection, pour poser le geste sur une carte de main, et `RiftboundApplySessionAction`, pour
  * savoir ce que la Main Phase ouvre — et la réponse demande de lire le corpus (savoir qu'une carte
  * imprime `[Hidden]`, 811.5), ce qu'un navigateur ne peut pas faire.
@@ -166,7 +166,7 @@ final readonly class RiftboundHideView
     }
 
     /**
-     * **444.1 — le pool couvre-t-il le coût ?** (`#une-offre-doit-etre-vraie`)
+     * **445.1 — le pool couvre-t-il le coût ?** (`#une-offre-doit-etre-vraie`)
      *
      * `Payable::other()` parce que la 811.1.c.1 dit « *Hide is not a subset of Play* » : aucune
      * poche bornée par une ACTION ne paie ceci ({@see Payable} `#trois-formes`). La même

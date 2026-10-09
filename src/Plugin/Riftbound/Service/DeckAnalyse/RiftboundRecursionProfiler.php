@@ -32,7 +32,7 @@ final class RiftboundRecursionProfiler
      * The events that only happen **at a Battlefield**, and therefore make a point scored
      * behind them a bonus on the normal route rather than an alternative to it.
      *
-     * `conquered` and `held` are the two the rules call Scoring events (469.2, and the
+     * `conquered` and `held` are the two the rules call Scoring events (471.2, and the
      * `SCORING` type of `Resources/Knowledge/EventDictionary.json`); the two combat outcomes
      * are here because a combat only ever takes place at a Battlefield, so a point behind one
      * still requires committing a board there. Everything else — a Phase starting, a unit
@@ -41,14 +41,14 @@ final class RiftboundRecursionProfiler
      */
     private const BATTLEFIELD_BOUND_EVENTS = ['conquered', 'held', 'combat_won', 'combat_lost'];
 
-    /** Scoring effects: a point (194.3, 469.2) and an outright win, never summed together. */
+    /** Scoring effects: a point (194.3, 471.2) and an outright win, never summed together. */
     private const POINT_EFFECT = 'gain_point';
     private const WIN_EFFECT = 'win_game';
 
     /**
      * Effects that put Energy or Power in the controller's **Rune Pool** (rules 166.1, 168).
      *
-     * `channel` is deliberately out. It takes a rune **from the Rune Deck** (315.3.b, 430) and
+     * `channel` is deliberately out. It takes a rune **from the Rune Deck** (315.3.b, 431) and
      * therefore spends the same 12-card pile the analysis already models, where `add_resource`
      * creates a resource on top of it. Counting both as "extra runes" would double-count a
      * channel that merely happens earlier, which is a tempo effect this static layer does not
@@ -652,8 +652,8 @@ final class RiftboundRecursionProfiler
      * Six corpus cards do it, and no KPI saw either of them: three printings of `Baron Nashor`
      * **add** the Baron Pit if it is not already there, three of `Green Father` **replace** the
      * Battlefield just scored with a Brush token. Both matter to `battlefieldSelection()` and
-     * for different reasons — a Duel puts two Battlefields in play (485.4) and points are
-     * scored one per Battlefield held per turn (469.2), so an added one is an extra point every
+     * for different reasons — a Duel puts two Battlefields in play (487.4) and points are
+     * scored one per Battlefield held per turn (471.2), so an added one is an extra point every
      * turn it is kept, while a replaced one changes which ability is on the table without
      * changing the count.
      *

@@ -7,7 +7,7 @@ namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
 
 /**
- * Ce qu'un siège peut consulter pour décider de sa Main Phase (410.1) — **et rien d'autre**.
+ * Ce qu'un siège peut consulter pour décider de sa Main Phase (411.1) — **et rien d'autre**.
  *
  * <a id="masquage"></a>
  * ## Le masquage est structurel, comme pour `MulliganView`, et il est ici plus fort
@@ -86,9 +86,9 @@ final readonly class MainPhaseView
      * <a id="pas-une-annulation"></a>
      * **Une ANNULATION n'est pas une option à noter**, et c'est la PREMIÈRE des deux choses que
      * cette méthode retire ({@see MainPhaseActionKind::Undo} `#pourquoi-pas-add`) — la seconde est
-     * le **Hide** (421), pour une raison différente et écrite en ligne. Reprendre une rune qu'on vient
+     * le **Hide** (422), pour une raison différente et écrite en ligne. Reprendre une rune qu'on vient
      * de taper n'est un coup dans aucune partie, et le moteur le refuse dès que la ressource a
-     * servi (429.1) — un score qui la classerait ferait rejouer indéfiniment un geste refusé, ce
+     * servi (430.1) — un score qui la classerait ferait rejouer indéfiniment un geste refusé, ce
      * que la task-31 a mesuré sur une partie réelle avant de l'écrire.
      *
      * **Le retrait est ici et pas dans les politiques**, pour que `choose()` et `explain()` voient
@@ -118,7 +118,7 @@ final readonly class MainPhaseView
                 continue;
             }
 
-            // 421 — **un HIDE n'est pas une option à noter** ({@see MainPhaseActionKind::Hide}
+            // 422 — **un HIDE n'est pas une option à noter** ({@see MainPhaseActionKind::Hide}
             // `#aucune-politique-ne-la-nomme`) : aucune `ActionFeature` n'en lit quoi que ce soit,
             // donc son vecteur serait nul et son rang viendrait de l'ordre de l'offre — `first_*`
             // déguisé sur un geste qu'aucune mesure ne justifie. Le retrait est ici, et non dans les

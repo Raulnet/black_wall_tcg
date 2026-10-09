@@ -232,7 +232,7 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
     }
 
     /**
-     * **`deck_plan:{politique}` change UNE chose et une seule** — la 410.1 (task-69, ⚖️ n°2).
+     * **`deck_plan:{politique}` change UNE chose et une seule** — la 411.1 (task-69, ⚖️ n°2).
      *
      * C'est ce qui rend l'écart mesuré imputable à l'ordre : le mulligan, le repli et les neuf
      * autres genres sont ceux de `deck_plan` nu ({@see RiftboundSeatPolicyResolver}

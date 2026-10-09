@@ -66,7 +66,7 @@ final class ExecutableEffectTest extends TestCase
      *
      * Les deux ensemble, parce qu'ils décrivent les deux moitiés d'une même ligne du dictionnaire :
      * le paramètre existe-t-il, et est-il `required`. `Heal` est le seul à les séparer, et
-     * c'est le cas qui compte (418.1 : sans quantité, tous les dégâts partent).
+     * c'est le cas qui compte (419.1 : sans quantité, tous les dégâts partent).
      */
     public function test_the_amount_parameter_matches_the_dictionary(): void
     {
@@ -106,12 +106,12 @@ final class ExecutableEffectTest extends TestCase
     }
 
     /**
-     * Chaque handler cite la Game Action (408-444) qu'il effectue — jamais une chaîne vide.
+     * Chaque handler cite la Game Action (409-445) qu'il effectue — jamais une chaîne vide.
      *
      * **UNE exception, NOMMÉE plutôt que tolérée par un motif relâché** (task-53) : `return` n'a
      * aucune Game Action au règlement — le corpus imprime « *return it to its owner's hand* », le
      * dictionnaire le nomme et écrit lui-même « *no dedicated rule section of its own* », et la
-     * 454-458 ne couvre que le **Recall** (toujours à la Base, et la 456 dit qu'un Recall n'est pas
+     * 456-460 ne couvre que le **Recall** (toujours à la Base, et la 458 dit qu'un Recall n'est pas
      * un Move). Il cite donc la règle du **FAIT**, la 124.1.
      *
      * L'écrire en exception plutôt qu'en `/^\d/` est le point : un quatorzième handler sans Game
@@ -129,15 +129,15 @@ final class ExecutableEffectTest extends TestCase
             // 730.1 — SECONDE exception nommée (task-61) : gagner de l'XP n'est pas une Game
             // Action. Le règlement range l'XP dans les **ressources** (729-733) et lui donne un
             // verbe (730.1, « *To Gain XP, increase the value of XP marked on the Player* ») sans
-            // lui donner de section 4xx — la 429 ne couvre que l'Energy et le Power.
+            // lui donner de section 4xx — la 430 ne couvre que l'Energy et le Power.
             if ($case === ExecutableEffect::GainXp) {
                 self::assertSame('730.1', $case->rule(), 'gain_xp cite la règle de la ressource');
 
                 continue;
             }
 
-            // 436.2 — TROISIÈME exception nommée (task-61) : Predict est une **Limited Action**
-            // (436.2), pas une Game Action. Le règlement lui donne son verbe en 436.1 et la range
+            // 437.2 — TROISIÈME exception nommée (task-61) : Predict est une **Limited Action**
+            // (437.2), pas une Game Action. Le règlement lui donne son verbe en 437.1 et la range
             // hors du bloc 4xx des Game Actions — la stance de `return` et de `gain_xp`.
             if ($case === ExecutableEffect::Predict) {
                 self::assertSame('436.1', $case->rule(), 'predict cite la règle de la Limited Action');
@@ -147,7 +147,7 @@ final class ExecutableEffectTest extends TestCase
 
             // 194.1.c — QUATRIÈME exception nommée (task-72) : gagner un point n'est pas une Game
             // Action. Le règlement le range dans les **Game Concepts** (194, « *Players can gain
-            // points a number of ways* ») et ne lui donne aucune section 4xx — la 468 nomme le
+            // points a number of ways* ») et ne lui donne aucune section 4xx — la 470 nomme le
             // *Score*, c'est-à-dire l'autre porte (conquérir ou tenir), pas l'instruction d'une
             // carte.
             if ($case === ExecutableEffect::GainPoint) {
@@ -156,9 +156,9 @@ final class ExecutableEffectTest extends TestCase
                 continue;
             }
 
-            // 419.3 — CINQUIÈME exception nommée (task-88) : jouer une carte est une
-            // **Discretionary Action** (353) que la 419.3 emprunte pendant une résolution, en
-            // Limited Action (419.3.a). Le règlement ne lui donne aucune section du bloc 4xx des
+            // 420.3 — CINQUIÈME exception nommée (task-88) : jouer une carte est une
+            // **Discretionary Action** (353) que la 420.3 emprunte pendant une résolution, en
+            // Limited Action (420.3.a). Le règlement ne lui donne aucune section du bloc 4xx des
             // Game Actions — la stance de `predict` juste au-dessus.
             if ($case === ExecutableEffect::Play) {
                 self::assertSame('419.3', $case->rule(), 'play cite la règle de la Limited Action');
@@ -167,9 +167,9 @@ final class ExecutableEffectTest extends TestCase
             }
 
             // 124 — SIXIÈME exception nommée (task-129) : changer une carte de zone par
-            // instruction n'a aucune Game Action. Ce n'est ni un Recycle (416, qui va toujours au
-            // FOND du Main Deck), ni une défausse (422.1, « *from their hand* »), ni un Recall
-            // (455, qui va à la Base), ni un Banish (427) — douze textes du corpus le demandent et
+            // instruction n'a aucune Game Action. Ce n'est ni un Recycle (417, qui va toujours au
+            // FOND du Main Deck), ni une défausse (423.1, « *from their hand* »), ni un Recall
+            // (457, qui va à la Base), ni un Banish (428) — douze textes du corpus le demandent et
             // le règlement ne nomme que le FAIT, la stance de `return` ci-dessus.
             if ($case === ExecutableEffect::PlaceInZone) {
                 self::assertSame('124', $case->rule(), 'place_in_zone cite le fait, faute de Game Action');

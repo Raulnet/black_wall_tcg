@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 /**
- * **137.1 / 137.3 / 477.3.d — « *Each Equipment attached to me gives double its base Might bonus* »**
+ * **137.1 / 137.3 / 479.4.d — « *Each Equipment attached to me gives double its base Might bonus* »**
  * (`Gearhead`, sfd-068-221, task-166).
  *
  * ```
@@ -13,7 +13,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  *          an integer.
  * 137.3.   A card's Might Bonus modulates the Might of the card to which the card that has the
  *          Might Bonus is Attached.
- * 477.3.d. Might Bonuses of Attached cards are applied in this layer.
+ * 479.4.d. Might Bonuses of Attached cards are applied in this layer.
  * 718.4.   While in this state, the card's Might Bonus modulates the Top-Most Card's Might by the
  *          value listed.
  * ```
@@ -22,9 +22,9 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * ## Un FACTEUR posé sur un seul terme de la couche arithmétique, jamais un doublement de la Might
  *
  * « *base Might bonus* » est la valeur IMPRIMÉE (137.1), et c'est la contribution de chaque attaché
- * que la passive double : `LayersResolver` somme les Might Bonus de la 477.3.d, et la passive
+ * que la passive double : `LayersResolver` somme les Might Bonus de la 479.4.d, et la passive
  * multiplie ce terme-là par deux — les autres termes de la couche ne bougent pas. Ce n'est pas
- * l'action Double de la 432 (qui augmente un attribut de sa valeur COURANTE, pour une durée) : rien
+ * l'action Double de la 433 (qui augmente un attribut de sa valeur COURANTE, pour une durée) : rien
  * n'est posé, la passive se relit à chaque calcul (363), et une Gearhead qui quitte le Board cesse de
  * doubler sans qu'aucun chemin ait à défaire quoi que ce soit.
  *
@@ -80,7 +80,7 @@ final class AttachedMightBonusShape
 
         // 718.4 / 133.8.a — « *Each Equipment attached to me* » : les cartes attachées à la source.
         // Un Might Bonus ne se lit que sur une carte ATTACHÉE (137.3), donc le tag ne restreint rien
-        // de plus que ce que la 477.3.d somme déjà ; il est exigé pour que la forme lue soit exacte.
+        // de plus que ce que la 479.4.d somme déjà ; il est exigé pour que la forme lue soit exacte.
         foreach ($filter as $field => $value) {
             $expected = match ($field) {
                 'tags' => ['Equipment'],

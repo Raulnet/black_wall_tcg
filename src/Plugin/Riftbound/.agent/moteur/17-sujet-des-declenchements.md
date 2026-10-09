@@ -36,10 +36,10 @@ l'est. `is_mighty` (709) et `is_at_my_battlefield` restent nommés non écrits, 
 `location`.
 
 <a id="un-etat-note-par-le-fait"></a>
-**UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT** (423.1.a, 359.3.e.13, schéma 1.57,
+**UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT** (424.1.a, 359.3.e.13, schéma 1.57,
 [ADR 0080](../../../../../docs/adr/0080-schema-1-57-letat-lu-au-moment-du-fait.md)). « *When you kill
 a stunned enemy unit* » (`Solari Shrine`) lit un état que `moveTo()` fait tomber (124.1) : le site
-unique du Kill (`Kill::announce()`, les deux causes de la 428.1.a) pose donc `stunned: true` dans la
+unique du Kill (`Kill::announce()`, les deux causes de la 429.1.a) pose donc `stunned: true` dans la
 charge utile de `permanent_killed` AVANT le déplacement, et `SubjectCondition::admits()` le relit
 quand l'objet a quitté le Board (`#note-par-le-fait`). La charge utile décrit la SOURCE du fait :
 le détecteur ne la passe au prédicat que pour cette instance-là. **`is_buffed` garde son refus**
@@ -49,13 +49,13 @@ mesures : [task-148](../../../../../docs/tasks/task-148-backline-warden-party-fa
 
 <a id="un-fait-de-nimporte-quel-siege"></a>
 **`role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT**
-(383.4, 411.1, task-138 — schéma 1.52,
+(383.4, 412.1, task-138 — schéma 1.52,
 [ADR 0073](../../../../../docs/adr/0073-schema-1-52-lidentite-du-fait.md)). « *When a player plays a spell,
 **they** may …* » part pour un fait de **n'importe quel** siège : c'est `none` sans comparaison pour
 une autre raison — l'un ne nomme aucun joueur, l'autre les nomme tous.
 
 **Ce qui n'était pas gratuit est la SUITE**, et c'est ce que le schéma porte : « *they* » est le
-siège du FAIT (411.1), et ce siège **n'est pas le contrôleur de la capacité** — celui d'un
+siège du FAIT (412.1), et ce siège **n'est pas le contrôleur de la capacité** — celui d'un
 Battlefield est qui le tient (190.2), et le fait vient d'en face une fois sur deux.
 `PendingTrigger::$seatIndex` porte le contrôleur (383.3.d en a besoin pour l'ordre), donc `eventSeat`
 et `eventInstanceId` voyagent **à côté**, sur les deux porteurs sérialisés
@@ -70,7 +70,7 @@ du fait et non des mesures.
 | Drapeau | Ce qu'il lit | Exclusif de |
 |---|---|---|
 | `EffectStep::$onEventObject` | l'OBJET du fait, TROISIÈME antécédent d'un « *it* » (383.4.a) | `boundToStep` — un « *it* » a **un** antécédent |
-| `EffectStep::$byPlayerOfEvent` | le SIÈGE du fait, QUATRIÈME façon de nommer un responsable (411.1) | `actorStep`, `ownerOfStep`, `byEachSeat` — « *up to ONE player* » |
+| `EffectStep::$byPlayerOfEvent` | le SIÈGE du fait, QUATRIÈME façon de nommer un responsable (412.1) | `actorStep`, `ownerOfStep`, `byEachSeat` — « *up to ONE player* » |
 
 **La grammaire écrit l'objet de DEUX façons et les deux disent le même** : `target_binding:
 trigger_subject` (qui redit le sujet du déclencheur, et que `push()` ne retient donc pas) et
@@ -78,7 +78,7 @@ trigger_subject` (qui redit le sujet du déclencheur, et que `push()` ne retient
 l'instruction (359.3.e.6), par le même lecteur qu'une liaison morte.
 
 **LA QUESTION D'UN COÛT DE BASE OPTIONNEL SUIT LE RESPONSABLE DE CE QU'ELLE DÉBLOQUE** (383.3.a +
-411.1) : « *they may pay [1] to [Buff] it* » est posé au siège du fait et payé de **SON** pool
+412.1) : « *they may pay [1] to [Buff] it* » est posé au siège du fait et payé de **SON** pool
 ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundOptionalBaseCost} `#a-qui-la-question`).
 Poser la question au contrôleur du Battlefield aurait fait décider le mauvais joueur, silencieusement.
 
@@ -120,7 +120,7 @@ task-40. Récit, somme close des 49 cartes et remesures CPU :
 **LE REFUS EST NOMMÉ PAR FAMILLE.** `unsupported_trigger_restriction` porte le **genre** en détail,
 donc « N cartes au sujet inconnu » est devenu autant de chantiers cadrables — et chaque genre nomme
 ce qui le fermerait (`EffectCompilationRefusal` `#par-famille`). **Trois des six sont écrits** :
-`turn_owner` lit le Turn Player (304), `window` un Showdown ouvert (308.1) ou un Combat (464), et
+`turn_owner` lit le Turn Player (304), `window` un Showdown ouvert (308.1) ou un Combat (466), et
 `ordinal` le **registre du tour** (383.1, schéma 1.35 — voir `#la-nieme-fois`). Les trois autres
 demandent un état que rien ne stocke — un `[Hidden]` pour `origin` (811, sans producteur), le compte
 des unités d'un camp à l'instant du fait pour `designation`, une charge utile d'événement plus riche
@@ -128,7 +128,7 @@ que le siège, l'objet et les participants d'`EmittedEvent` pour `event_qualifie
 
 **⚠️ QUATRE DES SIX SONT ÉCRITS DEPUIS LA TASK-98** : `event_qualifier` a reçu la charge utile qu'il
 demandait (`#la-charge-utile-dun-fait`), et **quatre de ses cinq valeurs** sont lues — `with_spell`
-(355.9.a.2), `after_attack` (464.2.c), `open_battlefield` (170.11.c), `with_mighty_units` (708). La
+(355.9.a.2), `after_attack` (466.2.c), `open_battlefield` (170.11.c), `with_mighty_units` (708). La
 cinquième, `of_gear`, garde son refus **par son nom** : zéro occupant au corpus. `origin` est lu
 depuis la task-135 et `designation` depuis la task-145 (`#seul-a-la-detection`) : les six genres
 sont écrits.
@@ -150,7 +150,7 @@ ce chantier ne monte pas.
 **« *THE [Nth] TIME … EACH TURN* » (383.1) SE COMPTE AU REGISTRE DU TOUR**, que `Boardgame` porte
 depuis le schéma 1.35 ([ADR 0048](../../../../../docs/adr/0048-schema-1-35-le-registre-du-tour.md)) : la liste
 ordonnée des `EmittedEvent` du tour courant, appendue au seul site d'émission et vidée là où
-`scoredThisTurn` l'est (470). Il se **stocke** parce que rien ne le redérive — un snapshot porte
+`scoredThisTurn` l'est (472). Il se **stocke** parce que rien ne le redérive — un snapshot porte
 l'état d'une partie et jamais ce qui s'y est produit —, et ce n'est **pas** l'`events[]` que §12.12
 interdit : il ne porte qu'un tour, il n'est servi à aucun navigateur, et c'est un compteur de règle.
 
@@ -175,7 +175,7 @@ occupant — il ne refuse plus que ce qui décrit réellement un objet.
 ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} `#le-siege-redit`) :
 l'objet n'est décrit par rien, le contrôleur est `friendly`, le rôle est `controller`, et
 **l'ÉVÉNEMENT rend l'objet au siège du fait**. La dernière est une liste **FERMÉE et mesurée** —
-`card_played` (419.4.a) et `draw` (413.1) : une unité AMIE peut mourir de l'action d'un adversaire
+`card_played` (420.4.a) et `draw` (414.1) : une unité AMIE peut mourir de l'action d'un adversaire
 (`#le-sujet-est-un-objet`), donc `permanent_killed` n'y est pas et n'y sera jamais. Cinq refus
 nommés, **zéro occupant chacun**.
 
@@ -226,11 +226,11 @@ le cadrage n'annonçait pas). `EVENT_OBJECT_PARAMS` la lit avec `card` et `unit`
 les trois produisent le même pas. Somme close : [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).
 
 <a id="la-premiere-de-la-partie"></a>
-**« *EACH PLAYER'S FIRST BEGINNING PHASE* » SE LIT SANS REGISTRE** (115.2, 483.7, task-155). Le seul
+**« *EACH PLAYER'S FIRST BEGINNING PHASE* » SE LIT SANS REGISTRE** (115.2, 485.7, task-155). Le seul
 `scope: this_game` lu : à l'instant où sa Beginning Phase commence, un siège qui n'a jamais channelé
-(`Boardgame::hasChannelled()`, le fait de la 485.7) en est à sa première, tour supplémentaire compris
+(`Boardgame::hasChannelled()`, le fait de la 487.7) en est à sa première, tour supplémentaire compris
 (`RiftboundEffectCompiler` `#la-premiere-de-la-partie`). « *each player's* » d'une phase est `any_player`
-(315.2, `#each-player-dune-phase`) et « *that player* » le siège du fait (411.1).
+(315.2, `#each-player-dune-phase`) et « *that player* » le siège du fait (412.1).
 
 <a id="un-battlefield-sans-controleur"></a>
 **UN BATTLEFIELD SANS CONTRÔLEUR ÉCOUTE, POUR LE TURN PLAYER** (190.6.b, task-155). L'exemple de la
@@ -271,7 +271,7 @@ détecteur balaie les Trashes (zone publique, 108.2.d) pour ces capacités seule
   (`TriggerListener` `#elle-arrive-au-trash`).
 
 « *You may pay [X] to play me* » fait du coût de base (383.3.b) le prix du Limited Play qui suit : le coût
-imprimé de la carte n'est pas payé une seconde fois (419.3.b, `#le-prix-du-jeu`). Mesures :
+imprimé de la carte n'est pas payé une seconde fois (420.3.b, `#le-prix-du-jeu`). Mesures :
 [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures),
 [task-178](../../../../../docs/tasks/task-178-les-retours-du-test-en-live.md#mesures-178-e1).
 
@@ -294,7 +294,7 @@ Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dog
 
 <a id="un-battlefield-que-vous-controlez"></a>
 **« *WHEN AN ENEMY UNIT ATTACKS A BATTLEFIELD YOU CONTROL* » COMPARE LE CONTRÔLE AU MOMENT DE LA DÉSIGNATION**
-(190.2.b, 464.2.c.3, 740.1.a, task-160 — `Nine-Tailed Fox`). Le sujet porte `controlled_battlefield`
+(190.2.b, 466.2.c.3, 740.1.a, task-160 — `Nine-Tailed Fox`). Le sujet porte `controlled_battlefield`
 (CardAst 2.165) ; le contrôle du Battlefield attaqué est comparé au contrôleur de la source quand l'unité
 gagne la désignation Attacker. Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
 
@@ -312,7 +312,7 @@ sur un sujet `any/here` se lit `role: none` — le fait arrive à un lieu, `loca
 (`EmittedEvent::concerns()`), et aucun siège n'est comparé. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
 
 <a id="depuis-une-location"></a>
-**« *WHEN I MOVE FROM A LOCATION* » EST TOUT MOVE** (197, 420.1, task-181 — `Lillia, Fae Fawn`) : une Base et un
+**« *WHEN I MOVE FROM A LOCATION* » EST TOUT MOVE** (197, 421.1, task-181 — `Lillia, Fae Fawn`) : une Base et un
 Battlefield sont deux Locations, donc la grammaire écrit `location: any` avec `direction: from`, et le compilateur
 n'y pose aucune borne d'origine ; le « *there* » de l'effet relit l'origine sur la charge utile du fait
 (`CreatedToken` `#la-ou-le-move-est-parti`). Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).

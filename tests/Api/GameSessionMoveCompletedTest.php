@@ -22,7 +22,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **Le Move ACCOMPLI, dans une vraie partie** (144, 453) — et ce que ce moteur en crie.
+ * **Le Move ACCOMPLI, dans une vraie partie** (144, 455) — et ce que ce moteur en crie.
  *
  * <a id="il-a-change-de-sens"></a>
  * ## Ce fichier s'appelait `GameSessionWithheldMoveTest` jusqu'au 2026-08-25 (task-37)
@@ -35,7 +35,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * > **Le Move retenu, dans une vraie partie** — la contrepartie de la décision du 2026-08-16
  * > (`EventProducer` `#grain`) : un refus se pose sur la plus petite action qui mentirait.
  *
- * `StandardMove` crie l'événement (453, `GameEvent::MoveCompleted` `#le-cas-2`), donc la retenue,
+ * `StandardMove` crie l'événement (455, `GameEvent::MoveCompleted` `#le-cas-2`), donc la retenue,
  * son code de refus (`listener_event_unemitted`) et le verdict qui la portait ont disparu ensemble.
  * **Le montage n'a pas bougé d'une ligne** et les assertions se sont retournées : c'est la seule
  * forme qui distingue « la retenue est levée » de « le Move est cassé pour tout le monde ».
@@ -79,7 +79,7 @@ final class GameSessionMoveCompletedTest extends WebTestCase
      * `Traveling Merchant` — 2 Energy, et la carte qui a fait prendre la décision du 2026-08-16.
      *
      * Elle était jouable **parce que** son Move était refusé : sa capacité écoute `move_completed`
-     * (453), que ce moteur ne criait pas, et son sujet est `self` — donc seul son propre Standard
+     * (455), que ce moteur ne criait pas, et son sujet est `self` — donc seul son propre Standard
      * Move (144) faisait arriver le fait. **Il le crie depuis le 2026-08-25**, donc elle bouge.
      *
      * **Le nom de la constante est GARDÉ**, et ce n'est pas une négligence : c'est la carte dont le
@@ -182,7 +182,7 @@ final class GameSessionMoveCompletedTest extends WebTestCase
     }
 
     /**
-     * **LE CRI RÉVEILLE LE MARCHAND** (453 → 383.3), et cette assertion s'est retournée en un jour.
+     * **LE CRI RÉVEILLE LE MARCHAND** (455 → 383.3), et cette assertion s'est retournée en un jour.
      *
      * Elle affirmait une **vacuité**, et elle annonçait elle-même sa propre péremption :
      *

@@ -26,9 +26,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * - `Warwick, Hunter` (ogn-159-298) — « *kill all DAMAGED enemy units here* » : un état LU (142.2),
  *   jamais l'historique du tour ({@see TargetState} `#blessee-est-un-etat-lu`) ;
  * - `Miss Fortune, Captain` (ogn-162-298) — « *ready SOMETHING ELSE that's exhausted* » : une cible
- *   sans classification, bornée par l'état (415.1, 355.9.a, 355.9.a.4) ;
+ *   sans classification, bornée par l'état (416.1, 355.9.a, 355.9.a.4) ;
  * - `Stealthy Pursuer` (ogn-177-298) et `Back-Alley Bar` (ogn-277-298) — « *moves FROM here* » : la
- *   Location QUITTÉE, portée par le cri (420.1, `EventFact` `#dou-part-le-move`).
+ *   Location QUITTÉE, portée par le cri (421.1, `EventFact` `#dou-part-le-move`).
  */
 final class DamagedSomethingAndDeparturesTest extends KernelTestCase
 {

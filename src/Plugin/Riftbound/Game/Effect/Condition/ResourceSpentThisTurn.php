@@ -14,9 +14,9 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * tour, et aucun compteur de plus (task-131).
  *
  * ```
- * 444.1.   Paying a resource is the act of removing that resource from your Rune Pool.
+ * 445.1.   Paying a resource is the act of removing that resource from your Rune Pool.
  * 356.7.   … the Total Cost of the card.
- * 419.4.a. … the act of playing the card has been completed by the resolution of the card.
+ * 420.4.a. … the act of playing the card has been completed by the resolution of the card.
  * 383.1.b. (le registre du tour, schéma 1.35)
  * ```
  *
@@ -34,18 +34,18 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * **Elle ne lit AUCUNE Might**, et c'est ce qui l'autorise à porter la condition d'une PASSIVE :
  * une condition évaluée *pendant* le calcul d'une Might ne doit pas en redemander une
  * ({@see \App\Plugin\Riftbound\Service\GameSetup\ComparisonConditionShape} `#un-seul-appelant`).
- * Elle ne touche que le registre, qu'aucune couche de la 476 n'écrit.
+ * Elle ne touche que le registre, qu'aucune couche de la 478 n'écrit.
  *
  * <a id="card-played-seul"></a>
  * ## Seuls les faits `card_played` sont sommés, et ce n'est pas une commodité
  *
- * `EventFact::EnergySpent` est posée à **deux** sites : le `card_played` d'un sort (419.4.a) et le
+ * `EventFact::EnergySpent` est posée à **deux** sites : le `card_played` d'un sort (420.4.a) et le
  * `chosen` de chaque cible retenue (355.8, `ChainProcess` `#le-choix-est-un-fait`). Le second redit
  * le **même** nombre une fois par cible : sommer le registre sans filtrer ferait payer trois fois
  * un sort à trois cibles. Le filtre est donc une **règle** et non un raccourci.
  *
  * <a id="un-sort-et-rien-dautre"></a>
- * ## « *to play a SPELL* » est tenu par la 419.4.a, et un test le pin
+ * ## « *to play a SPELL* » est tenu par la 420.4.a, et un test le pin
  *
  * Le cri d'un **permanent** part à la POSE — avant que l'étape 4 n'ait payé quoi que ce soit
  * (`PlayCard` `#419-4-a`) —, donc il ne porte **aucune** charge utile. La somme des

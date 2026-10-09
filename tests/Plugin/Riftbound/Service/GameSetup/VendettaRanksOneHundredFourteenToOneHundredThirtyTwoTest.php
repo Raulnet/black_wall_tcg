@@ -100,7 +100,7 @@ final class VendettaRanksOneHundredFourteenToOneHundredThirtyTwoTest extends Ker
     }
 
     /**
-     * 465.2.a / 423.1.b / 364.3.a — « *I don't deal combat damage unless I'm at a battlefield with exactly one other
+     * 467.2.a / 424.1.b / 364.3.a — « *I don't deal combat damage unless I'm at a battlefield with exactly one other
      * unit you control.* » : « unless X » est « while NOT X », et le droit retiré se relit à chaque question.
      */
     public function test_sacred_protector_deals_combat_damage_only_with_exactly_one_other_friendly_unit(): void
@@ -168,7 +168,7 @@ final class VendettaRanksOneHundredFourteenToOneHundredThirtyTwoTest extends Ker
     }
 
     /**
-     * 828.1.b.1 / 363 / 441.1 — « *[Empowered][>] Your units that are [Empowered] have +2 [M] (including me).* » :
+     * 828.1.b.1 / 363 / 442.1 — « *[Empowered][>] Your units that are [Empowered] have +2 [M] (including me).* » :
      * une passive AMIE sous l'enveloppe, relue à chaque calcul — la source doit être Empowered, et la population
      * aussi.
      */
@@ -240,7 +240,7 @@ final class VendettaRanksOneHundredFourteenToOneHundredThirtyTwoTest extends Ker
     }
 
     /**
-     * 441 / 440 / 411.1 / 387.1 / 387.2 / 388.1 / 419.3 — « *When I become [Empowered], choose an opponent. They
+     * 442 / 441 / 412.1 / 388.1 / 388.2 / 389.1 / 420.3 — « *When I become [Empowered], choose an opponent. They
      * [Burn 3]. Then you may do this: Choose a unit in their trash and play it, ignoring its cost.* » : « do this »
      * est un Reflexive Trigger posé par une DÉCLENCHÉE (une adresse), que le contrôleur peut décliner ; sa
      * branche désigne une unité du Trash d'EN FACE.

@@ -12,7 +12,7 @@ use App\Plugin\Riftbound\Game\RefusalCode;
 
 /**
  * Les actions qu'un choix de cible ouvre (355.8) — la seule Decision Request du Process of Play
- * qui énumère encore, la 444 servant désormais **ce qui reste à payer** plutôt que des façons de le
+ * qui énumère encore, la 445 servant désormais **ce qui reste à payer** plutôt que des façons de le
  * payer (`RiftboundPlayCardAction` `#reste-a-payer`, sous-tranche 5.1.3 de la task-19).
  *
  * L'écart mérite d'être lu, parce qu'il n'est pas un choix de forme : une cible **est** un objet
@@ -59,7 +59,7 @@ final readonly class RiftboundTargetActions
      * 355.13. … they may choose any number of available targets, INCLUDING ZERO.
      * ```
      *
-     * Le précédent exact est `predict:{rang}:keep` (436.1.a,
+     * Le précédent exact est `predict:{rang}:keep` (437.1.a,
      * {@see RiftboundPredictChoice}) : une réponse de plus dans la MÊME offre plutôt qu'un dixième
      * genre d'attente, et posée en **QUEUE** pour qu'une politique qui prend la première ne renonce
      * pas par accident. Elle ne désigne rien, donc son `instanceId` est **vide** — ce qui la tient

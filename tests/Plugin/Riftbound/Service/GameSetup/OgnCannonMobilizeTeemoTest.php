@@ -26,8 +26,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *
  * | Carte | Ce qui l'ouvre |
  * |---|---|
- * | `Cannon Barrage` | `TargetRequirement` `#en-combat` (464.2.c.3) |
- * | `Mobilize`, `Catalyst of Aeons` | `ShortfallInstruction` (430.3, 430.5) |
+ * | `Cannon Barrage` | `TargetRequirement` `#en-combat` (466.2.c.3) |
+ * | `Mobilize`, `Catalyst of Aeons` | `ShortfallInstruction` (431.3, 431.5) |
  * | `Teemo, Strategist` ×4 | un compte sur le LOT révélé (`DerivedAmount` `#le-lot-revele`, 811.5) |
  * | `Riven, Shattered` ×2 | un compte par TAG et par ATTACHE (`TargetRequirement` `#attache-a-la-source`, 718) |
  * | `Wraith of Echoes` | un rang sur un sujet FILTRÉ (`RiftboundTriggerDetector` `#le-nieme-objet-filtre`, 383.1.b) |
@@ -48,7 +48,7 @@ final class OgnCannonMobilizeTeemoTest extends KernelTestCase
             'Teemo, Strategist (SFD star)' => 'sfd-230-star-221',
             'Riven, Shattered' => 'ven-041-166',
             'Riven, Shattered (171)' => 'ven-171-166',
-            // T2 — un rang sur un sujet filtré (383.1.b) et le lot de CHAQUE joueur (436.1, 303.2.a).
+            // T2 — un rang sur un sujet filtré (383.1.b) et le lot de CHAQUE joueur (437.1, 303.2.a).
             'Wraith of Echoes' => 'ogn-118-298',
             'Promising Future' => 'ogn-115-298',
         ] as $name => $cardId) {
@@ -79,7 +79,7 @@ final class OgnCannonMobilizeTeemoTest extends KernelTestCase
     }
 
     /**
-     * **464.2.c.3 — « *in combat* »** : au Battlefield du Combat courant ET désignée Attacker ou
+     * **466.2.c.3 — « *in combat* »** : au Battlefield du Combat courant ET désignée Attacker ou
      * Defender. Hors Combat, ou dans un Non-Combat Showdown, personne ne l'est.
      */
     public function test_in_combat_reads_the_current_combat_and_the_designation(): void
@@ -105,7 +105,7 @@ final class OgnCannonMobilizeTeemoTest extends KernelTestCase
     }
 
     /**
-     * **430.3 / 430.5 — « *Channel 1 rune exhausted. If you can't, draw 1.* »** : un Rune Deck qui
+     * **431.3 / 431.5 — « *Channel 1 rune exhausted. If you can't, draw 1.* »** : un Rune Deck qui
      * porte la rune ne fait pas piocher ; un Rune Deck vide fait piocher.
      */
     public function test_mobilize_draws_only_when_the_rune_deck_falls_short(): void
@@ -130,7 +130,7 @@ final class OgnCannonMobilizeTeemoTest extends KernelTestCase
         self::assertCount(1, $empty->player(0)->hand->cards(), '430.5 — il n’a pas pu, il pioche');
     }
 
-    /** **430.3 — « *as many as possible* »** : une rune pour deux demandées est un manque. */
+    /** **431.3 — « *as many as possible* »** : une rune pour deux demandées est un manque. */
     public function test_catalyst_draws_when_it_channels_fewer_than_asked(): void
     {
         $this->skipWithoutArtifacts();
@@ -146,7 +146,7 @@ final class OgnCannonMobilizeTeemoTest extends KernelTestCase
         self::assertCount(1, $game->player(0)->hand->cards(), '1 < 2 — il pioche');
     }
 
-    /** **811.5 / 424 — le lot révélé se compte par son mot-clef IMPRIMÉ**, dans ses N premières cartes. */
+    /** **811.5 / 425 — le lot révélé se compte par son mot-clef IMPRIMÉ**, dans ses N premières cartes. */
     public function test_a_revealed_lot_counts_its_printed_keyword(): void
     {
         $this->skipWithoutArtifacts();

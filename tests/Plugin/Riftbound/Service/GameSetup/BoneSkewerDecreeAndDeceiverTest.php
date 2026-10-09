@@ -36,7 +36,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **Task-208 — `Bone Skewer`, `Decree of Focus` et `Deceiver`** : le jeu par l'AUTRE siège vers un Battlefield désigné
- * et la déclenchée qu'il engendre (419.3, 411.1, 355.2.b, 390.5), la disjonction de deux relations sur une cible
+ * et la déclenchée qu'il engendre (420.3, 412.1, 355.2.b, 391.5), la disjonction de deux relations sur une cible
  * (355.9.b), le coût optionnel composé en résolution (383.3.a.3) et la source de copie désignée. Ces parties
  * scénarisées tiennent lieu de mesure pour ce qu'aucune liste ne joue (`docs/tasks/task-208-*.md`).
  */
@@ -67,7 +67,7 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
     private const BATTLEFIELD = 'ogn-278-298';
 
     /**
-     * 424.3.a / 411.1 / 485 / 355.12 / 355.2.b / 390.5 — la forme compilée : la main révélée par l'adversaire (un
+     * 425.3.a / 412.1 / 487 / 355.12 / 355.2.b / 391.5 — la forme compilée : la main révélée par l'adversaire (un
      * rôle), « *you may choose* » lu « *up to one* », le jeu par le propriétaire vers le Battlefield désigné sans
      * aucun coût, puis la déclenchée liée à ce jeu, dont l'objet est la carte jouée.
      */
@@ -94,7 +94,7 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
     }
 
     /**
-     * 419.3 / 355.2.b / 390.5 — deux unités dans la main adverse : celle que le lanceur choisit est jouée par son
+     * 420.3 / 355.2.b / 391.5 — deux unités dans la main adverse : celle que le lanceur choisit est jouée par son
      * propriétaire au Battlefield désigné (qu'il ne contrôle pas), sans rien payer ; la déclenchée liée devient un
      * item Pending, qui la Stun. L'autre reste en main.
      */
@@ -130,7 +130,7 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
         self::assertSame([], $board->chain()->items());
     }
 
-    /** 355.13 / 419.3.c / 390.5 — rien de choisi : rien de joué, et la déclenchée n'est pas posée. */
+    /** 355.13 / 420.3.c / 391.5 — rien de choisi : rien de joué, et la déclenchée n'est pas posée. */
     public function test_nothing_chosen_plays_nothing_and_triggers_nothing(): void
     {
         $this->skipWithoutArtifacts();
@@ -146,7 +146,7 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
     }
 
     /**
-     * 355.9.b / 459 / 464.2.c.3 / 355.6 — la disjonction : une unité amie en Combat contre une unité ennemie Fury est
+     * 355.9.b / 461 / 466.2.c.3 / 355.6 — la disjonction : une unité amie en Combat contre une unité ennemie Fury est
      * admise (première relation), une unité amie désignée par un sort ennemi Fury aussi (seconde) ; en Combat contre
      * une unité ennemie qui n'est pas Fury, ou désignée par un sort ennemi qui n'est pas Fury, ou par un sort ami,
      * aucune ne tient.
@@ -201,7 +201,7 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
     }
 
     /**
-     * 383.3.a / 383.3.b / 356.7 / 422 / 439 / 477.1.b / 816 — « *When you conquer or hold, you may discard 1 and exhaust
+     * 383.3.a / 383.3.b / 356.7 / 423 / 440 / 479.1 / 816 — « *When you conquer or hold, you may discard 1 and exhaust
      * me to play a ready Reflection unit token there. It becomes a copy of another unit there. Give it [Temporary].* » :
      * la source de copie se désigne à la finalisation (une unité au Battlefield du fait), le oui épuise la Legend, la
      * défausse suit ; à la résolution, le jeton naît prêt au Battlefield tenu, devient la copie, porte `[Temporary]` —
@@ -282,7 +282,7 @@ final class BoneSkewerDecreeAndDeceiverTest extends KernelTestCase
         self::assertNotNull($board->battlefieldAt(0)->units->find('p0:hero'), 'la source de copie reste');
     }
 
-    /** 383.3.a / 422.3 — une main vide : « payer » n'est pas offert, la Legend reste prête. */
+    /** 383.3.a / 423.3 — une main vide : « payer » n'est pas offert, la Legend reste prête. */
     public function test_deceiver_cannot_pay_with_an_empty_hand(): void
     {
         $this->skipWithoutArtifacts();

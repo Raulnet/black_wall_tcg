@@ -13,15 +13,15 @@ use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
 /**
- * **La question qu'un COÛT D'ACTIVATION pose** (416.3, 422) — quelles cartes le contrôleur peut
+ * **La question qu'un COÛT D'ACTIVATION pose** (417.3, 423) — quelles cartes le contrôleur peut
  * désigner pour payer sa capacité activée, dans quelle ZONE, et combien il en reste à désigner.
  *
  * Le TROISIÈME énumérateur du genre `choice` à décrire des cartes, après {@see
- * RiftboundDiscardChoice} (la main pendant une RÉSOLUTION, 422.1.a) et {@see
- * RiftboundPredictChoice} (le dessus du Main Deck, 436.1) — et le seul dont la zone ne soit pas
+ * RiftboundDiscardChoice} (la main pendant une RÉSOLUTION, 423.1.a) et {@see
+ * RiftboundPredictChoice} (le dessus du Main Deck, 437.1) — et le seul dont la zone ne soit pas
  * décidée par le `stage` :
  *
- * | | 422.1.a — la défausse | 436.1 — la prédiction | **416.3 / 422 — le coût** |
+ * | | 423.1.a — la défausse | 437.1 — la prédiction | **417.3 / 423 — le coût** |
  * |---|---|---|---|
  * | la zone | la main (108.7) | le dessus du deck (108.2.a) | le **Trash** (108.2.d) **ou la main** |
  * | privée ? | oui | oui | **selon la composante** |
@@ -32,7 +32,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * ## Ce qui décide de la zone est la COMPOSANTE IMPAYÉE, jamais le `stage`
  *
  * C'est le ⚖️ n°1 de la task-114 (option A, Raulnet 2026-09-14). Un coût d'activation peut demander
- * une **défausse** (422, la main) et un **recyclage** (416.6, le Trash) ; le `stage` ne porte qu'une
+ * une **défausse** (423, la main) et un **recyclage** (417.6, le Trash) ; le `stage` ne porte qu'une
  * valeur ({@see SuspensionStage::ActivationCost}, schéma 1.44) et un dixième `case` n'aurait fait
  * que redire ce que le COÛT dit déjà. Ce qui reste à savoir se **DÉRIVE**, et il n'a fallu stocker
  * **aucun champ de plus** — donc **aucun schéma ne monte** :
@@ -63,7 +63,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * ## Le MASQUAGE suit la composante, donc il se demande ici
  *
  * Le Trash est de l'Information Publique (108.2.d) et son `detail` voyage aux deux sièges ; une
- * main ne l'est pas (108.7) et le sien est **ABSENT** pour l'autre siège, la forme de la 422.1.a
+ * main ne l'est pas (108.7) et le sien est **ABSENT** pour l'autre siège, la forme de la 423.1.a
  * mot pour mot. {@see RiftboundSessionProjection} pose donc la question à `isPublic()` là où elle
  * lisait un prédicat du `stage` — un seul lecteur, comme partout ailleurs dans ce dossier.
  *
@@ -75,13 +75,13 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  *
  * Le balayage passe par {@see RiftboundTargetView::legalFor()}, qui sait lire une zone hors Board
  * depuis la task-88 — le Trash et la main par le **même** chemin. **Ce n'est un ciblage ni dans un
- * cas ni dans l'autre** : la 416.6 écrit « *does not target the recycled cards* » et la 422.1.a
+ * cas ni dans l'autre** : la 417.6 écrit « *does not target the recycled cards* » et la 423.1.a
  * parle d'un joueur qui « *chooses which card(s) are discarded* », donc rien n'entre dans la table
  * de la 355.15. Ce qui est réemployé est le **balayage**, jamais la table — `#jamais-deux-listes`
  * posé sur une population plutôt que sur une liste.
  *
  * <a id="lordre-de-la-zone"></a>
- * **L'ordre servi est celui de la ZONE**, et il ne dit rien : ni la 416.6 ni la 422.1.a n'empilent
+ * **L'ordre servi est celui de la ZONE**, et il ne dit rien : ni la 417.6 ni la 423.1.a n'empilent
  * ce qu'elles font désigner. C'est ce qui les distingue de la prédiction, dont l'ordre EST la
  * question (la carte du dessus d'abord).
  */
@@ -95,12 +95,12 @@ final readonly class RiftboundActivationCostChoice
     }
 
     /**
-     * **416.6 / 422.1.a** — ce que le siège attendu doit désigner, ou `null` quand rien n'attend.
+     * **417.6 / 423.1.a** — ce que le siège attendu doit désigner, ou `null` quand rien n'attend.
      *
      * Trois façons de rendre `null`, et aucune n'est une erreur : aucun arrêt n'est ouvert, il l'est
      * mais toutes les désignations sont faites (c'est alors le moteur qui referme), ou l'arrêt
      * ouvert n'est pas celui-ci. La quatrième que l'on attendrait — « la zone est trop courte » —
-     * n'existe pas : la 416.3 et la 402.3 l'ont écartée de l'offre avant que l'item soit déclaré
+     * n'existe pas : la 417.3 et la 403.3 l'ont écartée de l'offre avant que l'item soit déclaré
      * ({@see RiftboundActivations} `#completable`).
      *
      * @return array{suspended: SuspendedResolution, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string}>}|null
@@ -119,7 +119,7 @@ final readonly class RiftboundActivationCostChoice
             return null;
         }
 
-        // 428.1.a (task-149) — la SOURCE est passée : un Kill qui désigne l'exclut de sa population
+        // 429.1.a (task-149) — la SOURCE est passée : un Kill qui désigne l'exclut de sa population
         // ({@see \App\Plugin\Riftbound\Game\Play\ActivationKill} `#pas-la-source`). Les deux autres
         // composantes n'excluent rien, donc la lire ne change rien pour elles.
         // 355.16 / 357.2 (task-191) — la population du coût peut exclure la cible d'un rang
@@ -135,7 +135,7 @@ final readonly class RiftboundActivationCostChoice
         $actions = $this->actions->forHand($suspended->stepIndex, $candidates);
 
         // 355.13 (task-156) — « *any number* » : s'arrêter est une réponse, l'entrée `keep` de la
-        // 436.1.a réemployée telle quelle ({@see RiftboundChoiceActions} `#keep`). Offerte dès la
+        // 437.1.a réemployée telle quelle ({@see RiftboundChoiceActions} `#keep`). Offerte dès la
         // première question — zéro mort est permis — et jamais pour un coût à nombre fixe.
         if ($this->killsAnyNumber($board, $suspended)) {
             $actions[] = $this->actions->keepAction($suspended->stepIndex, '355.13');
@@ -241,7 +241,7 @@ final readonly class RiftboundActivationCostChoice
     }
 
     /**
-     * **422 / 416.6 — la composante que la PROCHAINE réponse paie** (`#la-composante`), ou `null`.
+     * **423 / 417.6 — la composante que la PROCHAINE réponse paie** (`#la-composante`), ou `null`.
      *
      * Le lecteur UNIQUE de la dérivation : l'énumérateur, le masquage et le répondeur descendent
      * tous de cet appel, donc l'écran ne peut pas voir des candidates que `POST /action` enverrait
@@ -271,7 +271,7 @@ final readonly class RiftboundActivationCostChoice
     }
 
     /**
-     * **403.1.a — le coût d'activation que l'item suspendu porte**, recompilé
+     * **404.1.a — le coût d'activation que l'item suspendu porte**, recompilé
      * (`#la-contrainte-se-recompile`).
      *
      * `null` dit « cet item n'a pas de coût », ce qui ne peut arriver que si le corpus a bougé sous
@@ -295,7 +295,7 @@ final readonly class RiftboundActivationCostChoice
 
         // <a id="une-carte-aussi"></a>
         // 356.2 / 357.2 — un item de CARTE porte le coût additionnel que la carte écrit (task-143),
-        // là où un item de capacité porte celui de son texte (403.1.a). Les deux posent la MÊME
+        // là où un item de capacité porte celui de son texte (404.1.a). Les deux posent la MÊME
         // question au même moment, donc le même arrêt les sert — ce qui change est où le coût se
         // lit ({@see \App\Plugin\Riftbound\Game\Play\CardAdditionalCost}).
         if ($item->sourceAbilityIndex === null) {

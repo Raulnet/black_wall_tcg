@@ -38,12 +38,12 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ```
  * 135.2.d.3. The presence, absence, or exact wording of reminder text has no effect on game
  *            function.
- * 440.1.     Burning is the act of moving cards from the top of a player's Main Deck to their
+ * 441.1.     Burning is the act of moving cards from the top of a player's Main Deck to their
  *            trash.
- * 440.2.     This action is formatted as "Burn X."
+ * 441.2.     This action is formatted as "Burn X."
  * ```
  *
- * La 440.1 définit l'acte, la 440.2 la forme. **Décision Raulnet du 2026-09-05 : la définition
+ * La 441.1 définit l'acte, la 441.2 la forme. **Décision Raulnet du 2026-09-05 : la définition
  * l'emporte sur la forme** — un texte qui égale la définition d'un mot-clef *est* ce mot-clef
  * (ADR 0046). Ce relevé est ce qui rend la décision applicable : il dit **où** le corpus écrit
  * une définition sans son crochet.
@@ -54,7 +54,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * parenthèses, ce que le mot-clef fait. C'est la même extraction que `discover` (`reminder()`,
  * la parenthèse qui suit le terme avant tout autre crochet), et elle est déjà éprouvée sur les
  * 30 termes que le corpus imprime. Chaque **variante** attestée compte : `[Predict]` n'a pas
- * le même rappel à 1 et à 2 cartes, et c'est la seconde formulation qui décrit la 436 en
+ * le même rappel à 1 et à 2 cartes, et c'est la seconde formulation qui décrit la 437 en
  * entier.
  *
  * ## Trois gardes, et chacun cite sa règle — sans eux le relevé rend 500 lignes de bruit
@@ -72,7 +72,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *    longue, c'est le mot-clef imprimé sans sa ponctuation. Le garde lit le **nom**, jamais le
  *    seul `[…]`.
  * 3. **Une définition est CLOSE.** Un texte qui fait quelque chose que la définition ne
- *    contient pas n'est pas cette définition — « *la 436 ne pioche pas* ». Le garde compare le
+ *    contient pas n'est pas cette définition — « *la 437 ne pioche pas* ». Le garde compare le
  *    vocabulaire **fermé** du `Lexicon` (les catégories `ACTION` et `ZONE`, canonicalisées) de
  *    la ligne à celui du rappel : une action ou une zone de plus, et la ligne est écartée.
  *    C'est lui qui sépare `The Candlelit Sanctum` (regarde, recycle, repose — rien d'autre) de
@@ -85,7 +85,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ## Sa PORTÉE est bornée, et le dire évite de lire « 0 » comme « rien »
  *
  * Ce relevé ne voit que les mécaniques dont **le corpus imprime un rappel**. Les actions de
- * jeu des 407-445 que le corpus n'écrit jamais entre crochets (`Draw`, `Kill`, `Recycle`…)
+ * jeu des 408-447 que le corpus n'écrit jamais entre crochets (`Draw`, `Kill`, `Recycle`…)
  * n'ont aucun rappel à comparer : elles sont listées à part, comme **hors de portée**, et un
  * « 0 » sur l'une d'elles ne veut pas dire qu'elle n'a pas de forme longue — il veut dire que
  * personne ne l'a cherchée. Elles n'ont d'ailleurs pas le même souci : personne ne les a
@@ -117,14 +117,14 @@ final class RiftboundLongFormKeywordsCommand extends Command
      * `807. **Assault**` — le titre en gras d'une règle, qui est ce qui *définit* le terme.
      *
      * **`[^*]+` et non `.+?`, et ce n'est pas un détail de style** : le règlement met du gras
-     * au milieu de sa prose, et `429.1. **Adding** is a **Limited Action.**` se termine par
+     * au milieu de sa prose, et `430.1. **Adding** is a **Limited Action.**` se termine par
      * `**` comme un titre. Avec un motif paresseux, cette ligne rend le « nom »
      * `Adding** is a **Limited Action.` — mesuré : **77 fausses têtes** dans la liste des
      * actions au premier passage. Refuser l'astérisque dans le nom est le même choix que
      * `tools/rules/riftbound/index-rulebook.py`, qui l'a payé une fois.
      *
      * **Le numéro est un ENTIER nu** : une définition est une règle de tête, jamais une
-     * sous-règle. `440.` définit `Burn`, `440.2.` décrit sa forme.
+     * sous-règle. `441.` définit `Burn`, `441.2.` décrit sa forme.
      */
     private const RULE_TITLE = '/^(\d+)\.\s+\*\*([^*]+)\*\*\s*$/mu';
 
@@ -555,7 +555,7 @@ final class RiftboundLongFormKeywordsCommand extends Command
     }
 
     /**
-     * Les Game Actions des 407-445 que le corpus n'écrit **jamais** entre crochets.
+     * Les Game Actions des 408-447 que le corpus n'écrit **jamais** entre crochets.
      *
      * Elles n'ont aucun rappel imprimé, donc rien à comparer : les nommer est ce qui empêche
      * de lire « 0 forme longue » comme « aucune action n'en a ».

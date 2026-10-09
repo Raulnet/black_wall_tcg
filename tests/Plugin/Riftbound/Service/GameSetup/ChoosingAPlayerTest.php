@@ -12,12 +12,12 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **355.9.a — un JOUEUR est une cible**, et le siège désigné ACCOMPLIT l'action (411.1) — task-97.
+ * **355.9.a — un JOUEUR est une cible**, et le siège désigné ACCOMPLIT l'action (412.1) — task-97.
  *
  * ```
  * 355.9.a. A target is a valid choice if it meets all of the following requirements … It is a
  *          permanent or rune on the board, a spell or ability on the chain, A PLAYER or zone…
- * 411.1.   Some Game Actions are performed by a player … The player that performs the Game Action
+ * 412.1.   Some Game Actions are performed by a player … The player that performs the Game Action
  *          is responsible for it.
  * 740.2.a. An opponent is any player that is not you or your teammate.
  * ```
@@ -34,10 +34,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class ChoosingAPlayerTest extends KernelTestCase
 {
-    /** `Blade Twirler` (ven-002-166) — « *choose a player. They [Burn 1]* » (440). */
+    /** `Blade Twirler` (ven-002-166) — « *choose a player. They [Burn 1]* » (441). */
     private const BURNER = 'ven-002-166';
 
-    /** `Bewitching Spirit` (unl-121-219) — « *choose a player. They discard 1* » (422.1.a). */
+    /** `Bewitching Spirit` (unl-121-219) — « *choose a player. They discard 1* » (423.1.a). */
     private const DISCARDER = 'unl-121-219';
 
     /** `Draven, Audacious` (sfd-148-221) — « *choose an opponent. They score 1 point* » (194.1.c). */
@@ -74,7 +74,7 @@ final class ChoosingAPlayerTest extends KernelTestCase
     }
 
     /**
-     * **411.1** — le pas suivant nomme le RANG de la désignation, pas un siège.
+     * **412.1** — le pas suivant nomme le RANG de la désignation, pas un siège.
      *
      * Le siège est un choix de partie que la 355.15 fige dans l'item ; ce que la compilation peut
      * porter est l'adresse de la question, la stance exacte de `boundToStep`.
@@ -98,7 +98,7 @@ final class ChoosingAPlayerTest extends KernelTestCase
     }
 
     /**
-     * **411.1** — et c'est ce rang que l'exécution résout en siège.
+     * **412.1** — et c'est ce rang que l'exécution résout en siège.
      *
      * Les deux replis rendent le contrôleur, et c'est la stance de `chosenFor()` : une désignation
      * ignorée (359.3.e.14.a) ne fait pas lever, elle laisse l'action à celui qui résout.
@@ -135,7 +135,7 @@ final class ChoosingAPlayerTest extends KernelTestCase
     }
 
     /**
-     * **411.1 lue à l'envers** : un effet que ce moteur ne sait pas faire accomplir par un autre
+     * **412.1 lue à l'envers** : un effet que ce moteur ne sait pas faire accomplir par un autre
      * siège est refusé **par son nom**, jamais laissé au contrôleur.
      *
      * `Kharox` bute plus haut que ce refus-là — son « *you may* » enveloppe une séquence —, donc ce
@@ -146,7 +146,7 @@ final class ChoosingAPlayerTest extends KernelTestCase
     {
         $compilation = $this->compilationOf(self::REFUSED);
 
-        // task-199 — `Kharox` ENTRE : son « *you may do this:* » est un Reflexive Trigger (387.1) dont la branche
+        // task-199 — `Kharox` ENTRE : son « *you may do this:* » est un Reflexive Trigger (388.1) dont la branche
         // joue depuis le Trash d'en face (`PlayCard` `#le-trash-dun-autre`). Le `choose` de joueur du rang 0
         // reste ce que ce test mesurait : il n'est plus aucun motif.
         self::assertNotNull($compilation->effect, 'la carte entre (task-199)');

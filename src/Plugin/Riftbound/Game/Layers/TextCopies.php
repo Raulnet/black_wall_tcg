@@ -8,16 +8,16 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 
 /**
- * **136.2.c / 718.3 / 477.1.b — COMBIEN DE FOIS le Rules Text d'un objet est présent** (task-190) : la
+ * **136.2.c / 718.3 / 479.1 — COMBIEN DE FOIS le Rules Text d'un objet est présent** (task-190) : la
  * source unique que chaque lecteur du texte d'un objet consulte, et la seule qui le dise.
  *
  * ```
  * 136.2.c.     The abilities in the Effect Text section of a card are appended to the Rules Text of
  *              the card to which the card with the Effect Text is Attached.
- * 477.1.b.     Copy effects are applied in this layer.
- * 477.1.b.1.b. Copy effects will copy the copyable traits of a Game Object. By default, those are the
+ * 479.1.     Copy effects are applied in this layer.
+ * 479.1.c. Copy effects will copy the copyable traits of a Game Object. By default, those are the
  *              printed traits of the Game Object.
- * 477.2.c.     Abilities of Effect Text of Attached cards are appended in this layer.
+ * 479.3.c.     Abilities of Effect Text of Attached cards are appended in this layer.
  * ```
  *
  * <a id="la-source-unique"></a>
@@ -32,9 +32,9 @@ use App\Plugin\Riftbound\Game\CardInstance;
  *
  * <a id="le-texte-imprime"></a>
  * **Ce qui est copié est le texte IMPRIMÉ du porteur, et c'est la règle qui le tranche** (⚖️ n°1, A) :
- * la copie s'applique en couche 1 (477.1.b), où un objet n'a que ses traits imprimés (477.1.b.1.b) ;
- * l'Effect Text d'un AUTRE attaché ne lui est appendu qu'en couche 2 (477.2.c). La copie ne prend donc
- * ni ce qu'un autre Equipment donne au porteur, ni sa propre copie — la 476 n'applique chaque effet
+ * la copie s'applique en couche 1 (479.1), où un objet n'a que ses traits imprimés (479.1.c) ;
+ * l'Effect Text d'un AUTRE attaché ne lui est appendu qu'en couche 2 (479.3.c). La copie ne prend donc
+ * ni ce qu'un autre Equipment donne au porteur, ni sa propre copie — la 478 n'applique chaque effet
  * qu'une fois, et la copie précède l'ajout. Un porteur à deux `Svellsongur` a son texte trois fois.
  *
  * <a id="les-lecteurs"></a>
@@ -46,7 +46,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
  *
  * - **`multiplied`** — le lecteur répète ce qu'il lit `N` fois : une déclenchée part `N` fois (383.1,
  *   808.2), une valeur de mot-clef se somme (807.2, 809.2, 814.2, 823.2), une passive de Might ou de
- *   Bonus Damage s'ajoute (477.3, 714), une remise s'applique `N` fois ;
+ *   Bonus Damage s'ajoute (479.4, 714), une remise s'applique `N` fois ;
  * - **`redundant`** — la réponse est un booléen que la règle rend insensible au nombre : un mot-clef
  *   binaire (810.2, 815.2, 816.2, 826.5), une permission, une restriction, un Replacement que le
  *   premier exemplaire épuise (370.1.b) ;
@@ -54,7 +54,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
  *   copie peut exister : un Battlefield (`VictoryScore`), un geste de main (`[Vision]`, `[Weaponmaster]`
  *   ne partent qu'au jeu de la carte, avant toute attache).
  *
- * **Un objet devenu COPIE (477.1.b) n'ajoute aucun exemplaire et aucun lecteur** (task-181) : son
+ * **Un objet devenu COPIE (479.1) n'ajoute aucun exemplaire et aucun lecteur** (task-181) : son
  * `cardId` est celui de ce qu'il copie ({@see CopyOf} `#la-copie-est-une-caracteristique-derivee`),
  * donc chacun des lecteurs ci-dessous lit le texte copié par le chemin qu'il lisait déjà.
  */

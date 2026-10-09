@@ -55,7 +55,7 @@ final class SplitDamageTest extends KernelTestCase
         [$game] = $this->resolving(1);
 
         self::assertNull($game->suspendedResolution(), '355.10.d.2 — une seule réponse');
-        // 323.5 — les cinq dégâts l'ont tuée au Cleanup qui suit la résolution.
+        // 323.4 — les cinq dégâts l'ont tuée au Cleanup qui suit la résolution.
         self::assertSame(ZoneId::Trash, $game->findCard('p1:u0')?->zone(), 'les 5 dégâts sur la seule cible');
     }
 

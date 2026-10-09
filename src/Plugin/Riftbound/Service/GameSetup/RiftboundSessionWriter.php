@@ -83,7 +83,7 @@ final readonly class RiftboundSessionWriter implements RiftboundStateWriter
      * l'état d'avant : la transition serait refusée, la partie resterait où elle était, et rien
      * n'aurait l'air cassé.
      *
-     * **472 avant 118, et jamais les deux.** Une partie gagnée est finie ; demander à commencer
+     * **474 avant 118, et jamais les deux.** Une partie gagnée est finie ; demander à commencer
      * une partie qu'on vient de conclure serait poser la question dans le désordre. Le refus
      * viendrait du workflow de toute façon, mais l'ordre dit ici *pourquoi* il ne se pose pas.
      */

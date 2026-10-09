@@ -25,7 +25,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * « *you* » est le contrôleur du Battlefield (190.6.d) : la phrase ne demande donc pas « est-ce
  * CE siège qui contrôle ? » mais « le lieu a-t-il un contrôleur ? ». Le siège qu'un appelant passe
  * est le `controllerIndex()` de l'**instance** du carton, c'est-à-dire son PROPRIÉTAIRE (le joueur
- * qui l'a apporté, 103.2.a) — le comparer ferait taire la capacité dès qu'un adversaire conquiert le
+ * qui l'a apporté, 103.3.a) — le comparer ferait taire la capacité dès qu'un adversaire conquiert le
  * lieu, ce qui est l'inverse de la 190.6.a. Le camp des populations (« *friendly* ») est lu par les
  * collecteurs relativement au contrôleur du LIEU (`LayersResolver` `#le-carton-du-lieu`,
  * `CostResolver` `#le-carton-dun-lieu`), jamais ici.

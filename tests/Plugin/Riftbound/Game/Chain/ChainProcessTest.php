@@ -277,7 +277,7 @@ final class ChainProcessTest extends TestCase
      * **329.3 / 812.1.c — finaliser une CARTE est un fait, et le registre du tour le porte.**
      *
      * C'est le fait que `[Legion]` compte, et il ne pouvait pas être `card_played` : celui-là part à
-     * la RÉSOLUTION (419.4.a), donc un sort **contré** ne le crie jamais alors que la 812.1.c le
+     * la RÉSOLUTION (420.4.a), donc un sort **contré** ne le crie jamais alors que la 812.1.c le
      * compte. Le cri porte le siège du CONTRÔLEUR de l'item et l'instance de la carte.
      */
     public function test_finalizing_a_card_shouts_that_it_was_finalized(): void
@@ -297,7 +297,7 @@ final class ChainProcessTest extends TestCase
     }
 
     /**
-     * **Une CAPACITÉ n'est pas une carte** (400, 812.1.c « *a card* »), donc elle ne crie rien.
+     * **Une CAPACITÉ n'est pas une carte** (401, 812.1.c « *a card* »), donc elle ne crie rien.
      *
      * Sans ce filtre, une déclenchée finalisée aurait satisfait une `[Legion]` que la règle laisse
      * inactive — et la source d'une capacité ne quitte même pas sa zone (377.3.a.1).

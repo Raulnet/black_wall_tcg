@@ -39,51 +39,51 @@ final class RefusalCodeTest extends TestCase
      */
     private const SITES = [
         'src/Plugin/Riftbound/Game/Action/AddAbilities.php' => [
-            'CardAlreadyExhausted',   // 415.1
-            'CardAlreadyExhausted',   // 415.1 — le geste à montant (task-171, `#payer-pour-ajouter`)
-            'CostNotPayable',         // 204.3.b — un montant que le pool ne paie pas
-            'CardAlreadyReadied',     // 415.1
-            'AddedResourcesSpent',    // 429.1
-            'RuneNotFloating',        // 416.1
-            'RecycledRuneMoved',      // 416.1.b
+            'CardAlreadyExhausted',   // 416.1
+            'CardAlreadyExhausted',   // 416.1 — le geste à montant (task-171, `#payer-pour-ajouter`)
+            'CostNotPayable',         // 204.3.a — un montant que le pool ne paie pas
+            'CardAlreadyReadied',     // 416.1
+            'AddedResourcesSpent',    // 430.1
+            'RuneNotFloating',        // 417.1
+            'RecycledRuneMoved',      // 417.1.b
             'AddedResourcesSpent',    // 164.2.b
             'CardNotOnBoard',         // 107.1.c
         ],
-        // 426 / 702.2 — les deux gestes du compteur de Buff, et UN SEUL refus pour les deux.
-        // `place()` ne lève jamais (426.2.a laisse un Game Effect buffer n'importe quelle unité,
+        // 427 / 702.2 — les deux gestes du compteur de Buff, et UN SEUL refus pour les deux.
+        // `place()` ne lève jamais (427.2.a laisse un Game Effect buffer n'importe quelle unité,
         // `Buff` `#pas-de-refus`) ; `spend()` refuse le siège qui ne contrôle pas l'unité, ce que
         // la 702.2.b.2 écrit en toutes lettres. Une unité SANS compteur n'est pas un refus des
-        // deux côtés — la 426.1.c et la 702.2.b.1 en font une issue silencieuse.
+        // deux côtés — la 427.1.c et la 702.2.b.1 en font une issue silencieuse.
         'src/Plugin/Riftbound/Game/Action/Buff.php' => [
             'UnitNotControlled',      // 702.2.b.2
         ],
-        // 422 — la Game Action de la tranche 7b. Un seul refus : la carte nommée n'est pas dans la
-        // main de ce siège. La main VIDE n'en est pas un — la 422.4 en fait une instruction
+        // 423 — la Game Action de la tranche 7b. Un seul refus : la carte nommée n'est pas dans la
+        // main de ce siège. La main VIDE n'en est pas un — la 423.4 en fait une instruction
         // ignorée, appliquée au moment où la résolution se suspend (`PlayCard`
         // `#quatre-vingt-deux-quatre`).
         'src/Plugin/Riftbound/Game/Action/Discard.php' => [
-            'NotInHand',              // 422.1
+            'NotInHand',              // 423.1
         ],
-        // 421 / 811.1.b — le Hide. Les QUATRE prérequis de la 811.1.b qui peuvent être contournés,
+        // 422 / 811.1.b — le Hide. Les QUATRE prérequis de la 811.1.b qui peuvent être contournés,
         // dans l'ordre du règlement : le moment (« *on your turn during an Open State* »), la zone
-        // d'origine (421.2.a), le lieu non contrôlé (107.3.c), sa zone déjà occupée (107.3.b), et le
-        // pool qui ne couvre pas (444.1). Le mot-clef `[Hidden]` imprimé n'en est PAS un : il se lit
+        // d'origine (422.2.a), le lieu non contrôlé (107.3.c), sa zone déjà occupée (107.3.b), et le
+        // pool qui ne couvre pas (445.1). Le mot-clef `[Hidden]` imprimé n'en est PAS un : il se lit
         // au corpus, donc l'offre seule le sait (`RiftboundHideView`), et `Game/` n'a rien à en
         // dire (§7.3).
         'src/Plugin/Riftbound/Game/Action/Hide.php' => [
-            'CostNotPayable',         // 444.1
+            'CostNotPayable',         // 445.1
             'WrongTurnPosition',      // 811.1.b
-            'NotInHand',              // 421.2.a
+            'NotInHand',              // 422.2.a
             'IllegalLocation',        // 107.3.c
             'IllegalLocation',        // 107.3.b
         ],
         // 144 — le Standard Move. Trois refus et pas un de plus : le moment (144.1), l'objet
-        // (446.1) et la destination (144.4). Le COÛT n'en est pas un — une unité épuisée n'a
+        // (448.1) et la destination (144.4). Le COÛT n'en est pas un — une unité épuisée n'a
         // simplement aucune destination (`StandardMove::destinations()`), ce qui la retire de
         // l'offre plutôt que de la refuser après coup.
         'src/Plugin/Riftbound/Game/Action/StandardMove.php' => [
             'WrongTurnPosition',      // 144.1
-            'CardNotOnBoard',         // 446.1
+            'CardNotOnBoard',         // 448.1
             'IllegalLocation',        // 144.4
         ],
         'src/Plugin/Riftbound/Game/Chain/ChainProcess.php' => [
@@ -97,25 +97,25 @@ final class RefusalCodeTest extends TestCase
             // 054.1 / 762 (task-204) — le sort NOMMÉ par une source adverse, le même refus doublé
             // (`PermissionRestrictions` `#le-sort-nomme`).
             'ActionNotOffered',
-            // 204.3.b / 444.1 (task-158) — `payChosenAmount()` : l'instruction ne demande aucun montant,
+            // 204.3.a / 445.1 (task-158) — `payChosenAmount()` : l'instruction ne demande aucun montant,
             // ou le pool ne couvre pas le X nommé (`CostGatedInstruction` `#un-montant-choisi`).
             'ActionNotOffered',
             'CostNotPayable',
-            // 444.1 (task-145) — le prix d'un « *unless its controller pays [2]* », payé du pool du
+            // 445.1 (task-145) — le prix d'un « *unless its controller pays [2]* », payé du pool du
             // PAYEUR (`#payer-le-prix`) : le même code que les autres paiements.
             'CostNotPayable',
             // 383.3.a (task-52) — payer le coût OPTIONNEL d'une capacité déclenchée. Le même code
             // que la 358.2 plus bas, et pour la raison qui l'y met déjà : le `rule` dit QUI refuse
-            // (la 444.1 ici), le code dit CE QUI n'allait pas.
+            // (la 445.1 ici), le code dit CE QUI n'allait pas.
             'CostNotPayable',
             // 383.3.a — et les deux gardes de l'ouverture : rien n'attend de réponse, ou ce n'est
-            // pas ce siège-là. Ils arrivent AVANT ceux de la 422.1.a parce que la question du coût
+            // pas ce siège-là. Ils arrivent AVANT ceux de la 423.1.a parce que la question du coût
             // optionnel se pose avant qu'aucune résolution ait commencé.
             'NobodyIsAwaited',
             'NotYourSeat',
             // 383.3.a.3 (task-81 T2) — LES MÊMES TROIS, pour la même question à un autre moment :
             // le coût qu'un « you may » demande EN RÉSOLUTION. Le pool ne porte pas ce que l'offre
-            // avait promis (444.1), rien n'attend, ou ce n'est pas ce siège-là. Ce qui les
+            // avait promis (445.1), rien n'attend, ou ce n'est pas ce siège-là. Ce qui les
             // distingue des trois d'au-dessus est la RÈGLE citée, jamais le code — le `rule` dit
             // qui refuse, le code dit ce qui n'allait pas (`RefusalCode` `#codes`).
             'CostNotPayable',
@@ -125,56 +125,56 @@ final class RefusalCodeTest extends TestCase
             'NobodyIsAwaited',
             'NotYourSeat',
             'ActionNotOffered',
-            // 422.1.a — la réponse à une résolution suspendue (tranche 7b) : rien n'attend, ou ce
+            // 423.1.a — la réponse à une résolution suspendue (tranche 7b) : rien n'attend, ou ce
             // n'est pas ce siège-là qu'on attend.
             'NobodyIsAwaited',
             'NotYourSeat',
-            // 436.1 (task-61 T3) — la carte désignée n'est PAS sur le dessus du Main Deck. Le même
+            // 437.1 (task-61 T3) — la carte désignée n'est PAS sur le dessus du Main Deck. Le même
             // code que les trois `ActionNotOffered` des énumérateurs, et pour la même raison : la
             // liste a été construite une fois, et ce refus n'est atteignable qu'en la contournant.
             'ActionNotOffered',
-            // 416.6 (task-102) — la carte désignée n'est PAS dans le Trash de ce siège. Le même
+            // 417.6 (task-102) — la carte désignée n'est PAS dans le Trash de ce siège. Le même
             // code que le `recyclePredicted()` juste au-dessus, et pour la même raison : la liste
             // a été construite une fois ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice}),
             // et ce refus n'est atteignable qu'en la contournant.
             'ActionNotOffered',
-            // 428.1.a (task-149) — l'objet désigné pour un Kill de COÛT n'est pas un ami du Board
+            // 429.1.a (task-149) — l'objet désigné pour un Kill de COÛT n'est pas un ami du Board
             // (`PlayCard` `#tuer-pour-payer`) : le troisième jumeau, le même code.
             'ActionNotOffered',
             // 702.2.b (task-151) — l'unité désignée pour dépenser un buff de COÛT n'est pas une amie
             // buffée du Board (`PlayCard::spendBuffForCost()`) : le jumeau du Kill juste au-dessus.
             'ActionNotOffered',
-            // 414.4 (task-156) — l'objet désigné pour un épuisement de COÛT n'est pas un ami prêt du
+            // 415.4 (task-156) — l'objet désigné pour un épuisement de COÛT n'est pas un ami prêt du
             // Board (`PlayCard` `#epuiser-pour-payer`) : le jumeau du buff juste au-dessus.
             'ActionNotOffered',
             // 124 (task-165) — l'objet désigné pour un renvoi en main de COÛT n'est pas un ami du
             // Board (`PlayCard` `#rendre-pour-payer`) : le jumeau de l'épuisement juste au-dessus.
             'ActionNotOffered',
-            // 416.6 (task-156) — `recycleFromTrash()` : rien n'attend, pas ce siège, ou une carte qui
+            // 417.6 (task-156) — `recycleFromTrash()` : rien n'attend, pas ce siège, ou une carte qui
             // n'est pas dans son Trash (`PlayCard` `#recycler-du-trash`).
             'NobodyIsAwaited',
             'NotYourSeat',
             'ActionNotOffered',
-            // 416.3 — les deux gardes d'`assertRecycling()`, jumelles de celles de la 422.1.a
-            // ci-dessus et de celles de la 436.1 au-dessus : une liste peut être contournée, une
+            // 417.3 — les deux gardes d'`assertRecycling()`, jumelles de celles de la 423.1.a
+            // ci-dessus et de celles de la 437.1 au-dessus : une liste peut être contournée, une
             // règle non.
             'NobodyIsAwaited',
             'NotYourSeat',
-            // 416.3 — le Trash ne porte pas de quoi payer. Le même code que la 358.2 et la 383.3.a,
+            // 417.3 — le Trash ne porte pas de quoi payer. Le même code que la 358.2 et la 383.3.a,
             // et pour la même raison : le `rule` dit QUI refuse, le code dit CE QUI n'allait pas.
             // Il double la garde de l'offre (`RiftboundActivations` `#completable`), qui a déjà
-            // écarté la capacité — la 402.3 étant lue avant que l'item existe.
+            // écarté la capacité — la 403.3 étant lue avant que l'item existe.
             'CostNotPayable',
-            // 402.3 (task-114) — son JUMEAU sur l'autre zone : la MAIN ne porte pas de quoi payer
+            // 403.3 (task-114) — son JUMEAU sur l'autre zone : la MAIN ne porte pas de quoi payer
             // une défausse de coût. Même code, autre `rule` — le règlement n'écrit la phrase de la
-            // 416.3 que pour le recyclage, donc une défausse impayable tombe sous la règle générale
+            // 417.3 que pour le recyclage, donc une défausse impayable tombe sous la règle générale
             // ({@see \App\Plugin\Riftbound\Game\Play\ActivationDiscard} `#quatre-cent-deux-trois`).
             'CostNotPayable',
-            // 424.4.a (task-99) — la carte désignée n'est PAS parmi celles qu'on regarde. Le même
+            // 425.4.a (task-99) — la carte désignée n'est PAS parmi celles qu'on regarde. Le même
             // code que le `recyclePredicted()` juste au-dessus, et pour la même raison : les deux
-            // répondent à la MÊME question (436.1) avec un autre geste, donc le même contournement.
+            // répondent à la MÊME question (437.1) avec un autre geste, donc le même contournement.
             'ActionNotOffered',
-            // 436.1 (task-150) — la carte GARDÉE d'un lot que CHAQUE joueur regarde (`PlayCard`
+            // 437.1 (task-150) — la carte GARDÉE d'un lot que CHAQUE joueur regarde (`PlayCard`
             // `#chaque-siege-regarde`) : « aucune » n'est pas une réponse, et une carte hors lot non plus.
             'ActionNotOffered',
             'ActionNotOffered',
@@ -187,20 +187,20 @@ final class RefusalCodeTest extends TestCase
             'NobodyIsAwaited',
             'NotYourSeat',
             'ActionNotOffered',
-            // 416.5.a (task-175) — `orderRecycledRune()` : aucune rune n'attend son ordre, pas son
+            // 417.5.a (task-175) — `orderRecycledRune()` : aucune rune n'attend son ordre, pas son
             // propriétaire, ou une rune qui n'attend pas (`PlayCard` `#lordre-des-runes`).
             'NobodyIsAwaited',
             'NotYourSeat',
             'ActionNotOffered',
-            // 411.1 (task-154) — `designateForEachSeat()` : rien n'attend que chaque siège désigne,
+            // 412.1 (task-154) — `designateForEachSeat()` : rien n'attend que chaque siège désigne,
             // pas ce siège-là, ou un objet qu'il ne contrôle pas (une liste peut être contournée).
             'NobodyIsAwaited',
             'NotYourSeat',
             'ActionNotOffered',
-            // 411.1 (task-162) — `keepForEachSeat()` : un objet que ce siège ne peut pas GARDER à cette
+            // 412.1 (task-162) — `keepForEachSeat()` : un objet que ce siège ne peut pas GARDER à cette
             // question (`PlayCard` `#chaque-siege-garde`) ; une liste peut être contournée.
             'ActionNotOffered',
-            // 436.1 (task-136) — la carte désignée n'est PAS parmi celles du LOT, c'est-à-dire
+            // 437.1 (task-136) — la carte désignée n'est PAS parmi celles du LOT, c'est-à-dire
             // plus sur le dessus du Main Deck. Troisième jumelle du `recyclePredicted()` et du
             // `takeRevealed()` ci-dessus, et pour la même raison : les trois répondent à la MÊME
             // question avec trois gestes, donc le même contournement.
@@ -211,18 +211,18 @@ final class RefusalCodeTest extends TestCase
             // 124 / 355.13 — « aucune » répondue à une instruction qui n'est pas un « you may ».
             // L'offre ne porte alors aucun `keep`, et la garde double la liste.
             'ActionNotOffered',
-            // 436.1 — les deux gardes de `assertPredicting()`, jumelles de celles de la 422.1.a
+            // 437.1 — les deux gardes de `assertPredicting()`, jumelles de celles de la 423.1.a
             // ci-dessus : une liste peut être contournée, une règle non.
             'NobodyIsAwaited',
             'NotYourSeat',
-            // 446.1 (task-73 T1) — la case nommée n'est PAS une Location que ce Move peut
+            // 448.1 (task-73 T1) — la case nommée n'est PAS une Location que ce Move peut
             // atteindre. Le même code que le `recyclePredicted()` juste au-dessus, et pour la même
             // raison : la liste a été construite une fois
             // ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundLocationChoice}
             // `#un-seul-lecteur`), et ce refus n'est atteignable qu'en la contournant.
             'ActionNotOffered',
-            // 449.1 — les deux gardes d'`assertNamingALocation()`, TROISIÈMES jumelles des deux
-            // paires ci-dessus. Le `rule` change (449.1 et non 422.1.a ou 436.1), les codes non :
+            // 451.1 — les deux gardes d'`assertNamingALocation()`, TROISIÈMES jumelles des deux
+            // paires ci-dessus. Le `rule` change (451.1 et non 423.1.a ou 437.1), les codes non :
             // ce qui n'allait pas est le même — personne n'attend, ou pas ce siège-là.
             'NobodyIsAwaited',
             'NotYourSeat',
@@ -230,19 +230,19 @@ final class RefusalCodeTest extends TestCase
             // n'avoir rien à défaire, parce qu'elles ont la même réponse d'écran.
             'NothingToWithdraw',
             'CostNotPayable',         // 358.2
-            // 419.1.a / 829.1.b (task-65) — la carte EST au Trash, et rien n'autorise à l'en
+            // 420.1.a / 829.1.b (task-65) — la carte EST au Trash, et rien n'autorise à l'en
             // jouer. Il précède `NotInHand` parce que `fromOrigin()` distingue les deux avant de
             // rendre le refus générique ({@see \App\Plugin\Riftbound\Game\RefusalCode}
             // `#pas-le-meme-refus`).
             'NotPlayableFromTrash',
             'NotInHand',              // 354
-            // 357.2 / 414.4 / 702.2.b.1 (task-29, tranche 2) — un coût NON STANDARD incomplétable.
+            // 357.2 / 415.4 / 702.2.b.1 (task-29, tranche 2) — un coût NON STANDARD incomplétable.
             // Le même code que la 358.2 juste au-dessus, et c'est le contrat de `RefusalCode` : le
             // `rule` dit QUI refuse — la règle du coût, `ActivationCost::rule()` — et le code dit
             // CE QUI n'allait pas, « ce coût ne peut pas être payé ». Un joueur n'a pas à
             // distinguer un Rune Pool trop court d'une source déjà épuisée : dans les deux cas le
             // geste attend autre chose.
-            'CostNotPayable',         // 414.4 / 702.2.b.1
+            'CostNotPayable',         // 415.4 / 702.2.b.1
             // 730.2 (task-64, tranche 3) — la QUATRIÈME forme de la 357.2 : l'XP que le contrôleur
             // dépense. Le même code une troisième fois, et pour la troisième fois la même raison —
             // ce qui bouge est le `rule` (730.2), pas ce qui n'allait pas.
@@ -255,10 +255,10 @@ final class RefusalCodeTest extends TestCase
             // s'ouvrira jamais, quel que soit le tour ou le pool (`RefusalCode`
             // `#pas-cost-not-payable`).
             //
-            // Il est levé en QUATRIÈME dans `begin()`, après la zone (419.1.a), le timing
+            // Il est levé en QUATRIÈME dans `begin()`, après la zone (420.1.a), le timing
             // (338.1.a.2) et la Location (355.2.a) : l'ordre du Process of Play, alors que ce
             // recensement suit l'ordre du FICHIER — d'où sa place ici, avant les trois.
-            'AdditionalCostNotOffered', // 356.2.b / 805.1.a
+            'AdditionalCostNotOffered', // 356.2.b / 805.1.b
             // 356.2.b.1 (task-206) — la provenance d'une forme : déclarée ≠ offerte, puis l'objet du Board parti
             // (`PlayCard` `#la-provenance`).
             'AdditionalCostNotOffered', // 356.2.b.1
@@ -272,7 +272,7 @@ final class RefusalCodeTest extends TestCase
             // 107.1.c d'`AddAbilities`, et « ce n'est pas mon tour » celui de la 316.5.b.
             'CardNotOnBoard',         // 380 — la source n'est ni à la Base ni à un Battlefield
             // 377.2.b (task-41, tranche 2) — la condition d'usage de la capacité. **Le seul des
-            // quatre refus d'activation à porter un code neuf**, et c'est la stance de la 415.1 :
+            // quatre refus d'activation à porter un code neuf**, et c'est la stance de la 416.1 :
             // les trois autres réemploient un code posé ailleurs parce qu'ils décrivent le MOMENT
             // ou la SOURCE, celui-ci décrit un **état** de l'objet que rien d'autre ne nomme.
             // Il est levé AVANT les trois de `assertActivationTiming()` dans le fichier et APRÈS
@@ -328,8 +328,8 @@ final class RefusalCodeTest extends TestCase
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundAddAbilityAction.php' => [
             'CardNotOnBoard',         // 107.1.c
             'UnknownAbilityVerb',     // 316.5.a
-            'CardAddsNothing',        // 429.2
-            'CardAddsNothing',        // 204.3.b — la carte ne paie aucun montant pour ajouter (task-171)
+            'CardAddsNothing',        // 430.2
+            'CardAddsNothing',        // 204.3.a — la carte ne paie aucun montant pour ajouter (task-171)
             'RuneDomainUnknown',      // 164.2.b.1
         ],
         // 117 — le siège CPU qu'on ne peut pas faire décider. Le site a QUITTÉ
@@ -349,21 +349,21 @@ final class RefusalCodeTest extends TestCase
             'ActionNotOffered',       // 371.2.a (task-160) — un tap que la question d'un Replacement n'offre pas
             'propagated',             // le puits : il refuse avec le code qu'on lui donne
         ],
-        // 422.1.a — l'appartenance d'un `choice:{rang}:{instance}` à ce que la main offrait. Même
+        // 423.1.a — l'appartenance d'un `choice:{rang}:{instance}` à ce que la main offrait. Même
         // site et même code que son jumeau de la 355.8 : la liste a été construite une fois, et la
-        // recontrôler produirait une seconde lecture de la 422.1 qui finirait par diverger.
+        // recontrôler produirait une seconde lecture de la 423.1 qui finirait par diverger.
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundChoiceActions.php' => [
-            'ActionNotOffered',       // 422.1.a
+            'ActionNotOffered',       // 423.1.a
         ],
-        // 449.1 — l'appartenance d'un `location:{rang}:{id}` à ce que le Board offrait. Même site et
-        // même code que ses jumeaux de la 355.8, de la 422.1.a et de la 355.3 : la liste a été
+        // 451.1 — l'appartenance d'un `location:{rang}:{id}` à ce que le Board offrait. Même site et
+        // même code que ses jumeaux de la 355.8, de la 423.1.a et de la 355.3 : la liste a été
         // construite une fois (`RiftboundLocationChoice` `#un-seul-lecteur`), et un identifiant
         // bien formé n'est pas un identifiant offert.
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundLocationChoice.php' => [
-            'ActionNotOffered',       // 449.1
+            'ActionNotOffered',       // 451.1
         ],
         // 355.3 — l'appartenance d'un `mode:{rang}:{rang}` à ce que la carte offrait. Même code que
-        // ses deux jumeaux de la 355.8 et de la 422.1.a : la liste a été construite une fois, et un
+        // ses deux jumeaux de la 355.8 et de la 423.1.a : la liste a été construite une fois, et un
         // identifiant bien formé n'est pas un identifiant offert
         // (`RiftboundModeActions` `#mode-et-pas-choice`).
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundModeActions.php' => [
@@ -415,7 +415,7 @@ final class RefusalCodeTest extends TestCase
             // \App\Plugin\Riftbound\Service\GameSetup\RiftboundResolutionCost}), et ce refus
             // n'est atteignable qu'en la contournant.
             'ActionNotOffered',
-            // 449.1 (task-73 T1) — plus aucune destination à nommer, alors qu'on répond à une
+            // 451.1 (task-73 T1) — plus aucune destination à nommer, alors qu'on répond à une
             // attente `choice`. Un client en retard d'un pas, pas une règle en tort — le jumeau
             // exact des deux `NobodyIsAwaited` qui suivent, sous une troisième règle.
             'NobodyIsAwaited',
@@ -433,7 +433,7 @@ final class RefusalCodeTest extends TestCase
             // le même code que la Main Phase, une quatrième règle derrière lui (`RefusalCode`
             // `#codes`).
             'NotYourSeat',
-            // 422.1.a — plus aucune défausse à désigner, alors qu'on répond à une attente `choice`
+            // 423.1.a — plus aucune défausse à désigner, alors qu'on répond à une attente `choice`
             // (tranche 7b). Même lecture qu'au-dessus : un client en retard d'un pas.
             'NobodyIsAwaited',
             'EffectNotExecutable',    // 340.1
@@ -441,7 +441,7 @@ final class RefusalCodeTest extends TestCase
             // 355.13 (task-156) — `stopKillingForCost()` : s'arrêter de tuer pour payer est un
             // DEVOIR du siège qui paie, le même code que les choix de la 355.
             'NotYourSeat',
-            // 436.1 (task-136) — la carte désignée n'est plus sur le dessus du Main Deck. Ce site
+            // 437.1 (task-136) — la carte désignée n'est plus sur le dessus du Main Deck. Ce site
             // DOUBLE celui de `PlayCard::takeFromPool()` et il est là pour une raison de journal :
             // cette couche rend la `CardInstance` que la ligne consignée nomme, donc elle doit la
             // trouver avant que la règle s'exécute.
@@ -462,13 +462,13 @@ final class RefusalCodeTest extends TestCase
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundReplacementChoice.php' => [
             'ActionNotOffered',       // 371.2.a
         ],
-        // 444 — l'appartenance à ce qu'un item **Pending** laisse à son contrôleur : les capacités
-        // `[Add]` que la 444.2.c ouvre (sous-tranche 5.1.2), et elles seules depuis que la 5.1.3 a
+        // 445 — l'appartenance à ce qu'un item **Pending** laisse à son contrôleur : les capacités
+        // `[Add]` que la 445.2.c ouvre (sous-tranche 5.1.2), et elles seules depuis que la 5.1.3 a
         // retiré les rangs `pay:{n}` **avec leur site** — `RiftboundPaymentActions` a disparu du
         // recensement, pas son code, qui reste porté par les cinq autres énumérations. La question
         // est toujours la même : « cet identifiant y était-il ».
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundSeatOffer.php' => [
-            'ActionNotOffered',       // 444
+            'ActionNotOffered',       // 445
         ],
         // 355.14.e (task-145) — une part de répartition que l'offre ne porte pas.
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundSplitChoice.php' => [
@@ -485,7 +485,7 @@ final class RefusalCodeTest extends TestCase
         // ne s'écrit que pour qui contourne la liste — et il doit alors citer la règle qui refuse.
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundTargetChoice.php' => [
             'NoLegalTarget',          // 355.8 — une CARTE sans cible légale
-            // 402.3 — la même chose pour une CAPACITÉ (task-44). Deux règles derrière un même
+            // 403.3 — la même chose pour une CAPACITÉ (task-44). Deux règles derrière un même
             // code, ce que ce fichier autorise nommément (`not_your_seat` le fait déjà pour la 117
             // et la 316.5.b) : le code dit CE QUI n'allait pas, la règle dit QUI a refusé.
             'NoLegalTarget',

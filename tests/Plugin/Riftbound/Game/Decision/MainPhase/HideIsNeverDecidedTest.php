@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **AUCUNE politique CPU ne CACHE** (421, task-134), et c'est l'aveu publié plutôt que caché
+ * **AUCUNE politique CPU ne CACHE** (422, task-134), et c'est l'aveu publié plutôt que caché
  * ([ADR 0065](../../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
  *
  * Ce que la task livre est le **MÉCANISME** — un geste qui existe, s'énumère et se joue par le

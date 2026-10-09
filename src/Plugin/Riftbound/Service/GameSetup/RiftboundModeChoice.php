@@ -38,7 +38,7 @@ use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
  *
  * Les modes sont **imprimés sur la carte**, que la 328 pose face visible sur la Chain, et le nœud
  * `choice` d'une capacité est lisible sur sa source, qui est sur le Board (107.1.d). Il n'y a donc
- * rien à masquer — l'exact contraire du `detail` de la 422.1.a, dont les candidates sont une main
+ * rien à masquer — l'exact contraire du `detail` de la 423.1.a, dont les candidates sont une main
  * (108.7).
  */
 final readonly class RiftboundModeChoice
@@ -88,7 +88,7 @@ final readonly class RiftboundModeChoice
         return [
             'item' => $item,
             'stepIndex' => $question->stepIndex,
-            // 485 — le Duel met UN adversaire en face : le siège qui n'est pas le contrôleur.
+            // 487 — le Duel met UN adversaire en face : le siège qui n'est pas le contrôleur.
             'seat' => $question->askedToAnOpponent
                 ? ($item->controllerIndex + 1) % count($board->players())
                 : $item->controllerIndex,
@@ -138,12 +138,12 @@ final readonly class RiftboundModeChoice
      * ```
      * 355.3.  If the card being played has modes, make the appropriate choices.
      * 355.8.  Valid choices must be made for all targets.
-     * 402.3.  If legal options are not available for an Activated Ability, it is not legal to
+     * 403.3.  If legal options are not available for an Activated Ability, it is not legal to
      *         activate it.
      * ```
      *
      * <a id="le-meme-defaut-une-quatrieme-fois"></a>
-     * ## C'est le défaut de la 402.3, une couche plus bas — et il gelait une partie
+     * ## C'est le défaut de la 403.3, une couche plus bas — et il gelait une partie
      *
      * `RiftboundTargetChoice` `#la-402-3-a-un-producteur` raconte le même accident au grain de
      * l'**activation** : une offre qui énumère un geste sans cible légale pose un item que plus
@@ -212,7 +212,7 @@ final readonly class RiftboundModeChoice
 
     /**
      * <a id="un-mode-de-capacite-est-filtre"></a>
-     * **355.3 + 355.8 + 402.3, pour une CAPACITÉ modale** (task-154, `Udyr, Wildman` — le premier
+     * **355.3 + 355.8 + 403.3, pour une CAPACITÉ modale** (task-154, `Udyr, Wildman` — le premier
      * occupant de ce chemin) : un mode dont les cibles manquent, ou que la capacité a déjà pris ce
      * tour quand la carte l'écrit, n'est pas offert — par le MÊME lecteur que l'offre d'activation
      * ({@see RiftboundTargetChoice::abilityModeIsOpen()}), donc l'activation n'est offerte que si
@@ -351,7 +351,7 @@ final readonly class RiftboundModeChoice
             return null;
         }
 
-        // 355.15 / 392 — l'aiguillage vit sur l'item ({@see ChainItem} `#ladresse`) : une carte,
+        // 355.15 / 393 — l'aiguillage vit sur l'item ({@see ChainItem} `#ladresse`) : une carte,
         // une capacité d'une source vivante, ou une capacité RETARDÉE dont la source n'est nulle
         // part. `null` dit « la source a disparu du plateau », ce que la suite traitait déjà.
         $address = $item->effectAddress($board);

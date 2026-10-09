@@ -14,15 +14,15 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **426 — Buff**, la Game Action de la tranche 3 de la task-23 : un compteur est posé sur une Unit.
+ * **427 — Buff**, la Game Action de la tranche 3 de la task-23 : un compteur est posé sur une Unit.
  *
  * Trois choses seulement, et chacune est une phrase du règlement :
  *
  * | Ce qui est vérifié | La règle |
  * |---|---|
- * | le compteur est posé, et le fait est crié | 426.1.b, 702.2.a |
- * | une unité déjà buffée n'en reçoit pas un second | 426.1.b.1, 702.3.a |
- * | et surtout : **rien n'est crié** dans ce cas | 426.1.c |
+ * | le compteur est posé, et le fait est crié | 427.1.b, 702.2.a |
+ * | une unité déjà buffée n'en reçoit pas un second | 427.1.b.1, 702.3.a |
+ * | et surtout : **rien n'est crié** dans ce cas | 427.1.c |
  *
  * <a id="la-troisieme-est-la-seule-qui-compte"></a>
  * La troisième est la seule qui ne se devine pas, et c'est celle que la règle prend la peine
@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 final class BuffTest extends TestCase
 {
     /**
-     * **426.1.b / 702.2.a** — « *place a Buff Counter on it if it does not have one already* ».
+     * **427.1.b / 702.2.a** — « *place a Buff Counter on it if it does not have one already* ».
      */
     public function test_the_counter_is_placed_on_a_unit_that_has_none(): void
     {
@@ -46,11 +46,11 @@ final class BuffTest extends TestCase
     }
 
     /**
-     * **426 — le fait est crié, et il porte l'unité buffée.**
+     * **427 — le fait est crié, et il porte l'unité buffée.**
      *
      * L'objet est dans l'événement pour la raison de tous les autres : un déclenchement qui dit
      * « *when you buff **me*** » (`Simian Ancestor`, sfd-047-221) a besoin de savoir laquelle
-     * (383.4.a, `EmittedEvent` `#a-quoi`). Le siège est celui qui **exécute** (426.2.a), et non le
+     * (383.4.a, `EmittedEvent` `#a-quoi`). Le siège est celui qui **exécute** (427.2.a), et non le
      * contrôleur de la cible — d'où le `1` passé sur une unité du siège 0.
      */
     public function test_the_event_is_emitted_and_carries_the_buffed_unit(): void
@@ -68,7 +68,7 @@ final class BuffTest extends TestCase
     }
 
     /**
-     * **426.1.b.1 / 702.3.a** — « *it does not get another one* », et « *it is not placed instead* ».
+     * **427.1.b.1 / 702.3.a** — « *it does not get another one* », et « *it is not placed instead* ».
      */
     public function test_a_unit_that_already_has_a_counter_does_not_get_a_second(): void
     {
@@ -82,7 +82,7 @@ final class BuffTest extends TestCase
     }
 
     /**
-     * **426.1.c — et RIEN n'est crié** (`#la-troisieme-est-la-seule-qui-compte`).
+     * **427.1.c — et RIEN n'est crié** (`#la-troisieme-est-la-seule-qui-compte`).
      *
      * Le test vide la file après la première pose, précisément pour que la seconde ne puisse pas
      * être lue comme un reliquat de la première.
@@ -121,7 +121,7 @@ final class BuffTest extends TestCase
     /**
      * **702.2.b — le fait est crié, et il porte l'unité dépossédée.**
      *
-     * Le siège est celui qui **exécute**, comme pour la pose (426.2.a) — mais ici la 702.2.b.2 en
+     * Le siège est celui qui **exécute**, comme pour la pose (427.2.a) — mais ici la 702.2.b.2 en
      * fait aussi le **contrôleur**, donc les deux réponses coïncident par la règle et non par
      * hasard. C'est pourquoi ce test passe `0` là où son jumeau du Buff passe `1`.
      */
@@ -159,7 +159,7 @@ final class BuffTest extends TestCase
     }
 
     /**
-     * **702.2.b.1 — et RIEN n'est crié**, le pendant exact de la 426.1.c pour la pose.
+     * **702.2.b.1 — et RIEN n'est crié**, le pendant exact de la 427.1.c pour la pose.
      *
      * Le test vide la file après la dépense réussie, précisément pour que la seconde ne puisse pas
      * être lue comme un reliquat de la première (`Buff` `#le-miroir-de-place`).
@@ -182,7 +182,7 @@ final class BuffTest extends TestCase
      * **702.2.b.2** — « *A player can only spend buffs on units they control.* »
      *
      * Le seul refus des deux gestes, et c'est l'asymétrie que `Buff` `#un-refus-et-pas-une-issue`
-     * explique : la 426.2.a laisse un Game Effect buffer une unité adverse, la 702.2.b.2 interdit
+     * explique : la 427.2.a laisse un Game Effect buffer une unité adverse, la 702.2.b.2 interdit
      * d'y dépenser. Un seul test peut donc rougir sur les deux moitiés de la décision — le code
      * fermé, et le fait que le compteur soit **toujours là**.
      */

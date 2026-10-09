@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
 /**
  * Le Standard Move (144) tel qu'un **pas** le raconte — la couche mince entre l'identifiant
- * d'action et la règle, le pendant de `RiftboundAddAbilityAction` pour la 429.2.
+ * d'action et la règle, le pendant de `RiftboundAddAbilityAction` pour la 430.2.
  *
  * Elle n'ajoute **aucune règle** : elle traduit une Location écrite (`battlefield:1`) en
  * `PlayLocation`, appelle `StandardMove`, et emballe le résultat. Tout ce qui refuse est dans
@@ -23,10 +23,10 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * <a id="un-pas"></a>
  * **Un Move est UN pas**, sans exception ni découpe, et c'est le critère de la task-02 appliqué au
  * cas le plus simple qu'il y ait : *un pas se termine là où une fenêtre d'opportunité s'ouvre*, et
- * la 446.3.c dit qu'un Move n'en ouvre aucune — « *Moving does not use the Chain, nor is it able to
- * be Reacted to.* » Le Cleanup de la 453 est **dans** ce pas, pas après lui : il ne demande rien à
+ * la 448.3.c dit qu'un Move n'en ouvre aucune — « *Moving does not use the Chain, nor is it able to
+ * be Reacted to.* » Le Cleanup de la 455 est **dans** ce pas, pas après lui : il ne demande rien à
  * personne (`Cleanup` `#ne-decide-rien`), et c'est lui qui posera la fenêtre suivante quand la
- * 323.13 fera commencer un Combat.
+ * 323.12 fera commencer un Combat.
  *
  * <a id="plus-de-retenue"></a>
  * ## `assertMovable()` a été RETIRÉE le 2026-08-25 (task-37)
@@ -86,7 +86,7 @@ final readonly class RiftboundMoveAction
     }
 
     /**
-     * 450 — le Battlefield d'arrivée est-il Contested, et par qui ?
+     * 452 — le Battlefield d'arrivée est-il Contested, et par qui ?
      *
      * `null` pour un retour à la Base (144.4.b), qui ne conteste rien : la 190.3.a ne parle que
      * d'un Battlefield.

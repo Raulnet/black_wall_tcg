@@ -156,7 +156,7 @@ final class GameSessionModeTest extends WebTestCase
     }
 
     /**
-     * **Servi aux DEUX sièges**, à l'inverse du `detail` de la 422.1.a.
+     * **Servi aux DEUX sièges**, à l'inverse du `detail` de la 423.1.a.
      *
      * Les modes sont **imprimés sur la carte**, que la 328 pose face visible sur la Chain : il n'y a
      * rien à masquer, là où les candidates d'une défausse sont une main (108.7). C'est la seule
@@ -405,7 +405,7 @@ final class GameSessionModeTest extends WebTestCase
     }
 
     /**
-     * 164.2 / 444.2.c — le siège a DÉJÀ tapé ses runes, comme un joueur le fait avant de poser :
+     * 164.2 / 445.2.c — le siège a DÉJÀ tapé ses runes, comme un joueur le fait avant de poser :
      * ces tests-ci mesurent la 355.3 et non le paiement (`GameSessionTargetTest` `#deja-tape`).
      */
     private function tapEverything(Boardgame $board): void

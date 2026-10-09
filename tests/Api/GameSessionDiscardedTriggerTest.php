@@ -10,7 +10,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * **Task-178, entrée 1 — la partie 303 REJOUÉE : `Flame Chompers` se déclenche quand on la
- * défausse** (383.2.c.1, 383.3.a, 383.3.b, 419.3).
+ * défausse** (383.2.c.1, 383.3.a, 383.3.b, 420.3).
  *
  * ```
  * 383.2.c.1. If a Game Object has a Triggered Ability that is active in a specific zone, it is

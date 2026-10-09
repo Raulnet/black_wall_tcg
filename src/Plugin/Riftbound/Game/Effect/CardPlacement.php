@@ -16,13 +16,13 @@ use App\Plugin\Riftbound\Game\Play\TargetZone;
  * `EffectStep` `#pauvre` porte un champ par chose que le moteur sait passer à une Game Action, et
  * la liste est longue. Ces deux-là ne se lisent JAMAIS l'un sans l'autre — la destination n'a de
  * sens que si l'on sait quelle carte part, et l'origine n'a de sens que pour une destination —,
- * donc ils voyagent ensemble, la stance de {@see CreatedToken} pour la 439.3.
+ * donc ils voyagent ensemble, la stance de {@see CreatedToken} pour la 440.3.
  *
  * <a id="deux-facons-de-nommer-la-carte"></a>
  * ## La carte est DÉSIGNÉE, ou c'est celle qu'un `reveal` vient de montrer
  *
  * ```
- * 424.1.a.2. [Revealing] does not cause the card to leave the zone it is in.
+ * 425.1.a.2. [Revealing] does not cause the card to leave the zone it is in.
  * ```
  *
  * « *Reveal the top card of your Main Deck. If it's a unit, draw it. Otherwise, **put it in your
@@ -43,7 +43,7 @@ final readonly class CardPlacement
     public function __construct(
         public PlacementDestination $destination,
         /**
-         * 424.1.a.2 — la carte est le DESSUS du Main Deck du siège qui accomplit, jamais une cible
+         * 425.1.a.2 — la carte est le DESSUS du Main Deck du siège qui accomplit, jamais une cible
          * (`#deux-facons-de-nommer-la-carte`).
          */
         public bool $fromTopOfMainDeck = false,
@@ -57,7 +57,7 @@ final readonly class CardPlacement
         public ?TargetZone $sourceOrigin = null,
         /**
          * <a id="bannies-avec-moi"></a>
-         * **427.3 — « *put EACH in its trash* »** (`Virtuoso`, task-186) : la population est ce que la
+         * **428.3 — « *put EACH in its trash* »** (`Virtuoso`, task-186) : la population est ce que la
          * SOURCE a banni, relue au Bannissement en résolution
          * ({@see \App\Plugin\Riftbound\Game\Effect\Condition\BanishedWithTheSource}) — aucune
          * désignation, aucun rang lié. `$banishedType` borne le type imprimé (« *spells* »).

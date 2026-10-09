@@ -62,7 +62,7 @@ use App\Plugin\Riftbound\Game\Play\AdditionalCost;
  * <a id="deux-questions-hors-offre"></a>
  * ## Les DEUX gestes que ce service ne porte pas, et où le navigateur les lit
  *
- * `target` (355.8) figure ici parce que l'offre le porte. **`choice` (422.1.a) n'y figure pas**, et
+ * `target` (355.8) figure ici parce que l'offre le porte. **`choice` (423.1.a) n'y figure pas**, et
  * l'asymétrie n'est pas la nôtre : c'est celle du moteur. Les candidates d'une défausse sont la
  * **main** du choisissant (108.7), donc elles voyagent par `awaiting.detail`, **masquées par siège**,
  * et jamais par une offre que les deux sièges liraient. Le menu lit donc cette entrée-là où le
@@ -99,7 +99,7 @@ final readonly class RiftboundSeatGestures
         'activate' => 'activate',
         'unplay' => 'unplay',
         'target' => 'target',
-        // 421 / 811.1.b (task-174) — CACHER une carte de main ou de Champion Zone à un Battlefield
+        // 422 / 811.1.b (task-174) — CACHER une carte de main ou de Champion Zone à un Battlefield
         // contrôlé. L'offre en porte un par couple (carte, lieu) depuis la task-134, et son absence
         // d'ici faisait LEVER la projection dès qu'un siège humain pouvait cacher : aucun siège CPU
         // ne cache (ADR 0065), donc aucune partie mesurée ne l'avait jamais traversée
@@ -109,7 +109,7 @@ final readonly class RiftboundSeatGestures
         'add:ready' => 'ready',
         'add:recycle' => 'recycle',
         'add:takeback' => 'takeback',
-        // 383.3.a / 419.3 (task-178) — payer le coût de base d'une capacité qui JOUE sa source : la
+        // 383.3.a / 420.3 (task-178) — payer le coût de base d'une capacité qui JOUE sa source : la
         // seule réponse sans objet qui soit aussi un geste de carte (`#payer-cest-jouer`).
         'basecost:pay' => 'basecost',
     ];
@@ -287,7 +287,7 @@ final readonly class RiftboundSeatGestures
             $gesture['abilityIndex'] = $action['abilityIndex'];
         }
 
-        // 477.2 (task-149) — la carte du TEXTE d'une capacité EMPRUNTÉE, recopiée de l'offre pour
+        // 479.3 (task-149) — la carte du TEXTE d'une capacité EMPRUNTÉE, recopiée de l'offre pour
         // composer `activate:{i}:borrowed:{cardId}:{n}` (`RiftboundTurnActions` `#emprunte`) ; le
         // menu contextuel la lit et nomme l'entrée par la carte prêteuse (`context-menu.js` `#emprunter`).
         if (is_string($action['borrowedCardId'] ?? null)) {

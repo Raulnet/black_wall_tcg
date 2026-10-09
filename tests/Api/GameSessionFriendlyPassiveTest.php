@@ -23,7 +23,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **La passive amie de la couche ABILITY, servie par la projection** (363, 477.2, 807.1.d.1) —
+ * **La passive amie de la couche ABILITY, servie par la projection** (363, 479.3, 807.1.d.1) —
  * task-43, tranches 2-3-4. C'est le fichier que `RiftboundPassiveAbilityTest`
  * `#ce-que-ce-fichier-ne-tient-pas` réservait : « *ce que la Might servie devient dans la
  * **projection** est tenu par `GameSessionFriendlyPassiveTest`* ».
@@ -33,7 +33,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * `GameSessionBattlefieldsTest::test_a_friendly_passive_raises_the_served_might_at_both_locations`
  * couvre déjà la sixième source côté **Arithmetic** (`Garen, Commander`, un `+1 [M]` qui ne dépend
- * d'aucun état de l'objet visé). Ce fichier couvre l'autre couche — la 477.2, `Captain Farron`
+ * d'aucun état de l'objet visé). Ce fichier couvre l'autre couche — la 479.3, `Captain Farron`
  * (« *Other friendly units here have [Assault]* ») — et c'est une question différente : un
  * mot-clef accordé ne pèse sur la Might servie **que si l'objet porte la désignation** que le
  * Cleanup pose (323.2, `LayersResolver::keywordIncreases()` `#477-3-e-1`). Une source qui
@@ -42,7 +42,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * <a id="deux-lieux-une-seule-question"></a>
  * ## « à la Base et au Battlefield » n'est pas la même paire de tests que pour Garen
  *
- * Le statut Attaquant/Défenseur n'existe qu'au Battlefield (464.2.c) : une unité à sa Base n'est
+ * Le statut Attaquant/Défenseur n'existe qu'au Battlefield (466.2.c) : une unité à sa Base n'est
  * jamais désignée. La comparaison n'est donc pas « avec/sans désignation aux deux endroits » mais
  * « avec/sans désignation au Battlefield » contre « toujours sans, à la Base, quoi qu'on y pose » —
  * ce que le troisième test affirme en y postant une allié·e et en constatant qu'aucune ligne de
@@ -113,7 +113,7 @@ final class GameSessionFriendlyPassiveTest extends WebTestCase
     }
 
     /**
-     * **À la Base, l'allié·e ne tient jamais la désignation** (464.2.c est un fait de Combat, donc
+     * **À la Base, l'allié·e ne tient jamais la désignation** (466.2.c est un fait de Combat, donc
      * de Battlefield) — la Might servie y reste l'imprimée, quel que soit ce que le commandant
      * accorde à côté.
      */
@@ -198,7 +198,7 @@ final class GameSessionFriendlyPassiveTest extends WebTestCase
 
         $ally = $this->instance(0, self::ALLY, ZoneId::Battlefield);
         if ($designated) {
-            // 464.2.c.3.a / 323.2 — le SEUL écrivain de cette marque est le Cleanup ; on pose ici
+            // 466.2.c.3.a / 323.2 — le SEUL écrivain de cette marque est le Cleanup ; on pose ici
             // directement le FAIT qu'il aurait posé, comme `LayersResolverTest` le fait pour la
             // même raison (`#chaque-ami`).
             $ally->addStatusMarker(Showdown::ATTACKER);

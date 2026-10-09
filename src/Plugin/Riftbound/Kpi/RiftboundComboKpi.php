@@ -25,7 +25,7 @@ final class RiftboundComboKpi
     /** Groupes fournis par l'appelant via le paramètre `combos`. */
     public const SOURCE_DECLARED = 'declared';
 
-    /** La paire champion × gear de 103.2.a, faute de mieux — voir `kpi-combo.md#paire-par-defaut`. */
+    /** La paire champion × gear de 103.3.a, faute de mieux — voir `kpi-combo.md#paire-par-defaut`. */
     public const SOURCE_DEFAULT = 'default';
 
     /** Une carte contre celles qui la ramènent du trash — le croisement avec `maxUses`. */
@@ -61,21 +61,21 @@ final class RiftboundComboKpi
      * than left to chance.
      *
      * A group holding the Chosen Champion is `guaranteed`: that copy sits in the Champion Zone
-     * from the start and can be played straight from there (rules 108.3.d, 419.1.a), so it is
+     * from the start and can be played straight from there (rules 108.3.d, 420.1.a), so it is
      * never drawn for. Guaranteed groups drop out of the inclusion-exclusion entirely — they
      * are always satisfied — leaving the probability of the remaining ones. Getting that wrong
      * is what made the first measurement of this KPI too low by a factor of 3 to 10
      * (`src/Plugin/Riftbound/document/deck-analyse/verification.md#bugs-trouves`).
      *
      * With no `combos` parameter, one pair is derived from the deck: its champion units against
-     * its gear, the association rule 103.2.a describes.
+     * its gear, the association rule 103.3.a describes.
      *
      * `$maxUses` is the usage-bound payload, and passing it in adds one combo per card whose
      * bound another card lifts — see `recursionCombos()`. It is optional so the KPI stays a
      * pure function of the deck when nothing is handed to it.
      *
      * **`source` is what keeps the three origins from being read as one.** A `default` pair
-     * describes rule 103.2.a and not the deck; a `recursion` combo answers *when* a loop
+     * describes rule 103.3.a and not the deck; a `recursion` combo answers *when* a loop
      * assembles and says nothing about how often it runs. Averaging them would produce a
      * number about nothing.
      *
@@ -230,7 +230,7 @@ final class RiftboundComboKpi
      *
      * Les deux ont été oubliés, l'un après l'autre, et c'étaient les pires oublis possibles :
      * ce sont précisément les payoffs qui n'ont pas à être trouvés. Le Legend est en zone
-     * Legend dès la mise en place et le Chosen Champion en Champion Zone (103.2.a.1), jouable
+     * Legend dès la mise en place et le Chosen Champion en Champion Zone (103.3.a.1), jouable
      * de là (108.3.d).
      *
      * Chacun a été trouvé par un vrai deck, et le second parce que le premier avait été
@@ -389,7 +389,7 @@ final class RiftboundComboKpi
     }
 
     /**
-     * The declared combos, or the champion/gear pair of rule 103.2.a when none is given.
+     * The declared combos, or the champion/gear pair of rule 103.3.a when none is given.
      *
      * @return list<array{name: string, source: string, groups: list<list<string>>}>
      */
@@ -407,7 +407,7 @@ final class RiftboundComboKpi
         $champions = $this->cardsClassifiedAs($composition, Classification::CATEGORY_SUPER_TYPE, 'champion');
 
         // The Champion Zone copy belongs to the group even when the main deck holds no
-        // second copy of it (rule 103.2.a.1).
+        // second copy of it (rule 103.3.a.1).
         $championOriginId = $composition->chosenChampion?->getOriginId();
         if ($championOriginId !== null && !in_array($championOriginId, $champions, true)) {
             $champions[] = $championOriginId;

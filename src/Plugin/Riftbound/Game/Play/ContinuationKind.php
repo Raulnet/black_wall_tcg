@@ -12,8 +12,8 @@ namespace App\Plugin\Riftbound\Game\Play;
  *
  * Une frame dit **où** un pas du moteur s'est interrompu et **quoi** reprendre. Ce qu'il faut pour
  * reprendre n'est pas le même selon ce qui s'est interrompu : une résolution reprend au rang
- * SUIVANT d'un `CompiledEffect` recompilé (340.1, 419.3), un Cleanup de Combat reprendrait à une
- * sous-étape de la 466.1. Les deux ne partagent aucun champ, donc la frame est une **sorte** et non
+ * SUIVANT d'un `CompiledEffect` recompilé (340.1, 420.3), un Cleanup de Combat reprendrait à une
+ * sous-étape de la 468.1. Les deux ne partagent aucun champ, donc la frame est une **sorte** et non
  * un enregistrement à champs optionnels — un enregistrement dont la moitié des clefs seraient
  * `null` ne dirait plus lequel des deux pas attend.
  *
@@ -33,7 +33,7 @@ namespace App\Plugin\Riftbound\Game\Play;
 enum ContinuationKind: string
 {
     /**
-     * 419.3 / 422.1.a — **une RÉSOLUTION** qui s'est arrêtée, pour demander ou pour laisser un sort
+     * 420.3 / 423.1.a — **une RÉSOLUTION** qui s'est arrêtée, pour demander ou pour laisser un sort
      * joué en son sein *linger* sur la Chain (359.3).
      *
      * La charge utile est {@see SuspendedResolution}, inchangée depuis le schéma 1.15 : c'est
@@ -42,7 +42,7 @@ enum ContinuationKind: string
     case Resolution = 'resolution';
 
     /**
-     * 466.1 / 323.5 — **un COMBAT CLEANUP** interrompu au milieu de ses morts, par la question
+     * 468.1 / 323.4 — **un COMBAT CLEANUP** interrompu au milieu de ses morts, par la question
      * qu'un Replacement OPTIONNEL pose (370, 371.2).
      *
      * **Aucun producteur** (`#une-seule-est-ecrite`).

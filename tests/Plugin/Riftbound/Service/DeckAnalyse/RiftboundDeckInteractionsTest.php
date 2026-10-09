@@ -59,7 +59,7 @@ final class RiftboundDeckInteractionsTest extends TestCase
 
     /**
      * Le cas de référence de l'étape, réduit à sa forme minimale : une carte produit un
-     * mouvement achevé (453), une autre s'y déclenche, et rien ne les a comparées.
+     * mouvement achevé (455), une autre s'y déclenche, et rien ne les a comparées.
      */
     public function test_two_cards_meet_on_a_key_they_never_name_to_each_other(): void
     {

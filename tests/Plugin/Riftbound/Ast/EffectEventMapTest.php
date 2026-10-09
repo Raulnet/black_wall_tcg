@@ -12,8 +12,8 @@ use PHPUnit\Framework\TestCase;
  *
  * La table a été écrite après la découverte de six citations fausses dans les dictionnaires
  * (`document/deck-analyse/roadmap.md#etape-12-citations`). Le réflexe était d'écrire un balayage
- * qui vérifie l'existence de chaque numéro cité : **il n'aurait attrapé aucune des six.** 448,
- * 441.2, 449-453 et 187 existent tous, ils parlent d'autre chose. Un numéro se vérifie à la
+ * qui vérifie l'existence de chaque numéro cité : **il n'aurait attrapé aucune des six.** 450,
+ * 442.2, 451-455 et 187 existent tous, ils parlent d'autre chose. Un numéro se vérifie à la
  * lecture, et rien d'autre ne le fera.
  *
  * Ce qui reste automatisable est donc l'ossature, et c'est déjà beaucoup :
@@ -114,7 +114,7 @@ final class EffectEventMapTest extends TestCase
      *
      * L'existence du numéro est vérifiée contre le **document**, pas contre la base : le
      * document est la source, la base en est une projection reconstruite à chaque import. Les
-     * titres de section (`#### 467. Scoring`) comptent comme existants — les citer est
+     * titres de section (`#### 469. Scoring`) comptent comme existants — les citer est
      * légitime, et un balayage qui les refuserait serait la deuxième façon de rendre un garde
      * inutile.
      */

@@ -93,7 +93,7 @@ final class GameSessionOptionalReplacementTest extends WebTestCase
         [$client, $sessionId] = $this->game($this->combatBoard(), [0]);
         $this->advanceUntilReplacement($client, $sessionId);
 
-        // 444.2.c — le pool est vide au Combat : le contrôleur tape une rune pendant l'attente.
+        // 445.2.c — le pool est vide au Combat : le contrôleur tape une rune pendant l'attente.
         $this->act($client, $sessionId, RiftboundTurnActions::actionId('recycle', 'p0:' . self::RUNE . ':0'));
         self::assertSame(
             ['accept', 'decline'],

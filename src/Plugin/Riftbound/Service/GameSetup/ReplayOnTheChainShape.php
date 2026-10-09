@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 /**
- * **359.3.d / 419.3.c — un SORT qui s'ordonne de se jouer lui-même pendant qu'il résout** (task-203, lecture
+ * **359.3.d / 420.3.c — un SORT qui s'ordonne de se jouer lui-même pendant qu'il résout** (task-203, lecture
  * A — [ADR 0129](../../../../../docs/adr/0129-la-lecture-litterale-d-un-sort-rejoue-depuis-la-chain.md)).
  *
  * ```
  * 359.3.d.   … execute the game effect of the spell, from top to bottom … and then place the card in the Trash
  * 359.3.f.2. Information referenced in an instruction in this way will be checked on execution of the instruction.
- * 419.1.a.   By default, a player can only Play cards from their hand or their Chosen Champion zone.
- * 419.3.c.   If there are no eligible cards to Play when instructed to Play in this manner, then nothing happens
+ * 420.1.a.   By default, a player can only Play cards from their hand or their Chosen Champion zone.
+ * 420.3.c.   If there are no eligible cards to Play when instructed to Play in this manner, then nothing happens
  * ```
  *
  * <a id="la-zone-exigee"></a>
@@ -21,7 +21,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * Sur un `spell_effect`, « *this* » est le sort, et pendant que son texte s'exécute il est l'item qui résout,
  * sur la Chain (359.3.d, 351.2, 108.2.b). Une instruction `play` sur `self` exige une zone d'où l'on joue — le
  * Trash quand la carte la nomme (« *play this from your trash* », `Death from Below`), la main ou la Champion
- * Zone par défaut (419.1.a, « *play this spell again* », `Dancing Grenade`) —, et la carte n'est dans aucune.
+ * Zone par défaut (420.1.a, « *play this spell again* », `Dancing Grenade`) —, et la carte n'est dans aucune.
  * Vérifiée à son exécution (359.3.f.2), l'instruction ne trouve rien : elle est **inerte**, écrite en un nœud
  * `inert_instruction` que le compilateur rend en {@see \App\Plugin\Riftbound\Game\Effect\InertInstruction}.
  *
@@ -30,7 +30,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * - le « *you may* » qui l'enveloppe (`optional`) — rien n'est éligible, donc il n'y a rien à offrir ;
  * - la porte de coût dont elle est la PREMIÈRE instruction (`cost_gated`, « *may play this spell again FOR
  *   [A]. IF THEY DO, …* ») — le prix est celui du jeu, et ce qui suit le « *if they do* » dépend de lui :
- *   le compte « *each time this spell has dealt damage this turn* » (417.4, 713) ne vaudrait jamais que un,
+ *   le compte « *each time this spell has dealt damage this turn* » (418.4, 713) ne vaudrait jamais que un,
  *   et il n'est pas écrit.
  *
  * **Réservée à la racine d'un sort**, la stance de `OtherThanTheDesignatedShape::rewriteOnASpell()` : sur une
@@ -78,7 +78,7 @@ final class ReplayOnTheChainShape
             return self::selfPlay($node['effect']);
         }
 
-        // 383.3.a.3 / 419.3.c — « *may play this spell again FOR [A]. IF THEY DO, …* » : le prix est celui du
+        // 383.3.a.3 / 420.3.c — « *may play this spell again FOR [A]. IF THEY DO, …* » : le prix est celui du
         // jeu, et ce qui suit le « *if they do* » dépend de lui — la porte entière est inerte (`#la-zone-exigee`).
         if ($kind === 'cost_gated' && is_array($node['then'] ?? null)) {
             $then = $node['then'];
@@ -105,8 +105,8 @@ final class ReplayOnTheChainShape
             return null;
         }
 
-        // 411.1 — « *ITS CONTROLLER may play this spell again* » (`Dancing Grenade`) : un autre siège peut
-        // être nommé, la carte reste sur la Chain et aucune zone d'où l'on joue ne la porte (419.1.a).
+        // 412.1 — « *ITS CONTROLLER may play this spell again* » (`Dancing Grenade`) : un autre siège peut
+        // être nommé, la carte reste sur la Chain et aucune zone d'où l'on joue ne la porte (420.1.a).
         $by = $node['source']['role'] ?? null;
 
         if (is_string($by)) {

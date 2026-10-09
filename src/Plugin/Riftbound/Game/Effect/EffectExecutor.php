@@ -90,9 +90,9 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Elle S'ARRÊTE pourtant, depuis la tranche 7b — et ce n'est pas une entorse
  *
  * La 340.1 interdit qu'**autre chose** se produise dans une résolution ; elle n'interdit pas qu'une
- * résolution pose une question à celui qui l'exécute. La 422.1.a en donne le premier cas réel de ce
+ * résolution pose une question à celui qui l'exécute. La 423.1.a en donne le premier cas réel de ce
  * moteur — « *The player who is performing the action **chooses** which cards to send to their
- * Trash* » — et la 419.3 le nomme du côté général (« *Game effects may result in cards being played
+ * Trash* » — et la 420.3 le nomme du côté général (« *Game effects may result in cards being played
  * as part of their resolution* »).
  *
  * `execute()` rend donc **le rang de l'instruction qui a demandé**, ou `null` quand tout a été
@@ -156,12 +156,12 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * un `Draw` change le plateau une fois et n'a rien à laisser derrière lui, un « *+2 [M] this turn* »
  * doit **encore s'appliquer** à chaque lecture suivante. Son exécution est donc l'écriture d'un
  * `ActiveEffect` sur le `Boardgame`, et le calcul appartient au `LayersResolver` — jamais un nombre
- * posé sur l'instance, que §7.3 refuse et que la 477 rendrait faux au premier second effet.
+ * posé sur l'instance, que §7.3 refuse et que la 479 rendrait faux au premier second effet.
  *
- * **L'ordre d'arrivée EST le timestamp** (480.1.a : « *Timestamps are not rote values* »), donc
- * cette classe n'en écrit aucun : elle ajoute à la fin d'une liste, et la 480.3 se lit dessus.
+ * **L'ordre d'arrivée EST le timestamp** (482.1.a : « *Timestamps are not rote values* »), donc
+ * cette classe n'en écrit aucun : elle ajoute à la fin d'une liste, et la 482.3 se lit dessus.
  *
- * **Depuis la tranche 4, la même ligne pose aussi un mot-clef accordé** (477.2, « *give a unit
+ * **Depuis la tranche 4, la même ligne pose aussi un mot-clef accordé** (479.3, « *give a unit
  * [Assault 2] this turn* ») : c'est la même écriture, dans la même liste, à la même place — voir
  * `ActiveEffect` `#deux-couches`. Ce qui change est ce que le `LayersResolver` en fait, et cette
  * classe n'a donc **rien** à décider de plus.
@@ -183,31 +183,31 @@ final readonly class EffectExecutor
     public function __construct(
         private TurnDraw $draw,
         private Channel $channel,
-        // 440 — le geste de la task-79. Il porte lui-même son Burn Out (440.4), donc l'exécuteur
-        // n'a pas à connaître la 431 : c'est `Burn` qui séquence, comme `TurnDraw` pour la pioche.
+        // 441 — le geste de la task-79. Il porte lui-même son Burn Out (441.4), donc l'exécuteur
+        // n'a pas à connaître la 432 : c'est `Burn` qui séquence, comme `TurnDraw` pour la pioche.
         private Burn $burn,
         private Kill $kill,
         private Buff $buff,
         private Attach $attach,
         private Empower $empower,
-        // 423 — le geste de la task-70, et le TREIZIÈME collaborateur de cette classe. Le seuil de
+        // 424 — le geste de la task-70, et le TREIZIÈME collaborateur de cette classe. Le seuil de
         // `.agent/conventions.md` (dix) est dépassé et il l'était déjà : ce que compte ce
         // constructeur n'est pas un nombre de responsabilités mais le vocabulaire fermé des Game
         // Actions que la 340.1 fait exécuter, donc le découper produirait un second `match` à tenir
         // d'accord avec celui-ci (`#pourquoi-deux`) — exactement ce que ce dossier refuse ailleurs.
         private Stun $stun,
-        // 425 — le contre, et le SEUL geste de ce constructeur dont la cible ne soit pas un
+        // 426 — le contre, et le SEUL geste de ce constructeur dont la cible ne soit pas un
         // objet du Board : il retire un Chain Item (`Game/Action/Counter`).
         private Counter $counter,
-        // 429.1 — le SEUL écrivain du Rune Pool (`AddAbilities::add()` `#pourquoi-public`), pour
+        // 430.1 — le SEUL écrivain du Rune Pool (`AddAbilities::add()` `#pourquoi-public`), pour
         // que `[Add]` généralisé (task-51) ne repose jamais une seconde représentation du pool.
         private AddAbilities $addAbilities,
-        // 124.1 / 420 — les deux gestes de zone de la task-53. `StandardMove` est le MÊME
+        // 124.1 / 421 — les deux gestes de zone de la task-53. `StandardMove` est le MÊME
         // service que le geste discrétionnaire de la 144 : `byInstruction()` partage sa
         // machinerie plutôt que d'en reposer une seconde (`#la-meme-machinerie`).
         private ReturnToHand $returnToHand,
         private StandardMove $standardMove,
-        // 439 — le seul geste de ce dossier qui produise un Game Object au lieu d'en déplacer un
+        // 440 — le seul geste de ce dossier qui produise un Game Object au lieu d'en déplacer un
         // (task-55, `CreateToken` `#ni-un-play-ni-un-transfert`).
         private CreateToken $createToken,
         // 355.10.d — les objets qu'un `each` affecte, énumérés à la RÉSOLUTION (task-56). C'est le
@@ -215,7 +215,7 @@ final readonly class EffectExecutor
         // et c'est une interface pour la raison qui en fait une d'`UnitMight` : décider qu'une
         // carte est une « unité » demande le corpus, que `Game/` ne lit pas (§7.3).
         private AffectedObjects $affected,
-        // 415 — le point de passage unique du Readying, que `ReadyAll` (415.3.a) emprunte aussi :
+        // 416 — le point de passage unique du Readying, que `ReadyAll` (416.3.a) emprunte aussi :
         // un cri posé dans un seul des deux producteurs se tairait pour l'autre
         // (`Ready` `#un-seul-point-de-passage`, la leçon de `became_mighty`).
         private Ready $ready,
@@ -224,23 +224,23 @@ final readonly class EffectExecutor
         // autres : c'est un lecteur du vocabulaire fermé, pas une responsabilité de plus. Il lit le
         // corpus par `PrintedCharacteristics`, la seule porte que `Game/` ait vers lui (§7.3).
         private PlayDestinations $playDestinations,
-        // 477.3.b — la Might COURANTE d'une cible, au moment d'appliquer (`#snapshot`). Le
+        // 479.4.b — la Might COURANTE d'une cible, au moment d'appliquer (`#snapshot`). Le
         // QUINZIÈME collaborateur, et le premier qui ne soit ni une Game Action ni un
-        // énumérateur : c'est une **lecture**, et la seule que la 477.3.b demande. Elle traverse
+        // énumérateur : c'est une **lecture**, et la seule que la 479.4.b demande. Elle traverse
         // `UnitMight` — donc le `LayersResolver` — plutôt qu'un calcul local, sans quoi deux
         // définitions de « la Might de cette unité » cohabiteraient dans le même moteur.
         private UnitMight $might,
-        // 427 — le Bannissement (task-94). Le SEIZIÈME collaborateur, et une Game Action de plus
-        // au même titre que `Kill` : la 427.2.a et la 427.2.b interdisent de la faire passer par
+        // 428 — le Bannissement (task-94). Le SEIZIÈME collaborateur, et une Game Action de plus
+        // au même titre que `Kill` : la 428.2.a et la 428.2.b interdisent de la faire passer par
         // l'une des deux voisines, donc elle a son point de passage à elle
         // ({@see Banish} `#pas-un-kill`).
         private Banish $banish,
-        // 422.1 — la défausse, et le DIX-SEPTIÈME collaborateur. Elle entre parce que la 424.3.a
+        // 423.1 — la défausse, et le DIX-SEPTIÈME collaborateur. Elle entre parce que la 425.3.a
         // lui donne une seconde forme, celle qui ne demande rien : « *Choose a card from it, and
         // they discard that card* » désigne à l'étape 2 (355.5), donc le geste s'exécute dans cette
         // boucle comme n'importe quelle autre Game Action ({@see EffectStep} `#designee-ou-choisie`).
         private Discard $discard,
-        // 416 — le recyclage, et le DIX-HUITIÈME collaborateur. Il entre parce que la 424.4.a
+        // 417 — le recyclage, et le DIX-HUITIÈME collaborateur. Il entre parce que la 425.4.a
         // donne à une CARTE une façon de le demander (« *Then recycle the rest* ») ; le geste, lui,
         // servait déjà trois autres sites depuis la task-87 ({@see Recycle} `#un-cri-par-acte`).
         private Recycle $recycle,
@@ -248,9 +248,9 @@ final readonly class EffectExecutor
         // ({@see PlaceInZone} `#aucune-game-action`). Il entre parce que douze textes du corpus
         // demandent le même geste sous deux verbes, et qu'aucune Game Action numérotée ne le nomme.
         private PlaceInZone $placeInZone,
-        // 454-458 — le Recall, et le VINGTIÈME collaborateur. Il entre pour la raison qui a fait
-        // entrer `Recycle` : le geste existait depuis la task-120 et servait trois sites (323.7,
-        // 466.1.a.2, le Replacement de mort de la 370), et ce qui manquait était une façon pour une
+        // 456-460 — le Recall, et le VINGTIÈME collaborateur. Il entre pour la raison qui a fait
+        // entrer `Recycle` : le geste existait depuis la task-120 et servait trois sites (323.6,
+        // 468.1.a.2, le Replacement de mort de la 370), et ce qui manquait était une façon pour une
         // **carte** de le demander ({@see Recall} `#pourquoi-une-classe-maintenant`).
         private Recall $recall,
         // 713 — le Bonus Damage, et le VINGT-ET-UNIÈME collaborateur. Il entre pour la raison qui a
@@ -260,7 +260,7 @@ final readonly class EffectExecutor
         //
         // **`null` est le régime d'un plateau monté à la main**, la stance de
         // `Kill::$replacements` : un Deal inflige alors ce que l'instruction imprime, ce qui est le
-        // défaut de la 417 et le côté sûr. Un `0` ajouté est vrai partout où rien n'accorde.
+        // défaut de la 418 et le côté sûr. Un `0` ajouté est vrai partout où rien n'accorde.
         private ?BonusDamage $bonusDamage = null,
         // 359.3.e.13 — le coût IMPRIMÉ d'une carte qu'un pas antérieur a déplacée (task-144,
         // `Get Excited!`), et le VINGT-DEUXIÈME collaborateur : une **lecture** de plus, par la
@@ -268,16 +268,16 @@ final readonly class EffectExecutor
         // monté à la main, la stance de `$bonusDamage` : le nombre est alors inconnaissable, et la
         // 359.3.f.2.a fait ignorer l'instruction plutôt que d'infliger un nombre inventé.
         private ?PrintedCharacteristics $printed = null,
-        // 424 / 811.5 — le lot du dessus du Main Deck, pour le COMPTE d'un lot révélé (`Teemo,
+        // 425 / 811.5 — le lot du dessus du Main Deck, pour le COMPTE d'un lot révélé (`Teemo,
         // Strategist`, task-150 — {@see DerivedAmount} `#le-lot-revele`), et le VINGT-TROISIÈME
         // collaborateur : la définition unique de « le lot » ({@see PoolCandidates} `#le-lot`).
         // `null` est le régime d'un plateau monté à la main, la stance de `$printed`.
         private ?PoolCandidates $pool = null,
-        // 437 — ce qu'un Prevent laisse passer (task-151, {@see DamagePrevention} `#deux-formes`), le
+        // 438 — ce qu'un Prevent laisse passer (task-151, {@see DamagePrevention} `#deux-formes`), le
         // VINGT-QUATRIÈME collaborateur. `null` est le régime d'un plateau monté à la main : rien
         // n'est prévenu, la stance de `$bonusDamage`.
         private ?DamagePrevention $prevention = null,
-        // 424 (task-189) — le passage obligé de toute révélation depuis un deck, le VINGT-CINQUIÈME
+        // 425 (task-189) — le passage obligé de toute révélation depuis un deck, le VINGT-CINQUIÈME
         // collaborateur ({@see RevealFromDeck} `#le-passage-oblige`) : un Replacement de « révéler
         // depuis un deck » se lit là, jamais sur l'un des sites. Construit par défaut dans un montage
         // à la main.
@@ -314,7 +314,7 @@ final readonly class EffectExecutor
         int $fromStep = 0,
         ?string $sourceInstanceId = null,
         EventFacts $facts = new EventFacts(),
-        // schéma 1.52 — l'IDENTITÉ du fait à côté de ses NOMBRES : qui l'a produit (411.1) et à
+        // schéma 1.52 — l'IDENTITÉ du fait à côté de ses NOMBRES : qui l'a produit (412.1) et à
         // quoi il est arrivé (383.4.a). Vide sur tout effet qu'un joueur a joué lui-même
         // ({@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity} `#a-cote-des-nombres`).
         EventIdentity $identity = new EventIdentity(),
@@ -340,7 +340,7 @@ final readonly class EffectExecutor
         }
 
         $targets = $single;
-        /** @var array<int, int> $channeled 430.5 — rang d'un Channel → runes posées (`#le-manque-est-transitoire`) */
+        /** @var array<int, int> $channeled 431.5 — rang d'un Channel → runes posées (`#le-manque-est-transitoire`) */
         $channeled = [];
         // <a id="le-controleur-lu-avant"></a>
         // 359.3.e.14 (task-156) — rang d'un Kill → le contrôleur de son objet, lu AVANT qu'il meure,
@@ -393,7 +393,7 @@ final readonly class EffectExecutor
                 continue;
             }
 
-            // 416.6 / 416.4 (task-156) — « *recycle 3 from your trash* » : une question quand le
+            // 417.6 / 417.4 (task-156) — « *recycle 3 from your trash* » : une question quand le
             // Trash en porte plus que le nombre, et tout le Trash sans question sinon
             // ({@see EffectStep} `#recycler-depuis-le-trash`). La réponse est faite par `PlayCard`.
             if ($step->recyclesFromTrash) {
@@ -418,7 +418,7 @@ final readonly class EffectExecutor
             // **383.3.a.3 — le QUATRIÈME arrêt, et il s'écrit comme les trois autres.** Ce que le
             // pas demande n'est ni une carte ni une case mais un oui/non sur un coût, et le geste
             // de la réponse est un PAIEMENT : `payCostGate()` l'exécute, exactement comme
-            // `moveToChosenLocation()` exécute celui de la 449.1. Cette boucle ne fait que
+            // `moveToChosenLocation()` exécute celui de la 451.1. Cette boucle ne fait que
             // s'arrêter.
             if ($step->effect instanceof CostGatedInstruction) {
                 // 359.3.d (task-201) — `CostGatedInstruction` `#une-porte-gardee` : la condition fausse, rien à
@@ -447,7 +447,7 @@ final readonly class EffectExecutor
                 return $index;
             }
 
-            // 383.3.a.3 / 411.1 (task-171) — « *you and each opponent may …* » : une question par
+            // 383.3.a.3 / 412.1 (task-171) — « *you and each opponent may …* » : une question par
             // siège à ce rang, posée par `PlayCard` ({@see EachSeatMayInstruction} `#un-oui-par-siege`).
             if ($step->effect instanceof EachSeatMayInstruction) {
                 return $index;
@@ -470,7 +470,7 @@ final readonly class EffectExecutor
                 return $index;
             }
 
-            // 411.1 / 355.10.e — chaque siège désigne en résolution : `PlayCard` pose les questions
+            // 412.1 / 355.10.e — chaque siège désigne en résolution : `PlayCard` pose les questions
             // et fait mourir l'ensemble ({@see EffectStep} `#chaque-siege-designe`).
             if ($step->asksEachSeat()) {
                 return $index;
@@ -490,13 +490,13 @@ final readonly class EffectExecutor
             }
 
             // <a id="jouer-sarrete-aussi"></a>
-            // 419.3 — le CINQUIÈME arrêt, et le premier dont la raison ne soit PAS une question :
+            // 420.3 — le CINQUIÈME arrêt, et le premier dont la raison ne soit PAS une question :
             // le geste est un Process of Play entier (354-359), que seul `PlayCard` sait dérouler
             // ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}). L'appeler d'ici ferait de
             // deux collaborateurs un cycle, donc la boucle rend le rang et `executeFrom()` joue —
             // exactement comme elle rend le rang d'une défausse pour que la réponse la fasse.
             // <a id="choisir-dans-un-lot-sarrete"></a>
-            // 424 / 436.1 — le SEPTIÈME arrêt, et il se lit AVANT le `play` : ce pas désigne une
+            // 425 / 437.1 — le SEPTIÈME arrêt, et il se lit AVANT le `play` : ce pas désigne une
             // carte dans un lot du dessus du Main Deck, et le geste ne se fait qu'une fois la carte
             // nommée ({@see PoolSelection}). Laisser `isLimitedPlay()` répondre d'abord jouerait
             // une carte que personne n'a désignée.
@@ -516,19 +516,19 @@ final readonly class EffectExecutor
                 return $index;
             }
 
-            // 422.1.a — l'instruction fait choisir dans une main, donc elle ne s'exécute pas ici :
+            // 423.1.a — l'instruction fait choisir dans une main, donc elle ne s'exécute pas ici :
             // elle s'ARRÊTE (`#suspendre`). Le geste lui-même (`Discard::fromHand()`) est fait par
             // la réponse, une carte à la fois, et non par cette boucle.
-            // 436.1 — le second arrêt, et la MÊME sortie : ce qui décide n'est pas la zone mais
+            // 437.1 — le second arrêt, et la MÊME sortie : ce qui décide n'est pas la zone mais
             // le fait qu'une question soit due (`ExecutableEffect` `#quatrieme-axe`). Le geste
-            // (recycler, 416) est fait par la réponse, une carte à la fois, jamais par cette boucle.
-            // 449.1 — le TROISIÈME arrêt, et le seul dont le discriminant vive sur le PAS et non
+            // (recycler, 417) est fait par la réponse, une carte à la fois, jamais par cette boucle.
+            // 451.1 — le TROISIÈME arrêt, et le seul dont le discriminant vive sur le PAS et non
             // sur l'effet : `move` a deux formes, l'une dont la destination se dérive de l'objet
             // (`#la-destination-se-derive`) et l'autre où la carte ne dit pas où
             // (`RiftboundEffectCompiler` `#la-troisieme-forme`). Un prédicat sur `ExecutableEffect`
             // aurait donc répondu pour les deux, et fait s'arrêter un « *move it to its
             // controller's base* » qui ne demande rien à personne.
-            // 424.3.a — le prédicat est lu sur le PAS et non sur l'effet : un `discard` LIÉ agit
+            // 425.3.a — le prédicat est lu sur le PAS et non sur l'effet : un `discard` LIÉ agit
             // sur une carte désignée à l'étape 2, donc il n'a rien à demander
             // ({@see EffectStep} `#designee-ou-choisie`).
             if ($step->choosesFromHand()
@@ -539,7 +539,7 @@ final readonly class EffectExecutor
             }
 
             // <a id="le-manque-est-transitoire"></a>
-            // 430.5 — « *If you couldn't channel N runes this way* » ({@see ShortfallInstruction}) :
+            // 431.5 — « *If you couldn't channel N runes this way* » ({@see ShortfallInstruction}) :
             // le nombre de runes que le Channel du rang lu a POSÉES vit dans cette boucle et nulle
             // part ailleurs — ni sur le plateau, ni dans ce service, `readonly` et réentrant. Rien ne
             // suspend entre l'écrivain et le lecteur (`RiftboundEffectCompiler`
@@ -570,7 +570,7 @@ final readonly class EffectExecutor
             $runesBefore = $step->effect === ExecutableEffect::Channel ? $this->runesInRuneDecks($game) : null;
             $tokensBefore = $step->token?->cited === true ? $game->tokensCreated() : null;
 
-            // 390.4 — l'adresse de CET effet accompagne chaque pas, parce qu'un `delayed` en écrit
+            // 391.4 — l'adresse de CET effet accompagne chaque pas, parce qu'un `delayed` en écrit
             // la recette ({@see EffectAddress} `#pourquoi`). Elle est portée par le `CompiledEffect`
             // et non par ce service, qui est `readonly` et réentrant.
             $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts, $effect->purpose, $multi, $identity);
@@ -589,8 +589,8 @@ final readonly class EffectExecutor
             }
 
             if ($runesBefore !== null) {
-                // 430.3 — « *as many as possible* » : ce qui a quitté les Rune Decks est ce qui a été
-                // posé, quel que soit le siège qui a accompli l'action (411.1).
+                // 431.3 — « *as many as possible* » : ce qui a quitté les Rune Decks est ce qui a été
+                // posé, quel que soit le siège qui a accompli l'action (412.1).
                 $channeled[$index] = $runesBefore - $this->runesInRuneDecks($game);
             }
         }
@@ -622,7 +622,7 @@ final readonly class EffectExecutor
      * aucune liaison — c'est-à-dire à aucun, par construction.
      *
      * **Aucune suspension ne peut naître d'une branche** : le compilateur refuse un pas de branche
-     * qui ferait choisir dans une main (422.1.a), donc `execute()` n'a pas à savoir revenir au
+     * qui ferait choisir dans une main (423.1.a), donc `execute()` n'a pas à savoir revenir au
      * milieu d'un `conditional`. C'est la borne qui garde `SuspendedResolution` à un seul rang
      * (schéma 1.15) plutôt qu'à un chemin.
      *
@@ -645,7 +645,7 @@ final readonly class EffectExecutor
         ?ResourcePurpose $purpose = null,
         array $multi = [],
         // schéma 1.52 — une branche porte des pas comme les autres, donc elle transmet l'identité
-        // du fait que ses pas peuvent lire (411.1, 383.4.a). Premier occupant : `Virtuoso` (task-186),
+        // du fait que ses pas peuvent lire (412.1, 383.4.a). Premier occupant : `Virtuoso` (task-186),
         // dont l'appel ne la transmettait pas.
         EventIdentity $identity = new EventIdentity(),
     ): void {
@@ -673,7 +673,7 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId,
         EventFacts $facts,
     ): bool {
-        // 424.1.a.2 — la carte RÉVÉLÉE n'a bougé de nulle part et n'est dans aucune table de cibles
+        // 425.1.a.2 — la carte RÉVÉLÉE n'a bougé de nulle part et n'est dans aucune table de cibles
         // (355.15) : « elle » est le dessus du Main Deck, relu à cet instant
         // ({@see ConditionalInstruction} `#le-sujet-est-le-dessus-du-deck`). Tout autre sujet a été
         // désigné à l'étape 2 et vit dans `$targets`.
@@ -719,7 +719,7 @@ final readonly class EffectExecutor
         }
     }
 
-    /** 430.3 — combien de runes les Rune Decks portent encore, tous sièges confondus. */
+    /** 431.3 — combien de runes les Rune Decks portent encore, tous sièges confondus. */
     private function runesInRuneDecks(Boardgame $game): int
     {
         $count = 0;
@@ -759,7 +759,7 @@ final readonly class EffectExecutor
         return $targets[$step->boundToStep ?? $index] ?? null;
     }
 
-    /** `ExecutableEffect` `#replace` — 438.3 ou 438.7.b selon que le pas porte un jeton. */
+    /** `ExecutableEffect` `#replace` — 439.3 ou 439.7.b selon que le pas porte un jeton. */
     private function replace(Boardgame $game, int $seatIndex, EffectStep $step, ?string $target): void
     {
         if ($target === null) {
@@ -794,17 +794,17 @@ final readonly class EffectExecutor
         // may » ou une branche.
         array $multi = [],
         // schéma 1.52 — l'identité du fait, lue par `chosenFor()` (383.4.a) et par
-        // `responsibleSeats()` (411.1).
+        // `responsibleSeats()` (412.1).
         EventIdentity $identity = new EventIdentity(),
     ): void {
         $chosen = $this->chosenFor($step, $index, $targets, $identity);
 
         if ($step->effect instanceof ShortfallInstruction) {
-            // 430.5 — un manque ne se lit que dans la boucle d'`execute()` (`#le-manque-est-transitoire`).
+            // 431.5 — un manque ne se lit que dans la boucle d'`execute()` (`#le-manque-est-transitoire`).
             throw new \LogicException('Rule 430.5: a shortfall is read by the resolution loop only.');
         }
 
-        // 419.3.c / 359.3.e.6 (task-203, lecture A) — une instruction INERTE ne fait rien, et c'est tout ce
+        // 420.3.c / 359.3.e.6 (task-203, lecture A) — une instruction INERTE ne fait rien, et c'est tout ce
         // qu'elle a à faire ici ({@see InertInstruction} `#la-lecture-litterale`) : rien ne s'offre, rien ne
         // se mémorise, rien ne se rejoue.
         if ($step->effect instanceof InertInstruction) {
@@ -829,7 +829,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 387 / 388.1 (task-162) — révéler, recycler, et POSER la branche que le domaine désigne
+        // 388 / 389.1 (task-162) — révéler, recycler, et POSER la branche que le domaine désigne
         // ({@see ReflexiveTriggerInstruction} `#une-branche-est-un-item`).
         if ($step->effect instanceof ReflexiveTriggerInstruction) {
             $this->createReflexiveBranch($game, $seatIndex, $step->effect, $index, $targets);
@@ -846,7 +846,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 434 / 435 (task-164) — une attache entre DEUX objets désignés : le Top-Most se lit sur la
+        // 435 / 436 (task-164) — une attache entre DEUX objets désignés : le Top-Most se lit sur la
         // table figée, à son rang ({@see EffectStep} `#entre-deux-designes`).
         if ($step->attachesToStep !== null) {
             $this->linkDesignated($game, $seatIndex, $step, $chosen, $targets[$step->attachesToStep] ?? null);
@@ -854,7 +854,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 427.1 / 419.1.a (task-210) — le dessus du Main Deck banni, et la permission de le jouer depuis le
+        // 428.1 / 420.1.a (task-210) — le dessus du Main Deck banni, et la permission de le jouer depuis le
         // Bannissement ({@see BanishFromDeckTopInstruction} `#pourquoi`).
         if ($step->effect instanceof BanishFromDeckTopInstruction) {
             $this->banishFromDeckTop($game, $seatIndex, $step->effect, $sourceInstanceId, $index);
@@ -870,7 +870,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 477.1.b / 718.1 (task-204) — « *The equipped unit becomes a copy of that unit for as long as this
+        // 479.1 / 718.1 (task-204) — « *The equipped unit becomes a copy of that unit for as long as this
         // is attached to it* » ({@see NamedCopyInstruction}).
         if ($step->effect instanceof NamedCopyInstruction) {
             $this->copyWhileAttached($game, $step->effect, $sourceInstanceId);
@@ -878,7 +878,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 477.1.a (task-185) — « *I gain that tag* » : la SOURCE, si elle est encore sur le Board
+        // 479.2.a (task-185) — « *I gain that tag* » : la SOURCE, si elle est encore sur le Board
         // (359.3.e.6), gagne le tag ({@see GainTagInstruction} `#pourquoi`).
         if ($step->effect instanceof GainTagInstruction) {
             $source = $sourceInstanceId === null || $game->locationOf($sourceInstanceId) === null
@@ -890,14 +890,14 @@ final readonly class EffectExecutor
         }
 
         // <a id="inscrire"></a>
-        // 390.4 — le pas n'agit sur RIEN : il inscrit une capacité que le plateau portera, et que
+        // 391.4 — le pas n'agit sur RIEN : il inscrit une capacité que le plateau portera, et que
         // deux autres moments liront. Traité par son TYPE comme le `conditional` et la désignation
         // au-dessus, et jamais par un `effectId` fantôme — une inscription n'est pas une Game Action
         // ({@see DelayedInstruction} `#pas-un-effet`).
         if ($step->effect instanceof DelayedInstruction) {
             // 359.3.e.14 — « *when **it** dies* » : l'objet lié est la cible d'un pas ANTÉRIEUR,
             // que `chosenFor()` vient de résoudre. Il est passé RÉSOLU en instance plutôt que par
-            // son rang : le pas qui l'a désigné n'existera plus quand l'entrée partira (392).
+            // son rang : le pas qui l'a désigné n'existera plus quand l'entrée partira (393).
             // 812.1.b.1 (task-158) — `DelayedInstruction` `#sauf-si` : le `[Text]` l'a remplacée.
             if ($step->effect->unless?->isSatisfiedBy($game, $seatIndex, $sourceInstanceId, $facts) === true) {
                 return;
@@ -946,7 +946,7 @@ final readonly class EffectExecutor
         // écrit « *checked on execution of the referencing instruction* », donc ni à la pose ni à
         // chaque membre d'un `each` (`#lu-une-fois`).
         // <a id="les-tues-dun-rang"></a>
-        // 359.3.e.14 / 387.1 / 142.4.b (task-186) — « *for each unit this kills* » : les désignées du rang
+        // 359.3.e.14 / 388.1 / 142.4.b (task-186) — « *for each unit this kills* » : les désignées du rang
         // dont les dégâts marqués sont létaux à cet instant — la lecture de « *If this kills it* »
         // (`BoundObjectHasLethalDamage`), posée sur chacune ({@see DerivedAmount} `#les-tues-dun-rang`).
         if ($step->derivedAmount?->killedAtStep !== null) {
@@ -976,7 +976,7 @@ final readonly class EffectExecutor
             // porte un `bindingId` comme n'importe quelle cible — et que sans elle le sujet
             // vaudrait `null`, c'est-à-dire « la condition est fausse » sans que rien ne le dise.
             //
-            // 417 — une STAT liée n'y passe PAS, et c'est la même règle lue à l'endroit : ce
+            // 418 — une STAT liée n'y passe PAS, et c'est la même règle lue à l'endroit : ce
             // qu'elle nomme est **celui qui frappe** et non un membre de l'ensemble visé, donc
             // « *deal damage equal to its Might to each enemy unit* » lirait la Might de chaque
             // victime au lieu de celle du frappeur ({@see DerivedAmount} `#par-membre`).
@@ -1017,9 +1017,9 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 411.1 — le ou les sièges RESPONSABLES de la Game Action, qui ne sont pas toujours le
+        // 412.1 — le ou les sièges RESPONSABLES de la Game Action, qui ne sont pas toujours le
         // contrôleur de la résolution ({@see EffectStep} `#qui-accomplit`). Résolus ici, une fois,
-        // et passés à la place du contrôleur aux effets que la 411.1 laisse accomplir par un autre
+        // et passés à la place du contrôleur aux effets que la 412.1 laisse accomplir par un autre
         // — partout ailleurs la liste tient le seul contrôleur.
         // <a id="jusqu-a-n-est-un-each-sur-les-designees"></a>
         // 355.13 — une clause « *up to N* » a fait désigner de zéro à N objets à l'étape 2, et
@@ -1027,7 +1027,7 @@ final readonly class EffectExecutor
         // population que le contrôleur a choisie au lieu d'une que le filtre décrit. Zéro objet
         // fait donc exactement ce que le texte dit — rien, sans erreur —, et le pas n'est pas
         // « ignoré » au sens de la 359.3.e.6 : il n'avait aucune cible à perdre.
-        // 433 (task-168) — les DEUX désignations se lisent ensemble (`#echanger`).
+        // 434 (task-168) — les DEUX désignations se lisent ensemble (`#echanger`).
         if ($step->effect instanceof ModifierInstruction && $step->effect->swapsTheTwo) {
             $this->swap($game, $step, $step->effect, $multi[$step->boundToStep ?? $index] ?? [], $sourceInstanceId);
 
@@ -1059,20 +1059,20 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 477.1.b (task-181) — « *They become copies of me* » : chaque objet du rang lié devient la copie
+        // 479.1 (task-181) — « *They become copies of me* » : chaque objet du rang lié devient la copie
         // de la source (`CopyInstruction`, `CopyOf` `#la-copie-est-une-caracteristique-derivee`).
         if ($step->effect instanceof CopyInstruction) {
             $this->becomeCopies(
                 $game,
                 array_merge(...array_map(static fn (int $rank): array => $multi[$rank] ?? [], $step->effect->ofSteps)),
-                // 477.1.b (task-186) — `CopyInstruction` `#une-autre-source` : l'objet qu'un rang a désigné.
+                // 479.1 (task-186) — `CopyInstruction` `#une-autre-source` : l'objet qu'un rang a désigné.
                 $step->effect->sourceStep === null ? $sourceInstanceId : ($targets[$step->effect->sourceStep] ?? null),
             );
 
             return;
         }
 
-        // 420.1 / 197 (task-181) — « *play a Sprite THERE* » : la case est la Location que le Move du
+        // 421.1 / 197 (task-181) — « *play a Sprite THERE* » : la case est la Location que le Move du
         // fait a quittée, une coordonnée du FAIT comme celle d'en dessous (`CreatedToken`
         // `#la-ou-le-move-est-parti`). Un fait sans origine fait ignorer l'instruction (359.3.e.6).
         if ($step->token?->atTheMoveOrigin === true) {
@@ -1102,7 +1102,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 355.5 / 439.2.c (task-210) — « *Play three … tokens THERE* » : le Battlefield qu'un rang antérieur a désigné
+        // 355.5 / 440.2.c (task-210) — « *Play three … tokens THERE* » : le Battlefield qu'un rang antérieur a désigné
         // (`CreatedToken` `#au-battlefield-designe`). Parti du Board : l'instruction est ignorée (359.3.e.6).
         if ($step->token?->atTheDesignatedBattlefieldOfStep !== null) {
             $there = self::battlefieldIndexOfInstance($game, $targets[$step->token->atTheDesignatedBattlefieldOfStep] ?? null);
@@ -1114,7 +1114,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 420.1 / 383.4.a — « *moved WITH IT* » : la destination est une coordonnée du FAIT, que
+        // 421.1 / 383.4.a — « *moved WITH IT* » : la destination est une coordonnée du FAIT, que
         // seul ce rang connaît ({@see EffectStep} `#avec-lobjet-du-fait`).
         if ($step->movesWithEventObject) {
             $this->moveWithEventObject($game, $step, $chosen, $sourceInstanceId, $identity, $facts);
@@ -1122,7 +1122,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 420.1 — « *Move me to its location and it to my original location* » ({@see EffectStep}
+        // 421.1 — « *Move me to its location and it to my original location* » ({@see EffectStep}
         // `#echanger-avec-la-source`).
         if ($step->exchangesWithSource) {
             $this->exchangeWithSource($game, $chosen, $sourceInstanceId);
@@ -1130,14 +1130,14 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 420.1 (task-192) — « *move each to the other's location* » ({@see EffectStep} `#echanger-deux-designes`).
+        // 421.1 (task-192) — « *move each to the other's location* » ({@see EffectStep} `#echanger-deux-designes`).
         if ($step->exchangesWithStep !== null) {
             $this->exchangeTwoDesignated($game, $step, $chosen, $targets[$step->exchangesWithStep] ?? null);
 
             return;
         }
 
-        // 446.1 / 355.15 — « *at its destination* » : la Location de l'objet qu'un AUTRE rang a
+        // 448.1 / 355.15 — « *at its destination* » : la Location de l'objet qu'un AUTRE rang a
         // désigné ({@see EffectStep} `#la-ou-est-lobjet-designe`).
         if ($step->movesToLocationOfStep !== null) {
             $this->moveToWhereTheDesignatedIs($game, $step, $chosen, $sourceInstanceId, $targets[$step->movesToLocationOfStep] ?? null);
@@ -1145,7 +1145,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 416.5 (task-175) — plusieurs cartes désignées recyclées EN MÊME TEMPS : celles d'un Trash
+        // 417.5 (task-175) — plusieurs cartes désignées recyclées EN MÊME TEMPS : celles d'un Trash
         // entrent sous le Main Deck de leur propriétaire en un acte, ordre aléatoire (`#recycler-une-cible`).
         if ($step->effect === ExecutableEffect::Recycle && $step->boundToStep === null
             && $step->requirement !== null && count($designated) > 1
@@ -1155,7 +1155,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 416.5 / 416.1.c (task-182) — « *Choose up to 3 cards from opponents' trashes. Their owners
+        // 417.5 / 417.1.c (task-182) — « *Choose up to 3 cards from opponents' trashes. Their owners
         // recycle them* » (`Disposal Order`) : le recyclage REDIT les cartes que le rang lié a
         // désignées, toutes ensemble, chacune sous le Main Deck de son propriétaire.
         if ($step->effect === ExecutableEffect::Recycle && $step->boundToStep !== null
@@ -1232,11 +1232,11 @@ final readonly class EffectExecutor
      * **370.1.b / 370.1.c / 355.9 / 372 — l'instruction qualifiante est-elle AMPLIFIÉE par une passive de son
      * contrôleur ?** (`Mel, Newly Awakened`, task-207, {@see MightReductionAmplifier} `#amplifier-un-moins`).
      *
-     * Avant que l'instruction n'agisse (370.1.c) : un modificateur de Might négatif (477.3) dont l'objet est une
+     * Avant que l'instruction n'agisse (370.1.c) : un modificateur de Might négatif (479.4) dont l'objet est une
      * Unit du Board et figure parmi les désignations de l'item (« *a unit it chooses* », 355.9 — un membre d'un
      * `each` n'a pas été choisi). Le montant devient le montant imprimé plus chaque amplificateur actif des objets
      * que le contrôleur de l'item contrôle ({@see MightReductionAmplification} `#deux-sources-deux-remplacements`),
-     * et c'est CE montant que le snapshotting de la 477.3.b borne ensuite (`#snapshot`). Le pas est rendu tel quel
+     * et c'est CE montant que le snapshotting de la 479.4.b borne ensuite (`#snapshot`). Le pas est rendu tel quel
      * partout ailleurs, et sur un plateau monté sans corpus.
      *
      * @param array<int|string, mixed> $designations les désignations de l'item, tous rangs confondus
@@ -1288,10 +1288,10 @@ final readonly class EffectExecutor
 
     /**
      * <a id="qui-accomplit-cette-action"></a>
-     * **411.1** — le ou les sièges qui accomplissent ce pas, le contrôleur par défaut.
+     * **412.1** — le ou les sièges qui accomplissent ce pas, le contrôleur par défaut.
      *
      * ```
-     * 411.1.   Game Actions may be the responsibility of up to one player. The player that
+     * 412.1.   Game Actions may be the responsibility of up to one player. The player that
      *          performs the Game Action is responsible for it.
      * 303.2.a. If one or more game actions … are activated simultaneously, then Turn Order is
      *          referenced to organize the sequence of actions, starting with the current Turn
@@ -1337,10 +1337,10 @@ final readonly class EffectExecutor
 
     /**
      * <a id="inscrire-comment"></a>
-     * **390.4 — inscrire la capacité retardée**, avec la RECETTE de ce qu'elle applique.
+     * **391.4 — inscrire la capacité retardée**, avec la RECETTE de ce qu'elle applique.
      *
      * ```
-     * 390.4. The time that the Delayed Passive Ability applies will be recognized in the effect
+     * 391.4. The time that the Delayed Passive Ability applies will be recognized in the effect
      *        that initiates it.
      * ```
      *
@@ -1364,7 +1364,7 @@ final readonly class EffectExecutor
         ?string $notedLocation = null,
     ): void {
         // 359.3.e.14 — le rang que l'inscription REGARDE, résolu en instance ici : le pas qui l'a
-        // désigné n'existera plus quand l'entrée partira (392, {@see DelayedInstruction}
+        // désigné n'existera plus quand l'entrée partira (393, {@see DelayedInstruction}
         // `#le-rang-surveille`).
         $boundTo = $instruction->watchesStep === null ? null : ($targets[$instruction->watchesStep] ?? null);
 
@@ -1399,7 +1399,7 @@ final readonly class EffectExecutor
             $instruction->bound ? $boundTo : null,
             $appliesTo,
             $notedLocation,
-            // 390.2 (task-211) — `DelayedInstruction` `#n-fois` : le compte devient ce qu'il reste.
+            // 391.2 (task-211) — `DelayedInstruction` `#n-fois` : le compte devient ce qu'il reste.
             $instruction->times,
         );
     }
@@ -1460,7 +1460,7 @@ final readonly class EffectExecutor
 
             // 359.3.f.4 / 355.10.d — `#lu-par-cible` : la condition parle du membre, donc elle se
             // lit sur LUI et le nombre peut différer d'un membre à l'autre.
-            // 432.1 — un DOUBLE se lit aussi par membre, mais **plus bas** : c'est `modify()` qui a
+            // 433.1 — un DOUBLE se lit aussi par membre, mais **plus bas** : c'est `modify()` qui a
             // la cible et le résolveur de couches sous la main (`#le-double`), donc le laisser
             // passer ici n'est pas un oubli mais le seul endroit où la Might soit lisible.
             if ($step->derivedAmount !== null && !$step->derivedAmount->readsModifiedObject) {
@@ -1521,14 +1521,14 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId,
         // 377.2.b — la borne d'usage du `[Add]` que ce pas porte, `null` partout ailleurs.
         ?ResourcePurpose $purpose = null,
-        // 477.2.a (task-169) — l'adresse et le rang d'une capacité ACCORDÉE (`#accordee`).
+        // 479.3.a (task-169) — l'adresse et le rang d'une capacité ACCORDÉE (`#accordee`).
         ?EffectAddress $address = null,
         int $index = 0,
         // 359.3.f.3.b (task-209) — la charge utile de l'item, où une capacité retardée porte le lieu NOTÉ
         // (`#le-lieu-dun-retarde`).
         EventFacts $facts = new EventFacts(),
     ): void {
-        // 473 / 477.3 — un effet de couche ne « s'effectue » pas, il commence à s'appliquer
+        // 475 / 479.4 — un effet de couche ne « s'effectue » pas, il commence à s'appliquer
         // (`#modifier`). Le `instanceof` plutôt qu'un `case` de plus : les deux natures
         // d'instruction sont deux types, et un `match` sur l'une ne peut pas voir l'autre.
         if ($step->effect instanceof ModifierInstruction) {
@@ -1551,17 +1551,17 @@ final readonly class EffectExecutor
         }
 
         match ($effect) {
-            // 413 — 413.4 avec son Burn Out, que `TurnDraw` séquence pour n'importe quel siège.
+            // 414 — 414.4 avec son Burn Out, que `TurnDraw` séquence pour n'importe quel siège.
             ExecutableEffect::Draw => $this->draw->forSeat($game, $seatIndex, (int) $step->amount),
 
-            // 735 — un tour de plus, pour le siège qui ACCOMPLIT (411.1), inséré dans la file que le
+            // 735 — un tour de plus, pour le siège qui ACCOMPLIT (412.1), inséré dans la file que le
             // plateau porte ({@see Boardgame::insertAdditionalTurn()}, schéma 1.61).
             ExecutableEffect::TakeAdditionalTurn => $game->insertAdditionalTurn($seatIndex),
 
-            // 430 — 430.4.b : « Players may also Channel runes when Game Effects direct them to do
-            // so ». 430.2.a fait entrer les runes prêtes, la 430.2 laisse la carte stipuler
-            // l'inverse ({@see EffectStep} `#letat-dentree-dune-rune`), et la 430.3 borne à ce que
-            // le Rune Deck porte. Le siège est celui qui ACCOMPLIT l'action (411.1) : le contrôleur
+            // 431 — 431.4.b : « Players may also Channel runes when Game Effects direct them to do
+            // so ». 431.2.a fait entrer les runes prêtes, la 431.2 laisse la carte stipuler
+            // l'inverse ({@see EffectStep} `#letat-dentree-dune-rune`), et la 431.3 borne à ce que
+            // le Rune Deck porte. Le siège est celui qui ACCOMPLIT l'action (412.1) : le contrôleur
             // par défaut, le PROPRIÉTAIRE de l'unité rendue pour « *its owner channels* » —
             // `perform()` a résolu lequel.
             ExecutableEffect::Channel => $this->channel->fromRuneDeck(
@@ -1570,8 +1570,8 @@ final readonly class EffectExecutor
                 $step->entersExhausted,
             ),
 
-            // 440 — les N cartes du dessus du Main Deck partent au Trash, Burn Out compris
-            // (440.4). Le siège est celui qui ACCOMPLIT l'action (411.1) : le contrôleur pour
+            // 441 — les N cartes du dessus du Main Deck partent au Trash, Burn Out compris
+            // (441.4). Le siège est celui qui ACCOMPLIT l'action (412.1) : le contrôleur pour
             // « *When **you** play me, [Burn 2]* », le joueur DÉSIGNÉ pour « *They [Burn 1]* »
             // (`Blade Twirler`) — `perform()` a résolu lequel ({@see EffectStep} `#qui-accomplit`).
             ExecutableEffect::Burn => $this->burn($game, $seatIndex, $step, $index),
@@ -1585,7 +1585,7 @@ final readonly class EffectExecutor
             // to gain one or more points* ». Le siège est celui du CONTRÔLEUR de l'item qui résout,
             // ce que le compilateur a vérifié sur le champ `source` du nœud
             // (`RiftboundEffectCompiler` `#qui-gagne-le-point`) — ou le joueur DÉSIGNÉ quand la
-            // carte en nomme un (411.1, « *choose an opponent. **They** score 1 point* »). La victoire, elle, reste constatée
+            // carte en nomme un (412.1, « *choose an opponent. **They** score 1 point* »). La victoire, elle, reste constatée
             // par la 194.2 (« *in a cleanup* ») et par elle seule : ce pas ne finit aucune partie,
             // et il n'appelle rien de la 318 — la même frontière que la 321, qu'un test tient sur
             // le fichier lui-même.
@@ -1594,12 +1594,12 @@ final readonly class EffectExecutor
             // (`ExecutableEffect` `#par-conclude`).
             ExecutableEffect::WinGame => $game->winGame($seatIndex),
 
-            // 424 — le seul handler de ce `match` dont la RÈGLE dise qu'il ne fait rien d'autre que
-            // rendre une information publique (424.1.b) : rien ne bouge de zone (424.1.a.2), rien
+            // 425 — le seul handler de ce `match` dont la RÈGLE dise qu'il ne fait rien d'autre que
+            // rendre une information publique (425.1.b) : rien ne bouge de zone (425.1.a.2), rien
             // n'est marqué, et le geste est un cri (`ExecutableEffect` `#ne-fait-rien`).
             ExecutableEffect::Reveal => $this->reveal($game, $seatIndex, $step, $index),
 
-            // 436.1 — **inatteignable, et écrit quand même** : `execute()` s'arrête AVANT ce pas
+            // 437.1 — **inatteignable, et écrit quand même** : `execute()` s'arrête AVANT ce pas
             // (`#suspendre`), donc le geste appartient à la réponse (`RiftboundPlayCardAction::
             // chooseDiscard()`, un Recycle par carte désignée). Le `case` existe pour que le
             // `match` reste exhaustif : l'y omettre rendrait la prochaine addition muette.
@@ -1612,23 +1612,23 @@ final readonly class EffectExecutor
             ExecutableEffect::DealDamage => $this->dealDamage($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
             ExecutableEffect::Kill => $this->kill($game, $step, $chosen, $sourceInstanceId),
-            // 427.4.a — « *only … when Game Effects direct them to do so* » : ce bras EST la seule
+            // 428.4.a — « *only … when Game Effects direct them to do so* » : ce bras EST la seule
             // direction que ce moteur connaisse.
             ExecutableEffect::Banish => $this->banish($game, $step, $chosen, $sourceInstanceId),
-            // 438 / 438.7.b (task-179) — `ExecutableEffect` `#replace` : la source (« *replace THIS* »)
+            // 439 / 439.7.b (task-179) — `ExecutableEffect` `#replace` : la source (« *replace THIS* »)
             // ou l'objet du fait (« *replace THAT battlefield* »), et un pas sans jeton est le Swap
             // Back. Un objet parti, ou qui n'est pas un lieu, ignore l'instruction (359.3.e.6).
             ExecutableEffect::Replace => $this->replace($game, $seatIndex, $step, $step->onSource ? $sourceInstanceId : $chosen),
             ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
-            // 435.1 — détacher de son Top-Most COURANT (« *detach it* ») ; le Top-Most nommé passe
+            // 436.1 — détacher de son Top-Most COURANT (« *detach it* ») ; le Top-Most nommé passe
             // par `#lier-deux-designes`, avant ce `match`.
             ExecutableEffect::Detach => $this->onBoard($game, $step, $chosen)?->attachTo(null),
             ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Disempower => $this->disempower($game, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Stun => $this->stun($game, $seatIndex, $step, $chosen),
 
-            // 425.1 — l'item ciblé quitte la Chain et sa carte va au Trash (425.1.a.1), ou au
+            // 426.1 — l'item ciblé quitte la Chain et sa carte va au Trash (426.1.a.1), ou au
             // Bannissement s'il avait été joué pour son `[Flow]` (829.1.b.1). Une cible disparue
             // est ignorée (359.3.e.6), donc le booléen rendu n'est pas lu.
             ExecutableEffect::Counter => $this->counter->perform(
@@ -1637,14 +1637,14 @@ final readonly class EffectExecutor
                 $step->requirement?->includesAbilities === true,
             ),
             ExecutableEffect::Return => $this->returnToHand($game, $step, $chosen, $sourceInstanceId),
-            // 449 — la forme DÉRIVÉE seulement : `execute()` s'arrête avant ce pas quand la carte
+            // 451 — la forme DÉRIVÉE seulement : `execute()` s'arrête avant ce pas quand la carte
             // ne dit pas où (`#suspendre`), et c'est `moveToChosenLocation()` que la réponse
             // appelle. Le refus est bruyant plutôt que muet, la stance du `Predict` ci-dessus.
             ExecutableEffect::Move => match (true) {
                 // 144.4.b (task-160) — « *to or from its base* » depuis un Battlefield : la Base, sans
                 // question (`#vers-ou-depuis-sa-base`).
                 $step->movesToOrFromBase => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
-                // 449.1 (task-169) — « *to YOUR base* » (`EffectStep` `#vers-ta-base`).
+                // 451.1 (task-169) — « *to YOUR base* » (`EffectStep` `#vers-ta-base`).
                 $step->movesToControllersBase => $this->moveToBase($game, $step, $chosen, $sourceInstanceId, $seatIndex),
                 $step->choosesLocation => throw new \LogicException(
                     'Rule 449.1: a Move with no written Destination suspends, it is never performed by the loop.',
@@ -1658,7 +1658,7 @@ final readonly class EffectExecutor
                     $sourceInstanceId,
                     $facts,
                 ),
-                // 464.2.c — « *there* » : la TROISIÈME destination dérivée, relue sur le Showdown
+                // 466.2.c — « *there* » : la TROISIÈME destination dérivée, relue sur le Showdown
                 // courant au moment de l'exécution (`#la-ou-lon-defend`).
                 $step->movesToDefendedBattlefield => $this->moveToDefendedBattlefield(
                     $game,
@@ -1669,12 +1669,12 @@ final readonly class EffectExecutor
                 default => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
             },
 
-            // 439 — le descripteur a été résolu à la COMPILATION (`CreatedToken`), donc il ne reste
-            // ici que le geste et la CASE. Les trois lectures de la 439.2 sont celles du `move`
+            // 440 — le descripteur a été résolu à la COMPILATION (`CreatedToken`), donc il ne reste
+            // ici que le geste et la CASE. Les trois lectures de la 440.2 sont celles du `move`
             // juste au-dessus, dans le même ordre et pour les mêmes raisons
             // (`RiftboundEffectCompiler` `#ou-le-token-arrive`).
             ExecutableEffect::CreateObject => match (true) {
-                // 439.2.b.1 — la case est une question : `execute()` s'arrête avant ce pas, et
+                // 440.2.b.1 — la case est une question : `execute()` s'arrête avant ce pas, et
                 // c'est `createTokenAtChosenLocation()` que la réponse appelle. Bruyant plutôt que
                 // muet, la stance du `Predict` et du `Move` ci-dessus.
                 $step->choosesLocation => throw new \LogicException(
@@ -1688,12 +1688,12 @@ final readonly class EffectExecutor
                     $step,
                     $sourceInstanceId,
                 ),
-                // 439.2.b — rien n'est spécifié, ou la carte écrit la Base : la zone que le type
+                // 440.2.b — rien n'est spécifié, ou la carte écrit la Base : la zone que le type
                 // appelle (359.2.d).
                 default => $this->createTokens($game, $seatIndex, $step, PlayLocation::base()),
             },
 
-            // 429.1 — voir `EffectStep` `#resource` : le nombre est `$step->amount`, la ressource
+            // 430.1 — voir `EffectStep` `#resource` : le nombre est `$step->amount`, la ressource
             // et son domaine (`null` pour de l'Energy) sont les deux champs que ce seul effet
             // porte. `RiftboundEffectCompiler::addResourceCredit()` a déjà validé le couple, donc
             // le constructeur d'`AddAbility` ne peut pas lever ici.
@@ -1706,24 +1706,24 @@ final readonly class EffectExecutor
                 $sourceInstanceId,
             ),
 
-            // 422 — **inatteignable, et bruyant plutôt que muet.** `execute()` s'arrête avant
+            // 423 — **inatteignable, et bruyant plutôt que muet.** `execute()` s'arrête avant
             // d'appeler `perform()` sur une instruction qui fait choisir (`#suspendre`), et le
             // geste est fait par la réponse (`PlayCard::discard()`), une carte à la fois. Un
             // appelant interne qui passerait un pas de défausse ici défausserait une carte que
-            // personne n'a désignée — exactement le choix pré-fait que la 422.1.a interdit.
-            // 424.3.a — la SECONDE forme, et la seule qui arrive ici : « *Choose a card from it,
+            // personne n'a désignée — exactement le choix pré-fait que la 423.1.a interdit.
+            // 425.3.a — la SECONDE forme, et la seule qui arrive ici : « *Choose a card from it,
             // and they discard that card* ». La carte a été désignée à l'étape 2 (355.5, 355.12),
             // donc rien n'est demandé et le geste s'exécute comme n'importe quel autre. Le siège est
-            // celui qui ACCOMPLIT l'action (411.1) — le propriétaire de la main, pas le contrôleur
+            // celui qui ACCOMPLIT l'action (412.1) — le propriétaire de la main, pas le contrôleur
             // de la résolution ({@see EffectStep} `#designee-ou-choisie`).
-            // 422.1 — la TROISIÈME forme, et la seconde qui arrive ici : « *Each player discards
-            // their hand* ». Il n'y a rien à choisir (422.1.a), donc rien à demander et rien à
+            // 423.1 — la TROISIÈME forme, et la seconde qui arrive ici : « *Each player discards
+            // their hand* ». Il n'y a rien à choisir (423.1.a), donc rien à demander et rien à
             // suspendre ({@see EffectStep} `#la-main-entiere`).
             ExecutableEffect::Discard => $step->discardsWholeHand
                 ? $this->discardWholeHand($game, $seatIndex)
                 : $this->discardChosen($game, $seatIndex, $step, $chosen),
 
-            // 419.3 — **inatteignable, et bruyant plutôt que muet**, la stance du `Predict` et du
+            // 420.3 — **inatteignable, et bruyant plutôt que muet**, la stance du `Predict` et du
             // `Discard` ci-dessus : `execute()` s'arrête AVANT ce pas (`#jouer-sarrete-aussi`), et
             // le geste est fait par `PlayCard`. Le `case` existe pour que le `match` reste
             // exhaustif.
@@ -1731,15 +1731,15 @@ final readonly class EffectExecutor
                 'Rule 419.3: playing a card is a Process of Play, it is never performed by the loop.',
             ),
 
-            // 416 — « *Then recycle the rest* » : ce qui reste des N cartes regardées
+            // 417 — « *Then recycle the rest* » : ce qui reste des N cartes regardées
             // (`#recycler-le-reste`).
-            // 416 / 424.3.a (task-154) — « *recycle THAT card* » : la carte que le rang lié a
+            // 417 / 425.3.a (task-154) — « *recycle THAT card* » : la carte que le rang lié a
             // désignée dans une main révélée (`#recycler-la-carte-designee`).
             ExecutableEffect::Recycle => match (true) {
                 $step->boundToStep !== null => $this->recycleDesignated($game, $chosen),
-                // 416.1 (task-156) — une carte DÉSIGNÉE à l'étape 2 (`#recycler-une-cible`).
+                // 417.1 (task-156) — une carte DÉSIGNÉE à l'étape 2 (`#recycler-une-cible`).
                 $step->requirement !== null => $this->recycleTarget($game, $chosen),
-                // 416.1.b / 355.10.d (task-210) — un membre d'un ENSEMBLE de runes (« *recycle all your runes* »,
+                // 417.1.b / 355.10.d (task-210) — un membre d'un ENSEMBLE de runes (« *recycle all your runes* »,
                 // `RiftboundEffectCompiler` `#recycler-ses-runes`), recyclé comme une rune désignée.
                 $step->eachRequirement !== null => $this->recycleTarget($game, $chosen),
                 default => $this->recycleTheRest($game, $seatIndex, $step, $chosen, $index),
@@ -1748,7 +1748,7 @@ final readonly class EffectExecutor
             // 108 / 124 — la carte change de zone (`#changer-de-zone`).
             ExecutableEffect::PlaceInZone => $this->placeInZone($game, $seatIndex, $step, $chosen, $sourceInstanceId),
 
-            // 189 — le contrôleur de l'objet devient le siège qui ACCOMPLIT l'action (411.1) : le
+            // 189 — le contrôleur de l'objet devient le siège qui ACCOMPLIT l'action (412.1) : le
             // contrôleur de la résolution, ou le joueur DÉSIGNÉ quand la carte en nomme un
             // (`ExecutableEffect` `#le-nouveau-controleur-est-lacteur`). `responsibleSeats()` a déjà
             // résolu lequel, donc ce handler n'a personne à deviner.
@@ -1760,8 +1760,8 @@ final readonly class EffectExecutor
             // ce qu'on rend est écrit sur l'objet.
             ExecutableEffect::LoseControl => $this->setController($game, $step, $chosen, $sourceInstanceId, null),
 
-            // 455 — l'objet retourne à la Base de son CONTRÔLEUR, qu'un `gain_control` du rang
-            // précédent vient parfois de changer. Ce n'est PAS un Move (456) : aucun
+            // 457 — l'objet retourne à la Base de son CONTRÔLEUR, qu'un `gain_control` du rang
+            // précédent vient parfois de changer. Ce n'est PAS un Move (458) : aucun
             // `move_completed`, et aucune des lectures d'après-déplacement
             // ({@see \App\Plugin\Riftbound\Game\Action\Recall} `#ce-nest-pas-un-move`).
             ExecutableEffect::Recall => $this->recallTarget($game, $step, $chosen, $sourceInstanceId),
@@ -1773,28 +1773,28 @@ final readonly class EffectExecutor
                 'Rule 702.2.b: a buff is spent as a designating cost, never as a bare instruction.',
             ),
 
-            // 437.1.b.1 — un Prevent Value posé sur l'unité, pour le tour (`ExecutableEffect` `#prevent`).
+            // 438.1.b.1 — un Prevent Value posé sur l'unité, pour le tour (`ExecutableEffect` `#prevent`).
             ExecutableEffect::PreventDamage => $this->preventOn($game, $step, $chosen, $sourceInstanceId),
         };
     }
 
     /**
      * <a id="un-cri-par-acte"></a>
-     * **440.1 — les N cartes du dessus du Main Deck partent au Trash, puis le fait est crié UNE
+     * **441.1 — les N cartes du dessus du Main Deck partent au Trash, puis le fait est crié UNE
      * fois.**
      *
      * ```
-     * 440.1.a. "When you burn" abilities or other Triggered Abilities that trigger on burning are
+     * 441.1.a. "When you burn" abilities or other Triggered Abilities that trigger on burning are
      *          executed after burning has occurred.
      * ```
      *
      * **Un cri par ACTE et non par carte** — la forme du Reveal (`GameEvent::Reveal`
-     * `#une-fois-pour-n-cartes`) et pour la même raison : la 440.2 décrit **une** action qui
+     * `#une-fois-pour-n-cartes`) et pour la même raison : la 441.2 décrit **une** action qui
      * déplace X cartes, donc X événements feraient partir X fois une écoutante qui ne compare aucun
      * identifiant. `Forgotten Relic` écrit « *when you burn a unit **this way*** », c'est-à-dire
      * une lecture des cartes **de cet acte** : elles voyagent en participants.
      *
-     * **Un Burn Out au milieu ne coupe pas l'acte en deux** (440.4) : le règlement décrit un Burn
+     * **Un Burn Out au milieu ne coupe pas l'acte en deux** (441.4) : le règlement décrit un Burn
      * interrompu par un Burn Out, pas deux Burns, donc l'événement unique porte les cartes des deux
      * segments (`Burn` `#la-forme-de-la-pioche`).
      *
@@ -1804,7 +1804,7 @@ final readonly class EffectExecutor
      *
      * **Le Burn Out qu'il a pu provoquer n'est PAS un événement de plus** : `burn_out` n'est écouté
      * par aucune carte du corpus, et en inventer un serait la machinerie sans entrée que ce dossier
-     * refuse. La partie peut en revanche être **finie** à la sortie (431.3.c.1), ce dont `Burn`
+     * refuse. La partie peut en revanche être **finie** à la sortie (432.3.c.1), ce dont `Burn`
      * s'est déjà chargé.
      *
      */
@@ -1812,7 +1812,7 @@ final readonly class EffectExecutor
     {
         $burned = $this->burnAsCost($game, $seatIndex, (int) $step->amount);
 
-        // 387.1 (task-198) — « *When you burn a unit THIS WAY* » : les cartes de ce rang, notées sur l'item
+        // 388.1 (task-198) — « *When you burn a unit THIS WAY* » : les cartes de ce rang, notées sur l'item
         // qui résout (`ChainItem` `#les-cartes-brulees`).
         if ($burned !== []) {
             $game->topChainItem()?->recordBurned($index, array_map(static fn (CardInstance $card): string => $card->instanceId, $burned));
@@ -1820,7 +1820,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **440.1 / 440.1.a — brûler N cartes et le crier une fois**, pour un effet comme pour un coût de base
+     * **441.1 / 441.1.a — brûler N cartes et le crier une fois**, pour un effet comme pour un coût de base
      * (`PlayCard` `#bruler-pour-payer`, task-197) : un seul site, donc un seul cri.
      */
     /** @return list<CardInstance> les cartes brûlées */
@@ -1843,13 +1843,13 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **424.1 — présenter les N cartes du dessus du Main Deck, et rien d'autre.**
+     * **425.1 — présenter les N cartes du dessus du Main Deck, et rien d'autre.**
      *
      * ```
-     * 424.1.     Revealing is the act of presenting a card to all players from a zone that one or
+     * 425.1.     Revealing is the act of presenting a card to all players from a zone that one or
      *            more players do not have access to the information of.
-     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
-     * 424.1.b.   Unless otherwise described, Revealed cards do nothing else beyond become
+     * 425.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 425.1.b.   Unless otherwise described, Revealed cards do nothing else beyond become
      *            temporarily known information to all players.
      * ```
      *
@@ -1885,7 +1885,7 @@ final readonly class EffectExecutor
         $deck = $game->player($seatIndex)->mainDeck->cards();
 
         // UN événement pour les N cartes (`GameEvent::Reveal` `#une-fois-pour-n-cartes`), par le passage
-        // obligé ({@see RevealFromDeck} `#le-passage-oblige`) : la 424.3 décrit UNE action.
+        // obligé ({@see RevealFromDeck} `#le-passage-oblige`) : la 425.3 décrit UNE action.
         $top = array_reverse(array_slice($deck, -max(1, (int) $step->amount)));
         $this->revealFromDeck->reveal($game, $seatIndex, $top, $index);
     }
@@ -1898,12 +1898,12 @@ final readonly class EffectExecutor
      * décide ICI est **quelle carte**, et il y a deux réponses (`CardPlacement`
      * `#deux-facons-de-nommer-la-carte`) :
      *
-     * - celle qu'un `reveal` vient de présenter, restée sur le dessus du Main Deck (424.1.a.2) —
+     * - celle qu'un `reveal` vient de présenter, restée sur le dessus du Main Deck (425.1.a.2) —
      *   `Pakaa Protector` et `Ravenbloom Conservatory`, lues par `topOfMainDeck()` comme la
      *   condition qui les précède ;
      * - celle que la 355.9.a a fait DÉSIGNER, partout ailleurs.
      *
-     * **Le siège lu est celui qui ACCOMPLIT** (411.1) et non le contrôleur de la résolution : c'est
+     * **Le siège lu est celui qui ACCOMPLIT** (412.1) et non le contrôleur de la résolution : c'est
      * ce que `responsibleSeats()` a déjà résolu quand ce bras s'exécute, donc « le dessus de SON
      * deck » suit le joueur que la carte nomme. Une carte absente laisse l'instruction ignorée
      * (359.3.e.2), le `null` que `#ignorees` traite partout ailleurs, et le booléen rendu par le
@@ -1924,7 +1924,7 @@ final readonly class EffectExecutor
             throw new \LogicException('Rule 124: a place_in_zone step carries a destination.');
         }
 
-        // 427.3 (task-186) — « *put each in its trash* » : ce que la source a banni, chacune dans la
+        // 428.3 (task-186) — « *put each in its trash* » : ce que la source a banni, chacune dans la
         // zone de SON propriétaire ({@see CardPlacement} `#bannies-avec-moi`).
         if ($placement->eachBanishedWithTheSource) {
             if ($sourceInstanceId === null || $this->printed === null) {
@@ -1966,7 +1966,7 @@ final readonly class EffectExecutor
 
     /**
      * <a id="le-dessus-du-deck"></a>
-     * **413.1 / 424.3 — la carte du dessus du Main Deck de ce siège**, ou `null` s'il est vide.
+     * **414.1 / 425.3 — la carte du dessus du Main Deck de ce siège**, ou `null` s'il est vide.
      *
      * La convention « *le dessus est la fin de la liste* » vit chez {@see Draw} et n'est pas
      * recopiée ici : cette méthode lit la même zone par le même bout, et un `null` sur un deck vide
@@ -1982,10 +1982,10 @@ final readonly class EffectExecutor
 
     /**
      * <a id="recycler-le-reste"></a>
-     * **416 / 424.4.a — recycler ce qui RESTE des N cartes qu'un regard a ouvertes.**
+     * **417 / 425.4.a — recycler ce qui RESTE des N cartes qu'un regard a ouvertes.**
      *
      * ```
-     * 416.5. If 2 or more cards are Recycled to the Main Deck simultaneously, they are placed on
+     * 417.5. If 2 or more cards are Recycled to the Main Deck simultaneously, they are placed on
      *        the bottom of that deck in a random order.
      * ```
      *
@@ -1998,7 +1998,7 @@ final readonly class EffectExecutor
      * seconde vérité à tenir d'accord avec l'ordre du deck.
      *
      * **Le dessus d'abord**, la lecture de `RiftboundPredictChoice::topOf()` : `Recycle::toMainDeck()`
-     * mélange de toute façon dès qu'il y en a deux (416.5), mais l'ordre lu reste celui du regard —
+     * mélange de toute façon dès qu'il y en a deux (417.5), mais l'ordre lu reste celui du regard —
      * ce que le journal et un test peuvent alors dire sans ambiguïté.
      */
     private function recycleTheRest(
@@ -2009,7 +2009,7 @@ final readonly class EffectExecutor
         int $index,
     ): void {
         $player = $game->player($seatIndex);
-        // 424.4.a (task-189) — le lot REGARDÉ au rang d'avant, moins la carte prise : le préfixe restant
+        // 425.4.a (task-189) — le lot REGARDÉ au rang d'avant, moins la carte prise : le préfixe restant
         // plus les cartes qu'un regard de la 370.1.b a déjà recyclées, qui restent « *among them* »
         // ({@see LookBeforeReveal} `#le-lot-regarde`). Sans regard, c'est le préfixe de `amount - 1`.
         // **Seulement quand une carte a été PRISE du lot** : c'est la seule forme où un lot préexiste à la
@@ -2032,9 +2032,9 @@ final readonly class EffectExecutor
 
     /**
      * <a id="recycler-la-carte-designee"></a>
-     * **416.1 / 424.3.a — « *Choose a non-unit card from it, and recycle that card* »** (`Sabotage`,
+     * **417.1 / 425.3.a — « *Choose a non-unit card from it, and recycle that card* »** (`Sabotage`,
      * task-154) : la carte désignée quitte la main de son PROPRIÉTAIRE pour le fond de son Main Deck
-     * (416.1 : « *the bottom of the corresponding deck* »), par la Game Action unique du recyclage.
+     * (417.1 : « *the bottom of the corresponding deck* »), par la Game Action unique du recyclage.
      * Une carte qui n'est plus dans une main est ignorée (359.3.e.6).
      *
      * <a id="recycler-le-sort-joue"></a>
@@ -2061,9 +2061,9 @@ final readonly class EffectExecutor
 
     /**
      * <a id="recycler-du-board"></a>
-     * **416.1 / 416.1.c — un objet du Board recyclé sous le Main Deck de son propriétaire**
+     * **417.1 / 417.1.c — un objet du Board recyclé sous le Main Deck de son propriétaire**
      * (task-164, le coût de `Rumble, Hotheaded`) : il quitte sa Base ou son Battlefield, puis passe
-     * par la Game Action unique du recyclage, qui crie `recycle` (416.1). Un objet qui n'est plus sur
+     * par la Game Action unique du recyclage, qui crie `recycle` (417.1). Un objet qui n'est plus sur
      * le Board n'est pas recyclé (359.3.e.6).
      */
     /**
@@ -2133,24 +2133,24 @@ final readonly class EffectExecutor
 
     /**
      * <a id="recycler-une-cible"></a>
-     * **416.1 — la carte désignée retourne sous le deck de son PROPRIÉTAIRE** (task-156, `Sigil of
+     * **417.1 — la carte désignée retourne sous le deck de son PROPRIÉTAIRE** (task-156, `Sigil of
      * the Storm`, `Forge of the Future`).
      *
      * ```
-     * 416.1.b. Runes are Recycled to the Rune Deck.
-     * 416.1.c. Each player Recycles cards to their own Main Deck and Rune Deck, regardless of which
+     * 417.1.b. Runes are Recycled to the Rune Deck.
+     * 417.1.c. Each player Recycles cards to their own Main Deck and Rune Deck, regardless of which
      *          player is instructed to perform the Recycle action.
      * ```
      *
      * Une rune du Board part sous le Rune Deck (161.2.b) ; une carte d'un Trash sous le Main Deck,
      * par la Game Action unique (`Recycle::toMainDeck()`). Une carte qui n'est plus où elle a été
      * désignée est ignorée (359.3.e.6). Plusieurs désignations d'un Trash partent EN UN ACTE, dans
-     * l'ordre aléatoire de la 416.5 (task-175, `recycleTargets()`).
+     * l'ordre aléatoire de la 417.5 (task-175, `recycleTargets()`).
      */
     /**
      * `#recycler-une-cible` au pluriel — les runes une à une (une seule forme du corpus en désigne
      * plusieurs, et aucune n'en recycle deux d'un même propriétaire), les cartes d'un Trash en UN acte
-     * par propriétaire : la 416.5 les place dans un ordre ALÉATOIRE, tiré de la graine de la partie.
+     * par propriétaire : la 417.5 les place dans un ordre ALÉATOIRE, tiré de la graine de la partie.
      *
      * @param list<string|null> $designated
      */
@@ -2203,13 +2203,13 @@ final readonly class EffectExecutor
 
     /**
      * <a id="la-branche-reflexe"></a>
-     * **424 / 416.1.b / 387.1.b / 388.1 — le dessus du Rune Deck est révélé, recyclé, et son domaine
+     * **425 / 417.1.b / 388.1.b / 389.1 — le dessus du Rune Deck est révélé, recyclé, et son domaine
      * pose sa branche** ({@see ReflexiveTriggerInstruction}).
      *
-     * La rune est présentée (424.1, un cri `reveal`), passe sous le Rune Deck de son propriétaire
-     * (416.1.b — elle y était déjà : le dessus devient le fond) et son domaine imprimé désigne la
+     * La rune est présentée (425.1, un cri `reveal`), passe sous le Rune Deck de son propriétaire
+     * (417.1.b — elle y était déjà : le dessus devient le fond) et son domaine imprimé désigne la
      * branche (355.10.d). La branche devient un item Pending de la MÊME capacité, au même contrôleur
-     * (191.4.a), posé au-dessus de l'item qui résout : la 401.2 fait finir cette résolution d'abord,
+     * (191.5.a), posé au-dessus de l'item qui résout : la 402.2 fait finir cette résolution d'abord,
      * et `PlayCard::resolveTopItem()` retire l'item qui résout PAR SON IDENTITÉ
      * (`PlayCard` `#la-branche-au-dessus`). Deck vide, domaine sans branche : rien n'est posé
      * (359.3.e.11).
@@ -2226,10 +2226,10 @@ final readonly class EffectExecutor
         $origin = $game->topChainItem()
             ?? throw new \LogicException('Rule 388.1: a reflexive trigger is created by a resolving ability.');
 
-        // `ReflexiveTriggerInstruction` `#sans-condition` (task-199) — 387.2 : la branche est toujours posée.
+        // `ReflexiveTriggerInstruction` `#sans-condition` (task-199) — 388.2 : la branche est toujours posée.
         if ($reflexive->always) {
             // 359.3.e.14 (task-207) — `ReflexiveTriggerInstruction` `#lobjet-du-pas-precedent` : l'objet que le rang
-            // antérieur a désigné devient l'objet de l'item. Rien de désigné (la prise déclinée, 436.1.a) : l'item
+            // antérieur a désigné devient l'objet de l'item. Rien de désigné (la prise déclinée, 437.1.a) : l'item
             // n'aurait aucun objet, et son instruction serait ignorée (359.3.e.6) — rien n'est posé.
             if ($reflexive->carriesStep !== null) {
                 $carried = $targets[$reflexive->carriesStep] ?? null;
@@ -2248,7 +2248,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        // `ReflexiveTriggerInstruction` `#quand-ils-le-font` (task-208) — 390.5 : déclenchée par le jeu que le rang
+        // `ReflexiveTriggerInstruction` `#quand-ils-le-font` (task-208) — 391.5 : déclenchée par le jeu que le rang
         // a provoqué, sur l'objet que ce jeu affecte. Rien de joué : la condition n'est pas remplie.
         if ($reflexive->playedAtStep !== null) {
             $carried = $targets[(int) $reflexive->carriesStep] ?? null;
@@ -2330,7 +2330,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * 388.1 — chaque branche désignée devient un item Pending de la MÊME capacité, posé au-dessus de
+     * 389.1 — chaque branche désignée devient un item Pending de la MÊME capacité, posé au-dessus de
      * l'item qui résout.
      *
      * @param list<int> $branches
@@ -2341,7 +2341,7 @@ final readonly class EffectExecutor
         array $branches,
         ?EventIdentity $identity = null,
     ): void {
-        // 388.1 (task-207) — un SORT pose sa branche sans rang de capacité (`ChainItem` `#la-branche-dun-sort`) : elle
+        // 389.1 (task-207) — un SORT pose sa branche sans rang de capacité (`ChainItem` `#la-branche-dun-sort`) : elle
         // est adressée par la carte du sort, qui part au Trash à la fin de cette résolution et que l'item y retrouve.
         $bySpell = $origin->kind === ChainItemKind::Spell;
 
@@ -2366,8 +2366,8 @@ final readonly class EffectExecutor
 
     /**
      * `ReflexiveTriggerInstruction` `#le-type-du-defausse` — une branche par type de la carte que la
-     * défausse du rang a notée, chacune un item Pending posé au-dessus de l'item qui résout (388.1).
-     * Aucune carte notée (une main vide, 422.1.a) : rien n'est posé (359.3.e.11).
+     * défausse du rang a notée, chacune un item Pending posé au-dessus de l'item qui résout (389.1).
+     * Aucune carte notée (une main vide, 423.1.a) : rien n'est posé (359.3.e.11).
      */
     /** `ReflexiveTriggerInstruction` `#le-type-du-brule` — une branche par carte brûlée dont le type la désigne. */
     private function createBranchesByBurnedType(Boardgame $game, ChainItem $origin, ReflexiveTriggerInstruction $reflexive): void
@@ -2456,8 +2456,8 @@ final readonly class EffectExecutor
 
     /**
      * `CopyInstruction` — chaque objet encore sur le Board devient la copie de la source : son `cardId`
-     * devient celui de la source (les traits que la source a REÇUS, 477.1.b.1.b, si elle est déjà une
-     * copie), et il garde sa propre Might (477.1.b.1.a). Une source introuvable, un objet parti :
+     * devient celui de la source (les traits que la source a REÇUS, 479.1.c, si elle est déjà une
+     * copie), et il garde sa propre Might (479.1.b.1). Une source introuvable, un objet parti :
      * l'instruction est ignorée pour lui (359.3.e.6).
      *
      * @param list<string|null> $objects
@@ -2484,23 +2484,23 @@ final readonly class EffectExecutor
 
     /**
      * <a id="une-main-presentee"></a>
-     * **424.3.a — présenter la main COURANTE d'un joueur, et rien d'autre.**
+     * **425.3.a — présenter la main COURANTE d'un joueur, et rien d'autre.**
      *
      * ```
-     * 424.3.a. … When instructed to reveal their hand, that player reveals the cards currently in
+     * 425.3.a. … When instructed to reveal their hand, that player reveals the cards currently in
      *          their hand.
      * ```
      *
-     * Le siège reçu est celui qui ACCOMPLIT l'action (411.1) — le joueur désigné, que
+     * Le siège reçu est celui qui ACCOMPLIT l'action (412.1) — le joueur désigné, que
      * `perform()` a résolu depuis `actorStep` —, donc la main lue est bien la sienne et non celle
      * du contrôleur de la résolution.
      *
      * **Une main vide ne crie pas**, la stance du deck vide juste au-dessus : un événement dont les
      * participants seraient vides dirait qu'une révélation a eu lieu là où rien n'a été présenté.
      * C'est un cas réel et non théorique — une main peut être vide au tour où le sort résout, et la
-     * carte reste jouable (424.1.b ne demande rien d'autre que de montrer).
+     * carte reste jouable (425.1.b ne demande rien d'autre que de montrer).
      *
-     * **Rien n'est stocké** (424.1.a.2, 424.1.b) : les cartes restent dans la main, et ce que le
+     * **Rien n'est stocké** (425.1.a.2, 425.1.b) : les cartes restent dans la main, et ce que le
      * pas suivant désigne se relit de cette même main (`RiftboundTargetView::inTheZone()`).
      */
     private function revealHand(Boardgame $game, int $seatIndex): void
@@ -2521,24 +2521,24 @@ final readonly class EffectExecutor
 
     /**
      * <a id="defausser-la-main-entiere"></a>
-     * **422.1 — envoyer au Trash toutes les cartes d'une main** (task-127).
+     * **423.1 — envoyer au Trash toutes les cartes d'une main** (task-127).
      *
      * ```
-     * 422.1.   Discarding is the act of a player sending one or more cards from their hand to
+     * 423.1.   Discarding is the act of a player sending one or more cards from their hand to
      *          their Trash.
-     * 422.1.a. The player who is performing the discard chooses which card(s) … to discard.
+     * 423.1.a. The player who is performing the discard chooses which card(s) … to discard.
      * ```
      *
-     * **Aucune question n'est posée**, et c'est la 422.1.a lue à l'endroit : elle donne le choix
+     * **Aucune question n'est posée**, et c'est la 423.1.a lue à l'endroit : elle donne le choix
      * *desquelles*, or « toutes » n'en laisse aucun — « une question à réponse unique ne se pose
      * pas » (`.agent/moteur.md`). C'est ce qui distingue cette forme du « *Discard 2* » de la
-     * 422.5, qui suspend la résolution.
+     * 423.5, qui suspend la résolution.
      *
      * **La main est COPIÉE avant la boucle** : `Discard::fromHand()` retire de la zone qu'on
      * parcourrait, et une main vidée à moitié serait exactement le genre de défaut qu'aucun test
      * ne verrait sur une main d'une carte.
      *
-     * **Le siège est celui qui ACCOMPLIT** (411.1) : `responsibleSeats()` a déjà résolu le rôle —
+     * **Le siège est celui qui ACCOMPLIT** (412.1) : `responsibleSeats()` a déjà résolu le rôle —
      * chaque joueur pour `Invert Timelines` —, donc cette méthode ne lit aucun rôle.
      */
     private function discardWholeHand(Boardgame $game, int $seatIndex): void
@@ -2550,11 +2550,11 @@ final readonly class EffectExecutor
 
     /**
      * <a id="defausser-une-carte-designee"></a>
-     * **422.1 / 424.3.a — défausser la carte qu'un pas ANTÉRIEUR a désignée.**
+     * **423.1 / 425.3.a — défausser la carte qu'un pas ANTÉRIEUR a désignée.**
      *
      * La seule forme de `discard` que cette boucle exécute ({@see EffectStep} `#designee-ou-choisie`) :
      * l'autre s'arrête et se répond une carte à la fois. Le siège est celui qui accomplit l'action
-     * (411.1), c'est-à-dire le propriétaire de la main.
+     * (412.1), c'est-à-dire le propriétaire de la main.
      *
      * **Une désignation morte est IGNORÉE** (359.3.e.6, 359.3.e.14.a) et une carte qui a quitté la
      * main aussi : `Discard::fromHand()` lève sur une carte absente, ce qui serait juste pour un
@@ -2575,7 +2575,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **477.3 / 710** — l'effet commence à s'appliquer à sa cible, et il y restera.
+     * **479.4 / 710** — l'effet commence à s'appliquer à sa cible, et il y restera.
      *
      * ```
      * 710. Units on the board are evaluated according to their current Might. Example: A unit with
@@ -2593,10 +2593,10 @@ final readonly class EffectExecutor
      * tomber au ménage suivant, en le laissant croire appliqué entre-temps.
      *
      * <a id="snapshot"></a>
-     * ## 477.3.b — « *to a minimum of 1* » se LIMITE ici, et une fois pour toutes
+     * ## 479.4.b — « *to a minimum of 1* » se LIMITE ici, et une fois pour toutes
      *
      * ```
-     * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a
+     * 479.4.b. When an arithmetic effect from a source that is not a passive ability has a
      *          limitation that applies, it is limited at the time of its application, and is
      *          "remembered" at that limited level for the duration of its effect. This process is
      *          called "snapshotting." Example: If an effect gives a unit "-4 [M] to a min of 1 this
@@ -2612,14 +2612,14 @@ final readonly class EffectExecutor
      *
      * **Ce que l'alternative aurait coûté** : garder X et la borne sur l'effet et re-limiter à
      * chaque lecture n'est pas un snapshot mais une **relecture** — une unité renforcée après coup
-     * verrait la baisse regrandir, ce que la 477.3.b interdit mot pour mot.
+     * verrait la baisse regrandir, ce que la 479.4.b interdit mot pour mot.
      *
      * **UN SNAPSHOT PAR CIBLE** (⚖️ n°3, option A) : un `each` passe par `apply()` une fois par
      * membre (`#each`), donc chaque unité est lue à **sa** Might sans qu'une ligne ne soit écrite
      * pour elle — deux unités à 2 et 5 sous « *-3 to a minimum of 1* » reçoivent -1 et -3.
      *
      * **Une cible DÉJÀ au plancher reçoit un effet à `0`** (⚖️ n°2, option A) et non pas rien : le
-     * fait a eu lieu — la carte a résolu sur elle —, la 477.3.c écrit « *by 0 instead* » pour le cas
+     * fait a eu lieu — la carte a résolu sur elle —, la 479.4.c écrit « *by 0 instead* » pour le cas
      * voisin, un effet à zéro n'entre dans aucune somme et expire comme les autres. Ne rien poser
      * ferait qu'un « *give -2* » ne laisserait aucune trace.
      *
@@ -2634,7 +2634,7 @@ final readonly class EffectExecutor
         ModifierInstruction $instruction,
         ?string $chosen,
         ?string $sourceInstanceId,
-        // 477.2.a (task-169) — l'adresse d'une capacité ACCORDÉE (`#accordee`).
+        // 479.3.a (task-169) — l'adresse d'une capacité ACCORDÉE (`#accordee`).
         ?EffectAddress $address = null,
         int $index = 0,
     ): void {
@@ -2664,7 +2664,7 @@ final readonly class EffectExecutor
 
         if ($instruction->grantedAbility !== null) {
             // <a id="accordee"></a>
-            // 477.2.a (task-169) — la capacité accordée est ADRESSÉE par la carte dont l'effet résout
+            // 479.3.a (task-169) — la capacité accordée est ADRESSÉE par la carte dont l'effet résout
             // et le rang de ce pas ({@see \App\Plugin\Riftbound\Game\Chain\AbilitySection}
             // `#accordee`) ; seul l'effet d'une carte en porte, le compilateur refusant les autres.
             if ($address === null || $address->abilityIndex !== null) {
@@ -2690,14 +2690,14 @@ final readonly class EffectExecutor
             $target->instanceId,
             $instruction->layer,
             $instruction->operation,
-            // 477.3.b — le montant SNAPSHOTTÉ quand la carte écrit une limitation (`#snapshot`),
+            // 479.4.b — le montant SNAPSHOTTÉ quand la carte écrit une limitation (`#snapshot`),
             // le X imprimé sinon. Rien d'autre n'est calculé ici, et c'est le point de `#modifier`.
-            // 432.1 — et la Might COURANTE de la cible quand c'est un DOUBLE (`#le-double`), lue au
-            // MÊME instant et par le même résolveur : la 432.1.a et la 477.3.b décrivent toutes
+            // 433.1 — et la Might COURANTE de la cible quand c'est un DOUBLE (`#le-double`), lue au
+            // MÊME instant et par le même résolveur : la 433.1.a et la 479.4.b décrivent toutes
             // deux un montant arrêté « *at the time of its application* ».
             $this->amountFor($game, $step, $instruction, $target),
             $instruction->duration,
-            // 477.2 — le mot-clef accordé, `null` sur la couche Arithmetic. Rien n'est décidé ici :
+            // 479.3 — le mot-clef accordé, `null` sur la couche Arithmetic. Rien n'est décidé ici :
             // l'effet est recopié tel que le compilateur l'a lu, et `ActiveEffect` `#coherence`
             // refuse une combinaison que le résolveur ne saurait pas lire.
             $instruction->keyword,
@@ -2708,7 +2708,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **477.2.a — « *give a friendly unit MY keywords* »** (`ModifierInstruction`
+     * **479.3.a — « *give a friendly unit MY keywords* »** (`ModifierInstruction`
      * `#les-mots-clefs-de-la-source`) : un `grant_keyword` par mot-clef que la source a À CET
      * INSTANT (359.3.f.4), sa valeur sommée recopiée. Une source introuvable n'accorde rien
      * (359.3.f.2.a) ; un plateau monté sans corpus non plus (`$printed` nul, la stance de
@@ -2740,14 +2740,14 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **477.3.b — de combien cette baisse descend RÉELLEMENT cette cible-ci** (`#snapshot`).
+     * **479.4.b — de combien cette baisse descend RÉELLEMENT cette cible-ci** (`#snapshot`).
      *
      * L'exemple de la règle est la formule : « *-4 [M] to a min of 1* » sur une unité à 2 rend -1,
      * c'est-à-dire `min(X, Might − minimum)`, ramené à `0` quand la cible est déjà au plancher ou
-     * dessous (⚖️ n°2). Le `max(0, …)` n'est pas une prudence : la 477.3.c refuse un montant négatif
+     * dessous (⚖️ n°2). Le `max(0, …)` n'est pas une prudence : la 479.4.c refuse un montant négatif
      * et `ActiveEffect` **lève** dessus, donc l'écrire ici est la borne que la règle pose.
      *
-     * La Might lue est la **courante**, toutes couches comprises (476) — c'est ce que « *at the time
+     * La Might lue est la **courante**, toutes couches comprises (478) — c'est ce que « *at the time
      * of its application* » désigne, et la 710 dit qu'il n'y en a pas d'autre à lire.
      */
     /**
@@ -2761,12 +2761,12 @@ final readonly class EffectExecutor
      *            referencing instruction.
      * ```
      *
-     * **Le SECOND endroit du moteur où un montant se calcule**, à côté du snapshot de la 477.3.b
+     * **Le SECOND endroit du moteur où un montant se calcule**, à côté du snapshot de la 479.4.b
      * (`#snapshot`), et les deux le font au même instant pour la même raison : la 710 décrit une
      * Might qui change, donc l'écrire plus tôt serait figer ce que la règle décrit comme variable.
      *
      * **Il est lu UNE fois par pas, jamais par membre d'un `each`** — à l'inverse exact du snapshot,
-     * qui est par CIBLE (⚖️ n°3 de la task-92). L'écart n'est pas un choix : la 477.3.b limite un
+     * qui est par CIBLE (⚖️ n°3 de la task-92). L'écart n'est pas un choix : la 479.4.b limite un
      * effet *à sa cible*, la 359.3.f.4 lit une information *de l'instruction*. « *Deal damage equal
      * to my Might to each enemy unit* » inflige le même nombre à tout le monde.
      *
@@ -2828,7 +2828,7 @@ final readonly class EffectExecutor
         }
 
         if ($derived->lotSize !== null && $derived->lotKeyword !== null) {
-            // 424 — le lot révélé est le PRÉFIXE du Main Deck du contrôleur, relu ICI (359.3.f.4).
+            // 425 — le lot révélé est le PRÉFIXE du Main Deck du contrôleur, relu ICI (359.3.f.4).
             $count = $this->pool?->countWithKeyword($game, $seatIndex, $derived->lotSize, $derived->lotKeyword);
 
             return $count === null ? null : (int) $derived->factor * $count;
@@ -2870,7 +2870,7 @@ final readonly class EffectExecutor
         }
 
         // 359.3.f.1 — « *my* » désigne la source de la capacité, « *its* » l'objet DÉSIGNÉ qui
-        // frappe (417) : la règle met les deux mots dans la même phrase et leur donne deux
+        // frappe (418) : la règle met les deux mots dans la même phrase et leur donne deux
         // référents, et c'est la recette qui dit lequel ({@see DerivedAmount}
         // `#la-might-de-celui-qui-frappe`). Le sujet est déjà résolu en instance par
         // `conditionSubject()`, qui lit le rang dans la table figée de la 355.15.
@@ -2883,13 +2883,13 @@ final readonly class EffectExecutor
 
         if ($object !== null && $derived->stat === DerivedStat::EnergyCost) {
             // <a id="le-cout-de-la-defaussee"></a>
-            // 359.3.e.13 — la carte a CHANGÉ de zone (une défausse, 422.1), et la règle permet de
+            // 359.3.e.13 — la carte a CHANGÉ de zone (une défausse, 423.1), et la règle permet de
             // lire ce qu'elle imprimait avant : son Energy, « *Ignore its Power cost* ».
             return $this->printed?->printedCostOf($object)->energy;
         }
 
         if ($derived->stat === DerivedStat::MarkedDamage) {
-            // 417.1.b / 417.1.c (task-194) — les dégâts MARQUÉS sur cet objet, lus maintenant ; hors du Board
+            // 418.1.b / 418.1.c (task-194) — les dégâts MARQUÉS sur cet objet, lus maintenant ; hors du Board
             // il n'en porte plus (124.1), et l'instruction est ignorée (359.3.f.2.a).
             return $object === null || $game->locationOf($object->instanceId) === null ? null : $object->damage();
         }
@@ -2902,28 +2902,28 @@ final readonly class EffectExecutor
      * **Le nombre que CET effet de couche pose sur CETTE cible-ci** — trois lectures, une place.
      *
      * ```
-     * 432.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
+     * 433.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
      *          attribute's current value.
-     * 432.1.a. This creates an effect that modulates that attribute by that specific amount for the
+     * 433.1.a. This creates an effect that modulates that attribute by that specific amount for the
      *          duration specified by the Game Effect …
-     * 477.3.b. … it is limited at the time of its application, and is "remembered" at that limited
+     * 479.4.b. … it is limited at the time of its application, and is "remembered" at that limited
      *          level for the duration of its effect.
      * ```
      *
      * | Ce que la carte écrit | Le nombre posé |
      * |---|---|
      * | « *+2 [M] this turn* » | le X imprimé |
-     * | « *-4 [M] to a min of 1* » (477.3.b) | `min(X, Might − minimum)`, borné à zéro (`#snapshot`) |
-     * | « *Double my Might this turn* » (432) | la Might COURANTE de la cible |
+     * | « *-4 [M] to a min of 1* » (479.4.b) | `min(X, Might − minimum)`, borné à zéro (`#snapshot`) |
+     * | « *Double my Might this turn* » (433) | la Might COURANTE de la cible |
      *
      * **Les trois se lisent au MÊME instant**, et c'est ce qui les met ici plutôt qu'ailleurs : la
-     * 432.1.a et la 477.3.b emploient les mêmes mots pour dire la même chose — le montant est
+     * 433.1.a et la 479.4.b emploient les mêmes mots pour dire la même chose — le montant est
      * arrêté quand l'effet s'applique, puis « *remembered* ». Un Double lu dans `derived()`
      * (`#lu-une-fois`) aurait été lu **une fois par pas**, donc un `each` aurait doublé toutes ses
      * unités de la Might de la première ; ici chaque cible passe par `apply()` (`#each`), donc
      * chacune est lue à la sienne sans qu'une ligne soit écrite pour elle.
      *
-     * **Une cible qui n'est pas une Unit double `0`** ({@see UnitMight} `#null`) : la 432.1 lit
+     * **Une cible qui n'est pas une Unit double `0`** ({@see UnitMight} `#null`) : la 433.1 lit
      * « *that attribute's current value* », et un objet sans Might n'en a aucune à doubler. Un
      * effet à `0` est posé quand même, la stance du plancher de `#snapshot` — le fait a eu lieu.
      */
@@ -2934,7 +2934,7 @@ final readonly class EffectExecutor
         CardInstance $target,
     ): int {
         if ($step->derivedAmount?->readsModifiedObject === true && $step->derivedAmount->keywordValue !== null) {
-            // 432.1 / 814.2 (task-211) — la valeur SOMMÉE du mot-clef de la cible (`DerivedAmount` `#la-valeur-doublee`),
+            // 433.1 / 814.2 (task-211) — la valeur SOMMÉE du mot-clef de la cible (`DerivedAmount` `#la-valeur-doublee`),
             // `0` quand elle ne le porte pas : doubler zéro pose zéro, et le fait a eu lieu.
             return $this->might->keywordValueOf($game, $target, $step->derivedAmount->keywordValue);
         }
@@ -2954,7 +2954,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * 414 / 415 — marquer un Game Object du plateau comme dépensé ou disponible.
+     * 415 / 416 — marquer un Game Object du plateau comme dépensé ou disponible.
      *
      * Déjà dans l'état demandé : rien à faire, et c'est la 359.3.e.6 (`#ignorees`), pas un oubli.
      */
@@ -2963,7 +2963,7 @@ final readonly class EffectExecutor
         $card = $this->onBoard($game, $step, $chosen);
 
         if ($card !== null && $exhausted) {
-            // 414 (task-211) — l'instruction `exhaust` d'une carte crie par le point de passage ({@see Exhaust}).
+            // 415 (task-211) — l'instruction `exhaust` d'une carte crie par le point de passage ({@see Exhaust}).
             Exhaust::apply($game, $card);
 
             return;
@@ -2973,14 +2973,14 @@ final readonly class EffectExecutor
     }
 
     /**
-     * 415 — l'instruction `ready` d'une carte, par le MÊME point de passage que la 415.3.a.
+     * 416 — l'instruction `ready` d'une carte, par le MÊME point de passage que la 416.3.a.
      *
-     * Elle ne partage pas `setExhausted()` avec `Exhaust` (414) alors que les deux ne posaient
+     * Elle ne partage pas `setExhausted()` avec `Exhaust` (415) alors que les deux ne posaient
      * qu'un booléen : seul le Readying est un fait que le corpus écoute, donc seul lui a une Game
      * Action à traverser. Les faire passer tous deux par `Ready` aurait demandé un drapeau, et
      * un drapeau qui décide d'un CRI est exactement ce qu'un point de passage unique évite.
      *
-     * **Le siège crié est le CONTRÔLEUR de l'objet redressé** (415.3.a, `Ready`
+     * **Le siège crié est le CONTRÔLEUR de l'objet redressé** (416.3.a, `Ready`
      * `#le-siege-est-le-controleur`) et jamais celui qui a joué l'effet — une carte peut redresser
      * une unité qu'elle ne contrôle pas, et c'est à son contrôleur que le fait arrive.
      */
@@ -2995,15 +2995,15 @@ final readonly class EffectExecutor
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
 
         if ($card !== null) {
-            // 415 — un redressement par EFFET (`Ready` `#un-readying-sans-effet`).
+            // 416 — un redressement par EFFET (`Ready` `#un-readying-sans-effet`).
             $this->ready->apply($game, $card, $card->controllerIndex(), byAnEffect: true);
         }
     }
 
     /**
-     * 417.1.b — « *mark the specified amount of Damage on the Unit* ».
+     * 418.1.b — « *mark the specified amount of Damage on the Unit* ».
      *
-     * 417.1.e/417.1.e.1 : seuls les **Valid Damage** sont infligés, c'est-à-dire un entier positif
+     * 418.1.e/418.1.e.1 : seuls les **Valid Damage** sont infligés, c'est-à-dire un entier positif
      * supérieur ou égal à 1. Un `Deal 0` n'est donc pas « infliger zéro » mais « ne rien infliger »,
      * et la nuance comptera dès qu'un trigger écoutera « quand je subis des dégâts ».
      */
@@ -3016,7 +3016,7 @@ final readonly class EffectExecutor
     ): void {
         // <a id="715-4-est-structurelle"></a>
         // 715.4 — « *If no damage was Dealt, then Bonus Damage will not apply* » : la garde de la
-        // 417.1.e est lue AVANT le Bonus, donc un `Deal 0` ne demande rien et n'ajoute rien. La
+        // 418.1.e est lue AVANT le Bonus, donc un `Deal 0` ne demande rien et n'ajoute rien. La
         // règle est tenue par l'ordre des deux lignes et pas par une seconde question.
         if ((int) $step->amount < 1) {
             return;
@@ -3041,21 +3041,21 @@ final readonly class EffectExecutor
         $bonus = ($this->bonusDamage?->forDeal($game, $seatIndex, $sourceInstanceId, $target) ?? 0)
             + $this->ownBonusDamage($game, $seatIndex, $step, $sourceInstanceId);
 
-        // 437.1.a.1 / 417.6 — le Prevent s'applique au TOTAL, Bonus compris, et ces dégâts viennent
-        // d'un sort ou d'une capacité. Zéro n'est pas un dégât (437.4).
+        // 438.1.a.1 / 418.6 — le Prevent s'applique au TOTAL, Bonus compris, et ces dégâts viennent
+        // d'un sort ou d'une capacité. Zéro n'est pas un dégât (438.4).
         $dealt = $this->prevention?->passing($game, $target, (int) $step->amount + $bonus, true, $seatIndex)
             ?? (int) $step->amount + $bonus;
 
         if ($dealt > 0) {
             // 142.4.c (task-193) — le contrôleur de l'item a marqué ces dégâts (`CardInstance` `#marque-par`).
             $target->markDamage($dealt, $seatIndex);
-            // 417 (task-157) — `GameEvent` `#des-degats-infliges`.
+            // 418 (task-157) — `GameEvent` `#des-degats-infliges`.
             $game->emit(new EmittedEvent(GameEvent::DamageDealt, $seatIndex, $target->instanceId));
         }
     }
 
     /**
-     * **437.1.b.1 — « *Prevent the next X damage that would be dealt to it this turn* »** : un
+     * **438.1.b.1 — « *Prevent the next X damage that would be dealt to it this turn* »** : un
      * `ActiveEffect` de sorte `prevent` sur l'unité (`ModifierOperation` `#prevent`), qui expire à la
      * 317.2.c. Une cible partie est ignorée (359.3.e.6).
      */
@@ -3089,7 +3089,7 @@ final readonly class EffectExecutor
      * ```
      *
      * **Un seul handler pour les deux verbes**, et ce qui les sépare est un argument : `gain_control`
-     * passe le siège qui ACCOMPLIT (411.1), `lose_control` passe `null` et l'objet retrouve son
+     * passe le siège qui ACCOMPLIT (412.1), `lose_control` passe `null` et l'objet retrouve son
      * PROPRIÉTAIRE (127.1). Les écrire en deux méthodes aurait recopié la même lecture de cible pour
      * un `?? ownerIndex()` de différence.
      *
@@ -3100,8 +3100,8 @@ final readonly class EffectExecutor
      * **RIEN D'AUTRE N'EST ÉCRIT, et c'est tout l'intérêt** : la garnison d'un Battlefield est une
      * liste d'instances dont le camp se lit sur `controllerIndex()` (740.1.a), donc « friendly », les
      * passives amies, le Contested (190.3.a, « *or otherwise becomes present there* »), les
-     * désignations de Combat (464.2.c.3.a, reposées par le ménage de la 323.2) et la perte d'un lieu sans
-     * unité (190.4.c, 323.6) se RELISENT au passage suivant. **Aucun schéma ne monte** — le champ
+     * désignations de Combat (466.2.c.3.a, reposées par le ménage de la 323.2) et la perte d'un lieu sans
+     * unité (190.4.c, 323.5) se RELISENT au passage suivant. **Aucun schéma ne monte** — le champ
      * était déjà stocké.
      *
      * **Aucun fait n'est crié**, et c'est mesuré plutôt qu'oublié : `GameEvent` n'en porte aucun
@@ -3111,7 +3111,7 @@ final readonly class EffectExecutor
      * **Un objet parti est ignoré** (`#ignorees`) : `actedUpon()` rend `null` et rien n'est écrit,
      * ce que la 359.3.e.6 fait de toute instruction dont l'objet a disparu.
      *
-     * @param int|null $toSeat 411.1 — le siège qui accomplit, ou `null` pour rendre au propriétaire
+     * @param int|null $toSeat 412.1 — le siège qui accomplit, ou `null` pour rendre au propriétaire
      */
     private function setController(
         Boardgame $game,
@@ -3121,7 +3121,7 @@ final readonly class EffectExecutor
         ?int $toSeat,
     ): void {
         // <a id="le-controle-dun-sort"></a>
-        // 191.2 (task-162) — « *Gain control of a spell* » (`Mystic Reversal`) : la carte est sur la
+        // 191.3 (task-162) — « *Gain control of a spell* » (`Mystic Reversal`) : la carte est sur la
         // Chain, et c'est son ITEM qui porte le contrôleur que la résolution lira
         // (`ChainItem` `#le-controleur-change`). Un sort sorti de la Chain est ignoré (359.3.e.6).
         if ($step->requirement?->onChain === true) {
@@ -3143,7 +3143,7 @@ final readonly class EffectExecutor
 
         if ($card !== null && $step->controlsWhileSourceOnBoard) {
             // <a id="tant-que-la-source"></a>
-            // 390.5.b / 477.1.a (task-169) — « *until I leave the board* » : une source déjà partie a
+            // 391.5.b / 479.2.a (task-169) — « *until I leave the board* » : une source déjà partie a
             // fermé la fenêtre avant qu'elle s'ouvre, donc rien ne change de mains. Sinon l'effet
             // porte le siège d'AVANT, que le ménage rendra (`#rendre-le-controle`, 323.3).
             $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
@@ -3167,10 +3167,10 @@ final readonly class EffectExecutor
 
     /**
      * <a id="rappeler"></a>
-     * **455 — l'objet retourne à la Base de son CONTRÔLEUR**, et ce n'est pas un Move (456).
+     * **457 — l'objet retourne à la Base de son CONTRÔLEUR**, et ce n'est pas un Move (458).
      *
      * Le geste entier vit dans {@see \App\Plugin\Riftbound\Game\Action\Recall}, partagé avec les
-     * deux routines de ménage (323.7, 466.1.a.2) et le Replacement de mort de la 370 : ce handler
+     * deux routines de ménage (323.6, 468.1.a.2) et le Replacement de mort de la 370 : ce handler
      * n'est que la façon pour une **carte** de le demander.
      *
      * **La Base lue est celle du contrôleur COURANT**, donc celle que le `gain_control` du rang
@@ -3178,7 +3178,7 @@ final readonly class EffectExecutor
      * demande, et ce que l'ordre du texte (359.3.d) rend vrai sans une ligne.
      *
      * **Le siège qui accomplit ne décide de rien** (`ExecutableEffect` `#lacteur-ne-change-pas-la-base`) :
-     * la 455 nomme la Base de l'objet, pas celle de l'acteur.
+     * la 457 nomme la Base de l'objet, pas celle de l'acteur.
      *
      * **`false` est un fait et non un défaut** : l'objet n'était sur aucune zone du Board, donc il
      * n'y a rien à renvoyer à une Base et la 359.3.e.6 fait ignorer l'instruction.
@@ -3197,7 +3197,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * 418.1 — « *Damage being cleared from Units is Healing* ».
+     * 419.1 — « *Damage being cleared from Units is Healing* ».
      *
      * Sans quantité, tous les dégâts partent : voir `ExecutableEffect::needsAmount()` pour
      * pourquoi l'absence est ici une instruction et non une donnée manquante.
@@ -3208,10 +3208,10 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **428.1.a.1 — l'Active Kill** : la cible va au Trash, et sa mort est annoncée avant.
+     * **429.1.a.1 — l'Active Kill** : la cible va au Trash, et sa mort est annoncée avant.
      *
      * Une seule ligne parce que les deux gestes vivent dans `Kill`, partagés avec le Kill passif de
-     * la 428.1.a.2 — voir `Kill` `#deux-appelants` pour pourquoi ils ne peuvent pas être écrits
+     * la 429.1.a.2 — voir `Kill` `#deux-appelants` pour pourquoi ils ne peuvent pas être écrits
      * deux fois.
      *
      * **Une cible qui a quitté le plateau est ignorée** (`#ignorees`) : `actedUpon()` rend `null`
@@ -3235,10 +3235,10 @@ final readonly class EffectExecutor
 
     /**
      * <a id="bannir"></a>
-     * **427 — la carte désignée part au Bannissement**, et le jumeau de `kill()` à UN mot près.
+     * **428 — la carte désignée part au Bannissement**, et le jumeau de `kill()` à UN mot près.
      *
      * Ce mot est le filtre : `actedUpon()` n'accepte qu'un objet **du Board** (359.3.e.5), ce qui
-     * est juste pour un Kill (428.2.a) et faux pour un Banish — la 427.1 écrit « *from any other
+     * est juste pour un Kill (429.2.a) et faux pour un Banish — la 428.1 écrit « *from any other
      * zone* », et « *Banish this* » vise une carte qui est sur la **Chain**. La résolution passe
      * donc par `cardToPlay()`, l'autre lecteur de ce dossier qui cherche **hors** du Board, plutôt
      * que par une troisième lecture (`#la-carte-a-jouer`).
@@ -3254,16 +3254,16 @@ final readonly class EffectExecutor
         $card = $instanceId === null ? null : $game->findCard($instanceId);
 
         if ($card !== null) {
-            // 427.3 / 395 (task-170) — l'objet dont la capacité bannit : « *banished with this* ».
+            // 428.3 / 396 (task-170) — l'objet dont la capacité bannit : « *banished with this* ».
             $this->banish->byInstruction($game, $card, $sourceInstanceId);
         }
     }
 
     /**
-     * **426.1.b — poser un compteur de Buff sur la cible**, ou ne rien faire si elle en a un.
+     * **427.1.b — poser un compteur de Buff sur la cible**, ou ne rien faire si elle en a un.
      *
      * Une ligne, parce que le geste et son cri vivent dans `Buff` — et le **booléen** qu'il rend
-     * est ignoré ici pour une raison de règle : la 426.1.c dit qu'une unité déjà buffée « *can
+     * est ignoré ici pour une raison de règle : la 427.1.c dit qu'une unité déjà buffée « *can
      * still be chosen* », donc ne pas la buffer n'est **pas** un échec de l'instruction. Ce que
      * l'absence produit est l'absence du déclenchement (`Buff` `#rien-est-un-fait`), pas un refus.
      *
@@ -3282,7 +3282,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **434 / 818.1.b — attacher la SOURCE au porteur qui vient d'être désigné.**
+     * **435 / 818.1.b — attacher la SOURCE au porteur qui vient d'être désigné.**
      *
      * C'est le seul handler de cette classe qui lise **deux** objets, et les deux viennent
      * d'endroits différents : le porteur est la cible de la 355.8 (`attachTo`, 818.1.b.1), la carte
@@ -3300,7 +3300,7 @@ final readonly class EffectExecutor
      * avant que sa source ne soit hors d'atteinte d'un sort adverse.
      *
      * **Le booléen d'`Attach::perform()` est ignoré ici**, pour la raison qui fait ignorer celui de
-     * `Buff::place()` : la 434.1.g dit qu'attacher à son porteur courant « *will not have any
+     * `Buff::place()` : la 435.1.g dit qu'attacher à son porteur courant « *will not have any
      * effect* », donc ne rien faire n'est **pas** un échec de l'instruction. Ce que l'absence
      * produit est l'absence du cri (`GameEvent::Attached` `#pas-si-deja-attache`), pas un refus.
      */
@@ -3335,14 +3335,14 @@ final readonly class EffectExecutor
 
     /**
      * <a id="lier-deux-designes"></a>
-     * **434 / 435 — attacher ou détacher la carte désignée au rang lié, et le Top-Most désigné à un
+     * **435 / 436 — attacher ou détacher la carte désignée au rang lié, et le Top-Most désigné à un
      * autre rang** (`Angle Shot`, task-164 — {@see EffectStep} `#entre-deux-designes`).
      *
      * Attacher passe par le point de passage unique ({@see \App\Plugin\Riftbound\Game\Action\Attach}),
-     * qui porte la 434.1.f (détacher d'abord de l'ancien Top-Most) et la 434.1.g. Détacher ne
-     * touche QUE le lien avec CE Top-Most : 435.1.a.1, une carte qui n'y est pas attachée ne bouge
-     * pas. La carte détachée reste où est le Top-Most (435.4) — un Gear laissé à un Battlefield est
-     * rappelé au ménage suivant (435.4.a, 149.3). Un bout qui a quitté le Board
+     * qui porte la 435.1.f (détacher d'abord de l'ancien Top-Most) et la 435.1.g. Détacher ne
+     * touche QUE le lien avec CE Top-Most : 436.1.a.1, une carte qui n'y est pas attachée ne bouge
+     * pas. La carte détachée reste où est le Top-Most (436.4) — un Gear laissé à un Battlefield est
+     * rappelé au ménage suivant (436.4.a, 149.3). Un bout qui a quitté le Board
      * fait ignorer l'instruction (359.3.e.2), jamais une attache partielle.
      */
     private function linkDesignated(
@@ -3371,7 +3371,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **441 / 827.1.b.1 — rendre Empowered l'objet que l'instruction désigne**, qui est le plus
+     * **442 / 827.1.b.1 — rendre Empowered l'objet que l'instruction désigne**, qui est le plus
      * souvent sa propre SOURCE.
      *
      * C'est le second handler de cette classe à lire `$sourceInstanceId` après `attach()`, et le
@@ -3380,17 +3380,17 @@ final readonly class EffectExecutor
      * `$chosen` y vaut `null` (`EffectStep` `#la-quatrieme`).
      *
      * **Les deux formes passent par le même geste**, et c'est ce qui rend la branche petite : la
-     * 441.1 empowere « *one or more Game Objects* », donc un nœud qui nomme un autre objet reste
+     * 442.1 empowere « *one or more Game Objects* », donc un nœud qui nomme un autre objet reste
      * un ciblage ordinaire de la 355.8 — trois cartes du corpus l'écrivent, et aucune ne compile
      * aujourd'hui pour une raison qui n'a rien à voir avec cet effet.
      *
      * **Une source ou une cible qui a quitté le plateau est ignorée** (359.3.e.2, `#ignorees`),
-     * comme partout ici — et la 441.2 le redit du côté de l'état : « *a state for Game Objects **on
+     * comme partout ici — et la 442.2 le redit du côté de l'état : « *a state for Game Objects **on
      * the board*** », donc poser le statut hors du Board serait poser ce que `moveTo()` vient de
      * retirer.
      *
      * **Le booléen d'`Empower::perform()` est ignoré ici**, pour la raison qui fait ignorer celui
-     * de `Buff::place()` : la 441.1.c dit « *nothing additional happens* », donc ne rien faire
+     * de `Buff::place()` : la 442.1.c dit « *nothing additional happens* », donc ne rien faire
      * n'est pas un échec de l'instruction. Ce que l'absence produit est l'absence du cri
      * (`GameEvent::BecameEmpowered` `#pas-si-deja-empowered`).
      */
@@ -3413,11 +3413,11 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **442 — retirer le statut Empowered de l'objet que l'instruction DÉSIGNE** (task-195), la
+     * **443 — retirer le statut Empowered de l'objet que l'instruction DÉSIGNE** (task-195), la
      * jumelle d'`empower()` : la source quand le pas la nomme, sinon la cible ou la liaison
      * (359.3.e.14). Un objet hors du Board est ignoré (359.3.e.2), et un objet qui n'est pas Empowered
-     * ne change pas (442.1.a.1) — le booléen de la Game Action est ignoré pour la même raison que celui
-     * d'`Empower::perform()`. Aucun cri : la 442 ne nomme aucun fait (`Disempower`).
+     * ne change pas (443.1.a.1) — le booléen de la Game Action est ignoré pour la même raison que celui
+     * d'`Empower::perform()`. Aucun cri : la 443 ne nomme aucun fait (`Disempower`).
      */
     private function disempower(Boardgame $game, EffectStep $step, ?string $chosen, ?string $sourceInstanceId): void
     {
@@ -3433,7 +3433,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **423 — rendre Stunned l'unité que l'instruction DÉSIGNE** (task-70).
+     * **424 — rendre Stunned l'unité que l'instruction DÉSIGNE** (task-70).
      *
      * <a id="stun-ne-lit-pas-la-source"></a>
      * ## Le seul handler binaire de cette classe qui ne reçoive PAS `$sourceInstanceId`
@@ -3446,12 +3446,12 @@ final readonly class EffectExecutor
      * `actedUpon()` qui remplacera cette ligne, comme pour `return` et `move`.
      *
      * **Une cible qui a quitté le plateau est ignorée** (359.3.e.2, `#ignorees`), comme partout
-     * ici — et la 423.1 le redit du côté du geste : « *selecting one or more Units **on the
+     * ici — et la 424.1 le redit du côté du geste : « *selecting one or more Units **on the
      * Board*** », donc stunner hors du Board serait poser ce que `moveTo()` vient de retirer
      * (124.1).
      *
      * **Le booléen de `Stun::perform()` est ignoré ici**, pour la raison qui fait ignorer celui de
-     * `Buff::place()` et d'`Empower::perform()` : la 423.1.a.1 rend la désignation légale sur une
+     * `Buff::place()` et d'`Empower::perform()` : la 424.1.a.1 rend la désignation légale sur une
      * unité déjà Stunned, donc ne rien faire n'est pas un échec de l'instruction. Ce que l'absence
      * produit est l'absence du cri (`GameEvent::UnitStunned` `#pas-si-deja-stunnee`), et le
      * règlement nomme lui-même la carte que ça change.
@@ -3498,7 +3498,7 @@ final readonly class EffectExecutor
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
 
-        // 390.5.a / 390.5.c.1 (task-185) — « *Banish it. When they hold, return it to their hand* »
+        // 391.5.a / 391.5.c.1 (task-185) — « *Banish it. When they hold, return it to their hand* »
         // (`Ashe, Focused`) : l'objet du fait d'une capacité retardée LIÉE est dans la zone où sa
         // génératrice l'a mis — le Bannissement —, et c'est de là qu'il rentre en main (108.7 / 127.1,
         // `ReturnToHand` `#le-proprietaire`). Hors de cette zone, le pas s'ignore (359.3.e.6).
@@ -3513,7 +3513,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **449 — déplacer l'objet désigné vers la Base de SON contrôleur** (task-53).
+     * **451 — déplacer l'objet désigné vers la Base de SON contrôleur** (task-53).
      *
      * <a id="la-destination-se-derive"></a>
      * ## La destination n'est pas portée par le pas, et c'est ce qui la rend sûre
@@ -3529,13 +3529,13 @@ final readonly class EffectExecutor
      * lié —, que `RiftboundEffectCompiler::moveDestination()` refuse aujourd'hui par son nom.
      *
      * **Le booléen de `byInstruction()` est ignoré**, comme partout ici : un objet qui n'est plus
-     * sur une Location du Board (446.1) est une instruction que la 359.3.e.5 laisse tomber.
+     * sur une Location du Board (448.1) est une instruction que la 359.3.e.5 laisse tomber.
      */
     /**
      * <a id="vers-ou-depuis-sa-base"></a>
      * **144.4.a / 144.4.b — « *Move a friendly unit to or from its base* » rentre-t-il SANS question ?**
      * (task-160, `Unforgiven`, {@see EffectStep} `#vers-ou-depuis-sa-base`). Oui quand l'unité
-     * désignée n'est PAS à sa Base : elle y rentre. À sa Base, la question de la 449.1 se pose,
+     * désignée n'est PAS à sa Base : elle y rentre. À sa Base, la question de la 451.1 se pose,
      * bornée aux Battlefields. Une cible partie (359.3.e.6) ne pose rien non plus : le pas s'ignore.
      *
      * @param string|list<string>|null $chosen
@@ -3577,9 +3577,9 @@ final readonly class EffectExecutor
      * ```
      *
      * Le troisième jumeau de `moveToBase()`, et il passe par le **même** `byInstruction()` :
-     * Contested (450), le Showdown (451), le Combat (452), la 453 et le cri `move_completed` sont
+     * Contested (452), le Showdown (453), le Combat (454), la 455 et le cri `move_completed` sont
      * gratuits pour les trois (`StandardMove` `#la-meme-machinerie`). Ce qui change est d'où vient
-     * la `PlayLocation` — la Base de l'objet déplacé là-bas, une case NOMMÉE dans la 449.1, la
+     * la `PlayLocation` — la Base de l'objet déplacé là-bas, une case NOMMÉE dans la 451.1, la
      * Location de la source ici.
      *
      * **Elle se relit et ne voyage pas** : la source peut avoir bougé entre la finalisation et la
@@ -3601,7 +3601,7 @@ final readonly class EffectExecutor
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
         // <a id="le-lieu-dun-retarde"></a>
-        // 359.3.f.3.b / 392 (task-209) — une capacité RETARDÉE n'a pas de source : « *this battlefield* » est le lieu
+        // 359.3.f.3.b / 393 (task-209) — une capacité RETARDÉE n'a pas de source : « *this battlefield* » est le lieu
         // que sa capacité génératrice a NOTÉ, voyagé jusqu'ici sous la clef de fait `at` (`DelayedAbility`
         // `#le-lieu-note`). Une source, elle, se relit maintenant (359.3.f.2).
         $here = $sourceInstanceId === null ? $facts->at() : $game->locationOf($sourceInstanceId);
@@ -3618,12 +3618,12 @@ final readonly class EffectExecutor
 
     /**
      * <a id="avec-lobjet-du-fait"></a>
-     * **420.1 / 383.4.a — « *When a friendly unit moves from my location, I may be moved WITH IT* »**
+     * **421.1 / 383.4.a — « *When a friendly unit moves from my location, I may be moved WITH IT* »**
      * (`Stealthy Pursuer`, task-154) : la destination est la Location où se trouve l'objet du fait,
      * relue à l'exécution par le même `byInstruction()` que les trois autres destinations dérivées.
      *
      * **Deux façons de n'avoir rien à faire, et les deux sont la 359.3.e.6** : l'objet du fait n'est
-     * plus à aucune Location (il est mort entre-temps), ou l'objet déplacé y est DÉJÀ — la 446.1
+     * plus à aucune Location (il est mort entre-temps), ou l'objet déplacé y est DÉJÀ — la 448.1
      * demande un changement de position.
      */
     private function moveWithEventObject(
@@ -3655,10 +3655,10 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **420.1 — deux Moves, la source puis le désigné** (`Tideturner`, `EffectStep`
+     * **421.1 — deux Moves, la source puis le désigné** (`Tideturner`, `EffectStep`
      * `#echanger-avec-la-source`). Les deux Locations sont lues AVANT le premier Move ; rien ne
      * bouge quand l'un des deux a quitté le Board ou qu'ils partagent déjà la même (359.3.e.6,
-     * 446.1). Chaque Move passe par `byInstruction()`, donc chacun crie son `move_completed` (453).
+     * 448.1). Chaque Move passe par `byInstruction()`, donc chacun crie son `move_completed` (455).
      */
     private function exchangeWithSource(Boardgame $game, ?string $chosen, ?string $sourceInstanceId): void
     {
@@ -3676,7 +3676,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **420.1 — deux désignés échangent leurs Locations** (`Smoke and Mirrors`, `EffectStep`
+     * **421.1 — deux désignés échangent leurs Locations** (`Smoke and Mirrors`, `EffectStep`
      * `#echanger-deux-designes`) : la forme de `exchangeWithSource()` entre deux objets désignés, les deux
      * Locations lues AVANT le premier Move ; rien ne bouge quand l'un a quitté le Board, qu'ils partagent
      * la même, ou qu'aucun des deux ne porte le mot-clef exigé (359.3.f.2, lu à l'exécution).
@@ -3714,10 +3714,10 @@ final readonly class EffectExecutor
 
     /**
      * <a id="la-ou-est-lobjet-designe"></a>
-     * **446.1 — « *Move an enemy unit. Then choose another enemy unit at its destination* »**
+     * **448.1 — « *Move an enemy unit. Then choose another enemy unit at its destination* »**
      * (`Dragon's Rage`, task-154) : la destination est la Location de l'objet désigné au rang
      * cité, relue à l'exécution. Rien à faire quand l'un des deux n'est plus sur le Board, ou quand
-     * l'objet déplacé y est DÉJÀ (359.3.e.6, 446.1).
+     * l'objet déplacé y est DÉJÀ (359.3.e.6, 448.1).
      */
     private function moveToWhereTheDesignatedIs(
         Boardgame $game,
@@ -3734,7 +3734,7 @@ final readonly class EffectExecutor
         }
 
         // 107.1.a — une Base se nomme « la sienne » : l'objet déplacé et l'objet désigné sont tous
-        // deux ennemis, donc ils partagent le contrôleur dont cette Base est la sienne (485, Duel).
+        // deux ennemis, donc ils partagent le contrôleur dont cette Base est la sienne (487, Duel).
         $this->standardMove->byInstruction(
             $game,
             $card,
@@ -3744,7 +3744,7 @@ final readonly class EffectExecutor
 
     /**
      * <a id="un-siege-deplace-le-sien"></a>
-     * **411.1 / 355.10.e / 420.1 — « *Then, choose an opponent. They move a unit they control to the same
+     * **412.1 / 355.10.e / 421.1 — « *Then, choose an opponent. They move a unit they control to the same
      * battlefield* »** (`Call to Battle`, task-192) : l'objet qu'un AUTRE siège a désigné en résolution
      * va là où est l'objet désigné au rang `$designated` (`#la-ou-est-lobjet-designe`) — la case où le
      * premier Move vient de l'envoyer. Le même `byInstruction()` que tout Move par instruction.
@@ -3762,29 +3762,29 @@ final readonly class EffectExecutor
 
     /**
      * <a id="la-ou-lon-defend"></a>
-     * **464.2.c — « *When you defend at a battlefield, you may move me **there*** » : la
+     * **466.2.c — « *When you defend at a battlefield, you may move me **there*** » : la
      * destination est le Battlefield du Showdown COURANT**, relue au moment de l'exécution
      * (task-125).
      *
      * ```
-     * 464.2.c.   … units at that battlefield gain the Attacker or Defender designation …
+     * 466.2.c.   … units at that battlefield gain the Attacker or Defender designation …
      * 359.3.e.6. Instructions that can't be followed … are ignored.
-     * 446.1.     A Permanent changing its position from any space on the Board to another space on
+     * 448.1.     A Permanent changing its position from any space on the Board to another space on
      *            the Board is a Move …
      * ```
      *
-     * Le quatrième jumeau de `moveToBase()`, par le **même** `byInstruction()` : Contested (450),
-     * le Showdown (451), le Combat (452), la 453 et le cri `move_completed` sont gratuits
+     * Le quatrième jumeau de `moveToBase()`, par le **même** `byInstruction()` : Contested (452),
+     * le Showdown (453), le Combat (454), la 455 et le cri `move_completed` sont gratuits
      * (`StandardMove` `#la-meme-machinerie`).
      *
      * <a id="rien-nest-stocke-de-la-defense"></a>
      * **Rien n'est stocké, et c'est pourquoi aucun schéma ne monte** : la désignation est criée par
      * le ménage de la 323.2, *dans* le Showdown qu'elle décrit, et ce Showdown est encore ouvert
-     * quand la capacité déclenchée résout — la Chain se vide avant que la 466 ne l'emporte. Le lieu
+     * quand la capacité déclenchée résout — la Chain se vide avant que la 468 ne l'emporte. Le lieu
      * se relit donc du plateau, exactement comme « *here* » se relit sur la source.
      *
      * **Deux façons de n'avoir rien à faire, et les deux sont la 359.3.e.6** : plus aucun Showdown
-     * (l'objet à déplacer n'a plus de « *there* »), et un objet DÉJÀ là — la 446.1 demande un
+     * (l'objet à déplacer n'a plus de « *there* »), et un objet DÉJÀ là — la 448.1 demande un
      * changement de position, donc « bouger » vers sa propre case n'est pas un Move.
      */
     private function moveToDefendedBattlefield(
@@ -3876,7 +3876,7 @@ final readonly class EffectExecutor
 
     /**
      * <a id="ou-ce-pas-peut-envoyer"></a>
-     * **446.1 / 449.1 — les Locations que le Move de ce rang peut viser**, ou `[]` quand il n'y a
+     * **448.1 / 451.1 — les Locations que le Move de ce rang peut viser**, ou `[]` quand il n'y a
      * rien à déplacer.
      *
      * **Le seul lecteur de cette question dans tout le moteur**, et c'est ce qui le justifie :
@@ -3888,7 +3888,7 @@ final readonly class EffectExecutor
      * lecture d'origine — `#jamais-deux-listes` posé sur une liste de cases.
      *
      * **Le `[]` est un aveu et jamais une erreur** : l'objet a quitté le Board entre l'annonce et
-     * ce rang (359.3.e.5), ou il n'est sur aucune Location (446.1). L'appelant en tire une
+     * ce rang (359.3.e.5), ou il n'est sur aucune Location (448.1). L'appelant en tire une
      * inaction, ce que la 359.3.e.6 appelle « ignorée ».
      *
      * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
@@ -3906,7 +3906,7 @@ final readonly class EffectExecutor
         $step = $effect->steps[$stepIndex] ?? null;
 
         // <a id="deux-questions-de-destination"></a>
-        // 355.2.a contre 446.1 — deux questions et deux listes, et c'est le PAS qui dit laquelle.
+        // 355.2.a contre 448.1 — deux questions et deux listes, et c'est le PAS qui dit laquelle.
         // Un Move part d'une Location du Board et peut viser un Battlefield qu'on ne contrôle pas ;
         // un Play n'a AUCUNE origine sur le Board — sa carte est au Trash ou en main — et ne vise
         // que ce que la 355.2.a autorise ({@see \App\Plugin\Riftbound\Game\Play\PlayDestinations}
@@ -3918,7 +3918,7 @@ final readonly class EffectExecutor
             $card = $this->cardToPlay($game, $playStep, $stepIndex, $targets, $sourceInstanceId);
             $play = $playStep->play ?? throw new \LogicException('Rule 419.3: a play step carries its terms.');
 
-            // 411.1 — les cases se lisent pour le siège qui JOUE, et « *its owner plays it* » en
+            // 412.1 — les cases se lisent pour le siège qui JOUE, et « *its owner plays it* » en
             // fait le propriétaire de la carte : la 355.2.a nomme « *the CONTROLLER's base or a
             // Battlefield the controller controls* », donc les lire pour le contrôleur de la
             // résolution offrirait la Base d'en face ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}
@@ -3942,7 +3942,7 @@ final readonly class EffectExecutor
         }
 
         // <a id="la-troisieme-question"></a>
-        // 439.2.b.1 — la TROISIÈME question de destination, et c'est la MÊME liste que la seconde :
+        // 440.2.b.1 — la TROISIÈME question de destination, et c'est la MÊME liste que la seconde :
         // « *any location on the Board that they can be played to* » renvoie à la 355.2.a. Ce qui
         // change est qu'aucun objet n'existe encore, donc rien à typer et rien à chercher
         // ({@see \App\Plugin\Riftbound\Game\Play\PlayDestinations} `#aucune-instance-nexiste-encore`).
@@ -3954,7 +3954,7 @@ final readonly class EffectExecutor
         // 355.10.b — la QUATRIÈME question de destination, et la première qui n'en soit pas une :
         // « *Deal 3 to all enemy units at a battlefield* » ne déplace rien et ne crée rien, elle
         // nomme le LIEU où sa population se trouve (« *TARGETS a battlefield, but not any units* »).
-        // La liste n'est donc ni celle du Move (446.1, qui part d'une origine) ni celle du Play
+        // La liste n'est donc ni celle du Move (448.1, qui part d'une origine) ni celle du Play
         // (355.2.a, qui se borne aux cases du contrôleur) mais **tous les Battlefields du Board**,
         // contrôlés ou non — la carte ne restreint rien, et restreindre à sa place offrirait moins
         // qu'elle.
@@ -3975,12 +3975,12 @@ final readonly class EffectExecutor
 
         // <a id="a-un-battlefield-seulement"></a>
         // 355.10.b — « *to a different **battlefield*** » (`Imposing Challenger`) : la carte borne
-        // les réponses, et ce que la 446.1 offre en plus est la **Base**. La retirer est le seul
+        // les réponses, et ce que la 448.1 offre en plus est la **Base**. La retirer est le seul
         // endroit où cette borne se lit — celui qui répond à « où ce Move peut-il envoyer ? », donc
         // l'offre, l'arrêt et la garde à la fois (`#ou-ce-pas-peut-envoyer`).
         if ($step?->destinationHoldsAFellow === true) {
             // <a id="la-ou-sont-les-siens"></a>
-            // 449.1 / 198.1 (task-168) — « *to a location where there's a unit with the same
+            // 451.1 / 198.1 (task-168) — « *to a location where there's a unit with the same
             // controller* » (`Temptation`) : une Location — un Battlefield ou la Base de ce
             // contrôleur — où une AUTRE de ses unités se trouve déjà, lue sur le Board de l'instant.
             $destinations = array_values(array_filter(
@@ -4083,10 +4083,10 @@ final readonly class EffectExecutor
 
     /**
      * <a id="la-case-dun-token"></a>
-     * **439.2.b.1 — le token dont la case vient d'être NOMMÉE par le contrôleur.**
+     * **440.2.b.1 — le token dont la case vient d'être NOMMÉE par le contrôleur.**
      *
-     * Le jumeau de {@see self::moveToChosenLocation()} pour l'autre geste que l'arrêt de la 449.1
-     * sert : là une unité du Board part ailleurs, ici un objet naît (439.1). Le geste appartient à
+     * Le jumeau de {@see self::moveToChosenLocation()} pour l'autre geste que l'arrêt de la 451.1
+     * sert : là une unité du Board part ailleurs, ici un objet naît (440.1). Le geste appartient à
      * la **réponse** et pas à la boucle, et `resumeResolution()` repart au rang **suivant**.
      *
      * **Aucune vérification de liste ici** : la garde vit chez l'appelant
@@ -4145,7 +4145,7 @@ final readonly class EffectExecutor
 
     /**
      * <a id="n-tokens"></a>
-     * **439 / 359.3.f.4 — autant d'objets que le pas en dit** (`Arise!`, task-170 —
+     * **440 / 359.3.f.4 — autant d'objets que le pas en dit** (`Arise!`, task-170 —
      * `RiftboundEffectCompiler` `#des-tokens-comptes`) : un pas sans nombre en crée UN, un nombre
      * résolu (le compte de la recette, lu à ce rang) en crée autant, zéro aucun.
      *
@@ -4170,7 +4170,7 @@ final readonly class EffectExecutor
      * <a id="le-token-cite"></a>
      * **359.3.e.14 — « *Play a 2 [M] Sand Soldier unit token. You may pay [Y] to ready **it*** »**
      * (`Guards!`, task-168) : une instruction suivante cite l'objet que ce rang vient de CRÉER. Ce
-     * n'est ni une cible (439.2 crée sans désigner) ni la source, donc le rang lié n'a rien dans la
+     * n'est ni une cible (440.2 crée sans désigner) ni la source, donc le rang lié n'a rien dans la
      * table figée de l'étape 2 : l'instance créée y est NOTÉE, sur une clef de travail de l'item qui
      * résout ({@see ChainItem::createdKey()}), et `RiftboundTargetChoice::designationsOn()` la rend au rang du
      * `create_token` — la table que lisent les reprises d'après une question (le « *you may pay* »
@@ -4184,7 +4184,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **439.3 — l'objet que ce pas décrit**, jamais nul : {@see EffectStep} `#coherence` refuse un
+     * **440.3 — l'objet que ce pas décrit**, jamais nul : {@see EffectStep} `#coherence` refuse un
      * `create_object` sans descripteur, et ce garde est le doublon d'exécution de ce refus.
      */
     private function describedToken(EffectStep $step): CreatedToken
@@ -4261,7 +4261,7 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **355.14.e / 417 — infliger une répartition figée**, cible par cible, sans rajouter de Bonus :
+     * **355.14.e / 418 — infliger une répartition figée**, cible par cible, sans rajouter de Bonus :
      * la 715.3 l'a déjà mis dans le total (`#le-montant-a-repartir`).
      *
      * @param array<string, int> $amounts instance → montant
@@ -4271,14 +4271,14 @@ final readonly class EffectExecutor
         foreach ($amounts as $instanceId => $amount) {
             $target = $game->findCard($instanceId);
 
-            // 359.3.e.6 — une cible partie est ignorée ; 417.1.e — zéro n'inflige rien.
+            // 359.3.e.6 — une cible partie est ignorée ; 418.1.e — zéro n'inflige rien.
             if ($target !== null && $target->zone()->isOnBoard() && $amount > 0) {
-                // 437 — une répartition est un dégât de sort ou de capacité comme un autre (417.6).
+                // 438 — une répartition est un dégât de sort ou de capacité comme un autre (418.6).
                 $dealt = $this->prevention?->passing($game, $target, $amount, true, $seatIndex) ?? $amount;
 
                 if ($dealt > 0) {
                     $target->markDamage($dealt, $seatIndex);
-                    // 417 (task-157) — `GameEvent` `#des-degats-infliges`.
+                    // 418 (task-157) — `GameEvent` `#des-degats-infliges`.
                     $game->emit(new EmittedEvent(GameEvent::DamageDealt, $seatIndex, $target->instanceId));
                 }
             }
@@ -4286,9 +4286,9 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **427.4.a — bannir une carte qu'une prise de lot va jouer** (`Reinforce`, task-145,
+     * **428.4.a — bannir une carte qu'une prise de lot va jouer** (`Reinforce`, task-145,
      * {@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#bannir-dans-le-lot`) : la même Game
-     * Action que le pas `banish`, annonce comprise, pour qu'un seul site crie la 427.5.
+     * Action que le pas `banish`, annonce comprise, pour qu'un seul site crie la 428.5.
      */
     public function banishForPlay(Boardgame $game, CardInstance $card): bool
     {
@@ -4297,14 +4297,14 @@ final readonly class EffectExecutor
 
     /**
      * <a id="la-carte-a-jouer"></a>
-     * **419.3 — la carte que ce pas fait jouer**, ou `null` quand il n'y en a plus.
+     * **420.3 — la carte que ce pas fait jouer**, ou `null` quand il n'y en a plus.
      *
      * Le pendant d'`actedUpon()` pour un pas qui joue, et l'unique différence est le filtre : une
-     * carte à jouer est **hors** du Board par construction (419.1.a, 419.3), donc y exiger
+     * carte à jouer est **hors** du Board par construction (420.1.a, 420.3), donc y exiger
      * `zone()->isOnBoard()` rendrait `null` à tous les coups.
      *
      * **Le `null` est un aveu et jamais une erreur** : la carte désignée à l'étape 2 a pu quitter
-     * sa zone entre la finalisation et ce rang, et la 419.3.c dit alors « *nothing happens and
+     * sa zone entre la finalisation et ce rang, et la 420.3.c dit alors « *nothing happens and
      * resolution continues* » — le même traitement que la 359.3.e.6 réserve à une cible disparue.
      *
      * **Ce site est le SEUL lecteur**, comme `destinationsForStep()` l'est pour les cases : la
@@ -4320,7 +4320,7 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId,
     ): ?CardInstance {
         if ($step->byEachSeat && $step->boundToStep !== null && !isset($targets[$step->boundToStep])) {
-            // 419.3 / 303.2.a — « *each player plays THOSE cards* » (`Promising Future`, task-150) :
+            // 420.3 / 303.2.a — « *each player plays THOSE cards* » (`Promising Future`, task-150) :
             // la carte est celle que le siège ATTENDU a gardée (`PlayCard` `#chaque-siege-joue`),
             // relue dans les choix de l'item qui résout — l'énumérateur de cases et la politique
             // CPU la trouvent ainsi sans une ligne de plus.
@@ -4341,15 +4341,15 @@ final readonly class EffectExecutor
 
     /**
      * <a id="la-destination-quon-demande"></a>
-     * **449.1 — le Move dont la destination vient d'être NOMMÉE par le contrôleur.**
+     * **451.1 — le Move dont la destination vient d'être NOMMÉE par le contrôleur.**
      *
-     * Le jumeau de `moveToBase()`, et il passe par le **même** `byInstruction()` : Contested (450),
-     * le Showdown (451), le Combat (452), la 453 et le cri `move_completed` sont gratuits pour les
+     * Le jumeau de `moveToBase()`, et il passe par le **même** `byInstruction()` : Contested (452),
+     * le Showdown (453), le Combat (454), la 455 et le cri `move_completed` sont gratuits pour les
      * deux (`StandardMove` `#la-meme-machinerie`). Ce qui change est d'où vient la `PlayLocation` —
      * dérivée de l'objet là-bas, désignée ici.
      *
-     * **Le geste appartient à la RÉPONSE et pas à la boucle**, la stance de la 422.1.a et de la
-     * 436.1 : `execute()` s'est arrêté à ce rang, la réponse fait le Move, et `resumeResolution()`
+     * **Le geste appartient à la RÉPONSE et pas à la boucle**, la stance de la 423.1.a et de la
+     * 437.1 : `execute()` s'est arrêté à ce rang, la réponse fait le Move, et `resumeResolution()`
      * repart au rang **suivant**. Reprendre au même rang le reposerait.
      *
      * **Le booléen de `byInstruction()` est ignoré**, comme partout ici : une unité qui a quitté le
@@ -4393,7 +4393,7 @@ final readonly class EffectExecutor
 
     /**
      * <a id="n-objets-une-case"></a>
-     * **355.13 / 449.1 — « *move ANY NUMBER of your units to an open battlefield* »** (`Bard,
+     * **355.13 / 451.1 — « *move ANY NUMBER of your units to an open battlefield* »** (`Bard,
      * Mercurial`, task-169) : UNE case pour tous les objets du rang. La légalité de chacun est lue
      * AVANT le premier déplacement — la case était open quand elle a été nommée, et le premier arrivé
      * ne la ferme pas pour les suivants ; un objet pour lequel elle n'est pas une destination légale
@@ -4433,7 +4433,7 @@ final readonly class EffectExecutor
 
     /**
      * `CostGatedInstruction` `#un-montant-choisi` — le `then` d'une porte au montant CHOISI, chaque
-     * pas avec X pour montant (204.3.b : « *deal THAT MUCH damage* »). X vient d'être payé.
+     * pas avec X pour montant (204.3.a : « *deal THAT MUCH damage* »). X vient d'être payé.
      *
      * @param array<int, string> $targets
      */
@@ -4486,7 +4486,7 @@ final readonly class EffectExecutor
         array $targets,
         ?string $sourceInstanceId,
         EventIdentity $identity = new EventIdentity(),
-        // 390 (task-166) — l'adresse de l'effet, pour une inscription derrière la porte
+        // 391 (task-166) — l'adresse de l'effet, pour une inscription derrière la porte
         // (`RiftboundEffectCompiler` `#une-inscription-derriere-une-porte`).
         ?EffectAddress $address = null,
     ): void {
@@ -4502,7 +4502,7 @@ final readonly class EffectExecutor
         }
 
         // <a id="payer-en-designant"></a>
-        // **355.12 / 428 — le coût qui DÉSIGNE se paie ICI, sur la cible du rang** (task-117). Elle
+        // **355.12 / 429 — le coût qui DÉSIGNE se paie ICI, sur la cible du rang** (task-117). Elle
         // a été choisie à l'étape 2 avec les autres cibles de l'item, donc il n'y a rien à demander
         // — seulement à faire, avant ce que le paiement débloque.
         //
@@ -4551,7 +4551,7 @@ final readonly class EffectExecutor
             return $this->killAllDesignated($game, $step->requirement->minimum, $stepIndex);
         }
 
-        // 427.1 / 355.10.a (task-198) — une carte désignée dans un TRASH : elle doit y être encore
+        // 428.1 / 355.10.a (task-198) — une carte désignée dans un TRASH : elle doit y être encore
         // (359.3.e.6), et `actedUpon()` ne lit que le Board (`#bannir`).
         if ($designated === ExecutableEffect::Banish) {
             $instanceId = $this->chosenFor($step, $stepIndex, $targets, $identity);
@@ -4580,7 +4580,7 @@ final readonly class EffectExecutor
                 $designated = null;
             }
 
-            // 442.1.a.1 (task-197) — « *you may disempower something you control to …* » (`Profiteer`) : un
+            // 443.1.a.1 (task-197) — « *you may disempower something you control to …* » (`Profiteer`) : un
             // objet qui n'est plus Empowered à la résolution ne paie rien (le geste « *will do nothing* »),
             // et le `then` ne s'exécute pas (`RiftboundEffectCompiler` `#desempouvoir-pour-payer`).
             if ($designated === ExecutableEffect::Disempower) {
@@ -4593,16 +4593,16 @@ final readonly class EffectExecutor
 
             match ($designated) {
                 null => null,
-                // 428.1.a.1 — l'Active Kill, le MÊME geste que `kill()` : deux appels de `Kill`
+                // 429.1.a.1 — l'Active Kill, le MÊME geste que `kill()` : deux appels de `Kill`
                 // divergeraient sur la carte qui les départage.
                 ExecutableEffect::Kill => $this->kill->byInstruction($game, $card),
-                // 454 / `ReturnToHand` — « *return a unit you control here to its owner's hand* »
+                // 456 / `ReturnToHand` — « *return a unit you control here to its owner's hand* »
                 // (`Emperor's Dais`, task-126). C'est le MÊME geste que le handler `return`, pour
                 // la raison qui fait partager `Kill` : deux appels divergeraient sur la carte qui
-                // les départage. **Ce n'est PAS la 455**, malgré le `kind` que la grammaire écrit —
+                // les départage. **Ce n'est PAS la 457**, malgré le `kind` que la grammaire écrit —
                 // voir `RiftboundEffectCompiler` `#deux-familles-et-un-nom-qui-ment`.
                 ExecutableEffect::Return => $this->returnToHand->perform($game, $card),
-                // 416.1 / 416.1.c (task-164) — un objet du Board recyclé sous le Main Deck de son
+                // 417.1 / 417.1.c (task-164) — un objet du Board recyclé sous le Main Deck de son
                 // PROPRIÉTAIRE (`#recycler-du-board`).
                 ExecutableEffect::Recycle => $this->recycleFromTheBoard($game, $card, $stepIndex),
                 // Aucun autre genre n'est compilé (`RiftboundEffectCompiler` `#designer-plutot-que-payer`),
@@ -4843,9 +4843,9 @@ final readonly class EffectExecutor
     }
 
     /**
-     * **427.1 / 419.1.a — bannir le dessus du Main Deck du siège qui résout**, puis l'autoriser à jouer chaque carte
+     * **428.1 / 420.1.a — bannir le dessus du Main Deck du siège qui résout**, puis l'autoriser à jouer chaque carte
      * bannie depuis le Bannissement ({@see BanishFromDeckTopInstruction} `#pourquoi`). Un deck vide ne bannit rien
-     * (427.5 : rien à placer), et ce n'est pas un Burn Out — la 431 ne le nomme que pour une pioche ou un Burn.
+     * (428.5 : rien à placer), et ce n'est pas un Burn Out — la 432 ne le nomme que pour une pioche ou un Burn.
      */
     private function banishFromDeckTop(
         Boardgame $game,
@@ -4866,7 +4866,7 @@ final readonly class EffectExecutor
         }
 
         // <a id="le-rang-retient-la-bannie"></a>
-        // 419.1.a / 383.3.a.3 (task-211) — « *Banish the top card of your Main Deck. You may play IT, ignoring its
+        // 420.1.a / 383.3.a.3 (task-211) — « *Banish the top card of your Main Deck. You may play IT, ignoring its
         // Energy cost* » (`Clocktower Guardian`) : la carte bannie n'est connue qu'ICI, et le pas suivant la nomme.
         // Le rang la RETIENT sur l'item qui résout, comme la prise d'un lot (`PlayCard` `#bannir-dans-le-lot`) :
         // `cardToPlay()` la lit alors dans la table de la 355.15 sans qu'un champ de plus soit stocké. Une seule
@@ -5057,17 +5057,17 @@ final readonly class EffectExecutor
 
     /**
      * <a id="echanger"></a>
-     * **433 — échanger la Might de deux objets** (`Switcheroo`, task-168).
+     * **434 — échanger la Might de deux objets** (`Switcheroo`, task-168).
      *
      * ```
-     * 433.1.b. … determine the difference between these values and then apply an Increase for that
+     * 434.1.b. … determine the difference between these values and then apply an Increase for that
      *          amount to the lower value of the two attributes, and a Decrease of that amount to the
      *          higher value of the two attributes.
-     * 433.1.c. If both attributes are the same numeric value, Swapping has no effect.
+     * 434.1.c. If both attributes are the same numeric value, Swapping has no effect.
      * ```
      *
      * La différence est lue sur la Might COURANTE (710) au moment d'appliquer et retenue
-     * (477.3.b) : deux `ActiveEffect` ordinaires de la durée écrite, aucun schéma. Un échange suppose
+     * (479.4.b) : deux `ActiveEffect` ordinaires de la durée écrite, aucun schéma. Un échange suppose
      * DEUX objets : si l'un a quitté le Board (359.3.e.2), il n'y a plus rien à échanger et
      * l'instruction est ignorée (359.3.e.6) plutôt qu'appliquée à moitié.
      *
@@ -5119,7 +5119,7 @@ final readonly class EffectExecutor
 
     /**
      * <a id="ladd-et-son-bonus"></a>
-     * **429 / 363 — l'`[Add]` d'un objet, puis ce que les passives du Board y ajoutent** (`Chem-Baroness`,
+     * **430 / 363 — l'`[Add]` d'un objet, puis ce que les passives du Board y ajoutent** (`Chem-Baroness`,
      * task-170, {@see ResourceBonus} `#une-analogie-nommee`) : chaque passive amie dont la population
      * admet la SOURCE de l'`[Add]` et dont la condition tient au moment de l'`[Add]` crédite son
      * supplément, sous la même borne d'usage (377.2.b).

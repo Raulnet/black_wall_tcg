@@ -12,12 +12,12 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
- * **390 — le pas qui POSE une capacité retardée**, et qui ne fait rien d'autre.
+ * **391 — le pas qui POSE une capacité retardée**, et qui ne fait rien d'autre.
  *
  * ```
- * 390.    Delayed Abilities are a type of Ability that specifies a window of applicability during
+ * 391.    Delayed Abilities are a type of Ability that specifies a window of applicability during
  *         which they are active.
- * 390.4.  Delayed Passive Abilities are Passive Abilities that are applicable only during a
+ * 391.4.  Delayed Passive Abilities are Passive Abilities that are applicable only during a
  *         specified window of time. The time that the Delayed Passive Ability applies will be
  *         recognized in the effect that initiates it.
  * ```
@@ -39,15 +39,15 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * |---|---|---|
  * | « *Units you play this turn enter ready* » | `$entersReady` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\EntryStateResolver} (359.2.c/d remplacée) |
  * | « *the next spell you play this turn costs 5 less* » | `$costModifier` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (356.4) |
- * | « *When it dies this turn, play a Gold gear token* » | `$event` + `$triggered` | {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector} (390.2, 392) |
- * | « *The next time it dies this turn, recall it exhausted instead* » | `$replacement` | {@see \App\Plugin\Riftbound\Game\Replacement\DeathReplacements} (390.3, 370.1.c) |
- * | « *You can hide cards ignoring costs this turn* » | `$hidesIgnoringCosts` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (421.2.a, 356.1.b) |
+ * | « *When it dies this turn, play a Gold gear token* » | `$event` + `$triggered` | {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector} (391.2, 393) |
+ * | « *The next time it dies this turn, recall it exhausted instead* » | `$replacement` | {@see \App\Plugin\Riftbound\Game\Replacement\DeathReplacements} (391.3, 370.1.c) |
+ * | « *You can hide cards ignoring costs this turn* » | `$hidesIgnoringCosts` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (422.2.a, 356.1.b) |
  * | « *you may play a gear … from hand this turn, ignoring its Energy cost* » | `$waivesEnergyCost` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (356.1.b.2) |
  * | « *Give the next spell you play this turn [Repeat] equal to its cost* » | `$grantsRepeatAtItsCost` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (820.1.c, 206) |
  *
- * Les deux premières sont des **passives retardées** (390.4) ; la troisième est le **déclencheur**
- * retardé de la 390.2, écrit par la task-90 ; la quatrième est le **Replacement** retardé de la
- * 390.3, écrit par la task-142 — son point d'interception (370.1.c) existe depuis la task-120.
+ * Les deux premières sont des **passives retardées** (391.4) ; la troisième est le **déclencheur**
+ * retardé de la 391.2, écrit par la task-90 ; la quatrième est le **Replacement** retardé de la
+ * 391.3, écrit par la task-142 — son point d'interception (370.1.c) existe depuis la task-120.
  *
  * <a id="pourquoi-le-declencheur-porte-son-effet"></a>
  * ## Pourquoi le déclencheur porte un `CompiledEffect` et les deux passives non
@@ -83,8 +83,8 @@ final readonly class DelayedInstruction implements CompiledInstruction
      * @param bool|null              $entersReady 359.2.c/d remplacée — l'état d'entrée que l'entrée
      *                                            écrit, `null` quand ce n'est pas sa charge utile
      * @param CostModifier|null      $costModifier 356.4 — la remise que l'entrée crée
-     * @param GameEvent|null         $event        390.2 — le fait qui fera partir la capacité
-     * @param CompiledEffect|null    $triggered    390.2 — l'effet que le Chain Item résoudra
+     * @param GameEvent|null         $event        391.2 — le fait qui fera partir la capacité
+     * @param CompiledEffect|null    $triggered    391.2 — l'effet que le Chain Item résoudra
      * @param bool                   $bound        359.3.e.14 — l'entrée surveille l'objet qu'un pas
      *                                             ANTÉRIEUR a désigné, et non une population
      */
@@ -103,7 +103,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * **359.3.e.14 — le rang du pas dont l'objet désigné est ce que l'effet retardé VISE.**
          *
          * ```
-         * 392. … regardless of whether the source of the Delayed Ability is still on the board …
+         * 393. … regardless of whether the source of the Delayed Ability is still on the board …
          * ```
          *
          * « *Take control of an enemy unit … Lose control of **that unit** and recall it at end of
@@ -123,7 +123,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
         public ?int $appliesToStep = null,
         /**
          * <a id="le-bonus-dune-fenetre"></a>
-         * **713 / 390.4 — le Bonus Damage qu'une fenêtre accorde à la carte qu'elle nomme.**
+         * **713 / 391.4 — le Bonus Damage qu'une fenêtre accorde à la carte qu'elle nomme.**
          *
          * ```
          * 713. Bonus Damage is an intrinsic property that can be granted to Deal actions …
@@ -138,14 +138,14 @@ final readonly class DelayedInstruction implements CompiledInstruction
         public ?int $bonusDamage = null,
         /**
          * <a id="le-replacement-retarde"></a>
-         * **390.3 / 370.1.b — ce qui arrive À LA PLACE de la mort de l'objet lié.**
+         * **391.3 / 370.1.b — ce qui arrive À LA PLACE de la mort de l'objet lié.**
          *
          * ```
-         * 390.3. Delayed Replacements are Replacement Effects that can be recognized by specifying
+         * 391.3. Delayed Replacements are Replacement Effects that can be recognized by specifying
          *        the effect they are replacing at a specific time, or "the [Nth] time" …
          * ```
          *
-         * La CINQUIÈME charge utile, et la TROISIÈME sorte de la 390 : « *The next time it dies
+         * La CINQUIÈME charge utile, et la TROISIÈME sorte de la 391 : « *The next time it dies
          * this turn, recall it exhausted **instead*** » (`Highlander`) n'est ni une passive qui se
          * lit ni un déclencheur qui part — c'est un Replacement, donc un point d'interception AVANT
          * l'événement (370.1.c) que {@see \App\Plugin\Riftbound\Game\Action\Kill} `#linterception`
@@ -167,7 +167,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
         public bool $excludesTokens = false,
         /**
          * <a id="prevenir-une-categorie"></a>
-         * **437 / 417.6 — « *Prevent all spell and ability damage this turn* »** (`Unyielding Spirit`,
+         * **438 / 418.6 — « *Prevent all spell and ability damage this turn* »** (`Unyielding Spirit`,
          * task-151) : la SIXIÈME charge utile, lue au site des dégâts par
          * {@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention} `#deux-formes`. Rien n'est
          * stocké de plus qu'une entrée retardée `each` / `ThisTurn` : la fenêtre EST la durée.
@@ -190,18 +190,18 @@ final readonly class DelayedInstruction implements CompiledInstruction
         public ?\App\Plugin\Riftbound\Game\Replacement\ReplacementCost $replacementCost = null,
         /**
          * <a id="cacher-sans-payer"></a>
-         * **421.2.a / 356.1.b — « *You can hide cards ignoring costs this turn* »** (`Guerilla Warfare`,
+         * **422.2.a / 356.1.b — « *You can hide cards ignoring costs this turn* »** (`Guerilla Warfare`,
          * task-161) : la SEPTIÈME charge utile, et une permission de COÛT posée sur un JOUEUR — le
          * siège de l'entrée (740.1.a). Lue par le seul site du coût d'un Hide
          * ({@see \App\Plugin\Riftbound\Game\Play\CostResolver} `#cacher-sans-payer`), qui met la
          * composante de base à zéro. **`$applies` reste `null`** : la population est celle que la
-         * 421.2.a rend cachable, et la décrire une seconde fois serait une vérité à tenir d'accord.
+         * 422.2.a rend cachable, et la décrire une seconde fois serait une vérité à tenir d'accord.
          * Recompilée, jamais stockée.
          */
         public bool $hidesIgnoringCosts = false,
         /**
          * <a id="jouer-sans-lenergie"></a>
-         * **356.1.b.2 / 390.4 — « *you may play a gear with Energy cost no more than [7] from hand
+         * **356.1.b.2 / 391.4 — « *you may play a gear with Energy cost no more than [7] from hand
          * this turn, ignoring its Energy cost* »** (`Jayce, Man of Progress`, task-166) : la
          * HUITIÈME charge utile, une permission de coût posée pour le tour et consommée par la
          * première carte jouée DEPUIS LA MAIN que `$applies` admet (type et coût imprimé, 206). Lue par
@@ -222,11 +222,11 @@ final readonly class DelayedInstruction implements CompiledInstruction
         public bool $grantsRepeatAtItsCost = false,
         /**
          * <a id="prevenir-le-prochain-degat"></a>
-         * **437 / 437.1.b.2 / 437.7 / 390.3 — « *The next time that unit would be dealt damage this
+         * **438 / 438.1.b.2 / 438.7 / 391.3 — « *The next time that unit would be dealt damage this
          * turn, prevent it* »** (`Counter Strike`, task-170, ⚖️ n°1 option A) : la DIXIÈME charge
-         * utile, un Replacement retardé (437.7) que le PREMIER dégât infligé à l'objet surveillé
-         * consomme, quelle que soit sa quantité. Le nombre est la Prevent Value (437.1.b.1.a) :
-         * un entier, ou `DamagePrevention::ALL` pour « *All* » (437.1.b.1.b) — « *prevent it* »
+         * utile, un Replacement retardé (438.7) que le PREMIER dégât infligé à l'objet surveillé
+         * consomme, quelle que soit sa quantité. Le nombre est la Prevent Value (438.1.b.1.a) :
+         * un entier, ou `DamagePrevention::ALL` pour « *All* » (438.1.b.1.b) — « *prevent it* »
          * prévient tout ce dégât-là. Lue par {@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention}
          * `#le-prochain-degat` ; l'objet est NOMMÉ (`$bound`), jamais décrit. Recompilée, jamais
          * stockée : l'entrée retardée existe depuis la 1.38.
@@ -245,7 +245,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
         public bool $looksAtFacedownCards = false,
         /**
          * <a id="par-un-adversaire"></a>
-         * **390.5 / 383.4.d.2.b — « *When THEY hold* »** (task-185, `Ashe, Focused`) : le fait ne compte
+         * **391.5 / 383.4.d.2.b — « *When THEY hold* »** (task-185, `Ashe, Focused`) : le fait ne compte
          * que s'il est accompli par un ADVERSAIRE du contrôleur de l'entrée — en Duel, le joueur que
          * la capacité génératrice a désigné (355.9.a, `playerRole: opponent`). `false` : par qui que ce
          * soit. Posé seulement sur un déclencheur retardé.
@@ -253,7 +253,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
         public bool $byAnOpponent = false,
         /**
          * <a id="n-fois"></a>
-         * **390.2 — « *The NEXT THREE TIMES you play a unit this turn, draw 1* »** (`Fanfare`, task-211) : le
+         * **391.2 — « *The NEXT THREE TIMES you play a unit this turn, draw 1* »** (`Fanfare`, task-211) : le
          * nombre de faits qu'un déclencheur `first` attend avant d'être épuisé, `null` pour « *the next* »
          * seul (une fois). Recopié à l'inscription en compte RESTANT sur l'entrée du plateau
          * ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#n-fois`), décrémenté à chaque départ.
@@ -284,7 +284,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
         }
 
         if (($event === null) !== ($triggered === null)) {
-            // 390.2 — un déclencheur sans son fait, ou un fait sans son effet : les deux moitiés
+            // 391.2 — un déclencheur sans son fait, ou un fait sans son effet : les deux moitiés
             // arrivent ensemble ou la capacité ne partirait jamais / partirait à vide.
             throw new \LogicException('Rule 390.2: a delayed trigger carries both its event and its effect.');
         }
@@ -292,9 +292,9 @@ final readonly class DelayedInstruction implements CompiledInstruction
         if ($triggered === null && $replacement === [] && !$hidesIgnoringCosts && $preventsNextDamage === null
             && !$looksAtFacedownCards && $applies === null
         ) {
-            // 390.4 — une passive retardée DÉCRIT la population qu'elle atteint (355.9.b) ; sans
+            // 391.4 — une passive retardée DÉCRIT la population qu'elle atteint (355.9.b) ; sans
             // elle, ses deux lecteurs ne sauraient de quel objet ils parlent. **Un Replacement
-            // retardé fait exception** : la 390.3 NOMME son objet (359.3.e.14), et le décrire
+            // retardé fait exception** : la 391.3 NOMME son objet (359.3.e.14), et le décrire
             // remplacerait la mort de n'importe quelle unité amie.
             throw new \LogicException('Rule 390.4: a delayed passive ability describes what it applies to.');
         }
@@ -429,7 +429,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
     }
 
     /**
-     * **390.2 — cette inscription pose-t-elle une capacité qui PART, plutôt qu'une passive ?**
+     * **391.2 — cette inscription pose-t-elle une capacité qui PART, plutôt qu'une passive ?**
      *
      * Le seul prédicat de cette classe, et il est lu par le détecteur et par personne d'autre :
      * `EntryStateResolver` et `CostResolver` lisent leur propre charge (`$entersReady`,
@@ -437,7 +437,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
      */
     /**
      * **359.3.f.3 — l'effet retardé nomme-t-il un LIEU de sa source** (« *to this battlefield* », « *here* ») ?
-     * (task-209, `Iascylla`). Une capacité retardée n'a aucune source quand elle résout (392) : le lieu se NOTE à
+     * (task-209, `Iascylla`). Une capacité retardée n'a aucune source quand elle résout (393) : le lieu se NOTE à
      * l'inscription ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#le-lieu-note`), et seule une
      * entrée qui le lit en note un.
      */

@@ -24,7 +24,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  *
  * **Le préfixe est donc le SEUL discriminant**, et il est lu par trois endroits qui n'en tirent pas
  * la même conséquence : l'offre (ce qu'elle sert), la projection (`players[{index}]` au lieu de
- * `candidates[]`), et l'exécution — qui en fait le siège RESPONSABLE d'une Game Action (411.1).
+ * `candidates[]`), et l'exécution — qui en fait le siège RESPONSABLE d'une Game Action (412.1).
  */
 final readonly class PlayerTarget
 {

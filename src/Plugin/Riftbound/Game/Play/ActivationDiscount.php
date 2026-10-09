@@ -12,8 +12,8 @@ use App\Plugin\Riftbound\Game\Effect\DerivedStat;
  *
  * ```
  * 356.4.a. Discounts may be applied by the card being played or by any other card or effect.
- * 402.     2. Make relevant choices.
- * 403.     3. Determine Total Cost.
+ * 403.     2. Make relevant choices.
+ * 404.     3. Determine Total Cost.
  * 359.3.f.4. Some references are to information that is dependent on the game state…
  * ```
  *
@@ -28,7 +28,7 @@ use App\Plugin\Riftbound\Game\Effect\DerivedStat;
  * La seconde est le **patron du `[Deflect]` à l'envers** (809.1.c, task-52) : là un surcoût se lit
  * sur la cible désignée, ici une remise. Dans les deux cas le montant arrive à
  * {@see CostResolver}`::totalForAbility()` **déjà chiffré** — le résolveur de coût ne lit ni le
- * corpus (§7.3) ni les couches de la 476, et deux définitions de « la Might de cette unité »
+ * corpus (§7.3) ni les couches de la 478, et deux définitions de « la Might de cette unité »
  * cohabiteraient dans le même moteur si c'était lui qui la cherchait.
  *
  * <a id="exactement-une"></a>
@@ -70,7 +70,7 @@ final readonly class ActivationDiscount
         return new self($modifier, null, null);
     }
 
-    /** 359.3.f.4 — « *reduced by the Might of the unit you choose* » (402.2 puis 403). */
+    /** 359.3.f.4 — « *reduced by the Might of the unit you choose* » (403.2 puis 404). */
     public static function ofChosenStat(DerivedStat $stat, int $boundToStep): self
     {
         return new self(null, $stat, $boundToStep);

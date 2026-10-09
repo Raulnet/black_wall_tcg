@@ -7,7 +7,7 @@ namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 
 /**
- * Ce qu'un siège CPU fait de sa Main Phase (410.1) — la moitié « répondeur » de l'attente
+ * Ce qu'un siège CPU fait de sa Main Phase (411.1) — la moitié « répondeur » de l'attente
  * `discretionary`, et **la dernière des cinq à être écrite**.
  *
  * <a id="pourquoi-en-dernier"></a>

@@ -26,21 +26,21 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **356.4.a / 359.3.f.4 / 390.4 — un sort REMISE son propre coût, et une déclenchée taxe le tour**
+ * **356.4.a / 359.3.f.4 / 391.4 — un sort REMISE son propre coût, et une déclenchée taxe le tour**
  * (task-140), éprouvés sur les cartes RÉELLES du corpus.
  *
  * ```
  * 356.4.a. Discounts may be applied by the card being played or by any other card or effect.
  * 356.6.   Energy and Power costs can't be reduced below 0.
  * 358.2.   … the player must be able to pay the total cost.
- * 390.4.   Delayed Passive Abilities …
+ * 391.4.   Delayed Passive Abilities …
  * ```
  *
  * | Carte | Ce qui est éprouvé |
  * |---|---|
  * | `Production Surge` (sfd-076-221) | une EXISTENCE par tag (Mech), token synthétique compris ; le prix REMONTE quand le Mech meurt ; l'offre et le paiement rendent le même nombre |
- * | `Find Your Center` (ogn-047-298) | les POINTS d'en face contre le Victory Score (469.1) |
- * | `Sky Splitter` (ogn-014-298) | la plus HAUTE Might amie, couches comprises (477), plancher de la 356.6 |
+ * | `Find Your Center` (ogn-047-298) | les POINTS d'en face contre le Victory Score (471.1) |
+ * | `Sky Splitter` (ogn-014-298) | la plus HAUTE Might amie, couches comprises (479), plancher de la 356.6 |
  * | `Vaults of Helia` (unl-219-219) | un surcoût « *this turn* » = la passive retardée `each` de la 86 |
  * | `Undying Loyalty` (unl-168-219) | entrée à la task-205 : sa condition, liée en avant, se lit avec l'item (`TurnFactsTheGrammarLostTest`) |
  */
@@ -70,7 +70,7 @@ final class SpellOwnCostTest extends KernelTestCase
     /** `Breakneck Mech` (sfd-071-221) — une unité à 7 Might. */
     private const SEVEN = 'sfd-071-221';
 
-    /** Le `cardId` SYNTHÉTIQUE du « *3 [M] Mech unit token* » (439.2, task-123). */
+    /** Le `cardId` SYNTHÉTIQUE du « *3 [M] Mech unit token* » (440.2, task-123). */
     private const MECH_TOKEN = 'token:mech:unit:3';
 
     // -----------------------------------------------------------------------------------------
@@ -101,7 +101,7 @@ final class SpellOwnCostTest extends KernelTestCase
         self::assertSame(4, $this->totalOf($board, $spell)->energy);
     }
 
-    /** **439.2 / 150.2 — le Mech que Production Surge elle-même crée compte**, cardId synthétique compris. */
+    /** **440.2 / 150.2 — le Mech que Production Surge elle-même crée compte**, cardId synthétique compris. */
     public function test_a_synthetic_mech_token_satisfies_the_condition(): void
     {
         $this->skipWithoutArtifacts();
@@ -174,7 +174,7 @@ final class SpellOwnCostTest extends KernelTestCase
     }
 
     // -----------------------------------------------------------------------------------------
-    // Find Your Center — les POINTS contre le Victory Score (469.1)
+    // Find Your Center — les POINTS contre le Victory Score (471.1)
     // -----------------------------------------------------------------------------------------
 
     public function test_find_your_center_costs_two_less_when_an_opponent_is_within_three_points(): void
@@ -220,7 +220,7 @@ final class SpellOwnCostTest extends KernelTestCase
         self::assertSame(1, $this->totalOf($board, $spell)->power, 'rule 356.4 : l’Energy seule');
     }
 
-    /** **477 / 704 — la Might COURANTE, couches comprises**, et le plancher de la 356.6. */
+    /** **479 / 704 — la Might COURANTE, couches comprises**, et le plancher de la 356.6. */
     public function test_sky_splitter_reads_the_current_might_and_never_falls_below_zero(): void
     {
         $this->skipWithoutArtifacts();
@@ -245,7 +245,7 @@ final class SpellOwnCostTest extends KernelTestCase
     }
 
     // -----------------------------------------------------------------------------------------
-    // Vaults of Helia — un surcoût « this turn » posé par un déclenchement (390.4)
+    // Vaults of Helia — un surcoût « this turn » posé par un déclenchement (391.4)
     // -----------------------------------------------------------------------------------------
 
     public function test_vaults_of_helia_compiles_to_a_delayed_surcharge_for_the_turn(): void

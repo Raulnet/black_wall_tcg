@@ -23,7 +23,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * **`items[].source` — la carte qui PORTE une capacité posée sur la Chain** (décision Raulnet,
  * 2026-08-25).
  *
- * Un item de sorte `ability` porte `card: null` — aucune carte ne quitte sa zone pour lui (400) —,
+ * Un item de sorte `ability` porte `card: null` — aucune carte ne quitte sa zone pour lui (401) —,
  * donc la surimpression de §12.13 n'avait rien à mettre dans son `.rb-chain__name` et y écrivait la
  * **sorte** : « capacité » là où le design écrit un nom. C'était la quatrième remontée de la
  * tranche 8, et il lui manquait un champ à lire, pas une ligne de JS.
@@ -309,7 +309,7 @@ final class RiftboundChainViewSourceTest extends KernelTestCase
             'quatre clefs jusque dans la réponse HTTP, et « gestures » n’en est pas une',
         );
 
-        // L'item, lui, en porte bien un : c'est une surface de carte, et la reprise (444.2.a) s'y
+        // L'item, lui, en porte bien un : c'est une surface de carte, et la reprise (445.2.a) s'y
         // offre quand la règle le permet.
         self::assertArrayHasKey('gestures', $served);
     }

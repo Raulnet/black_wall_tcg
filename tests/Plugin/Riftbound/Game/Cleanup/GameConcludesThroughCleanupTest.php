@@ -40,7 +40,7 @@ use PHPUnit\Framework\TestCase;
  *
  * **Le chemin est celui de toute partie de ce moteur, et il n'y en a qu'un.** Sans Combat, aucun
  * Battlefield ne change de mains, donc `ScoreHolds` n'accorde jamais rien et les points ont une
- * source unique : la 431.2.c, l'adversaire qui gagne un point à chaque Burn Out. 431.3.a décrit la
+ * source unique : la 432.2.c, l'adversaire qui gagne un point à chaque Burn Out. 432.3.a décrit la
  * boucle comme le comportement attendu — « *this will result in them burning out repeatedly, giving
  * 1 point to an opponent each time, until an opponent passes the Victory Score and wins the game* »
  * — et c'est mot pour mot ce que ce test déroule.
@@ -50,20 +50,20 @@ use PHPUnit\Framework\TestCase;
  *
  * | Règle | Quand | Écrit dans |
  * |---|---|---|
- * | 431.3.c.1 | **immédiatement**, sans attendre un Cleanup | `BurnOut::forPlayer()` |
- * | 472 / 194.2 | au Cleanup suivant | `Cleanup::victoryCheck()` |
+ * | 432.3.c.1 | **immédiatement**, sans attendre un Cleanup | `BurnOut::forPlayer()` |
+ * | 474 / 194.2 | au Cleanup suivant | `Cleanup::victoryCheck()` |
  *
  * C'est l'exception que le ⚖️ de la task-05 demandait de chercher, et elle est réelle. Ce test la
  * prend par le bout observable : la partie se termine, et elle se termine **pendant** la Draw
  * Phase du tour qui a fait franchir le seuil, jamais un pas plus tard.
  *
  * Les decks sont minuscules pour que la boucle s'atteigne en quelques tours au lieu de trente-cinq.
- * Ce que ça change n'est pas la règle mais le temps du test — la 431.1 se déclenche sur « plus de
+ * Ce que ça change n'est pas la règle mais le temps du test — la 432.1 se déclenche sur « plus de
  * cartes que le Main Deck n'en a », que le deck en ait deux ou quarante.
  */
 final class GameConcludesThroughCleanupTest extends TestCase
 {
-    /** Rule 485 — le Victory Score du Duel 1v1. */
+    /** Rule 487 — le Victory Score du Duel 1v1. */
     private const VICTORY_SCORE = 8;
 
     /**
@@ -73,7 +73,7 @@ final class GameConcludesThroughCleanupTest extends TestCase
     private const MAX_TURNS = 60;
 
     /**
-     * **431.2.c / 431.3.a / 472** — la partie s'épuise, et elle se termine.
+     * **432.2.c / 432.3.a / 474** — la partie s'épuise, et elle se termine.
      */
     public function test_a_game_left_to_itself_reaches_its_victory_score(): void
     {
@@ -148,7 +148,7 @@ final class GameConcludesThroughCleanupTest extends TestCase
      *
      * Deux cartes plutôt que zéro pour que les premiers tours piochent normalement : une partie qui
      * commencerait déjà en Burn Out ne prouverait pas que la boucle s'installe, seulement qu'elle
-     * peut exister. Les Rune Decks vides sont la 430.3 — channeler moins que demandé est légal —
+     * peut exister. Les Rune Decks vides sont la 431.3 — channeler moins que demandé est légal —
      * et ils évitent d'avoir à fabriquer trente runes dont ce test n'a que faire.
      */
     private function emptyingBoard(): Boardgame

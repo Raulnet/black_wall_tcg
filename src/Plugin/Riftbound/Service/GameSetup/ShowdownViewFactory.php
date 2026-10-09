@@ -67,7 +67,7 @@ final readonly class ShowdownViewFactory
 
         $battlefield = $board->battlefieldAt($showdown->battlefieldIndex);
 
-        // 190.3.a.1 — deux camps et pas une table par siège : la 485 ne met qu'un adversaire en face
+        // 190.3.a.1 — deux camps et pas une table par siège : la 487 ne met qu'un adversaire en face
         // en Duel, et une table affirmerait un Mode que ce moteur ne monte pas.
         $enemies = 0;
         foreach (array_keys($board->players()) as $index) {

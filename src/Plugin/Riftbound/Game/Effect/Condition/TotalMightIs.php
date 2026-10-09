@@ -14,7 +14,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * SOMME des Might courantes d'une population, confrontée à un nombre.
  *
  * ```
- * 142.4.b. [la Might COURANTE d'une unité — celle que les couches 473-480 calculent]
+ * 142.4.b. [la Might COURANTE d'une unité — celle que les couches 475-482 calculent]
  * 740.1.a. A "friendly" object is an object controlled by the same player.
  * ```
  *
@@ -22,7 +22,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * ## Elle demande la Might COURANTE, et c'est ce qui la distingue de tous ses voisins
  *
  * {@see CountMatches} et {@see UnitExists} comptent des objets : le corpus et le plateau suffisent.
- * Celle-ci demande un **nombre calculé** — la Might qu'un `+X this turn` (477.3), un compteur
+ * Celle-ci demande un **nombre calculé** — la Might qu'un `+X this turn` (479.4), un compteur
  * (703), un gear attaché (137), une Empowered Ability ou un niveau d'XP (824.1.c) ont déplacée —,
  * donc elle traverse {@see UnitMight}, c'est-à-dire `LayersResolver`. C'est la première condition de
  * plateau de ce moteur à le faire.
@@ -31,7 +31,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * ## ⚠️ ELLE NE PEUT PAS ÊTRE LA CONDITION D'UNE PASSIVE, et c'est une borne de RÈGLE
  *
  * `LayersResolver::friendlyGrants()` `#chaque-ami` ne demande **aucune** Might résolue, exprès :
- * une passive amie qui se demanderait sa propre valeur relancerait le point fixe de la 476 sur
+ * une passive amie qui se demanderait sa propre valeur relancerait le point fixe de la 478 sur
  * lui-même. Une condition qui lit une Might est évaluée *pendant* ce calcul, donc elle ferait
  * exactement ça. `PassiveAbility` `#la-condition-est-lue` refuse donc `condition:comparison:*` par
  * son nom, et ce n'est pas un lecteur manquant — c'est la règle qui l'interdit.

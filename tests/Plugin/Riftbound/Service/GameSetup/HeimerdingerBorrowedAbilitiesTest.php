@@ -17,7 +17,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **477.2 — les capacités `[Exhaust]` EMPRUNTÉES** (task-149, schéma 1.60, ADR 0083) :
+ * **479.3 — les capacités `[Exhaust]` EMPRUNTÉES** (task-149, schéma 1.60, ADR 0083) :
  * `Heimerdinger, Inventor` joue le texte d'un ami, et c'est LUI qui s'épuise.
  */
 final class HeimerdingerBorrowedAbilitiesTest extends KernelTestCase

@@ -13,22 +13,22 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **422 — Discard**, la Game Action qui emmène une carte de la **main** au Trash.
+ * **423 — Discard**, la Game Action qui emmène une carte de la **main** au Trash.
  *
  * ```
- * 422.1.   Discarding a card is moving it from a player's hand directly into their trash without
+ * 423.1.   Discarding a card is moving it from a player's hand directly into their trash without
  *          activating or executing its normal rules text.
- * 422.1.a. The player who is performing the action chooses which cards to send to their Trash, and
+ * 423.1.a. The player who is performing the action chooses which cards to send to their Trash, and
  *          may use Private Information to do so.
- * 422.1.b. "When I am discarded" abilities or other Triggered Abilities that trigger on discarding
+ * 423.1.b. "When I am discarded" abilities or other Triggered Abilities that trigger on discarding
  *          are executed after discarding has occurred.
- * 422.2.a. A player must Discard cards when instructed to do so by game effects or costs.
+ * 423.2.a. A player must Discard cards when instructed to do so by game effects or costs.
  * ```
  *
  * <a id="apres"></a>
  * ## L'annonce vient APRÈS le déplacement, et c'est l'inverse du Kill
  *
- * La 422.1.b est explicite — « *executed **after** discarding has occurred* » — là où la 808.1.d.2
+ * La 423.1.b est explicite — « *executed **after** discarding has occurred* » — là où la 808.1.d.2
  * fait annoncer une mort **avant** de déplacer la carte (`Kill` `#annoncer-avant`). Les deux ordres
  * sont écrits dans le règlement, chacun pour sa Game Action, et les uniformiser serait une faute de
  * règle qu'aucun test de plateau ne verrait : la carte finirait au même endroit.
@@ -41,15 +41,15 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="un-seul-geste"></a>
  * ## Une carte à la fois, et pas « défausse N »
  *
- * Cette classe défausse **une** carte parce que c'est le grain de la 422.1.a : le joueur choisit
- * *quelles* cartes, une désignation à la fois. « Discard 2 » (422.5) est donc deux appels et deux
+ * Cette classe défausse **une** carte parce que c'est le grain de la 423.1.a : le joueur choisit
+ * *quelles* cartes, une désignation à la fois. « Discard 2 » (423.5) est donc deux appels et deux
  * questions, ce que la suspension de résolution porte (`SuspendedResolution` `#combien`) — et
  * jamais une méthode qui prendrait un nombre et choisirait elle-même.
  *
  * <a id="422-4"></a>
  * ## Une main vide n'est pas un refus, c'est une instruction ignorée
  *
- * 422.4 : « *a player must Discard as many cards as possible from their hand. If instructed to
+ * 423.4 : « *a player must Discard as many cards as possible from their hand. If instructed to
  * discard more cards than they have in their hand, further discard instructions are ignored.* »
  * C'est la 359.3.e.6 écrite pour cette action-là, et le lecteur qui l'applique est celui qui
  * **pose** la question : une main vide n'ouvre aucune attente (`RiftboundDiscardChoice`
@@ -66,8 +66,8 @@ final readonly class Discard
     }
 
     /**
-     * **422.1** — la carte quitte la main pour le Trash de son **propriétaire**, puis le fait est
-     * crié (422.1.b, `#apres`).
+     * **423.1** — la carte quitte la main pour le Trash de son **propriétaire**, puis le fait est
+     * crié (423.1.b, `#apres`).
      *
      * Le propriétaire et non le contrôleur, 127.1 en faisant le Trash de celui-là — la même
      * distinction que `Kill::toTrash()`, vide tant que rien ne change de contrôleur (189) et
@@ -76,7 +76,7 @@ final readonly class Discard
      * **`moveTo()` efface les dégâts au passage** (124.1) : une carte hors du Board est un nouvel
      * objet. Sans objet sur une carte de main, et écrit une fois pour toutes par `CardInstance`.
      *
-     * @throws TurnRuleViolationException 422.1 — cette carte n'est pas dans la main de ce siège
+     * @throws TurnRuleViolationException 423.1 — cette carte n'est pas dans la main de ce siège
      */
     public function fromHand(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
     {
@@ -94,7 +94,7 @@ final readonly class Discard
         $hand->remove($instanceId);
         $this->zones->into($game, $card, ZoneId::Trash, $game->player($card->ownerIndex())->trash);
 
-        // 422.1.b — **après**, et c'est la règle qui le dit (`#apres`). L'événement porte l'objet
+        // 423.1.b — **après**, et c'est la règle qui le dit (`#apres`). L'événement porte l'objet
         // défaussé pour la même raison que celui d'un Kill : un déclenchement qui dit « quand JE
         // suis défaussée » a besoin de savoir laquelle (383.4.a, `EmittedEvent` `#a-quoi`).
         $game->emit(new EmittedEvent(GameEvent::CardDiscarded, $seatIndex, $card->instanceId));

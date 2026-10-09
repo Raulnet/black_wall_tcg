@@ -7,7 +7,7 @@ namespace App\Plugin\Riftbound\Game\Decision\Mode;
 /**
  * **Ce qu'un siège voit quand la 355.3 lui demande un mode** — les branches, et rien d'autre.
  *
- * Le pendant de `ChoiceView` (422.1.a) et de `TargetView` (355.8) : une politique décide **depuis
+ * Le pendant de `ChoiceView` (423.1.a) et de `TargetView` (355.8) : une politique décide **depuis
  * cette vue** et jamais depuis le plateau, ce qui est ce qui rend un siège CPU incapable de tricher
  * (`MulliganView`, la stance du dossier depuis la task-07).
  *

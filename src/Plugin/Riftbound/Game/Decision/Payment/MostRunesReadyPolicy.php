@@ -17,7 +17,7 @@ use App\Plugin\Riftbound\Game\Play\PaymentSource;
  *
  * Deux comptes, dans cet ordre :
  *
- * 1. **le moins de Recycle possible.** Un Recycle retire la rune du plateau (416.1.b) et ne se
+ * 1. **le moins de Recycle possible.** Un Recycle retire la rune du plateau (417.1.b) et ne se
  *    rattrape qu'en la rechannelant ; un épuisement se rattrape à l'Awaken Phase du tour suivant
  *    (315.1.b). Les deux ne coûtent donc pas la même chose, et c'est le seul écart que cette
  *    politique puisse chiffrer sans rien supposer du deck ;
@@ -41,13 +41,13 @@ use App\Plugin\Riftbound\Game\Play\PaymentSource;
  *
  * | | Ce qu'elle choisissait | Ce qu'elle choisit |
  * |---|---|---|
- * | La question | « lequel de ces rangs de paiement ? » (444, `pay:{n}`) | « quelles runes taper ? » |
+ * | La question | « lequel de ces rangs de paiement ? » (445, `pay:{n}`) | « quelles runes taper ? » |
  * | Quand | **après** que la carte est posée, sur l'item Pending | **avant** de la poser |
  * | L'application | `PlayCard::pay()`, un rang énuméré par le serveur | les Commands de la 164.2, une par pas |
  *
  * C'est la même `PaymentOption`, lue autrement : le siège active sa **première source**
  * (`PaymentOption` `#ordre` — les épuisements d'abord), le pool grossit, et la question se repose
- * au pas suivant sur un coût qui a diminué. La 444.2.c est ce qui l'autorise — « *Players may
+ * au pas suivant sur un coût qui a diminué. La 445.2.c est ce qui l'autorise — « *Players may
  * activate abilities that Add resources … at any time that they are instructed to Pay* » — et
  * `RiftboundDiscretionaryAction` `#tape-puis-pose` porte la séquence entière.
  *

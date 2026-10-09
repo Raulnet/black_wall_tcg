@@ -17,11 +17,11 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * `docs/PROJECT_GUIDELINES.md` §7.3 décrit depuis le premier jour.
  *
  * ```
- * 473.    Some effects change the characteristics of objects. These are applied in layers.
- * 477.    Layers are applied in the following order:
- * 477.1.      Trait-Altering Effects
- * 477.2.      Ability-Altering Effects
- * 477.3.      Arithmetic
+ * 475.    Some effects change the characteristics of objects. These are applied in layers.
+ * 479.    Layers are applied in the following order:
+ * 479.2.      Trait-Altering Effects
+ * 479.3.      Ability-Altering Effects
+ * 479.4.      Arithmetic
  * 142.4.b Lethal Damage for a Unit is a non-zero amount greater than or equal to that Unit's
  *         Might.
  * ```
@@ -44,7 +44,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * 807.1.b. Assault means "While I am an attacker, I have +X [M]".
  * 814.1.b. Shield means "While I am a defender, I have +X [M]".
  * 807.1.d.1. …for as long as it has the attacker designation.
- * 477.3.e. Within Arithmetic, increases are applied before decreases.
+ * 479.4.e. Within Arithmetic, increases are applied before decreases.
  * ```
  *
  * C'est la première couche que ce résolveur porte, et c'est celle qui **ne demande aucun état** :
@@ -54,7 +54,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * qui est la conséquence n°1 du principe qui découpe la task-23 : une caractéristique se dérive,
  * un effet se stocke, et il n'y a ici aucun effet.
  *
- * **L'ordre de la 477.3.e est LU alors qu'il ne trie rien**, et c'est délibéré : Assault et Shield
+ * **L'ordre de la 479.4.e est LU alors qu'il ne trie rien**, et c'est délibéré : Assault et Shield
  * ne sont que des hausses, donc les appliquer dans le désordre donnerait le même total
  * aujourd'hui. Écrire la boucle « hausses d'abord » maintenant est ce qui fera de la première
  * baisse (tranche 2, `operation: decrease`) un ajout et non une reprise — le même argument que la
@@ -62,46 +62,46 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * appliquer la 356.2.a.2.
  *
  * Les couches suivantes sont arrivées chacune avec son producteur et dans cet ordre : les Buffs
- * (701-704) à la tranche 3 (`#buff`), la couche **Ability** et le point fixe de la 476 à la
+ * (701-704) à la tranche 3 (`#buff`), la couche **Ability** et le point fixe de la 478 à la
  * tranche 4 (`#ability`, `#point-fixe`).
  *
  * <a id="point-fixe"></a>
- * ## Le point fixe de la 476, et pourquoi il se referme en UN passage aujourd'hui
+ * ## Le point fixe de la 478, et pourquoi il se referme en UN passage aujourd'hui
  *
  * ```
- * 476.   Effects are applied repeatedly until all effects have been applied at least once and no
+ * 478.   Effects are applied repeatedly until all effects have been applied at least once and no
  *        changes to the characteristics of Game Objects occur.
- * 476.1. An effect is only applied once per iteration…
- * 476.2. If an effect is applied and changes the characteristics of an object such that another
+ * 478.2. An effect is only applied once per iteration…
+ * 478.3. If an effect is applied and changes the characteristics of an object such that another
  *        effect would begin or cease applying, the process recurs.
- * 476.3. Example: Fiora, Victorious reads "While I'm Mighty, I have Deflect, Ganking, and Shield."
+ * 478.4. Example: Fiora, Victorious reads "While I'm Mighty, I have Deflect, Ganking, and Shield."
  *        …a Buff brings her to 5 Might, which is Mighty, so the Ability layer is re-evaluated and
  *        she gains Shield; Arithmetic then applies again.
  * ```
  *
  * La boucle est écrite, **bornée** (`MAX_PASSES`, un plafond qui lève comme celui de la 322), et
- * elle se referme au second passage : ce que la 476.2 décrit est une couche qui **cesse ou
+ * elle se referme au second passage : ce que la 478.3 décrit est une couche qui **cesse ou
  * commence** de s'appliquer, donc une condition à relire, et rien n'en porte. `ActiveEffect` n'a
  * aucun champ de condition (`#pas-d-attribut`), la seule forme du corpus est refusée par son nom
- * (`modifier:duration:while_condition`, 6 nœuds), et les passives de la 479 ne sont pas
+ * (`modifier:duration:while_condition`, 6 nœuds), et les passives de la 481 ne sont pas
  * exécutables (`unsupported_ability: static`, 134 cartes). La couche Ability est donc une fonction
  * de la seule liste des effets actifs, identique d'un passage à l'autre.
  *
- * **Elle est écrite quand même, et pour la raison de la 477.3.e à la tranche 1** : le jour où la
- * 476.3 aura un producteur, ce sera un `if` de plus dans `abilityLayer()` et non une reprise de
+ * **Elle est écrite quand même, et pour la raison de la 479.4.e à la tranche 1** : le jour où la
+ * 478.4 aura un producteur, ce sera un `if` de plus dans `abilityLayer()` et non une reprise de
  * `of()`. Un test compte les passages plutôt que de le promettre en prose
  * (`LayersResolverTest::test_a_second_pass_changes_nothing_today`).
  *
- * **Ce que ça ne fait PAS** : la 476 n'est pas la 478-479 (la *dépendance* entre deux effets d'une
+ * **Ce que ça ne fait PAS** : la 478 n'est pas la 480-481 (la *dépendance* entre deux effets d'une
  * même couche), qui n'a pas davantage de producteur et n'a aucune branche ici (`#snapshotting`).
  *
  * <a id="arithmetique"></a>
  * ## Il applique les EFFETS ACTIFS depuis la tranche 2 (2026-08-25)
  *
  * ```
- * 477.3.e.1.a. Positive values, or increases, to Might are applied first.
- * 477.3.e.2.a. Negative values, or decreases, to Might are applied last.
- * 480.3.       Effects are applied such that the earliest Timestamp within each Layer and Sublayer
+ * 479.4.e.1.a. Positive values, or increases, to Might are applied first.
+ * 479.4.e.2.a. Negative values, or decreases, to Might are applied last.
+ * 482.3.       Effects are applied such that the earliest Timestamp within each Layer and Sublayer
  *              applies first, followed by other Effects in that Layer and Sublayer in
  *              chronological order.
  * 710.         Units on the board are evaluated according to their current Might.
@@ -112,7 +112,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * (`Boardgame` `#effets-actifs`, schéma **1.16**). Les deux sources d'Arithmetic sont désormais
  * lues **dans l'ordre de la règle** : les mots-clefs de désignation d'abord (des hausses), puis les
  * effets actifs, hausses avant baisses, chaque sous-couche dans l'ordre de la liste — qui *est* le
- * timestamp de la 480.
+ * timestamp de la 482.
  *
  * <a id="trois-sources"></a>
  * ## Elles sont TROIS depuis la tranche 3 (2026-08-25) — le compteur de Buff
@@ -123,15 +123,15 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * ```
  *
  * La troisième entrée d'Arithmetic n'est ni un mot-clef imprimé ni un effet à durée : c'est un
- * **objet posé sur l'unité** (426), qui vaut +1 tant qu'il y est. Il se lit donc sur la
+ * **objet posé sur l'unité** (427), qui vaut +1 tant qu'il y est. Il se lit donc sur la
  * `CardInstance` comme une désignation et **jamais** dans la liste des effets actifs — voir
  * `#buff` pour les deux fautes de règle que le confondre produirait.
  *
  * Les trois sources sont des **hausses** ou des baisses de la même sous-couche, sommées dans
- * l'ordre de la 477.3.e. **Elles ne sont plus les seules entrées depuis la tranche 4** : la
+ * l'ordre de la 479.4.e. **Elles ne sont plus les seules entrées depuis la tranche 4** : la
  * première d'entre elles — la valeur d'un mot-clef de désignation — vient désormais de la couche
  * **Ability** (`#ability`) plutôt que du seul corpus, parce qu'un mot-clef peut être **accordé**.
- * La couche Trait (477.1), elle, attend toujours son producteur.
+ * La couche Trait (479.2), elle, attend toujours son producteur.
  *
  * <a id="quatre-sources"></a>
  * ## Elles sont QUATRE depuis la task-30 (2026-08-25) — le Might Bonus d'un attaché
@@ -139,7 +139,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * ```
  * 137.3.   A card's Might Bonus modulates the Might of the card to which the card that has the
  *          Might Bonus is Attached.
- * 434.1.d. The Top-Most Card has its Might modulated by the Might Bonus of all cards Attached.
+ * 435.1.d. The Top-Most Card has its Might modulated by the Might Bonus of all cards Attached.
  * ```
  *
  * La quatrième est la première à ne PAS se lire sur l'objet dont on calcule la Might : elle se lit
@@ -149,7 +149,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * tranché ainsi.
  *
  * **C'est aussi la première dont le signe puisse être négatif** (137.1, « *an operator plus an
- * integer* »), donc la première qui traverse réellement les deux sous-couches de la 477.3.e.
+ * integer* »), donc la première qui traverse réellement les deux sous-couches de la 479.4.e.
  * Aucun Might Bonus négatif n'existe au corpus et le rangement par signe est écrit quand même,
  * `#bonus-signe`.
  *
@@ -157,19 +157,19 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * ## Ce qu'il rend n'est jamais négatif, et ce qu'il CALCULE peut l'être
  *
  * ```
- * 143.2.b.   If a unit's Might is ever less than 0, it is treated as 0 when referenced by spells
+ * 143.2.c.   If a unit's Might is ever less than 0, it is treated as 0 when referenced by spells
  *            and abilities, and when summing Might to be assigned as damage in the Combat Damage
  *            Step.
- * 143.2.b.1. Although the unit's Might is treated as 0, it is not 0. Effects that calculate Might
+ * 143.2.c.1. Although the unit's Might is treated as 0, it is not 0. Effects that calculate Might
  *            increases and decreases use the actual value of the unit's Might.
  * ```
  *
  * Les deux lignes disent deux choses opposées et il faut les deux : la valeur **rendue** est bornée
- * à 0 (ses deux lecteurs sont exactement les deux cas que la 143.2.b nomme — la 142.4.b qui compare
- * aux dégâts, et la 465.2 qui somme), et le **calcul interne** ne l'est pas. Le bornage est donc
+ * à 0 (ses deux lecteurs sont exactement les deux cas que la 143.2.c nomme — la 142.4.b qui compare
+ * aux dégâts, et la 467.2 qui somme), et le **calcul interne** ne l'est pas. Le bornage est donc
  * appliqué une seule fois, à la sortie, jamais entre deux effets : borner en cours de route ferait
  * qu'un `-4` puis un `+2` rendraient 2 là où la règle rend 0, et c'est précisément ce que la
- * 143.2.b.1 interdit.
+ * 143.2.c.1 interdit.
  *
  * La 142.4.b garde son cas de bord et il tombe juste : « *a non-zero amount greater than or equal
  * to that Unit's Might* » — une unité à 0 Might meurt d'un seul point de dégât, jamais de zéro.
@@ -177,19 +177,19 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * <a id="snapshotting"></a>
  * ## Ce qu'il ne sait pas faire, et qui n'a aucun producteur
  *
- * | 473-480 | Ce que ça demanderait | Où c'est refusé |
+ * | 475-482 | Ce que ça demanderait | Où c'est refusé |
  * |---|---|---|
- * | **478-479** la dépendance | deux effets d'une même couche dont l'un altère l'autre — l'exemple de la 479 est une **passive** (« *increased to 5 [M]* ») | aucune passive n'est exécutable (`unsupported_ability: static`, 134 cartes) |
- * | **480.2** le timestamp perdu quand un texte devient Inactive | savoir qu'un texte est actif, donc encore des passives | même ligne |
+ * | **480-481** la dépendance | deux effets d'une même couche dont l'un altère l'autre — l'exemple de la 481 est une **passive** (« *increased to 5 [M]* ») | aucune passive n'est exécutable (`unsupported_ability: static`, 134 cartes) |
+ * | **482.2** le timestamp perdu quand un texte devient Inactive | savoir qu'un texte est actif, donc encore des passives | même ligne |
  *
  * Aucune des trois n'est approximée : elles n'ont pas de branche ici, et aucune n'a de forme au
  * corpus qui puisse les atteindre.
  *
  * <a id="le-snapshotting-est-ecrit"></a>
- * ## Le *snapshotting* (477.3.b) EST écrit depuis la task-92, et il ne se lit PAS ici
+ * ## Le *snapshotting* (479.4.b) EST écrit depuis la task-92, et il ne se lit PAS ici
  *
  * ```
- * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a limitation
+ * 479.4.b. When an arithmetic effect from a source that is not a passive ability has a limitation
  *          that applies, it is limited at the time of its application, and is "remembered" at that
  *          limited level for the duration of its effect.
  * ```
@@ -201,7 +201,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * plutôt qu'en ouvrant une seconde définition de « la Might de cette unité ».
  *
  * **L'ordre des sous-couches est ce qui rend le résultat juste sans une garde** : un effet
- * snapshotté est une baisse comme une autre (477.3.e.2), donc une hausse posée après ne le réveille
+ * snapshotté est une baisse comme une autre (479.4.e.2), donc une hausse posée après ne le réveille
  * pas — la valeur est figée, et la Might remonte de la hausse au lieu de rester au plancher.
  *
  * <a id="look-back"></a>
@@ -224,7 +224,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * `RiftboundPrintedCharacteristics` mémorise par `cardId` **parce que ce qu'il lit est du corpus** — une
  * donnée immuable pendant une requête (`#cache`). Ici il n'y a rien à mémoriser : ce qui entre
  * dans le calcul est l'état du plateau, qui change entre deux lectures et **pendant** un Cleanup
- * — la 322 le rejoue jusqu'au point fixe, et un Kill de la 323.5 modifie précisément ce qu'une
+ * — la 322 le rejoue jusqu'au point fixe, et un Kill de la 323.4 modifie précisément ce qu'une
  * lecture suivante doit voir. Un cache y rendrait la valeur d'avant la mort d'une unité, sans
  * erreur et sans trace.
  *
@@ -271,7 +271,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 final readonly class LayersResolver implements UnitMight
 {
     /**
-     * Le plafond de passages de la 476 (`#point-fixe`), et il **lève** plutôt que de rendre la
+     * Le plafond de passages de la 478 (`#point-fixe`), et il **lève** plutôt que de rendre la
      * dernière valeur calculée.
      *
      * Trente-deux comme celui de la 322 (`Cleanup::MAX_ITERATIONS`), et pour la raison qui l'a
@@ -282,27 +282,27 @@ final readonly class LayersResolver implements UnitMight
      */
     public const MAX_PASSES = 32;
 
-    /** 477.3 — le balayage d'un montant COMPTÉ (`#le-compte-dune-passive`), sans Might. */
+    /** 479.4 — le balayage d'un montant COMPTÉ (`#le-compte-dune-passive`), sans Might. */
     private BoardPopulation $population;
 
     public function __construct(
         private PrintedCharacteristics $printed,
     ) {
-        // 477.3 — le balayage qu'un montant COMPTÉ demande (`#le-compte-dune-passive`). Construit
+        // 479.4 — le balayage qu'un montant COMPTÉ demande (`#le-compte-dune-passive`). Construit
         // ici plutôt qu'injecté : il ne lit que la couche 0, et lui donner un `UnitMight` ferait
         // rentrer ce résolveur dans sa propre boucle.
         $this->population = new BoardPopulation($printed);
     }
 
     /**
-     * 142.4.b / 473-480 — la Might **courante** de cet objet, ou `null` si ce n'est pas une Unit.
+     * 142.4.b / 475-482 — la Might **courante** de cet objet, ou `null` si ce n'est pas une Unit.
      *
-     * Aujourd'hui : la couche 0, la couche **Ability** (477.2, `#ability`), puis les **quatre**
+     * Aujourd'hui : la couche 0, la couche **Ability** (479.3, `#ability`), puis les **quatre**
      * sources d'Arithmetic (`#trois-sources`, `#quatre-sources`) — les désignations
      * (`#assault-et-shield`), le compteur de Buff (`#buff`), le Might Bonus des cartes attachées
      * (`#might-bonus`) et les effets actifs (`#arithmetique`). `null` reste « ce n'est pas une
      * Unit » et court-circuite tout le reste — un Gear qui porterait `[Shield 2]` n'a pas de Might
-     * à augmenter, et lui en fabriquer une le rendrait tuable par la 323.5. **C'est aussi ce qui
+     * à augmenter, et lui en fabriquer une le rendrait tuable par la 323.4. **C'est aussi ce qui
      * tient la 137.3.b sans une garde** (`#137-3-b`).
      */
     public function of(Boardgame $game, CardInstance $card): ?int
@@ -318,19 +318,19 @@ final readonly class LayersResolver implements UnitMight
         }
 
         $effects = $game->activeEffectsOn($card->instanceId);
-        // 828.1.c / 441.1.a / 363 — les accords CONTINUS qui portent sur cet objet, lus **une fois
-        // par calcul** et non par passage : ce que la 476 relance est l'application des couches, pas
+        // 828.1.c / 442.1.a / 363 — les accords CONTINUS qui portent sur cet objet, lus **une fois
+        // par calcul** et non par passage : ce que la 478 relance est l'application des couches, pas
         // la lecture du corpus (`#six-sources`). Le statut et le plateau sont relus à chaque appel
         // de `of()`, jamais mémorisés.
         $grants = $this->continuousGrants($game, $card);
         $mighty = $this->mightyGrants($game, $card);
         $might = $printed;
 
-        // 476 — le point fixe (`#point-fixe`). Il part de l'imprimée, donc une unité que rien ne
+        // 478 — le point fixe (`#point-fixe`). Il part de l'imprimée, donc une unité que rien ne
         // modifie sort au premier passage sans rien recalculer.
         for ($pass = 1; $pass <= self::MAX_PASSES; ++$pass) {
             // <a id="la-might-de-la-passe"></a>
-            // 476.2 / 476.3 — « *While I'm [Mighty]* » (`FriendlyGrant` `#tant-que-je-suis-mighty`) :
+            // 478.3 / 478.4 — « *While I'm [Mighty]* » (`FriendlyGrant` `#tant-que-je-suis-mighty`) :
             // la couche Ability est re-vérifiée sur la Might de la passe PRÉCÉDENTE. Un buff qui
             // porte Fiora à 5 lui donne ses mots-clefs à la passe suivante, Shield s'y ajoute ensuite,
             // et un accord qui ne se rendrait vrai que par lui-même ne part jamais — l'exemple de la
@@ -377,7 +377,7 @@ final readonly class LayersResolver implements UnitMight
      * collecte déjà les passives amies et l'Empowered Ability sert deux questions au lieu d'une.
      *
      * **Hors du Board, seule la couche 0 répond** (711, `#hors-board`) : un objet qui a quitté le
-     * Board n'a plus d'effet actif ni d'accord continu qui tienne (124.1, 441.2), donc l'imprimé est
+     * Board n'a plus d'effet actif ni d'accord continu qui tienne (124.1, 442.2), donc l'imprimé est
      * la seule source qui reste — court-circuiter évite de construire `continuousGrants()` pour
      * une carte dont la question ne se pose plus.
      */
@@ -522,7 +522,7 @@ final readonly class LayersResolver implements UnitMight
      * 828 Empowered) et les effets à durée de la couche Ability, sans une boucle de plus.
      *
      * <a id="pas-une-might"></a>
-     * ## Elle ne relance PAS le point fixe de la 476
+     * ## Elle ne relance PAS le point fixe de la 478
      *
      * Deflect n'entre dans aucune Might : `abilityLayer()` boucle sur `MightKeyword::cases()` et
      * compare par `===`, donc un `AdditionalCostKeyword` accordé n'y répond à rien
@@ -534,9 +534,9 @@ final readonly class LayersResolver implements UnitMight
      * ## Hors du Board, seule la couche 0 répond — et c'est ce que la 355.9.a.2 demandait
      *
      * Un objet qui n'est pas sur le Board n'a ni effet actif ni accord continu qui tienne (124.1,
-     * 363, 441.2), donc l'imprimé est la seule source qui reste — la stance de `hasTank()` et de
+     * 363, 442.2), donc l'imprimé est la seule source qui reste — la stance de `hasTank()` et de
      * `of()` `#hors-board`. C'est aussi ce qui rend le ⚖️ n°2 de la task-91 vrai sans une branche
-     * d'appelant : la cible d'un « *Counter a spell* » est un **Chain Item** (355.9.a.2, 425), une
+     * d'appelant : la cible d'un « *Counter a spell* » est un **Chain Item** (355.9.a.2, 426), une
      * carte à laquelle aucune couche ne s'applique, et elle taxe donc son Deflect imprimé.
      */
     public function deflectValueOf(Boardgame $game, CardInstance $card): int
@@ -550,7 +550,7 @@ final readonly class LayersResolver implements UnitMight
      * lecture de `#deflect` écrite pour X, que « *deal damage equal to my [Assault]* » (`Lucian,
      * Gunslinger`) demande sur `[Assault]`. Même somme que la couche Ability (`#ability`) — imprimé,
      * effets à durée, accords continus —, mais un CONSTAT et non une Might : elle ne relance pas le
-     * point fixe de la 476 (`#pas-une-might`).
+     * point fixe de la 478 (`#pas-une-might`).
      */
     public function keywordValueOf(Boardgame $game, CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): int
     {
@@ -567,7 +567,7 @@ final readonly class LayersResolver implements UnitMight
         // imprimée (`TextCopies` `#la-source-unique`).
         $total *= TextCopies::of($game, $card, $this->printed);
 
-        // 477.2 — un accord à durée, posé par un effet « this turn ». Aucune carte du corpus n'en
+        // 479.3 — un accord à durée, posé par un effet « this turn ». Aucune carte du corpus n'en
         // pose aujourd'hui (task-91, hors périmètre nommé) ; la boucle est écrite parce que le
         // schéma 1.40 rend le payload portable et qu'un lecteur manquant serait le silence que
         // `#un-seul-lecteur` refuse.
@@ -588,12 +588,12 @@ final readonly class LayersResolver implements UnitMight
     }
 
     /**
-     * **477 — un passage complet, dans l'ordre du règlement** : la couche Ability, puis
+     * **479 — un passage complet, dans l'ordre du règlement** : la couche Ability, puis
      * l'Arithmetic qui lit ce qu'elle a produit.
      *
      * L'ordre n'est pas décoratif et c'est ce qui rend le point fixe utile : la 807.2 somme la
      * valeur d'un mot-clef **imprimé** et celle d'un mot-clef **accordé**, donc l'Arithmetic ne
-     * peut pas savoir combien vaut `[Assault]` avant que la 477.2 n'ait fini de répondre.
+     * peut pas savoir combien vaut `[Assault]` avant que la 479.3 n'ait fini de répondre.
      *
      * @param list<ActiveEffect>    $effects
      * @param list<ContinuousGrant> $grants  828.1.c — déjà filtrés par le statut (`#cinq-sources`)
@@ -605,14 +605,14 @@ final readonly class LayersResolver implements UnitMight
         array $effects,
         array $grants,
     ): int {
-        // 477.1 — la couche Trait POSE la base, que les deux suivantes modifient (`#la-couche-trait`).
+        // 479.2 — la couche Trait POSE la base, que les deux suivantes modifient (`#la-couche-trait`).
         $base = $this->traitLayer($effects) ?? $printed;
 
-        // 477.2
+        // 479.3
         $keywords = $this->abilityLayer($card, $effects, $grants, TextCopies::of($game, $card, $this->printed));
 
-        // 477.3.e — les hausses en entier, puis les baisses. Le calcul n'est PAS borné entre les
-        // deux : c'est la 143.2.b.1, et le bornage a lieu une seule fois, à la sortie
+        // 479.4.e — les hausses en entier, puis les baisses. Le calcul n'est PAS borné entre les
+        // deux : c'est la 143.2.c.1, et le bornage a lieu une seule fois, à la sortie
         // (`#jamais-negative`).
         $might = $base
             + $this->keywordIncreases($card, $keywords)
@@ -629,23 +629,23 @@ final readonly class LayersResolver implements UnitMight
 
     /**
      * <a id="la-couche-trait"></a>
-     * **477.1 — la Might POSÉE par un effet actif**, ou `null` quand aucun n'en pose (task-149).
+     * **479.2 — la Might POSÉE par un effet actif**, ou `null` quand aucun n'en pose (task-149).
      *
      * ```
-     * 477.1.a.1. … Example: A spell reads "A unit's Might becomes 4 this turn." The unit's Might
-     *            is set to 4 in this layer.
-     * 478.1.     … dependency …
+     * 479.2.a. This layer deals with effects that grant, remove, or replace inherent traits of
+     *            Game Objects. Name Supertype Type Tags Controller Cost Domain Base Might …
+     * 480.1.     … dependency …
      * ```
      *
-     * **La couche vient en PREMIER** (477) : elle remplace l'imprimée, puis la couche Ability et
+     * **La couche vient en PREMIER** (479) : elle remplace l'imprimée, puis la couche Ability et
      * l'Arithmetic s'appliquent sur ce qu'elle a posé — « *4* » puis « *+1 [M]* » donnent 5.
      *
      * <a id="la-derniere-posee-gagne"></a>
-     * **Deux effets qui posent la Might : la DERNIÈRE posée gagne** (480, le timestamp) — c'est le
+     * **Deux effets qui posent la Might : la DERNIÈRE posée gagne** (482, le timestamp) — c'est le
      * seul ordre que le plateau porte, `activeEffects` étant rangé dans l'ordre de pose, et aucune
-     * dépendance de la 478-479 n'a d'occupant qui le contredirait. Le nombre posé est un fait
-     * ARRÊTÉ à l'application (la 477.3.b lue pour un sort, `EffectExecutor` `#snapshot`) : rien ne
-     * se relit ici, donc le point fixe de la 476 n'est pas relancé.
+     * dépendance de la 480-481 n'a d'occupant qui le contredirait. Le nombre posé est un fait
+     * ARRÊTÉ à l'application (la 479.4.b lue pour un sort, `EffectExecutor` `#snapshot`) : rien ne
+     * se relit ici, donc le point fixe de la 478 n'est pas relancé.
      *
      * @param list<ActiveEffect> $effects
      */
@@ -664,11 +664,11 @@ final readonly class LayersResolver implements UnitMight
 
     /**
      * <a id="le-plancher-dune-passive"></a>
-     * **477.3.b lue à l'envers — la baisse d'une PASSIVE bornée par un plancher**, appliquée en
+     * **479.4.b lue à l'envers — la baisse d'une PASSIVE bornée par un plancher**, appliquée en
      * DERNIER et relue à chaque passe du point fixe (`FriendlyGrant` `#un-plancher`, task-148).
      *
      * ```
-     * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a
+     * 479.4.b. When an arithmetic effect from a source that is not a passive ability has a
      *          limitation that applies, it is limited at the time of its application …
      * ```
      *
@@ -676,8 +676,8 @@ final readonly class LayersResolver implements UnitMight
      * passive se relit, donc sa limitation aussi : la baisse vaut `min(X, Might − minimum)` sur la
      * Might d'avant elle, recalculée à chaque passe. Elle se lit APRÈS toutes les autres baisses,
      * parce qu'un plancher dit « *pas en dessous de 1* » de ce que l'objet vaut, et c'est la seule
-     * lecture qui ne dépende pas d'un ordre que la 480 ne fixe pas entre deux sommes. Une Might
-     * déjà sous le plancher ne baisse pas de ce fait (la 477.3.c écrit « *by 0 instead* »).
+     * lecture qui ne dépende pas d'un ordre que la 482 ne fixe pas entre deux sommes. Une Might
+     * déjà sous le plancher ne baisse pas de ce fait (la 479.4.c écrit « *by 0 instead* »).
      *
      * @param list<ContinuousGrant> $grants
      */
@@ -767,13 +767,13 @@ final readonly class LayersResolver implements UnitMight
      *
      * ```
      * 363.       Passive Abilities apply as long as their source is on the board.
-     * 441.1.a.   Empowered is a binary state. A Game Object is Empowered or it isn't.
+     * 442.1.a.   Empowered is a binary state. A Game Object is Empowered or it isn't.
      * 828.1.b.1. [Empowered] > [Text] is functionally short for "While I have the Empowered status,
      *            this card gains '[Text]'."
      * ```
      *
      * La cinquième est la première à traverser **les deux couches à la fois** : le même
-     * `[Empowered] >` peut accorder « *+1 [M]* » (477.3) et « *[Assault 2]* » (477.2), et
+     * `[Empowered] >` peut accorder « *+1 [M]* » (479.4) et « *[Assault 2]* » (479.3), et
      * `ContinuousGrant` `#coherence` est ce qui garantit qu'un accord ne se range pas dans la
      * mauvaise. Les quatre précédentes n'en touchaient qu'une chacune.
      *
@@ -788,7 +788,7 @@ final readonly class LayersResolver implements UnitMight
      * désignation : `PrintedCharacteristics::empoweredGrants()` rend ce que la carte **imprime**,
      * et c'est le résolveur qui sait lire un plateau (`PrintedCharacteristics` `#condition`).
      *
-     * **Elles ne relancent PAS le point fixe de la 476**, et c'est ce qui les distingue de la
+     * **Elles ne relancent PAS le point fixe de la 478**, et c'est ce qui les distingue de la
      * couche Ability : un accord continu ne dépend d'aucune valeur calculée — la condition de la
      * cinquième est un booléen de l'objet, et les prédicats de la sixième sont une **Location**
      * (141.1.a.1), un **contrôleur** (740.1.a), une lecture de la couche 0 (« est-ce une Unit ? »),
@@ -802,7 +802,7 @@ final readonly class LayersResolver implements UnitMight
     {
         $grants = [...$this->friendlyGrants($game, $card), ...$this->levelGrants($game, $card)];
 
-        // 441.1.a — un état binaire, lu sur l'objet. Sans lui, l'Empowered Ability serait la seule
+        // 442.1.a — un état binaire, lu sur l'objet. Sans lui, l'Empowered Ability serait la seule
         // capacité de ce moteur qui s'applique sans condition (828.1.c).
         if ($card->isEmpowered()) {
             // 828.1.b.1 — « *this card gains* » : la source d'un accord Empowered est la carte
@@ -819,17 +819,17 @@ final readonly class LayersResolver implements UnitMight
 
     /**
      * <a id="le-compte-dune-passive"></a>
-     * **477.3 / 476 — « *I have +1 [M] for each friendly gear* »**, résolu ICI et nulle part ailleurs.
+     * **479.4 / 478 — « *I have +1 [M] for each friendly gear* »**, résolu ICI et nulle part ailleurs.
      *
      * ```
-     * 476.    The layers are applied repeatedly until all effects operating on objects have been
+     * 478.    The layers are applied repeatedly until all effects operating on objects have been
      *         applied once and no changes have been processed.
-     * 477.3.  Arithmetic … the mathematics of increasing and decreasing the numeric values.
+     * 479.4.  Arithmetic … the mathematics of increasing and decreasing the numeric values.
      * ```
      *
      * **Un accord COMPTÉ redevient un accord ORDINAIRE** : le produit est calculé et l'objet rendu
      * ne porte plus de population, donc les trois lecteurs de `ContinuousGrant::$amount` — la somme
-     * de la 477.3, la Deflect Value (809.2) et la couche Ability — n'ont pas une ligne de plus.
+     * de la 479.4, la Deflect Value (809.2) et la couche Ability — n'ont pas une ligne de plus.
      * C'est ce qui a permis de ne rien changer à `continuous()`, `deflectValueOf()` ni
      * `abilityLayer()`.
      *
@@ -881,10 +881,10 @@ final readonly class LayersResolver implements UnitMight
 
     /**
      * <a id="un-mot-clef-accorde-a-une-population"></a>
-     * **477.2 / 363 — cet objet reçoit-il ce mot-clef d'une passive du Board ?** (task-149)
+     * **479.3 / 363 — cet objet reçoit-il ce mot-clef d'une passive du Board ?** (task-149)
      *
      * ```
-     * 477.2. … Example: A permanent has the ability "Other friendly units have [Vision]."
+     * 479.3. … Example: A permanent has the ability "Other friendly units have [Vision]."
      * ```
      *
      * La question de `KeywordsResolver::has()` pour une permission (810, 822) ou une capacité
@@ -895,7 +895,7 @@ final readonly class LayersResolver implements UnitMight
      *
      * **Un booléen et jamais un compte** (810.2, 816.2) — la 817.2 dirait l'inverse pour
      * `[Vision]`, et l'écart est nommé chez son lecteur (`RiftboundTriggerDetector`
-     * `#817-2-na-pas-doccupant`). Aucune Might n'est lue : la 476 n'est pas relancée.
+     * `#817-2-na-pas-doccupant`). Aucune Might n'est lue : la 478 n'est pas relancée.
      */
     public function grantsKeywordFromAPassive(Boardgame $game, CardInstance $card, GrantableKeyword $keyword): bool
     {
@@ -939,7 +939,7 @@ final readonly class LayersResolver implements UnitMight
      * le siège interrogé est `controllerIndex()` lu **maintenant**, donc un objet qui change de
      * contrôleur est réévalué sur l'XP du nouveau, exactement comme la règle l'écrit.
      *
-     * **Elle ne relance PAS le point fixe de la 476**, pour la raison de la cinquième : la
+     * **Elle ne relance PAS le point fixe de la 478**, pour la raison de la cinquième : la
      * condition est une **ressource du joueur** et non une Might. Aucun accord de niveau ne dépend
      * d'une valeur que les couches calculent, donc le nombre de passages ne bouge pas d'un cran.
      *
@@ -999,14 +999,14 @@ final readonly class LayersResolver implements UnitMight
      * deux camps (`FriendlyGrant` `#les-deux-camps`).
      *
      * **L'ORDRE est celui du plateau** — la Base, la Legend Zone, puis les Battlefields dans
-     * l'ordre de la 190 —, et c'est le timestamp de la 480 comme partout ici : il ne change rien à
+     * l'ordre de la 190 —, et c'est le timestamp de la 482 comme partout ici : il ne change rien à
      * une somme d'entiers, et il est suivi quand même pour le jour où un effet lira la valeur qu'il
      * modifie (`#arithmetique`).
      *
      * **Elle ne demande AUCUNE Might résolue**, et c'est ce qui l'empêche de boucler : « *units* »
      * se lit à la **couche 0** (`printed->mightOf()`), jamais par `of()`. Poser la question au
      * résolveur ferait qu'une passive amie se demanderait sa propre valeur — la boucle que le
-     * plafond de la 476 attraperait, une fois par unité et par Cleanup.
+     * plafond de la 478 attraperait, une fois par unité et par Cleanup.
      *
      * @return list<ContinuousGrant>
      */
@@ -1017,7 +1017,7 @@ final readonly class LayersResolver implements UnitMight
 
         foreach ($this->grantSourcesFor($game, $seatIndex) as [$source, $enemy]) {
             // 136.2.c (task-190) — une source dont le texte est présent N fois accorde N fois
-            // (`TextCopies` `#la-source-unique`) : deux « *+1 [M]* » sont deux hausses (477.3).
+            // (`TextCopies` `#la-source-unique`) : deux « *+1 [M]* » sont deux hausses (479.4).
             $copies = TextCopies::of($game, $source, $this->printed);
 
             foreach (TextCopies::repeat($this->printed->friendlyGrants($source), $copies) as $friendly) {
@@ -1040,7 +1040,7 @@ final readonly class LayersResolver implements UnitMight
                 $times = $this->timesReached($game, $friendly, $source, $card);
 
                 for ($i = 0; $i < $times; $i++) {
-                    // 477.3 — un montant COMPTÉ se lit relativement à la SOURCE de la passive, et
+                    // 479.4 — un montant COMPTÉ se lit relativement à la SOURCE de la passive, et
                     // jamais à l'objet visé (`#le-compte-dune-passive`).
                     $grants[] = $this->floored($this->counted($game, $friendly->grant, $source), $friendly->minimum);
                 }
@@ -1145,7 +1145,7 @@ final readonly class LayersResolver implements UnitMight
         // cesser d'être vraie sans qu'aucun chemin ait à retirer quoi que ce soit.
         //
         // **Aucune condition lisible ne demande une Might RÉSOLUE**, et c'est ce qui empêche cette
-        // ligne de relancer le point fixe de la 476 : `PassiveAbility` `#la-condition-est-lue`
+        // ligne de relancer le point fixe de la 478 : `PassiveAbility` `#la-condition-est-lue`
         // refuse `condition:comparison:*` par son nom, précisément parce qu'on est ICI en train de
         // calculer une Might.
         // <a id="la-condition-peut-porter-sur-le-visite"></a>
@@ -1176,7 +1176,7 @@ final readonly class LayersResolver implements UnitMight
         }
 
         // 704 / 185.1 — « *Friendly **buffed** units* » (`FriendlyGrant` `#un-etat`) : un compteur ou
-        // une nature de token, stockés sur l'instance — aucune Might n'est lue, donc la 476 tient.
+        // une nature de token, stockés sur l'instance — aucune Might n'est lue, donc la 478 tient.
         if ($friendly->state !== null && !$friendly->state->admits($card)) {
             return 0;
         }
@@ -1207,7 +1207,7 @@ final readonly class LayersResolver implements UnitMight
 
     /**
      * `FriendlyGrant` `#avec-ce-mot-clef` — le mot-clef imprimé (couche 0), ou accordé par un effet à
-     * durée de la couche Ability (477.2) ; jamais une Might n'est lue, donc la 476 tient.
+     * durée de la couche Ability (479.3) ; jamais une Might n'est lue, donc la 478 tient.
      */
     private function carriesKeyword(Boardgame $game, CardInstance $card, GrantableKeyword $keyword): bool
     {
@@ -1332,9 +1332,9 @@ final readonly class LayersResolver implements UnitMight
     }
 
     /**
-     * **477.3.e — la somme des accords CONTINUS d'une sous-couche**, la cinquième source.
+     * **479.4.e — la somme des accords CONTINUS d'une sous-couche**, la cinquième source.
      *
-     * Sa place parmi les hausses ne se décide pas, et c'est le motif de `#buff` : la 480.3 ne fait
+     * Sa place parmi les hausses ne se décide pas, et c'est le motif de `#buff` : la 482.3 ne fait
      * dépendre l'ordre d'une sous-couche que pour des effets qui **lisent** la valeur qu'ils
      * modifient, et aucun n'est exécutable — une somme d'entiers ne dépend pas de son ordre.
      *
@@ -1345,21 +1345,21 @@ final readonly class LayersResolver implements UnitMight
         $total = 0;
 
         foreach ($grants as $grant) {
-            // 477 — chaque couche a sa boucle, et un `match` exhaustif plutôt qu'un `!==`, la
+            // 479 — chaque couche a sa boucle, et un `match` exhaustif plutôt qu'un `!==`, la
             // discipline d'`arithmetic()` : le jour où `EffectLayer` gagne un troisième `case`,
             // c'est ici que l'analyse statique le dira.
             $applies = match ($grant->layer) {
                 EffectLayer::Arithmetic => $grant->operation === $operation,
-                // 477.2 — un mot-clef accordé a déjà été lu par `abilityLayer()`, et son montant
+                // 479.3 — un mot-clef accordé a déjà été lu par `abilityLayer()`, et son montant
                 // est un X : le sommer ici l'appliquerait une seconde fois, sans désignation.
                 EffectLayer::Ability => false,
-                // 477.1 — aucune passive ne POSE une Might (`ContinuousGrantShape` le refuse), et
+                // 479.2 — aucune passive ne POSE une Might (`ContinuousGrantShape` le refuse), et
                 // une Might posée n'est pas une somme (`#la-couche-trait`).
                 EffectLayer::Trait => false,
             };
 
             // `#le-plancher-dune-passive` — une baisse bornée se lit à part, en dernier.
-            // 477.3.e (task-187) — le SENS est l'opération, jamais le signe du montant
+            // 479.4.e (task-187) — le SENS est l'opération, jamais le signe du montant
             // (`ContinuousGrant`) : une baisse se retranche. Aucune baisse sans plancher n'avait
             // d'occupant avant `Forbidding Waste` (« *-2 [M]* »), et elle s'ajoutait.
             if ($applies && $grant->minimum === null) {
@@ -1383,7 +1383,7 @@ final readonly class LayersResolver implements UnitMight
      *          Might Bonus is ignored.
      * 718.4.   While in this state, the card's Might Bonus modulates the Top-Most Card's Might by
      *          the value listed.
-     * 434.1.d. The Top-Most Card has its Might modulated by the Might Bonus of ALL cards Attached.
+     * 435.1.d. The Top-Most Card has its Might modulated by the Might Bonus of ALL cards Attached.
      * ```
      *
      * <a id="might-bonus"></a>
@@ -1412,12 +1412,12 @@ final readonly class LayersResolver implements UnitMight
      * écrire un `if` de plus aurait donné une seconde réponse à la même question.
      *
      * <a id="bonus-signe"></a>
-     * ## Il est rangé par son SIGNE entre les deux sous-couches de la 477.3.e
+     * ## Il est rangé par son SIGNE entre les deux sous-couches de la 479.4.e
      *
      * La 137.1 dit « *an operator plus an integer* », donc un Might Bonus peut être une soustraction
-     * — et la 477.3.e applique « *increases … before decreases* ». Le sommer en bloc dans les
+     * — et la 479.4.e applique « *increases … before decreases* ». Le sommer en bloc dans les
      * hausses donnerait le même total aujourd'hui (aucun Might Bonus négatif au corpus) et serait
-     * faux le jour d'une limitation qui lit la valeur entre les deux (477.3.b, `#snapshotting`).
+     * faux le jour d'une limitation qui lit la valeur entre les deux (479.4.b, `#snapshotting`).
      * Même argument que la tranche 1 de la task-23 a fait valoir pour Assault et Shield, qui ne
      * sont que des hausses et sont appliqués dans l'ordre quand même.
      *
@@ -1425,8 +1425,8 @@ final readonly class LayersResolver implements UnitMight
      * hausses (`0 >= 0`) et y ajoute zéro. Il n'a pas de branche à lui parce qu'il n'a pas de
      * comportement à lui — c'est un bonus qui vaut zéro, pas une absence de bonus (`null`).
      *
-     * **Elle somme TOUS les attachés** (434.1.d, « *of all cards Attached to it* ») et ne s'arrête
-     * pas au premier : la 434.1.b.1 prévoit explicitement plusieurs cartes attachées et dit que
+     * **Elle somme TOUS les attachés** (435.1.d, « *of all cards Attached to it* ») et ne s'arrête
+     * pas au premier : la 435.1.b.1 prévoit explicitement plusieurs cartes attachées et dit que
      * « *the order of the Attached cards has no bearing on the application of effects* », donc une
      * somme est la seule lecture qui ne dépende pas de l'ordre.
      */
@@ -1434,7 +1434,7 @@ final readonly class LayersResolver implements UnitMight
     {
         $total = 0;
         // <a id="le-facteur"></a>
-        // 137.1 / 477.3.d (task-166) — « *Each Equipment attached to me gives double its base Might
+        // 137.1 / 479.4.d (task-166) — « *Each Equipment attached to me gives double its base Might
         // bonus* » (`Gearhead`) : la passive du PORTEUR multiplie la valeur imprimée de chaque
         // attaché, et ce terme seul ({@see \App\Plugin\Riftbound\Service\GameSetup\AttachedMightBonusShape}
         // `#un-facteur-sur-un-terme`). Relue à chaque calcul (363) ; `1` sans passive.
@@ -1471,11 +1471,11 @@ final readonly class LayersResolver implements UnitMight
     }
 
     /**
-     * **477.2 — la couche Ability** : quels mots-clefs de Might cet objet a, et pour combien.
+     * **479.3 — la couche Ability** : quels mots-clefs de Might cet objet a, et pour combien.
      *
      * ```
-     * 477.2.   Ability-Altering Effects … grant, remove, or replace the abilities of Game Objects.
-     * 477.2.b. Effects that use the words "give", "have", or "has" to describe keywords and
+     * 479.3.   Ability-Altering Effects … grant, remove, or replace the abilities of Game Objects.
+     * 479.3.b. Effects that use the words "give", "have", or "has" to describe keywords and
      *          abilities are Ability-Altering Effects.
      * 807.2.   If an object has multiple instances of Assault, the values are summed.
      * 814.2.   If an object has multiple instances of Shield, the values are summed.
@@ -1491,7 +1491,7 @@ final readonly class LayersResolver implements UnitMight
      * grand, ou laisser l'accordé écraser l'imprimé, serait un choix que rien ne fonde.
      *
      * **Ce que cette méthode ne fait PAS est aussi une décision** : elle ne retire ni ne remplace
-     * rien, alors que la 477.2 nomme les trois gestes. Aucun effet du corpus ne retire un mot-clef
+     * rien, alors que la 479.3 nomme les trois gestes. Aucun effet du corpus ne retire un mot-clef
      * de Might, et l'écrire d'avance donnerait une branche que rien n'atteint.
      *
      * @param list<ActiveEffect>    $effects
@@ -1524,7 +1524,7 @@ final readonly class LayersResolver implements UnitMight
             }
 
             foreach ($effects as $effect) {
-                // 477 — chaque couche a sa boucle, et un `match` exhaustif plutôt qu'un `!==` :
+                // 479 — chaque couche a sa boucle, et un `match` exhaustif plutôt qu'un `!==` :
                 // le jour où `EffectLayer` gagne un troisième `case`, c'est ici que l'analyse
                 // statique le dira (`#arithmetique` tient la même discipline).
                 $applies = match ($effect->layer) {
@@ -1556,38 +1556,38 @@ final readonly class LayersResolver implements UnitMight
      * ```
      *
      * <a id="buff"></a>
-     * ## Une hausse, donc la sous-couche 477.3.e.1 — et rien de plus à décider
+     * ## Une hausse, donc la sous-couche 479.4.e.1 — et rien de plus à décider
      *
-     * La 703 dit « *contributes +1 Might* », et la 477.3.a range dans Arithmetic « *the mathematics
+     * La 703 dit « *contributes +1 Might* », et la 479.4.a range dans Arithmetic « *the mathematics
      * of increasing and decreasing the numeric values* ». Un Buff est donc une **hausse**, à la
      * même sous-couche que les mots-clefs de désignation et que les `increase` des effets actifs —
-     * ce que la 477.3.e.1.a applique en premier. Sa place **parmi** les hausses ne se décide pas,
-     * et c'est la 480.3 qui le dit : l'ordre à l'intérieur d'une sous-couche n'existe que pour des
+     * ce que la 479.4.e.1.a applique en premier. Sa place **parmi** les hausses ne se décide pas,
+     * et c'est la 482.3 qui le dit : l'ordre à l'intérieur d'une sous-couche n'existe que pour des
      * effets qui **lisent** la valeur qu'ils modifient (une limitation, un doublement), et aucun
      * n'est exécutable — une somme d'entiers ne dépend pas de son ordre.
      *
      * **Ce n'est PAS un `ActiveEffect`**, et confondre les deux ferait deux fautes de règle d'un
      * coup : la 317.2.c le ferait expirer en fin de tour, alors qu'un compteur reste tant que la
-     * 702.2.b ne le dépense pas ou que la 705 ne l'emporte pas ; et la 426.1.b.1 ne pourrait plus
+     * 702.2.b ne le dépense pas ou que la 705 ne l'emporte pas ; et la 427.1.b.1 ne pourrait plus
      * être tenue, une liste acceptant deux entrées identiques là où la 702.3 en interdit une
      * seconde. Le compteur vit sur l'objet (`CardInstance::$buffed`) et cette méthode le lit.
      *
-     * **Un compte depuis la task-148** (schéma 1.58) : la 426.1.b.2 accorde la permission d'en
+     * **Un compte depuis la task-148** (schéma 1.58) : la 427.1.b.2 accorde la permission d'en
      * poser plusieurs (`Lee Sin, Ascetic`), et la 703 était déjà écrite pour ça (« *individually* »).
      */
     private function buffIncrease(CardInstance $card): int
     {
         // 703 — « *Each Buff individually contributes +1 Might* » : un compte depuis le schéma
-        // 1.58 (`CardInstance` `#un-compteur`), que la 702.3 borne à un sauf permission (426.1.b.2).
+        // 1.58 (`CardInstance` `#un-compteur`), que la 702.3 borne à un sauf permission (427.1.b.2).
         return $card->buffCount();
     }
 
     /**
-     * **477.3.e / 480.3** — la somme d'une sous-couche, dans l'ordre où les effets sont arrivés.
+     * **479.4.e / 482.3** — la somme d'une sous-couche, dans l'ordre où les effets sont arrivés.
      *
      * L'ordre ne change rien à une somme d'entiers, et il est suivi quand même : c'est celui que la
-     * 480.3 impose, et il deviendra observable au premier effet qui **lise** la valeur qu'il
-     * modifie — une limitation (477.3.b, `#snapshotting`), un doublement (`double_attribute`). La
+     * 482.3 impose, et il deviendra observable au premier effet qui **lise** la valeur qu'il
+     * modifie — une limitation (479.4.b, `#snapshotting`), un doublement (`double_attribute`). La
      * boucle est écrite maintenant pour que ce jour-là soit un ajout et non une reprise.
      *
      * @param list<ActiveEffect> $effects
@@ -1597,16 +1597,16 @@ final readonly class LayersResolver implements UnitMight
         $total = 0;
 
         foreach ($effects as $effect) {
-            // 477 — chaque couche a sa boucle, et il y en a deux d'écrites. Un `match` exhaustif
+            // 479 — chaque couche a sa boucle, et il y en a deux d'écrites. Un `match` exhaustif
             // plutôt qu'un `!==` : le jour où `EffectLayer` gagne un TROISIÈME `case`, c'est **ici**
             // que l'analyse statique le dira, là où une comparaison l'aurait laissé passer en le
             // rangeant silencieusement du mauvais côté.
             $applies = match ($effect->layer) {
                 EffectLayer::Arithmetic => $effect->operation === $operation,
-                // 477.1 — la couche Trait a déjà POSÉ la base (`#la-couche-trait`) : la sommer
+                // 479.2 — la couche Trait a déjà POSÉ la base (`#la-couche-trait`) : la sommer
                 // ajouterait la Might posée à elle-même.
                 EffectLayer::Trait => false,
-                // 477.2 — la couche Ability a déjà été lue par `abilityLayer()`, et son montant
+                // 479.3 — la couche Ability a déjà été lue par `abilityLayer()`, et son montant
                 // est le X d'un mot-clef : le sommer ici l'appliquerait une seconde fois, sans
                 // désignation et hors de sa règle.
                 EffectLayer::Ability => false,
@@ -1623,7 +1623,7 @@ final readonly class LayersResolver implements UnitMight
     }
 
     /**
-     * **477.3.e.1 — les hausses que les MOTS-CLEFS apportent**, la première des trois sources.
+     * **479.4.e.1 — les hausses que les MOTS-CLEFS apportent**, la première des trois sources.
      *
      * Les mots-clefs de Might sont parcourus dans l'ordre de leur énumération et **sommés**, ce
      * que la 807.2 impose (« *the values are summed* ») et qui vaut aussi entre les deux : un
@@ -1634,9 +1634,9 @@ final readonly class LayersResolver implements UnitMight
      * **Ce qu'elle lit n'est plus le corpus depuis la tranche 4** mais le résultat de la couche
      * Ability (`#ability`), qui a déjà sommé l'imprimé et l'accordé : c'est toute la différence
      * entre « la carte porte `[Assault 2]` » et « cet objet A `[Assault 2]` », et seule la seconde
-     * question a une réponse en 477.3.
+     * question a une réponse en 479.4.
      *
-     * @param array<string, int> $keywords ce que la 477.2 a établi
+     * @param array<string, int> $keywords ce que la 479.3 a établi
      */
     private function keywordIncreases(CardInstance $card, array $keywords): int
     {

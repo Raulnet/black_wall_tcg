@@ -56,7 +56,7 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
     }
 
     /**
-     * 142.4.b / 355.9.b / 414.1 — une unité amie au repos à sa Base : la Might est lue, le camp est
+     * 142.4.b / 355.9.b / 415.1 — une unité amie au repos à sa Base : la Might est lue, le camp est
      * lu **à zéro** (la lecture a eu lieu), et le Battlefield est **absent** — elle n'est à aucun.
      */
     public function test_a_friendly_unit_at_its_base_reads_might_camp_and_rest(): void
@@ -98,7 +98,7 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
     }
 
     /**
-     * 190.3.a.1 / 414.1 / 464.2.c — une unité épuisée, désignée, à un Battlefield contesté : les
+     * 190.3.a.1 / 415.1 / 466.2.c — une unité épuisée, désignée, à un Battlefield contesté : les
      * trois lectures que le Cleanup et le Combat font déjà.
      */
     public function test_a_designated_unit_at_a_contested_battlefield_reads_all_three(): void
@@ -144,7 +144,7 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
 
     /**
      * **163.1 — le coût imprimé, lu du corpus**, et la seule des six qui ne vienne pas du plateau.
-     * C'est aussi la seule dont une carte de **main** dispose, donc tout ce que la 422.1.a a pour
+     * C'est aussi la seule dont une carte de **main** dispose, donc tout ce que la 423.1.a a pour
      * décider ({@see \App\Plugin\Riftbound\Game\Decision\Choice\BestScoreChoicePolicy}
      * `#l-aveu-du-genre`).
      */
@@ -192,7 +192,7 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
     /**
      * **108.3 — la Champion Zone tombe du bon côté sans un cas particulier**, et c'est ce qui rend
      * la lecture de zone préférable à une lecture de verbe : un `play:` depuis la Champion Zone
-     * (419.1.a) est une pose comme une autre, et `ZoneId::isOnBoard()` le dit déjà.
+     * (420.1.a) est une pose comme une autre, et `ZoneId::isOnBoard()` le dit déjà.
      */
     public function test_the_champion_zone_reads_as_off_board(): void
     {

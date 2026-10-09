@@ -47,14 +47,14 @@ use PHPUnit\Framework\TestCase;
  * zone.
  *
  * `DeclaredCharacteristics` est la source ici, comme dans les scénarios rejouables : ce qui est
- * éprouvé est l'**arithmétique** de la 477.3 et sa condition (la désignation de la 323.2), jamais
+ * éprouvé est l'**arithmétique** de la 479.4 et sa condition (la désignation de la 323.2), jamais
  * la lecture du corpus — celle-là est tenue par `RiftboundPlayableCardsTest`, qui a une base.
  *
  * <a id="pourquoi-pas-le-cleanup"></a>
  * ## Pourquoi ce test ne pose aucune désignation par le Cleanup
  *
  * Parce que le résolveur ne sait pas d'où vient un marqueur : il lit `statusMarkers()`, et le
- * Cleanup en est le **seul écrivain** (323.2, 464.2.c.3.a) — ce qui est tenu ailleurs
+ * Cleanup en est le **seul écrivain** (323.2, 466.2.c.3.a) — ce qui est tenu ailleurs
  * (`CleanupTest`, `CombatProcessTest`). Refaire ici le trajet complet mesurerait deux choses à la
  * fois et ne dirait plus laquelle a bougé quand l'une des deux casse.
  */
@@ -78,7 +78,7 @@ final class LayersResolverTest extends TestCase
     /** 828.1.b.1 — « *[Empowered] > I have +2 [M]* », la forme la plus fréquente du corpus (15). */
     private const EMPOWERED_PLUS_TWO = 'empowered-plus-two';
 
-    /** 828.1.b.1 / 477.2 — « *[Empowered] > I have [Assault 3]* », sur une carte qui en imprime 2. */
+    /** 828.1.b.1 / 479.3 — « *[Empowered] > I have [Assault 3]* », sur une carte qui en imprime 2. */
     private const EMPOWERED_ASSAULT_3 = 'empowered-assault-three';
 
     /** 828.1.b.1 — « *[Empowered] > I have +1 [M] and [Ganking]* » : les DEUX couches (`Kinkou Lifeblade`). */
@@ -104,7 +104,7 @@ final class LayersResolverTest extends TestCase
 
     /** 363 / 740.1.a — « *Other friendly units have +1 [M] **here*** » (`Garen, Commander`). */
     /**
-     * **477.3 (task-101)** — « *I have +1 [M] for each friendly gear* » (`Ornn, Forge God`) : une
+     * **479.4 (task-101)** — « *I have +1 [M] for each friendly gear* » (`Ornn, Forge God`) : une
      * passive dont le montant est un COMPTE, visant sa PROPRE source.
      */
     private const SMITH_PER_GEAR = 'smith-per-gear';
@@ -123,7 +123,7 @@ final class LayersResolverTest extends TestCase
 
     /**
      * **`Prepared Neophyte` (unl-004-219)** — « *If you've spent [4] or more to play a spell this
-     * turn, I have +4 [M]* » (444.1, task-131).
+     * turn, I have +4 [M]* » (445.1, task-131).
      */
     private const SPENT_FOUR = 'spent-four';
 
@@ -245,7 +245,7 @@ final class LayersResolverTest extends TestCase
      * `null` reste « ce n'est pas une Unit » (`UnitMight` `#null`) et court-circuite les couches.
      *
      * Sans ce court-circuit, un Gear portant `[Shield 2]` sortirait d'ici avec une Might de 2 et
-     * deviendrait tuable par la 323.5 — une statistique fabriquée à partir de rien.
+     * deviendrait tuable par la 323.4 — une statistique fabriquée à partir de rien.
      */
     public function test_a_card_without_a_printed_might_stays_null(): void
     {
@@ -302,7 +302,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **477.3 / 710** — un effet actif s'ajoute à la Might courante, et l'exemple est celui de la
+     * **479.4 / 710** — un effet actif s'ajoute à la Might courante, et l'exemple est celui de la
      * règle : « *A unit with a base Might of 3 is targeted by a spell that reads "A unit gets +3
      * [M] this turn." As that spell resolves, its Might changes from 3 to 6, and it becomes
      * Mighty.* »
@@ -318,10 +318,10 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **477.3.e** — les deux sous-couches se composent, et les mots-clefs sont dans la première.
+     * **479.4.e** — les deux sous-couches se composent, et les mots-clefs sont dans la première.
      *
      * `[Assault 2]` (807) est une hausse au même titre qu'un `modifier`, donc un attaquant à 2
-     * imprimés sous `+3` en vaut 7 : c'est la lecture que la 432.1.a donne de son propre côté
+     * imprimés sous `+3` en vaut 7 : c'est la lecture que la 433.1.a donne de son propre côté
      * (« *Since Shield applies, its current Might is 5* … *the +5 Might from Last Stand does* »).
      */
     public function test_a_keyword_and_an_active_effect_are_summed(): void
@@ -335,7 +335,7 @@ final class LayersResolverTest extends TestCase
         self::assertSame(7, $this->resolver()->of($game, $unit));
     }
 
-    /** **477.3.e.2** — une baisse s'applique aussi, et elle n'est jamais rangée comme une hausse. */
+    /** **479.4.e.2** — une baisse s'applique aussi, et elle n'est jamais rangée comme une hausse. */
     public function test_an_active_decrease_lowers_the_current_might(): void
     {
         $game = $this->board();
@@ -347,10 +347,10 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **143.2.b / 143.2.b.1** — la valeur rendue est bornée à 0, le calcul ne l'est pas.
+     * **143.2.c / 143.2.c.1** — la valeur rendue est bornée à 0, le calcul ne l'est pas.
      *
      * Une unité à 3 imprimés sous `-5` rend **0** et non `-2` : c'est ce que ses deux lecteurs
-     * demandent (la 142.4.b qui compare aux dégâts, la 465.2 qui somme). Et le `+2` posé ensuite la
+     * demandent (la 142.4.b qui compare aux dégâts, la 467.2 qui somme). Et le `+2` posé ensuite la
      * ramène à **0** et non à 2 — le bornage est à la sortie, jamais entre deux effets, sans quoi
      * `-5` puis `+2` rendraient 2 là où la règle rend 0.
      */
@@ -414,10 +414,10 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **702.3 / 426.1.b.1 — un SECOND Buff ne s'ajoute pas**, donc la Might ne monte pas deux fois.
+     * **702.3 / 427.1.b.1 — un SECOND Buff ne s'ajoute pas**, donc la Might ne monte pas deux fois.
      *
      * C'est la moitié « couche » de la règle ; l'autre moitié — le déclenchement qui ne part pas —
-     * est tenue par `BuffTest`. Les deux ensemble sont ce que la 426.1.c décrit.
+     * est tenue par `BuffTest`. Les deux ensemble sont ce que la 427.1.c décrit.
      */
     public function test_a_second_buff_does_not_add_a_second_point(): void
     {
@@ -430,7 +430,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **703 + 807.2 + 477.3** — les TROIS sources d'Arithmetic sur une même unité, sommées.
+     * **703 + 807.2 + 479.4** — les TROIS sources d'Arithmetic sur une même unité, sommées.
      *
      * 2 imprimés, `[Assault 2]` sous désignation d'attaquant, un compteur de Buff, et un
      * `+3 [M] this turn` : 2 + 2 + 1 + 3 = 8. Le test existe parce que trois sources qui marchent
@@ -490,10 +490,10 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **477.3.c** — un montant porte une magnitude, jamais un signe.
+     * **479.4.c** — un montant porte une magnitude, jamais un signe.
      *
      * `ActiveEffect` refuse un négatif bruyamment plutôt que de le ranger sous `increase`, où il
-     * serait une baisse appliquée dans la mauvaise sous-couche de la 477.3.e.
+     * serait une baisse appliquée dans la mauvaise sous-couche de la 479.4.e.
      */
     public function test_an_effect_refuses_a_negative_magnitude(): void
     {
@@ -504,7 +504,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **477.2 — « *give a unit [Assault 2] this turn* »**, et le mot-clef accordé se comporte
+     * **479.3 — « *give a unit [Assault 2] this turn* »**, et le mot-clef accordé se comporte
      * comme un imprimé : il ne vaut rien sans la désignation.
      *
      * C'est ce qui distingue la couche Ability d'un `+2` arithmétique et ce qu'aucun autre test ne
@@ -608,7 +608,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **477.2 puis 477.3, dans cet ordre** — un mot-clef accordé et une hausse arithmétique ne se
+     * **479.3 puis 479.4, dans cet ordre** — un mot-clef accordé et une hausse arithmétique ne se
      * confondent pas, et la couche Ability n'est jamais sommée deux fois.
      *
      * Sans le filtre par couche des deux boucles (`#ability`, `#arithmetique`), le `2` d'un
@@ -648,12 +648,12 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **476 — le point fixe se referme au SECOND passage, et ce test le COMPTE.**
+     * **478 — le point fixe se referme au SECOND passage, et ce test le COMPTE.**
      *
      * ```
-     * 476.   Effects are applied repeatedly until all effects have been applied at least once and
+     * 478.   Effects are applied repeatedly until all effects have been applied at least once and
      *        no changes to the characteristics of Game Objects occur.
-     * 476.3. Example: Fiora, Victorious reads "While I'm Mighty, I have Deflect, Ganking, and
+     * 478.4. Example: Fiora, Victorious reads "While I'm Mighty, I have Deflect, Ganking, and
      *        Shield."
      * ```
      *
@@ -662,7 +662,7 @@ final class LayersResolverTest extends TestCase
      * valeur ne le ferait pas. Deux passages veut dire « le premier a calculé, le second a confirmé
      * et n'a rien déplacé » — un troisième dirait que la couche Ability a bougé entre les deux.
      *
-     * **Ce test est DATÉ (2026-08-25) et il rougira le jour où la 476.3 aura un producteur** :
+     * **Ce test est DATÉ (2026-08-25) et il rougira le jour où la 478.4 aura un producteur** :
      * `while_condition` est refusé par le compilateur (`modifier:duration:while_condition`) et
      * `ActiveEffect` ne porte aucune condition, donc la couche Ability est aujourd'hui une fonction
      * de la seule liste des effets actifs. Le jour où un « *while I'm Mighty* » entrera, le nombre
@@ -696,7 +696,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **477 — les trois champs de couche ne peuvent pas se contredire** (`ActiveEffect`
+     * **479 — les trois champs de couche ne peuvent pas se contredire** (`ActiveEffect`
      * `#coherence`), et la garde vaut aussi à la relecture d'un snapshot.
      */
     public function test_an_effect_refuses_a_layer_its_operation_does_not_belong_to(): void
@@ -725,7 +725,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **477.2** — accorder un mot-clef n'est pas une arithmétique, et le demander LÈVE.
+     * **479.3** — accorder un mot-clef n'est pas une arithmétique, et le demander LÈVE.
      *
      * `signedAmount()` n'est appelée que par la boucle d'Arithmetic, qui filtre déjà par la couche ;
      * ce test tient l'autre moitié de la garde, celle qui rendrait un code moteur égaré bruyant.
@@ -760,12 +760,12 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **137.3 / 718.4 / 434.1.d — le Might Bonus d'un attaché monte la Might du porteur.**
+     * **137.3 / 718.4 / 435.1.d — le Might Bonus d'un attaché monte la Might du porteur.**
      *
      * ```
      * 718.4.   While in this state, the card's Might Bonus modulates the Top-Most Card's Might by
      *          the value listed.
-     * 434.1.d. The Top-Most Card has its Might modulated by the Might Bonus of all cards Attached.
+     * 435.1.d. The Top-Most Card has its Might modulated by the Might Bonus of all cards Attached.
      * ```
      *
      * La quatrième source d'Arithmetic (`LayersResolver` `#quatre-sources`), et la seule qui ne se
@@ -785,7 +785,7 @@ final class LayersResolverTest extends TestCase
      *
      * C'est l'assertion qui distingue les deux options de l'arbitrage, et elle ne peut pas se
      * déduire de la valeur : un `ActiveEffect` posé à l'attache rendrait **exactement le même 6**.
-     * Ce qu'elle affirme est que la liste de la 473-480 est restée **vide** — donc que rien n'a été
+     * Ce qu'elle affirme est que la liste de la 475-482 est restée **vide** — donc que rien n'a été
      * stocké, donc qu'il n'y a rien à retirer au détachement, donc que la 137.3.a (« *stops
      * applying as soon as …* ») est tenue par construction et non par un nettoyeur.
      *
@@ -823,9 +823,9 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **434.1.d — « *the Might Bonus of ALL cards Attached to it* »**, donc une somme.
+     * **435.1.d — « *the Might Bonus of ALL cards Attached to it* »**, donc une somme.
      *
-     * La 434.1.b.1 prévoit explicitement plusieurs cartes attachées et ajoute que « *the order of
+     * La 435.1.b.1 prévoit explicitement plusieurs cartes attachées et ajoute que « *the order of
      * the Attached cards has no bearing on the application of effects* » : une somme est la seule
      * lecture qui ne dépende pas de l'ordre, là où « le premier trouvé » en dépendrait.
      */
@@ -841,14 +841,14 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **137.1 / 477.3.e — un Might Bonus NÉGATIF est une baisse et passe par la seconde
+     * **137.1 / 479.4.e — un Might Bonus NÉGATIF est une baisse et passe par la seconde
      * sous-couche.**
      *
      * Aucun Might Bonus négatif n'existe au corpus (les 40 Equipment vont de `+0` à `+4`), et le
      * rangement par signe est écrit quand même : la 137.1 dit « *an operator plus an integer* »,
-     * donc la forme est représentable, et la 477.3.e veut les hausses avant les baisses. Le total
+     * donc la forme est représentable, et la 479.4.e veut les hausses avant les baisses. Le total
      * serait le même aujourd'hui — c'est l'**ordre** que ce test verrouille, pour le jour où une
-     * limitation lira la valeur entre les deux (477.3.b).
+     * limitation lira la valeur entre les deux (479.4.b).
      */
     public function test_a_negative_might_bonus_lowers_the_might(): void
     {
@@ -1012,7 +1012,7 @@ final class LayersResolverTest extends TestCase
         self::assertSame(3, $this->resolver()->of($game, $unit));
     }
 
-    /** **828.1.b.1 / 477.3 — « *[Empowered] > I have +2 [M]* », une fois le statut posé.** */
+    /** **828.1.b.1 / 479.4 — « *[Empowered] > I have +2 [M]* », une fois le statut posé.** */
     public function test_an_empowered_ability_adds_its_might_once_the_status_is_there(): void
     {
         $game = $this->board();
@@ -1023,7 +1023,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **477.2 / 807.2 — un mot-clef accordé en continu se SOMME à l'imprimé.**
+     * **479.3 / 807.2 — un mot-clef accordé en continu se SOMME à l'imprimé.**
      *
      * L'unité imprime `[Assault 2]` et son `[Empowered] >` lui en accorde 3 : la 807.2 dit
      * « *multiple instances … the values are summed* » sans distinguer l'origine, donc un attaquant
@@ -1050,7 +1050,7 @@ final class LayersResolverTest extends TestCase
      *
      * Le statut Empowered accorde le mot-clef, il ne le fait pas s'appliquer : sans désignation
      * d'attaquant, un `[Assault 3]` accordé en continu ne vaut rien. Les deux conditions sont
-     * indépendantes et c'est ce qui distingue la couche 477.2 de la 477.3 — l'une accorde, l'autre
+     * indépendantes et c'est ce qui distingue la couche 479.3 de la 479.4 — l'une accorde, l'autre
      * compte.
      */
     public function test_a_continuously_granted_keyword_still_needs_its_designation(): void
@@ -1084,7 +1084,7 @@ final class LayersResolverTest extends TestCase
      * **711 / 359.3.e.12 — hors du Board, on lit l'imprimée**, statut ou pas.
      *
      * La garde couvre la cinquième source comme les quatre autres, et elle est **doublée** ici :
-     * `CardInstance::moveTo()` fait tomber le statut au franchissement (441.2, task-41 tranche 1),
+     * `CardInstance::moveTo()` fait tomber le statut au franchissement (442.2, task-41 tranche 1),
      * donc une unité qui quitte le Board perd son accord deux fois plutôt qu'une. Le test pose le
      * statut sur une carte **déjà** au Trash, c'est-à-dire l'état qu'aucun chemin ne produit, pour
      * que ce soit bien la garde de lecture qui réponde.
@@ -1099,11 +1099,11 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **476 — une source continue ne relance PAS le point fixe**, et c'est ce qui la distingue de
+     * **478 — une source continue ne relance PAS le point fixe**, et c'est ce qui la distingue de
      * la couche Ability.
      *
      * Un accord continu ne dépend d'aucune valeur calculée : sa condition est un booléen de l'objet
-     * (441.1.a), pas une Might. Le nombre de passages ne bouge donc pas d'une tranche à l'autre —
+     * (442.1.a), pas une Might. Le nombre de passages ne bouge donc pas d'une tranche à l'autre —
      * deux, comme pour une unité sans rien (`#point-fixe`) — et ce test le mesure par l'espion
      * plutôt que par la valeur, la stance de `RecordingCharacteristics`.
      */
@@ -1278,7 +1278,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **476 — la sixième source ne relance PAS le point fixe non plus.**
+     * **478 — la sixième source ne relance PAS le point fixe non plus.**
      *
      * Ses trois prédicats sont une Location (141.1.a.1), un contrôleur (740.1.a) et une lecture de
      * la couche 0 — aucun n'est une Might, donc rien ne peut dépendre du résultat. Mesuré par
@@ -1296,7 +1296,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **Deux commandants se SOMMENT**, et l'ordre du balayage ne décide de rien (480.3).
+     * **Deux commandants se SOMMENT**, et l'ordre du balayage ne décide de rien (482.3).
      *
      * Une somme d'entiers ne dépend pas de son ordre, et c'est pourquoi celui du plateau est suivi
      * sans être affirmé : ce que le test tient est le total, pas la séquence.
@@ -1312,7 +1312,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **444.1 / 356.7 (task-131) — « *If you've spent [4] or more to play a spell this turn, I have
+     * **445.1 / 356.7 (task-131) — « *If you've spent [4] or more to play a spell this turn, I have
      * +4 [M]* »** : 3, puis 7, puis 3 au tour suivant.
      *
      * La troisième valeur est celle qui compte : le registre du tour se vide à la 383.1.b, donc la
@@ -1339,7 +1339,7 @@ final class LayersResolverTest extends TestCase
         self::assertSame([], $game->activeEffects(), 'rien n’a été posé, donc rien à retirer');
     }
 
-    /** 419.4.a — le cri d'un SORT, avec l'Energy que l'étape 4 a retirée du pool. */
+    /** 420.4.a — le cri d'un SORT, avec l'Energy que l'étape 4 a retirée du pool. */
     private function spell(Boardgame $game, int $energy): void
     {
         $game->emit(new EmittedEvent(
@@ -1454,7 +1454,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * Un plateau de Duel, **avec ses deux Battlefields** (485.4).
+     * Un plateau de Duel, **avec ses deux Battlefields** (487.4).
      *
      * Ils sont posés ici plutôt que dans un helper à part parce qu'une passive amie se lit sur le
      * PLATEAU (`LayersResolver` `#chaque-ami`) : un test qui en pose une à un lieu inexistant
@@ -1530,7 +1530,7 @@ final class LayersResolverTest extends TestCase
             // le résolveur le court-circuite (`LayersResolver` `#137-3-b`).
             [self::GEAR_3 => 3, self::GEAR_0 => 0, self::GEAR_MINUS_2 => -2, self::AN_EQUIPMENT => 0],
             // 828.1.b.1 — ce que le `[Empowered] >` de chaque carte accorde. Le STATUT n'est pas
-            // déclaré ici : il vit sur l'objet (441.1.a), et c'est le résolveur qui le lit.
+            // déclaré ici : il vit sur l'objet (442.1.a), et c'est le résolveur qui le lit.
             [
                 self::EMPOWERED_PLUS_TWO => [
                     new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 2),
@@ -1558,7 +1558,7 @@ final class LayersResolverTest extends TestCase
             // QUI n'est pas déclaré ici : les trois prédicats sont évalués sur le plateau par le
             // résolveur (`FriendlyGrant` `#trois-predicats-et-pas-un-filtre`).
             [
-                // 444.1 (task-131) — le registre du tour décide, et rien n'est stocké sur la carte.
+                // 445.1 (task-131) — le registre du tour décide, et rien n'est stocké sur la carte.
                 self::SPENT_FOUR => [
                     new FriendlyGrant(
                         new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 4),
@@ -1627,7 +1627,7 @@ final class LayersResolverTest extends TestCase
                         atSourceLocation: false,
                     ),
                 ],
-                // 477.3 (task-101) — le montant est un COMPTE : le facteur reste sur l'accord et la
+                // 479.4 (task-101) — le montant est un COMPTE : le facteur reste sur l'accord et la
                 // population part avec lui, le résolveur faisant le produit à chaque passe.
                 self::SMITH_PER_GEAR => [
                     new FriendlyGrant(
@@ -1702,7 +1702,7 @@ final class LayersResolverTest extends TestCase
                     ),
                 ],
             ],
-            // 477.3 (task-101) — la couche 0 que le balayage d'un montant COMPTÉ interroge : seule
+            // 479.4 (task-101) — la couche 0 que le balayage d'un montant COMPTÉ interroge : seule
             // la population d'`Ornn` en a besoin, donc seules ses deux cartes sont déclarées.
             typesByCardId: [
                 self::SMITH_PER_GEAR => ['unit'],
@@ -1721,7 +1721,7 @@ final class LayersResolverTest extends TestCase
 
     /**
      * <a id="le-compte-monte-et-redescend"></a>
-     * **477.3 / 476 — « *I have +1 [M] for each friendly gear* » se RELIT à chaque lecture**, donc
+     * **479.4 / 478 — « *I have +1 [M] for each friendly gear* » se RELIT à chaque lecture**, donc
      * il monte quand un gear arrive et redescend quand il meurt.
      *
      * C'est la propriété que le montant compté partage avec la condition d'une passive (363) et
@@ -1903,7 +1903,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * **476 — le quatrième prédicat ne relance PAS le point fixe : un tag n'est pas une Might.**
+     * **478 — le quatrième prédicat ne relance PAS le point fixe : un tag n'est pas une Might.**
      *
      * `tagsOf()` est une caractéristique IMPRIMÉE (couche 0) et l'attache est un lien du plateau,
      * donc ni l'un ni l'autre ne dépend du résultat des couches. Mesuré par l'espion et non par la
@@ -1923,7 +1923,7 @@ final class LayersResolverTest extends TestCase
     }
 
     /**
-     * 434.1.b.1 — plusieurs cartes peuvent être attachées au même porteur, donc chaque gear posé
+     * 435.1.b.1 — plusieurs cartes peuvent être attachées au même porteur, donc chaque gear posé
      * ici reçoit son PROPRE `instanceId` : deux attachés qui partageraient le leur ne seraient
      * qu'une carte lue deux fois, et le compte de « *each* » ne prouverait rien.
      */

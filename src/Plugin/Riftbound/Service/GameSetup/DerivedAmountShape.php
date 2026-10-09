@@ -28,8 +28,8 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * 359.3.f.4. Some references are to information that is dependent on the game state at the time the
  *            instruction is being executed… This information is checked on execution of the
  *            referencing instruction.
- * 477.3.a.   This layer deals with the mathematics of increasing and decreasing the numeric values…
- * 476.       The layers are applied repeatedly until all effects operating on objects have been
+ * 479.4.a.   This layer deals with the mathematics of increasing and decreasing the numeric values…
+ * 478.       The layers are applied repeatedly until all effects operating on objects have been
  *            applied once and no changes have been processed.
  * ```
  *
@@ -46,15 +46,15 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * pas est **sous quel nom** refuser, d'où {@see UnreadableDerivedAmount}.
  *
  * <a id="la-borne-de-la-476"></a>
- * ## `$allowsMight` EST la borne de la 476, et rien d'autre
+ * ## `$allowsMight` EST la borne de la 478, et rien d'autre
  *
  * Un montant de **résolution** se lit une fois, hors de toute couche : sa population peut donc
  * porter « *Mighty* » (708), que le résolveur de couches sait rendre. Un montant de **passive** est
- * relu à chaque passe du point fixe (476) : une population qui y lirait une Might relancerait le
+ * relu à chaque passe du point fixe (478) : une population qui y lirait une Might relancerait le
  * point fixe sur lui-même, exactement ce que `PassiveAbility` `#la-condition-est-lue` refuse déjà
  * pour une CONDITION. Le drapeau porte donc une décision de règle, jamais une commodité — et le
  * refus qu'il produit (`count:filter:might`) nomme le seul travail qui l'ouvrirait, la dépendance
- * de la 478-479 que `LayersResolver` `#snapshotting` déclare sans producteur.
+ * de la 480-481 que `LayersResolver` `#snapshotting` déclare sans producteur.
  */
 final class DerivedAmountShape
 {
@@ -79,8 +79,8 @@ final class DerivedAmountShape
      * @param bool $allowsMight la population peut-elle lire une Might courante (`#la-borne-de-la-476`) ?
      * @param bool $allowsStat  la carte peut-elle lire une caractéristique de sa source ? `false`
      *                          pour une passive, dont un `stat_ref` sur la Might serait la
-     *                          dépendance de la 478-479 (aucun occupant lisible du corpus)
-     * @param DamageSource|null $dealtBy 417 / 359.3.f.1 — l'objet DÉSIGNÉ qui inflige les dégâts,
+     *                          dépendance de la 480-481 (aucun occupant lisible du corpus)
+     * @param DamageSource|null $dealtBy 418 / 359.3.f.1 — l'objet DÉSIGNÉ qui inflige les dégâts,
      *                                   sur lequel « *its* » se lit alors ({@see DamageSource}
      *                                   `#qui-frappe`). `null` renvoie « *my* » à la source de la
      *                                   capacité, qui est le défaut de la règle
@@ -97,13 +97,13 @@ final class DerivedAmountShape
         // (`#le-cout-de-la-defaussee`) ; vide chez les appelants qui ne lisent aucun pas antérieur.
         array $bindings = [],
         // <a id="un-compte-de-zone"></a>
-        // 416.6 / 108.2.d (task-149) — une PASSIVE peut compter une zone hors Board : « *My Might
+        // 417.6 / 108.2.d (task-149) — une PASSIVE peut compter une zone hors Board : « *My Might
         // is increased by the number of cards in your trash* » (`Dr. Mundo, Expert`). Réservé à
         // l'appelant qui compte par {@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation}
         // — un pas de résolution compte par un autre énumérateur, qui ne balaie aucune zone.
         bool $countsAZone = false,
         // <a id="le-compte-dun-lot"></a>
-        // 424 / 811.5 (task-150, le ⚖️ n°2 de la task-141) — la taille du LOT qu'un pas ANTÉRIEUR
+        // 425 / 811.5 (task-150, le ⚖️ n°2 de la task-141) — la taille du LOT qu'un pas ANTÉRIEUR
         // de la même résolution a révélé du dessus du Main Deck, `null` quand aucun ne l'a fait.
         // « *Deal 1 for each card with [Hidden]* » (`Teemo, Strategist`) compte ce lot et pas le
         // Board : la grammaire écrit un compte SANS type ni zone, et c'est le pas qui précède qui
@@ -123,7 +123,7 @@ final class DerivedAmountShape
             return self::countedAmount($amount, $allowsMight, $revealedLot, $bindings);
         }
 
-        // 465.2.c.4 (task-170) — « *deal THAT MUCH* » : l'excédent noté sur le fait déclencheur
+        // 467.2.c.4 (task-170) — « *deal THAT MUCH* » : l'excédent noté sur le fait déclencheur
         // ({@see DerivedAmount} `#le-nombre-du-fait`).
         if ($kind === 'excess_damage_assigned' && is_array($amount)) {
             try {
@@ -135,13 +135,13 @@ final class DerivedAmountShape
             return DerivedAmount::ofEventFact(EventFact::ExcessDamage);
         }
 
-        // 417.1.b / 417.1.c (task-194) — « *damage equal to the damage marked on it* » (`Morgana, Vindictive`) :
+        // 418.1.b / 418.1.c (task-194) — « *damage equal to the damage marked on it* » (`Morgana, Vindictive`) :
         // les dégâts marqués sur l'objet qu'un pas a désigné — le sien compris (`#les-degats-marques`).
         if ($kind === 'marked_damage' && is_array($amount)) {
             return self::markedDamageAmount($amount, $bindings);
         }
 
-        // 440.1 / 711 (task-198) — « *+[M] equal to the burned card's Might* » (`Forgotten Relic`) : la forme
+        // 441.1 / 711 (task-198) — « *+[M] equal to the burned card's Might* » (`Forgotten Relic`) : la forme
         // SYNTHÉTIQUE que le compilateur écrit dans la branche d'un Reflexive Trigger posé par un Burn
         // (`RiftboundEffectCompiler` `#do-this-sur-le-brule`) ; la Might imprimée voyage sur la charge utile.
         if ($kind === self::BURNED_CARD_MIGHT) {
@@ -154,7 +154,7 @@ final class DerivedAmountShape
 
         if ($kind === 'stat_ref' && is_array($amount) && PlayerStat::tryFrom((string) ($amount['stat'] ?? '')) !== null) {
             // `#une-ressource-du-joueur` — les points ne sont PAS une caractéristique d'objet :
-            // aucune couche ne les calcule, donc une passive les lit sans la 478-479.
+            // aucune couche ne les calcule, donc une passive les lit sans la 480-481.
             return self::playerStatAmount($amount);
         }
 
@@ -169,7 +169,7 @@ final class DerivedAmountShape
 
     /**
      * <a id="les-degats-marques"></a>
-     * **417.1.b / 417.1.c — les dégâts MARQUÉS sur un objet désigné** (task-194, `Morgana, Vindictive`) : « *on
+     * **418.1.b / 418.1.c — les dégâts MARQUÉS sur un objet désigné** (task-194, `Morgana, Vindictive`) : « *on
      * it* » nomme la cible d'un pas — celui du Deal lui-même quand la carte dit « *deal damage to a unit equal
      * to the damage marked on it* » —, relue à l'exécution (359.3.f.4) sur la table figée de la 355.15. Une
      * liaison qu'aucun rang ne résout garde son refus (`marked_damage:unbound`), la source aussi.
@@ -202,8 +202,8 @@ final class DerivedAmountShape
      * **194 / 740.1.a — « *My Might is increased by your points* »** (`Draven, Showboat`, task-145).
      *
      * Les points sont une ressource du JOUEUR, comme l'XP que `[Level N]` lit (824.1.b) : aucune
-     * couche de la 477 ne les calcule, donc la lecture est ouverte à une PASSIVE sans relancer le
-     * point fixe de la 476 — ce qui reste sous le nom de la 478-479 (`stat_ref:passive`) est un
+     * couche de la 479 ne les calcule, donc la lecture est ouverte à une PASSIVE sans relancer le
+     * point fixe de la 478 — ce qui reste sous le nom de la 480-481 (`stat_ref:passive`) est un
      * montant qui lirait la Might d'un objet. Le joueur lu est le **contrôleur** (« *your* »),
      * et c'est la seule forme du corpus ; tout autre rôle, une agrégation ou une liaison sont
      * refusés par leur nom, zéro occupant chacun.
@@ -357,9 +357,9 @@ final class DerivedAmountShape
      * **359.3.e.13 — « *Discard 1. Deal its Energy cost as damage* »** (`Get Excited!`, task-144).
      *
      * Le coût IMPRIMÉ d'une carte qu'un pas antérieur a déplacée — la carte DÉFAUSSÉE, que la
-     * réponse de la 422.1.a fige désormais dans la table de la 355.15. Trois formes n'ont aucun
+     * réponse de la 423.1.a fige désormais dans la table de la 355.15. Trois formes n'ont aucun
      * occupant et gardent un refus par leur nom : un frappeur désigné sous ce montant
-     * (`:dealt_by`, 417 — il ne déciderait rien), la source elle-même (`:self`) et une liaison en
+     * (`:dealt_by`, 418 — il ne déciderait rien), la source elle-même (`:self`) et une liaison en
      * avant (`:unbound`).
      *
      * @param array<string, mixed> $amount
@@ -572,7 +572,7 @@ final class DerivedAmountShape
      * **355.9 — la population que le `count` balaie**, réduite à ce que le Board sait trancher.
      *
      * La discipline d'{@see ExistenceConditionShape} `#borne` mot pour mot : un type, un contrôleur
-     * (740.1.a), un état (423.1.a / 414.1 / 415.2 / 704), le « *here* » de la 359.3.f.1, un mot-clef
+     * (740.1.a), un état (424.1.a / 415.1 / 416.2 / 704), le « *here* » de la 359.3.f.1, un mot-clef
      * imprimé et la borne « *Mighty* » (708). Tout le reste est refusé **par son nom** plutôt
      * qu'ignoré — un champ qu'on ne lit pas est un montant plus GRAND que la carte.
      *
@@ -753,7 +753,7 @@ final class DerivedAmountShape
      * Board qu'une passive compte.
      *
      * Le Trash est public (108.2.d) et appartient au joueur que la clause nomme — « *your* », le
-     * contrôleur de la source (740.1.a). Rien de ce que la 476 calcule n'y entre : compter des
+     * contrôleur de la source (740.1.a). Rien de ce que la 478 calcule n'y entre : compter des
      * cartes ne lit aucune Might, donc le point fixe n'est pas relancé (`#la-borne-de-la-476`).
      * **Toute autre forme refuse par son nom** — une autre zone, un autre propriétaire, un filtre
      * qu'une carte au Trash ne saurait porter (un état, un « *here* »), zéro occupant chacune.
@@ -885,7 +885,7 @@ final class DerivedAmountShape
             }
 
             if ($condition === self::MIGHTY) {
-                // 708 / 476 — la seule lecture de ce filtre qui traverse les couches
+                // 708 / 478 — la seule lecture de ce filtre qui traverse les couches
                 // (`#la-borne-de-la-476`).
                 $mighty = $allowsMight
                     ? true

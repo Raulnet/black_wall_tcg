@@ -20,7 +20,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
  *
  * La grammaire la range en passive (`static`, `restrict_permission: activate_my_abilities`, durée
  * `while_condition: is_at_battlefield` sur la source). Ce n'est pas une passive : aucune couche de
- * la 477 ne la porte, elle ne retire aucun droit à un joueur ; elle borne le GESTE d'activer, comme
+ * la 479 ne la porte, elle ne retire aucun droit à un joueur ; elle borne le GESTE d'activer, comme
  * la borne de queue d'une seule capacité (`RiftboundEffectCompiler` `#la-borne-en-queue-deffet`).
  * Elle se lit donc en {@see ActivationRestriction::AtABattlefield}, posée sur chaque capacité
  * activée de la carte par `RiftboundEffectCompiler::activations()`, relue à l'offre et doublée à

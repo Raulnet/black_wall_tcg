@@ -24,10 +24,10 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **417 / 359.3.f.1 — QUI inflige les dégâts, et ce que ça change au MONTANT** (task-121).
+ * **418 / 359.3.f.1 — QUI inflige les dégâts, et ce que ça change au MONTANT** (task-121).
  *
  * ```
- * 417.       Deal — Spells, Units, Abilities, and other game effects may Deal Damage to units.
+ * 418.       Deal — Spells, Units, Abilities, and other game effects may Deal Damage to units.
  * 359.3.f.1. Some information used by abilities is referenced from the source of those abilities,
  *            or from one or more targets of a spell or ability. This can usually be recognized by
  *            the presence of words like "here," "my," or "its."
@@ -245,7 +245,7 @@ final class RiftboundDamageSourceTest extends TestCase
     }
 
     /**
-     * **Un `source` qui nomme un JOUEUR est refusé** : la 417 fait infliger les dégâts par un objet
+     * **Un `source` qui nomme un JOUEUR est refusé** : la 418 fait infliger les dégâts par un objet
      * du jeu, et un joueur n'a pas de Might (710).
      */
     public function test_a_source_that_names_a_player_is_refused_by_its_name(): void
@@ -295,7 +295,7 @@ final class RiftboundDamageSourceTest extends TestCase
 
     /**
      * **Tout autre effet continue de refuser `source`**, et `kill.source` (2 cartes du corpus) en
-     * est la preuve vivante : la consommation est bornée au seul effet dont la 417 nomme un auteur.
+     * est la preuve vivante : la consommation est bornée au seul effet dont la 418 nomme un auteur.
      */
     public function test_another_effect_still_refuses_the_source_field(): void
     {
@@ -315,18 +315,18 @@ final class RiftboundDamageSourceTest extends TestCase
     }
 
     /**
-     * **323.5 / 355.9.a.2 — la mort qui SUIT un duel n'a AUCUNE cause**, et la source des dégâts
+     * **323.4 / 355.9.a.2 — la mort qui SUIT un duel n'a AUCUNE cause**, et la source des dégâts
      * n'en devient pas une (⚖️ n°2 de la task-121).
      *
      * ```
-     * 323.5.     (les Units à Lethal Damage sont Killed)
+     * 323.4.     (les Units à Lethal Damage sont Killed)
      * 355.9.a.2. "Spell" and "ability" refer to objects on the Chain unless specified otherwise.
      * ```
      *
      * `cause_kind` nomme l'item qui RÉSOUT, et un Kill par dégâts létaux passe par
      * `Kill::announce()` **sans item du tout** : le sort a infligé des dégâts, il n'a pas tué
      * ({@see \App\Plugin\Riftbound\Game\Action\Kill} `#avec-un-sort`). Y faire porter l'unité qui
-     * frappe aurait affirmé une cause que la 323.5 n'écrit pas — et rendu vrai un « *when you kill
+     * frappe aurait affirmé une cause que la 323.4 n'écrit pas — et rendu vrai un « *when you kill
      * a unit with a spell* » que la règle laisse faux.
      *
      * Le test vit ici plutôt que chez `CleanupTest` parce que c'est l'invariant de CETTE task : ce
@@ -336,7 +336,7 @@ final class RiftboundDamageSourceTest extends TestCase
     {
         $game = Boardgame::newDuel('m-duel', 'Alice', 'Bo', rngSeed: 7, firstPlayerIndex: 0);
         $doomed = new CardInstance('p1:duel:0', 'card:b', 1, 1, ZoneId::Base);
-        // 142.4.b — 2 de Might imprimée, 2 de dégâts marqués : la 323.5 l'emporte.
+        // 142.4.b — 2 de Might imprimée, 2 de dégâts marqués : la 323.4 l'emporte.
         $doomed->markDamage(2);
         $game->player(1)->base->add($doomed);
 

@@ -20,7 +20,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
  *
  * | Question | Règle | Politique |
  * |---|---|---|
- * | *quelles runes taper pour couvrir ce coût ?* | 444.2.c | `PaymentPolicy` |
+ * | *quelles runes taper pour couvrir ce coût ?* | 445.2.c | `PaymentPolicy` |
  * | *veux-tu payer celui-ci ?* | 383.3.a | celle-ci |
  *
  * `MostRunesReadyPolicy` reçoit des `PaymentOption`, c'est-à-dire des façons de couvrir **un coût

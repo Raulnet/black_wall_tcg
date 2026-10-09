@@ -29,7 +29,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
  * nearly free next to the setup, and it exercises `Boardgame::fromArray()` on every single run:
  * a snapshot that could not be resumed would show up here immediately.
  *
- * **Restoring also resets the RNG counters**, so 416.5's random recycle order is identical for
+ * **Restoring also resets the RNG counters**, so 417.5's random recycle order is identical for
  * every branch that recycles two cards. Without the per-operation streams this could not work at
  * all — a single counter would leave each branch at a different point in one shared sequence, and
  * the branches would differ for bookkeeping reasons rather than because of the decision.
@@ -44,7 +44,7 @@ final class MulliganCounterfactualRunner
 {
     private const SEATS = [0, 1];
 
-    /** Rule 315.3.b; rule 485.7 adds one on the draw. */
+    /** Rule 315.3.b; rule 487.7 adds one on the draw. */
     private const RUNES_PER_TURN = 2;
     private const EXTRA_RUNE_ON_THE_DRAW = 1;
 

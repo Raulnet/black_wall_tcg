@@ -27,13 +27,13 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * « *you* » et « *an opponent* » ne sont pas deux sujets mais un camp et son contraire, lus
  * relativement au contrôleur de la source : `TargetController::Friendly` d'un côté, `Enemy` de
  * l'autre, le même `$seatIndex` pour les deux. Passer deux sièges aurait demandé de dire LEQUEL
- * des adversaires en Team mode, ce qu'aucune carte du corpus n'écrit et que la 485 ne pose pas en
+ * des adversaires en Team mode, ce qu'aucune carte du corpus n'écrit et que la 487 ne pose pas en
  * Duel.
  *
  * <a id="les-runes"></a>
  * ## Les RUNES se comptent par ce balayage-là
  *
- * Une rune channelée vit **à la Base** (430.1), donc `cardTypeIds: ['rune']` la trouve comme le
+ * Une rune channelée vit **à la Base** (431.1), donc `cardTypeIds: ['rune']` la trouve comme le
  * balayage trouve une unité — la mesure d'{@see ExistenceConditionShape} `#les-runes-passent-par-le-board`
  * vaut ici mot pour mot, et aucun `RuneCount` n'est écrit à côté.
  *

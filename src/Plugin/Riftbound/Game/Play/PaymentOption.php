@@ -10,11 +10,11 @@ namespace App\Plugin\Riftbound\Game\Play;
  * <a id="ordre"></a>
  * **L'ordre n'est pas cosmétique : les épuisements viennent avant les recyclages.** Une rune peut
  * payer les deux coûts de la 164.2 (`PaymentSource` `#deux-par-rune`), et le second la retire du
- * plateau (416.1.b) — donc l'épuiser après l'avoir recyclée n'est pas « un autre ordre », c'est
+ * plateau (417.1.b) — donc l'épuiser après l'avoir recyclée n'est pas « un autre ordre », c'est
  * impossible. `PaymentSolver` construit la liste dans cet ordre et cette classe la garde telle
  * quelle plutôt que de la retrier : ce qui a été résolu une fois ne se redécide pas ailleurs.
  *
- * **Ce qui vient du Rune Pool n'est pas dans `sources`**, et n'a pas à y être. La 444.1 fait du
+ * **Ce qui vient du Rune Pool n'est pas dans `sources`**, et n'a pas à y être. La 445.1 fait du
  * paiement le retrait d'une ressource du Rune Pool : tout passe par le pool, y compris ce que ces
  * sources y ajoutent. `sources` répond à l'autre question, celle que le joueur tranche — *quelles
  * cartes je consomme pour que le pool suffise*.

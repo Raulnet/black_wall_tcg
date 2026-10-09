@@ -16,8 +16,8 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
  *
  * Every other family answers a question about resources — what is drawn, what can be paid
  * for, how fast. None of them touches the thing the game is actually won with. Points are
- * scored by **conquering or holding Battlefields** (rules 468-471), the Victory Score is 8
- * (485.3), and who controls a Battlefield is settled on summed **Might** (465.2.a-b). So
+ * scored by **conquering or holding Battlefields** (rules 470-473), the Victory Score is 8
+ * (487.3), and who controls a Battlefield is settled on summed **Might** (467.2.a-b). So
  * `CardRiftbound::$might` — printed on 630 cards of the corpus — was the last numeric field
  * of the entity that no KPI read, exactly the position `getConvertedCost()` was in before
  * the cost curve existed.
@@ -101,11 +101,11 @@ final class RiftboundBoardKpi
      *
      * `guaranteedMight` is the Chosen Champion's, reported apart because that copy is not
      * drawn for — it sits in the Champion Zone and is playable straight from there (108.3.d,
-     * 419.1.a), the same free play `comboProbabilities()` and `screwRisk()` already account
+     * 420.1.a), the same free play `comboProbabilities()` and `screwRisk()` already account
      * for. `guaranteedFromTurn` is the first analysed turn its cost is covered, or `null`
      * when the window never gets there.
      *
-     * **What it is not.** Combat sums the Might of *all* units at a Battlefield (465.2.a), so
+     * **What it is not.** Combat sums the Might of *all* units at a Battlefield (467.2.a), so
      * a real board is a subset chosen under a budget — a decision, which this layer never
      * takes. Every number here is about single cards. It also says nothing about whether a
      * Battlefield is worth contesting, which is board state, not deck composition.
@@ -164,10 +164,10 @@ final class RiftboundBoardKpi
      * KPI 19 — which Battlefield the deck will actually play with.
      *
      * The last section of a deck list no analysis had ever read. It is not a drawn pile and
-     * never enters a hand, which is why it stayed invisible — but rule 485.5 makes it a
+     * never enters a hand, which is why it stayed invisible — but rule 487.5 makes it a
      * genuine random draw all the same: **a player brings three Battlefields and one is
-     * selected at random during setup**, the other two removed for the game (485.4.a). Two
-     * end up in the Battlefield Zone in a Duel (485.4), one from each player.
+     * selected at random during setup**, the other two removed for the game (487.4.a). Two
+     * end up in the Battlefield Zone in a Duel (487.4), one from each player.
      *
      * So a Battlefield's ability is not a property of the deck, it is a **one-in-three**
      * property. Several in the corpus are recurring engines — "when you hold here, draw 1",
@@ -184,9 +184,9 @@ final class RiftboundBoardKpi
      * on as a given.
      *
      * **`inPlay` is a setup count, not a constant, and the main deck can change it.** Rule
-     * 485.4 puts two Battlefields on the table in a Duel, which is what the parameter says —
+     * 487.4 puts two Battlefields on the table in a Duel, which is what the parameter says —
      * but `Baron Nashor` adds the Baron Pit **token** to the board as it is played, and that
-     * is a third one. Points are scored one per Battlefield held per turn (469.2), so a deck
+     * is a third one. Points are scored one per Battlefield held per turn (471.2), so a deck
      * that can add a Battlefield can score on a table the rules never set up; reading `inPlay`
      * as the whole answer would miss it entirely. `tokenBattlefields` counts those copies, and
      * `maxInPlay` is what the table can reach once they resolve.
@@ -240,7 +240,7 @@ final class RiftboundBoardKpi
 
         return [
             'provided' => $provided,
-            // Rule 485.5: exactly one of the three reaches the table, whatever the count.
+            // Rule 487.5: exactly one of the three reaches the table, whatever the count.
             'selected' => $provided > 0 ? 1 : 0,
             'inPlay' => $inPlay,
             // One added Battlefield, however many copies can add it: `Baron Nashor` adds the
@@ -250,7 +250,7 @@ final class RiftboundBoardKpi
             'tokenBattlefields' => $makers['added'],
             'replacementBattlefields' => $makers['replaced'],
             // True when a maker sits outside the drawn pile — a Legend or the Chosen Champion,
-            // neither of which is ever drawn (174.2, 103.2.a.1). `Green Father` is exactly
+            // neither of which is ever drawn (174.2, 103.3.a.1). `Green Father` is exactly
             // that, and a count alone would read it as one copy among forty.
             'guaranteedMaker' => $makers['guaranteed'],
             'certain' => count($byCard) === 1 && $makers['replaced'] === 0,
@@ -296,7 +296,7 @@ final class RiftboundBoardKpi
      * twice: `Green Father` is a **Champion Legend** that swaps the Battlefield it just
      * scored, and a KPI scanning the drawn pile alone reports zero on the very card a deck is
      * built around. The Legend never leaves its zone (174.2) and the Chosen Champion starts
-     * outside the deck (103.2.a.1) — neither is ever drawn, and both act all game.
+     * outside the deck (103.3.a.1) — neither is ever drawn, and both act all game.
      *
      * The main deck goes through `targetCards()` so a caller restricting the analysis to a few
      * cards still restricts this; the other sections hold one pile each and are read whole.
@@ -453,7 +453,7 @@ final class RiftboundBoardKpi
      * has the Might Bonus is Attached* ».
      *
      * **Il ne s'additionne PAS au Might imprimé du 18, et c'est le point entier de cette facette.**
-     * La 434.1.d module le **Top-Most Card**, donc un bonus se *porte* et ne se *pose* jamais : il
+     * La 435.1.d module le **Top-Most Card**, donc un bonus se *porte* et ne se *pose* jamais : il
      * lui faut un corps. Un deck sans unité imprimée n'a rien à moduler — `Azir Emperor Of The
      * Sands Germany Rocklho` en est le cas extrême du corpus, `unitCopies` **1** pour
      * **16 exemplaires** d'Equipment totalisant **+19**. Les sommer aurait annoncé un total de
@@ -860,7 +860,7 @@ final class RiftboundBoardKpi
      * KPI 26 — the points the deck scores **without conquering or holding**.
      *
      * The game is won at 8 Victory Score (rule 194.3) and points normally come from taking or
-     * keeping a Battlefield (469.2) — which is what KPI 18 and 19 measure, and what every
+     * keeping a Battlefield (471.2) — which is what KPI 18 and 19 measure, and what every
      * other KPI of this class ultimately serves. But 22 corpus cards score a point *directly*,
      * and until this KPI nothing read them: the one route to victory that does not go through
      * a body standing on a Battlefield was invisible to an analysis of 25 KPI.
@@ -879,10 +879,10 @@ final class RiftboundBoardKpi
      *
      * - the **main deck** copies are drawn for, so they carry the usual `inHand` / `payable`
      *   pair — `byTurn` is about those and nothing else;
-     * - the **Chosen Champion** and the **Champion Legend** are never drawn (103.2.a.1,
+     * - the **Chosen Champion** and the **Champion Legend** are never drawn (103.3.a.1,
      *   174.2): their points are `guaranteedPoints`, the same free access `boardPressure()`
      *   reports as `guaranteedMight`;
-     * - a **Battlefield** is a one-in-three draw at setup (485.5), so its points are weighted
+     * - a **Battlefield** is a one-in-three draw at setup (487.5), so its points are weighted
      *   by that probability — `battlefieldPoints` is an expectation, not a count. Reading a
      *   Battlefield's ability as always present overstates the deck by a factor of three,
      *   which is the whole reason KPI 19 exists.
@@ -1027,7 +1027,7 @@ final class RiftboundBoardKpi
      * *certainty* of reaching it is not.
      *
      * A card is kept when it scores for its controller, for every player, or when it wins the
-     * game outright. `probability` is the setup weight of rule 485.5 for a Battlefield and
+     * game outright. `probability` is the setup weight of rule 487.5 for a Battlefield and
      * `null` everywhere else — `null` rather than `1.0` so a reader cannot mistake a certainty
      * for a computed probability.
      *
@@ -1144,7 +1144,7 @@ final class RiftboundBoardKpi
         $withAst = 0;
 
         // Le **Chosen Champion** est une réponse comme une autre : il est en Champion Zone dès
-        // la mise en place (103.2.a.1) et jouable de là (108.3.d), donc son removal existe sans
+        // la mise en place (103.3.a.1) et jouable de là (108.3.d), donc son removal existe sans
         // qu'aucune main ait à le trouver. Il était ignoré parce que ce balayage ne lisait que
         // le main deck — `Teemo, Strategist` et `Vex, Apathetic` en portent un, et les deux
         // sortaient à zéro. Fusionné par identifiant : quand la liste tient aussi des copies de
@@ -1293,7 +1293,7 @@ final class RiftboundBoardKpi
      * deux faiseurs du main deck, et rien d'autre.
      *
      * Le Legend est en zone Legend dès la mise en place (174.2) et le Chosen Champion en
-     * Champion Zone (103.2.a.1), jouable de là (108.3.d). Leur moteur est donc actif **sans
+     * Champion Zone (103.3.a.1), jouable de là (108.3.d). Leur moteur est donc actif **sans
      * qu'aucune main ait à le trouver**, ce que `alwaysAvailableCards` publie à part : un
      * faiseur de jetons qu'on doit piocher et un qui est là d'office ne répondent pas à la même
      * question, et les additionner effacerait la différence.
@@ -1303,7 +1303,7 @@ final class RiftboundBoardKpi
      * [KPI 18](kpi-board.md#kpi-18), où l'on compte ce qu'elle **est**.
      *
      * **Les sources sont fusionnées par identifiant**, et il le faut : le Chosen Champion est
-     * souvent aussi au main deck (103.2.a.1 l'autorise expressément, « a deck could include
+     * souvent aussi au main deck (103.3.a.1 l'autorise expressément, « a deck could include
      * Volibear as its Chosen Champion and still include 2 more copies »). Sa copie de Champion
      * Zone est un **exemplaire de plus**, pas une carte de plus — les compter comme deux
      * cartes ferait dire à `tokenCards` un nombre de cartes que le deck ne contient pas.
@@ -1476,7 +1476,7 @@ final class RiftboundBoardKpi
      * Kept out of `copies` rather than added to it, which is the interdit
      * [étape 7](../document/deck-analyse/roadmap.md#etape-7-interdits) already wrote for
      * `guaranteedMight`: the Chosen Champion is not drawn at random and a Battlefield is one of
-     * three picked at setup (485.5), so summing either with drawn copies would describe a deck
+     * three picked at setup (487.5), so summing either with drawn copies would describe a deck
      * nobody plays. Excluding them outright would have been the *other* mistake — 9 corpus
      * decks put a Might modifier on their Champion and 6 on a Battlefield, and
      * `Vex Spiderlings` keeps its anthem there (`Trifarian War Camp`), which is exactly the

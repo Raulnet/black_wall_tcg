@@ -30,7 +30,7 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  *
  * | `conditionId` | Règle | Sujet | Qui l'écrit |
  * |---|---|---|---|
- * | tout état de {@see TargetState} | 423.1.a, 414.1, 415.2, 704, 441.2, 464.2.c.3 | la source, ou une cible liée | `Guttural Roar`, `Sudden Storm` |
+ * | tout état de {@see TargetState} | 424.1.a, 415.1, 416.2, 704, 442.2, 466.2.c.3 | la source, ou une cible liée | `Guttural Roar`, `Sudden Storm` |
  * | `is_beginning_phase` | 304 / 315 | **aucun** — c'est le tour qu'on interroge | `LeBlanc, Fragmented` |
  * | `paid_additional_cost` | 356.4.f.1 | **aucun** — c'est la DÉCISION de l'étape 2 (schéma 1.53) | `Boom!`, `Ruthless Strike` |
  *

@@ -15,7 +15,7 @@ use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
  * opposition à celles qui effectuent une Game Action.
  *
  * ```
- * 477.3.a. This layer deals with the mathematics of increasing and decreasing the numeric values
+ * 479.4.a. This layer deals with the mathematics of increasing and decreasing the numeric values
  *          of the traits of Game Objects.
  * 710.     Units on the board are evaluated according to their current Might. Example: A unit with
  *          a base Might of 3 is targeted by a spell that reads "A unit gets +3 [M] this turn." As
@@ -46,7 +46,7 @@ use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
  * <a id="deux-couches"></a>
  * ## Deux couches, une classe — et ce n'est pas un fourre-tout
  *
- * « *Give a unit +2 [M] this turn* » (477.3) et « *give a unit [Assault 2] this turn* » (477.2)
+ * « *Give a unit +2 [M] this turn* » (479.4) et « *give a unit [Assault 2] this turn* » (479.3)
  * sont **le même pas** vu du Process of Play : une cible unique (355.8), un nombre, une durée, une
  * inscription sur le plateau. Ce qui les sépare vit dans le résolveur, pas dans l'instruction — et
  * en faire deux classes aurait dupliqué le contrôle de cible, le contrôle de durée et le passage
@@ -58,7 +58,7 @@ use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 final readonly class ModifierInstruction implements CompiledInstruction
 {
     /**
-     * @param GrantableKeyword|null $keyword 477.2 — le mot-clef **accordé**, `null` sur la couche
+     * @param GrantableKeyword|null $keyword 479.3 — le mot-clef **accordé**, `null` sur la couche
      *                                   Arithmetic. La cohérence des trois est vérifiée par
      *                                   `ActiveEffect` `#coherence`, qui est ce que l'exécution
      *                                   construit ; la répéter ici doublerait la même garde
@@ -72,11 +72,11 @@ final readonly class ModifierInstruction implements CompiledInstruction
         public ?RestrictedPermission $permission = null,
         /**
          * <a id="la-limitation"></a>
-         * **477.3.b — la LIMITATION (« *to a minimum of 1* »), `null` quand la carte n'en écrit
+         * **479.4.b — la LIMITATION (« *to a minimum of 1* »), `null` quand la carte n'en écrit
          * aucune.**
          *
          * ```
-         * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a
+         * 479.4.b. When an arithmetic effect from a source that is not a passive ability has a
          *          limitation that applies, it is limited at the time of its application, and is
          *          "remembered" at that limited level for the duration of its effect.
          * ```
@@ -96,7 +96,7 @@ final readonly class ModifierInstruction implements CompiledInstruction
         public ?int $minimum = null,
         /**
          * <a id="les-mots-clefs-de-la-source"></a>
-         * **477.2.a — « *give a friendly unit MY keywords* »** (`Kato the Arm`, task-167) : le mot-clef
+         * **479.3.a — « *give a friendly unit MY keywords* »** (`Kato the Arm`, task-167) : le mot-clef
          * accordé n'est pas écrit sur la carte, il est LU sur la source à l'application — chacun de
          * ceux qu'elle a alors devient un `ActiveEffect` `grant_keyword` ordinaire
          * (`KeywordsResolver` `#tous-ses-mots-clefs`). `$keyword` est alors `null`.
@@ -104,15 +104,15 @@ final readonly class ModifierInstruction implements CompiledInstruction
         public bool $keywordsOfSource = false,
         /**
          * <a id="echanger"></a>
-         * **433 — l'ÉCHANGE de la Might des DEUX objets désignés à ce rang** (`Switcheroo`,
+         * **434 — l'ÉCHANGE de la Might des DEUX objets désignés à ce rang** (`Switcheroo`,
          * task-168) : la différence est arrêtée à l'application, un Increase va à la plus basse et
-         * un Decrease à la plus haute (433.1.b), deux `ActiveEffect` ordinaires
+         * un Decrease à la plus haute (434.1.b), deux `ActiveEffect` ordinaires
          * (`EffectExecutor` `#echanger`). `$operation` vaut alors `Increase` par convention.
          */
         public bool $swapsTheTwo = false,
         /**
          * <a id="la-capacite-accordee"></a>
-         * **477.2.a — le nœud `triggered` qu'une couche Ability ACCORDE** (`Relentless Pursuit`,
+         * **479.3.a — le nœud `triggered` qu'une couche Ability ACCORDE** (`Relentless Pursuit`,
          * task-169), `null` partout ailleurs. Il est porté jusqu'ici pour que la RECOMPILATION de
          * l'effet le retrouve à son rang ({@see \App\Plugin\Riftbound\Game\Chain\AbilitySection}
          * `#accordee`) : l'effet actif n'en garde que l'adresse.
@@ -150,8 +150,8 @@ final readonly class ModifierInstruction implements CompiledInstruction
      * fait déjà pour tout le reste.
      *
      * **Le mot-clef prend la place de l'attribut** sur la couche Ability, et c'est ce que les deux
-     * couches ont à dire de différent : la 477.3 modifie **une caractéristique nommée** (`might`),
-     * la 477.2 en accorde **une nommée autrement** (`assault`). Écrire `might` dans les deux
+     * couches ont à dire de différent : la 479.4 modifie **une caractéristique nommée** (`might`),
+     * la 479.3 en accorde **une nommée autrement** (`assault`). Écrire `might` dans les deux
      * ferait lire un `[Assault 2]` accordé comme un `+2` inconditionnel.
      */
     public function label(): string
@@ -178,13 +178,13 @@ final readonly class ModifierInstruction implements CompiledInstruction
         return true;
     }
 
-    /** 422.1.a — non : rien ne se désigne dans une main ici. */
+    /** 423.1.a — non : rien ne se désigne dans une main ici. */
     public function choosesFromHand(): bool
     {
         return false;
     }
 
-    /** 436.1 — non : un effet de couche ne regarde aucun deck (`ExecutableEffect` `#quatrieme-axe`). */
+    /** 437.1 — non : un effet de couche ne regarde aucun deck (`ExecutableEffect` `#quatrieme-axe`). */
     public function looksAtTheTopOfTheDeck(): bool
     {
         return false;
@@ -221,7 +221,7 @@ final readonly class ModifierInstruction implements CompiledInstruction
     }
 
     /**
-     * Le montant de la 477.3, ou le **X** du mot-clef de la 807.1.a — toujours présent, toujours
+     * Le montant de la 479.4, ou le **X** du mot-clef de la 807.1.a — toujours présent, toujours
      * constant.
      *
      * Un `[Assault]` nu vaut 1 (807.1.b.3) et non « pas de montant » : l'implicite est résolu par

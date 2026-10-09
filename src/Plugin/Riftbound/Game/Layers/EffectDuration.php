@@ -48,7 +48,7 @@ enum EffectDuration: string
 
     /**
      * <a id="this-combat"></a>
-     * **466.7.c** — « *All "this combat" effects expire simultaneously.* » (task-159, schéma 1.66,
+     * **468.7.c** — « *All "this combat" effects expire simultaneously.* » (task-159, schéma 1.66,
      * `Fortified Position`). Retirés en un geste à la fin du Combat, après que les désignations sont
      * tombées (`CombatProcess::resolveCombat()`), par le même `expireActiveEffects()` que la 3d du
      * Cleanup de fin de tour. Un snapshot pris en plein Combat les porte, d'où la version.
@@ -57,7 +57,7 @@ enum EffectDuration: string
 
     /**
      * <a id="tant-que-la-source"></a>
-     * **390.5.b — « *until I leave the board* »** (task-169, schéma 1.73) : la fenêtre dure tant que
+     * **391.5.b — « *until I leave the board* »** (task-169, schéma 1.73) : la fenêtre dure tant que
      * la SOURCE de l'effet est sur le Board. Retiré par le Cleanup quand elle n'y est plus
      * (`Cleanup` `#rendre-le-controle`), jamais par la 3d.
      */

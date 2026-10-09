@@ -34,14 +34,14 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * | Valeur | Quand | Règle |
  * |---|---|---|
  * | `mulligan` | tant qu'un siège doit la 117 | 117 |
- * | `pay` | une carte en cours de jeu peut être payée de plusieurs façons | 444 |
+ * | `pay` | une carte en cours de jeu peut être payée de plusieurs façons | 445 |
  * | `reaction` | un sort attend sur la Chain, tout le monde n'a pas passé | 309.1.a / 359.3.c |
- * | `discretionary` | pas de Chain, la Main Phase attend le joueur actif | 410.1 |
+ * | `discretionary` | pas de Chain, la Main Phase attend le joueur actif | 411.1 |
  * | `none` | le reste — y compris pendant qu'une tâche attend le **moteur**, qui n'attend personne | — |
  *
  * **`reaction` est arrivée avec les sorts, et pas avant, parce que c'est une règle et non un
  * calendrier.** La 337.2 fait résoudre un **Unit** ou un **Gear** dès sa finalisation : jouer une
- * unité n'ouvre aucune fenêtre d'opportunité, exactement comme une capacité `[Add]` (429.2). La
+ * unité n'ouvre aucune fenêtre d'opportunité, exactement comme une capacité `[Add]` (430.2). La
  * fenêtre appartient aux **sorts**, qui `linger on the chain` (359.3) et à qui la 359.3.c donne des
  * Reactions. Les quatre valeurs restantes supposent les cibles, les modes et le combat, que
  * personne n'a écrits.
@@ -263,7 +263,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // <a id="pas-dans-source"></a>
             // **`source` est une PROVENANCE et non une surface de carte**, et `.agent/routing.md`
             // l'écrit déjà de son absence d'`id` : « *le navigateur ne compose aucun geste depuis
-            // une source — il n'y a rien à envoyer* ». Elle dit d'où vient une capacité (400) pour
+            // une source — il n'y a rien à envoyer* ». Elle dit d'où vient une capacité (401) pour
             // qu'un écran puisse la NOMMER, et sa forme est verrouillée à quatre clefs, les mêmes
             // que celles d'une candidate de la 7a — un test compare les deux jeux plutôt que de le
             // promettre en prose.
@@ -336,7 +336,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // champ à la tranche qui pose enfin quelque chose dessus). Elle est publique : voir
             // `RiftboundChainView` `#public`.
             'chain' => $this->chainView->of($board),
-            // 424.1 / 427 (task-177, schéma 1.71) — ce que le pas qui a écrit ce snapshot a MONTRÉ,
+            // 425.1 / 428 (task-177, schéma 1.71) — ce que le pas qui a écrit ce snapshot a MONTRÉ,
             // public et identique aux deux sièges (`RiftboundSeatStateView` `#ce-que-le-pas-a-montre`).
             'shown' => $this->seatState->shown($board),
             // 107.1.d / 141.1.a.1 / 190 — les Battlefields, leur contrôleur, qui les conteste et
@@ -449,18 +449,18 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // de `RiftboundTurnEngine::awaitedSeat()` `#ordre` — le même, sinon l'écran et le moteur
         // finiraient par ne pas attendre la même chose du même siège :
         //
-        // - un item **Pending** (337.1/444) : une carte est en cours de jeu et son contrôleur doit
+        // - un item **Pending** (337.1/445) : une carte est en cours de jeu et son contrôleur doit
         //   dire comment il la paie. C'est un DEVOIR et pas Priority ;
         // - une Chain non vide, tout Finalized (359.3.c) : la fenêtre de Reactions est ouverte et
         //   le siège prioritaire peut répondre ou passer ;
-        // - pas de Chain (410.1) : Neutral Open, la Main Phase du joueur actif.
+        // - pas de Chain (411.1) : Neutral Open, la Main Phase du joueur actif.
         $kind = match (true) {
-            // 422.1.a AVANT tout le reste, et la 340.1 est pourquoi : une résolution suspendue est
+            // 423.1.a AVANT tout le reste, et la 340.1 est pourquoi : une résolution suspendue est
             // plus profonde qu'un item Pending — rien d'autre ne se produit à l'intérieur d'une
             // résolution, donc la question qu'elle pose prime sur toutes les autres lectures du
             // plateau (`RiftboundTurnEngine` `#suspendue`).
             $this->playCard->pendingChoices($board) !== [] => AwaitingKind::Choice,
-            // 449.1 — la MÊME profondeur, et la MÊME lecture que le routeur d'actions : c'est une
+            // 451.1 — la MÊME profondeur, et la MÊME lecture que le routeur d'actions : c'est une
             // résolution suspendue, et les deux arrêts s'excluent par construction
             // (`SuspensionStage` `#jamais-les-deux`), donc l'ordre ne décide de rien.
             $this->playCard->pendingLocations($board) !== [] => AwaitingKind::Choice,
@@ -483,7 +483,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // (`RiftboundModeChoice` `#avant-la-cible`). C'est la SECONDE source d'`AwaitingKind::
             // Choice`, et elle lui rend sa règle d'ORIGINE (`AwaitingKind` `#pas-355-3`).
             $this->playCard->pendingModes($board) !== [] => AwaitingKind::Choice,
-            // 355.8 avant 444, parce que la 355 est l'étape 2 du Process of Play et la 357
+            // 355.8 avant 445, parce que la 355 est l'étape 2 du Process of Play et la 357
             // l'étape 4 — l'ordre du règlement, pas une préférence
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
             $this->playCard->pendingTargets($board) !== [] => AwaitingKind::Target,
@@ -501,7 +501,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             'kind' => $kind->value,
             'seat' => $awaited,
             'rule' => $kind->rule(),
-            // **444 — ce qu'il RESTE à payer**, et jamais des façons de le payer (sous-tranche
+            // **445 — ce qu'il RESTE à payer**, et jamais des façons de le payer (sous-tranche
             // 5.1.3). Deux clefs, `energy` et `power`, toujours présentes sous ce genre-là :
             // un item Pending est par définition impayé, donc un `detail` absent se lirait
             // « rien à payer » (`RiftboundPlayCardAction` `#reste-a-payer`). Rien ne fuit —
@@ -513,16 +513,16 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // (tranche 7a de la task-19, ⚖️ n°1 tranché par Raulnet le 2026-08-21). Trois clefs,
             // toujours les trois : `stepIndex` (à quelle instruction on répond), `source` (quelle
             // carte demande) et `candidates` (parmi quels objets on choisit). Voir `targetDetail()`.
-            // **108.7 (task-88) — et la SECONDE attente à se taire devant un siège.** La 419.3
+            // **108.7 (task-88) — et la SECONDE attente à se taire devant un siège.** La 420.3
             // fait désigner une carte dans une ZONE (355.9.a), et l'une des deux est une main : les
             // candidates y sont de l'Information Privée, donc la clef est **absente** pour l'autre
-            // siège, la forme de la 422.1.a mot pour mot. Les cibles du Board (107.1.d), du Trash
+            // siège, la forme de la 423.1.a mot pour mot. Les cibles du Board (107.1.d), du Trash
             // (108.2.d) et de la Chain (328) restent servies aux deux.
             ...($kind === AwaitingKind::Target
                 && ($awaited === $forSeat || !$this->playCard->pendingTargetIsPrivate($board))
                 ? ['detail' => $this->targetDetail($board)]
                 : []),
-            // **422.1.a — la QUESTION posée, et la PREMIÈRE qui se taise devant un siège**
+            // **423.1.a — la QUESTION posée, et la PREMIÈRE qui se taise devant un siège**
             // (tranche 7b de la task-19, ⚖️ n°1 tranché par Raulnet le 2026-08-22). La clef est
             // **absente** — ni `null`, ni un objet vide — pour qui n'est pas le siège attendu.
             // Voir `choiceDetail()`.
@@ -531,16 +531,16 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // même `kind`, et le masquage change avec lui : les modes sont **imprimés sur la
             // carte**, que la 328 pose face visible (`RiftboundModeChoice` `#rien-a-masquer`), là
             // où les candidates d'une défausse sont une main (108.7). Lue AVANT la branche de la
-            // 422.1.a, parce que les deux ne peuvent pas être ouvertes ensemble — une suspension de
+            // 423.1.a, parce que les deux ne peuvent pas être ouvertes ensemble — une suspension de
             // résolution suppose un item Finalized, un mode un item Pending.
             ...($kind === AwaitingKind::Choice && $this->playCard->pendingModes($board) !== []
                 ? ['detail' => $this->modeDetail($board)]
                 : []),
-            // **449.1 — la QUATRIÈME source de ce genre, et la SECONDE servie aux deux sièges**
+            // **451.1 — la QUATRIÈME source de ce genre, et la SECONDE servie aux deux sièges**
             // (task-73). Elle change de FORME comme celle de la 355.3 — `locations` au lieu de
             // `candidates`, aucune `remaining` — et pour la même raison qu'elle n'est pas masquée :
             // une case du Board est de l'Information Publique (107.1.d), là où les candidates d'une
-            // défausse sont une main (108.7). Lue AVANT la branche de la 422.1.a, comme celle du
+            // défausse sont une main (108.7). Lue AVANT la branche de la 423.1.a, comme celle du
             // mode : les deux arrêts ne peuvent pas être ouverts ensemble
             // (`SuspensionStage` `#jamais-les-deux`).
             ...($kind === AwaitingKind::Choice && $this->playCard->pendingLocations($board) !== []
@@ -549,13 +549,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // **383.3.a.3 — la CINQUIÈME source de ce genre, et la TROISIÈME servie aux deux
             // sièges** (task-81). Elle change de FORME comme celles du mode et de la destination —
             // `cost` au lieu de `candidates`, aucune `remaining` — et ce qu'elle porte est le
-            // reste-à-payer de la 444 au caractère près, parce que c'est le même reste. Elle n'est
+            // reste-à-payer de la 445 au caractère près, parce que c'est le même reste. Elle n'est
             // pas masquée pour la raison qui décide des deux autres : l'Energy et le Power d'un
             // joueur sont de l'Information Publique (166.3), là où une main ne l'est pas (108.7).
             ...($kind === AwaitingKind::Choice && $this->playCard->pendingResolutionCosts($board) !== []
                 ? ['detail' => $this->resolutionCostDetail($board)]
                 : []),
-            // 416.6 / 108.2.d — un coût de recyclage désigne dans le TRASH, qui est de
+            // 417.6 / 108.2.d — un coût de recyclage désigne dans le TRASH, qui est de
             // l'Information Publique : son `detail` voyage aux deux sièges, à l'inverse de celui
             // d'une défausse (108.7) et d'une prédiction (108.2.a). Ce qui le décide n'est PAS
             // l'arrêt depuis la task-114 : un même arrêt de coût peut désigner dans le Trash ou
@@ -583,7 +583,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 && $this->playCard->pendingNamings($board) === []
                 && ($awaited === $forSeat
                     || $this->playCard->activationCostIsPublic($board)
-                    // 424.1 — un lot RÉVÉLÉ est présenté « *to all players* », donc ses candidates
+                    // 425.1 — un lot RÉVÉLÉ est présenté « *to all players* », donc ses candidates
                     // voyagent aux deux sièges (task-136) ; un lot seulement REGARDÉ (108.2.a) se
                     // tait comme une prédiction. Le masquage se lit sur ce que la carte a fait, pas
                     // sur l'arrêt ({@see RiftboundPlayCardAction} `#le-lot-est-il-public`).
@@ -592,7 +592,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 : []),
             // **383.3.d — les capacités à ordonner**, et c'est la quatrième attente à porter un
             // `detail` (task-40, tranche 2b). Elle est servie aux DEUX sièges, comme celui de la
-            // 355.8 et à l'inverse de celui de la 422.1.a : ce qui a déclenché est public — la
+            // 355.8 et à l'inverse de celui de la 423.1.a : ce qui a déclenché est public — la
             // 383.3 pose les items sur la Chain, où le carton est face visible (328), et
             // l'adversaire va les y voir un instant plus tard. Voir `orderTriggersDetail()`.
             ...($kind === AwaitingKind::OrderTriggers
@@ -619,7 +619,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      *
      * - **`source` est la forme de la 7a et pas une cinquième** — les quatre clefs sont exactement
      *   celles de `awaiting.detail.candidates` sous `kind: target` et de `chain.items[].source`,
-     *   servies par le **même** `RiftboundCardLocator`. Une capacité ne bouge pas sa source (400),
+     *   servies par le **même** `RiftboundCardLocator`. Une capacité ne bouge pas sa source (401),
      *   donc `location` dit où elle est, comme pour un item de Chain ;
      * - **aucune entrée ne porte d'`id`.** Le navigateur compose `order:{rangs}` depuis les `rank`
      *   qu'on lui sert, exactement comme il compose `declared:0,2` (117.1) — c'est la même
@@ -628,7 +628,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * - **`rank` est SERVI et non compté par l'écran**, comme l'`index` d'un Battlefield : c'est le
      *   rang dans le lot que `POST /action` vérifiera, et le recomposer côté client ferait d'une
      *   position d'affichage une position de règle ;
-     * - **elle est servie aux DEUX sièges**, à l'inverse du `detail` de la 422.1.a. Ce qui a
+     * - **elle est servie aux DEUX sièges**, à l'inverse du `detail` de la 423.1.a. Ce qui a
      *   déclenché n'est pas une main : la 383.3 met ces capacités sur la Chain, où la 328 les rend
      *   publiques, donc l'adversaire les verra de toute façon au pas suivant. Cacher l'ordre
      *   *choisi* n'aurait de toute façon aucun sens — c'est la Chain qui le montre ;
@@ -658,7 +658,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 'event' => $trigger->event,
                 'abilityIndex' => $trigger->abilityIndex,
                 'section' => $trigger->section->value,
-                // 392 — une capacité RETARDÉE n'a aucune source à situer (`RiftboundCardLocator`
+                // 393 — une capacité RETARDÉE n'a aucune source à situer (`RiftboundCardLocator`
                 // `#la-source-dune-retardee`), et elle peut se retrouver dans le même lot qu'une
                 // capacité d'un permanent : la 383.3.d ne les distingue pas.
                 'source' => $trigger->delayedAddress !== null
@@ -733,16 +733,16 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
     /**
      * <a id="detail-de-location"></a>
-     * **Ce que l'attente `choice` DIT sous la 449.1 — où l'unité peut aller, et rien d'autre.**
+     * **Ce que l'attente `choice` DIT sous la 451.1 — où l'unité peut aller, et rien d'autre.**
      *
      * ## Trois clefs, et deux ABSENCES qui disent chacune quelque chose
      *
      * `stepIndex` et `source` comme les trois autres sources du genre ; `locations` à la place de
-     * `candidates`, parce qu'on ne désigne pas un objet mais une case (446.1). Ce qui **n'y est
+     * `candidates`, parce qu'on ne désigne pas un objet mais une case (448.1). Ce qui **n'y est
      * pas** est la moitié du contrat :
      *
-     * - **pas de `remaining`** — la 422.5 pose X questions successives pour un « *Discard X* », la
-     *   449 n'écrit rien de tel : une instruction déplace un objet, une fois. Servir un `1` y
+     * - **pas de `remaining`** — la 423.5 pose X questions successives pour un « *Discard X* », la
+     *   451 n'écrit rien de tel : une instruction déplace un objet, une fois. Servir un `1` y
      *   ferait croire à un compte que rien ne décompte ;
      * - **pas d'`id` d'action**, comme partout : le navigateur compose `location:{stepIndex}:{id}`
      *   et `POST /action` vérifie l'appartenance à l'offre.
@@ -773,7 +773,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * **383.3.a.3 — le `detail` d'un coût demandé EN RÉSOLUTION** : le rang, la source, et ce qui
      * reste à payer.
      *
-     * **La même forme de coût que la 444 et la 383.3.a**, produite par le même code
+     * **La même forme de coût que la 445 et la 383.3.a**, produite par le même code
      * (`RiftboundPlayCardAction::remainingOptionalCost()`) : `{energy, power}`, plus `paidWith`
      * quand la 357.2 ou la 730.2 s'appliquent, absente sinon. Une sixième forme aurait été une
      * sixième chose à tenir d'accord pour aucune question de plus.
@@ -793,7 +793,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
     /**
      * **L'item qui RÉSOUT, décrit en trois clefs** — le lecteur partagé par les `detail` de la
-     * 422.1.a et de la 449.1.
+     * 423.1.a et de la 451.1.
      *
      * **Les deux zones, et c'est leur NOMBRE qui distingue ce cas de celui de la cible** : une
      * résolution suspendue peut être celle d'une capacité, dont la source est restée sur le plateau
@@ -828,7 +828,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      *
      * Les candidates d'une cible sont des objets du **Board**, zone publique (107.1.d) : les servir
      * aux deux sièges ne révèle rien que le plateau ne montre. Les candidates d'une défausse sont
-     * la **main du choisissant** (108.7, 128), et la 422.1.a le dit mot pour mot — « *may use
+     * la **main du choisissant** (108.7, 128), et la 423.1.a le dit mot pour mot — « *may use
      * **Private Information** to do so* ». Servir ce détail au spectateur d'en face lui donnerait
      * les noms d'une main masquée, c'est-à-dire la première fuite de la projection.
      *
@@ -839,16 +839,16 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * n'est pas ta question », un objet = « voici la question ». Un `detail: null` sous ce genre-là
      * se lirait « on te demande de choisir, et il n'y a rien à choisir », ce qui est faux et
      * bloquant ; une liste vide serait pire encore, puisque `ChoiceView` refuse justement d'exister
-     * sans candidate (422.4).
+     * sans candidate (423.4).
      *
      * **Ce que l'adversaire garde est l'attente elle-même** — `kind`, `seat`, `rule` —, et c'est ce
      * qu'il a le droit de savoir : « il doit défausser » est public, la capacité résolvant sur la
      * Chain, où le carton est posé face visible (328). *Ce qu'il tient* ne l'est pas.
      *
-     * ## Trois clefs, comme la 355.8, plus une que la 422.5 impose
+     * ## Trois clefs, comme la 355.8, plus une que la 423.5 impose
      *
      * `stepIndex`, `source` et `candidates` comme la cible ; `remaining` en plus, parce que
-     * « *Discard X* » (422.5) pose **X questions successives** et qu'un écran qui ne le dirait pas
+     * « *Discard X* » (423.5) pose **X questions successives** et qu'un écran qui ne le dirait pas
      * ferait croire à la dernière à chaque fois. Une candidate ne porte pas de `location` —
      * contrairement à la 355.8 — parce qu'elles sont toutes dans la même zone
      * (`RiftboundChoiceActions` `#candidates`).
@@ -864,7 +864,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
         return [
             'stepIndex' => $detail['stepIndex'],
-            // 422.5 — combien de désignations restent dues, celle-ci comprise.
+            // 423.5 — combien de désignations restent dues, celle-ci comprise.
             'remaining' => $detail['remaining'],
             // Trois clefs et pas la carte entière, comme pour une cible : l'écran DIT qui demande,
             // il ne la redessine pas.
@@ -875,7 +875,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
     /**
      * <a id="detail-de-cible"></a>
-     * **Ce que l'attente `target` DIT — et la seule chose qu'elle sert en plus de la 444.**
+     * **Ce que l'attente `target` DIT — et la seule chose qu'elle sert en plus de la 445.**
      *
      * ## La tension avec la doctrine du `detail`, et ce qui la résout
      *
@@ -935,7 +935,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
         $instanceId = $detail['sourceInstanceId'];
 
-        // 392 — une capacité RETARDÉE n'a aucune instance à situer, donc rien à décrire : la
+        // 393 — une capacité RETARDÉE n'a aucune instance à situer, donc rien à décrire : la
         // recette porte le `cardId` et c'est tout ce qui est vrai (`RiftboundCardLocator`
         // `#la-source-dune-retardee`, où le même aveu est écrit pour `chain.items[].source`).
         if ($instanceId === null) {
@@ -1050,7 +1050,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             return [];
         }
 
-        // 355.8 — l'étape 2 du Process of Play passe AVANT la 444 : tant qu'une instruction attend
+        // 355.8 — l'étape 2 du Process of Play passe AVANT la 445 : tant qu'une instruction attend
         // sa cible, les seules actions ouvertes sont les cibles légales. Lu avant `of()`, qui coûte
         // une résolution de main entière pour une liste qu'on n'utiliserait pas.
         $targets = $this->playCard->pendingTargets($board);
@@ -1058,8 +1058,8 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             return $targets;
         }
 
-        // 444 — quand une carte attend son paiement, les seules actions ouvertes sont les capacités
-        // `[Add]` que la 444.2.c ouvre à son contrôleur (`RiftboundSeatOffer` `#deux-reponses`) ;
+        // 445 — quand une carte attend son paiement, les seules actions ouvertes sont les capacités
+        // `[Add]` que la 445.2.c ouvre à son contrôleur (`RiftboundSeatOffer` `#deux-reponses`) ;
         // les rangs énumérés sont partis avec la sous-tranche 5.1.3, et ce qui reste dû se lit dans
         // `awaiting.detail`. Servir la liste de la Main Phase là serait offrir de jouer une seconde
         // carte en Closed State, ce que la 331.1.a interdit.
@@ -1111,7 +1111,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * <a id="deux-origines"></a>
      * ## Deux origines, et la seconde CONSOMME la première cascade au lieu de la refaire
      *
-     * Les refus de carte (351, 340.1, 444, 355.8) viennent de l'offre elle-même, qui les constate
+     * Les refus de carte (351, 340.1, 445, 355.8) viennent de l'offre elle-même, qui les constate
      * déjà (`RiftboundSeatOffer::of()` `#unplayable`). Le refus de **moment** ne s'applique qu'à ce
      * que l'offre a retenu, et il se lit dans `awaiting` — le champ que cette classe vient de
      * calculer, avec l'ordre de lecture qui décide aussi de l'offre (`#offered`). C'est ce qui garantit
@@ -1179,8 +1179,8 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
         return match ($kind) {
             AwaitingKind::Mulligan => UnplayableReason::AwaitingMulligan,
-            // 422.1.a — on lui demande de DÉFAUSSER, donc rien de sa main ne se JOUE : la carte
-            // qu'il désignera partira au Trash sans que son texte s'exécute (422.1).
+            // 423.1.a — on lui demande de DÉFAUSSER, donc rien de sa main ne se JOUE : la carte
+            // qu'il désignera partira au Trash sans que son texte s'exécute (423.1).
             AwaitingKind::Choice => UnplayableReason::AwaitingChoice,
             AwaitingKind::Target => UnplayableReason::AwaitingTarget,
             AwaitingKind::Pay => UnplayableReason::AwaitingPayment,
@@ -1288,7 +1288,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // Step que l'Energy et le Power — l'XP est un compteur qui monte et ne redescend qu'en
             // étant dépensé (730.2).
             'xp' => $player->xp(),
-            // 471.1 / les fenêtres du tour (task-177) — ce qui pèse sur ce joueur tant que ça dure
+            // 473.1 / les fenêtres du tour (task-177) — ce qui pèse sur ce joueur tant que ça dure
             // (`RiftboundSeatStateView` `#les-conditions`). Public, aux deux sièges, `[]` compris.
             'conditions' => $this->seatState->conditions($board, $index),
             // 108.6.e (task-177) — le Bannissement, décrit comme le Trash et pour les deux sièges.
@@ -1338,7 +1338,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             'legend' => $this->hands->describe($player->legendZone->cards())[0] ?? null,
             // 108.3.e — une carte DÉCRITE et pour les deux sièges : voir `#champion`.
             'champion' => $this->champion($player, $isSelf, $blocks),
-            // Rule 416 — un compte par domaine, pas une zone : voir `Boardgame::$recycledRunes`.
+            // Rule 417 — un compte par domaine, pas une zone : voir `Boardgame::$recycledRunes`.
             // Ils valent 0 tant qu'aucun effet ne recycle, et ils le valent honnêtement.
             'recycledRunes' => $this->recycled($board, $player, $index),
             // La Base séparée, et les runes flottantes à côté d'elle — la séparation demande de
@@ -1377,10 +1377,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
     }
 
     /**
-     * Rule 416 — les runes recyclées, **un compte par domaine**.
+     * Rule 417 — les runes recyclées, **un compte par domaine**.
      *
-     * Les domaines montrés sont ceux du **Champion Legend** : 103.1.b.2 en fait l'identité de
-     * domaine du deck, et 103.3.a.1 y soumet chaque carte du Rune Deck. C'est donc la seule
+     * Les domaines montrés sont ceux du **Champion Legend** : 103.2.b.2 en fait l'identité de
+     * domaine du deck, et 103.4.a.1 y soumet chaque carte du Rune Deck. C'est donc la seule
      * source correcte, et elle est PUBLIQUE — la légende est sur le plateau, face visible —
      * là où lire les domaines du Rune Deck reviendrait à en lire le contenu, qui est de
      * l'information secrète (108.5.d). Un deck en porte le plus souvent deux, jamais zéro.
@@ -1389,7 +1389,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * encore reparti dans ce domaine-ci », pas une absence de compteur.
      *
      * Un domaine compté hors de l'identité est ajouté à la suite plutôt que caché. Il ne
-     * devrait pas exister (103.3.a.1), et c'est précisément pour ça qu'il doit se voir si
+     * devrait pas exister (103.4.a.1), et c'est précisément pour ça qu'il doit se voir si
      * jamais un effet en produit un.
      *
      * @return list<array{domain: string, count: int}>
@@ -1440,7 +1440,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * sous-tranche 5.1.4 de la task-19).
      *
      * Il servait un identifiant de corpus nu, ce qui suffisait tant que personne ne pouvait le
-     * jouer. La 419.1.a en fait une seconde zone d'origine du Process of Play, donc l'écran a
+     * jouer. La 420.1.a en fait une seconde zone d'origine du Process of Play, donc l'écran a
      * besoin de ce qu'il a pour n'importe quelle carte jouable — l'**instance** que l'action
      * nommera, le nom, l'illustration, le coût, les types. C'est `RiftboundHandView::describe()`
      * qui les donne, sans seconde description : la vue décrit n'importe quelle `CardInstance` (le

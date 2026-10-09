@@ -31,8 +31,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * <a id="le-cycle-entier"></a>
  * ## Ce que ce fichier déroule, et pourquoi aucun montage plus court ne le ferait
  *
- * Le Move ouvre un Showdown (323.13), le Combat s'ouvre, le **Cleanup** pose les désignations
- * (323.2) et crie `gains_attacker_designation` (464.2.c.3), la capacité de `Crackshot Corsair`
+ * Le Move ouvre un Showdown (323.12), le Combat s'ouvre, le **Cleanup** pose les désignations
+ * (323.2) et crie `gains_attacker_designation` (466.2.c.3), la capacité de `Crackshot Corsair`
  * part, la 383.3 la pose **Pending** — et c'est là que la 355.5.b prend la main : « *The target
  * will be chosen when the ability triggers* ». L'item reste Pending, son contrôleur désigne, puis
  * la capacité se finalise et résout.
@@ -166,7 +166,7 @@ final class GameSessionTriggeredTargetTest extends WebTestCase
      * <a id="un-degat-tue-un-recruit"></a>
      * **Ce que le plateau montre au bout est un KILL et non un compteur**, et c'est mesuré plutôt
      * qu'attendu : `Recruit (DE)` a **1** de Might, donc 1 dégât est Lethal (143.2) et le Cleanup
-     * qui suit la résolution l'emporte (323.5). Lire `damage` après coup rendrait donc `null` sur
+     * qui suit la résolution l'emporte (323.4). Lire `damage` après coup rendrait donc `null` sur
      * une unité qui n'est plus là — c'est ce que la première rédaction de ce test a fait, et le
      * plateau avait raison contre elle.
      *
@@ -227,7 +227,7 @@ final class GameSessionTriggeredTargetTest extends WebTestCase
      * **355.10.d.2 — une seule cible légale ne pose AUCUNE question**, et la capacité traverse la
      * Chain sans qu'un siège soit consulté.
      *
-     * Même arbitrage que la 444 quand le pool couvre et que la Location de la 355.2 : la cible
+     * Même arbitrage que la 445 quand le pool couvre et que la Location de la 355.2 : la cible
      * *reste* une cible — la règle prend soin de le préciser —, elle n'est simplement demandée à
      * personne.
      *
@@ -295,7 +295,7 @@ final class GameSessionTriggeredTargetTest extends WebTestCase
     /**
      * **Un Combat sur le point de s'ouvrir, avec le Corsair du côté qui ATTAQUE.**
      *
-     * `applyContested(0)` est ce qui fait de lui l'Attacker (464.2.c.1), et la 323.9 stage le Combat
+     * `applyContested(0)` est ce qui fait de lui l'Attacker (466.2.c.1), et la 323.8 stage le Combat
      * parce que les deux sièges ont des unités au même Battlefield. Le Cleanup pose alors les
      * désignations et le cri part — sans qu'aucun geste de joueur n'ait été nécessaire.
      *
@@ -330,7 +330,7 @@ final class GameSessionTriggeredTargetTest extends WebTestCase
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-trigger-target', 'Seat zero', 'Seat one', rngSeed: 4242);
-        // 413.1.a — sans Main Deck, la moindre pioche ferait un Burn Out (413.4) et le test
+        // 414.1.a — sans Main Deck, la moindre pioche ferait un Burn Out (414.4) et le test
         // mesurerait autre chose que ce qu'il annonce.
         for ($i = 0; $i < 8; $i++) {
             $board->player(0)->mainDeck->add($this->instance(0, self::SMALL_SPELL, ZoneId::MainDeck, 30 + $i));

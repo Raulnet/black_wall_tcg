@@ -8,11 +8,11 @@
 
 <!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
 <a id="cacher-une-carte"></a>
-**CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER** (task-134) : la 811.1.c.1
+**CACHER UNE CARTE (422) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER** (task-134) : la 811.1.c.1
 écarte la route voisine en toutes lettres — « *Hide is not a subset of Play* » — et la 811.1.c.2
 ferme la seconde — « *Hiding a card does not open a chain* ». `Game/Action/Hide` est donc une Game
 Action à elle : aucun Chain Item n'est posé, personne ne reçoit Priority, rien ne peut y réagir.
-**C'est UN pas**, le régime d'un `[Add]` (429.2) et le critère de
+**C'est UN pas**, le régime d'un `[Add]` (430.2) et le critère de
 l'[ADR 0008](../../../../../docs/adr/0008-le-critere-de-decoupe-d-une-tache.md) appliqué au cas le plus net
 qu'il y ait.
 
@@ -23,8 +23,8 @@ la 107.3.a n'associe de Facedown Zone qu'à eux, donc la Base n'est jamais une r
 
 **Les CINQ prérequis de la 811.1.b sont lus DEUX fois**, et ce ne sont pas les mêmes questions :
 l'offre n'ÉNUMÈRE PAS (une offre doit être vraie), la Game Action REFUSE (une liste peut être
-contournée, une règle non — la stance d'`assertSatisfiableAbility()`, 402.3). Le moment (son tour,
-un Open State de la **310** et non une phase), la zone d'origine (421.2.a — la main **ou** la
+contournée, une règle non — la stance d'`assertSatisfiableAbility()`, 403.3). Le moment (son tour,
+un Open State de la **310** et non une phase), la zone d'origine (422.2.a — la main **ou** la
 Champion Zone), le lieu contrôlé (107.3.c), sa zone libre (107.3.b) et le coût. **Un sixième vit
 dans l'offre SEULE** : le mot-clef `[Hidden]` imprimé (811.5) se lit au corpus, que `Game/` ne
 touche pas (§7.3).
@@ -51,10 +51,10 @@ nombre n'est écrit nulle part, le registre du tour (1.35) n'en portant qu'UN. L
 811.6 ne monte **pas** avec lui : il se dérive d'« être dans une Facedown Zone ».
 
 **`GameEvent::CardHidden` est le VINGT-SEPTIÈME émetteur**, un cri par CARTE, crié **APRÈS** le
-déplacement (la forme de la 422.1.b et non celle du Kill) ; `UnemittedEvent::CardHidden` quitte la
+déplacement (la forme de la 423.1.b et non celle du Kill) ; `UnemittedEvent::CardHidden` quitte la
 table, et `Katarina, Reckless` (unl-023-219) — **seule** écoutante du corpus — a enfin un fait à
-entendre. **La 421.4 est écrite au seul site qui retirait déjà une carte cachée** (le Cleanup,
-107.3.d) : un `reveal` (424) au nom du **PROPRIÉTAIRE** (127.1), posé **avant** le déplacement parce
+entendre. **La 422.4 est écrite au seul site qui retirait déjà une carte cachée** (le Cleanup,
+107.3.d) : un `reveal` (425) au nom du **PROPRIÉTAIRE** (127.1), posé **avant** le déplacement parce
 que la règle écrit « *would* » ({@see \App\Plugin\Riftbound\Game\Cleanup\Cleanup} `#la-421-4`).
 
 **⚠️ AUCUNE POLITIQUE CPU NE CACHE, et c'est l'aveu publié plutôt que caché**
@@ -77,7 +77,7 @@ tient en une phrase — « *Beginning on the next turn, this gains [Reaction] an
 
 **L'offre porte `play:{instance}:battlefield:{n}`**, une entrée par carte cachée dont le tour
 d'arrivée est **antérieur** au tour courant (schéma 1.50) et dont le lieu est toujours contrôlé
-(107.3.c). C'est la **CINQUIÈME origine** de la 419.1.a (`#la-troisieme-origine`), aussi
+(107.3.c). C'est la **CINQUIÈME origine** de la 420.1.a (`#la-troisieme-origine`), aussi
 conditionnelle que le Trash : une carte n'est jamais jouable *parce qu'*elle est face cachée, c'est
 le texte du mot-clef qui l'autorise, et `PlayCard::fromOrigin()` n'ouvre la zone que pour une carte
 que l'offre y a nommée. Une carte cachée CE tour-ci n'est pas offerte et ne porte **aucun
@@ -87,7 +87,7 @@ verdict** — la stance de `#pas-de-verdict-au-trash`.
 {@see CostResolver} `#le-cout-dune-cachee`) plutôt que de voyager en argument : trois lecteurs
 demandent ce nombre — l'offre, la **reprise d'un item Pending** (`RiftboundPlayableCards::pending()`
 rebâtit le prix depuis la CARTE) et le paiement —, et l'origine est la seule chose que les trois
-aient sous la main. C'est le trou que `LimitedPlay` `#le-perimetre` nomme pour la 419.3.b, refermé
+aient sous la main. C'est le trou que `LimitedPlay` `#le-perimetre` nomme pour la 420.3.b, refermé
 ici. Zéro n'est pas « moins beaucoup » : un surcoût de la 356.3 et le `[Deflect]` de la 809.1.c
 restent dus.
 
@@ -97,7 +97,7 @@ restent dus.
 (822.1.b) mais une borne que la règle pose sur l'**ACTE** : `locationsFor()` n'est pas appelée du
 tout, et la 054.1 filtre quand même en sortie (« *Can't beats Can* » précède tout accord). **Un
 SORT la porte aussi** : il n'entre nulle part (359.3.d), mais l'item doit se souvenir d'où il vient
-pour qu'une reprise (444.2.a) le rende à la BONNE Facedown Zone — la 107.3.a en associe une à
+pour qu'une reprise (445.2.a) le rende à la BONNE Facedown Zone — la 107.3.a en associe une à
 **chaque** Battlefield.
 
 **Le `[Reaction]` de la 811.6 se DÉRIVE de l'état** — « *gains Reaction **while facedown or played
@@ -107,13 +107,13 @@ docblock annonçait pour ce cas depuis la task-29. Rien n'est stocké, et la 811
 entre donc dans les deux fenêtres (338.1.a, 347.1) **sans une ligne de plus**, la 813.1 emboîtant
 `[Reaction]` dans `[Action]`.
 
-**La 421.4 est criée au PLAY comme au Cleanup** : jouer EST un changement de zone, donc le `reveal`
-(424) part **avant** le déplacement — la règle écrit « *would* » — au nom du PROPRIÉTAIRE (127.1).
+**La 422.4 est criée au PLAY comme au Cleanup** : jouer EST un changement de zone, donc le `reveal`
+(425) part **avant** le déplacement — la règle écrit « *would* » — au nom du PROPRIÉTAIRE (127.1).
 Ce n'est pas redondant avec la 328, qui décrit l'état APRÈS.
 
 <a id="la-borne-dune-carte-cachee"></a>
 **Les CIBLES sont bornées au Battlefield où la carte était cachée** (811.1.d.2), par cible
-(811.1.d.2.a — vrai par construction, chaque rang appelant l'énumérateur pour son compte). La borne
+(811.1.d.4 — vrai par construction, chaque rang appelant l'énumérateur pour son compte). La borne
 est un **filtre de Location posé par l'ORIGINE** et jamais un champ de la contrainte : elle se
 dérive de l'item — son `origin` plus sa Location (355.15) —, donc **rien n'est stocké de plus** et
 elle survit à un item resté Pending le temps d'une question.
@@ -126,8 +126,8 @@ la règle ne veut pas fermer. C'est l'**impossibilité** qui est constatée, jam
 <a id="le-saboteur"></a>
 **UNE PASSIVE PEUT RETIRER CE GESTE À SON LIEU** (054.1, 811.1.b, task-144) : « *Your opponents'
 [Hidden] cards can't be revealed here* » (`Noxus Saboteur`). La règle n'écrit « *reveal* » que pour
-la 421.4 ; ce qu'un JOUEUR fait qui révèle une carte cachée à un lieu est la JOUER depuis sa Facedown
-Zone, et c'est ce geste-là, lui seul, que la passive retire (⚖️ n°3, option A) — la 421.4 reste
+la 422.4 ; ce qu'un JOUEUR fait qui révèle une carte cachée à un lieu est la JOUER depuis sa Facedown
+Zone, et c'est ce geste-là, lui seul, que la passive retire (⚖️ n°3, option A) — la 422.4 reste
 obligatoire, le Cleanup devant révéler une carte dont le lieu a changé de contrôle (107.3.d).
 `PassivePermission::RevealedHere` est lu par un FILTRE de l'offre (`PlayPermissions`
 `#jouer-depuis-la-face-cachee-ici`) par le même balayage des deux Boards que « *Units can't be played
@@ -143,7 +143,7 @@ ne l'est pas. Un seul lecteur : `ChainItem::hiddenAt()` (`#le-battlefield-cache`
 `Windsinger`, `Mischievous Marai`, `Edge of Night` en sont les occupants.
 
 <a id="au-battlefield-cache"></a>
-**L'UNITÉ QU'UNE CARTE CACHÉE FAIT JOUER VA À SON BATTLEFIELD, SANS QUESTION** (811.1.d.3, task-175) : le
+**L'UNITÉ QU'UNE CARTE CACHÉE FAIT JOUER VA À SON BATTLEFIELD, SANS QUESTION** (811.1.d.5, task-175) : le
 token de `Sprite Call` joué depuis Hidden, comme une unité qu'un sort caché ou la déclenchée d'un permanent
 caché fait jouer, entre au Battlefield où la carte était cachée (`PlayCard` `#au-battlefield-cache`). Le
 `[Hidden]` **imprimé** reste ignoré à la compilation (811.3, ADR 0006). Schéma 1.70, [ADR 0102](../../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md).
@@ -151,8 +151,8 @@ Mesures : [task-135](../../../../../docs/tasks/task-135-jouer-depuis-la-face-cac
 [task-175](../../../../../docs/tasks/task-175-les-regles-partielles-d-ogs-et-d-ogn.md#mesures).
 
 <a id="cacher-sans-payer"></a>
-**« *YOU CAN HIDE CARDS IGNORING COSTS THIS TURN* » EST UNE PASSIVE RETARDÉE DU TOUR** (421.2.a, 356.1.b,
-390.4, 317.2.c, task-161 — `Guerilla Warfare`). Le compilateur inscrit une entrée `DelayedInstruction::
+**« *YOU CAN HIDE CARDS IGNORING COSTS THIS TURN* » EST UNE PASSIVE RETARDÉE DU TOUR** (422.2.a, 356.1.b,
+391.4, 317.2.c, task-161 — `Guerilla Warfare`). Le compilateur inscrit une entrée `DelayedInstruction::
 $hidesIgnoringCosts` au siège du contrôleur ; le site unique du coût d'un Hide la lit et met la composante
 de base à ZÉRO avant tout coût alternatif (`CostResolver` `#cacher-sans-payer`) ; l'entrée tombe au 3d.
 La carte est offerte depuis la main, son `[C]` payé dans l'un ou l'autre de ses domaines (135.2.e.6.c,

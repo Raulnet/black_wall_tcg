@@ -25,7 +25,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **task-204, T3 — `Shady Spectacles`** : « *As this is attached to a unit, choose another friendly unit. The
- * equipped unit becomes a copy of that unit for as long as this is attached to it.* » (718, 477.1.b) — l'attache,
+ * equipped unit becomes a copy of that unit for as long as this is attached to it.* » (718, 479.1) — l'attache,
  * le choix, la copie, le détachement, le retour.
  */
 final class ChoiceAsAttachedCopyTest extends KernelTestCase

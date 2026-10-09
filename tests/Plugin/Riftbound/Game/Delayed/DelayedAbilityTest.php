@@ -28,7 +28,7 @@ use App\Tests\Plugin\Riftbound\Game\Effect\DeclaredAffectedObjects;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **390 — le PORTEUR d'une capacité retardée, et ses deux lecteurs** (task-86).
+ * **391 — le PORTEUR d'une capacité retardée, et ses deux lecteurs** (task-86).
  *
  * Ces tests se jouent **sans corpus et sans base** : le lecteur est un doublure qui rend
  * l'instruction qu'on lui déclare, exactement comme `DeclaredCharacteristics` déclare ce qu'une
@@ -117,7 +117,7 @@ final class DelayedAbilityTest extends TestCase
     }
 
     /**
-     * **390.4 — « *Units you play this turn enter ready* »**, et l'entrée `each` reste.
+     * **391.4 — « *Units you play this turn enter ready* »**, et l'entrée `each` reste.
      */
     public function test_a_window_writes_the_entry_state_and_each_keeps_it(): void
     {
@@ -131,7 +131,7 @@ final class DelayedAbilityTest extends TestCase
         self::assertCount(1, $game->delayedAbilities(), 'un `each` sert autant de fois que la fenêtre dure');
     }
 
-    /** **390 — « *The **next** unit you play this turn* »** : l'entrée `first` est consommée. */
+    /** **391 — « *The **next** unit you play this turn* »** : l'entrée `first` est consommée. */
     public function test_a_first_window_is_spent_by_the_object_it_served(): void
     {
         $game = $this->board();
@@ -267,7 +267,7 @@ final class DelayedAbilityTest extends TestCase
 
 /**
  * **Le lecteur d'un plateau DÉCLARÉ** — il rend l'instruction qu'on lui a nommée par identifiant
- * d'entrée, sans ouvrir un artefact. Le pendant de `DeclaredCharacteristics` pour la 390.
+ * d'entrée, sans ouvrir un artefact. Le pendant de `DeclaredCharacteristics` pour la 391.
  */
 final readonly class DeclaredDelayedAbilities implements DelayedAbilityReader
 {

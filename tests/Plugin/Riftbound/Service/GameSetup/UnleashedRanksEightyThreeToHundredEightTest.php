@@ -157,7 +157,7 @@ final class UnleashedRanksEightyThreeToHundredEightTest extends KernelTestCase
         }
     }
 
-    /** 355.10.a / 416.5 / 416.1.c — « *up to 3 cards from opponents' trashes. Their owners recycle them* ». */
+    /** 355.10.a / 417.5 / 417.1.c — « *up to 3 cards from opponents' trashes. Their owners recycle them* ». */
     public function test_disposal_order_recycles_up_to_three_enemy_trash_cards_under_their_owners_deck(): void
     {
         $this->skipWithoutArtifacts();

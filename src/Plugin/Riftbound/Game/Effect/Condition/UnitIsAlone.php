@@ -45,7 +45,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * **La task-38 a payé la leçon que ce choix rouvre** : cet aveu est exact *du corpus* et pas d'un
  * plateau monté à la main, où `DeclaredCharacteristics` ne décrit que ce qu'on lui a déclaré. Là-bas
- * la 323.5 en tirait une INACTION (« ne la tue pas »), donc un défaut d'information était
+ * la 323.4 en tirait une INACTION (« ne la tue pas »), donc un défaut d'information était
  * inoffensif ; ici on en tire une **action** — une unité que le montage n'a pas décrite ne compte
  * pas, donc le sujet paraît seul et gagne un bonus qu'il ne devrait pas avoir.
  *
@@ -57,7 +57,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## « Est-ce une Unit ? » se pose à DEUX couches, et l'appelant décide laquelle
  *
  * Un `conditional` d'effet le demande au {@see UnitMight} du moteur ; une **passive** ne le peut
- * pas — elle est évaluée *pendant* le calcul d'une Might (476), donc y redemander une Might
+ * pas — elle est évaluée *pendant* le calcul d'une Might (478), donc y redemander une Might
  * relancerait le point fixe sur lui-même, une fois par unité et par Cleanup. Elle passe donc la
  * couche **0** ({@see PrintedCharacteristics::mightOf()}), qui répond à la même question sans rien
  * résoudre — c'est la lecture que `LayersResolver` `#chaque-ami` fait déjà pour `unitsOnly`.

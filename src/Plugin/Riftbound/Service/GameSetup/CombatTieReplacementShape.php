@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 /**
- * **740.3.a / 466.1.a.2 / 370 — « *If a combat where you are the attacker ends in a TIE, recall ALL
+ * **740.3.a / 468.1.a.2 / 370 — « *If a combat where you are the attacker ends in a TIE, recall ALL
  * units instead* »** (`Symbol of the Solari`, ogn-227-298, task-157).
  *
  * ```
  * 740.3.a.   A tie occurs when there are units controlled by different players located at a
  *            battlefield where combat is taking place during the step 3d of the combat cleanup.
- * 466.1.a.2. Insert "3d. Recall Attackers present at the Battlefield if Defenders are still present."
+ * 468.1.a.2. Insert "3d. Recall Attackers present at the Battlefield if Defenders are still present."
  * 370.1.b.   When a Replacement Effect applies, it replaces the qualifying event with one or more
  *            Game Actions or events …
  * 370.2.     A Replacement Effect can only be applied once to an event …
- * 455.       A Recall is when a Permanent is relocated from anywhere to its Base without it being a
+ * 457.       A Recall is when a Permanent is relocated from anywhere to its Base without it being a
  *            Move.
  * ```
  *
@@ -23,10 +23,10 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * ## Une égalité n'est pas une comparaison de Might
  *
  * La 740.3.a la définit par la PRÉSENCE : des unités de joueurs différents restent au Battlefield au
- * moment du 3d du Combat Cleanup — c'est-à-dire exactement la condition sous laquelle la 466.1.a.2
+ * moment du 3d du Combat Cleanup — c'est-à-dire exactement la condition sous laquelle la 468.1.a.2
  * rappelle les Attackers (« *if Defenders are still present* »). Le rappel « des Attackers » est donc
  * l'événement que la passive REMPLACE, par le rappel de TOUTES les unités de ce Battlefield, et la
- * condition « *you are the attacker* » (464.2.c) se lit sur le contrôleur de la passive. Rien d'autre
+ * condition « *you are the attacker* » (466.2.c) se lit sur le contrôleur de la passive. Rien d'autre
  * qu'une lecture du plateau au 3d n'est nécessaire, donc aucun état n'est stocké.
  *
  * <a id="toutes-les-unites-du-combat"></a>

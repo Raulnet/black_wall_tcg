@@ -60,12 +60,12 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * comparant les clefs posées aux instructions de la carte, ce qui demande le corpus — et les trois
  * lecteurs concernés l'ont déjà (`RiftboundSessionProjection`, `RiftboundApplySessionAction`,
  * `RiftboundAdvanceSession`). `RiftboundTurnEngine::awaitedSeat()`, lui, n'a rien à changer : le
- * siège attendu est le contrôleur de l'item Pending, que la question soit la 355.8 ou la 444.
+ * siège attendu est le contrôleur de l'item Pending, que la question soit la 355.8 ou la 445.
  *
  * <a id="une-reponse"></a>
  * ## Une seule cible légale n'est pas une décision
  *
- * Même arbitrage que la 444 à solution unique (`PlayCard` `#un-pas`) et que la Location de la
+ * Même arbitrage que la 445 à solution unique (`PlayCard` `#un-pas`) et que la Location de la
  * 355.2 (`RiftboundPlayableCard::location()`) : quand une instruction n'a qu'une cible possible, le
  * moteur l'applique **sans insérer de pas**. La 355.10.d.2 prend soin de préciser que la cible
  * *reste* une cible dans ce cas — « *"Kill a unit at a battlefield" always targets a unit, even if
@@ -110,10 +110,10 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
 
     /**
      * <a id="un-cout-qui-designe-a-de-quoi"></a>
-     * **402.3 / 357.2 — chaque composante qui DÉSIGNE un objet du Board a-t-elle une candidate ?**
+     * **403.3 / 357.2 — chaque composante qui DÉSIGNE un objet du Board a-t-elle une candidate ?**
      * (task-156, `Cruel Patron`, `Meditation`).
      *
-     * Le Kill (428.1.a), le buff dépensé (702.2.b) et l'objet épuisé (414.4) d'un coût additionnel de
+     * Le Kill (429.1.a), le buff dépensé (702.2.b) et l'objet épuisé (415.4) d'un coût additionnel de
      * carte : une offre doit être vraie, donc une forme dont une désignation n'aurait aucune candidate
      * n'est pas offerte — et une carte à coût OBLIGATOIRE (356.2.a.1) ne l'est pas du tout. Le MÊME
      * lecteur que l'énumérateur de l'arrêt ({@see RiftboundActivationCostChoice}), donc ce qui est
@@ -165,7 +165,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
      *
      * <a id="privee"></a>
      * **`private` dit si les candidates sont de l'Information Privée** (108.7) — vrai pour la
-     * seule zone que la 419.3 ouvre sur une main (task-88), faux pour tout objet du Board (107.1.d),
+     * seule zone que la 420.3 ouvre sur une main (task-88), faux pour tout objet du Board (107.1.d),
      * pour le Trash (108.2.d) et pour un Chain Item (328). C'est la projection qui en tire le
      * masquage, jamais cette classe : la liste servie au siège attendu est la même dans les deux
      * cas, et l'offre que `POST /action` vérifie aussi.
@@ -473,8 +473,8 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                 // 355.13 — ce qu'il reste à désigner à ce rang, `null` sur une clause à cible
                 // unique (`TargetRequirement` `#le-treizieme`).
                 'remaining' => $requirement->remainingAfter(count($designated)),
-                // 108.7 / 424.1 — voir `#privee`, et {@see TargetRequirement}
-                // `#une-main-revelee-est-publique` : une main que la 424.3.a vient de présenter
+                // 108.7 / 425.1 — voir `#privee`, et {@see TargetRequirement}
+                // `#une-main-revelee-est-publique` : une main que la 425.3.a vient de présenter
                 // « *to all players* » ne se masque pas, c'est la RÈGLE qui l'a ouverte.
                 'private' => $requirement->hidesItsCandidates(),
                 'actions' => $this->actions->forCandidates(
@@ -505,12 +505,12 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                         // 811.1.d.2 — le Battlefield où la carte était cachée, ou `null`
                         // (`#la-borne-dune-carte-cachee`).
                         self::facedownBound($item),
-                        // 420.1 — les Locations du fait (`#la-ou-le-fait-a-eu-lieu`).
+                        // 421.1 — les Locations du fait (`#la-ou-le-fait-a-eu-lieu`).
                         self::eventLocations($board, $item),
                     ),
                     // 355.13 — « *including zero* » : la réponse « je m'arrête » est une entrée de
                     // la MÊME offre, en QUEUE pour que `first_legal_target` ne renonce pas par
-                    // accident — le précédent exact de `predict:{rang}:keep` (436.1.a,
+                    // accident — le précédent exact de `predict:{rang}:keep` (437.1.a,
                     // {@see RiftboundPredictChoice}). Elle n'existe que pour une clause à
                     // `maximum` : ailleurs, s'arrêter n'est pas une réponse (355.8).
                     // 355.14 — et jamais AVANT le plancher : « *Ready 2 runes* » n'offre aucune
@@ -808,7 +808,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
             [$rank, $ordinal] = ChainItem::createdRankAndOrdinal((string) $key);
 
             if ($rank !== null && is_string($value) && !isset($byRank[$rank])) {
-                // 439 (task-170) — un rang peut en avoir créé N (`EffectExecutor` `#n-tokens`).
+                // 440 (task-170) — un rang peut en avoir créé N (`EffectExecutor` `#n-tokens`).
                 $created[$rank][$ordinal] = $value;
             }
         }
@@ -1001,14 +1001,14 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
     }
 
     /**
-     * **402.3 — cette CAPACITÉ a-t-elle au moins une cible légale par instruction ?**
+     * **403.3 — cette CAPACITÉ a-t-elle au moins une cible légale par instruction ?**
      *
      * <a id="la-402-3-a-un-producteur"></a>
      * ## Le pendant de la 355.8, et il a attendu quinze tasks
      *
      * La règle est explicite — « *If legal options are not available for an Activated Ability, it
      * is not legal to activate it* » — et la task-29 tranche 1 l'avait nommée **sans sujet** :
-     * « *la 402.3 sans sujet (aucune activation compilable du corpus ne cible)* ». Sa tranche 2 a
+     * « *la 403.3 sans sujet (aucune activation compilable du corpus ne cible)* ». Sa tranche 2 a
      * fait entrer les `[Equip]` (818), donc quarante activations qui ciblent (818.1.b.1) — et le
      * trou est resté **inatteignable** pour une seule raison : `FirstPlayThenFirstMovePolicy`
      * `#never-activates`, aucun siège CPU n'activait jamais.
@@ -1016,7 +1016,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
      * **La task-44 le rend atteignable en faisant NOTER les activations**, et il s'est manifesté
      * comme un **plantage** et non comme un silence — mesuré sur `Fiora Champion Deck` /
      * `Garen Proving Grounds`, graine 1 : un `[Equip]` offert alors qu'aucune unité amie n'est sur
-     * le Board pose son item, la 402.2 ouvre un rang de cible à **zéro candidate**, et plus rien ne
+     * le Board pose son item, la 403.2 ouvre un rang de cible à **zéro candidate**, et plus rien ne
      * peut avancer — `RiftboundActivateAction` rendait la main sur `outstanding() !== null` pendant
      * que `RiftboundPlayCardAction::pendingTargets()` lisait `['actions'] === []` et laissait le
      * moteur tomber sur le paiement, qui levait à son tour. **Deux lecteurs du même fait qui ne
@@ -1040,7 +1040,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
      * cas des 105 `exhaust:self` du corpus.
      */
     /**
-     * **402.3 — la même question avec exception**, posée là où l'activation commence.
+     * **403.3 — la même question avec exception**, posée là où l'activation commence.
      *
      * Le doublon volontaire d'`assertSatisfiable()` et pour la raison qu'il énonce : « *une liste
      * peut être contournée, une règle non* ». Il est posé **avant** que `PlayCard::activate()` ne
@@ -1069,7 +1069,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
     }
 
     /**
-     * **402.3** — cette capacité a-t-elle de quoi être activée ?
+     * **403.3** — cette capacité a-t-elle de quoi être activée ?
      *
      * @param array<string, mixed> $choices 355.15 — un mode figé (`#une-capacite-modale`)
      */
@@ -1085,7 +1085,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         $compilation = $this->effects->compileAbility($cardId, $abilityIndex, $section, $choices);
 
         // <a id="une-capacite-modale"></a>
-        // 355.3 avant 402.3 — une capacité MODALE s'active si l'UN de ses modes le peut (`#par-mode`
+        // 355.3 avant 403.3 — une capacité MODALE s'active si l'UN de ses modes le peut (`#par-mode`
         // lu pour une capacité, task-154 — `Udyr, Wildman`). Un mode qu'elle a déjà pris CE tour
         // n'en est pas un quand la carte l'écrit (`ModeQuestion` `#pas-deux-fois-par-tour`) : les
         // quatre pris, l'activation n'est plus offerte (355.16).
@@ -1102,7 +1102,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         $requirements = $compilation->effect?->targetRequirements() ?? [];
 
         foreach ($requirements as $requirement) {
-            // 355.13 — voir `#jusqu-a-n-nest-jamais-injouable` : la 402.3 refuse une activation
+            // 355.13 — voir `#jusqu-a-n-nest-jamais-injouable` : la 403.3 refuse une activation
             // « *if legal options are not available* », et zéro cible EST une option légale. Un
             // PLANCHER (355.14) en fait à nouveau une option qui doit exister.
             if ($requirement->mayDesignateNone()) {
@@ -1118,7 +1118,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
     }
 
     /**
-     * **355.3 / 402.3 — ce mode d'une capacité modale est-il offrable ?** Pas déjà pris ce tour quand
+     * **355.3 / 403.3 — ce mode d'une capacité modale est-il offrable ?** Pas déjà pris ce tour quand
      * la carte le borne ainsi, et ses cibles existent (355.8) — le lecteur UNIQUE que l'offre
      * d'activation et l'offre de modes consultent (`RiftboundModeChoice`
      * `#un-mode-de-capacite-est-filtre`).
@@ -1177,7 +1177,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
      * **811.1.d.2 — la Location à laquelle cet item borne ses cibles**, ou `null`.
      *
      * Deux champs de l'item suffisent et **rien n'est stocké de plus** (⚖️ n°2 de la task-135) :
-     * son `origin` (419.1.a, schéma 1.51) dit qu'il vient d'une face cachée, sa Location (355.15)
+     * son `origin` (420.1.a, schéma 1.51) dit qu'il vient d'une face cachée, sa Location (355.15)
      * dit de LAQUELLE — la 811.1.d.1 l'y a forcée, donc les deux ensemble disent le Battlefield où
      * la carte était cachée.
      *
@@ -1187,7 +1187,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
      */
     /**
      * <a id="la-ou-le-fait-a-eu-lieu"></a>
-     * **420.1 / 383.4.a — les Locations que le FAIT nomme** (task-157, `Akali, Deadly Weapon`) :
+     * **421.1 / 383.4.a — les Locations que le FAIT nomme** (task-157, `Akali, Deadly Weapon`) :
      * l'origine du Move (`moved_from`, schéma 1.63) et la Location où l'objet du fait se trouve
      * maintenant, qui est sa destination. `null` quand le fait n'est pas un Move — la clause
      * `atEventLocations` n'a alors aucune candidate, ce que {@see RiftboundTargetView}
@@ -1252,7 +1252,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         // **Les deux branches ont une entrée depuis la task-29**, et l'ancien commentaire n'est plus
         // vrai : il disait « *seule la première branche a une entrée aujourd'hui* » parce qu'une
         // capacité **déclenchée** qui cible refuse sa carte (`RiftboundEffectCompiler`
-        // `#cible-capacite`, 355.5.b). La 402.2 ouvre l'autre porte — une capacité **activée** fait
+        // `#cible-capacite`, 355.5.b). La 403.2 ouvre l'autre porte — une capacité **activée** fait
         // ses choix à l'étape 2 de son propre process, par son contrôleur, exactement comme une
         // carte — donc son item cible pour de bon.
         //
@@ -1281,7 +1281,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                     ->effect?->targetRequirements() ?? [];
         }
 
-        // 355.15 / 392 — l'aiguillage vit sur l'item ({@see ChainItem} `#ladresse`), et il porte
+        // 355.15 / 393 — l'aiguillage vit sur l'item ({@see ChainItem} `#ladresse`), et il porte
         // les trois formes que ces branches distinguaient à la main : une carte, une capacité d'une
         // source vivante, et une capacité RETARDÉE — dont la source n'est nulle part, donc dont
         // aucune des deux lectures de carte n'aurait rendu autre chose que « ne cible rien », en

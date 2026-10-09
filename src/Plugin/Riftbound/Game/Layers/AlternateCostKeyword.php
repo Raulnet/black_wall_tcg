@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Layers;
 
 /**
- * **829 — un mot-clef à COÛT ALTERNATIF accordé** (477.2, task-198, schéma 1.87,
+ * **829 — un mot-clef à COÛT ALTERNATIF accordé** (479.3, task-198, schéma 1.87,
  * [ADR 0124](../../../../../docs/adr/0124-schema-1-87-un-flow-accorde-au-trash.md)).
  *
  * ```

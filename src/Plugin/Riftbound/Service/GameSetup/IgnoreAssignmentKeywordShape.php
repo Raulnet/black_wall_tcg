@@ -14,13 +14,13 @@ use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
  *          same controller as me that does not have [Tank] during the Combat Damage step."
  * 815.1.c. It alters how players can elect to assign combat damage during combat.
  * 826.4.   [Backline] alters how players can elect to assign combat damage during combat.
- * 465.2.c.6. A player must obey all requirements and restrictions on damage assignment if able.
+ * 467.2.c.6. A player must obey all requirements and restrictions on damage assignment if able.
  * ```
  *
  * <a id="ignorer-un-mot-clef-dassignation"></a>
  * Une passive (363) qui ne pose AUCUN effet : elle retire au CONTRÔLEUR de sa source la contrainte qu'un mot-clef
  * d'ASSIGNATION ({@see AssignmentKeyword} — Tank, Backline) impose à son assignation des dégâts de Combat
- * (465.2.c.6), au lieu de la source quand la clause dit « *here* » (CardAst 2.172 `locationScope`), partout
+ * (467.2.c.6), au lieu de la source quand la clause dit « *here* » (CardAst 2.172 `locationScope`), partout
  * sinon. « *while assigning combat damage* » n'est pas écrit par la grammaire, et c'est la règle qui le rend
  * superflu : un mot-clef d'assignation n'agit QUE pendant l'assignation (815.1.c, 826.4). Écrite pour X —
  * tout mot-clef de la famille, pas pour `Tank`.

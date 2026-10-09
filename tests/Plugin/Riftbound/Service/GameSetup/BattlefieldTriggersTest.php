@@ -21,9 +21,9 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **Task-159, T2** — trois déclenchées de Battlefield : `The Grand Plaza` gagne la partie par une
- * instruction (195, la fin écrite comme la 472), `Hallowed Tomb` rend le Chosen Champion à sa zone
- * vide (108.3.c.1, 103.2.a.3, schéma 1.66) et `Fortified Position` accorde `[Shield 2]` pour ce
- * Combat (814.2, 466.7.c, schéma 1.66).
+ * instruction (195, la fin écrite comme la 474), `Hallowed Tomb` rend le Chosen Champion à sa zone
+ * vide (108.3.c.1, 103.3.a.3, schéma 1.66) et `Fortified Position` accorde `[Shield 2]` pour ce
+ * Combat (814.2, 468.7.c, schéma 1.66).
  */
 final class BattlefieldTriggersTest extends KernelTestCase
 {
@@ -64,7 +64,7 @@ final class BattlefieldTriggersTest extends KernelTestCase
         self::assertSame(0, $board->winnerIndex());
     }
 
-    /** 108.3.c.1 / 103.2.a.3 — « *you may return your Chosen Champion … if it is empty* ». */
+    /** 108.3.c.1 / 103.3.a.3 — « *you may return your Chosen Champion … if it is empty* ». */
     public function test_hallowed_tomb_returns_the_chosen_champion_to_its_empty_zone(): void
     {
         $this->skipWithoutArtifacts();
@@ -104,7 +104,7 @@ final class BattlefieldTriggersTest extends KernelTestCase
         self::assertArrayNotHasKey('chosenChampion', (new CardInstance('p0:d', self::VANILLA, 0, 0, ZoneId::Trash))->jsonSerialize());
     }
 
-    /** 814.2 / 466.7.c — `[Shield 2]` pour ce Combat, retiré avec les effets « this combat ». */
+    /** 814.2 / 468.7.c — `[Shield 2]` pour ce Combat, retiré avec les effets « this combat ». */
     public function test_fortified_position_grants_shield_for_this_combat(): void
     {
         $this->skipWithoutArtifacts();

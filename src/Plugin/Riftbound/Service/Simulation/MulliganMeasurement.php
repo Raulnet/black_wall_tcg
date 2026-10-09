@@ -9,14 +9,14 @@ namespace App\Plugin\Riftbound\Service\Simulation;
  * value, on its own axis.
  *
  * **Being on the play is part of the problem, not part of the noise**, which is why it keys a
- * measurement rather than being averaged inside one. Rule 485.7 gives the seat going second an
+ * measurement rather than being averaged inside one. Rule 487.7 gives the seat going second an
  * extra Rune in its first Channel Phase, so it can pay for more on turn 1 — and
  * `UnplayableFirstTurnPolicy` reads exactly that number to decide what is unplayable. The two
  * sides are therefore two different decision problems on the same deck, and a single average over
  * both would describe a match nobody plays.
  *
  * The first version of this class did average them, and the resulting gap against the closed form
- * (+0.1223 on one corpus deck) looked like a finding about mulligans. It was rule 485.7.
+ * (+0.1223 on one corpus deck) looked like a finding about mulligans. It was rule 487.7.
  *
  * It is not a KPI and must never be written into one. A KPI answers a probability computed in
  * closed form; this answers "what did a named strategy do", which is noisy, depends on a policy
@@ -64,7 +64,7 @@ final readonly class MulliganMeasurement
     ) {
     }
 
-    /** Rules 315.3.b and 485.7 — the number the policy forecast turn 1 with. */
+    /** Rules 315.3.b and 487.7 — the number the policy forecast turn 1 with. */
     public function runesAtTurnOne(): int
     {
         return $this->onThePlay ? 2 : 3;

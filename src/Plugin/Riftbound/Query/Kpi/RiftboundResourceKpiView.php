@@ -10,7 +10,7 @@ use App\Core\Deck\Query\DeckAnalysisSummary;
 /**
  * Famille **Ressources** — population : main deck × rune deck. Sept KPI.
  *
- * Deux piles distinctes (règle 103.3), donc deux tirages indépendants : c'est ce qui
+ * Deux piles distinctes (règle 103.4), donc deux tirages indépendants : c'est ce qui
  * autorise `playability` à multiplier « je l'ai en main » par « j'ai la couleur » sans
  * approximation, et c'est aussi ce qui sépare cette famille de la précédente.
  *

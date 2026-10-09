@@ -57,9 +57,9 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * |---|---|---|
  * | un siège CPU doit son Mulligan | 117 | oui — quelqu'un a choisi |
  * | une tâche est imposée au moteur | 315-317 | **non** — personne n'a choisi |
- * | un siège CPU ACHÈVE le paiement d'un item Pending | 444.2.c | oui — **revenue** le 2026-08-29, voir `#inatteignable` |
- * | un siège CPU agit en Main Phase, ou finit sa phase | 410.1 / 305 | oui — voir `#joue` |
- * | un siège CPU tape une rune pour payer sa carte | 164.2 / 444.2.c | oui, `decided_by` = le **paiement** |
+ * | un siège CPU ACHÈVE le paiement d'un item Pending | 445.2.c | oui — **revenue** le 2026-08-29, voir `#inatteignable` |
+ * | un siège CPU agit en Main Phase, ou finit sa phase | 411.1 / 305 | oui — voir `#joue` |
+ * | un siège CPU tape une rune pour payer sa carte | 164.2 / 445.2.c | oui, `decided_by` = le **paiement** |
  *
  * La deuxième ligne est la seule décision de conception de cette classe : channeler deux runes
  * n'est pas une décision, `alternatives` y serait vide et `controller` mentirait. Ces pas-là
@@ -73,9 +73,9 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * plutôt que par son absence (`FirstPlayThenFirstMovePolicy` `#aveu`).
  *
  * Deux effets qu'il valait la peine d'attendre : la politique de paiement `most_runes_ready`, écrite
- * une tranche trop tôt et jamais atteinte, a enfin un producteur (444 se pose dès qu'une machine
+ * une tranche trop tôt et jamais atteinte, a enfin un producteur (445 se pose dès qu'une machine
  * joue une carte payable de plusieurs façons) ; et un Move de machine ouvre des Combats, donc les
- * points de Conquer (469.1) deviennent une seconde source de fin de partie.
+ * points de Conquer (471.1) deviennent une seconde source de fin de partie.
  *
  * **Le premier de ces deux effets a changé de FORME le 2026-08-17** (sous-tranche 5.1.1 de la
  * task-19) : `most_runes_ready` répond toujours, mais **avant** que la carte ne soit posée, et sa
@@ -85,7 +85,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * <a id="inatteignable"></a>
  * ## Ce que la sous-tranche 5.1.3 a RETIRÉ, et pourquoi il reste un garde
  *
- * `payCard()` répondait à la 444 pour un siège CPU : elle demandait à `PaymentSolver` les façons de
+ * `payCard()` répondait à la 445 pour un siège CPU : elle demandait à `PaymentSolver` les façons de
  * payer et laissait `most_runes_ready` en désigner une par son rang. La sous-tranche 5.1.1 l'a
  * rendue inatteignable — une machine tape ses runes **avant** de poser sa carte, donc le pool
  * couvre au moment du `play:` et aucun item Pending ne lui survit —, et la 5.1.3 l'a retirée avec
@@ -118,7 +118,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  */
 final readonly class RiftboundAdvanceSession
 {
-    /** 204.3.b — l'aveu d'un montant choisi (`#payer-tout-ce-quil-peut`). */
+    /** 204.3.a — l'aveu d'un montant choisi (`#payer-tout-ce-quil-peut`). */
     public const PAYS_ALL_IT_CAN = 'pays_all_it_can';
 
     /**
@@ -145,7 +145,7 @@ final readonly class RiftboundAdvanceSession
         // `POST /action` vérifie (`#jamais-deux-listes`). L'inliner ici aurait produit la seconde
         // énumération que tout ce dossier refuse.
         private RiftboundOrderTriggersActions $orderActions,
-        // DOUZIÈME, et pour la même raison que la onzième : c'est l'EXÉCUTEUR de la 444.2.c, celui
+        // DOUZIÈME, et pour la même raison que la onzième : c'est l'EXÉCUTEUR de la 445.2.c, celui
         // que `POST /action` traverse quand un humain tape sous une attente `pay`. Un siège CPU y
         // passe désormais aussi (`#il-tape-apres-aussi`), et lui écrire un second chemin ferait
         // exactement les deux façons de payer que `PlayCard::pay()` évite déjà en appelant le même
@@ -431,7 +431,7 @@ final readonly class RiftboundAdvanceSession
 
         $awaited = $this->engine->awaitedSeat($board);
         if ($awaited === null) {
-            // Partie finie (472). Il n'y a rien à faire et personne à attendre.
+            // Partie finie (474). Il n'y a rien à faire et personne à attendre.
             return null;
         }
 
@@ -448,13 +448,13 @@ final readonly class RiftboundAdvanceSession
         $profile = $this->profileOf($board, $awaited, $seatRow);
 
         // L'ordre est celui de l'état de la Chain, le même que celui de la projection :
-        // 444 (un item Pending, un devoir) avant 338.1 (la fenêtre) avant 410.1/305 (la Main Phase,
+        // 445 (un item Pending, un devoir) avant 338.1 (la fenêtre) avant 411.1/305 (la Main Phase,
         // qui exige justement que la Chain soit vide).
         return match (true) {
-            // 422.1.a — avant tout : une résolution suspendue est plus profonde qu'un item Pending
+            // 423.1.a — avant tout : une résolution suspendue est plus profonde qu'un item Pending
             // (`RiftboundTurnEngine` `#suspendue`).
             $this->playCard->pendingChoices($board) !== [] => $this->chooseDiscard($session, $board, $awaited, $profile),
-            // 449.1 — la MÊME profondeur qu'une défausse, et le même ordre que la projection et
+            // 451.1 — la MÊME profondeur qu'une défausse, et le même ordre que la projection et
             // que le routeur d'actions : les deux arrêts s'excluent par construction
             // (`SuspensionStage` `#jamais-les-deux`).
             $this->playCard->pendingLocations($board) !== []
@@ -479,10 +479,10 @@ final readonly class RiftboundAdvanceSession
             // mode décide quelles instructions existent, donc quelles cibles seront demandées
             // (`RiftboundModeChoice` `#avant-la-cible`).
             $this->playCard->pendingModes($board) !== [] => $this->chooseMode($session, $board, $awaited, $profile),
-            // 355.8 avant 444 : la 355 est l'étape 2 du Process of Play, la 357 l'étape 4
+            // 355.8 avant 445 : la 355 est l'étape 2 du Process of Play, la 357 l'étape 4
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
             $this->playCard->pendingTargets($board) !== [] => $this->chooseTarget($session, $board, $awaited, $profile),
-            // 444.2.c — `#il-tape-apres-aussi` : un siège CPU tape ses runes AVANT de poser sa
+            // 445.2.c — `#il-tape-apres-aussi` : un siège CPU tape ses runes AVANT de poser sa
             // carte, et depuis la 809.1.c ça ne suffit plus — le surcoût d'une cible naît à
             // l'étape 2, après l'annonce. Il achève donc son paiement comme un humain le fait
             // depuis la 5.1.2, avec la même politique et les mêmes Commands de la 164.2.
@@ -500,7 +500,7 @@ final readonly class RiftboundAdvanceSession
      * **Reste-t-il un pas que le moteur ferait SEUL sur ce plateau ?**
      *
      * C'est la moitié de `advance()` qui ne regarde **aucun siège** — une résolution suspendue qui
-     * reprend (419.3), une capacité déclenchée à finaliser (337.3), une Chain que tout le monde a
+     * reprend (420.3), une capacité déclenchée à finaliser (337.3), une Chain que tout le monde a
      * laissée résoudre (339.1/340), un Step de Showdown ou de Combat (335, 348), une tâche du tour
      * (315-317). Aucun de ces pas ne dépend de qui tient le siège : ils se produisent qu'on soit
      * humain ou machine.
@@ -539,7 +539,7 @@ final readonly class RiftboundAdvanceSession
             return true;
         }
 
-        // 419.3 / 340.1 — **avant tout le reste** : une résolution suspendue dont toutes les
+        // 420.3 / 340.1 — **avant tout le reste** : une résolution suspendue dont toutes les
         // désignations ont été faites reprend, et c'est un pas du moteur. Elle est lue en premier
         // parce que rien d'autre ne se produit à l'intérieur d'une résolution (340.1) — la lire
         // après la Chain ferait finaliser une capacité au milieu d'un effet en cours d'exécution.
@@ -596,7 +596,7 @@ final readonly class RiftboundAdvanceSession
             return true;
         }
 
-        // 416.3 — un coût de recyclage entièrement DÉSIGNÉ se referme et l'activation continue.
+        // 417.3 — un coût de recyclage entièrement DÉSIGNÉ se referme et l'activation continue.
         // Il est lu ici, avant la finalisation d'une déclenchée, parce que c'est l'arrêt le plus
         // profond des deux : un item Pending dont le coût vient d'être payé a le sol sur un item
         // Pending qui n'attend personne. Ce n'est PAS une décision — le contrôleur a déjà répondu
@@ -605,7 +605,7 @@ final readonly class RiftboundAdvanceSession
             return true;
         }
 
-        // 419.3.b / 358 (task-175) — un sort joué en résolution sans rien à demander se finit seul
+        // 420.3.b / 358 (task-175) — un sort joué en résolution sans rien à demander se finit seul
         // (`RiftboundPlayCardAction` `#un-sort-sans-question`).
         if ($this->playCard->limitedSpellIsFinishable($board)) {
             return true;
@@ -723,7 +723,7 @@ final readonly class RiftboundAdvanceSession
             $seatRow->getBehaviour() ?? $this->cannotDecide($seat, 'no behaviour'),
             $seatRow->getDeck(),
             $seat,
-            // 115/485.7 — le playbook s'indexe dessus, donc il faut le connaître avant de résoudre.
+            // 115/487.7 — le playbook s'indexe dessus, donc il faut le connaître avant de résoudre.
             onThePlay: $seat === $board->firstPlayerIndex(),
         );
     }
@@ -892,10 +892,10 @@ final readonly class RiftboundAdvanceSession
      * passer une limite du moteur pour une absence d'option.
      */
     /**
-     * **463-466 — un Step de Combat**, que personne n'a demandé.
+     * **465-468 — un Step de Combat**, que personne n'a demandé.
      *
      * Aucune ligne de journal, comme toute tâche imposée : ouvrir un Combat, assigner des dégâts et
-     * résoudre ne sont des décisions de personne (465.1, 466.2 : « *the following Tasks become
+     * résoudre ne sont des décisions de personne (467.1, 468.2 : « *the following Tasks become
      * Outstanding* »). Ce qui EST une décision — passer le Focus — a son propre chemin ci-dessous et
      * sa propre ligne.
      *
@@ -904,7 +904,7 @@ final readonly class RiftboundAdvanceSession
      *
      * Les cinq autres pas de cette classe drainent la file d'événements après leur travail ; celui-ci
      * ne le faisait pas, **depuis la task-06**. Un Combat émet pourtant : le Combat Cleanup de la
-     * 466.1 crie un `permanent_killed` par unité qui meurt (323.4), et la file n'est jamais
+     * 468.1 crie un `permanent_killed` par unité qui meurt (808.1.d.2), et la file n'est jamais
      * sérialisée (`Boardgame` `#transitoire`) — donc ces cris étaient **perdus au snapshot suivant**,
      * en silence.
      *
@@ -916,7 +916,7 @@ final readonly class RiftboundAdvanceSession
      *
      * **Personne ne l'avait cherché non plus**, et la raison est la même qu'à chaque défaut de
      * cette famille : ce pas n'avait rien à drainer tant que le Combat n'émettait rien de son cru.
-     * La tranche 2 de la task-40 lui donne `combat_won` (466.3) et `conquered` (469.1), donc le
+     * La tranche 2 de la task-40 lui donne `combat_won` (468.3) et `conquered` (471.1), donc le
      * silence a cessé d'être inoffensif — et c'est en écrivant le test de la 2b qu'il s'est vu.
      * Corrigé ici, et la remesure publie ce que ça déplace (`.agent/mesures.md#duree-cpu-40-2`).
      */
@@ -968,7 +968,7 @@ final readonly class RiftboundAdvanceSession
      * <a id="aucun-pas-de-plus"></a>
      * **Jouer dans un Showdown n'ajoute AUCUN genre de pas** (347.1.a, « *will start a Chain as
      * normal* ») : la carte devient un item Pending, et ce qui suit est ce qui suit toujours une
-     * carte posée — la 355.2 si elle entre quelque part, la 355.8 si elle cible, la 444 si le pool
+     * carte posée — la 355.2 si elle entre quelque part, la 355.8 si elle cible, la 445 si le pool
      * ne couvre pas. Les trois sont lues **avant** cette branche par `advance()`, donc le pas
      * suivant y va tout seul et les politiques de Location, de cible et de paiement du profil
      * répondent. Rien à écrire pour ça, et c'est la preuve que le Process of Play n'a qu'une porte.
@@ -991,7 +991,7 @@ final readonly class RiftboundAdvanceSession
         $view = $this->showdownAction->view($board, $seat, $offer);
         $chosen = $profile->showdown->choose($view);
 
-        // 429.2.a — un tap offert n'est pas une réponse (`RiftboundTurnActions`
+        // 430.2.a — un tap offert n'est pas une réponse (`RiftboundTurnActions`
         // `#un-tap-nest-pas-une-reponse`) : la passe seule reste « la seule action légale ».
         $decidedBy = count(RiftboundTurnActions::answersIn($alternatives)) === 1
             ? RiftboundTurnActions::FORCED
@@ -1074,7 +1074,7 @@ final readonly class RiftboundAdvanceSession
      * <a id="aucun-pas-de-plus"></a>
      * **Jouer une Reaction n'ajoute AUCUN genre de pas** (338.1.a.4, « *following the steps of
      * playing a card* ») : la carte devient un item Pending, et ce qui suit est ce qui suit toujours
-     * une carte posée — la 355.8 si elle cible, la 444 si le pool ne couvre pas. Les deux sont lues
+     * une carte posée — la 355.8 si elle cible, la 445 si le pool ne couvre pas. Les deux sont lues
      * **avant** cette branche par `advance()`, donc le pas suivant y va tout seul et les politiques
      * de cible et de paiement du profil répondent. Rien à écrire pour ça, et c'est la preuve que le
      * Process of Play n'a qu'une porte.
@@ -1098,7 +1098,7 @@ final readonly class RiftboundAdvanceSession
         $notes = $profile->reaction instanceof ScoringPolicy;
         $view = $this->reactionAction->view($seat, $offer, $notes ? $board : null);
 
-        // 429.2.a — un tap offert n'est pas une réponse (`RiftboundTurnActions`
+        // 430.2.a — un tap offert n'est pas une réponse (`RiftboundTurnActions`
         // `#un-tap-nest-pas-une-reponse`) : ni le regard d'un pas plus loin ni le compte de
         // `only_legal_action` ne le voient.
         $answers = RiftboundTurnActions::answersIn($alternatives);
@@ -1237,7 +1237,7 @@ final readonly class RiftboundAdvanceSession
      * **Aucun `scores` n'est écrit**, et c'est la seconde politique du dossier dont on puisse le
      * dire par construction, après `offer_order` : un mode ne désigne aucun objet, donc les huit
      * lectures d'`ActionFeature` n'ont rien à y lire. La clef est **absente** plutôt que `{}`, la
-     * stance du `detail` de la 422.1.a appliquée à une clef.
+     * stance du `detail` de la 423.1.a appliquée à une clef.
      */
     private function chooseMode(
         GameSession $session,
@@ -1290,7 +1290,7 @@ final readonly class RiftboundAdvanceSession
     }
 
     /**
-     * **Rule 422.1.a, prise par un siège CPU** — la moitié « répondeur » de l'attente `choice`,
+     * **Rule 423.1.a, prise par un siège CPU** — la moitié « répondeur » de l'attente `choice`,
      * écrite dans le commit qui ouvre l'attente comme le contrat des deux moitiés l'exige.
      *
      * <a id="jeter-la-mauvaise"></a>
@@ -1312,7 +1312,7 @@ final readonly class RiftboundAdvanceSession
         int $seat,
         ResolvedSeatProfile $profile,
     ): AdvancedStep {
-        // 436.1 — **une TROISIÈME question sous le même genre**, et c'est l'ARRÊT qui dit laquelle
+        // 437.1 — **une TROISIÈME question sous le même genre**, et c'est l'ARRÊT qui dit laquelle
         // ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#predict`). Le lire ici
         // plutôt que de le déduire des candidates évite la seconde dérivation que ce dossier refuse
         // partout : une carte est une carte, sa ZONE est ce qui change de question.
@@ -1328,7 +1328,7 @@ final readonly class RiftboundAdvanceSession
         $outcome = $this->playCard->chooseDiscard($board, $seat, $ahead['id'] ?? $policy->choose($view));
         $scores = $ahead['scores'] ?? $this->scoresOf($policy, $view->candidates());
 
-        // 422.1.b — la défausse ÉMET (`GameEvent::CardDiscarded`), donc ce drain-là n'est pas
+        // 423.1.b — la défausse ÉMET (`GameEvent::CardDiscarded`), donc ce drain-là n'est pas
         // écrit d'avance : c'est le premier de ce moteur dont on sait qu'il a une file à vider.
         $triggered = $this->triggers->detect($board);
         $snapshot = $this->writer->write($session, $board);
@@ -1448,7 +1448,7 @@ final readonly class RiftboundAdvanceSession
     }
 
     /**
-     * **Rule 449.1, prise par un siège CPU** — la moitié « répondeur » de la quatrième source du
+     * **Rule 451.1, prise par un siège CPU** — la moitié « répondeur » de la quatrième source du
      * genre `choice`, écrite dans le commit qui ouvre l'attente comme le contrat des deux moitiés
      * l'exige.
      *
@@ -1457,7 +1457,7 @@ final readonly class RiftboundAdvanceSession
      * (task-73 T3) : `first_location` prend la première case offerte, donc la **Base** dès que
      * l'unité vient d'un Battlefield — c'est-à-dire l'exact contraire de ce que la carte qui a
      * ouvert le chantier veut faire (`Ride the Wind`, ogn-173-298 : bouger pour conquérir un lieu,
-     * 450, ou pour ouvrir un Showdown, 451). `FirstLocationPolicy` `#pire-cas` l'avoue, ce qui rend
+     * 452, ou pour ouvrir un Showdown, 453). `FirstLocationPolicy` `#pire-cas` l'avoue, ce qui rend
      * l'écart imputable le jour où un scoreur viendra le mesurer.
      *
      * `alternatives` porte les cases qu'il n'a **pas** prises, ce qui est ce qui rend la mesure
@@ -1485,19 +1485,19 @@ final readonly class RiftboundAdvanceSession
         // <a id="ne-pas-drainer-ici"></a>
         // **321 — AUCUN drain de déclenchements ici, et c'est la règle qui l'interdit** : « *A
         // cleanup cannot occur during a Resolution* », or celle-ci n'est pas finie — l'item est
-        // encore sur la Chain, arrêté au rang du `move`. La 453 fait bien crier le Move
+        // encore sur la Chain, arrêté au rang du `move`. La 455 fait bien crier le Move
         // (`GameEvent::MoveCompleted`) et rend un Cleanup Outstanding, mais c'est le pas de moteur
         // qui SUIT la reprise qui les videra.
         //
         // **Le drainer ici est un GEL, mesuré** : `detect()` pose les capacités déclenchées sur la
         // Chain, donc **au-dessus** de l'item suspendu. `topChainItem()` cesse alors de désigner
-        // celui que la suspension nomme, la reprise résout le mauvais item, et la 449.1 se repose
+        // celui que la suspension nomme, la reprise résout le mauvais item, et la 451.1 se repose
         // au rang 0 du premier — indéfiniment. Une partie `Kennen Miracle Yt / Zed Look At The
         // Moves` y a bouclé sur 3 732 résolutions d'un seul `Ride the Wind`, la case alternant
         // `base` et `battlefield:0` (task-73 T3).
         //
         // **Ce n'est PAS l'écart de la défausse** (`chooseDiscard()` `#jeter-la-mauvaise`) : la
-        // 422.1.b crie sans rien rendre Outstanding, donc rien n'y est posé sur la Chain.
+        // 423.1.b crie sans rien rendre Outstanding, donc rien n'y est posé sur la Chain.
         $snapshot = $this->writer->write($session, $board);
 
         $this->decisions->record($session, $snapshot, new RecordedDecision(
@@ -1575,7 +1575,7 @@ final readonly class RiftboundAdvanceSession
         $decidedBy = $policy->name();
 
         // <a id="payer-tout-ce-quil-peut"></a>
-        // 204.3.b (task-158, ⚖️ n°1 en A) — « *Pay any amount of [A]* » : le siège CPU paie le
+        // 204.3.a (task-158, ⚖️ n°1 en A) — « *Pay any amount of [A]* » : le siège CPU paie le
         // PLUS GRAND X offert. C'est un AVEU et non une stratégie (ADR 0065) : aucun plan ne dit
         // encore combien garder, donc le journal nomme ce qui a répondu.
         $largest = null;
@@ -1748,7 +1748,7 @@ final readonly class RiftboundAdvanceSession
     {
         $outcome = $this->engine->perform($board, $task);
         // **Après le travail de la tâche, avant son snapshot** (`RiftboundTriggerDetector`
-        // `#quand`). Le Scoring Step est celui qui compte : c'est là que la 469.2 émet ses `held`,
+        // `#quand`). Le Scoring Step est celui qui compte : c'est là que la 471.2 émet ses `held`,
         // et c'est le seul fait de ce moteur qui se produise tout seul, chaque tour, sans que
         // personne joue quoi que ce soit.
         $triggered = $this->triggers->detect($board);
@@ -1775,7 +1775,7 @@ final readonly class RiftboundAdvanceSession
     }
 
     /**
-     * **410.1 — la Main Phase d'un siège CPU**, et la 305 quand sa politique n'en veut plus.
+     * **411.1 — la Main Phase d'un siège CPU**, et la 305 quand sa politique n'en veut plus.
      *
      * <a id="passe"></a>
      * ## `decided_by` a cessé de mentir deux fois, à deux tranches d'écart
@@ -1800,7 +1800,7 @@ final readonly class RiftboundAdvanceSession
      * **Un pas par action, et la phase se rouvre.** 316.5 ne donne aucune structure à la Main Phase :
      * la politique est rappelée après chaque action, donc elle prend tout ce qu'on lui offre avant
      * de passer. C'est aussi ce qui rend la découpe de la task-02 respectée sans effort — chaque
-     * action est un pas, chaque pas son snapshot, et une fenêtre qui s'ouvre au milieu (444, ou le
+     * action est un pas, chaque pas son snapshot, et une fenêtre qui s'ouvre au milieu (445, ou le
      * Combat qu'un Move stage) est simplement le pas suivant.
      */
     private function mainPhase(
@@ -1826,7 +1826,7 @@ final readonly class RiftboundAdvanceSession
             : $this->lookAhead($session, $board, $seat, $profile, self::formsOf($alternatives, $chosen));
         $chosen = $ahead['id'] ?? $chosen;
 
-        // 357.1.a / 444.2.c (`RiftboundDiscretionaryAction` `#tape-puis-pose`) — quand le Rune
+        // 357.1.a / 445.2.c (`RiftboundDiscretionaryAction` `#tape-puis-pose`) — quand le Rune
         // Pool ne couvre pas encore la carte retenue, le pas de ce siège est le **tap** que la
         // politique de paiement nomme, et non la carte. Le pas suivant rechoisira ; rien n'est
         // mémorisé.
@@ -1952,7 +1952,7 @@ final readonly class RiftboundAdvanceSession
      *
      * **La clef est ABSENTE quand la politique ne note pas**, jamais un tableau vide : un `scores: {}`
      * se lirait « on a évalué et tout valait zéro », ce qui est une réponse, et une réponse fausse.
-     * C'est la stance du `detail` de la 422.1.a et du `paidWith` de la 357.2, appliquée une fois de
+     * C'est la stance du `detail` de la 423.1.a et du `paidWith` de la 357.2, appliquée une fois de
      * plus (`.agent/routing.md`).
      *
      * **Ce sont les MÊMES candidates que celles tendues à `choose()`**, donc le score consigné est
@@ -1984,7 +1984,7 @@ final readonly class RiftboundAdvanceSession
      *
      * Quand le pool couvre, la question a deux réponses et la politique tranche. Quand il ne couvre
      * pas, `pay` n'est pas offert ({@see PendingOptionalCost} `#couvert-nest-pas-paye`) — mais les
-     * **taps** de la 444.2.c le sont, donc ce n'est pas {@see RiftboundTurnActions::FORCED} : il
+     * **taps** de la 445.2.c le sont, donc ce n'est pas {@see RiftboundTurnActions::FORCED} : il
      * restait un geste à faire, celui de préparer une rune, et ce siège ne le fait pas **parce que
      * sa politique ne paie jamais**. Y écrire `only_legal_action` affirmerait qu'aucun choix
      * n'existait, ce qui serait faux ; y écrire le nom de la politique dit ce qui a réellement
@@ -2059,7 +2059,7 @@ final readonly class RiftboundAdvanceSession
     }
 
     /**
-     * **444.2.c — un siège CPU achève le paiement d'un item Pending**, par le geste d'un humain.
+     * **445.2.c — un siège CPU achève le paiement d'un item Pending**, par le geste d'un humain.
      *
      * <a id="il-tape-apres-aussi"></a>
      * ## L'invariant que cette branche remplace, et pourquoi il a cessé d'être vrai
@@ -2076,7 +2076,7 @@ final readonly class RiftboundAdvanceSession
      * donc pas le connaître — pas « ne le calcule pas », **ne peut pas** : la cible n'existe pas
      * encore. Prépayer le pire cas aurait fait taper des runes pour rien
      * (`FirstPlayThenFirstMovePolicy` `#sans-add`), et restreindre l'offre de cibles au pool aurait
-     * retiré à un HUMAIN une cible que la 444.2.c lui laisse payer (`DeflectBudget` `#pourquoi`).
+     * retiré à un HUMAIN une cible que la 445.2.c lui laisse payer (`DeflectBudget` `#pourquoi`).
      *
      * Reste ce que la règle décrit : « *Players may activate abilities that Add resources … **at
      * any time that they are instructed to Pay resources*** ». C'est le chemin que la 5.1.2 a
@@ -2182,7 +2182,7 @@ final readonly class RiftboundAdvanceSession
      * <a id="un-tap-au-journal"></a>
      * ## Taper une rune et poser une carte s'écrivent pareil, et c'est le point
      *
-     * Les deux sont des actions discrétionnaires de la même phase (410.1), prises par le même siège,
+     * Les deux sont des actions discrétionnaires de la même phase (411.1), prises par le même siège,
      * exécutées par le même service et consignées dans la même table. Ce qui les distingue tient en
      * deux champs — la politique qui a répondu (`decided_by`) et ce parmi quoi elle a choisi — et
      * les faire passer par deux écrivains aurait fini par leur donner deux formes de journal pour
@@ -2192,14 +2192,14 @@ final readonly class RiftboundAdvanceSession
      *
      * | Champ | Un tap | Une carte posée |
      * |---|---|---|
-     * | `kind` | `discretionary` (410.1) | `discretionary` |
-     * | `rule` | 429.2 (épuiser) ou 164.2.b (recycler) | 353 puis 359.2.c |
+     * | `kind` | `discretionary` (411.1) | `discretionary` |
+     * | `rule` | 430.2 (épuiser) ou 164.2.b (recycler) | 353 puis 359.2.c |
      * | `decided_by` | `most_runes_ready` — c'est elle qui a nommé la rune | `first_play_then_first_move` |
      * | `alternatives` | les autres `add:` offerts | toute la Main Phase |
      * | `detail.paysFor` | l'action de jeu pour laquelle on tape | absent |
      *
      * **`rule` est celle du geste et non celle du paiement**, et c'est délibéré : `RiftboundAddAbilityAction`
-     * écrit déjà `429.2` pour un épuisement — parce qu'un Gear l'épuise aussi (`AddAbilities`), là
+     * écrit déjà `430.2` pour un épuisement — parce qu'un Gear l'épuise aussi (`AddAbilities`), là
      * où la 164.2.a ne parle que des runes — et un tap de machine doit porter le **même** mot qu'un
      * tap de joueur. `PaymentMode` le demande depuis la task-03 : « *un journal de partie n'ait pas
      * deux mots pour le même geste selon qu'il a été fait à la main ou en payant une carte* ».

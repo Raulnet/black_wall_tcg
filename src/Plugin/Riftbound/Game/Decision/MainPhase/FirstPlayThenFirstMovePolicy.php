@@ -52,7 +52,7 @@ namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
  *   359.2.c. Jouer d'abord est donc l'ordre qui rend l'autre genre **atteignable**, pas celui qui
  *   le vaut mieux ;
  * - **un Move peut couper la phase, une carte jouée non.** Arriver à un Battlefield que l'adversaire
- *   tient applique Contested (450), le Cleanup qui suit stage un Combat (323.9/323.13) et la 335 le
+ *   tient applique Contested (452), le Cleanup qui suit stage un Combat (323.8/323.12) et la 335 le
  *   gèle le tour — la 144.1.c interdisant dès lors tout autre Move, et la Main Phase ne revenant
  *   qu'après. Bouger d'abord peut donc empêcher de jouer ; jouer d'abord n'empêche jamais de bouger,
  *   puisque la 144.2 ne coûte que l'épuisement de l'unité et jamais une ressource.
@@ -93,7 +93,7 @@ namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
  * **C'est donc `never_activates`**, l'aveu que la task-29 nomme, et il est écrit ici plutôt que dans
  * une politique à part parce que la Main Phase n'a **qu'un** genre d'attente (`Discretionary`) et
  * donc **qu'une** politique dans un profil (`ResolvedSeatProfile::policyFor()`). Lui donner son
- * propre nom aurait demandé un second genre que rien au règlement ne sépare — la 410.1 offre les
+ * propre nom aurait demandé un second genre que rien au règlement ne sépare — la 411.1 offre les
  * quatre gestes au même moment et au même joueur.
  *
  * <a id="il-a-un-voisin"></a>

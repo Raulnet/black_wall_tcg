@@ -58,7 +58,7 @@ enum AbilitySection: string
 
     /**
      * <a id="accordee"></a>
-     * **477.2.a — une capacité ACCORDÉE, écrite entre guillemets dans le texte d'une autre carte**
+     * **479.3.a — une capacité ACCORDÉE, écrite entre guillemets dans le texte d'une autre carte**
      * (« *This turn, that unit has "When I conquer, you may move me to my base"* », `Relentless
      * Pursuit`, task-169, schéma 1.73). L'item porte l'`instanceId` de l'objet qui A la capacité —
      * sa source (383.4) — et le TEXTE se relit sur la carte qui l'a accordée (`borrowedCardId`) ; le

@@ -21,7 +21,7 @@ namespace App\Plugin\Riftbound\Game\Decision\OrderTriggers;
  *
  * **Aucun champ `features`**, à la différence des trois autres offres notables (`OfferedDiscard`,
  * `OfferedTarget`, `MainPhaseAction`) : les sept lectures d'`ActionFeature` portent sur un **objet**
- * qu'une action désigne (142.4.b, 414.1, 163.1…), et un ordre n'en désigne aucun. Lui en fabriquer
+ * qu'une action désigne (142.4.b, 415.1, 163.1…), et un ordre n'en désigne aucun. Lui en fabriquer
  * — « la Might de la source de la première capacité » — serait une opinion déguisée en lecture,
  * exactement ce que `ActionFeature` `#lecture-jamais-opinion` refuse.
  */

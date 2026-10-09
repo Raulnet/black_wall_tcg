@@ -107,7 +107,7 @@ final class TriggerSubjectClassifier
         [['to', 'a', 'battlefield zone', 'other', 'than', 'mine'],
             TriggerSubject::LOCATION_OTHER_BATTLEFIELD, TriggerSubject::DIRECTION_TO],
         // "attacks a battlefield you control" (Nine-Tailed Fox ×3) - the attacked Battlefield is the
-        // event's place (464.2.c.1: the Attacker applied Contested there), no preposition in front.
+        // event's place (466.2.c.1: the Attacker applied Contested there), no preposition in front.
         [['a', 'battlefield zone', 'you', 'control'], TriggerSubject::LOCATION_CONTROLLED_BATTLEFIELD, null],
         [['to', 'a', 'battlefield zone'], TriggerSubject::LOCATION_BATTLEFIELD, TriggerSubject::DIRECTION_TO],
         [['from', 'a', 'battlefield zone'], TriggerSubject::LOCATION_BATTLEFIELD, TriggerSubject::DIRECTION_FROM],
@@ -116,7 +116,7 @@ final class TriggerSubjectClassifier
         [['from', 'here'], TriggerSubject::LOCATION_HERE, TriggerSubject::DIRECTION_FROM],
         // "When I move from a location" (Lillia, Fae Fawn unl-082-219, task-181): 197 makes a Base
         // and a Battlefield both Locations, so the phrase restricts nothing a Move does not already
-        // say - every Move leaves one (420.1). `any` with `from` is that statement, and it keeps the
+        // say - every Move leaves one (421.1). `any` with `from` is that statement, and it keeps the
         // direction so the effect's "there" (`event_param: from`) still has an origin to read.
         [['from', 'a', 'location'], TriggerSubject::LOCATION_ANY, TriggerSubject::DIRECTION_FROM],
         // "When a unit here is returned TO A PLAYER'S HAND" (Ripper's Bay unl-214-219, task-187): a
@@ -159,7 +159,7 @@ final class TriggerSubjectClassifier
      *     Condition holds two clauses, so the answer is `TriggerNode.alternatives` and not two
      *     `TriggerNode`s - which would have moved the RANK of every later ability of the card;
      *   - the event PARTICIPANT (5 cards) - "an Equipment TO ME", now the seventh kind of this
-     *     very table, `participant`. See `participantRestriction()` and rule 434.1.a.1.
+     *     very table, `participant`. See `participantRestriction()` and rule 435.1.a.1.
      *
      * @var list<array{0: list<string>, 1: array<string, mixed>}> phrase, restriction node
      */
@@ -167,14 +167,14 @@ final class TriggerSubjectClassifier
         // C - whose turn it is. 304 makes the Turn Player a fact the board carries.
         [['on', 'a', "opponent's", 'turn'], ['kind' => 'turn_owner', 'player' => 'opponent']],
         [['on', 'your', 'turn'], ['kind' => 'turn_owner', 'player' => 'self']],
-        // C - an open window. 308.1 (Showdown) and 464 (Combat) are two different ones.
+        // C - an open window. 308.1 (Showdown) and 466 (Combat) are two different ones.
         [['during', 'a', 'showdown'], ['kind' => 'window', 'window' => 'showdown']],
         [['in', 'combat'], ['kind' => 'window', 'window' => 'combat']],
-        // D - where the played card came from. 419.1.a's origin, read on the EVENT.
+        // D - where the played card came from. 420.1.a's origin, read on the EVENT.
         [['from', 'anywhere', 'other', 'than', 'your', 'hand'], ['kind' => 'origin', 'origin' => 'not_hand']],
         [['from', 'facedown zone'], ['kind' => 'origin', 'origin' => 'facedown']],
         [['from', 'hidden'], ['kind' => 'origin', 'origin' => 'hidden']],
-        // E - how the unit was designated. 464.2.c's Attacker/Defender, counted.
+        // E - how the unit was designated. 466.2.c's Attacker/Defender, counted.
         [['one', 'on', 'one'], ['kind' => 'designation', 'designation' => 'one_on_one']],
         [['alone'], ['kind' => 'designation', 'designation' => 'alone']],
         // F - a parameter of the event itself: what caused it, what it was done with, what state
@@ -303,7 +303,7 @@ final class TriggerSubjectClassifier
         [$leftoverCanonical, $restrictions] = $this->stripRestrictions($leftoverCanonical);
         $restrictions = [...$extraRestrictions, ...$restrictions];
 
-        // 434.1.a.1 - "<OBJECT> TO ME": the event reached ME, and what it reached me WITH is a
+        // 435.1.a.1 - "<OBJECT> TO ME": the event reached ME, and what it reached me WITH is a
         // participant of it, not the thing it happened to. See `participantRestriction()`.
         $participant = $this->participantRestriction($leftoverCanonical);
         if ($participant !== null) {
@@ -352,11 +352,11 @@ final class TriggerSubjectClassifier
 
     /**
      * <a id="participant"></a>
-     * **434.1.a.1 - "When you attach an Equipment TO ME"**: the trailing "to me" is not a place
+     * **435.1.a.1 - "When you attach an Equipment TO ME"**: the trailing "to me" is not a place
      * and not the object, it names the source as the card the event REACHED.
      *
      * ```
-     * 434.1.a.1. One card will be designated as the one being Attached ... The other will become
+     * 435.1.a.1. One card will be designated as the one being Attached ... The other will become
      *            the Top-Most Card.
      * ```
      *
@@ -399,7 +399,7 @@ final class TriggerSubjectClassifier
      *
      * Deliberately narrow, and built the same way `tryParseExpensiveCardOrAbilityTrigger`
      * already builds its own threshold: a `statComparisons` entry on the object's filter,
-     * `energy_cost` or `power_cost` per rule 444's two resources. The HEAD of the phrase
+     * `energy_cost` or `power_cost` per rule 445's two resources. The HEAD of the phrase
      * ("a spell", "a card") still goes through `TargetPhraseParser` rather than being
      * assembled here, so the emitted TargetNode cannot drift from every other one.
      *

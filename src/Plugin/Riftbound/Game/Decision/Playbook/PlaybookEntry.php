@@ -35,7 +35,7 @@ final readonly class PlaybookEntry
      * @param string        $name      what this plan is called, for a report to name it
      * @param DeckPlan|null $against   the plan this entry is written for — a **belief** about the
      *                                 opponent, never read from them. Null applies to any
-     * @param bool|null     $onThePlay the side of the turn order (115, 485.7); null applies to both
+     * @param bool|null     $onThePlay the side of the turn order (115, 487.7); null applies to both
      * @param string        $criterion which `MulliganCriterion` judges a hand here, by name
      * @param list<array{name: string, groups: list<array{cards: list<string>, guaranteed?: bool}>}> $combos
      *                                 the combos this plan assembles, in KPI 6's own group shape so

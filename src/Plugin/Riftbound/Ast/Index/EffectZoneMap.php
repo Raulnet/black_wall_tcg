@@ -10,7 +10,7 @@ namespace App\Plugin\Riftbound\Ast\Index;
  *
  * La table existe parce que **l'artefact ne le dit presque jamais** : sur les 41 cartes du
  * corpus qui tuent, six seulement portent un `toZone` explicite. La destination d'un `kill` est
- * une conséquence des règles (428.1, 108.2.b), pas une propriété écrite carte par carte — donc
+ * une conséquence des règles (429.1, 108.2.b), pas une propriété écrite carte par carte — donc
  * elle est citée une fois ici plutôt que devinée 41 fois.
  *
  * `side` est le champ délicat : `actor` désigne les zones du joueur qui agit, `target` celles de

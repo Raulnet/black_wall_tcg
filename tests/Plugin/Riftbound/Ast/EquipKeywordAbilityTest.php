@@ -215,7 +215,7 @@ final class EquipKeywordAbilityTest extends TestCase
     /**
      * **Aucune action `attach` du corpus ne peut ignorer son hôte.**
      *
-     * La règle 434.1.a le dit en une phrase — « Attaching affects **two** cards at once », l'une
+     * La règle 435.1.a le dit en une phrase — « Attaching affects **two** cards at once », l'une
      * devenant Attached et l'autre la Top-Most Card — donc une attache dont l'artefact ne nomme
      * que la première moitié est incomplète par construction, quelle que soit la carte.
      *

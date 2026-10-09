@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Replacement;
 
 /**
- * **370 / 390.3 — ce que la passive d'une carte met à la place de la mort d'un objet, et de QUI**
+ * **370 / 391.3 — ce que la passive d'une carte met à la place de la mort d'un objet, et de QUI**
  * — l'équivalent de {@see \App\Plugin\Riftbound\Game\Layers\PassiveRestriction} pour une famille
  * qui n'interdit rien et n'accorde rien.
  *

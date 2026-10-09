@@ -7,28 +7,28 @@ namespace App\Plugin\Riftbound\Game\Effect;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **387 / 387.1.b / 388 — « *reveal the top rune of your rune deck, then recycle it. Do one of the
+ * **388 / 388.1.b / 389 — « *reveal the top rune of your rune deck, then recycle it. Do one of the
  * following based on its domain:* »** (`Twisted Fate, Gambler`, task-162, ⚖️ n°2 option A).
  *
  * ```
- * 387.     Reflexive Triggers are a type of Triggered Ability that create one or more Chain Items
+ * 388.     Reflexive Triggers are a type of Triggered Ability that create one or more Chain Items
  *          when their condition is met.
- * 387.1.b. "Do one of the following" … The effect will specify which of the related Reflexive
+ * 388.1.b. "Do one of the following" … The effect will specify which of the related Reflexive
  *          Triggers will go on the chain when the condition is met.
- * 388.1.   A new ability is created and added to the chain as a Pending Item.
- * 401.2.   If there is currently a game effect being resolved, continue resolving the game effect
+ * 389.1.   A new ability is created and added to the chain as a Pending Item.
+ * 402.2.   If there is currently a game effect being resolved, continue resolving the game effect
  *          instead of continuing the following steps.
  * ```
  *
  * <a id="une-branche-est-un-item"></a>
  * ## La branche n'est pas un mode : c'est un Chain Item de plus
  *
- * Le pas révèle le dessus du deck nommé (424, la carte reste où elle est — 424.1.a.2), la recycle
- * (416.1.b : une rune sous le Rune Deck) et lit son DOMAINE : c'est lui qui désigne la branche
- * (387.1.b), programmatiquement (355.10.d) — personne ne choisit. La branche n'est PAS exécutée ici :
- * elle devient un NOUVEL item Pending posé sur la Chain (388.1), dont les cibles se choisissent à
- * sa finalisation (402.2) et auquel l'adversaire peut répondre (338.1). Tant que la résolution qui
- * l'a créé n'est pas finie, rien d'autre ne se passe (401.2) — d'où la garde du compilateur : ce pas
+ * Le pas révèle le dessus du deck nommé (425, la carte reste où elle est — 425.1.a.2), la recycle
+ * (417.1.b : une rune sous le Rune Deck) et lit son DOMAINE : c'est lui qui désigne la branche
+ * (388.1.b), programmatiquement (355.10.d) — personne ne choisit. La branche n'est PAS exécutée ici :
+ * elle devient un NOUVEL item Pending posé sur la Chain (389.1), dont les cibles se choisissent à
+ * sa finalisation (403.2) et auquel l'adversaire peut répondre (338.1). Tant que la résolution qui
+ * l'a créé n'est pas finie, rien d'autre ne se passe (402.2) — d'où la garde du compilateur : ce pas
  * est le DERNIER de sa capacité.
  *
  * L'item porte la même source et la même capacité que celui qui résout, plus le RANG de sa branche
@@ -48,15 +48,15 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Le troisième sélecteur : les TAGS de la carte révélée par cette résolution (task-191)
  *
  * « *Then if you revealed a Bird, Cat, Dog, or Poro, do this: [Buff] a friendly unit* » (`Ivern,
- * Nurturer`) : la condition de la 387.2 porte sur la carte que le rang `$revealedAtStep` a révélée
- * (424.1), lue par la liaison de pas ({@see StepBinding}) — jamais sur le registre du tour, qui dirait
+ * Nurturer`) : la condition de la 388.2 porte sur la carte que le rang `$revealedAtStep` a révélée
+ * (425.1), lue par la liaison de pas ({@see StepBinding}) — jamais sur le registre du tour, qui dirait
  * une révélation antérieure. Une branche dont un des tags est porté par la carte devient un item
- * Pending (388.1) ; rien de révélé, aucun tag : rien n'est posé (387.2).
+ * Pending (389.1) ; rien de révélé, aucun tag : rien n'est posé (388.2).
  */
 final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
 {
     /**
-     * @param list<array{domain?: string, type?: string, tags?: list<string>, steps: list<EffectStep>}> $branches 387.1.b — une
+     * @param list<array{domain?: string, type?: string, tags?: list<string>, steps: list<EffectStep>}> $branches 388.1.b — une
      *                                                                                      par domaine ou par
      *                                                                                      type, dans l'ordre
      *                                                                                      imprimé
@@ -71,7 +71,7 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
         public ?int $revealedAtStep = null,
         /**
          * <a id="le-type-du-brule"></a>
-         * **440.1 / 387.1 (task-198) — « *[Burn 1]. When you burn a unit this way, do this: …* »** (`Forgotten
+         * **441.1 / 388.1 (task-198) — « *[Burn 1]. When you burn a unit this way, do this: …* »** (`Forgotten
          * Relic`) : le rang du Burn dont les cartes BRÛLÉES par cette résolution choisissent la branche par
          * leur type (`ChainItem` `#les-cartes-brulees`). La branche lit la Might IMPRIMÉE de la carte brûlée
          * (711, elle est au Trash) sur la charge utile de son item (`EventFact::Might`).
@@ -79,7 +79,7 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
         public ?int $burnedAtStep = null,
         /**
          * <a id="sans-condition"></a>
-         * **387.2 (task-199) — « *If no condition is present in the ability then the Reflexive Trigger will
+         * **388.2 (task-199) — « *If no condition is present in the ability then the Reflexive Trigger will
          * always be added to the Chain* »** (`Kharox` : « *Then you may do this: Choose a unit in their trash
          * and play it, ignoring its cost.* ») : aucun sélecteur, la seule branche est posée. Le « *you may* »
          * qui la précède est porté par le PAS (`EffectStep::$optional`, 383.3.a.3) : décliner ne pose rien.
@@ -87,7 +87,7 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
         public bool $always = false,
         /**
          * <a id="lobjet-du-pas-precedent"></a>
-         * **359.3.e.14 / 388.1 (task-207) — « *Then you may do this: Empower IT* »** (`Wild Claw`) : le rang ANTÉRIEUR
+         * **359.3.e.14 / 389.1 (task-207) — « *Then you may do this: Empower IT* »** (`Wild Claw`) : le rang ANTÉRIEUR
          * de la capacité qui crée le Reflexive Trigger, dont l'objet désigné (la carte jouée depuis le lot) devient
          * l'objet de l'item créé — son « *it* », lu comme l'objet du fait (`EventIdentity::$instanceId`, 383.4.a) que
          * la branche nomme. La branche est compilée à part (ses rangs sont les siens) : c'est ce qui transporte la
@@ -97,12 +97,12 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
         public ?int $carriesStep = null,
         /**
          * <a id="quand-ils-le-font"></a>
-         * **390.5 / 390.5.a (task-208) — « *They play that unit to that battlefield … WHEN THEY DO, [Stun] it.* »**
+         * **391.5 / 391.5.a (task-208) — « *They play that unit to that battlefield … WHEN THEY DO, [Stun] it.* »**
          * (`Bone Skewer`) : une capacité déclenchée ENGENDRÉE par l'effet (une Delayed Linked Ability), dont la
-         * condition est le jeu que le rang `$playedAtStep` provoque (419.3, noté `ChainItem::playedKey()`) et dont
-         * l'objet est celui que ce jeu affecte (390.5.a — {@see $carriesStep}). Le jeu se fait pendant cette
+         * condition est le jeu que le rang `$playedAtStep` provoque (420.3, noté `ChainItem::playedKey()`) et dont
+         * l'objet est celui que ce jeu affecte (391.5.a — {@see $carriesStep}). Le jeu se fait pendant cette
          * résolution, donc la capacité se déclenche une fois, au plus, et devient un item Pending comme toute
-         * déclenchée (la forme de la 388.1) ; rien de joué (un « *you may* » décliné, 419.3.c) : rien n'est posé.
+         * déclenchée (la forme de la 389.1) ; rien de joué (un « *you may* » décliné, 420.3.c) : rien n'est posé.
          */
         public ?int $playedAtStep = null,
     ) {

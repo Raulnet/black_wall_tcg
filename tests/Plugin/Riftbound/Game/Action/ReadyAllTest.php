@@ -15,7 +15,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **415.3.a — « *A player Readies all non-spell Game Objects they Control* »**, et le mot qui
+ * **416.3.a — « *A player Readies all non-spell Game Objects they Control* »**, et le mot qui
  * compte est **all**.
  *
  * Ce fichier est né d'un défaut plutôt que d'une tranche : jusqu'au 2026-08-25, les unités **à** un
@@ -48,7 +48,7 @@ final class ReadyAllTest extends TestCase
     }
 
     /**
-     * **C'est le CONTRÔLE qui décide et jamais le lieu** (415.3.a, 188/190) — une unité se redresse
+     * **C'est le CONTRÔLE qui décide et jamais le lieu** (416.3.a, 188/190) — une unité se redresse
      * sur un Battlefield que l'adversaire tient.
      *
      * Le cas est la règle et non l'exception : un attaquant repoussé reste sur place jusqu'au
@@ -73,7 +73,7 @@ final class ReadyAllTest extends TestCase
 
     /**
      * <a id="idempotent"></a>
-     * **415.1.c — une unité déjà prête n'est pas rendue**, donc la liste dit ce qui a *changé*.
+     * **416.1.c — une unité déjà prête n'est pas rendue**, donc la liste dit ce qui a *changé*.
      *
      * « *If a Unit is instructed to be Readied while it is already Ready, nothing additional
      * happens.* » Le filtre est donc la règle et non une optimisation, et c'est ce qui empêche le

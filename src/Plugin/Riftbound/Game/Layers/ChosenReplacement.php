@@ -28,7 +28,7 @@ final readonly class ChosenReplacement
 {
     /**
      * @param list<ChosenInstruction> $instructions ce qui qualifie (370.1)
-     * @param int                     $mightIncrease le +N [M] posé à la place (477.3)
+     * @param int                     $mightIncrease le +N [M] posé à la place (479.4)
      * @param bool                    $requiresEmpowered 828.1.c — la Dependent Ability n'est active que sous le statut
      */
     public function __construct(

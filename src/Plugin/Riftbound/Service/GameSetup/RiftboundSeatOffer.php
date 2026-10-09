@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  * l'état de la Chain en tire.
  *
  * **Elle existe parce que la réponse a désormais deux moitiés et trois lecteurs.** Le plateau
- * (429.2, 164.2) et la main (353) répondent chacun d'une partie de la 316.5.a, et la projection,
+ * (430.2, 164.2) et la main (353) répondent chacun d'une partie de la 316.5.a, et la projection,
  * le chemin humain et le journal veulent tous les trois exactement le même couple. `RiftboundBaseView`
  * portait déjà cet argument pour la Base seule ; l'étendre était plus juste que de laisser chaque
  * appelant assembler les deux à sa façon — deux assemblages divergent sur la question qu'un joueur
@@ -36,9 +36,9 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  * | Méthode | Quand | Règle |
  * |---|---|---|
  * | `of()` | toujours — l'offre est un fait, pas un moment | 316.5.a, 353 |
- * | `legalActions()` / `assertLegal()` | Neutral Open, la Main Phase du joueur actif | 410.1, 316.5.b |
+ * | `legalActions()` / `assertLegal()` | Neutral Open, la Main Phase du joueur actif | 411.1, 316.5.b |
  * | `reactionActions()` / `assertLegalReaction()` | Closed State, la fenêtre de la 359.3.c | 338.1, 813.1.c.1 |
- * | `paymentActions()` / `assertLegalPayment()` | Closed State, un item Pending qui attend son coût | 444, 444.2.c, 444.2.a, 383.3.a |
+ * | `paymentActions()` / `assertLegalPayment()` | Closed State, un item Pending qui attend son coût | 445, 445.2.c, 445.2.a, 383.3.a |
  *
  * C'est **la vue de paiement indépendante de la phase** que `.agent/roadmap.md` nommait comme le
  * seul obstacle à l'offre de Reaction : il ne manquait pas une règle, il manquait de séparer ces
@@ -54,7 +54,7 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  * mécaniquement le nombre de **moments** où une règle demande quelque chose à un siège. Chaque
  * moment vaut un couple `…Actions()` / `assertLegal…()`, parce que ce sont les deux faces d'une
  * même liste — la table ci-dessus les recense. La sous-tranche 5.1.5 n'en a **pas** ajouté : la
- * reprise (444.2.a) est une réponse de plus à l'attente `pay`, donc une ligne de plus dans une liste
+ * reprise (445.2.a) est une réponse de plus à l'attente `pay`, donc une ligne de plus dans une liste
  * qui existait, et pas un moment de plus.
  *
  * **Découper par moment serait exactement ce que cette classe existe pour empêcher.** Son argument
@@ -70,7 +70,7 @@ final readonly class RiftboundSeatOffer
         private RiftboundMoveView $moves,
         private RiftboundActivations $activations,
         private RiftboundOptionalBaseCost $optionalCosts,
-        // 421 / 811.1.b — la NEUVIÈME clef, et la seule dont la question soit « que puis-je poser
+        // 422 / 811.1.b — la NEUVIÈME clef, et la seule dont la question soit « que puis-je poser
         // SANS le jouer ? » ({@see RiftboundHideView}). En QUEUE du constructeur pour la raison qui
         // y range déjà les autres : c'est l'ordre d'arrivée, et rien ici ne se lit par position.
         private RiftboundHideView $hides,
@@ -78,7 +78,7 @@ final readonly class RiftboundSeatOffer
     }
 
     /**
-     * Les **trois** moitiés de la 316.5.a, depuis la task-06 : le plateau (429.2, 164.2), la main
+     * Les **trois** moitiés de la 316.5.a, depuis la task-06 : le plateau (430.2, 164.2), la main
      * (353) et les Locations (144).
      *
      * `moves` est la seule des trois qui dépende du **moment** du tour, et c'est
@@ -145,7 +145,7 @@ final readonly class RiftboundSeatOffer
             // cette classe : une seule énumération, servie à la projection, au chemin humain et au
             // journal ({@see RiftboundOptionalBaseCost} `#un-seul-lecteur`).
             'optionalCost' => $this->optionalCosts->pendingOn($board, $seatIndex),
-            // 421 — la NEUVIÈME clef : les cartes `[Hidden]` que ce siège peut poser face cachée, et
+            // 422 — la NEUVIÈME clef : les cartes `[Hidden]` que ce siège peut poser face cachée, et
             // à quel Battlefield. Vide hors de son tour, en Closed State, sans lieu libre contrôlé
             // ou sans pool qui couvre — une offre doit être vraie
             // ({@see RiftboundHideView} `#une-offre-doit-etre-vraie`).
@@ -179,7 +179,7 @@ final readonly class RiftboundSeatOffer
      * Le prix est qu'un `$base` construit ailleurs ne la porte pas ; `RiftboundTurnActions`
      * `#undoable-requis` **lève** plutôt que de deviner.
      *
-     * **`assertLegal` n'est PAS touché** : le refus 429.1 reste pour qui contourne la liste, avec
+     * **`assertLegal` n'est PAS touché** : le refus 430.1 reste pour qui contourne la liste, avec
      * son code (`RefusalCode::AddedResourcesSpent`). Une offre plus juste ne remplace pas une garde
      * d'exécution — elle lui évite d'être la seule à parler.
      *
@@ -229,8 +229,8 @@ final readonly class RiftboundSeatOffer
 
         // <a id="pending-activation"></a>
         // **La borne est `awaitsItsController()` et non plus le `kind`** (task-29) : depuis la
-        // 401.1 une capacité peut avoir été DÉCLARÉE par ce siège, et elle lui doit alors les
-        // mêmes étapes qu'une carte — payer (404) ou renoncer (404.2 → 358.5). Lire le `kind`
+        // 402.1 une capacité peut avoir été DÉCLARÉE par ce siège, et elle lui doit alors les
+        // mêmes étapes qu'une carte — payer (405) ou renoncer (405.2 → 358.5). Lire le `kind`
         // ici lui retirerait sa porte de paiement au motif que c'est une capacité, c'est-à-dire
         // au motif exact qui la lui donne. Une DÉCLENCHÉE reste dehors, et pour la raison
         // inchangée : le moteur la finalise seul (383.3), personne n'a rien à lui répondre.
@@ -282,7 +282,7 @@ final readonly class RiftboundSeatOffer
      * Un **filtre** de `of()` et surtout pas une seconde énumération : la 813.3 dit que `[Reaction]`
      * « *does not alter the function of any instruction… It is **only** Permission* », donc être
      * jouable dans la fenêtre, c'est être jouable **et** porter le mot-clef. Rien de plus n'entre,
-     * rien d'autre ne sort — le coût se paie de la même façon (357, 444), depuis les mêmes sources
+     * rien d'autre ne sort — le coût se paie de la même façon (357, 445), depuis les mêmes sources
      * (164.2), et une carte que la Main Phase refuserait n'a aucun chemin pour arriver ici.
      *
      * La 813.3.a le confirme depuis l'autre bout pour ce qui n'est pas offert : « *Playing **Units**
@@ -407,7 +407,7 @@ final readonly class RiftboundSeatOffer
     }
 
     /**
-     * 164.2 / 429.3 — le plateau dont les `[Add]` sont offerts au Focus d'un Showdown et à la Priority
+     * 164.2 / 430.3 — le plateau dont les `[Add]` sont offerts au Focus d'un Showdown et à la Priority
      * d'une fenêtre de Reactions (`RiftboundTurnActions` `#les-taps-du-showdown`).
      *
      * @param array{base: array<string, mixed>} $offer
@@ -454,7 +454,7 @@ final readonly class RiftboundSeatOffer
     }
 
     /**
-     * **444 / 444.2.c** — la seule réponse qu'un item **Pending** laisse à son contrôleur : **taper
+     * **445 / 445.2.c** — la seule réponse qu'un item **Pending** laisse à son contrôleur : **taper
      * ses runes**.
      *
      * <a id="deux-reponses"></a>
@@ -476,8 +476,8 @@ final readonly class RiftboundSeatOffer
      * grandir à côté. Les trois lecteurs n'ont pas bougé d'une ligne.
      *
      * <a id="deux-reponses-515"></a>
-     * **Elle en offre DEUX depuis la sous-tranche 5.1.5**, et la seconde est la sortie que la 444.2
-     * réservait : « *may* » veut dire qu'on peut refuser, et la 444.2.a fait de ce refus une
+     * **Elle en offre DEUX depuis la sous-tranche 5.1.5**, et la seconde est la sortie que la 445.2
+     * réservait : « *may* » veut dire qu'on peut refuser, et la 445.2.a fait de ce refus une
      * **reprise** de l'acte de jouer (358.5). `unplay:{instance}` la porte, sur l'item de `#pending`
      * et sur lui seul.
      *
@@ -501,10 +501,10 @@ final readonly class RiftboundSeatOffer
      * Vérifie qu'un identifiant figure dans l'énumération ci-dessus — **appartenance, pas
      * revalidation**, même stance qu'`assertLegal()`.
      *
-     * Le refus cite la **444** parce que c'est l'attente qui refuse : la carte que le siège
+     * Le refus cite la **445** parce que c'est l'attente qui refuse : la carte que le siège
      * essaierait de jouer par-dessus peut être parfaitement payable, elle n'a simplement rien à
      * faire ici (331.1.a). `AddAbilities` revérifie derrière pour un tap — mais il vérifie autre
-     * chose : que la rune est bien dans l'état où le geste la prend (415.1, 416.1.b).
+     * chose : que la rune est bien dans l'état où le geste la prend (416.1, 417.1.b).
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, pending?: ChainItem|null, optionalCost?: PendingOptionalCost|null} $offer
      *
@@ -535,7 +535,7 @@ final readonly class RiftboundSeatOffer
      * Quand la 359.3.c ouvre l'étape Execute pour un siège dont **aucune** carte ne porte
      * `[Reaction]` payable, la seule chose que la 338.1 lui laisse est la 338.1.b : passer. Lui
      * poser la question serait lui demander de choisir dans un ensemble à un élément — exactement ce
-     * que ce dépôt refuse déjà ailleurs (`PlayCard` `#un-pas` pour la 444 à solution unique,
+     * que ce dépôt refuse déjà ailleurs (`PlayCard` `#un-pas` pour la 445 à solution unique,
      * `RiftboundPlayableCard::location()` pour la 355.2). Le moteur passe donc **pour** lui : c'est
      * un pas avec son snapshot, sans ligne de `session_decisions`, au même titre qu'une tâche
      * imposée (`.agent/database.md` — « une tâche imposée par les règles n'y figure pas »).
@@ -554,7 +554,7 @@ final readonly class RiftboundSeatOffer
      * tranché par Raulnet — option A) : un Combat Showdown est dans la fenêtre au même titre qu'un
      * Showdown sans Step, parce que la 343.1 met les deux en Showdown State et que « rien à jouer »
      * ne dépend d'aucun Step. C'est même là que le clic inutile est le plus fréquent — deux passes
-     * par Combat. Les Steps 2 et 3, eux, ne sont pas une fenêtre (465.1, 466.2 en font des Tasks) et
+     * par Combat. Les Steps 2 et 3, eux, ne sont pas une fenêtre (467.1, 468.2 en font des Tasks) et
      * n'atteignent jamais cette méthode : `CombatProcess::outstanding()` les rend au moteur avant
      * qu'aucun siège ne soit consulté.
      *
@@ -585,14 +585,14 @@ final readonly class RiftboundSeatOffer
      *   `game_session_seats` et pas sur un plateau ; l'appelant ajoute cette moitié. Un siège CPU a
      *   déjà son répondeur nommé (`PassAlwaysPolicy`), et le laisser passer par là plutôt qu'ici est
      *   ce qui garde sa ligne de journal ;
-     * - **il ne connaît pas la 444.** Un item Pending est un DEVOIR et non une fenêtre (337.1) : son
+     * - **il ne connaît pas la 445.** Un item Pending est un DEVOIR et non une fenêtre (337.1) : son
      *   contrôleur doit répondre même si une seule façon de payer subsiste — et dans ce cas le
      *   moteur ne pose déjà aucune question (`PlayCard` `#un-pas`). D'où la lecture de
      *   `oldestPending()` ci-dessous, qui n'est pas une précaution mais la borne de la règle.
      *
      * <a id="ni-la-419-3"></a>
-     * **ET IL NE CONNAÎT PAS DAVANTAGE LA 419.3**, ce qui est la même borne un cran plus profond et
-     * un défaut daté (task-23, tranche 1). Une résolution suspendue (422.1.a) laisse son item
+     * **ET IL NE CONNAÎT PAS DAVANTAGE LA 420.3**, ce qui est la même borne un cran plus profond et
+     * un défaut daté (task-23, tranche 1). Une résolution suspendue (423.1.a) laisse son item
      * **Finalized** sur la Chain, donc les deux lectures ci-dessus la laissaient passer : le moteur
      * « passait pour » un joueur à qui personne n'avait offert de fenêtre, et `passPriority()`
      * levait — 312.1.b n'accorde Priority à personne pendant une résolution.
@@ -603,7 +603,7 @@ final readonly class RiftboundSeatOffer
      */
     public function smartPasses(Boardgame $board, int $seatIndex): bool
     {
-        // 419.3 / 340.1 — une résolution suspendue n'est pas une fenêtre (`#ni-la-419-3`).
+        // 420.3 / 340.1 — une résolution suspendue n'est pas une fenêtre (`#ni-la-419-3`).
         // Une frame PARQUÉE n'en est pas une (`Boardgame` `#une-question-ouverte`, task-161).
         if ($board->hasOpenQuestion()) {
             return false;
@@ -651,7 +651,7 @@ final readonly class RiftboundSeatOffer
      */
     private function nothingButThePass(array $actions): bool
     {
-        // 429.2.a — un tap n'est pas une réponse (`RiftboundTurnActions` `#un-tap-nest-pas-une-reponse`).
+        // 430.2.a — un tap n'est pas une réponse (`RiftboundTurnActions` `#un-tap-nest-pas-une-reponse`).
         return count(RiftboundTurnActions::answersIn($actions)) === 1;
     }
 }

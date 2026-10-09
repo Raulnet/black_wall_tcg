@@ -11,8 +11,8 @@ use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
 /**
- * Le **Hide** (421) tel qu'un **pas** le raconte — la couche mince entre l'identifiant d'action et
- * la règle, le pendant de {@see RiftboundMoveAction} pour la 421.
+ * Le **Hide** (422) tel qu'un **pas** le raconte — la couche mince entre l'identifiant d'action et
+ * la règle, le pendant de {@see RiftboundMoveAction} pour la 422.
  *
  * Elle n'ajoute **aucune règle** : elle demande le coût au site unique ({@see RiftboundHideView}
  * `#le-cout-est-le-meme-pour-toutes`), appelle {@see Hide}, et emballe le résultat. Tout ce qui

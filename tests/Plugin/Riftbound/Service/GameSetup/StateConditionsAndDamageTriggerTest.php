@@ -23,9 +23,9 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **Task-157, T2** — l'état d'une CIBLE (`Solari Chief`, 423), la position de la SOURCE (`Peak
+ * **Task-157, T2** — l'état d'une CIBLE (`Solari Chief`, 424), la position de la SOURCE (`Peak
  * Guardian`, 359.3.f.1), l'état Buffed noté au moment de la mort (`Vanguard Helm`, 705 /
- * 359.3.f.3, schéma 1.65) et une retardée qui écoute les dégâts (`Imperial Decree`, 417 / 390.2).
+ * 359.3.f.3, schéma 1.65) et une retardée qui écoute les dégâts (`Imperial Decree`, 418 / 391.2).
  */
 final class StateConditionsAndDamageTriggerTest extends KernelTestCase
 {
@@ -133,7 +133,7 @@ final class StateConditionsAndDamageTriggerTest extends KernelTestCase
         self::assertTrue($killed[0]->facts->flag(EventFact::Buffed), 'rule 705 : noté avant la sortie');
     }
 
-    /** 417 / 390.2 — « *When any unit takes damage this turn, kill it* » : chaque unité blessée. */
+    /** 418 / 391.2 — « *When any unit takes damage this turn, kill it* » : chaque unité blessée. */
     public function test_imperial_decree_kills_the_unit_that_takes_damage(): void
     {
         $this->skipWithoutArtifacts();

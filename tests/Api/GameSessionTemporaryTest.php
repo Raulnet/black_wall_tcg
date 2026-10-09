@@ -48,7 +48,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Que la chaîne entière tient : la tâche `BeginningEffects` **crie** (315.2.a.1), le détecteur
  * **synthétise** la capacité que nul artefact ne porte (816.1.b), la Chain la **finalise** puis
  * ouvre sa fenêtre (383.3, 359.3.c), `EffectExecutor` la **résout** par `Game/Action/Kill`
- * (428.1.a.1), et le permanent est au Trash. Chaque maillon a son test ; celui-ci est le seul à
+ * (429.1.a.1), et le permanent est au Trash. Chaque maillon a son test ; celui-ci est le seul à
  * dire qu'ils sont branchés.
  */
 final class GameSessionTemporaryTest extends WebTestCase
@@ -111,9 +111,9 @@ final class GameSessionTemporaryTest extends WebTestCase
     }
 
     /**
-     * **Le permanent est au TRASH, et il y est par la 428** — pas effacé.
+     * **Le permanent est au TRASH, et il y est par la 429** — pas effacé.
      *
-     * `Game/Action/Kill` est l'unique implémentation des deux causes de la 428.1.a, donc un
+     * `Game/Action/Kill` est l'unique implémentation des deux causes de la 429.1.a, donc un
      * `[Deathknell]` de la carte tuée partirait (808.1.d.2) et un token cesserait d'exister
      * (186.1). Vérifier la zone d'arrivée est ce qui distingue « le moteur a tué » de « le moteur a
      * retiré ».
@@ -341,8 +341,8 @@ final class GameSessionTemporaryTest extends WebTestCase
             ZoneId::Base,
         ));
 
-        // 431 — un Main Deck NON VIDE, et ce n'est pas du décor : la Draw Phase de ce tour vide un
-        // deck de zéro carte, ce qui déclenche un **Burn Out** (431.2) dont la 431.1.b recycle le
+        // 432 — un Main Deck NON VIDE, et ce n'est pas du décor : la Draw Phase de ce tour vide un
+        // deck de zéro carte, ce qui déclenche un **Burn Out** (432.2) dont la 432.1.b recycle le
         // Trash dans le Main Deck. Le Sprite tué y repartait donc, puis revenait EN MAIN au tirage
         // suivant — le test lisait « il n'est pas au Trash » et avait raison, pour une raison qui
         // n'a rien à voir avec la 816.

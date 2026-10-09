@@ -20,10 +20,10 @@ use App\Plugin\Riftbound\Game\Zone;
  * dans le même cas et pour douze textes de plus — « *return a unit from your trash to your hand* »,
  * « *put a card from your hand on the top or bottom of your Main Deck* », « *put it in your
  * trash* », « *its owner places it on the top or bottom of their Main Deck* ». Aucun de ces gestes
- * n'est une Game Action numérotée : ce ne sont ni un Recycle (416, qui va toujours au FOND et
- * toujours au Main Deck), ni une défausse (422.1, « *from their hand* » — la carte de
- * `Pakaa Protector` n'a jamais été en main), ni un Recall (455, qui va à la Base et n'est pas un
- * Move), ni un Banish (427, qui vise le Bannissement).
+ * n'est une Game Action numérotée : ce ne sont ni un Recycle (417, qui va toujours au FOND et
+ * toujours au Main Deck), ni une défausse (423.1, « *from their hand* » — la carte de
+ * `Pakaa Protector` n'a jamais été en main), ni un Recall (457, qui va à la Base et n'est pas un
+ * Move), ni un Banish (428, qui vise le Bannissement).
  *
  * Ce que ce moteur cite est donc la règle du **fait** plutôt que celle du verbe :
  *
@@ -50,10 +50,10 @@ use App\Plugin\Riftbound\Game\Zone;
  * ## Ce geste ne crie RIEN, et c'est mesuré plutôt que oublié
  *
  * {@see ReturnToHand} crie `GameEvent::Returned` (124) et {@see Recycle} crie `GameEvent::Recycle`
- * (416.1) parce que leur verbe est celui qu'un texte du corpus écoute. Aucun événement de ce
- * moteur ne nomme « une carte a changé de zone » : `Discarded` (422) dit une défausse, `Recycle`
+ * (417.1) parce que leur verbe est celui qu'un texte du corpus écoute. Aucun événement de ce
+ * moteur ne nomme « une carte a changé de zone » : `Discarded` (423) dit une défausse, `Recycle`
  * dit un recyclage, et crier l'un des deux ici affirmerait un fait que la carte n'écrit pas — la
- * faute exacte que la 427.2.a et la 427.2.b interdisent au Banish. Un `GameEvent` de plus
+ * faute exacte que la 428.2.a et la 428.2.b interdisent au Banish. Un `GameEvent` de plus
  * s'ajoutera avec la carte qui l'écoute, jamais avant : `UnemittedEventTest` tient sa table fermée
  * **sur les artefacts**, donc un émetteur sans écouteur n'aurait rien à annoncer.
  *
@@ -108,8 +108,8 @@ final readonly class PlaceInZone
 
         // 108.2 — le Main Deck est ORDONNÉ, donc le dessus et le dessous sont deux insertions et
         // non deux zones ({@see PlacementDestination} `#quatre-valeurs-et-pas-trois`). `into()`
-        // pose au bout de la liste, c'est-à-dire au DESSUS — la place que la pioche lit (413.1) —
-        // et `underneath()` pose dessous, celle que le recyclage atteint (416.1).
+        // pose au bout de la liste, c'est-à-dire au DESSUS — la place que la pioche lit (414.1) —
+        // et `underneath()` pose dessous, celle que le recyclage atteint (417.1).
         if ($destination->underneath()) {
             $this->zones->underneath($game, $card, $destination->zone(), $arrival);
 

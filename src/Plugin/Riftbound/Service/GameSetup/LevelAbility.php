@@ -62,8 +62,8 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  *
  * | Forme du `[Text]` | Servie ? |
  * |---|---|
- * | `modifier` arithmétique, `might`, `self`, montant **constant** (477.3) | oui |
- * | `modifier` de couche Ability, `grant_keyword`, `self` (477.2) | selon la **famille** — `GrantableKeywords` décide |
+ * | `modifier` arithmétique, `might`, `self`, montant **constant** (479.4) | oui |
+ * | `modifier` de couche Ability, `grant_keyword`, `self` (479.3) | selon la **famille** — `GrantableKeywords` décide |
  * | `modifier` sur `each` (« *Your units have +1 [M]* », `Wuju Master`) | oui depuis la task-186 — `#une-population-sous-un-niveau` |
  * | une INSTRUCTION sur un SORT (`Combat Experience`, `Skyward Strike`) | oui depuis la task-180 — `#un-sort-lit-son-niveau` |
  * | `triggered` (`Wuju Apprentice`) | oui depuis la task-180 — `#une-declenchee-sous-un-niveau` |
@@ -305,7 +305,7 @@ final class LevelAbility
     }
 
     /**
-     * **824.1.b.1 / 429.2 — la capacité activée d'`[Add]` NICHÉE sous le `[Level N]`**, ou `null`
+     * **824.1.b.1 / 430.2 — la capacité activée d'`[Add]` NICHÉE sous le `[Level N]`**, ou `null`
      * (`Honeyfruit`, unl-049-219, « *[Level 6][>] [>>][Reaction][>] [E]: [Add] [1][A]* »).
      *
      * Elle n'est rendue que si le `[Text]` EST une capacité activée ; c'est

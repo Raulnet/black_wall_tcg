@@ -24,7 +24,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **task-210, T2 — les Replacements d'entrée et la restriction d'objet** : `Entrenched Boar` (369.3 / 371.2 :
- * « *You may have me enter ready. If you do, I can't move this turn.* »), `Hunker Down` (415 / 420.1 / 413 :
+ * « *You may have me enter ready. If you do, I can't move this turn.* »), `Hunker Down` (416 / 421.1 / 414 :
  * « *Ready a friendly unit. It can't move this turn. Draw 1.* ») et `Firebrand Raider` (369.3 / 363 / 315.1.b :
  * « *Other units enter ready.* », « *Units don't ready during the Awaken Phase.* »).
  */

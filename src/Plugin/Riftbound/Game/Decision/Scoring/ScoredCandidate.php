@@ -8,8 +8,8 @@ namespace App\Plugin\Riftbound\Game\Decision\Scoring;
  * Une option à noter : **un identifiant opaque et ce qu'on en a lu**.
  *
  * <a id="le-denominateur-commun"></a>
- * Les trois genres notés — une action de Main Phase (410.1), une cible (355.8), une carte à
- * défausser (422.1.a) — n'ont en commun que ces deux champs, et c'est ce qui permet à
+ * Les trois genres notés — une action de Main Phase (411.1), une cible (355.8), une carte à
+ * défausser (423.1.a) — n'ont en commun que ces deux champs, et c'est ce qui permet à
  * {@see ActionScoring} d'être écrit **une fois**. Tout le reste (le genre d'action, le rang
  * d'instruction, la règle) sert à *offrir* l'option et n'entre dans aucun score.
  *

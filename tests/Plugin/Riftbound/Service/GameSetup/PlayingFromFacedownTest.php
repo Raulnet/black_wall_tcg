@@ -30,14 +30,14 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *              only being allowed to be played to base.
  * 811.6.       A card that is Hidden gains Reaction while facedown or played from facedown, and may
  *              be played any time a card with Reaction may be played as a result.
- * 421.4.       If a facedown card would change zones or if the game ends, its owner reveals it.
+ * 422.4.       If a facedown card would change zones or if the game ends, its owner reveals it.
  * ```
  *
  * <a id="pourquoi-un-fichier"></a>
  * ## Pourquoi un fichier à part de `RiftboundPlayableCardsTest`
  *
  * Celui-là mesure deux LISTES de corpus et rougit dès qu'une carte entre ; celui-ci monte un
- * plateau où une carte est déjà face cachée, ce qu'aucun balayage de corpus ne produit — la 421.1
+ * plateau où une carte est déjà face cachée, ce qu'aucun balayage de corpus ne produit — la 422.1
  * demande un geste qu'aucune politique CPU ne fait (ADR 0065). Les deux questions sont disjointes,
  * et les mélanger ferait rougir la mesure du corpus à chaque test de geste.
  *
@@ -175,8 +175,8 @@ final class PlayingFromFacedownTest extends KernelTestCase
     }
 
     /**
-     * **419.1.a / schéma 1.51** — l'item porte `facedown_zone`, et la carte est sur la Chain, donc
-     * décrite aux DEUX sièges (328, 421.4).
+     * **420.1.a / schéma 1.51** — l'item porte `facedown_zone`, et la carte est sur la Chain, donc
+     * décrite aux DEUX sièges (328, 422.4).
      */
     public function test_the_chain_item_carries_the_facedown_origin(): void
     {
@@ -200,7 +200,7 @@ final class PlayingFromFacedownTest extends KernelTestCase
     }
 
     /**
-     * **358.5 / 444.2.a** — une reprise rend la carte à SA Facedown Zone, et la zone est retrouvée
+     * **358.5 / 445.2.a** — une reprise rend la carte à SA Facedown Zone, et la zone est retrouvée
      * par la Location que l'item porte (355.15) plutôt que par une zone vide du plateau.
      */
     public function test_withdrawing_returns_the_card_face_down(): void
@@ -218,8 +218,8 @@ final class PlayingFromFacedownTest extends KernelTestCase
     }
 
     /**
-     * **421.4 — « *If a facedown card **would change zones**, its owner reveals it* »**, crié AVANT
-     * le déplacement et sous la forme du Reveal de la 424 (source `null`, la carte en participant).
+     * **422.4 — « *If a facedown card **would change zones**, its owner reveals it* »**, crié AVANT
+     * le déplacement et sous la forme du Reveal de la 425 (source `null`, la carte en participant).
      */
     public function test_playing_a_facedown_card_reveals_it(): void
     {
@@ -238,7 +238,7 @@ final class PlayingFromFacedownTest extends KernelTestCase
 
     /**
      * **811.1.d.2 — « *those targets must be chosen from among options at that battlefield* »**, et
-     * la 811.1.d.2.a « *each target … separately* » est vraie par construction : chaque rang appelle
+     * la 811.1.d.4 « *each target … separately* » est vraie par construction : chaque rang appelle
      * l'énumérateur pour son propre compte.
      *
      * La borne est lue sur l'ITEM — son origine plus sa Location —, donc elle survit à un item resté
@@ -367,10 +367,10 @@ final class PlayingFromFacedownTest extends KernelTestCase
             new Battlefield(new CardInstance('bf:1', 'a-battlefield', 0, 0, ZoneId::Battlefield), controllerIndex: 0),
         ]);
 
-        // 190.4.c / 323.6 — **une garnison par lieu, et ce n'est pas du décor** : le Cleanup retire
+        // 190.4.c / 323.5 — **une garnison par lieu, et ce n'est pas du décor** : le Cleanup retire
         // le contrôle d'un Battlefield qu'aucune Unit n'occupe, et il tourne à chaque pose et à
         // chaque reprise (319). Sans elles, la 107.3.d retirerait la carte cachée au premier
-        // passage et la RÉVÉLERAIT (421.4) — ce qui est exactement ce que le Cleanup doit faire,
+        // passage et la RÉVÉLERAIT (422.4) — ce qui est exactement ce que le Cleanup doit faire,
         // mais pas ce que ces tests mesurent.
         foreach ([0, 1] as $index) {
             $board->battlefieldAt($index)->units->add(

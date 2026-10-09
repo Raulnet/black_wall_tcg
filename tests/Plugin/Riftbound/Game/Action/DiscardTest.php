@@ -15,22 +15,22 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **422 — Discard**, la Game Action de la tranche 7b : une carte quitte la main pour le Trash.
+ * **423 — Discard**, la Game Action de la tranche 7b : une carte quitte la main pour le Trash.
  *
  * Trois choses seulement, et chacune est une phrase du règlement :
  *
  * | Ce qui est vérifié | La règle |
  * |---|---|
- * | la carte passe de la main au Trash de son **propriétaire** | 422.1, 127.1 |
- * | le fait est crié **après** le déplacement | 422.1.b |
- * | une carte qui n'est pas dans cette main est refusée | 422.1 |
+ * | la carte passe de la main au Trash de son **propriétaire** | 423.1, 127.1 |
+ * | le fait est crié **après** le déplacement | 423.1.b |
+ * | une carte qui n'est pas dans cette main est refusée | 423.1 |
  */
 final class DiscardTest extends TestCase
 {
     /**
-     * **422.1** — « *moving it from a player's hand directly into their trash* ».
+     * **423.1** — « *moving it from a player's hand directly into their trash* ».
      *
-     * « Directement » : aucune zone intermédiaire, et aucun Move (la 422 n'est pas la 453).
+     * « Directement » : aucune zone intermédiaire, et aucun Move (la 423 n'est pas la 455).
      */
     public function test_the_card_goes_from_the_hand_to_its_owners_trash(): void
     {
@@ -46,7 +46,7 @@ final class DiscardTest extends TestCase
     }
 
     /**
-     * **422.1.b — le fait est crié APRÈS, et c'est l'inverse du Kill.**
+     * **423.1.b — le fait est crié APRÈS, et c'est l'inverse du Kill.**
      *
      * « *"When I am discarded" abilities … are executed **after** discarding has occurred* », là où
      * la 808.1.d.2 fait annoncer une mort **avant** de déplacer la carte. Le test regarde la zone au
@@ -70,7 +70,7 @@ final class DiscardTest extends TestCase
     }
 
     /**
-     * **422** — une carte que ce siège ne tient pas n'est pas défaussable, et le refus le dit.
+     * **423** — une carte que ce siège ne tient pas n'est pas défaussable, et le refus le dit.
      *
      * Le cas atteignable est celui d'un client en retard d'un pas ou d'un identifiant fabriqué à la
      * main : l'offre n'énumère que la main du choisissant. C'est la garde de règle derrière la

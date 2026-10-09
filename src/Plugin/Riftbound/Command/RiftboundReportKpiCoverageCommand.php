@@ -70,8 +70,8 @@ final class RiftboundReportKpiCoverageCommand extends Command
      * elle-même commise à sa première version : elle ne lisait que `KeywordDictionary`, soit
      * **26 entrées sur 114**, et présentait ce quart comme « le vocabulaire fermé ». Le trou a
      * été trouvé par un lecteur cherchant `[Burn]` dans le dictionnaire des mots-clés — où il
-     * n'a rien à faire : `Burn` est une **action de jeu** (règle 440), au même titre que `Stun`
-     * (423), `Buff` (426), `Add` (429) et `Predict` (436), et les actions vivent dans
+     * n'a rien à faire : `Burn` est une **action de jeu** (règle 441), au même titre que `Stun`
+     * (424), `Buff` (427), `Add` (430) et `Predict` (437), et les actions vivent dans
      * `EffectDictionary`. Un garde contre l'oubli qui oublie les trois quarts du vocabulaire
      * est pire qu'aucun garde : il rassure.
      *

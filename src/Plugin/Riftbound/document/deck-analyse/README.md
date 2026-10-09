@@ -59,26 +59,26 @@ jamais choisi à l'estime. Les numéros de règle sont dans les docblocks du cod
 
 | Fait | Règle | Conséquence dans le code |
 |---|---|---|
-| Main Deck ≥ 40 cartes, **Chosen Champion inclus** | 103.2 | — |
-| Le Chosen Champion démarre en Champion Zone | 103.2.a.1, 133.4 | **La population piochable est 39**, pas 40 |
-| Le champion est jouable depuis cette zone | 108.3.d, 419.1.a | Coup garanti, hors probabilité (KPI 6 et 8) |
+| Main Deck ≥ 40 cartes, **Chosen Champion inclus** | 103.3 | — |
+| Le Chosen Champion démarre en Champion Zone | 103.3.a.1, 133.4 | **La population piochable est 39**, pas 40 |
+| Le champion est jouable depuis cette zone | 108.3.d, 420.1.a | Coup garanti, hors probabilité (KPI 6 et 8) |
 | Il ne peut pas revenir en Champion Zone | 108.3.c | Le coup garanti est en réalité « au plus une fois » |
-| Le Champion Legend dicte la **Domain Identity** du deck | 103.1.b | Le plafond de couleur du [KPI 22](kpi-permission.md#kpi-22) |
+| Le Champion Legend dicte la **Domain Identity** du deck | 103.2.b | Le plafond de couleur du [KPI 22](kpi-permission.md#kpi-22) |
 | Il reste en Legend Zone toute la partie, jamais pioché ni joué | 174.2, 174.2.b | Un moteur garanti hors probabilité |
-| Rune Deck = exactement 12 cartes, dans l'identité | 103.3.a, 103.3.a.1 | Population séparée pour le KPI 4 |
+| Rune Deck = exactement 12 cartes, dans l'identité | 103.4.a, 103.4.a.1 | Population séparée pour le KPI 4 |
 | Chaque joueur pioche 4 | 116 | `openingHandSize = 4` |
 | Mulligan : jusqu'à 2 cartes mises de côté, repiochées, puis recyclées en fond de deck | 117.1–117.3 | `mulliganSize = 2` |
-| 1 pioche par tour | 413.2.a | `drawsPerTurn = 1` |
+| 1 pioche par tour | 414.2.a | `drawsPerTurn = 1` |
 | 2 runes channelées par tour | 315.3.b | `runesPerTurn = 2` |
-| En Duel, le joueur second channel 1 rune en plus au T1 ; **les deux piochent** | 485.7 | `extraRuneOnTheDraw = 1` ; `cardsSeen` ne dépend pas de qui commence |
-| Maximum 3 copies d'un même nom | 103.2.b | `maxCopies = 3` (borne du KPI 5) |
+| En Duel, le joueur second channel 1 rune en plus au T1 ; **les deux piochent** | 487.7 | `extraRuneOnTheDraw = 1` ; `cardsSeen` ne dépend pas de qui commence |
+| Maximum 3 copies d'un même nom | 103.3.b | `maxCopies = 3` (borne du KPI 5) |
 
-**Seul le mode Duel (1v1, règle 485 — Best of 1) est modélisé**, et l'analyse porte donc sur
+**Seul le mode Duel (1v1, règle 487 — Best of 1) est modélisé**, et l'analyse porte donc sur
 **une manche**. Deux voisins sont hors périmètre pour des raisons différentes :
 
-- les modes **FFA** (487.7, 488.7, 489.7) suppriment la première pioche du joueur qui
+- les modes **FFA** (489.7, 490.7, 491.7) suppriment la première pioche du joueur qui
   commence, ce qui décalerait tous les `cardsSeen` — c'est un changement de formule ;
-- le mode **1v1 (Match)** de la règle 486 est un Best of 3 : la formule ne bouge pas, mais le
+- le mode **1v1 (Match)** de la règle 488 est un Best of 3 : la formule ne bouge pas, mais le
   **deck** change entre les manches via le sideboard, et une analyse par deck ne peut pas
   décrire ça. Voir [les pistes](limits.md#pistes).
 
@@ -87,7 +87,7 @@ Runes disponibles au tour T : `min(12, 2 × T (+1 si on est second))`.
 
 **Pourquoi la fenêtre s'arrête au T6.** Ce n'est pas un chiffre rond : c'est l'horloge du
 jeu. Le Victory Score est de 8 points (194.3), un joueur marque 1 point par battlefield tenu
-et par tour (469.2, plafonné par la 470), et le Duel met **2 battlefields en jeu** (485.4.a).
+et par tour (471.2, plafonné par la 472), et le Duel met **2 battlefields en jeu** (487.4.a).
 À 1–2 points par tour, une partie se décide dans cet intervalle — un KPI qui ne répond qu'au
 tour 14 ne répond donc jamais ([le seuil de consistance](limits.md#seuil-de-consistance)).
 
@@ -103,15 +103,15 @@ valeur effective — une analyse se relit toujours avec les hypothèses qui l'on
 | `openingHandSize` | `4` | Règle 116 |
 | `mulliganSize` | `2` | Règle 117.1 |
 | `turns` | `[1..6]` | Tours analysés |
-| `onThePlay` | `true` | `false` ⇒ +1 rune au T1 (485.7) |
-| `drawsPerTurn` | `1` | Règle 413.2.a |
+| `onThePlay` | `true` | `false` ⇒ +1 rune au T1 (487.7) |
+| `drawsPerTurn` | `1` | Règle 414.2.a |
 | `extraDrawsByTurn` | `[]` | Cumulatif : `[3 => 2, 6 => 5]` |
-| `burnByTurn` | `[]` | Cumulatif, cartes brûlées (règle 440) — **voir [Burn](usage-bound.md#burn)** |
+| `burnByTurn` | `[]` | Cumulatif, cartes brûlées (règle 441) — **voir [Burn](usage-bound.md#burn)** |
 | `extraRunesByTurn` | `[]` | **Par tour, pas cumulatif** — le Rune Pool se vide (167). Ressources ajoutées, hors channel |
 | `runesPerTurn` | `2` | Règle 315.3.b |
-| `extraRuneOnTheDraw` | `1` | Règle 485.7 |
-| `battlefieldsInPlay` | `2` | Règle 485.4 — le Battlefield Count du Duel, les autres modes diffèrent |
-| `maxCopies` | `3` | Règle 103.2.b |
+| `extraRuneOnTheDraw` | `1` | Règle 487.7 |
+| `battlefieldsInPlay` | `2` | Règle 487.4 — le Battlefield Count du Duel, les autres modes diffèrent |
+| `maxCopies` | `3` | Règle 103.3.b |
 | `consistencyThreshold` | `0.5` | Seul défaut qu'aucune règle ne dicte — [le seuil de consistance](limits.md#seuil-de-consistance) |
 | `floodThreshold` / `floodThresholds` | `2` / `[]` | Seuil global, puis surcharges par carte |
 | `targetCards` | `[]` | Vide ⇒ toutes les cartes distinctes du main deck |
@@ -141,7 +141,7 @@ supplémentaire » et « aucun burn », jamais « une valeur par défaut raisonn
 Jusqu'ici une analyse stockée décrivait la **manche 1**, et rien d'autre : le
 `RiftboundDeckCompositionBuilder` ne lisait que `maindeck`, `runes`, `legend` et `champion`,
 donc une carte de sideboard n'était jamais piochée, jamais channelée, jamais comptée. Or la
-règle 486 fait du 1v1 (Match) un **Best of 3** et le sideboard est la façon d'adapter le deck
+règle 488 fait du 1v1 (Match) un **Best of 3** et le sideboard est la façon d'adapter le deck
 entre les manches : la *majorité* d'un match était analysée comme si c'était la manche 1.
 
 Quatre décisions valent d'être écrites, parce que chacune aurait pu se prendre autrement :
@@ -158,7 +158,7 @@ Quatre décisions valent d'être écrites, parce que chacune aurait pu se prendr
   `InvalidSideboardSubstitutionException`. Ramener silencieusement à 3 répondrait sur un
   autre deck que celui demandé, sans le dire — et tout l'intérêt de ces nombres est qu'on
   puisse les lire tels quels. En revanche la **légalité du résultat** n'est pas vérifiée
-  (dépasser les 3 copies de 103.2.b, changer la taille du deck) : l'analyseur n'applique
+  (dépasser les 3 copies de 103.3.b, changer la taille du deck) : l'analyseur n'applique
   aucune règle de construction, commencer par celle-ci serait incohérent.
 - **Main deck seulement.** Aucun sideboard du corpus ne contient de rune, et la moitié
   « runes » d'un build hypothétique est déjà atteignable par `runeSplit` — un second

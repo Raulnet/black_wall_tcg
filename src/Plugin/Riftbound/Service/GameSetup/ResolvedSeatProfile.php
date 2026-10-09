@@ -75,7 +75,7 @@ final readonly class ResolvedSeatProfile
         // <a id="hors-policyfor"></a>
         // **383.3.a (task-52) — la SEULE politique de ce profil que `policyFor()` ne rende pas**,
         // et c'est une propriété de la fonction plutôt qu'une exception : elle associe UNE politique
-        // à un genre d'attente, et `AwaitingKind::Pay` en a déjà une (444, `$payment`). Les deux
+        // à un genre d'attente, et `AwaitingKind::Pay` en a déjà une (445, `$payment`). Les deux
         // répondent sous ce genre-là sans répondre à la même question — « quelles runes taper »
         // contre « veux-tu payer celui-ci » — et {@see OptionalCostPolicy}
         // `#une-seconde-question-sous-pay` dit pourquoi les fondre ferait consigner
@@ -85,18 +85,18 @@ final readonly class ResolvedSeatProfile
         // `SeatDecisionContractTest` l'exige comme les huit autres.
         public OptionalCostPolicy $optionalCost,
         // 355.3 — **la SECONDE hors de `policyFor()`**, et pour la raison de la précédente lue sous
-        // un autre genre : `AwaitingKind::Choice` a déjà une politique (422.1.a, `$choice`), et les
+        // un autre genre : `AwaitingKind::Choice` a déjà une politique (423.1.a, `$choice`), et les
         // deux répondent sous ce genre sans répondre à la même question — « quelle carte je
         // défausse » contre « quel mode je prends » ({@see ModePolicy}
         // `#une-seconde-question-sous-choice`). Les fondre ferait consigner `first_card_in_hand`
         // pour une décision qu'elle n'a pas prise.
         public ModePolicy $mode,
-        // 436.1 — **la TROISIÈME hors de `policyFor()`**, sous le même genre que les deux
+        // 437.1 — **la TROISIÈME hors de `policyFor()`**, sous le même genre que les deux
         // précédentes et pour la même raison : `AwaitingKind::Choice` porte désormais trois
-        // questions — quelle carte je défausse (422.1.a), quel mode je prends (355.3), et que je
+        // questions — quelle carte je défausse (423.1.a), quel mode je prends (355.3), et que je
         // garde du dessus de mon deck ({@see PredictPolicy} `#une-troisieme-question-sous-choice`).
         public PredictPolicy $predict,
-        // 449.1 — **la QUATRIÈME hors de `policyFor()`**, sous le même genre que les trois
+        // 451.1 — **la QUATRIÈME hors de `policyFor()`**, sous le même genre que les trois
         // précédentes et pour la même raison : `AwaitingKind::Choice` porte désormais quatre
         // questions, et celle-ci est la seule qui ne désigne aucune carte — où j'envoie une unité
         // qu'un effet déplace ({@see LocationPolicy} `#une-quatrieme-question-sous-choice`).
@@ -148,7 +148,7 @@ final readonly class ResolvedSeatProfile
             // 355.8 — depuis la task-16, l'attente a un producteur ET un répondeur, écrits dans le
             // même commit comme le contrat des deux moitiés l'exige.
             AwaitingKind::Target => $this->target,
-            // 422.1.a — depuis la tranche 7b de la task-19 : une résolution qui se suspend sur une
+            // 423.1.a — depuis la tranche 7b de la task-19 : une résolution qui se suspend sur une
             // défausse attend son contrôleur, et une machine doit savoir répondre — sans quoi la
             // Chain ne se viderait jamais.
             AwaitingKind::Choice => $this->choice,

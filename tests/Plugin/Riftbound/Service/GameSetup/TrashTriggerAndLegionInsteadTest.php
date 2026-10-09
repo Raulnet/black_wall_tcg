@@ -24,7 +24,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * **Task-158, T2** — une déclenchée qui écoute DEPUIS LE TRASH et dont le coût est un « *you may
  * discard 1* » (`Super Mega Death Rocket!`, 385.2 / 383.3.a / 383.3.b), et « *[Legion] — Kill it now
  * instead* » sur un sort dont l'instruction remplacée est une retardée (`Noxian Guillotine`,
- * 812.1.b.1 / 390.2).
+ * 812.1.b.1 / 391.2).
  */
 final class TrashTriggerAndLegionInsteadTest extends KernelTestCase
 {
@@ -84,7 +84,7 @@ final class TrashTriggerAndLegionInsteadTest extends KernelTestCase
         self::assertSame([], $board->chain()->items());
     }
 
-    /** 390.2 — sans Legion : une retardée sur la cible, qui la tue la première fois qu'elle est blessée. */
+    /** 391.2 — sans Legion : une retardée sur la cible, qui la tue la première fois qu'elle est blessée. */
     public function test_without_legion_the_guillotine_waits_for_the_next_damage(): void
     {
         $this->skipWithoutArtifacts();

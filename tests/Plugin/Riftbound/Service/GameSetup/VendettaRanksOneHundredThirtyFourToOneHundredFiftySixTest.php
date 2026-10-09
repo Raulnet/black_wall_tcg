@@ -69,7 +69,7 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
     private const BATTLEFIELD = 'ogn-278-298';
 
     /**
-     * 441.1.c.1 / 827.1.c.1 / 364.3.a — « *[Empower] [3]. I can be [Empowered] up to three times. I have +2 [M] for
+     * 442.1.c.1 / 827.1.c.1 / 364.3.a — « *[Empower] [3]. I can be [Empowered] up to three times. I have +2 [M] for
      * each time I'm [Empowered]. While I'm [Empowered] three times, I have [Deflect 3] and [Ganking].* » : un COMPTE
      * d'Empower borné par la permission, une Might comptée et deux mots-clefs au troisième.
      */
@@ -114,11 +114,11 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
         self::assertFalse($empower->perform($board, 0, $kayle), 'rule 441.1.c : rien de plus');
         self::assertSame(3, $kayle->empowermentCount());
 
-        // 441.1.b — sans la permission, un second Empower ne fait rien.
+        // 442.1.b — sans la permission, un second Empower ne fait rien.
         self::assertTrue($empower->perform($board, 0, $other));
         self::assertFalse($empower->perform($board, 0, $other));
 
-        // 442.1 — Disempower retire le STATUT entier ; schéma 1.88 — le compte se relit.
+        // 443.1 — Disempower retire le STATUT entier ; schéma 1.88 — le compte se relit.
         $payload = $kayle->jsonSerialize();
         self::assertSame(3, $payload['empowerments'] ?? null);
         self::assertSame(3, CardInstance::fromArray($payload)->empowermentCount());
@@ -160,7 +160,7 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
     }
 
     /**
-     * 127.1 / 427 / 441 — « *When you banish a card you own, empower me.* » : le PROPRIÉTAIRE de la carte bannie est
+     * 127.1 / 428 / 442 — « *When you banish a card you own, empower me.* » : le PROPRIÉTAIRE de la carte bannie est
      * le contrôleur de la source ; la propriété survit au Bannissement.
      */
     public function test_master_of_shadows_listens_to_a_banished_card_its_controller_owns(): void
@@ -190,7 +190,7 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
     }
 
     /**
-     * 304 / 308.1 / 455 / 828 — « *[Action][>] [E]: If it's your turn, move a friendly unit in a showdown to base and
+     * 304 / 308.1 / 457 / 828 — « *[Action][>] [E]: If it's your turn, move a friendly unit in a showdown to base and
      * if I'm [Empowered], ready it.* » : la cible se désigne à l'étape des choix, gardée par le Turn Player.
      */
     public function test_rogue_assassin_moves_a_friendly_unit_in_a_showdown_on_its_turn(): void
@@ -235,7 +235,7 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
             $defender = new CardInstance('p0:def', self::DEFENDER_OF_TOMORROW, 0, 0, ZoneId::LegendZone);
             $board->player(0)->legendZone->add($defender);
             $board->player(0)->setEnergy(1);
-            // 402.3 — deux gear à readier, pour que les deux capacités aient de quoi désigner.
+            // 403.3 — deux gear à readier, pour que les deux capacités aient de quoi désigner.
             $board->player(0)->base->add(new CardInstance('p0:g1', self::SHADY_SPECTACLES, 0, 0, ZoneId::Base));
             $board->player(0)->base->add(new CardInstance('p0:g2', self::SHADY_SPECTACLES, 0, 0, ZoneId::Base));
 
@@ -250,7 +250,7 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
     }
 
     /**
-     * 432.1 / 477.2.a — « *This turn, double a unit's Might and give it "[A][A]: Ready me."* » : l'activée accordée
+     * 433.1 / 479.3.a — « *This turn, double a unit's Might and give it "[A][A]: Ready me."* » : l'activée accordée
      * est offerte à l'unité qu'un effet actif désigne, empruntée au texte du sort et relue dans la liste `granted`.
      */
     public function test_dominus_grants_an_activated_ability_for_the_turn(): void
@@ -300,7 +300,7 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
     }
 
     /**
-     * 424 / 413.1 / 124 — « *Look at the top 3 cards of your Main Deck. You may choose a card from among them and draw
+     * 425 / 414.1 / 124 — « *Look at the top 3 cards of your Main Deck. You may choose a card from among them and draw
      * it. Put the rest into your trash.* » : un lot sans filtre de type, le reste au Trash.
      */
     public function test_lightning_rush_draws_one_of_three_and_trashes_the_rest(): void
@@ -317,7 +317,7 @@ final class VendettaRanksOneHundredThirtyFourToOneHundredFiftySixTest extends Ke
     }
 
     /**
-     * 206 / 383.3.a.3 / 751 / 425 — « *Choose a spell with Energy cost no more than [4]. You may pay [A]. If you do,
+     * 206 / 383.3.a.3 / 751 / 426 — « *Choose a spell with Energy cost no more than [4]. You may pay [A]. If you do,
      * gain control of it and you may make new choices for it. Otherwise, counter it.* » : la borne imprimée est
      * relevée, et décliner la porte exécute la branche « Otherwise ».
      */

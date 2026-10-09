@@ -97,57 +97,57 @@ final class CleanupTimingTest extends TestCase
      */
     private const SITES = [
         // 319.6 / 319.7 — les quatre gestes de la 164.2, **dans l'ordre du fichier** : épuiser et
-        // le rendre (un statut change, 415), recycler et reprendre (un Game Object quitte le Board
-        // ou y revient, 416.1.b). Le site est là et pas chez ses appelants depuis la sous-tranche
+        // le rendre (un statut change, 416), recycler et reprendre (un Game Object quitte le Board
+        // ou y revient, 417.1.b). Le site est là et pas chez ses appelants depuis la sous-tranche
         // 5.1.1 de la task-19 : `PlayCard::pay()` le posait pour le paiement d'une carte,
         // `RiftboundAddAbilityAction` ne le posait pas du tout, et le geste d'un joueur devait donc
         // un ménage que le même geste d'une machine ne devait pas (`AddAbilities` `#menage`).
         'src/Plugin/Riftbound/Game/Action/AddAbilities.php' => [
             'StatusChanged',      // 319.7 — 164.2.a, la carte est épuisée
-            'StatusChanged',      // 319.7 — 204.3.b, épuisée en payant un montant (task-171, `#payer-pour-ajouter`)
+            'StatusChanged',      // 319.7 — 204.3.a, épuisée en payant un montant (task-171, `#payer-pour-ajouter`)
             'StatusChanged',      // 319.7 — l'annulation, qui la rend prête (`#undo`)
-            'BoardChanged',       // 319.6 — 164.2.b / 416.1.b, la rune quitte le Board
+            'BoardChanged',       // 319.6 — 164.2.b / 417.1.b, la rune quitte le Board
             'BoardChanged',       // 319.6 — l'annulation, qui l'y ramène
         ],
-        // 319.8 / 453 — « *When a Move action is complete, perform a Cleanup.* » Un seul site, et
-        // c'est ce que la 446.3 garantit : un Move est instantané et ne passe pas par la Chain, donc
+        // 319.8 / 455 — « *When a Move action is complete, perform a Cleanup.* » Un seul site, et
+        // c'est ce que la 448.3 garantit : un Move est instantané et ne passe pas par la Chain, donc
         // il n'a qu'un moment où il s'achève.
         'src/Plugin/Riftbound/Game/Action/StandardMove.php' => [
             'MoveCompleted',      // 319.8
         ],
-        // 319.1 — un Showdown qui se ferme (348) et un Combat qui se termine (466.7) font tous deux
-        // repasser le tour d'un Showdown State à un Neutral State. **Le Combat Cleanup de la 466.1
+        // 319.1 — un Showdown qui se ferme (348) et un Combat qui se termine (468.7) font tous deux
+        // repasser le tour d'un Showdown State à un Neutral State. **Le Combat Cleanup de la 468.1
         // n'est PAS ici** : c'est un `SpecialCleanup` invoqué par `invokeSpecial()`, pas un
         // déclencheur de la 319 — la 324 en fait une étape de la Resolution, pas une réaction à un
         // changement d'état.
         'src/Plugin/Riftbound/Game/Combat/CombatProcess.php' => [
-            // 319.7 — 464.2.c.3 : les unités présentes au Battlefield contesté gagnent leur
+            // 319.7 — 466.2.c.3 : les unités présentes au Battlefield contesté gagnent leur
             // désignation **maintenant**, et la 323.2 en reste le seul écrivain
             // (`CombatProcess` `#designations-maintenant`, task-23 tranche 1). Sans ce site, rien ne
-            // faisait courir de Cleanup entre l'ouverture du Combat et le Damage Step, donc la 465.2
+            // faisait courir de Cleanup entre l'ouverture du Combat et le Damage Step, donc la 467.2
             // sommait la Might d'unités **sans désignation** — invisible jusqu'à `[Assault X]`.
-            'StatusChanged',      // 319.7 — 464.2.c.3, à l'ouverture d'un Combat
+            'StatusChanged',      // 319.7 — 466.2.c.3, à l'ouverture d'un Combat
             'StateChanged',       // 319.1 — 348.2, le Non-Combat Showdown se ferme
-            'StateChanged',       // 319.1 — 466.7, le Combat se termine
+            'StateChanged',       // 319.1 — 468.7, le Combat se termine
         ],
         'src/Plugin/Riftbound/Game/Play/PlayCard.php' => [
             'PendingItemAdded',   // 319.3 — la carte arrive sur la Chain (354)
             'StateChanged',       // 319.1 — et l'état se ferme (354.1)
-            // 401.1 (task-29) — `activate()` pose le MÊME couple, et c'est ce qui rend l'option A
+            // 402.1 (task-29) — `activate()` pose le MÊME couple, et c'est ce qui rend l'option A
             // du ⚖️ n°1 lisible ici : une capacité activée ferme l'état exactement comme une carte
             // (« *players need to take note that it is now a Closed State* », 377.3.a.1), sans
             // qu'aucun carton ne bouge. Ni 319.5 ni 319.6 ne l'accompagnent — rien ne quitte de
             // zone et rien n'entre sur le plateau.
-            'PendingItemAdded',   // 319.3 — l'item de la capacité arrive sur la Chain (401.1)
+            'PendingItemAdded',   // 319.3 — l'item de la capacité arrive sur la Chain (402.1)
             'StateChanged',       // 319.1 — et l'état se ferme (377.3.a.1)
             'ItemFinalized',      // 319.4 — 359.1 / 329.3
             'StateChanged',       // 319.1 — un sort *lingers*, la fenêtre s'ouvre (359.3.c)
             'ItemRemoved',        // 319.5 — 337.2, l'unité quitte la Chain
             'BoardChanged',       // 319.6 — 359.2.c, elle entre sur le plateau
             'StateChanged',       // 319.1 — 340.2, la Chain est vide
-            // La REPRISE (444.2.a → 358.5, sous-tranche 5.1.5) : deux déclencheurs et pas trois.
+            // La REPRISE (445.2.a → 358.5, sous-tranche 5.1.5) : deux déclencheurs et pas trois.
             // La carte quitte la Chain (319.5) et l'état a pu rouvrir (319.1) ; elle ne va PAS sur
-            // le plateau, donc aucun 319.6 — elle rentre dans une zone non-Board (419.1.a).
+            // le plateau, donc aucun 319.6 — elle rentre dans une zone non-Board (420.1.a).
             'ItemRemoved',        // 319.5 — 358.5, l'item et la carte quittent la Chain
             'StateChanged',       // 319.1 — 340.2 / 310.1, l'état a peut-être rouvert
             'BoardChanged',       // 319.6 — les effets d'un sort qui résout (340.1)
@@ -160,9 +160,9 @@ final class CleanupTimingTest extends TestCase
             // qui n'a pas eu lieu.
             'ItemRemoved',        // 319.5 — 383.3.b.1, la capacité quitte la Chain sans finaliser
             'StateChanged',       // 319.1 — 310.1, l'état a peut-être rouvert
-            // 414.4 (task-156) — un objet ami DÉSIGNÉ épuisé pour payer un coût additionnel de carte
+            // 415.4 (task-156) — un objet ami DÉSIGNÉ épuisé pour payer un coût additionnel de carte
             // (`PlayCard` `#epuiser-pour-payer`) : un statut a changé.
-            'StatusChanged',      // 319.7 — 414.1
+            'StatusChanged',      // 319.7 — 415.1
             // 124 (task-165) — un objet ami DÉSIGNÉ rendu à la main pour payer un coût additionnel de
             // carte (`PlayCard` `#rendre-pour-payer`) : le même déclencheur que son jumeau.
             'StatusChanged',      // 319.7 — 124
@@ -171,8 +171,8 @@ final class CleanupTimingTest extends TestCase
             // Board (319.6). Ils sont posés ensemble parce que la liste est payée d'un bloc, et
             // qu'un Cleanup de plus est absorbé par le point fixe de la 322 — poser le seul qui
             // s'applique demanderait de relire les coûts une troisième fois.
-            'StatusChanged',      // 319.7 — 414 / 702.2.b
-            'BoardChanged',       // 319.6 — 428.1.a.1, un Kill a pu vider une Location
+            'StatusChanged',      // 319.7 — 415 / 702.2.b
+            'BoardChanged',       // 319.6 — 429.1.a.1, un Kill a pu vider une Location
             // Le `StatusChanged` de `pay()` a été RETIRÉ le 2026-08-17 : la 319.7 d'une rune
             // activée appartient à `AddAbilities`, qui la pose pour les deux chemins
             // (`PlayCard` `#menage-ailleurs`). Un site déplacé, jamais un site perdu.
@@ -296,7 +296,7 @@ final class CleanupTimingTest extends TestCase
     }
 
     /**
-     * **319.6 — une rune recyclée QUITTE le Board** (416.1.b), ce qui est l'autre moitié de
+     * **319.6 — une rune recyclée QUITTE le Board** (417.1.b), ce qui est l'autre moitié de
      * `#le-geste-dun-joueur` et une autre sous-règle.
      *
      * Elle n'est pas rangée sous la 319.7 : la 319.6 nomme « *Game Objects enter or leave the
@@ -369,7 +369,7 @@ final class CleanupTimingTest extends TestCase
         $play = $this->playCard();
 
         $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
-        // 444.2.c — le joueur tape ses runes AVANT que `complete()` ne retire du pool (444.1) ;
+        // 445.2.c — le joueur tape ses runes AVANT que `complete()` ne retire du pool (445.1) ;
         // l'unité condamnée est posée après, pour que seul le ménage de `complete()` l'emporte.
         $this->fillPool($game, 3);
         $doomed = $this->doomed($game);
@@ -411,7 +411,7 @@ final class CleanupTimingTest extends TestCase
      * **UNE seule mention est tolérée depuis la task-92, et elle est nommée** : `UnitMight` vit
      * dans `Game\Cleanup\` — c'est la question que la 142.4.b pose au ménage, restée dans son
      * dossier faute d'un lecteur qui la déplace (`UnitMight` `#pourquoi-une-couture`) — et la
-     * 477.3.b la fait LIRE au moment de poser un effet limité. Lire une Might n'est pas faire
+     * 479.4.b la fait LIRE au moment de poser un effet limité. Lire une Might n'est pas faire
      * courir un ménage, donc le garde compte les mentions au lieu de les interdire : toute
      * occurrence de `Cleanup` qui ne serait pas cet import ferait rougir ce test comme avant.
      */
@@ -443,14 +443,14 @@ final class CleanupTimingTest extends TestCase
      *
      * | Réponse | La résolution est-elle finie ? | Draine-t-elle ? |
      * |---|---|---|
-     * | `chooseDiscard()` (422.1.a, 436.1) | non — mais la 422.1.b crie **sans** rendre de Cleanup Outstanding | oui, et c'est sûr |
+     * | `chooseDiscard()` (423.1.a, 437.1) | non — mais la 423.1.b crie **sans** rendre de Cleanup Outstanding | oui, et c'est sûr |
      * | `chooseMode()` (355.3) | l'item est encore **Pending** : rien n'a résolu | — |
-     * | `chooseLocation()` (449.1) | **non** — l'item est arrêté au rang du `move` | **NON** |
+     * | `chooseLocation()` (451.1) | **non** — l'item est arrêté au rang du `move` | **NON** |
      *
      * Ce que la troisième a coûté avant ce garde : `RiftboundTriggerDetector::detect()` pose les
      * capacités déclenchées sur la Chain, donc **au-dessus** de l'item suspendu. `topChainItem()`
      * cesse alors de désigner celui que la suspension nomme, la reprise résout le mauvais item, et
-     * la 449.1 se repose au rang 0 du premier — indéfiniment. Une partie
+     * la 451.1 se repose au rang 0 du premier — indéfiniment. Une partie
      * `Kennen Miracle Yt / Zed Look At The Moves` y a bouclé sur **3 732** résolutions d'un seul
      * `Ride the Wind` (ogn-173-298), la case alternant `base` et `battlefield:0`.
      *
@@ -568,8 +568,8 @@ final class CleanupTimingTest extends TestCase
     }
 
     /**
-     * **164.2.a / 444.2.c — le test tape ses runes**, ce que `complete()` faisait à sa place jusqu'à
-     * la sous-tranche 5.1.3 de la task-19 : payer n'est plus qu'un retrait du Rune Pool (444.1).
+     * **164.2.a / 445.2.c — le test tape ses runes**, ce que `complete()` faisait à sa place jusqu'à
+     * la sous-tranche 5.1.3 de la task-19 : payer n'est plus qu'un retrait du Rune Pool (445.1).
      *
      * Elle passe par `abilities()`, donc par un `Cleanup` à elle : la garde de la 322.1 empêche un
      * Cleanup **imbriqué**, pas deux Cleanups successifs (`Cleanup::$running`).
@@ -613,20 +613,20 @@ final class CleanupTimingTest extends TestCase
             new EffectExecutor(
                 new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),
                 new Channel(),
-                // 440 (task-79) — le Burn, qui porte lui-même son Burn Out (440.4).
+                // 441 (task-79) — le Burn, qui porte lui-même son Burn Out (441.4).
                 new Burn(new ZoneTransfer(), new BurnOut(new Recycle(new ZoneTransfer()))),
                 new Kill(new ZoneTransfer()),
                 new Buff(),
                 new Attach(),
                 new Empower(),
                 new Stun(),
-                // 425 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
+                // 426 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
                 // en fait sortir la carte par le site unique de la 359.3.d.
                 new Counter(new LeaveChain(), new PermissionRestrictions(new DeclaredCharacteristics())),
-                // 429.1 (task-51) — la même instance de `Cleanup` que `playCard()`, la stance de
+                // 430.1 (task-51) — la même instance de `Cleanup` que `playCard()`, la stance de
                 // `AddAbilities` `#menage`.
                 new AddAbilities($cleanup),
-                // 124.1 / 420 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est
+                // 124.1 / 421 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est
                 // la MÊME instance que le geste discrétionnaire de la 144, ce que le ⚖️ n°1
                 // impose (`StandardMove` `#la-meme-machinerie`).
                 new ReturnToHand(new ZoneTransfer()),
@@ -636,7 +636,7 @@ final class CleanupTimingTest extends TestCase
                     new PermissionRestrictions(new DeclaredCharacteristics()),
                     new PermissionGrants(new DeclaredCharacteristics()),
                 ),
-                // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
+                // 440 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
                 new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())),
                 // 355.10.d (task-56) — aucun `each` ici : l'ensemble est DÉCLARÉ vide
@@ -645,21 +645,21 @@ final class CleanupTimingTest extends TestCase
                 new Ready(new PermissionRestrictions(new DeclaredCharacteristics())),
                 // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
                 new PlayDestinations(new DeclaredCharacteristics(), self::playPermissions(new DeclaredCharacteristics())),
-                // 477.3.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer.
+                // 479.4.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer.
                 new LayersResolver(new DeclaredCharacteristics(['doomed' => 1])),
-                // 427 (task-94) — le Bannissement, la seizième Game Action.
+                // 428 (task-94) — le Bannissement, la seizième Game Action.
                 new Banish(new ZoneTransfer()),
-                // 422.1 (task-99) — la défausse, dix-septième collaborateur : la 424.3.a lui donne une
+                // 423.1 (task-99) — la défausse, dix-septième collaborateur : la 425.3.a lui donne une
                 // forme qui ne demande rien, celle d'une carte DÉSIGNÉE dans une main révélée.
                 new Discard(new ZoneTransfer()),
-                // 416 (task-99) — le recyclage, dix-huitième collaborateur : la 424.4.a donne à une
+                // 417 (task-99) — le recyclage, dix-huitième collaborateur : la 425.4.a donne à une
                 // CARTE une façon de le demander (« *Then recycle the rest* »).
                 new Recycle(new ZoneTransfer()),
                 new PlaceInZone(new ZoneTransfer()),
-                // 454-458 (task-130) — le Recall, que la 189 fait demander par une carte.
+                // 456-460 (task-130) — le Recall, que la 189 fait demander par une carte.
                 new Recall(new ZoneTransfer()),
             ),
-            // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
+            // 359.3.d / 426.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),
@@ -677,23 +677,23 @@ final class CleanupTimingTest extends TestCase
             // trouve aucun modificateur et rend l'imprimé plus les coûts additionnels : le Total
             // Cost que ce chemin calculait déjà (`CostResolver` `#un-seul-site`).
             new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects(), new NoDelayedAbilities(), new LayersResolver(new DeclaredCharacteristics())),
-            // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
+            // 417 / 437.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),
-            // 413.1 (task-99) — la pioche d'une carte NOMMÉE, celle qu'un « *reveal one from among
-            // them and draw it* » vient de désigner (424.4.a).
+            // 414.1 (task-99) — la pioche d'une carte NOMMÉE, celle qu'un « *reveal one from among
+            // them and draw it* » vient de désigner (425.4.a).
             new Draw(),
             // 359.2.c/d (task-85) — ce que le JEU écrit de l'état d'entrée. Rien n'est déclaré
             // ici, donc chaque carte entre sous le défaut de la règle.
             new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities()),
             // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
             new PlayDestinations(new DeclaredCharacteristics(), self::playPermissions(new DeclaredCharacteristics())),
-            // 442 (task-102) — le statut Empowered qu'un coût non standard retire.
+            // 443 (task-102) — le statut Empowered qu'un coût non standard retire.
             new Disempower(),
-            // 444.1 (task-134) — l'arithmétique du paiement, extraite pour la partager avec la Game
-            // Action Hide (421.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
+            // 445.1 (task-134) — l'arithmétique du paiement, extraite pour la partager avec la Game
+            // Action Hide (422.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
             new RunePoolPayment(),
-            // 424 / 436.1 (task-136) — la population d'un lot regardé et le geste d'un « *Put 1
+            // 425 / 437.1 (task-136) — la population d'un lot regardé et le geste d'un « *Put 1
             // into your hand* » (124). Aucun scénario de ce fichier ne les exerce.
             new PoolCandidates(new DeclaredCharacteristics()),
             new PlaceInZone(new ZoneTransfer()),

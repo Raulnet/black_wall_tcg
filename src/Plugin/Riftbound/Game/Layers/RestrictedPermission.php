@@ -21,11 +21,11 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * ({@see \App\Plugin\Riftbound\Game\Action\StandardMove::destinations()}).
  *
  * <a id="pas-le-move-par-effet"></a>
- * ## Ce qu'elle n'atteint PAS : un Move par EFFET (449)
+ * ## Ce qu'elle n'atteint PAS : un Move par EFFET (451)
  *
- * La carte dit « ***They** can't move it* » — le **joueur**, et la 420.2.a fait du Standard Move une
+ * La carte dit « ***They** can't move it* » — le **joueur**, et la 421.2.a fait du Standard Move une
  * Discretionary Action *d'un joueur*. Un `move` écrit dans la résolution d'une carte n'est pas ce
- * joueur : c'est l'effet qui déplace (446.1), et `destinationsByInstruction()` reste hors d'atteinte
+ * joueur : c'est l'effet qui déplace (448.1), et `destinationsByInstruction()` reste hors d'atteinte
  * (`StandardMove` `#pas-la-144-4`). Étendre la restriction aux deux aurait contredit la task-73 sans
  * qu'aucune carte le demande.
  *
@@ -35,7 +35,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * Mesuré sur les 1 180 artefacts : **7 nœuds** `modifier: {operation: restrict_permission}` dans un
  * effet. La task-76 en lisait **un** (`move`), la task-100 en ajoute **deux** — et ce qui les fait
  * entrer ensemble est qu'aucune des deux ne demande de machinerie : leur lecteur est déjà écrit
- * pour la passive qui dit la même chose (757 pour `chosen_by_enemy_spells`, 425 pour
+ * pour la passive qui dit la même chose (757 pour `chosen_by_enemy_spells`, 426 pour
  * `be_countered`), et ce qui manquait était la valeur.
  *
  * `play_cards`, `play_spells` et `activate_this_ability` (×2) gardent leur refus nommé
@@ -67,7 +67,7 @@ enum RestrictedPermission: string
     case ChosenByEnemySpells = 'chosen_by_enemy_spells';
 
     /**
-     * 425.1 — « *This can't be countered* » (`Decree of Rage`, ven-015-166), lu au site unique du
+     * 426.1 — « *This can't be countered* » (`Decree of Rage`, ven-015-166), lu au site unique du
      * contre ({@see \App\Plugin\Riftbound\Game\Action\Counter} `#un-droit-retire`).
      *
      * Sa `duration` est `permanent` et cela ne dit rien de plus qu'un « *this turn* » : l'effet

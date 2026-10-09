@@ -117,7 +117,7 @@ final class EffectTextIsInactiveUnlessAttachedTest extends TestCase
      * <a id="eye-of-the-herald-a-change-de-cote"></a>
      * **⚠️ `Eye of the Herald` PORTAIT ce refus jusqu'à la task-96, et il a changé de côté.** Sa
      * section écrit « *play a 1 [M] Recruit token **here*** » — un `create_token` à destination
-     * `battlefield` (439.2.c, 359.3.f.1) que le compilateur refusait —, donc son `[Equip]` n'était
+     * `battlefield` (440.2.c, 359.3.f.1) que le compilateur refusait —, donc son `[Equip]` n'était
      * pas offert. Il l'est depuis, et c'est la SEULE conséquence de la 96 qui ne se lise pas dans
      * `riftbound:effects:coverage` : la couverture compte le Rules Text, pas la section 136.
      */
@@ -133,7 +133,7 @@ final class EffectTextIsInactiveUnlessAttachedTest extends TestCase
     }
 
     /**
-     * **439.2.c — la section 136 d'`Eye of the Herald` est HONORÉE depuis la task-96.**
+     * **440.2.c — la section 136 d'`Eye of the Herald` est HONORÉE depuis la task-96.**
      *
      * Le pendant daté du test ci-dessus, et il vaut d'être écrit séparément : rien d'autre du
      * dépôt ne mesure la section 136, donc ce gain-là serait passé sans trace.

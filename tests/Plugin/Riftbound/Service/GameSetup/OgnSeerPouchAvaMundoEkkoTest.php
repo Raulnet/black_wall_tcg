@@ -32,7 +32,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *
  * | Carte | Ce qui l'ouvre |
  * |---|---|
- * | `Gemcraft Seer`, `Forecaster`, `Breakneck Mech` | `KeywordsResolver` `#une-passive-de-soi` lit une POPULATION (477.2) |
+ * | `Gemcraft Seer`, `Forecaster`, `Breakneck Mech` | `KeywordsResolver` `#une-passive-de-soi` lit une POPULATION (479.3) |
  * | `Mushroom Pouch` | {@see ControlsAFacedownCard} (107.3.c) |
  * | `Ava Achiever` | `PlayEffectShape` `#ici-hors-dun-lot` et un mot-clef IMPRIMÉ en zone (811.5) |
  * | `Dr. Mundo, Expert` | la Might compte le Trash (`DerivedAmountShape` `#un-compte-de-zone`) — et la carte reste refusée sur son SECOND texte |
@@ -66,7 +66,7 @@ final class OgnSeerPouchAvaMundoEkkoTest extends KernelTestCase
     }
 
     /**
-     * **416.6 — `Dr. Mundo` entre avec la task-156** : « *recycle 3 from your trash* » laisse CHOISIR
+     * **417.6 — `Dr. Mundo` entre avec la task-156** : « *recycle 3 from your trash* » laisse CHOISIR
      * les cartes en pleine résolution, sur l'arrêt `trash_choice` (`SuspensionStage`
      * `#dans-son-trash`). Il était refusé ici par `recycle.fromZone` ; ses deux capacités se lisent.
      */
@@ -80,7 +80,7 @@ final class OgnSeerPouchAvaMundoEkkoTest extends KernelTestCase
     }
 
     /**
-     * **477.2 / 817.1.b — « *Other friendly units have [Vision]* »** : un AUTRE objet ami du Board
+     * **479.3 / 817.1.b — « *Other friendly units have [Vision]* »** : un AUTRE objet ami du Board
      * l'a, la source ne se l'accorde pas, l'adversaire et une carte en main non plus (363).
      */
     public function test_a_population_passive_grants_a_triggered_keyword(): void
@@ -124,7 +124,7 @@ final class OgnSeerPouchAvaMundoEkkoTest extends KernelTestCase
         self::assertTrue($predicate->isSatisfiedBy($game, 0, null));
     }
 
-    /** **416.6 / 108.2.d — la Might compte les cartes du Trash du CONTRÔLEUR**, relues à chaque calcul. */
+    /** **417.6 / 108.2.d — la Might compte les cartes du Trash du CONTRÔLEUR**, relues à chaque calcul. */
     public function test_a_passive_counts_the_controllers_trash(): void
     {
         $game = $this->board();
@@ -157,7 +157,7 @@ final class OgnSeerPouchAvaMundoEkkoTest extends KernelTestCase
     }
 
     /**
-     * **383.3.b.1 / 416.3 — « *Recycle me* »** : payé depuis le Trash du propriétaire, la carte passe
+     * **383.3.b.1 / 417.3 — « *Recycle me* »** : payé depuis le Trash du propriétaire, la carte passe
      * sous son Main Deck ; absente, la capacité est RETIRÉE.
      */
     public function test_recycle_me_is_paid_from_the_trash_or_withdraws_the_ability(): void

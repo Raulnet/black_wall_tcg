@@ -105,7 +105,7 @@ final class VendettaBattlefieldsTest extends KernelTestCase
         self::assertSame(1, $cost($reaction), 'rule 190.6.a : contrôlé par l’adversaire, le surcoût me touche aussi');
     }
 
-    /** 419.1.a / 829.1.b / 356.4.e — « *Spells with [Flow] you play from your trash* », et pas depuis la main. */
+    /** 420.1.a / 829.1.b / 356.4.e — « *Spells with [Flow] you play from your trash* », et pas depuis la main. */
     public function test_stargazer_discounts_only_flow_spells_played_from_the_trash(): void
     {
         $this->skipWithoutArtifacts();
@@ -151,7 +151,7 @@ final class VendettaBattlefieldsTest extends KernelTestCase
         self::assertSame(1, $cost('p0:base'), 'rule 190.6 : « here »');
     }
 
-    /** 206.1 / 419.4.b — la première capacité activée d'un gear ami du tour, tant que le lieu est contrôlé. */
+    /** 206.1 / 420.4.b — la première capacité activée d'un gear ami du tour, tant que le lieu est contrôlé. */
     public function test_piltovan_forge_discounts_the_first_friendly_gear_activation_each_turn(): void
     {
         $this->skipWithoutArtifacts();
@@ -199,7 +199,7 @@ final class VendettaBattlefieldsTest extends KernelTestCase
         self::assertSame(0, $either($base, true), 'rule 190.6 : « here »');
     }
 
-    /** 464.1 / 429.1 / 190.6.c — « *When combat starts here, the attacker and defender each [Add] [1]* ». */
+    /** 466.1 / 430.1 / 190.6.c — « *When combat starts here, the attacker and defender each [Add] [1]* ». */
     public function test_threshold_of_the_gray_adds_one_energy_to_each_player_when_combat_starts_there(): void
     {
         $this->skipWithoutArtifacts();
@@ -262,7 +262,7 @@ final class VendettaBattlefieldsTest extends KernelTestCase
         self::assertGreaterThan(0, $deflect->valueOf($board, 0, $there), 'rule 190.6 : « here » seulement');
     }
 
-    /** 815 / 477.2.a / 190.6 — « *Units here with [Tank] have +1 [M]* » : entrée avec la 187 (`FriendlyGrant` `#avec-ce-mot-clef`), constatée. */
+    /** 815 / 479.3.a / 190.6 — « *Units here with [Tank] have +1 [M]* » : entrée avec la 187 (`FriendlyGrant` `#avec-ce-mot-clef`), constatée. */
     public function test_kinkou_temple_strengthens_the_tank_units_there_on_both_sides(): void
     {
         $this->skipWithoutArtifacts();

@@ -22,7 +22,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **740.1.a lue à l'envers et 477.3.b lue sur une passive — `Leona, Zealot`** (ogn-079-298,
+ * **740.1.a lue à l'envers et 479.4.b lue sur une passive — `Leona, Zealot`** (ogn-079-298,
  * task-148) : « *Stunned enemy units here have -8 [M], to a minimum of 1 [M]* ».
  *
  * Deux choses que la collecte de `LayersResolver` ne faisait pas : une passive qui descend dans le

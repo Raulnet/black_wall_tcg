@@ -17,7 +17,7 @@ remplace décide au seul instant de l'entrée :
 | un **coût payé** à l'annonce — `[Accelerate]` | 805.6 | le joueur, en payant |
 | l'**instruction** qui joue l'objet — « *Play a **ready** Sprite token* » | 184.1 | l'effet, sur son descripteur |
 | le **texte de la carte qui entre**, ou une **passive amie** | 359.2.c remplacée, 363 | la carte, relue à chaque entrée |
-| une **fenêtre** — « *Units you play this turn enter ready* » | 390.4 | la capacité RETARDÉE que le plateau porte (`#une-capacite-retardee`) |
+| une **fenêtre** — « *Units you play this turn enter ready* » | 391.4 | la capacité RETARDÉE que le plateau porte (`#une-capacite-retardee`) |
 
 **`EntryStateResolver` est le lecteur unique des deux sites**, et c'est la raison de la classe :
 une carte entre par `PlayCard::enterTheBoard()` (359.2), un token par `CreateToken::forSeat()`
@@ -61,15 +61,15 @@ le « *Your units have +1 [M]* » du même niveau est une `FriendlyGrant` sous c
 `#une-population-sous-un-niveau`). Mesure : [task-186](../../../../../docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md#mesures).
 
 **UN DÉSACCORD ENTRE DEUX SOURCES LÈVE** plutôt que d'être tranché : ce serait la 370.2 et l'ordre
-de la 476, où le contrôleur choisit. **Zéro occupant au corpus**, mesuré — deux tests le montent à
+de la 478, où le contrôleur choisit. **Zéro occupant au corpus**, mesuré — deux tests le montent à
 la main.
 
 <a id="letat-dentree-dune-rune"></a>
 **UNE RUNE CHANNELÉE A SON PROPRE ÉTAT D'ENTRÉE, et il ne passe par AUCUN des quatre ci-dessus**
-(430.2, task-107) : « *Channel 1 rune **exhausted*** » est une stipulation du Game Effect, donc elle
-voyage sur le PAS (`EffectStep::$entersExhausted`) au lieu d'être relue sur le plateau — la 430.2.a
+(431.2, task-107) : « *Channel 1 rune **exhausted*** » est une stipulation du Game Effect, donc elle
+voyage sur le PAS (`EffectStep::$entersExhausted`) au lieu d'être relue sur le plateau — la 431.2.a
 fait de « prêt » le défaut, ce que la tâche de tour (316.2) channelle déjà. La clause « *a rune* »
-que l'artefact écrit à côté n'est **pas** une cible : la 430.1 nomme elle-même l'objet de l'action
+que l'artefact écrit à côté n'est **pas** une cible : la 431.1 nomme elle-même l'objet de l'action
 (« *Runes from the top of a player's Rune Deck* »), donc il n'y a rien à désigner. **Une seule Game
 Action `Channel`** sert la tâche de tour et le handler d'effet, donc la phase ne gagne aucun pas
 (ADR 0008) et les deux chemins ne peuvent pas diverger.
@@ -82,10 +82,10 @@ lecteur depuis la task-120 (`#un-replacement-de-mort`), et ce qu'il ne lit pas e
 Détail, somme close et remesures : [task-85](../../../../../docs/tasks/task-85-l-etat-d-entree.md#mesures).
 
 <a id="le-manque-dun-channel"></a>
-**« *IF YOU COULDN'T CHANNEL N RUNES THIS WAY, DRAW 1* » COMPARE LE DEMANDÉ AU FAIT** (430.3, 430.5,
+**« *IF YOU COULDN'T CHANNEL N RUNES THIS WAY, DRAW 1* » COMPARE LE DEMANDÉ AU FAIT** (431.3, 431.5,
 task-150, ⚖️ n°6 option A — `Mobilize`, `Catalyst of Aeons`). Le nœud `shortfall` compile en DEUX
 pas : le Channel, puis une `ShortfallInstruction` qui cite son rang et s'exécute si le Channel a
-posé MOINS qu'il ne demandait (« *as many as possible* », 430.3). **Le nombre posé est TRANSITOIRE** :
+posé MOINS qu'il ne demandait (« *as many as possible* », 431.3). **Le nombre posé est TRANSITOIRE** :
 il vit dans la boucle d'`EffectExecutor::execute()` (`#le-manque-est-transitoire`), mesuré à ce qui a
 quitté les Rune Decks — rien ne suspend entre l'écrivain et le lecteur, le compilateur refusant qu'un
 pas du `ifShort` pose une question, donc aucune reprise ne tombe entre eux et **aucun schéma ne
@@ -94,8 +94,8 @@ monte**. Un `shortfall` sur une autre action que le Channel est refusé par son 
 
 <a id="un-replacement-de-mort"></a>
 **UNE MORT PEUT NE PAS AVOIR LIEU (370), ET LE POINT D'INTERCEPTION EST UNIQUE** (task-120).
-`Kill::isReplaced()` `#linterception` est consulté par les **deux** causes de la 428.1.a — la Kill
-Instruction et les Lethal Damage que le Cleanup constate (323.5, avant l'inventaire de la 323.4) —
+`Kill::isReplaced()` `#linterception` est consulté par les **deux** causes de la 429.1.a — la Kill
+Instruction et les Lethal Damage que le Cleanup constate (323.4, avant l'inventaire de la 808.1.d.2) —
 parce qu'une unité tuée par un texte et une unité qu'un Combat emporte meurent du **même**
 événement.
 
@@ -112,23 +112,23 @@ Ce qui crie est ce que le Replacement **fait**.
 
 **Les six verbes sont exécutés par le point d'interception et non par `EffectExecutor`**
 (`ReplacementVerb` `#pourquoi-pas-executableeffect`) : un Replacement n'a aucun Chain Item
-(330.1), deux d'entre eux — `recall` (454-458) et `spend_buff` (702.2.b) — n'ont **aucun**
+(330.1), deux d'entre eux — `recall` (456-460) et `spend_buff` (702.2.b) — n'ont **aucun**
 `ExecutableEffect`, et y passer aurait refermé le cycle `Kill` → `EffectExecutor` → `Kill`.
 `Recall` est d'ailleurs écrit comme Game Action pour la première fois : le geste vivait deux fois
-en ligne dans le Cleanup (323.7, 466.1.a.2) et n'avait pas de nom. **Ce n'est pas un Move** (456),
+en ligne dans le Cleanup (323.6, 468.1.a.2) et n'avait pas de nom. **Ce n'est pas un Move** (458),
 donc aucun `move_completed`, et il n'efface aucun dégât — une unité recallée sans « *heal it* »
 meurt au passage suivant de la 322, ce que le corpus suppose.
 
 <a id="le-replacement-retarde"></a>
-**UN REPLACEMENT PEUT ÊTRE RETARDÉ (390.3), ET IL PASSE PAR LE MÊME POINT D'INTERCEPTION** : une entrée
+**UN REPLACEMENT PEUT ÊTRE RETARDÉ (391.3), ET IL PASSE PAR LE MÊME POINT D'INTERCEPTION** : une entrée
 de `delayedAbilities` que le sort a inscrite (« *The next time it dies this turn, recall it exhausted
 instead* », `Highlander`, task-142) remplace la mort de l'objet qu'elle NOMME (359.3.e.14), `first`
 quittant le plateau dès qu'elle a servi. **`Smite` en est le troisième occupant** (task-144, ⚖️ n°1
 option A) : « *If it would die this turn, banish it instead* » arrivait en existence NIÉE, le même
 nœud byte pour byte que le « *If this kills it* » de `Disintegrate`, et sa grammaire l'écrit
 désormais en Replacement retardé (`SequenceEffectParser::splitIfItWouldDieThisTurn()`). Son verbe est
-le **sixième** de `ReplacementVerb` — `banish` (427, la Game Action de la task-94) : ce n'est ni un
-Kill ni une défausse (427.2.a), donc la mort remplacée ne crie aucun `permanent_killed` et la carte
+le **sixième** de `ReplacementVerb` — `banish` (428, la Game Action de la task-94) : ce n'est ni un
+Kill ni une défausse (428.2.a), donc la mort remplacée ne crie aucun `permanent_killed` et la carte
 ne passe pas par le Trash. `Unlicensed Armory` en est le quatrième occupant, OPTIONNEL
 (`#le-replacement-optionnel`).
 
@@ -149,7 +149,7 @@ morts SIMULTANÉES, l'ordre des événements de la 373 n'est pas demandé : la p
 Schémas 1.67 et 1.70 ([ADR 0102](../../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md)), [ADR 0098](../../../../../docs/adr/0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md). Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
 
 <a id="une-capacite-retardee"></a>
-**UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE** (390, schéma 1.38,
+**UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE** (391, schéma 1.38,
 [ADR 0051](../../../../../docs/adr/0051-schema-1-38-les-capacites-retardees.md)). Le sort qui l'a créée a fini
 de résoudre et sa carte est au Trash, donc aucun balayage de plateau ne saurait dire qu'elle
 attend : `Boardgame::$delayedAbilities` est le **quatrième** état stocké parce que rien ne le
@@ -160,7 +160,7 @@ redérive, après `pendingTriggers` (1.24), `activeEffects` (1.16) et `turnLedge
 `RiftboundEffectCompiler::delayedAt()`. Une compilation reste une fonction pure de (`cardId`,
 section, rang, choix figés), la stance des 1.31, 1.34 et 1.37.
 
-**La 390 nomme TROIS sortes, le moteur en écrit DEUX.** La **passive** retardée (390.4) a **deux**
+**La 391 nomme TROIS sortes, le moteur en écrit DEUX.** La **passive** retardée (391.4) a **deux**
 lecteurs et un seul porteur (⚖️ n°2 de la task-86) : l'**état d'entrée** au site de la 85
 (`EntryStateResolver` `#la-fenetre`, « *Units you play this turn enter ready* ») et la **remise** au
 site unique du Total Cost (`CostResolver` `#la-remise-dune-fenetre`, « *the next spell you play this
@@ -169,7 +169,7 @@ qu'il a servi — et la remise ne se consomme **que sur le chemin qui paie**, ja
 chiffre sans jouer.
 
 <a id="un-surcout-pour-le-tour"></a>
-**UN SURCOÛT « *THIS TURN* » QU'UNE DÉCLENCHÉE POSE EST CETTE MÊME PASSIVE** (390.4, task-140) :
+**UN SURCOÛT « *THIS TURN* » QU'UNE DÉCLENCHÉE POSE EST CETTE MÊME PASSIVE** (391.4, task-140) :
 « *When you hold here, your non-token units cost [1] more to play this turn* » (`Vaults of Helia`)
 écrit un `cost_modifier {matching_play_cost, duration: this_turn}` dans l'effet d'une déclenchée, et
 le compilateur le **réécrit** en l'inscription qu'il décrit — `each`, la fenêtre du tour, la
@@ -180,8 +180,8 @@ un token se joue comme la carte de son type, 350.2), portée par `DelayedInstruc
 Une durée écrite sur une PASSIVE reste refusée par son nom (`static:cost_modifier:duration`).
 
 <a id="un-declencheur-retarde"></a>
-**Le DÉCLENCHEUR retardé (390.2) pose un Chain Item SANS source** (schéma 1.39,
-[ADR 0054](../../../../../docs/adr/0054-schema-1-39-un-chain-item-sans-source.md)), et c'est la 392 qui l'écrit
+**Le DÉCLENCHEUR retardé (391.2) pose un Chain Item SANS source** (schéma 1.39,
+[ADR 0054](../../../../../docs/adr/0054-schema-1-39-un-chain-item-sans-source.md)), et c'est la 393 qui l'écrit
 en toutes lettres — « *regardless of whether the source of the Delayed Ability is still on the board
 or not* ». `ChainItem::$instanceId` et `PendingTrigger::$instanceId` sont donc **nullables pour ce
 seul cas**, et ce que l'item porte à la place est la **recette** de l'entrée, recopiée champ par
@@ -193,10 +193,10 @@ plateau dès qu'elle a servi.
 `findCard($item->instanceId)->cardId` avant de recompiler. Là où une capacité retardée **ne peut
 pas** arriver, `ChainItem::sourceInstanceId()` **lève** : ce qui l'en tient à l'écart est le refus
 `delayed:applied:suspends:{effet}`, un arrêt de résolution étant clefé par l'instance de l'item
-suspendu (419.3).
+suspendu (420.3).
 
 <a id="la-cible-dune-retardee"></a>
-**ET SON ÉTAPE 2 CIBLE SANS SOURCE** (355.5.b, 392, schéma 1.56,
+**ET SON ÉTAPE 2 CIBLE SANS SOURCE** (355.5.b, 393, schéma 1.56,
 [ADR 0079](../../../../../docs/adr/0079-schema-1-56-la-cible-dune-capacite-retardee.md)). Le refus
 ci-dessus parle d'un arrêt de **résolution** ; une retardée qui DÉSIGNE pose sa question plus tôt,
 à la finalisation — `Targon's Peak` (« *ready 2 runes at the end of this turn* ») demande ses deux
@@ -206,10 +206,10 @@ contrainte par `ChainItem::effectAddress()` `#ladresse`. La clef est **toujours 
 compris, et la relecture **lève** sur un `null` posé sur un autre arrêt ou devant un item Pending
 qui a une source. Les dix autres lecteurs de la frame passent par
 `SuspendedResolution::sourceInstanceId()`, le jumeau de `ChainItem` `#la-source-garantie`. Mesuré :
-`Jinx Champion Deck Origin` / `Lee Sin Champion Deck` levait la 392 à la graine 3
+`Jinx Champion Deck Origin` / `Lee Sin Champion Deck` levait la 393 à la graine 3
 ([task-147](../../../../../docs/tasks/task-147-deux-defauts-de-mesure-la-retardee-qui-cible-et-la-parole-non-rendue.md#mesures)).
 
-**`delayed` et `delayed_ability` sont UNE forme**, tranché par la règle : la 390.2 nomme deux
+**`delayed` et `delayed_ability` sont UNE forme**, tranché par la règle : la 391.2 nomme deux
 **écritures** du même fait — « *describing a specific time of the turn* » (`Targon's Peak`, une
 capacité `triggered` nichée) et « *structuring a Triggered Ability with a specific frame of time as
 a restriction* » (`Deadly Flourish`). Une écriture nichée n'a ni `scope`, ni `quantifier`, ni
@@ -221,7 +221,7 @@ n'importe quelle déclenchée, et `RiftboundOrderTriggersActions` n'a pas bougé
 
 **La fenêtre tombe au 3d (317.2.c)**, avec les effets « *this turn* » et le Stun : le règlement met
 les trois gestes au même pas et ce sont trois mécaniques distinctes. `DelayedWindow` porte une
-**seconde** valeur depuis la task-90 — `until_next_main_phase` (390.2, « *at the start of your next
+**seconde** valeur depuis la task-90 — `until_next_main_phase` (391.2, « *at the start of your next
 Main Phase* »), la seule fenêtre du corpus qui traverse un tour —, donc
 `Boardgame::expireDelayedAbilities()` a gagné son filtre : la tautologie qu'une énumération d'une
 seule valeur produisait a cessé exactement quand la task-86 l'annonçait.
@@ -241,32 +241,32 @@ des listes portent restent toutes refusées. Somme close, refus carte par carte 
 [task-86](../../../../../docs/tasks/task-86-les-capacites-retardees.md#mesures).
 
 <a id="prevenir"></a>
-**PRÉVENIR DES DÉGÂTS : UN PREVENT VALUE QUI SE CONSOMME, ET UNE FENÊTRE PAR CATÉGORIE** (437, task-151,
+**PRÉVENIR DES DÉGÂTS : UN PREVENT VALUE QUI SE CONSOMME, ET UNE FENÊTRE PAR CATÉGORIE** (438, task-151,
 ⚖️ n°4 option A, schéma **1.62**, [ADR 0093](../../../../../docs/adr/0093-schema-1-62-le-prevent-value.md)).
 `Ki Barrier` pose un `ActiveEffect` `prevent` (la valeur RESTANTE) ; `Game/Damage/DamagePrevention` le
-consomme aux trois sites qui marquent des dégâts — un Deal, une répartition, le combat (437.5) —, Bonus
-compris (437.1.a.1), et le létal d'une assignation de combat le compte (437.5.a). `Unyielding Spirit`
+consomme aux trois sites qui marquent des dégâts — un Deal, une répartition, le combat (438.5) —, Bonus
+compris (438.1.a.1), et le létal d'une assignation de combat le compte (438.5.a). `Unyielding Spirit`
 (« *all spell and ability damage this turn* ») est une passive RETARDÉE `each` / `ThisTurn`, lue au même
-site pour les seuls dégâts de sort ou de capacité (417.6) — aucun schéma. Somme close et remesures :
+site pour les seuls dégâts de sort ou de capacité (418.6) — aucun schéma. Somme close et remesures :
 [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).
 
 <a id="une-retardee-qui-ecoute-les-degats"></a>
-**UNE RETARDÉE QUI ÉCOUTE LES DÉGÂTS** (417, 390.2, task-157 — `Imperial Decree` : « *When any unit takes
+**UNE RETARDÉE QUI ÉCOUTE LES DÉGÂTS** (418, 391.2, task-157 — `Imperial Decree` : « *When any unit takes
 damage this turn, kill it* »). `deal_damage` est crié aux trois sites où un dégât se marque, après le
-marquage et pour un dégât non nul (417.1.e.1 — `GameEvent` `#des-degats-infliges`, schéma 1.65) ; une
+marquage et pour un dégât non nul (418.1.e.1 — `GameEvent` `#des-degats-infliges`, schéma 1.65) ; une
 retardée qui décrit une population sans viser d'objet porte l'objet qui l'a fait partir, et « *it* » le
 nomme (`RiftboundTriggerDetector::delayedFirings()`, 383.4.a).
 
 <a id="legalite-remplacee"></a>
-**L'ÉGALITÉ D'UN COMBAT, REMPLACÉE** (740.3.a, 466.1.a.2, 370.1.b, task-157 — `Symbol of the Solari`).
+**L'ÉGALITÉ D'UN COMBAT, REMPLACÉE** (740.3.a, 468.1.a.2, 370.1.b, task-157 — `Symbol of the Solari`).
 Une égalité est la présence des deux camps au 3d du Combat Cleanup, donc « *recall ALL units instead* »
 remplace le rappel des Attackers par celui de toutes les unités de ce Battlefield, chacune à sa Base
-(455) — lu par `CombatTieReplacementShape`, appliqué par `Cleanup` `#legalite-remplacee`, aucun état
+(457) — lu par `CombatTieReplacementShape`, appliqué par `Cleanup` `#legalite-remplacee`, aucun état
 stocké. « *ALL units* » est lu comme celles du Battlefield du Combat (écart nommé). Mesure : [task-157](../../../../../docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-helm.md#mesures).
 
 <a id="sauf-si"></a>
 **« *[LEGION] — KILL IT NOW INSTEAD* » : LA RETARDÉE PORTE LA CONDITION QUI LA REMPLACE** (812.1.b.1,
-727.1.b.2, 390.2, task-158 — `Noxian Guillotine`). Le `[Text]` d'une Dependent Ability de sort remplace
+727.1.b.2, 391.2, task-158 — `Noxian Guillotine`). Le `[Text]` d'une Dependent Ability de sort remplace
 la dernière instruction (`LegionAbility` `#kill-it-now-instead`) ; une inscription retardée ne vivant
 dans aucune branche, le `[Text]` devient une instruction conditionnelle à côté d'elle, et elle porte la
 même condition en « *sauf si* » (`DelayedInstruction::$unless`). Sans Legion, « *the next time it takes
@@ -274,7 +274,7 @@ damage this turn* » part une fois (`quantifier: first`, `GameEvent::DamageDealt
 [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
 
 <a id="ce-combat"></a>
-**UN EFFET « *THIS COMBAT* » EXPIRE À LA FIN DU COMBAT** (466.7.c, 814.2, task-159 — `Fortified Position` :
+**UN EFFET « *THIS COMBAT* » EXPIRE À LA FIN DU COMBAT** (468.7.c, 814.2, task-159 — `Fortified Position` :
 « *It gains [Shield 2] this combat* », et `Fiora, Peerless`). `EffectDuration::ThisCombat` (schéma 1.66,
 ADR 0097) est retirée en un geste par `CombatProcess::resolveCombat()` après que les désignations
 tombent, par le même `expireActiveEffects()` que la 3d du Cleanup de fin de tour. Le Shield accordé se
@@ -282,7 +282,7 @@ somme à celui de l'unité (814.2). Mesure : [task-159](../../../../../docs/task
 
 <a id="le-replacement-dun-reveal"></a>
 **« *IF YOU WOULD REVEAL CARDS FROM A DECK, LOOK AT THE TOP CARD FIRST …* » PASSE PAR UN PASSAGE OBLIGÉ** (369.1,
-370.1.b, 370.1.c, 370.2, 424.1.a.2, task-189 — `Void Hatchling`). Toute révélation depuis un deck traverse
+370.1.b, 370.1.c, 370.2, 425.1.a.2, task-189 — `Void Hatchling`). Toute révélation depuis un deck traverse
 `RevealFromDeck` (`#le-passage-oblige`), qui demande la source dont le regard précède (`#regarder-dabord`) et LÈVE sur
 un site qui ne l'a pas demandé. Le site s'arrête AVANT de lire ses cartes sous l'arrêt `predict` (`PlayCard`
 `#regarder-avant-de-reveler`), marqué par item et par rang (schéma 1.78, `LookBeforeReveal` `#les-marques`,
@@ -292,14 +292,14 @@ la carte recyclée « *among them* » (`#le-lot-regarde`). Mesure : [task-189](.
 
 <a id="jouer-sans-lenergie"></a>
 **« *YOU MAY PLAY A GEAR … FROM HAND THIS TURN, IGNORING ITS ENERGY COST* » EST UNE PERMISSION DE COÛT DU TOUR** (356.1.b.2,
-390.4, 419.1.a, task-166 — `Jayce, Man of Progress`). `DelayedInstruction::$waivesEnergyCost` + `$applies` (le type et le
+391.4, 420.1.a, task-166 — `Jayce, Man of Progress`). `DelayedInstruction::$waivesEnergyCost` + `$applies` (le type et le
 coût imprimé, 206) ; `CostResolver` met l'Énergie de BASE à zéro pour une carte admise jouée depuis la main (la Power
 reste due, un surcoût s'ajoute encore) et la consomme au paiement (`first`). **Écart nommé** : la première carte admise
 jouée de la main la consomme.
 
 <a id="un-repeat-a-son-cout"></a>
 **« *GIVE THE NEXT SPELL YOU PLAY THIS TURN [REPEAT] EQUAL TO ITS COST* » EST UN `[REPEAT]` OFFERT À L'OFFRE** (820.1.c,
-820.1.d, 206, 390.4, task-166 — `Temporal Portal`, ⚖️ n°1 en A ; `The Academy`). `DelayedInstruction::$grantsRepeatAtItsCost` ;
+820.1.d, 206, 391.4, task-166 — `Temporal Portal`, ⚖️ n°1 en A ; `The Academy`). `DelayedInstruction::$grantsRepeatAtItsCost` ;
 `CostResolver::grantedRepeatCost()` rend le coût imprimé de la carte admise, que l'offre lit à côté du `[Repeat]` imprimé ;
 déclarer la répétition déroule l'effet par la concaténation de la task-82 ; le prochain sort joué consomme l'entrée.
 **Écart nommé** : une carte qui imprime déjà un `[Repeat]` ne reçoit pas le second (820.1.c.2 — l'offre n'énumère
@@ -321,21 +321,21 @@ source qui meurt EN MÊME TEMPS) et la séquence unique de la 373.2 ne sont pas 
 mort à la fois, et une source déjà partie n'est plus balayée. Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="le-it-nu"></a>
-**« *WHEN A FRIENDLY UNIT IS PLAYED THIS TURN, BUFF IT* » : L'ANTÉCÉDENT NU D'UN DÉCLENCHEUR RETARDÉ** (390.2, 359.3.f.3,
-419.4.a, task-169 — `Rally the Troops`, `Nami, Headstrong` en avance). La grammaire écrit `{role: event_param}` sans
+**« *WHEN A FRIENDLY UNIT IS PLAYED THIS TURN, BUFF IT* » : L'ANTÉCÉDENT NU D'UN DÉCLENCHEUR RETARDÉ** (391.2, 359.3.f.3,
+420.4.a, task-169 — `Rally the Troops`, `Nami, Headstrong` en avance). La grammaire écrit `{role: event_param}` sans
 `eventParam` ; le compilateur le lit comme l'objet du fait (`RiftboundEffectCompiler` `#le-it-nu`), celui que
 l'entrée a admis et que l'item porte. Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="le-prochain-degat"></a>
-**« *THE NEXT TIME THAT UNIT WOULD BE DEALT DAMAGE THIS TURN, PREVENT IT* » EST UN REPLACEMENT RETARDÉ** (437.7, 437.1.b.2,
-437.1.b.1.b, 437.5.b, task-170 — `Counter Strike`). Une entrée retardée `first` / `this_turn` surveille l'unité ; sa
+**« *THE NEXT TIME THAT UNIT WOULD BE DEALT DAMAGE THIS TURN, PREVENT IT* » EST UN REPLACEMENT RETARDÉ** (438.7, 438.1.b.2,
+438.1.b.1.b, 438.5.b, task-170 — `Counter Strike`). Une entrée retardée `first` / `this_turn` surveille l'unité ; sa
 charge utile est une Prevent Value, entière ou All (`DelayedInstruction` `#prevenir-le-prochain-degat`). Le premier
 dégât la consomme, quelle que soit sa quantité ; une valeur All rend aucune assignation de Combat létale
 (`DamagePrevention` `#le-prochain-degat`). Aucun schéma : l'entrée existe depuis la 1.38. Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="doubler-les-degats"></a>
 **« *DOUBLE ALL DAMAGE THAT WOULD BE DEALT TO IT THIS TURN* » EST UN REPLACEMENT DE DÉGÂTS** (369.1, 370.1.b, 370.2, 372,
-465.2.c.4.a, 465.2.c.5, task-193 — `Lotus Trap`). Un `ActiveEffect` `double_damage` pour le tour (`ModifierOperation`
+467.2.c.4.a, 467.2.c.5, task-193 — `Lotus Trap`). Un `ActiveEffect` `double_damage` pour le tour (`ModifierOperation`
 `#double-damage`, schéma 1.85, [ADR 0121](../../../../../docs/adr/0121-schema-1-85-la-provenance-des-degats-et-les-replacements.md)), jamais consommé, lu au site du Prevent : chaque entrée double ce qui
 passe, deux entrées font quatre (`DamagePrevention` `#doubler`). Le Prevent s'applique d'ABORD, le doublement ensuite —
 l'ordre que la 372 laisse au contrôleur de l'unité n'est pas demandé, c'est celui qui rend le moins de dégâts. Une
@@ -343,11 +343,11 @@ assignation de Combat assigne la Prevent Value plus de quoi atteindre le létal 
 `#le-letal-assigne`). Mesure : [task-193](../../../../../docs/tasks/task-193-le-reliquat-d-unl-3-jouer-hors-du-chemin-les-replacements-et-les-degats.md#mesures).
 
 <a id="tout-degat-de-son-controleur"></a>
-**« *ANY AMOUNT OF YOUR DAMAGE IS ENOUGH TO KILL ENEMY UNITS* » LIT QUI A MARQUÉ LES DÉGÂTS** (142.4.b, 142.4.c, 323.5,
-465.2.c.5, task-193 — `Elder Dragon`). Chaque dégât marqué note le siège qui l'inflige (`CardInstance` `#marque-par`,
+**« *ANY AMOUNT OF YOUR DAMAGE IS ENOUGH TO KILL ENEMY UNITS* » LIT QUI A MARQUÉ LES DÉGÂTS** (142.4.b, 142.4.c, 323.4,
+467.2.c.5, task-193 — `Elder Dragon`). Chaque dégât marqué note le siège qui l'inflige (`CardInstance` `#marque-par`,
 schéma 1.85) : le contrôleur de l'item pour un sort ou une capacité, le siège qui assigne pour un Combat. Une passive du
 Board le relit (`LethalDamageOverrideShape`, `PrintedCharacteristics` `#tout-degat-de-son-controleur`) aux trois sites du
-létal — `LethalDamage` pour la 142.4.b et la 323.5, l'assignation de Combat pour la 465.2.c.5 (`UnitMight`
+létal — `LethalDamage` pour la 142.4.b et la 323.4, l'assignation de Combat pour la 467.2.c.5 (`UnitMight`
 `#tout-degat-suffit`) : un dégât de son contrôleur sur une unité ennemie suffit, tant que la source est sur le Board.
 Mesure : [task-193](../../../../../docs/tasks/task-193-le-reliquat-d-unl-3-jouer-hors-du-chemin-les-replacements-et-les-degats.md#mesures).
 
@@ -380,7 +380,7 @@ partout (190.3.a.1). « *If you do* » est lu à la lettre : un jeton déjà sur
 elle a été jouée (`#si-tu-le-fais`). Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).
 
 <a id="la-capacite-liee"></a>
-**UNE DELAYED LINKED ABILITY EST INSCRITE PAR SA GÉNÉRATRICE** (390.5, 390.5.a, 390.5.c.1, task-185 — `Ashe, Focused`,
+**UNE DELAYED LINKED ABILITY EST INSCRITE PAR SA GÉNÉRATRICE** (391.5, 391.5.a, 391.5.c.1, task-185 — `Ashe, Focused`,
 schéma 1.82, [ADR 0117](../../../../../docs/adr/0117-schema-1-82-le-lieu-du-tue-et-le-tag-choisi.md)) : la seconde capacité que la grammaire écrit avec `linkedTo` devient un pas `delayed` appendu à la
 génératrice (`RiftboundEffectCompiler` `#la-capacite-liee`) — la fenêtre dure tant que l'objet reste banni (`DelayedWindow`
 `#tant-quelle-reste-bannie`), le fait est celui d'un adversaire (`DelayedInstruction` `#par-un-adversaire`), et l'objet
@@ -388,11 +388,11 @@ rentre en main depuis le Bannissement. La capacité liée elle-même n'écoute r
 
 <a id="le-prevent-permanent"></a>
 **« *WHILE YOU CONTROL 7 OR MORE RUNES, PREVENT ALL DAMAGE THAT ENEMY SPELLS AND ABILITIES WOULD DEAL TO ME* » EST UN
-PREVENT PERMANENT** (437.1.b, 437.1.b.1.b, 437.4, 364.3.a, 417.6, task-194 — `Esteemed Hierophant`). Aucune entrée n'est
+PREVENT PERMANENT** (438.1.b, 438.1.b.1.b, 438.4, 364.3.a, 418.6, task-194 — `Esteemed Hierophant`). Aucune entrée n'est
 posée ni consommée : la passive de l'unité blessée est relue à chaque dégât (`SpellDamagePreventionShape`,
 `PrintedCharacteristics` `#le-prevent-permanent-imprime`), et rien ne passe quand le dégât vient d'un sort ou d'une
 capacité qu'un ADVERSAIRE contrôle et que la condition tient à cet instant (`DamagePrevention` `#le-prevent-permanent`).
-Le Combat passe (417.6). Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
+Le Combat passe (418.6). Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
 
 <a id="ton-trash-a-lentree"></a>
 **« *I ENTER READY IF YOU HAVE A CARD WITH MY NAME IN YOUR TRASH* » EST UNE PRÉSENCE AU TRASH** (369.3, 370.3, 108.2.d,
@@ -402,29 +402,29 @@ Le Combat passe (417.6). Mesure : [task-194](../../../../../docs/tasks/task-194-
 
 <a id="ignorer-un-mot-clef-a-lassignation"></a>
 **« *YOU IGNORE [TANK] WHILE ASSIGNING COMBAT DAMAGE HERE* » RETIRE UNE CONTRAINTE D'ASSIGNATION** (815.1.b, 815.1.c,
-826.4, 465.2.c.6, task-194 — `Dune Surfer`). Écrite pour tout mot-clef d'assignation (Tank, Backline,
+826.4, 467.2.c.6, task-194 — `Dune Surfer`). Écrite pour tout mot-clef d'assignation (Tank, Backline,
 `IgnoreAssignmentKeywordShape`), relue à chaque assignation pour le siège qui assigne et le Battlefield du Combat
 (`LayersResolver` `#ignorer-a-lassignation`) ; « *here* » est porté par la grammaire depuis CardAst 2.172
 ([ADR 0122](../../../../../docs/adr/0122-schema-cardast-2-172-la-portee-dun-mot-clef-ignore.md)). `[Deflect]` (`Heisho`,
 `Decree of Insight`) n'est pas de cette famille et garde son refus. Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
 
 <a id="la-remise-jusqua-son-usage"></a>
-**« *YOUR NEXT CARD COSTS [2][A][A] LESS* » DURE JUSQU'À SON USAGE** (390.4, 419, 383.2.a.1, task-195 — `Astral
+**« *YOUR NEXT CARD COSTS [2][A][A] LESS* » DURE JUSQU'À SON USAGE** (391.4, 420, 383.2.a.1, task-195 — `Astral
 Heron`). Une remise retardée sans borne de temps a sa fenêtre, `until_consumed` (`DelayedWindow` `#jusqua-son-usage`,
 schéma 1.86, [ADR 0123](../../../../../docs/adr/0123-schema-1-86-la-remise-jusqua-son-usage.md)) : la 317.2.c ne la ferme pas, la carte qu'elle remise la consomme. « *your next card* » se lit sur
 les cartes qui se jouent (unité, gear, sort), et la condition de source de tête est relevée dans la Trigger Condition
 (`TriggerEventConditionShape` `#letat-de-la-source`). Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
 
 <a id="une-procedure-remplacee"></a>
-**UNE PASSIVE DU BOARD PEUT REMPLACER UNE PROCÉDURE DU JEU** (369.1, 370.1.b, 315.3.b, 468.1, 471.2, 115.1.c,
+**UNE PASSIVE DU BOARD PEUT REMPLACER UNE PROCÉDURE DU JEU** (369.1, 370.1.b, 315.3.b, 470.1, 473.2, 115.1.c,
 task-195 — `Sandstone Chimera`, `Otterpus`). `ProcedureReplacement` (`#une-procedure-remplacee`) porte la procédure
 (`ReplacedProcedure` : la tâche de la Channel Phase, le Score d'un Conquer ou d'un Hold), un nombre, la condition de la
 source et le tour du joueur qui accomplit ; `ProcedureReplacements` la relit au site — `RiftboundTurnEngine` (le nombre
-de runes, la 485.7 ajoutée après), `ScoreHolds` et `CombatProcess` (le point devient une pioche, posée seulement à un
+de runes, la 487.7 ajoutée après), `ScoreHolds` et `CombatProcess` (le point devient une pioche, posée seulement à un
 point qui serait scoré). Lue pour CHAQUE joueur, quel que soit le contrôleur de la source. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
 
 <a id="sauter-la-pioche"></a>
-**« *SKIP YOUR DRAW PHASE* » EST UNE PROCÉDURE REMPLACÉE PAR RIEN** (443.1, 443.2, 443.2.a, 315.4.b, task-202 —
+**« *SKIP YOUR DRAW PHASE* » EST UNE PROCÉDURE REMPLACÉE PAR RIEN** (444.1, 444.2, 444.2.a, 315.4.b, task-202 —
 `Endless Riches`). `ReplacedProcedure::DrawPhase`, montant 0, `controllerOnly` (« *YOUR* ») : `ProcedureReplacementShape`
 lit un `replacement` sur `draw_phase_started` du contrôleur vers `no_effect` (une ligne par procédure sautable),
 `ProcedureReplacements::skipsDrawPhase()` le relit à la tâche, et `RiftboundTurnEngine` `#la-pioche-sautee` n'accomplit
@@ -432,16 +432,16 @@ pas la 315.4.b — ni pioche, ni Burn Out, rien de crié ; la tâche reste dans 
 
 <a id="le-trash-remplace"></a>
 **« *IF A CARD WOULD GO TO YOUR TRASH …, BANISH IT INSTEAD* » SE LIT AU POINT DE PASSAGE DE TOUTE ARRIVÉE AU TRASH**
-(369.1, 370.1.b, 370.1.c, 370.4, 427.3, 127.1, task-202 — `Endless Riches`). Les six sites qui posent une carte au
+(369.1, 370.1.b, 370.1.c, 370.4, 428.3, 127.1, task-202 — `Endless Riches`). Les six sites qui posent une carte au
 Trash (`Discard`, `Kill`, `Burn`, `PlaceInZone`, `LeaveChain`, le retrait des cartes cachées du `Cleanup`) passent
 par `ZoneTransfer::into()` (`#vers-le-trash`) ; `TrashReplacement` (les origines écartées : « *other than your Main
 Deck* ») y est relu sur les objets du Board que le PROPRIÉTAIRE de la carte contrôle, la source comprise quand elle
-part elle-même (370.4). La carte va au Bannissement, le Bannissement est crié et noté par la source (427.3) ;
+part elle-même (370.4). La carte va au Bannissement, le Bannissement est crié et noté par la source (428.3) ;
 `left_board` reste crié, aucune entrée au Trash. Un appelant qui passe un autre Trash que celui du propriétaire LÈVE,
 et `ZoneTransferTest` tient le `grep` des sites. Mesure : [task-202](../../../../docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md#mesures).
 
 <a id="une-condition-niee"></a>
-**« *IF YOUR SCORE IS NOT WITHIN 3 POINTS OF THE VICTORY SCORE, I ENTER READY* » EST UNE CONDITION NIÉE** (369.3, 194.3, 483.3,
+**« *IF YOUR SCORE IS NOT WITHIN 3 POINTS OF THE VICTORY SCORE, I ENTER READY* » EST UNE CONDITION NIÉE** (369.3, 194.3, 485.3,
 task-197 — `Corrupted Dragon`). `EntryStateShape` `#une-condition-niee` lit un `logical: not` à un membre par le lecteur
 de sa nature, puis l'enveloppe dans `Not` ; relue à l'instant de l'entrée. Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
 
@@ -489,7 +489,7 @@ case et s'inscrit au registre du tour (371.1) ; décliner n'use pas la limite (3
 Mesure : [task-209](../../../../../docs/tasks/task-209-zilean-et-iascylla-la-question-au-site-de-creation-et-l-identite-d-un-retarde.md#mesures).
 
 <a id="le-retarde-qui-sarrete"></a>
-**UNE CAPACITÉ RETARDÉE A UNE IDENTITÉ, ET ELLE S'ARRÊTE SUR SON « *YOU MAY* »** (390.2, 392, 383.3.a.3, 359.3.f.3.a,
+**UNE CAPACITÉ RETARDÉE A UNE IDENTITÉ, ET ELLE S'ARRÊTE SUR SON « *YOU MAY* »** (391.2, 393, 383.3.a.3, 359.3.f.3.a,
 359.3.f.3.b, task-209 — `Iascylla` : « *When I hold, at the start of your next Main Phase, you may move an enemy unit to
 this battlefield* »). L'entrée qui la fait partir la nomme (`ChainItem` `#lidentite-dun-retarde`, schéma 1.94), donc sa
 cible à l'étape 2 et son « *you may* » en résolution sont deux arrêts qui nomment le même item
@@ -515,11 +515,11 @@ son balayage du seul siège de l'entrant. Mesure : [task-210](../../../../../doc
 
 <a id="un-modificateur-a-la-place"></a>
 **« *[BUFF] A UNIT. IF IT'S ALREADY BUFFED, GIVE IT +2 [M] THIS TURN INSTEAD* » CHOISIT ENTRE DEUX INSTRUCTIONS PAR L'ÉTAT DE
-LA CIBLE** (426.1.b.1, task-210 — `Iridescent Avian`) : la réécriture d'`Existential Dread` (`InsteadOnTheTargetStateShape`)
+LA CIBLE** (427.1.b.1, task-210 — `Iridescent Avian`) : la réécriture d'`Existential Dread` (`InsteadOnTheTargetStateShape`)
 admet une branche MODIFICATEUR ; « *already* » se lit avant le Buff qu'il remplace. Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
 
 <a id="n-fois"></a>
-**« *THE NEXT THREE TIMES YOU PLAY A UNIT THIS TURN, DRAW 1* » PART N FOIS** (390.2, task-211 — `Fanfare`) : le `times` de
+**« *THE NEXT THREE TIMES YOU PLAY A UNIT THIS TURN, DRAW 1* » PART N FOIS** (391.2, task-211 — `Fanfare`) : le `times` de
 l'artefact (CardAst 2.180) devient `DelayedInstruction::$times`, recopié à l'inscription en compte restant sur l'entrée
 (`DelayedAbility` `#n-fois`, schéma 1.96) ; le détecteur ne la fait pas partir plus de fois qu'il ne reste, la décrémente
 (`Boardgame::spendDelayedAbility()`) et la retire à zéro — la fenêtre du tour la retire sinon (317.2.c). Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).

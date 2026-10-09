@@ -13,12 +13,12 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **164.2 / 429.3 — le siège qui a le Focus tape ses runes AVANT d'annoncer sa carte**
+ * **164.2 / 430.3 — le siège qui a le Focus tape ses runes AVANT d'annoncer sa carte**
  * (`RiftboundTurnActions` `#les-taps-du-showdown`, task-178 entrée 2).
  *
  * La session 303 refusait `add:exhaust:…` au rang 123 : « *is not a legal action during a
  * Showdown* ». Ces tests tiennent le contrat de l'offre — les taps sont là, à leur place, sous la
- * 347.1 — et celui qui garde le CPU inchangé : un tap n'est pas une réponse (429.2.a), donc ni le
+ * 347.1 — et celui qui garde le CPU inchangé : un tap n'est pas une réponse (430.2.a), donc ni le
  * Smart Pass, ni `only_legal_action`, ni `first_showdown_play` ne le comptent.
  */
 final class ShowdownRuneTapsTest extends TestCase
@@ -54,7 +54,7 @@ final class ShowdownRuneTapsTest extends TestCase
     }
 
     /**
-     * 429.2.a — le Focus ne passe pas sur un `[Add]`, donc une fenêtre qui n'offre que sa passe et
+     * 430.2.a — le Focus ne passe pas sur un `[Add]`, donc une fenêtre qui n'offre que sa passe et
      * des taps n'a RIEN à répondre : c'est le compte du Smart Pass et d'`only_legal_action`.
      */
     public function test_a_tap_is_not_an_answer_to_the_window(): void

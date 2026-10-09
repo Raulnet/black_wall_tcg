@@ -19,8 +19,8 @@ use PHPUnit\Framework\TestCase;
  *
  * | Ce qui est vérifié | La règle |
  * |---|---|
- * | une carte qui irait au Trash de son propriétaire part au Bannissement, crié et noté | 370.1.b, 427, 427.3 |
- * | une carte qui vient du Main Deck n'est pas remplacée (« *other than your Main Deck* ») | 440.1, 370.1 |
+ * | une carte qui irait au Trash de son propriétaire part au Bannissement, crié et noté | 370.1.b, 428, 428.3 |
+ * | une carte qui vient du Main Deck n'est pas remplacée (« *other than your Main Deck* ») | 441.1, 370.1 |
  * | la source n'agit que sur le Trash de son contrôleur (« *your trash* ») | 127.1 |
  * | la source qui part elle-même au Trash s'applique à sa propre arrivée | 370.4 |
  * | un appelant qui passe un autre Trash que celui du propriétaire LÈVE | 127.1, 359.3.d |

@@ -923,11 +923,11 @@ EN-TÊTE DE DECK   nom · domaines · Legend · légalité (checklist) · action
 ┌──────────────────────────────────────┬───────────────────────────┐
 │ COMPOSITION                          │ ANALYSE (COLLANTE)        │
 │   bascule Grille · Liste · Texte     │   2 KPI de tête           │
-│   1. Legend            1/1   103.1   │   Courbe de coût          │
-│   2. Champion          1/1   103.2.a │   Équilibre de domaine    │
-│   3. Battlefields      3/3   485.4.a │   Main d'ouverture        │
-│   4. Rune deck       12/12   103.3.a │   Santé (épuisement…)     │
-│   5. Main deck        ≥ 40   103.2   │   Petits multiples        │
+│   1. Legend            1/1   103.2   │   Courbe de coût          │
+│   2. Champion          1/1   103.3.a │   Équilibre de domaine    │
+│   3. Battlefields      3/3   487.4.a │   Main d'ouverture        │
+│   4. Rune deck       12/12   103.4.a │   Santé (épuisement…)     │
+│   5. Main deck        ≥ 40   103.3   │   Petits multiples        │
 │   6. Sideboard        8/—    §20     │                           │
 └──────────────────────────────────────┴───────────────────────────┘
 ONGLETS   Analyse complète · Synergies · Parties · Versions
@@ -939,14 +939,14 @@ ne correspondaient à aucune règle du document. **La source hors dépôt les r�
 resynchro** — c'est le premier endroit à revérifier après une copie. Trois écarts comptent plus
 que le renumérotage :
 
-- **Le Chosen Champion est un groupe à part entière** (`103.2.a`) et il est **compté dans les
-  40** (`103.2` : « A Main Deck of at least 40 cards: A Chosen Champion Unit, as well as… »).
+- **Le Chosen Champion est un groupe à part entière** (`103.3.a`) et il est **compté dans les
+  40** (`103.3` : « A Main Deck of at least 40 cards: A Chosen Champion Unit, as well as… »).
   Le corpus le range dans sa propre section — 39 + 1 — donc n'afficher que `main` montrerait
   39/40 et déclarerait illégal chaque deck préconstruit du jeu.
 - **Le main deck est un plancher**, « at least 40 », pas une taille exacte : le compteur s'écrit
   `≥ 40` et un deck de 42 cartes est légal.
-- **Le nombre de Battlefields vient du mode de jeu** (`103.4.a`), pas de la construction. Les
-  trois viennent de `485.4.a`, la règle du Duel — le seul mode que ce projet couvre.
+- **Le nombre de Battlefields vient du mode de jeu** (`103.5.a`), pas de la construction. Les
+  trois viennent de `487.4.a`, la règle du Duel — le seul mode que ce projet couvre.
 
 #### L'ordre des groupes n'est pas graphique
 
@@ -996,10 +996,10 @@ sa cause : il faut deviner quelle contrainte est violée. `.rb-legality` liste c
 avec son état et **le numéro de règle exact** :
 
 ```
-✓ Main deck 41 (≥ 40)                            103.2
-✓ Rune deck 12 / 12                              103.3.a
-✕ Battlefield « The Arena's Greatest » banni     103.2.e
-✕ « Gust » hors identité de domaine (Fury/Order) 103.1.b
+✓ Main deck 41 (≥ 40)                            103.3
+✓ Rune deck 12 / 12                              103.4.a
+✕ Battlefield « The Arena's Greatest » banni     103.3.e
+✕ « Gust » hors identité de domaine (Fury/Order) 103.2.b
 ! Sideboard 8 — aucune règle trouvée             §20 — à confirmer
 ✓ Contrainte Unique respectée                    825
 ```
@@ -1009,16 +1009,16 @@ numéro de règle est une hypothèse, et doit s'afficher comme telle — d'où l
 sideboard, dont le règlement ne parle **nulle part** (zéro occurrence, vérifié deux fois).
 
 **L'identité de domaine est la contrainte structurante, et elle manquait à cette liste.**
-`103.1.b` : toute carte du deck doit respecter la Domain Identity dictée par le Champion Legend
+`103.2.b` : toute carte du deck doit respecter la Domain Identity dictée par le Champion Legend
 — une carte multi-domaine n'est permise que dans une identité qui contient **tous** ses domaines
-(`103.1.b.4`), et la règle est rappelée séparément pour le rune deck (`103.3.a.1`) et les
-battlefields (`103.4.b`). Mesuré sur le corpus : les Legends portent deux domaines, donc poser
+(`103.2.b.4`), et la règle est rappelée séparément pour le rune deck (`103.4.a.1`) et les
+battlefields (`103.5.b`). Mesuré sur le corpus : les Legends portent deux domaines, donc poser
 un Legend rend **inéligibles les deux tiers des cartes** (403 sur 1181 pour `fury + order`).
 Ce n'est donc pas seulement une ligne de checklist, c'est le filtre par défaut du catalogue de
 construction.
 
 Deux autres contraintes du règlement, longtemps absentes de toute vérification, sont désormais
-dans la checklist : `103.4.c` (pas deux battlefields de même nom) et `825` (**Unique**, qui est
+dans la checklist : `103.5.c` (pas deux battlefields de même nom) et `825` (**Unique**, qui est
 littéralement une *Deck Constraint Permission*). La seconde repère le mot-clé sur sa forme
 **entre crochets** — `[Unique]`, la façon dont le corpus écrit tous ses mots-clés — parce que
 l'index faisant autorité (`KeywordDictionary.json`, artefacts CardAst) n'est pas en base et que
@@ -1114,7 +1114,7 @@ Trois colonnes : **sommaire** collant (les 45 sections groupées par les 4 parti
 #### Le numéro vit dans une gouttière
 
 C'est la décision qui change le plus la lisibilité. Dans le document source le numéro est en
-ligne (`103.2.b. Your Main Deck can…`) : rendu tel quel, **chaque phrase commence par un
+ligne (`103.3.b. Your Main Deck can…`) : rendu tel quel, **chaque phrase commence par un
 numéro** et la lecture se hache sur 2 332 entrées.
 
 Le numéro passe donc dans une colonne de gouttière de 84 px, aligné à droite, en JetBrains Mono
@@ -1167,12 +1167,12 @@ Maquette de référence : **`rules.html`**, vue B.
 
 **Une règle isolée ne veut rien dire.** La médiane à 105 caractères le rend évident :
 *« Your Main Deck can include up to 3 copies of the same named card »* ne se comprend qu'en
-sachant que `103.2` dit *« A Main Deck of at least 40 cards »*. Afficher `103.2.b` seule sur une
+sachant que `103.3` dit *« A Main Deck of at least 40 cards »*. Afficher `103.3.b` seule sur une
 page serait à la fois vide et faux.
 
 #### Un composant, deux conteneurs
 
-`.rb-ruleview` sert **à l'identique** en page (`/rules/103.2.b`, arrivée par URL) et en panneau
+`.rb-ruleview` sert **à l'identique** en page (`/rules/103.3.b`, arrivée par URL) et en panneau
 latéral (`offcanvas` 480 px, ouvert depuis un contexte de travail). Deux rendus séparés
 divergeraient ; c'est le même composant qui change de boîte.
 
@@ -1183,14 +1183,14 @@ lire pourquoi il est illégal. C'est la règle qui vient à l'écran de travail,
 
 | # | Bloc | Rôle |
 |---|---|---|
-| 1 | **Chemin de règle** (`.rb-rulepath`) | `100 / 101 Deck Construction / 103 / 103.2 / 103.2.b`, chaque segment cliquable |
+| 1 | **Chemin de règle** (`.rb-rulepath`) | `100 / 101 Deck Construction / 103 / 103.3 / 103.3.b`, chaque segment cliquable |
 | 2 | **Titre court en français** | « Copies par nom » — un repère, pas une traduction de la règle |
 | 3 | **Contexte** : les parents, en `--rb-text-muted` | Sans eux la règle n'a pas de sens |
 | 4 | **La règle**, `.rb-rule--focus` | Rail `--rb-primary`, fond `surface-2` |
-| 5 | **Précisions** : les enfants, avec leurs exemples | Les exceptions vivent là (`103.2.b.1` inclut le Chosen Champion) |
+| 5 | **Précisions** : les enfants, avec leurs exemples | Les exceptions vivent là (`103.3.b.1` inclut le Chosen Champion) |
 | 6 | **Voir aussi** | Règles citées **et rétroliens** |
 | 7 | **Appliquée dans le produit** | La boucle inverse |
-| 8 | **Navigation frères** | `← 103.2.a` · `103.2.c →` — lire la contrainte voisine sans repasser par l'index |
+| 8 | **Navigation frères** | `← 103.3.a` · `103.3.c →` — lire la contrainte voisine sans repasser par l'index |
 
 #### Les deux blocs qui font la différence
 
@@ -1201,7 +1201,7 @@ contrainte ? ». Les rétroliens sont marqués comme tels (`cite cette règle �
 aux renvois sortants.
 
 **« Appliquée dans le produit ».** Depuis la règle, voir ce qu'elle contraint dans le code :
-`103.2.b` → `DeckLegalityChecker::copiesPerName()`, `Kpi\UsageBound`, `DeckImport\ListParser`.
+`103.3.b` → `DeckLegalityChecker::copiesPerName()`, `Kpi\UsageBound`, `DeckImport\ListParser`.
 Chaque entrée porte une pastille d'état (vert si le contrôle passe, rouge s'il échoue sur l'objet
 courant). Sans ce bloc, le règlement reste un document mort posé à côté de l'application ; avec
 lui, il devient la table des matières de ses propres contraintes — ce qui est exactement
@@ -1210,7 +1210,7 @@ l'ambition du principe « chaque hypothèse adossée à un numéro de règle exa
 #### La puce d'index (`.rb-ruleref`)
 
 Le point d'entrée, réutilisé partout : checklist de légalité (§12.3), infobulle de mot-clé
-(§15.6), diagnostics, message de validation d'import. Format `§ 103.2.b` en mono, contour
+(§15.6), diagnostics, message de validation d'import. Format `§ 103.3.b` en mono, contour
 `--rb-line-strong`, `--rb-info` au survol. Elle prend la couleur de la sévérité quand elle
 accompagne un échec (`--rb-danger-text`) ou une hypothèse ouverte (`--rb-warning`, cas du
 sideboard).
@@ -1510,7 +1510,7 @@ absorbe la largeur restante. Une troisième catégorie ferait réapparaître les
 | Piste de score | Un score est un **cumul**, pas une position : la piste se remplit jusqu'au nombre atteint. Un jeton dirait « le joueur est ici », faux d'un compteur |
 | Case terminale | **Une seule couleur, celle du gagnant**, et le mot **FIN** : l'état terminal se dit, il ne se déduit pas d'une teinte. Le motif avancé — « le second ne l'atteindra jamais » — est faux au regard de `194.2.b`, d'où l'état contesté qui manque encore (encadré §12.9) |
 | Pioche vide | La case **reste** et se voit vide (trait pointillé). Une zone ne disparaît pas parce qu'elle est vide |
-| Rune épuisée | **Couchée**, pas grisée (415.1.a) — une conséquence de règle, pas un choix de rendu |
+| Rune épuisée | **Couchée**, pas grisée (416.1.a) — une conséquence de règle, pas un choix de rendu |
 | Chevauchement | Borné à 60 % de la carte : en deçà, une ligne ne dit plus ce qu'elle contient |
 
 Le chevauchement mérite d'être noté comme **la bonne réponse au débordement dans une zone de
@@ -1647,12 +1647,12 @@ segment Cleanup. Il s'écrit donc en suffixe du segment allumé, en registre dis
 
 **Et il mérite d'être rendu, parce que les quatre pas nommés sont exactement les moments où une
 quantité visible du plateau bouge.** Le Scoring Step est celui où le Turn Player marque
-(315.2.b → 467) : c'est là que la piste de score avance. L'Expiration Step est celui où le Rune
+(315.2.b → 469) : c'est là que la piste de score avance. L'Expiration Step est celui où le Rune
 Pool se vide (317.2.d) : c'est là que `.rb-bd__res` retombe à `0`. Un joueur qui ne voit pas venir
 ces deux pas voit deux compteurs changer sans cause apparente — c'est le même argument que « vidé,
 il affiche `0`, jamais `—` », déplacé d'un cran en amont.
 
-> **Les pas de Combat ne sont pas dans l'enum, et c'est cohérent.** 463 décrit bien des steps, mais
+> **Les pas de Combat ne sont pas dans l'enum, et c'est cohérent.** 465 décrit bien des steps, mais
 > un Combat **survient** pendant la Main Phase à la suite d'une Discretionary Action (316.6, 316.7) :
 > il n'est pas une position du tour. Le plateau le rend par l'**emphase** de §12.13, pas par la
 > bande. Même frontière que pour le Cleanup — la bande rend ce qui a une place, le reste se dit
@@ -1807,7 +1807,7 @@ La séquence de la règle 110 fait huit étapes. **Une seule porte une décision
 |---|---|---|---|
 | 101 | Légalité du deck | Contrôle | Aucune — **modale seulement si ça échoue** |
 | 111-112 | Legend et Champion en zone | Automatique | Sur le plateau, animée |
-| 113 · 485.5 | Battlefield | **Aléatoire** | Modale de révélation |
+| 113 · 487.5 | Battlefield | **Aléatoire** | Modale de révélation |
 | 114 | Mélange des deux decks | Automatique | Sur le plateau, animée |
 | 115 | Ordre du tour | **Aléatoire** | Modale de révélation |
 | 116 | Pioche de 4 | Automatique | Sur le plateau, animée |
@@ -1819,30 +1819,30 @@ La séquence de la règle 110 fait huit étapes. **Une seule porte une décision
 > plateau**, pas derrière un voile : le joueur voit sa Legend se poser et ses decks se mélanger.
 
 **Les huit numéros ci-dessus ont été relus dans `RiftboundCoreRules_en_EN.md` le 2026-08-10**,
-et cette fois la source était juste — 113, 114, 115, 116, 117.1, 117.3, 485.5 et 485.7 disent
+et cette fois la source était juste — 113, 114, 115, 116, 117.1, 117.3, 487.5 et 487.7 disent
 exactement ce qu'elle leur fait dire. Le contrôle reste obligatoire à chaque resynchro : §12.3
 porte la trace de la fois où il ne l'a pas été.
 
 #### Deux écarts avec le règlement, à ne pas implémenter par réflexe
 
-**Le battlefield n'est pas choisi, il est tiré.** 485.5 : « *Each player **randomly selects** one
+**Le battlefield n'est pas choisi, il est tiré.** 487.5 : « *Each player **randomly selects** one
 (1) of their three Battlefields* ». Le choix a eu lieu au **deck-building** — trois battlefields
-dans la liste (103.4) — pas au lancement. Une modale « choisissez votre battlefield »
+dans la liste (103.5) — pas au lancement. Une modale « choisissez votre battlefield »
 implémenterait une règle qui n'existe pas.
 
 > Précision qui n'est pas dans la source, et qui compte le jour où un second mode arrive :
-> **c'est le mode qui rend ce tirage aléatoire, pas le jeu.** 486.5 (1v1 Match) écrit
-> « *selects* » là où 485.5 écrit « *randomly selects* » — même geste, décision du joueur dans un
+> **c'est le mode qui rend ce tirage aléatoire, pas le jeu.** 488.5 (1v1 Match) écrit
+> « *selects* » là où 487.5 écrit « *randomly selects* » — même geste, décision du joueur dans un
 > cas, tirage dans l'autre. Ce projet ne couvre que le Duel, donc l'affirmation tient ; elle
-> cesserait de tenir telle quelle en mode Match. À noter aussi que 485.4.a dit « *chosen during
-> setup* » quand 485.5 dit « *randomly selects* » : le règlement se contredit dans son propre
-> mode, et c'est 485.5, la règle de Setup, qui décrit le geste.
+> cesserait de tenir telle quelle en mode Match. À noter aussi que 487.4.a dit « *chosen during
+> setup* » quand 487.5 dit « *randomly selects* » : le règlement se contredit dans son propre
+> mode, et c'est 487.5, la règle de Setup, qui décrit le geste.
 
 **Personne ne choisit qui commence.** 115 : « *Determine Turn Order using any fair random
-method* ». Le mode Duel ne redéfinit aucun First Player — 485.1 à 485.7 couvrent le nombre de
+method* ». Le mode Duel ne redéfinit aucun First Player — 487.1 à 487.7 couvrent le nombre de
 joueurs, le Victory Score, les battlefields, le format et le First Turn Process, rien d'autre
 (vérifié) — alors même que 115.1.a prévoit qu'un mode puisse le faire. Ce que le Duel donne, c'est
-une Rune supplémentaire au **second** joueur lors de sa première Channel Phase (485.7) : la
+une Rune supplémentaire au **second** joueur lors de sa première Channel Phase (487.7) : la
 compensation du mode, **à la place** du choix. La convention « le gagnant du tirage choisit de
 commencer » vient d'autres jeux.
 
@@ -1853,7 +1853,7 @@ s'affiche comme telle.
 
 #### Chaque étape porte son numéro de règle
 
-Le rail `.rb-steps` affiche `101 · 111-112 · 485.5 · 114 · 115 · 116 · 117 · 118`. Une mise en
+Le rail `.rb-steps` affiche `101 · 111-112 · 487.5 · 114 · 115 · 116 · 117 · 118`. Une mise en
 place qui ne dit pas d'où vient chaque étape est une mise en place qu'on ne peut pas vérifier —
 et c'est précisément le moment où une erreur d'implémentation se fige pour toute la partie.
 L'étape qui demande une décision est marquée `·choix` : on distingue ce qu'on subit de ce qu'on
@@ -1861,7 +1861,7 @@ décide avant même d'y arriver.
 
 #### Un tirage se constate, il ne se contemple pas
 
-Le joueur n'a **aucune agence** sur 485.5 ni sur 115 : le résultat est déjà calculé quand la
+Le joueur n'a **aucune agence** sur 487.5 ni sur 115 : le résultat est déjà calculé quand la
 modale s'ouvre. D'où trois règles :
 
 1. **Animation bornée à 600 ms et interruptible au clic.** Faire patienter devant un résultat
@@ -1874,7 +1874,7 @@ modale s'ouvre. D'où trois règles :
 #### La graine est affichée dès la mise en place
 
 Trois des quatre sources d'aléa du jeu tombent ici — ordre du tour (115), sélection du
-battlefield (485.5), mélange des deux decks (114). `.rb-seed` affiche la graine sur chaque écran
+battlefield (487.5), mélange des deux decks (114). `.rb-seed` affiche la graine sur chaque écran
 de la séquence.
 
 Ce n'est pas du décor de développeur : c'est **la promesse de déterminisme du projet rendue
@@ -1903,7 +1903,7 @@ reproductibles sans que personne ne le remarque.
 
 L'étape 118 ne demande rien, mais elle existe pour qu'on puisse **vérifier la mise en place avant
 qu'elle devienne irréversible** : battlefield tiré, premier joueur, taille du mulligan, et la Rune
-supplémentaire de 485.7 attribuée au bon joueur. C'est le dernier point où une erreur se rattrape
+supplémentaire de 487.7 attribuée au bon joueur. C'est le dernier point où une erreur se rattrape
 sans rejouer la partie.
 
 #### Ce que le moteur fait déjà, et où l'écran se branche
@@ -2025,7 +2025,7 @@ POST /api/sessions/{id}/action   { "seq": 42, "actionId": "a7", "targets": { "0"
 C'est le principe de `recherche-de-cartes-par-fonctionnement.md` transposé — « le SQL pré-filtre,
 le moteur décide » devient **« le front affiche, le moteur décide »**. Toute autre répartition
 oblige à réimplémenter en JavaScript la légalité des fenêtres de priorité (312), les restrictions
-Action/Reaction (308.1.a, 309.1.a) et le paiement des coûts composés (444) — donc à maintenir deux
+Action/Reaction (308.1.a, 309.1.a) et le paiement des coûts composés (445) — donc à maintenir deux
 implémentations des règles, qui divergeront.
 
 `seq` rend l'action idempotente : un numéro périmé renvoie `409`, ce qui tue le double-clic et le
@@ -2050,11 +2050,11 @@ lien avec les composants du système est fixe :
 | `kind` | Règle | Quand | Composant |
 |---|---|---|---|
 | `mulligan` | 117 | Mise en place, une fois par siège | Modale `.rb-setup` (§12.11) |
-| `discretionary` | 410.1 | Neutral Open, priorité au joueur | Plateau actif : cartes jouables surlignées + « Passer » |
+| `discretionary` | 411.1 | Neutral Open, priorité au joueur | Plateau actif : cartes jouables surlignées + « Passer » |
 | `reaction` | 309.1.a | Closed State | Bandeau de chaîne + fenêtre de réponse restreinte |
 | `showdown` | 308.1.a | Showdown Open, focus au joueur | Plateau restreint aux Action/Reaction |
 | `target` | ~~756~~ **355.8** | Un effet attend ses cibles | `.fx-target` sur les candidats (§15.10bis, famille A) |
-| `pay` | 444 | Un coût composé doit être réglé | Modale de paiement, runes sélectionnables |
+| `pay` | 445 | Un coût composé doit être réglé | Modale de paiement, runes sélectionnables |
 | `order_triggers` | 382 | Plusieurs déclenchements simultanés | Liste réordonnable |
 | `choice` | ~~750~~ **355.3** | Choix modal dans un effet | Modale à options |
 | `none` | — | Tour adverse, IA en calcul | Plateau en lecture seule + indicateur d'attente |
@@ -2226,7 +2226,7 @@ les signes.
 | Emphase Combat/Showdown | `.rb-bd[data-emphasis]`, `.rb-bd__slot.is-focused`, `.rb-bd__emph` | UX §52-54 — jamais un écran séparé |
 | Surlignage (famille A) | `.fx-source`, `.fx-target`, `.fx-target.is-chosen`, `.fx-select`, `.rb-bd__slot.fx-drop` | UX §94, RFT-UX-004/005/013 |
 | Éventail de main | `.rb-hand`, `.rb-hand__card` (`--n`, `--i`), `.rb-hand--opponent` | UX §15-16 — et 108.7 pour l'adverse |
-| Modale de paiement | `.rb-pay__cost/runes/rune/total` | 444, UX §35 |
+| Modale de paiement | `.rb-pay__cost/runes/rune/total` | 445, UX §35 |
 | Liste réordonnable | `.rb-order`, `.rb-order__n/btns/btn/grip` | 382, RFT-UX-006 |
 | Case terminale contestée | `.rb-bd__goal.is-contested`, `.rb-bd__goal-scores` | **194.2 et 194.2.b** |
 
@@ -2939,7 +2939,7 @@ Catalogue : **`/design/card-fx.html`** — seize effets, HTML + CSS + une vingta
 **Le test qui range un effet dans sa famille :** couper l'effet fait-il perdre une information ?
 Si oui, il est de famille A et `prefers-reduced-motion` ne doit pas le neutraliser — il doit
 seulement en retirer la transition. C'est le cas de la rotation d'épuisement : elle *est* l'état
-(415.1.a), pas une animation de l'état.
+(416.1.a), pas une animation de l'état.
 
 #### Où chaque famille a le droit d'apparaître
 
@@ -3281,10 +3281,10 @@ Marquées comme telles plutôt qu'implémentées comme réglées (principe §2.3
   S'y ajoute `.rb-bd__goal-scores` pour les scores au-dessus de 8, que seize crans ne peuvent
   plus distinguer.
 - **Choix du premier joueur** (§12.11) — 115 impose un tirage aléatoire, 115.1.a autorise un mode
-  à le redéfinir, et le Duel (485.1-485.7) **ne le redéfinit pas** : il compense le second joueur
-  par une Rune (485.7). La convention « le gagnant du tirage choisit » n'a donc aucun ancrage ici.
+  à le redéfinir, et le Duel (487.1-485.7) **ne le redéfinit pas** : il compense le second joueur
+  par une Rune (487.7). La convention « le gagnant du tirage choisit » n'a donc aucun ancrage ici.
   Si elle est retenue, c'est comme paramètre de mode déclaré règle maison, et il faudra décider si
-  485.7 s'applique encore — une compensation qui survit à la disparition de ce qu'elle compensait
+  487.7 s'applique encore — une compensation qui survit à la disparition de ce qu'elle compensait
   serait un avantage net offert au second joueur.
 - ~~**Nom du composant `.rb-hand`**~~ (§12.11) — **tranché le 2026-08-10** : le nom reste au thème
   (main de mulligan) et le dépôt a renommé la sienne en **`.rb-bd-hand`**, `public/css/rb-bd-hand.css`.
@@ -3340,7 +3340,7 @@ le code porte réellement. Les enums reçus depuis ont tranché tout ce qu'ils p
   l'enum** (`Phase::steps()`). Quatre pas nommés sur deux phases seulement : une bande dédiée
   serait vide quatre fois sur six. Le pas s'écrit **en suffixe du segment allumé**
   (`.rb-phase__step`), parce qu'il est un enfant de la phase et non son frère. Détail et
-  contre-arguments en §12.9. Les pas de Combat (463) restent hors bande : un Combat survient
+  contre-arguments en §12.9. Les pas de Combat (465) restent hors bande : un Combat survient
   pendant Main (316.6), il n'a pas de place dans l'ordre — le plateau le rend par l'emphase
   (§12.13).
 

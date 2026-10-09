@@ -18,9 +18,9 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-161, T2** — `King's Edict` (411.1 / 355.10.e / 303.2.a : « *Starting with the next player,
+ * **task-161, T2** — `King's Edict` (412.1 / 355.10.e / 303.2.a : « *Starting with the next player,
  * each other player chooses a unit you don't control that hasn't been chosen for this spell. Kill
- * those units.* ») et `Blind Fury` (424.1 / 427.1 / 419.3 / 356.1.b.1 : « *Each opponent reveals the
+ * those units.* ») et `Blind Fury` (425.1 / 428.1 / 420.3 / 356.1.b.1 : « *Each opponent reveals the
  * top card of their Main Deck. Choose one and banish it, then play it, ignoring its cost. Then
  * recycle the rest.* »).
  */
@@ -135,7 +135,7 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
     }
 
     /**
-     * **task-175, T4 — 419.3 / 359.3 : un SORT révélé est JOUÉ** (`PoolCandidates` `#moins-que-la-carte`),
+     * **task-175, T4 — 420.3 / 359.3 : un SORT révélé est JOUÉ** (`PoolCandidates` `#moins-que-la-carte`),
      * banni puis posé Pending par le lanceur, coût ignoré ; la résolution de `Blind Fury` parque
      * jusqu'à sa sortie de Chain (ADR 0070), puis reprend.
      */

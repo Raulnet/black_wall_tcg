@@ -42,7 +42,7 @@ namespace App\Plugin\Riftbound\Game\Chain;
  *
  * La conséquence est celle que la 337.2 tire : un **Unit** ou un **Gear** résout *dès qu'il est
  * finalisé*, sans que personne ne reçoive Priority — donc **sans fenêtre de Reaction**, exactement
- * comme une capacité `[Add]` (429.2). Un sort, lui, `lingers on the chain` (359.3) et la 359.3.c
+ * comme une capacité `[Add]` (430.2). Un sort, lui, `lingers on the chain` (359.3) et la 359.3.c
  * ouvre la fenêtre. Ranger une unité sous `Spell` aurait donc fait passer la moitié du corpus par
  * une fenêtre que le règlement n'ouvre pas.
  *
@@ -52,14 +52,14 @@ namespace App\Plugin\Riftbound\Game\Chain;
  */
 enum ChainItemKind: string
 {
-    /** 328 / 349 — une carte jouée qui reste sur la Chain jusqu'à sa résolution (359.3, 429.2.b). */
+    /** 328 / 349 — une carte jouée qui reste sur la Chain jusqu'à sa résolution (359.3, 430.2.b). */
     case Spell = 'spell';
 
     /** 351.1 / 337.2 — une carte jouée qui devient un Game Object dès sa finalisation. Voir `#permanent`. */
     case Permanent = 'permanent';
 
     /**
-     * 398 / 400 — une capacité, qui devient un Finalized Chain Item « just like a Spell » (400.1).
+     * 399 / 401 — une capacité, qui devient un Finalized Chain Item « just like a Spell » (401.1).
      *
      * **Activée ou déclenchée, c'est le même `case`**, et c'est la 383.3 qui le dit : « *When a
      * Condition is met, a Triggered Ability **behaves like an Activated Ability** and is placed on
@@ -85,7 +85,7 @@ enum ChainItemKind: string
      *
      * C'est la seule question que la FEPR pose à ce vocabulaire, et elle décide s'il y a une
      * fenêtre de Reaction ou non. Une capacité y répond `false` **ici** et se résout quand même
-     * immédiatement dans le cas `[Add]` — mais ça, c'est la 429.2, une propriété de ce que la
+     * immédiatement dans le cas `[Add]` — mais ça, c'est la 430.2, une propriété de ce que la
      * capacité *fait*, pas de ce qu'elle est ; `AddAbilities` ne touche jamais la Chain.
      */
     public function resolvesOnFinalize(): bool

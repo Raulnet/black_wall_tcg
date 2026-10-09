@@ -21,7 +21,7 @@ Le HTML rendu utilise Bootstrap 5.3 comme unique librairie de design — voir
 | `GET /cards`       | CardController     | Grille de cartes paginée       |
 | `GET /cards/{id}`  | CardController     | Fiche d'une carte              |
 | `GET /rules`       | RuleController     | Navigateur de règlement        |
-| `GET /rules/{index}` | RuleController   | Fiche d'une règle (`103.2.b`)  |
+| `GET /rules/{index}` | RuleController   | Fiche d'une règle (`103.3.b`)  |
 | `GET /deck`        | DeckController     | Shell du deck builder          |
 | `GET /sessions`    | SessionController  | Liste des parties (**écrite**, **auth**) |
 | `GET /games/{id}/sessions/new` | SessionController | Créer une partie (**auth**) |
@@ -101,9 +101,9 @@ Deux conséquences sur le payload de `POST /api/sessions`, toutes deux vérifié
 
 **Le règlement fait exception, et c'est délibéré.** `/rules` porte bien un `?game=`, mais le
 jeu n'y est pas un critère : c'est l'identité du document. Un contexte vide n'y donne donc
-pas une page vide mais le règlement par défaut — `103.2.b` existe dans les trois documents
+pas une page vide mais le règlement par défaut — `103.3.b` existe dans les trois documents
 et n'y dit pas la même chose, « tous les jeux » n'y est pas une réponse. Le paramètre reste
-optionnel pour que `/rules/103.2.b` demeure l'URL courte et citable de §12.6 : une règle se
+optionnel pour que `/rules/103.3.b` demeure l'URL courte et citable de §12.6 : une règle se
 cite par son numéro, jamais par un identifiant de ligne.
 
 Conséquence recherchée : une liste filtrée est une URL partageable, et une page peut en

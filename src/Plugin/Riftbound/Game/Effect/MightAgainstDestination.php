@@ -20,10 +20,10 @@ use App\Plugin\Riftbound\Game\Play\TargetController;
  * ```
  * 359.3.f.2. Information referenced in an instruction in this way will be checked on execution of the
  *            instruction. Examples: A player moves Yasuo, Remorseful to an occupied enemy battlefield …
- * 449.1.     The source of the Move will provide details on any restrictions on legality for Destination.
+ * 451.1.     The source of the Move will provide details on any restrictions on legality for Destination.
  * ```
  *
- * Le montant de gauche est la Might COURANTE de l'objet déplacé (473-480, lue par {@see UnitMight}), celui
+ * Le montant de gauche est la Might COURANTE de l'objet déplacé (475-482, lue par {@see UnitMight}), celui
  * de droite la SOMME des Might courantes des unités de `$population` présentes à la destination (« *the
  * total Might of enemy units there* ») — les deux `stat_ref` de l'artefact. **Lue après la réponse et
  * juste avant le Move** : « *there* » est la case nommée, donc rien ne se lit avant qu'elle le soit ; la

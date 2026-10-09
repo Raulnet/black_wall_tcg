@@ -52,15 +52,15 @@ final class TriggerVerbMap
         'become ready' => ['unit_readied'],
         // ^ "When I become ready, ..." (Fretful Feline ven-071-166, Jayce
         // Hammer in Hand ven-088-166/ven-088a-166) - the SAME 'unit_readied'
-        // event the single verb "ready" already maps to (rule 419's Ready
+        // event the single verb "ready" already maps to (rule 420's Ready
         // action), just written as a become-a-state transition rather than
         // as the action done TO the unit. Needed as a phrase because
         // "become" is its own MODIFIER token, so the bare-verb table below
         // never sees "ready" at the subject-adjacent position.
         'become exhaust' => ['unit_exhausted'],
         // ^ "When I become exhausted, ..." (Riven, Broken Blade rad-043-167/rad-043a-167, Resplendent
-        // Rostrum rad-046-167, task-211) - rule 414.2 makes "Exhausted" a state other effects reference,
-        // and 414.3.a writes that most Exhaust actions are COSTS (an activated ability's, a Standard
+        // Rostrum rad-046-167, task-211) - rule 415.2 makes "Exhausted" a state other effects reference,
+        // and 415.3.a writes that most Exhaust actions are COSTS (an activated ability's, a Standard
         // Move's): the transition is the event, whatever exhausted the object. "exhausted" canonicalizes
         // to the Action 'exhaust' (verified at the tokenizer), hence the phrase in that form - the exact
         // sibling of 'become ready' above. Schema 2.180 adds the 'unit_exhausted' EventId.
@@ -76,7 +76,7 @@ final class TriggerVerbMap
         // a restriction on what left.
         'become empowered' => ['became_empowered'],
         // ^ "When I become [Empowered], ..." - 13 Vendetta cards. Rule
-        // 441.2.a states outright that this transition IS a referenceable
+        // 442.2.a states outright that this transition IS a referenceable
         // event ("When a Game Object becomes Empowered as a result of the
         // Empower game action, that is an event that can similarly be
         // referenced by game effects and abilities"), so it belongs here as
@@ -97,7 +97,7 @@ final class TriggerVerbMap
         'recall' => ['recalled'],
         // "a unit here IS RETURNED to a player's hand" (Ripper's Bay,
         // unl-214-219, the only corpus card with this trigger shape) - a
-        // SEPARATE Lexicon canonical from 'recall' (rule 449-453's Recall
+        // SEPARATE Lexicon canonical from 'recall' (rule 451-455's Recall
         // always goes to Base; every corpus 'return' effect goes to HAND
         // instead - see EffectVerbMap's own note on the identical
         // distinction), reached here via tryParsePassiveMultiVerb's generic
@@ -127,7 +127,7 @@ final class TriggerVerbMap
         // "When you EMPOWER something else, empower me." (Soul's Reflection
         // ven-151-166/ven-195-166, Matriarch of War ven-153-166/ven-196-166)
         // - the Empower ACTION performed by the controller, which produces
-        // exactly the transition rule 441.2.a names, so it maps to the same
+        // exactly the transition rule 442.2.a names, so it maps to the same
         // 'became_empowered' EventId the "become Empowered" phrase already
         // uses; only the voice differs (who did it vs what happened).
         'empower' => ['became_empowered'],
@@ -136,7 +136,7 @@ final class TriggerVerbMap
         'ready' => ['unit_readied'],
         'hide' => ['card_hidden'],
         // "score"/"scores"/"scored" are not in Lexicon.json at all (they map to
-        // TWO events depending on how the Battlefield was Scored, rule 466.2 -
+        // TWO events depending on how the Battlefield was Scored, rule 468.2 -
         // no single canonical form to alias to), so all three inflections are
         // listed explicitly rather than relying on Lexer canonicalization.
         'score' => ['conquered', 'held'],

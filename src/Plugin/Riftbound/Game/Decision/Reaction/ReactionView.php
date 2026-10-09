@@ -99,7 +99,7 @@ final readonly class ReactionView
      *
      * **Elle ne retire RIEN**, à la différence de `MainPhaseView::candidates()`
      * `#pas-une-annulation` : la vue ne reçoit que les RÉPONSES de la fenêtre — les `add:` du
-     * plateau, offerts au siège (164.2, 429.3), en sont écartés avant elle
+     * plateau, offerts au siège (164.2, 430.3), en sont écartés avant elle
      * (`RiftboundReactionAction` `#un-tap-garde-la-priority`) —, donc aucune **annulation** ne
      * peut y figurer ({@see ReactionActionKind} `#trois-et-pas-six`). La passe, elle, reste candidate et
      * c'est ce qui donne son sens au score : `BestScoreReactionPolicy` `#passer` la note à zéro,

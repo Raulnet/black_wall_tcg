@@ -28,14 +28,14 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  *
  * `RiftboundEffectCompiler::predicate()` la lit en entier ; {@see PassiveAbility} ne l'appelle que
  * sous {@see self::readsResourceSpent()} (task-131), et {@see CostModifierShape} pas du tout.
- * Le motif est la **476** — `LayersResolver::friendlyGrants()` `#chaque-ami` ne demande aucune Might
+ * Le motif est la **478** — `LayersResolver::friendlyGrants()` `#chaque-ami` ne demande aucune Might
  * résolue, exprès, et {@see TotalMightIs} en demande une. Une condition de passive qui lirait une
  * Might serait évaluée *pendant* le calcul d'une Might, donc elle relancerait le point fixe sur
  * lui-même.
  *
  * La porte étroite est ce qui tient les deux bouts : {@see ResourceSpentThisTurn} ne touche que le
  * **registre du tour**, qu'aucune couche n'écrit, donc elle est sûre là ; `hand_size` et la Might
- * sommée restent dehors pour une passive, la seconde par la 476 et la première faute d'occupant —
+ * sommée restent dehors pour une passive, la seconde par la 478 et la première faute d'occupant —
  * **aucune passive du corpus ne porte `hand_size`**, et l'ouvrir écrirait un chemin qu'aucune carte
  * n'exerce.
  *
@@ -47,7 +47,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * | `stat_ref: xp` | 34 | ailleurs — {@see XpConditionShape} la lit depuis la task-64 |
  * | `stat_ref: hand_size`, portée `controller` | 4 | **LUE** (108.7) |
  * | `stat_ref: might`, `aggregation: sum` sur une population | 1 | **LUE** (142.4.b) |
- * | `resource_spent`, portée `triggering_play` | 7 | **LUE** (444.1, task-98) |
+ * | `resource_spent`, portée `triggering_play` | 7 | **LUE** (445.1, task-98) |
  * | `resource_spent`, portée `this_turn`, `energy` | 3 | **LUE** (task-131, {@see ResourceSpentThisTurn}) |
  * | `resource_spent`, portée `this_turn`, `power` | 2 | **LUE** (task-168, {@see PowerSpentThisTurn}, `#le-power-du-tour`) |
  * | `excess_damage_assigned` | 9 | `comparison:excess_damage_assigned` — **⚖️ n°2, hors périmètre** |
@@ -59,7 +59,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  *
  * Les deux demandent un **montant** que `EmittedEvent` ne porte pas : « *if you've spent 4 or more
  * to play a spell this turn* » veut le coût payé (que `card_played` ne dit pas), « *if you assigned
- * 3 or more excess damage* » veut ce que la 465.2 a assigné en trop. C'est la **famille F** de la
+ * 3 or more excess damage* » veut ce que la 467.2 a assigné en trop. C'est la **famille F** de la
  * task-71 — une charge utile numérique dans l'événement, donc une montée du schéma du registre de
  * la task-75 — et c'est une task à part avec son propre compte de cartes (19).
  *
@@ -82,10 +82,10 @@ final class ComparisonConditionShape
     /** Les portées de `hand_size` que le corpus écrit — « *your* hand », et rien d'autre. */
     private const CONTROLLER = 'controller';
 
-    /** task-98 — « *if you spent [4] or more* » (356.7, 444.1). */
+    /** task-98 — « *if you spent [4] or more* » (356.7, 445.1). */
     private const RESOURCE_SPENT = 'resource_spent';
 
-    /** task-98 — « *if you assigned 3 or more excess damage* » (465.2.c.4). */
+    /** task-98 — « *if you assigned 3 or more excess damage* » (467.2.c.4). */
     private const EXCESS_DAMAGE = 'excess_damage_assigned';
 
     /** task-118 — « *fewer runes than an opponent* » : une POPULATION, des deux côtés (`#deux-comptes`). */
@@ -93,7 +93,7 @@ final class ComparisonConditionShape
 
     /**
      * <a id="la-portee"></a>
-     * **DEUX portées lues** de `resource_spent`, et deux prédicats : **ce play-ci** (444.1, le fait
+     * **DEUX portées lues** de `resource_spent`, et deux prédicats : **ce play-ci** (445.1, le fait
      * qui a fait partir la capacité) et le **cumul du tour** (task-131, une somme sur le registre).
      */
     private const TRIGGERING_PLAY = 'triggering_play';
@@ -101,7 +101,7 @@ final class ComparisonConditionShape
     /** task-131 — « *if you've spent [4] or more … **this turn*** » ({@see ResourceSpentThisTurn}). */
     private const THIS_TURN = 'this_turn';
 
-    /** 419.4.a — la seule activité dont le cri porte une charge utile (`#un-sort-et-rien-dautre`). */
+    /** 420.4.a — la seule activité dont le cri porte une charge utile (`#un-sort-et-rien-dautre`). */
     private const SPELL = 'spell';
 
     /**
@@ -146,7 +146,7 @@ final class ComparisonConditionShape
      * d'autre.
      *
      * Elle existe parce qu'une passive ne peut pas lire tout ce que `reads()` ouvre : `hand_size`
-     * n'a aucun occupant sur cette famille et la Might sommée relancerait le point fixe de la 476
+     * n'a aucun occupant sur cette famille et la Might sommée relancerait le point fixe de la 478
      * (`#un-seul-appelant`). Un appelant qui n'a rien d'autre à lire le DIT, plutôt que de recevoir
      * un refus par un `$might` nul qui ressemblerait à un manque de résolveur.
      *
@@ -387,10 +387,10 @@ final class ComparisonConditionShape
     }
 
     /**
-     * **356.7 / 444.1 — « *if you('ve) spent [4] or more* »**, l'Energy retirée du Rune Pool.
+     * **356.7 / 445.1 — « *if you('ve) spent [4] or more* »**, l'Energy retirée du Rune Pool.
      *
      * L'aiguillage se fait sur la **PORTÉE** (`#la-portee`), et les deux branches ne lisent pas la
-     * même chose : `triggering_play` interroge le FAIT qui a fait partir la capacité (444.1, la
+     * même chose : `triggering_play` interroge le FAIT qui a fait partir la capacité (445.1, la
      * charge utile de la 1.42), `this_turn` SOMME le registre du tour (1.35). Ce qui leur est
      * commun est lu ici, une fois :
      *
@@ -409,13 +409,13 @@ final class ComparisonConditionShape
         // least [Power][Power] this turn* » (`Sivir, Mercenary` ×2) n'a rien à sommer. Une clef
         // `power_spent` de plus ferait monter le schéma, et elle ne suffirait PAS : la carte écrit
         // `activityCardTypeIds: null`, c'est-à-dire TOUT ce qui a été payé, permanents compris — or
-        // le cri d'un permanent part à la POSE (419.4.a) et ne porte aucune charge utile. Il
+        // le cri d'un permanent part à la POSE (420.4.a) et ne porte aucune charge utile. Il
         // faudrait donc une clef ET un second site d'émission. Refusé par son nom, avec ces deux
         // travaux nommés.
         $role = is_array($left['of'] ?? null) ? ($left['of']['role'] ?? null) : null;
 
         // <a id="le-power-du-tour"></a>
-        // **444.1 (task-168, schéma 1.72)** — « *If you've spent at least [A][A] this turn* » (`Sivir,
+        // **445.1 (task-168, schéma 1.72)** — « *If you've spent at least [A][A] this turn* » (`Sivir,
         // Mercenary` ×2) : le Power retiré du Rune Pool depuis le début du tour, tous domaines et
         // toutes activités, que le joueur tient au geste qui paie ({@see PowerSpentThisTurn}). Ce que
         // le paragraphe ci-dessus nommait — une clef et un site — est le compteur du joueur ; le
@@ -447,7 +447,7 @@ final class ComparisonConditionShape
     }
 
     /**
-     * **444.1 — l'Energy de CE play**, celle que le fait qui a fait partir la capacité porte.
+     * **445.1 — l'Energy de CE play**, celle que le fait qui a fait partir la capacité porte.
      *
      * @param array<string, mixed> $left
      *
@@ -468,7 +468,7 @@ final class ComparisonConditionShape
      * **task-131 — le CUMUL du tour**, une somme sur le registre ({@see ResourceSpentThisTurn}).
      *
      * `activityCardTypeIds: ['spell']` est la SEULE activité acceptée, et ce n'est pas un choix :
-     * seul le cri d'un sort porte une charge utile (419.4.a, `ResourceSpentThisTurn`
+     * seul le cri d'un sort porte une charge utile (420.4.a, `ResourceSpentThisTurn`
      * `#un-sort-et-rien-dautre`). Un `null` compterait TOUT ce qui a été payé, permanents compris,
      * et la somme du registre répondrait **moins** que la carte sans que rien ne le dise.
      *
@@ -489,11 +489,11 @@ final class ComparisonConditionShape
     }
 
     /**
-     * **465.2.c.4 — « *if you assigned 3 or more excess damage* »**, le reliquat au-delà du létal.
+     * **467.2.c.4 — « *if you assigned 3 or more excess damage* »**, le reliquat au-delà du létal.
      *
      * <a id="a-des-unites-ennemies"></a>
      * **Le `to` est accepté quand il REDIT la règle, refusé sinon** — la stance du `matches_filter`
-     * de la task-80 (« *contrôle l'égalité plutôt que de la supposer* »). La 465.2.c fait assigner
+     * de la task-80 (« *contrôle l'égalité plutôt que de la supposer* »). La 467.2.c fait assigner
      * « *among the OTHER's Units* » : « *excess damage **to enemy units*** » ne restreint donc rien
      * que l'assignation n'ait déjà fait, et le nombre mesuré est le même. Toute autre population
      * (une unité nommée, un lieu) est refusée par son nom — elle demanderait une assignation
@@ -511,7 +511,7 @@ final class ComparisonConditionShape
     }
 
     /**
-     * 465.2.c.4 — « *the excess damage YOU assigned TO ENEMY UNITS* » : la seule forme que le fait note
+     * 467.2.c.4 — « *the excess damage YOU assigned TO ENEMY UNITS* » : la seule forme que le fait note
      * (`CombatProcess` `#lexcedent-du-siege`). Partagé avec `DerivedAmountShape` (task-170, « *that
      * much* ») : la valeur se lit sous les mêmes deux clauses que la comparaison.
      *
@@ -530,7 +530,7 @@ final class ComparisonConditionShape
     }
 
     /**
-     * 465.2.c — « *each enemy unit* » ne dit rien de plus que la règle (`#a-des-unites-ennemies`).
+     * 467.2.c — « *each enemy unit* » ne dit rien de plus que la règle (`#a-des-unites-ennemies`).
      *
      * @throws UnreadableExistence
      */

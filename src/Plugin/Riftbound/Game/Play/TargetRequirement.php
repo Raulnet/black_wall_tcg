@@ -140,12 +140,12 @@ final readonly class TargetRequirement
      *                            le vocabulaire fermé de {@see TargetTag} (`#le-cinquieme`).
      *                            `null` veut dire « la clause ne dit rien du tag », comme les
      *                            trois champs au-dessus, et jamais « aucun tag »
-     * @param TargetState|null $state 423.1.a / 414.1 — l'**état binaire** que la candidate doit
+     * @param TargetState|null $state 424.1.a / 415.1 — l'**état binaire** que la candidate doit
      *                                porter, dans le vocabulaire fermé de {@see TargetState}
      *                                (`#le-sixieme`). `null` veut dire « la clause ne dit rien de
      *                                l'état », jamais « aucun état » — un `is_stunned` demandé
      *                                écarte une unité saine, il n'écarte pas une unité épuisée
-     * @param TargetZone|null $zone 355.9.a / 419.3 — la **zone hors Board** où chercher la carte
+     * @param TargetZone|null $zone 355.9.a / 420.3 — la **zone hors Board** où chercher la carte
      *                              ({@see TargetZone} `#pourquoi-ici`). C'est le SEPTIÈME champ et
      *                              le SECOND qui change la zone balayée plutôt que de filtrer une
      *                              candidate ; `null` veut dire « sur le Board » (355.9.a.1), et
@@ -164,13 +164,13 @@ final readonly class TargetRequirement
      *                                    `tag`, de `state` et de `costBound` — et c'est le SEUL
      *                                    critère de cette classe qui soit **relu à la résolution**
      *                                    (758.1), parce qu'il est le seul dont la valeur bouge
-     * @param TargetController|null $zoneOwner 424.3.a — À QUI est la zone hors Board que `$zone`
+     * @param TargetController|null $zoneOwner 425.3.a — À QUI est la zone hors Board que `$zone`
      *                                         nomme. `null` veut dire « celle du choisisseur »
      *                                         (740.1.a), ce que {@see TargetZone} `#le-controleur`
      *                                         décrivait comme la seule lecture possible ; posé, il
      *                                         nomme le siège d'en face — la main qu'une révélation
      *                                         vient de rendre publique pour la durée de la
-     *                                         résolution (424.1.a.3). Il n'a de sens qu'AVEC une
+     *                                         résolution (425.1.a.3). Il n'a de sens qu'AVEC une
      *                                         zone, ce que le constructeur vérifie
      */
     public function __construct(
@@ -193,8 +193,8 @@ final readonly class TargetRequirement
          *
          * `[Temporary]` (`Petal Pixie`, « *I have +1 [M] for each other friendly unit with
          * [Temporary]* ») en est le seul occupant, et c'est ce qui borne le champ : un mot-clef
-         * ACCORDÉ (477.2) demanderait le résolveur de couches, donc relancerait le point fixe de la
-         * 476 sur un montant de passive — la borne que
+         * ACCORDÉ (479.3) demanderait le résolveur de couches, donc relancerait le point fixe de la
+         * 478 sur un montant de passive — la borne que
          * {@see \App\Plugin\Riftbound\Service\GameSetup\DerivedAmountShape} `#la-borne-de-la-476`
          * pose pour la Might vaut ici pour la même raison. Ce qui est lu est la couche 0
          * ({@see \App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics} `hasKeyword()`).
@@ -268,7 +268,7 @@ final readonly class TargetRequirement
         public bool $sameLocation = false,
         /**
          * <a id="le-quinzieme"></a>
-         * **415 / 355.14 — combien d'objets la clause fait désigner AU MOINS**, quand ce n'est pas
+         * **416 / 355.14 — combien d'objets la clause fait désigner AU MOINS**, quand ce n'est pas
          * « de zéro à N ».
          *
          * ```
@@ -288,14 +288,14 @@ final readonly class TargetRequirement
          * done` est offert.
          *
          * <a id="moins-de-candidates-referme"></a>
-         * **Moins de N candidates referment le rang sur ce qu'il a**, la stance de la 422.4 (« *as
+         * **Moins de N candidates referment le rang sur ce qu'il a**, la stance de la 423.4 (« *as
          * many as possible* ») lue pour un Ready : la 355.8 exige qu'il y en ait **une** pour que
          * la capacité parte (383.3.a.2), pas qu'il y en ait N.
          */
         public ?int $minimum = null,
         /**
          * <a id="en-combat"></a>
-         * **464.2.c.3 — « *in combat* »** (`Cannon Barrage`, task-150, ⚖️ n°5 option A) : une unité
+         * **466.2.c.3 — « *in combat* »** (`Cannon Barrage`, task-150, ⚖️ n°5 option A) : une unité
          * au Battlefield du Combat COURANT portant la désignation Attacker ou Defender (323.2).
          *
          * **Ce n'est pas un {@see TargetState}**, et la différence est celle de `#letat-dun-objet` :
@@ -334,9 +334,9 @@ final readonly class TargetRequirement
         public ?PrintedOnlyKeyword $alternativeKeyword = null,
         /**
          * <a id="toutes-les-zones"></a>
-         * **108.2 / 416.1.c — « *Recycle up to 4 cards from TRASHES* »** (`Forge of the Future`,
+         * **108.2 / 417.1.c — « *Recycle up to 4 cards from TRASHES* »** (`Forge of the Future`,
          * task-156) : la zone hors Board de CHAQUE joueur, et pas celle du choisisseur. Chaque carte
-         * désignée retourne au deck de son PROPRIÉTAIRE (416.1.c). N'a de sens qu'avec `$zone` ;
+         * désignée retourne au deck de son PROPRIÉTAIRE (417.1.c). N'a de sens qu'avec `$zone` ;
          * `false` partout ailleurs.
          */
         public bool $everyOwner = false,
@@ -374,7 +374,7 @@ final readonly class TargetRequirement
         public ?TargetController $baseOwner = null,
         /**
          * <a id="la-ou-le-fait-a-eu-lieu"></a>
-         * **420.1 / 383.4.a — « *a unit at a battlefield I moved TO OR FROM* »** (`Akali, Deadly
+         * **421.1 / 383.4.a — « *a unit at a battlefield I moved TO OR FROM* »** (`Akali, Deadly
          * Weapon`, task-157) : la population est bornée aux Locations que le FAIT nomme — l'origine
          * que `move_completed` porte (`moved_from`, schéma 1.63) et la Location de la source qui vient
          * d'y arriver. Le choisisseur les reçoit de l'item ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem}
@@ -417,7 +417,7 @@ final readonly class TargetRequirement
         public ?int $controllerOfStep = null,
         /**
          * <a id="un-sort-ou-une-capacite"></a>
-         * **355.9.a.2 / 425.1.a — « *Counter an enemy spell OR ABILITY …* »** (`Not So Fast`,
+         * **355.9.a.2 / 426.1.a — « *Counter an enemy spell OR ABILITY …* »** (`Not So Fast`,
          * task-165) : la population de la Chain comprend aussi les CAPACITÉS, dont aucune carte n'est
          * sur la Chain (377.3.a.1) — la candidate est alors leur SOURCE, où qu'elle soit. N'a de sens
          * que sur la Chain, ce que le constructeur vérifie.
@@ -453,7 +453,7 @@ final readonly class TargetRequirement
          * `Tricksy Tentacles` : « *any number of enemy units WITH THE SAME CONTROLLER* »). Le jumeau
          * de `sameLocation` : la première désignation pose le contrôleur, les suivantes doivent le
          * partager. **Satisfait par construction en Duel** quand la clause dit aussi « *enemy* » —
-         * il n'y a qu'un adversaire (483.2.a) —, et écrit quand même pour le jour où un Mode à
+         * il n'y a qu'un adversaire (485.2.a) —, et écrit quand même pour le jour où un Mode à
          * équipes en aura deux. N'a de sens qu'avec un `maximum`.
          */
         public bool $sameController = false,
@@ -470,7 +470,7 @@ final readonly class TargetRequirement
         public ?int $choosesOnlyStep = null,
         /**
          * <a id="ailleurs-que-la-source"></a>
-         * **359.3.f.1 / 446.1 — « *an enemy unit AT A DIFFERENT LOCATION* »** (task-183, `Evelynn,
+         * **359.3.f.1 / 448.1 — « *an enemy unit AT A DIFFERENT LOCATION* »** (task-183, `Evelynn,
          * Entrancing`) : le contraire d'`$atSourceLocation`, lu sur la même comparaison de deux
          * Locations. Une source qui n'est à aucune Location n'a pas d'« ailleurs » : rien n'est admis.
          */
@@ -496,7 +496,7 @@ final readonly class TargetRequirement
         public array $lacksTags = [],
         /**
          * <a id="sans-ce-mot-clef"></a>
-         * **477.2.a / 816.3 — « *a friendly unit WITHOUT [Temporary]* »** (task-185, `Shadow's Call`) :
+         * **479.3.a / 816.3 — « *a friendly unit WITHOUT [Temporary]* »** (task-185, `Shadow's Call`) :
          * le mot-clef que la candidate du Board ne doit PAS avoir, imprimé OU accordé (« *whether or
          * not a permanent has Temporary, is a characteristic … and may be checked* ») — lu par
          * `KeywordsResolver::has()`, le lecteur unique qui voit la couche 2. `null` n'écarte personne.
@@ -553,7 +553,7 @@ final readonly class TargetRequirement
         public ?int $notAtLocationOfStep = null,
         /**
          * <a id="bannie-par-la-source"></a>
-         * **427.3 — « *Cards and effects can refer to cards that were banished by the same object* »**
+         * **428.3 — « *Cards and effects can refer to cards that were banished by the same object* »**
          * (`Cursed Sarcophagus`, task-193 : « *Play a unit banished with this* ») : la candidate, au
          * Bannissement, porte la marque `banishedBy` de la SOURCE (`CardInstance` `#banni-par`). Elle
          * n'a de sens que dans cette zone, ce que le constructeur tient.
@@ -617,7 +617,7 @@ final readonly class TargetRequirement
         public array $anyOfRelations = [],
         /**
          * <a id="qui-a-bouge-ce-tour"></a>
-         * **420.1 (task-212) — « *an enemy unit THAT MOVED THIS TURN* »** (`Siren's Song`) : la candidate a accompli au
+         * **421.1 (task-212) — « *an enemy unit THAT MOVED THIS TURN* »** (`Siren's Song`) : la candidate a accompli au
          * moins un Move ce tour, lu au registre du tour par le prédicat de source « *if I moved this turn* »
          * ({@see \App\Plugin\Riftbound\Game\Effect\Condition\SourceMovedThisTurn}) appliqué à chaque candidate —
          * la stance de `#en-showdown`. Un fait de la PARTIE, jamais du corpus.
@@ -711,7 +711,7 @@ final readonly class TargetRequirement
                 // à figurer ici — la garde de groupe ci-dessus l'a déjà refusé sans maximum, donc
                 // il ne peut pas arriver seul.
                 || $excludes !== null || $maximum !== null || $minimum !== null
-                // 464.2.c.3 / 718 — deux critères d'OBJET de plus (task-150).
+                // 466.2.c.3 / 718 — deux critères d'OBJET de plus (task-150).
                 || $inCombat || $attachedToSource || $equipped
                 // 355.9.b (task-208) — une relation est un critère d'OBJET.
                 || $anyOfRelations !== []
@@ -729,7 +729,7 @@ final readonly class TargetRequirement
             throw new \LogicException('Rule 355.9.a: a target is sought on the Chain or in a zone, never both.');
         }
 
-        // **La TROISIÈME est un ÉTAT du Board** (441.2, task-196) : « *something that's [Empowered]* »
+        // **La TROISIÈME est un ÉTAT du Board** (442.2, task-196) : « *something that's [Empowered]* »
         // décrit sa population par un état que seuls des Game Objects du Board portent — la population
         // est bornée par lui (`BoardPopulation` `#quelque-chose`).
         // **La QUATRIÈME est un MOT-CLEF** (task-201) : « *cards with [Reaction]* » (`Mystic Vortex`) ne nomme
@@ -739,7 +739,7 @@ final readonly class TargetRequirement
             // serait jamais jouable — un refus de compilation est la réponse, pas un objet vide.
             //
             // <a id="une-main-est-une-population"></a>
-            // **L'EXCEPTION est la main révélée de la 424.3.a**, et elle est de règle et non de
+            // **L'EXCEPTION est la main révélée de la 425.3.a**, et elle est de règle et non de
             // tolérance : « *Choose a card from it* » ne nomme aucune classification parce que la
             // ZONE est déjà la population — c'est la famille « *a card in a zone other than the
             // Board* » de la 355.9.a, où le type borne ce que la zone ne borne pas. Sur le Board
@@ -796,7 +796,7 @@ final readonly class TargetRequirement
      * n'existe pas au corpus —, et le jour où elle en aurait un, c'est ici qu'elle s'ajouterait.
      *
      * **Elle en a un depuis la task-192** : « *another unit you control AT A DIFFERENT LOCATION* »
-     * (`#ailleurs-que-le-designe`) — la 811.1.d.2.a cite `Smoke and Mirrors` mot pour mot : la première
+     * (`#ailleurs-que-le-designe`) — la 811.1.d.4 cite `Smoke and Mirrors` mot pour mot : la première
      * cible peut être choisie au Battlefield caché, donc elle doit l'être ; la seconde est ailleurs que
      * la première PAR CONSTRUCTION, donc elle n'est pas bornée.
      */
@@ -807,13 +807,13 @@ final readonly class TargetRequirement
 
     /**
      * <a id="une-main-revelee-est-publique"></a>
-     * **108.7 / 424.1 — les candidates de cette contrainte sont-elles de l'Information PRIVÉE ?**
+     * **108.7 / 425.1 — les candidates de cette contrainte sont-elles de l'Information PRIVÉE ?**
      *
      * ```
      * 108.7.     A player's hand is Private Information.
-     * 424.1.     Revealing is the act of PRESENTING A CARD TO ALL PLAYERS from a zone that one or
+     * 425.1.     Revealing is the act of PRESENTING A CARD TO ALL PLAYERS from a zone that one or
      *            more players do not have access to the information of.
-     * 424.1.a.3. … for the duration of the resolution.
+     * 425.1.a.3. … for the duration of the resolution.
      * ```
      *
      * `TargetZone::isPrivate()` répond de la ZONE ; celle-ci répond de la **question**, et les deux
@@ -823,7 +823,7 @@ final readonly class TargetRequirement
      *
      * **C'est la RÈGLE qui porte l'exception et jamais le masque** : sans `zoneOwner`, la zone est
      * celle du choisisseur (740.1.a) et rien ne l'a révélée — le `detail` reste absent pour l'autre
-     * siège, la forme de la 422.1.a mot pour mot.
+     * siège, la forme de la 423.1.a mot pour mot.
      */
     public function hidesItsCandidates(): bool
     {
@@ -839,7 +839,7 @@ final readonly class TargetRequirement
             return false;
         }
 
-        // 424.3.a — une liste vide n'existe qu'avec un `zoneOwner`, et elle dit « n'importe quelle
+        // 425.3.a — une liste vide n'existe qu'avec un `zoneOwner`, et elle dit « n'importe quelle
         // carte de cette zone » (`#une-main-est-une-population`). Le constructeur est seul à
         // garantir que les deux voyagent ensemble, donc ce `true` n'est jamais rendu ailleurs.
         if ($this->cardTypeIds === []) {
@@ -933,12 +933,12 @@ final readonly class TargetRequirement
     }
 
     /**
-     * **464.2.c.3 — la candidate est-elle EN COMBAT ?** (`#en-combat`) — au Battlefield du Combat
+     * **466.2.c.3 — la candidate est-elle EN COMBAT ?** (`#en-combat`) — au Battlefield du Combat
      * courant (344.1, par le prédicat de source) ET désignée Attacker ou Defender (323.2).
      */
     public function admitsCombat(Boardgame $game, CardInstance $instance): bool
     {
-        // 420.1 (task-212) — `#qui-a-bouge-ce-tour`.
+        // 421.1 (task-212) — `#qui-a-bouge-ce-tour`.
         if ($this->movedThisTurn
             && !(new SourceMovedThisTurn(1))->isSatisfiedBy($game, $instance->controllerIndex(), $instance->instanceId)
         ) {
@@ -971,7 +971,7 @@ final readonly class TargetRequirement
 
     /**
      * <a id="le-sixieme"></a>
-     * **423.1.a / 414.1** — cette candidate porte-t-elle l'état que la clause demande ?
+     * **424.1.a / 415.1** — cette candidate porte-t-elle l'état que la clause demande ?
      *
      * `true` quand la clause n'en demande aucun, la stance exacte d'{@see admitsTags()} : l'absence
      * de restriction n'écarte personne.
@@ -1214,7 +1214,7 @@ final readonly class TargetRequirement
             $shape['everyOwner'] = true;
         }
 
-        // 198.2 / 355.16 / 198.1 / 420.1 (task-157) — la même stance : absentes sauf posées.
+        // 198.2 / 355.16 / 198.1 / 421.1 (task-157) — la même stance : absentes sauf posées.
         if ($this->atLocationOfStep !== null) {
             $shape['atLocationOfStep'] = $this->atLocationOfStep;
         }
@@ -1245,7 +1245,7 @@ final readonly class TargetRequirement
             $shape['onePerLocation'] = true;
         }
 
-        // 427.3 (task-193) — absente sauf posée.
+        // 428.3 (task-193) — absente sauf posée.
         if ($this->banishedBySource) {
             $shape['banishedBySource'] = true;
         }
@@ -1255,7 +1255,7 @@ final readonly class TargetRequirement
             $shape['inShowdown'] = true;
         }
 
-        // 420.1 (task-212) — absente sauf posée.
+        // 421.1 (task-212) — absente sauf posée.
         if ($this->movedThisTurn) {
             $shape['movedThisTurn'] = true;
         }
@@ -1304,7 +1304,7 @@ final readonly class TargetRequirement
             $shape['anyOfRelations'] = array_map(static fn (TargetRelation $relation): string => $relation->describe(), $this->anyOfRelations);
         }
 
-        // 477.2.a (task-185) — `#sans-ce-mot-clef`, absente sauf posée.
+        // 479.3.a (task-185) — `#sans-ce-mot-clef`, absente sauf posée.
         if ($this->lacksKeyword !== null) {
             $shape['lacksKeyword'] = $this->lacksKeyword->value;
         }

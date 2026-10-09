@@ -190,7 +190,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
     }
 
     /**
-     * 411.1 / 303.2.a / 462 — « *When I attack, the defender must kill one of their units here* » :
+     * 412.1 / 303.2.a / 464 — « *When I attack, the defender must kill one of their units here* » :
      * l'adversaire désigne, parmi SES unités au lieu de la source.
      */
     public function test_atakhans_defender_kills_one_of_their_units_here(): void
@@ -220,7 +220,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
     }
 
     /**
-     * 477.2.a / 816.3 — « *Choose a friendly unit without [Temporary]. Give it [Temporary]. Draw 2* » :
+     * 479.3.a / 816.3 — « *Choose a friendly unit without [Temporary]. Give it [Temporary]. Draw 2* » :
      * un Temporary ACCORDÉ écarte la candidate comme un imprimé, et le sort l'accorde pour toujours.
      */
     public function test_shadows_call_targets_only_a_unit_without_temporary_and_gives_it(): void
@@ -254,7 +254,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
     }
 
     /**
-     * 355.3 / 477.1.a / 471.2 — « *As you play me, choose Bird, Cat, Dog, or Poro. I gain that tag. When
+     * 355.3 / 479.2.a / 473.2 — « *As you play me, choose Bird, Cat, Dog, or Poro. I gain that tag. When
      * I conquer or hold, score 1 point if your units have all of the following tags among them* » : le
      * tag choisi devient un trait de la source, et la couverture se lit sur toutes les unités amies.
      */
@@ -293,7 +293,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
     }
 
     /**
-     * 424.3.a / 427 / 390.5 — « *choose an opponent. They reveal their hand. Choose a card revealed this
+     * 425.3.a / 428 / 391.5 — « *choose an opponent. They reveal their hand. Choose a card revealed this
      * way and banish it. When they hold, return it to their hand (even if I'm no longer on the board)* » :
      * la capacité liée est INSCRITE par la génératrice, part au Hold de l'adversaire seul, et rend la carte.
      */
@@ -340,7 +340,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
     }
 
     /**
-     * 383.1 / 315 / 411.1 — « *The first time a friendly unit dies during your Beginning Phase each turn,
+     * 383.1 / 315 / 412.1 — « *The first time a friendly unit dies during your Beginning Phase each turn,
      * each opponent must kill one of their units* » : le rang ne compte que les morts de cette phase, au
      * tour du contrôleur.
      */
@@ -373,7 +373,7 @@ final class UnleashedRanksHundredSixtyFourToHundredSeventySevenTest extends Kern
     }
 
     /**
-     * 411.1 / 356.4.f.1 — « *each player must kill one of their units. If you paid my additional cost,
+     * 412.1 / 356.4.f.1 — « *each player must kill one of their units. If you paid my additional cost,
      * you don't kill a unit this way* » : chaque siège désigne, sauf le contrôleur qui a payé.
      */
     public function test_safety_inspector_spares_its_controller_only_when_the_xp_was_paid(): void

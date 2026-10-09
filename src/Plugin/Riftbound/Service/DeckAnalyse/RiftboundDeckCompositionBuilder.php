@@ -70,7 +70,7 @@ final class RiftboundDeckCompositionBuilder
                     break;
                 case RiftboundDeckListParser::SECTIONS['battlefields']:
                     // Never drawn, never channelled — but one of the three is selected at
-                    // setup (485.5), which is a draw all the same.
+                    // setup (487.5), which is a draw all the same.
                     $this->addCard($battlefields, $card, $quantity);
                     break;
             }
@@ -99,7 +99,7 @@ final class RiftboundDeckCompositionBuilder
      * **And "the same card" means the same NAME, not the same id.** 179 names of the corpus are
      * borne by more than one id — 424 cards — because alternative arts and reprints across sets
      * are the same card with the same rules: `Kai'Sa, Survivor` is `ogn-039-298`, `ogn-039a-298`
-     * and `ven-sp1-006`. Rule 103.2.b counts them together ("up to 3 copies of the same **named**
+     * and `ven-sp1-006`. Rule 103.3.b counts them together ("up to 3 copies of the same **named**
      * card"), `RiftboundDeckLegality` already does, and a hypergeometric population that split
      * them would answer for 2 copies and 1 instead of for 3.
      *

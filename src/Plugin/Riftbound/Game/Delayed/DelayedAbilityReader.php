@@ -7,7 +7,7 @@ namespace App\Plugin\Riftbound\Game\Delayed;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 
 /**
- * **390 — ce qu'une capacité RETARDÉE en attente applique**, rejoué depuis sa recette.
+ * **391 — ce qu'une capacité RETARDÉE en attente applique**, rejoué depuis sa recette.
  *
  * <a id="pourquoi-pas-printedcharacteristics"></a>
  * ## Pourquoi une interface à part, et pas une lecture de plus sur `PrintedCharacteristics`

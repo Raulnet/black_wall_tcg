@@ -117,7 +117,7 @@ final class DeckBuildControllerTest extends WebTestCase
     }
 
     /**
-     * `103.2.b` — trois exemplaires au plus, **par nom**. Le refus doit porter son numéro
+     * `103.3.b` — trois exemplaires au plus, **par nom**. Le refus doit porter son numéro
      * de règle : un refus qu'on ne peut pas vérifier est un refus qu'il faut deviner.
      */
     public function test_a_refusal_carries_its_rule_number(): void

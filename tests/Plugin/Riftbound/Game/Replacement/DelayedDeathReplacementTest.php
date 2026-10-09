@@ -27,16 +27,16 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **390.3 / 370 — une mort remplacée par une capacité RETARDÉE**, sur un plateau monté à la main
+ * **391.3 / 370 — une mort remplacée par une capacité RETARDÉE**, sur un plateau monté à la main
  * et une recette DÉCLARÉE : la stance de {@see DeathReplacementTest}, dont ce fichier est le
- * jumeau pour la troisième sorte de la 390.
+ * jumeau pour la troisième sorte de la 391.
  *
  * ```
- * 390.3.   Delayed Replacements are Replacement Effects that can be recognized by specifying the
+ * 391.3.   Delayed Replacements are Replacement Effects that can be recognized by specifying the
  *          effect they are replacing at a specific time, or "the [Nth] time" in the description …
- * 392.     Delayed Abilities … are executed … regardless of whether the source of the Delayed
+ * 393.     Delayed Abilities … are executed … regardless of whether the source of the Delayed
  *          Ability is still on the board or not.
- * 455.     A Recall is when a Permanent is relocated from anywhere to its Base without it being a Move.
+ * 457.     A Recall is when a Permanent is relocated from anywhere to its Base without it being a Move.
  * ```
  *
  * L'entrée déclarée est celle de `Highlander` mot pour mot : « *Choose a friendly unit. The next
@@ -51,8 +51,8 @@ final class DelayedDeathReplacementTest extends TestCase
      * **370.1.a.1 — la mort n'a PAS lieu**, donc aucun `permanent_killed` n'est crié : ni
      * Deathknell (808.1.d) ni « *when a friendly unit dies* ».
      *
-     * Et l'unité revient à sa Base **exhausted** (455 + 414), là où le sort qui l'a posée a fini de
-     * résoudre depuis longtemps (392).
+     * Et l'unité revient à sa Base **exhausted** (457 + 415), là où le sort qui l'a posée a fini de
+     * résoudre depuis longtemps (393).
      */
     public function test_a_delayed_replacement_recalls_instead_of_killing(): void
     {
@@ -122,7 +122,7 @@ final class DelayedDeathReplacementTest extends TestCase
     }
 
     /**
-     * **La stance de `NoDelayedAbilities`** : un plateau qui ne rejoue aucune recette laisse la 428
+     * **La stance de `NoDelayedAbilities`** : un plateau qui ne rejoue aucune recette laisse la 429
      * faire son geste — le défaut de la règle.
      */
     public function test_a_board_without_a_reader_kills_as_before(): void
@@ -138,8 +138,8 @@ final class DelayedDeathReplacementTest extends TestCase
     }
 
     /**
-     * **427 — « *banish it instead* »** (`Smite`, task-144) : l'unité va au Bannissement et non au
-     * Trash, et **aucun** `permanent_killed` n'est crié (370.1.a.1, 427.2.a).
+     * **428 — « *banish it instead* »** (`Smite`, task-144) : l'unité va au Bannissement et non au
+     * Trash, et **aucun** `permanent_killed` n'est crié (370.1.a.1, 428.2.a).
      */
     public function test_a_delayed_replacement_can_banish_instead_of_killing(): void
     {
@@ -161,7 +161,7 @@ final class DelayedDeathReplacementTest extends TestCase
         self::assertSame([], $game->delayedAbilities(), '« *first* » : l’entrée a servi');
     }
 
-    /** 390.3 — l'entrée que `Highlander` inscrit, rejouée sans le compilateur. */
+    /** 391.3 — l'entrée que `Highlander` inscrit, rejouée sans le compilateur. */
     private function inscribe(Boardgame $game, int $seat, string $instanceId): void
     {
         $game->addDelayedAbility(
@@ -230,7 +230,7 @@ final class DelayedDeathReplacementTest extends TestCase
 /**
  * Le lecteur d'une recette DÉCLARÉE — celle de `Highlander`, rejouée sans le compilateur.
  *
- * Le pendant de {@see DeclaredCharacteristics} pour la 390.3 : ce que ce fichier éprouve est le
+ * Le pendant de {@see DeclaredCharacteristics} pour la 391.3 : ce que ce fichier éprouve est le
  * point d'interception, pas la lecture de l'artefact — celle-là est tenue par
  * {@see \App\Tests\Plugin\Riftbound\Service\GameSetup\DelayedAbilityShapeTest}.
  */

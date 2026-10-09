@@ -29,10 +29,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **task-212, T1 — les faits du tour et les conditions de déclenchement** : `Hold 'Em` (356.4.a / 383.1.b : « *This
- * costs [2] less if you've played a unit or gear to a battlefield this turn* »), `Siren's Song` (420.1 : « *Move an
+ * costs [2] less if you've played a unit or gear to a battlefield this turn* »), `Siren's Song` (421.1 : « *Move an
  * enemy unit that moved this turn* »), `Momentary Companion` (304 / 816.1.b : « *if it's not your turn, give me
- * [Temporary]* »), `Titanic Shrine` (710 / 204.3.a : « *When you play a unit with Might greater than each other unit on
- * the board, exhaust me to draw 1* ») et `The Waters' Wage` (811 / 419.1.a : « *If it's your turn and you played this
+ * [Temporary]* »), `Titanic Shrine` (710 / 204.1.c : « *When you play a unit with Might greater than each other unit on
+ * the board, exhaust me to draw 1* ») et `The Waters' Wage` (811 / 420.1.a : « *If it's your turn and you played this
  * from face down, play three ready Gold gear tokens instead* »).
  */
 final class RadianceTurnFactsAndOriginTest extends KernelTestCase

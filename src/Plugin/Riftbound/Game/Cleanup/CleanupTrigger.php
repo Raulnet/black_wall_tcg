@@ -22,7 +22,7 @@ namespace App\Plugin\Riftbound\Game\Cleanup;
  *
  * <a id="huit-sur-huit"></a>
  * **Les huit occasions ont désormais leur producteur.** La 319.8 a été la dernière à l'obtenir :
- * elle suppose le Standard Move (144), écrit par la task-06, et c'est la 453 qui la formule depuis
+ * elle suppose le Standard Move (144), écrit par la task-06, et c'est la 455 qui la formule depuis
  * l'autre bout — « *When a Move action is complete, perform a Cleanup.* ». Avant elle, une valeur
  * sans producteur aurait été une promesse que rien ne tient, ce que `CleanupTimingTest` refuse
  * dans les deux sens, comme `AwaitingKind::producers()` et `RefusalCode`.
@@ -56,16 +56,16 @@ enum CleanupTrigger: string
     /** 319.6 — un Game Object est entré sur le plateau ou en est sorti (359.2.c). */
     case BoardChanged = 'board_changed';
 
-    /** 319.7 — le statut d'un Game Object a changé : épuisé, prêt (415). */
+    /** 319.7 — le statut d'un Game Object a changé : épuisé, prêt (416). */
     case StatusChanged = 'status_changed';
 
     /**
-     * 319.8 / 453 — un Move vient de s'achever (144, 446).
+     * 319.8 / 455 — un Move vient de s'achever (144, 448).
      *
      * **Le Cleanup qui suit un Move est celui qui fait tout le reste du jeu de position** : c'est
-     * lui qui constate le staging d'un Showdown (323.8) ou d'un Combat (323.9), lui qui retire un
-     * Contested devenu sans objet (323.11), et lui qui fera commencer l'un ou l'autre (323.12,
-     * 323.13). La 446.3.c dit pourquoi il faut un Cleanup et pas la Chain : « *Moving does not use
+     * lui qui constate le staging d'un Showdown (323.7) ou d'un Combat (323.8), lui qui retire un
+     * Contested devenu sans objet (323.10), et lui qui fera commencer l'un ou l'autre (323.11,
+     * 323.12). La 448.3.c dit pourquoi il faut un Cleanup et pas la Chain : « *Moving does not use
      * the Chain, nor is it able to be Reacted to.* »
      */
     case MoveCompleted = 'move_completed';

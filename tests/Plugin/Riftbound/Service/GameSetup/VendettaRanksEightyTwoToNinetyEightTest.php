@@ -68,7 +68,7 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
     /**
      * 740.1.a / 132.1 — « *I have +1 [M] for each other unit you control here with my name.* » : la source n'est
      * pas comptée, une homonyme ailleurs non plus, une unité d'un autre nom non plus ; la règle de construction
-     * (002 / 103.2.b) n'ajoute rien en partie.
+     * (002 / 103.3.b) n'ajoute rien en partie.
      */
     public function test_spiderling_counts_the_other_spiderlings_here(): void
     {
@@ -93,7 +93,7 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
     }
 
     /**
-     * 442.1.a / 355.12 — « *When you play me, you may disempower something you control to empower a legend, unit,
+     * 443.1.a / 355.12 — « *When you play me, you may disempower something you control to empower a legend, unit,
      * or gear.* » : le coût désigne un objet Empowered ; un objet qui a perdu l'état ne paie rien.
      */
     public function test_profiteer_pays_by_disempowering_something_empowered(): void
@@ -128,7 +128,7 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
     }
 
     /**
-     * 383.3.a / 440.3.a — « *When I move, you may [Burn 1] to give me +1 [M] this turn.* » : un oui/non à la
+     * 383.3.a / 441.3.a — « *When I move, you may [Burn 1] to give me +1 [M] this turn.* » : un oui/non à la
      * finalisation, puis un Burn qui ne désigne rien et se paie toujours.
      */
     public function test_shadow_order_disciple_burns_as_its_base_cost(): void
@@ -202,7 +202,7 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
     }
 
     /**
-     * 424.3.a / 416 / 411.1 — « *They recycle that card.* » : le joueur désigné accomplit le recyclage.
+     * 425.3.a / 417 / 412.1 — « *They recycle that card.* » : le joueur désigné accomplit le recyclage.
      */
     public function test_decree_of_strength_is_recycled_by_the_chosen_opponent(): void
     {
@@ -213,7 +213,7 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
     }
 
     /**
-     * 369.3 / 194.3 / 483.3 — « *If your score is not within 3 points of the Victory Score, I enter ready.* » : la
+     * 369.3 / 194.3 / 485.3 — « *If your score is not within 3 points of the Victory Score, I enter ready.* » : la
      * négation d'une question du plateau, relue à l'entrée.
      */
     public function test_corrupted_dragon_enters_ready_far_from_victory(): void
@@ -232,7 +232,7 @@ final class VendettaRanksEightyTwoToNinetyEightTest extends KernelTestCase
     }
 
     /**
-     * Ce qui n'entre pas VRAI garde son refus nommé : `Wild Claw` (le « *do this* » d'un sort, 387.1 / 388.1) et
+     * Ce qui n'entre pas VRAI garde son refus nommé : `Wild Claw` (le « *do this* » d'un sort, 388.1 / 389.1) et
      * `Stargazer` (entrée par la task-201, son origine écrite par CardAst 2.176) ; `Shadowblade Lurker` était
      * entrée par la task-194.
      */

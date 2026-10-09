@@ -55,8 +55,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * **⚠️ Ce motif a CHANGÉ DEUX FOIS, et c'est le fichier qui l'a vu les deux fois** : il disait
  * `unemitted_event (gains_defender_designation)` jusqu'à ce que la task-40 (tranche 1) donne son
- * émetteur à cet événement (464.2.c.3), puis `unsupported_node (cost_gated:optional:kill)` jusqu'à
- * ce que la task-81 fasse entrer un coût de base optionnel payé par la source (357.2, 428.1.a.1).
+ * émetteur à cet événement (466.2.c.3), puis `unsupported_node (cost_gated:optional:kill)` jusqu'à
+ * ce que la task-81 fasse entrer un coût de base optionnel payé par la source (357.2, 429.1.a.1).
  * Un test qui verrouille un identifiant **servi au navigateur** doit rougir quand il bouge — sinon
  * l'écran imprimerait un mot que le moteur ne rend plus, et le joueur chercherait un motif
  * introuvable. **Trois motifs, tous plus profonds que le précédent**, ce qui est la seule direction
@@ -112,7 +112,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * des cinq Sets publiés n'est refusée. `K'Sante, Dauntless` (Radiance, rad-045-167) tient le rôle, par un
      * « *double* » dont la grammaire ne dit pas l'attribut : `double:attribute:none`.
      *
-     * **La DOUZIÈME depuis la task-211** : `K'Sante` ENTRE (le Double d'un mot-clef à valeur, 432.1). `Kai'Sa, Rebel`
+     * **La DOUZIÈME depuis la task-211** : `K'Sante` ENTRE (le Double d'un mot-clef à valeur, 433.1). `Kai'Sa, Rebel`
      * (Radiance, rad-063-167) tient le rôle, une carte qui porte `[Disarm]` et attend le règlement de Radiance :
      * `unsupported_ability` · `unresolved`.
      */
@@ -187,7 +187,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
     }
 
     /**
-     * **444 — un coût impayé n'est pas une limite du moteur, et ne doit pas se lire comme telle.**
+     * **445 — un coût impayé n'est pas une limite du moteur, et ne doit pas se lire comme telle.**
      *
      * Les deux couches se distinguent par ce qu'elles coûtent à débloquer : celle-ci s'ouvre au
      * tour suivant en préparant des runes, `not_executable` jamais de la partie. Les confondre

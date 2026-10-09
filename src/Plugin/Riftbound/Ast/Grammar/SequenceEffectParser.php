@@ -409,7 +409,7 @@ final class SequenceEffectParser
 
             // "Channel 2 runes exhausted. If you couldn't channel 2 runes
             // this way, draw 1." (Catalyst of Aeons, Mobilize) - rule
-            // 430.4's OWN worked example. Unlike "you may X. If you do, Y."
+            // 431.4's OWN worked example. Unlike "you may X. If you do, Y."
             // (cost_gated above), the action here is MANDATORY (not gated
             // behind a choice) and the follow-up fires on the NEGATIVE,
             // SHORTFALL case instead - "couldn't channel 2" means fewer
@@ -629,11 +629,11 @@ final class SequenceEffectParser
                 }
 
                 // Schema 2.169 (task-191) - "Then if you revealed a Bird, Cat, Dog, or Poro, DO THIS:
-                // [Buff] a friendly unit." (Ivern, Nurturer unl-051-219). Rule 387.1: "do this:" makes
-                // the body a Reflexive Trigger, a new Chain Item (388.1) and not a step of this
+                // [Buff] a friendly unit." (Ivern, Nurturer unl-051-219). Rule 388.1: "do this:" makes
+                // the body a Reflexive Trigger, a new Chain Item (389.1) and not a step of this
                 // resolution; emitted only when true, like `replacesPrevious`. And "if you revealed X"
                 // right after this sequence's own "you may reveal a unit from among them" asks about
-                // the card THIS resolution revealed (424.1), not about any reveal this turn: the
+                // the card THIS resolution revealed (425.1), not about any reveal this turn: the
                 // condition is rebound to that step's binding.
                 if ($this->splitsAtDoThis($sentence)) {
                     $conditionalStep['doThis'] = true;
@@ -691,7 +691,7 @@ final class SequenceEffectParser
                     }
                     $forEach = ['kind' => 'for_each', 'each' => $eachTarget, 'effect' => $thenEffect];
                     // Schema 2.169 (task-191) - "for each unit this kills, DO THIS: Gain 1 XP" (Alpha
-                    // Strike unl-192-219): rule 387.1.a, one Reflexive Trigger per object.
+                    // Strike unl-192-219): rule 388.1.a, one Reflexive Trigger per object.
                     if ($this->splitsAtDoThis($sentence)) {
                         $forEach['doThis'] = true;
                     }
@@ -2042,7 +2042,7 @@ final class SequenceEffectParser
 
         // Schema 2.163: "Move an enemy unit. Then choose ANOTHER enemy unit AT ITS DESTINATION"
         // (Dragon's Rage) - "its" is the object of the Move just before, and so is the antecedent of
-        // "another": the choose is bounded by where that Move sends its object (446.1) and excludes
+        // "another": the choose is bounded by where that Move sends its object (448.1) and excludes
         // it. Recorded rather than avowed, on that exact residue and that exact neighbour only.
         $moved = $lastChoose > 0 ? $steps[$lastChoose - 1] : null;
         if ($residue === ['at', 'its', 'destination'] && is_array($moved)
@@ -2128,7 +2128,7 @@ final class SequenceEffectParser
      * Schema 2.178 (task-208) - "that's in combat with <object> or that's being chosen by <object>" read as a list of
      * nested filters, one per relation, or null when any clause is not exactly a relation this method names.
      *
-     * The two relations are rule 459 / 464.2.c.3 ("in combat with": the candidate is in the current Combat and a unit
+     * The two relations are rule 461 / 466.2.c.3 ("in combat with": the candidate is in the current Combat and a unit
      * on the OPPOSING side satisfies the nested filter) and rule 355.6 / 355.15 ("being chosen by": a spell on the
      * Chain whose frozen targets include the candidate satisfies it). Each clause opens on "that's", the relation's
      * own words follow, and the related object is read by relatedObjectFilter().
@@ -2210,7 +2210,7 @@ final class SequenceEffectParser
      * conjunct holds the zone "it" names; `Mindsplitter` (ogn-192-298) and `Sabotage`
      * (ogn-156-298) write them in two, and there is no sibling to read. The zone is therefore
      * taken from the last `reveal` this sequence already built - the only step in the corpus
-     * that names a zone whose cards a later Choose picks from (424.3.a, "*When instructed to
+     * that names a zone whose cards a later Choose picks from (425.3.a, "*When instructed to
      * reveal their hand, that player reveals the cards currently in their hand*").
      *
      * What this repairs is a SILENT loss on both cards, and the two halves failed differently:
@@ -2223,7 +2223,7 @@ final class SequenceEffectParser
      *
      * The trailing clause is read by {@see parseCoordinatedClause()}, the same method the
      * within-sentence split uses, so "*they* discard" keeps its subject and "recycle" keeps its
-     * absence of one (411.1 - the controller acts when nobody else is named). The pronoun "that
+     * absence of one (412.1 - the controller acts when nobody else is named). The pronoun "that
      * card" stays dangling here and is answered by the sequence-wide antecedent pass, exactly as
      * it is on `Decree of Strength`.
      *
@@ -3965,7 +3965,7 @@ final class SequenceEffectParser
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
         // task-186 - the SINGULAR sibling, "It becomes a copy of that unit." (Mirror Image,
         // unl-200-219) / "It becomes a copy of another unit there." (Deceiver, unl-199-219): "It" is
-        // the token the preceding step just created (187.6 / 477.1.b), never the chosen unit -
+        // the token the preceding step just created (187.6 / 479.1), never the chosen unit -
         // EffectWrapperParser's pronoun-subject branch bound it to the nearest choose and put the
         // copy on the unit being copied.
         $prefix = match (true) {
@@ -4388,7 +4388,7 @@ final class SequenceEffectParser
                     'scope' => null,
                     'quantifier' => 'first',
                     'eventId' => 'card_played',
-                    // 390.2 — « *Recycle that spell after you play it* » n'écrit ni « instead » ni
+                    // 391.2 — « *Recycle that spell after you play it* » n'écrit ni « instead » ni
                     // « would » : le recyclage s'ajoute au fait, il ne le remplace pas.
                     'replacesEvent' => false,
                     'appliedEffect' => $applied,
@@ -5036,13 +5036,13 @@ final class SequenceEffectParser
      *     Crab's "They reveal their hand" already uses just with a fixed
      *     role instead of a dangling target_binding.
      *   - "When they do, [Stun] it." is a Triggered Ability GENERATED by
-     *     this one (rule 390.5, a Delayed Linked Ability): its condition is
+     *     this one (rule 391.5, a Delayed Linked Ability): its condition is
      *     the play this effect causes, and it references the object that
-     *     play affects (390.5.a) - so it is written as a DelayedAbilityEffectNode
+     *     play affects (391.5.a) - so it is written as a DelayedAbilityEffectNode
      *     whose inner TriggeredAbilityNode watches `card_played` by "they"
      *     and is `linkedTo` the chosen unit's binding, the shape Forgotten
      *     Relic's "When you burn a unit this way" already takes (task-208,
-     *     no schema change: `linkedTo` is schema 2.116's 390.5 field). It
+     *     no schema change: `linkedTo` is schema 2.116's 391.5 field). It
      *     used to be a plain third step, which made the Stun part of the
      *     spell's own resolution instead of a Chain Item of its own. The
      *     whole tail (choose/play/trigger) stays wrapped in ONE
@@ -5103,7 +5103,7 @@ final class SequenceEffectParser
         $playAction['ignoresCost'] = 'all';
 
         $stunAction = $bareAction('stun', $boundTarget($chosenUnitBindingId), null);
-        // Rule 390.5 (task-208) - "When they do": the play by "they" of THAT unit, linked to its binding.
+        // Rule 391.5 (task-208) - "When they do": the play by "they" of THAT unit, linked to its binding.
         $whenTheyDo = ['kind' => 'delayed_ability', 'ability' => [
             'kind' => 'triggered',
             'permissiveKeywordIds' => [],
@@ -5185,7 +5185,7 @@ final class SequenceEffectParser
      * "The next time it dies this turn, you may pay X to recall it exhausted
      * instead." (Unlicensed Armory, Noxian Guillotine - the LATTER is the
      * CoreRules' own canonical example of a Delayed Triggered Ability, rule
-     * 391) - "it" refers to an ALREADY-CHOSEN object (via a preceding
+     * 392) - "it" refers to an ALREADY-CHOSEN object (via a preceding
      * "Choose a unit." sentence), unlike DelayedEffectNode (built for "the
      * next OBJECT MATCHING A FILTER", not a next EVENT on an already-bound
      * object). Stripped as a leading marker so the remainder - already fully
@@ -5718,7 +5718,7 @@ final class SequenceEffectParser
     }
 
     /**
-     * Rule 411.1 / 355.10.e / 303.2.a (task-185) - "<players> must <verb> one of their <type>
+     * Rule 412.1 / 355.10.e / 303.2.a (task-185) - "<players> must <verb> one of their <type>
      * [here]." (Safety Inspector unl-164-219: "each player must kill one of their units"; Shard of
      * Undoing unl-174-219: "each opponent must kill one of their units"; Atakhan unl-170-219: "the
      * defender must kill one of their units here"). The PERFORMER is the subject, never the
@@ -5730,8 +5730,8 @@ final class SequenceEffectParser
      * instruction without "may" already is.
      *
      * Three subjects, one reading each, in this project's 2-player Duel: "each player" ->
-     * each_player; "each opponent" -> all_opponents; "the defender" -> opponent (rule 462: a Combat
-     * occurs between exactly two players; 464.2.c.2: the Defender is the one who did not contest -
+     * each_player; "each opponent" -> all_opponents; "the defender" -> opponent (rule 464: a Combat
+     * occurs between exactly two players; 466.2.c.2: the Defender is the one who did not contest -
      * so when the source attacks, the defender is its controller's opponent). "here" is the
      * source's own battlefield (is_at_my_battlefield, the predicate every postnominal "here" gets).
      * Anything else returns null and keeps its earlier reading.
@@ -5860,7 +5860,7 @@ final class SequenceEffectParser
      * custom skeleton matcher, checked BEFORE the generic isEmbeddedIf()
      * path (which would otherwise split this into a conditional whose
      * condition AND then-effect both fail to resolve: "there are four
-     * spells banished with me" needs a brand-new rule 395/397 concept - see
+     * spells banished with me" needs a brand-new rule 396/398 concept - see
      * is_banished_with_me's own schema $comment - and "each" in the
      * then-branch has no binding to resolve against, it's a fresh
      * restatement of the SAME filtered set the condition just described, not
@@ -5881,7 +5881,7 @@ final class SequenceEffectParser
      * skeleton rather than a widening there:
      *
      *   - The banish OBJECT is a pair of ZONES, not a target phrase. Rule
-     *     427.5 only ever formats Banish over cards ("Banish 2 cards from
+     *     428.5 only ever formats Banish over cards ("Banish 2 cards from
      *     your trash"), so "banish your hand" is shorthand for "banish every
      *     card in it" - expanded here into one determiner='all' banish per
      *     named zone, since ActionEffectNode.fromZone holds a single
@@ -6097,8 +6097,8 @@ final class SequenceEffectParser
      * so nothing split it and the whole sentence fell through as one
      * unrecognised leaf. Produces the OptionalEffectNode any other "you may
      * <effect>" produces, marked `reflexive` since schema 2.174 (task-199):
-     * rule 387.1 makes "do this:" the mark of a Reflexive Trigger, whose body
-     * is a new Pending Chain Item (388.1) and not an instruction of the
+     * rule 388.1 makes "do this:" the mark of a Reflexive Trigger, whose body
+     * is a new Pending Chain Item (389.1) and not an instruction of the
      * ability that creates it.
      *
      * @param list<LexicalToken> $sentence
@@ -6558,7 +6558,7 @@ final class SequenceEffectParser
      * (Threshold of the Gray, ven-166-166, the only corpus card with this
      * shape).
      *
-     * A coordinated subject naming the two combat DESIGNATIONS (rule 464.2)
+     * A coordinated subject naming the two combat DESIGNATIONS (rule 466.2)
      * rather than objects or a fixed player role, so EffectSubjectParser has
      * nothing to bind. Resolved to 'each_player': at this project's declared
      * 1v1 Duel scope (CLAUDE.md), a combat has exactly one attacker and one
@@ -6712,7 +6712,7 @@ final class SequenceEffectParser
             ? ['kind' => 'sequence', 'steps' => $chooseThenAction]
             : $this->parseWithPossiblePronounSubject($body);
 
-        // 387.1 (task-199, CardAst 2.174) — « *Reflexive Triggers can be recognized by the phrase "Do
+        // 388.1 (task-199, CardAst 2.174) — « *Reflexive Triggers can be recognized by the phrase "Do
         // this:"* » : the body is a Reflexive Trigger the controller may decline to create, not an
         // instruction resolved inside the ability.
         return ['kind' => 'optional', 'effect' => $effect, 'reflexive' => true];
@@ -7115,12 +7115,12 @@ final class SequenceEffectParser
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
-        // "IF IT WOULD DIE THIS TURN, banish it instead." (Smite unl-007-219) - rule 390.3's
+        // "IF IT WOULD DIE THIS TURN, banish it instead." (Smite unl-007-219) - rule 391.3's
         // replacement written with "if" rather than "the next time": "specifying the effect they
         // are replacing at a specific time" is what the modal + "this turn" + the trailing
         // "instead" say together. It used to reach InEffectConditionParser as the SAME negated
-        // existence as Disintegrate's "If this kills it, draw 1." - byte for byte, one a 390.3
-        // replacement and the other a check read at execution (323.5), which is the collision
+        // existence as Disintegrate's "If this kills it, draw 1." - byte for byte, one a 391.3
+        // replacement and the other a check read at execution (323.4), which is the collision
         // schema 2.158 was introduced to end for Highlander / Deadly Flourish. All three markers
         // are required, so a bare "if it would die" stays where it was.
         if (array_slice($canon, 0, 5) === ['if', 'it', 'would', 'die', 'this turn']) {
@@ -7163,14 +7163,14 @@ final class SequenceEffectParser
             $effectTokens = array_slice($sentence, $commaIndex + 1);
         }
 
-        // "…recall it exhausted INSTEAD." - the word is one of the two markers rule 390.3 names
+        // "…recall it exhausted INSTEAD." - the word is one of the two markers rule 391.3 names
         // for a Delayed REPLACEMENT, and it is RECORDED (schema 2.158, `replacesEvent`) before
         // being dropped from the effect tokens. It used to be dropped and nothing else: the
         // comment here claimed "the delayed node about to be built is itself the statement of"
         // the replacement, which is false - Deadly Flourish ("When it dies this turn, play a Gold
         // gear token") and Highlander ("The next time it dies this turn, recall it exhausted
-        // instead") produced the SAME node byte for byte, one a 390.2 trigger and the other a
-        // 390.3 replacement.
+        // instead") produced the SAME node byte for byte, one a 391.2 trigger and the other a
+        // 391.3 replacement.
         $replacesEvent = false;
         $lastEffectToken = $effectTokens === [] ? null : $effectTokens[array_key_last($effectTokens)];
         if ($lastEffectToken !== null && mb_strtolower($lastEffectToken->canonical ?? $lastEffectToken->raw) === 'instead') {
@@ -7182,8 +7182,8 @@ final class SequenceEffectParser
         // "takes" plus the Action 'damage' - two shapes, verified at the tokenizer, because
         // only one of the two verbs has a Lexicon entry.
         // "the next time it WOULD DIE this turn" (Tactical Retreat unl-175-219) alongside "the
-        // next time it DIES this turn" (Highlander) - rule 390.3's replacement phrasing and the
-        // plain event phrasing, watching the same event. The modal is the SECOND marker of 390.3
+        // next time it DIES this turn" (Highlander) - rule 391.3's replacement phrasing and the
+        // plain event phrasing, watching the same event. The modal is the SECOND marker of 391.3
         // ("specifying the effect they are replacing at a specific time"), so it is RECORDED
         // alongside the trailing "instead" rather than skipped: the claim that "the node already
         // says the effect replaces the event" was the very thing the node could not say.
@@ -7469,7 +7469,7 @@ final class SequenceEffectParser
     public const EXCLUDED_DESIGNATION_BINDING = 'excluded_designation_1';
 
     /**
-     * Rule 355.9.b / 419.4.b (task-205) - "Counter a spell if an opponent has played ANOTHER
+     * Rule 355.9.b / 420.4.b (task-205) - "Counter a spell if an opponent has played ANOTHER
      * spell this turn" (Crumbling Sands ven-039-166): the condition's turn fact must not count
      * the object the guarded instruction DESIGNATES. `InEffectConditionParser` writes the
      * exclusion as a dangling `target_binding`; this binds it to the designation of the
@@ -7707,7 +7707,7 @@ final class SequenceEffectParser
     }
 
     /**
-     * Rule 387.1 - does this sentence carry the "do this:" body marker of a Reflexive Trigger?
+     * Rule 388.1 - does this sentence carry the "do this:" body marker of a Reflexive Trigger?
      *
      * @param list<LexicalToken> $sentence
      */
@@ -7730,7 +7730,7 @@ final class SequenceEffectParser
 
     /**
      * Schema 2.169 (task-191) - "if you revealed X" after this sequence's own reveal of ONE card from
-     * among a looked-at pool: a `matches_filter` on that reveal's binding (rule 424.1, the card revealed
+     * among a looked-at pool: a `matches_filter` on that reveal's binding (rule 425.1, the card revealed
      * by this resolution). Any other shape is returned unchanged.
      *
      * @param mixed                     $condition
@@ -7935,7 +7935,7 @@ final class SequenceEffectParser
 
     /**
      * "It can't move this turn." (Hunker Down rad-034-167) / "I can't move this turn." (Entrenched Boar
-     * rad-026-167, task-210) - rules 420.1 / 445: the restriction sits on the OBJECT that would move, with the
+     * rad-026-167, task-210) - rules 421.1 / 447: the restriction sits on the OBJECT that would move, with the
      * object as the sentence's own subject. The same node "They can't move IT this turn" (Vex, Apathetic)
      * already writes - permissionId 'move' on the object, the "Units can't move to base" convention - so a
      * subject pronoun and an object pronoun read the same restriction. "It" is left a DANGLING target_binding
@@ -7971,9 +7971,9 @@ final class SequenceEffectParser
 
     /**
      * "Until your next Ending Phase, you may play that card." (Runeblade Anvil rad-012-167, Akali, Brash
-     * rad-015-167, task-210) - rule 419.1.a: a player plays from their hand by default, and this sentence
+     * rad-015-167, task-210) - rule 420.1.a: a player plays from their hand by default, and this sentence
      * PERMITS the play of one named card from wherever it is (the Banishment a "banish the top card" just put
-     * it in, 427.1), for a window that spans turns (317: the window closes as that player's next Ending
+     * it in, 428.1), for a window that spans turns (317: the window closes as that player's next Ending
      * Phase begins). The permission sits on the CARD - permissionId 'be_played', the right "Ol' Poro"
      * restricts - granted rather than restricted, with the window as its duration
      * ('until_next_ending_phase', schema 2.179). "that card"/"it" is left a DANGLING target_binding for the

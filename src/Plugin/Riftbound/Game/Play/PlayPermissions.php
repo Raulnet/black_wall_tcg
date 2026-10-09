@@ -27,7 +27,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *           normally Valid. Such locations become Valid for the purposes of Playing the Unit.
  * 170.11.a. Battlefields can be "occupied." This means they have a Unit present.
  * 740.2.a.  A unit is alone when there are no other friendly units at the same location.
- * 464.2.c.1 The Attacker is the player whose unit(s) applied the Contested status.
+ * 466.2.c.1 The Attacker is the player whose unit(s) applied the Contested status.
  * 822.1.d.  Rengar, Trophy Hunter … This ability expands the normal permissions of the Ambush
  *           keyword to include battlefields where there are enemy units.
  * ```
@@ -61,7 +61,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Un prédicat par droit, chacun citant SA règle (⚖️ n°3, option A)
  *
  * Trois textes, trois règles, trois méthodes — jamais un prédicat paramétré : « occupé et un
- * ennemi seul » (170.11.a + 740.2.a), « que tu attaques » (464.2.c.1) et « où il y a des unités
+ * ennemi seul » (170.11.a + 740.2.a), « que tu attaques » (466.2.c.1) et « où il y a des unités
  * ennemies » (822.1.d) ne se lisent pas au même endroit du règlement, et un nom commun les aurait
  * rendus illisibles au refus comme à la relecture.
  *
@@ -101,7 +101,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * La 054.1 est TENUE ailleurs aussi, avec ses propres occupants : du côté du Move
  * (`StandardMove::destinations()` refuse toute destination à une unité interdite de Move, 144),
- * du ciblage (757), de la somme de Combat (465.2) et du Readying (415).
+ * du ciblage (757), de la somme de Combat (467.2) et du Readying (416).
  */
 final readonly class PlayPermissions
 {
@@ -163,7 +163,7 @@ final readonly class PlayPermissions
 
     /**
      * <a id="accelerer-hors-de-la-main"></a>
-     * **805 / 419.1.a — une passive vivante accorde-t-elle `[Accelerate]` à l'unité que ce siège
+     * **805 / 420.1.a — une passive vivante accorde-t-elle `[Accelerate]` à l'unité que ce siège
      * joue depuis CETTE origine ?** (`Rek'Sai, Breacher`, task-164 — {@see GrantedPermission}
      * `#accelerer-hors-de-la-main`). Une origine inconnue n'en satisfait aucune : le moteur offre
      * MOINS que la carte (la stance de `PlayOriginRequirement`).
@@ -293,10 +293,10 @@ final readonly class PlayPermissions
     }
 
     /**
-     * **054.2 / 469.1 — ce siège a-t-il conquis CE Battlefield pendant CE tour ?**
+     * **054.2 / 471.1 — ce siège a-t-il conquis CE Battlefield pendant CE tour ?**
      *
      * La question se pose au registre du tour et à lui seul (`#la-054-2`) : `GameEvent::Conquered`
-     * porte le siège conquérant et, en source, l'instance de la carte du Battlefield (469.1,
+     * porte le siège conquérant et, en source, l'instance de la carte du Battlefield (471.1,
      * `CombatProcess`). **La Base n'est jamais une réponse** — aucun Conquer ne la nomme, donc le
      * « *only* » la retire sans qu'aucune ligne ne la nomme non plus.
      */

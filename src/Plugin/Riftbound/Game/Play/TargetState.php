@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
  * <a id="un-etat-nest-pas-une-caracteristique"></a>
  * ## Pourquoi un enum et pas un booléen par état
  *
- * Le corpus écrit « *a stunned enemy unit* » (423.1.a) et « *an exhausted unit* » (414.1) dans le
+ * Le corpus écrit « *a stunned enemy unit* » (424.1.a) et « *an exhausted unit* » (415.1) dans le
  * **même** champ `filter.namedConditions`, avec la même grammaire, et un lecteur qui porterait un
  * booléen par nom en aurait autant que le dictionnaire en contient — dont vingt qu'aucune carte ne
  * pose sur un filtre de cible. Une valeur par occupant **mesuré**, et pas une de plus : c'est la
@@ -32,10 +32,10 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
  * <a id="binaire-des-deux-cotes"></a>
  * ## Les deux valeurs sont des états STOCKÉS, jamais dérivés
  *
- * La 423.1.a écrit « *Stunned is a binary state* » et la 414.1 fait de l'épuisement la même chose :
+ * La 424.1.a écrit « *Stunned is a binary state* » et la 415.1 fait de l'épuisement la même chose :
  * les deux sont des champs de {@see CardInstance}, posés et retirés par un geste nommé, et aucune
- * couche de la 477 ne les recalcule. C'est ce qui rend {@see admits()} sûre — elle **lit**, elle ne
- * résout rien, donc elle ne peut pas se retrouver dans le point fixe de la 476.
+ * couche de la 479 ne les recalcule. C'est ce qui rend {@see admits()} sûre — elle **lit**, elle ne
+ * résout rien, donc elle ne peut pas se retrouver dans le point fixe de la 478.
  *
  * **Les SEPT valeurs le tiennent**, la désignation comprise : un marqueur de la 323.2 est posé par
  * le Cleanup et relu tel quel, jamais recalculé — `LayersResolver` le **lit** pour `[Assault]`
@@ -43,19 +43,19 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
  */
 enum TargetState: string
 {
-    /** 423.1.a — « *Stunned is a binary state. A Unit is Stunned or it isn't.* » */
+    /** 424.1.a — « *Stunned is a binary state. A Unit is Stunned or it isn't.* » */
     case Stunned = 'is_stunned';
 
-    /** 414.1 — l'objet est Exhausted (couché), l'autre binaire que le plateau stocke. */
+    /** 415.1 — l'objet est Exhausted (couché), l'autre binaire que le plateau stocke. */
     case Exhausted = 'is_exhausted';
 
     /**
      * <a id="ready-est-lexhausted-lu-a-lenvers"></a>
-     * **415.2** — « *"Ready" is a state for Game Objects on the board that other game effects and
+     * **416.2** — « *"Ready" is a state for Game Objects on the board that other game effects and
      * rules can reference.* »
      *
      * C'est le MÊME champ que {@see self::Exhausted}, lu à l'envers, et c'est pour ça qu'il entre
-     * sans qu'aucun état soit stocké de plus : la 414.1 et la 415.1 décrivent les deux orientations
+     * sans qu'aucun état soit stocké de plus : la 415.1 et la 416.1 décrivent les deux orientations
      * d'une seule carte, donc « ready » est exactement « pas exhausted » et jamais un troisième
      * état. Écrire un booléen `isReady()` sur `CardInstance` aurait fait deux écritures à tenir
      * d'accord pour une seule vérité.
@@ -71,9 +71,9 @@ enum TargetState: string
      * **704** — « *A Buff counter is an object placed on a Game Object.* »
      *
      * Le QUATRIÈME état, et il tient le critère du `#binaire-des-deux-cotes` mot pour mot : un
-     * compteur est **posé** sur la carte (426.1), le plateau l'écrit (`CardInstance::$buffed`,
-     * schéma 1.17), la 705 l'emporte au changement de zone, et aucune couche de la 477 ne le
-     * recalcule. Le lire ne peut donc pas relancer le point fixe de la 476, ce qui est exactement
+     * compteur est **posé** sur la carte (427.1), le plateau l'écrit (`CardInstance::$buffed`,
+     * schéma 1.17), la 705 l'emporte au changement de zone, et aucune couche de la 479 ne le
+     * recalcule. Le lire ne peut donc pas relancer le point fixe de la 478, ce qui est exactement
      * ce que la population d'un montant de PASSIVE exige ({@see
      * \App\Plugin\Riftbound\Service\GameSetup\DerivedAmountShape} `#la-borne-de-la-476`).
      *
@@ -86,12 +86,12 @@ enum TargetState: string
 
     /**
      * <a id="empowered-est-un-etat-du-board"></a>
-     * **441.2** — « *"Empowered" is a state for Game Objects on the board that other game effects
+     * **442.2** — « *"Empowered" is a state for Game Objects on the board that other game effects
      * and abilities can reference.* »
      *
      * Le CINQUIÈME état, et il tient le critère du `#binaire-des-deux-cotes` comme les quatre
-     * autres : le plateau l'écrit (`CardInstance::$empowered`, schéma 1.26), la 441.2 le borne au
-     * Board, la 124.1 l'emporte au changement de zone, et aucune couche de la 477 ne le recalcule
+     * autres : le plateau l'écrit (`CardInstance::$empowered`, schéma 1.26), la 442.2 le borne au
+     * Board, la 124.1 l'emporte au changement de zone, et aucune couche de la 479 ne le recalcule
      * — ce que `Empowered` CHANGE est ce que la carte **fait** (828.1.b.1), jamais un nombre que
      * le résolveur somme.
      *
@@ -104,7 +104,7 @@ enum TargetState: string
 
     /**
      * <a id="attaquant-est-une-designation"></a>
-     * **464.2.c.3 / 323.2** — « *The attacker and defender gain the Attacker or Defender
+     * **466.2.c.3 / 323.2** — « *The attacker and defender gain the Attacker or Defender
      * designation now…* », et la 323.2 en est le **seul écrivain**.
      *
      * Le SIXIÈME état, et le seul qui ne soit pas un champ nommé de {@see CardInstance} : il vit
@@ -120,7 +120,7 @@ enum TargetState: string
 
     /**
      * <a id="defenseur-est-le-jumeau"></a>
-     * **464.2.c.3 / 323.2** — « *The attacker and defender gain the Attacker or Defender
+     * **466.2.c.3 / 323.2** — « *The attacker and defender gain the Attacker or Defender
      * designation now…* » : la MÊME phrase que {@see self::Attacker}, lue de l'autre côté.
      *
      * Le SEPTIÈME état, et le seul dont l'entrée n'ait rien coûté : la 323.2 pose les deux
@@ -164,14 +164,14 @@ enum TargetState: string
      * plus : le plateau STOCKE déjà les dégâts marqués (`CardInstance::damage()`), et « *damaged* »
      * est exactement « en porte-t-il au moins un ? ». Ce n'est PAS l'historique du tour
      * (`has_been_dealt_damage_this_turn`, la question d'`Affectionate Poro`) : une unité soignée
-     * (418) après avoir été touchée n'est plus « damaged », et c'est ce que la carte lit. Aucune
-     * couche de la 477 ne recalcule des dégâts, donc la lecture ne relance pas la 476.
+     * (419) après avoir été touchée n'est plus « damaged », et c'est ce que la carte lit. Aucune
+     * couche de la 479 ne recalcule des dégâts, donc la lecture ne relance pas la 478.
      */
     case Damaged = 'is_damaged';
 
     /**
      * <a id="chosen-champion"></a>
-     * **103.2.a.3 — « *your Chosen Champion* »** (`Hallowed Tomb`, task-159) : un STATUT posé au
+     * **103.3.a.3 — « *your Chosen Champion* »** (`Hallowed Tomb`, task-159) : un STATUT posé au
      * montage (`CardInstance` `#chosen-champion`, schéma 1.66) et non un état du plateau, lu ici
      * parce que la question est la même — « cette candidate le porte-t-elle ? » — et qu'il survit au
      * changement de zone, ce qu'une désignation dans le Trash demande.
@@ -219,13 +219,13 @@ enum TargetState: string
         return match ($this) {
             self::Stunned => $instance->isStunned(),
             self::Exhausted => $instance->isExhausted(),
-            // 415.1.a — « *rotate the card 90 degrees OPPOSITE of Exhausting* » : les deux états
+            // 416.1.a — « *rotate the card 90 degrees OPPOSITE of Exhausting* » : les deux états
             // sont les deux orientations d'une même carte (`#ready-est-lexhausted-lu-a-lenvers`).
             self::Ready => !$instance->isExhausted(),
-            // 704 / 426.1 — le compteur est POSÉ sur l'objet, donc la question est « en porte-t-il
-            // un ? » et jamais « combien » : la 426.1.b.2 borne le nombre à un.
+            // 704 / 427.1 — le compteur est POSÉ sur l'objet, donc la question est « en porte-t-il
+            // un ? » et jamais « combien » : la 427.1.b.2 borne le nombre à un.
             self::Buffed => $instance->isBuffed(),
-            // 441.2 — l'état est BORNÉ au Board, et `CardInstance::moveTo()` le retire en
+            // 442.2 — l'état est BORNÉ au Board, et `CardInstance::moveTo()` le retire en
             // franchissant la ligne : lire le champ suffit, il ne survit à aucune sortie.
             self::Empowered => $instance->isEmpowered(),
             // 323.2 — la désignation est un marqueur que le Cleanup repose ; la lire est la

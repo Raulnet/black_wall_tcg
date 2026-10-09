@@ -20,8 +20,8 @@ namespace App\Plugin\Riftbound\Game\Decision\Reaction;
  * L'étape Execute, elle, tient en une phrase de deux alinéas — « *Play a Card **or Activated
  * Ability** that is legally timed* » (338.1.a), « *Pass Priority* » (338.1.b) —, donc il n'y a rien
  * d'autre à nommer. Ni `Move` (144.3 le réserve à la Main Phase), ni `Add` ni `Undo` : la fenêtre
- * OFFRE les `add:` du plateau et leurs annulations (164.2, 429.3, `RiftboundTurnActions`
- * `#les-taps-du-showdown`), mais la 429.2 les résout hors de la Chain et la 429.2.a ne fait pas
+ * OFFRE les `add:` du plateau et leurs annulations (164.2, 430.3, `RiftboundTurnActions`
+ * `#les-taps-du-showdown`), mais la 430.2 les résout hors de la Chain et la 430.2.a ne fait pas
  * passer la Priority — ce ne sont pas des réponses, et la vue d'une politique ne les reçoit pas
  * (`RiftboundReactionAction` `#un-tap-garde-la-priority`). Les trois absences sont des faits de
  * règle et non un périmètre.
@@ -39,6 +39,6 @@ enum ReactionActionKind: string
     /** 338.1.a / 813.1.c.1 — jouer une carte que la fenêtre autorise, par le Process of Play (349). */
     case Play = 'play';
 
-    /** 338.1.a / 813.1.c.2 — activer une capacité légalement timée, qui pose son propre item (401.1). */
+    /** 338.1.a / 813.1.c.2 — activer une capacité légalement timée, qui pose son propre item (402.1). */
     case Activate = 'activate';
 }

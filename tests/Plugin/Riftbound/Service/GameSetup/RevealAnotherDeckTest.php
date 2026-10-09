@@ -9,7 +9,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **424 — révéler le deck d'un AUTRE** : les deux cartes qui restent dehors, chacune sous son nom
+ * **425 — révéler le deck d'un AUTRE** : les deux cartes qui restent dehors, chacune sous son nom
  * (task-144, T3 — `RiftboundEffectCompiler` `#le-deck-dun-autre`).
  *
  * | Carte | Refus | Ce qu'il faudrait |

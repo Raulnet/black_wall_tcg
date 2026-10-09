@@ -12,13 +12,13 @@ use App\Plugin\Riftbound\Game\Effect\NameInstruction;
 use App\Plugin\Riftbound\Game\Effect\NamingVocabulary;
 
 /**
- * **718 / 477.1.b — « *As this is attached to a unit, choose another friendly unit. The equipped unit becomes
+ * **718 / 479.1 — « *As this is attached to a unit, choose another friendly unit. The equipped unit becomes
  * a copy of that unit for as long as this is attached to it* »** (`Shady Spectacles`, ven-137-166, task-204).
  *
  * ```
  * 718.     Attached is the state of a card being linked to another card in this way.
  * 718.1.   A card remains in this state until Detached.
- * 477.1.b. Copy effects are applied in this layer.
+ * 479.1. Copy effects are applied in this layer.
  * ```
  *
  * <a id="le-choix-a-lattache"></a>

@@ -125,7 +125,7 @@ final class UnleashedRanksThreeToTwentyFiveTest extends KernelTestCase
         self::assertSame(6, $hand(), 'rule 190.2 : le lieu adverse ne compte pas');
     }
 
-    /** 107.3.a / 421 — « *If you control a facedown card, deal 4 to it instead* » compile. */
+    /** 107.3.a / 422 — « *If you control a facedown card, deal 4 to it instead* » compile. */
     public function test_monster_harpoon_reads_a_facedown_card_without_a_written_zone(): void
     {
         $this->skipWithoutArtifacts();
@@ -145,7 +145,7 @@ final class UnleashedRanksThreeToTwentyFiveTest extends KernelTestCase
         self::assertNull($this->compiler()->legionTrashCostOf(self::VANILLA));
     }
 
-    /** 438.1.a / 438.5 / 438.7.b — le lieu remplacé par un jeton, puis rendu à sa place. */
+    /** 439.1.a / 439.5 / 439.7.b — le lieu remplacé par un jeton, puis rendu à sa place. */
     public function test_a_battlefield_is_replaced_by_a_token_and_swapped_back(): void
     {
         $board = $this->board();
@@ -173,7 +173,7 @@ final class UnleashedRanksThreeToTwentyFiveTest extends KernelTestCase
         self::assertFalse($replace->replace($board, 0, 'p0:unit', self::BRUSH), 'rule 359.3.e.6 : seul un lieu se remplace');
     }
 
-    /** 438.3 / 438.7 — `Green Father` remplace le lieu du fait, `Brush` se rend lui-même. */
+    /** 439.3 / 439.7 — `Green Father` remplace le lieu du fait, `Brush` se rend lui-même. */
     public function test_green_father_and_brush_compile_to_a_replace_step(): void
     {
         $this->skipWithoutArtifacts();

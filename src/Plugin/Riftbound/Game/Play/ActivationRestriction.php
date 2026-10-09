@@ -23,7 +23,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * {@see ActivationCost} et cet enum se ressemblent — deux vocabulaires fermés que le compilateur
  * nomme et que `Game/` applique — et ils répondent à deux questions que la 356.7 sépare. Un coût
  * est ce qu'on **paie** (357.2, à l'étape 4, et il peut échouer *pendant* qu'on le paie) ; une
- * restriction est ce qui décide si le geste **existe** (377.2.b, avant la 401.1). Les fondre aurait
+ * restriction est ce qui décide si le geste **existe** (377.2.b, avant la 402.1). Les fondre aurait
  * fait apparaître « déjà Empowered » dans le `paidWith` du journal (`.agent/routing.md`), c'est-à-
  * dire dire d'un état qu'il a été dépensé.
  *
@@ -39,14 +39,14 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * | Forme de l'artefact | Nœuds | Ici ? | Ce qu'elle demanderait |
  * |---|---|---|---|
- * | `logical:not` sur `named:is_empowered` de `self` | **50** | **oui** | rien — la 441.1.a est un état du plateau |
- * | `purposes` (« *use only to play spells* ») | 6 | non | la 429.2 généralisée : un usage FLÉCHÉ de la ressource produite |
+ * | `logical:not` sur `named:is_empowered` de `self` | **50** | **oui** | rien — la 442.1.a est un état du plateau |
+ * | `purposes` (« *use only to play spells* ») | 6 | non | la 430.2 généralisée : un usage FLÉCHÉ de la ressource produite |
  * | `condition: event_occurred` | 4 | non | un journal de tour (⚖️ n°2 de la task-35, sans producteur) |
  * | `frequency: once_per_turn` | 2 | non | une mémoire de tour sur l'objet |
  *
  * Les trois absentes ne sont pas « hors périmètre » au même titre : `once_per_turn` et
  * `event_occurred` demandent une **donnée** que le plateau ne porte pas, `purposes` demande un
- * **mécanisme** (la 429.2). Aucune ne se devine, et c'est pour ça qu'elles sont comptées une par
+ * **mécanisme** (la 430.2). Aucune ne se devine, et c'est pour ça qu'elles sont comptées une par
  * une dans `riftbound:effects:coverage` plutôt que groupées sous un motif unique.
  *
  * <a id="lue-sur-la-source"></a>
@@ -88,8 +88,8 @@ enum ActivationRestriction: string
      * jamais analysé pour son sens* ». C'est la 818.1.c.2 lue une seconde fois : un mot-clef
      * d'activation est un raccourci d'écriture, et ce qu'il abrège se déplie à la grammaire.
      *
-     * **Elle n'est pas la 441.1.b non plus**, et les deux se ressemblent assez pour qu'on les
-     * confonde : la 441.1.b interdit à un objet Empowered de le **devenir** (une issue silencieuse,
+     * **Elle n'est pas la 442.1.b non plus**, et les deux se ressemblent assez pour qu'on les
+     * confonde : la 442.1.b interdit à un objet Empowered de le **devenir** (une issue silencieuse,
      * `CardInstance::empower()` rend `false`), celle-ci interdit d'**activer** la capacité. La
      * première est un fait de la Game Action, la seconde une borne de l'offre — et c'est la seconde
      * qui évite qu'un joueur paie 5 Energy pour un geste qui ne ferait rien.
@@ -130,7 +130,7 @@ enum ActivationRestriction: string
 
     /**
      * <a id="un-fait-du-tour"></a>
-     * **377.2.b / 419.4.b — « *Use only if you've played an Equipment this turn* »** (`Emperor of the
+     * **377.2.b / 420.4.b — « *Use only if you've played an Equipment this turn* »** (`Emperor of the
      * Sands`), « *… if you've chosen enemy units and/or gear twice this turn* » (`Prodigal Explorer`,
      * task-170) : une condition sur le registre du tour dont le FILTRE est un fait du corpus — un
      * tag, une sorte d'item — que `Game/` ne lit pas (§7.3). Le prédicat voyage donc avec la capacité
@@ -156,7 +156,7 @@ enum ActivationRestriction: string
     /**
      * **La source satisfait-elle cette condition ?** (`#lue-sur-la-source`)
      *
-     * Un `true` ne veut pas dire « ce geste est légal » — le moment (381), le coût (403) et la
+     * Un `true` ne veut pas dire « ce geste est légal » — le moment (381), le coût (404) et la
      * permission (806.2 / 813.2) restent à vérifier ailleurs. Il ne dit que ce que la 377.2.b
      * demande : la condition d'usage est vraie.
      */
@@ -165,7 +165,7 @@ enum ActivationRestriction: string
         CardInstance $source,
         int $abilityIndex = 0,
         int $copies = 1,
-        // 441.1.c.1 (task-200) — combien de fois la source peut être Empowered, une VALEUR que
+        // 442.1.c.1 (task-200) — combien de fois la source peut être Empowered, une VALEUR que
         // l'appelant lit (`PermissionGrants` `#la-borne`) comme `$copies` (§7.3).
         int $empowerBound = 1,
     ): bool {
@@ -175,7 +175,7 @@ enum ActivationRestriction: string
             // `#les-exemplaires`). Le registre compte les usages, il ne dit pas lequel a servi — les
             // exemplaires sont identiques.
             self::OncePerTurn => $game->turnLedger()->abilityUses($source->instanceId, $abilityIndex) < $copies,
-            // 827.1.c.1 / 441.1.c.1 — « *Play only if not Empowered* », que la permission de l'être
+            // 827.1.c.1 / 442.1.c.1 — « *Play only if not Empowered* », que la permission de l'être
             // plusieurs fois repousse jusqu'à sa borne (`Kayle, Justified`).
             self::NotEmpowered => $source->empowermentCount() < $empowerBound,
             self::Legion => $game->turnLedger()->anotherCardFinalized($source->controllerIndex(), $source->instanceId),

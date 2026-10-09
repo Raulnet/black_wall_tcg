@@ -40,7 +40,7 @@ use PHPUnit\Framework\TestCase;
  *
  * The fixture is a legal-sized Riftbound deck (40 main deck cards, 12 runes split 6/6),
  * except that its filler line holds 28 copies of one name: the copy limit of rule
- * 103.2.b is a deck-construction rule the analyser does not enforce, and padding with one
+ * 103.3.b is a deck-construction rule the analyser does not enforce, and padding with one
  * line keeps the expected values readable.
  */
 final class RiftboundDeckAnalyseTest extends TestCase
@@ -65,7 +65,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
     private const TRIGGERED_DRAW = 'ogn-014-298';
     /** Sideboard only: never in a population until a substitution brings it in. */
     private const TURN_TO_DUST = 'ogn-015-298';
-    /** Battlefields: never drawn, but one of the three is selected at setup (485.5). */
+    /** Battlefields: never drawn, but one of the three is selected at setup (487.5). */
     private const CLIMB = 'ogn-300-298';
     private const PAPERTREE = 'ogn-301-298';
     /** The Champion Legend: never drawn, never played, and it dictates the Domain Identity. */
@@ -412,7 +412,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
         self::assertEqualsWithDelta(1 - 66045 / 91390, $result[self::FIRESTORM]['probability'], 1e-6);
     }
 
-    /** KPI 5 — the 3-copy limit of rule 103.2.b cannot reach an 85 % threshold on turn 1. */
+    /** KPI 5 — the 3-copy limit of rule 103.3.b cannot reach an 85 % threshold on turn 1. */
     public function test_it_reports_an_unreachable_redundancy_threshold_as_null(): void
     {
         $result = $this->analyser->analyse($this->deck)->redundancyThresholds;
@@ -423,14 +423,14 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
     /**
      * KPI 6 — the champion group holds the Chosen Champion, which sits in the Champion
-     * Zone and is playable from there (rules 108.3.d, 419.1.a). It is never drawn for, so
+     * Zone and is playable from there (rules 108.3.d, 420.1.a). It is never drawn for, so
      * the pair collapses to the probability of drawing the gear: 1 − C(37,5)/C(40,5).
      */
     /**
      * Les combos d'une seule origine.
      *
      * Le KPI 6 répond maintenant sur trois axes — les groupes déclarés, la paire par défaut
-     * de 103.2.a, et le croisement avec la borne d'usage — et un test qui compare la liste
+     * de 103.3.a, et le croisement avec la borne d'usage — et un test qui compare la liste
      * entière mesurerait les trois à la fois. Filtrer sur `source` est ce qui garde chaque
      * cas sur la question qu'il pose.
      *
@@ -447,7 +447,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
     public function test_it_calculates_the_combo_probabilities(): void
     {
         // Filtré sur la source : le KPI répond désormais sur trois axes, et celui-ci
-        // n'interroge que la paire de 103.2.a. Les combos de récursion ont leur propre test.
+        // n'interroge que la paire de 103.3.a. Les combos de récursion ont leur propre test.
         $result = $this->combosFrom($this->analyser->analyse($this->deck), RiftboundComboKpi::SOURCE_DEFAULT);
 
         self::assertCount(1, $result);
@@ -600,7 +600,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 16 — the extra rune of the player on the draw (485.7) buys a whole turn here: 5
+     * KPI 16 — the extra rune of the player on the draw (487.7) buys a whole turn here: 5
      * runes on turn 2 instead of 4 covers the 5-rune Tibbers, so the curve clears at turn 2
      * rather than 3. One rune moving the answer is the point — the reading is a threshold on
      * the tail, not an average that would absorb it.
@@ -635,7 +635,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
     /**
      * KPI 17 — the pressure compares two rates the rules fix and nothing else: the card drawn
-     * each turn (413.2.a) asks on average for `7 / 40` runes to be recycled, and 2 runes are
+     * each turn (414.2.a) asks on average for `7 / 40` runes to be recycled, and 2 runes are
      * channelled back each turn (315.3.b). At 0,0875 this deck reclaims its board more than
      * ten times faster than it spends it — the idle end of the axis, not the stalling one.
      */
@@ -712,7 +712,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 18 — the Chosen Champion is a body the hand never has to supply (108.3.d, 419.1.a),
+     * KPI 18 — the Chosen Champion is a body the hand never has to supply (108.3.d, 420.1.a),
      * so its Might is reported apart from the drawn distribution rather than folded into it.
      * Annie costs 3 runes, which turn 2 covers.
      */
@@ -725,12 +725,12 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 19 — rule 485.5: three Battlefields are provided and **one is selected at random**
+     * KPI 19 — rule 487.5: three Battlefields are provided and **one is selected at random**
      * at setup, the other two removed. The fixture provides 2 copies of one name and 1 of
      * another, so the weights are 2/3 and 1/3 — the selection is uniform over the three
      * physical cards, not over the distinct names.
      *
-     * The Duel puts 2 Battlefields on the table (485.4), one from each player: `inPlay` is
+     * The Duel puts 2 Battlefields on the table (487.4), one from each player: `inPlay` is
      * the mode's count, `selected` is the single one this deck contributes.
      */
     public function test_it_weights_the_battlefield_selection(): void
@@ -770,11 +770,11 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 19 — the main deck can put a **third** Battlefield on a table rule 485.4 sets up
+     * KPI 19 — the main deck can put a **third** Battlefield on a table rule 487.4 sets up
      * with two.
      *
      * `Baron Nashor` adds the Baron Pit token to the board as it is played. Points are scored
-     * one per Battlefield held per turn (469.2), so that is a scoring surface the setup never
+     * one per Battlefield held per turn (471.2), so that is a scoring surface the setup never
      * dealt, and `inPlay` alone — a parameter — cannot show it. Copies are redundancy rather
      * than more Battlefields: the token is added "if it's not there already".
      */
@@ -1011,7 +1011,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
      * KPI 21, étape 8 — les deux piles qu'on ne pioche pas sont lues, et gardées **à part**.
      *
      * C'est l'interdit de l'étape 7 appliqué : le Chosen Champion n'est pas tiré au sort et un
-     * Battlefield est un sur trois choisi au setup (485.5), donc les sommer avec des copies
+     * Battlefield est un sur trois choisi au setup (487.5), donc les sommer avec des copies
      * piochées décrirait un deck que personne ne joue. Les exclure aurait été l'autre erreur —
      * 9 decks du corpus mettent un modificateur sur leur Champion, 6 sur un Battlefield, et
      * `Vex Spiderlings` y garde son anthem.
@@ -1127,9 +1127,9 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 22 — the Champion Legend dictates the deck's Domain Identity (103.1.b.2), the
-     * closed set of Domains every other card must abide by (103.1.b.1) and the rune deck is
-     * drawn from (103.3.a.1). Every colour payload works inside that ceiling without naming
+     * KPI 22 — the Champion Legend dictates the deck's Domain Identity (103.2.b.2), the
+     * closed set of Domains every other card must abide by (103.2.b.1) and the rune deck is
+     * drawn from (103.4.a.1). Every colour payload works inside that ceiling without naming
      * it; this is where it is named.
      *
      * The fixture Legend is `fury`/`chaos` and the rune deck is 6/6, so the whole rune deck
@@ -1225,7 +1225,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 22 — rule 103.2.a.2: the Chosen Champion must carry a champion tag matching one on
+     * KPI 22 — rule 103.3.a.2: the Chosen Champion must carry a champion tag matching one on
      * the Legend. Both sides of the fixture carry `Annie`.
      *
      * Removing the Legend answers `null` rather than `false` everywhere it cannot be known —
@@ -1442,9 +1442,9 @@ final class RiftboundDeckAnalyseTest extends TestCase
      * KPI 26 — three populations, three kinds of certainty, and summing them would be the
      * mistake this payload exists to avoid.
      *
-     * The Chosen Champion is never drawn (103.2.a.1) and is playable straight from its zone,
+     * The Chosen Champion is never drawn (103.3.a.1) and is playable straight from its zone,
      * so its point is a fact about the deck — the same free access `boardPressure()` reports
-     * as `guaranteedMight`. A Battlefield is a one-in-three draw at setup (485.5), so its
+     * as `guaranteedMight`. A Battlefield is a one-in-three draw at setup (487.5), so its
      * point is an expectation: two copies of `Power Well` among three provided is 2/3 of a
      * point, not one.
      */
@@ -1737,7 +1737,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * Nothing forces a swap to be even: rule 103.2 only asks for at least 40 cards, and no
+     * Nothing forces a swap to be even: rule 103.3 only asks for at least 40 cards, and no
      * rule of this document names the sideboard at all. An uneven substitution is therefore
      * applied as declared, and the deck size that follows is the one every KPI uses.
      */
@@ -1847,7 +1847,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
     /**
      * KPI 8 — the Chosen Champion is a play the hand does not have to provide (rules
-     * 108.3.d, 419.1.a). Annie costs 3 Energy and 1 Fury Power, so she needs
+     * 108.3.d, 420.1.a). Annie costs 3 Energy and 1 Fury Power, so she needs
      * `max(3, 1) = 3` runes: out of reach on turn 1 (2 runes), affordable from turn 2
      * (4 runes) — but only when at least one of those 4 is a Fury one, since that is the
      * rune recycled for her Power: 1 − C(6,4)/C(12,4) = 1 − 15/495 = 32/33.
@@ -1892,7 +1892,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 8 — the player on the draw channels one extra rune on turn 1 (rule 485.7), and
+     * KPI 8 — the player on the draw channels one extra rune on turn 1 (rule 487.7), and
      * the third rune brings Firestorm's total cost of 3 within reach. Its 3 copies are not
      * added outright though: Firestorm also asks for 1 Fury Power, which the 3 channelled
      * runes miss with probability C(6,3)/C(12,3) = 20/220 = 1/11.
@@ -2000,7 +2000,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
     }
 
     /**
-     * KPI 10 — Burn (rule 440) puts cards in the trash without showing them, and for a Flow
+     * KPI 10 — Burn (rule 441) puts cards in the trash without showing them, and for a Flow
      * card the trash is a *second door out of the deck*, not a graveyard: rule 829.1 lets it
      * be played from there. So a burned copy is as reachable as a drawn one, and
      * `accessible` counts both.
@@ -2123,7 +2123,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
 
     /**
      * KPI 11 — the Champion Zone play is reported beside the hand, never folded into it
-     * (rules 108.3.d, 419.1.a). A deck whose whole main deck is out of reach on turn 1 has an
+     * (rules 108.3.d, 420.1.a). A deck whose whole main deck is out of reach on turn 1 has an
      * unkeepable hand by the criterion, and yet a guaranteed play — two different facts, and
      * flattening them would hide the one a player acts on.
      */
@@ -2274,7 +2274,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
      *
      * 12 runes, 2 channelées par tour : la pile est vidée au tour **6**, quand le main deck de 40
      * cartes en demanderait 36. Les deux horizons ne sont pas de même nature — passé celui du main
-     * deck les réponses sont **fausses** (431.2 : la pile n'existe plus), passé celui des runes
+     * deck les réponses sont **fausses** (432.2 : la pile n'existe plus), passé celui des runes
      * elles sont **vraies mais figées**, `runesChannelled` ne bougeant plus. `validThroughTurn`
      * prend le minimum des deux : il répond à la question la plus prudente, *jusqu'où l'analyse
      * dit-elle encore quelque chose*.
@@ -2334,7 +2334,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
      * The second half of the test is the reason this KPI exists. Nothing breaks at turn 4 —
      * `Hypergeometric::clampDrawn()` caps the draw at the population, so Firestorm's draw
      * probability reads a perfect 1.0 and the row looks like an extraordinarily consistent
-     * deck. It is not: rule 431.2 has recycled the trash into the Main Deck by then and the
+     * deck. It is not: rule 432.2 has recycled the trash into the Main Deck by then and the
      * population being described no longer exists.
      */
     public function test_it_reports_the_turn_past_which_the_analysis_stops_holding(): void
@@ -2610,7 +2610,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
      *
      * Ici l'enabler est Annie, qui est le Chosen Champion : son groupe est `guaranteed`, donc
      * l'assemblage se réduit à « tenir un Firestorm », soit `1 − C(37,5)/C(40,5)`. C'est la
-     * lecture juste — la copie de Champion Zone n'est jamais tirée (108.3.d, 419.1.a).
+     * lecture juste — la copie de Champion Zone n'est jamais tirée (108.3.d, 420.1.a).
      */
     public function test_the_usage_bound_and_its_assembly_probability_stay_two_numbers(): void
     {
@@ -2874,7 +2874,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
         $this->addCard($deck, 'sideboard', 3, self::TURN_TO_DUST, 'Turn to Dust', 2, null, [$chaos], ['spell']);
         $this->addCard($deck, 'sideboard', 2, self::FIRESTORM, 'Firestorm', 2, 1, [$fury], ['spell']);
 
-        // Rule 485.5: three provided, one selected at random. Two distinct names and a
+        // Rule 487.5: three provided, one selected at random. Two distinct names and a
         // doubled one, so the weights are not all equal.
         $this->addCard($deck, 'battlefield', 2, self::CLIMB, "Aspirant's Climb", null, null, [$fury], ['battlefield']);
         $this->addCard($deck, 'battlefield', 1, self::PAPERTREE, 'The Papertree', null, null, [$chaos], ['battlefield']);
@@ -2939,7 +2939,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
         $this->addCard($deck, 'rune', 6, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
         $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
 
-        // Jamais piochés : un de trois battlefields est choisi au setup (485.5), et le
+        // Jamais piochés : un de trois battlefields est choisi au setup (487.5), et le
         // Chosen Champion démarre en Champion Zone.
         $this->addCard($deck, 'battlefield', 1, self::WAR_CAMP, 'War Camp', null, null, [$chaos], ['battlefield']);
         $this->addCard($deck, 'battlefield', 2, self::CLIMB, "Aspirant's Climb", null, null, [$fury], ['battlefield']);
@@ -3008,7 +3008,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
         $this->addCard($deck, 'rune', 6, 'ogn-100-298', 'Fury Rune', null, null, [$fury], ['rune']);
         $this->addCard($deck, 'rune', 6, 'ogn-101-298', 'Chaos Rune', null, null, [$chaos], ['rune']);
 
-        // Three provided, one selected (485.5): the doubled name is two thirds of the weight.
+        // Three provided, one selected (487.5): the doubled name is two thirds of the weight.
         $this->addCard($deck, 'battlefield', 2, self::POWER_WELL, 'Power Well', null, null, [$fury], ['battlefield']);
         $this->addCard($deck, 'battlefield', 1, self::GRAND_HALL, 'Grand Hall', null, null, [$chaos], ['battlefield']);
 
@@ -3170,7 +3170,7 @@ final class RiftboundDeckAnalyseTest extends TestCase
             ));
         }
 
-        // Champion tags are their own category: rule 103.2.a.2 matches the Chosen Champion to
+        // Champion tags are their own category: rule 103.3.a.2 matches the Chosen Champion to
         // the Legend on a tag, never on a card type.
         foreach ($tags as $tag) {
             $card->addClassification($this->classification($tag, Classification::CATEGORY_TAG));

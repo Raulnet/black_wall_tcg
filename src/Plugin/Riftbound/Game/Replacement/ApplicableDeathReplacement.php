@@ -24,7 +24,7 @@ final readonly class ApplicableDeathReplacement
     public function __construct(
         /**
          * <a id="une-source-qui-peut-manquer"></a>
-         * **392 — `null` pour un Replacement RETARDÉ** (390.3), qui n'a **aucune source sur le
+         * **393 — `null` pour un Replacement RETARDÉ** (391.3), qui n'a **aucune source sur le
          * Board** : « *regardless of whether the source of the Delayed Ability is still on the
          * board or not* ». C'est la même stance que `ChainItem::$instanceId`, nullable pour ce seul
          * cas depuis le schéma 1.39.
@@ -36,7 +36,7 @@ final readonly class ApplicableDeathReplacement
         public ?CardInstance $source,
         public DeathReplacement $replacement,
         /**
-         * **390 — l'entrée retardée qui l'a fournie**, `null` pour une passive du Board.
+         * **391 — l'entrée retardée qui l'a fournie**, `null` pour une passive du Board.
          *
          * Son unique lecteur est le point d'interception, qui retire l'entrée `first` dès qu'elle
          * a servi — la stance de la remise de la task-86 : ce qui la consomme est le chemin qui
@@ -72,7 +72,7 @@ final readonly class ApplicableDeathReplacement
         return $this->printedIndex === 0 ? $source : $source . '#' . $this->printedIndex;
     }
 
-    /** 371.2 — le contrôleur PEUT-il l'appliquer : sa source n'a pas à s'épuiser, ou elle est prête (414). */
+    /** 371.2 — le contrôleur PEUT-il l'appliquer : sa source n'a pas à s'épuiser, ou elle est prête (415). */
     public function sourceReady(): bool
     {
         $cost = $this->replacement->optionalCost;

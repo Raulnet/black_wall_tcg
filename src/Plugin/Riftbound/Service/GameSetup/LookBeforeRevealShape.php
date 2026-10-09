@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 /**
- * **369.1 / 370.1.b / 436.1 — « *If you would reveal cards from a deck, look at the top card first. You
+ * **369.1 / 370.1.b / 437.1 — « *If you would reveal cards from a deck, look at the top card first. You
  * may recycle it. Then reveal those cards.* »** (`Void Hatchling`, sfd-018-221, task-189).
  *
  * ```
@@ -13,14 +13,14 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  *            or "instead."
  * 370.1.b.   When a Replacement Effect applies, it replaces the qualifying event with one or more Game
  *            Actions or events …
- * 424.1.a.2. Cards remain in the zone they are being Revealed from.
+ * 425.1.a.2. Cards remain in the zone they are being Revealed from.
  * ```
  *
  * <a id="la-forme"></a>
  * ## Une forme, lue au nœud près
  *
  * La grammaire écrit l'événement regardé (`reveal`, du point de vue du `controller`) et le remplace par
- * une séquence de TROIS pas : regarder une carte (`predict`, 436.1 — le même geste sans en porter le
+ * une séquence de TROIS pas : regarder une carte (`predict`, 437.1 — le même geste sans en porter le
  * nom), la recycler sous un « *you may* » (`optional` → `recycle` de la carte regardée), puis révéler.
  * Toute autre forme garde le refus `replacement:reveal` qu'elle avait, sous un détail qui nomme ce qui
  * diffère.
@@ -32,7 +32,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  *   produit cette séquence est un squelette LITTÉRAL de cette seule phrase
  *   (`ReplacementAbilityParser`), donc la forme reconnue ici EST le texte — et le moteur ne l'applique
  *   qu'au passage obligé des révélations depuis un deck ({@see \App\Plugin\Riftbound\Game\Action\RevealFromDeck}),
- *   jamais à une main (424.3.a) ;
+ *   jamais à une main (425.3.a) ;
  * - la zone du regard est écrite `main_deck` du `controller`, une valeur par défaut du squelette :
  *   « *the top card* » se lit sur le deck d'où l'on révèle (le Rune Deck d'un Reflexive Trigger), et ce
  *   champ n'est pas lu ({@see \App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal::deckOf()}).

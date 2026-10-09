@@ -29,7 +29,7 @@ final class EffectVerbMap
         // "Return a friendly unit to its owner's hand." - a DIFFERENT
         // Lexicon canonical from 'recall' as of this fix (was wrongly
         // aliased together before - see Lexicon.json's own comment on the
-        // 'return' entry: rule 449-453's Recall always goes to Base, but
+        // 'return' entry: rule 451-455's Recall always goes to Base, but
         // every corpus 'return' card goes to HAND instead).
         'return' => 'return',
         'reveal' => 'reveal',
@@ -64,7 +64,7 @@ final class EffectVerbMap
         'hide' => 'hide',
         // "score"/"scores"/"scored" not in Lexicon.json at all (same reason as
         // TriggerVerbMap's copy: two different rule concepts share the word -
-        // rule 464's Score action vs rule 466.1's Gain a Point, and card text
+        // rule 466's Score action vs rule 468.1's Gain a Point, and card text
         // uses "score" for the latter when phrased as a direct effect
         // instruction, e.g. "score 1 point" - Draven, Audacious).
         'score' => 'gain_point',
@@ -100,7 +100,7 @@ final class EffectVerbMap
         // rather than needing a matchLose() disambiguator the way 'gain'
         // does for XP vs other objects.
         'lose' => 'spend_buff',
-        // The three Vendetta action verbs (rules 440/441/442). All three were
+        // The three Vendetta action verbs (rules 441/442/443). All three were
         // ALREADY Lexicon ACTION canonicals and already EffectDictionary
         // entries (burn since v1.x, with its own "Distinct from Burn Out"
         // note) - only this map and the EffectId enum were missing, which is
@@ -114,9 +114,9 @@ final class EffectVerbMap
         // as 'stun'/'ready'. Both fall out of the parser's existing
         // number-then-target-phrase path with no special-casing here.
         //
-        // 'burn' must NOT be aliased to the pre-existing 'burn_out': rule 431's
+        // 'burn' must NOT be aliased to the pre-existing 'burn_out': rule 432's
         // Burn Out is the REPLACEMENT effect for drawing from an empty deck,
-        // rule 440's Burn is a deliberate mill. EffectDictionary.json keeps
+        // rule 441's Burn is a deliberate mill. EffectDictionary.json keeps
         // them as two entries for exactly that reason.
         'burn' => 'burn',
         'empower' => 'empower',

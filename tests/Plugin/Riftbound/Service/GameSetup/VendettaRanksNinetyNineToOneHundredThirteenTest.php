@@ -107,7 +107,7 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
     }
 
     /**
-     * 383.3.b / 355.10.a / 427.1 — « *When you play me, if you paid the additional cost, banish a card from any
+     * 383.3.b / 355.10.a / 428.1 — « *When you play me, if you paid the additional cost, banish a card from any
      * trash to give a unit [Assault 2] this turn.* » : le coût désigne une carte d'un Trash (cible), se paie
      * sans question, et le `then` ne suit que si la carte y est encore.
      */
@@ -151,7 +151,7 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
     }
 
     /**
-     * 441 / 206 / 419.3 — « *When I become [Empowered], you may choose a unit in your trash with Energy cost no
+     * 442 / 206 / 420.3 — « *When I become [Empowered], you may choose a unit in your trash with Energy cost no
      * more than [3] and Power cost no more than [A]. Play it to your base, ignoring its cost.* » : la carte se
      * joue de la zone où elle a été désignée.
      */
@@ -169,7 +169,7 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
     }
 
     /**
-     * 829 / 477.2 — « *When I conquer, give a spell in your trash [Flow] equal to its cost this turn.* » : l'effet
+     * 829 / 479.3 — « *When I conquer, give a spell in your trash [Flow] equal to its cost this turn.* » : l'effet
      * vit sur la carte du Trash, et l'offre la joue pour son coût imprimé — puis la bannit (829.1.b).
      */
     public function test_kennen_grants_flow_to_a_spell_in_the_trash(): void
@@ -223,7 +223,7 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
     }
 
     /**
-     * 355.9.a / 441.2 / 390.2 — « *When you play me from face down, you may empower something here. Disempower it
+     * 355.9.a / 442.2 / 391.2 — « *When you play me from face down, you may empower something here. Disempower it
      * at end of turn.* » : « something here » est un permanent de ce Battlefield.
      */
     public function test_tornado_warrior_empowers_a_permanent_here(): void
@@ -240,7 +240,7 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
     }
 
     /**
-     * 422.1.a / 411.1 / 303.2.a — « *When I move to a battlefield, choose one — Each player discards 1. / Each
+     * 423.1.a / 412.1 / 303.2.a — « *When I move to a battlefield, choose one — Each player discards 1. / Each
      * player draws 1.* » : chaque siège désigne sa carte dans SA main.
      */
     public function test_minah_swiftfoot_makes_each_player_choose_a_discard(): void
@@ -261,7 +261,7 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
     }
 
     /**
-     * 420.1 / 433 — « *Move me and a Shadow Clone you control to each other's locations.* » : l'échange de
+     * 421.1 / 434 — « *Move me and a Shadow Clone you control to each other's locations.* » : l'échange de
      * `Tideturner`, la désignation écrite dans le second Move.
      */
     public function test_zed_exchanges_locations_with_a_shadow_clone(): void
@@ -277,7 +277,7 @@ final class VendettaRanksNinetyNineToOneHundredThirteenTest extends KernelTestCa
     }
 
     /**
-     * 440.1 / 387.1 / 388.1 — « *[Burn 1]. When you burn a unit this way, do this: Give a friendly unit +[M]
+     * 441.1 / 388.1 / 389.1 — « *[Burn 1]. When you burn a unit this way, do this: Give a friendly unit +[M]
      * equal to the burned card's Might this turn.* » : un Reflexive Trigger, posé seulement quand le Burn de
      * CETTE résolution a brûlé une unité, qui porte la Might imprimée de la carte.
      */

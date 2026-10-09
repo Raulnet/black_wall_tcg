@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect;
 
 /**
- * **477.1.b — « *They become copies of me* »** (`Keeper of Masks`, task-181) : les objets qu'un rang
+ * **479.1 — « *They become copies of me* »** (`Keeper of Masks`, task-181) : les objets qu'un rang
  * antérieur a CRÉÉS deviennent des copies de la source de l'effet.
  *
  * ```
- * 477.1.b.1. When one Game Object becomes a copy of another, all copyable traits replace or are added
+ * 479.1.b. When one Game Object becomes a copy of another, all copyable traits replace or are added
  *            to those of the original Game Object as specified by the Game Effect directing the Copy.
  * ```
  *
@@ -33,7 +33,7 @@ final readonly class CopyInstruction implements CompiledInstruction
         public array $ofSteps,
         /**
          * <a id="une-autre-source"></a>
-         * **477.1.b — « *It becomes a copy of THAT UNIT* »** (`Mirror Image`, task-186) : le rang dont la
+         * **479.1 — « *It becomes a copy of THAT UNIT* »** (`Mirror Image`, task-186) : le rang dont la
          * cible figée (355.15) est l'objet copié, `null` quand c'est la source de l'effet (« *of me* »).
          */
         public ?int $sourceStep = null,

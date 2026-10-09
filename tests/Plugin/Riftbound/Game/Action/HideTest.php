@@ -21,12 +21,12 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **421 — Hide**, la Game Action de la task-134 : une carte de la main ou de la Champion Zone est
+ * **422 — Hide**, la Game Action de la task-134 : une carte de la main ou de la Champion Zone est
  * posée **face cachée** à un Battlefield qu'on contrôle, et rien d'autre ne se produit.
  *
  * ```
- * 421.1.     Hiding a card is the act of placing a card facedown at a Battlefield you control.
- * 421.2.     Hiding is a Discretionary Action.
+ * 422.1.     Hiding a card is the act of placing a card facedown at a Battlefield you control.
+ * 422.2.     Hiding is a Discretionary Action.
  * 811.1.b.   … on your turn during an Open State, you may pay [A] to hide this facedown at a
  *            battlefield you control that doesn't already have a facedown card hidden there …
  * 811.1.c.1. Hide is not a subset of Play.
@@ -41,24 +41,24 @@ use PHPUnit\Framework\TestCase;
  *
  * | Ce qui est vérifié | La règle |
  * |---|---|
- * | la carte quitte sa zone pour la Facedown Zone nommée | 421.1 |
+ * | la carte quitte sa zone pour la Facedown Zone nommée | 422.1 |
  * | le tour d'arrivée est noté | 811.1.b, schéma 1.50 |
- * | le `[A]` est payé, et il l'est **dans n'importe quel domaine** | 135.2.e.5, 444.1 |
+ * | le `[A]` est payé, et il l'est **dans n'importe quel domaine** | 135.2.e.5, 445.1 |
  * | `Swift Scout` fait payer une Energy à la place | 002 |
- * | la Champion Zone est une origine légale | 421.2.a |
+ * | la Champion Zone est une origine légale | 422.2.a |
  * | **aucune Chain n'est ouverte**, et le geste est UN pas | 811.1.c.2 |
- * | le fait est crié, APRÈS le déplacement | 421, 422.1.b |
+ * | le fait est crié, APRÈS le déplacement | 422, 423.1.b |
  * | hors de son tour, en Closed State, sur un lieu non contrôlé ou occupé : refusé | 811.1.b, 107.3.c, 107.3.b |
  *
  * <a id="les-gardes-sont-doublees"></a>
  * **Les gardes sont ici EN PLUS d'être dans l'offre**, et c'est la stance
- * d'`assertSatisfiableAbility()` (402.3) mot pour mot : une liste peut être contournée, une règle
+ * d'`assertSatisfiableAbility()` (403.3) mot pour mot : une liste peut être contournée, une règle
  * non. Ces tests appellent donc la Game Action **sans passer par `RiftboundHideView`**, ce qui est
  * exactement la façon dont un client qui compose un identifiant à la main l'atteindrait.
  */
 final class HideTest extends TestCase
 {
-    /** **421.1** — « *placing a card facedown at a Battlefield you control* ». */
+    /** **422.1** — « *placing a card facedown at a Battlefield you control* ». */
     public function test_a_card_leaves_the_hand_for_the_named_facedown_zone(): void
     {
         $game = $this->board();
@@ -89,7 +89,7 @@ final class HideTest extends TestCase
     }
 
     /**
-     * **135.2.e.5 / 444.1** — « *[A]* » est un Power de **n'importe quel** domaine, donc le pool est
+     * **135.2.e.5 / 445.1** — « *[A]* » est un Power de **n'importe quel** domaine, donc le pool est
      * débité quelle que soit la couleur qu'il porte.
      */
     public function test_the_any_power_cost_is_taken_from_whatever_domain_the_pool_holds(): void
@@ -121,7 +121,7 @@ final class HideTest extends TestCase
         self::assertSame(['fury' => 1], array_filter($game->player(0)->powerPool()), 'et le Power est intact');
     }
 
-    /** **421.2.a** — « *in their hand **or Champion Zone*** ». */
+    /** **422.2.a** — « *in their hand **or Champion Zone*** ». */
     public function test_a_card_can_be_hidden_from_the_champion_zone(): void
     {
         $game = $this->board();
@@ -149,7 +149,7 @@ final class HideTest extends TestCase
     }
 
     /**
-     * **421 — le fait est crié, un par CARTE, APRÈS le déplacement** ({@see Hide} `#le-cri`).
+     * **422 — le fait est crié, un par CARTE, APRÈS le déplacement** ({@see Hide} `#le-cri`).
      *
      * `Katarina, Reckless` (unl-023-219) l'écoute — « *When you hide a card, ready me* » — et c'est
      * la **seule** écoutante du corpus.
@@ -186,7 +186,7 @@ final class HideTest extends TestCase
     /**
      * **811.1.b** — « *during an **Open State*** », celui de la 310 : aucune Chain.
      *
-     * Ce n'est **pas** « pendant la Main Phase » : la 421.2 fait du Hide une Discretionary Action,
+     * Ce n'est **pas** « pendant la Main Phase » : la 422.2 fait du Hide une Discretionary Action,
      * et la borne que la règle écrit est l'état, pas la phase
      * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundHideView} — l'écart n'a aucun
      * occupant, la Main Phase étant le seul moment où ce moteur en offre une).
@@ -206,7 +206,7 @@ final class HideTest extends TestCase
         );
     }
 
-    /** **421.2.a** — ni dans la main ni en Champion Zone : il n'y a rien à cacher. */
+    /** **422.2.a** — ni dans la main ni en Champion Zone : il n'y a rien à cacher. */
     public function test_a_card_in_neither_origin_is_refused(): void
     {
         $game = $this->board();
@@ -268,7 +268,7 @@ final class HideTest extends TestCase
     }
 
     /**
-     * **444.1** — le pool ne couvre pas, donc le geste est refusé plutôt que payé à moitié.
+     * **445.1** — le pool ne couvre pas, donc le geste est refusé plutôt que payé à moitié.
      *
      * L'offre n'énumère jamais ce cas (une offre doit être vraie), donc y arriver est un
      * contournement de la liste — et c'est précisément ce que ce test simule.

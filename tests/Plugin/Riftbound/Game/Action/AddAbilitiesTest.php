@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  * Ce que ces tests gardent, dans l'ordre où ça compte :
  *
  * 1. **ce que la règle produit** — 1 Energy en épuisant, 1 Power du bon domaine en recyclant ;
- * 2. **où va la carte** — le fond du Rune Deck (416.1.b), pas la défausse ;
+ * 2. **où va la carte** — le fond du Rune Deck (417.1.b), pas la défausse ;
  * 3. **ce qui est repris et ce qui ne l'est pas** — une rune utilisée avant d'être recyclée est
  *    partie pour de bon, et c'est la seule chose que « flottante » veut dire.
  */
@@ -94,7 +94,7 @@ final class AddAbilitiesTest extends TestCase
 
         $player = $game->player(0);
         self::assertSame(0, $player->base->count(), 'elle quitte le plateau');
-        // 416.1 — le FOND, et le fond d'une zone ordonnée est la position 0.
+        // 417.1 — le FOND, et le fond d'une zone ordonnée est la position 0.
         self::assertSame(self::RUNE, $player->runeDeck->cards()[0]->instanceId);
         self::assertSame(1, $player->powerAvailable('body'), 'rule 164.2.b.1');
         self::assertSame(['body' => 1], $game->recycledRunes(0));

@@ -17,8 +17,8 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="la-sortie"></a>
  * ```
  * 359.3.d.   Place the card in the Trash of the owning player.
- * 425.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
- * 425.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
+ * 426.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
+ * 426.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
  * 829.1.b.   "You may play this from your trash for its flow cost. Then banish it."
  * 829.1.b.1. This is a delayed replacement effect. If the spell would leave the Chain after
  *            becoming a Finalized Chain Item, and that departure is not instructed by its own
@@ -26,10 +26,10 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ```
  *
  * <a id="un-seul-site"></a>
- * ## Une classe plutôt qu'une méthode privée, et c'est la 425 qui l'a demandé
+ * ## Une classe plutôt qu'une méthode privée, et c'est la 426 qui l'a demandé
  *
  * Ce corps vivait dans `PlayCard::leavesChain()` jusqu'à la task-72, et son docblock promettait
- * « *UN SEUL site, et c'est ce qui rend le remplacement de la 829.1.b.1 exact* ». La 425.1.a.1 a
+ * « *UN SEUL site, et c'est ce qui rend le remplacement de la 829.1.b.1 exact* ». La 426.1.a.1 a
  * un **second** appelant à ce même geste — un sort **contré** est « *cleared from the chain* » et
  * « *placed in the trash* » —, et `EffectExecutor` ne peut pas appeler `PlayCard` : c'est
  * `PlayCard` qui dépend de lui (`PlayCard::__construct`). La promesse d'un site unique était donc
@@ -42,9 +42,9 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * **Les deux réserves de la 829.1.b.1 restent vraies** :
  *
- * - « *after becoming a Finalized Chain Item* » — une REPRISE (444.2.a → 358.5) défait un item
+ * - « *after becoming a Finalized Chain Item* » — une REPRISE (445.2.a → 358.5) défait un item
  *   **Pending** et passe par `PlayCard::originZone()`, qui rend la carte à la zone d'où elle
- *   venait ; ce site ne la voit jamais. La 425.1 vise elle aussi ce qui est **sur** la Chain, et
+ *   venait ; ce site ne la voit jamais. La 426.1 vise elle aussi ce qui est **sur** la Chain, et
  *   `Counter` ne retient qu'un item Finalized ;
  * - « *not instructed by its own execution* » — **aucun occupant mesuré** : les 15 sorts à
  *   `[Flow]` du corpus ne se déplacent pas eux-mêmes.
@@ -56,7 +56,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Une carte qui n'est plus sur la Chain est un FAIT, et il a un occupant depuis la task-94
  *
  * ```
- * 427.2. When a card is Banished it is placed directly into the Banishment zone from its origin.
+ * 428.2. When a card is Banished it is placed directly into the Banishment zone from its origin.
  * ```
  *
  * « *Directly … from its origin* », et l'origine d'un « *Banish this* » (`Arcane Shift`,
@@ -73,7 +73,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 final readonly class LeaveChain
 {
     public function __construct(
-        // 359.3.d / 425.1.a.1 (task-202) — le point de passage d'un changement de zone : la sortie de
+        // 359.3.d / 426.1.a.1 (task-202) — le point de passage d'un changement de zone : la sortie de
         // la Chain y passe comme les six autres ({@see ZoneTransfer} `#vers-le-trash`), pour qu'un
         // Replacement du Trash se lise en un seul point.
         private ZoneTransfer $zones = new ZoneTransfer(),
@@ -82,10 +82,10 @@ final readonly class LeaveChain
 
     public function perform(Boardgame $game, ChainItem $item): ?CardInstance
     {
-        // 392 — un item RETARDÉ n'a posé aucune carte sur la Chain, donc il n'en retire aucune :
+        // 393 — un item RETARDÉ n'a posé aucune carte sur la Chain, donc il n'en retire aucune :
         // `sourceInstanceId()` lève plutôt que de chercher la chaîne vide dans la zone
         // ({@see ChainItem} `#la-source-garantie`).
-        // 427.2 — un `null` dit que la carte est DÉJÀ partie, bannie par son propre texte
+        // 428.2 — un `null` dit que la carte est DÉJÀ partie, bannie par son propre texte
         // (`#deja-partie`). L'appelant en tire une inaction, jamais une erreur.
         $card = $game->chain()->zone->remove($item->sourceInstanceId());
 

@@ -44,7 +44,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * | `MightKeyword` (807, 814) | une **caractéristique** — la Might, donc la 142.4.b, donc qui meurt | `LayersResolver` |
  * | `MoveKeyword` (810) | une **permission de Move** — les Destinations de la 144.4 | `StandardMove` |
  * | `PlayKeyword` (822) | une **permission de pose** — les Locations de la 355.2 | `AmbushPermission` |
- * | `AssignmentKeyword` (815) | l'**ordre d'assignation** des dégâts — 465.2.c | `CombatProcess::assign()` |
+ * | `AssignmentKeyword` (815) | l'**ordre d'assignation** des dégâts — 467.2.c | `CombatProcess::assign()` |
  * | `TriggeredKeyword` (816…) | **rien** — il fait PARTIR une capacité (383) | `RiftboundTriggerDetector` |
  * | `AdditionalCostKeyword` (809) | le **prix de ce qui le désigne** — 356.2.a.2 | `RiftboundDeflectCost` |
  *

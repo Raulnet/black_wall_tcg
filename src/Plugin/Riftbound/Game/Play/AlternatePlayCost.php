@@ -47,7 +47,7 @@ enum AlternatePlayCost: string
 
     /**
      * <a id="le-trash-ouvert"></a>
-     * **419.1.a / 366.1 — « *You may play cards from your trash* »** (`Endless Riches`, task-202, schéma 1.89) :
+     * **420.1.a / 366.1 — « *You may play cards from your trash* »** (`Endless Riches`, task-202, schéma 1.89) :
      * la carte est jouée depuis le Trash pour son coût IMPRIMÉ, sous la permission d'un objet du Board que son
      * contrôleur contrôle. Ce n'est pas un coût qui remplace l'imprimé — c'est l'imprimé —, mais c'est la même
      * question que ce champ existe pour répondre : POUR QUOI la carte a été offerte depuis le Trash. Elle ne
@@ -68,8 +68,8 @@ enum AlternatePlayCost: string
     case OpenedThisTurn = 'opened_this_turn';
 
     /**
-     * 419.1.a — ce coût alternatif fait-il jouer la carte depuis le TRASH ? Vrai des trois coûts du Trash
-     * (829.1.b, 812.1.c, 419.1.a), faux du coût que le tour ouvre en main (`#ouvert-par-le-tour`).
+     * 420.1.a — ce coût alternatif fait-il jouer la carte depuis le TRASH ? Vrai des trois coûts du Trash
+     * (829.1.b, 812.1.c, 420.1.a), faux du coût que le tour ouvre en main (`#ouvert-par-le-tour`).
      */
     public function playsFromTheTrash(): bool
     {

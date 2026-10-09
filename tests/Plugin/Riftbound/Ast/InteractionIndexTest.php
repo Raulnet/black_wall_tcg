@@ -53,7 +53,7 @@ final class InteractionIndexTest extends TestCase
      * par **lookup**, sans les avoir comparées.
      *
      * `Ride the Wind` bouge une unité, `Traveling Merchant` se déclenche sur un mouvement
-     * achevé (453). Aucune des deux ne nomme l'autre ; l'index les fait se rencontrer sur une
+     * achevé (455). Aucune des deux ne nomme l'autre ; l'index les fait se rencontrer sur une
      * clef que le règlement a écrite.
      */
     public function test_the_reference_pair_meets_on_a_single_key(): void
@@ -148,7 +148,7 @@ final class InteractionIndexTest extends TestCase
      * Les trois cartes citées couvrent les trois FORMES que prend « depuis la défausse », et
      * aucune n'était sur cette clef avant :
      *
-     * - `Fizz, Trickster` rejoue un **autre** sort (419.1) ;
+     * - `Fizz, Trickster` rejoue un **autre** sort (420.1) ;
      * - `Immortal Phoenix` se rejoue **lui-même**, et la règle 383.2.c.1 le cite ;
      * - `Brittle Steel` porte `[Flow]` (829), un `alternate_play_cost` — un genre de nœud que
      *   le filtre d'effet écartait entièrement, faute d'être un verbe du vocabulaire.
@@ -345,7 +345,7 @@ final class InteractionIndexTest extends TestCase
 
         self::assertNotEmpty($creators, 'Le corpus porte des nœuds `create_token`.');
 
-        // 439.1 + 351.1 : créer produit un Game Object sur le plateau — ce que `create_object` dit
+        // 440.1 + 351.1 : créer produit un Game Object sur le plateau — ce que `create_object` dit
         // dans les deux tables de règles, et donc ce que la carte fournit.
         foreach ($creators as $cardId) {
             self::assertContains(
@@ -362,7 +362,7 @@ final class InteractionIndexTest extends TestCase
      *
      * C'est le seul point où 14.2 contredit son propre énoncé de cadrage, qui attendait de
      * `Treasure Hunter` (« *When I move, play a Gold gear token* ») qu'il devienne fournisseur de
-     * `event:card_played` comme `Fizz, Trickster`. Fizz rejoue une **carte** (419.1) ; un token
+     * `event:card_played` comme `Fizz, Trickster`. Fizz rejoue une **carte** (420.1) ; un token
      * joué n'en est pas une, et l'`EventDictionary` exige un paramètre `card` pour cet événement.
      * Les relier ferait se déclencher « quand tu joues une carte » sur un geste qui n'en joue
      * aucune.

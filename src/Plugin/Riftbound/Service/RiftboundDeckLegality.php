@@ -23,14 +23,14 @@ use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
  * **Chaque numéro cité a été relu dans `document/RiftboundCoreRules_en_EN.md`**, et trois
  * d'entre eux contredisent ce qu'on croit savoir en regardant une liste de deck :
  *
- * - Le **Chosen Champion fait partie des 40** (103.2 : « A Main Deck of at least 40 cards:
+ * - Le **Chosen Champion fait partie des 40** (103.3 : « A Main Deck of at least 40 cards:
  *   A Chosen Champion Unit, as well as Units, Gear, and Spells »). Le corpus le range dans
  *   une section à part — 39 + 1 — donc compter la seule section `main` afficherait 39/40 et
  *   déclarerait illégal chaque deck préconstruit du jeu.
  * - Le main deck est « **at least** 40 », pas exactement 40 : un deck de 42 cartes est
  *   légal. Une vérification d'égalité serait un faux positif permanent.
- * - Le nombre de **Battlefields vient du mode de jeu**, pas de la construction (103.4.a).
- *   Les trois viennent de 485.4.a, la règle du Duel — le seul mode que ce projet couvre
+ * - Le nombre de **Battlefields vient du mode de jeu**, pas de la construction (103.5.a).
+ *   Les trois viennent de 487.4.a, la règle du Duel — le seul mode que ce projet couvre
  *   (`CLAUDE.md`). En mode Match c'est la même valeur mais une autre règle, et en FFA une
  *   autre valeur : ce nombre n'a pas sa place dans une constante générique.
  *
@@ -51,20 +51,20 @@ use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
  */
 final readonly class RiftboundDeckLegality implements DeckLegalityInterface
 {
-    /** 103.2 — « A Main Deck of **at least** 40 cards », Chosen Champion compris. */
+    /** 103.3 — « A Main Deck of **at least** 40 cards », Chosen Champion compris. */
     private const MAIN_DECK_MINIMUM = 40;
 
-    /** 103.3.a — « 12 Rune Cards ». */
+    /** 103.4.a — « 12 Rune Cards ». */
     private const RUNE_DECK_SIZE = 12;
 
-    /** 485.4.a — chaque joueur fournit trois Battlefields **en mode Duel**. */
+    /** 487.4.a — chaque joueur fournit trois Battlefields **en mode Duel**. */
     private const DUEL_BATTLEFIELDS = 3;
 
-    /** 103.2.b — jusqu'à 3 exemplaires d'une même carte nommée. */
+    /** 103.3.b — jusqu'à 3 exemplaires d'une même carte nommée. */
     private const MAX_COPIES = 3;
 
     /**
-     * 103.2.a.2 — les deux classifications qu'un Chosen Champion doit porter **ensemble**.
+     * 103.3.a.2 — les deux classifications qu'un Chosen Champion doit porter **ensemble**.
      *
      * Aucun `originId` du corpus ne se répète d'une catégorie à l'autre — `champion` n'est
      * qu'un superType, `unit` qu'un cardType — donc `hasClassification()` les distingue sans
@@ -75,12 +75,12 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
     private const UNIT = 'unit';
 
     /**
-     * 103.2.d — un deck ne peut contenir que **3 cartes Signature au total**, quel que soit
-     * leur nom (103.2.d.1), et toutes doivent porter le tag du Champion Legend (103.2.d.2).
+     * 103.3.d — un deck ne peut contenir que **3 cartes Signature au total**, quel que soit
+     * leur nom (103.3.d.1), et toutes doivent porter le tag du Champion Legend (103.3.d.2).
      *
      * La contrainte porte sur une **somme**, pas sur un nom : c'est la seule limite de
      * construction du jeu qui compte des cartes différentes ensemble, et c'est pourquoi
-     * 103.2.b ne l'attrape pas — trois Signature à 1 exemplaire chacune respectent la limite
+     * 103.3.b ne l'attrape pas — trois Signature à 1 exemplaire chacune respectent la limite
      * de copies et peuvent quand même la violer à la quatrième.
      */
     private const MAX_SIGNATURE_CARDS = 3;
@@ -105,7 +105,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      * **002, la Golden Rule** : « Card text supersedes rules text. Whenever a card
      * fundamentally contradicts the rules, the card's indication is what is true. »
      *
-     * C'est la règle qui autorise une carte à sortir de 103.2.b, et `Spiderling` le fait :
+     * C'est la règle qui autorise une carte à sortir de 103.3.b, et `Spiderling` le fait :
      * « Your deck can have any number of cards named Spiderling. » Sans cette exception, la
      * checklist déclarait illégale une liste **légale en tournoi** — le mode d'échec le plus
      * coûteux qu'elle puisse avoir, puisqu'il fait corriger ce qui était juste.
@@ -166,7 +166,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      * C'est bien **la composition post-sideboard** qui est vérifiée, et non le deck sur
      * disque : tous les autres chiffres d'une analyse décrivent cette composition-là, et une
      * ligne de légalité qui parlerait d'un autre deck que les 27 KPI d'à côté serait pire
-     * qu'absente. Un build de manche 2 doit être légal comme un autre (486).
+     * qu'absente. Un build de manche 2 doit être légal comme un autre (488).
      *
      * @return LegalityCheck[]
      */
@@ -205,7 +205,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      */
     private function build(array $piles, array $identity, BannedCards $banned): array
     {
-        // Le champion est compté avec le main deck : c'est la 40e carte au sens de 103.2.
+        // Le champion est compté avec le main deck : c'est la 40e carte au sens de 103.3.
         $mainDeck = $this->copies($piles, 'main') + $this->copies($piles, 'champion');
 
         return array_values(array_filter([
@@ -231,12 +231,12 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
     }
 
     /**
-     * 103.1.b — l'identité de domaine, dictée par le Champion Legend et rappelée pour le
-     * rune deck (103.3.a.1) et les battlefields (103.4.b). C'est la contrainte la plus
+     * 103.2.b — l'identité de domaine, dictée par le Champion Legend et rappelée pour le
+     * rune deck (103.4.a.1) et les battlefields (103.5.b). C'est la contrainte la plus
      * structurante de la construction, et elle manquait à cette liste.
      *
      * Une carte multi-domaine n'est permise que dans une identité contenant **tous** ses
-     * domaines (103.1.b.4) : le test est donc « a-t-elle un domaine que l'identité n'a
+     * domaines (103.2.b.4) : le test est donc « a-t-elle un domaine que l'identité n'a
      * pas », jamais « partage-t-elle un domaine ». Il vit dans `RiftboundDomainIdentity`,
      * qui est aussi ce que lit le KPI 22 — une seule réponse à une seule question.
      *
@@ -279,7 +279,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
     }
 
     /**
-     * 103.2.a.2 — le Chosen Champion doit être **une unité champion** dont un tag de
+     * 103.3.a.2 — le Chosen Champion doit être **une unité champion** dont un tag de
      * champion correspond à un tag du Champion Legend.
      *
      * **Deux conditions, et le règlement insiste lui-même sur la seconde** en donnant
@@ -294,7 +294,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
      * est-il jouable », qui est un verdict, et les deux ne coïncident pas : `championTagMatch`
      * ne teste pas la moitié « unité champion », parce que ce n'est pas sa question. Le trou
      * s'est vu sur un deck réel du corpus — un Legend Kennen avec `Nocturne, Horrifying`
-     * comme Chosen Champion passait les neuf contrôles, illégal sous 103.2.a.2, et le seul
+     * comme Chosen Champion passait les neuf contrôles, illégal sous 103.3.a.2, et le seul
      * indice était un `championTagMatch: false` enfoui dans une autre charge utile que
      * `deckLegal` ne lit pas.
      *
@@ -404,7 +404,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
 
     /**
      * 825 — une carte **Unique** ne peut être présente qu'en un seul exemplaire, quel que
-     * soit le nombre d'exemplaires que 103.2.b autoriserait par ailleurs.
+     * soit le nombre d'exemplaires que 103.3.b autoriserait par ailleurs.
      *
      * @param array<string, list<array{card: Card, quantity: int}>> $piles
      */
@@ -452,8 +452,8 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
     }
 
     /**
-     * 103.4.c — « Cannot include more than one of a Battlefield of the same name when there
-     * are more than one required for the deck ». En Duel il en faut trois (485.4.a), donc
+     * 103.5.c — « Cannot include more than one of a Battlefield of the same name when there
+     * are more than one required for the deck ». En Duel il en faut trois (487.4.a), donc
      * la condition est toujours remplie et la contrainte s'applique toujours.
      *
      * @param array<string, list<array{card: Card, quantity: int}>> $piles
@@ -509,12 +509,12 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
     }
 
     /**
-     * 103.2.b — la limite porte sur le **nom**, pas sur l'id : « deux cartes ont des noms
-     * différents même si elles représentent le même personnage » (103.2.b.2), et
+     * 103.3.b — la limite porte sur le **nom**, pas sur l'id : « deux cartes ont des noms
+     * différents même si elles représentent le même personnage » (103.3.b.2), et
      * inversement une réimpression partage le nom. Compter par id laisserait passer un deck
      * illégal contenant six exemplaires du même sort en deux éditions.
      *
-     * Le Chosen Champion est compté avec le main deck, et c'est 103.2.b.1 qui le dit
+     * Le Chosen Champion est compté avec le main deck, et c'est 103.3.b.1 qui le dit
      * explicitement : « This includes your Chosen Champion » — un deck peut jouer Volibear
      * comme champion **et** 2 exemplaires de plus, pas 3.
      *
@@ -569,7 +569,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
     }
 
     /**
-     * Les noms que 103.2.b ne borne pas, parce que leur propre texte le dit (002).
+     * Les noms que 103.3.b ne borne pas, parce que leur propre texte le dit (002).
      *
      * @param array<string, list<array{card: Card, quantity: int}>> $piles
      *
@@ -600,13 +600,13 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
     }
 
     /**
-     * 103.2.d — au plus 3 cartes Signature **au total**, noms confondus (103.2.d.1).
+     * 103.3.d — au plus 3 cartes Signature **au total**, noms confondus (103.3.d.1).
      *
      * La seule contrainte de construction qui additionne des cartes différentes, donc la
-     * seule que la limite par nom de 103.2.b ne peut pas attraper. La ligne disparaît quand
+     * seule que la limite par nom de 103.3.b ne peut pas attraper. La ligne disparaît quand
      * le deck n'en tient aucune, comme celle de `Unique`.
      *
-     * 103.2.d.2 exige en plus que chaque Signature porte le tag du Champion Legend. Ce n'est
+     * 103.3.d.2 exige en plus que chaque Signature porte le tag du Champion Legend. Ce n'est
      * pas vérifié ici : le tag du Legend est une classification du corpus et l'appariement
      * vit dans le KPI 22 (`championTagMatch`), qui le fait sur le Chosen Champion. L'étendre
      * aux Signature demande de lire les tags des deux côtés — c'est une ligne de plus, pas
@@ -645,7 +645,7 @@ final readonly class RiftboundDeckLegality implements DeckLegalityInterface
     }
 
     /**
-     * 103.2.e — « Subject to card legality of the Format being played ».
+     * 103.3.e — « Subject to card legality of the Format being played ».
      *
      * La ligne nomme désormais le format quand il y en a un. Quand la réponse vient du
      * drapeau `Card::$banned`, elle ne le nomme pas — et le dit, plutôt que de laisser croire

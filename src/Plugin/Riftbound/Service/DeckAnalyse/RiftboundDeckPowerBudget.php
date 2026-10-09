@@ -57,7 +57,7 @@ use App\Plugin\Riftbound\Kpi\RiftboundAnalysisWindow;
  * |---|---|
  * | `demand.printed` | une fois par exemplaire joué |
  * | `demand.text` | à chaque activation de la capacité |
- * | `supply.runes` | une fois — recycler retire la rune du jeu (416.1.b) |
+ * | `supply.runes` | une fois — recycler retire la rune du jeu (417.1.b) |
  * | `supply.providers` | à chaque activation, donc plusieurs fois par partie |
  *
  * Additionner une capacité réutilisable et une ressource à usage unique fabriquerait un nombre que
@@ -73,7 +73,7 @@ use App\Plugin\Riftbound\Kpi\RiftboundAnalysisWindow;
  *
  * <a id="population"></a>
  * **Une seule population pour les deux colonnes : le main deck.** C'est celle de tous les KPI de
- * cette couche (`RiftboundDeckComposition` : la pile que la 103.2.a rend tirable) et la seule qui
+ * cette couche (`RiftboundDeckComposition` : la pile que la 103.3.a rend tirable) et la seule qui
  * rende les deux colonnes comparables entre elles. Ce qu'elle écarte est **compté et nommé** dans
  * `outside` plutôt que tu : le Legend de `Kai'Sa Daughter of the Void` ajoute du Power sans
  * jamais être tiré, et le taire ferait lire une offre absente là où elle est permanente.
@@ -263,7 +263,7 @@ final readonly class RiftboundDeckPowerBudget
 
     /**
      * Ce que le main deck **offre** en plus de ses runes : les capacités `[Add]` qui produisent du
-     * Power (429.2), avec les exemplaires que la liste en porte.
+     * Power (430.2), avec les exemplaires que la liste en porte.
      *
      * @return array{
      *     providers: array<string, int>,

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Decision\Choice;
 
 /**
- * **422.1.a** — la première carte de la main.
+ * **423.1.a** — la première carte de la main.
  *
  * <a id="aveu"></a>
  * ## Le nom est un aveu, pas une stratégie

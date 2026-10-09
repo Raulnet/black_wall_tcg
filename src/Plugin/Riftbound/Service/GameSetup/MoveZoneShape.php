@@ -7,11 +7,11 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Effect\LocationFilter;
 
 /**
- * **Ce qu'un nœud de déplacement dit de ses DEUX zones** (447), lu une fois et rendu en trois
+ * **Ce qu'un nœud de déplacement dit de ses DEUX zones** (449), lu une fois et rendu en trois
  * booléens.
  *
  * ```
- * 447. Moving is defined by the Origin and Destination of the Permanent that is changing
+ * 449. Moving is defined by the Origin and Destination of the Permanent that is changing
  *      locations.
  * ```
  *
@@ -19,12 +19,12 @@ use App\Plugin\Riftbound\Game\Effect\LocationFilter;
  * ## Pourquoi trois booléens et pas un
  *
  * `assertZoneShape()` répondait « la destination est-elle une question ? » et rien d'autre, ce qui
- * suffisait tant que `fromZone` était refusé en bloc. La 447 en nomme **deux**, et elles ne
+ * suffisait tant que `fromZone` était refusé en bloc. La 449 en nomme **deux**, et elles ne
  * décident pas de la même chose :
  *
  * | Champ | Ce qu'il décide | Où ça atterrit |
  * |---|---|---|
- * | `$choosesLocation` | la résolution s'arrête-t-elle pour demander (449.1) | `EffectStep::$choosesLocation` |
+ * | `$choosesLocation` | la résolution s'arrête-t-elle pour demander (451.1) | `EffectStep::$choosesLocation` |
  * | `$fromBattlefield` | la cible doit-elle être à un Battlefield (355.10.b) | `TargetRequirement::$atBattlefield` |
  * | `$fromSourceLocation` | la cible doit-elle être **ici** (359.3.f.1) | `TargetRequirement::$atSourceLocation` |
  *
@@ -60,11 +60,11 @@ final readonly class MoveZoneShape
         public bool $toSourceLocation = false,
         /**
          * <a id="la-defense"></a>
-         * **464.2.c — la DESTINATION est « *there* », c'est-à-dire le Battlefield où l'on
+         * **466.2.c — la DESTINATION est « *there* », c'est-à-dire le Battlefield où l'on
          * défend** (task-125).
          *
          * ```
-         * 464.2.c. … units at that battlefield gain the Attacker or Defender designation …
+         * 466.2.c. … units at that battlefield gain the Attacker or Defender designation …
          * ```
          *
          * `Loyal Pup` (sfd-126-221) écrit « *When you defend at a battlefield, you may move me
@@ -84,7 +84,7 @@ final readonly class MoveZoneShape
          * **355.10.b — la destination CHOISIE ne se prend que parmi les Battlefields** (task-125).
          *
          * `Imposing Challenger` (unl-105-219) écrit « *to a different **battlefield*** » : la
-         * question de la 449.1 est posée, mais la carte en borne les réponses. La 446.1 exclut
+         * question de la 451.1 est posée, mais la carte en borne les réponses. La 448.1 exclut
          * déjà l'origine — c'est ce que la grammaire écrit `is_different_location` —, et ce qui
          * reste à retirer est la **Base**, que `destinationsByInstruction()` offre toujours.
          *
@@ -92,19 +92,19 @@ final readonly class MoveZoneShape
          * **plus** que la carte : le sens non sûr que ce dossier refuse partout.
          */
         public bool $battlefieldsOnly = false,
-        /** 420.1 — « *moved with it* » : la Location de l'objet du fait (`#avec-lui`). */
+        /** 421.1 — « *moved with it* » : la Location de l'objet du fait (`#avec-lui`). */
         public bool $toEventObjectLocation = false,
-        /** 446.1 / 355.15 — « *at its destination* » : la Location de l'objet désigné à ce rang (`#la-ou-est-le-designe`). */
+        /** 448.1 / 355.15 — « *at its destination* » : la Location de l'objet désigné à ce rang (`#la-ou-est-le-designe`). */
         public ?int $toLocationOfStep = null,
         // 144.4.a / 144.4.b (task-160) — « *to or from its base* » (`EffectStep` `#vers-ou-depuis-sa-base`).
         public bool $toOrFromBase = false,
-        /** 449.1 / 198.1 (task-168) — « *to a location where there's a unit with the same controller* » (`#la-ou-sont-les-siens`). */
+        /** 451.1 / 198.1 (task-168) — « *to a location where there's a unit with the same controller* » (`#la-ou-sont-les-siens`). */
         public bool $toAFellowsLocation = false,
         // 170.11.c (task-169) — « *to an open battlefield* » (`EffectStep` `#un-battlefield-open`).
         public bool $toOpenBattlefield = false,
-        // 449.1 (task-169) — « *to YOUR base* » sur un objet adverse (`EffectStep` `#vers-ta-base`).
+        // 451.1 (task-169) — « *to YOUR base* » sur un objet adverse (`EffectStep` `#vers-ta-base`).
         public bool $toControllersBase = false,
-        // 449.1 / 170.11.a (task-192) — « *to a battlefield you control* », « *to an occupied enemy
+        // 451.1 / 170.11.a (task-192) — « *to a battlefield you control* », « *to an occupied enemy
         // battlefield* » (`EffectStep` `#le-filtre-de-destination`).
         public ?LocationFilter $destinationFilter = null,
     ) {

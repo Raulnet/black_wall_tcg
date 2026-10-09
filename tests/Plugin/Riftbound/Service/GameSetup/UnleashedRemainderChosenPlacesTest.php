@@ -50,7 +50,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
     private const BATTLEFIELD = 'ogn-278-298';
 
     /**
-     * 355.5 / 199.1 / 170.11.a / 420.1 — « *Choose a battlefield where you have units. You may move up to one
+     * 355.5 / 199.1 / 170.11.a / 421.1 — « *Choose a battlefield where you have units. You may move up to one
      * enemy unit to that battlefield. Then give enemy units there -2 [M] this turn.* » : le Battlefield
      * désigné est borné par ce qui l'occupe, le Move va là, le modificateur le relit.
      */
@@ -80,7 +80,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
     }
 
     /**
-     * 449.1 / 355.4 / 411.1 / 355.10.e — « *Move a unit you control to a battlefield you control. Then, choose
+     * 451.1 / 355.4 / 412.1 / 355.10.e — « *Move a unit you control to a battlefield you control. Then, choose
      * an opponent. They move a unit they control to the same battlefield.* » : la destination est bornée
      * aux Battlefields contrôlés ; l'unité de l'adversaire n'est pas une cible, c'est lui qui la désigne en
      * résolution, et elle va là où la première est arrivée.
@@ -127,7 +127,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
     }
 
     /**
-     * 449.1 / 170.11.a / 359.3.f.2 — « *I can't be readied. [Chaos]: Move me to an occupied enemy battlefield if
+     * 451.1 / 170.11.a / 359.3.f.2 — « *I can't be readied. [Chaos]: Move me to an occupied enemy battlefield if
      * my Might is greater than the total Might of enemy units there.* » : la destination est un Battlefield
      * ennemi OCCUPÉ, et la comparaison se lit à la case nommée.
      */
@@ -176,7 +176,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
     }
 
     /**
-     * 355.5 / 355.16 / 420.1 / 816.3 / 811.1.d.2.a — « *Choose a unit you control and another unit you control
+     * 355.5 / 355.16 / 421.1 / 816.3 / 811.1.d.4 — « *Choose a unit you control and another unit you control
      * at a different location. If at least one of them has [Temporary], move each to the other's location.
      * Draw 1.* » : la seconde cible est bornée par la première, la première n'est offerte que si une
      * seconde existe ailleurs, et l'échange n'a lieu que si l'une des deux porte [Temporary].
@@ -250,7 +250,7 @@ final class UnleashedRemainderChosenPlacesTest extends KernelTestCase
     }
 
     /**
-     * 355.1 / 763.1 / 383.3.a.3 / 392 / 390.5.c — les trois textes que la task-192 n'écrivait pas ont tous ENTRÉ
+     * 355.1 / 763.1 / 383.3.a.3 / 393 / 391.5.c — les trois textes que la task-192 n'écrivait pas ont tous ENTRÉ
      * (`docs/tasks/task-192-*.md#ecarts-192`) : `Deceiver` ×3 par la task-208 (`BoneSkewerDecreeAndDeceiverTest`),
      * `Iascylla` par la task-209 — une capacité retardée qui a une IDENTITÉ s'arrête sur son « *you may* »
      * (`ChainItem` `#lidentite-dun-retarde`, `ZileanAndIascyllaTest`).

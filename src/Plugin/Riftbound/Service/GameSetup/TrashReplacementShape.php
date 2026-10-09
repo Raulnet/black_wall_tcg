@@ -51,7 +51,7 @@ final class TrashReplacementShape
         $target = is_array($replacement['target'] ?? null) ? $replacement['target'] : [];
         $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
 
-        // 370.1.b / 427 — « *banish IT instead* » : la carte de l'événement, et rien d'autre.
+        // 370.1.b / 428 — « *banish IT instead* » : la carte de l'événement, et rien d'autre.
         if (($replacement['kind'] ?? null) !== 'action' || ($replacement['effectId'] ?? null) !== 'banish'
             || ($reference['eventParam'] ?? null) !== 'card'
         ) {

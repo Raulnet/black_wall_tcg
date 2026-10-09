@@ -25,9 +25,9 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * |---|---|---|
  * | qui doit finir de le jouer, et qui gagne Priority ensuite | `controllerIndex` | 337.1, 337.4, 340.4 |
  * | reste-t-il quelque chose à finaliser | `status` | 329.2, 336, 337.3 |
- * | est-ce une carte ou une capacité | `kind` | 328, 400 |
+ * | est-ce une carte ou une capacité | `kind` | 328, 401 |
  *
- * Une capacité activée le montre à elle seule : elle est un item de plein droit (400) et **aucune
+ * Une capacité activée le montre à elle seule : elle est un item de plein droit (401) et **aucune
  * carte ne quitte sa zone** pour elle. Une Zone de cartes ne peut pas la représenter du tout.
  *
  * <a id="zone"></a>
@@ -73,7 +73,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="origin"></a>
  * ## `origin` — d'où la carte est partie, et pourquoi ce n'est PAS un `choice`
  *
- * La 354 dit « *Move the card from its **current zone** to the Chain* » et la 419.1.a nomme les
+ * La 354 dit « *Move the card from its **current zone** to the Chain* » et la 420.1.a nomme les
  * deux zones que ce moteur accorde par défaut — la main et la Champion Zone (108.3.d). L'item porte
  * donc la zone d'où la carte vient, `null` pour une **capacité**, dont la source ne bouge pas
  * (`#zone`).
@@ -82,10 +82,10 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * l'étape 2, et personne ne choisit d'où sa carte vient — `PlayCard::begin()` le **constate** en
  * la cherchant. D'où un champ nommé, à côté de `sourceAbilityIndex`, qui est un fait du même genre.
  *
- * **QUATRE valeurs aujourd'hui** — la main et la Champion Zone par défaut (419.1.a), le **Trash**
- * qu'un `[Flow]` ou une instruction ouvre (829.1.b, 419.3, schéma 1.32), et le **Bannissement**
- * depuis le schéma 1.41 (427). La dernière est la plus étroite des quatre : la 419.1.a ne l'ouvre à
- * personne et la 427.4.a réserve le Banish aux Game Effects, donc seul le pas LIÉ d'un `banish` de
+ * **QUATRE valeurs aujourd'hui** — la main et la Champion Zone par défaut (420.1.a), le **Trash**
+ * qu'un `[Flow]` ou une instruction ouvre (829.1.b, 420.3, schéma 1.32), et le **Bannissement**
+ * depuis le schéma 1.41 (428). La dernière est la plus étroite des quatre : la 420.1.a ne l'ouvre à
+ * personne et la 428.4.a réserve le Banish aux Game Effects, donc seul le pas LIÉ d'un `banish` de
  * la même résolution y mène ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}
  * `#la-quatrieme-origine`).
  *
@@ -97,16 +97,16 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * la même zone sans bannir. `origin: trash` ne suffit donc pas — voir {@see AlternatePlayCost}
  * `#pourquoi-un-champ`, qui porte le raisonnement.
  *
- * **Son premier lecteur de règle est la reprise** (444.2.a → 358.5, « *the actions taken in this
+ * **Son premier lecteur de règle est la reprise** (445.2.a → 358.5, « *the actions taken in this
  * process are undone* ») : rendre la carte à la main quand elle venait de la Champion Zone serait
  * un retour au mauvais endroit, et l'écrire ici d'abord fait de cette reprise une lecture plutôt
  * qu'un choix.
  *
  * <a id="sans-source"></a>
- * ## Un item SANS source — la capacité RETARDÉE (392, schéma 1.39)
+ * ## Un item SANS source — la capacité RETARDÉE (393, schéma 1.39)
  *
  * ```
- * 392. Delayed Abilities are not associated with Units or Gear; they are created by other
+ * 393. Delayed Abilities are not associated with Units or Gear; they are created by other
  *      Abilities or Spells. As such they are executed when their condition and/or specified time
  *      occurs regardless of whether the source of the Delayed Ability is still on the board or
  *      not.
@@ -119,7 +119,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * **recopiée champ par champ** et jamais un renvoi vers l'entrée : une entrée `first` quitte le
  * plateau dès qu'elle a servi, donc un item qui la citerait citerait un disparu.
  *
- * **Le contrôleur est RECOPIÉ de l'entrée** (392, 740.1.a) : c'est celui de la capacité qui a créé
+ * **Le contrôleur est RECOPIÉ de l'entrée** (393, 740.1.a) : c'est celui de la capacité qui a créé
  * l'attente, et jamais le siège dont l'action a produit le fait — une unité amie peut mourir de
  * l'action d'un adversaire.
  *
@@ -191,9 +191,9 @@ final class ChainItem implements \JsonSerializable
 
     /**
      * <a id="la-carte-defaussee"></a>
-     * **422.1.a / 387.1.b — la carte que la défausse d'un rang a envoyée au Trash** (task-181, schéma
+     * **423.1.a / 388.1.b — la carte que la défausse d'un rang a envoyée au Trash** (task-181, schéma
      * 1.79, `Hwei, Brooding Painter` : « *based on the discarded card's type* »). Une clef par carte
-     * (`discarded:{rang}:{instance}` → l'instance), écrite par la réponse à la question de la 422.1.a et
+     * (`discarded:{rang}:{instance}` → l'instance), écrite par la réponse à la question de la 423.1.a et
      * relue par le Reflexive Trigger qui choisit sa branche par le type
      * ({@see \App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction} `#le-type-du-defausse`).
      * La défausse ne laisse aucune autre trace qui dise LAQUELLE : le registre du tour dirait une carte
@@ -213,7 +213,7 @@ final class ChainItem implements \JsonSerializable
 
     /**
      * <a id="la-carte-revelee"></a>
-     * **424.1 / 387.1 — la carte qu'un rang a RÉVÉLÉE par cette résolution** (task-191, schéma 1.84,
+     * **425.1 / 388.1 — la carte qu'un rang a RÉVÉLÉE par cette résolution** (task-191, schéma 1.84,
      * `Ivern, Nurturer` : « *Then if you revealed a Bird, Cat, Dog, or Poro, do this:* »). Une clef par
      * rang (`revealed:{rang}` → `instanceId`), écrite par la réponse à la question du lot, et relue par
      * la liaison de pas ({@see \App\Plugin\Riftbound\Game\Effect\StepBinding}) : le registre du tour
@@ -223,7 +223,7 @@ final class ChainItem implements \JsonSerializable
 
     /**
      * <a id="les-cartes-brulees"></a>
-     * **440.1 / 387.1 — les cartes qu'un rang a BRÛLÉES par cette résolution** (task-198, schéma 1.87,
+     * **441.1 / 388.1 — les cartes qu'un rang a BRÛLÉES par cette résolution** (task-198, schéma 1.87,
      * `Forgotten Relic` : « *[Burn 1]. When you burn a unit this way, do this:* »). Une clef par rang
      * (`burned:{rang}` → la liste des instances), écrite par le Burn et relue par le Reflexive Trigger qui
      * choisit sa branche par le type ({@see \App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction}
@@ -311,28 +311,28 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * 444.1 — voir `#lenergie-payee`. Hors du constructeur parce que ce n'est pas un fait de
+     * 445.1 — voir `#lenergie-payee`. Hors du constructeur parce que ce n'est pas un fait de
      * l'étape 2 : l'item existe **avant** que quoi que ce soit soit payé (337.1).
      */
     private ?int $energyPaid = null;
 
     /**
-     * 419.4.a — le siège qui a JOUÉ ce sort quand son contrôle a changé (`#le-controleur-change`),
+     * 420.4.a — le siège qui a JOUÉ ce sort quand son contrôle a changé (`#le-controleur-change`),
      * `null` tant qu'il n'a pas changé — la clef `playedBy` est alors ABSENTE du payload.
      */
     private ?int $playedBy = null;
 
     /**
-     * @param string|null $instanceId la carte jouée, ou la **source** de la capacité activée — voir le docblock `#zone` ; **`null` pour une capacité RETARDÉE**, qui n'en a aucune (392, `#sans-source`)
+     * @param string|null $instanceId la carte jouée, ou la **source** de la capacité activée — voir le docblock `#zone` ; **`null` pour une capacité RETARDÉE**, qui n'en a aucune (393, `#sans-source`)
      * @param int $controllerIndex 337.1 : c'est lui qui doit finir de jouer l'item, et 337.4/340.4 lui rendent Priority
      * @param array<string, mixed> $choices 355 — les choix faits à l'étape 2, immuables ensuite (355.15)
      * @param int|null $sourceAbilityIndex **laquelle** des capacités de la source, ou `null` si l'item EST une carte — voir `#quelle-capacite`
      * @param AbilitySection $sourceAbilitySection de LAQUELLE des deux listes ce rang parle (136, `AbilitySection` `#un-rang-ne-suffit-plus`) — les deux se numérotent à partir de zéro, donc le rang seul est ambigu
-     * @param ZoneId|null $origin 419.1.a — la zone d'où la carte est partie (`Hand` ou `ChampionZone`), `null` pour une capacité — voir `#origin`
-     * @param bool $awaitsController 401.1 — cette capacité a-t-elle encore des étapes de jeu pour son contrôleur ? Voir `#devoir`
+     * @param ZoneId|null $origin 420.1.a — la zone d'où la carte est partie (`Hand` ou `ChampionZone`), `null` pour une capacité — voir `#origin`
+     * @param bool $awaitsController 402.1 — cette capacité a-t-elle encore des étapes de jeu pour son contrôleur ? Voir `#devoir`
      * @param TriggeredKeyword|null $sourceKeyword 816.1.b — le mot-clef qui ÉCRIT cette capacité, quand aucun artefact ne la porte — voir `#capacite-synthetisee`
      * @param AlternatePlayCost|null $alternateCost 829.1.c.1 — le coût ALTERNATIF pour lequel la carte a été jouée, `null` quand c'est le sien — voir `#alternate-cost`
-     * @param EffectAddress|null $delayedAddress 390.2/392 — la RECETTE de la capacité retardée que cet item porte, `null` pour tout item qui a une source — voir `#sans-source`
+     * @param EffectAddress|null $delayedAddress 391.2/393 — la RECETTE de la capacité retardée que cet item porte, `null` pour tout item qui a une source — voir `#sans-source`
      * @param int|null $delayedStepIndex le rang du pas `delayed` dans l'effet que `$delayedAddress` désigne, `null` avec elle
      * @param EventFacts $facts **la CHARGE UTILE du fait qui a fait partir cette capacité** (task-98, schéma 1.42) — voir `#les-faits`
      */
@@ -340,7 +340,7 @@ final class ChainItem implements \JsonSerializable
         public readonly ?string $instanceId,
         /**
          * <a id="le-controleur-change"></a>
-         * **191.2 / 751 — le contrôleur d'un SORT peut changer sur la Chain** (`Mystic Reversal`,
+         * **191.3 / 751 — le contrôleur d'un SORT peut changer sur la Chain** (`Mystic Reversal`,
          * task-162, schéma 1.68) : il n'est donc plus `readonly`, et {@see self::transferControl()}
          * est son SEUL écrivain. Le siège qui l'a JOUÉ reste lisible ({@see self::playedByIndex()}).
          */
@@ -359,15 +359,15 @@ final class ChainItem implements \JsonSerializable
         public readonly EventFacts $facts = new EventFacts(),
         /**
          * <a id="lidentite-du-fait"></a>
-         * **L'IDENTITÉ du fait qui a fait partir cette capacité** (411.1, 383.4.a — schéma 1.52).
+         * **L'IDENTITÉ du fait qui a fait partir cette capacité** (412.1, 383.4.a — schéma 1.52).
          *
          * Elle est portée par l'item pour la raison qui y met déjà `$facts` (`#les-faits`) : ce que
          * le fait ÉTAIT ne se relit plus à la résolution, la file d'événements étant drainée à la
          * détection. Ce qu'elle ajoute aux NOMBRES de la 1.42 est **qui** a accompli l'action
-         * (411.1) et **à quoi** elle est arrivée (383.4.a) —
+         * (412.1) et **à quoi** elle est arrivée (383.4.a) —
          * {@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity} `#a-cote-des-nombres`.
          *
-         * **Une capacité RETARDÉE s'en sert autrement, et c'est la même clef** (390.2) : son
+         * **Une capacité RETARDÉE s'en sert autrement, et c'est la même clef** (391.2) : son
          * `instanceId` porte alors ce que l'effet retardé VISE, recopié à l'inscription depuis la
          * table de la 355.15 du sort qui l'a créée ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility}
          * `#surveille-et-vise`). Un item n'a qu'un « objet venu du dehors », donc un second champ
@@ -379,7 +379,7 @@ final class ChainItem implements \JsonSerializable
         public readonly EventIdentity $identity = new EventIdentity(),
         /**
          * <a id="la-capacite-empruntee"></a>
-         * **477.2 — la carte dont le TEXTE est joué, quand ce n'est pas celle de la source**
+         * **479.3 — la carte dont le TEXTE est joué, quand ce n'est pas celle de la source**
          * (task-149, schéma 1.60, `Heimerdinger, Inventor`).
          *
          * « *I have all [Exhaust] abilities of all friendly legends, units, and gear* » accorde à
@@ -392,7 +392,7 @@ final class ChainItem implements \JsonSerializable
         public readonly ?string $borrowedCardId = null,
         /**
          * <a id="la-branche-reflexe"></a>
-         * **387 / 388.1 — la BRANCHE d'un Reflexive Trigger que cet item exécute** (task-162, schéma
+         * **388 / 389.1 — la BRANCHE d'un Reflexive Trigger que cet item exécute** (task-162, schéma
          * 1.68, ADR 0099). Un item de capacité créé par la résolution d'une autre (« *Do one of the
          * following based on its domain* », `Twisted Fate, Gambler`) porte la même source et le même
          * rang de capacité que celle-ci — son ORIGINE —, et ce rang dit laquelle de ses branches il
@@ -402,7 +402,7 @@ final class ChainItem implements \JsonSerializable
          * <a id="la-branche-dun-sort"></a>
          * **Un SORT pose aussi un Reflexive Trigger** (schéma 1.93, task-207, ADR 0134 — `Wild Claw` : « *Then you may
          * do this: Empower it* ») : l'item est une capacité de la carte du sort, SANS rang de capacité
-         * (`sourceAbilityIndex` absent), et son adresse est l'effet de la carte. Il survit au sort (388.1) — la carte
+         * (`sourceAbilityIndex` absent), et son adresse est l'effet de la carte. Il survit au sort (389.1) — la carte
          * part au Trash à la fin de sa résolution (`LeaveChain`), l'item la retrouve là pour se compiler. Son « *it* »
          * est l'objet du fait (`eventInstanceId`), figé quand il est posé.
          */
@@ -421,7 +421,7 @@ final class ChainItem implements \JsonSerializable
         public readonly array $provenances = [],
         /**
          * <a id="lidentite-dun-retarde"></a>
-         * **392 / 383.3.a.3 — l'IDENTITÉ d'une capacité retardée** (task-209, schéma 1.94, ADR 0136) : l'identifiant de
+         * **393 / 383.3.a.3 — l'IDENTITÉ d'une capacité retardée** (task-209, schéma 1.94, ADR 0136) : l'identifiant de
          * l'entrée qui l'a fait partir (`d:{n}`, {@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility}), recopié
          * quand elle part. Une capacité retardée n'a aucune source (`#sans-source`), donc rien d'autre ne nommait l'item
          * qu'un arrêt de résolution attend (`Iascylla` : « *you may move an enemy unit …* » — la cible à l'étape 2,
@@ -441,7 +441,7 @@ final class ChainItem implements \JsonSerializable
         }
 
         if ($this->borrowedCardId !== null && ($this->kind !== ChainItemKind::Ability || $this->sourceAbilityIndex === null)) {
-            // 477.2 — un texte emprunté est celui d'une CAPACITÉ, à un rang : un item-carte n'en a
+            // 479.3 — un texte emprunté est celui d'une CAPACITÉ, à un rang : un item-carte n'en a
             // aucun (`#la-capacite-empruntee`).
             throw new \LogicException('Rule 477.2: only an activated ability item borrows the text of another card.');
         }
@@ -449,13 +449,13 @@ final class ChainItem implements \JsonSerializable
         if ($this->reflexiveBranch !== null
             && ($this->kind !== ChainItemKind::Ability || $this->reflexiveBranch < 0 || $this->sourceKeyword !== null)
         ) {
-            // 388.1 — une branche réflexe est une CAPACITÉ (`#la-branche-reflexe`) : celle d'une source à un rang, ou —
+            // 389.1 — une branche réflexe est une CAPACITÉ (`#la-branche-reflexe`) : celle d'une source à un rang, ou —
             // sans rang (schéma 1.93, task-207) — celle d'un SORT, que la carte adresse seule.
             throw new \LogicException('Rule 388.1: only an ability item is a reflexive branch.');
         }
 
         if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {
-            // 392 — un item SANS source est une capacité retardée, et rien d'autre. La relecture
+            // 393 — un item SANS source est une capacité retardée, et rien d'autre. La relecture
             // LÈVE ici plutôt que de laisser un item muet sur la Chain (`#sans-source`).
             throw new \LogicException('Rule 392: only a delayed ability has a chain item with no source.');
         }
@@ -465,7 +465,7 @@ final class ChainItem implements \JsonSerializable
      * <a id="la-source-garantie"></a>
      * **L'instance SOURCE de cet item, là où la règle en garantit une** — et un plantage sinon.
      *
-     * Une capacité retardée n'a aucune source (392, `#sans-source`), donc `$instanceId` est
+     * Une capacité retardée n'a aucune source (393, `#sans-source`), donc `$instanceId` est
      * `null` pour elle et pour elle seule. Aux endroits où elle **ne peut pas arriver**, ce
      * `null` serait du code moteur qui s'est trompé et non un fait de partie : cet accesseur le
      * dit, plutôt qu'un `(string)` qui écrirait la chaîne vide dans une clef.
@@ -498,7 +498,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * **La clef d'un arrêt de résolution** (419.3, 383.3.a.3) — `identityKey()`, et un plantage quand l'item n'en a
+     * **La clef d'un arrêt de résolution** (420.3, 383.3.a.3) — `identityKey()`, et un plantage quand l'item n'en a
      * aucune : la stance de `sourceInstanceId()`, élargie aux capacités retardées qui ont une identité.
      */
     public function waitingKey(): string
@@ -514,7 +514,7 @@ final class ChainItem implements \JsonSerializable
      *
      * Six appelants recompilent l'effet d'un item de la Chain (le mode, le coût de base, la cible,
      * l'exécution) et faisaient tous le même geste : `findCard($item->instanceId)->cardId`, puis
-     * `compileAbility()`. Un item **retardé** n'a pas de carte à trouver (392), donc chacun aurait
+     * `compileAbility()`. Un item **retardé** n'a pas de carte à trouver (393), donc chacun aurait
      * eu à recopier l'alternative — `#jamais-deux-listes` posé sur une adresse.
      *
      * Trois réponses, et la troisième est un aveu : la recette d'une capacité retardée, l'adresse
@@ -539,7 +539,7 @@ final class ChainItem implements \JsonSerializable
         }
 
         return new EffectAddress(
-            // 477.2 — le TEXTE emprunté, quand la source joue la capacité d'une autre carte
+            // 479.3 — le TEXTE emprunté, quand la source joue la capacité d'une autre carte
             // (`#la-capacite-empruntee`) ; la carte de la source sinon.
             $this->borrowedCardId ?? $card->cardId,
             $this->sourceAbilitySection,
@@ -547,7 +547,7 @@ final class ChainItem implements \JsonSerializable
             // recompilerait sans son mode et n'aurait aucune cible à demander.
             $this->kind === ChainItemKind::Ability ? $this->sourceAbilityIndex : null,
             $this->choices,
-            // 388.1 — la branche d'un Reflexive Trigger (`#la-branche-reflexe`).
+            // 389.1 — la branche d'un Reflexive Trigger (`#la-branche-reflexe`).
             $this->reflexiveBranch,
         );
     }
@@ -571,14 +571,14 @@ final class ChainItem implements \JsonSerializable
      *
      * Le paragraphe ci-dessus était exact **et borné à son moteur** : tant que la 383.3 était le
      * seul chemin d'une capacité vers la Chain, « c'est une capacité » et « le moteur la finit
-     * seul » disaient la même chose. La 401.1 en ouvre un second — « *Add a Pending Item to the
+     * seul » disaient la même chose. La 402.1 en ouvre un second — « *Add a Pending Item to the
      * chain representing the Ability that is either being **Activated** or **Triggered*** » — et
      * les deux moitiés de cette phrase ne posent pas la même question à leur contrôleur :
      *
      * | Comment l'item est arrivé | Ce qu'il reste à faire | Règle |
      * |---|---|---|
      * | une capacité **déclenchée** sans coût | rien : le moteur finalise | 383.3, 337.1 |
-     * | une capacité **activée** | la payer (404), choisir (402) | 377.3.a, 401.1 |
+     * | une capacité **activée** | la payer (405), choisir (403) | 377.3.a, 402.1 |
      * | une capacité **déclenchée** portant un coût dans ses instructions | la payer | 383.3.b.1 |
      *
      * **La troisième ligne est la raison du nom.** Un champ nommé « activée » aurait été exact
@@ -605,7 +605,7 @@ final class ChainItem implements \JsonSerializable
      */
     /**
      * <a id="une-activation"></a>
-     * **401.1 — cet item est-il une capacité ACTIVÉE ?** (377.2.a, task-171) — un item de capacité
+     * **402.1 — cet item est-il une capacité ACTIVÉE ?** (377.2.a, task-171) — un item de capacité
      * que `PlayCard::activate()` a posé, le SEUL producteur d'un `awaitsController` à `true`. Une
      * déclenchée n'en porte jamais (383.3), une capacité retardée ni une synthétisée non plus. Le jour
      * où une déclenchée attendrait son contrôleur (`#capacite-attendue`, troisième ligne), il faudrait
@@ -803,7 +803,7 @@ final class ChainItem implements \JsonSerializable
      * ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts} `#voyage`).
      *
      * <a id="lenergie-payee"></a>
-     * **356.7 / 444.1 — l'Energy que ce play a réellement RETIRÉE du Rune Pool**, `null` tant que
+     * **356.7 / 445.1 — l'Energy que ce play a réellement RETIRÉE du Rune Pool**, `null` tant que
      * l'étape 4 n'a pas eu lieu.
      *
      * **Elle est notée et jamais recalculée**, et la 358.2 dit pourquoi : le Total Cost se
@@ -820,16 +820,16 @@ final class ChainItem implements \JsonSerializable
         $this->energyPaid = $energy;
     }
 
-    /** 444.1 — voir `#lenergie-payee`. `null` dit « rien n'a encore été payé pour cet item ». */
+    /** 445.1 — voir `#lenergie-payee`. `null` dit « rien n'a encore été payé pour cet item ». */
     public function energyPaid(): ?int
     {
         return $this->energyPaid;
     }
 
     /**
-     * **191.2 — un autre joueur gagne le contrôle de ce sort** (`#le-controleur-change`,
+     * **191.3 — un autre joueur gagne le contrôle de ce sort** (`#le-controleur-change`,
      * `Mystic Reversal`). Le premier transfert retient le siège qui l'a JOUÉ : c'est lui qui a joué
-     * la carte quand elle résout (419.4.a), pas celui qui la contrôle alors.
+     * la carte quand elle résout (420.4.a), pas celui qui la contrôle alors.
      */
     public function transferControl(int $seatIndex): void
     {
@@ -841,7 +841,7 @@ final class ChainItem implements \JsonSerializable
         $this->controllerIndex = $seatIndex;
     }
 
-    /** 419.4.a — le siège qui a JOUÉ cet item, que son contrôle ait changé ou non. */
+    /** 420.4.a — le siège qui a JOUÉ cet item, que son contrôle ait changé ou non. */
     public function playedByIndex(): int
     {
         return $this->playedBy ?? $this->controllerIndex;
@@ -908,7 +908,7 @@ final class ChainItem implements \JsonSerializable
 
     /**
      * <a id="le-battlefield-cache"></a>
-     * **811.1.d.2 / 811.1.d.3 (task-175) — le Battlefield auquel cet item borne ses choix**, ou `null` :
+     * **811.1.d.2 / 811.1.d.5 (task-175) — le Battlefield auquel cet item borne ses choix**, ou `null` :
      * la carte jouée depuis sa Facedown Zone (son `origin` et sa Location, 355.15), ou la déclenchée de
      * pose de ce permanent (« *a play effect of a hidden permanent* » : le fait qui l'a fait partir porte
      * `hidden_at`, et c'est SA pose — l'objet du fait est la source, 383.4.a). Une autre capacité que ce
@@ -962,11 +962,11 @@ final class ChainItem implements \JsonSerializable
     /**
      * 359.3.e.14 (task-168) — la clef de TRAVAIL où la résolution NOTE l'objet qu'un `create_token`
      * cité vient de produire (`EffectExecutor` `#le-token-cite`) : une clef de travail et non une
-     * désignation, parce que la 439.2 crée sans désigner et qu'un `[Repeat]` en recrée un autre.
+     * désignation, parce que la 440.2 crée sans désigner et qu'un `[Repeat]` en recrée un autre.
      */
     public static function createdKey(int $rank, int $ordinal = 0): string
     {
-        // 439 (task-170) — un rang qui crée N objets les note `created:{rang}`, puis
+        // 440 (task-170) — un rang qui crée N objets les note `created:{rang}`, puis
         // `created:{rang}:{n}` (`EffectExecutor` `#n-tokens`) ; le premier garde la clef d'avant.
         return $ordinal === 0
             ? sprintf('%s:%d', self::CREATED_KEY_PREFIX, $rank)
@@ -974,8 +974,8 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * 390.3.a (task-168) — la clef de TRAVAIL où la résolution NOTE que le rang a JOUÉ sa carte
-     * (419.3, `PlayCard` `#note-le-jeu`), lue par {@see \App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade}.
+     * 391.3.a (task-168) — la clef de TRAVAIL où la résolution NOTE que le rang a JOUÉ sa carte
+     * (420.3, `PlayCard` `#note-le-jeu`), lue par {@see \App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade}.
      */
     public static function playedKey(int $rank): string
     {
@@ -1001,7 +1001,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * 416.5.a / 355.11.b (task-175) — une clef de TRAVAIL de la résolution, qu'une réponse consomme
+     * 417.5.a / 355.11.b (task-175) — une clef de TRAVAIL de la résolution, qu'une réponse consomme
      * (l'ordre des runes restantes) : la seule écriture qui remplace une valeur, et elle ne porte
      * jamais sur un choix de l'étape 2 (le préfixe `target` est refusé).
      */
@@ -1150,7 +1150,7 @@ final class ChainItem implements \JsonSerializable
     public function jsonSerialize(): array
     {
         $payload = [
-            // 392 — `null` dit « cette capacité n'a AUCUNE source », ce qui est une information et
+            // 393 — `null` dit « cette capacité n'a AUCUNE source », ce qui est une information et
             // non une absence : le sort qui l'a créée a fini de résoudre (`#sans-source`).
             'instanceId' => $this->instanceId,
             'controllerIndex' => $this->controllerIndex,
@@ -1162,10 +1162,10 @@ final class ChainItem implements \JsonSerializable
             // Voir `#quelle-capacite` : `null` dit « cet item est une carte », ce qui est une
             // information et non une absence.
             'sourceAbilityIndex' => $this->sourceAbilityIndex,
-            // 419.1.a — voir `#origin`. `null` dit « cet item est une capacité », dont la source
+            // 420.1.a — voir `#origin`. `null` dit « cet item est une capacité », dont la source
             // n'a quitté aucune zone : là encore une information, pas une absence.
             'origin' => $this->origin?->value,
-            // 401.1 / 337.1 — voir `#capacite-attendue`. Toujours écrit, `false` compris : une
+            // 402.1 / 337.1 — voir `#capacite-attendue`. Toujours écrit, `false` compris : une
             // capacité que le moteur finalise seul et une carte qui n'en a pas l'usage disent la
             // même chose par ce champ, et l'omettre ferait de son absence une seconde façon de
             // dire `false`.
@@ -1182,7 +1182,7 @@ final class ChainItem implements \JsonSerializable
             // le cas de toute carte jouée depuis la main, depuis la Champion Zone, et de celles
             // qu'un EFFET rejoue depuis le Trash sans bannir.
             'alternateCost' => $this->alternateCost?->value,
-            // 390.2 — la RECETTE d'une capacité retardée, `null` sur tout item qui a une source.
+            // 391.2 — la RECETTE d'une capacité retardée, `null` sur tout item qui a une source.
             'delayedCardId' => $this->delayedAddress?->cardId,
             'delayedSection' => $this->delayedAddress?->section->value,
             'delayedAbilityIndex' => $this->delayedAddress?->abilityIndex,
@@ -1190,7 +1190,7 @@ final class ChainItem implements \JsonSerializable
             'delayedStepIndex' => $this->delayedStepIndex,
             // schéma 1.52 — ABSENTES quand aucun fait ne les pose ({@see EventIdentity}).
             ...$this->identity->jsonSerialize(),
-            // 444.1 — voir `#lenergie-payee`. `null` dit « rien n'a encore été payé », ce qui est
+            // 445.1 — voir `#lenergie-payee`. `null` dit « rien n'a encore été payé », ce qui est
             // le cas de tout item Pending.
             'energyPaid' => $this->energyPaid,
         ];
@@ -1236,7 +1236,7 @@ final class ChainItem implements \JsonSerializable
     {
         $kind = ChainItemKind::from($data['kind']);
 
-        // 390.2 — absente d'un état 1.38, et `null` en est la lecture EXACTE : tout item de la
+        // 391.2 — absente d'un état 1.38, et `null` en est la lecture EXACTE : tout item de la
         // Chain y avait une source sur le plateau, le compilateur refusant `delayed:trigger:*` par
         // son nom.
         $delayedAddress = isset($data['delayedCardId']) && is_string($data['delayedCardId'])
@@ -1269,7 +1269,7 @@ final class ChainItem implements \JsonSerializable
                 throw new \UnexpectedValueException(sprintf('Rule 822.3.a: "%s" does not name a Location.', $key));
             }
 
-            // 357.2 / 424.1 (schéma 1.84, task-191) — `#lobjet-du-cout`, `#la-carte-revelee`. Absentes d'un
+            // 357.2 / 425.1 (schéma 1.84, task-191) — `#lobjet-du-cout`, `#la-carte-revelee`. Absentes d'un
             // état 1.83, et « aucun coût n'a rien désigné, aucune carte révélée notée » en est la lecture
             // EXACTE : le compilateur refusait `activated_cost:exhaust:not_self` et
             // `conditional:event_occurred:reveal`.
@@ -1285,7 +1285,7 @@ final class ChainItem implements \JsonSerializable
                 throw new \UnexpectedValueException(sprintf('Rule 808.1.d.3: "%s" does not note a Might.', $key));
             }
 
-            // 355.11.b / 416.5.a / 419.3 (schéma 1.70) — `#le-sous-ensemble`, `PlayCard` `#lordre-des-runes`,
+            // 355.11.b / 417.5.a / 420.3 (schéma 1.70) — `#le-sous-ensemble`, `PlayCard` `#lordre-des-runes`,
             // `#le-reste-attend-le-sort` : des instances, rien d'autre. Absentes d'un état 1.69, et « aucun
             // sous-ensemble rechoisi, aucune rune en attente d'ordre, aucun reste de lot en attente » en est
             // la lecture EXACTE : un groupe qui ne tenait plus était ignoré, des runes recyclées ensemble
@@ -1297,7 +1297,7 @@ final class ChainItem implements \JsonSerializable
                 throw new \UnexpectedValueException(sprintf('Rule 355.11.b / 416.5.a: "%s" does not list instances.', $key));
             }
 
-            // 440.1 (schéma 1.87, task-198) — `#les-cartes-brulees`. Absente d'un état 1.86, et « aucune carte
+            // 441.1 (schéma 1.87, task-198) — `#les-cartes-brulees`. Absente d'un état 1.86, et « aucune carte
             // brûlée n'a choisi de branche » en est la lecture EXACTE : le compilateur refusait `Forgotten Relic`.
             if (str_starts_with((string) $key, self::BURNED_PREFIX . ':')
                 && (!is_array($value) || array_filter($value, static fn (mixed $id): bool => !is_string($id)) !== [])
@@ -1314,7 +1314,7 @@ final class ChainItem implements \JsonSerializable
                 throw new \UnexpectedValueException('Rule 820.1.c.2: "repeat_instances" must list instance ranks.');
             }
 
-            // 422.1.a (schéma 1.79) — `#la-carte-defaussee`. Absente d'un état 1.78, et « aucune carte
+            // 423.1.a (schéma 1.79) — `#la-carte-defaussee`. Absente d'un état 1.78, et « aucune carte
             // défaussée n'a choisi de branche » en est la lecture EXACTE : le compilateur refusait `type_branch`.
             if (str_starts_with((string) $key, self::DISCARDED_PREFIX . ':') && !is_string($value)) {
                 throw new \UnexpectedValueException(sprintf('Rule 422.1.a: "%s" does not name a discarded card.', $key));
@@ -1342,7 +1342,7 @@ final class ChainItem implements \JsonSerializable
             sourceAbilityIndex: isset($data['sourceAbilityIndex']) ? (int) $data['sourceAbilityIndex'] : null,
             // Absent d'un état 1.13, et ce qui suit en est la lecture EXACTE et non un défaut :
             // aucun 1.13 ne peut porter autre chose, la main ayant été la seule zone d'origine
-            // jusqu'à la 419.1.a. Un item-carte y venait donc de la main, une capacité de nulle
+            // jusqu'à la 420.1.a. Un item-carte y venait donc de la main, une capacité de nulle
             // part.
             //
             // **C'est `kind` qui distingue les deux, et surtout pas `sourceAbilityIndex`** : ce
@@ -1350,7 +1350,7 @@ final class ChainItem implements \JsonSerializable
             // ne veut « c'est une carte » que sur un item que le détecteur a posé complet. Une
             // capacité dont l'index n'aurait pas été écrit se serait relue « venue de la main »,
             // c'est-à-dire une carte qu'une reprise (358.5) aurait rendue à une main où elle n'a
-            // jamais été. Le `kind` est servi par la 328/400 et ne peut pas manquer.
+            // jamais été. Le `kind` est servi par la 328/401 et ne peut pas manquer.
             //
             // **`array_key_exists()` et pas `isset()`**, parce que `null` est une valeur que ce
             // champ porte pour de bon : la clef PRÉSENTE se relit telle quelle (aller-retour
@@ -1363,7 +1363,7 @@ final class ChainItem implements \JsonSerializable
             // 383.3 était le seul chemin d'une capacité vers la Chain, donc toute capacité d'un
             // plateau 1.20 y a été posée par le moteur, sans coût ni choix à rendre. Les deux
             // producteurs qui rendent ce champ nécessaire sont postérieurs — l'activation de la
-            // 401.1, et le coût dans les instructions de la 383.3.b.1, que le compilateur refusait
+            // 402.1, et le coût dans les instructions de la 383.3.b.1, que le compilateur refusait
             // sous `unsupported_node: cost_gated`.
             awaitsController: (bool) ($data['awaitsController'] ?? false),
             // Absent d'un état 1.21, et `rules_text` en est la lecture EXACTE et non un défaut :
@@ -1428,13 +1428,13 @@ final class ChainItem implements \JsonSerializable
             delayedId: is_string($data['delayedId'] ?? null) ? $data['delayedId'] : null,
         );
 
-        // 444.1 — absent d'un état 1.41, et `null` en est la lecture EXACTE : rien ne notait ce
+        // 445.1 — absent d'un état 1.41, et `null` en est la lecture EXACTE : rien ne notait ce
         // qu'un play avait payé, donc aucune condition ne pouvait l'interroger.
         if (isset($data['energyPaid'])) {
             $item->recordEnergyPaid((int) $data['energyPaid']);
         }
 
-        // 191.2 (schéma 1.68) — absente d'un état 1.67, et « jamais transféré » en est la lecture
+        // 191.3 (schéma 1.68) — absente d'un état 1.67, et « jamais transféré » en est la lecture
         // EXACTE : le compilateur refusait `gain_control:on_chain`. LÈVE sur ce qui n'est pas un siège.
         if (array_key_exists('playedBy', $data)) {
             if (!is_int($data['playedBy']) || $data['playedBy'] < 0) {

@@ -55,7 +55,7 @@ final class BiDomainPowerTest extends TestCase
         );
     }
 
-    /** « L'un ou l'autre » survit à une addition sans Power, et à `[Accelerate]` (805.1.a.1). */
+    /** « L'un ou l'autre » survit à une addition sans Power, et à `[Accelerate]` (805.1.b.1). */
     public function test_either_survives_what_adds_no_colour_and_accelerate(): void
     {
         $tibbers = CardCost::printed(8, 2, ['fury', 'chaos']);

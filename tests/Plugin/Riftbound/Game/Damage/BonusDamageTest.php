@@ -139,7 +139,7 @@ final class BonusDamageTest extends TestCase
 
     /**
      * **La stance de `DeclaredCharacteristics`** : un plateau qui ne déclare aucun Bonus laisse le
-     * Deal infliger ce que l'instruction imprime — le défaut de la 417.
+     * Deal infliger ce que l'instruction imprime — le défaut de la 418.
      */
     public function test_a_board_that_declares_no_bonus_adds_nothing(): void
     {
@@ -153,7 +153,7 @@ final class BonusDamageTest extends TestCase
 
     /**
      * <a id="la-fenetre-se-consomme-au-play"></a>
-     * **390.4 / 713 — la fenêtre du Tome se consomme au PLAY, et le sort la porte jusqu'à ses
+     * **391.4 / 713 — la fenêtre du Tome se consomme au PLAY, et le sort la porte jusqu'à ses
      * Deals** (⚖️ n°1 de la task-142, tranché en T1 sur le texte : « *the **next spell you play**
      * this turn* » nomme la carte par l'acte de la jouer).
      *

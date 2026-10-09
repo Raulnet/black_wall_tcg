@@ -108,7 +108,7 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
         self::assertSame([1, 2], [$total->energy, $total->power], 'rule 356.4.b : « [1] less » retire l’Energy, jamais le Power');
     }
 
-    /** 419.4.b / 185.1 — le premier gear non-jeton FINALISÉ du tour, relu au registre. */
+    /** 420.4.b / 185.1 — le premier gear non-jeton FINALISÉ du tour, relu au registre. */
     public function test_ornns_forge_discounts_the_first_non_token_gear_played_each_turn(): void
     {
         $this->skipWithoutArtifacts();
@@ -168,7 +168,7 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
         self::assertSame(1, $hand(), 'rule 740.1.a : un lieu adverse ne compte pas');
     }
 
-    /** 477.2.a / 174.8 / 190.6.a — la capacité accordée au Legend du CONTRÔLEUR, empruntée et payée par lui. */
+    /** 479.3.a / 174.8 / 190.6.a — la capacité accordée au Legend du CONTRÔLEUR, empruntée et payée par lui. */
     public function test_forge_of_the_fluft_grants_its_controllers_legend_an_attach_ability(): void
     {
         $this->skipWithoutArtifacts();
@@ -207,7 +207,7 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
         self::assertSame(self::FORGE_OF_THE_FLUFT, $item->effectAddress($board)?->cardId, 'l’item adresse le texte accordé');
     }
 
-    /** 470 / 115.1.c — « *Players can't score here until their third turn* », chaque joueur compté à part. */
+    /** 472 / 115.1.c — « *Players can't score here until their third turn* », chaque joueur compté à part. */
     public function test_forgotten_monument_forbids_scoring_there_until_each_players_third_turn(): void
     {
         $this->skipWithoutArtifacts();
@@ -265,7 +265,7 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
         self::assertSame([self::PRIZE_OF_PROGRESS], $heard(), 'rule 377.2.a : la capacité du gear a résolu');
     }
 
-    /** 204.3.b / 429.2 — « *Pay any amount of Energy to [Add] that much [A]* » : un geste par montant. */
+    /** 204.3.a / 430.2 — « *Pay any amount of Energy to [Add] that much [A]* » : un geste par montant. */
     public function test_ancient_henge_pays_a_chosen_amount_of_energy_for_as_much_universal_power(): void
     {
         $this->skipWithoutArtifacts();
@@ -290,7 +290,7 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
         self::assertTrue($board->findCard('p0:henge')?->isExhausted() ?? false, 'rule 414 : « [E] »');
     }
 
-    /** 383.3.a.3 / 411.1 / 303.2.a — un oui/non par siège, et un jeton de plus par adversaire qui a dit oui. */
+    /** 383.3.a.3 / 412.1 / 303.2.a — un oui/non par siège, et un jeton de plus par adversaire qui a dit oui. */
     public function test_card_sharp_asks_each_seat_and_pays_its_controller_for_each_opponent_who_did(): void
     {
         $this->skipWithoutArtifacts();

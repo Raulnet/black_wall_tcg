@@ -6,7 +6,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
 
 /**
  * **Désigner un objet, et rien d'autre** (355.5) — la QUATRIÈME nature d'instruction de ce moteur,
- * après la Game Action (408-444), l'effet de couche (473-480) et le « *if* » (359.3.d).
+ * après la Game Action (409-445), l'effet de couche (475-482) et le « *if* » (359.3.d).
  *
  * ```
  * 355.    2. Make relevant choices.
@@ -46,8 +46,8 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * réaction ne fait donc rien, et il ne fait rien **pour la raison de la règle** plutôt que par un
  * garde écrit ici.
  *
- * @see ExecutableEffect        les Game Actions (408-444)
- * @see ModifierInstruction     les effets de couche (473-480)
+ * @see ExecutableEffect        les Game Actions (409-445)
+ * @see ModifierInstruction     les effets de couche (475-482)
  * @see ConditionalInstruction  le « *if* » (359.3.d)
  */
 final readonly class DesignationInstruction implements CompiledInstruction
@@ -76,14 +76,14 @@ final readonly class DesignationInstruction implements CompiledInstruction
         return true;
     }
 
-    /** 422.1.a — non : ce que la 355.5 désigne est un Game Object, jamais une carte d'une main. */
+    /** 423.1.a — non : ce que la 355.5 désigne est un Game Object, jamais une carte d'une main. */
     public function choosesFromHand(): bool
     {
         return false;
     }
 
     /**
-     * 436.1 — **non** : une désignation de l'étape 2 ne regarde aucun deck. Les deux arrêts de zone
+     * 437.1 — **non** : une désignation de l'étape 2 ne regarde aucun deck. Les deux arrêts de zone
      * privée naissent d'une RÉSOLUTION (`ExecutableEffect` `#quatrieme-axe`).
      */
     public function looksAtTheTopOfTheDeck(): bool

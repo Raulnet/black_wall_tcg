@@ -8,10 +8,10 @@ use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
 
 /**
- * **Ce qu'un pas `create_object` a besoin de savoir du token qu'il produit** (439.3, task-55).
+ * **Ce qu'un pas `create_object` a besoin de savoir du token qu'il produit** (440.3, task-55).
  *
  * ```
- * 439.3. An effect that Creates a Game Object will specify the state and nature of the Game
+ * 440.3. An effect that Creates a Game Object will specify the state and nature of the Game
  *        Object created.
  * ```
  *
@@ -37,12 +37,12 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
  * ## ⚠️ ET LE CORPUS NE DÉCRIT PAS TOUT — la moitié qui manquait (task-123)
  *
  * ```
- * 439.2. Created objects have the characteristics specified by the Game Effect that created them.
+ * 440.2. Created objects have the characteristics specified by the Game Effect that created them.
  * ```
  *
  * La table ci-dessus est vraie des **quatorze** cartes token du corpus, et fausse des **cinq**
  * familles qu'il n'illustre pas : le Mech, le Sand Soldier, le Shadow Clone, la Tentacle, la
- * Reflection. Pour celles-là, la 439.2 met les caractéristiques **dans l'effet** et nulle part
+ * Reflection. Pour celles-là, la 440.2 met les caractéristiques **dans l'effet** et nulle part
  * ailleurs — donc `$cardId` porte une identité **synthétique**
  * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity} `#lidentite-synthetique`)
  * et `$declared` porte ce que le nœud écrit.
@@ -88,14 +88,14 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
  * ## Aucune destination : elle est décidée par la RÈGLE et pas par le nœud
  *
  * ```
- * 439.2.b.  If a zone is not specified by the effect, the Game Object will be created to the
+ * 440.2.b.  If a zone is not specified by the effect, the Game Object will be created to the
  *           appropriate zone for its type.
  * ```
  *
  * Le périmètre de la task-55 n'ouvre que la **Base** — la destination que la 359.2.d fixe pour un
  * Gear et que dix nœuds d'unité écrivent explicitement (`base` / `owner: controller`). Les deux
  * autres formes que le corpus porte sont refusées par leur nom : une destination `null` sur une
- * **unité** est un CHOIX du contrôleur (439.2.b.1, « *at any location on the Board that they can be
+ * **unité** est un CHOIX du contrôleur (440.2.b.1, « *at any location on the Board that they can be
  * played to* ») qu'aucune attente ne sert, et un `battlefield` est la Location de la **source**
  * (`reference.role: self`), qui demande de lire un objet que ce pas ne reçoit pas.
  *
@@ -148,7 +148,7 @@ final readonly class CreatedToken
      * @param bool $entersReady 184.1 — lu sur le DESCRIPTEUR, voir `#le-descripteur-ecrit-letat`
      * @param list<GrantableKeyword> $grantedKeywords 184.3 — ce que le token PORTE sans que sa
      *                                                carte l'imprime, voir `#les-mots-clefs-du-token`
-     * @param DeclaredTokenCharacteristics|null $declared 439.2 — les caractéristiques que l'EFFET
+     * @param DeclaredTokenCharacteristics|null $declared 440.2 — les caractéristiques que l'EFFET
      *                                                écrit, `null` quand le corpus décrit l'objet.
      *                                                Voir `#quand-le-corpus-ne-decrit-rien`
      */
@@ -164,10 +164,10 @@ final readonly class CreatedToken
         public bool $cited = false,
         /**
          * <a id="la-ou-le-move-est-parti"></a>
-         * **420.1 / 197 — « *When I move from a location, play a Sprite THERE* »** (`Lillia, Fae Fawn`,
+         * **421.1 / 197 — « *When I move from a location, play a Sprite THERE* »** (`Lillia, Fae Fawn`,
          * task-181) : la case est la Location que le Move du fait a QUITTÉE, lue sur sa charge utile
          * (`EventFact::MovedFrom`, schéma 1.63) à la résolution — Base comprise, une Base étant une
-         * Location (197). Exclusif des deux autres lectures de la 439.2 (`choosesLocation`, « *here* »).
+         * Location (197). Exclusif des deux autres lectures de la 440.2 (`choosesLocation`, « *here* »).
          */
         public bool $atTheMoveOrigin = false,
         /**
@@ -175,15 +175,15 @@ final readonly class CreatedToken
          * **383.4.c / 383.4.d (task-208) — « *When you conquer or hold, … play a ready Reflection unit token THERE* »**
          * (`Deceiver`) : la case est le Battlefield conquis ou tenu, l'objet du fait (`EventIdentity::$instanceId`, la
          * carte du Battlefield — `CombatProcess`, `Holds`), lu à la résolution. Un fait sans Battlefield sur le Board
-         * fait ignorer l'instruction (359.3.e.6). Exclusif des autres lectures de la 439.2.
+         * fait ignorer l'instruction (359.3.e.6). Exclusif des autres lectures de la 440.2.
          */
         public bool $atTheEventBattlefield = false,
         /**
          * <a id="au-battlefield-designe"></a>
-         * **355.5 / 439.2.c (task-210) — « *Choose an occupied enemy battlefield. Play three 1 [M] Recruit unit tokens
+         * **355.5 / 440.2.c (task-210) — « *Choose an occupied enemy battlefield. Play three 1 [M] Recruit unit tokens
          * THERE.* »** (`Rally for War`) : la case est le Battlefield qu'un rang ANTÉRIEUR a désigné, lu dans la table
          * figée (355.15) à ce rang. Parti du Board : l'instruction est ignorée (359.3.e.6). `null` partout ailleurs, et
-         * exclusif des autres lectures de la 439.2.
+         * exclusif des autres lectures de la 440.2.
          */
         public ?int $atTheDesignatedBattlefieldOfStep = null,
     ) {

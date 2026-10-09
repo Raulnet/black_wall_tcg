@@ -20,7 +20,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-162, T2** — `Twisted Fate, Gambler` (387 / 387.1.b / 388.1 / 424 / 416.1.b : « *When I
+ * **task-162, T2** — `Twisted Fate, Gambler` (388 / 388.1.b / 389.1 / 425 / 417.1.b : « *When I
  * attack, reveal the top rune of your rune deck, then recycle it. Do one of the following based on
  * its domain* ») : la branche est un NOUVEL item Pending de la Chain (`ReflexiveTriggerInstruction`
  * `#une-branche-est-un-item`, schéma 1.68).

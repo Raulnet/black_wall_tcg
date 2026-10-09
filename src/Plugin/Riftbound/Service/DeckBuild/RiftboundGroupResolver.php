@@ -10,7 +10,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 /**
  * Which group a card goes into — deduced from its type, never chosen by the user.
  *
- * The rules already answer this question (`103.1` to `103.4`), so letting the client pick
+ * The rules already answer this question (`103.2` to `103.5`), so letting the client pick
  * would mean two sources of truth for one fact, and the wrong one would be the one that
  * types. The client only speaks up in the two cases where the rules genuinely leave a
  * choice, and even then the server checks that the choice is legal.
@@ -18,7 +18,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
  * The two real ambiguities:
  *
  * - **`champion`** — the Chosen Champion is a champion **unit** whose champion tag matches
- *   the Champion Legend's (`103.2.a.2`). A deck holds exactly one, but the same card is a
+ *   the Champion Legend's (`103.3.a.2`). A deck holds exactly one, but the same card is a
  *   perfectly ordinary main-deck unit otherwise. Nothing in the card says which role it is
  *   playing, so the caller says.
  * - **`sideboard`** — the rulebook does not mention it at all (verified twice), so no rule
@@ -99,7 +99,7 @@ final readonly class RiftboundGroupResolver
 
         $groups = [self::MAIN, self::SIDEBOARD];
 
-        // 103.2.a.2 — only a champion unit can be the Chosen Champion. The tag match against
+        // 103.3.a.2 — only a champion unit can be the Chosen Champion. The tag match against
         // the Legend is checked at mutation time, where the Legend is known.
         if ($this->isChampionUnit($card)) {
             array_unshift($groups, self::CHAMPION);
@@ -115,7 +115,7 @@ final readonly class RiftboundGroupResolver
     }
 
     /**
-     * The champion tags of a card — `103.2.a.2` matches the Chosen Champion to the Legend
+     * The champion tags of a card — `103.3.a.2` matches the Chosen Champion to the Legend
      * on these, not on the card name: "Loose Cannon has the tag *Jinx*", and so do the two
      * champion units a Jinx legend may choose.
      *

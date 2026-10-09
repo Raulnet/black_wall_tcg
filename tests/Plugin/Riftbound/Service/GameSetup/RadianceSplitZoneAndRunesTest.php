@@ -23,8 +23,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * **task-210, T3 — le Split situé, le choix de zone, les runes, le « *instead* » d'une autre sorte** : `Scorched
  * Earth` (355.14 / 355.11.b : « *Deal 5 damage split among units at a single battlefield.* »), `Rally for War`
  * (355.5 / 170.11.a / 187.1 : « *Choose an occupied enemy battlefield. Play three 1 [M] Recruit unit tokens there.* »),
- * `Coalesced Energy` (416.1.b / 430.2 : « *recycle all your runes, then channel 4 runes exhausted.* ») et `Iridescent
- * Avian` (426.1.b.1 : « *[Buff] a unit. If it's already buffed, give it +2 [M] this turn instead.* »).
+ * `Coalesced Energy` (417.1.b / 431.2 : « *recycle all your runes, then channel 4 runes exhausted.* ») et `Iridescent
+ * Avian` (427.1.b.1 : « *[Buff] a unit. If it's already buffed, give it +2 [M] this turn instead.* »).
  */
 final class RadianceSplitZoneAndRunesTest extends KernelTestCase
 {

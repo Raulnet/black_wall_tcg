@@ -21,7 +21,7 @@ use App\Plugin\Riftbound\Service\GameSetup\CombatTieReplacementShape;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **740.3.a / 466.1.a.2 / 370 — « *If a combat where you are the attacker ends in a tie, recall ALL
+ * **740.3.a / 468.1.a.2 / 370 — « *If a combat where you are the attacker ends in a tie, recall ALL
  * units instead* »** (`Symbol of the Solari`, task-157, T3).
  */
 final class CombatTieReplacementTest extends TestCase

@@ -9,11 +9,11 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **419.3.b / 356 / 358.2 — le pool couvre-t-il le prix d'un SORT qu'une résolution fait jouer ?**
+ * **420.3.b / 356 / 358.2 — le pool couvre-t-il le prix d'un SORT qu'une résolution fait jouer ?**
  * (task-175).
  *
  * Le seul calcul de ce prix, et il a deux lecteurs : le geste qui pose le sort
- * (`PlayCard` `#un-sort-joue-en-resolution`, qui ne joue rien quand le pool ne couvre pas — 419.3.c) et
+ * (`PlayCard` `#un-sort-joue-en-resolution`, qui ne joue rien quand le pool ne couvre pas — 420.3.c) et
  * l'offre d'un lot (`PoolCandidates` `#moins-que-la-carte`), qui ne sert pas un sort que le geste
  * refuserait : une offre doit être vraie. Le Total Cost vient de son site unique (`CostResolver`
  * `#le-total-cost`), avec les termes de l'instruction (356.1.b) et l'origine de la carte.

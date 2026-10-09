@@ -114,7 +114,7 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
 
         // **45 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
         // **43 depuis la task-200 : « *While I'm [Empowered] three times* » (`Kayle, Justified` ×2) est un
-        // COMPTE (441.1.c.1), plus le booléen `is_empowered` — la passive quitte la famille.**
+        // COMPTE (442.1.c.1), plus le booléen `is_empowered` — la passive quitte la famille.**
         self::assertSame(43, $abilities, 'rule 828.1 : les Dependent Abilities du corpus');
         self::assertSame(39, count($cards), 'quatre cartes en portent deux');
         self::assertSame(['abilities' => 43], $sections, 'rule 136.2.b : aucune en section 136 (`#la-mesure`)');
@@ -149,7 +149,7 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
     }
 
     /**
-     * **828.1.b.1 / 477.3 — « *I have +1 [M]* » devient un accord d'Arithmetic**, et rien d'autre.
+     * **828.1.b.1 / 479.4 — « *I have +1 [M]* » devient un accord d'Arithmetic**, et rien d'autre.
      */
     public function test_an_arithmetic_text_yields_one_increase(): void
     {
@@ -165,7 +165,7 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
     }
 
     /**
-     * **828.1.b.1 / 477.2 — « *I have [Assault 3]* » devient un accord de la couche Ability**, avec
+     * **828.1.b.1 / 479.3 — « *I have [Assault 3]* » devient un accord de la couche Ability**, avec
      * son X (807.1.a) et jamais l'implicite de la 807.1.b.3.
      */
     public function test_a_keyword_text_yields_one_grant_with_its_value(): void
@@ -182,7 +182,7 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
 
     /**
      * **Les DEUX couches d'un même `[Empowered] >`** — la forme de sept cartes du corpus, et la
-     * seule source du résolveur qui traverse la 477.2 et la 477.3 d'un coup (`LayersResolver`
+     * seule source du résolveur qui traverse la 479.3 et la 479.4 d'un coup (`LayersResolver`
      * `#cinq-sources`).
      *
      * **Le mot-clef redondant porte 0 et non 1** (810.2) : un X sur une famille que la 807.2 ne
@@ -316,7 +316,7 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
             'static:empowered:duration:this_turn',
         ];
 
-        // 477.3.a nomme trois attributs et ce résolveur n'en lit qu'un.
+        // 479.4.a nomme trois attributs et ce résolveur n'en lit qu'un.
         yield 'attribute' => [
             self::modifier(['attribute' => 'bonus_damage']),
             'static:empowered:attribute:bonus_damage',
@@ -324,7 +324,7 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
 
         // Un montant dérivé du plateau, refusé comme celui d'un `modifier` de résolution. Les DEUX
         // couches le refusent, et chacune sous SON nom : le X d'un mot-clef (807.1.a) et le montant
-        // d'une hausse (477.3) ne se lisent pas au même endroit.
+        // d'une hausse (479.4) ne se lisent pas au même endroit.
         yield 'amount:stat_ref' => [
             self::modifier(['attribute' => 'might', 'amount' => ['kind' => 'stat_ref']]),
             'static:empowered:amount:stat_ref',

@@ -19,7 +19,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * le cas « *the player who …* » : « *When a player plays a spell, THEY MAY give a unit THEY CONTROL here
  * +1 [M]* » (`Abandoned Hall`, que la règle cite), « *… THAT PLAYER MAY pay [1] …* » (`Ripper's Bay`),
  * « *… THEY MAY move another unit THEY CONTROL here …* » (`Star Spring`), « *… THEY MAY pay [1] to
- * [Buff] it* » (`Valley of Idols`). Le joueur nommé est celui qui a produit le FAIT (411.1).
+ * [Buff] it* » (`Valley of Idols`). Le joueur nommé est celui qui a produit le FAIT (412.1).
  *
  * <a id="ce-qui-indique-un-choix"></a>
  * **Ce qui « indique qu'un joueur précis fait un choix » est lu sur la forme, une fois** : la capacité

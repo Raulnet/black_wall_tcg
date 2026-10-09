@@ -10,14 +10,14 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 
 /**
- * **Ce que le CORPUS dit d'un Hide** (421, 811) — quelles cartes impriment `[Hidden]`, et ce qu'une
+ * **Ce que le CORPUS dit d'un Hide** (422, 811) — quelles cartes impriment `[Hidden]`, et ce qu'une
  * carte du Board écrit à la place du `[A]` de la 811.1.b.
  *
  * ```
  * 811.1.   Hidden is a Passive Ability keyword.
  * 811.1.b. … While this card is in your hand or in your Champion Zone on your turn during an Open
  *          State, you may pay [A] to hide this facedown at a battlefield you control …
- * 421.2.a. The Hidden keyword allows a player to pay a cost to Hide a card any time they have a
+ * 422.2.a. The Hidden keyword allows a player to pay a cost to Hide a card any time they have a
  *          Hidden card in their hand or Champion Zone and meet the prerequisites.
  * 002.     Card text supersedes rules text.
  * ```
@@ -65,7 +65,7 @@ final class RiftboundHiddenCards
     }
 
     /**
-     * **421.2.a — les cartes de ce siège qu'un Hide pourrait viser**, main puis Champion Zone.
+     * **422.2.a — les cartes de ce siège qu'un Hide pourrait viser**, main puis Champion Zone.
      *
      * Une liste de DEUX zones et jamais un balayage, la stance de
      * {@see \App\Plugin\Riftbound\Game\Action\Hide} `#ni-un-play` : la règle en nomme deux, et
@@ -104,7 +104,7 @@ final class RiftboundHiddenCards
      * borne rien et le moteur ne borne pas non plus.
      *
      * **DEUX sources qui écriraient deux coûts différents LÈVENT**, plutôt que de laisser la
-     * première gagner : ce serait la 370.2 et l'ordre de la 476, où le **contrôleur** choisit, et
+     * première gagner : ce serait la 370.2 et l'ordre de la 478, où le **contrôleur** choisit, et
      * aucun site ne pose cette question. Zéro occupant — une seule carte du corpus l'écrit, en
      * trois impressions, et deux exemplaires de la même écrivent le même nombre.
      *

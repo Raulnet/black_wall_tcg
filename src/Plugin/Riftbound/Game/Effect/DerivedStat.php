@@ -19,7 +19,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
  *
  * La grammaire écrit deux stats sous `amount.kind: stat_ref` — `might` (sept nœuds du corpus) et
  * `energy_cost` (un seul, `Get Excited!`). La seconde nomme la carte DÉFAUSSÉE au pas précédent, et
- * elle est lue depuis la task-144 : le geste de la 422.1.a fige désormais la carte qu'il a prise
+ * elle est lue depuis la task-144 : le geste de la 423.1.a fige désormais la carte qu'il a prise
  * dans la table de la 355.15 (`RiftboundPlayCardAction::chooseDiscard()`), et la 359.3.e.13 rend
  * légitime de lire au Trash ce qu'elle imprimait avant de changer de zone.
  *
@@ -35,7 +35,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
  */
 enum DerivedStat: string
 {
-    /** 710 — la Might COURANTE, toutes couches de la 476 comprises. */
+    /** 710 — la Might COURANTE, toutes couches de la 478 comprises. */
     case Might = 'might';
 
     /**
@@ -45,7 +45,7 @@ enum DerivedStat: string
     case EnergyCost = 'energy_cost';
 
     /**
-     * 417.1.b / 417.1.c (task-194) — les dégâts MARQUÉS sur l'objet (« *deal damage to a unit equal to the
+     * 418.1.b / 418.1.c (task-194) — les dégâts MARQUÉS sur l'objet (« *deal damage to a unit equal to the
      * damage marked on it* », `Morgana, Vindictive`), relus à l'exécution (359.3.f.4) sur la cible désignée.
      */
     case MarkedDamage = 'marked_damage';

@@ -26,7 +26,7 @@ namespace App\Plugin\Riftbound\Game\Cleanup;
  *
  * <a id="les-deux"></a>
  * **Les deux `case` que la 324.1 cite existent depuis la task-06** : l'End of Turn Cleanup (317) et
- * le Combat Cleanup (466.1.a), qui a attendu d'avoir un invocateur — un `case` que rien n'invoque
+ * le Combat Cleanup (468.1.a), qui a attendu d'avoir un invocateur — un `case` que rien n'invoque
  * serait une place inatteignable de plus dans le `match` de chaque appelant.
  */
 enum SpecialCleanup: string
@@ -35,8 +35,8 @@ enum SpecialCleanup: string
      * 317.2.a — l'Expiration Step de l'Ending Phase invoque un « Ending Special Cleanup ».
      *
      * Trois étapes insérées, et **la numérotation du règlement dit où** : 3c, 3d et 3e viennent
-     * juste après 3b (323.5, le Kill) et juste avant 4 (323.6). Ce n'est pas un détail de mise en
-     * page — soigner les unités (3c) après les avoir tuées (3b) est ce qui fait qu'une unité à
+     * juste après 3a (323.4, le Kill) et juste avant 4 (323.5). Ce n'est pas un détail de mise en
+     * page — soigner les unités (3c) après les avoir tuées (3a) est ce qui fait qu'une unité à
      * Lethal Damage meurt vraiment en fin de tour au lieu d'être soignée d'abord.
      *
      * ```
@@ -48,14 +48,14 @@ enum SpecialCleanup: string
     case EndOfTurn = 'end_of_turn';
 
     /**
-     * 466.1.a — le Resolution Step d'un Combat invoque un « Combat Special Cleanup ».
+     * 468.1.a — le Resolution Step d'un Combat invoque un « Combat Special Cleanup ».
      *
-     * Deux étapes insérées, **à la même place que celles de fin de tour** (entre 3b et 4), et la
+     * Deux étapes insérées, **à la même place que celles de fin de tour** (entre 3a et 4), et la
      * seconde est la règle qui décide de l'issue d'un assaut :
      *
      * ```
-     * 466.1.a.1. Insert "3c. Heal all Units."
-     * 466.1.a.2. Insert "3d. Recall Attackers present at the Battlefield if Defenders are still
+     * 468.1.a.1. Insert "3c. Heal all Units."
+     * 468.1.a.2. Insert "3d. Recall Attackers present at the Battlefield if Defenders are still
      *            present."
      * ```
      *

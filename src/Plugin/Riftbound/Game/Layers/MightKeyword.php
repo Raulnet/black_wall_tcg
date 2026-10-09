@@ -40,12 +40,12 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
  * ## La même liste borne l'IMPRIMÉ et l'ACCORDÉ, depuis la tranche 4
  *
  * ```
- * 477.2.b. Effects that use the words "give", "have", or "has" to describe keywords and abilities
+ * 479.3.b. Effects that use the words "give", "have", or "has" to describe keywords and abilities
  *          are Ability-Altering Effects.
  * 807.2.   If an object has multiple instances of Assault, the values are summed.
  * ```
  *
- * Un `[Assault 2]` **accordé** par un sort (477.2) et un `[Assault 2]` **imprimé** sur la carte
+ * Un `[Assault 2]` **accordé** par un sort (479.3) et un `[Assault 2]` **imprimé** sur la carte
  * sont la même chose pour la 807.2, qui dit « *multiple instances* » sans distinguer leur origine —
  * le résolveur les somme donc (`LayersResolver` `#ability`). Ce qui suit de cette énumération est
  * qu'un troisième lecteur s'y ajoute : `RiftboundEffectCompiler::abilityModifier()` refuse
@@ -73,7 +73,7 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
  * sous leur propre nom.
  *
  * **`[Tank]` (815) N'EST PLUS le faux frère depuis la task-54 (2026-08-31).** Il porte bien sur un
- * Combat, et il change bien **l'assignation** des dégâts (465.2.c) et non le Might — ce qui reste
+ * Combat, et il change bien **l'assignation** des dégâts (467.2.c) et non le Might — ce qui reste
  * vrai, et c'est exactement pourquoi il n'a jamais pu rejoindre CETTE liste. Il est entré par sa
  * propre famille, `AssignmentKeyword`, sous le même `GrantableKeyword` : voir
  * `GrantableKeyword` `#une-interface-trois-familles` (devenue quatre familles) et
@@ -108,7 +108,7 @@ enum MightKeyword: string implements GrantableKeyword
     /**
      * Le marqueur de `CardInstance::statusMarkers()` dont la présence rend ce mot-clef actif.
      *
-     * **Le Cleanup en est le seul écrivain** (323.2, 464.2.c.3.a), donc « suis-je un attaquant ? »
+     * **Le Cleanup en est le seul écrivain** (323.2, 466.2.c.3.a), donc « suis-je un attaquant ? »
      * n'est jamais une dérivation faite ici : c'est une lecture d'un fait que la 323.2 a posé, et
      * c'est ce qui rend la 807.1.d.1 (« *as long as the designation holds* ») vraie sans une ligne
      * — la désignation tombe, le bonus tombe avec elle, au même instant.

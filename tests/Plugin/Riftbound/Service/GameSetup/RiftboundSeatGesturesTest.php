@@ -286,7 +286,7 @@ final class RiftboundSeatGesturesTest extends TestCase
         $ready = ['instanceId' => 'p0:rune:0', 'cardId' => 'rune', 'exhausted' => false, 'undoable' => false];
         $spent = ['instanceId' => 'p0:rune:1', 'cardId' => 'rune', 'exhausted' => true, 'undoable' => $undoable];
 
-        // `adds` porte ce qui peut être ÉPUISÉ (429.2 — toute source d'`[Add]`, rune ou non) et
+        // `adds` porte ce qui peut être ÉPUISÉ (430.2 — toute source d'`[Add]`, rune ou non) et
         // `runes` ce qui peut être RECYCLÉ (164.2.b, propre aux runes de base). Une rune est donc
         // dans les deux listes, et c'est pour ça qu'elle porte deux gestes. Seule `adds` porte le
         // verdict d'annulation : `runes` n'offre que le recyclage, qui n'en défait aucun.
@@ -338,7 +338,7 @@ final class RiftboundSeatGesturesTest extends TestCase
     }
 
     /**
-     * **356.2.b.1 / 805.1.a — une unité à `[Accelerate]` offre DEUX gestes, et un seul le dit.**
+     * **356.2.b.1 / 805.1.b — une unité à `[Accelerate]` offre DEUX gestes, et un seul le dit.**
      *
      * <a id="deux-formes-un-menu"></a>
      * Les deux visent la **même carte** et la **même Location** : `kind` et `destination` sont donc
@@ -402,7 +402,7 @@ final class RiftboundSeatGesturesTest extends TestCase
     }
 
     /**
-     * Une unité à `[Accelerate]` dont le pool peut payer les DEUX formes (805.1.a.1).
+     * Une unité à `[Accelerate]` dont le pool peut payer les DEUX formes (805.1.b.1).
      *
      * `additionalOptions` porte une façon de payer le total accéléré : c'est ce que
      * `RiftboundPlayableCards` `#accelerate` n'énumère que lorsque `PaymentSolver` en trouve une,
@@ -434,7 +434,7 @@ final class RiftboundSeatGesturesTest extends TestCase
             ['instanceId' => 'p0:carte:0', 'cardId' => 'carte'],
             new CardCost(1, 0),
             ChainItemKind::Spell,
-            // 444 — une façon de payer, et une suffit : le Rune Pool couvrait déjà le coût.
+            // 445 — une façon de payer, et une suffit : le Rune Pool couvrait déjà le coût.
             [new PaymentOption()],
         );
     }
@@ -457,7 +457,7 @@ final class RiftboundSeatGesturesTest extends TestCase
     }
 
     /**
-     * **421 / 811.1.b — un `hide:` offert devient un geste de CARTE, avec sa destination** (task-174).
+     * **422 / 811.1.b — un `hide:` offert devient un geste de CARTE, avec sa destination** (task-174).
      *
      * Le verbe manquait au vocabulaire fermé : `kindOf()` levait, donc la projection d'un siège
      * HUMAIN qui pouvait cacher rendait une erreur au lieu d'un plateau. Aucun siège CPU ne cache

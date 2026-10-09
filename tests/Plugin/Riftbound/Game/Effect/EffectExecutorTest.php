@@ -79,8 +79,8 @@ use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 /**
- * Ce que **l'exécution d'un effet** fait au plateau — règles 413 à 418, plus les deux règles qui
- * décident de ce qui n'arrive PAS (359.3.e.6 et 417.1.e).
+ * Ce que **l'exécution d'un effet** fait au plateau — règles 414 à 419, plus les deux règles qui
+ * décident de ce qui n'arrive PAS (359.3.e.6 et 418.1.e).
  *
  * Quatre des six handlers sont **inatteignables depuis un sort du corpus** tant que la 355.8 n'a pas
  * de producteur (`EffectExecutor` `#cibles`), et ils sont testés quand même — c'est ici qu'ils
@@ -170,7 +170,7 @@ final class EffectExecutorTest extends TestCase
      *
      * C’est le point qu’une tranche de handler doit prouver plutôt que promettre : la 194.1.c
      * **ajoute** un point, elle ne constate aucune victoire. Rien de neuf n’a été écrit pour ça —
-     * `checkVictoryCondition()` (472) reste le seul juge et n’est appelé que par le Cleanup —, et ce
+     * `checkVictoryCondition()` (474) reste le seul juge et n’est appelé que par le Cleanup —, et ce
      * test existe pour qu’un handler ajouté demain ne se mette pas à finir la partie lui-même.
      */
     public function test_gaining_the_victory_score_wins_only_at_the_next_cleanup(): void
@@ -191,20 +191,20 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **424.1.a.2 — révéler ne DÉPLACE rien, et crie UNE fois pour les N cartes.**
+     * **425.1.a.2 — révéler ne DÉPLACE rien, et crie UNE fois pour les N cartes.**
      *
      * ```
-     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
-     * 424.1.b.   Unless otherwise described, Revealed cards do nothing else beyond become
+     * 425.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 425.1.b.   Unless otherwise described, Revealed cards do nothing else beyond become
      *            temporarily known information to all players.
      * ```
      *
-     * Deux réponses dans un seul test parce que c'est un seul fait : la 424.1.b dit que rien ne se
+     * Deux réponses dans un seul test parce que c'est un seul fait : la 425.1.b dit que rien ne se
      * passe, donc la seule chose à vérifier est **ce qui ne bouge pas** — et le cri, qui est tout ce
      * que le handler produit (`GameEvent::Reveal` `#une-fois-pour-n-cartes`).
      *
      * Les participants sont dans l'ordre du **REGARD** — le dessus d'abord —, la lecture que
-     * `RiftboundPredictChoice::topOf()` a posée pour la 436.1.
+     * `RiftboundPredictChoice::topOf()` a posée pour la 437.1.
      */
     public function test_reveal_moves_nothing_and_shouts_once_for_the_n_cards(): void
     {
@@ -235,7 +235,7 @@ final class EffectExecutorTest extends TestCase
 
     /**
      * **Un deck VIDE ne crie pas** — un événement sans participant affirmerait qu'une révélation a
-     * eu lieu là où rien n'a été présenté (424.1, « *presenting a card* »).
+     * eu lieu là où rien n'a été présenté (425.1, « *presenting a card* »).
      */
     public function test_reveal_on_an_empty_deck_shouts_nothing(): void
     {
@@ -250,7 +250,7 @@ final class EffectExecutorTest extends TestCase
 
     /**
      * <a id="recycler-le-reste"></a>
-     * **416 / 424.4.a — « *Then recycle the rest* » : ce qui reste des N regardées part au FOND.**
+     * **417 / 425.4.a — « *Then recycle the rest* » : ce qui reste des N regardées part au FOND.**
      *
      * Deux branches, et ce qui les sépare est **une carte** : le pas porte N, et la seule chose qui
      * ait pu bouger entre le regard et ce rang est celle qu'on a prise (⚖️ n°3 de la task-99 — rien
@@ -277,7 +277,7 @@ final class EffectExecutorTest extends TestCase
             'les trois recyclées sont SOUS ce qui était au fond',
         );
 
-        // 416.5 — « *in a random order* » : ce qui est tenu est l'ENSEMBLE, jamais l'ordre. Un test
+        // 417.5 — « *in a random order* » : ce qui est tenu est l'ENSEMBLE, jamais l'ordre. Un test
         // qui figerait l'ordre affirmerait le contraire de la règle.
         $recycled = array_map(static fn ($card): string => $card->instanceId, array_slice($after, 0, 3));
         sort($recycled);
@@ -318,16 +318,16 @@ final class EffectExecutorTest extends TestCase
 
     /**
      * <a id="une-main-revelee"></a>
-     * **424.3.a — la MAIN d'un joueur désigné se présente en entier, et rien n'en bouge** (task-99).
+     * **425.3.a — la MAIN d'un joueur désigné se présente en entier, et rien n'en bouge** (task-99).
      *
      * ```
-     * 424.3.a. … When instructed to reveal their hand, that player reveals the cards currently in
+     * 425.3.a. … When instructed to reveal their hand, that player reveals the cards currently in
      *          their hand.
      * ```
      *
      * Deux choses que ce test tient, et qui font toute la différence avec le Reveal voisin :
      *
-     * - le siège dont la main est présentée est celui qui **accomplit** l'action (411.1), résolu
+     * - le siège dont la main est présentée est celui qui **accomplit** l'action (412.1), résolu
      *   depuis `actorStep` — pas le contrôleur de la résolution ;
      * - le pas ne porte **aucun nombre** : c'est ce qui le distingue de « *Reveal 2 cards from the
      *   top* » ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#deux-formes-un-nombre`).
@@ -379,8 +379,8 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **424.3.a — « *and they discard that card* » : la carte DÉSIGNÉE part, et c'est SON
-     * propriétaire qui la défausse** (411.1).
+     * **425.3.a — « *and they discard that card* » : la carte DÉSIGNÉE part, et c'est SON
+     * propriétaire qui la défausse** (412.1).
      *
      * La seule forme de `discard` que la boucle exécute : l'autre s'arrête et se répond une carte à
      * la fois ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#designee-ou-choisie`).
@@ -417,10 +417,10 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **440.1.a — le Burn crie UNE fois, APRÈS que les N cartes ont bougé** (task-79, tranche 2).
+     * **441.1.a — le Burn crie UNE fois, APRÈS que les N cartes ont bougé** (task-79, tranche 2).
      *
      * ```
-     * 440.1.a. "When you burn" abilities or other Triggered Abilities that trigger on burning are
+     * 441.1.a. "When you burn" abilities or other Triggered Abilities that trigger on burning are
      *          executed after burning has occurred.
      * ```
      *
@@ -459,7 +459,7 @@ final class EffectExecutorTest extends TestCase
      * **Un deck ET un trash vides ne crient rien**, la stance du Reveal sur un deck vide : un
      * événement sans participant affirmerait qu'un Burn a eu lieu là où rien n'a bougé.
      *
-     * Ce que la 431.3 produit à la place est un Burn Out par carte manquante, dont le point est le
+     * Ce que la 432.3 produit à la place est un Burn Out par carte manquante, dont le point est le
      * seul effet observable — et `burn_out` n'est l'événement de personne
      * (`GameEvent::Burn` `#burn-releve`).
      */
@@ -475,7 +475,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(2, $game->player(1)->points(), 'rule 431.2.c : un point par Burn Out');
     }
 
-    /** 413 / 413.4 — piocher est la Game Action, pas un pas de la Draw Phase. */
+    /** 414 / 414.4 — piocher est la Game Action, pas un pas de la Draw Phase. */
     public function test_draw_takes_cards_from_the_main_deck_of_the_named_seat(): void
     {
         $game = $this->board();
@@ -492,7 +492,7 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **413.4 — un sort qui pioche plus que le deck ne porte déclenche un Burn Out.**
+     * **414.4 — un sort qui pioche plus que le deck ne porte déclenche un Burn Out.**
      *
      * C'est ce que `TurnDraw::forSeat()` a été généralisé pour faire : la 315.4.b n'était que le
      * cas de la Draw Phase. Sans ça, `Progress Day` (« Draw 4 ») piocherait deux cartes en fin de
@@ -513,7 +513,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(1, $game->player(1)->points(), 'rule 431.2.c : le Burn Out donne un point à l’adversaire');
     }
 
-    /** 430 / 430.4.b — « Players may also Channel runes when Game Effects direct them to do so ». */
+    /** 431 / 431.4.b — « Players may also Channel runes when Game Effects direct them to do so ». */
     public function test_channel_moves_runes_from_the_rune_deck_to_the_base_readied(): void
     {
         $game = $this->board();
@@ -532,10 +532,10 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **430.2 — « *Channel 1 rune exhausted* » pose la rune ÉPUISÉE** (task-107).
+     * **431.2 — « *Channel 1 rune exhausted* » pose la rune ÉPUISÉE** (task-107).
      *
      * ```
-     * 430.2. … may specify the conditions or circumstances under which those runes enter the board.
+     * 431.2. … may specify the conditions or circumstances under which those runes enter the board.
      *        Example: A spell reads "Channel 1 rune exhausted."
      * ```
      *
@@ -558,7 +558,7 @@ final class EffectExecutorTest extends TestCase
         }
     }
 
-    /** 430.3 — « *If there aren't sufficient runes … channel as many as possible* », jamais une erreur. */
+    /** 431.3 — « *If there aren't sufficient runes … channel as many as possible* », jamais une erreur. */
     public function test_channel_takes_as_many_runes_as_the_deck_holds(): void
     {
         $game = $this->board();
@@ -573,7 +573,7 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **411.1 / 127.1 — « *Its owner* channels 1 rune exhausted » : le PROPRIÉTAIRE channelle**
+     * **412.1 / 127.1 — « *Its owner* channels 1 rune exhausted » : le PROPRIÉTAIRE channelle**
      * (task-107, `Retreat`).
      *
      * L'unité est contrôlée par le siège 0 et **appartient** au siège 1 : c'est le seul plateau où
@@ -601,7 +601,7 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * 411.1 — une liaison morte retombe sur le CONTRÔLEUR, jamais sur une exception : une cible
+     * 412.1 — une liaison morte retombe sur le CONTRÔLEUR, jamais sur une exception : une cible
      * absente laisse l'instruction reprendre son cas ordinaire (359.3.e.6).
      */
     public function test_an_unknown_bound_target_leaves_the_controller_channeling(): void
@@ -619,7 +619,7 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **411.1 / 303.2.a — « *each player* channels 1 rune exhausted »** (task-107, `The Papertree`).
+     * **412.1 / 303.2.a — « *each player* channels 1 rune exhausted »** (task-107, `The Papertree`).
      *
      * ```
      * 303.2.a. … Turn Order is referenced to organize the sequence of actions, starting with the
@@ -646,7 +646,7 @@ final class EffectExecutorTest extends TestCase
         }
     }
 
-    /** 411.1 — « *up to ONE player* » : deux façons de nommer le responsable ne disent pas laquelle gagne. */
+    /** 412.1 — « *up to ONE player* » : deux façons de nommer le responsable ne disent pas laquelle gagne. */
     public function test_a_step_cannot_name_two_responsible_players(): void
     {
         $this->expectException(\LogicException::class);
@@ -670,7 +670,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(1, $game->player(0)->base->count());
     }
 
-    /** 414 / 415 — marquer un Game Object du plateau comme dépensé, ou disponible. */
+    /** 415 / 416 — marquer un Game Object du plateau comme dépensé, ou disponible. */
     public function test_exhaust_and_ready_flip_the_status_of_a_targeted_card(): void
     {
         $game = $this->board();
@@ -733,7 +733,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(1, $game->player(0)->hand->count(), 'rule 359.3.e.5 : la suite s’exécute');
     }
 
-    /** 417.1.b / 417.1.c — les dégâts se marquent et s'accumulent, unité par unité. */
+    /** 418.1.b / 418.1.c — les dégâts se marquent et s'accumulent, unité par unité. */
     public function test_damage_is_marked_and_accumulates(): void
     {
         $game = $this->board();
@@ -747,7 +747,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(5, $card->damage());
     }
 
-    /** 417.1.e / 417.1.e.1 — seuls les **Valid Damage** sont infligés : `Deal 0` n'inflige rien. */
+    /** 418.1.e / 418.1.e.1 — seuls les **Valid Damage** sont infligés : `Deal 0` n'inflige rien. */
     public function test_zero_damage_is_not_dealt_at_all(): void
     {
         $game = $this->board();
@@ -760,7 +760,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(0, $card->damage());
     }
 
-    /** 418.1 — sans quantité, tous les dégâts partent ; avec, seulement ce qu'elle dit. */
+    /** 419.1 — sans quantité, tous les dégâts partent ; avec, seulement ce qu'elle dit. */
     public function test_heal_clears_all_damage_without_an_amount_and_part_of_it_with_one(): void
     {
         $game = $this->board();
@@ -894,9 +894,9 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **428.1.a.1 / 428.2 — l'Active Kill emmène la cible au Trash de son PROPRIÉTAIRE.**
+     * **429.1.a.1 / 429.2 — l'Active Kill emmène la cible au Trash de son PROPRIÉTAIRE.**
      *
-     * « *placed directly in the trash from its place of origin* » : pas un Move (428.2.b), donc la
+     * « *placed directly in the trash from its place of origin* » : pas un Move (429.2.b), donc la
      * carte quitte la Base sans passer par une zone intermédiaire. Le propriétaire et non le
      * contrôleur (127.1), distinction vide tant que rien ne change de contrôleur (189) et écrite
      * juste quand même.
@@ -916,7 +916,7 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **428.1.a.1.b / 808.1.d.2 — la mort est ANNONCÉE, et avant que la carte ne bouge.**
+     * **429.1.a.1.b / 808.1.d.2 — la mort est ANNONCÉE, et avant que la carte ne bouge.**
      *
      * « *it first has any such ability added to the chain as a Pending Item […] before completing
      * this Kill Instruction* ». Ce moteur émet un événement plutôt que de poser l'item — *quelle*
@@ -951,7 +951,7 @@ final class EffectExecutorTest extends TestCase
      * erreur.
      *
      * Le cas est réel depuis que la 355.8 a un producteur : une Reaction jouée dans la fenêtre peut
-     * emmener la cible ailleurs entre le choix (355.5) et la résolution. 428.2.a le dit de son
+     * emmener la cible ailleurs entre le choix (355.5) et la résolution. 429.2.a le dit de son
      * côté — ce n'est un Kill que si l'origine était une zone du Board.
      */
     public function test_an_active_kill_on_a_target_that_left_the_board_is_ignored(): void
@@ -967,12 +967,12 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **427.1 / 427.2 — le Banish emmène la carte au Bannissement de son PROPRIÉTAIRE**, et ce
+     * **428.1 / 428.2 — le Banish emmène la carte au Bannissement de son PROPRIÉTAIRE**, et ce
      * n'est ni un Kill ni une défausse.
      *
      * ```
-     * 427.2.a. Banish is not a subset of Kill.
-     * 427.2.b. Banish is not a subset of Discard.
+     * 428.2.a. Banish is not a subset of Kill.
+     * 428.2.b. Banish is not a subset of Discard.
      * ```
      *
      * Les deux assertions négatives sont le **cœur** du test et non de la prudence : la carte ne
@@ -1006,7 +1006,7 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **427.1 — « *from ANY other zone* »** : ce que le Kill borne au Board, le Banish ne borne pas.
+     * **428.1 — « *from ANY other zone* »** : ce que le Kill borne au Board, le Banish ne borne pas.
      *
      * L'unique écart de forme entre les deux Game Actions, et il a un occupant : « *Banish this* »
      * (`Arcane Shift`, sfd-200-221) vise une carte qui est sur la **Chain** au moment du pas. Le
@@ -1044,9 +1044,9 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **426 — l'instruction pose un compteur sur sa cible, et le fait est crié.**
+     * **427 — l'instruction pose un compteur sur sa cible, et le fait est crié.**
      *
-     * Le handler de la tranche 3 de la task-23. Rien de plus n'est vérifié ici — la 426.1.c et
+     * Le handler de la tranche 3 de la task-23. Rien de plus n'est vérifié ici — la 427.1.c et
      * l'absence de cri sur une unité déjà buffée sont tenues par `BuffTest`, là où la Game Action
      * vit ; ce qui est éprouvé ici est le **branchement** : un `EffectStep` porte l'instruction et
      * l'exécuteur appelle le bon geste avec le bon siège.
@@ -1064,18 +1064,18 @@ final class EffectExecutorTest extends TestCase
         $events = $game->drainEvents();
         self::assertCount(1, $events);
         self::assertSame(GameEvent::UnitBuffed, $events[0]->event);
-        // 426.2.a — le siège qui EXÉCUTE, et non le contrôleur de l'unité (qui est le 1 ici).
+        // 427.2.a — le siège qui EXÉCUTE, et non le contrôleur de l'unité (qui est le 1 ici).
         self::assertSame(0, $events[0]->seatIndex);
     }
 
     /**
-     * **423.1 — l'instruction rend Stunned l'unité DÉSIGNÉE**, et le cri porte le siège qui exécute.
+     * **424.1 — l'instruction rend Stunned l'unité DÉSIGNÉE**, et le cri porte le siège qui exécute.
      *
      * C'est le pendant exact du Buff ci-dessus, et c'est voulu : `stun` ne lit **jamais**
      * `$sourceInstanceId` — aucun nœud du corpus n'écrit `determiner: self` sous `role: self`
      * (mesuré : 0 sur 28, `ExecutableEffect` `#stun-ne-nomme-pas-sa-source`), donc le handler ne
      * reçoit même pas le paramètre (`EffectExecutor` `#stun-ne-lit-pas-la-source`). Ce qui est
-     * éprouvé ici est le branchement — la 423.1.a.1 et l'absence de cri sur une unité déjà Stunned
+     * éprouvé ici est le branchement — la 424.1.a.1 et l'absence de cri sur une unité déjà Stunned
      * sont tenues par `StunTest`.
      */
     public function test_a_stun_instruction_renders_the_designated_unit_stunned(): void
@@ -1091,16 +1091,16 @@ final class EffectExecutorTest extends TestCase
         $events = $game->drainEvents();
         self::assertCount(1, $events);
         self::assertSame(GameEvent::UnitStunned, $events[0]->event);
-        // 423.2.a — le siège qui EXÉCUTE, et non le contrôleur de l'unité (qui est le 1 ici).
+        // 424.2.a — le siège qui EXÉCUTE, et non le contrôleur de l'unité (qui est le 1 ici).
         self::assertSame(0, $events[0]->seatIndex);
     }
 
     /**
-     * **423.1.a.1 — l'événement suit la TRANSITION et pas l'instruction**, lu depuis l'exécuteur.
+     * **424.1.a.1 — l'événement suit la TRANSITION et pas l'instruction**, lu depuis l'exécuteur.
      *
      * `StunTest` le tient sur le geste ; ce test le tient sur le **chemin complet**, parce que c'est
      * là que le défaut se produirait : le booléen de `Stun::perform()` est ignoré par le handler
-     * (une instruction qui ne change rien n'est pas un échec, 423.1.a.1 rendant la désignation
+     * (une instruction qui ne change rien n'est pas un échec, 424.1.a.1 rendant la désignation
      * légale), donc rien d'autre que l'absence de cri ne distingue les deux résolutions. Un
      * émetteur inconditionnel readierait `Eclipse Herald` sur un Stun qui n'a rien fait — la règle
      * nomme elle-même la carte.
@@ -1125,7 +1125,7 @@ final class EffectExecutorTest extends TestCase
     /**
      * **359.3.e.2 / 359.3.e.6** — une cible qui a quitté le plateau est ignorée, Stun compris.
      *
-     * Deux règles disent la même chose ici : la 359.3.e.2 ignore ce qui n'est plus là, et la 423.1
+     * Deux règles disent la même chose ici : la 359.3.e.2 ignore ce qui n'est plus là, et la 424.1
      * borne le geste aux Units « *on the Board* » — donc poser le statut hors du Board serait poser
      * ce que `moveTo()` vient de retirer (124.1).
      */
@@ -1144,11 +1144,11 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **441 / 827.1.b.1 — l'instruction Empowere sa propre SOURCE**, celle qu'`execute()` porte.
+     * **442 / 827.1.b.1 — l'instruction Empowere sa propre SOURCE**, celle qu'`execute()` porte.
      *
      * C'est le second handler à lire `$sourceInstanceId` après `attach()`, et le premier à le lire
      * **au lieu** d'une cible : le pas ne porte aucune `requirement` et `$chosen` y vaut `null`
-     * (`EffectStep` `#la-quatrieme`). Ce qui est éprouvé ici est le branchement — la 441.1.c et
+     * (`EffectStep` `#la-quatrieme`). Ce qui est éprouvé ici est le branchement — la 442.1.c et
      * l'absence de cri sur un objet déjà Empowered sont tenues par `EmpowerTest`.
      */
     public function test_an_empower_instruction_renders_its_own_source_empowered(): void
@@ -1167,15 +1167,15 @@ final class EffectExecutorTest extends TestCase
         $events = $game->drainEvents();
         self::assertCount(1, $events);
         self::assertSame(GameEvent::BecameEmpowered, $events[0]->event);
-        // 441.3.a — le siège qui EXÉCUTE, et non le contrôleur de l'objet (qui est le 1 ici).
+        // 442.3.a — le siège qui EXÉCUTE, et non le contrôleur de l'objet (qui est le 1 ici).
         self::assertSame(0, $events[0]->seatIndex);
     }
 
     /**
-     * **441.2 / 359.3.e.2** — une source qui a quitté le plateau est ignorée.
+     * **442.2 / 359.3.e.2** — une source qui a quitté le plateau est ignorée.
      *
      * Deux règles disent la même chose ici et il vaut mieux les avoir lues toutes les deux : la
-     * 359.3.e.2 ignore ce qui n'est plus là, et la 441.2 borne l'état aux objets « *on the board* »
+     * 359.3.e.2 ignore ce qui n'est plus là, et la 442.2 borne l'état aux objets « *on the board* »
      * — donc poser le statut hors du Board serait poser ce que `moveTo()` vient de retirer.
      *
      * Le cas n'est pas théorique : une capacité activée résout sur la Chain (376), donc son coût
@@ -1217,9 +1217,9 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **422.1.a / 419.3 — une instruction qui fait choisir ARRÊTE la résolution**, et rend son rang.
+     * **423.1.a / 420.3 — une instruction qui fait choisir ARRÊTE la résolution**, et rend son rang.
      *
-     * C'est la brique de la 419.3 que la tranche 7b pose, et le contrat tient en deux moitiés : ce
+     * C'est la brique de la 420.3 que la tranche 7b pose, et le contrat tient en deux moitiés : ce
      * qui précède est **exécuté**, ce qui suit ne l'est pas encore. Sans la seconde, une défausse
      * suivie d'une pioche piocherait avant que le joueur ait choisi — l'ordre du texte (359.3.d)
      * serait perdu sans qu'une ligne ne plante.
@@ -1267,17 +1267,17 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **422.1 / 411.1 — « *Each player discards their hand* » : les DEUX mains partent, et aucune
+     * **423.1 / 412.1 — « *Each player discards their hand* » : les DEUX mains partent, et aucune
      * question n'est posée** (task-127).
      *
      * ```
-     * 422.1.   Discarding is the act of a player sending one or more cards from their hand to
+     * 423.1.   Discarding is the act of a player sending one or more cards from their hand to
      *          their Trash.
-     * 422.1.a. The player who is performing the discard chooses which card(s) … to discard.
+     * 423.1.a. The player who is performing the discard chooses which card(s) … to discard.
      * 303.2.a. … Turn Order is referenced to organize the sequence of actions.
      * ```
      *
-     * C'est la TROISIÈME forme du `discard`, et la seconde que la boucle exécute : la 422.1.a donne
+     * C'est la TROISIÈME forme du `discard`, et la seconde que la boucle exécute : la 423.1.a donne
      * le choix *desquelles*, or « toutes » n'en laisse aucun — donc le pas ne suspend pas
      * ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#la-main-entiere`).
      *
@@ -1302,10 +1302,10 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **422.5 — « *Discard 2* » SUSPEND**, et la main entière ne change rien à ça.
+     * **423.5 — « *Discard 2* » SUSPEND**, et la main entière ne change rien à ça.
      *
      * Le contre-exemple qui fixe le discriminant : le même effet, le même siège, **sans** le
-     * drapeau — la boucle s'arrête au rang 0 et rien ne part, parce que la 422.1.a fait choisir.
+     * drapeau — la boucle s'arrête au rang 0 et rien ne part, parce que la 423.1.a fait choisir.
      */
     public function test_a_counted_discard_still_suspends_even_by_each_seat(): void
     {
@@ -1321,11 +1321,11 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **424.1.a.2 — « *If it's a gear* » lit le DESSUS du Main Deck**, relu à cet instant
+     * **425.1.a.2 — « *If it's a gear* » lit le DESSUS du Main Deck**, relu à cet instant
      * (task-127).
      *
      * ```
-     * 424.1.a.2. [Revealing] does not cause the card to leave the zone it is in.
+     * 425.1.a.2. [Revealing] does not cause the card to leave the zone it is in.
      * ```
      *
      * Un `reveal` n'inscrit rien dans la table de la 355.15 : ce que « elle » désigne est donc le
@@ -1363,7 +1363,7 @@ final class EffectExecutorTest extends TestCase
     /**
      * **La défausse elle-même n'est JAMAIS exécutée ici**, et le garde est bruyant.
      *
-     * 422.1.a fait choisir au joueur ; un `perform()` atteint sur un pas de défausse choisirait à
+     * 423.1.a fait choisir au joueur ; un `perform()` atteint sur un pas de défausse choisirait à
      * sa place. Le cas n'est atteignable qu'en contournant `execute()`, donc c'est du code moteur
      * qui a perdu le fil — une `LogicException` et non un refus de règle.
      */
@@ -1380,7 +1380,7 @@ final class EffectExecutorTest extends TestCase
 
     /** Un effet compilé sans instruction n'est pas un effet — le compilateur rend `null`. */
     /**
-     * **477.3 / 480.1** — exécuter un `modifier` n'écrit aucun nombre sur l'instance : il POSE un
+     * **479.4 / 482.1** — exécuter un `modifier` n'écrit aucun nombre sur l'instance : il POSE un
      * effet actif sur le plateau, que le résolveur relira.
      *
      * C'est ce qui distingue cette instruction des sept autres (`EffectExecutor` `#modifier`) : un
@@ -1408,11 +1408,11 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **480.1.a / 480.3** — deux effets s'ajoutent dans l'ordre où ils ont commencé à s'appliquer,
+     * **482.1.a / 482.3** — deux effets s'ajoutent dans l'ordre où ils ont commencé à s'appliquer,
      * et cet ordre EST le timestamp.
      *
      * Il ne trie rien tant qu'aucun effet ne lit la valeur qu'il modifie ; le tenir maintenant est
-     * ce qui fera d'une limitation (477.3.b) un ajout et non une reprise.
+     * ce qui fera d'une limitation (479.4.b) un ajout et non une reprise.
      */
     public function test_two_modifiers_arrive_in_the_order_they_were_executed(): void
     {
@@ -1451,7 +1451,7 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **477.2** — la seconde couche passe par la MÊME ligne d'exécution, et c'est ce que ce test
+     * **479.3** — la seconde couche passe par la MÊME ligne d'exécution, et c'est ce que ce test
      * tient : `EffectExecutor` recopie le mot-clef sans rien en décider (`#modifier`).
      *
      * L'assertion qui compte est la dernière : la couche et le mot-clef arrivent **ensemble** sur
@@ -1479,10 +1479,10 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **477.3.b — l'exemple du règlement, mot pour mot, et ce que le snapshot GARANTIT ensuite.**
+     * **479.4.b — l'exemple du règlement, mot pour mot, et ce que le snapshot GARANTIT ensuite.**
      *
      * ```
-     * 477.3.b. … Example: If an effect gives a unit "-4 [M] to a min of 1 this turn" choosing a unit
+     * 479.4.b. … Example: If an effect gives a unit "-4 [M] to a min of 1 this turn" choosing a unit
      *          with 2 [M], then the effect will generate -1 [M] this turn.
      * ```
      *
@@ -1507,7 +1507,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(1, $game->activeEffects()[0]->amount, '477.3.b — -4 borné à 1 sur une Might de 2');
         self::assertSame(1, (new LayersResolver($printed))->of($game, $unit));
 
-        // 477.3.e.1.a — une hausse posée APRÈS ne réveille pas la limitation : le montant est figé.
+        // 479.4.e.1.a — une hausse posée APRÈS ne réveille pas la limitation : le montant est figé.
         $this->executor(might: $printed)->execute(
             $game,
             0,
@@ -1521,7 +1521,7 @@ final class EffectExecutorTest extends TestCase
     /**
      * **⚖️ n°2 de la task-92 — une cible DÉJÀ au plancher reçoit un effet à `0`, pas rien.**
      *
-     * Le fait a eu lieu : la carte a résolu sur cette unité. La 477.3.c écrit « *by 0 instead* »
+     * Le fait a eu lieu : la carte a résolu sur cette unité. La 479.4.c écrit « *by 0 instead* »
      * pour le cas voisin, un effet à zéro n'entre dans aucune somme et expire comme les autres —
      * là où ne rien poser ferait qu'un « *give -2* » ne laisserait aucune trace.
      */
@@ -1588,8 +1588,8 @@ final class EffectExecutorTest extends TestCase
      * 355.10.b. e.g., "Kill all units at a battlefield" TARGETS a battlefield, but not any units.
      * ```
      *
-     * Le QUATRIÈME énumérateur derrière l'arrêt de la 449.1, et sa liste n'est ni celle du Move
-     * (446.1, qui part d'une origine et l'exclut) ni celle du Play (355.2.a, qui se borne aux cases
+     * Le QUATRIÈME énumérateur derrière l'arrêt de la 451.1, et sa liste n'est ni celle du Move
+     * (448.1, qui part d'une origine et l'exclut) ni celle du Play (355.2.a, qui se borne aux cases
      * du contrôleur) : `Firestorm` ne restreint rien, donc restreindre à sa place offrirait **moins**
      * que la carte. La Base n'y est pas — une carte qui dit « *battlefield* » n'en nomme aucune.
      */
@@ -1664,18 +1664,18 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **432.1 — DOUBLER lit la Might COURANTE de l'objet modifié, et le `+X` est SNAPSHOTTÉ.**
+     * **433.1 — DOUBLER lit la Might COURANTE de l'objet modifié, et le `+X` est SNAPSHOTTÉ.**
      *
      * ```
-     * 432.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
+     * 433.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
      *          attribute's current value.
-     * 432.1.a. This creates an effect that modulates that attribute by that specific amount for the
+     * 433.1.a. This creates an effect that modulates that attribute by that specific amount for the
      *          duration specified by the Game Effect …
      * ```
      *
      * `Vi, Hotheaded` (« *[2][Fury]: Double my Might this turn.* ») sur une Might de 3 pose un
      * `+3`, donc 6. La seconde moitié est celle qui distingue le snapshot d'une relecture — c'est
-     * le test de la 477.3.b lu depuis l'autre bout : un `+1` posé APRÈS rend **7** et jamais 8. Un
+     * le test de la 479.4.b lu depuis l'autre bout : un `+1` posé APRÈS rend **7** et jamais 8. Un
      * `ActiveEffect` « ×2 » relu à chaque calcul aurait doublé le +1 avec le reste, c'est-à-dire
      * dit l'inverse de « *that specific amount* ».
      */
@@ -1716,10 +1716,10 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **432.1 — un `each` double CHAQUE unité de SA propre Might**, sans une ligne écrite pour lui.
+     * **433.1 — un `each` double CHAQUE unité de SA propre Might**, sans une ligne écrite pour lui.
      *
      * C'est l'écart que le ⚖️ n°1 de la task-119 rend observable : un montant dérivé ordinaire
-     * (359.3.f.4) se lit **une fois par pas**, celui-ci **par cible**, parce que la 432.1 dit
+     * (359.3.f.4) se lit **une fois par pas**, celui-ci **par cible**, parce que la 433.1 dit
      * « *that attribute's current value* » — la valeur de l'objet qu'on modifie. Deux unités à 2 et
      * 5 reçoivent donc +2 et +5, jamais +2 deux fois.
      */
@@ -1815,7 +1815,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(5, (new LayersResolver($printed))->of($game, $unit));
     }
 
-    /** 432.1 — et le DOUBLE sur sa propre source, la forme de `Vi, Hotheaded` (unl-030-219). */
+    /** 433.1 — et le DOUBLE sur sa propre source, la forme de `Vi, Hotheaded` (unl-030-219). */
     public function test_doubling_its_own_source_reads_that_source(): void
     {
         $printed = new DeclaredCharacteristics(['ogn-175-298' => 4]);
@@ -1838,7 +1838,7 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(8, (new LayersResolver($printed))->of($game, $unit));
     }
 
-    /** 477.3.b — « *-X [M] this turn, to a minimum of 1* », la forme des seize nœuds du corpus. */
+    /** 479.4.b — « *-X [M] this turn, to a minimum of 1* », la forme des seize nœuds du corpus. */
     private function limitedDecrease(): ModifierInstruction
     {
         return new ModifierInstruction(
@@ -2002,27 +2002,27 @@ final class EffectExecutorTest extends TestCase
 
     private function executor(
         ?AffectedObjects $affected = null,
-        // 477.3.b (task-92) — les Might IMPRIMÉES qu'un test déclare, quand il en pose une limitée.
+        // 479.4.b (task-92) — les Might IMPRIMÉES qu'un test déclare, quand il en pose une limitée.
         ?DeclaredCharacteristics $might = null,
     ): EffectExecutor {
         return new EffectExecutor(
             new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),
             new Channel(),
-            // 440 (task-79) — le Burn, qui porte lui-même son Burn Out (440.4).
+            // 441 (task-79) — le Burn, qui porte lui-même son Burn Out (441.4).
             new Burn(new ZoneTransfer(), new BurnOut(new Recycle(new ZoneTransfer()))),
             new Kill(new ZoneTransfer()),
             new Buff(),
             new Attach(),
             new Empower(),
             new Stun(),
-            // 425 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
+            // 426 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
             // en fait sortir la carte par le site unique de la 359.3.d.
             new Counter(new LeaveChain(), new PermissionRestrictions(new DeclaredCharacteristics())),
-            // 429.1 (task-51) — le seul écrivain du Rune Pool, sans plateau partagé requis ici :
+            // 430.1 (task-51) — le seul écrivain du Rune Pool, sans plateau partagé requis ici :
             // rien dans ce fichier n'exerce `ExecutableEffect::AddResource` en dehors du
             // compilateur, donc un `Cleanup` jetable suffit.
             new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer()))),
-            // 124.1 / 420 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est la MÊME
+            // 124.1 / 421 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est la MÊME
             // instance que le geste discrétionnaire de la 144 (`#la-meme-machinerie`).
             new ReturnToHand(new ZoneTransfer()),
             new StandardMove(
@@ -2031,7 +2031,7 @@ final class EffectExecutorTest extends TestCase
                 new PermissionRestrictions(new DeclaredCharacteristics()),
                 new PermissionGrants(new DeclaredCharacteristics()),
             ),
-            // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
+            // 440 (task-55) — le geste qui PRODUIT un Game Object, seul de
             // ce constructeur à ne déplacer aucune carte.
             new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())),
             // 355.10.d (task-56) — sans corpus ici, donc DÉCLARÉ
@@ -2040,19 +2040,19 @@ final class EffectExecutorTest extends TestCase
             new Ready(new PermissionRestrictions(new DeclaredCharacteristics())),
             // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
             new PlayDestinations(new DeclaredCharacteristics(), self::playPermissions(new DeclaredCharacteristics())),
-            // 477.3.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer
+            // 479.4.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer
             // (`EffectExecutor` `#snapshot`). Sans corpus ici, donc DÉCLARÉE.
             new LayersResolver($might ?? new DeclaredCharacteristics()),
-            // 427 (task-94) — le Bannissement, la seizième Game Action.
+            // 428 (task-94) — le Bannissement, la seizième Game Action.
             new Banish(new ZoneTransfer()),
-            // 422.1 (task-99) — la défausse, dix-septième collaborateur : la 424.3.a lui donne une
+            // 423.1 (task-99) — la défausse, dix-septième collaborateur : la 425.3.a lui donne une
             // forme qui ne demande rien, celle d'une carte DÉSIGNÉE dans une main révélée.
             new Discard(new ZoneTransfer()),
-            // 416 (task-99) — le recyclage, dix-huitième collaborateur : la 424.4.a donne à une
+            // 417 (task-99) — le recyclage, dix-huitième collaborateur : la 425.4.a donne à une
             // CARTE une façon de le demander (« *Then recycle the rest* »).
             new Recycle(new ZoneTransfer()),
             new PlaceInZone(new ZoneTransfer()),
-            // 454-458 (task-130) — le Recall, vingtième collaborateur : la 189 lui donne une carte
+            // 456-460 (task-130) — le Recall, vingtième collaborateur : la 189 lui donne une carte
             // qui le demande (« *Take control of it **and recall it*** »).
             new Recall(new ZoneTransfer()),
         );
@@ -2120,14 +2120,14 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **189 / 455 — « *Take control of it and recall it* » (`Possession`, ogn-203-298).**
+     * **189 / 457 — « *Take control of it and recall it* » (`Possession`, ogn-203-298).**
      *
-     * L'unité ennemie passe sous le contrôle du siège qui accomplit (411.1), puis le Recall la
+     * L'unité ennemie passe sous le contrôle du siège qui accomplit (412.1), puis le Recall la
      * renvoie à la Base de son contrôleur COURANT — donc à celle du preneur, et c'est l'ordre du
      * texte (359.3.d) qui le rend vrai plutôt qu'une lecture particulière.
      *
      * **Le propriétaire ne bouge pas** (127.1), **rien n'est crié** (aucun `GameEvent` ne nomme un
-     * changement de contrôle) et **aucun `move_completed`** ne part : la 456 écrit que ce n'est pas
+     * changement de contrôle) et **aucun `move_completed`** ne part : la 458 écrit que ce n'est pas
      * un Move.
      */
     public function test_taking_control_then_recalling_sends_the_unit_to_its_new_controllers_base(): void
@@ -2160,11 +2160,11 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **411.1 — « *Choose a player. **They** gain control of this and recall it* »** (`Glowstone`,
+     * **412.1 — « *Choose a player. **They** gain control of this and recall it* »** (`Glowstone`,
      * ven-133-166).
      *
      * Le siège désigné devient le contrôleur, et la Base lue par le Recall est la SIENNE. L'état de
-     * l'objet ne change pas (458) : un gear épuisé arrive épuisé.
+     * l'objet ne change pas (460) : un gear épuisé arrive épuisé.
      */
     public function test_a_designated_player_gains_control_of_the_source_and_recalls_it(): void
     {
@@ -2213,7 +2213,7 @@ final class EffectExecutorTest extends TestCase
     /**
      * **127.1 — un objet PRIS puis tué va au Trash de son PROPRIÉTAIRE**, jamais à celui du preneur.
      *
-     * C'est la conséquence que la 189 n'écrit pas et que la 428.2 écrit : le contrôle a changé, la
+     * C'est la conséquence que la 189 n'écrit pas et que la 429.2 écrit : le contrôle a changé, la
      * propriété non, et c'est elle que la mort lit.
      */
     public function test_a_taken_object_dies_into_its_owners_trash(): void
@@ -2438,7 +2438,7 @@ final class EffectExecutorTest extends TestCase
      * pas l'imprimée.
      *
      * L'exemple que la règle donne elle-même (`Yasuo, Remorseful`, `Ezreal, Dashing`), et le test
-     * pose exactement l'écart qui compte : la source imprime 3, un `+2 [M] this turn` (477.3) est
+     * pose exactement l'écart qui compte : la source imprime 3, un `+2 [M] this turn` (479.4) est
      * actif, et l'effet doit infliger **5**. Un montant chiffré à la compilation en aurait infligé
      * 3 sans qu'aucune ligne ne plante — la faute silencieuse que la 359.3.f.4 existe pour
      * empêcher.
@@ -2708,17 +2708,17 @@ final class EffectExecutorTest extends TestCase
 
     /**
      * <a id="les-deux-might-dun-duel"></a>
-     * **417 / 359.3.f.1 — « *They deal damage equal to their Mights to each other* » : A prend la
+     * **418 / 359.3.f.1 — « *They deal damage equal to their Mights to each other* » : A prend la
      * Might de B, B prend celle de A** (`Challenge`, ogn-128-298 — task-121).
      *
      * ```
-     * 417.1.b. … mark the specified amount of Damage on the Unit.
+     * 418.1.b. … mark the specified amount of Damage on the Unit.
      * 321.     A cleanup cannot occur during a Resolution.
      * 710.     Units on the board are evaluated according to their CURRENT Might.
      * ```
      *
      * **Les deux Might sont celles d'AVANT le duel, et rien n'a été écrit pour ça** (⚖️ n°1 de la
-     * task-121, option A) : la 417.1.b **MARQUE** les dégâts sans toucher à la Might, et la 321
+     * task-121, option A) : la 418.1.b **MARQUE** les dégâts sans toucher à la Might, et la 321
      * interdit un Cleanup pendant une résolution — donc B est encore sur le Board avec sa Might
      * entière quand il riposte. C'est ce que ce test mesure, et c'est la raison pour laquelle le
      * moteur n'a **pas** pré-lu les deux nombres : les figer aurait contredit la 359.3.f.4.
@@ -2863,7 +2863,7 @@ final class EffectExecutorTest extends TestCase
      * **108.2 — le DESSUS et le DESSOUS du Main Deck sont deux insertions** (task-129).
      *
      * La destination est l'unique paramètre de ce handler, et c'est elle qui décide du bout : le
-     * dessus est ce qu'une pioche prend (413.1), le dessous ce qu'un recyclage atteint (416.1).
+     * dessus est ce qu'une pioche prend (414.1), le dessous ce qu'un recyclage atteint (417.1).
      */
     public function test_a_placement_puts_the_card_on_the_named_end_of_the_main_deck(): void
     {
@@ -2964,7 +2964,7 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
-     * **424.1.a.2 — « *put **it** in your trash* » lit le dessus du Main Deck.**
+     * **425.1.a.2 — « *put **it** in your trash* » lit le dessus du Main Deck.**
      *
      * Le pas ne porte aucune cible : la carte révélée n'a quitté aucune zone, donc « elle » se
      * relit là où le `reveal` l'a laissée ({@see CardPlacement} `#deux-facons-de-nommer-la-carte`).
@@ -3004,7 +3004,7 @@ final class EffectExecutorTest extends TestCase
             ZoneId::MainDeck => $game->player($seat)->mainDeck,
             ZoneId::RuneDeck => $game->player($seat)->runeDeck,
             ZoneId::Trash => $game->player($seat)->trash,
-            // 424.3.a (task-99) — la main d'un siège, pour la révélation et la carte qu'on y désigne.
+            // 425.3.a (task-99) — la main d'un siège, pour la révélation et la carte qu'on y désigne.
             ZoneId::Hand => $game->player($seat)->hand,
             default => throw new \LogicException('zone non gérée par ce test'),
         };

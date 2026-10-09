@@ -25,7 +25,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * **356.3 / 356.4 — lire une passive de COÛT, ou refuser par son nom.**
  *
  * Le pendant de `ContinuousGrantShape` pour l'autre famille de `static` : celle-là compile ce
- * qu'une passive **accorde** (477), celle-ci ce qu'elle **coûte** (356). Les deux vivent dans
+ * qu'une passive **accorde** (479), celle-ci ce qu'elle **coûte** (356). Les deux vivent dans
  * `Service/` et rendent un objet de `Game/`, parce que `Game/` ne lit jamais le corpus.
  *
  * <a id="un-seul-namer"></a>
@@ -68,7 +68,7 @@ final class CostModifierShape
         self::ACTIVATION_SCOPE,
     ];
 
-    /** 206.1 / 399 (task-201) — le coût d'une capacité ACTIVÉE (`CostModifier` `#le-cout-dune-activation`). */
+    /** 206.1 / 400 (task-201) — le coût d'une capacité ACTIVÉE (`CostModifier` `#le-cout-dune-activation`). */
     private const ACTIVATION_SCOPE = 'ability_activation_cost';
 
     /** 827.1.c.3 (task-201) — « *[Empower] costs* », la seule capacité de mot-clef qu'une remise d'activation nomme. */
@@ -86,7 +86,7 @@ final class CostModifierShape
     /** 355.6 / 383.4.b.3 (task-168) — « *that choose me* » (`CostModifier` `#qui-me-choisit`). */
     private const TARGETS_ME = 'targets_me';
 
-    /** 419.1.a — le nom que la grammaire donne à l'origine d'un jeu (`#lorigine-nest-pas-un-predicat`). */
+    /** 420.1.a — le nom que la grammaire donne à l'origine d'un jeu (`#lorigine-nest-pas-un-predicat`). */
     private const FROM_HAND = 'was_played_from_hand';
 
     /** Les seuls champs de filtre que la cible d'un modificateur peut porter (`#le-filtre`). */
@@ -369,7 +369,7 @@ final class CostModifierShape
 
     /**
      * <a id="la-remise-dune-fenetre"></a>
-     * **La remise qu'une capacité RETARDÉE crée** (390.4, task-86), lue par le **même** code que
+     * **La remise qu'une capacité RETARDÉE crée** (391.4, task-86), lue par le **même** code que
      * celle qu'une passive imprime.
      *
      * Ce qui la distingue est **d'où vient sa population** : une passive du Board dit qui elle
@@ -442,7 +442,7 @@ final class CostModifierShape
 
     /**
      * <a id="lorigine-nest-pas-un-predicat"></a>
-     * **419.1.a — « *to play from anywhere other than your hand* »**, la seule condition de cette
+     * **420.1.a — « *to play from anywhere other than your hand* »**, la seule condition de cette
      * famille qui n'interroge pas le plateau ({@see PlayOriginRequirement} `#pas-un-boardpredicate`).
      *
      * Elle est lue AVANT `predicateFor()`, qui la refuserait sous
@@ -519,7 +519,7 @@ final class CostModifierShape
 
         if (($step['duration'] ?? null) !== null) {
             // <a id="la-duree"></a>
-            // 390.4 — un surcoût « *this turn* » qu'une DÉCLENCHÉE pose (`Vaults of Helia`) est la
+            // 391.4 — un surcoût « *this turn* » qu'une DÉCLENCHÉE pose (`Vaults of Helia`) est la
             // passive RETARDÉE de la task-86 : le compilateur l'inscrit en `delayedAbilities`
             // (`each`, `ThisTurn`) et ce lecteur la relit par `delayedModifierOf()`, qui reçoit le
             // nœud SANS sa durée — la fenêtre la porte (task-140). Ce refus ne vaut plus que pour une
@@ -529,7 +529,7 @@ final class CostModifierShape
         }
 
         // <a id="le-premier-du-tour"></a>
-        // 419.4.b (task-171) — « *the FIRST friendly non-token gear played each turn* » (`Ornn's
+        // 420.4.b (task-171) — « *the FIRST friendly non-token gear played each turn* » (`Ornn's
         // Forge`) : le rang 1 d'un fait `card_played` du tour, relu au registre à chaque calcul
         // (`CostModifier` `#le-premier-du-tour`). Rien n'est stocké — `Boardgame::turnLedger()`
         // porte les finalisations du tour depuis la task-75. Toute autre forme garde son refus.
@@ -738,7 +738,7 @@ final class CostModifierShape
     }
 
     /**
-     * 419.1.a / 829.1.b (task-201) — « *you play FROM YOUR TRASH* » (CardAst 2.176 `appliesToZone`) : la zone
+     * 420.1.a / 829.1.b (task-201) — « *you play FROM YOUR TRASH* » (CardAst 2.176 `appliesToZone`) : la zone
      * d'où la carte doit partir. Seul le Trash du joueur qui joue est lu ; une seconde origine refuse.
      *
      * @throws EffectNotCompilable
@@ -877,7 +877,7 @@ final class CostModifierShape
                 // <a id="le-montant-derive"></a>
                 // 359.3.f.4 — « *reduced by the highest Might among units you control* » (`Sky
                 // Splitter`). La recette se lit au site du COÛT, à l'annonce (356) et donc HORS du
-                // point fixe de la 476 : la dépendance de la 478 borne une PASSIVE qui se relit
+                // point fixe de la 478 : la dépendance de la 480 borne une PASSIVE qui se relit
                 // pendant que les couches se résolvent, jamais un coût — c'est ce qui laisse la 106
                 // lire la Might d'une cible au même site ({@see DerivedAmount} `#la-plus-haute`).
                 if ($resource !== 'energy' || $derived !== null || $energy !== 0) {
@@ -954,7 +954,7 @@ final class CostModifierShape
         }
 
         try {
-            // 708 / 476 — la population ne lit AUCUNE Might : le montant en lit déjà une.
+            // 708 / 478 — la population ne lit AUCUNE Might : le montant en lit déjà une.
             return DerivedAmount::ofHighestStat($stat, DerivedAmountShape::populationIn($of, false));
         } catch (UnreadableDerivedAmount $refusal) {
             throw self::refuse('amount:stat_ref:'.$refusal->detail);
@@ -1065,7 +1065,7 @@ final class CostModifierShape
 
     /**
      * <a id="compter-des-faits"></a>
-     * **356.4 / 419.4.b — un multiplicateur qui compte des FAITS du tour** (`Battering Ram`,
+     * **356.4 / 420.4.b — un multiplicateur qui compte des FAITS du tour** (`Battering Ram`,
      * `Needlessly Large Yordle`, task-164), ou `null` quand le nœud compte autre chose.
      *
      * La forme est exacte : `event_count`, `scope: this_turn`, le contrôleur (« *you've* », 740.1.a).
@@ -1073,8 +1073,8 @@ final class CostModifierShape
      *
      * | `eventId` | Le fait compté | Règle |
      * |---|---|---|
-     * | `card_played` | `card_finalized` — une capacité non déclenchée regarde la FINALISATION, un sort contré compte | 419.4.b |
-     * | `held` | `held` | 469.2 |
+     * | `card_played` | `card_finalized` — une capacité non déclenchée regarde la FINALISATION, un sort contré compte | 420.4.b |
+     * | `held` | `held` | 471.2 |
      *
      * Tout autre événement, portée ou joueur refuse par son nom (`countedBy:event_count:…`).
      *
@@ -1239,7 +1239,7 @@ final class CostModifierShape
         }
 
         // <a id="lexistence-est-lue-avant-le-nom"></a>
-        // 423.1.a / 414.1 — « *If an opponent controls a stunned unit, I cost 2 less* » (`Monch`,
+        // 424.1.a / 415.1 — « *If an opponent controls a stunned unit, I cost 2 less* » (`Monch`,
         // unl-035-219). Comme l'XP juste au-dessus, elle passe AVANT le contrôle de `of.reference`
         // et pour la même raison : les trois conditions nommées plus bas (`SourceIsAtABattlefield`
         // et ses deux voisines) interrogent la **SOURCE**, celle-ci interroge le **Board** — deux
@@ -1269,7 +1269,7 @@ final class CostModifierShape
             }
         }
 
-        // 469.1 — « *If an opponent's score is within 3 points of the Victory Score* » (`Find Your
+        // 471.1 — « *If an opponent's score is within 3 points of the Victory Score* » (`Find Your
         // Center`, task-140). Le lecteur est celui du `conditional` d'effet
         // ({@see NearVictoryShape} `#deux-appelants`) : une question du plateau, relue au calcul.
         if (is_array($condition) && ($condition['kind'] ?? null) === NearVictoryShape::KIND) {

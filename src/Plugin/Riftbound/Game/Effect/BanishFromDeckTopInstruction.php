@@ -6,14 +6,14 @@ namespace App\Plugin\Riftbound\Game\Effect;
 
 /**
  * <a id="pourquoi"></a>
- * **427.1 / 108.6 — « *banish the top card of your Main Deck* »**, et, quand la phrase suivante l'écrit, la
- * permission de la JOUER depuis le Bannissement « *until your next Ending Phase* » (419.1.a, 317 — task-210 :
+ * **428.1 / 108.6 — « *banish the top card of your Main Deck* »**, et, quand la phrase suivante l'écrit, la
+ * permission de la JOUER depuis le Bannissement « *until your next Ending Phase* » (420.1.a, 317 — task-210 :
  * `Runeblade Anvil`, `Akali, Brash`).
  *
  * ```
- * 427.1.   Banishing is the action of placing a card from any other zone into Banishment.
- * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion zone.
- * 413.1.a. Unless specified otherwise, drawing takes cards from the top of the Main Deck.
+ * 428.1.   Banishing is the action of placing a card from any other zone into Banishment.
+ * 420.1.a. By default, a player can only Play cards from their hand or their Chosen Champion zone.
+ * 414.1.a. Unless specified otherwise, drawing takes cards from the top of the Main Deck.
  * ```
  *
  * Ce n'est PAS le `banish` d'une cible : le dessus d'un deck est une zone SECRÈTE (108.2.a), rien n'y est désigné à
@@ -30,9 +30,9 @@ namespace App\Plugin\Riftbound\Game\Effect;
 final readonly class BanishFromDeckTopInstruction implements CompiledInstruction
 {
     public function __construct(
-        /** 427.5 — combien de cartes du dessus ; le corpus n'en écrit qu'une. */
+        /** 428.5 — combien de cartes du dessus ; le corpus n'en écrit qu'une. */
         public int $count = 1,
-        /** 419.1.a / 317 — la permission de jouer chaque carte bannie, jusqu'à la prochaine Ending Phase du siège. */
+        /** 420.1.a / 317 — la permission de jouer chaque carte bannie, jusqu'à la prochaine Ending Phase du siège. */
         public bool $permitsPlayUntilEndingPhase = false,
     ) {
         if ($count < 1) {

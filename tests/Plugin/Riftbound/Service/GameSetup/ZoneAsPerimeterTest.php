@@ -214,7 +214,7 @@ final class ZoneAsPerimeterTest extends KernelTestCase
         self::assertNull($requirement->baseOwner, '« a base » : n’importe laquelle');
     }
 
-    /** 420.1 — « *to or from* » : les deux Locations du Move, lues sur l'item. */
+    /** 421.1 — « *to or from* » : les deux Locations du Move, lues sur l'item. */
     public function test_akali_is_bounded_to_the_locations_of_the_move(): void
     {
         $this->skipWithoutArtifacts();

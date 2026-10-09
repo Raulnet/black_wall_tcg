@@ -23,7 +23,7 @@ interface Continuation extends \JsonSerializable
      *
      * <a id="parquee"></a>
      * **Une frame qui n'attend personne est PARQUÉE**, et c'est la distinction que la pile ajoute à
-     * l'enregistrement plat : une résolution qui a joué un SORT (419.3) reste sur la pile pendant
+     * l'enregistrement plat : une résolution qui a joué un SORT (420.3) reste sur la pile pendant
      * que le sort *lingers* (359.3) et que l'autre siège répond dans la fenêtre de la 359.3.c —
      * elle n'attend aucune réponse, mais elle n'est pas finie pour autant.
      */

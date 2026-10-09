@@ -8,7 +8,7 @@
 
 <!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
 <a id="les-poches-flechees"></a>
-### Le Rune Pool porte des POCHES FLÉCHÉES (377.2.b, 429.1, 002 — schéma 1.45)
+### Le Rune Pool porte des POCHES FLÉCHÉES (377.2.b, 430.1, 002 — schéma 1.45)
 
 « *[Add] 2. **Use only to play spells*** » met son Energy dans une **poche** dont l'usage est borné
 ({@see \App\Plugin\Riftbound\Game\RunePocket} `#une-poche`, schéma 1.45,
@@ -27,7 +27,7 @@ to* » (`ven-sp6-006`) pour un même sens, donc la seconde est normalisée vers 
 moteur n'a qu'un lecteur. Le vocabulaire y gagne une **troisième borne**, `window: showdown` (308).
 
 **TOUTE question de couverture porte désormais un `Payable`** (⚖️ n°3 de la task-104) — ce qu'on
-paie : jouer une carte de types T (353), activer une capacité d'une source de types T (399), ou ni
+paie : jouer une carte de types T (353), activer une capacité d'une source de types T (400), ou ni
 l'un ni l'autre ({@see \App\Plugin\Riftbound\Game\Play\Payable} `#trois-formes` — le coût de
 base d'une déclenchée, 383.3.b, qu'aucune borne d'ACTION n'admet et qu'une borne de MOMENT peut
 admettre). Une poche qui n'admet pas ce paiement **n'est pas comptée**, donc le reste-à-payer servi
@@ -103,11 +103,11 @@ non-entrante bute et remesures CPU :
 [task-112](../../../../../docs/tasks/task-112-le-power-universel.md#mesures).
 
 <a id="le-power-bi-domaine"></a>
-### Le Power d'une carte BI-DOMAINE se paie dans l'un OU l'autre (135.2.e.6.c, 103.1.b.4, 357.1.a)
+### Le Power d'une carte BI-DOMAINE se paie dans l'un OU l'autre (135.2.e.6.c, 103.2.b.4, 357.1.a)
 
 La 135.2.e.6.c lit le `[C]` d'une carte à plusieurs domaines « *any power of that card's Domains* » : le coût
 imprimé de `Siphon Power` (Mind / Order, `[2][C]`) se paie avec 1 Power Mind **ou** 1 Power Order, celui de
-`Stormbringer` (`[6][C][C]`) avec n'importe quel mélange de Fury et de Body. La 103.1.b.4 garantit que le deck
+`Stormbringer` (`[6][C][C]`) avec n'importe quel mélange de Fury et de Body. La 103.2.b.4 garantit que le deck
 porte des runes des deux. **Un seul site le sait** : `CardCost::$anyOfDomains` (`CardCost` `#lun-ou-lautre`),
 posé par `CardCost::printed()` et par lui seul ; tout ce qui rechiffre un coût (remise, dispense, `[Accelerate]`)
 passe par `withAmounts()` et garde la lecture, et une addition qui mêle deux ensembles de domaines la perd — un
@@ -155,11 +155,11 @@ une instruction : rien ne s'exécute à la résolution (359.3), la phrase change
 l'étape 3. Le compilateur la **lit** puis la **retire** de ce qui résout, et
 `PrintedCharacteristics::costModifiers()` la rend au site unique par le **même** lecteur que les
 passives de coût (`CostModifierShape` `#la-carte-jouee`). Sa condition se lit par les lecteurs du
-plateau — une existence par tag, token synthétique compris (150.2, 439.2), les points d'en face
-contre le Victory Score (469.1, `NearVictoryShape`, un lecteur pour le `conditional` d'effet et
-pour le coût) ou l'origine (419.1.a) —, et son montant peut être une **recette** : la plus haute
-Might amie (`DerivedAmount` `#la-plus-haute`), lue par `UnitMight` au site du coût. **La 478 ne s'y
-applique pas** : un coût se calcule à l'annonce, hors du point fixe de la 476 — le régime de la
+plateau — une existence par tag, token synthétique compris (150.2, 440.2), les points d'en face
+contre le Victory Score (471.1, `NearVictoryShape`, un lecteur pour le `conditional` d'effet et
+pour le coût) ou l'origine (420.1.a) —, et son montant peut être une **recette** : la plus haute
+Might amie (`DerivedAmount` `#la-plus-haute`), lue par `UnitMight` au site du coût. **La 480 ne s'y
+applique pas** : un coût se calcule à l'annonce, hors du point fixe de la 478 — le régime de la
 remise que la 106 lit sur une cible.
 
 **UNE REMISE DE LA CARTE JOUÉE SANS CONDITION ET À MONTANT ÉCRIT EST UNE CONDITION PERDUE** — une
@@ -196,10 +196,10 @@ la 84 et la 101 savaient déjà lire (un compte × constante, mot-clef imprimé 
 sous condition d'existence).
 
 **Une remise peut se lire sur la CIBLE, et c'est le `[Deflect]` à l'envers** (809.1.c) : le montant
-de `Hextech Gauntlets` n'existe qu'une fois l'unité désignée (402.2), donc `ActivationDiscount`
+de `Hextech Gauntlets` n'existe qu'une fois l'unité désignée (403.2), donc `ActivationDiscount`
 porte la **recette** — la stat plus le rang de la question (355.15) — et
 `RiftboundActivationDiscount` la chiffre avant le Total Cost, `CostResolver` ne lisant ni le corpus
-ni les couches de la 476. Avant le choix, l'offre publie la remise que **toute** candidate
+ni les couches de la 478. Avant le choix, l'offre publie la remise que **toute** candidate
 garantit : le plafond que le cadrage proposait rendait l'offre fausse, et 30 parties l'ont levé
 (`#et-il-leve-encore`). La 821.1.c.2 lit la même recette sur l'unité que la règle **nomme**.
 
@@ -238,11 +238,11 @@ relue à chaque calcul du coût. Tout autre nom garde son refus (`countedBy:coun
 [task-167](../../../../../docs/tasks/task-167-renata-glasc-the-zero-drive-jaull-fish-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="une-remise-par-fait-du-tour"></a>
-**« *I COST [1] LESS FOR EACH CARD YOU'VE PLAYED THIS TURN* » COMPTE DES FAITS DU REGISTRE** (356.4, 419.4.b,
+**« *I COST [1] LESS FOR EACH CARD YOU'VE PLAYED THIS TURN* » COMPTE DES FAITS DU REGISTRE** (356.4, 420.4.b,
 356.4.e, task-164 — `Battering Ram`, `Needlessly Large Yordle`). `CostModifier::$countedEvent`
 (`#un-compte-devenements`) : le multiplicateur est un nombre de faits du tour du contrôleur de la source,
 `TurnLedger::countFor()`, relu à chaque calcul. L'événement est un paramètre (`CostModifierShape`
-`#compter-des-faits`) : `card_played` se compte en `card_finalized` (419.4.b — un sort contré compte), `held` en
+`#compter-des-faits`) : `card_played` se compte en `card_finalized` (420.4.b — un sort contré compte), `held` en
 `held`. Le minimum ne vaut que pour cette remise (356.4.e, `minimumEnergy`). Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="un-ou-l-autre-en-moins"></a>
@@ -282,13 +282,13 @@ déclaré, et en ressources écrites (« *[1] less* » retire l'Energy, jamais l
 aucun chemin de paiement dans ce moteur : la remise porte sur ceux des sorts. Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
 
 <a id="le-premier-du-tour"></a>
-**« *THE FIRST FRIENDLY NON-TOKEN GEAR PLAYED EACH TURN COSTS [1] LESS* » SE LIT AU REGISTRE DU TOUR** (419.4.b, 185.1,
+**« *THE FIRST FRIENDLY NON-TOKEN GEAR PLAYED EACH TURN COSTS [1] LESS* » SE LIT AU REGISTRE DU TOUR** (420.4.b, 185.1,
 task-171 — `Ornn's Forge`). `CostModifier::$firstEachTurn` : aucune AUTRE carte que la remise admet n'a été finalisée par
 ce siège ce tour (`CostResolver` `#le-premier-du-tour`) ; un sort contré a consommé le rang, un jeton ne le consomme pas.
 Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
 
 <a id="un-add-a-montant"></a>
-**« *[E]: PAY ANY AMOUNT OF ENERGY TO [ADD] THAT MUCH [A]* » EST UN GESTE QUI PORTE SON MONTANT** (204.3.b, 429.2,
+**« *[E]: PAY ANY AMOUNT OF ENERGY TO [ADD] THAT MUCH [A]* » EST UN GESTE QUI PORTE SON MONTANT** (204.3.a, 430.2,
 task-171 — `Ancient Henge`). `add:amount:{X}:{instance}`, un geste par X de 1 au pool d'Energy (`RiftboundTurnActions`
 `#un-add-a-montant`), hors Chain et sans annulation (`AddAbilities` `#payer-pour-ajouter`) ; la capacité n'est jamais
 offerte en `activate:`. Servi sans `instanceId` : l'écran ne le compose pas (`plateau.md` `#le-montant-dun-add`).
@@ -314,7 +314,7 @@ Cheerless`. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-
 texte, comme la remise « *[1] or [A]* ». Une addition (356.2) se distribue sur chaque forme. Mesure : [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
 
 <a id="un-add-au-lieu-de"></a>
-**« *[E]: [ADD] [1]. IF THIS IS [EMPOWERED], [ADD] [2] INSTEAD* » EST UN SEUL [ADD]** (429.2, 828.1.c, task-196 —
+**« *[E]: [ADD] [1]. IF THIS IS [EMPOWERED], [ADD] [2] INSTEAD* » EST UN SEUL [ADD]** (430.2, 828.1.c, task-196 —
 `Platewyrm Egg`). L'offre (`RiftboundActivatedAdds::insteadOf()`, la source passée par `RiftboundBaseView`) et la
 résolution (le montant conditionnel `#fusionner`, `readsSource`) lisent le même statut de la même source ; sans source,
 rien n'est offert. Mesure : [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
@@ -354,7 +354,7 @@ gear* », « *your units here* ») et seul `CostResolver::totalForAbility()` la 
 [task-201](../../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#mesures).
 
 <a id="chacun-ajoute"></a>
-**« *THE ATTACKER AND DEFENDER EACH [ADD] [1]* » EST UN [ADD] PAR SIÈGE** (429.1, 464.1, 190.6.c, task-201 — `Threshold of
+**« *THE ATTACKER AND DEFENDER EACH [ADD] [1]* » EST UN [ADD] PAR SIÈGE** (430.1, 466.1, 190.6.c, task-201 — `Threshold of
 the Gray`). `ExecutableEffect::AddResource` est accompli par chaque siège (`performedByEachSeat()`) : les deux joueurs d'un
 Combat en Duel, dans l'ordre du tour. Mesure : [task-201](../../../../../docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md#mesures).
 

@@ -33,7 +33,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **Le Standard Move** (144) et ce que le Cleanup en tire (450, 453, 323.6, 323.11).
+ * **Le Standard Move** (144) et ce que le Cleanup en tire (452, 455, 323.5, 323.10).
  *
  * Les tests de position, là où `ReplayableScenarioTest` tient la suite de pas : ici on regarde
  * **où finit une unité et ce que le battlefield en dit**, ce qu'aucune suite d'identifiants ne
@@ -68,9 +68,9 @@ final class StandardMoveTest extends TestCase
     }
 
     /**
-     * **450 / 190.3.a.1** — l'arrivée conteste, et le Battlefield retient **qui**.
+     * **452 / 190.3.a.1** — l'arrivée conteste, et le Battlefield retient **qui**.
      *
-     * C'est ce nom qui décidera de l'Attacker (464.2.c.1), donc le vérifier ici est vérifier le
+     * C'est ce nom qui décidera de l'Attacker (466.2.c.1), donc le vérifier ici est vérifier le
      * ⚖️ n°1 de la task-06 : il n'y a pas de déclaration d'attaque, l'attaquant est celui qui a
      * contesté en arrivant.
      */
@@ -111,7 +111,7 @@ final class StandardMoveTest extends TestCase
     }
 
     /**
-     * **461 / 323.9** — deux camps au même Battlefield mettent un Combat en **Staged**, sans que
+     * **463 / 323.8** — deux camps au même Battlefield mettent un Combat en **Staged**, sans que
      * personne n'ait déclaré quoi que ce soit.
      *
      * Le fait central du ⚖️ n°1 : « *Combat is considered Staged if there are units controlled by
@@ -132,7 +132,7 @@ final class StandardMoveTest extends TestCase
     }
 
     /**
-     * **323.8 / 323.8.a** — un Battlefield contesté par un seul camp met un **Showdown** en Staged
+     * **323.7 / 323.7.a** — un Battlefield contesté par un seul camp met un **Showdown** en Staged
      * et pas un Combat. C'est la 344.2, l'autre branche de la 344.
      */
     public function test_one_side_alone_stages_a_showdown_but_no_combat(): void
@@ -147,7 +147,7 @@ final class StandardMoveTest extends TestCase
     }
 
     /**
-     * **323.11 / 190.3.b.1** — le contestataire s'en va, et le Cleanup du Move retire Contested.
+     * **323.10 / 190.3.b.1** — le contestataire s'en va, et le Cleanup du Move retire Contested.
      *
      * C'est le manque que `.agent/roadmap.md` nommait — « *`isContested()` existe, **qui** l'a
      * appliqué n'est nulle part* » — vérifié par son effet : sans le nom, cette étape ne pourrait
@@ -170,12 +170,12 @@ final class StandardMoveTest extends TestCase
     }
 
     /**
-     * **323.11.a** — le rebond : Contested tombe pour l'un et **repart** pour l'autre, dans le même
+     * **323.10.a** — le rebond : Contested tombe pour l'un et **repart** pour l'autre, dans le même
      * Cleanup.
      *
      * Le siège 1 contrôle le battlefield, le siège 0 le conteste puis repart ; il reste les unités
      * du siège 1, qui contrôle — donc personne ne conteste. On inverse : c'est le siège 0 qui
-     * contrôle, le siège 1 qui reste. Alors la 323.11.a lui fait appliquer Contested à son tour, et
+     * contrôle, le siège 1 qui reste. Alors la 323.10.a lui fait appliquer Contested à son tour, et
      * l'Attacker du Combat suivant a changé de camp sans qu'aucun Move ne l'ait fait.
      */
     public function test_contested_rebounds_to_whoever_is_still_standing_there(): void
@@ -187,7 +187,7 @@ final class StandardMoveTest extends TestCase
         $game->battlefieldAt(0)->applyContested(1);
 
         // Le siège 0 bouge une unité ailleurs : rien à voir avec le battlefield 0, mais le Cleanup
-        // de la 453 court quand même, et c'est lui qui constate — ce qui est tout l'intérêt de faire
+        // de la 455 court quand même, et c'est lui qui constate — ce qui est tout l'intérêt de faire
         // constater le Cleanup plutôt que le Move.
         $game->battlefieldAt(0)->units->remove($intruder->instanceId);
         $elsewhere = $this->unitAtBase($game, 0, copy: 8);
@@ -197,7 +197,7 @@ final class StandardMoveTest extends TestCase
     }
 
     /**
-     * **323.6 / 190.4.c** — un Battlefield contrôlé que plus aucune unité n'occupe redevient
+     * **323.5 / 190.4.c** — un Battlefield contrôlé que plus aucune unité n'occupe redevient
      * Uncontrolled au Cleanup suivant.
      *
      * C'est la sous-étape que `Battlefield::$units` a débloquée, et celle dont l'absence rendait
@@ -295,7 +295,7 @@ final class StandardMoveTest extends TestCase
     }
 
     /**
-     * **810 / 477.2 — un `[Ganking]` ACCORDÉ ouvre la même porte qu'un imprimé.**
+     * **810 / 479.3 — un `[Ganking]` ACCORDÉ ouvre la même porte qu'un imprimé.**
      *
      * La 810.2 (« *Multiple instances … are redundant* ») ne distingue pas les deux origines, et
      * `KeywordsResolver` non plus : c'est le seul lecteur, donc l'offre et le refus ne peuvent pas
@@ -342,7 +342,7 @@ final class StandardMoveTest extends TestCase
      * que ces deux tests tiennent ensemble.
      *
      * **La liste est vide et pas raccourcie** : ce n'est pas une destination qui disparaît mais le
-     * droit de faire le geste (420.2.a).
+     * droit de faire le geste (421.2.a).
      */
     public function test_a_move_restriction_empties_the_whole_list(): void
     {
@@ -387,7 +387,7 @@ final class StandardMoveTest extends TestCase
     }
 
     /**
-     * **317.2.c et JAMAIS le 3d de la 423.1.a.2**, et c'est la seule chose que ce test existe pour
+     * **317.2.c et JAMAIS le 3d de la 424.1.a.2**, et c'est la seule chose que ce test existe pour
      * dire.
      *
      * La carte qui pose cette restriction pose aussi un **Stun**, et les deux durent le tour — mais
@@ -537,9 +537,9 @@ final class StandardMoveTest extends TestCase
     }
 
     /**
-     * **453 — un Move accompli CRIE, et le cri part avant le Cleanup** (task-37, 2026-08-25).
+     * **455 — un Move accompli CRIE, et le cri part avant le Cleanup** (task-37, 2026-08-25).
      *
-     * La 453 se lit dans l'ordre où elle est écrite — « *When a Move action **is complete**, perform
+     * La 455 se lit dans l'ordre où elle est écrite — « *When a Move action **is complete**, perform
      * a Cleanup* » —, donc le Move s'achève d'abord et le Cleanup suit. Le cri est posé entre les
      * deux, ce qui le met **en tête de la file** : c'est l'ordre dans lequel les capacités arriveront
      * sur la Chain (383.3.d.1, `RiftboundTriggerDetector` `#ordre`), et crier après ferait passer un
@@ -599,9 +599,9 @@ final class StandardMoveTest extends TestCase
      * **⚠️ UN GEAR EMPORTÉ NE CRIE PAS** (719.3.a), et c'est la borne à ne pas reperdre.
      *
      * La 718.5.c dit qu'un attaché « *cannot be moved separately from the Top-Most Card* » et la
-     * 434.4.a qu'un changement de location d'attache « *is not a Move* ». Le gear change donc bien
+     * 435.4.a qu'un changement de location d'attache « *is not a Move* ». Le gear change donc bien
      * de Location avec son porteur — `relocate()` l'emporte depuis la task-30 — **sans avoir bougé**,
-     * donc sans que la 453 le concerne.
+     * donc sans que la 455 le concerne.
      *
      * Crier pour lui ferait partir un « *when I move* » sur une carte que personne n'a déplacée.
      * Le cri suit la liste des unités rendues par `perform()`, qui ne le contient pas, et c'est la
@@ -633,8 +633,8 @@ final class StandardMoveTest extends TestCase
     /**
      * **Le cri survit à un Move qui ouvre un SHOWDOWN**, et l'ordre des deux est celui du règlement.
      *
-     * Un Move sur un Battlefield tenu par l'adversaire applique Contested (450), donc le Cleanup de
-     * la 453 y met en scène un Showdown (323.8) puis l'ouvre (323.12). Trois choses, et c'est le
+     * Un Move sur un Battlefield tenu par l'adversaire applique Contested (452), donc le Cleanup de
+     * la 455 y met en scène un Showdown (323.7) puis l'ouvre (323.11). Trois choses, et c'est le
      * point 5 du cadrage de la task-37 vérifié plutôt que supposé :
      *
      * - **le cri est là quand même** — la 383.3.c pose une Triggered Ability sur la Chain « *during
@@ -675,8 +675,8 @@ final class StandardMoveTest extends TestCase
 
     /**
      * Les cris de la file SANS celui du coût : depuis la task-211, le Standard Move épuise son unité par le point de
-     * passage `Exhaust` (144.2, 414.3.a), qui crie `unit_exhausted` AVANT le Move — le coût se paie avant le geste.
-     * Ce que ces tests mesurent est le cri de la 453, et lui seul.
+     * passage `Exhaust` (144.2, 415.3.a), qui crie `unit_exhausted` AVANT le Move — le coût se paie avant le geste.
+     * Ce que ces tests mesurent est le cri de la 455, et lui seul.
      *
      * @return list<\App\Plugin\Riftbound\Game\Trigger\EmittedEvent>
      */

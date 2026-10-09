@@ -18,11 +18,11 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * ```
  *
  * Un Replacement d'INSTRUCTION porté par une passive du Board : l'instruction qualifiante — un modificateur de
- * Might NÉGATIF (477.3) exécuté par un item que le contrôleur de la source contrôle, posé sur une unité que cet
+ * Might NÉGATIF (479.4) exécuté par un item que le contrôleur de la source contrôle, posé sur une unité que cet
  * item a CHOISIE (355.9 : elle figure parmi ses désignations, jamais un membre d'un `each`) — est remplacée par
  * la même instruction, de `$additional` de plus. Le pendant de {@see \App\Plugin\Riftbound\Game\Damage\BonusDamage}
  * pour la Might, lu en UN site (`EffectExecutor` `#amplifier-un-moins`), au moment où le montant est arrêté —
- * donc AVANT le snapshotting de la 477.3.b, que le montant amplifié subit comme l'imprimé.
+ * donc AVANT le snapshotting de la 479.4.b, que le montant amplifié subit comme l'imprimé.
  *
  * Rien n'est stocké : la carte est relue à chaque instruction (363), et la condition de la 828.1.c
  * (`$requiresEmpowered`) au même instant.
@@ -32,8 +32,8 @@ namespace App\Plugin\Riftbound\Game\Layers;
 final readonly class MightReductionAmplifier
 {
     /**
-     * @param int  $additional        le « *additional -N [M]* » (477.3)
-     * @param bool $includesAbilities 425.1.a / 355.9.a.2 — « *a spell OR ABILITY* » : les capacités en sont
+     * @param int  $additional        le « *additional -N [M]* » (479.4)
+     * @param bool $includesAbilities 426.1.a / 355.9.a.2 — « *a spell OR ABILITY* » : les capacités en sont
      * @param bool $requiresEmpowered 828.1.c — la Dependent Ability n'est active que sous le statut
      */
     public function __construct(

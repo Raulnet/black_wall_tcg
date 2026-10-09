@@ -10,7 +10,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
  * A Riftbound deck read once, in the shape the KPI need: the drawable main deck on one
  * side, the separate rune deck on the other.
  *
- * The split matters — rule 103.3 makes the rune deck a second, independent 12-card pile,
+ * The split matters — rule 103.4 makes the rune deck a second, independent 12-card pile,
  * so a rune is never a card you could have drawn, and a main deck card is never a rune
  * you could have channelled. Every KPI reasons on one population or the other, never on
  * the deck as a whole.
@@ -21,11 +21,11 @@ final readonly class RiftboundDeckComposition
 {
     /**
      * Drawable cards are keyed by origin id; `$runeSplit` maps a domain origin id to its
-     * runes, and `$runeDeckSize` is the pile of rule 103.3.a: exactly 12.
+     * runes, and `$runeDeckSize` is the pile of rule 103.4.a: exactly 12.
      *
      * **`$mainDeckSize` is the one drawable population of this plugin, and it is 39, not 40.**
-     * Rule 103.2 builds a Main Deck of at least 40 cards *including* the Chosen Champion, but
-     * 103.2.a.1 sets that copy aside in the Champion Zone before the first draw: it is never
+     * Rule 103.3 builds a Main Deck of at least 40 cards *including* the Chosen Champion, but
+     * 103.3.a.1 sets that copy aside in the Champion Zone before the first draw: it is never
      * in the pile, and a hypergeometric drawing from 40 would be answering a question no game
      * ever asks. The exclusion is structural rather than subtracted — the deck lists give the
      * Champion its own section (`RiftboundDeckListParser::SECTIONS['champion']`), and only the
@@ -45,7 +45,7 @@ final readonly class RiftboundDeckComposition
      * analyse a deck the player could not build.
      *
      * `$battlefields` is not a population either: a Battlefield is never drawn and never
-     * channelled. It is carried because rule 485.5 still makes it a random draw — one of the
+     * channelled. It is carried because rule 487.5 still makes it a random draw — one of the
      * three provided is selected at setup — and `RiftboundBoardKpi::battlefieldSelection()`
      * is what turns that into a weight instead of an assumption.
      *

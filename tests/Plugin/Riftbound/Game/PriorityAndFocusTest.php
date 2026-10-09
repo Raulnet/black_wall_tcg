@@ -86,7 +86,7 @@ final class PriorityAndFocusTest extends TestCase
      * d'accorder un Focus qu'aucun état ne permet, en lecture on n'en rendrait aucun de toute
      * façon.
      *
-     * **Le Focus a un producteur depuis la task-06** (un Showdown ouvert, 345/464.2.d), donc cette
+     * **Le Focus a un producteur depuis la task-06** (un Showdown ouvert, 345/466.2.c.1.a), donc cette
      * loi cesse d'être vraie par vacuité et devient une vraie garde : elle sépare deux états que le
      * moteur atteint tous les deux. C'est l'état par défaut d'un tour qui est éprouvé ici — hors
      * Showdown, personne n'a le Focus et en accorder un est refusé.

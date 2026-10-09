@@ -36,7 +36,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
  * détecter un départ, elle demande de **reposer la question** — et une question posée deux fois au
  * même lecteur ne peut pas répondre deux choses. Une seconde implémentation qui aurait guetté un
  * `move_completed` serait tombée sur les autres façons de vider un Battlefield (un Kill, un Recall,
- * un Cleanup 323.5) et se serait tue.
+ * un Cleanup 323.4) et se serait tue.
  *
  * <a id="controle-des-unites"></a>
  * ## « où vous contrôlez des Units » n'est PAS « que vous contrôlez »

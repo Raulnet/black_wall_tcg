@@ -38,23 +38,23 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Le contenu d'un Cleanup est la liste ORDONNÉE des quatorze sous-étapes de la 323
  *
  * `sequence()` les suit dans la numérotation du règlement, y compris celles qui n'ont encore rien à
- * constater. **Une étape vide reste nommée** : un Cleanup qui sauterait de 323.1 à 323.5 aurait
+ * constater. **Une étape vide reste nommée** : un Cleanup qui sauterait de 323.1 à 323.4 aurait
  * l'air complet, et le jour où le Combat arrive personne ne saurait plus où ses constats vont.
  * C'est le même arbitrage que les deux tâches vides du tour (`TurnTaskId::hasProducer()`).
  *
  * | 323 | Étiquette du règlement | Ici |
  * |---|---|---|
- * | 323.1 | 1. | **écrite** — le Victory Check (472), qui n'est plus vérifié « là où on y pense » |
+ * | 323.1 | 1. | **écrite** — le Victory Check (474), qui n'est plus vérifié « là où on y pense » |
  * | 323.2 | 2. | **écrite (task-06)** — désignations Attacker/Defender, dont elle est le seul écrivain |
- * | 323.3 | 3. | **écrite** — l'inventaire des Lethal Damage (142.4) que 3a et 3b consomment |
- * | 323.4 | 3a. | **écrite** — les déclenchements de mort partent AVANT le Kill (808.1.d.2) |
- * | 323.5 | 3b. | **écrite** — les Units à Lethal Damage vont au Trash de leur propriétaire |
- * | 323.6 | 4. | **écrite (task-06)** — perte de contrôle d'un Battlefield inoccupé (190.4.c) |
- * | 323.7 | 5. | **écrite pour ce qu'elle peut constater** — voir `recallMisplaced()` |
- * | 323.8 / 323.9 / 323.10 | 6. à 7a. | **dérivées (task-06)** — le Staged est un nom, pas une marque (`stageShowdowns()` `#staging-derive`) |
- * | 323.11 | 8. | **écrite (task-06)** — Contested retiré, et rappliqué par la 323.11.a |
- * | 323.12 / 323.13 | 9. / 10. | **vides et elles doivent le rester** — la condition est dérivable, `RiftboundTurnEngine` la lit (`beginStagedShowdown()` `#ne-fait-rien-et-cest-la-regle`) |
- * | 323.14 | 10a. | **écrite (task-06)** — un Showdown devient un Combat Showdown |
+ * | 323.3 | 3. | **écrite** — l'inventaire des Lethal Damage (142.4) que 808.1.d.2 et 3a consomment |
+ * | 808.1.d.2 | — | **écrite** — les déclenchements de mort partent AVANT le Kill ; l'ancienne étape « 3a » de la 323, retirée par la révision 2026-10-09, le disait aussi (ADR 0140) |
+ * | 323.4 | 3a. | **écrite** — les Units à Lethal Damage vont au Trash de leur propriétaire |
+ * | 323.5 | 4. | **écrite (task-06)** — perte de contrôle d'un Battlefield inoccupé (190.4.c) |
+ * | 323.6 | 5. | **écrite pour ce qu'elle peut constater** — voir `recallMisplaced()` |
+ * | 323.7 / 323.8 / 323.9 | 6. à 7a. | **dérivées (task-06)** — le Staged est un nom, pas une marque (`stageShowdowns()` `#staging-derive`) |
+ * | 323.10 | 8. | **écrite (task-06)** — Contested retiré, et rappliqué par la 323.10.a |
+ * | 323.11 / 323.12 | 9. / 10. | **vides et elles doivent le rester** — la condition est dérivable, `RiftboundTurnEngine` la lit (`beginStagedShowdown()` `#ne-fait-rien-et-cest-la-regle`) |
+ * | 323.13 | 10a. | **écrite (task-06)** — un Showdown devient un Combat Showdown |
  *
  * **Une quinzième passe suit les quatorze, et elle n'a pas de numéro dans la 323** :
  * `observeMight()` (709, task-25), le détecteur de transition qui crie `became_mighty`. Elle est
@@ -102,7 +102,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Il ne décide RIEN
  *
  * Quand un constat exige un choix — ordonner les Deathknell simultanés d'un même siège (382,
- * 808.2.a), choisir le Battlefield où un Showdown commence (323.12) — le Cleanup pose la tâche et
+ * 808.2.a), choisir le Battlefield où un Showdown commence (323.11) — le Cleanup pose la tâche et
  * rend la main ; c'est l'orchestration (task-07) qui demandera. L'ordre **entre** sièges, lui, est
  * une dérivation (383.3.d.1) et il est écrit, dans `RiftboundTriggerDetector` `#ordre`. L'ordre
  * **intra**-siège reste déterministe et arbitraire : c'est l'écart nommé de `.agent/roadmap.md`, et
@@ -131,7 +131,7 @@ final class Cleanup
     private const MIGHTY = 5;
 
     /**
-     * **464.2.c.3 — le marqueur qu'une unité gagne, et l'événement qui le crie.**
+     * **466.2.c.3 — le marqueur qu'une unité gagne, et l'événement qui le crie.**
      *
      * Une table plutôt qu'un `if` sur deux valeurs, pour la raison qui vaut partout ici : les deux
      * désignations de `Showdown` sont un vocabulaire fermé, donc la correspondance se déclare une
@@ -159,9 +159,9 @@ final class Cleanup
         private readonly Kill $kill,
         // 740.3.a (task-157) — qui rappelle TOUTES les unités d'un Combat à égalité
         // (`#legalite-remplacee`). `null` chez les montages à la main des tests : le 3d rappelle
-        // alors les seuls Attackers, le défaut de la 466.1.a.2.
+        // alors les seuls Attackers, le défaut de la 468.1.a.2.
         private readonly ?PrintedCharacteristics $printed = null,
-        // 466.5.c (task-202) — le point de passage d'un changement de zone : le retrait d'une carte
+        // 468.5.c (task-202) — le point de passage d'un changement de zone : le retrait d'une carte
         // cachée vers le Trash y passe comme toute autre arrivée ({@see ZoneTransfer} `#vers-le-trash`).
         private readonly ZoneTransfer $zones = new ZoneTransfer(),
     ) {
@@ -265,7 +265,7 @@ final class Cleanup
      * **Un** Cleanup : les quatorze sous-étapes de la 323 dans l'ordre (`#les-quatorze`), plus les
      * insertions d'un Special Cleanup à la place que sa numérotation leur donne.
      *
-     * Les 3c/3d/3e de la 317.2 s'insèrent **entre 3b et 4**, et l'ordre compte : soigner après
+     * Les 3c/3d/3e de la 317.2 s'insèrent **entre 3a et 4**, et l'ordre compte : soigner après
      * avoir tué (et non l'inverse) est ce qui fait qu'une unité à Lethal Damage meurt vraiment en
      * fin de tour.
      */
@@ -288,41 +288,41 @@ final class Cleanup
             $lethal,
             fn (CardInstance $card): bool => !$this->kill->isHeld($game, $card),
         ));
-        // 370.1.c — AVANT la 323.4 : un Replacement s'applique « *before any qualifying event has
-        // actually occurred* », et l'annonce de 3a EST ce que la 808.1.d.2 fait de l'événement.
+        // 370.1.c — AVANT la 808.1.d.2 : un Replacement s'applique « *before any qualifying event has
+        // actually occurred* », et l'annonce de la 808.1.d.2 EST ce que la règle fait de l'événement.
         $replaced = $this->replaceDeaths($game, $lethal);     // 370.1.c
         $lethal = $this->without($lethal, $replaced);
-        $deaths = $this->deathTriggers($game, $lethal);       // 323.4 — 3a
-        $killed = $this->killLethallyDamaged($game, $lethal); // 323.5 — 3b
+        $deaths = $this->deathTriggers($game, $lethal);       // 808.1.d.2
+        $killed = $this->killLethallyDamaged($game, $lethal); // 323.4 — 3a
         $this->dropEffectsOnAbsentObjects($game);             // 323.3 (fin) — 124.1
-        $this->returnControlOfAbsentSources($game);           // 323.3 (fin) — 390.5.b
+        $this->returnControlOfAbsentSources($game);           // 323.3 (fin) — 391.5.b
         $orphaned = $this->detachFromAbsentTopMost($game);    // 323.3 (fin) — 719.5
-        $this->revertCopiesNoLongerHeld($game);               // 718.1 / 477.1.b (task-204)
+        $this->revertCopiesNoLongerHeld($game);               // 718.1 / 479.1 (task-204)
 
         $healed = $pools = [];
         // 3c — le MÊME soin dans les deux Special Cleanups, et la 143.3.b le dit ainsi : les
         // dégâts sont effacés « *at two specific times* », la fin de tour (317.2.b) et un Combat
-        // Cleanup (466.1.a.1). Une seule ligne pour les deux, parce que c'est une seule règle.
+        // Cleanup (468.1.a.1). Une seule ligne pour les deux, parce que c'est une seule règle.
         if ($special !== null) {
-            $healed = $this->healAllUnits($game);             // 3c  — 317.2.b / 466.1.a.1
+            $healed = $this->healAllUnits($game);             // 3c  — 317.2.b / 468.1.a.1
         }
         if ($special === SpecialCleanup::EndOfTurn) {
             $this->expireThisTurnEffects($game);              // 3d  — 317.2.c
             $pools = $this->emptyRunePools($game);            // 3e  — 317.2.d
         }
         if ($special === SpecialCleanup::Combat) {
-            $recalled = $this->recallRepelledAttackers($game); // 3d  — 466.1.a.2
+            $recalled = $this->recallRepelledAttackers($game); // 3d  — 468.1.a.2
         }
 
-        $this->loseUnoccupiedBattlefields($game);             // 323.6
-        $recalled = [...$recalled ?? [], ...$this->recallMisplaced($game, $orphaned)]; // 323.7
-        $this->stageShowdowns($game);                         // 323.8
-        $this->stageCombats($game);                           // 323.9
-        $this->unstageEmptiedCombats($game);                  // 323.10
-        $contested = $this->removeContested($game);           // 323.11
-        $this->beginStagedShowdown($game);                    // 323.12
-        $this->beginStagedCombat($game);                      // 323.13
-        $this->showdownBecomesCombat($game);                  // 323.14
+        $this->loseUnoccupiedBattlefields($game);             // 323.5
+        $recalled = [...$recalled ?? [], ...$this->recallMisplaced($game, $orphaned)]; // 323.6
+        $this->stageShowdowns($game);                         // 323.7
+        $this->stageCombats($game);                           // 323.8
+        $this->unstageEmptiedCombats($game);                  // 323.9
+        $contested = $this->removeContested($game);           // 323.10
+        $this->beginStagedShowdown($game);                    // 323.11
+        $this->beginStagedCombat($game);                      // 323.12
+        $this->showdownBecomesCombat($game);                  // 323.13
         $this->observeMight($game);                           // 709 — la dernière passe
 
         return new CleanupReport(
@@ -338,7 +338,7 @@ final class Cleanup
     }
 
     /**
-     * **323.1 / 472** — « *If a player has points greater than or equal to the Victory Score, and
+     * **323.1 / 474** — « *If a player has points greater than or equal to the Victory Score, and
      * more points than any opponent, that player wins.* »
      *
      * <a id="siege"></a>
@@ -355,12 +355,12 @@ final class Cleanup
      *           the Victory Score and more points than any other player.
      * 195.      A player also wins the game if an effect instructs them to do so, or if they are
      *           the only player remaining in the game.
-     * 431.3.c.1 The player wins immediately, without needing to wait for a cleanup to occur.
+     * 432.3.c.1 The player wins immediately, without needing to wait for a cleanup to occur.
      * ```
      *
-     * La 431.3.c.1 est celle qui compte ici, parce que c'est **le seul chemin par lequel une partie
+     * La 432.3.c.1 est celle qui compte ici, parce que c'est **le seul chemin par lequel une partie
      * de ce moteur se termine** : sans Combat, aucun Battlefield ne change de mains, donc les
-     * points ont une source unique (431.2.c) et une fin de partie est toujours une suite de Burn
+     * points ont une source unique (432.2.c) et une fin de partie est toujours une suite de Burn
      * Out. `BurnOut::forPlayer()` garde donc son appel direct, et il cite la règle qui l'y
      * autorise. La 195 est déjà écrite ailleurs (`Boardgame::concede()`).
      */
@@ -377,7 +377,7 @@ final class Cleanup
 
     /**
      * **194.3.a — le Victory Score COURANT** (task-159, {@see VictoryScore} `#le-score-courant`), que
-     * la 323.1 compare et que le Final Point d'un Conquer (471.1.b, `CombatProcess`) relit par ici.
+     * la 323.1 compare et que le Final Point d'un Conquer (473.1.b, `CombatProcess`) relit par ici.
      * Celui du Mode quand le Cleanup est monté sans corpus.
      */
     public function victoryScore(Boardgame $game): int
@@ -399,15 +399,15 @@ final class Cleanup
      * ```
      *
      * **Écrite par la task-06, et elle est le SEUL écrivain des désignations d'unités.**
-     * `CombatProcess::open()` ne pose que celles des *joueurs* (464.2.c.1/c.2) ; celles des unités
-     * viennent d'ici, à chaque Cleanup, ce qui est exactement ce que la 464.2.c.3.a demande — une
+     * `CombatProcess::open()` ne pose que celles des *joueurs* (466.2.c.1/c.2) ; celles des unités
+     * viennent d'ici, à chaque Cleanup, ce qui est exactement ce que la 466.2.c.3.a demande — une
      * unité qui arrive après l'ouverture gagne sa désignation « *during the Cleanup phase following
      * the action that caused it to become present* ». Deux écrivains auraient divergé sur ce cas-là,
      * et sur lui seul.
      *
      * **La 323.2.c est la moitié qu'on oublie** : elle nettoie *ailleurs*, ce qui est ce qui fait
-     * qu'une unité rappelée à sa Base (466.1.a.2) ou morte ne reste pas Attacker. Elle tourne donc
-     * même quand il n'y a **pas** de Combat, et c'est voulu : la 466.7.a efface en bloc à la fin
+     * qu'une unité rappelée à sa Base (468.1.a.2) ou morte ne reste pas Attacker. Elle tourne donc
+     * même quand il n'y a **pas** de Combat, et c'est voulu : la 468.7.a efface en bloc à la fin
      * d'un Combat, celle-ci rattrape tout ce qui sort du Battlefield pendant.
      *
      * <a id="elle-crie-la-transition"></a>
@@ -436,7 +436,7 @@ final class Cleanup
      * fois. Le cas n'a pas de producteur aujourd'hui (rien ne change de contrôleur, 189) et le
      * lecteur est écrit du bon côté plutôt que d'être à reprendre le jour où il en aura un.
      *
-     * **Le siège est le CONTRÔLEUR de l'unité** (189, 464.2.c.3) et non l'Attacker du Combat : la
+     * **Le siège est le CONTRÔLEUR de l'unité** (189, 466.2.c.3) et non l'Attacker du Combat : la
      * 141.1.a.1 met les unités des deux joueurs au même endroit, donc c'est le contrôle qui décide
      * de quel côté une unité est désignée — et c'est ce qu'un `reference.role: controller` compare.
      */
@@ -491,11 +491,12 @@ final class Cleanup
     }
 
     /**
-     * **323.3** — « *Handle outstanding board state* », dont 3a et 3b sont les deux moitiés.
+     * **323.3** — « *Handle outstanding board state* », que les déclenchements de mort (808.1.d.2) et la 3a
+     * consomment.
      *
      * L'inventaire est fait **une fois** et partagé par les deux, ce qui n'est pas une économie
-     * mais la règle : la 323.4 dit « *All Units that have Lethal Damage marked on them and that
-     * have Deathknell…* » et la 323.5 « *All Units that have Lethal Damage marked on them are
+     * mais la règle : la 808.1.d.2 dit « *The trigger will be added to the chain as a Pending Item
+     * before the card … is moved to the trash due to a Kill instruction or a Cleanup* » et la 323.4 « *All Units that have Lethal Damage marked on them are
      * killed* » — **le même ensemble**, constaté avant que l'un ou l'autre n'agisse. Le recalculer
      * entre les deux ferait dépendre le Kill de ce que les déclenchements ont changé, ce que la
      * 808.1.d.3 interdit précisément en demandant de *noter* l'état avant de bouger la carte.
@@ -534,7 +535,7 @@ final class Cleanup
 
     /**
      * **370.1.c — les morts que quelque chose REMPLACE**, retirées de l'inventaire avant que
-     * 3a ne les annonce et que 3b ne les exécute.
+     * 808.1.d.2 ne les annonce et que 3a ne les exécute.
      *
      * ```
      * 370.1.a.1. Modifying or replacing an event is the same as modifying or replacing that Game
@@ -544,7 +545,7 @@ final class Cleanup
      *
      * **Le Cleanup ne décide de rien ici non plus** (`#ne-decide-rien`) : il pose la
      * question au point d'interception unique ({@see Kill} `#linterception`), qui la partage avec
-     * la Kill Instruction de la 428.1.a.1 — une unité tuée par un texte et une unité que ses Lethal
+     * la Kill Instruction de la 429.1.a.1 — une unité tuée par un texte et une unité que ses Lethal
      * Damage emportent meurent du même événement, donc le même Replacement doit les atteindre.
      *
      * <a id="le-point-fixe-termine"></a>
@@ -594,14 +595,10 @@ final class Cleanup
     }
 
     /**
-     * **323.4 (3a) / 808** — les capacités qui se déclenchent sur leur propre mort partent
+     * **808.1.d.2 / 808** — les capacités qui se déclenchent sur leur propre mort partent
      * **avant** le Kill.
      *
      * ```
-     * 323.4.      All Units that have Lethal Damage marked on them and that have Deathknell or
-     *             other abilities that trigger on their own death will trigger such abilities now,
-     *             making note of their current location, attributes, and other information relevant
-     *             to add the trigger as a Pending Item.
      * 808.1.d.2.  The trigger will be added to the chain as a Pending Item before the card with an
      *             ability that triggers on its own death is moved to the trash.
      * ```
@@ -635,7 +632,7 @@ final class Cleanup
         $announced = [];
 
         foreach ($lethal as $card) {
-            // 428.1.a.1.b / 808.1.d.2 — la MÊME annonce que le Kill actif, et c'est le point du
+            // 429.1.a.1.b / 808.1.d.2 — la MÊME annonce que le Kill actif, et c'est le point du
             // partage : `Kill` porte l'unique implémentation des deux gestes, et le Kill passif
             // n'est plus que l'ordre dans lequel il les enchaîne (`Kill` `#deux-appelants`).
             $this->kill->announce($game, $card);
@@ -646,15 +643,15 @@ final class Cleanup
     }
 
     /**
-     * **323.5 (3b) / 142.4 / 428** — les Units à Lethal Damage sont **Killed** et placées dans le
+     * **323.4 (3a) / 142.4 / 429** — les Units à Lethal Damage sont **Killed** et placées dans le
      * Trash de leur **propriétaire**.
      *
      * ```
-     * 428.2.   When a permanent is killed it is placed directly in the trash from its place of
+     * 429.2.   When a permanent is killed it is placed directly in the trash from its place of
      *          origin.
-     * 428.2.a. It is only considered Killed if its origin was any zone on the board.
-     * 428.2.b. This is not a subset of Move.
-     * 428.4.   Killing can also be the result of resolving a Cleanup.
+     * 429.2.a. It is only considered Killed if its origin was any zone on the board.
+     * 429.2.b. This is not a subset of Move.
+     * 429.4.   Killing can also be the result of resolving a Cleanup.
      * ```
      *
      * **« Directement », donc aucun Move**, ce qui a une conséquence qu'il vaut mieux avoir lue :
@@ -662,7 +659,7 @@ final class Cleanup
      * Outstanding est la 319.6 — des Game Objects ont quitté le Board — et le point fixe de la 322
      * s'en charge sans qu'un appel soit à écrire.
      *
-     * Le propriétaire et non le contrôleur : 428.2 dit « *the trash* » et la 127.1 en fait celui du
+     * Le propriétaire et non le contrôleur : 429.2 dit « *the trash* » et la 127.1 en fait celui du
      * propriétaire. La distinction est vide tant que rien ne change de contrôleur (189), et l'écrire
      * juste coûte un appel — même arbitrage que `PlayCard::toTrash()`.
      *
@@ -690,18 +687,18 @@ final class Cleanup
      * **3c / 317.2.b** — « *Heal all Units.* », inséré par l'Ending Special Cleanup.
      *
      * ```
-     * 418.1. Damage being cleared from Units is Healing.
+     * 419.1. Damage being cleared from Units is Healing.
      * ```
      *
      * **Elle a perdu son excuse avec la task-04 et elle n'a pas encore de quoi se voir.**
-     * `CardInstance::$damage` existe (417.1.b), donc soigner est enfin *écrivable* ; ce qui manque
+     * `CardInstance::$damage` existe (418.1.b), donc soigner est enfin *écrivable* ; ce qui manque
      * est ce qui blesserait, puisque rien n'inflige de dégâts en partie réelle tant que la 355.8
      * n'a pas de producteur. Elle est écrite maintenant parce qu'elle est la moitié qui **borne**
      * les dégâts dans le temps : sans elle, la première carte qui en infligerait les accumulerait
      * de tour en tour, et le défaut se lirait comme une unité qui meurt sans raison.
      *
-     * **Après le Kill (3b) et pas avant**, ce que la numérotation du règlement impose : soigner
-     * d'abord ferait survivre à la fin du tour exactement les unités que la 323.5 vient de tuer.
+     * **Après le Kill (3a) et pas avant**, ce que la numérotation du règlement impose : soigner
+     * d'abord ferait survivre à la fin du tour exactement les unités que la 323.4 vient de tuer.
      *
      * @return list<string>
      */
@@ -728,7 +725,7 @@ final class Cleanup
      * ## Elle a un corps depuis le 2026-08-25, et sa PLACE décide d'un comportement
      *
      * Elle était nommée et vide parce que rien n'en créait ; la tranche 2 de la task-23 lui donne
-     * son producteur — le `modifier` arithmétique à durée (473-480, `ActiveEffect`) — et le geste
+     * son producteur — le `modifier` arithmétique à durée (475-482, `ActiveEffect`) — et le geste
      * tient en une ligne, parce que « simultanément » est porté par la forme
      * (`Boardgame::expireActiveEffects()`).
      *
@@ -738,12 +735,12 @@ final class Cleanup
      *
      * | Sous-étape | Ce qu'elle voit | Effet |
      * |---|---|---|
-     * | 3b (323.5) | Might **5**, 4 dégâts | 4 < 5 : la 142.4.b n'est pas atteinte, l'unité vit |
-     * | 3c (317.2.b) | 4 dégâts | tous effacés (418.1) |
+     * | 3a (323.4) | Might **5**, 4 dégâts | 4 < 5 : la 142.4.b n'est pas atteinte, l'unité vit |
+     * | 3c (317.2.b) | 4 dégâts | tous effacés (419.1) |
      * | **3d** (317.2.c) | l'effet | il expire, la Might redescend à 3 |
      *
      * Elle **survit**, et la raison est que le règlement expire **après** avoir tué et soigné. Le
-     * seul ordre qui la tuerait est 3d avant 3b, que la numérotation exclut — et la 322 ne rattrape
+     * seul ordre qui la tuerait est 3d avant 3a, que la numérotation exclut — et la 322 ne rattrape
      * rien, puisque le 3c a effacé les dégâts avant que l'effet ne tombe. Le même plateau au milieu
      * d'un tour est le cas symétrique et il tient tout seul : un Cleanup ordinaire n'insère aucune
      * 3d (317.2.c est une insertion de l'**Ending** Special Cleanup), donc l'unité reste à 5 Might
@@ -758,7 +755,7 @@ final class Cleanup
      *
      * ```
      * 317.2.c.   Insert "3d. All 'this turn' effects expire simultaneously."
-     * 423.1.a.2. Stunned Units lose the Stunned status during step 3d of the end of turn cleanup.
+     * 424.1.a.2. Stunned Units lose the Stunned status during step 3d of the end of turn cleanup.
      * ```
      *
      * La seconde **nomme le pas** de la première, donc les deux gestes vivent dans la même méthode
@@ -767,17 +764,17 @@ final class Cleanup
      * seul critère de découpe : aucune ne s'ouvre entre les deux.
      *
      * **Ce n'est PAS la même mécanique pour autant**, et le nom du champ le dit : un Stun n'est pas
-     * un `ActiveEffect` de la 473-480 (la 423.1.c garde la Might entière, {@see
+     * un `ActiveEffect` de la 475-482 (la 424.1.c garde la Might entière, {@see
      * \App\Plugin\Riftbound\Game\CardInstance} `#pourquoi-ici-aussi`). Deux règles, deux siège de
      * donnée, un seul pas — exactement le partage de `#effets-tombes`.
      *
-     * **Il balaie TOUT le Board et pas seulement les Battlefields** : la 423.1 stunne « *Units on
-     * the Board* », et une unité rappelée à sa Base par la 3d d'un Combat Cleanup (466.1.a.2) y est
+     * **Il balaie TOUT le Board et pas seulement les Battlefields** : la 424.1 stunne « *Units on
+     * the Board* », et une unité rappelée à sa Base par la 3d d'un Combat Cleanup (468.1.a.2) y est
      * encore. Le raisonnement de `CombatProcess::clearDesignations()`, un cran plus étroit — un
      * statut ne survit pas hors du Board (124.1), donc les zones hors Board n'ont rien à balayer.
      *
-     * **Et il n'a lieu qu'à la fin de TOUR** : la 423.1.a.2 écrit « *the end of turn cleanup* », et
-     * l'appelant ne l'invoque que sous `SpecialCleanup::EndOfTurn`. Un Combat Cleanup (466.1) a lui
+     * **Et il n'a lieu qu'à la fin de TOUR** : la 424.1.a.2 écrit « *the end of turn cleanup* », et
+     * l'appelant ne l'invoque que sous `SpecialCleanup::EndOfTurn`. Un Combat Cleanup (468.1) a lui
      * aussi un 3d — le rappel des Repelled Attackers — et il ne dé-stunne rien : une unité stunnée
      * au premier Combat d'un tour l'est encore au second.
      */
@@ -785,12 +782,12 @@ final class Cleanup
     {
         $game->expireActiveEffects(EffectDuration::ThisTurn);
 
-        // 390 / 317.2.c — la TROISIÈME chose que ce pas fait tomber, et la seule qui ne soit posée
+        // 391 / 317.2.c — la TROISIÈME chose que ce pas fait tomber, et la seule qui ne soit posée
         // sur aucun objet : une capacité RETARDÉE à fenêtre « *this turn* »
         // ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#pourquoi-stocke`). Elle
         // est ici pour la raison qui y met déjà le Stun — le règlement met les trois gestes au même
         // pas (`#le-3d-a-deux-regles`) —, et elle reste une mécanique DISTINCTE : ce que la fenêtre
-        // borne est une capacité, jamais une couche de la 473-480.
+        // borne est une capacité, jamais une couche de la 475-482.
         $game->expireDelayedAbilities();
 
         // 054.1 / 317.2.c — la QUATRIÈME chose que ce pas fait tomber (schéma 1.54) : un droit
@@ -799,7 +796,7 @@ final class Cleanup
             $player->clearRestrictions();
         }
 
-        // 423.1.a.2 — voir `#le-3d-a-deux-regles`. Aucun événement n'accompagne le retrait : la 423
+        // 424.1.a.2 — voir `#le-3d-a-deux-regles`. Aucun événement n'accompagne le retrait : la 424
         // n'en nomme que pour la pose (`CardInstance::clearStun()`).
         foreach ($this->onBoard($game) as $card) {
             $card->clearStun();
@@ -833,7 +830,7 @@ final class Cleanup
      * pas une lecture fausse — il empêche un effet de **ressusciter** si l'objet revenait, un
      * `instanceId` survivant à un changement de zone dans ce moteur.
      *
-     * **Placée juste après le Kill de la 3b**, pour que ce que le ménage vient de tuer soit nettoyé
+     * **Placée juste après le Kill de la 3a**, pour que ce que le ménage vient de tuer soit nettoyé
      * dans la même passe plutôt qu'à l'itération suivante de la 322. Elle est **idempotente**, donc
      * elle n'entre pas dans le rapport et ne peut pas relancer la boucle du point fixe.
      */
@@ -864,10 +861,10 @@ final class Cleanup
 
     /**
      * <a id="rendre-le-controle"></a>
-     * **390.5.b / 477.1.a — « *You control it until I leave the board* »** (`Akshan, Mischievous`,
+     * **391.5.b / 479.2.a — « *You control it until I leave the board* »** (`Akshan, Mischievous`,
      * task-169) : un effet de durée `while_source_on_board` dont la source n'est plus sur le Board a
      * vécu sa fenêtre. Il est retiré, et un changement de contrôle RENDU au siège qu'il porte
-     * (`ModifierOperation` `#gain-control`). La 323.7, deux sous-étapes plus bas, rappelle ensuite
+     * (`ModifierOperation` `#gain-control`). La 323.6, deux sous-étapes plus bas, rappelle ensuite
      * l'objet s'il est dans une Base qui n'est plus celle de son contrôleur — dans la même passe.
      *
      * Le siège d'un Cleanup et non de chaque `moveTo()`, pour la raison de `#effets-tombes` : la 319
@@ -896,7 +893,7 @@ final class Cleanup
 
     /**
      * <a id="la-copie-qui-ne-tient-plus"></a>
-     * **718.1 / 477.1.b — « *for as long as this is attached to it* »** (task-204, `CopyOf` `#tant-que-attache`) :
+     * **718.1 / 479.1 — « *for as long as this is attached to it* »** (task-204, `CopyOf` `#tant-que-attache`) :
      * un objet dont la copie est TENUE par un attaché qui ne lui est plus attaché — détaché, parti, attaché
      * ailleurs — redevient ce qu'il était. Lu après le détachement de la 719.5, pour qu'un porteur mort ou un
      * gear parti rendent la copie au même Cleanup. Toutes les zones : une copie partie du Board avec son gear
@@ -940,13 +937,13 @@ final class Cleanup
      *
      * **Le mot qui diffère est « *remaining* »** : la 124.1 **efface** ce qu'elle trouve, la 719.5
      * ne fait que **couper le lien**. Un gear dont l'unité vient de mourir reste exactement où il
-     * était, sur le Board, détaché — et c'est la 323.7 qui décidera plus tard de le rappeler à sa
+     * était, sur le Board, détaché — et c'est la 323.6 qui décidera plus tard de le rappeler à sa
      * Base, puisqu'il est devenu un « *Unattached non-Unit Gear at a Battlefield* ». Les deux
-     * étapes se lisent donc dans cet ordre et pas dans l'autre : détacher avant la 323.7 est ce qui
+     * étapes se lisent donc dans cet ordre et pas dans l'autre : détacher avant la 323.6 est ce qui
      * fait qu'un gear orphelin rentre chez lui **dans la même passe**, au lieu d'attendre
      * l'itération suivante du point fixe de la 322.
      *
-     * **Placée juste après la 124.1**, à côté du Kill de la 3b qu'elle suit : ce que le ménage vient
+     * **Placée juste après la 124.1**, à côté du Kill de la 3a qu'elle suit : ce que le ménage vient
      * de tuer est précisément ce dont les attachés doivent se détacher. Elle est **idempotente**,
      * donc elle n'entre pas dans le rapport et ne peut pas relancer la boucle du point fixe.
      *
@@ -955,7 +952,7 @@ final class Cleanup
      * dans le vide. La lire comme « toujours attaché » ferait survivre un Might Bonus à une carte
      * que plus rien ne décrit.
      *
-     * @return list<string> ce qui vient d'être détaché — la population de la 149.3, que la 323.7
+     * @return list<string> ce qui vient d'être détaché — la population de la 149.3, que la 323.6
      *                      lit deux sous-étapes plus bas (`recallMisplaced()` `#ce-que-la-719-5-vient-de-detacher`)
      */
     private function detachFromAbsentTopMost(Boardgame $game): array
@@ -1023,7 +1020,7 @@ final class Cleanup
     }
 
     /**
-     * **3d / 466.1.a.2** — « *Recall Attackers present at the Battlefield if Defenders are still
+     * **3d / 468.1.a.2** — « *Recall Attackers present at the Battlefield if Defenders are still
      * present.* », inséré par le Combat Special Cleanup.
      *
      * <a id="apres-le-kill"></a>
@@ -1031,7 +1028,7 @@ final class Cleanup
      * écrite d'abord dans `CombatProcess` *avant* le Cleanup, elle rappelait l'attaquant alors que
      * le défenseur avait des dégâts létaux mais n'était pas encore mort — donc **tout** assaut
      * victorieux était traité comme repoussé et aucun Conquer n'avait lieu. La règle insère cette
-     * étape en **3d**, c'est-à-dire après 3b (323.5, le Kill) : « des Defenders encore présents »
+     * étape en **3d**, c'est-à-dire après 3a (323.4, le Kill) : « des Defenders encore présents »
      * veut dire *survivants*, pas *pas encore ramassés*. Même famille d'erreur que le 3c de fin de
      * tour, qui doit soigner après avoir tué.
      *
@@ -1039,8 +1036,8 @@ final class Cleanup
      * Cleanup doit tourner **dans** la séquence de la 323, à sa place, ou sa place ne veut rien
      * dire. Elle lit `Boardgame::showdown()` pour savoir qui est Attacker, comme la 323.2.
      *
-     * Un Recall n'est pas un Move (456) : il ne déclenche rien (456.1) et ne peut pas être empêché
-     * (456.3). Les dégâts survivent au trajet (458.1), ce que la 124.1 garantit déjà — Base et
+     * Un Recall n'est pas un Move (458) : il ne déclenche rien (458.1) et ne peut pas être empêché
+     * (458.3). Les dégâts survivent au trajet (460.1), ce que la 124.1 garantit déjà — Base et
      * Battlefield sont toutes deux sur le Board.
      *
      * @return list<string>
@@ -1108,7 +1105,7 @@ final class Cleanup
     }
 
     /**
-     * **323.6 (4)** — « *Players lose control of any controlled Battlefields without their Units
+     * **323.5 (4)** — « *Players lose control of any controlled Battlefields without their Units
      * occupying them if the turn is in an Open State and there is no Showdown or Combat ongoing
      * there.* »
      *
@@ -1147,11 +1144,11 @@ final class Cleanup
     }
 
     /**
-     * **323.7 (5)** — rappeler ce qui est mal placé, et retirer les cartes **Hidden** des
+     * **323.6 (5)** — rappeler ce qui est mal placé, et retirer les cartes **Hidden** des
      * Battlefields qu'un autre contrôle.
      *
      * ```
-     * 323.7. Recall all Unattached non-Unit Gear and non-Unit Runes at Battlefields, and all
+     * 323.6. Recall all Unattached non-Unit Gear and non-Unit Runes at Battlefields, and all
      *        Permanents and Runes in Bases other than their controller's. Remove all Hidden cards
      *        from all Battlefields that are not controlled by the same player and place them in
      *        their owner's Trash.
@@ -1160,7 +1157,7 @@ final class Cleanup
      * **Trois constats, et les TROIS sont écrits depuis le 2026-08-26** (task-38) — le partage
      * tient à ce que le plateau porte, pas à ce que la règle demande :
      *
-     * | Ce que la 323.7 demande | Ici |
+     * | Ce que la 323.6 demande | Ici |
      * |---|---|
      * | rappeler un **Gear non-Unit non attaché** à un Battlefield | **écrit (task-38)** — voir `#le-gear-orphelin` |
      * | rappeler ce qui est dans la Base **d'un autre** | **écrit** — une carte de la Base du siège N que N ne contrôle pas |
@@ -1168,7 +1165,7 @@ final class Cleanup
      *
      * Les deux derniers ne constatent rien aujourd'hui — rien ne change de contrôleur (189) et rien
      * ne peuple une `FacedownZone` (la mécanique Hide de la 811.1.c n'est pas écrite) — et c'est
-     * la différence avec la 323.6 ci-dessus : ici la condition est **fausse** faute de producteur,
+     * la différence avec la 323.5 ci-dessus : ici la condition est **fausse** faute de producteur,
      * là elle serait **vraie** faute de donnée. La première se laisse écrire, la seconde non.
      *
      * <a id="le-gear-orphelin"></a>
@@ -1180,15 +1177,15 @@ final class Cleanup
      * poser :
      *
      * - **son porteur a marché** (719.3.a) — `StandardMove::relocate()` emmène les attachés, donc
-     *   le gear est réellement dans `Battlefield::$units`, **attaché** : la 323.7 dit
+     *   le gear est réellement dans `Battlefield::$units`, **attaché** : la 323.6 dit
      *   « *Unattached* » et ne le regarde pas ;
      * - **puis son porteur est mort** (719.5) — `detachFromAbsentTopMost()` coupe le lien deux
      *   sous-étapes plus haut, « *remaining in their current zones* », et le gear devient
      *   exactement le « *unattached non-Unit Gear at a Battlefield* » de la règle.
      *
-     * Le docblock de cette méthode-là l'écrivait déjà mot pour mot — « *c'est la 323.7 qui décidera
+     * Le docblock de cette méthode-là l'écrivait déjà mot pour mot — « *c'est la 323.6 qui décidera
      * plus tard de le rappeler à sa Base* » — et **rien ne le faisait**. La promesse est tenue ici,
-     * et l'ordre des deux sous-étapes est ce qui la rend gratuite : détacher avant la 323.7 fait
+     * et l'ordre des deux sous-étapes est ce qui la rend gratuite : détacher avant la 323.6 fait
      * rentrer le gear orphelin **dans la même passe**, sans attendre l'itération suivante du point
      * fixe de la 322.
      *
@@ -1202,7 +1199,7 @@ final class Cleanup
      * garnison entière est partie à la Base.
      *
      * Ce que ça apprend vaut plus que la ligne : le `#null` d'`UnitMight` est sûr **là où il est
-     * lu**, parce que la 323.5 en tire « *ne la tue pas* » — un défaut d'information y produit une
+     * lu**, parce que la 323.4 en tire « *ne la tue pas* » — un défaut d'information y produit une
      * inaction. Ici il aurait produit une **action**, donc le même `null` change de camp. Un aveu
      * ne se recycle pas d'un appelant à l'autre sans relire ce qu'il fait faire.
      *
@@ -1229,7 +1226,7 @@ final class Cleanup
      * c'est ici que la population devra s'élargir.
      *
      * **Les Runes non-Unit de la même phrase sont écartées et comptées** : rien n'en pose à un
-     * Battlefield (la 164 les met à la Base, la 416.1.b au fond du Rune Deck) et rien n'en attache,
+     * Battlefield (la 164 les met à la Base, la 417.1.b au fond du Rune Deck) et rien n'en attache,
      * donc la condition est **fausse faute de producteur** — le régime des deux constats voisins.
      *
      * **Un attaché qui serait une UNIT est écarté par la même mesure** : la 149.3 dit « non-Unit »,
@@ -1262,7 +1259,7 @@ final class Cleanup
         }
 
         foreach ($game->battlefields() as $battlefield) {
-            // 149.3 / 323.7 — « *If an unattached non-Unit Gear is at a Battlefield … it is
+            // 149.3 / 323.6 — « *If an unattached non-Unit Gear is at a Battlefield … it is
             // recalled to its controller's Base* ». Voir `#le-gear-orphelin` : la population est
             // celle que la 719.5 vient de détacher, et jamais un balayage de la garnison.
             foreach ($battlefield->units->cards() as $card) {
@@ -1282,17 +1279,17 @@ final class Cleanup
                 }
 
                 // <a id="la-421-4"></a>
-                // **421.4 — « *If a facedown card **would change zones**, its owner reveals it* »**,
+                // **422.4 — « *If a facedown card **would change zones**, its owner reveals it* »**,
                 // et c'est le seul cri de cette routine qui ne dise pas une mort.
                 //
                 // Il est posé **AVANT** le déplacement, parce que la règle écrit « *would* » : la
                 // carte est encore face cachée à l'instant où elle est présentée, ce qui est le
-                // moment que la 424.1 décrit. L'inverse crierait la révélation d'une carte déjà au
+                // moment que la 425.1 décrit. L'inverse crierait la révélation d'une carte déjà au
                 // Trash, où elle est publique de toute façon (108.2.d) — donc un fait sans objet.
                 //
                 // **Le siège est le PROPRIÉTAIRE** (127.1) et non le contrôleur du lieu : la règle
                 // nomme « *its owner* », et c'est aussi son Trash qui la reçoit une ligne plus bas.
-                // La forme est celle du Reveal de la 424 — source `null`, la carte en **participant**
+                // La forme est celle du Reveal de la 425 — source `null`, la carte en **participant**
                 // ({@see GameEvent::Reveal} `#une-fois-pour-n-cartes`) —, parce que c'est le même
                 // fait : une carte devient temporairement connue sans quitter la zone qui la porte.
                 //
@@ -1313,13 +1310,13 @@ final class Cleanup
     }
 
     /**
-     * **323.8 (6)** — « *Mark a Showdown as Staged at each Battlefield that Contested was applied
-     * to.* » (323.8.a : il le reste tant que le Battlefield est Contested et porte des unités du
+     * **323.7 (6)** — « *Mark a Showdown as Staged at each Battlefield that Contested was applied
+     * to.* » (323.7.a : il le reste tant que le Battlefield est Contested et porte des unités du
      * joueur qui a appliqué Contested.)
      *
      * <a id="staging-derive"></a>
-     * **Elle ne marque rien, et c'est écrit plutôt que subi.** La 323.8 dit « marquer » et la
-     * 323.8.a donne aussitôt la condition sous laquelle la marque *survit* — donc la marque n'est
+     * **Elle ne marque rien, et c'est écrit plutôt que subi.** La 323.7 dit « marquer » et la
+     * 323.7.a donne aussitôt la condition sous laquelle la marque *survit* — donc la marque n'est
      * que le nom de cette condition, et `Battlefield::showdownIsStaged()` la porte comme une
      * **dérivation** (`Battlefield` `#derive`). Même doctrine que `TurnState` : un champ stocké
      * pourrait contredire les unités présentes, une dérivation ne le peut pas.
@@ -1327,17 +1324,17 @@ final class Cleanup
      * La méthode reste nommée pour la raison de `#les-quatorze` — c'est ici que le règlement met le
      * constat, et c'est ici qu'on doit venir le lire — et elle reste vide parce qu'un Cleanup qui
      * recopierait une dérivation dans un champ créerait la seconde source de vérité que tout le
-     * reste de ce fichier évite. Les trois sous-étapes 323.8, 323.9 et 323.10 partagent ce sort.
+     * reste de ce fichier évite. Les trois sous-étapes 323.7, 323.8 et 323.9 partagent ce sort.
      */
     private function stageShowdowns(Boardgame $game): void
     {
     }
 
     /**
-     * **323.9 (7)** — « *Mark a Combat as Staged at each Battlefield that Contested was applied to
-     * that have Units present controlled by opposing players.* » (323.9.a pour sa persistance.)
+     * **323.8 (7)** — « *Mark a Combat as Staged at each Battlefield that Contested was applied to
+     * that have Units present controlled by opposing players.* » (323.9 pour sa persistance.)
      *
-     * Dérivée comme 323.8 (`#staging-derive`) : `Battlefield::combatIsStaged()`. La 461 la reformule
+     * Dérivée comme 323.7 (`#staging-derive`) : `Battlefield::combatIsStaged()`. La 463 la reformule
      * sans le mot « marquer » — « *Combat is considered Staged if there are units controlled by two
      * opposing players at a Battlefield but the Steps of Combat have not been initiated* » — et
      * c'est cette formulation-là qui a tranché le ⚖️ n°1 de la task-06 : **la co-présence suffit,
@@ -1348,12 +1345,12 @@ final class Cleanup
     }
 
     /**
-     * **323.10 (7a)** — « *If Units of two opposing players are no longer present at a Battlefield
+     * **323.9 (7a)** — « *If Units of two opposing players are no longer present at a Battlefield
      * that has a Combat Staged before it has opened, the Combat will cease being Staged.* »
      *
      * **Vraie sans une ligne**, et c'est le gain de la dérivation (`#staging-derive`) : un Combat
      * Staged qui n'est qu'un nom pour « deux camps sont là » cesse de l'être à l'instant où l'un
-     * des deux part. La 461.2 en tire la conséquence — « *If Staged Combats stop being Staged before
+     * des deux part. La 463.2 en tire la conséquence — « *If Staged Combats stop being Staged before
      * the Steps of Combat are initiated, they are not resolved or executed* » — qu'une marque
      * stockée aurait fallu penser à effacer.
      */
@@ -1362,9 +1359,9 @@ final class Cleanup
     }
 
     /**
-     * **323.11 (8)** — « *Remove Contested status from each Battlefield without Units controlled by
+     * **323.10 (8)** — « *Remove Contested status from each Battlefield without Units controlled by
      * the player who applied Contested to that Battlefield and without a Showdown or Combat ongoing
-     * there.* » (323.11.a : et un joueur dont les unités sont à un Battlefield non contesté qu'il
+     * there.* » (323.10.a : et un joueur dont les unités sont à un Battlefield non contesté qu'il
      * ne contrôle pas le conteste à son tour.)
      *
      * **Écrite par la task-06**, et c'est le manque nommé de la roadmap qui l'a débloquée : « *qui*
@@ -1375,17 +1372,17 @@ final class Cleanup
      * Contested status is removed in the following Cleanup.* »
      *
      * <a id="rebond"></a>
-     * **La 323.11.a est ce qui fait de cette étape autre chose qu'un ménage.** Retirer Contested peut
+     * **La 323.10.a est ce qui fait de cette étape autre chose qu'un ménage.** Retirer Contested peut
      * aussitôt le faire **rappliquer par quelqu'un d'autre** : si l'attaquant est parti mais qu'un
      * troisième camp — ou l'ancien défenseur sur un battlefield qu'il ne contrôle pas — a des unités
      * là, c'est à lui de contester. Le rebond est réel et il change de contestataire, donc d'Attacker
-     * au Combat suivant (464.2.c.1).
+     * au Combat suivant (466.2.c.1).
      *
      * Ce rebond est aussi ce qui fait que cette étape **participe au point fixe de la 322** : elle
      * modifie l'état, donc le Cleanup recommence — et c'est pourquoi elle rend un rapport plutôt que
      * `void`, à la différence de ses voisines dérivées.
      *
-     * L'ordre des deux moitiés n'est pas indifférent : la 323.11.a dit « *If **as a result of** the
+     * L'ordre des deux moitiés n'est pas indifférent : la 323.10.a dit « *If **as a result of** the
      * removal* », donc la réapplication se fait sur l'ensemble des battlefields après les retraits,
      * jamais entrelacée avec eux.
      *
@@ -1407,7 +1404,7 @@ final class Cleanup
             $changed[] = $battlefield->card->cardId;
         }
 
-        // 323.11.a — le rebond (`#rebond`), sur tous les battlefields et après tous les retraits.
+        // 323.10.a — le rebond (`#rebond`), sur tous les battlefields et après tous les retraits.
         foreach ($game->battlefields() as $battlefield) {
             if ($battlefield->isContested()) {
                 continue;
@@ -1429,7 +1426,7 @@ final class Cleanup
     }
 
     /**
-     * **323.12 (9)** — en Neutral Open State, si des Showdowns sont Staged à des Battlefields sans
+     * **323.11 (9)** — en Neutral Open State, si des Showdowns sont Staged à des Battlefields sans
      * Combat Staged, **le Turn Player en choisit un** et un Showdown y commence.
      *
      * <a id="ne-fait-rien-et-cest-la-regle"></a>
@@ -1442,12 +1439,12 @@ final class Cleanup
      * fait du plateau et non une position du tour.
      *
      * **Ce qui l'a rendue écrivable-en-restant-vide est ce qui a évité un cycle** : ouvrir un
-     * Showdown est le travail de `CombatProcess`, qui a besoin du `Cleanup` (466.1) — si le Cleanup
+     * Showdown est le travail de `CombatProcess`, qui a besoin du `Cleanup` (468.1) — si le Cleanup
      * l'appelait en retour, les deux se tiendraient l'un l'autre. La dérivation coupe le nœud.
      *
-     * **Le choix de la 323.12, lui, est réel quand il y en a plusieurs** : un seul Battlefield
+     * **Le choix de la 323.11, lui, est réel quand il y en a plusieurs** : un seul Battlefield
      * staged ne laisse aucune alternative et le moteur ouvre sans insérer de pas (même arbitrage que
-     * la 444 à solution unique) ; deux ou plus font une Decision Request au Turn Player
+     * la 445 à solution unique) ; deux ou plus font une Decision Request au Turn Player
      * (`AwaitingKind::Showdown`, 308.1.a).
      */
     private function beginStagedShowdown(Boardgame $game): void
@@ -1455,18 +1452,18 @@ final class Cleanup
     }
 
     /**
-     * **323.13 (10)** — en Neutral Open State, si des Combats sont Staged, le Turn Player choisit
+     * **323.12 (10)** — en Neutral Open State, si des Combats sont Staged, le Turn Player choisit
      * un Battlefield et le Combat y commence.
      *
-     * Vide pour la raison de 323.12 (`#ne-fait-rien-et-cest-la-regle`), et lue au même endroit —
-     * la 461.1 dit d'ailleurs la même chose que la 323.13 : « *If more than one Battlefield has
+     * Vide pour la raison de 323.11 (`#ne-fait-rien-et-cest-la-regle`), et lue au même endroit —
+     * la 463.1 dit d'ailleurs la même chose que la 323.12 : « *If more than one Battlefield has
      * Units controlled by opposing players at it at the same time, the Turn Player decides which
      * Combat to resolve first.* »
      *
-     * **Le Combat passe AVANT le Showdown**, et l'ordre du règlement le dit : la 323.12 exclut
+     * **Le Combat passe AVANT le Showdown**, et l'ordre du règlement le dit : la 323.11 exclut
      * explicitement les Battlefields « *without a Combat staged* ». Là où les deux sont staged, c'est
      * le Combat qui commence — 344.1 le redit (« *a Showdown will be opened as the first step of
-     * Combat* »), et 461.3 en tire la conséquence : le Showdown qu'on y ouvrirait s'ouvrirait
+     * Combat* »), et 463.3 en tire la conséquence : le Showdown qu'on y ouvrirait s'ouvrirait
      * **en Combat Showdown**.
      */
     private function beginStagedCombat(Boardgame $game): void
@@ -1474,12 +1471,12 @@ final class Cleanup
     }
 
     /**
-     * **323.14 (10a)** — en Showdown Open State, un Combat Staged là où un Non-Combat Showdown est
+     * **323.13 (10a)** — en Showdown Open State, un Combat Staged là où un Non-Combat Showdown est
      * en cours fait de ce Showdown un **Combat Showdown**.
      *
      * **Écrite par la task-06**, et c'est une **mutation** là où ses deux voisines sont des
      * dérivations : promouvoir un Showdown n'est pas un constat qu'on peut relire, c'est un
-     * changement d'identité de la chose en cours. La 460.1 la formule depuis le Combat — « *that
+     * changement d'identité de la chose en cours. La 462.1 la formule depuis le Combat — « *that
      * Showdown will become a Combat Showdown and a Combat will be initiated there* ».
      *
      * Les désignations, elles, ne sont pas posées ici : la 323.2 tourne au tour de boucle suivant
@@ -1489,7 +1486,7 @@ final class Cleanup
      * **Elle ne peut pas se produire aujourd'hui, et c'est écrit plutôt que constaté après coup** :
      * il faudrait qu'un Combat se mette en Staged *pendant* qu'un Non-Combat Showdown est ouvert,
      * donc qu'une unité adverse arrive à ce Battlefield à ce moment-là. Or la 144.1.c interdit le
-     * Standard Move pendant un Showdown, et rien d'autre ne déplace d'unité (449 : « *Spells,
+     * Standard Move pendant un Showdown, et rien d'autre ne déplace d'unité (451 : « *Spells,
      * Abilities, or other effects may cause a Move* », dont aucun n'est exécutable). Elle est écrite
      * quand même parce qu'elle est **trois lignes** et que le jour où un effet déplacera une unité,
      * l'oubli se lirait comme un Combat qui refuse de commencer.
@@ -1522,8 +1519,8 @@ final class Cleanup
      * ## Pourquoi au Cleanup, et pas dans les quatre producteurs (⚖️ n°1, Raulnet 2026-08-25)
      *
      * Quatre choses font changer une Might depuis la task-23 — une désignation posée par la 323.2
-     * qui active un `[Assault X]` (807.1.d.1), la résolution d'un `modifier` (477.3), la pose d'un
-     * compteur de Buff (703) et un mot-clef accordé (477.2) —, et **elles n'ont aucun point de
+     * qui active un `[Assault X]` (807.1.d.1), la résolution d'un `modifier` (479.4), la pose d'un
+     * compteur de Buff (703) et un mot-clef accordé (479.3) —, et **elles n'ont aucun point de
      * passage commun**. C'est le motif exact pour lequel le refus a été reconduit trois fois
      * (`GameEvent::BecameMighty` `#became-mighty-relu`) : un cri écrit dans un seul handler
      * partirait pour un sort et se tairait pour un `[Assault 2]`.
@@ -1531,7 +1528,7 @@ final class Cleanup
      * Le Cleanup est le seul candidat, et c'est la 319 qui le dit : il devient Outstanding **après
      * chaque Move, chaque résolution et chaque transition**, donc rien ne change sur le plateau
      * sans qu'un Cleanup suive. Il est aussi le seul endroit qui puisse comparer, un moteur qui
-     * DÉRIVE la Might (473-480) n'ayant par construction rien d'autre à confronter que ce qu'il a
+     * DÉRIVE la Might (475-482) n'ayant par construction rien d'autre à confronter que ce qu'il a
      * lu la fois d'avant.
      *
      * **L'objection instruite et sa réponse** : le fait se produit *avant* le Cleanup, donc la

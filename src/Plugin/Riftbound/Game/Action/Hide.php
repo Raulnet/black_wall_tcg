@@ -19,14 +19,14 @@ use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **421 — Hide**, la Game Action qui pose une carte **face cachée** à un Battlefield qu'on contrôle.
+ * **422 — Hide**, la Game Action qui pose une carte **face cachée** à un Battlefield qu'on contrôle.
  *
  * ```
- * 421.1.     Hiding a card is the act of placing a card facedown at a Battlefield you control.
- * 421.2.     Hiding is a Discretionary Action.
- * 421.2.a.   The Hidden keyword allows a player to pay a cost to Hide a card any time they have a
+ * 422.1.     Hiding a card is the act of placing a card facedown at a Battlefield you control.
+ * 422.2.     Hiding is a Discretionary Action.
+ * 422.2.a.   The Hidden keyword allows a player to pay a cost to Hide a card any time they have a
  *            Hidden card in their hand or Champion Zone and meet the prerequisites.
- * 421.4.     If a facedown card would change zones or if the game ends, its owner reveals it.
+ * 422.4.     If a facedown card would change zones or if the game ends, its owner reveals it.
  * 107.3.b.   Each Facedown Zone has a maximum occupancy of one card.
  * 107.3.c.   Cards can only be placed in or occupy the Facedown Zone if the controller of the card
  *            also controls the associated Battlefield.
@@ -43,22 +43,22 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * Le critère de l'[ADR 0008](../../../../../docs/adr/0008-le-critere-de-decoupe-d-une-tache.md) —
  * *un pas se termine là où une fenêtre d'opportunité s'ouvre* — appliqué au cas le plus net qu'il y
  * ait : « *Hiding a card does **not open a chain*** ». Aucun item n'est posé, personne ne reçoit
- * Priority, et rien ne peut y réagir. C'est le régime d'un `[Add]` (429.2) et non celui d'un
+ * Priority, et rien ne peut y réagir. C'est le régime d'un `[Add]` (430.2) et non celui d'un
  * `play:` (353), ce que la 811.1.c.1 écrit depuis l'autre bout.
  *
  * <a id="ni-un-play"></a>
  * ## Elle n'est PAS un `PlayCard`, et les conséquences sont trois
  *
- * - **aucun `card_played` n'est crié** (419.4.a) : la carte n'est pas jouée, elle est posée. Une
+ * - **aucun `card_played` n'est crié** (420.4.a) : la carte n'est pas jouée, elle est posée. Une
  *   écoutante de « *when you play a card* » ne voit rien passer, ce qui est exactement ce que la
  *   811.1.c.1 veut ;
  * - **le paiement n'admet aucune poche fléchée d'ACTION** (377.2.b) : `Payable::other()`, parce
  *   qu'une poche « *use only to play spells* » borne un **Play** et que ceci n'en est pas un. Une
  *   borne de MOMENT peut l'admettre, d'où la troisième forme plutôt qu'un `null`
  *   ({@see Payable} `#trois-formes`) ;
- * - **la carte peut venir de la Champion Zone** (421.2.a, 108.3), zone que la 419.1.a ouvre déjà
+ * - **la carte peut venir de la Champion Zone** (422.2.a, 108.3), zone que la 420.1.a ouvre déjà
  *   au Play mais pour une autre raison. Les deux listes de zones coïncident par accident, et
- *   celle-ci est écrite depuis la 421.2.a.
+ *   celle-ci est écrite depuis la 422.2.a.
  *
  * <a id="le-tour-est-note"></a>
  * ## Le tour est noté APRÈS le déplacement, et l'ordre n'est pas libre
@@ -72,13 +72,13 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="le-cri"></a>
  * ## Le fait est crié APRÈS, la forme d'une défausse
  *
- * `GameEvent::CardHidden` (421) porte la carte cachée en **source** et le siège qui cache, comme
- * `card_discarded` porte la carte défaussée (422.1.b). `Katarina, Reckless` (unl-023-219) l'écoute
+ * `GameEvent::CardHidden` (422) porte la carte cachée en **source** et le siège qui cache, comme
+ * `card_discarded` porte la carte défaussée (423.1.b). `Katarina, Reckless` (unl-023-219) l'écoute
  * — « *When you hide a card, ready me* » — et c'est la seule écoutante du corpus.
  *
  * Il est crié **après** le déplacement parce que la carte est alors réellement là : un
  * déclenchement qui regarderait le plateau à cet instant doit y voir la Facedown Zone occupée.
- * C'est l'ordre de la 422.1.b (« *executed **after** discarding has occurred* ») et non celui du
+ * C'est l'ordre de la 423.1.b (« *executed **after** discarding has occurred* ») et non celui du
  * Kill (808.1.d.2), qui annonce avant de déplacer.
  */
 final readonly class Hide
@@ -89,7 +89,7 @@ final readonly class Hide
         // (il n'est dans aucune main), mais passer par la porte reste ce qui empêche un septième
         // appelant d'oublier la 186.1.
         private ZoneTransfer $zones,
-        // 444.1 — la MÊME arithmétique que le Process of Play
+        // 445.1 — la MÊME arithmétique que le Process of Play
         // ({@see RunePoolPayment} `#un-seul-payeur`).
         private RunePoolPayment $payments,
         // 107.3.b.1 (task-159) — l'occupation maximale DÉRIVÉE (`PermissionGrants::maximumOccupancy()`).
@@ -99,12 +99,12 @@ final readonly class Hide
     }
 
     /**
-     * **421.1 / 811.1.b — la carte quitte sa zone pour la Facedown Zone du Battlefield nommé**,
+     * **422.1 / 811.1.b — la carte quitte sa zone pour la Facedown Zone du Battlefield nommé**,
      * le coût est payé, et le fait est crié.
      *
      * Les gardes sont **toutes** celles de la 811.1.b, et elles sont ici en plus d'être dans
      * l'offre : une liste peut être contournée, une règle non — la stance
-     * d'`assertSatisfiableAbility()` (402.3) mot pour mot.
+     * d'`assertSatisfiableAbility()` (403.3) mot pour mot.
      *
      * @param CardCost $cost le coût du Hide, résolu hors de cette couche
      *                       ({@see \App\Plugin\Riftbound\Game\Play\CostResolver::totalForHide()}) :
@@ -112,7 +112,7 @@ final readonly class Hide
      *
      * @throws TurnRuleViolationException 811.1.b (le moment, la zone d'origine), 107.3.c (le lieu
      *                                    n'est pas contrôlé), 107.3.b (la zone est occupée),
-     *                                    444.1 (le pool ne couvre pas)
+     *                                    445.1 (le pool ne couvre pas)
      */
     public function perform(
         Boardgame $game,
@@ -150,7 +150,7 @@ final readonly class Hide
         // (`#le-tour-est-note`).
         $card->markHiddenAt($game->turnNumber());
 
-        // 421 — le fait, après le déplacement (`#le-cri`).
+        // 422 — le fait, après le déplacement (`#le-cri`).
         $game->emit(new EmittedEvent(GameEvent::CardHidden, $seatIndex, $card->instanceId));
 
         return $card;
@@ -159,7 +159,7 @@ final readonly class Hide
     /**
      * **811.1.b — « *on your turn during an Open State* »**, les deux moitiés du moment.
      *
-     * L'état Open est celui de la **310** (aucune Chain), pas celui d'une phase : la 421.2 fait du
+     * L'état Open est celui de la **310** (aucune Chain), pas celui d'une phase : la 422.2 fait du
      * Hide une Discretionary Action, et la 312.1 en réserve le droit à qui détient Priority. La
      * Main Phase est le seul moment où ce moteur en offre une, donc la borne est ici pour ce qui
      * contournerait la liste.
@@ -178,7 +178,7 @@ final readonly class Hide
     }
 
     /**
-     * **421.2.a — « *in their hand or Champion Zone* »**, et la zone trouvée, qu'il faut vider.
+     * **422.2.a — « *in their hand or Champion Zone* »**, et la zone trouvée, qu'il faut vider.
      *
      * Une liste de DEUX zones et jamais un balayage, la stance de `PlayCard` `#deux-et-pas-toutes` :
      * la règle en nomme deux, et chercher partout ferait cacher une carte du Trash sans qu'aucun

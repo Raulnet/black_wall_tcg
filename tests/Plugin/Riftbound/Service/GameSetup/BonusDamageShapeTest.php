@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  * |---|---|---|---|
  * | `Annie, Fiery` | ogs-001-024 | passive, « *Your spells and abilities* » | **lue** |
  * | `Void Gate` | ogn-296-298 | passive de LIEU, « *affecting units here* » | **lue** |
- * | `Ravenborn Tome` | ogn-032-298 | passive RETARDÉE (390.4), « *the next spell you play this turn* » | **lue**, par {@see DelayedAbilityShape} |
+ * | `Ravenborn Tome` | ogn-032-298 | passive RETARDÉE (391.4), « *the next spell you play this turn* » | **lue**, par {@see DelayedAbilityShape} |
  *
  * La troisième n'entre pas par ce lecteur-ci, et le `$comment` du schéma le dit déjà : elle accorde
  * le Bonus à « *ONE specific object* » par une cible ordinaire ({@see BonusDamageShape}
@@ -73,7 +73,7 @@ final class BonusDamageShapeTest extends TestCase
     }
 
     /**
-     * **390.4 — le Tome est une FENÊTRE et non une passive du Board**, et c'est
+     * **391.4 — le Tome est une FENÊTRE et non une passive du Board**, et c'est
      * {@see DelayedAbilityShape} qui le lit : une charge utile qui se LIT au lieu de s'exécuter.
      */
     public function test_the_tome_is_read_as_a_delayed_passive(): void

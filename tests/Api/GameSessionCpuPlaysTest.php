@@ -49,7 +49,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * <a id="deux-tours"></a>
  * **Jouer et bouger sont deux tours, et c'est la règle qui le dit** : la 359.2.c fait entrer une
  * unité **épuisée**, la 144.2 exige de l'épuiser pour bouger. Le Move n'arrive donc qu'après un
- * Awaken (415.2), c'est-à-dire deux tours plus loin. Le test le déroule plutôt que de le contourner,
+ * Awaken (416.2), c'est-à-dire deux tours plus loin. Le test le déroule plutôt que de le contourner,
  * parce que c'est précisément le délai qu'une politique ne doit pas pouvoir sauter.
  */
 final class GameSessionCpuPlaysTest extends WebTestCase
@@ -198,7 +198,7 @@ final class GameSessionCpuPlaysTest extends WebTestCase
     }
 
     /**
-     * **Elle TAPE ses runes avant de poser sa carte** (444.2.c, 164.2), et le journal le montre.
+     * **Elle TAPE ses runes avant de poser sa carte** (445.2.c, 164.2), et le journal le montre.
      *
      * <a id="trois-taps"></a>
      * C'est la sous-tranche 5.1.1 réduite à ce qu'un test peut constater : trois runes Fury prêtes,
@@ -284,7 +284,7 @@ final class GameSessionCpuPlaysTest extends WebTestCase
     }
 
     /**
-     * **Un siège CPU ne répond plus jamais à la 444**, et ce plateau-ci est celui qui l'y menait.
+     * **Un siège CPU ne répond plus jamais à la 445**, et ce plateau-ci est celui qui l'y menait.
      *
      * <a id="deux-domaines"></a>
      * Deux runes Fury et deux runes Calm pour une unité à 3 Energy : le Total Cost a **deux** façons
@@ -342,10 +342,10 @@ final class GameSessionCpuPlaysTest extends WebTestCase
     }
 
     /**
-     * **444.2.c / 809.1.c — un siège CPU achève un paiement qu'il ne pouvait PAS prévoir.**
+     * **445.2.c / 809.1.c — un siège CPU achève un paiement qu'il ne pouvait PAS prévoir.**
      *
      * ```
-     * 444.2.c.   Players may activate abilities that Add resources … at any time that they are
+     * 445.2.c.   Players may activate abilities that Add resources … at any time that they are
      *            instructed to Pay resources.
      * 809.1.c.1. The Power used to pay this cost may always be of any Domain.
      * ```
@@ -357,7 +357,7 @@ final class GameSessionCpuPlaysTest extends WebTestCase
      * `#tape-puis-pose`), et jusqu'ici ça suffisait — le Total Cost se lisait à l'annonce. La
      * 356.2.a.2 le fait dépendre d'une cible choisie à l'étape **2** du Process of Play, donc le
      * siège tape huit runes pour huit Energy, pose, découvre un Power dû, et n'a plus qu'à faire ce
-     * que la 444.2.c décrit.
+     * que la 445.2.c décrit.
      *
      * Le plateau est monté pour que ce soit la **seule** lecture possible (`deflectBoard()`) : neuf
      * runes pour un sort à huit, une cible unique, et un surcoût de 1. Ce qui est vérifié n'est pas
@@ -597,14 +597,14 @@ final class GameSessionCpuPlaysTest extends WebTestCase
      * prêtes pour la payer.
      *
      * **Les deux decks sont garnis, et ce n'est pas du décor.** Une Draw Phase sur un Main Deck vide
-     * est un Burn Out (431.1), qui donne un point à l'adversaire à chaque tour : la partie
-     * atteindrait son Victory Score (472) avant que l'unité jouée au tour 1 n'ait le temps d'être
+     * est un Burn Out (432.1), qui donne un point à l'adversaire à chaque tour : la partie
+     * atteindrait son Victory Score (474) avant que l'unité jouée au tour 1 n'ait le temps d'être
      * prête au tour 3. Le délai « jouer et bouger sont deux tours » (`#deux-tours`) est justement ce
      * que ce fichier doit pouvoir observer, donc il faut que la partie dure trois tours.
      *
      * **Les runes et le pool sont des paramètres depuis la sous-tranche 5.1.1**, parce que ce que
      * cette tranche change se lit dans le Rune Pool : trois runes Fury et un pool vide font trois
-     * taps avant la carte, un pool déjà plein n'en fait aucun, et deux domaines font une 444 qui
+     * taps avant la carte, un pool déjà plein n'en fait aucun, et deux domaines font une 445 qui
      * n'a plus lieu.
      *
      * @param list<string> $runes      les cartes posées sur la Base du siège 0 ; par défaut trois
@@ -623,7 +623,7 @@ final class GameSessionCpuPlaysTest extends WebTestCase
             $board->player(0)->base->add($this->instance(0, $rune, ZoneId::Base, $copy));
         }
 
-        // 485.4/485.5 — **deux Battlefields, sans quoi la 144.4.a n'offre aucune destination** et le
+        // 487.4/487.5 — **deux Battlefields, sans quoi la 144.4.a n'offre aucune destination** et le
         // Move de la politique n'aurait nulle part où aller. `Boardgame::newDuel()` n'en pose aucun :
         // ils viennent du montage (`RiftboundGameSetup`), que ce fichier court-circuite.
         $board->setBattlefields([

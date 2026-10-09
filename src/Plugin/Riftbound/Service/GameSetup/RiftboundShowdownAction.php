@@ -22,7 +22,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * identifiants : celui d'un humain. Depuis la task-115, un siège CPU en joue aussi — sa politique
  * choisit dans la même liste ({@see ShowdownView} `#masquage`), donc il faut bien que quelque chose
  * l'exécute. C'est mot pour mot ce que {@see RiftboundReactionAction} `#un-seul-site` a écrit pour
- * la 338.1 à la task-74, et {@see RiftboundDiscretionaryAction} `#un-seul-site` pour la 410.1 à la
+ * la 338.1 à la task-74, et {@see RiftboundDiscretionaryAction} `#un-seul-site` pour la 411.1 à la
  * task-07 ; les deux chemins possibles étaient les mêmes : rendre la méthode publique là-bas, ou la
  * recopier ici. Le second aurait donné **deux façons de jouer dans un Showdown**, ce que la
  * stratégie du projet refuse — analyse, simulation et parties réelles ne se comparent que si elles
@@ -32,7 +32,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * ## L'ordre de lecture des identifiants n'est pas indifférent
  *
  * La passe est testée en premier parce qu'elle est la seule qui ne touche aucune carte (347.2),
- * puis les `add:` du plateau (164.2, 429.3 — `RiftboundTurnActions` `#les-taps-du-showdown`), puis
+ * puis les `add:` du plateau (164.2, 430.3 — `RiftboundTurnActions` `#les-taps-du-showdown`), puis
  * `play:` avant `activate:` — deux règles, deux processus, que la 347.1.a réunit en disant
  * « *The card **or activated ability** will start a Chain as normal* ».
  * {@see ShowdownViewFactory} classe dans **le même ordre**, sans quoi un geste serait classé d'un
@@ -42,7 +42,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * ## Un tap n'est pas un « Play » de la 347.1.b
  *
  * Il passe par le **même** exécuteur que la Main Phase ({@see RiftboundAddAbilityAction}), donc par
- * `AddAbilities` : la 429.2 le résout dès sa finalisation, aucune Chain ne s'ouvre, et la 429.2.a
+ * `AddAbilities` : la 430.2 le résout dès sa finalisation, aucune Chain ne s'ouvre, et la 430.2.a
  * dit que le Focus ne passe pas. Il n'appelle donc pas `somethingWasPlayed()` — la suite de passes
  * de la 347.2.a ne compte que les cartes et les capacités qui démarrent une Chain —, et le siège
  * garde le Focus pour jouer ce qu'il vient de payer d'avance.
@@ -139,7 +139,7 @@ final readonly class RiftboundShowdownAction
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
-        // 164.2 / 429.3 — un `[Add]` du plateau, résolu sur-le-champ et sans toucher au Focus
+        // 164.2 / 430.3 — un `[Add]` du plateau, résolu sur-le-champ et sans toucher au Focus
         // (`#un-tap-nest-pas-un-play`).
         $add = RiftboundTurnActions::parse($actionId);
         if ($add !== null) {

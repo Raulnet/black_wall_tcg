@@ -31,9 +31,9 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  *
  * | Appelant | Lit une comparaison ? | Pourquoi |
  * |---|---|---|
- * | une **passive** ({@see PassiveAbility}) | **une SEULE forme** | 476 — sa condition est relue *pendant* le calcul d'une Might, donc {@see \App\Plugin\Riftbound\Game\Effect\Condition\TotalMightIs} relancerait le point fixe sur lui-même. Depuis la task-131 elle passe par la porte étroite de {@see ComparisonConditionShape::readsResourceSpent()} : une ressource DÉPENSÉE ne lit aucune Might ({@see ComparisonConditionShape} `#la-porte-etroite`) |
+ * | une **passive** ({@see PassiveAbility}) | **une SEULE forme** | 478 — sa condition est relue *pendant* le calcul d'une Might, donc {@see \App\Plugin\Riftbound\Game\Effect\Condition\TotalMightIs} relancerait le point fixe sur lui-même. Depuis la task-131 elle passe par la porte étroite de {@see ComparisonConditionShape::readsResourceSpent()} : une ressource DÉPENSÉE ne lit aucune Might ({@see ComparisonConditionShape} `#la-porte-etroite`) |
  * | un `conditional` d'EFFET | oui | il est lu à la résolution (359.3.d), hors de toute couche |
- * | une **déclenchée** (celui-ci) | **oui** | elle est lue à la DÉTECTION, après le Cleanup et hors de toute couche — la 476 n'a rien à protéger ici |
+ * | une **déclenchée** (celui-ci) | **oui** | elle est lue à la DÉTECTION, après le Cleanup et hors de toute couche — la 478 n'a rien à protéger ici |
  *
  * <a id="la-negation"></a>
  * ## « *unless* » est « *while NOT* », et la négation se lit ICI

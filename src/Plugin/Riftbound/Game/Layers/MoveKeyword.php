@@ -56,7 +56,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  *
  * « *is a **characteristic** of the Unit* », mot pour mot — donc Ganking relève du même appareil que
  * la Might : une valeur imprimée (couche 0, `PrintedCharacteristics`) que la couche Ability de la
- * 477.2 peut **accorder**. Le ranger ailleurs aurait demandé un second endroit où lire un mot-clef
+ * 479.3 peut **accorder**. Le ranger ailleurs aurait demandé un second endroit où lire un mot-clef
  * accordé, c'est-à-dire la seconde liste que `ActiveEffect` `#deux-couches` refuse déjà.
  *
  * @see KeywordsResolver le lecteur qui somme l'imprimé et l'accordé (810.2 : en booléen)

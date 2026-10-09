@@ -21,11 +21,11 @@ use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
  * | Clef | Règle | Source |
  * |---|---|---|
  * | `turn.additional`, `turn.queue` | 735-738 | `Boardgame::isAdditionalTurn()` (1.71) et `turnQueue()` |
- * | `seats[i].conditions` | 471.1, 356.1.b.2, 820.1.c, 421.2.a, 437 | les passives du Board, les effets retardés du siège |
+ * | `seats[i].conditions` | 473.1, 356.1.b.2, 820.1.c, 422.2.a, 438 | les passives du Board, les effets retardés du siège |
  * | `seats[i].banishment`, `banishmentCount` | 108.6.e | la zone du joueur |
- * | `shown` | 424.1, 427, 108.6.c | `Boardgame::shownByTheStep()` |
+ * | `shown` | 425.1, 428, 108.6.c | `Boardgame::shownByTheStep()` |
  *
- * **Tout est public** (108.6.e, 424.1 « *to all players* », 740.1.a) : les deux sièges reçoivent la
+ * **Tout est public** (108.6.e, 425.1 « *to all players* », 740.1.a) : les deux sièges reçoivent la
  * même chose, et un spectateur aussi.
  */
 final readonly class RiftboundSeatStateView
@@ -74,7 +74,7 @@ final readonly class RiftboundSeatStateView
 
     /**
      * <a id="les-conditions"></a>
-     * **Ce qui pèse sur ce joueur tant que ça dure** — un Score interdit (471.1, `Tianna Crownguard`)
+     * **Ce qui pèse sur ce joueur tant que ça dure** — un Score interdit (473.1, `Tianna Crownguard`)
      * et les fenêtres du tour qu'un effet retardé lui a ouvertes (`#les-fenetres`). Chaque entrée
      * porte l'identifiant, la règle et la SOURCE ; `[]` quand rien ne pèse.
      *
@@ -133,7 +133,7 @@ final readonly class RiftboundSeatStateView
 
     /**
      * <a id="ce-que-le-pas-a-montre"></a>
-     * 424.1 / 427 — ce que le pas qui a écrit ce payload a montré (`Boardgame`
+     * 425.1 / 428 — ce que le pas qui a écrit ce payload a montré (`Boardgame`
      * `#ce-que-le-pas-a-montre`), chaque carte DÉCRITE. `[]` quand il n'a rien montré.
      *
      * @return list<array{kind: string, seat: int, rule: string, cards: list<array<string, mixed>>}>

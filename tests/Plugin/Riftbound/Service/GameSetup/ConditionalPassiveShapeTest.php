@@ -36,7 +36,7 @@ final class ConditionalPassiveShapeTest extends TestCase
      * rien ne peut satisfaire ensemble** ({@see ConditionalPassiveShape} `#replaces-previous`) :
      * le premier sous la négation de la condition, le second sous elle. C'est ce qui rend le
      * « instead » vrai sans qu'aucun schéma ne monte — les deux conditions se relisent à chaque
-     * passe du point fixe (476), et `[Empowered]` est un champ stocké et non une Might, donc rien
+     * passe du point fixe (478), et `[Empowered]` est un champ stocké et non une Might, donc rien
      * ne se relance sur lui-même.
      */
     public function test_an_instead_becomes_two_grants_that_exclude_each_other(): void
@@ -51,7 +51,7 @@ final class ConditionalPassiveShapeTest extends TestCase
     }
 
     /**
-     * **La MIGHT lue est +1 hors statut, +2 sous statut, et elle redescend au Disempower** (441).
+     * **La MIGHT lue est +1 hors statut, +2 sous statut, et elle redescend au Disempower** (442).
      *
      * Le test le plus important du lot : il ne mesure pas la grammaire mais ce qu'un joueur voit,
      * et il éprouve la RELECTURE — la même unité, le même plateau, un statut qui bouge entre deux
@@ -87,7 +87,7 @@ final class ConditionalPassiveShapeTest extends TestCase
     }
 
     /**
-     * **419.1.a — « *I cost [2] less to play from anywhere other than your hand* »** (sfd-010-221).
+     * **420.1.a — « *I cost [2] less to play from anywhere other than your hand* »** (sfd-010-221).
      *
      * L'origine n'est pas un prédicat de plateau : elle porte sur l'acte de jeu, que seul le site
      * du Total Cost connaît ({@see PlayOriginRequirement} `#pas-un-boardpredicate`).

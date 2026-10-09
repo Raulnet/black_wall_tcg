@@ -18,7 +18,7 @@ use App\Plugin\Riftbound\Game\Chain\AbilitySection;
  * survivait à la résolution, personne n'avait besoin de nommer ces quatre coordonnées : l'appelant
  * les avait sous la main.
  *
- * La 390 change cela. Une **capacité retardée** est posée par une résolution et lue **plus tard**,
+ * La 391 change cela. Une **capacité retardée** est posée par une résolution et lue **plus tard**,
  * par un autre chemin, sur un plateau relu d'un snapshot : ce qu'il faut alors est de retrouver le
  * même nœud. L'adresse est cette clef, et le ⚖️ n°1 de la task-86 en fait la forme stockée — « *la
  * recette, jamais l'effet* ».
@@ -46,7 +46,7 @@ final readonly class EffectAddress
         public array $choices = [],
         /**
          * <a id="la-branche-reflexe"></a>
-         * **387.1.b / 388.1 — la branche d'un Reflexive Trigger** que cet item exécute (task-162,
+         * **388.1.b / 389.1 — la branche d'un Reflexive Trigger** que cet item exécute (task-162,
          * schéma 1.68) : l'adresse est celle de la capacité qui l'a créé, et ce rang dit laquelle de
          * ses branches ({@see ReflexiveTriggerInstruction}). `null` partout ailleurs. **Sans rang de capacité**, la
          * branche est celle d'un SORT (task-207, schéma 1.93) : c'est l'effet de la carte qui l'a posée.

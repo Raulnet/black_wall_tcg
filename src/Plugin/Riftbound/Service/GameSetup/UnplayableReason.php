@@ -54,7 +54,7 @@ enum UnplayableReason: string
      */
     case CostNotRepresentable = 'cost_not_representable';
 
-    /** 444 — aucune façon de payer le Total Cost avec ce que ce siège a sur son plateau. */
+    /** 445 — aucune façon de payer le Total Cost avec ce que ce siège a sur son plateau. */
     case CostNotPayable = 'cost_not_payable';
 
     /** 355.8 — « *valid choices must be made for all targets* », et il n'y a rien à viser. */
@@ -84,11 +84,11 @@ enum UnplayableReason: string
     /** 355.8 — une carte en cours de jeu attend sa cible : c'est la seule question ouverte. */
     case AwaitingTarget = 'awaiting_target';
 
-    /** 444 — une carte en cours de jeu attend son paiement (354.1, l'état est Closed). */
+    /** 445 — une carte en cours de jeu attend son paiement (354.1, l'état est Closed). */
     case AwaitingPayment = 'awaiting_payment';
 
     /**
-     * 422.1.a — une **résolution en cours** attend qu'on lui désigne une carte à défausser.
+     * 423.1.a — une **résolution en cours** attend qu'on lui désigne une carte à défausser.
      *
      * Distinct d'`AwaitingTarget` alors que les deux disent « une question est ouverte », et pour
      * la raison qui vaut partout dans ce vocabulaire fermé : le client **imprime l'identifiant** et
@@ -140,7 +140,7 @@ enum UnplayableReason: string
     /** 377.2.b (task-165) — « *Use only once per turn* » : la capacité a déjà servi ce tour. */
     case AlreadyUsedThisTurn = 'already_used_this_turn';
 
-    /** 377.2.b / 419.4.b (task-170) — le fait que la capacité exige n'a pas eu lieu ce tour. */
+    /** 377.2.b / 420.4.b (task-170) — le fait que la capacité exige n'a pas eu lieu ce tour. */
     case TurnHistoryNotMet = 'turn_history_not_met';
 
     /**

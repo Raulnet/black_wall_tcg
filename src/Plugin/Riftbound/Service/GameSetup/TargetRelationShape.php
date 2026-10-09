@@ -24,7 +24,7 @@ final class TargetRelationShape
     /** 164.1 — les six domaines des Basic Runes. */
     private const DOMAINS = ['fury', 'calm', 'mind', 'body', 'chaos', 'order'];
 
-    /** La classification que chaque relation admet pour l'autre objet (459 : des unités ; 355.6 : un sort). */
+    /** La classification que chaque relation admet pour l'autre objet (461 : des unités ; 355.6 : un sort). */
     private const TYPES = ['in_combat_with' => 'unit', 'chosen_by' => 'spell'];
 
     /** Le champ CardAst de chaque relation. */

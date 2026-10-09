@@ -92,7 +92,7 @@ final class EntryStateShapeTest extends KernelTestCase
      */
     public static function readableConditions(): iterable
     {
-        // « *if an opponent controls a stunned unit* » — une existence à état (423.1.a).
+        // « *if an opponent controls a stunned unit* » — une existence à état (424.1.a).
         yield 'Monch' => ['unl-035-219'];
         // « *if you have two or fewer cards in hand* » — une comparaison de main (108.7).
         yield 'Dunebreaker' => ['sfd-027-221'];
@@ -102,7 +102,7 @@ final class EntryStateShapeTest extends KernelTestCase
         // **Task-122** — « *If an opponent controls a battlefield* » : une CASE et non un objet
         // (190.2), donc un prédicat à part (`ExistenceConditionShape` `#un-battlefield-nest-pas-un-objet`).
         yield 'Vayne, Hunter' => ['ogn-035-298'];
-        // 469.1 (task-148) — « *If an opponent's score is within 3 points of the Victory Score, I
+        // 471.1 (task-148) — « *If an opponent's score is within 3 points of the Victory Score, I
         // enter ready* » : le TROISIÈME appelant de `NearVictoryShape`.
         yield 'Leona, Zealot' => ['ogn-079-298'];
         // 369.3 / 370.3 (task-179) — « *If a unit died this turn, I enter ready* » : un fait du tour,
@@ -111,7 +111,7 @@ final class EntryStateShapeTest extends KernelTestCase
         // 824.1.b.1 (task-179) — le Replacement d'entrée d'un `[Level 3]`, lu par le lecteur unique des
         // seuils d'XP (`EntryStateShape` `#un-seuil-dxp`).
         yield 'Scorchclaw' => ['unl-016-219'];
-        // 369.3 / 194.3 / 483.3 (task-197) — « *If your score is NOT within 3 points of the Victory Score, I enter
+        // 369.3 / 194.3 / 485.3 (task-197) — « *If your score is NOT within 3 points of the Victory Score, I enter
         // ready* » : la négation d'un membre (`EntryStateShape` `#une-condition-niee`).
         yield 'Corrupted Dragon' => ['ven-091-166'];
     }

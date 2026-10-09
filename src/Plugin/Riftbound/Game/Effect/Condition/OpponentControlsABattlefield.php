@@ -35,7 +35,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  *
  * **Le camp est celui de la SOURCE** (740.1.a) : le `seatIndex` que ce prédicat reçoit est le
  * contrôleur de l'item, donc « un adversaire » est tout siège qui n'est pas lui — ce qui, en Duel,
- * n'en désigne qu'un (485).
+ * n'en désigne qu'un (487).
  */
 final readonly class OpponentControlsABattlefield implements BoardPredicate
 {

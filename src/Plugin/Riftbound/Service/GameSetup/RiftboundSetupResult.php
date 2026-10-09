@@ -11,7 +11,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
  * What setup produced, and what it had to draw to produce it.
  *
  * The Boardgame alone cannot answer the second half. It holds the two Battlefields in play
- * and says nothing of the four that were removed (rule 485.5: the other two "will not be used
+ * and says nothing of the four that were removed (rule 487.5: the other two "will not be used
  * for this game"), and it holds a first player without saying it was drawn rather than
  * chosen. Both are the outcome of a random decision, and a state that records an outcome but
  * not that it was random is a state nobody can check.
@@ -30,7 +30,7 @@ final class RiftboundSetupResult
      * counting the array is not.
      *
      * @param array<int, string> $selectedBattlefields player index => origin id placed in the Battlefield Zone
-     * @param array<int, list<string>> $removedBattlefields player index => origin ids removed for this game (rule 485.5)
+     * @param array<int, list<string>> $removedBattlefields player index => origin ids removed for this game (rule 487.5)
      * @param array<int, MulliganOutcome> $mulliganOutcomes player index => what rule 117 did for that seat
      */
     public function __construct(

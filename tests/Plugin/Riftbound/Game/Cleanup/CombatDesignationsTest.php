@@ -21,13 +21,13 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **464.2.c.3 / 383.4.e-f — gagner une désignation de Combat, et le crier une seule fois.**
+ * **466.2.c.3 / 383.4.e-f — gagner une désignation de Combat, et le crier une seule fois.**
  *
  * ```
- * 464.2.c.3.   The attacker and defender gain the Attacker or Defender designation now… Units at
+ * 466.2.c.3.   The attacker and defender gain the Attacker or Defender designation now… Units at
  *              the Contested Battlefield controlled by the Attacker or Defender gain the Attacker
  *              or Defender designation now, as appropriate.
- * 464.2.c.3.a. If a Unit … becomes present at this Battlefield after this moment, it will gain the
+ * 466.2.c.3.a. If a Unit … becomes present at this Battlefield after this moment, it will gain the
  *              designation during the Cleanup phase following the action that caused it to become
  *              present.
  * 383.4.e.     Attack Triggers … trigger when a Unit or Player gains the Attacker designation for
@@ -56,7 +56,7 @@ final class CombatDesignationsTest extends TestCase
     private const UNIT = 'a-unit';
 
     /**
-     * **464.2.c.3 puis 383.4.e.2.a** — elle crie en étant désignée, et **jamais deux fois**.
+     * **466.2.c.3 puis 383.4.e.2.a** — elle crie en étant désignée, et **jamais deux fois**.
      *
      * Les deux moitiés sont un seul test parce que la seconde n'a de sens qu'après la première :
      * un émetteur qui crierait à chaque Cleanup passerait la moitié « elle crie » sans qu'on le
@@ -82,7 +82,7 @@ final class CombatDesignationsTest extends TestCase
     }
 
     /**
-     * **464.2.c.3.a** — une unité qui arrive **après** l'ouverture crie au Cleanup qui la désigne.
+     * **466.2.c.3.a** — une unité qui arrive **après** l'ouverture crie au Cleanup qui la désigne.
      *
      * C'est la sous-règle qui fait de la 323.2 le seul écrivain (`Cleanup`
      * `#elle-crie-la-transition`) : `CombatProcess::open()` ne désigne que les *joueurs*, donc une
@@ -115,7 +115,7 @@ final class CombatDesignationsTest extends TestCase
     }
 
     /**
-     * **464.2.c.2 / 383.4.f** — le défenseur crie **son** événement, et le siège est le sien.
+     * **466.2.c.2 / 383.4.f** — le défenseur crie **son** événement, et le siège est le sien.
      *
      * Les deux unités sont au même Battlefield, ce que la 141.1.a.1 autorise et qui est même le cas
      * normal d'un Combat. Ce qui décide de la désignation est le **contrôle** (189) et non la
@@ -143,7 +143,7 @@ final class CombatDesignationsTest extends TestCase
     }
 
     /**
-     * **466.7.a puis 464.2.c.3** — un second Combat crie de nouveau.
+     * **468.7.a puis 466.2.c.3** — un second Combat crie de nouveau.
      *
      * « *For the first time **during a combat*** » borne la première fois **au Combat**, pas à la
      * partie : la fin du premier retire les désignations (323.2 n'en justifie plus aucune), donc la
@@ -194,7 +194,7 @@ final class CombatDesignationsTest extends TestCase
 
     /**
      * <a id="le-joueur-ne-crie-pas"></a>
-     * **Le fait du JOUEUR (464.2.c.1) n'est pas crié, et ce test le VERROUILLE.**
+     * **Le fait du JOUEUR (466.2.c.1) n'est pas crié, et ce test le VERROUILLE.**
      *
      * La 383.4.e dit « *a Unit **or Player*** » et `CombatProcess::open()` désigne bien les deux
      * joueurs ; ce cri-là n'est pourtant pas écrit, et le motif complet est sur
@@ -239,7 +239,7 @@ final class CombatDesignationsTest extends TestCase
      * passe, exactement comme `observeMight()` `#ne-fait-pas-boucler` relit sa mémoire.
      *
      * Le rebouclage est forcé par un vrai constat — une unité à Lethal Damage meurt à la première
-     * passe (323.5) —, sans quoi le test serait vert sur un Cleanup à une seule itération.
+     * passe (323.4) —, sans quoi le test serait vert sur un Cleanup à une seule itération.
      */
     public function test_the_fixed_point_does_not_shout_twice(): void
     {
@@ -319,7 +319,7 @@ final class CombatDesignationsTest extends TestCase
         );
     }
 
-    /** 465 — un Combat au Battlefield 0, dont le siège 0 est l'Attacker (464.2.c.1). */
+    /** 467 — un Combat au Battlefield 0, dont le siège 0 est l'Attacker (466.2.c.1). */
     private function combat(): Showdown
     {
         return new Showdown(0, CombatStep::Showdown, attackerIndex: 0, defenderIndex: 1);

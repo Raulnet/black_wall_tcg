@@ -56,7 +56,7 @@ final class PermissionModifierParser
         // "you're" stays ONE token (not split), "readied"->"ready".
         ['words' => ['be', 'ready'], 'permissionId' => 'be_readied'],
         // "Units don't ready during the Awaken Phase." (Firebrand Raider rad-019-167, task-210) - rule
-        // 315.1.b: the Awaken Phase's own Readying task, not readying in general (415.3.b keeps effects free
+        // 315.1.b: the Awaken Phase's own Readying task, not readying in general (416.3.b keeps effects free
         // to ready them). Verified against the tokenizer: "Awaken Phase" is ONE Phase token.
         ['words' => ['ready', 'during', 'the', 'awaken phase'], 'permissionId' => 'ready_during_awaken_phase'],
         // "Your spells and abilities can't be countered." (Mel, Newly Awakened
@@ -75,7 +75,7 @@ final class PermissionModifierParser
         ['words' => ['play', 'unit', 'to', 'their', 'base'], 'permissionId' => 'play_units_to_base'],
         ['words' => ['score', 'points'], 'permissionId' => 'score_points'],
         // "Players can't score HERE until their third turn." (Forgotten
-        // Monument, sfd-209-221) - the rule-462/463 Scoring action, restricted
+        // Monument, sfd-209-221) - the rule-462/465 Scoring action, restricted
         // to this battlefield. Listed BEFORE the bare 'score' below, which
         // would otherwise prefix-match it and swallow the location.
         //
@@ -143,8 +143,8 @@ final class PermissionModifierParser
         // longer 'be play to ...'/'be play here' entry above it.
         ['words' => ['be', 'play'], 'permissionId' => 'be_played'],
         // "I can be [Empowered] up to three times." (Kayle, Justified
-        // ven-134-166) - rule 441.1.b forbids re-Empowering by default and
-        // rule 441.1.c.1 names this exact exception. "Empowered" has no
+        // ven-134-166) - rule 442.1.b forbids re-Empowering by default and
+        // rule 442.1.c.1 names this exact exception. "Empowered" has no
         // Lexicon entry and stays a bare WORD (verified against real
         // tokenizer output), so the phrase is ['be','empowered'] with the
         // count read from the trailer below.

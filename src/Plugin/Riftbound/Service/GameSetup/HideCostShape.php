@@ -7,11 +7,11 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 
 /**
- * **« *You may pay [1] to hide a card with [Hidden] instead of [A]* »** (421.2.a, 356.1) — le coût
+ * **« *You may pay [1] to hide a card with [Hidden] instead of [A]* »** (422.2.a, 356.1) — le coût
  * qu'une carte du Board écrit **à la place** de celui que la 811.1.b donne au Hide.
  *
  * ```
- * 421.2.a.   The Hidden keyword allows a player to pay a cost to Hide a card any time they have a
+ * 422.2.a.   The Hidden keyword allows a player to pay a cost to Hide a card any time they have a
  *            Hidden card in their hand or Champion Zone and meet the prerequisites.
  * 811.1.b.   … you may pay [A] to hide this facedown at a battlefield you control …
  * 002.       (Card text supersedes rules text.)
@@ -37,7 +37,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
  * ## Le filtre `[Hidden]` est LU, et il n'ajoute rien
  *
  * Le nœud décrit « *a card **with [Hidden]*** », c'est-à-dire exactement la population que la
- * 421.2.a rend cachable — la seule que l'offre énumère. Le lire est donc une **vérification** et
+ * 422.2.a rend cachable — la seule que l'offre énumère. Le lire est donc une **vérification** et
  * jamais un critère de plus : un filtre qui dirait autre chose (un type, un tag) décrirait une
  * population que ce lecteur ne sait pas restreindre, et il est refusé par son nom.
  *
@@ -45,7 +45,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
  * **UNE seule carte du corpus l'écrit**, en trois impressions (`ogn-263-298`, `ogn-263-307`,
  * `ogn-263-307-star`), et le lecteur ne s'en sert pas pour se borner : deux sources qui écriraient
  * deux coûts différents lèveraient (`#deux-sources-levent`), parce que la 370.2 et l'ordre de la
- * 476 feraient choisir le contrôleur et qu'aucun site ne pose cette question.
+ * 478 feraient choisir le contrôleur et qu'aucun site ne pose cette question.
  */
 final class HideCostShape
 {
@@ -107,7 +107,7 @@ final class HideCostShape
     }
 
     /**
-     * 421.2.a — « *a card **with [Hidden]*** », la population que l'offre énumère déjà
+     * 422.2.a — « *a card **with [Hidden]*** », la population que l'offre énumère déjà
      * (`#le-filtre-est-lu`).
      *
      * @param array<string, mixed> $then
@@ -144,7 +144,7 @@ final class HideCostShape
      * **357.1 — l'Energy et le Power, et rien d'autre.**
      *
      * Un coût NON STANDARD (357.2) est refusé par son nom : ce que le Hide paie est retiré d'un
-     * Rune Pool (444.1), et rien de son chemin ne sait épuiser une source ni recycler une carte.
+     * Rune Pool (445.1), et rien de son chemin ne sait épuiser une source ni recycler une carte.
      * Zéro occupant — le seul nœud du corpus écrit `{resource: energy, amount: 1}`.
      *
      * @param array<string, mixed> $cost

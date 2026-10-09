@@ -10,19 +10,19 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
- * **427.3 — « *if there are four spells banished with me* »** (`Virtuoso`, task-186) : un COMPTE
+ * **428.3 — « *if there are four spells banished with me* »** (`Virtuoso`, task-186) : un COMPTE
  * des cartes que la SOURCE a bannies, lues au Bannissement de son contrôleur.
  *
  * ```
- * 427.3.   Cards and effects can refer to cards that were banished by the same object.
- * 427.3.a. Separate instances of an object or effect banishing cards do not reference other
+ * 428.3.   Cards and effects can refer to cards that were banished by the same object.
+ * 428.3.a. Separate instances of an object or effect banishing cards do not reference other
  *          banished cards by objects of the same name …
  * 359.3.f.1. Some information used by abilities is referenced from the source of those abilities.
  * ```
  *
  * <a id="le-sujet-est-la-source"></a>
  * Le sujet est la SOURCE (« *with me* », 359.3.f.1) : la marque `banishedBy` (`CardInstance`
- * `#banni-par`) porte l'instance qui a banni, donc la 427.3.a est tenue par l'identifiant et non par
+ * `#banni-par`) porte l'instance qui a banni, donc la 428.3.a est tenue par l'identifiant et non par
  * un nom — une seconde `Virtuoso` ne compte pas les cartes de la première. Le type se lit à la
  * couche 0 (`cardTypesOf()`), jamais une seconde définition de « ce qu'est un sort ». Rien n'est
  * stocké : la marque l'était déjà.
@@ -59,7 +59,7 @@ final readonly class BanishedWithTheSource implements BoardPredicate
     }
 
     /**
-     * Les cartes du Bannissement (des deux sièges — 427.2 ne borne pas le propriétaire) que
+     * Les cartes du Bannissement (des deux sièges — 428.2 ne borne pas le propriétaire) que
      * `$source` a bannies, filtrées par type imprimé. Partagée avec le Return de ces mêmes cartes
      * (`PlaceInZone` `#bannies-avec-moi`), pour qu'une seule lecture dise « bannie avec moi ».
      *

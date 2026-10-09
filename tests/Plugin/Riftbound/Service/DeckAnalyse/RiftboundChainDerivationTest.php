@@ -77,7 +77,7 @@ final class RiftboundChainDerivationTest extends TestCase
      * **Le garde en valeur du couple de référence.**
      *
      * Deux cartes, aucune ne nommant l'autre. L'index les fait se rencontrer sur
-     * `event:move_completed` (453), le plafond dit trois mouvements (1 le Standard Move que
+     * `event:move_completed` (455), le plafond dit trois mouvements (1 le Standard Move que
      * l'unité avait déjà + 1 celui du sort + 1 celui que le `ready` rembourse), et le rendement
      * dit ce que ces trois déclenchements produisent : **3 pioches, 3 défausses**.
      *

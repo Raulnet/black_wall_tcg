@@ -7,7 +7,7 @@ namespace App\Plugin\Riftbound\Game\Decision\Choice;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 
 /**
- * Ce qu'un siège CPU **défausse** (422.1.a) — la moitié « répondeur » de l'attente `choice`, et la
+ * Ce qu'un siège CPU **défausse** (423.1.a) — la moitié « répondeur » de l'attente `choice`, et la
  * **septième** politique du chantier.
  *
  * <a id="pourquoi"></a>
@@ -34,7 +34,7 @@ interface ChoicePolicy extends NamedPolicy
      *
      * <a id="pas-de-null"></a>
      * La différence avec `MainPhasePolicy::choose()` est celle de leurs règles : la 305 offre
-     * toujours de ne rien faire, la 422.2.a n'offre rien de tel — « *A player **must** Discard
+     * toujours de ne rien faire, la 423.2.a n'offre rien de tel — « *A player **must** Discard
      * cards when instructed to do so* ». Une politique qui pourrait s'abstenir laisserait une
      * résolution suspendue que rien ne reprendrait, c'est-à-dire une Chain qui ne se vide pas.
      *

@@ -180,7 +180,7 @@ final class GameSessionWeaponmasterTest extends WebTestCase
     }
 
     /**
-     * 353 / 444.2.c — poser l'unité et payer son imprimé, les deux runes que le plateau prévoit.
+     * 353 / 445.2.c — poser l'unité et payer son imprimé, les deux runes que le plateau prévoit.
      *
      * Le pas qui suit est celui de la 821 : `card_played` part à la pose (`PlayCard::begin()`) et
      * la déclenchée se place après la finalisation, quand l'unité est sur le Board — c'est ce qui

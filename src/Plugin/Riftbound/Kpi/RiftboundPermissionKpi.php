@@ -24,7 +24,7 @@ use App\Plugin\Riftbound\Service\DeckBuild\RiftboundDomainIdentity;
  *   silently assumes a deck acts on its own turn only, so the entire interactive half of the
  *   game was outside the model.
  * - **What may I contain, and what do I always have?** The Champion Legend dictates the
- *   deck's **Domain Identity** (103.1.b), which is the permission every colour KPI operates
+ *   deck's **Domain Identity** (103.2.b), which is the permission every colour KPI operates
  *   inside without ever naming it, and it sits in the Legend Zone from setup to the end
  *   (174.2.b) carrying abilities of its own (174.6-174.8).
  *
@@ -54,7 +54,7 @@ final class RiftboundPermissionKpi
         private readonly Hypergeometric $hypergeometric,
         private readonly RiftboundRecursionProfiler $recursionProfiler,
         private readonly RiftboundCardAstReader $astReader,
-        // The one implementation of "does 103.1.b let this card into this deck". KPI 22 used
+        // The one implementation of "does 103.2.b let this card into this deck". KPI 22 used
         // to carry its own, and the two had already drifted: this one exempts the `colorless`
         // domain (163.1.a — a card the rules describe as having *none*), the copy here did
         // not. No corpus deck plays one of the 78 colorless cards in its main deck, so the
@@ -169,11 +169,11 @@ final class RiftboundPermissionKpi
      *
      * Two readings, and they answer different questions.
      *
-     * **The identity.** `identityDomains` are the Legend's Domains, and rule 103.1.b.1 makes
+     * **The identity.** `identityDomains` are the Legend's Domains, and rule 103.2.b.1 makes
      * them the closed set every other card in the deck must abide by: a single-Domain card is
-     * legal in the matching identity (103.1.b.3), a multi-Domain card only where the identity
-     * contains *all* of its Domains (103.1.b.4), and the Rune Deck is bound by the same set
-     * (103.3.a.1). KPI 4, 10 and 15 all measure colour against the rune split without ever
+     * legal in the matching identity (103.2.b.3), a multi-Domain card only where the identity
+     * contains *all* of its Domains (103.2.b.4), and the Rune Deck is bound by the same set
+     * (103.4.a.1). KPI 4, 10 and 15 all measure colour against the rune split without ever
      * naming the ceiling that split is drawn from — this is that ceiling.
      *
      * `unusedDomains` is the reading with teeth: an identity Domain the Rune Deck stocks **no
@@ -183,7 +183,7 @@ final class RiftboundPermissionKpi
      *
      * `offIdentityCopies` counts main deck copies outside the identity. It should be zero, and
      * it is reported rather than enforced: this analyser applies no deck-construction rule
-     * (see the sideboard note in `document/deck-analyse/README.md`), and 103.1.b.5 lets game
+     * (see the sideboard note in `document/deck-analyse/README.md`), and 103.2.b.6 lets game
      * effects add cards irrespective of their Domains. A non-zero count is a fact about the
      * list, for the reader to judge.
      *
@@ -265,7 +265,7 @@ final class RiftboundPermissionKpi
      * is a field that silently rots.
      *
      * It belongs with the Domain Identity rather than beside a probability, because it
-     * answers the same question: **what may this deck contain.** 103.1.b.1 gives one half —
+     * answers the same question: **what may this deck contain.** 103.2.b.1 gives one half —
      * the Domains — and the banlist gives the other.
      *
      * **Reported, never enforced**, exactly like `offIdentityCopies`. This analyser applies no
@@ -278,7 +278,7 @@ final class RiftboundPermissionKpi
      * it into the main deck.
      *
      * **The banlist arrives, it is not fetched.** `$banned` names which list answered — a
-     * `card_legality` format, or the `Card::$banned` flag that names none (103.2.e makes the
+     * `card_legality` format, or the `Card::$banned` flag that names none (103.3.e makes the
      * format part of the question). The KPI stays a pure function of what it is handed: the
      * caller owns the database, this owns the counting, and a KPI that queried would be a KPI
      * whose result depended on the wiring rather than on the deck.
@@ -504,7 +504,7 @@ final class RiftboundPermissionKpi
      *
      * A card with no Domain at all is inside every identity — it demands no colour, which is
      * the same reading `domainBalance()` gives its `colourlessCopies`. A multi-Domain card
-     * needs *all* of its Domains covered (103.1.b.4), which is why the test is a subset test
+     * needs *all* of its Domains covered (103.2.b.4), which is why the test is a subset test
      * and not an intersection.
      *
      * @param list<string> $identityDomains
@@ -557,7 +557,7 @@ final class RiftboundPermissionKpi
     }
 
     /**
-     * Rule 103.2.a.2: the Chosen Champion must be a champion unit whose champion tag matches
+     * Rule 103.3.a.2: the Chosen Champion must be a champion unit whose champion tag matches
      * one on the Legend. `null` when either side is missing — an unknown answer, not a false
      * one.
      */

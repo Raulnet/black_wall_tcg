@@ -39,7 +39,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
  */
 final class MulliganMeasurementRunner
 {
-    /** Rule 315.3.b, and 485.7 for the seat going second — the same two numbers `MulliganView` uses. */
+    /** Rule 315.3.b, and 487.7 for the seat going second — the same two numbers `MulliganView` uses. */
     private const SEATS = [0, 1];
 
     public function __construct(
@@ -165,7 +165,7 @@ final class MulliganMeasurementRunner
     }
 
     /**
-     * The Domains the next `$count` runes would supply — **read, never channelled**. Rule 430.1
+     * The Domains the next `$count` runes would supply — **read, never channelled**. Rule 431.1
      * takes them from the top, so the top is what turn 1 would see.
      *
      * @return array<string, int>

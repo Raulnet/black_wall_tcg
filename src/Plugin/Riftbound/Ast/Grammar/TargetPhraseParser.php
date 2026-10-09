@@ -30,7 +30,7 @@ use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
  */
 final class TargetPhraseParser
 {
-    /** 420.1 (task-212) — « *an enemy unit that moved this turn* », a fact of the turn about the candidate. */
+    /** 421.1 (task-212) — « *an enemy unit that moved this turn* », a fact of the turn about the candidate. */
     private const MOVED_THIS_TURN = 'has_moved_this_turn';
 
     /** "the killed unit" - a marker the sequence resolves to the previous kill step's binding. */
@@ -75,7 +75,7 @@ final class TargetPhraseParser
     // CardAst.schema.json, just never wired to this adjective position
     // before (found via "you control a facedown card at a battlefield"
     // falling through to UnresolvedConditionNode in InEffectConditionParser).
-    // 'attacking'/'defend' wired last, and they are the combat DESIGNATIONS of rule 464.2
+    // 'attacking'/'defend' wired last, and they are the combat DESIGNATIONS of rule 466.2
     // rather than states of their own: is_attacker/is_defender have been in the
     // NamedConditionId enum since it was written and had no adjective position to be reached
     // from. "Move AN ATTACKING UNIT to its base" (Overzealous Fan sfd-128-221), "[Stun] AN
@@ -91,7 +91,7 @@ final class TargetPhraseParser
     // Schema 2.163: "damaged" is a STATE read on the object, never a fact of the turn. Rule 142.2
     // makes Damage "a value tracked per-Unit" (143.3.a: marked on the unit), so "kill all DAMAGED
     // enemy units here" (Warwick, Hunter) asks "does it carry damage NOW?" - and a unit dealt
-    // damage this turn then healed (418, a Combat Cleanup per 143.3.b.2) answers no, where the
+    // damage this turn then healed (419, a Combat Cleanup per 143.3.b.2) answers no, where the
     // history predicate answers yes. The adjective used to write
     // `has_been_dealt_damage_this_turn`, the per-turn HISTORY predicate Affectionate Poro's
     // "if I haven't been dealt damage this turn" needs (InEffectConditionParser, unchanged): two
@@ -908,7 +908,7 @@ final class TargetPhraseParser
         $bareTokenAsNoun = false;
 
         // "return YOUR CHOSEN CHAMPION from your trash…" (Hallowed Tomb ogn-281-298) - a two
-        // word name for a STATUS, not a zone: rule 103.2.a.3 says a player's Chosen Champion
+        // word name for a STATUS, not a zone: rule 103.3.a.3 says a player's Chosen Champion
         // is the card picked at deck building "and also any Champion Unit with the same name
         // … in their Main Deck, their hand, their trash, or on the board". So it is a
         // predicate on a unit, which is what `is_chosen_champion` (schema 2.147) says.
@@ -949,7 +949,7 @@ final class TargetPhraseParser
                 $bareTokenAsNoun = true;
             }
             // "spend any number of BUFFS", "for each BUFF you spend" (Kraken
-            // Hunter, Albus Ferros) - rule 426.1.a: "A Buff is also an
+            // Hunter, Albus Ferros) - rule 427.1.a: "A Buff is also an
             // object." A REAL countable game object here, NOT the
             // "is_buffed" adjective this word normally signals (a unit
             // HAVING a buff counter, e.g. "a buffed unit"). Consumed WITHOUT
@@ -1406,7 +1406,7 @@ final class TargetPhraseParser
         // "a card WITH MY NAME in your trash" (Shadowblade Lurker ven-096-166, Shadow Assassin
         // ven-013-166) and "each other unit you control here WITH MY NAME" (Spiderling
         // ven-097-166) - the name identity relation of rule 132 (Name is a card element) and
-        // rule 103.2.b (the deckbuilding limit counts "copies of the same named card"), which
+        // rule 103.3.b (the deckbuilding limit counts "copies of the same named card"), which
         // SelectorFilterNode.sharesNameWithSource already models. It was reachable from exactly
         // one hand-built site (EffectWrapperParser's Consuming Curse branch, "with this name"),
         // so the three cards phrasing it "my" got a filter with no name restriction at all and
@@ -1501,7 +1501,7 @@ final class TargetPhraseParser
         }
 
         // "Move an enemy unit THAT MOVED THIS TURN." (Siren's Song rad-098-167) - a relative clause
-        // naming a fact of the turn about the CANDIDATE itself (rule 420's Move, recorded per object),
+        // naming a fact of the turn about the CANDIDATE itself (rule 421's Move, recorded per object),
         // the filter-side counterpart of "if I moved this turn" on the source. "moved" canonicalises
         // to the Action `move`, so the clause is matched on canonicals.
         // Kept apart from `$namedConditions` until the node is built: a fact of the TURN is not one of the states the
@@ -1513,7 +1513,7 @@ final class TargetPhraseParser
             $pos += 3;
         }
 
-        // "here" - the ability source's own location (rule 462.2.b treats a
+        // "here" - the ability source's own location (rule 464.2.b treats a
         // reference to "here" as the place the object actually ended up), so
         // it narrows WHICH candidates qualify: "an enemy unit here" is not
         // "an enemy unit".

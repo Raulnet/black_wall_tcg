@@ -36,37 +36,37 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * 144.   Units have the Inherent Ability to perform a Standard Move.
  * 144.2. Exhausting the Unit is the Cost for this action.
  * 144.4. The Destinations where Units can Move to with their Standard Move are restricted:
- * 446.   Moving is a Limited Action.
- * 446.3. Moving is instantaneous.
- * 453.   When a Move action is complete, perform a Cleanup.
+ * 448.   Moving is a Limited Action.
+ * 448.3. Moving is instantaneous.
+ * 455.   When a Move action is complete, perform a Cleanup.
  * ```
  *
  * <a id="pas-la-chain"></a>
  * ## Il ne touche jamais la Chain, et la règle le dit deux fois
  *
- * « *Moving is instantaneous* » (446.3), « *There is no state for Permanents between locations* »
- * (446.3.a), « *Moving does not use the Chain, nor is it able to be Reacted to* » (446.3.c). Un
+ * « *Moving is instantaneous* » (448.3), « *There is no state for Permanents between locations* »
+ * (448.3.a), « *Moving does not use the Chain, nor is it able to be Reacted to* » (448.3.c). Un
  * Move n'a donc **pas de FEPR** : pas de Pending Item, pas de fenêtre de Reactions, pas de
  * résolution. C'est ce qui en fait un pas et un seul, et ce qui rend le critère de découpe de la
  * task-02 trivial ici — *un pas se termine là où une fenêtre d'opportunité s'ouvre*, et celle-ci
- * ne s'ouvre qu'au Cleanup qui suit, quand la 323.13 fait commencer un Combat.
+ * ne s'ouvre qu'au Cleanup qui suit, quand la 323.12 fait commencer un Combat.
  *
  * <a id="tout-arrive-au-cleanup"></a>
  * ## Tout ce qui compte arrive APRÈS, au Cleanup
  *
  * Cette classe ne fait que quatre choses — épuiser, déplacer, appliquer Contested, **crier** — puis
- * appelle la 453. Le reste du jeu de position est **constaté** par le Cleanup qui suit, et c'est la
- * répartition du règlement, pas une paresse : le staging d'un Showdown (323.8) ou d'un Combat
- * (323.9), le retrait d'un Contested devenu sans objet (323.11), la perte de contrôle d'un
- * Battlefield vidé (323.6) sont tous des **constats**, et le point fixe de la 322 les enchaîne
+ * appelle la 455. Le reste du jeu de position est **constaté** par le Cleanup qui suit, et c'est la
+ * répartition du règlement, pas une paresse : le staging d'un Showdown (323.7) ou d'un Combat
+ * (323.8), le retrait d'un Contested devenu sans objet (323.10), la perte de contrôle d'un
+ * Battlefield vidé (323.5) sont tous des **constats**, et le point fixe de la 322 les enchaîne
  * jusqu'à ce que le plateau soit cohérent. Un Move qui les ferait lui-même les ferait une fois
  * pour son propre battlefield, là où le Cleanup les fait pour tous.
  *
  * <a id="le-cri"></a>
- * ## Ce qu'il fait de plus depuis le 2026-08-25 : il CRIE (453, task-37)
+ * ## Ce qu'il fait de plus depuis le 2026-08-25 : il CRIE (455, task-37)
  *
  * `GameEvent::MoveCompleted` part de `perform()`, après le déplacement et **avant** le Cleanup —
- * l'ordre de la 453 lue dans le sens où elle est écrite. C'est le neuvième émetteur du moteur, et
+ * l'ordre de la 455 lue dans le sens où elle est écrite. C'est le neuvième émetteur du moteur, et
  * il ferme le **cas 2** de `EventProducer` `#grain` : `move_completed` en était l'unique porteur,
  * donc le Standard Move d'une unité qui écoute son propre Move n'est plus retenu.
  *
@@ -103,18 +103,18 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *   standard move simultaneously. This is treated as one game action performed on multiple
  *   Units.* » Une unité par action ici, ce qui est **moins** que la règle et jamais faux : chaque
  *   Move séparé est légal, il coûte simplement un Cleanup de plus. La différence devient
- *   observable le jour où un déclenchement compte les Moves, ou quand la 465.2 fera d'une arrivée
+ *   observable le jour où un déclenchement compte les Moves, ou quand la 467.2 fera d'une arrivée
  *   groupée un Combat plutôt que deux — ce qui le débloque est un identifiant d'action portant
  *   plusieurs instances, pas une règle qui manque ;
  * - ~~**144.4.c — Ganking**~~ — **écrit (task-28, tranche 1, 2026-08-25)**, et l'entrée disait
  *   vrai : ce qui manquait était le mot-clef compilé, rien d'autre. `destinations()` l'offre
  *   désormais quand `KeywordsResolver::has()` répond oui — imprimé (26 cartes du corpus) ou accordé
  *   par la couche Ability (810.2 : les deux sont la même permission). Voir `#ganking` ;
- * - **447.2.a / 447.2.b / 449.2 — les Invalid Destinations des modes à plus de deux joueurs.**
+ * - **449.2.a / 449.2.b / 451.2 — les Invalid Destinations des modes à plus de deux joueurs.**
  *   Hors périmètre par `GameMode` : en Duel, « deux autres joueurs » n'existe pas. Ce n'est pas un
  *   oubli mais une condition vide, et `GameMode::Duel1v1` est ce qui la garde vide ;
- * - **454-458 — les Recalls.** Un Recall n'est **pas** un Move (456) et arrive par un Cleanup
- *   (323.7, 457.1) ou par le Combat (466.1.a.2), jamais par cette classe.
+ * - **456-460 — les Recalls.** Un Recall n'est **pas** un Move (458) et arrive par un Cleanup
+ *   (323.6, 459.1) ou par le Combat (468.1.a.2), jamais par cette classe.
  */
 final class StandardMove
 {
@@ -192,7 +192,7 @@ final class StandardMove
         // 144 — « *They can't move it this turn* » (`Vex, Apathetic`). C'est le MIROIR de
         // `gankingDestinations()` plus bas, et la 810.1.c.1 dit pourquoi les deux se lisent ici et
         // nulle part ailleurs : « *It does not restrict or remove options from the Unit's Standard
-        // Move* » — les deux parlent de CETTE liste. Un Move par EFFET (449) n'est pas concerné, la
+        // Move* » — les deux parlent de CETTE liste. Un Move par EFFET (451) n'est pas concerné, la
         // carte disant « ***they*** can't move it » : `destinationsByInstruction()` ne lit donc pas
         // cette restriction, et `#pas-la-144-4` porte déjà le reste du raisonnement.
         //
@@ -267,7 +267,7 @@ final class StandardMove
      *
      * <a id="pas-de-producteur"></a>
      * **Son producteur est `Baron Nashor`** (task-184, schéma 1.81) : `Baron Pit` est un **Battlefield
-     * token** (unl-t01) que la 485.4 interdit à la mise en place, et que l'entrée de Baron AJOUTE en
+     * token** (unl-t01) que la 487.4 interdit à la mise en place, et que l'entrée de Baron AJOUTE en
      * partie (`PlayCard` `#le-lieu-ajoute`, `Boardgame` `#un-lieu-ajoute`).
      *
      * @return list<PlayLocation>
@@ -320,7 +320,7 @@ final class StandardMove
     }
 
     /**
-     * Effectue le Move : le coût (144.2), le déplacement (447), Contested (450), le Cleanup (453).
+     * Effectue le Move : le coût (144.2), le déplacement (449), Contested (452), le Cleanup (455).
      *
      * L'ordre est celui du règlement et il compte à un endroit : **Contested s'applique après le
      * déplacement**, parce que la 190.3.a le conditionne à la présence (« *when a Unit … Moves or
@@ -332,8 +332,8 @@ final class StandardMove
      *                      journal doit pouvoir porter sans changer de forme. **Un gear porté par
      *                      la 719.3.a n'y figure PAS** : il change de Location sans avoir fait de
      *                      Move — la 718.5.c dit qu'il « *cannot be moved separately* » et la
-     *                      434.4.a rappelle qu'un changement de location d'attache « *is not a
-     *                      Move* ». L'y ajouter ferait crier `move_completed` pour lui (453) et
+     *                      435.4.a rappelle qu'un changement de location d'attache « *is not a
+     *                      Move* ». L'y ajouter ferait crier `move_completed` pour lui (455) et
      *                      déclencherait une capacité que personne n'a bougée
      *
      * @throws TurnRuleViolationException
@@ -369,67 +369,67 @@ final class StandardMove
             );
         }
 
-        // 144.2 — le Coût, payé avant le déplacement comme tout coût (444). **C'est la SEULE ligne
-        // que `byInstruction()` ne partage pas** : la 420.3.a en fait le coût du geste
-        // DISCRÉTIONNAIRE, et un Move causé par un effet (420.2.a, 449) n'en a aucun.
-        // 414.3.a (task-211) — un coût d'Exhaust, crié par le point de passage ({@see Exhaust}).
+        // 144.2 — le Coût, payé avant le déplacement comme tout coût (445). **C'est la SEULE ligne
+        // que `byInstruction()` ne partage pas** : la 421.3.a en fait le coût du geste
+        // DISCRÉTIONNAIRE, et un Move causé par un effet (421.2.a, 451) n'en a aucun.
+        // 415.3.a (task-211) — un coût d'Exhaust, crié par le point de passage ({@see Exhaust}).
         Exhaust::apply($game, $unit);
 
         return $this->complete($game, $seatIndex, $unit, $destination);
     }
 
     /**
-     * **449 — le Move causé par un SORT, une CAPACITÉ ou un EFFET** (task-53).
+     * **451 — le Move causé par un SORT, une CAPACITÉ ou un EFFET** (task-53).
      *
      * ```
-     * 420.2.a. Players may only move Game Objects when instructed to do so by Game Effects or costs.
-     * 420.3.   The Standard Move inherent to Units is a Discretionary Action.
-     * 420.3.a. The Cost is Exhausting one or more Units.
-     * 449.     Spells, Abilities, or other effects may cause a Move to occur.
-     * 449.1.   The source of the Move will provide details on any restrictions on legality for
+     * 421.2.a. Players may only move Game Objects when instructed to do so by Game Effects or costs.
+     * 421.3.   The Standard Move inherent to Units is a Discretionary Action.
+     * 421.3.a. The Cost is Exhausting one or more Units.
+     * 451.     Spells, Abilities, or other effects may cause a Move to occur.
+     * 451.1.   The source of the Move will provide details on any restrictions on legality for
      *          Destination.
      * ```
      *
      * <a id="la-meme-machinerie"></a>
      * ## La MÊME machinerie, jamais une seconde (⚖️ n°1 de la task-53)
      *
-     * Contested (450), le Showdown et le Combat que la garnison déclenche (451-452), le Cleanup
-     * (453), les attachés qui suivent (719.3.a) et le cri `move_completed` sont **gratuits** ici :
+     * Contested (452), le Showdown et le Combat que la garnison déclenche (453-454), le Cleanup
+     * (455), les attachés qui suivent (719.3.a) et le cri `move_completed` sont **gratuits** ici :
      * les deux appelants passent par `complete()`, donc aucun d'eux ne peut en perdre un en
      * silence. Une seconde implémentation les aurait perdus **un par un** — c'est le motif qui a
-     * déjà fait partager `Kill` entre ses deux causes (428.1.a, `#deux-appelants`).
+     * déjà fait partager `Kill` entre ses deux causes (429.1.a, `#deux-appelants`).
      *
      * <a id="trois-gardes-contournees"></a>
      * ## Ce qui DIFFÈRE est la permission, et chaque garde contournée se nomme par sa règle
      *
      * | Garde de `perform()` | Règle | Pourquoi elle ne s'applique pas ici |
      * |---|---|---|
-     * | `isLegallyTimed()` | **144.1** | elle borne *le Standard Move*, une Discretionary Action (420.3). Un effet résout où il résout — un Attack Trigger vit dans un Combat, que la 144.1.c interdit |
-     * | `setExhausted(true)` | **144.2 / 420.3.a** | c'est le **coût** du geste discrétionnaire. La 449 n'en écrit aucun, donc en imposer un ferait payer une carte pour ce que son texte donne |
-     * | `offers(destinations())` | **144.4** | « *The Destinations where Units can Move to **with their Standard Move*** ». La 449.1 dit l'inverse : « *the SOURCE of the Move will provide details* » — c'est l'instruction qui borne, pas la liste |
+     * | `isLegallyTimed()` | **144.1** | elle borne *le Standard Move*, une Discretionary Action (421.3). Un effet résout où il résout — un Attack Trigger vit dans un Combat, que la 144.1.c interdit |
+     * | `setExhausted(true)` | **144.2 / 421.3.a** | c'est le **coût** du geste discrétionnaire. La 451 n'en écrit aucun, donc en imposer un ferait payer une carte pour ce que son texte donne |
+     * | `offers(destinations())` | **144.4** | « *The Destinations where Units can Move to **with their Standard Move*** ». La 451.1 dit l'inverse : « *the SOURCE of the Move will provide details* » — c'est l'instruction qui borne, pas la liste |
      *
      * **Les DEUX restrictions qui valent pour tous les Moves sont vides en Duel**, et c'est mesuré
-     * plutôt que supposé : la 447.2.a, la 447.2.b et la 449.2 parlent toutes de « *2 other players*
+     * plutôt que supposé : la 449.2.a, la 449.2.b et la 451.2 parlent toutes de « *2 other players*
      * » ou de coéquipiers, que `GameMode::Duel1v1` ne produit jamais. `isValidDestination()` le dit
      * déjà pour le Standard Move (« *une condition vide plutôt qu'un contrôle manquant* »), et la
-     * 447.2.c — qui ferait **Recaller** un Move impossible — n'a donc aucun occupant non plus.
+     * 449.2.c — qui ferait **Recaller** un Move impossible — n'a donc aucun occupant non plus.
      *
-     * **L'ORIGINE est vérifiée, elle** (446.1) : ce qui n'est sur aucune Location du Board n'a rien
+     * **L'ORIGINE est vérifiée, elle** (448.1) : ce qui n'est sur aucune Location du Board n'a rien
      * à déplacer, et la 359.3.e.2 traite une cible qui a changé de zone comme une instruction qu'on
      * ne peut pas suivre. C'est un `false` rendu et jamais une levée — l'appelant est une
      * résolution, pas un joueur.
      *
-     * @return bool `false` quand la carte n'est sur aucune Location du Board (446.1)
+     * @return bool `false` quand la carte n'est sur aucune Location du Board (448.1)
      */
     /**
      * <a id="ou-un-effet-peut-lenvoyer"></a>
-     * **446.1 / 449.1 — les Locations qu'un Move PAR EFFET peut viser**, quand la carte n'en écrit
+     * **448.1 / 451.1 — les Locations qu'un Move PAR EFFET peut viser**, quand la carte n'en écrit
      * aucune.
      *
      * ```
-     * 446.1. A Permanent changing its position from any space on the Board to another space on the
+     * 448.1. A Permanent changing its position from any space on the Board to another space on the
      *        Board is a Move …
-     * 449.1. The source of the Move will provide details on any restrictions on legality for
+     * 451.1. The source of the Move will provide details on any restrictions on legality for
      *        Destination.
      * ```
      *
@@ -442,19 +442,19 @@ final class StandardMove
      * (144.4.c.1). Rien de tout ça ne borne un Move par effet — c'est le tableau
      * `#trois-gardes-contournees` de `byInstruction()`, appliqué à la liste plutôt qu'au geste.
      *
-     * Ce qui reste est la **446.1** lue à la lettre : « *from any space on the Board to another* ».
+     * Ce qui reste est la **448.1** lue à la lettre : « *from any space on the Board to another* ».
      * Donc la Base du contrôleur et **chaque** Battlefield, moins l'origine — Battlefield vers
      * Battlefield compris et **sans** `[Ganking]`, la 810.1.c.1 ne parlant que du Standard Move.
      *
      * **Les deux bornes qui vaudraient pour tous les Moves sont VIDES en Duel** et le restent ici :
-     * la 447.2.a, la 447.2.b et la 449.2 parlent de « *2 other players* » ou de coéquipiers, que
+     * la 449.2.a, la 449.2.b et la 451.2 parlent de « *2 other players* » ou de coéquipiers, que
      * `GameMode::Duel1v1` ne produit jamais. `isValidDestination()` les porte déjà, et il est
      * appelé ici pour que le jour où un Mode en ouvre une, les deux listes l'héritent ensemble.
      *
      * **La question a donc TOUJOURS au moins deux réponses en Duel** — depuis la Base, les deux
      * Battlefields ; depuis un Battlefield, la Base et l'autre —, ce qui fait qu'aucune
      * destination n'est jamais tranchée d'office. La liste vide reste possible et n'est pas une
-     * erreur : une carte qui n'est sur aucune Location du Board (446.1) n'a rien à déplacer, ce
+     * erreur : une carte qui n'est sur aucune Location du Board (448.1) n'a rien à déplacer, ce
      * que la 359.3.e.5 laisse simplement tomber.
      *
      * **L'ordre place la Base en premier**, celui de `destinations()` mot pour mot : c'est celui
@@ -479,7 +479,7 @@ final class StandardMove
         // choosing to move their unit at Vilemaw's Lair to base … the move instruction will be
         // ignored because Vilemaw's restriction makes the instruction impossible* ». Ce que la 76
         // ne lisait pas ici est une restriction posée sur le JOUEUR (« *THEY can't move it* »,
-        // 420.2.a) ; celle-ci est posée sur l'objet et sur la DESTINATION, donc elle vaut pour tout
+        // 421.2.a) ; celle-ci est posée sur l'objet et sur la DESTINATION, donc elle vaut pour tout
         // Move, discrétionnaire ou par effet.
         $destinations = $origin->isBase() || $this->forbiddenToBase($game, $unit)
             ? []
@@ -503,7 +503,7 @@ final class StandardMove
         CardInstance $unit,
         PlayLocation $destination,
         // <a id="la-base-dun-autre"></a>
-        // 449.1 (task-169) — « *move an enemy gear to YOUR base* » (`Akshan, Mischievous`) : la Base
+        // 451.1 (task-169) — « *move an enemy gear to YOUR base* » (`Akshan, Mischievous`) : la Base
         // nommée est celle du siège de l'instruction, pas celle du contrôleur de l'objet ; `null`
         // garde la lecture de toujours (la Base du contrôleur, 141.1.a.1).
         ?int $baseSeat = null,
@@ -513,15 +513,15 @@ final class StandardMove
         }
 
         // 189 / 383.4.a — le siège responsable du Move est le CONTRÔLEUR de l'objet déplacé, et
-        // jamais celui de l'instruction : la 411.4 attribue un Game Action à qui le performe, et
-        // c'est ce siège que Contested (450) et le cri (453) portent.
+        // jamais celui de l'instruction : la 412.4 attribue un Game Action à qui le performe, et
+        // c'est ce siège que Contested (452) et le cri (455) portent.
         $this->complete($game, $unit->controllerIndex(), $unit, $destination, $baseSeat);
 
         return true;
     }
 
     /**
-     * **447 → 450 → 453** — ce qu'un Move fait une fois qu'il est autorisé, quelle que soit sa
+     * **449 → 452 → 455** — ce qu'un Move fait une fois qu'il est autorisé, quelle que soit sa
      * cause (`#la-meme-machinerie`).
      *
      * @return list<string> les instanceId déplacés — voir le `@return` de `perform()`
@@ -533,7 +533,7 @@ final class StandardMove
         PlayLocation $destination,
         ?int $baseSeat = null,
     ): array {
-        // 420.1 — la Location QUITTÉE, lue avant que `relocate()` ne l'efface du plateau
+        // 421.1 — la Location QUITTÉE, lue avant que `relocate()` ne l'efface du plateau
         // (`EventFact` `#dou-part-le-move`). `null` pour une unité qui n'était à aucune Location,
         // ce que `origin()` a déjà refusé en amont : le fait reste alors sans charge utile.
         $from = $game->locationOf($unit->instanceId);
@@ -543,18 +543,18 @@ final class StandardMove
         // quittée est notée comme celle d'un Banish ({@see CardInstance} `#la-case-davant`).
         $unit->rememberBoardLocation($from);
 
-        // 450 — « *The Destination becomes Contested if it is an Uncontested Battlefield not
+        // 452 — « *The Destination becomes Contested if it is an Uncontested Battlefield not
         // controlled by the controller of the Unit or Units that moved.* » La 190.3.a.1 ajoute la
         // garde « pas déjà Contested », et les deux vivent dans `Battlefield::applyContested()`.
         if ($destination->battlefieldIndex !== null) {
             $game->battlefieldAt($destination->battlefieldIndex)->applyContested($seatIndex);
         }
 
-        // 453 — « *When a Move action **is complete**, perform a Cleanup* ». Le Move s'achève ICI :
-        // le coût est payé (144.2), l'unité est à sa Location (447), Contested est appliqué (450).
+        // 455 — « *When a Move action **is complete**, perform a Cleanup* ». Le Move s'achève ICI :
+        // le coût est payé (144.2), l'unité est à sa Location (449), Contested est appliqué (452).
         // Le cri part donc AVANT le Cleanup et non après (`GameEvent::MoveCompleted`
         // `#avant-le-cleanup`) — il est ainsi le premier de la file, devant les `permanent_killed`
-        // (323.4) et le `became_mighty` (709) que ce Cleanup-là peut ajouter, ce qui est l'ordre
+        // (808.1.d.2) et le `became_mighty` (709) que ce Cleanup-là peut ajouter, ce qui est l'ordre
         // dans lequel les capacités arriveront sur la Chain (383.3.d.1).
         //
         // Le siège porté est le **contrôleur** de l'unité (189) et le sujet est l'unité elle-même :
@@ -567,7 +567,7 @@ final class StandardMove
             facts: $from === null ? EventFacts::none() : EventFacts::none()->with(EventFact::MovedFrom, $from),
         ));
 
-        // 453 / 319.8 — et c'est lui qui fait tout le reste (`#tout-arrive-au-cleanup`).
+        // 455 / 319.8 — et c'est lui qui fait tout le reste (`#tout-arrive-au-cleanup`).
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::MoveCompleted);
 
         return [$unit->instanceId];
@@ -591,7 +591,7 @@ final class StandardMove
      *
      * **Un `ActiveEffect` et non un champ de `CardInstance`**, et ce n'est pas un rangement : ce que
      * la carte pose a une **durée** (« *this turn* »), donc il expire à la 317.2.c avec les autres
-     * effets du tour. Le Stun qui l'accompagne, lui, tombe au **3d** de la 423.1.a.2 : deux durées
+     * effets du tour. Le Stun qui l'accompagne, lui, tombe au **3d** de la 424.1.a.2 : deux durées
      * qui coïncident aujourd'hui et que deux règles distinctes gouvernent — les confondre ferait
      * tomber l'une avec l'autre le jour où une carte n'écrirait que l'une des deux.
      */
@@ -656,10 +656,10 @@ final class StandardMove
      *   classification de corpus, à l'endroit précis qui refuse d'en faire ;
      * - **elle n'exclut PAS l'origine par une garde**, elle la retire par une comparaison
      *   d'index. « *from another battlefield* » (810.1.b) : bouger vers l'endroit où l'on est déjà
-     *   n'est pas un Move, et la 446.3.a (« *There is no state for Permanents between locations* »)
+     *   n'est pas un Move, et la 448.3.a (« *There is no state for Permanents between locations* »)
      *   ne laisse aucune place à un aller-retour sur place — qui coûterait un épuisement (144.2)
      *   pour rien ;
-     * - **elle applique la 447.2 comme les autres**, par le même `isValidDestination()`. Ganking
+     * - **elle applique la 449.2 comme les autres**, par le même `isValidDestination()`. Ganking
      *   ajoute une **origine** légale, jamais une destination illégale : la 810.1.c.1 dit
      *   « *It does not restrict or remove options* », et l'inverse serait tout aussi faux — un
      *   mot-clef qui ferait sauter une restriction de destination dirait plus que la carte.
@@ -706,12 +706,12 @@ final class StandardMove
     }
 
     /**
-     * 447.2 — ce Battlefield est-il une Destination valide pour ce siège ?
+     * 449.2 — ce Battlefield est-il une Destination valide pour ce siège ?
      *
-     * En Duel, **toutes** les restrictions de la 447.2 portent sur des modes à plus de deux joueurs
-     * (447.2.a, 447.2.b) ou sur trois joueurs présents (449.2) : la réponse est donc toujours
+     * En Duel, **toutes** les restrictions de la 449.2 portent sur des modes à plus de deux joueurs
+     * (449.2.a, 449.2.b) ou sur trois joueurs présents (451.2) : la réponse est donc toujours
      * `true`, et c'est une condition vide plutôt qu'un contrôle manquant. La méthode existe pour
-     * que la 447.2 ait un site le jour où un `GameMode` en ouvre un — et pour que ce site soit
+     * que la 449.2 ait un site le jour où un `GameMode` en ouvre un — et pour que ce site soit
      * évident, plutôt qu'à retrouver dans une boucle.
      */
     private function isValidDestination(Boardgame $game, int $seatIndex, Battlefield $battlefield): bool
@@ -732,13 +732,13 @@ final class StandardMove
     }
 
     /**
-     * 446.3.a — « *There is no state for Permanents between locations.* » Le retrait et l'ajout
+     * 448.3.a — « *There is no state for Permanents between locations.* » Le retrait et l'ajout
      * sont donc un seul geste, et surtout **pas** un passage par une zone intermédiaire.
      *
      * `CardInstance::moveTo()` n'efface aucun dégât ici, et c'est la 124.1 qui le veut : Base et
      * Battlefield sont toutes deux **sur le Board** (107.1, 107.2), donc l'objet ne franchit pas la
      * frontière qui en ferait un nouvel objet. Une unité blessée reste blessée en changeant de
-     * Location — ce qui est exactement ce que la 458.1 réaffirme pour les Recalls.
+     * Location — ce qui est exactement ce que la 460.1 réaffirme pour les Recalls.
      */
     private function relocate(Boardgame $game, CardInstance $unit, PlayLocation $destination, ?int $baseSeat = null): void
     {
@@ -755,7 +755,7 @@ final class StandardMove
     }
 
     /**
-     * **447 / 719.3** — poser une carte à sa nouvelle Location, porteur comme attaché.
+     * **449 / 719.3** — poser une carte à sa nouvelle Location, porteur comme attaché.
      *
      * <a id="719-3-a"></a>
      * ## Les attachés suivent, et deux choses les distinguent du porteur

@@ -99,7 +99,7 @@ final class UnlessItsControllerTest extends KernelTestCase
         foreach (['accept' => true, 'decline' => false] as $answer => $pays) {
             $game = $this->board();
             $target = new ChainItem('p1:spell', 1, ChainItemKind::Spell);
-            // 337.1 — seul un item FINALIZED se contre (425).
+            // 337.1 — seul un item FINALIZED se contre (426).
             $target->finalize();
             $game->pushChainItem($target);
             $game->chain()->zone->add(new CardInstance('p1:spell', self::SHAKEDOWN, 1, 1, ZoneId::Chain));

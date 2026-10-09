@@ -159,7 +159,7 @@ final readonly class MatchesFilterShape
     }
 
     /**
-     * 423.1.a / 414.1 — l'état binaire que la PARTIE a écrit, quand la clause en nomme un.
+     * 424.1.a / 415.1 — l'état binaire que la PARTIE a écrit, quand la clause en nomme un.
      *
      * **Un `namedConditions` inconnu REFUSE** plutôt que d'être sauté : `ExistenceConditionShape`
      * se le permet parce que sa porte d'entrée l'a déjà trié, et ici il n'y a pas de porte — un

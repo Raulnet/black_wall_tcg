@@ -30,7 +30,7 @@ use App\Plugin\Riftbound\Game\Play\PlayPermissions;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * Ce que ce siège peut jouer — de sa main **et de sa Champion Zone** (419.1.a) —, et avec quoi le
+ * Ce que ce siège peut jouer — de sa main **et de sa Champion Zone** (420.1.a) —, et avec quoi le
  * payer : **la frontière entre le corpus et le moteur**, exactement là où `RiftboundBaseView` la
  * tient déjà pour les capacités `[Add]`.
  *
@@ -147,7 +147,7 @@ final readonly class RiftboundPlayableCards
         // et lues par le MÊME service que `PlayCard::assertLocation()` interroge
         // ({@see PlayPermissions} `#un-seul-lecteur`).
         private PlayPermissions $playPermissions,
-        // 356.4.a / 402.2 — ce qu'une remise d'ACTIVATION vaut sur ce plateau, pour que le
+        // 356.4.a / 403.2 — ce qu'une remise d'ACTIVATION vaut sur ce plateau, pour que le
         // reste-à-payer servi soit celui que le paiement repaiera ({@see RiftboundActivationDiscount}).
         // La DIXIÈME dépendance, et c'est la borne de `.agent/conventions.md` : la prochaine
         // demandera de scinder cette classe plutôt que de l'étendre.
@@ -182,15 +182,15 @@ final readonly class RiftboundPlayableCards
      * carte qu'un joueur regarde justement de près.
      *
      * <a id="deux-origines"></a>
-     * ## Deux zones balayées, la main PUIS la Champion Zone (419.1.a)
+     * ## Deux zones balayées, la main PUIS la Champion Zone (420.1.a)
      *
      * ```
-     * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
+     * 420.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
      *          zone.
      * ```
      *
-     * Le Chosen Champion est une **unité** (103.2.a.2) : il a donc une sorte de Chain Item (351.1),
-     * un texte à compiler (340.1), un coût à couvrir (444) et ses Locations (355.2.a) — la cascade
+     * Le Chosen Champion est une **unité** (103.3.a.2) : il a donc une sorte de Chain Item (351.1),
+     * un texte à compiler (340.1), un coût à couvrir (445) et ses Locations (355.2.a) — la cascade
      * d'`among()` s'applique telle quelle, et c'est le point d'avoir un seul passage.
      *
      * **L'ORDRE est une décision nommée et arbitraire** (cadrage de la sous-tranche 5.1.4, task-19,
@@ -232,13 +232,13 @@ final readonly class RiftboundPlayableCards
                 ...$verdicts['plays'],
                 ...$this->fromTrash($board, $seatIndex, $base),
                 ...$this->fromFacedown($board, $seatIndex, $base),
-                // 419.1.a / 317 (task-210) — le Bannissement, EN DERNIER pour la raison du Trash (`#le-bannissement-ouvert`).
+                // 420.1.a / 317 (task-210) — le Bannissement, EN DERNIER pour la raison du Trash (`#le-bannissement-ouvert`).
                 ...$this->fromBanishment($board, $seatIndex, $base),
                 // `#une-forme-ouverte-par-le-tour` — EN DERNIER, pour la raison qui y met déjà le Trash : la liste
                 // d'avant reste un préfixe de celle-ci.
                 ...$opened,
             ],
-            // 419.1.a / `.agent/routing.md` — **AUCUN verdict pour le Trash**, et c'est une
+            // 420.1.a / `.agent/routing.md` — **AUCUN verdict pour le Trash**, et c'est une
             // décision et non un oubli (`#pas-de-verdict-au-trash`). Une carte qu'une forme OUVERTE rend jouable
             // n'est pas « injouable » : son verdict de forme imprimée est retiré.
             'unplayable' => array_values(array_filter(
@@ -298,7 +298,7 @@ final readonly class RiftboundPlayableCards
      * 108.2.d.  Cards in a player's Trash are Public Information.
      * ```
      *
-     * Une carte de la main ou de la Champion Zone est **candidate parce qu'elle y est** : la 419.1.a
+     * Une carte de la main ou de la Champion Zone est **candidate parce qu'elle y est** : la 420.1.a
      * l'autorise par défaut, et tout ce que la cascade d'`among()` écarte est un obstacle qu'un
      * joueur peut vouloir lire. Une carte du Trash n'est candidate que si un **texte** l'autorise,
      * donc la boucle commence par écarter les 1 165 cartes du corpus qui n'ont pas de `[Flow]` — et
@@ -346,7 +346,7 @@ final readonly class RiftboundPlayableCards
 
     /**
      * <a id="un-flow-accorde"></a>
-     * **829 / 477.2 — le `[Flow]` qu'un effet a ACCORDÉ à cette carte du Trash** (`Kennen, Storm of
+     * **829 / 479.3 — le `[Flow]` qu'un effet a ACCORDÉ à cette carte du Trash** (`Kennen, Storm of
      * Shuriken`, task-198), ou `null`. Le coût est « *equal to its cost* » : le coût IMPRIMÉ de la carte,
      * relu ici par le site qui lit déjà l'imprimé (`baseCostOf()`), et qui REMPLACE le coût de base comme
      * un Flow imprimé (829.1.c.1).
@@ -374,7 +374,7 @@ final readonly class RiftboundPlayableCards
 
     /**
      * <a id="le-trash-ouvert"></a>
-     * **419.1.a / 366.1 — le coût IMPRIMÉ d'une carte du Trash qu'un objet du Board ouvre au jeu** (« *You may play
+     * **420.1.a / 366.1 — le coût IMPRIMÉ d'une carte du Trash qu'un objet du Board ouvre au jeu** (« *You may play
      * cards from your trash* », `Endless Riches`, task-202), ou `null` quand aucun objet que ce siège contrôle ne
      * porte la permission. Le coût est l'imprimé (`baseCostOf()`, le site qui le lit déjà), et la 356 s'applique
      * dessus comme depuis la main. Le Flow et la Legion passent AVANT : une carte qui porte son propre coût du
@@ -438,7 +438,7 @@ final readonly class RiftboundPlayableCards
      * <a id="cinquieme-origine"></a>
      * ## La CINQUIÈME origine, et elle est conditionnelle comme les deux précédentes
      *
-     * Une carte de la main ou de la Champion Zone est candidate **parce qu'elle y est** (419.1.a) ;
+     * Une carte de la main ou de la Champion Zone est candidate **parce qu'elle y est** (420.1.a) ;
      * une carte cachée ne l'est que si **deux** faits tiennent, et c'est la 811.1.b qui les écrit :
      * le lieu est contrôlé (107.3.c, sans quoi le Cleanup l'aurait retirée — 107.3.d) et le tour
      * d'arrivée est **antérieur** au tour courant (« *beginning on the next turn* », schéma 1.50).
@@ -454,7 +454,7 @@ final readonly class RiftboundPlayableCards
      * borne que la règle pose sur l'ACTE, donc `locationsFor()` n'est pas appelée du tout.
      *
      * **Un sort la porte aussi, et ce n'est pas un abus** : la 811.1.d borne les choix faits en
-     * jouant depuis Hidden, et l'item doit se souvenir d'où il vient pour qu'une reprise (444.2.a)
+     * jouant depuis Hidden, et l'item doit se souvenir d'où il vient pour qu'une reprise (445.2.a)
      * le rende à la bonne Facedown Zone — la 107.3.a en associe une à **chaque** Battlefield.
      * `PlayCard::begin()` inscrit déjà une Location sur tout item, sort compris.
      *
@@ -464,11 +464,11 @@ final readonly class RiftboundPlayableCards
      * <a id="le-cout-est-derive"></a>
      * ## Le coût n'est pas passé, il se DÉRIVE de l'origine
      *
-     * `costOf()` lit `playedFrom` (419.1.a) et le site unique du Total Cost applique la 356.1.b sur
+     * `costOf()` lit `playedFrom` (420.1.a) et le site unique du Total Cost applique la 356.1.b sur
      * une origine `facedown_zone` ({@see CostResolver} `#le-cout-dune-cachee`). C'est ce qui fait
      * qu'un item resté **Pending** le temps d'une cible se relit au bon prix par `pending()`, qui
      * rebâtit le coût depuis la CARTE — le trou que {@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}
-     * `#le-perimetre` nomme pour la 419.3.b et que l'origine referme ici.
+     * `#le-perimetre` nomme pour la 420.3.b et que l'origine referme ici.
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
@@ -512,16 +512,16 @@ final readonly class RiftboundPlayableCards
 
     /**
      * <a id="le-bannissement-ouvert"></a>
-     * **419.1.a / 317 — les cartes du Bannissement que ce siège peut jouer** (task-210 — « *banish the top card of
+     * **420.1.a / 317 — les cartes du Bannissement que ce siège peut jouer** (task-210 — « *banish the top card of
      * your Main Deck. Until your next Ending Phase, you may play that card. (You still pay its costs.)* »,
      * `Runeblade Anvil`, `Akali, Brash`).
      *
-     * La 427.4.a ne fait du Bannissement l'origine de personne ; ce qui l'ouvre ici est la permission qu'un effet a
+     * La 428.4.a ne fait du Bannissement l'origine de personne ; ce qui l'ouvre ici est la permission qu'un effet a
      * posée sur UNE carte, pour UN siège ({@see CardInstance} `#jouable-depuis-le-bannissement`), et qui tombe au
      * début de l'Ending Phase de ce siège (`RiftboundTurnEngine` `#la-fenetre-se-ferme`). Le coût est l'imprimé — la
      * cascade d'`among()` s'y applique comme depuis la main (356) —, et une carte sans permission n'est pas un
      * verdict : c'est l'absence de question (`#pas-de-verdict-au-trash`). Tous les Bannissements sont lus, parce que
-     * la carte est dans celui de son PROPRIÉTAIRE (427.1, 108.6.a) et la permission nomme celui qui joue.
+     * la carte est dans celui de son PROPRIÉTAIRE (428.1, 108.6.a) et la permission nomme celui qui joue.
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
@@ -579,7 +579,7 @@ final readonly class RiftboundPlayableCards
             return null;
         }
 
-        // 392 — un item RETARDÉ est Pending comme un autre et n'a AUCUNE carte sur la Chain :
+        // 393 — un item RETARDÉ est Pending comme un autre et n'a AUCUNE carte sur la Chain :
         // `null` y est la réponse que la suite traite déjà ({@see ChainItem} `#sans-source`).
         $card = $item->instanceId === null ? null : $board->chain()->zone->find($item->instanceId);
 
@@ -616,7 +616,7 @@ final readonly class RiftboundPlayableCards
 
         // 356.2.b.1 — ce que l'étape 2 a DÉCLARÉ, relu sur l'item et jamais redérivé : une
         // déclaration est un choix (355.15), donc rien du plateau ne la retrouve. Sans elle, un
-        // paiement en deux temps (444) repaierait l'imprimé et l'unité entrerait épuisée
+        // paiement en deux temps (445) repaierait l'imprimé et l'unité entrerait épuisée
         // ({@see AdditionalCost} `#declare-jamais-derive`).
         $declared = AdditionalCost::declaredOn($item)[0] ?? null;
         $instances = $item->choice(ChainItem::REPEAT_INSTANCES);
@@ -638,7 +638,7 @@ final readonly class RiftboundPlayableCards
 
     /**
      * <a id="les-termes-dune-frame"></a>
-     * **419.3.b — les termes qu'une résolution PARQUÉE impose au sort qu'elle a joué** (task-161,
+     * **420.3.b — les termes qu'une résolution PARQUÉE impose au sort qu'elle a joué** (task-161,
      * `PlayCard` `#un-sort-joue-en-resolution`), ou `null`.
      *
      * Rien ne les stocke : la frame en tête nomme ce sort (`awaitsChainItem`) et le rang du pas qui
@@ -677,7 +677,7 @@ final readonly class RiftboundPlayableCards
      * Le cascade qui décide **et** qui explique — chaque sortie est nommée plutôt que muette.
      *
      * L'ordre des quatre refus est celui du Process of Play et pas une préférence : la sorte de
-     * Chain Item (351), le texte (340.1), le coût (444), les cibles (355.8). C'est aussi l'ordre
+     * Chain Item (351), le texte (340.1), le coût (445), les cibles (355.8). C'est aussi l'ordre
      * dans lequel `UnplayableLayer` les publie (`#ordre`) — une carte bloquée à plusieurs couches
      * porte la **première** que le moteur rencontre, jamais la « plus importante ».
      *
@@ -687,13 +687,13 @@ final readonly class RiftboundPlayableCards
      *                                                l'imprimé ; vide pour la main et la Champion Zone
      * @param array<string, int> $facedownAt 811.1.b — par instance, le Battlefield où la carte est
      *                                                CACHÉE ; vide pour toutes les autres origines
-     * @param array<string, \App\Plugin\Riftbound\Game\Play\LimitedPlayCost> $limitedCosts 419.3.b —
+     * @param array<string, \App\Plugin\Riftbound\Game\Play\LimitedPlayCost> $limitedCosts 420.3.b —
      *                                                par instance, `#les-termes-dune-frame`
      * @param array<string, AlternatePlayCost> $alternateKinds 356.1.a (task-206) — par instance, POUR QUOI un coût
      *                                                alternatif est offert quand l'appelant le sait déjà
      * @param array<string, FormProvenance> $provenances 356.1.a (task-206) — par instance, la provenance de la
      *                                                forme (`RiftboundPlayableCard` `#la-provenance`)
-     * @param array<string, true> $banished 419.1.a (task-210) — les instances offertes depuis le Bannissement
+     * @param array<string, true> $banished 420.1.a (task-210) — les instances offertes depuis le Bannissement
      *                                                (`#le-bannissement-ouvert`) ; vide pour toute autre origine
      *
      * @return array{plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>}
@@ -766,7 +766,7 @@ final readonly class RiftboundPlayableCards
             $cardAdditional = $this->effects->cardAdditionalCostOf((string) $card['cardId']);
             $mandatory = $cardAdditional !== null && !$cardAdditional->optional;
 
-            // 204.2.a / 402.3 (task-156) — « *must be paid to finalize* » : un coût OBLIGATOIRE dont
+            // 204.2.a / 403.3 (task-156) — « *must be paid to finalize* » : un coût OBLIGATOIRE dont
             // la désignation n'a aucune candidate (`Cruel Patron` sans unité amie) rend la carte
             // injouable, exactement comme un pool qui ne couvre pas. Une carte déjà sur la Chain a
             // PAYÉ sa désignation (`pending()` la relit ici) : l'objet tué n'est plus là, et la
@@ -891,7 +891,7 @@ final readonly class RiftboundPlayableCards
 
             $additional = $this->declarableAdditionalCosts(
                 $card,
-                // 805 / 419.1.a (task-164) — l'origine du jeu, pour un `[Accelerate]` ACCORDÉ
+                // 805 / 420.1.a (task-164) — l'origine du jeu, pour un `[Accelerate]` ACCORDÉ
                 // (`PlayPermissions` `#accelerer-hors-de-la-main`).
                 $this->playPermissions->grantsAccelerate($board, $seatIndex, $this->originOfPlay($board, $seatIndex, $instanceId)),
                 $cost,
@@ -904,13 +904,13 @@ final readonly class RiftboundPlayableCards
                 // composante de base (356.1.b) et remise parfois le reste (356.4.f).
                 $this->costOf($board, $seatIndex, $card, alternate: $alternateCosts[$instanceId] ?? null, declaresAdditional: true),
                 $player->xp(),
-                // 422.1 / 402.3 — combien de cartes la MAIN peut défausser pour payer : la carte
+                // 423.1 / 403.3 — combien de cartes la MAIN peut défausser pour payer : la carte
                 // jouée quitte la main en entrant sur la Chain (354), donc elle ne se défausse pas
                 // elle-même. Une offre doit être vraie.
                 max(0, $player->hand->count() - ($player->hand->find($instanceId) === null ? 0 : 1)),
                 // 702.2.b — combien d'unités amies portent un buff à dépenser.
                 $this->buffedUnitsOf($board, $seatIndex),
-                // 428.1.a / 414.4 (task-156) — les désignations du coût de CARTE ont-elles une
+                // 429.1.a / 415.4 (task-156) — les désignations du coût de CARTE ont-elles une
                 // candidate (`RiftboundTargetChoice` `#un-cout-qui-designe-a-de-quoi`).
                 $cardAdditional === null || ($this->targets->costDesignations($board, $seatIndex, $cardAdditional->costs)
                     // 356.2.b.1 / 363 (task-183) — un coût OFFERT sous condition, relue à chaque offre
@@ -1027,17 +1027,17 @@ final readonly class RiftboundPlayableCards
                     $this->effects->legionTrashCostOf((string) $card['cardId']) !== null
                         && $alternateCosts[$instanceId] == $this->effects->legionTrashCostOf((string) $card['cardId'])
                         => AlternatePlayCost::Legion,
-                    // 419.1.a (task-202) — `#le-trash-ouvert` : l'imprimé, sous une permission du Board.
+                    // 420.1.a (task-202) — `#le-trash-ouvert` : l'imprimé, sous une permission du Board.
                     default => AlternatePlayCost::TrashPermission,
                 },
-                // 811.1.b / 419.1.a — D'OÙ cette carte est offerte, et c'est ce champ seul que
+                // 811.1.b / 420.1.a — D'OÙ cette carte est offerte, et c'est ce champ seul que
                 // `PlayCard::begin()` lira pour ouvrir la CINQUIÈME zone (`#cinquieme-origine`).
                 fromFacedown: $hiddenAt !== null,
                 fromBanishment: isset($banished[$instanceId]),
                 // 356 — l'ENTRÉE du calcul, que `PlayCard::complete()` rechiffrera au site unique
                 // ({@see RiftboundPlayableCard} `#lentree-du-calcul`).
                 baseCost: $this->baseCostOf($card, $alternateCosts[$instanceId] ?? null),
-                // 419.3.b (task-161) — `#les-termes-dune-frame`.
+                // 420.3.b (task-161) — `#les-termes-dune-frame`.
                 limitedCost: $limitedCosts[$instanceId] ?? null,
                 // 356.1.a (task-206) — `RiftboundPlayableCard` `#la-provenance`.
                 provenance: $provenances[$instanceId] ?? null,
@@ -1114,7 +1114,7 @@ final readonly class RiftboundPlayableCards
      * aurait été **lâchable et refusé** (`action_not_offered`) — la « carte cliquable et refusée »
      * que `RiftboundSeatOffer` `#filtre` existe pour empêcher.
      *
-     * Une seule Location n'insère aucune attente, même arbitrage que la 444 à solution unique et
+     * Une seule Location n'insère aucune attente, même arbitrage que la 445 à solution unique et
      * que la 355.10.d.2 pour une cible : il n'y a rien à demander.
      *
      * **L'ordre des deux `in_array` est celui du règlement** (`#gear-type`) : `Patched Porobot`
@@ -1543,7 +1543,7 @@ final readonly class RiftboundPlayableCards
      *
      * | La condition | Ce qu'elle écarte | Règle |
      * |---|---|---|
-     * | la carte est une **Unit** | un sort, un Gear — même s'ils portaient le mot-clef | 805.1 : « *Accelerate is a **Unit** ability* » |
+     * | la carte est une **Unit** | un sort, un Gear — même s'ils portaient le mot-clef | 805.1.a : « *Accelerate is a **Unit** ability* » |
      * | la carte **imprime** le mot-clef | les 1 141 autres | 805.5, lu par `carriesAccelerate()` |
      * | le pool **peut** couvrir le total | une forme qu'on offrirait sans pouvoir la payer | 356 + 358.2 |
      *
@@ -1554,7 +1554,7 @@ final readonly class RiftboundPlayableCards
      * rien n'autorisait.
      *
      * <a id="deux-formes-que-le-corpus-na-pas"></a>
-     * **Les deux formes inexprimables de la 805.1.a tombent sur `PaymentSolver`**, sans garde
+     * **Les deux formes inexprimables de la 805.1.b tombent sur `PaymentSolver`**, sans garde
      * écrite ici : un coût accéléré à **plusieurs** domaines ou à **aucun** n'est pas représentable
      * ({@see AdditionalCost} `#deux-formes-inexprimables`), donc `options()` rend la liste vide et
      * la seconde forme n'est pas offerte. Aucune des deux n'a d'occupant — les **39** cartes à
@@ -1590,7 +1590,7 @@ final readonly class RiftboundPlayableCards
         $totals = [];
 
         foreach (AdditionalCost::cases() as $cost) {
-            // 805.1 — « *Accelerate is a Unit ability* », et la 820 ne dit rien de tel : la borne
+            // 805.1.a — « *Accelerate is a Unit ability* », et la 820 ne dit rien de tel : la borne
             // est portée par le COÛT (`AdditionalCost::unitsOnly()`) et non par une garde en tête
             // de méthode, qui aurait fait d'une règle d'`[Accelerate]` la règle de la famille.
             if ($cost->unitsOnly() && !$isUnit) {
@@ -1637,15 +1637,15 @@ final readonly class RiftboundPlayableCards
                     continue;
                 }
 
-                // 730.2 / 422.1 / 402.3 — une offre doit être VRAIE : un coût que le siège ne peut
+                // 730.2 / 423.1 / 403.3 — une offre doit être VRAIE : un coût que le siège ne peut
                 // pas payer n'est pas offert, exactement comme une forme dont le pool ne couvre pas
                 // le total (`#accelerate`, troisième condition).
                 $payableNonStandard = $amount->costs->xp <= $xp
                     && ($amount->costs->discard === null ? 0 : $amount->costs->discard->amount) <= $discardable
-                    // 702.2.b / 402.3 (task-151) — un buff ne se dépense que d'une unité amie
+                    // 702.2.b / 403.3 (task-151) — un buff ne se dépense que d'une unité amie
                     // buffée : sans elle, la forme déclarée n'est pas offerte.
                     && ($amount->costs->spendBuff === null || $buffed > 0)
-                    // 428.1.a / 414.4 (task-156) — un Kill ou un épuisement désigné demande une
+                    // 429.1.a / 415.4 (task-156) — un Kill ou un épuisement désigné demande une
                     // candidate, la stance du buff juste au-dessus ({@see RiftboundTargetChoice}
                     // `#un-cout-qui-designe-a-de-quoi`).
                     && $designatable;
@@ -1657,7 +1657,7 @@ final readonly class RiftboundPlayableCards
 
             // <a id="le-total-survit-a-l-offre"></a>
             // 356 — le TOTAL est porté même quand la forme n'est plus offerte, et il le FAUT : un
-            // item Pending dont le coût additionnel vient d'être PAYÉ (422.1) est relu par
+            // item Pending dont le coût additionnel vient d'être PAYÉ (423.1) est relu par
             // `pending()`, et la main qui a payé ne peut plus le payer une seconde fois. Sans ce
             // total, `totalCost()` n'aurait plus le prix de ce que le joueur est en train de payer.
             $totals[$cost->value] = $total;
@@ -1707,7 +1707,7 @@ final readonly class RiftboundPlayableCards
         // <a id="un-cout-deja-paye"></a>
         // 356.4.f.1 (task-178, entrée 5) — « *An optional additional cost was "paid" if the player
         // made the decision to pay it* » : l'item Pending qui l'a DÉCLARÉ ne se voit pas redemander
-        // ce qu'il a payé. Sans cette garde, une défausse qui a vidé la main (357.2, 422.1) rendait
+        // ce qu'il a payé. Sans cette garde, une défausse qui a vidé la main (357.2, 423.1) rendait
         // la carte injouable à sa relecture par `pending()` — l'item restait Pending sur un pool qui
         // le couvre (`Lux Proving Grounds` / `Jinx Champion Deck Origin`, graine 18). C'est la garde
         // que le coût OBLIGATOIRE porte dans `among()` depuis la task-156, posée sur la forme déclarée.
@@ -1765,8 +1765,8 @@ final readonly class RiftboundPlayableCards
      * <a id="par-le-cardid"></a>
      * La question est posée au **corpus** et pas au plateau, à la différence de
      * `KeywordsResolver::has()` : la carte est encore **en main** (ou en Champion Zone) au moment où
-     * l'offre se construit, donc aucun effet actif ne peut la viser — la 477.2 modifie des Game
-     * Objects du Board, et une carte en main n'en est pas un (400, 108.7).
+     * l'offre se construit, donc aucun effet actif ne peut la viser — la 479.3 modifie des Game
+     * Objects du Board, et une carte en main n'en est pas un (401, 108.7).
      *
      * C'est ce qui rend la lecture ici plus simple qu'ailleurs, et c'est **une borne plutôt qu'un
      * raccourci** : le jour où un effet accorderait Ambush à une carte de la main, c'est cette
@@ -1786,7 +1786,7 @@ final readonly class RiftboundPlayableCards
      * <a id="sources-partagees"></a>
      * **Le corps a déménagé dans `RiftboundPaymentSources` (task-29)** et cette méthode n'est plus
      * qu'un renvoi : la 377 a donné à cette énumération un **second** lecteur — quelles capacités
-     * activées du plateau sont payables (403, 404) — et deux copies d'une même liste finissent par
+     * activées du plateau sont payables (404, 405) — et deux copies d'une même liste finissent par
      * se contredire. Rien n'a changé de comportement ; voir `RiftboundPaymentSources`
      * `#pourquoi-extrait`.
      *
@@ -1806,8 +1806,8 @@ final readonly class RiftboundPlayableCards
      * <a id="cout-sans-payabilite"></a>
      * **Elle ne passe pas par `pending()`, et l'écart est le point** : `pending()` traverse
      * `among()`, donc elle rend `null` dès que la carte cesse d'être **payable** — ce qu'un
-     * recyclage mal placé peut produire au milieu d'un paiement (444.2.c). Or le reste-à-payer que
-     * la 444 sert doit rester lisible **précisément** dans cet état-là : c'est le seul moment où
+     * recyclage mal placé peut produire au milieu d'un paiement (445.2.c). Or le reste-à-payer que
+     * la 445 sert doit rester lisible **précisément** dans cet état-là : c'est le seul moment où
      * un joueur en a besoin. La question posée ici est le coût, pas la jouabilité.
      *
      * Le `CardCost` reste construit par `costOf()`, le **seul** site qui le lise du corpus : deux
@@ -1835,7 +1835,7 @@ final readonly class RiftboundPlayableCards
      * **Ce que l'item Pending de ce siège paie** — jouer une carte, ou activer une capacité.
      *
      * Le MÊME aiguillage que `pendingCost()`, et pour la même raison : une capacité paie « pour
-     * activer » (399) et une carte « pour jouer » (353), donc une poche « *only to play spells* »
+     * activer » (400) et une carte « pour jouer » (353), donc une poche « *only to play spells* »
      * n'admet pas la première. Un item qu'on ne sait pas décrire rend `Payable::other()` — le côté
      * sûr, aucune poche d'action ne l'admettant.
      */
@@ -1848,7 +1848,7 @@ final readonly class RiftboundPlayableCards
             return Payable::other($inShowdown);
         }
 
-        // 399 / 818.1 — c'est la SOURCE qui porte la capacité, donc ce sont ses types que
+        // 400 / 818.1 — c'est la SOURCE qui porte la capacité, donc ce sont ses types que
         // « *activated abilities of units* » nomme.
         if ($item->sourceAbilityIndex !== null) {
             $source = $board->findCard($item->sourceInstanceId());
@@ -1888,7 +1888,7 @@ final readonly class RiftboundPlayableCards
         }
 
         // <a id="le-cout-d-une-activation"></a>
-        // **403.1.a — le coût d'une capacité est dans son TEXTE**, donc il ne se lit pas du même
+        // **404.1.a — le coût d'une capacité est dans son TEXTE**, donc il ne se lit pas du même
         // endroit que celui d'une carte (`RiftboundActivation` `#le-cout-est-lu-du-texte`). Sans
         // cette branche, l'attente `pay` d'une activation servirait `detail: null` — « je ne sais
         // pas ce qu'il reste à payer » — sur la seule attente dont c'est toute la charge utile.
@@ -1926,7 +1926,7 @@ final readonly class RiftboundPlayableCards
             return null;
         }
 
-        // 392 — un item RETARDÉ est Pending comme un autre et n'a AUCUNE carte sur la Chain :
+        // 393 — un item RETARDÉ est Pending comme un autre et n'a AUCUNE carte sur la Chain :
         // `null` y est la réponse que la suite traite déjà ({@see ChainItem} `#sans-source`).
         $card = $item->instanceId === null ? null : $board->chain()->zone->find($item->instanceId);
 
@@ -1973,7 +1973,7 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
-     * **444.1 — le Rune Pool couvre-t-il la pose EN COURS, surcoût de Deflect compris ?**
+     * **445.1 — le Rune Pool couvre-t-il la pose EN COURS, surcoût de Deflect compris ?**
      *
      * <a id="pas-coveredbypool"></a>
      * ## Pourquoi `RiftboundPlayableCard::coveredByPool()` ne suffit plus
@@ -2000,7 +2000,7 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
-     * **444.2.c — les façons d'ACHEVER le paiement d'un item Pending**, surcoût de Deflect compris.
+     * **445.2.c — les façons d'ACHEVER le paiement d'un item Pending**, surcoût de Deflect compris.
      *
      * <a id="le-meme-solveur"></a>
      * ## Le même solveur que l'offre, sur un coût que l'offre ne pouvait pas connaître
@@ -2022,7 +2022,7 @@ final readonly class RiftboundPlayableCards
      * d'une cible choisie **après** (355 est l'étape 2, la 356 l'étape 3), donc un siège CPU peut
      * désormais se retrouver devant un reste à payer qu'il n'avait aucun moyen de prévoir.
      *
-     * La 444.2.c décrit exactement la réponse — « *Players may activate abilities that Add
+     * La 445.2.c décrit exactement la réponse — « *Players may activate abilities that Add
      * resources … **at any time that they are instructed to Pay resources*** » —, et c'est celle
      * qu'un humain emprunte depuis la sous-tranche 5.1.2. Le siège CPU emprunte la **même**, avec
      * la même politique (`most_runes_ready`) et les mêmes Commands de la 164.2.
@@ -2082,8 +2082,8 @@ final readonly class RiftboundPlayableCards
         $item = $board->chain()->oldestPending();
 
         // <a id="pas-pour-une-capacite"></a>
-        // **403 / 404 — une CAPACITÉ n'a pas de budget, et c'est la borne de la tranche.** Son coût
-        // se paie à l'étape 4 de la 404, que ce moteur ne pose pour aucune capacité — et la 404.2
+        // **404 / 405 — une CAPACITÉ n'a pas de budget, et c'est la borne de la tranche.** Son coût
+        // se paie à l'étape 4 de la 405, que ce moteur ne pose pour aucune capacité — et la 405.2
         // laisse même son contrôleur y renoncer, ce qu'aucune attente ne sait demander. Rendre un
         // budget ici ferait offrir une cible taxée à une capacité qui ne paierait jamais ; rendre
         // `null` la laisse écartée, ce qu'elle était déjà (`RiftboundTargetView` `#sans-budget`).
@@ -2154,7 +2154,7 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
-     * **419.1.a / 419.3 — l'origine d'un jeu** : la zone qui tient la carte, ou celle que l'item
+     * **420.1.a / 420.3 — l'origine d'un jeu** : la zone qui tient la carte, ou celle que l'item
      * PENDING qui la joue a retenue (une carte déjà sur la Chain n'est plus dans sa zone).
      */
     private function originOfPlay(Boardgame $board, int $seatIndex, string $instanceId): ?ZoneId
@@ -2166,7 +2166,7 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
-     * **419.1.a — la zone d'où cette instance partirait**, ou `null` si aucune des trois ne la
+     * **420.1.a — la zone d'où cette instance partirait**, ou `null` si aucune des trois ne la
      * tient.
      *
      * Elle est lue sur le plateau plutôt que passée par l'appelant parce qu'`among()` traverse la
@@ -2175,7 +2175,7 @@ final readonly class RiftboundPlayableCards
      * tient ne satisfait aucune clause d'origine, donc elle applique MOINS que la carte.
      */
     /**
-     * 811.1.b / 421.3 (task-176) — la carte PENDANTE partie de sa Facedown Zone : elle est sur la Chain et n'est plus
+     * 811.1.b / 422.3 (task-176) — la carte PENDANTE partie de sa Facedown Zone : elle est sur la Chain et n'est plus
      * dans aucune zone qu'{@see self::originOf()} balaie, mais son coût reste celui d'une cachée ([0]) —
      * `#la-pendante-cachee`. Restreint à cette origine : relire l'origine de toute pendante changerait le coût d'une
      * carte partie de la main, ce que rien ici ne demande.
@@ -2278,7 +2278,7 @@ final readonly class RiftboundPlayableCards
             // 820.1.c.2 (task-206) — la somme des instances DÉCLARÉES, imprimées ou accordées
             // (`#les-combinaisons-de-repeat`).
             writtenAdditional: $this->declaredRepeatOf($board, $seatIndex, $card, $item),
-            // 419.1.a — d'OÙ cette carte partirait, pour que l'offre chiffre exactement ce que
+            // 420.1.a — d'OÙ cette carte partirait, pour que l'offre chiffre exactement ce que
             // `PlayCard::complete()` repaiera ({@see PlayOriginRequirement}). Elle est DÉRIVÉE de
             // la zone qui tient l'instance, et jamais supposée : l'offre traverse la main, la
             // Champion Zone et le Trash dans le même passage (`#deux-origines`).

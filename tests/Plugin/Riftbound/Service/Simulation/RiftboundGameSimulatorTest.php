@@ -176,7 +176,7 @@ final class RiftboundGameSimulatorTest extends KernelTestCase
     /**
      * Deux listes **persistées** de la forme minimale que la 110-116 accepte.
      *
-     * Elles sont petites exprès : la partie s'y termine par la 431.2.c (le Burn Out qui donne un
+     * Elles sont petites exprès : la partie s'y termine par la 432.2.c (le Burn Out qui donne un
      * point à l'adversaire), donc en quelques dizaines de tours plutôt qu'en quelques centaines.
      * Ce que le test compare est l'**accord des deux chemins**, pas la richesse d'une partie — et
      * celle-là se mesure ailleurs, sur le corpus réel.

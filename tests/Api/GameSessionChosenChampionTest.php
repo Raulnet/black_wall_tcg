@@ -25,7 +25,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * origine du Process of Play (sous-tranche 5.1.4 de la task-19).
  *
  * ```
- * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion zone.
+ * 420.1.a. By default, a player can only Play cards from their hand or their Chosen Champion zone.
  * 108.3.d. The Chosen Champion can be played from here as normal, following the rules of Playing a
  *          Card.
  * ```
@@ -35,7 +35,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * (`RiftboundPlayableCards` balaie les deux zones), la projection (le champion est une carte
  * décrite, donc son `instanceId` existe pour composer l'action), le Process of Play, et le
  * **journal**, qui est le seul endroit où « il a joué son champion » se distingue après coup de
- * « il a joué une copie de son champion » — la 103.2.a.3 faisant de toute copie au main deck un
+ * « il a joué une copie de son champion » — la 103.3.a.3 faisant de toute copie au main deck un
  * Chosen Champion elle aussi, le nom de la carte ne le dit pas.
  *
  * <a id="corpus"></a>
@@ -48,13 +48,13 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * <a id="pas-jinx"></a>
  * **C'était `Jinx, Rebel` (ogn-202-298) jusqu'au 2026-08-24**, et le remplacement est le résultat de
- * la tranche 7b : Jinx écoutait `card_discarded`, la 7b a écrit le handler `discard` (422) et son
+ * la tranche 7b : Jinx écoutait `card_discarded`, la 7b a écrit le handler `discard` (423) et son
  * émetteur, donc son déclencheur n'est plus inerte et son effet n'est pas exécutable — la carte est
  * retournée au refus. Le compte de Champions exécutables passe de **8 / 4 noms** à **6 / 3**.
  *
  * <a id="pas-hwei"></a>
  * **Et c'était `Hwei, Brooding Painter` (unl-080-219) jusqu'au 2026-08-25**, sorti par le MÊME
- * mouvement une task plus loin : la task-37 donne son émetteur à `move_completed` (453), donc le
+ * mouvement une task plus loin : la task-37 donne son émetteur à `move_completed` (455), donc le
  * « *When I move…* » de Hwei cesse d'être inerte et son effet n'est pas exécutable. C'est la
  * seconde fois que ce fichier change de champion pour la raison qu'`EventProducer` `#vacuite`
  * annonce — une carte exécutable *par vacuité* le reste jusqu'au jour où l'événement qu'elle écoute
@@ -230,7 +230,7 @@ final class GameSessionChosenChampionTest extends WebTestCase
      * en zone, avec un Rune Pool qui couvre déjà son coût.
      *
      * <a id="pool-rempli"></a>
-     * **Le pool est rempli à la main plutôt que tapé** : ce fichier éprouve l'origine, et la 444 a
+     * **Le pool est rempli à la main plutôt que tapé** : ce fichier éprouve l'origine, et la 445 a
      * ses propres tests (`GameSessionPaymentTapTest`). Il est rempli **après** `openMainPhase()`,
      * la 316.3 vidant les pools à l'entrée en Main Phase.
      *

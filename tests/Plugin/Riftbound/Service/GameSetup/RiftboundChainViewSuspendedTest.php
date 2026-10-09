@@ -16,16 +16,16 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * tranché par Raulnet le 2026-08-24).
  *
  * La 329 ne connaît que deux statuts, et il n'était pas question d'en inventer un troisième : un
- * item dont la résolution s'est arrêtée pour demander (419.3, 422.1.a) reste **Finalized**. Une
+ * item dont la résolution s'est arrêtée pour demander (420.3, 423.1.a) reste **Finalized**. Une
  * surimpression qui n'afficherait que ce statut dirait donc « finalisé » d'un item qui attend
  * quelqu'un — d'où ce champ, un fait de la **vue** dérivé de `Boardgame::suspendedResolution()`.
  *
  * Trois propriétés, une par méthode :
  *
  *  - la clef est **toujours présente**, `null` inclus. Ici « la question ne se pose pas » et « il
- *    n'attend rien » sont la même chose, à l'inverse du `detail` de la 422.1.a, qui se tait par
+ *    n'attend rien » sont la même chose, à l'inverse du `detail` de la 423.1.a, qui se tait par
  *    siège parce que ses candidates sont une main (108.7) ;
- *  - **un seul item la porte** — la 419.3 n'en suspend qu'une à la fois, et
+ *  - **un seul item la porte** — la 420.3 n'en suspend qu'une à la fois, et
  *    `Boardgame::suspendResolution()` lève sur une seconde ;
  *  - **`remaining` seulement**, jamais le `stepIndex` : c'est un numéro de pas interne, il ne
  *    répond à aucune question d'affichage, et il vit déjà dans `awaiting.detail` — servi au seul
@@ -37,7 +37,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class RiftboundChainViewSuspendedTest extends KernelTestCase
 {
-    /** La forme servie : un objet à UNE clef, et le compte de la 422.5. */
+    /** La forme servie : un objet à UNE clef, et le compte de la 423.5. */
     public function test_the_suspended_item_carries_how_many_designations_remain(): void
     {
         $board = Boardgame::newDuel('m-suspended', 'Alice', 'Bo', rngSeed: 7);

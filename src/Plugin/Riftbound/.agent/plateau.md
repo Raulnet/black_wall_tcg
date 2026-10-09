@@ -128,7 +128,7 @@ le bout extérieur (`--start` / `--end`) suit la position **dessinée**, l'index
 (`board.js` `#ordre-physique`), donc éprouvée sans navigateur — c'est une **permutation** et pas un
 tri, ce qu'un test tient dans les deux sens.
 
-**La branche à trois a un producteur réel : le Baron Pit** (187.9, schéma 1.81) — la 485.4 ne place
+**La branche à trois a un producteur réel : le Baron Pit** (187.9, schéma 1.81) — la 487.4 ne place
 que deux Battlefields en Duel, et `Baron Nashor` en AJOUTE un troisième en partie (`#le-lieu-ajoute`).
 Le thème l'anticipe — sa grille est à **trois** colonnes par défaut et c'est le Duel qui la ramène à
 deux.
@@ -174,7 +174,7 @@ flux — une pioche vide reste une case (`pile()`).
 
 | Geste | Glissé / clic | Clavier / menu |
 |---|---|---|
-| **cacher** (421, 811.1.b) | glisser la carte de main sur la case — elle ne devient une cible qu'au glissé d'une carte que `gestures` dit cachable **là** (`drag.js` `#la-case-hidden-est-un-second-verbe`) | « Cacher vers … » au menu contextuel, qui couvre aussi la Champion Zone |
+| **cacher** (422, 811.1.b) | glisser la carte de main sur la case — elle ne devient une cible qu'au glissé d'une carte que `gestures` dit cachable **là** (`drag.js` `#la-case-hidden-est-un-second-verbe`) | « Cacher vers … » au menu contextuel, qui couvre aussi la Champion Zone |
 | **jouer depuis la case** (811.1.b, 811.6) | clic sur la face, qui n'est un bouton que quand ses `gestures` portent un `play` offert | `Entrée` / `Espace` sur la face focalisée, ou « Jouer vers … » au menu |
 
 La destination d'un `play:` depuis la case **n'est pas un choix** (811.1.d.1) : l'identifiant recopie
@@ -210,9 +210,9 @@ garnison et à la Base (`src/Plugin/Riftbound/.agent/routing.md#ce-que-lecran-li
 | Might courante, écart à l'imprimée | UN nombre au coin libre, ▲/▼ et la couleur (§17) | `.rb-bd__stat`, `.is-up` / `.is-down` |
 | blessée (143.1) | le couple « dégâts / Might » à la même place — une marque, jamais deux | `.rb-bd__stat-dmg` |
 | les causes de la Might | au panneau `I`, sous la fiche de corpus (`preview.js` `#les-causes-au-panneau`) | `.rb-bd-causes` |
-| Stunned (423.1.b) | le mot « stun · ne frappe pas », le chiffre intact (423.1.c) | `.rb-bd__mark--stun` |
-| Empowered, compteur(s) de Buff | « empowered », « buff » ou « buff ×N » (426.1.b.2) | `.rb-bd__mark--emp`, `--buff` |
-| équipée (434.1.b) | un onglet par attaché À CÔTÉ du porteur, nom et Might Bonus, borné à deux puis « +N » | `.rb-bd__attached` |
+| Stunned (424.1.b) | le mot « stun · ne frappe pas », le chiffre intact (424.1.c) | `.rb-bd__mark--stun` |
+| Empowered, compteur(s) de Buff | « empowered », « buff » ou « buff ×N » (427.1.b.2) | `.rb-bd__mark--emp`, `--buff` |
+| équipée (435.1.b) | un onglet par attaché À CÔTÉ du porteur, nom et Might Bonus, borné à deux puis « +N » | `.rb-bd__attached` |
 | interdite de Move (144) | rien sur la carte : l'entrée « Déplacer » du menu, grisée avec `move_forbidden` | — |
 
 **Les onglets d'attachés dépassent À CÔTÉ et non dessous**, écart nommé à la maquette de la T0 : une bande
@@ -226,7 +226,7 @@ couches (`+X this turn`, un mot-clef de Combat, une Empowered Ability, un `[Leve
 <a id="lxp-nest-pas-dessinee"></a>
 **L'XP D'UN JOUEUR SE POSE AVEC SES RESSOURCES** (task-177, ⚖️ n°5) : une quatrième `.rb-runes__stat`
 (`[data-xp]`) dans la colonne des compteurs de runes, aux deux sièges (729.2) — jamais sur la piste de score,
-qui compte ce qui gagne (469). Le seuil d'un `[Level N]` se lit sur l'unité qu'il fait monter, par la cause
+qui compte ce qui gagne (471). Le seuil d'un `[Level N]` se lit sur l'unité qu'il fait monter, par la cause
 `effects` du panneau `I`, sans être nommé à part (voir ci-dessus).
 
 <a id="le-panneau-des-reponses"></a>
@@ -246,7 +246,7 @@ contextuel (UX §55) — et un contrôle de nombre.
 
 <a id="designer-partout"></a>
 **UNE CANDIDATE SERVIE SE DÉSIGNE OÙ QU'ELLE SOIT** (task-173). `public/js/session/designate.js` est la seule
-désignation de l'écran, sous `target` (355.8) comme sous `choice` (422.1.a et ses énumérateurs) : il cherche le nœud
+désignation de l'écran, sous `target` (355.8) comme sous `choice` (423.1.a et ses énumérateurs) : il cherche le nœud
 qui porte l'`instanceId` servi — une unité, un gear, le carton d'un Battlefield (`.rb-bd__bfcard`), la Legend Zone,
 la Chain, la main, une ligne du tiroir du Trash — et le marque `.fx-target`, au clic et à `Entrée` / `Espace`. Le
 tiroir s'ouvre sur le premier Trash qui porte une candidate, une fois par question, et se referme quand elle est
@@ -262,19 +262,19 @@ surimpression de B (`#refonte-chaine-et-trash`) reste la cible.
 
 <a id="predire-au-navigateur"></a>
 **UNE PRÉDICTION SE RÉPOND AU PANNEAU, SES CARTES Y SONT DES FACES.** « *Je garde le reste* »
-(`predict:{rang}:keep`, 436.1.a) est un bouton du panneau des réponses (`#le-panneau-des-reponses`), dessiné
+(`predict:{rang}:keep`, 437.1.a) est un bouton du panneau des réponses (`#le-panneau-des-reponses`), dessiné
 **seulement** quand l'attente sert le verbe `keep` — il l'est sur un « *You may play one* » et pas sur un « *Put 1
 into your hand* » (lot regardé, task-136), et c'est `answers` qui le dit. Les candidates, le dessus d'un deck, n'ont
-aucune case (128.4 — servies au seul siège attendu, ou aux deux après un `reveal`, 424.1) : elles sont des faces du
+aucune case (128.4 — servies au seul siège attendu, ou aux deux après un `reveal`, 425.1) : elles sont des faces du
 même panneau, dans l'ordre du regard (`#designer-partout`).
 **Aucun siège CPU n'y mène** : `keeps_top_card` garde tout.
 
 <a id="nommer-une-case-en-resolution"></a>
-**UNE DESTINATION SE NOMME AU PANNEAU** (449.1). L'attente `choice` qui sert `locations[{id, index, name}]` se répond
+**UNE DESTINATION SE NOMME AU PANNEAU** (451.1). L'attente `choice` qui sert `locations[{id, index, name}]` se répond
 par un bouton par case (`location:{rang}:{id}`, `#le-panneau-des-reponses`) : le `name` servi d'un Battlefield, et
 « Base » pour la Base, qui n'en imprime aucun (141.1) — l'étiquette est une décision d'écran. Ce qui reste ouvert est le
 geste **direct** sur la case (`.rb-bd__bf`, la Base), un contexte de `.fx-target` sans carte : une case n'est pas une
-candidate, et la désignation ne marque que des objets. Un siège CPU y mène sur les deux paires de mesure (la 439.2.b.1 fait nommer la case d'un token,
+candidate, et la désignation ne marque que des objets. Un siège CPU y mène sur les deux paires de mesure (la 440.2.b.1 fait nommer la case d'un token,
 `first_location` prend la Base).
 
 <a id="un-plateau-pre-monte-et-son-cpu"></a>
@@ -292,7 +292,7 @@ sur du chrome. Un siège CPU prend la première offerte (l'adversaire).
 <a id="un-cout-de-base-optionnel-au-navigateur"></a>
 **UN COÛT DE BASE OPTIONNEL SE PAIE OU SE DÉCLINE AU PANNEAU** (383.3.a). L'attente `pay` sert `answers` —
 `["pay", "decline"]`, `pay` seulement si le pool couvre — et le panneau compose `basecost:{verbe}:{instance}` sur
-l'item Pending de `chain.items[]`. Décliner n'est ni un `unplay:` (444.2.a) ni `Échap` : la 383.3.a.2 déclare la
+l'item Pending de `chain.items[]`. Décliner n'est ni un `unplay:` (445.2.a) ni `Échap` : la 383.3.a.2 déclare la
 capacité « *to have not triggered* ». Sur `equipement-offert`, équiper `B.F. Sword` ouvre la question de `Grand
 Duelist`, et deux parcours y répondent (`session-equip.spec.js` `#la-question-de-la-legend-a-ses-boutons`). Ce qui
 reste ouvert est la place : la question porte sur la CAPACITÉ (377.3.a.1), et deux boutons **sur l'item** de la
@@ -331,7 +331,7 @@ Le refus `source_not_at_a_battlefield` a sa phrase (`api.js`) ; le motif grisé 
 `UnplayableReason`, que l'écran **imprime** sans le traduire (`UnplayableReason` `#ferme`).
 
 <a id="emprunter-au-navigateur"></a>
-**UNE CAPACITÉ EMPRUNTÉE SE NOMME PAR SA CARTE PRÊTEUSE** (477.2, `context-menu.js` `#emprunter`) :
+**UNE CAPACITÉ EMPRUNTÉE SE NOMME PAR SA CARTE PRÊTEUSE** (479.3, `context-menu.js` `#emprunter`) :
 quand `gestures` porte `borrowedCardId`, le menu compose `activate:{instance}:borrowed:{cardId}:{rang}`
 et l'entrée dit « Activer — capacité de … » avec le nom que le plateau sert pour cette carte (son
 identifiant de corpus si aucune carte décrite ne le porte). Deux prêteurs de même rang donnent deux
@@ -352,14 +352,14 @@ que la file est déformée. Le « \* » est STOCKÉ (`additionalTurn`, schéma 1
 
 <a id="chaque-joueur-regarde-au-navigateur"></a>
 **LE LOT DE L'ADVERSAIRE SE RÉPOND AU PANNEAU** (task-150, `Promising Future`) : la question de la
-436.1 est posée à CHAQUE siège, l'un après l'autre, au même rang — donc un joueur humain reçoit une
+437.1 est posée à CHAQUE siège, l'un après l'autre, au même rang — donc un joueur humain reçoit une
 attente `choice` au milieu de la résolution d'un sort qui peut être ADVERSE, sur le dessus de SON deck
 (128.4, masqué pour l'autre siège). Ses candidates sont des faces du panneau, sans « *keep* »
 (« *chooses one* » n'est pas un « you may ») ; le plateau `lot-regarde` y mène un humain sur sa carte.
 
 <a id="une-valeur-de-prevent"></a>
 **UN PREVENT ET LES FENÊTRES DU TOUR SE LISENT LÀ OÙ ILS S'APPLIQUENT** (task-177, ⚖️ n°8) : « prévient N »
-est un mot de l'unité (`.rb-bd__mark--prev`, `units[].prevent`, 437.3) ; les fenêtres qu'un effet retardé ouvre
+est un mot de l'unité (`.rb-bd__mark--prev`, `units[].prevent`, 438.3) ; les fenêtres qu'un effet retardé ouvre
 à un joueur — `Jayce, Man of Progress`, `Temporal Portal`, `Guerilla Warfare`, `Unyielding Spirit` — sont des
 lignes d'état de son BoardPlayer (`.rb-bp__cond--info`, `seats[i].conditions`), avec leur source et leur règle.
 
@@ -377,7 +377,7 @@ et le panneau nomme la source et son contrôleur quand le sort est adverse (`#de
 l'instruction n'est pas servi, et la marque dit « Désigner ».
 
 <a id="decliner-au-navigateur"></a>
-**« *EACH PLAYER MAY RETURN A UNIT* » SE DÉCLINE AU PANNEAU** (411.1, `Whirlwind`) : le verbe `keep` y est servi et le
+**« *EACH PLAYER MAY RETURN A UNIT* » SE DÉCLINE AU PANNEAU** (412.1, `Whirlwind`) : le verbe `keep` y est servi et le
 panneau compose `predict:{rang}:keep`, libellé « Garder » — un libellé par verbe, pas par question. Les candidates
 du Board de cette attente se désignent sur le plateau (`#designer-partout`).
 
@@ -411,7 +411,7 @@ la première ; le plafond que le lieu porte n'est dit nulle part.
 <a id="un-remplacement-optionnel-au-navigateur"></a>
 **UN REPLACEMENT OPTIONNEL SE RÉPOND AU PANNEAU** (371.2.a, `The Boss`, `Unlicensed Armory`) : `answers` sert
 `accept` seulement si le pool couvre et que la source est prête, `decline` toujours, et le panneau compose
-`replace:{verbe}:{replacement.instanceId}` ; les taps de la 444.2.c se font sur les runes, comme pour tout paiement.
+`replace:{verbe}:{replacement.instanceId}` ; les taps de la 445.2.c se font sur les runes, comme pour tout paiement.
 L'unité EN SUSPENS — elle n'est pas morte (370.1.c) — est marquée `.fx-select` pendant la question
 (`#designer-partout`).
 Plusieurs Replacements sur la même mort (372) posent la MÊME question avec N réponses : chacun est une
@@ -420,7 +420,7 @@ face du panneau (`answers.js` `#les-faces-sans-case`) — et `decline` reste un 
 propre ([ADR 0102](../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md)).
 
 <a id="un-montant-au-navigateur"></a>
-**« *PAY ANY AMOUNT OF [A]* » SE PAIE AU PANNEAU** (204.3.b, `Bullet Time`, `Hextech Anomaly`) : l'attente sert le verbe
+**« *PAY ANY AMOUNT OF [A]* » SE PAIE AU PANNEAU** (204.3.a, `Bullet Time`, `Hextech Anomaly`) : l'attente sert le verbe
 `amount` et la borne `amount: {min, max}` — jamais N verbes —, et le panneau dessine un bouton « Payer X » par valeur
 de la borne (`rescost:amount:{X}:{source}`), plus « Décliner ». Ce qui reste ouvert est un contrôle de nombre qui ne
 soit pas une rangée de boutons quand la borne est grande.
@@ -432,12 +432,12 @@ dire que la seconde suit un oui.
 
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UN PAS A MONTRÉ SE MONTRE EN SURIMPRESSION** (task-177, ⚖️ n°11, schéma 1.71,
-[ADR 0104](../../../../docs/adr/0104-schema-1-71-ce-que-le-pas-a-montre.md)) : une révélation (424.1) et un
-bannissement (427) notés par le pas qui les a produits (`shownThisStep`) sont servis en `projection.shown` et
+[ADR 0104](../../../../docs/adr/0104-schema-1-71-ce-que-le-pas-a-montre.md)) : une révélation (425.1) et un
+bannissement (428) notés par le pas qui les a produits (`shownThisStep`) sont servis en `projection.shown` et
 rendus par `shown.js` dans `.rb-shown`, parente de `.rb-chain`, jusqu'au prochain geste du spectateur. Ce n'est
 pas une décision : rien n'entre dans `session_decisions`.
 
-**Ce qui reste ouvert** : la **main d'un autre joueur** révélée par la 424.3.a n'a toujours pas de case ; ses
+**Ce qui reste ouvert** : la **main d'un autre joueur** révélée par la 425.3.a n'a toujours pas de case ; ses
 candidates atteignent le panneau des réponses (`#designer-partout`), et la surimpression montre désormais
 la main ENTIÈRE le temps du pas qui l'a révélée — le contenant durable qu'une main d'en face demanderait
 (le B du ⚖️ n°1 de la task-173) n'existe pas.
@@ -445,7 +445,7 @@ la main ENTIÈRE le temps du pas qui l'a révélée — le contenant durable qu'
 <a id="la-pile-a-perdu-son-plateau"></a>
 **LA PILE MIXTE N'A PLUS DE PLATEAU PRÉ-MONTÉ** (task-86, mesuré). §12.13 promet que la
 surimpression montre la pile **entière**, capacité comprise, et le seul état du dossier qui tenait
-un sort **et** une déclenchée était `cible-attendue`. Les capacités retardées (390) rendent
+un sort **et** une déclenchée était `cible-attendue`. Les capacités retardées (391) rendent
 `Confront` jouable, le siège CPU pose une unité de plus, et la déclenchée du Legend part
 **après** que le sort a résolu au lieu de s'empiler dessus — l'état tient désormais **un** item.
 
@@ -500,7 +500,7 @@ contextuel (`UnplayableReason` `#ferme`). Les chemins sont tenus par le moteur
 
 <a id="deux-fenetres-du-tour-au-navigateur"></a>
 **CE QUE LA TASK-166 SERVAIT SANS LE MONTRER** : les deux fenêtres du tour (`Jayce, Man of Progress`,
-`Temporal Portal`) et le Score que `Tianna Crownguard` interdit (« ne marque pas », `.rb-bp__cond`, 471.1) se
+`Temporal Portal`) et le Score que `Tianna Crownguard` interdit (« ne marque pas », `.rb-bp__cond`, 473.1) se
 lisent sur le BoardPlayer depuis la task-177 (`#une-valeur-de-prevent`). **Reste ouvert** : la carte du Trash que
 `Rumble, Hotheaded` désigne à l'étape 2 se désigne dans le tiroir comme toute candidate, sans bulle qui dise
 « *le Mech que vous jouerez si vous recyclez* ».
@@ -685,7 +685,7 @@ c'est ce qui distingue « je regarde » de « je choisis ». Un clic répond une
 non-éligibles n'ont aucun style (§12.13).
 
 <a id="jouer-depuis-le-trash-au-menu"></a>
-**Jouer une carte du Trash en payant sa capacité** (383.3.a, 419.3, task-178) : quand l'attente `pay` d'un coût de
+**Jouer une carte du Trash en payant sa capacité** (383.3.a, 420.3, task-178) : quand l'attente `pay` d'un coût de
 base optionnel est ouverte et que payer JOUE la source (« *you may pay [Fury] to play me* », `Flame Chompers`), la
 carte du Trash — sur la case comme dans le tiroir ouvert — porte au menu contextuel « Jouer — payer 1 Fury », qui
 compose `basecost:pay:{instance}` (`context-menu.js` `#payer-cest-jouer`). Le prix est celui que `gestures` sert
@@ -697,7 +697,7 @@ focus (`#dans-le-tiroir`).
 `unplayable`, et le servir demanderait au moteur un verdict de jeu depuis le Trash que `RiftboundPlayableCards`
 ne calcule pas aujourd'hui (une projection NON dérivée) ; de même, l'entrée « Jouer — payer » est ABSENTE et non
 grisée tant que le pool ne couvre pas. `Immortal Phoenix` porte la même entrée mais n'a pas de plateau pré-monté ;
-`Death from Below` (419.3) n'a toujours pas de producteur. Les trois composants neufs (`.rb-chain__choices`, `.rb-trash__grid`,
+`Death from Below` (420.3) n'a toujours pas de producteur. Les trois composants neufs (`.rb-chain__choices`, `.rb-trash__grid`,
 `.rb-trash__ask`) sont à remonter au design.
 
 ### Ce que l'écran ne sait pas encore faire
@@ -763,14 +763,14 @@ joueur entier (`score_points`) — la bande du Battlefield ne dit pas qu'on n'y 
 la montre pas. Consigné, zéro ligne de JS ([task-171](../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures)).
 
 <a id="un-lieu-remplace-a-lecran"></a>
-**UN LIEU REMPLACÉ NE SE VOIT QUE PAR SA CARTE** (438, task-179) : quand `Green Father` remplace un Battlefield par
+**UN LIEU REMPLACÉ NE SE VOIT QUE PAR SA CARTE** (439, task-179) : quand `Green Father` remplace un Battlefield par
 `Brush`, la bande garde son index et change de carton ; rien ne dit qu'un lieu a été REMPLACÉ ni lequel attend au
 Bannissement (`replacedBy`, que le Bannissement — sans case à l'écran, `#le-bannissement-na-aucune-case` — porte). La
 partie le tient ; l'écran ne le montre pas. Consigné, zéro ligne de JS
 ([task-179](../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures)).
 
 <a id="deux-ressources-dun-add"></a>
-**UN `[Add]` QUI AJOUTE DEUX RESSOURCES N'EN MONTRE QU'UNE** (429.5, task-180) : sous `[Level 6]`, `Honeyfruit` ajoute
+**UN `[Add]` QUI AJOUTE DEUX RESSOURCES N'EN MONTRE QU'UNE** (430.5, task-180) : sous `[Level 6]`, `Honeyfruit` ajoute
 une Energy ET un Power (« *[Add] [1][A]* ») ; la clef `adds` porte `energyAlongside` à côté de `resource`/`amount`,
 et aucun pixel ne la lit — l'écran annonce le Power seul. Le geste `add:` est le même. Consigné, zéro ligne de JS
 ([task-180](../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures)).
@@ -790,7 +790,7 @@ Yi ». Aucun écran ne lit un libellé comme une clef ; la rareté s'affiche par
 ([task-188](../../../../docs/tasks/task-188-le-set-radiance-et-la-mise-a-jour-du-corpus.md#mesures)).
 
 <a id="une-copie-a-lecran"></a>
-**UNE COPIE S'AFFICHE COMME LA CARTE QU'ELLE COPIE** (477.1.b, task-181, [ADR 0114](../../../../docs/adr/0114-schema-1-79-le-lieu-du-fait-la-carte-defaussee-et-la-copie.md)) :
+**UNE COPIE S'AFFICHE COMME LA CARTE QU'ELLE COPIE** (479.1, task-181, [ADR 0114](../../../../docs/adr/0114-schema-1-79-le-lieu-du-fait-la-carte-defaussee-et-la-copie.md)) :
 les deux Reflection de `Keeper of Masks` portent le `cardId` de la carte copiée, donc l'écran montre son image et son
 nom ; rien ne dit qu’il s’agit d’un token, ni que sa Might est 0 (la `might` servie, elle, est juste). Le snapshot
 porte `isToken` et la marque `copyOf` ; la projection ne les sert pas. Consigné, zéro ligne de JS
@@ -837,9 +837,9 @@ zéro ligne de JS.
 
 <a id="le-jeu-par-lautre-siege-a-lecran"></a>
 **Une carte peut entrer sous le contrôle de l'AUTRE siège, depuis sa main, pendant la résolution d'un sort qui n'est pas
-le sien** (419.3, 411.1, 355.2.b — `Bone Skewer`) : la main d'en face est révélée, le lanceur y désigne une unité, et son
+le sien** (420.3, 412.1, 355.2.b — `Bone Skewer`) : la main d'en face est révélée, le lanceur y désigne une unité, et son
 propriétaire la joue sans coût au Battlefield que le lanceur a choisi, puis une déclenchée liée la Stun. L'écran ne dit
-pas que la carte vient de la main adverse ni qui l'a choisie ; la main révélée (424.3.a) n'est pas montrée au lanceur
+pas que la carte vient de la main adverse ni qui l'a choisie ; la main révélée (425.3.a) n'est pas montrée au lanceur
 comme une population à désigner ([task-208](../../../../docs/tasks/task-208-bone-skewer-decree-of-focus-et-deceiver-le-jeu-par-l-autre-et-les-couts-composes.md#ecarts-208)).
 Remontée consignée, zéro ligne de JS.
 
@@ -860,13 +860,13 @@ couvre (`CardCost` `#lune-ou-lautre-forme`). L'écran ne dit pas qu'un `[Body]` 
 consignée, zéro ligne de JS.
 
 <a id="un-compte-dempower-a-lecran"></a>
-**Un objet Empowered plusieurs fois s'affiche « empowered » sans nombre** (441.1.c.1 — `Kayle, Justified`) : les vues
+**Un objet Empowered plusieurs fois s'affiche « empowered » sans nombre** (442.1.c.1 — `Kayle, Justified`) : les vues
 servent le booléen `empowered`, le compte n'est servi nulle part ; l'écran ne dit pas « ×3 » comme il le dit d'un Buff
 ([task-200](../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#ecarts-200)). Remontée
 consignée, zéro ligne de JS.
 
 <a id="jouer-depuis-le-trash-a-lecran"></a>
-**Une carte du Trash jouable au coût imprimé n'est pas distinguée à l'écran** (419.1.a — `Endless Riches`, « *You may
+**Une carte du Trash jouable au coût imprimé n'est pas distinguée à l'écran** (420.1.a — `Endless Riches`, « *You may
 play cards from your trash* ») : l'offre la sert par le même geste `play:` qu'un `[Flow]` (origine Trash, `alternateCost:
 trash_permission`, son coût imprimé), donc le menu contextuel d'une carte du Trash la porte comme il porte un Flow ;
 rien ne dit au joueur QUI ouvre son Trash ni que le prix est l'imprimé, et l'écran n'a pas été rejoué sur une partie
@@ -874,7 +874,7 @@ qui pose la carte ([task-202](../../../../docs/tasks/task-202-endless-riches-le-
 Remontée consignée, zéro ligne de JS.
 
 <a id="jouer-depuis-le-bannissement-a-lecran"></a>
-**Une carte offerte depuis le BANNISSEMENT n'a pas de rendu à elle, ni la question posée à l'ENTRÉE** (419.1.a / 317 —
+**Une carte offerte depuis le BANNISSEMENT n'a pas de rendu à elle, ni la question posée à l'ENTRÉE** (420.1.a / 317 —
 `Runeblade Anvil`, `Akali, Brash` ; 371.2 — `Entrenched Boar`) : l'offre sert `play:{instance}` pour une carte du
 Bannissement (`RiftboundPlayableCard::$fromBanishment`), que la main n'affiche pas, et la question `board_entry` est servie
 sous `choice` avec `replacement.site: board_entry`, rendue par le panneau de la question de mort sans dire qu'elle fait

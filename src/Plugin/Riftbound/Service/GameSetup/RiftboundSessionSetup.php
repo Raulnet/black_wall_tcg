@@ -88,7 +88,7 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
                 .'jouer. Mesuré optimal a posteriori sur 100 % des mains d\'un deck du corpus.',
             ),
             // task-31 — les PREMIERS profils de cette liste qui nomment plus que leur mulligan : ils
-            // remplacent les trois genres notés (410.1, 355.8, 422.1.a) et laissent les autres au
+            // remplacent les trois genres notés (411.1, 355.8, 423.1.a) et laissent les autres au
             // défaut. Aucun n'est le défaut (⚖️ n°1, `RiftboundSeatPolicyResolver` `#pas-le-defaut`).
             //
             // **Ils viennent de la BASE et non d'une liste écrite ici** (tranche 2) : ce que le

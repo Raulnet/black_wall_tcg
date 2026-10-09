@@ -66,7 +66,7 @@ final readonly class DeathReplacements
         private PrintedCharacteristics $printed,
         /**
          * <a id="le-retarde-dabord"></a>
-         * **390.3 — les Replacements RETARDÉS que le plateau porte** (schéma 1.38), rejoués depuis
+         * **391.3 — les Replacements RETARDÉS que le plateau porte** (schéma 1.38), rejoués depuis
          * leur recette. `null` sur un plateau monté à la main, qui n'en inscrit aucun — la stance
          * de {@see \App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities}.
          */
@@ -98,7 +98,7 @@ final readonly class DeathReplacements
      *      controller of the object being acted on determines the order the Replacement Effects will apply.
      * ```
      *
-     * Un optionnel dont la source ne peut pas s'épuiser n'est pas applicable (414) et sort d'abord. Parmi
+     * Un optionnel dont la source ne peut pas s'épuiser n'est pas applicable (415) et sort d'abord. Parmi
      * ceux qui restent, **`ordered`** porte ceux que le contrôleur de l'objet peut faire appliquer — les
      * obligatoires, et les optionnels qu'il contrôle lui-même (374 : l'optionnel d'un autre siège se décide
      * par cet autre siège) — dès qu'ils sont deux ou plus : il en choisit UN, l'événement est remplacé, et
@@ -139,7 +139,7 @@ final readonly class DeathReplacements
     private function allFor(Boardgame $game, CardInstance $dying): array
     {
         // <a id="le-retarde-dabord"></a>
-        // 390.3 — les entrées RETARDÉES sont LUES avant les passives : une entrée NOMME son objet, une
+        // 391.3 — les entrées RETARDÉES sont LUES avant les passives : une entrée NOMME son objet, une
         // passive en décrit une population. C'est l'ordre SERVI de la question de la 372, jamais une
         // décision à la place du contrôleur de l'objet.
         $all = $this->delayedFor($game, $dying);
@@ -165,7 +165,7 @@ final readonly class DeathReplacements
     }
 
     /**
-     * **390.3 — une entrée RETARDÉE remplace-t-elle la mort de cet objet ?** (`#le-retarde-dabord`)
+     * **391.3 — une entrée RETARDÉE remplace-t-elle la mort de cet objet ?** (`#le-retarde-dabord`)
      *
      * Elle NOMME son objet (359.3.e.14) : la comparaison est une égalité d'instance, jamais une
      * population. Le contrôleur de l'entrée n'entre pas dans la question — « *Choose a friendly
@@ -240,7 +240,7 @@ final readonly class DeathReplacements
             return false;
         }
 
-        // 423.1.a / 414.1 / 704 — les états binaires que le plateau STOCKE, lus par le MÊME
+        // 424.1.a / 415.1 / 704 — les états binaires que le plateau STOCKE, lus par le MÊME
         // prédicat qu'une candidate de ciblage (task-76) : deux lectures d'un même fait imprimé
         // auraient divergé au premier état ajouté.
         foreach ($replacement->states as $state) {

@@ -18,15 +18,15 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **Le GRAIN des deux cris de la task-87 — 416 par ACTE, 413 par CARTE.**
+ * **Le GRAIN des deux cris de la task-87 — 417 par ACTE, 414 par CARTE.**
  *
  * Les deux mécaniques sont voisines et leur grain est **opposé**, ce qui est exactement le genre de
  * chose qu'un test doit tenir plutôt qu'un docblock :
  *
  * | Ce qui crie | Règle | Grain | Ce qui le décide |
  * |---|---|---|---|
- * | `recycle` | 416.1 | un cri par **acte**, les cartes en participants | « *one or more cards* », et la 416.5 les traite comme simultanées |
- * | `draw` | 413.1 | un cri par **carte** | « *a single card* », et `Frigid Jewel` compte « *your second card each turn* » |
+ * | `recycle` | 417.1 | un cri par **acte**, les cartes en participants | « *one or more cards* », et la 417.5 les traite comme simultanées |
+ * | `draw` | 414.1 | un cri par **carte** | « *a single card* », et `Frigid Jewel` compte « *your second card each turn* » |
  *
  * Les deux se lisent sur le **registre du tour** (383.1, schéma 1.35), qui est ce qu'un `ordinal`
  * interroge : c'est là que le grain se voit, et pas dans la file transitoire.
@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 final class RecycleAndDrawShoutTest extends TestCase
 {
     /**
-     * **416.1 — trois cartes recyclées font UN fait, et pas trois** (⚖️ n°2 de la task-87).
+     * **417.1 — trois cartes recyclées font UN fait, et pas trois** (⚖️ n°2 de la task-87).
      *
      * Un cri par carte ferait partir « *When you recycle one or more cards* » (`Karma, Channeler`)
      * trois fois, c'est-à-dire plus que la carte.
@@ -55,14 +55,14 @@ final class RecycleAndDrawShoutTest extends TestCase
         self::assertCount(1, $shouted, 'rule 416.1 : UNE action qui déplace X cartes');
         self::assertNull($shouted[0]->sourceInstanceId, 'la forme du Burn : aucune source');
         self::assertSame(0, $shouted[0]->seatIndex, 'rule 416.1.c : le propriétaire');
-        // 416.5 les remet dans un ORDRE ALÉATOIRE, donc le cri porte l'ensemble et pas une suite.
+        // 417.5 les remet dans un ORDRE ALÉATOIRE, donc le cri porte l'ensemble et pas une suite.
         self::assertEqualsCanonicalizing(
             ['p0:a', 'p0:b', 'p0:c'],
             $shouted[0]->participantInstanceIds,
         );
     }
 
-    /** **416.1 — recycler RIEN ne crie rien** : il n'y a pas eu d'acte. */
+    /** **417.1 — recycler RIEN ne crie rien** : il n'y a pas eu d'acte. */
     public function test_recycling_nothing_shouts_nothing(): void
     {
         $game = $this->board();
@@ -73,7 +73,7 @@ final class RecycleAndDrawShoutTest extends TestCase
     }
 
     /**
-     * **413.1 — trois cartes piochées font TROIS faits** (⚖️ n°3 de la task-87).
+     * **414.1 — trois cartes piochées font TROIS faits** (⚖️ n°3 de la task-87).
      *
      * C'est ce qui rend « *your second card each turn* » (`Frigid Jewel`, unl-074-219) comptable :
      * le registre du tour compte des FAITS, donc un cri par acte ne saurait pas dire laquelle est
@@ -99,7 +99,7 @@ final class RecycleAndDrawShoutTest extends TestCase
         self::assertNull($shouted[0]->sourceInstanceId);
     }
 
-    /** **413.1 — un deck vide ne crie rien** : la carte n'a pas été prise. */
+    /** **414.1 — un deck vide ne crie rien** : la carte n'a pas été prise. */
     public function test_drawing_from_an_empty_deck_shouts_nothing(): void
     {
         $game = $this->board();
@@ -145,7 +145,7 @@ final class RecycleAndDrawShoutTest extends TestCase
     }
 
     /**
-     * **431.2.b — le Burn Out recycle le Trash ENTIER en un seul acte**, donc un seul cri quel que
+     * **432.2.b — le Burn Out recycle le Trash ENTIER en un seul acte**, donc un seul cri quel que
      * soit le nombre de cartes. C'est le troisième des trois sites que `toMainDeck()` sert.
      */
     public function test_a_burn_out_shouts_one_recycle_for_the_whole_trash(): void

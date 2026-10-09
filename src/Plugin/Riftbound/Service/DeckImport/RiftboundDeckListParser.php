@@ -69,8 +69,8 @@ final class RiftboundDeckListParser
     /**
      * `sideboard` is the one section id the Core Rules do not name (verified twice). It is
      * not an export artefact though: it is how a player adapts the deck **between the games
-     * of a match** — rule 486 defines 1v1 (Match) as a Best of 3, first to two Game Wins,
-     * and 486.5-6 already has the game state reset and the Battlefields rotated between
+     * of a match** — rule 488 defines 1v1 (Match) as a Best of 3, first to two Game Wins,
+     * and 488.5-6 already has the game state reset and the Battlefields rotated between
      * games. The main-deck half of that adaptation simply lives in the tournament rules
      * rather than in this document.
      *

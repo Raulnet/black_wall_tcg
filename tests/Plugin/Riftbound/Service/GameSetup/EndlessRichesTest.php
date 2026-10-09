@@ -59,7 +59,7 @@ final class EndlessRichesTest extends KernelTestCase
     }
 
     /**
-     * 419.1.a / 366.1 — « *You may play cards from your trash* » : le Trash du contrôleur est ouvert pour le coût
+     * 420.1.a / 366.1 — « *You may play cards from your trash* » : le Trash du contrôleur est ouvert pour le coût
      * IMPRIMÉ, tant que la source est sur le Board et sous son contrôle ; ni avant, ni chez l'adversaire.
      */
     public function test_cards_in_your_trash_are_offered_for_their_printed_cost(): void
@@ -121,7 +121,7 @@ final class EndlessRichesTest extends KernelTestCase
     }
 
     /**
-     * 427.1 / 427.5 / 440.1 — « *banish your hand and trash, then [Burn 7]* » : la population ENTIÈRE des deux
+     * 428.1 / 428.5 / 441.1 — « *banish your hand and trash, then [Burn 7]* » : la population ENTIÈRE des deux
      * zones du contrôleur (`#toute-la-zone`), puis sept cartes du dessus du Main Deck au Trash — qui y RESTENT,
      * le quatrième texte écartant le Main Deck.
      */
@@ -156,7 +156,7 @@ final class EndlessRichesTest extends KernelTestCase
     }
 
     /**
-     * 443.1 / 443.2 / 315.4.b — « *Skip your Draw Phase* » : la tâche 315.4.b est remplacée par rien pour le
+     * 444.1 / 444.2 / 315.4.b — « *Skip your Draw Phase* » : la tâche 315.4.b est remplacée par rien pour le
      * contrôleur de la source, et pour lui seul ; rien n'est pioché.
      */
     public function test_skip_your_draw_phase_replaces_the_task_with_nothing_for_its_controller_only(): void

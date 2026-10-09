@@ -22,7 +22,7 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
  * **La carte est décrite ici et pas assemblée par le navigateur** (task-09) : dire qu'un item porte
  * telle carte, tel nom et telle image demande de lire le corpus, ce qui est la définition même de
  * ce qui ne doit pas vivre dans le JS. Un item **sans carte** est légitime et arrivera : une
- * capacité activée est un item de plein droit dont aucune carte ne quitte sa zone (400).
+ * capacité activée est un item de plein droit dont aucune carte ne quitte sa zone (401).
  *
  * <a id="source"></a>
  * **Et depuis le 2026-08-25, une capacité dit DE QUI elle vient** (décision Raulnet). L'item de
@@ -51,19 +51,19 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
  * <a id="suspendue"></a>
  * **Un item peut RÉSOUDRE ET ATTENDRE, et c'est la vue qui le dit** (⚖️ n°2 de la tranche 8,
  * tranché par Raulnet le 2026-08-24). Depuis la tranche 7b, une résolution s'arrête pour demander
- * une désignation (419.3, 422.1.a) ; l'item concerné reste **Finalized** — la 329 ne connaît que
+ * une désignation (420.3, 423.1.a) ; l'item concerné reste **Finalized** — la 329 ne connaît que
  * deux statuts et il n'était pas question d'en inventer un troisième — mais une surimpression qui
  * n'afficherait que ce statut dirait « finalisé » d'un item qui attend quelqu'un.
  *
  * `suspended` est donc un fait de la **vue**, dérivé de `Boardgame::suspendedResolution()` :
  * `null` pour tous les items sauf celui qui résout, un objet pour lui. Deux formes et non trois —
  * la clef est **toujours présente**, parce qu'ici « la question ne se pose pas » et « il n'attend
- * rien » sont la même chose, à l'inverse du `detail` de la 422.1.a qui, lui, se tait par siège.
+ * rien » sont la même chose, à l'inverse du `detail` de la 423.1.a qui, lui, se tait par siège.
  *
  * **Il est servi aux DEUX sièges**, et le ⚖️ n°1 de la 7b l'avait déjà tranché dans l'autre sens :
  * « il doit défausser » est **public** (l'item résout sur la Chain, où le carton est posé face
  * visible, 328), *ce qu'il tient* ne l'est pas. `remaining` l'est au même titre — le « *Discard X* »
- * de la 422.5 est imprimé sur la carte que tout le monde voit.
+ * de la 423.5 est imprimé sur la carte que tout le monde voit.
  *
  * Ce qu'il ne porte **pas** : le rang de l'instruction (`stepIndex`). Il ne répond à aucune
  * question d'affichage — c'est un numéro de pas interne — et il vit déjà dans `awaiting.detail`,
@@ -88,7 +88,7 @@ final readonly class RiftboundChainView
             $described[(string) $card['instanceId']] = $card;
         }
 
-        // Lue UNE fois pour toute la liste : la 419.3 n'en suspend qu'une à la fois
+        // Lue UNE fois pour toute la liste : la 420.3 n'en suspend qu'une à la fois
         // (`Boardgame::suspendResolution()` lève sur une seconde), donc la relire par item ferait
         // N lectures d'un fait unique.
         $suspended = $board->suspendedResolution();
@@ -121,7 +121,7 @@ final readonly class RiftboundChainView
      * Les instances dont il faut retrouver la **source** — celles des items de sorte `ability`, et
      * elles seules.
      *
-     * **C'est le `kind` qui décide et jamais `sourceAbilityIndex`**, voir `#source` : 328/400 le
+     * **C'est le `kind` qui décide et jamais `sourceAbilityIndex`**, voir `#source` : 328/401 le
      * servent et il ne peut pas manquer, là où l'index répond à « laquelle des capacités ».
      *
      * @param list<ChainItem> $items
@@ -132,7 +132,7 @@ final readonly class RiftboundChainView
     {
         $sources = [];
         foreach ($items as $item) {
-            // 392 — une capacité RETARDÉE n'a AUCUNE source à situer, donc rien à demander au
+            // 393 — une capacité RETARDÉE n'a AUCUNE source à situer, donc rien à demander au
             // localisateur : {@see RiftboundCardLocator::delayedSource()} décrit la sienne.
             if ($item->kind === ChainItemKind::Ability && $item->instanceId !== null) {
                 $sources[] = $item->instanceId;
@@ -164,16 +164,16 @@ final readonly class RiftboundChainView
             'rule' => $item->kind->rule(),
             // 355 — ce qui a déjà été choisi, et qui ne changera plus (355.15).
             'choices' => $item->choices(),
-            // 419.3 — cet item est-il en train de résoudre ET d'attendre ? Voir `#suspendue`.
-            // 392 — le `!== null` est indispensable depuis qu'un item peut n'avoir aucune source :
+            // 420.3 — cet item est-il en train de résoudre ET d'attendre ? Voir `#suspendue`.
+            // 393 — le `!== null` est indispensable depuis qu'un item peut n'avoir aucune source :
             // `null === null` aurait dit « celui-ci est suspendu » de tout item retardé, sur un
             // plateau où rien ne l'est.
-            // 392 (task-209) — une capacité retardée se nomme par son IDENTITÉ (`ChainItem` `#lidentite-dun-retarde`).
+            // 393 (task-209) — une capacité retardée se nomme par son IDENTITÉ (`ChainItem` `#lidentite-dun-retarde`).
             'suspended' => $suspended !== null && $suspended->instanceId !== null && $suspended->instanceId === $item->identityKey()
                 ? ['remaining' => $suspended->remaining]
                 : null,
             'card' => $card,
-            // 400 — la carte qui PORTE cette capacité, `null` quand l'item est lui-même une carte
+            // 401 — la carte qui PORTE cette capacité, `null` quand l'item est lui-même une carte
             // (`card` la décrit déjà). Voir `#source`.
             'source' => $source,
         ];

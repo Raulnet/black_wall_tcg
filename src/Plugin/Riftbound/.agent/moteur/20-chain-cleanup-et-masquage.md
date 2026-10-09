@@ -23,15 +23,15 @@ refuse la flèche seule, qui se lit aussi bien « A puis B » que « B nourrit A
 
 - [x] **337.2** — un Unit ou un Gear résout dès sa finalisation, donc `ChainProcess::finalize()`
       n'accorde Priority à personne dans ce cas. La troisième moitié de la règle, la capacité qui
-      `[Add]`, n'atteint **jamais** la Chain — la 429.2 la fait résoudre à côté (`AddAbilities`
+      `[Add]`, n'atteint **jamais** la Chain — la 430.2 la fait résoudre à côté (`AddAbilities`
       `#chain`).
-- [x] **425 — le CONTRE** : un sort finalisé quitte la Chain et sa carte va au Trash (425.1.a.1),
+- [x] **426 — le CONTRE** : un sort finalisé quitte la Chain et sa carte va au Trash (426.1.a.1),
       ou au **Bannissement** s'il avait été joué pour son `[Flow]` (829.1.b.1 — « *leave the Chain*
       » sans nommer la cause). **Un troisième cas existe depuis la task-94 et n'est pas un
-      remplacement** : un sort qui s'est banni LUI-MÊME (427, « *Banish this* ») a déjà quitté la
+      remplacement** : un sort qui s'est banni LUI-MÊME (428, « *Banish this* ») a déjà quitté la
       Chain, donc la sortie ne trouve aucune carte et rend `null` (`#le-banish`). Trois clauses sont **gratuites** et c'est ce qui rend la règle
-      courte : la 425.1.b (« *not considered to have been played* ») est vraie parce que
-      `card_played` ne part plus qu'à la résolution, la 425.1.c parce que rien ne rend jamais un
+      courte : la 426.1.b (« *not considered to have been played* ») est vraie parce que
+      `card_played` ne part plus qu'à la résolution, la 426.1.c parce que rien ne rend jamais un
       coût, et l'oubli des cibles parce qu'elles vivent dans l'item qui part. Un item **Pending**
       n'est pas contrable (337.1 : il n'a pas fini d'être joué), et « *Counter an ability* » n'est
       **pas** écrit — les 11 nœuds du corpus disent tous `spell`, et une capacité contrée
@@ -51,7 +51,7 @@ refuse la flèche seule, qui se lit aussi bien « A puis B » que « B nourrit A
       exactement une **activée** (que son contrôleur a décidé de jouer) d'une **déclenchée**. La
       seconde moitié de la 346.1 est **VIDE et le restera** : un `[Add]` n'atteint jamais la Chain.
       `ChainProcess::returnToAnOpenState()` `#346`.
-- [x] **419.3 — la résolution suspendable**, écrite pour les **PERMANENTS** (task-88) : voir
+- [x] **420.3 — la résolution suspendable**, écrite pour les **PERMANENTS** (task-88) : voir
       `#le-play-en-resolution`. `Death from Below` (unl-186-219) reste dehors, et **au-dessus du
       `play`** — la carte est refusée sur son `conditional:comparison`, donc le « it **had** » et son
       *look-back* (359.3.e.13) ne sont même pas atteints (task-84 `#le-look-back-de-might`).
@@ -69,40 +69,40 @@ l'est pour une raison nommée.
 
 | 323 | État | Pourquoi |
 |---|---|---|
-| 323.2 | écrite | **seul écrivain** des désignations d'unités, ce que la 464.2.c.3.a impose |
-| 323.6 | écrite | perdre le contrôle d'un battlefield qu'aucune Unit n'occupe (190.4.c) |
-| 323.7 | écrite | le rappel, y compris le **gear orphelin** de la 149.3 (un attaché dont le porteur est mort à un Battlefield) |
-| 323.8 / 323.9 / 323.10 | **dérivées** | `Battlefield::showdownIsStaged()` / `combatIsStaged()` — la 323.8.a donne la condition sous laquelle la marque survit, donc la marque n'est que le nom de cette condition |
-| 323.11 | écrite | avec le rebond de la 323.11.a |
-| 323.12 / 323.13 | **vides, et elles doivent le rester** | la condition entière est **dérivable du plateau**, donc `CombatProcess::outstanding()` la lit et le Cleanup n'appelle personne |
-| 323.14 | écrite | un Showdown devient un Combat Showdown — inatteignable aujourd'hui, écrite quand même contre un Combat qui refuserait de commencer le jour où un effet déplacera une unité |
+| 323.2 | écrite | **seul écrivain** des désignations d'unités, ce que la 466.2.c.3.a impose |
+| 323.5 | écrite | perdre le contrôle d'un battlefield qu'aucune Unit n'occupe (190.4.c) |
+| 323.6 | écrite | le rappel, y compris le **gear orphelin** de la 149.3 (un attaché dont le porteur est mort à un Battlefield) |
+| 323.7 / 323.8 / 323.9 | **dérivées** | `Battlefield::showdownIsStaged()` / `combatIsStaged()` — la 323.7.a donne la condition sous laquelle la marque survit, donc la marque n'est que le nom de cette condition |
+| 323.10 | écrite | avec le rebond de la 323.10.a |
+| 323.11 / 323.12 | **vides, et elles doivent le rester** | la condition entière est **dérivable du plateau**, donc `CombatProcess::outstanding()` la lit et le Cleanup n'appelle personne |
+| 323.13 | écrite | un Showdown devient un Combat Showdown — inatteignable aujourd'hui, écrite quand même contre un Combat qui refuserait de commencer le jour où un effet déplacera une unité |
 
 **370.1.c — et une mort qu'un Replacement remplace n'entre dans AUCUNE de ces quatorze
 sous-étapes** : le Cleanup pose la question au point d'interception unique (`#un-replacement-de-mort`)
-**avant** la 323.4, et ce qu'il retire de son inventaire est publié — `CleanupReport::$replaced`,
+**avant** la 808.1.d.2, et ce qu'il retire de son inventaire est publié — `CleanupReport::$replaced`,
 une liste à part parce que « cette unité avait des Lethal Damage et n'est pas morte » est un fait
 qu'aucune autre ne dit et que la 322 doit compter comme un changement.
 
 **Un Cleanup ne décide rien : il pose l'Outstanding Task et rend la main.** C'est aussi ce qui évite
-un cycle — `CombatProcess` a besoin du `Cleanup` (466.1 invoque un Combat Special Cleanup) ; un
+un cycle — `CombatProcess` a besoin du `Cleanup` (468.1 invoque un Combat Special Cleanup) ; un
 `Cleanup` qui l'aurait appelé en retour aurait fait se tenir les deux.
 
-**Le choix de la 323.12/323.13 n'a pas de producteur, et pour une raison de plateau** : plusieurs
+**Le choix de la 323.11/323.12 n'a pas de producteur, et pour une raison de plateau** : plusieurs
 Battlefields Staged simultanément demanderaient deux Moves dans le même tour, or un siège n'en fait
 qu'un (144.3, le Move simultané, est écarté). Un seul candidat ne laisse aucune alternative.
 
 <a id="pas-la-might"></a>
 **UN AVEU EST SÛR LÀ OÙ IL EST LU, ET PAS EN SOI** — la leçon la plus transférable de cette
 routine. `UnitMight::of()` rend `null` pour « ce n'est pas une Unit », ce qui est exact du **corpus**
-et faux d'un plateau monté sur des identifiants déclarés : la 323.5 en tire une **inaction** (« ne la
-tue pas »), donc un défaut d'information y est inoffensif, là où la 323.7 en aurait tiré une
+et faux d'un plateau monté sur des identifiants déclarés : la 323.4 en tire une **inaction** (« ne la
+tue pas »), donc un défaut d'information y est inoffensif, là où la 323.6 en aurait tiré une
 **action**. Un aveu ne se recycle pas d'un appelant à l'autre sans relire ce qu'il fait faire.
 
-**Une exception de fin de partie est écrite et vaut d'être connue** : la 431.3.c.1 fait gagner
-*immédiatement* sur un Burn Out, sans attendre un Cleanup, là où la 472 se constate au Cleanup
+**Une exception de fin de partie est écrite et vaut d'être connue** : la 432.3.c.1 fait gagner
+*immédiatement* sur un Burn Out, sans attendre un Cleanup, là où la 474 se constate au Cleanup
 suivant (321). [ADR 0007](../../../../../docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md).
 
-**Un écart assumé, écrit plutôt que subi** : la 431.3.c exempte les points gagnés **après le
+**Un écart assumé, écrit plutôt que subi** : la 432.3.c exempte les points gagnés **après le
 premier** Burn Out d'une séquence, et `BurnOut` demande à **chaque** fois. La différence est un
 moment, jamais une issue — un premier Burn Out qui franchirait le seuil serait constaté par le
 Cleanup suivant — et la resserrer demanderait un compteur que rien d'autre ne lirait.
@@ -125,8 +125,8 @@ ADR :
 
 **Une correction de règle à ne pas reperdre**, parce que la relecture s'est trompée dessus et que
 la question reviendra : en Duel, le seul ajustement de premier tour est la rune supplémentaire du
-joueur qui joue **second** (485.7). Le premier joueur **pioche** normalement — c'est 487.7, 488.7
-et 489.7, les autres Modes, qui suppriment cette pioche. Généraliser l'exception au 1v1 fausserait
+joueur qui joue **second** (487.7). Le premier joueur **pioche** normalement — c'est 489.7, 490.7
+et 491.7, les autres Modes, qui suppriment cette pioche. Généraliser l'exception au 1v1 fausserait
 toutes les parties sans jamais rien faire planter, et `GameMode::extraRuneOnTheDraw()` existe
 précisément pour que l'ajustement reste une propriété du Mode.
 

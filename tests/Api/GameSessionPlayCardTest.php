@@ -46,7 +46,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Ce fichier l'éprouve par l'absence, ce qui est la seule façon de l'éprouver : un siège adverse
  * humain reste en `none` d'un bout à l'autre.
  *
- * Ce qui s'ouvre en revanche, c'est la **444** : quand plusieurs façons de payer existent, la carte
+ * Ce qui s'ouvre en revanche, c'est la **445** : quand plusieurs façons de payer existent, la carte
  * reste un Pending Chain Item, l'état est Closed (354.1) et le joueur qui la joue doit dire
  * comment il paie. C'est une Decision Request et non une fenêtre — personne d'autre ne peut agir.
  */
@@ -128,7 +128,7 @@ final class GameSessionPlayCardTest extends WebTestCase
      *
      * **Le contrôle est ce qui décide, et il est ici obtenu à la main** : `RiftboundGameSetup` pose
      * les battlefields « contrôlés par personne » (190.2.b), et le seul chemin réel vers le contrôle
-     * est un Conquer (469.1) ou un Hold (469.2). Le second battlefield reste donc sans contrôleur, ce
+     * est un Conquer (471.1) ou un Hold (471.2). Le second battlefield reste donc sans contrôleur, ce
      * qui en fait le témoin du test.
      *
      * <a id="compose-puis-poste"></a>
@@ -136,7 +136,7 @@ final class GameSessionPlayCardTest extends WebTestCase
      * sous-tranche 5.5 a retiré `legalActions`, donc « le Battlefield que personne ne contrôle
      * n'est pas une Location valide » ne se vérifie plus par une absence dans une énumération mais
      * par le refus de l'identifiant qu'un navigateur composerait — un `422` nommé
-     * (`action_not_offered`, 410.1), qui est ce qu'un joueur verrait vraiment. La forme de l'offre
+     * (`action_not_offered`, 411.1), qui est ce qu'un joueur verrait vraiment. La forme de l'offre
      * elle-même — une entrée par couple (carte, Location), avec sa `destination` à côté de son
      * identifiant — est descendue en test unitaire (`RiftboundSeatOfferTest` `#forme-descendue`),
      * et la moitié « la Location OFFERTE est TENUE » est le test juste en dessous.
@@ -195,12 +195,12 @@ final class GameSessionPlayCardTest extends WebTestCase
         [$client, $sessionId] = $this->game(runes: ['fury' => 3], controlsBattlefield: 0);
         $client->loginUser($this->human());
 
-        // 444.2.c / 164.2.a — le joueur tape ses trois runes AVANT de poser (`#tape-puis-pose`).
+        // 445.2.c / 164.2.a — le joueur tape ses trois runes AVANT de poser (`#tape-puis-pose`).
         $this->tapFury($client, $sessionId, 3);
         $seq = $this->projection($client, $sessionId)['seq'];
         $this->act($client, $sessionId, $seq, 'play:p0:'.self::VANILLA_UNIT.':0:battlefield:0');
 
-        // 444.1 — le Rune Pool couvre les 3 Energy, donc la carte s'achève dans ce pas-ci : la
+        // 445.1 — le Rune Pool couvre les 3 Energy, donc la carte s'achève dans ce pas-ci : la
         // Chain est vide et l'unité est entrée.
         $units = array_column(
             $this->state($client, $sessionId)['battlefields'][0]['units']['cards'],
@@ -219,15 +219,15 @@ final class GameSessionPlayCardTest extends WebTestCase
     }
 
     /**
-     * Le cas complet : le Rune Pool ne couvre pas, donc l'item attend (444), donc deux pas.
+     * Le cas complet : le Rune Pool ne couvre pas, donc l'item attend (445), donc deux pas.
      *
      * Chaque assertion nomme la règle qu'elle tient, et l'ordre du test est celui du processus :
-     * l'item est posé et l'état se ferme (354.1), le joueur paie **en tapant ses runes** (444.2.c),
+     * l'item est posé et l'état se ferme (354.1), le joueur paie **en tapant ses runes** (445.2.c),
      * l'unité entre épuisée (359.2.c), la Chain se vide et l'état se rouvre (340.2).
      *
      * **Le critère de l'arrêt n'est plus « plusieurs façons de payer »** mais « le pool ne couvre
      * pas » (sous-tranche 5.1.3, `RiftboundPlayCardAction` `#pool-et-pas-le-nombre`) : le plateau à
-     * deux domaines reste là pour ce qu'il montre — les huit `add:` que la 444.2.c ouvre —, pas
+     * deux domaines reste là pour ce qu'il montre — les huit `add:` que la 445.2.c ouvre —, pas
      * pour produire deux options.
      */
     public function test_playing_a_unit_closes_the_state_asks_for_a_payment_then_puts_it_on_the_board(): void
@@ -258,7 +258,7 @@ final class GameSessionPlayCardTest extends WebTestCase
             'la carte est publique sur la Chain (328)',
         );
 
-        // 444.2.c — les taps sont la SEULE réponse depuis la sous-tranche 5.1.3, qui a retiré les
+        // 445.2.c — les taps sont la SEULE réponse depuis la sous-tranche 5.1.3, qui a retiré les
         // rangs `pay:{n}` (`RiftboundSeatOffer` `#plus-de-rangs`), et depuis la 5.5 plus rien n'est
         // servi du tout : la preuve qu'un tap est ouvert ici est qu'il PASSE, ce que la ligne
         // suivante fait deux fois. `GameSessionPaymentTapTest` l'éprouve de bout en bout, et
@@ -302,7 +302,7 @@ final class GameSessionPlayCardTest extends WebTestCase
      * l'appliquait « sans rien demander » — c'est-à-dire en épuisant trois runes que le joueur
      * n'avait pas cliquées. C'était un rang de paiement sous un autre nom, et le ⚖️ de 5.1 le
      * refuse : « *rien n'est énuméré, rien n'est choisi pour lui* ». L'item reste donc **Pending**,
-     * les runes restent **prêtes**, et c'est lui qui tape (444.2.c).
+     * les runes restent **prêtes**, et c'est lui qui tape (445.2.c).
      *
      * **Ce que ça coûte est un pas de plus, et rien d'autre** : la carte s'achève dans le pas du
      * dernier tap (`RiftboundPaymentAction` `#achevement`). Une machine, elle, ne voit pas la
@@ -342,10 +342,10 @@ final class GameSessionPlayCardTest extends WebTestCase
     }
 
     /**
-     * **429.2 vs 429.2.b** — payer en épuisant des runes ne pose rien sur la Chain.
+     * **430.2 vs 430.2.b** — payer en épuisant des runes ne pose rien sur la Chain.
      *
-     * La 429.2 fait résoudre une capacité qui **Add** dès qu'elle est finalisée, hors Chain et sans
-     * passage de Priority ; seule la 429.2.b renvoie sur la Chain les **sorts** qui ajoutent des
+     * La 430.2 fait résoudre une capacité qui **Add** dès qu'elle est finalisée, hors Chain et sans
+     * passage de Priority ; seule la 430.2.b renvoie sur la Chain les **sorts** qui ajoutent des
      * ressources. Le test regarde donc ce que la Chain a porté pendant tout le processus : un item,
      * celui de la carte jouée — jamais un par rune activée.
      */
@@ -373,7 +373,7 @@ final class GameSessionPlayCardTest extends WebTestCase
     }
 
     /**
-     * **429.2 tout court** — épuiser une rune n'ouvre RIEN, et c'est ce que l'écran doit refléter.
+     * **430.2 tout court** — épuiser une rune n'ouvre RIEN, et c'est ce que l'écran doit refléter.
      *
      * Le test au-dessus regarde un `[Add]` payé **au milieu** d'un jeu de carte, donc pendant qu'un
      * item de la carte occupe déjà la Chain. Celui-ci regarde le geste **seul** : le joueur clique
@@ -385,7 +385,7 @@ final class GameSessionPlayCardTest extends WebTestCase
      * `projection.chain` et la bande d'état pas d'autre source que `projection.state` : tant que
      * les deux répondent « rien » et « Neutral Open », aucun pixel ne peut apparaître.
      *
-     * Les trois assertions disent les trois moitiés de la 429.2 : la capacité résout hors Chain,
+     * Les trois assertions disent les trois moitiés de la 430.2 : la capacité résout hors Chain,
      * personne ne reçoit Priority, et l'état ne se ferme pas (310.1).
      */
     public function test_an_add_ability_alone_opens_no_chain_and_asks_nothing(): void
@@ -424,7 +424,7 @@ final class GameSessionPlayCardTest extends WebTestCase
      * reconstituer un seul : le nom vient du corpus (task-09) et le statut vient de la 329, que le
      * navigateur n'a pas le droit de dériver — « le Front ne détermine jamais cette transition ».
      *
-     * Le moment choisi est le seul où un item **Pending** est observable : la 444 demande comment
+     * Le moment choisi est le seul où un item **Pending** est observable : la 445 demande comment
      * payer, la carte reste sur la Chain et l'état est Closed (354.1). C'est aussi ce qui fait
      * apparaître le pointillé de `.is-pending` à l'écran.
      */
@@ -577,7 +577,7 @@ final class GameSessionPlayCardTest extends WebTestCase
     }
 
     /**
-     * **164.2.a / 444.2.c — le joueur épuise ses `$count` premières runes Fury**, une requête par
+     * **164.2.a / 445.2.c — le joueur épuise ses `$count` premières runes Fury**, une requête par
      * rune.
      *
      * <a id="tape-puis-pose"></a>

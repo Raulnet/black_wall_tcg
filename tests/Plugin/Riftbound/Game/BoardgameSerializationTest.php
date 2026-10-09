@@ -84,10 +84,10 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
-     * **1.13 / 341 / 470** — le Showdown en cours et l'ardoise de la 470 survivent au round trip.
+     * **1.13 / 341 / 472** — le Showdown en cours et l'ardoise de la 472 survivent au round trip.
      *
      * Les deux sont ce que la task-06 a ajouté à l'état, et aucun ne se redérive : un Combat porte
-     * son Step et ses désignations (466.3 en a besoin **après** que la 466.5.a ait effacé Contested,
+     * son Step et ses désignations (468.3 en a besoin **après** que la 468.5.a ait effacé Contested,
      * donc la dérivation ne répondrait plus), et « ce Battlefield a déjà scoré ce tour » est un fait
      * du passé qu'aucune lecture du plateau ne retrouve.
      *
@@ -118,7 +118,7 @@ final class BoardgameSerializationTest extends TestCase
      *
      * C'est la moitié de la 1.12 qu'aucun autre test ne verrait : sans elle, un snapshot pris au
      * milieu d'un Combat rendrait un plateau où les unités ont disparu de leurs Locations, et le
-     * Cleanup suivant retirerait le contrôle de tous les battlefields (323.6) sans qu'un test
+     * Cleanup suivant retirerait le contrôle de tous les battlefields (323.5) sans qu'un test
      * rougisse.
      */
     public function testRoundTripKeepsUnitsAtABattlefield(): void
@@ -220,7 +220,7 @@ final class BoardgameSerializationTest extends TestCase
     /**
      * **Le registre se vide au TOUR SUIVANT, et là seulement** (383.1.b, « *each turn* »).
      *
-     * Le même point du tour que `$scoredThisTurn` (470), pour la même raison : les deux ardoises
+     * Le même point du tour que `$scoredThisTurn` (472), pour la même raison : les deux ardoises
      * ont le même cycle de vie, et `advanceToNextTurn()` est le seul endroit du moteur qui sache
      * qu'un tour vient de finir.
      */
@@ -257,7 +257,7 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
-     * Schema 1.14 / rule 419.1.a — a Chain Item says **which zone the card was played from**, and
+     * Schema 1.14 / rule 420.1.a — a Chain Item says **which zone the card was played from**, and
      * the round trip has to keep it: the rewind of 358.5 gives the card back to that zone, and a
      * Chosen Champion returned to a hand it never sat in would be a wrong board with no error.
      */
@@ -277,7 +277,7 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
-     * Schema 1.15 / rules 419.3, 422.1.a — a **suspended resolution** survives the round trip.
+     * Schema 1.15 / rules 420.3, 423.1.a — a **suspended resolution** survives the round trip.
      *
      * It is the one thing about a resolution that no reading of the board can recover: rule 340.1
      * executes an item's effects "in their entirety", so a Chain Item still sitting on the Chain
@@ -301,7 +301,7 @@ final class BoardgameSerializationTest extends TestCase
 
     /**
      * A stored 1.14 payload carries no `suspended` key, and `null` is its EXACT reading rather than
-     * a default: the only instruction that suspends a resolution is a Discard (422.1.a), and the
+     * a default: the only instruction that suspends a resolution is a Discard (423.1.a), and the
      * `discard` handler did not exist. A resolution that had started had, by construction, already
      * finished.
      */
@@ -383,9 +383,9 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
-     * Schema 1.16 / rules 473-480 — the **active effects** survive the round trip, in order.
+     * Schema 1.16 / rules 475-482 — the **active effects** survive the round trip, in order.
      *
-     * The order is the whole of the timestamp (480.1.a: "Timestamps are not rote values"), so a
+     * The order is the whole of the timestamp (482.1.a: "Timestamps are not rote values"), so a
      * round trip that kept the effects and shuffled them would keep every field and lose the rule.
      * Nothing else in this payload carries a meaning in its ordering, which is why this assertion
      * names the list rather than its members.
@@ -415,7 +415,7 @@ final class BoardgameSerializationTest extends TestCase
         self::assertCount(2, $effects);
         self::assertSame('i-spell', $effects[0]->sourceInstanceId);
         self::assertSame('i-unit', $effects[0]->targetInstanceId);
-        // 477 — la couche EST affirmée depuis la tranche 4 : `EffectLayer` a deux `case`, donc
+        // 479 — la couche EST affirmée depuis la tranche 4 : `EffectLayer` a deux `case`, donc
         // l'assertion dit enfin quelque chose que la sérialisation aurait pu perdre.
         self::assertSame(EffectLayer::Arithmetic, $effects[0]->layer);
         self::assertSame(ModifierOperation::Increase, $effects[0]->operation);
@@ -423,14 +423,14 @@ final class BoardgameSerializationTest extends TestCase
         self::assertSame(EffectDuration::ThisTurn, $effects[0]->duration);
         self::assertNull($effects[0]->keyword, '477.3 — un effet arithmétique n’accorde aucun mot-clef');
 
-        // 480.3 — the second one is still second, and a source may legitimately be absent.
+        // 482.3 — the second one is still second, and a source may legitimately be absent.
         self::assertNull($effects[1]->sourceInstanceId);
         self::assertSame(ModifierOperation::Decrease, $effects[1]->operation);
         self::assertSame(EffectDuration::Permanent, $effects[1]->duration);
     }
 
     /**
-     * Schema 1.18 / rule 477.2 — a **granted keyword** survives the round trip, keyword included.
+     * Schema 1.18 / rule 479.3 — a **granted keyword** survives the round trip, keyword included.
      *
      * The two layers share one list and one arrival order (`ActiveEffect` `#deux-couches`), so what
      * this test really holds is that `layer`, `operation` and `keyword` come back **together**: a
@@ -541,11 +541,11 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
-     * Schema 1.17 / rules 426, 702.3 — the **Buff counter** survives the round trip.
+     * Schema 1.17 / rules 427, 702.3 — the **Buff counter** survives the round trip.
      *
      * A boolean and not a count, because 702.3 caps it at one; `placeBuff()` is deliberately NOT
      * used to rebuild it (`CardInstance::fromArray()` says why: rereading a snapshot is not Buffing
-     * a unit, and 426.1.b.1 would answer `false` on a stored `true`).
+     * a unit, and 427.1.b.1 would answer `false` on a stored `true`).
      */
     public function testRoundTripKeepsTheBuffCounter(): void
     {
@@ -557,7 +557,7 @@ final class BoardgameSerializationTest extends TestCase
 
     /**
      * A stored 1.16 payload carries no `buffed` key, and `false` is its EXACT reading rather than a
-     * default: rule 426.2.a makes Buffing a Limited Action that only Game Effects order, the `buff`
+     * default: rule 427.2.a makes Buffing a Limited Action that only Game Effects order, the `buff`
      * effect had no handler before task-23's third slice, and nothing else in the rulebook places a
      * counter. No 1.16 board could carry one.
      */
@@ -628,13 +628,13 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
-     * Schema 1.26 / rules 441.1.a, 441.2 — the **Empowered status** survives the round trip.
+     * Schema 1.26 / rules 442.1.a, 442.2 — the **Empowered status** survives the round trip.
      *
-     * A boolean because 441.1.a writes the type itself ("*Empowered is a **binary state***"), which
+     * A boolean because 442.1.a writes the type itself ("*Empowered is a **binary state***"), which
      * is one deduction fewer than the Buff needed: that one is a boolean because 702.3 caps a count
      * at one. `empower()` is deliberately NOT used to rebuild it, for the reason
      * `CardInstance::fromArray()` gives: rereading a snapshot is not Empowering an object, and
-     * 441.1.b would answer `false` on a stored `true`.
+     * 442.1.b would answer `false` on a stored `true`.
      */
     public function testRoundTripKeepsTheEmpoweredStatus(): void
     {
@@ -648,7 +648,7 @@ final class BoardgameSerializationTest extends TestCase
      * **1.50 — un payload écrit AVANT la task-134 se relit « *aucune carte n'est face cachée* »**,
      * et c'est la lecture EXACTE
      * ([ADR 0071](../../../../../docs/adr/0071-schema-1-50-le-tour-ou-une-carte-a-ete-cachee.md)) :
-     * la Game Action Hide (421) n'existait pas, donc aucune partie ne peuplait cette zone.
+     * la Game Action Hide (422) n'existait pas, donc aucune partie ne peuplait cette zone.
      *
      * Le champ est **ABSENT** de la sérialisation d'une carte qui n'est pas cachée — la stance de
      * `declared` (1.48), des `facts` (1.42) et des `pockets` (1.45) —, donc un snapshot d'une partie
@@ -664,7 +664,7 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
-     * **421.4 / 124.1 — le tour d'arrivée tombe en QUITTANT la Facedown Zone**, et pas à la ligne
+     * **422.4 / 124.1 — le tour d'arrivée tombe en QUITTANT la Facedown Zone**, et pas à la ligne
      * Board / Non-Board des cinq états que la 124.1 efface (`CardInstance`
      * `#le-tour-ou-elle-a-ete-cachee`).
      *
@@ -713,7 +713,7 @@ final class BoardgameSerializationTest extends TestCase
      * **1.51 / 358.5 — la CHAIN garde le tour d'arrivée**, et c'est la seule exception à
      * « *ABSENTE partout ailleurs* » ({@see CardInstance} `#la-chain-garde-le-tour`).
      *
-     * Une REPRISE (444.2.a) doit rendre la carte **face cachée** — « *the actions taken in this
+     * Une REPRISE (445.2.a) doit rendre la carte **face cachée** — « *the actions taken in this
      * process are undone* » —, or rien ne redériverait le tour une fois effacé : la carte
      * reviendrait dans une Facedown Zone sans tour d'arrivée, un état que `fromArray()` refuse de
      * relire. Le test affirme les deux bords : la Chain le garde, le Board l'efface.
@@ -735,7 +735,7 @@ final class BoardgameSerializationTest extends TestCase
 
     /**
      * A stored 1.25 payload carries no `empowered` key, and `false` is its EXACT reading rather
-     * than a default: rule 441.3.a makes Empowering a Limited Action that only Game Effects order,
+     * than a default: rule 442.3.a makes Empowering a Limited Action that only Game Effects order,
      * the `empower` effect had no handler before task-41, and nothing else in the rulebook places
      * the status. No 1.25 board could carry one.
      */
@@ -753,9 +753,9 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
-     * 441.2 — leaving the Board forgets it, exactly as it forgets damage and the Buff.
+     * 442.2 — leaving the Board forgets it, exactly as it forgets damage and the Buff.
      *
-     * **And the rule that says so is 441.2, not 124.1** — « *"Empowered" is a state for Game
+     * **And the rule that says so is 442.2, not 124.1** — « *"Empowered" is a state for Game
      * Objects **on the board*** ». It is the same frontier `CardInstance::moveTo()` already
      * crosses, named by the ZONE rather than by the gesture, which is what makes the existing
      * condition carry it without a `case` of its own.
@@ -771,7 +771,7 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
-     * 441.2 — but walking from the Base to a Battlefield KEEPS it, and that is the half that
+     * 442.2 — but walking from the Base to a Battlefield KEEPS it, and that is the half that
      * matters: 106 splits the Board from the rest, so a unit that marches is the same object.
      *
      * Without this assertion, a `moveTo()` that cleared the status unconditionally would look
@@ -952,7 +952,7 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
-     * Rule 416's tally — the one counter nothing increments yet.
+     * Rule 417's tally — the one counter nothing increments yet.
      *
      * It is tested precisely BECAUSE it has no producer: a field only a serializer ever
      * touches is the kind that gets dropped in a refactor without a single test going red,
@@ -964,7 +964,7 @@ final class BoardgameSerializationTest extends TestCase
         $game = $this->populatedGame();
         self::assertSame([], $game->recycledRunes(0), 'Nothing has recycled anything yet.');
 
-        // Rule 103.1.b.2 — a deck carries up to two domains, so the tally has to as well.
+        // Rule 103.2.b.2 — a deck carries up to two domains, so the tally has to as well.
         $game->recordRecycledRunes(0, 'order', 2);
         $game->recordRecycledRunes(0, 'body');
         $game->recordRecycledRunes(0, 'order');
@@ -1044,7 +1044,7 @@ final class BoardgameSerializationTest extends TestCase
      * **Un payload 1.27 se lit « aucun token créé », et c'est la lecture EXACTE.**
      *
      * L'effet `create_token` n'avait aucun handler avant la task-55 et rien d'autre au règlement ne
-     * pose un token (439.3.a le réserve aux Game Effects), donc **aucun plateau 1.27 ne pouvait en
+     * pose un token (440.3.a le réserve aux Game Effects), donc **aucun plateau 1.27 ne pouvait en
      * porter un**. Le zéro n'est pas un défaut de lecture : c'est ce que ce plateau disait.
      */
     public function testABoardWrittenBeforeTheCounterReadsAsHavingCreatedNoToken(): void
@@ -1347,13 +1347,13 @@ final class BoardgameSerializationTest extends TestCase
 
         $unit = new CardInstance('i-unit', 'ogn-001-007', 0, 1, ZoneId::Board, exhausted: true, attachedToInstanceId: 'i-gear');
         $unit->addStatusMarker('stunned');
-        // 426 / 702 — schema 1.17: a Buff counter is a field that serializes, so it belongs to
+        // 427 / 702 — schema 1.17: a Buff counter is a field that serializes, so it belongs to
         // "something in every field" above.
         $unit->placeBuff();
         // 709 — schema 1.19: the Might a Cleanup last observed. Written straight rather than by a
         // Cleanup, for the reason the Buff above is: this game is a payload, not a match.
         $unit->noteMight(4);
-        // 441.1.a — schema 1.26: the Empowered status, a field that serializes, so it belongs to
+        // 442.1.a — schema 1.26: the Empowered status, a field that serializes, so it belongs to
         // "something in every field" above.
         $unit->empower();
         $alice->base->add($unit);
@@ -1364,11 +1364,11 @@ final class BoardgameSerializationTest extends TestCase
         $contested = new Battlefield(
             new CardInstance('i-bf-0', 'ogn-002-001', 0, 0, ZoneId::Battlefield),
             controllerIndex: 1,
-            // 1.12 — l'index du siège et non plus un booléen : 464.2.c.1 fait de LUI l'Attacker,
+            // 1.12 — l'index du siège et non plus un booléen : 466.2.c.1 fait de LUI l'Attacker,
             // donc un round trip qui perdrait le nom perdrait les désignations du Combat.
             contestedBy: 0,
         );
-        // 421.1 / 811.1.b — une carte face cachée porte le TOUR où elle l'a été (schéma 1.50) :
+        // 422.1 / 811.1.b — une carte face cachée porte le TOUR où elle l'a été (schéma 1.50) :
         // la relecture LÈVE sans lui (`CardInstance` `#une-carte-cachee-muette-leve`), et c'est ce
         // plateau monté à la main qui le prouve — aucune partie écrite avant la task-134 ne pouvait
         // peupler cette zone, mais un montage le peut, et c'est exactement le cas que le refus vise.
@@ -1416,10 +1416,10 @@ final class BoardgameSerializationTest extends TestCase
         $bo->setEnergy(1);
         $game->setPhase(Phase::Ending, Step::Expiration);
 
-        // 341/463 — un Combat en plein Damage Step, avec une passe déjà encaissée : l'état le plus
+        // 341/465 — un Combat en plein Damage Step, avec une passe déjà encaissée : l'état le plus
         // riche que la 1.13 sache porter, donc celui qu'un round trip doit rendre intact.
         //
-        // **Après la boucle de tours, et c'est la 470 qui l'impose** : `advanceToNextTurn()` vide
+        // **Après la boucle de tours, et c'est la 472 qui l'impose** : `advanceToNextTurn()` vide
         // l'ardoise des Battlefields scorés, ce qui est exactement son travail (« *once per
         // Battlefield **per turn*** »). Poser le marquage avant l'aurait effacé — et le test aurait
         // dénoncé une sérialisation cassée là où c'était le montage qui simulait un changement de

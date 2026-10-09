@@ -16,9 +16,9 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-212, T2 — les populations et les lots** : `Avalanche` (417.1 / 107.1 : « *Deal 3 to all units in bases* »),
- * `Raving Witness` (424.1.a.2 / 708 / 711 : « *reveal the top card of your Main Deck. If it's [Mighty], draw it.
- * Otherwise, recycle it* »), `Suave Negotiator` (411.1 / 413 : « *choose an opponent. You and that player each draw 1*
+ * **task-212, T2 — les populations et les lots** : `Avalanche` (418.1 / 107.1 : « *Deal 3 to all units in bases* »),
+ * `Raving Witness` (425.1.a.2 / 708 / 711 : « *reveal the top card of your Main Deck. If it's [Mighty], draw it.
+ * Otherwise, recycle it* »), `Suave Negotiator` (412.1 / 414 : « *choose an opponent. You and that player each draw 1*
  * ») et `Bedeviling Stranger` (355.5 / 383.3.a.3 / 056.2 : « *choose a battlefield. If there are 4 or more units there,
  * you may return an enemy unit there to its owner's hand* »).
  */

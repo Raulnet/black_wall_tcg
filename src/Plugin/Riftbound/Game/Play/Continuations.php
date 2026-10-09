@@ -15,12 +15,12 @@ namespace App\Plugin\Riftbound\Game\Play;
  * 340.1.   The item resolves: execute its game effects in their entirety.
  * 359.3.   (un sort finalisé reste sur la Chain jusqu'à sa résolution — il « lingers »)
  * 359.3.c. (la fenêtre de Reactions qu'un sort ouvre)
- * 419.3.   Game effects may result in cards being played as part of their resolution.
+ * 420.3.   Game effects may result in cards being played as part of their resolution.
  * ```
  *
  * {@see SuspendedResolution} portait UNE question, posée par UN item, et c'est ce qui a permis neuf
  * arrêts sans jamais empiler : chacun demande quelque chose au contrôleur, qui répond, et la
- * résolution repart. La 419.3 appliquée à un **sort** casse cette forme — le sort *lingers* (359.3),
+ * résolution repart. La 420.3 appliquée à un **sort** casse cette forme — le sort *lingers* (359.3),
  * la fenêtre de la 359.3.c s'ouvre à l'AUTRE siège, et ce siège peut jouer une Reaction qui résout
  * et pose sa propre question. À cet instant deux résolutions sont ouvertes, et l'enregistrement plat
  * ne peut en nommer qu'une.

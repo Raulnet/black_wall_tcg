@@ -8,7 +8,7 @@ use App\Plugin\Riftbound\Service\RiftboundDeckLegality;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Les cartes que leur propre texte dispense de 103.2.b, vues **deux fois**, doivent donner
+ * Les cartes que leur propre texte dispense de 103.3.b, vues **deux fois**, doivent donner
  * la même liste.
  *
  * La règle **002** — « Card text supersedes rules text » — laisse une carte contredire la

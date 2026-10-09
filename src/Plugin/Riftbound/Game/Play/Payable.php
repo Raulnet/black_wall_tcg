@@ -11,7 +11,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  *
  * ```
  * 356.7.   Costs may be Energy costs, Power costs, or non-standard costs.
- * 444.1.   … pay the Total Cost from the Rune Pool.
+ * 445.1.   … pay the Total Cost from the Rune Pool.
  * 054.     (Can't beats Can)
  * ```
  *
@@ -26,7 +26,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * | Forme | Ce qu'on paie | Ce qu'une poche d'action admet |
  * |---|---|---|
  * | `playing()` | une CARTE qu'on joue (353) | `action: play` sur un de ses types |
- * | `activating()` | une CAPACITÉ ACTIVÉE d'une source (399) | `action: activate_ability` sur un de ses types |
+ * | `activating()` | une CAPACITÉ ACTIVÉE d'une source (400) | `action: activate_ability` sur un de ses types |
  * | `other()` | tout le reste — le coût de base d'une déclenchée (383.3.b), un coût optionnel en résolution (383.3.a.3) | **aucune** |
  *
  * La troisième n'est pas un défaut : la 383.3.b fait payer une capacité que **personne n'a

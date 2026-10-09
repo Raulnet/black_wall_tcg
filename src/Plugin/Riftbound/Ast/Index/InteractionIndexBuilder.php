@@ -205,7 +205,7 @@ final readonly class InteractionIndexBuilder
 
             // La zone ÉCRITE sur le nœud l'emporte sur la table, et c'est le seul cas où
             // l'une des deux tables se tait volontairement : `Recycle 1 from your trash`
-            // prend dans une pile que la règle 416.6 laisse nommer par la carte, donc rien
+            // prend dans une pile que la règle 417.6 laisse nommer par la carte, donc rien
             // ne peut la déduire — il faut la lire. C'est ce qui met enfin `Vi, Destructive`
             // en face des 39 cartes qui alimentent cette pile.
             $declared = $this->declaredZone($node);
@@ -254,7 +254,7 @@ final readonly class InteractionIndexBuilder
      * Le côté de la zone touchée, selon ce que la table dit de l'effet et ce que le nœud dit
      * de sa cible.
      *
-     * `actor` est le seul cas sûr : le joueur qui agit touche ses propres zones (416.1.c le dit
+     * `actor` est le seul cas sûr : le joueur qui agit touche ses propres zones (417.1.c le dit
      * mot pour mot du Recycle). `target` dépend du filtre de contrôleur, qui est absent trois
      * fois sur quatre — d'où `either`, et surtout pas un défaut.
      *

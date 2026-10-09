@@ -18,8 +18,8 @@ use App\Plugin\Riftbound\Game\Boardgame;
  *
  * « *My Might is increased by your points* » (`Draven, Showboat`, ogn-028-298 et ven-172-166) lit
  * `Player::$points` exactement comme `[Level N]` lit l'XP (824.1.b) : une ressource du contrôleur
- * (740.1.a), jamais une caractéristique qu'une couche de la 477 calcule. C'est ce qui l'autorise
- * sur une PASSIVE sans relancer le point fixe de la 476 — ce que la 478-479 refuserait, elle, est
+ * (740.1.a), jamais une caractéristique qu'une couche de la 479 calcule. C'est ce qui l'autorise
+ * sur une PASSIVE sans relancer le point fixe de la 478 — ce que la 480-481 refuserait, elle, est
  * un montant qui lirait la Might d'un AUTRE objet (task-145, `#un-montant-derive`).
  *
  * **Une seule valeur**, et c'est mesuré : la grammaire écrit `stat: points` sur les deux Draven et
@@ -36,7 +36,7 @@ enum PlayerStat: string
      * task-171) : un Battlefield est une CASE du Board et non un objet posé dessus (141.1.a.1), donc
      * aucun balayage de population ne le compte (`OpponentControlsABattlefield`
      * `#pourquoi-pas-un-comptage`) ; c'est un fait du JOUEUR — les lieux qu'il contrôle —, lu ici,
-     * hors la source. « *or allies* » n'a aucun référent en Duel (485, pas d'équipe) : le compte est
+     * hors la source. « *or allies* » n'a aucun référent en Duel (487, pas d'équipe) : le compte est
      * celui du seul contrôleur.
      */
     case OtherBattlefieldsControlled = 'other_battlefields_controlled';
@@ -51,11 +51,11 @@ enum PlayerStat: string
 
     /**
      * <a id="le-compte-dempower"></a>
-     * **441.1.c.1 — « *I have +2 [M] for each time I'm [Empowered]* »** (`Kayle, Justified`,
+     * **442.1.c.1 — « *I have +2 [M] for each time I'm [Empowered]* »** (`Kayle, Justified`,
      * task-200) : combien de fois la SOURCE a été Empowered. Ce n'est pas un fait du joueur mais un
      * état de l'objet (`CardInstance` `#un-compte-sous-permission`) ; il est ici pour la raison qui
-     * y met les points : aucune couche de la 477 ne le calcule, donc une PASSIVE le lit sans la
-     * 478-479. Le référent est la source (« *I'm* »), jamais un autre objet.
+     * y met les points : aucune couche de la 479 ne le calcule, donc une PASSIVE le lit sans la
+     * 480-481. Le référent est la source (« *I'm* »), jamais un autre objet.
      */
     case Empowerments = 'empowered';
 
@@ -80,7 +80,7 @@ enum PlayerStat: string
         }
 
         if ($this === self::Empowerments) {
-            // `#le-compte-dempower` — une source qui a quitté le Board ne compte rien (441.2).
+            // `#le-compte-dempower` — une source qui a quitté le Board ne compte rien (442.2).
             return $sourceInstanceId === null ? 0 : ($game->findCard($sourceInstanceId)?->empowermentCount() ?? 0);
         }
 

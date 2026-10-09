@@ -5,23 +5,23 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 /**
- * **477.1.b / 718.3 — « *As this is attached to a unit, copy that unit's text to this Equipment's effect
+ * **479.1 / 718.3 — « *As this is attached to a unit, copy that unit's text to this Equipment's effect
  * text for as long as this is attached to it* »** (`Svellsongur`, sfd-059-221, task-190) : la forme lue,
  * au nœud près, et le seul endroit qui la dise.
  *
  * ```
  * 136.2.c.     The abilities in the Effect Text section of a card are appended to the Rules Text of
  *              the card to which the card with the Effect Text is Attached.
- * 477.1.b.2.   Some Game Effects may specify copying certain traits of a card. Only the traits
+ * 479.1.b.   Some Game Effects may specify copying certain traits of a card. Only the traits
  *              specified by the Game Effect will be copied.
- * 477.1.b.1.a. Copyable traits are: Name Super Type Type Tags Cost Domain Rules Text
+ * 479.1.b.1. Copyable traits are: Name Super Type Type Tags Cost Domain Rules Text
  * ```
  *
  * <a id="la-forme"></a>
  * ## Ce qui est lu
  *
  * Une passive (`static`) conditionnée par l'attache (`is_attached` sur soi), dont le modificateur
- * `become_copy_of` limite la copie au TEXTE (`copyScope: text_only`, 477.1.b.2) et la prend sur le
+ * `become_copy_of` limite la copie au TEXTE (`copyScope: text_only`, 479.1.b) et la prend sur le
  * PORTEUR (`copySource` : `attached_to`), pour la durée de l'attache (`while_attached`). Le reste
  * des traits n'est pas copié — la carte reste un Equipment, nommé `Svellsongur`.
  *

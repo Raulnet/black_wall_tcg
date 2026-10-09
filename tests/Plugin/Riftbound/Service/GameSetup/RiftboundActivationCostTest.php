@@ -24,18 +24,18 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *
  * ```
  * 357.2. In addition, pay any non-standard Cost summed in step 3 in any order.
- * 402.3. If legal options are not available for an Activated Ability, it is not legal to activate it.
- * 416.3. When Recycling is listed as a Cost, the action must be able to be completed for the cost to
+ * 403.3. If legal options are not available for an Activated Ability, it is not legal to activate it.
+ * 417.3. When Recycling is listed as a Cost, the action must be able to be completed for the cost to
  *        be paid. … If they have no cards in their trash, they can't activate the ability, because
  *        they can't pay its cost.
- * 416.6. "Recycle X from [Zone]." … X cards of the instructed player's choice … Such an instruction
+ * 417.6. "Recycle X from [Zone]." … X cards of the instructed player's choice … Such an instruction
  *        does not target the recycled cards.
- * 442.1.a.1. Game effects that instruct a player to Disempower a card that is not currently
+ * 443.1.a.1. Game effects that instruct a player to Disempower a card that is not currently
  *            Empowered will do nothing.
  * ```
  *
  * <a id="les-deux-sens"></a>
- * ## Chaque coût est tenu dans les DEUX sens, comme la 402.3 l'est déjà
+ * ## Chaque coût est tenu dans les DEUX sens, comme la 403.3 l'est déjà
  *
  * Un test qui n'affirmerait que le refus resterait vert si l'offre cessait d'énumérer **toute**
  * capacité portant ce coût — c'est-à-dire si la garde était appliquée trop large. C'est la stance
@@ -47,9 +47,9 @@ final class RiftboundActivationCostTest extends KernelTestCase
 {
     /**
      * `Questionable Tome` (ven-054-166) — « *Disempower me, [E]1, exhaust: draw 1* » en SECONDE
-     * capacité, et l'une des cinq cartes que la 442 fait entrer. Sa capacité de rang **1** porte le
+     * capacité, et l'une des cinq cartes que la 443 fait entrer. Sa capacité de rang **1** porte le
      * coût, et son effet ne CIBLE rien : c'est ce qui la retient ici plutôt que `Soul's Reflection`,
-     * dont le « *-2 [M] à une unité à un battlefield* » demanderait un Battlefield monté — la 402.3
+     * dont le « *-2 [M] à une unité à un battlefield* » demanderait un Battlefield monté — la 403.3
      * l'écarterait alors pour une raison qui n'est pas son coût (`#les-deux-sens`).
      */
     private const DISEMPOWER_CARD = 'ven-054-166';
@@ -58,7 +58,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
 
     /**
      * `Vi, Destructive` (ogn-036-298) — « *Recycle 1 from your trash: Give me +1 [M] this turn* »,
-     * la carte que la 416.3 cite **mot pour mot** dans son propre exemple.
+     * la carte que la 417.3 cite **mot pour mot** dans son propre exemple.
      */
     private const RECYCLE_CARD = 'ogn-036-298';
 
@@ -66,7 +66,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
 
     /**
      * `Garbage Grabber` (ogn-099-298) — « *Recycle 3 from your trash, [E]1, exhaust: draw 1* », que
-     * la 416.5 cite de son côté. Trois désignations, donc la borne de la 416.3 y est visible.
+     * la 417.5 cite de son côté. Trois désignations, donc la borne de la 417.3 y est visible.
      */
     private const RECYCLE_THREE_CARD = 'ogn-099-298';
 
@@ -74,10 +74,10 @@ final class RiftboundActivationCostTest extends KernelTestCase
     private const FILLER = 'ogn-052-298';
 
     // -----------------------------------------------------------------------------------------
-    // 442 — le `disempower`
+    // 443 — le `disempower`
     // -----------------------------------------------------------------------------------------
 
-    /** **442.1.a.1** — « *will do nothing* », donc le coût n'est pas payable et la capacité n'est pas offerte. */
+    /** **443.1.a.1** — « *will do nothing* », donc le coût n'est pas payable et la capacité n'est pas offerte. */
     public function test_a_disempower_cost_is_not_offered_while_the_source_is_not_empowered(): void
     {
         $board = $this->boardWith(self::DISEMPOWER_CARD, 'p0:src:0');
@@ -89,7 +89,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
         );
     }
 
-    /** **442.1** — le miroir : le statut est là, donc le coût est complétable et la capacité est offerte. */
+    /** **443.1** — le miroir : le statut est là, donc le coût est complétable et la capacité est offerte. */
     public function test_the_same_ability_is_offered_once_the_source_is_empowered(): void
     {
         $board = $this->boardWith(self::DISEMPOWER_CARD, 'p0:src:0');
@@ -105,7 +105,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
         );
     }
 
-    /** **442.1 / 357.2** — payer RETIRE le statut, et le `paidWith` du journal le nomme. */
+    /** **443.1 / 357.2** — payer RETIRE le statut, et le `paidWith` du journal le nomme. */
     public function test_paying_it_removes_the_empowered_status(): void
     {
         $board = $this->boardWith(self::DISEMPOWER_CARD, 'p0:src:0');
@@ -128,11 +128,11 @@ final class RiftboundActivationCostTest extends KernelTestCase
     }
 
     // -----------------------------------------------------------------------------------------
-    // 416.3 / 416.6 — le `recycle`
+    // 417.3 / 417.6 — le `recycle`
     // -----------------------------------------------------------------------------------------
 
     /**
-     * **416.3** — l'exemple de la règle, joué : « *If they have no cards in their trash, they can't
+     * **417.3** — l'exemple de la règle, joué : « *If they have no cards in their trash, they can't
      * activate the ability, because they can't pay its cost.* »
      */
     public function test_a_recycle_cost_is_not_offered_with_an_empty_trash(): void
@@ -146,7 +146,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
         );
     }
 
-    /** **416.3** — le miroir : une carte au Trash suffit à `Recycle 1`. */
+    /** **417.3** — le miroir : une carte au Trash suffit à `Recycle 1`. */
     public function test_the_same_ability_is_offered_once_the_trash_holds_a_card(): void
     {
         $board = $this->boardWith(self::RECYCLE_CARD, 'p0:vi:0');
@@ -160,8 +160,8 @@ final class RiftboundActivationCostTest extends KernelTestCase
     }
 
     /**
-     * **416.3 — « *Recycle 3* » n'est PAS offerte à deux cartes**, et c'est la borne qui distingue
-     * cette règle de la 416.6 : celle-ci recycle « *as many as they can* » quand elle est
+     * **417.3 — « *Recycle 3* » n'est PAS offerte à deux cartes**, et c'est la borne qui distingue
+     * cette règle de la 417.6 : celle-ci recycle « *as many as they can* » quand elle est
      * **instruite**, celle-là exige que l'action puisse être accomplie **en entier** pour payer.
      */
     public function test_a_recycle_three_is_not_offered_with_only_two_cards_in_the_trash(): void
@@ -182,7 +182,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
     }
 
     /**
-     * **416.6 — déclarer OUVRE la question, et la réponse recycle.**
+     * **417.6 — déclarer OUVRE la question, et la réponse recycle.**
      *
      * Le parcours entier d'un coût qui demande : l'activation pose l'item, l'arrêt s'ouvre sur le
      * Trash, la désignation recycle la carte, et **le moteur** referme puis achève le paiement — ce
@@ -227,7 +227,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
     }
 
     /**
-     * **416.6 — « *does not target the recycled cards* »**, et c'est ce qui distingue ce balayage
+     * **417.6 — « *does not target the recycled cards* »**, et c'est ce qui distingue ce balayage
      * d'un ciblage : rien n'est figé dans `ChainItem::$choices` (355.15).
      */
     public function test_the_designation_is_not_a_target(): void
@@ -351,7 +351,7 @@ final class RiftboundActivationCostTest extends KernelTestCase
         return $board;
     }
 
-    /** 108.2.d — N cartes ordinaires au Trash, pour que la 416.3 ait de quoi. */
+    /** 108.2.d — N cartes ordinaires au Trash, pour que la 417.3 ait de quoi. */
     private function fillTrash(Boardgame $board, int $count): void
     {
         for ($i = 0; $i < $count; ++$i) {

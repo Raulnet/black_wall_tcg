@@ -16,21 +16,21 @@ construction : {@see UnitExists} et {@see CountMatches} décrivent leur populati
 contrainte atteint » auraient divergé au premier champ ajouté à la contrainte.
 
 **Les RUNES se comptent par ce balayage-là**, sans prédicat de zone : une rune channelée vit à la
-**Base** (430.1), donc « *if you control 7 or more runes* » est un `cardTypeIds: ['rune']` comme un
+**Base** (431.1), donc « *if you control 7 or more runes* » est un `cardTypeIds: ['rune']` comme un
 autre. Mesuré plutôt que supposé — `rune` est une classification du corpus au même titre qu'`unit`.
 
-**Ce qu'une comparaison sait lire est BORNÉ par la 476**, et c'est la seule borne de cette famille
+**Ce qu'une comparaison sait lire est BORNÉ par la 478**, et c'est la seule borne de cette famille
 qui soit une règle plutôt qu'un lecteur manquant :
 
 | Ce que la condition lit | Qui peut la porter | Pourquoi |
 |---|---|---|
 | une **existence** ou un **compte** (355.9) | un `conditional`, une passive, un modificateur de coût, **une DÉCLENCHÉE** | le Board seul répond ; un seul lecteur sert les quatre |
 | `hand_size` (108.7) | un `conditional` et une **déclenchée** | rien ne l'interdirait à une passive — mais aucune carte ne la porte, et un chemin qu'aucune carte n'exerce n'entre pas |
-| la **Might sommée** (142.4.b) | un `conditional` et une **déclenchée** | `LayersResolver::friendlyGrants()` ne demande AUCUNE Might résolue, exprès : une condition de passive qui en lirait une relancerait le point fixe de la **476** sur lui-même |
+| la **Might sommée** (142.4.b) | un `conditional` et une **déclenchée** | `LayersResolver::friendlyGrants()` ne demande AUCUNE Might résolue, exprès : une condition de passive qui en lirait une relancerait le point fixe de la **478** sur lui-même |
 | **DEUX comptes confrontés** (355.9, 740.1.a) | les quatre | « *fewer runes than an opponent* » — deux populations décrites par le même `TargetRequirement`, balayées par le même `BoardPopulation`, lues relativement au **même** siège ({@see \App\Plugin\Riftbound\Game\Effect\Condition\CountsCompare} `#un-seul-siege`) |
-| une **RESSOURCE dépensée ce tour** (444.1, 356.7) | un `conditional`, une **DÉCLENCHÉE** et une **PASSIVE** | « *if you've spent [4] or more to play a spell this turn* » — une SOMME sur le registre du tour (1.35) des faits `card_played` du siège, jamais un compteur de plus ({@see \App\Plugin\Riftbound\Game\Effect\Condition\ResourceSpentThisTurn}, task-131). Elle ne lit **aucune Might**, donc elle ne relance pas le point fixe de la 476 — c'est ce qui l'autorise sur une passive, là où `hand_size` et la Might sommée restent dehors. Seul le cri d'un **SORT** porte l'Energy payée (419.4.a, un permanent crie à la POSE), donc « *to play a spell* » est tenu par la règle et non par une lecture de type ; un `activityCardTypeIds` autre refuse par son nom |
-| l'**EXISTENCE d'un fait du tour** (383.1.b) | une **PASSIVE** et un modificateur de coût | « *If you've discarded a card this turn* » (`Raging Soul`) et la condition d'un `[Legion]` (812.1.c) — le registre du tour du CONTRÔLEUR, lu par {@see \App\Plugin\Riftbound\Service\GameSetup\TurnHistoryConditionShape} (task-144). Aucune Might, donc la 476 ne la borne pas ; un `conditional` d'effet ne la lit PAS, aucun occupant ne l'a demandé |
-| l'**ORIGINE d'un acte de jeu** (419.1.a) | un modificateur de coût **seul** | « *I cost [2] less to play from anywhere other than your hand* » ne pose aucune question au plateau : elle porte sur l'acte en cours, que seul le site du Total Cost connaît — donc ce n'est **pas** un `BoardPredicate` mais un champ à part de `CostModifier` ({@see \App\Plugin\Riftbound\Game\Play\PlayOriginRequirement} `#pas-un-boardpredicate`) |
+| une **RESSOURCE dépensée ce tour** (445.1, 356.7) | un `conditional`, une **DÉCLENCHÉE** et une **PASSIVE** | « *if you've spent [4] or more to play a spell this turn* » — une SOMME sur le registre du tour (1.35) des faits `card_played` du siège, jamais un compteur de plus ({@see \App\Plugin\Riftbound\Game\Effect\Condition\ResourceSpentThisTurn}, task-131). Elle ne lit **aucune Might**, donc elle ne relance pas le point fixe de la 478 — c'est ce qui l'autorise sur une passive, là où `hand_size` et la Might sommée restent dehors. Seul le cri d'un **SORT** porte l'Energy payée (420.4.a, un permanent crie à la POSE), donc « *to play a spell* » est tenu par la règle et non par une lecture de type ; un `activityCardTypeIds` autre refuse par son nom |
+| l'**EXISTENCE d'un fait du tour** (383.1.b) | une **PASSIVE** et un modificateur de coût | « *If you've discarded a card this turn* » (`Raging Soul`) et la condition d'un `[Legion]` (812.1.c) — le registre du tour du CONTRÔLEUR, lu par {@see \App\Plugin\Riftbound\Service\GameSetup\TurnHistoryConditionShape} (task-144). Aucune Might, donc la 478 ne la borne pas ; un `conditional` d'effet ne la lit PAS, aucun occupant ne l'a demandé |
+| l'**ORIGINE d'un acte de jeu** (420.1.a) | un modificateur de coût **seul** | « *I cost [2] less to play from anywhere other than your hand* » ne pose aucune question au plateau : elle porte sur l'acte en cours, que seul le site du Total Cost connaît — donc ce n'est **pas** un `BoardPredicate` mais un champ à part de `CostModifier` ({@see \App\Plugin\Riftbound\Game\Play\PlayOriginRequirement} `#pas-un-boardpredicate`) |
 
 <a id="une-carte-face-cachee"></a>
 **ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE** (107.3.c, task-149) : « *if you control a
@@ -57,7 +57,7 @@ un travail qui n'existe pas.
 
 **`UnitIsAlone` lit la couche 0 quand une PASSIVE l'interroge** : il ne demande que « est-ce une
 Unit ? », et le redemander au `UnitMight` du moteur depuis une passive relancerait le point fixe de
-la 476 sur lui-même — une fois par unité et par Cleanup.
+la 478 sur lui-même — une fois par unité et par Cleanup.
 
 <a id="une-condition-de-passive-porte-sur-le-visite"></a>
 **ET LA CONDITION D'UNE PASSIVE PEUT PARLER DE L'OBJET VISÉ** (363, task-131) : « *While a friendly
@@ -88,7 +88,7 @@ définition unique — et ce n'est **pas** `RiftboundTargetView::admits()`, qui 
 personne, la borne que `#letat-dun-objet` pose déjà pour une existence.
 
 **L'objet est HORS du Board dans les deux cas du corpus, et c'est le cas normal** : la carte
-**révélée** (424.1.a.2 — elle n'a quitté aucune zone, donc « elle » se RELIT au dessus du Main Deck
+**révélée** (425.1.a.2 — elle n'a quitté aucune zone, donc « elle » se RELIT au dessus du Main Deck
 et n'est dans aucune table de cibles) et la cible qu'un `kill` vient d'envoyer au Trash (`Blood
 Money`). Ce qui est lisible là est ce que le corpus imprime et le **contrôleur**, qui SURVIT au
 changement de zone (189, la lecture de la task-80) — un état binaire, lui, tombe (124.1).
@@ -103,10 +103,10 @@ fait, une RELATION à un second objet). Somme close des dix et remesures :
 [task-127](../../../../../docs/tasks/task-127-une-defausse-sans-cible-et-un-si-sur-la-carte-revelee.md#mesures).
 
 <a id="si-ca-la-tue"></a>
-**« *IF THIS KILLS IT* » LIT LES LETHAL DAMAGE DE L'OBJET LIÉ, PAS SA MORT** (323.5, 359.3.e.14,
+**« *IF THIS KILLS IT* » LIT LES LETHAL DAMAGE DE L'OBJET LIÉ, PAS SA MORT** (323.4, 359.3.e.14,
 task-144). La 321 interdit le Cleanup pendant la résolution : au rang qui suit « *Deal 3 to a unit* »
 (`Disintegrate`), l'unité est encore sur le Board avec ses dégâts marqués. Ce qui se lit est donc la
-**condition** de la 323.5 — des dégâts non nuls qui atteignent la Might COURANTE (142.4.b) —, par
+**condition** de la 323.4 — des dégâts non nuls qui atteignent la Might COURANTE (142.4.b) —, par
 {@see \App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage} sur le RANG du pas
 qui a frappé.
 
@@ -124,12 +124,12 @@ retardé qu'elle imprime (`07-etat-dentree-replacement-retardees.md#le-replaceme
 close et remesures : [task-144](../../../../../docs/tasks/task-144-si-ca-la-tue-le-cout-de-la-defaussee-legion-en-remise-et-en-activee-hidden-here-et-la-revelation-dun-autre-deck.md#mesures).
 
 <a id="une-defausse-sans-cible"></a>
-**ET UNE DÉFAUSSE SANS CLAUSE EST CELLE DU CONTRÔLEUR** (422.1, 411.1, task-127) : « *Discard 2* »
-n'écrit aucun `target`, et il n'y a rien à y lire — la 422.1 dit « *from **their** hand* » et la
-411.1 nomme le responsable. Un `target` absent **EST** le contrôleur, comme un `source` absent est la
+**ET UNE DÉFAUSSE SANS CLAUSE EST CELLE DU CONTRÔLEUR** (423.1, 412.1, task-127) : « *Discard 2* »
+n'écrit aucun `target`, et il n'y a rien à y lire — la 423.1 dit « *from **their** hand* » et la
+412.1 nomme le responsable. Un `target` absent **EST** le contrôleur, comme un `source` absent est la
 carte. « *Each player discards **their hand*** » est la TROISIÈME forme du geste, à côté du
-« *Discard X* » de la 422.5 et de la carte déjà désignée de la 424.3.a : la main est l'**objet** de
-l'action et non un montant, donc elle ne porte aucun nombre et **ne suspend pas** — la 422.1.a donne
+« *Discard X* » de la 423.5 et de la carte déjà désignée de la 425.3.a : la main est l'**objet** de
+l'action et non un montant, donc elle ne porte aucun nombre et **ne suspend pas** — la 423.1.a donne
 le choix *desquelles*, et « toutes » n'en laisse aucun. **Faire choisir DEUX sièges au même rang
 reste refusé par son nom** (`discard.source:each_player:chooses`) : un arrêt de résolution porte UN
 siège et UN rang.
@@ -147,7 +147,7 @@ les trois autres familles — et l'aiguilleur est à lui
 ({@see \App\Plugin\Riftbound\Service\GameSetup\TriggerConditionShape} `#pourquoi-un-quatrieme-aiguillage`) :
 ce qui change d'un appelant à l'autre n'est pas la grammaire mais la **liste des formes qu'il a le
 droit de lire**, et une déclenchée peut lire une comparaison là où une passive ne le peut pas (la
-476 n'a rien à protéger après le Cleanup). **Rien n'est stocké** : la condition se relit à chaque
+478 n'a rien à protéger après le Cleanup). **Rien n'est stocké** : la condition se relit à chaque
 fait, comme celle d'une passive se relit à chaque calcul.
 
 **Elle porte sur la Condition ENTIÈRE, clauses comprises** (`#une-condition-n-clauses`) : une carte à
@@ -169,7 +169,7 @@ et chaque appelant pose ensuite le prédicat là où il posait déjà celui de l
 **Un « *… instead* » devient DEUX accords que rien ne peut satisfaire ensemble** — le premier sous la
 négation de la condition, le second sous elle —, donc `Rage Amplifier` donne +1 ou +2 et **jamais
 +3**, sans un champ de plus sur `FriendlyGrant` et **sans qu'aucun schéma monte** : les deux
-conditions se relisent à chaque passe du point fixe (476), et `[Empowered]` est un champ stocké
+conditions se relisent à chaque passe du point fixe (478), et `[Empowered]` est un champ stocké
 (1.26) et non une Might.
 
 **Ce qui reste refusé porte son nom** : `static:cost_modifier:condition:existence` (`Keeper of Law`,
@@ -184,7 +184,7 @@ soient atteints) et `static:cost_gated` (`Jhin, Meticulous Killer` ×2, un coût
 CONDITIONNEL — 829 n'a qu'une valeur et aucune condition).
 
 <a id="letat-dune-cible"></a>
-**L'ÉTAT D'UNE CIBLE, LU À LA RÉSOLUTION** (423, 359.3.e.14, task-157 — `Solari Chief` : « *If it is
+**L'ÉTAT D'UNE CIBLE, LU À LA RÉSOLUTION** (424, 359.3.e.14, task-157 — `Solari Chief` : « *If it is
 stunned, kill it. Otherwise, stun it* »). Un état binaire nommé sur un rang désigné compile en
 `SubjectHasState` + `subjectStep` (`RiftboundEffectCompiler` `#letat-dune-cible`) ; une cible partie ne
 porte plus d'état (359.3.e.12) et la branche `else` vise un objet absent, donc elle est ignorée.
@@ -216,13 +216,13 @@ un état dérivé des cartes attachées de l'instant et de leur tag. Sous « *yo
 la condition est la population de l'attache (`10-ciblage.md#attache-au-designe`). Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="le-power-du-tour"></a>
-**« *IF YOU'VE SPENT AT LEAST [A][A] THIS TURN* » LIT LE COMPTE DU JOUEUR** (444.1, 364.3.a, 167, task-168, schéma
+**« *IF YOU'VE SPENT AT LEAST [A][A] THIS TURN* » LIT LE COMPTE DU JOUEUR** (445.1, 364.3.a, 167, task-168, schéma
 1.72, [ADR 0106](../../../../../docs/adr/0106-schema-1-72-le-power-depense-ce-tour.md) — `Sivir, Mercenary`).
 `Player::$powerSpentThisTurn` est tenu par le seul geste qui paie du Power (`spendPowerFor()`) et remis à zéro avec le
 registre du tour ; `PowerSpentThisTurn` le lit sans lire de Might. Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="un-fait-du-tour"></a>
-**UNE CONDITION D'USAGE PEUT LIRE LE REGISTRE DU TOUR** (377.2.b, 419.4.b, 355.6, task-170 — `Emperor of the Sands`,
+**UNE CONDITION D'USAGE PEUT LIRE LE REGISTRE DU TOUR** (377.2.b, 420.4.b, 355.6, task-170 — `Emperor of the Sands`,
 `Prodigal Explorer`) : `ActivationRestriction::TurnHistory` porte un prédicat (`EventOccurredThisTurn`
 `#un-fait-du-siege`) posé à l'offre. Une carte jouée se lit à sa FINALISATION ; un choix se compte par cible, borné à
 la sorte de l'item qui a choisi (le fait `cause_unit`, schéma 1.74). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
@@ -255,7 +255,7 @@ Move note la case qu'il quitte (`CardInstance` `#la-case-davant`, transitoire), 
 population à cette case, le rang du Move devenant le sujet de la condition. Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).
 
 <a id="un-etat-qui-choisit-linstruction"></a>
-**« *IF IT'S ALREADY STUNNED, RETURN IT … INSTEAD* » CHOISIT ENTRE DEUX INSTRUCTIONS** (369.1, 423.1.a.1, task-183 —
+**« *IF IT'S ALREADY STUNNED, RETURN IT … INSTEAD* » CHOISIT ENTRE DEUX INSTRUCTIONS** (369.1, 424.1.a.1, task-183 —
 `Existential Dread`) : l'état se lit AVANT l'instruction remplacée ; `InsteadOnTheTargetStateShape` réécrit la paire en
 une désignation puis un `conditional` dont l'`else` est l'instruction d'origine, et le `[Repeat]` (820.2.a) la rend
 utile. Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).
@@ -267,19 +267,19 @@ n'a pas constaté la solitude — une note absente ne prouve pas plus la compagn
 
 <a id="attaquer-avec-une-autre"></a>
 **« *WHILE I'M ATTACKING WITH ANOTHER UNIT* » EST UNE CONDITION LUE, ET LA PORTÉE `self` ENTRE AVEC ELLE** (364.3.a,
-464.2.c, task-184 — `Crimson Pigeons`) : le « *while* » placé après l'accord est lu par la grammaire, `is_attacker` sur la
+466.2.c, task-184 — `Crimson Pigeons`) : le « *while* » placé après l'accord est lu par la grammaire, `is_attacker` sur la
 source ET sur une autre unité amie (une existence), relue à chaque calcul de Might. Mesure : [task-184](../../../../../docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md#mesures).
 
 <a id="chacun-des-siens"></a>
-**« *EACH PLAYER / EACH OPPONENT / THE DEFENDER MUST KILL ONE OF THEIR UNITS* » EST ACCOMPLI PAR LE SIÈGE NOMMÉ** (411.1,
-355.10.e, 303.2.a, 462, task-185 — `Safety Inspector`, `Shard of Undoing`, `Atakhan`) : la grammaire écrit le performeur
+**« *EACH PLAYER / EACH OPPONENT / THE DEFENDER MUST KILL ONE OF THEIR UNITS* » EST ACCOMPLI PAR LE SIÈGE NOMMÉ** (412.1,
+355.10.e, 303.2.a, 464, task-185 — `Safety Inspector`, `Shard of Undoing`, `Atakhan`) : la grammaire écrit le performeur
 en `source` (la forme de `Cull the Weak`), `EffectStep` `#les-adversaires-designent` retire le contrôleur pour « *each
 opponent* » et « *the defender* » (en Duel, le Defender est l'adversaire), `#le-controleur-exempte` le retire quand l'étape
 2 dit qu'il a payé (« *If you paid my additional cost, you don't kill a unit this way* »), et « *here* » borne la
 population à la Location de la source (`EachSeatDesignation` `#ici`). Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
 
 <a id="des-degats-recus-ce-tour"></a>
-**« *IF I HAVEN'T BEEN DEALT DAMAGE THIS TURN* » SE LIT AU REGISTRE DU TOUR** (417.1, 417.1.e.1, 437.4, 740, task-194 —
+**« *IF I HAVEN'T BEEN DEALT DAMAGE THIS TURN* » SE LIT AU REGISTRE DU TOUR** (418.1, 418.1.e.1, 438.4, 740, task-194 —
 `Affectionate Poro`). `SourceDamagedThisTurn` cherche un cri `deal_damage` dont l'unité blessée est la source
 (`#au-registre`) — jamais `CardInstance::damage()`, qu'un soin efface ; la négation d'une condition est lue (`Not`).
 Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
@@ -291,14 +291,14 @@ relevé dans la condition quand l'effet DÉSIGNE (`TriggerEventConditionShape` `
 désignent pas restent en branche, écart nommé. Mesure : [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
 
 <a id="quelque-chose-dans-un-etat"></a>
-**« *IF YOU CONTROL SOMETHING THAT'S [EMPOWERED]* » EST UNE POPULATION DÉCRITE PAR UN ÉTAT** (441.2, 356.4.b, task-196 —
+**« *IF YOU CONTROL SOMETHING THAT'S [EMPOWERED]* » EST UNE POPULATION DÉCRITE PAR UN ÉTAT** (442.2, 356.4.b, task-196 —
 `Shock Blast`). Un état seul dit quoi chercher (`ExistenceConditionShape` `#quelque-chose-dans-un-etat`, `TargetRequirement`
 admet une contrainte sans type quand elle porte un état) ; une population sans type ni tag balaie aussi la Legend Zone
 (`BoardPopulation` `#quelque-chose`). Mesure : [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
 
 <a id="un-fait-du-tour-dans-un-effet"></a>
 **« *IF YOU'VE PLAYED A NON-TOKEN UNIT, A NON-TOKEN GEAR, AND A SPELL THIS TURN* » EST UNE CONDITION D'EFFET SUR LE
-REGISTRE** (383.1.b, 419.4.b, 185.1, task-196 — `Swain, Visionary`). Le prédicat d'effet lit `event_occurred` par le
+REGISTRE** (383.1.b, 420.4.b, 185.1, task-196 — `Swain, Visionary`). Le prédicat d'effet lit `event_occurred` par le
 lecteur des conditions d'usage (`RiftboundEffectCompiler` `#un-fait-du-tour-dans-un-effet`), « *non-token* » survit
 (`EventOccurredThisTurn` `#non-jeton`) ; un `card_played` d'un AUTRE siège garde son refus (`Crumbling Sands`). Mesure :
 [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
@@ -317,7 +317,7 @@ occupants, de tout camp (`ControlsABattlefieldWithOccupants`, `ExistenceConditio
 Rien n'est stocké : contrôle et occupation se relisent à chaque question. Mesure : [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
 
 <a id="un-autre-que-le-designe"></a>
-**« *COUNTER A SPELL IF AN OPPONENT HAS PLAYED ANOTHER SPELL THIS TURN* » N'EST PAS VRAI DU SEUL SORT CONTRÉ** (419.4.b,
+**« *COUNTER A SPELL IF AN OPPONENT HAS PLAYED ANOTHER SPELL THIS TURN* » N'EST PAS VRAI DU SEUL SORT CONTRÉ** (420.4.b,
 355.9.b, 740.1.a, task-205 — `Crumbling Sands`). Le sort sur la Chain est finalisé, donc au registre du tour ; la grammaire
 lie « *another* » à la cible du `counter` (`excludes` → `excluded_designation_1`), le compilateur hisse cette désignation
 avant le `conditional` (`RiftboundEffectCompiler` `#la-designation-de-lexclu`) et `EventOccurredThisTurn`
@@ -326,12 +326,12 @@ adverse. Mesure : [task-205](../../../../../docs/tasks/task-205-les-faits-du-tou
 
 <a id="mighty-ou-quil-soit"></a>
 **« *REVEAL THE TOP CARD … IF IT'S [MIGHTY], DRAW IT. OTHERWISE, RECYCLE IT* » LIT MIGHTY HORS DU BOARD** (707, 708, 711,
-424.1.a.2, task-212 — `Raving Witness`) : la carte révélée est relue au dessus du deck, sa Might imprimée comparée à 5,
+425.1.a.2, task-212 — `Raving Witness`) : la carte révélée est relue au dessus du deck, sa Might imprimée comparée à 5,
 et ce qui n'est pas une unité n'est pas Mighty (`SubjectIsMighty` `#mighty-ou-quil-soit`). Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
 
 <a id="une-branche-a-la-place"></a>
 **« *IF IT'S YOUR TURN AND YOU PLAYED THIS FROM FACE DOWN, PLAY THREE READY GOLD GEAR TOKENS INSTEAD* » GARDE DEUX
-BRANCHES** (359.3.e, 304, 811, 419.1.a, task-212 — `The Waters' Wage`) : une condition qui ne lit que le Turn Player et
+BRANCHES** (359.3.e, 304, 811, 420.1.a, task-212 — `The Waters' Wage`) : une condition qui ne lit que le Turn Player et
 l'origine de l'item qui résout (`ItemWasPlayedFromFacedown` `#joue-depuis-la-face-cachee`) ne change pas pendant la
 résolution, donc le pas d'avant est gardé par sa négation et la branche par elle (`RiftboundEffectCompiler`
 `#une-branche-a-la-place`). « *if it's not your turn* » est un `not` (`Momentary Companion`). Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).

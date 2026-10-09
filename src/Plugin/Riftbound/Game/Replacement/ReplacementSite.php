@@ -9,7 +9,7 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  * **371.2.a — OÙ la question d'un Replacement optionnel s'est posée** (task-209, schéma 1.94, ADR 0136).
  *
  * La question de la task-160 ne connaissait qu'un événement : une MORT, clefée par l'instance de l'objet qui
- * allait mourir. La seconde sorte est la CRÉATION d'un jeton (439, `Zilean, Time Mage`), clefée par
+ * allait mourir. La seconde sorte est la CRÉATION d'un jeton (440, `Zilean, Time Mage`), clefée par
  * l'identifiant que le jeton recevra (`CreateToken::instanceIdFor()`) — un objet qui n'existe pas encore, donc
  * que rien ne retrouverait sur le plateau. Le site décide de ce que l'offre sert (un coût et une source à
  * épuiser, ou rien à payer) et de la politique qui répond ; la mécanique — l'arrêt du pas, la question, le pas
@@ -23,7 +23,7 @@ enum ReplacementSite: string
     /** 370.1.a — « *If a unit would die …* » (task-160, task-175). */
     case Death = 'death';
 
-    /** 439 / 370.1.b — « *if you would play a token unit …* » (task-209). */
+    /** 440 / 370.1.b — « *if you would play a token unit …* » (task-209). */
     case TokenCreation = 'token_creation';
 
     /**

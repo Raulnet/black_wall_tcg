@@ -6,10 +6,10 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 /**
  * <a id="qui-frappe"></a>
- * **417 — QUI inflige les dégâts, quand ce n'est pas la source de la capacité.**
+ * **418 — QUI inflige les dégâts, quand ce n'est pas la source de la capacité.**
  *
  * ```
- * 417.       Deal — Spells, Units, Abilities, and other game effects may Deal Damage to units.
+ * 418.       Deal — Spells, Units, Abilities, and other game effects may Deal Damage to units.
  * 359.3.f.1. Some information used by abilities is referenced from the source of those abilities,
  *            or from one or more targets of a spell or ability. This can usually be recognized by
  *            the presence of words like "here," "my," or "its."
@@ -19,7 +19,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * other* » (`Challenge`) : ce qui frappe n'est pas le sort mais une UNITÉ que l'étape 2 a désignée.
  * Le champ `source` du nœud le dit, et c'est ce que cette lecture rend — le RANG du pas qui a
  * désigné l'objet, jamais l'objet : une compilation est une fonction pure d'un `cardId` et de ses
- * choix figés, la stance d'`EffectStep` `#deux-cibles` et de `$actorStep` (411.1).
+ * choix figés, la stance d'`EffectStep` `#deux-cibles` et de `$actorStep` (412.1).
  *
  * <a id="le-bindingid-voyage-avec-le-rang"></a>
  * ## Pourquoi le `bindingId` voyage à côté du rang
@@ -48,7 +48,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * LÉTAUX passe par `Kill::announce()` sans item du tout, donc la clef est ABSENTE et « *when you
  * kill a unit with a spell* » ne part pas — le sort a infligé des dégâts, il n'a pas tué
  * ({@see \App\Plugin\Riftbound\Game\Action\Kill} `#avec-un-sort`). Faire porter l'unité à cette
- * clef aurait affirmé une cause que la 323.5 n'écrit pas.
+ * clef aurait affirmé une cause que la 323.4 n'écrit pas.
  */
 final readonly class DamageSource
 {

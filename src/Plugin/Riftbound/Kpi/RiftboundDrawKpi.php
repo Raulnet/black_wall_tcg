@@ -154,7 +154,7 @@ final class RiftboundDrawKpi
      * threshold on a given turn. The answer only depends on the deck size and the cards
      * seen, so it is computed once per turn and each card is then told how many copies it is
      * missing. `null` means the threshold is unreachable within the 3-copy limit of rule
-     * 103.2.b.
+     * 103.3.b.
      *
      * @return array{
      *     threshold: float,
@@ -270,8 +270,8 @@ final class RiftboundDrawKpi
      *
      * Every hypergeometric payload here draws from a population of `mainDeckSize` that is
      * assumed to still exist. A deck that digs hard breaks that assumption: once `cardsSeen`
-     * reaches `mainDeckSize` the pile is gone, rule 431.2 recycles the trash into it — a
-     * *different*, randomised population — and hands an opponent a point on the way (431.2.c).
+     * reaches `mainDeckSize` the pile is gone, rule 432.2 recycles the trash into it — a
+     * *different*, randomised population — and hands an opponent a point on the way (432.2.c).
      * Past that turn the other KPI are not pessimistic or approximate, they are answering
      * about a pile that no longer exists.
      *

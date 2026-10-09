@@ -44,11 +44,11 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  *
  * ```
  * 189.  A Game Object's controller … [ne change pas en changeant de zone]
- * 424.1.a.2. [une carte révélée] does not leave the zone it is in.
+ * 425.1.a.2. [une carte révélée] does not leave the zone it is in.
  * ```
  *
  * Deux sujets, tous deux hors du Board au moment où la question se pose : la carte **révélée**
- * (424, le dessus du Main Deck, que le pas précédent n'a pas déplacée) et la cible qu'un `kill`
+ * (425, le dessus du Main Deck, que le pas précédent n'a pas déplacée) et la cible qu'un `kill`
  * vient d'envoyer au Trash (`Blood Money`, « *If it **was** an enemy unit* »). Le contrôleur
  * **survit** au changement de zone (189, ce que la task-80 lit déjà pour un sujet de
  * déclenchement), et la classification vient du corpus : les deux critères que le corpus écrit sont

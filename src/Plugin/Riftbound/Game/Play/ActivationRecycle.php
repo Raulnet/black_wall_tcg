@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 /**
- * **416.3 / 416.6 — « *Recycle N from your trash* » comme COÛT**, avec son montant et la population
+ * **417.3 / 417.6 — « *Recycle N from your trash* » comme COÛT**, avec son montant et la population
  * qu'il balaie.
  *
  * ```
- * 416.3. When Recycling is listed as a Cost, the action must be able to be completed for the cost
+ * 417.3. When Recycling is listed as a Cost, the action must be able to be completed for the cost
  *        to be paid. Example: Vi, Destructive has the ability "Recycle 1 from your trash: Give me
  *        +1 [M] this turn." … If they have no cards in their trash, they can't activate the
  *        ability, because they can't pay its cost.
- * 416.6. This action, when instructed, is sometimes formatted as "Recycle X from [Zone]." That
+ * 417.6. This action, when instructed, is sometimes formatted as "Recycle X from [Zone]." That
  *        means to take X cards of the instructed player's choice from the relevant zone and
  *        recycle them. Such an instruction does not target the recycled cards.
  * ```
@@ -38,7 +38,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * `zoneOwner` est donc **toujours posé** — il recopie le `owner: {role: controller}` que l'artefact
  * écrit —, et c'est lui qui rend la contrainte légale sans type.
  *
- * **Ce n'est pas une CIBLE pour autant**, et la 416.6 le dit en toutes lettres : « *does not target
+ * **Ce n'est pas une CIBLE pour autant**, et la 417.6 le dit en toutes lettres : « *does not target
  * the recycled cards* ». Ce qui est réemployé est le **balayage** d'une zone hors Board
  * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView} `inTheZone()`), jamais la
  * table de cibles de la 355.15 : rien de ce qui est recyclé ici n'est figé dans `ChainItem::
@@ -46,24 +46,24 @@ namespace App\Plugin\Riftbound\Game\Play;
  * `#jamais-deux-listes` posé sur un balayage plutôt que sur une liste.
  *
  * <a id="a-la-lettre"></a>
- * ## Pourquoi la 416.3 et pas la 416.6 pour la garde
+ * ## Pourquoi la 417.3 et pas la 417.6 pour la garde
  *
- * Les deux règles disent des choses différentes du même mot. La 416.6 décrit un recyclage
+ * Les deux règles disent des choses différentes du même mot. La 417.6 décrit un recyclage
  * **instruit** et va jusqu'à autoriser « *as many as they can* » quand la zone n'en porte pas
- * assez (l'exemple de `Dr. Mundo, Expert`). La 416.3 décrit un recyclage listé comme **coût**, et
+ * assez (l'exemple de `Dr. Mundo, Expert`). La 417.3 décrit un recyclage listé comme **coût**, et
  * elle est catégorique : « *the action must be able to be completed for the cost to be paid* » —
  * donc un Trash trop court n'offre pas la capacité du tout, ce que l'exemple de `Vi, Destructive`
- * écrit noir sur blanc. La garde de l'offre lit donc la 416.3 et la 402.3, jamais le `min()` de la
- * 416.6.
+ * écrit noir sur blanc. La garde de l'offre lit donc la 417.3 et la 403.3, jamais le `min()` de la
+ * 417.6.
  */
 final readonly class ActivationRecycle
 {
     /**
-     * @param int               $amount      416.6 — le X de « *Recycle X from [Zone]* », toujours
+     * @param int               $amount      417.6 — le X de « *Recycle X from [Zone]* », toujours
      *                                       strictement positif : un « recycle 0 » n'est pas un
      *                                       coût, et le compilateur refuse la forme plutôt que de
      *                                       la porter
-     * @param TargetRequirement $requirement 416.6 / 355.9.a — la population du Trash que la carte
+     * @param TargetRequirement $requirement 417.6 / 355.9.a — la population du Trash que la carte
      *                                       borne, ou la zone entière quand elle ne borne rien
      *                                       (`#une-zone-est-une-population`)
      */
@@ -76,7 +76,7 @@ final readonly class ActivationRecycle
         }
 
         if ($requirement->zone !== TargetZone::Trash) {
-            // 416.6 — « *from [Zone]* ». Le corpus n'écrit que le Trash, et une autre zone n'aurait
+            // 417.6 — « *from [Zone]* ». Le corpus n'écrit que le Trash, et une autre zone n'aurait
             // pas la même garde : le Trash est public (108.2.d), donc ses candidates voyagent sans
             // masquage. Une main demanderait le contraire, et le silence serait pire qu'un refus.
             throw new \LogicException('Rule 416.6: this engine only pays a recycle cost from a trash.');
@@ -84,7 +84,7 @@ final readonly class ActivationRecycle
     }
 
     /**
-     * **416.3 / 402.3 — ce Trash porte-t-il de quoi payer ?**
+     * **417.3 / 403.3 — ce Trash porte-t-il de quoi payer ?**
      *
      * Elle prend les cartes DÉJÀ filtrées par la contrainte plutôt que le plateau : le balayage
      * d'une zone vit chez {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView}, et

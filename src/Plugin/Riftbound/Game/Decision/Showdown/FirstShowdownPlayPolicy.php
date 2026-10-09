@@ -33,7 +33,7 @@ namespace App\Plugin\Riftbound\Game\Decision\Showdown;
  * <a id="elle-ne-choisit-pas-sa-cible"></a>
  * **Elle ne choisit ni la Location, ni la cible, ni le paiement**, et c'est une propriété du moteur
  * et non une limite de cette classe : la 347.1.a met la carte sur la Chain « *as normal* », donc la
- * 355.2, la 355.8 et la 444 s'ouvrent **après**, comme des attentes à part, et les politiques du
+ * 355.2, la 355.8 et la 445 s'ouvrent **après**, comme des attentes à part, et les politiques du
  * profil y répondent (`first_location`, `first_legal_target`, `most_runes_ready`). Un siège qui joue
  * `Falling Comet` sous cette politique vise donc la première unité légale, ce qui est un second
  * aveu et non celui-ci.

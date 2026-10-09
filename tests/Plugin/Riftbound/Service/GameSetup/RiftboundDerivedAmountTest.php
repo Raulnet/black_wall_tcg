@@ -15,13 +15,13 @@ use App\Plugin\Riftbound\Service\GameSetup\UnreadableDerivedAmount;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **359.3.f.4 / 476 — la FORME d'un montant dérivé** (task-101, tranche 2).
+ * **359.3.f.4 / 478 — la FORME d'un montant dérivé** (task-101, tranche 2).
  *
  * ```
  * 359.3.f.4. Some references are to information that is dependent on the game state at the time the
  *            instruction is being executed… This information is checked on execution of the
  *            referencing instruction.
- * 476.       The layers are applied repeatedly until all effects operating on objects have been
+ * 478.       The layers are applied repeatedly until all effects operating on objects have been
  *            applied once and no changes have been processed.
  * ```
  *
@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
  * <a id="le-drapeau-est-une-regle"></a>
  * **Le drapeau `$allowsMight` porte une décision de RÈGLE**, et c'est le seul point de ce lecteur
  * qui ne soit pas une lecture de forme : une population de RÉSOLUTION se lit une fois, hors de
- * toute couche ; une population de PASSIVE est relue à chaque passe de la 476, donc y lire une
+ * toute couche ; une population de PASSIVE est relue à chaque passe de la 478, donc y lire une
  * Might relancerait le point fixe sur lui-même.
  */
 final class RiftboundDerivedAmountTest extends TestCase
@@ -57,7 +57,7 @@ final class RiftboundDerivedAmountTest extends TestCase
      * {@see DerivedAmountShape} `#le-cout-de-la-defaussee`).
      *
      * `Get Excited!` (ogn-008-298) est l'unique occupant du corpus : « *Discard 1, then deal its
-     * Energy cost as damage* ». La réponse de la 422.1.a fige la carte au rang de la défausse,
+     * Energy cost as damage* ». La réponse de la 423.1.a fige la carte au rang de la défausse,
      * donc la liaison se résout comme une cible ; sans table de liaisons, elle est refusée par son
      * nom (`:unbound`, 359.3.e.14 ne regarde jamais en avant).
      */
@@ -95,7 +95,7 @@ final class RiftboundDerivedAmountTest extends TestCase
     }
 
     /**
-     * **476 — une population de PASSIVE ne lit AUCUNE Might** (`#le-drapeau-est-une-regle`), et le
+     * **478 — une population de PASSIVE ne lit AUCUNE Might** (`#le-drapeau-est-une-regle`), et le
      * refus le nomme plutôt que de compter à moitié.
      */
     public function test_a_passive_population_refuses_a_might_bound_by_its_name(): void
@@ -170,7 +170,7 @@ final class RiftboundDerivedAmountTest extends TestCase
     }
 
     /**
-     * **Une passive ne lit AUCUNE stat de sa source** : ce serait la dépendance de la 478-479, que
+     * **Une passive ne lit AUCUNE stat de sa source** : ce serait la dépendance de la 480-481, que
      * `LayersResolver` `#snapshotting` déclare sans producteur.
      */
     public function test_a_passive_refuses_a_stat_reference_by_its_name(): void
@@ -179,7 +179,7 @@ final class RiftboundDerivedAmountTest extends TestCase
     }
 
     /**
-     * **417 / 359.3.f.1 — sous un FRAPPEUR désigné, « *its* » le désigne** (task-121).
+     * **418 / 359.3.f.1 — sous un FRAPPEUR désigné, « *its* » le désigne** (task-121).
      *
      * La forme non marquée (`role: self`) est celle que `Last Breath` et `Strike Down` écrivent
      * pour « ***It** deals damage equal to **its** Might* ». La 359.3.f.1 met « *my* » et « *its* »

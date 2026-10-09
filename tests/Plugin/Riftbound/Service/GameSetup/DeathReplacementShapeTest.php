@@ -31,9 +31,9 @@ use PHPUnit\Framework\TestCase;
  * | `The Boss` ×3 | ogn-269-298, ogn-310-298, ogn-310-star-298 | **lu** — optionnel, avec son coût (task-160) |
  * | `Altar of Blood` | unl-206-219 | `would_instead:die:optional:payer:controller_of_binding` (task-160) |
  * | `Soraka, Wanderer` ×3 | sfd-173-221, sfd-239-221, sfd-239-star-221 | refusée **plus haut**, sur `unsupported_keyword:backline` |
- * | `Highlander`, `Tactical Retreat`, `Unlicensed Armory` | ogs-020-024, unl-175-219, ogn-023-298 | `delayed:replacement` — la 390.3, qui n'est pas ce lecteur |
+ * | `Highlander`, `Tactical Retreat`, `Unlicensed Armory` | ogs-020-024, unl-175-219, ogn-023-298 | `delayed:replacement` — la 391.3, qui n'est pas ce lecteur |
  *
- * **`Counter Strike`** (sfd-194-221) écrit un `would_instead` sur `be_dealt_damage` (437) : ce
+ * **`Counter Strike`** (sfd-194-221) écrit un `would_instead` sur `be_dealt_damage` (438) : ce
  * n'est pas une mort, son site d'interception n'existe pas, et il garde son refus.
  */
 final class DeathReplacementShapeTest extends TestCase

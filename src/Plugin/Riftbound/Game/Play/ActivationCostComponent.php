@@ -8,8 +8,8 @@ namespace App\Plugin\Riftbound\Game\Play;
  * **357.2 — laquelle des deux composantes à DÉSIGNATIONS d'un coût d'activation une réponse paie.**
  *
  * ```
- * 416.6.   "Recycle X from [Zone]." … X cards of the instructed player's choice …
- * 422.1.a. The player performing the discard chooses which card(s) are discarded …
+ * 417.6.   "Recycle X from [Zone]." … X cards of the instructed player's choice …
+ * 423.1.a. The player performing the discard chooses which card(s) are discarded …
  * ```
  *
  * <a id="pourquoi-un-vocabulaire"></a>
@@ -28,19 +28,19 @@ namespace App\Plugin\Riftbound\Game\Play;
  */
 enum ActivationCostComponent: string
 {
-    /** 422.1.a — une carte de la MAIN, désignée puis défaussée. Information PRIVÉE (108.7). */
+    /** 423.1.a — une carte de la MAIN, désignée puis défaussée. Information PRIVÉE (108.7). */
     case Discard = 'discard';
 
-    /** 416.6 — une carte du TRASH, désignée puis recyclée. Information PUBLIQUE (108.2.d). */
+    /** 417.6 — une carte du TRASH, désignée puis recyclée. Information PUBLIQUE (108.2.d). */
     case Recycle = 'recycle';
 
-    /** 428.1.a — un objet du BOARD, désigné puis tué (task-149). Information PUBLIQUE (107.1.d). */
+    /** 429.1.a — un objet du BOARD, désigné puis tué (task-149). Information PUBLIQUE (107.1.d). */
     case Kill = 'kill';
 
     /** 702.2.b — une unité buffée amie, dont le buff est dépensé (task-151). */
     case SpendBuff = 'spend_buff';
 
-    /** 414.4 (task-156) — un objet ami PRÊT, désigné puis épuisé ({@see ActivationExhaust}). */
+    /** 415.4 (task-156) — un objet ami PRÊT, désigné puis épuisé ({@see ActivationExhaust}). */
     case Exhaust = 'exhaust';
 
     /** 124 / 356.2.a.1 (task-165) — un objet ami du Board, désigné puis rendu à la main de son propriétaire ({@see ActivationReturn}). */

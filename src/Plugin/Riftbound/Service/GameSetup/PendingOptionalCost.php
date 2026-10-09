@@ -18,7 +18,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
  *
  * Une offre doit être vraie (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`), donc le geste
  * « payer » n'est énuméré que si le coût est payable **maintenant**. Ce n'est **pas** la condition
- * de la 444 — là-bas, un pool qui couvre fait payer le moteur sans insérer de pas ; ici il rend
+ * de la 445 — là-bas, un pool qui couvre fait payer le moteur sans insérer de pas ; ici il rend
  * seulement un geste offrable, parce que la 383.3.a laisse le choix au contrôleur ({@see
  * \App\Plugin\Riftbound\Game\Play\SuspensionStage::OptionalCost} `#jamais-auto-repondu`).
  *
@@ -34,8 +34,8 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
  *
  * | Colonne | Budget lu | Le contrôleur peut-il le changer pendant l'attente ? |
  * |---|---|---|
- * | 357.1 | le **Rune Pool** et jamais les sources | **oui** — 444.2.c, les `add:` que la même offre porte |
- * | 357.2 | l'**état de la source** (414.4, 702.2.b.1) | non |
+ * | 357.1 | le **Rune Pool** et jamais les sources | **oui** — 445.2.c, les `add:` que la même offre porte |
+ * | 357.2 | l'**état de la source** (415.4, 702.2.b.1) | non |
  * | 730.2 | l'**XP marqué** sur le joueur (729.1) | non |
  *
  * La première ligne est la raison pour laquelle le budget des ressources reste le pool, à la
@@ -53,7 +53,7 @@ final readonly class PendingOptionalCost
         public bool $covered,
         /**
          * <a id="elle-joue-sa-source"></a>
-         * **419.3 — le pas que ce coût débloque JOUE la source elle-même** (task-178, « *you may pay
+         * **420.3 — le pas que ce coût débloque JOUE la source elle-même** (task-178, « *you may pay
          * [Fury] to play me* ») : payer, c'est jouer cette carte, donc la réponse `pay` est aussi un
          * geste SUR elle — l'entrée « Jouer » du menu contextuel de la carte au Trash
          * ({@see RiftboundTurnActions} `#pas-un-geste-de-carte`).

@@ -186,7 +186,7 @@ corpus** (`deck-baseline` : un rang et son dénominateur, jamais une note).
       signal rule-grounded gratuit. Les autres axes attendent leurs fondateurs (CardKnowledge,
       simulation).
 - [ ] **Les Win Plans de l'étude s'ancrent sur des faits du moteur**, et c'est ce qui les rendra
-      confrontables : Battlefield Hold = la 469.2 (écrite), Deck-out = le chemin Burn Out (le seul
+      confrontables : Battlefield Hold = la 471.2 (écrite), Deck-out = le chemin Burn Out (le seul
       qui finisse une partie aujourd'hui), Showdown Value et Fast Points Race = task-06, Explosive
       Turn = les cycles de `card_combos` ci-dessus. L'axe natif **Conquer/Hold** (officiel, la
       dichotomie structurante du jeu) est la projection à retenir — « aggro » et « control »
@@ -197,7 +197,7 @@ corpus** (`deck-baseline` : un rang et son dénominateur, jamais une note).
       `card_combos`) ; Recursion ≈ les clefs `zone:self:trash` de l'étape 12 ; Mill/Burn ≈ le
       keyword officiel Burn (VEN) qui alimente la trash — **faux ami à ne jamais reperdre : dans
       Riftbound, Burn n'est PAS des dégâts directs** (pas de total de vie), le dictionnaire
-      d'effets du corpus est déjà du bon côté (rule 440).
+      d'effets du corpus est déjà du bon côté (rule 441).
 - [ ] **Le jeu d'étalonnage étiqueté** — l'idée retenue de l'étude théorique : 20-30 listes
       réelles dont l'auteur nomme l'archétype (Piltover Archive, URLs dans l'étude), comme
       **intrants de contrôle** de la future dérivation — le contrat de la task-14 étendu aux

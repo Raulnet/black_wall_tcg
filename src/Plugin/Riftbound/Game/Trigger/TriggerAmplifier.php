@@ -15,7 +15,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * 808.1.c.  [Deathknell] is functionally short for "When I die, [Effect]."
  * 808.1.d.  The Trigger for this and similar effects that trigger on their source's death is the
  *           Permanent being Killed and sent to the Trash.
- * 469.1/2.  [Conquer et Hold, à un Battlefield NOMMÉ]
+ * 471.1/2.  [Conquer et Hold, à un Battlefield NOMMÉ]
  * 359.3.f.1 "here" refers to the location of the source.
  * 363.      Passive Abilities are Abilities that apply as long as their source is on the board.
  * ```
@@ -40,8 +40,8 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * | Ce que la carte imprime | Ce que le détecteur vérifie | Règle |
  * |---|---|---|
  * | « *Your [Deathknell] effects…* » (`Karthus, Eternal`) | le fait est un `permanent_killed` qui nomme **la source de la capacité amplifiée** | 808.1.c/d — « *effects that trigger on their source's death* » |
- * | « *Your hold effects for holding **here**…* » (`Blue Sentinel`) | le `held` a été crié **à la Location de l'amplificateur** | 469.2 + 359.3.f.1 |
- * | « *Your conquer effects for conquering **here**…* » (`Red Brambleback`) | idem pour un `conquered` | 469.1 + 359.3.f.1 |
+ * | « *Your hold effects for holding **here**…* » (`Blue Sentinel`) | le `held` a été crié **à la Location de l'amplificateur** | 471.2 + 359.3.f.1 |
+ * | « *Your conquer effects for conquering **here**…* » (`Red Brambleback`) | idem pour un `conquered` | 471.1 + 359.3.f.1 |
  *
  * Le « *Your* » est commun aux trois et se lit sur le **contrôleur de la capacité amplifiée**
  * (740.1.a) : une capacité amie peut partir d'un fait que l'adversaire a produit.

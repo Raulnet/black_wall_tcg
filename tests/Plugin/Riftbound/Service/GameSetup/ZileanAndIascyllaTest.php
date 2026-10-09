@@ -35,7 +35,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 /**
  * **Task-209 — `Zilean, Time Mage` et `Iascylla`** : la seconde sorte de question de Replacement, au site de création
  * d'un jeton (370.1.c, 371.1, 371.2.a, 371.2.b), et l'identité d'une capacité retardée qui s'arrête en résolution
- * (390.2, 392, 383.3.a.3, 359.3.f.3.b). Ces parties scénarisées tiennent lieu de mesure pour ce qu'aucune liste ne
+ * (391.2, 393, 383.3.a.3, 359.3.f.3.b). Ces parties scénarisées tiennent lieu de mesure pour ce qu'aucune liste ne
  * joue (`docs/tasks/task-209-*.md`).
  */
 final class ZileanAndIascyllaTest extends KernelTestCase
@@ -137,7 +137,7 @@ final class ZileanAndIascyllaTest extends KernelTestCase
     }
 
     /**
-     * 390.2 / 392 / 359.3.f.3.b — Iascylla tient bf:0 ; la capacité générée note « *this battlefield* » au fait du
+     * 391.2 / 393 / 359.3.f.3.b — Iascylla tient bf:0 ; la capacité générée note « *this battlefield* » au fait du
      * Hold ; Iascylla part à la Base ; au début de la Main Phase suivante la capacité retardée part avec son IDENTITÉ,
      * désigne une unité ennemie (étape 2), puis s'ARRÊTE sur son « *you may* » (383.3.a.3) — deux arrêts qui nomment
      * le même item — et « oui » déplace l'unité vers le lieu du Hold, pas vers celui d'Iascylla.
@@ -155,7 +155,7 @@ final class ZileanAndIascyllaTest extends KernelTestCase
         $board->battlefields()[1]->units->add(new CardInstance('p1:foe', self::VANILLA, 1, 1, ZoneId::Battlefield));
         $board->player(1)->base->add(new CardInstance('p1:other', self::VANILLA, 1, 1, ZoneId::Base));
 
-        // 469.2 — le Hold, et son lieu noté au fait (`EventFact::At`).
+        // 471.2 — le Hold, et son lieu noté au fait (`EventFact::At`).
         (new ScoreHolds())->forTurnPlayer($board);
         $this->service(RiftboundTriggerDetector::class)->detect($board);
         self::assertCount(1, $board->chain()->items(), 'rule 383.4.d : « when I hold »');

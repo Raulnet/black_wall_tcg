@@ -32,7 +32,7 @@ final readonly class CompiledEffect
 {
     /**
      * <a id="adresse"></a>
-     * **`$address` dit d'où cet effet vient, et un seul pas s'en sert** — celui de la 390.
+     * **`$address` dit d'où cet effet vient, et un seul pas s'en sert** — celui de la 391.
      *
      * Une capacité **retardée** est posée par une résolution et lue bien plus tard, sur un plateau
      * relu d'un snapshot : le plateau doit donc pouvoir retrouver le même nœud, et ce qu'il stocke
@@ -41,7 +41,7 @@ final readonly class CompiledEffect
      * artefact ne porte — et un `delayed` sans adresse LÈVE plutôt que de s'inscrire sans recette.
      *
      * <a id="la-poche"></a>
-     * **`$purpose` est la BORNE d'usage de ce que cet effet AJOUTE** (377.2.b, 429.1, task-104),
+     * **`$purpose` est la BORNE d'usage de ce que cet effet AJOUTE** (377.2.b, 430.1, task-104),
      * `null` partout ailleurs — ce qui est le cas de tout le corpus sauf six capacités.
      *
      * Elle vit ICI et non sur un `EffectStep`, pour une raison de règle : la borne est écrite sur
@@ -125,12 +125,12 @@ final readonly class CompiledEffect
 
     /**
      * <a id="only-adds-resources"></a>
-     * **337.2 / 429.2 (task-51) — cette capacité N'ADD-t-elle QUE des ressources ?**
+     * **337.2 / 430.2 (task-51) — cette capacité N'ADD-t-elle QUE des ressources ?**
      *
      * C'est le prédicat qui décide si `PlayCard::complete()` doit résoudre l'activation
      * **immédiatement**, comme une Unit ou un Gear (`ChainProcess`
      * `#ability-resolvesimmediately`), plutôt que d'ouvrir la fenêtre d'une capacité activée
-     * ordinaire (406.4). Il ne teste pas « le premier pas », il teste **tous** : une capacité qui
+     * ordinaire (407.4). Il ne teste pas « le premier pas », il teste **tous** : une capacité qui
      * Add PUIS fait autre chose (un `sequence`) doit garder sa fenêtre, sans quoi son second pas
      * résoudrait sans que personne n'ait pu réagir au premier.
      *
@@ -150,7 +150,7 @@ final readonly class CompiledEffect
 
     /**
      * <a id="les-instructions-inertes"></a>
-     * **419.3.c / 359.3.e.6 (task-203) — les instructions INERTES que cet effet porte**, à son niveau ou dans
+     * **420.3.c / 359.3.e.6 (task-203) — les instructions INERTES que cet effet porte**, à son niveau ou dans
      * la branche d'une condition ({@see InertInstruction} `#la-lecture-litterale`) : ce que
      * `riftbound:effects:coverage` compte et ce que le journal d'une résolution consigne
      * (`detail.inert_instruction`). Vide pour toute carte qui n'en imprime pas.

@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Decision\MainPhase\OfferedAction;
  * Ce qu'une politique de Main Phase a le droit de lire, construit depuis l'offre du siège —
  * **l'unique traducteur entre les identifiants d'action et le vocabulaire d'une décision**.
  *
- * Le pendant de `MulliganViewFactory` pour la 410.1, et il est ici pour la même raison de
+ * Le pendant de `MulliganViewFactory` pour la 411.1, et il est ici pour la même raison de
  * frontière : la vue vit sous `Game/Decision/`, qui ne connaît aucun corpus et aucun format de
  * transport ; sa fabrique vit sous `Service/GameSetup/`, qui connaît les deux.
  *
@@ -39,7 +39,7 @@ final readonly class MainPhaseViewFactory
 {
     /**
      * Les deux verbes qui **défont** un `[Add]` plutôt que d'en activer un : `add:ready:` reprend
-     * l'Energy d'une rune épuisée (429.1), `add:takeback:` reprend le Power d'une rune recyclée
+     * l'Energy d'une rune épuisée (430.1), `add:takeback:` reprend le Power d'une rune recyclée
      * (164.2.b). Les deux sont refusés dès que la ressource a servi, donc aucun n'est un coup.
      */
     private const UNDO = ['ready', 'takeback'];
@@ -96,12 +96,12 @@ final readonly class MainPhaseViewFactory
             // ordres différents finiraient par classer une action d'un côté et l'exécuter de
             // l'autre, ce que le docblock `#lordre` de cette classe-là exige déjà.
             RiftboundTurnActions::parseActivate($actionId) !== null => MainPhaseActionKind::Activate,
-            // 421 — AVANT `add:` pour la raison de l'ordre ci-dessus, et surtout AVANT le `default` :
+            // 422 — AVANT `add:` pour la raison de l'ordre ci-dessus, et surtout AVANT le `default` :
             // un `hide:` qui tomberait sur `Pass` serait classé comme la passe par
             // {@see \App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy} `#passer`, c'est-à-dire un geste pris pour un
             // renoncement ({@see MainPhaseActionKind::Hide} `#aucune-politique-ne-la-nomme`).
             RiftboundTurnActions::parseHide($actionId) !== null => MainPhaseActionKind::Hide,
-            // 429.1 / 164.2.b — l'ANNULATION d'un `[Add]` avant son activation, parce que les deux
+            // 430.1 / 164.2.b — l'ANNULATION d'un `[Add]` avant son activation, parce que les deux
             // partagent le préfixe et pas la nature (`MainPhaseActionKind::Undo`
             // `#pourquoi-pas-add`). Le verbe vient du parseur qui possède le format, jamais d'un
             // `substr` (`#prefixe`).

@@ -9,33 +9,33 @@
 <!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
 <a id="les-couts-non-standard"></a>
 **IL Y A SEPT FORMES DE COÛT NON STANDARD (357.2), ET TROIS NE SONT PAS DANS L'ÉNUMÉRATION.**
-Quatre visent la **source** et se rangent dans `ActivationCost` — `exhaust` (414), `kill` (428),
-`spend_buff` (702.2.b) et, depuis la task-102, `disempower` (442, offert seulement si la source est
-Empowered : la 442.1.a.1 ferait « *nothing* », et un coût qui ne fait rien n'est pas payé). Les trois
+Quatre visent la **source** et se rangent dans `ActivationCost` — `exhaust` (415), `kill` (429),
+`spend_buff` (702.2.b) et, depuis la task-102, `disempower` (443, offert seulement si la source est
+Empowered : la 443.1.a.1 ferait « *nothing* », et un coût qui ne fait rien n'est pas payé). Les trois
 autres vivent dans des **champs** d'`ActivationCosts`, pour la même raison structurelle — elles
 rompent la phrase qui borne cette énumération, et elles portent un **montant** : l'XP (730.2), le
-recyclage (416.6) et, depuis la task-114, la **défausse** (422).
+recyclage (417.6) et, depuis la task-114, la **défausse** (423).
 
 <a id="deux-couts-qui-demandent"></a>
 **DEUX DES SEPT POSENT UNE QUESTION, ET ELLES PARTAGENT L'ARRÊT.** Le recyclage laisse le choix des
-cartes au joueur (416.6, « *X cards of the instructed player's choice* ») et la défausse fait de
-même (422.1.a, « *The player performing the discard chooses which card(s)* »), donc les deux ouvrent
+cartes au joueur (417.6, « *X cards of the instructed player's choice* ») et la défausse fait de
+même (423.1.a, « *The player performing the discard chooses which card(s)* »), donc les deux ouvrent
 `SuspensionStage::ActivationCost` (schéma 1.44,
 [ADR 0061](../../../../../docs/adr/0061-schema-1-44-le-cout-dactivation-qui-designe.md)), le NEUVIÈME arrêt.
 Trois choses les distinguent des huit autres :
 
-- **elles n'ont aucune branche « impayable »** : la 416.3 (« *the action must be able to be completed
-  for the cost to be paid* », dont l'exemple EST `Vi, Destructive`) et la 402.3 les écartent de
+- **elles n'ont aucune branche « impayable »** : la 417.3 (« *the action must be able to be completed
+  for the cost to be paid* », dont l'exemple EST `Vi, Destructive`) et la 403.3 les écartent de
   l'offre avant que l'item existe, là où un coût de base de déclenchée RETIRE la capacité
-  (383.3.b.1). **La 422.4 ne s'applique à aucune des deux** : elle borne une INSTRUCTION, et un coût
+  (383.3.b.1). **La 423.4 ne s'applique à aucune des deux** : elle borne une INSTRUCTION, et un coût
   ne se paie pas « *as many as possible* » ;
-- **ce ne sont PAS des ciblages** — la 416.6 écrit « *does not target the recycled cards* » —, donc
+- **ce ne sont PAS des ciblages** — la 417.6 écrit « *does not target the recycled cards* » —, donc
   rien n'entre dans la table de la 355.15 et aucune restriction de ciblage ne s'y applique. Ce qui
   est réemployé est le **balayage** d'une zone hors Board, jamais la table ;
 - **c'est le seul arrêt dont le MASQUAGE ne se lise pas sur son `case`** : un recyclage désigne dans
   le Trash (108.2.d) et son `detail` voyage aux **deux** sièges — le seul `choice` à candidates de
   cartes qui ne se masque pas —, une défausse désigne dans la MAIN (108.7) et le sien est **ABSENT**
-  pour l'autre siège, la forme de la 422.1.a mot pour mot.
+  pour l'autre siège, la forme de la 423.1.a mot pour mot.
 
 **CE QUI DÉCIDE DE L'ÉNUMÉRATEUR EST LA COMPOSANTE IMPAYÉE, ET ELLE SE DÉRIVE** (⚖️ n°1 de la
 task-114, option A, Raulnet 2026-09-14) : l'arrêt s'ouvre sur la **somme** des deux montants, donc
@@ -46,7 +46,7 @@ et non chez l'énumérateur, parce que **trois** sites en dépendent : la zone �
 le geste qui paie. Le vocabulaire est fermé (`ActivationCostComponent`, deux `case`).
 
 **La garde de ZONE est le RETRAIT lui-même** : `PlayCard::discardForCost()` refuse une carte qui
-n'est pas dans la main (422.1), `recycleForCost()` refuse l'inverse (416.6). C'est ce qui permet à
+n'est pas dans la main (423.1), `recycleForCost()` refuse l'inverse (417.6). C'est ce qui permet à
 `Game/` de ne pas relire le corpus pour savoir quelle composante est due (§7.3).
 
 **L'ORDRE de deux composantes est une CONVENTION nommée — la défausse d'abord** : `ActivationCosts`
@@ -69,34 +69,34 @@ injouable à sa relecture, et l'arrêt se refermait sur un item Pending que le p
 
 **Ce qui reste refusé porte son nom**, zéro occupant chacun : un montant de défausse que le plateau
 DÉRIVE (`activated_cost:discard:amount:{forme}`) et une seconde défausse sur la même capacité
-(`activated_cost:discard:twice`). Somme close des six, la carte que le **Replacement retardé** (390.3)
+(`activated_cost:discard:twice`). Somme close des six, la carte que le **Replacement retardé** (391.3)
 retient et remesures CPU :
 [task-114](../../../../../docs/tasks/task-114-la-defausse-comme-cout-dactivation.md#mesures).
 
 <a id="un-kill-qui-designe"></a>
 **UNE TROISIÈME COMPOSANTE DEMANDE DEPUIS LA TASK-149 — un KILL qui DÉSIGNE sur le Board** (357.2,
-428.1.a) : « *Kill a friendly unit or gear, [Exhaust]: [Add] [A][A]* » (`Malzahar, Fanatic`).
+429.1.a) : « *Kill a friendly unit or gear, [Exhaust]: [Add] [A][A]* » (`Malzahar, Fanatic`).
 {@see \App\Plugin\Riftbound\Game\Play\ActivationKill} porte la population amie, choisie sous le même
 arrêt (1.44) par un énumérateur de BOARD — une zone publique, donc la question voyage aux deux
 sièges comme celle du recyclage — et payée par `Kill::byInstruction()`, donc un Replacement de mort
 intercepte un coût comme il intercepte une instruction (370.1.a.1). L'ordre des composantes est
 **défausse, Kill, recyclage** ; zéro carte n'en écrit deux. **La source est hors de la population** :
-la tuer puis l'épuiser serait illégal (414.4), et ce moteur paie les coûts de soi à l'achèvement —
+la tuer puis l'épuiser serait illégal (415.4), et ce moteur paie les coûts de soi à l'achèvement —
 le moteur offre MOINS que la carte. Ce n'est pas `ActivationCost::Kill` (« *Kill this* »), qui ne
-demande rien. Un `[Add]` qui l'écrit reste un `[Add]` (429.2) une fois le coût payé ; il n'est **pas**
-une source de paiement de la 444.2.c (`RiftboundActivatedAdds` écarte toujours `ogn-113-298` : un
+demande rien. Un `[Add]` qui l'écrit reste un `[Add]` (430.2) une fois le coût payé ; il n'est **pas**
+une source de paiement de la 445.2.c (`RiftboundActivatedAdds` écarte toujours `ogn-113-298` : un
 tap ne sait pas poser de question). Entrent `Malzahar`, `Escaped Grayback` et `Blade of the Ruined
 King` — dont la 821 ne paie pas l'`[Equip]`, qui demande. Remesures :
 [task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
 
 <a id="recycler-la-source"></a>
-**« *RECYCLE ME* » EST UN COÛT DE BASE QUI NE DEMANDE RIEN** (383.3.b, 416.3, task-149) : la 383.3.b
+**« *RECYCLE ME* » EST UN COÛT DE BASE QUI NE DEMANDE RIEN** (383.3.b, 417.3, task-149) : la 383.3.b
 cite `Ekko, Recurrent` mot pour mot — « *[Deathknell] — Recycle me to ready your runes* » — et fait
 du recyclage le coût de base de la déclenchée. La désignation est TRIVIALE, donc aucun arrêt ne
 s'ouvre : au pas de finalisation, `PlayCard::payRecycledSourceBaseCost()` cherche la carte dans le
-Trash de son propriétaire (la mort l'y a posée, 808.1.d, 428.2) et la recycle sous son Main Deck
-(416.1), puis la capacité se finalise dans le MÊME pas. Une carte qui n'y est plus RETIRE la capacité
-(416.3, 383.3.b.1). Le `then` redresse chaque rune du contrôleur (415). Tout autre recyclage de coût
+Trash de son propriétaire (la mort l'y a posée, 808.1.d, 429.2) et la recycle sous son Main Deck
+(417.1), puis la capacité se finalise dans le MÊME pas. Une carte qui n'y est plus RETIRE la capacité
+(417.3, 383.3.b.1). Le `then` redresse chaque rune du contrôleur (416). Tout autre recyclage de coût
 de base garde un refus par son nom (`cost_gated:recycle:not_self`, `:amount`).
 
 **L'XP se DÉPENSE (730.2)** — à côté des quatre ci-dessus, mais **pas dans la même énumération** : ces trois-là sont
@@ -108,19 +108,19 @@ contournerait la liste. **Un `[Equip]` n'en paie aucun** : la 821.1.c.6 le fait 
 capacité, donc ce chemin rend un `CardCost` et refuse une composante XP.
 
 **Les runes se tapent AVANT ou APRÈS la pose, jamais à la place du joueur.** Le chemin humain répond
-par les `add:*` de la 444.2.c (le `detail` sert le **reste-à-payer**, jamais une combinaison
+par les `add:*` de la 445.2.c (le `detail` sert le **reste-à-payer**, jamais une combinaison
 composée pour lui) ; le siège CPU tape d'abord et **achève** son paiement quand un surcoût naît de
 la cible (809.1.c). Renoncer est une seconde sortie et pas une façon de payer : `unplay:{instance}`
-applique la 444.2.a puis la 358.5. [ADR 0004](../../../../../docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md).
+applique la 445.2.a puis la 358.5. [ADR 0004](../../../../../docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md).
 
 <a id="la-troisieme-origine"></a>
-**LA 419.1.a A UNE TROISIÈME ORIGINE DEPUIS LA TASK-65, ET ELLE EST CONDITIONNELLE.** Le Trash
+**LA 420.1.a A UNE TROISIÈME ORIGINE DEPUIS LA TASK-65, ET ELLE EST CONDITIONNELLE.** Le Trash
 n'entre dans `PlayCard::fromOrigin()` que si l'appelant l'ouvre, et l'appelant ne l'ouvre que pour
 une carte que **l'offre y a nommée** — un sort à `[Flow]` (829.1.b). Une carte au Trash n'est jamais
 jouable parce qu'elle y est : c'est le « *By default* » de la règle lu à la lettre, et le refus a son
 propre code (`not_playable_from_trash`).
 
-**ET ELLE A UN SECOND APPELANT DEPUIS LA TASK-88** : une **Limited Action** de la 419.3.a. Ce qui
+**ET ELLE A UN SECOND APPELANT DEPUIS LA TASK-88** : une **Limited Action** de la 420.3.a. Ce qui
 l'ouvre n'est plus seulement l'offre mais une INSTRUCTION — « *Play a unit from your trash* » —, et
 la carte y est désignée à l'étape 2 comme n'importe quelle cible (355.9.a, 355.12). Le régime ne
 change pas d'un mot : la zone reste conditionnelle, et c'est la clause qui la nomme
@@ -134,10 +134,10 @@ distingue est ce qu'elle emporte avec elle : le coût de base tombe à zéro (35
 est forcée (811.1.d.1) et les cibles sont bornées (811.1.d.2). Voir `#jouer-depuis-la-face-cachee`.
 
 <a id="la-quatrieme-origine"></a>
-**ET IL Y EN A UNE QUATRIÈME DEPUIS LA TASK-94 — le BANNISSEMENT** (427, schéma 1.41,
+**ET IL Y EN A UNE QUATRIÈME DEPUIS LA TASK-94 — le BANNISSEMENT** (428, schéma 1.41,
 [ADR 0056](../../../../../docs/adr/0056-schema-1-41-le-bannissement-comme-origine.md)). « *Banish a friendly
 unit, **then** play it, ignoring its cost* » (4 cartes) joue une carte depuis une zone que la
-419.1.a n'ouvre à **personne** et que la 427.4.a réserve aux Game Effects : elle n'est donc ouverte
+420.1.a n'ouvre à **personne** et que la 428.4.a réserve aux Game Effects : elle n'est donc ouverte
 ni par l'offre ni par une clause, mais par le **pas LIÉ** — le `banish` que la même résolution vient
 d'exécuter sur cette carte (359.3.e.14).
 
@@ -166,10 +166,10 @@ aurait laissé l'item résoudre ses **autres** instructions.
 
 **Pourquoi les runes ont pu passer les premières, et ce que ça ne prouve pas.** Une capacité
 `[Add]` se résout dès qu'elle est finalisée et **ne laisse passer ni Priority ni Focus**
-(429.2, 429.2.a, 400.2, 337.2) — le corpus le rappelle sur les cartes elles-mêmes
+(430.2, 430.2.a, 401.2, 337.2) — le corpus le rappelle sur les cartes elles-mêmes
 (`Seal of Discord` : « Abilities that add resources can't be reacted to »). C'est donc la
 seule famille qu'un moteur sans chaîne joue **exactement** comme le règlement l'écrit, et
-pas un aperçu de ce que les autres coûteront. 429.2.b marque la frontière : un **sort** qui
+pas un aperçu de ce que les autres coûteront. 430.2.b marque la frontière : un **sort** qui
 ajoute des ressources, lui, reste sur la chaîne.
 
 <a id="lannulation-suit-la-ressource"></a>
@@ -201,9 +201,9 @@ sur une liste fausse. Quatre choses, et chacune est une façon de se tromper :
   d'exécution — elle lui évite d'être la seule à parler.
 
 <a id="429-1-nautorise-rien"></a>
-**LA 429.1 N'AUTORISE AUCUNE ANNULATION**, vérifié au règlement : elle dit une phrase et une seule —
-« *Adding is the action of putting resources into a player's Rune Pool* ». Le refus cite donc `429.1`
-comme la règle de la **capacité défaite**, exactement comme `add:ready:` porte `429.2` dans l'offre,
+**LA 430.1 N'AUTORISE AUCUNE ANNULATION**, vérifié au règlement : elle dit une phrase et une seule —
+« *Adding is the action of putting resources into a player's Rune Pool* ». Le refus cite donc `430.1`
+comme la règle de la **capacité défaite**, exactement comme `add:ready:` porte `430.2` dans l'offre,
 et `stillInPool()` ne cite **aucun** numéro — c'est la borne qu'une annulation d'écran se donne, pas
 une règle du jeu (`AddAbilities` `#undo`).
 
@@ -215,7 +215,7 @@ qu'une AUTRE carte a été finalisée par ce siège ce tour (`AnotherCardFinaliz
 `[Flow]` (`RiftboundPlayableCards::fromTrash()`). Il ne bannit rien à la sortie de Chain. Mesure : [task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures).
 
 <a id="le-trash-ouvert"></a>
-**UNE PASSIVE DU BOARD OUVRE LE TRASH DE SON CONTRÔLEUR AU COÛT IMPRIMÉ** (419.1.a, 366.1, task-202 — `Endless
+**UNE PASSIVE DU BOARD OUVRE LE TRASH DE SON CONTRÔLEUR AU COÛT IMPRIMÉ** (420.1.a, 366.1, task-202 — `Endless
 Riches`, « *You may play cards from your trash* »). `OptionalPlayShape::opensTrashToPlay()` lit la forme exacte (un
 `play` `each` sans filtre depuis le Trash du contrôleur) ; `RiftboundPlayableCards::fromTrash()` offre chaque carte du
 Trash du siège pour son coût IMPRIMÉ (la 356 dessus) tant qu'un objet du Board qu'il contrôle porte la permission,
@@ -224,12 +224,12 @@ ADR 0127) et ne bannit rien par lui-même. Une carte jouée depuis le Trash ne s
 your trash* » (354 → 356, `CostResolver::countedInTrash()`). Mesure : [task-202](../../../../docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md#mesures).
 
 <a id="joue-depuis-la-main"></a>
-**« *IF YOU PLAYED THIS FROM YOUR HAND* » LIT L'ORIGINE DE L'ITEM QUI RÉSOUT** (419.1.a, 811.3, task-180 — `Back Off`) :
+**« *IF YOU PLAYED THIS FROM YOUR HAND* » LIT L'ORIGINE DE L'ITEM QUI RÉSOUT** (420.1.a, 811.3, task-180 — `Back Off`) :
 `SourceWasPlayedFromHand` relit `ChainItem::$origin` sur l'item dont l'instance est la source de la résolution ; joué
 depuis la face cachée (811.1.c.3), il répond non. Rien n'est stocké de plus. Mesure : [task-180](../../../../../docs/tasks/task-180-unl-rangs-31-a-51-de-combat-experience-a-ivern-nurturer.md#mesures).
 
 <a id="disempower-en-effet"></a>
-**DISEMPOWER EST AUSSI UN EFFET** (442.1, 442.1.a.1, 390.2, task-195 — `Sanction`, `Tomb-Raider Barbara`).
+**DISEMPOWER EST AUSSI UN EFFET** (443.1, 443.1.a.1, 391.2, task-195 — `Sanction`, `Tomb-Raider Barbara`).
 `ExecutableEffect::Disempower` (`#disempower`) : une cible, aucun nombre, aucun cri ; un objet hors du Board est ignoré,
 un objet non Empowered ne change pas. L'inverse retardé de `Sanction` (« *Disempower it at end of turn* ») passe par la
 capacité retardée liée existante. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).

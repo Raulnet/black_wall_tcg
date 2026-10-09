@@ -27,7 +27,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
  * et le camp visé se lit sur l'accord, exactement comme pour une restriction
  * (`PassiveRestriction` `#la-population-nest-pas-celle-dun-accord`).
  *
- * Et l'accord ne pèse sur **aucune couche de la 477** : il n'entre dans aucune somme, son unique
+ * Et l'accord ne pèse sur **aucune couche de la 479** : il n'entre dans aucune somme, son unique
  * lecture est une **liste de Locations**. C'est le régime de {@see PassiveRestriction} et pas
  * celui d'un accord continu.
  *
@@ -35,7 +35,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
  * ## La seule chose qu'une restriction n'a pas à savoir : l'objet visé peut être en MAIN
  *
  * « *I can be played to an occupied battlefield* » vise une carte qui n'est **pas** un Game Object
- * (400, 108.7) : elle est encore en main, et la 363 dirait que la passive de sa propre source
+ * (401, 108.7) : elle est encore en main, et la 363 dirait que la passive de sa propre source
  * n'est pas active. La **002** tranche — « *Card text supersedes rules text* » —, et c'est
  * pourquoi `$sourceOnly` se lit ici depuis l'ARTEFACT de la carte jouée
  * ({@see \App\Plugin\Riftbound\Game\Play\PlayPermissions} `#deux-origines`) et jamais par un
@@ -75,7 +75,7 @@ final readonly class PassiveGrant
          * vraie ».
          */
         public ?BoardPredicate $condition = null,
-        // 441.1.c.1 (task-200) — « *up to three times* » : la borne d'un droit qui se COMPTE
+        // 442.1.c.1 (task-200) — « *up to three times* » : la borne d'un droit qui se COMPTE
         // (`GrantedPermission` `#plusieurs-empowerments`), `null` quand l'accord n'en porte pas.
         public ?int $times = null,
     ) {

@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-212, T3 — le coût de ressource dans l'instruction** : `Reckless Innovator` (444.2 / 204.3.b / 187.5 : « *When
+ * **task-212, T3 — le coût de ressource dans l'instruction** : `Reckless Innovator` (445.2 / 204.3.a / 187.5 : « *When
  * I become exhausted, choose one — Play a Gold gear token exhausted. / Pay [Chaos] to draw 1.* »).
  */
 final class RadianceCostsInResolutionTest extends KernelTestCase

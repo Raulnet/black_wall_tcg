@@ -8,12 +8,12 @@ use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 
 /**
- * **390 — une capacité RETARDÉE en attente sur le plateau**, et ce que le snapshot en porte.
+ * **391 — une capacité RETARDÉE en attente sur le plateau**, et ce que le snapshot en porte.
  *
  * ```
- * 390.    Delayed Abilities are a type of Ability that specifies a window of applicability during
+ * 391.    Delayed Abilities are a type of Ability that specifies a window of applicability during
  *         which they are active.
- * 390.4.  Delayed Passive Abilities are Passive Abilities that are applicable only during a
+ * 391.4.  Delayed Passive Abilities are Passive Abilities that are applicable only during a
  *         specified window of time. The time that the Delayed Passive Ability applies will be
  *         recognized in the effect that initiates it.
  * ```
@@ -30,7 +30,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectAddress;
  * <a id="pas-un-activeeffect"></a>
  * ## Ce n'est PAS une quatrième sorte d'`ActiveEffect` (l'option B, refusée)
  *
- * Un {@see \App\Plugin\Riftbound\Game\Layers\ActiveEffect} est une **couche** (477) posée sur un
+ * Un {@see \App\Plugin\Riftbound\Game\Layers\ActiveEffect} est une **couche** (479) posée sur un
  * objet : il a un porteur, il entre dans une somme, et le résolveur le lit en calculant une
  * caractéristique. Une capacité retardée n'est posée sur rien et ne change aucune caractéristique —
  * elle attend un fait. Les ranger ensemble aurait donné un `ActiveEffect` dont `instanceId` et
@@ -71,11 +71,11 @@ final readonly class DelayedAbility implements \JsonSerializable
         public ?string $boundToInstanceId = null,
         /**
          * <a id="surveille-et-vise"></a>
-         * **359.3.e.14 / 392 — l'objet que l'effet retardé VISE**, `null` quand il n'en vise aucun
+         * **359.3.e.14 / 393 — l'objet que l'effet retardé VISE**, `null` quand il n'en vise aucun
          * (schéma 1.52).
          *
          * ```
-         * 392. Delayed Abilities will execute regardless of whether the source of the Delayed
+         * 393. Delayed Abilities will execute regardless of whether the source of the Delayed
          *      Ability is still on the board or not.
          * ```
          *
@@ -105,15 +105,15 @@ final readonly class DelayedAbility implements \JsonSerializable
          *
          * Recopié à l'inscription depuis la charge utile du fait qui a fait partir la capacité génératrice
          * (`EventFact::At`, posé au moment du fait), et non relu sur la source : Iascylla peut avoir bougé, ou être
-         * morte (392), quand la capacité retardée part. Il voyage jusqu'à l'item sous la même clef de fait.
+         * morte (393), quand la capacité retardée part. Il voyage jusqu'à l'item sous la même clef de fait.
          */
         public ?string $notedLocation = null,
         /**
          * <a id="n-fois"></a>
-         * **390.2 — combien de départs il RESTE à un « *the next N times* »** (task-211, schéma 1.96), `null`
+         * **391.2 — combien de départs il RESTE à un « *the next N times* »** (task-211, schéma 1.96), `null`
          * pour toute autre entrée — dont le quantificateur seul dit si elle est encore là.
          * ```
-         * 390.2. Delayed Triggers are Triggered Abilities that can be recognized by describing a specific time
+         * 391.2. Delayed Triggers are Triggered Abilities that can be recognized by describing a specific time
          *        of the turn, or by structuring a Triggered Ability with a specific frame of time as a restriction.
          * ```
          * « *The next three times you play a unit this turn, draw 1* » (`Fanfare`) part trois fois puis s'épuise ;

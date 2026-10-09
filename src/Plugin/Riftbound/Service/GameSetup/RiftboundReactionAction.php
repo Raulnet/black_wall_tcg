@@ -22,7 +22,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * identifiants : celui d'un humain. Depuis la task-74, un siège CPU en joue aussi — sa politique
  * choisit dans la même liste ({@see ReactionView} `#masquage`), donc il faut bien que quelque chose
  * l'exécute. C'est mot pour mot ce que {@see RiftboundDiscretionaryAction} `#un-seul-site` a écrit
- * pour la 410.1 à la task-07, et les deux chemins possibles étaient les mêmes : rendre la méthode
+ * pour la 411.1 à la task-07, et les deux chemins possibles étaient les mêmes : rendre la méthode
  * publique là-bas, ou la recopier ici. Le second aurait donné **deux façons de jouer une Reaction**,
  * ce que la stratégie du projet refuse — analyse, simulation et parties réelles ne se comparent que
  * si elles traversent le même service.
@@ -31,9 +31,9 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * ## L'ordre de lecture des identifiants n'est pas indifférent
  *
  * La passe est testée en premier parce qu'elle est la seule qui ne touche aucune carte (338.1.b),
- * puis les `add:` du plateau (164.2, 429.3 — `RiftboundTurnActions` `#les-taps-du-showdown`), puis
+ * puis les `add:` du plateau (164.2, 430.3 — `RiftboundTurnActions` `#les-taps-du-showdown`), puis
  * `play:` avant `activate:` — deux règles, deux processus : la 338.1.a.4 renvoie une carte au
- * Process of Play (349), la 338.1.a.2 fait poser à une capacité son propre item (401.1).
+ * Process of Play (349), la 338.1.a.2 fait poser à une capacité son propre item (402.1).
  * {@see ReactionViewFactory} classe dans **le même ordre**, sans quoi un geste serait classé d'un
  * côté et exécuté de l'autre.
  *
@@ -41,7 +41,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * ## Un tap garde la Priority, et la vue ne le montre pas
  *
  * Il passe par le **même** exécuteur que la Main Phase et le Showdown ({@see RiftboundAddAbilityAction}) :
- * la 429.2 le résout dès sa finalisation, aucun item n'entre sur la Chain, et la 429.2.a dit que la
+ * la 430.2 le résout dès sa finalisation, aucun item n'entre sur la Chain, et la 430.2.a dit que la
  * Priority ne passe pas — le siège la garde pour jouer ce qu'il vient de payer d'avance, et la suite
  * de passes de la 339.1 n'est pas touchée. La vue d'une politique ne porte que les RÉPONSES de la
  * fenêtre (`RiftboundTurnActions::answersIn()`) : un siège CPU ne tape jamais d'avance, il paie sous
@@ -83,7 +83,7 @@ final readonly class RiftboundReactionAction
      */
     public function view(int $seat, array $offer, ?Boardgame $scoredOn = null): ReactionView
     {
-        // 429.2.a — `#un-tap-garde-la-priority` : une politique ne voit que les réponses.
+        // 430.2.a — `#un-tap-garde-la-priority` : une politique ne voit que les réponses.
         return $this->views->build(
             $seat,
             RiftboundTurnActions::answersIn($this->seatOffer->reactionActions($offer)),
@@ -121,7 +121,7 @@ final readonly class RiftboundReactionAction
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
-        // 164.2 / 429.3 — un `[Add]` du plateau, résolu sur-le-champ et sans toucher à la Priority
+        // 164.2 / 430.3 — un `[Add]` du plateau, résolu sur-le-champ et sans toucher à la Priority
         // (`#un-tap-garde-la-priority`).
         $add = RiftboundTurnActions::parse($actionId);
         if ($add !== null) {

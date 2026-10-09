@@ -40,7 +40,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * token a cessé d'exister (186.1) —, l'écart que la 150 nomme déjà pour le sujet filtré : la même
  * question, la même réponse.
  *
- * **Elle ne lit aucune Might**, donc la borne de la 476 ne la concerne pas.
+ * **Elle ne lit aucune Might**, donc la borne de la 478 ne la concerne pas.
  *
  * <a id="un-fait-du-siege"></a>
  * ## Trois champs de plus depuis la task-170, et chacun est une clause du corpus
@@ -55,7 +55,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## « *an opponent has played ANOTHER spell* » — deux champs de plus depuis la task-205
  *
  * ```
- * 419.4.b. Non-triggered abilities that check cards being played do so by means of referencing
+ * 420.4.b. Non-triggered abilities that check cards being played do so by means of referencing
  *          whether said cards have been Finalized.
  * 355.9.b. It meets all targeting restrictions.
  * ```
@@ -66,7 +66,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * l'objet que l'instruction gardée a désigné (`ConditionalInstruction` `#le-sujet`), **par identité
  * d'instance** : un second exemplaire du même sort compte. `$byOpponent` dit « *an opponent has
  * played* » : le fait est celui d'un AUTRE siège que celui qui demande (740.1.a), le siège du fait
- * étant celui qui a joué (411.1) — la face ennemie de `$bySeat`.
+ * étant celui qui a joué (412.1) — la face ennemie de `$bySeat`.
  */
 final readonly class EventOccurredThisTurn implements BoardPredicate
 {

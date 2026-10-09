@@ -44,7 +44,7 @@ interface MulliganCriterion
      * Whether this hand satisfies the plan.
      *
      * @param list<MulliganCardView> $hand      the cards actually held after rule 117
-     * @param int                    $resources Runes available on turn 1 (315.3.b, 485.7)
+     * @param int                    $resources Runes available on turn 1 (315.3.b, 487.7)
      * @param array<string, int>     $supply    Domain origin id => how many Runes of it are
      *                                          available. Whether that means "in the deck" or "on
      *                                          top of it" is the caller's business: the same

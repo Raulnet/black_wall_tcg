@@ -8,9 +8,9 @@ Les KPI qui lisent le **plateau** plutôt que la main. Toutes les autres famille
 répondent à une question de ressources — ce qui est pioché, ce qui est payable, à quelle
 vitesse. Aucune ne touchait ce avec quoi la partie se gagne.
 
-Or les points viennent de **conquérir ou tenir des battlefields** (468–471), le Victory Score
-est de 8 (485.3), et le contrôle d'un battlefield se règle sur la somme des **Might**
-(465.2.a–b). Deux angles morts en découlaient :
+Or les points viennent de **conquérir ou tenir des battlefields** (470–473), le Victory Score
+est de 8 (487.3), et le contrôle d'un battlefield se règle sur la somme des **Might**
+(467.2.a–b). Deux angles morts en découlaient :
 
 | Angle mort | Ce que c'était |
 |---|---|
@@ -52,7 +52,7 @@ Might est la statistique sur laquelle le combat se résout, donc une carte qui e
 se tenir sur un battlefield quel que soit son type.
 
 `guaranteedMight` est celui du Chosen Champion, rapporté à part parce que cette copie n'est
-pas tirée au sort — elle est en Champion Zone et jouable de là (108.3.d, 419.1.a), le même
+pas tirée au sort — elle est en Champion Zone et jouable de là (108.3.d, 420.1.a), le même
 coup gratuit que comptent déjà les [KPI 6](kpi-combo.md#kpi-6) et [8](kpi-resources.md#kpi-8).
 
 ### Ce que ça donne sur le corpus
@@ -68,7 +68,7 @@ coup gratuit que comptent déjà les [KPI 6](kpi-combo.md#kpi-6) et [8](kpi-reso
 
 **Jayce ne peut poser aucun corps avant le tour 4.** Cinq unités seulement, à 8,40 de Might
 moyen : le deck ne dispute pas les battlefields, il les concède. C'est un défaut sévère et
-mesurable — pendant ce temps l'adversaire tient et marque à chaque tour (469.2) —, et **trois
+mesurable — pendant ce temps l'adversaire tient et marque à chaque tour (471.2) —, et **trois
 KPI indépendants convergent dessus** : c'est aussi le deck qui déverrouille sa courbe le plus
 tard ([KPI 16](kpi-resources.md#kpi-16), T6) et celui dont la pression d'attrition est la plus
 forte ([KPI 17](kpi-resources.md#kpi-17), 0,423). Trois chemins, un même diagnostic.
@@ -83,7 +83,7 @@ souffle est le meilleur signe qu'elle mesure quelque chose de réel.
 
 ### Ce que le KPI ne dit pas
 
-Le combat somme le Might de **toutes** les unités présentes (465.2.a) : un vrai plateau est un
+Le combat somme le Might de **toutes** les unités présentes (467.2.a) : un vrai plateau est un
 sous-ensemble choisi sous contrainte de budget, c'est-à-dire une décision, que cette couche ne
 prend jamais. Tous les nombres ici portent sur des cartes seules. Il ne dit rien non plus de
 savoir si un battlefield vaut la peine d'être disputé — c'est de l'état de jeu, pas de la
@@ -92,9 +92,9 @@ composition.
 <a id="kpi-19"></a>
 ## KPI 19 — le battlefield est une loterie à un tiers
 
-La règle 485.5 en fait un vrai tirage : **un joueur apporte trois battlefields et un seul est
-sélectionné au hasard** au setup, les deux autres étant retirés pour la partie (485.4.a). Deux
-se retrouvent dans la Battlefield Zone en Duel (485.4), un de chaque joueur.
+La règle 487.5 en fait un vrai tirage : **un joueur apporte trois battlefields et un seul est
+sélectionné au hasard** au setup, les deux autres étant retirés pour la partie (487.4.a). Deux
+se retrouvent dans la Battlefield Zone en Duel (487.4), un de chaque joueur.
 
 L'ability d'un battlefield n'est donc pas une propriété du deck, c'est une propriété **à un
 tiers**. Or plusieurs du corpus sont des moteurs récurrents :
@@ -123,10 +123,10 @@ tous subissent la loterie complète.
 
 ### Le main deck peut ajouter un battlefield, et `inPlay` ne le disait pas
 
-`inPlay` valait le paramètre `battlefieldsInPlay` — 2 en Duel (485.4) — comme si le nombre de
+`inPlay` valait le paramètre `battlefieldsInPlay` — 2 en Duel (487.4) — comme si le nombre de
 surfaces était fixé au setup. Il ne l'est pas : **`Baron Nashor` ajoute le token battlefield
 `Baron Pit` au plateau** en étant joué, s'il n'y est pas déjà. Or les points se marquent **un
-par battlefield tenu et par tour** (469.2) : une surface de plus est un point de plus par tour,
+par battlefield tenu et par tour** (471.2) : une surface de plus est un point de plus par tour,
 sur une table que le setup n'a jamais distribuée. Aucun KPI ne le voyait.
 
 Six cartes du corpus touchent aux battlefields eux-mêmes, et la ligne entre les deux formes
@@ -285,7 +285,7 @@ guide](limits.md#derivation-contre-guide-azir-equipment).
 | `bonusTotal` | la somme des bonus, exemplaire par exemplaire |
 | `byBonus` | la distribution, clefée par la valeur du bonus |
 
-**Elle ne s'additionne JAMAIS au Might imprimé du KPI 18, et c'est tout le point.** La **434.1.d**
+**Elle ne s'additionne JAMAIS au Might imprimé du KPI 18, et c'est tout le point.** La **435.1.d**
 module le **Top-Most Card** : un bonus se *porte*, il ne se *pose* pas — il lui faut un corps.
 `Azir Emperor Of The Sands Germany Rocklho` est le cas extrême du corpus et il rend la règle
 visible : `unitCopies` **1** pour **16 exemplaires** d'Equipment totalisant **+19**. Sommer les
@@ -469,7 +469,7 @@ ces nombres.
 
 `championCards` et `battlefieldCards` sont **hors de `copies`**, ce qui est l'interdit de
 l'[étape 7](roadmap.md#etape-7-interdits) appliqué : le Chosen Champion n'est pas tiré au sort
-et un Battlefield est un sur trois choisi au setup (485.5). Les exclure aurait été l'autre
+et un Battlefield est un sur trois choisi au setup (487.5). Les exclure aurait été l'autre
 erreur — 9 decks du corpus mettent un modificateur sur leur Champion, 6 sur un Battlefield, et
 c'est précisément là que `Vex Spiderlings` garde son anthem.
 
@@ -541,7 +541,7 @@ Trois résultats méritent d'être notés :
 - **Vex ne joue que du `stun`** — 11 copies sur 6 cartes, pas un seul `kill` ni `deal_damage`.
   Le KPI retrouve une signature d'archétype sans qu'on la lui souffle, et la distinction a du
   sens : une unité stun reste sur le plateau et son Might compte toujours pour le contrôle
-  (465.2.a), là où un `kill` le retire.
+  (467.2.a), là où un `kill` le retire.
 - **Garen a 3 copies de réponse et aucune inconditionnelle.** Le deck *a l'air* d'avoir des
   réponses ; aucune ne part en jouant la carte. C'est précisément l'écart que la colonne
   `unconditionalCopies` existe pour montrer, et un seul deck du corpus est dans ce cas.
@@ -637,7 +637,7 @@ place.
 ## KPI 26 — les points hors battlefield
 
 La partie se gagne à **8 points de Victory Score** (194.3) et les points viennent normalement
-de conquérir ou de tenir (469.2) — ce que mesurent les [KPI 18](#kpi-18) et [19](#kpi-19), et
+de conquérir ou de tenir (471.2) — ce que mesurent les [KPI 18](#kpi-18) et [19](#kpi-19), et
 ce que suppose tout le reste de cette famille. Or **27 cartes du corpus marquent un point
 directement** (22 avant l'entrée de Radiance, task-188), et rien ne les lisait : la seule route vers la victoire qui ne passe pas par un
 corps posé sur un battlefield était invisible à une analyse de 25 KPI.
@@ -671,8 +671,8 @@ Les additionner serait l'erreur que ce KPI existe pour éviter :
 | Source | Certitude | Champ |
 |---|---|---|
 | Main deck | pioché, donc probabiliste | `byTurn` (`inHand` / `payable`, comme le [KPI 23](#kpi-23)) |
-| Chosen Champion, Champion Legend | jamais pioché (103.2.a.1, 174.2) | `guaranteedPoints` |
-| Battlefield | **un tiers** (485.5) | `battlefieldPoints`, une espérance et non un compte |
+| Chosen Champion, Champion Legend | jamais pioché (103.3.a.1, 174.2) | `guaranteedPoints` |
+| Battlefield | **un tiers** (487.5) | `battlefieldPoints`, une espérance et non un compte |
 
 Lire l'ability d'un battlefield comme toujours présente surestime le deck d'un facteur trois,
 ce qui est exactement la raison d'être du [KPI 19](#kpi-19).
@@ -727,7 +727,7 @@ n'ont aucune route alternative vers les 8 points.
 ### Ce que le KPI ne dit pas
 
 **La route qu'il ne mesure pas, et qui est réelle : ajouter un battlefield.** Les points se
-marquent un par battlefield tenu et par tour (469.2), donc `Baron Nashor`, qui pose une surface
+marquent un par battlefield tenu et par tour (471.2), donc `Baron Nashor`, qui pose une surface
 de plus, est un moteur de points sans porter le moindre `gain_point`. Ce n'est pas un oubli
 mais un partage : combien de surfaces le deck peut mettre en jeu est la réponse du
 [KPI 19](#kpi-19) (`maxInPlay`), et tenir l'une d'elles est de l'état de plateau, pas de la

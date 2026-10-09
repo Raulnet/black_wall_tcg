@@ -29,13 +29,13 @@ dossier de la task qui l'a livrée (`docs/tasks/task-NN-*.md`, section `## Journ
 | Place `abandoned` | Aucune route, aucun bouton n'abandonne une partie. Une place que rien n'atteint est un état inatteignable de plus dans le `match` de chaque appelant. | Un `POST /api/sessions/{id}/abandon`, ou une purge des parties humaines jamais reprises. |
 
 **`winnerIndex` et `conclude` ont leur producteur** : une partie se conclut réellement, et par les
-points (469.1/469.2) dans 100 % des parties CPU vs CPU mesurées.
+points (471.1/471.2) dans 100 % des parties CPU vs CPU mesurées.
 [ADR 0002](../../../../../docs/adr/0002-winnerindex-et-conclude-ne-sont-plus-ecartes.md).
 
 > Le renommage `in_progress` → `playing` que la maquette propose est **refusé**, pas écarté : il
 > casserait les lignes existantes et l'index `(game_id, status)` pour un synonyme.
 
-**La machine a QUATRE transitions.** `begin_play` (118) et `conclude` (472) gardent le monopole du
+**La machine a QUATRE transitions.** `begin_play` (118) et `conclude` (474) gardent le monopole du
 sens de la marche ; `rewind_to_setup` et `rewind_to_play` ramènent une partie sur le statut qu'un
 **état repris** implique (`POST /api/sessions/{id}/rollback`) et ne vont que vers l'arrière, gardées
 par les **mêmes** questions lues à l'envers. Le retour arrière n'ajoute donc **aucune** méthode à
@@ -58,17 +58,17 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `kind` | Règle | Ce qui l'ouvre | Politique CPU (un aveu, jamais une stratégie) |
 |---|---|---|---|
 | `mulligan` | 117 | le Setup, siège par siège | `keeps_for:{critère}`, ou `unplayable_first_turn` en repli |
-| `discretionary` | 410.1 | la Main Phase | `first_play_activate_move` — deux voisins nommés, `first_play_move_activate` et `first_play_then_first_move`. **Aucun des trois ne CACHE** (421, `#cacher-une-carte`) |
-| `pay` | 444 | un item Pending que le pool ne couvre pas ; le coût de base d'une déclenchée (383.3.b) ; son coût **optionnel** (383.3.a) | `most_runes_ready` ; `declines_optional_costs` |
+| `discretionary` | 411.1 | la Main Phase | `first_play_activate_move` — deux voisins nommés, `first_play_move_activate` et `first_play_then_first_move`. **Aucun des trois ne CACHE** (422, `#cacher-une-carte`) |
+| `pay` | 445 | un item Pending que le pool ne couvre pas ; le coût de base d'une déclenchée (383.3.b) ; son coût **optionnel** (383.3.a) | `most_runes_ready` ; `declines_optional_costs` |
 | `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` (le défaut) — deux voisins nommés, `first_reaction` et `best_score:{profil}` |
 | `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` (le défaut) — un voisin nommé, `first_showdown_play` |
-| `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) ; une **carte dans une zone hors Board** qu'un effet fait jouer (355.9.a, 419.3 — `#le-play-en-resolution`) ; un **JOUEUR** (355.9.a — `#choisir-un-joueur`) ; **jusqu'à N objets** (355.13 — `#jusqu-a-n-objets`) | `first_legal_target` — il désigne les premières candidates jusqu'à N, **jamais `done` tant qu'une candidate reste** |
-| `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 / 449.1 / **383.3.a.3** | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** ; une **case** du Board où envoyer une unité ; un **coût qu'un « you may » demande en RÉSOLUTION** | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` ; `first_location` ; `declines_optional_costs` |
+| `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 426) ; une **carte dans une zone hors Board** qu'un effet fait jouer (355.9.a, 420.3 — `#le-play-en-resolution`) ; un **JOUEUR** (355.9.a — `#choisir-un-joueur`) ; **jusqu'à N objets** (355.13 — `#jusqu-a-n-objets`) | `first_legal_target` — il désigne les premières candidates jusqu'à N, **jamais `done` tant qu'une candidate reste** |
+| `choice` | 423.1.a / 383.3.b / 355.3 / 437.1 / 451.1 / **383.3.a.3** | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** ; une **case** du Board où envoyer une unité ; un **coût qu'un « you may » demande en RÉSOLUTION** | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` ; `first_location` ; `declines_optional_costs` |
 | `order_triggers` | 382 (383.3.d) | un lot de **plusieurs** déclenchements d'un même siège | `offer_order` |
 | `none` | — | le moteur n'attend personne | — |
 
 **Une question à réponse unique ne se pose pas** — le moteur la tranche sans insérer de pas : le
-pool qui couvre (444), une cible légale unique (355.10.d.2), un lot d'un seul déclenchement
+pool qui couvre (445), une cible légale unique (355.10.d.2), un lot d'un seul déclenchement
 (383.3.d). **Un coût OPTIONNEL est la seule exception** (383.3.a) : payer sans demander déciderait
 *oui* à la place du contrôleur.
 
@@ -81,12 +81,12 @@ que bien formé ». L'offre a **trois lecteurs** : `unplayable` par carte, cette
 `alternatives` du journal. [ADR 0003](../../../../../docs/adr/0003-le-retrait-de-legalactions.md).
 
 **Deux identifiants ne désignent RIEN et referment pourtant une question** — `predict:{rang}:keep`
-(436.1.a) et, depuis la task-132, **`target:{rang}:done`** (355.13, `#jusqu-a-n-objets`). Ce sont
+(437.1.a) et, depuis la task-132, **`target:{rang}:done`** (355.13, `#jusqu-a-n-objets`). Ce sont
 des réponses de la MÊME offre, posées en **QUEUE** pour qu'une politique qui prend la première ne
 renonce pas par accident.
 
 <a id="gagner-par-une-instruction"></a>
-**UNE INSTRUCTION FAIT GAGNER PAR LE CHEMIN DE LA 472** (195, task-159 — `The Grand Plaza` : « *When you
+**UNE INSTRUCTION FAIT GAGNER PAR LE CHEMIN DE LA 474** (195, task-159 — `The Grand Plaza` : « *When you
 hold here, if you have 7+ units here, you win the game* »). `ExecutableEffect::WinGame` écrit la fin de
 partie sur le plateau par `Boardgame::winGame()`, le jumeau de `checkVictoryCondition()`, et c'est
 `conclude` qui la constate ensuite (`ExecutableEffect` `#par-conclude`) : aucune écriture de statut à

@@ -8,13 +8,13 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 
 /**
- * **Ce qu'une capacité continue accorde aux AUTRES objets amis** (363, 477.3, 740.1.a) — la
+ * **Ce qu'une capacité continue accorde aux AUTRES objets amis** (363, 479.4, 740.1.a) — la
  * sixième entrée du `LayersResolver`, et la seconde source de tout ce moteur qui ait besoin du
  * **plateau** après le Might Bonus d'une carte attachée.
  *
  * ```
  * 363.       Passive Abilities are Abilities that apply as long as their source is on the board.
- * 477.3.     Arithmetic … the mathematics of increasing and decreasing the numeric values.
+ * 479.4.     Arithmetic … the mathematics of increasing and decreasing the numeric values.
  * 740.1.a.   A "friendly" object is an object controlled by the same player.
  * 141.1.a.1. Units are at one of several Locations while on the Board: a Battlefield or their
  *            Base.
@@ -114,7 +114,7 @@ final readonly class FriendlyGrant
          *
          * ⚠️ **Elle n'est ouverte QU'AVEC une condition** (⚖️ n°1 de la task-84), et le motif est
          * celui que `PassiveAbility` `#pas-la-portee-self` a mesuré : une passive `self` **sans**
-         * condition est soit un montant dérivé que la 478-479 refuserait de toute façon, soit un
+         * condition est soit un montant dérivé que la 480-481 refuserait de toute façon, soit un
          * « *while* » que la grammaire a perdu — et l'appliquer en permanence donnerait PLUS que
          * la carte.
          */
@@ -205,7 +205,7 @@ final readonly class FriendlyGrant
          * (`$sourceOnly`) et porterait ce drapeau poserait deux fois la même question ; la lecture
          * refuse la combinaison ({@see \App\Plugin\Riftbound\Service\GameSetup\PassiveAbility}).
          *
-         * **Rien n'est stocké** : la condition se relit à chaque passe du point fixe (476) comme
+         * **Rien n'est stocké** : la condition se relit à chaque passe du point fixe (478) comme
          * celle d'une passive de source, et aucun schéma ne monte.
          */
         public bool $conditionOnTarget = false,
@@ -219,7 +219,7 @@ final readonly class FriendlyGrant
          * résolveur ({@see LayersResolver} `#chaque-ami`), et par le **même** dictionnaire qu'une
          * cible ({@see TargetState}) : un compteur de Buff (704, schéma 1.17) et la nature de
          * token (185.1, schéma 1.28) sont stockés sur l'instance et ne sont **pas** des Might, donc
-         * la relecture à chaque passe du point fixe ne relance pas la 476.
+         * la relecture à chaque passe du point fixe ne relance pas la 478.
          */
         public ?TargetState $state = null,
         /**
@@ -238,29 +238,29 @@ final readonly class FriendlyGrant
         public bool $enemyOnly = false,
         /**
          * <a id="un-plancher"></a>
-         * **477.3.b lue à l'envers — « *…, to a minimum of 1 [M]* » sur une PASSIVE** (`Leona,
+         * **479.4.b lue à l'envers — « *…, to a minimum of 1 [M]* » sur une PASSIVE** (`Leona,
          * Zealot`, task-148), `null` quand la carte n'en écrit aucun.
          *
          * ```
-         * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a
+         * 479.4.b. When an arithmetic effect from a source that is not a passive ability has a
          *          limitation that applies, it is limited at the time of its application …
          * ```
          *
          * La règle ne snapshotte QUE ce qui n'est pas une passive : ici la limitation se **relit à
-         * chaque passe du point fixe** (476), `min(X, Might − minimum)` recalculé sur la Might
+         * chaque passe du point fixe** (478), `min(X, Might − minimum)` recalculé sur la Might
          * d'avant cette baisse — ce qu'une condition et un état de population font déjà. Seule une
          * BAISSE en porte un ; le lecteur de la grammaire refuse le reste par son nom.
          */
         public ?int $minimum = null,
         /**
          * <a id="tant-que-je-suis-mighty"></a>
-         * **708 / 476.3 — « *While I'm [Mighty], I have [Deflect], [Ganking], and [Shield]* »**
+         * **708 / 478.4 — « *While I'm [Mighty], I have [Deflect], [Ganking], and [Shield]* »**
          * (`Fiora, Victorious`, task-158) : un accord à SOI dont la condition est la Might de sa
-         * source — l'exemple même de la 476.3.
+         * source — l'exemple même de la 478.4.
          *
          * La condition ne se pose PAS en {@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate},
          * parce qu'elle lit la valeur que le point fixe est en train de calculer : le résolveur relit
-         * la couche Ability à chaque passe sur la Might de la passe PRÉCÉDENTE (476.2), donc un buff
+         * la couche Ability à chaque passe sur la Might de la passe PRÉCÉDENTE (478.3), donc un buff
          * qui porte Fiora à 5 lui donne ses trois mots-clefs au passage suivant, et Shield l'y ajoute
          * ensuite (`LayersResolver` `#la-might-de-la-passe`). Toujours `sourceOnly`, sans autre
          * condition : ce champ parle de la source, et seulement d'elle.
@@ -285,7 +285,7 @@ final readonly class FriendlyGrant
          * **814.3 / 816.3 — « *Units here WITH [Temporary] have [Shield]* »** (`Black Flame Altar`,
          * task-187) : le mot-clef que l'objet visé doit porter — « *whether or not a permanent has
          * Temporary, is a characteristic of the permanent and may be checked or referenced* » (816.3).
-         * Imprimé ou ACCORDÉ par un effet à durée (`Shadow's Call`, 477.2) ; un mot-clef accordé par
+         * Imprimé ou ACCORDÉ par un effet à durée (`Shadow's Call`, 479.3) ; un mot-clef accordé par
          * une autre passive n'est pas vu (lu pendant la couche qui le calcule — zéro occupant).
          * `null` : la population n'en exige aucun.
          */
@@ -300,7 +300,7 @@ final readonly class FriendlyGrant
          * ```
          * Lu dans la collecte du résolveur ({@see LayersResolver} `#chaque-ami`) contre le type IMPRIMÉ
          * (`PrintedCharacteristics::cardTypesOf()`) : un gear n'a pas de Might, donc le seul accord qui le
-         * touche est un mot-clef de la couche Ability (477.2), et la compilation refuse une hausse de Might
+         * touche est un mot-clef de la couche Ability (479.3), et la compilation refuse une hausse de Might
          * posée sur cette population. Rien n'est stocké, aucun schéma ne monte.
          */
         public bool $gearOnly = false,

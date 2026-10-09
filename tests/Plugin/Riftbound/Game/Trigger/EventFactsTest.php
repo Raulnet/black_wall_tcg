@@ -81,7 +81,7 @@ final class EventFactsTest extends TestCase
         $reread = ChainItem::fromArray($item->jsonSerialize());
 
         // Les deux ne parlent pas du même play : `facts` porte celui qui a fait PARTIR la capacité
-        // (383), `energyPaid` ce que CET item a payé (444.1). Les ranger ensemble les confondrait.
+        // (383), `energyPaid` ce que CET item a payé (445.1). Les ranger ensemble les confondrait.
         self::assertSame(4, $reread->facts->count(EventFact::EnergySpent));
         self::assertSame(2, $reread->energyPaid());
     }

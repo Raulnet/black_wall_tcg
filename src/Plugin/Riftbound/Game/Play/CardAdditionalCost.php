@@ -34,8 +34,8 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
  * <a id="pourquoi-activationcosts"></a>
  * ## Ce qu'on paie est un `ActivationCosts`, et ce n'est pas un raccourci
  *
- * La 356.7 et la 357.2 décrivent **le même vocabulaire de coût** qu'une capacité activée (403.1.a) :
- * des ressources que le Rune Pool couvre, de l'XP (730.2), une défausse (422), et des composantes
+ * La 356.7 et la 357.2 décrivent **le même vocabulaire de coût** qu'une capacité activée (404.1.a) :
+ * des ressources que le Rune Pool couvre, de l'XP (730.2), une défausse (423), et des composantes
  * que la source paie avec elle-même. Ce que la carte ajoute n'est pas une sorte de coût de plus,
  * c'est un **moment** — l'étape 2 d'un Play au lieu d'une activation. Un second type de coût aurait
  * fait deux arithmétiques à tenir d'accord, et deux `paidWith` à servir au navigateur.
@@ -46,7 +46,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
  * La 356.2.a.1 dit « *must be paid to complete playing the card* » : il n'y a rien à choisir, donc
  * rien à inscrire sur l'item (355.15) et rien à offrir en seconde forme. Il entre dans le Total Cost
  * **dès l'offre**, et une carte dont la composante n'est pas payable n'est simplement pas offerte —
- * la 416.3 lue pour une carte, la stance de la 402.3.
+ * la 417.3 lue pour une carte, la stance de la 403.3.
  *
  * <a id="la-consequence-dun-permanent"></a>
  * ## « *If you do, draw 1* » s'exécute quand le PERMANENT résout (task-156, `Clockwork Keeper`)
@@ -104,7 +104,7 @@ final readonly class CardAdditionalCost
          * **369.3 / 805.6 — « *If you do, I enter ready* »** (task-183, `Crescent Guardian`) : un
          * Replacement Effect sur la façon dont l'unité ENTRE, armé par la décision de payer — la forme
          * d'`[Accelerate]` écrite par la carte. Ce n'est pas une instruction de plus : un « *ready* »
-         * exécuté après l'entrée ferait entrer épuisé puis redresser (415), ce que la 805.6 exclut.
+         * exécuté après l'entrée ferait entrer épuisé puis redresser (416), ce que la 805.6 exclut.
          */
         public bool $entersReady = false,
         /**

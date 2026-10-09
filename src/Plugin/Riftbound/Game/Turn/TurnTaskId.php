@@ -40,19 +40,19 @@ use App\Plugin\Riftbound\Game\Step;
  */
 enum TurnTaskId: string
 {
-    /** 315.1.b — the Turn Player readies everything they control (415.3.a). */
+    /** 315.1.b — the Turn Player readies everything they control (416.3.a). */
     case AwakenReady = 'awaken:ready';
 
     /** 315.2.a.1 — at the start of Beginning Phase game effects take place. No producer. */
     case BeginningEffects = 'beginning:effects';
 
-    /** 315.2.b.2 — the Turn Player Holds all Battlefields they Control (469.2). */
+    /** 315.2.b.2 — the Turn Player Holds all Battlefields they Control (471.2). */
     case BeginningHold = 'beginning:hold';
 
-    /** 315.3.b — the Turn Player channels 2 runes from their Rune Deck (430). */
+    /** 315.3.b — the Turn Player channels 2 runes from their Rune Deck (431). */
     case ChannelRunes = 'channel:runes';
 
-    /** 315.4.b — the Turn Player draws 1, Burning Out if they cannot (431). */
+    /** 315.4.b — the Turn Player draws 1, Burning Out if they cannot (432). */
     case DrawCard = 'draw:card';
 
     /**

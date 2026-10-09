@@ -8,14 +8,14 @@ use App\Plugin\Riftbound\Game\Effect\PlayerStat;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
 /**
- * **Ce qu'une capacité CONTINUE accorde à sa propre source** (363, 477) — la cinquième entrée du
+ * **Ce qu'une capacité CONTINUE accorde à sa propre source** (363, 479) — la cinquième entrée du
  * `LayersResolver`, et la première qui ne se lise ni sur l'objet ni sur le plateau mais sur le
  * **texte** de la carte.
  *
  * ```
  * 363.       Passive Abilities are Abilities that apply as long as their source is on the board.
- * 477.2.     Ability-Altering Effects … grant, remove, or replace the abilities of Game Objects.
- * 477.3.     Arithmetic … the mathematics of increasing and decreasing the numeric values.
+ * 479.3.     Ability-Altering Effects … grant, remove, or replace the abilities of Game Objects.
+ * 479.4.     Arithmetic … the mathematics of increasing and decreasing the numeric values.
  * 828.1.b.1. [Empowered] > [Text] is functionally short for "While I have the Empowered status,
  *            this card gains '[Text]'."
  * ```
@@ -30,7 +30,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * Might Bonus, dont la 137.3.a dit la même chose que la 363 (« *stops applying **as soon as** the
  * card … is no longer Attached* »).
  *
- * Posée comme un `ActiveEffect`, elle demanderait qu'on la **retire** — au Disempower (442, sans
+ * Posée comme un `ActiveEffect`, elle demanderait qu'on la **retire** — au Disempower (443, sans
  * handler), au changement de zone (124.1), à chaque relecture d'un snapshot — et un chemin oublié
  * la ferait survivre à sa condition, sans erreur et sans trace. `ActiveEffect` `#pas-d-attribut`
  * le dit d'ailleurs de la seule chose qui la distingue : une **condition** « *se réévalue, donc
@@ -44,8 +44,8 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * |---|---|
  * | une **durée** | 363 — une passive s'applique tant que sa source est sur le Board, ce qui n'est pas une durée mais une **condition**. Un `EffectDuration::Permanent` serait exact et redondant, et un `ThisTurn` n'aurait aucun sens : le compilateur refuse toute autre durée par son nom |
  * | une **cible** | 828.1.b.1 — « *this card gains* » : la cible est la source, toujours. Un `targetInstanceId` serait une seconde façon de dire « moi », que le résolveur n'aurait aucun moyen de contredire |
- * | une **condition** | elle est portée par le **lecteur** : `LayersResolver` lit `CardInstance::isEmpowered()` (441.1.a) avant d'appliquer quoi que ce soit. La ranger ici ferait de cette classe un évaluateur, alors qu'elle est une donnée de corpus |
- * | un **timestamp** | 480.1.a — « *not rote values* », et l'ordre de la liste le porte déjà, comme pour `ActiveEffect` |
+ * | une **condition** | elle est portée par le **lecteur** : `LayersResolver` lit `CardInstance::isEmpowered()` (442.1.a) avant d'appliquer quoi que ce soit. La ranger ici ferait de cette classe un évaluateur, alors qu'elle est une donnée de corpus |
+ * | un **timestamp** | 482.1.a — « *not rote values* », et l'ordre de la liste le porte déjà, comme pour `ActiveEffect` |
  *
  * <a id="un-seul-producteur"></a>
  * ## Un seul producteur aujourd'hui, et le nom dit lequel elle attend
@@ -65,9 +65,9 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * 822.2) n'a pas de X — donc son montant est 0. Un objet incohérent serait ignoré par les deux
  * boucles du résolveur, sans erreur et sans trace.
  *
- * @see LayersResolver   qui l'applique (477.2 puis 477.3)
+ * @see LayersResolver   qui l'applique (479.3 puis 479.4)
  * @see KeywordsResolver qui lit la moitié « permission » (810.3, 822.4)
- * @see ActiveEffect     l'autre moitié de la 473-480 — celle qui se stocke
+ * @see ActiveEffect     l'autre moitié de la 475-482 — celle qui se stocke
  */
 final readonly class ContinuousGrant
 {
@@ -84,7 +84,7 @@ final readonly class ContinuousGrant
         public int $amount,
         /**
          * <a id="le-montant-compte"></a>
-         * **477.3 / 476 — « *I have +1 [M] for each friendly gear* »** : la population dont le
+         * **479.4 / 478 — « *I have +1 [M] for each friendly gear* »** : la population dont le
          * COMPTE multiplie `$amount`, ou `null` quand la carte imprime son nombre.
          *
          * Posée, `$amount` cesse d'être le montant et devient le **facteur** : le résolveur rend un
@@ -92,7 +92,7 @@ final readonly class ContinuousGrant
          * donc aucun des trois lecteurs de `$amount` n'a une ligne de plus.
          *
          * **Elle ne lit JAMAIS une Might** — le compilateur le refuse par son nom
-         * (`static:amount:count:filter:might`) —, et c'est la borne de la 476 : ce compte est relu
+         * (`static:amount:count:filter:might`) —, et c'est la borne de la 478 : ce compte est relu
          * à chaque passe du point fixe, donc une Might y relancerait le point fixe sur lui-même.
          * C'est la borne de `PassiveAbility` `#la-condition-est-lue`, posée sur un montant.
          */
@@ -104,14 +104,14 @@ final readonly class ContinuousGrant
          *
          * Elle suit le régime de `$population` mot pour mot — `$amount` devient le facteur, le
          * résolveur rend un accord ORDINAIRE ({@see LayersResolver} `#le-compte-dune-passive`) — et
-         * elle ne lit aucune Might, donc la borne de la 476 tient : c'est `[Level N]` lisant l'XP
-         * (824.1.b), jamais la dépendance de la 478-479.
+         * elle ne lit aucune Might, donc la borne de la 478 tient : c'est `[Level N]` lisant l'XP
+         * (824.1.b), jamais la dépendance de la 480-481.
          */
         public ?PlayerStat $playerStat = null,
         /**
          * <a id="un-plancher"></a>
          * **« *…, to a minimum of 1 [M]* »** — le plancher d'une BAISSE de passive, recopié de
-         * {@see FriendlyGrant} `#un-plancher` par la collecte et relu à chaque passe (476) : la
+         * {@see FriendlyGrant} `#un-plancher` par la collecte et relu à chaque passe (478) : la
          * baisse vaut `min(amount, Might − minimum)` sur la Might d'avant elle
          * ({@see LayersResolver} `#le-plancher-dune-passive`). `null` partout ailleurs.
          */
@@ -121,9 +121,9 @@ final readonly class ContinuousGrant
     }
 
     /**
-     * 477 — la couche, l'opération et le mot-clef doivent dire la même chose (`#coherence`).
+     * 479 — la couche, l'opération et le mot-clef doivent dire la même chose (`#coherence`).
      */
-    /** 477.3 / 476 — le montant se relit-il au plateau à chaque passe (`#le-montant-compte`) ? */
+    /** 479.4 / 478 — le montant se relit-il au plateau à chaque passe (`#le-montant-compte`) ? */
     public function isDerived(): bool
     {
         return $this->population !== null || $this->playerStat !== null;
@@ -138,7 +138,7 @@ final readonly class ContinuousGrant
         if (($this->population !== null || $this->playerStat !== null) && $this->layer !== EffectLayer::Arithmetic
             && ($this->keyword === null || !GrantableKeywords::carriesAValue($this->keyword))
         ) {
-            // 477.2 / 807.1.b — un mot-clef accordé peut porter un X COMPTÉ (« *[Assault] equal to the
+            // 479.3 / 807.1.b — un mot-clef accordé peut porter un X COMPTÉ (« *[Assault] equal to the
             // number of enemy units here* », task-168, `ContinuousGrantShape` `#un-x-compte`), mais
             // seulement une famille à X : un mot-clef redondant n'a aucun nombre à recevoir.
             throw new \LogicException(

@@ -12,7 +12,7 @@ namespace App\Plugin\Riftbound\Query;
  * plugin table — that belongs to a per-game browser contract, not here". This is that
  * contract. The catalogue filters on `energy` and `might`, which exist only on
  * `CardRiftbound`, and on a Domain Identity that only the Riftbound rules define
- * (`103.1.b`). Widening the Core filter to reach them would put game rules in `src/Core`,
+ * (`103.2.b`). Widening the Core filter to reach them would put game rules in `src/Core`,
  * which `.agent/architecture.md` forbids outright.
  *
  * **Why the values are lists and not scalars.** `getdesign.md` §10.2: six closed values are
@@ -64,7 +64,7 @@ final readonly class RiftboundCatalogFilter
      * @param list<int>    $domainIds        OR-ed together: a card matching any one of them passes
      * @param list<int>    $classificationIds card types, super types and tags share this vocabulary
      * @param list<int>    $costs            converted costs; `COST_CEILING` means "that value or more"
-     * @param int[]        $identityDomainIds Domain Identity of the chosen Legend (103.1.b), or empty
+     * @param int[]        $identityDomainIds Domain Identity of the chosen Legend (103.2.b), or empty
      */
     public function __construct(
         public ?string $search = null,
@@ -165,7 +165,7 @@ final readonly class RiftboundCatalogFilter
     }
 
     /**
-     * The same filter carrying a Legend's Domain Identity (`103.1.b`).
+     * The same filter carrying a Legend's Domain Identity (`103.2.b`).
      *
      * @param int[] $domainIds
      */

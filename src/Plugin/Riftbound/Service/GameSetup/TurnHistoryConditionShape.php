@@ -19,7 +19,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * | `conditionId` | Règle | Prédicat |
  * |---|---|---|
  * | `has_played_card_this_turn` | 812.1.c (`[Legion]`) | {@see AnotherCardFinalizedThisTurn} |
- * | `has_discarded_card_this_turn` | 422.1.b | {@see CardDiscardedThisTurn} |
+ * | `has_discarded_card_this_turn` | 423.1.b | {@see CardDiscardedThisTurn} |
  * | `has_gained_xp_this_turn` | 730.1 | {@see XpGainedThisTurn} (task-182) |
  *
  * <a id="deux-appelants"></a>
@@ -81,7 +81,7 @@ final class TurnHistoryConditionShape
 
     /**
      * <a id="les-moves-de-la-source"></a>
-     * **420.1 — « *If I have moved N times this turn* »** (CardAst 2.164, task-155) : un
+     * **421.1 — « *If I have moved N times this turn* »** (CardAst 2.164, task-155) : un
      * `ordinal_occurrence` AUTONOME sur `move_completed`, dont le sujet est la source (`of: self`).
      * Toute autre forme — une autre portée, un autre fait, un autre sujet — garde son refus
      * `condition:ordinal_occurrence`.

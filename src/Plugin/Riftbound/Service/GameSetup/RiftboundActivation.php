@@ -18,12 +18,12 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 
 /**
- * Une capacité activée qu'un siège peut déclarer (376-381, 401-406) — **ce que l'offre en sait**.
+ * Une capacité activée qu'un siège peut déclarer (376-381, 402-407) — **ce que l'offre en sait**.
  *
  * C'est le pendant exact de {@see RiftboundPlayableCard} pour la seconde porte du Process of Play
- * (399), et les deux portent les mêmes trois choses : de quoi composer l'identifiant du geste, ce
+ * (400), et les deux portent les mêmes trois choses : de quoi composer l'identifiant du geste, ce
  * qu'il coûte, et ce qu'il exécutera. La différence tient en un champ — un `abilityIndex` au lieu
- * d'une `PlayLocation` — parce que la 401.1 ne pose aucune carte et n'a donc aucune Location à
+ * d'une `PlayLocation` — parce que la 402.1 ne pose aucune carte et n'a donc aucune Location à
  * choisir, là où la 355.2 en offre une par Battlefield contrôlé.
  *
  * <a id="pourquoi-l-index"></a>
@@ -41,7 +41,7 @@ use App\Plugin\Riftbound\Game\Play\PaymentOption;
  * `CardCost` `#source` explique pourquoi le coût d'une **carte** se lit dans les colonnes du corpus
  * normalisé et jamais dans son artefact : ce n'est pas du texte, c'est une donnée imprimée. Le coût
  * d'une capacité activée est le contraire — la 377.1 le met **dans le texte**, « *recognized by the
- * presence of a ":" in the text of the card, preceded by a cost* », et la 403.1.a le redit du côté
+ * presence of a ":" in the text of the card, preceded by a cost* », et la 404.1.a le redit du côté
  * du Process of Play. Les deux règles de rangement disent donc la même chose : le coût se lit là où
  * il est écrit.
  *
@@ -58,14 +58,14 @@ final readonly class RiftboundActivation
     /**
      * @param string              $instanceId la SOURCE — la carte qui porte la capacité, qui ne bouge pas (377.3.a.1)
      * @param int                 $abilityIndex laquelle de ses capacités (`#pourquoi-l-index`)
-     * @param ActivationCosts     $costs 403.1.a — le coût écrit avant le « : » (`#le-cout-est-lu-du-texte`), dans ses DEUX familles (356.7)
-     * @param CompiledEffect|null $effect ce qu'elle exécute en résolvant (406.5) ; `null` n'a aucun
+     * @param ActivationCosts     $costs 404.1.a — le coût écrit avant le « : » (`#le-cout-est-lu-du-texte`), dans ses DEUX familles (356.7)
+     * @param CompiledEffect|null $effect ce qu'elle exécute en résolvant (407.5) ; `null` n'a aucun
      *                                    producteur aujourd'hui — la 377.1 exige un effet après le
      *                                    « : » — et le type reste nullable parce que
      *                                    `EffectCompilation` le rend ainsi
      * @param bool                $isReaction 813.1.c.2 — activable dans un **Closed State**, sur le tour de n'importe qui
      * @param bool                $isAction 806.1.c.2 — activable pendant un **Showdown**, sur le tour de n'importe qui
-     * @param list<PaymentOption> $options 404.1 — les façons de payer ce coût sur CE plateau, vide
+     * @param list<PaymentOption> $options 405.1 — les façons de payer ce coût sur CE plateau, vide
      *                                     tant que l'offre ne les a pas résolues (`#deux-temps`)
      * @param ActivationRestriction|null $restriction 377.2.b — la condition d'usage que cette
      *                                                capacité porte, `null` quand elle n'en a
@@ -87,7 +87,7 @@ final readonly class RiftboundActivation
         public ?ActivationDiscount $discount = null,
         /**
          * <a id="empruntee"></a>
-         * **477.2 — `true` quand la source JOUE le texte d'une autre carte** (task-149,
+         * **479.3 — `true` quand la source JOUE le texte d'une autre carte** (task-149,
          * `Heimerdinger, Inventor`) : `$cardId` est alors la carte du TEXTE, `$instanceId` la
          * source qui s'épuise. L'identifiant d'offre gagne un segment
          * (`activate:{instance}:borrowed:{cardId}:{index}`, `RiftboundTurnActions` `#emprunte`).
@@ -108,14 +108,14 @@ final readonly class RiftboundActivation
          */
         public int $copies = 1,
         /**
-         * 441.1.c.1 / 827.1.c.1 (task-200) — combien de fois la source peut être Empowered, lu sur le
+         * 442.1.c.1 / 827.1.c.1 (task-200) — combien de fois la source peut être Empowered, lu sur le
          * plateau par l'offre (`PermissionGrants` `#la-borne`) et passé à la restriction
          * `not_empowered` : « *I can be [Empowered] up to three times* » (`Kayle, Justified`).
          */
         public int $empowerBound = 1,
         /**
          * <a id="accordee-par-un-effet"></a>
-         * **477.2.a (task-200) — la LISTE où le rang se lit** : `granted` pour une capacité activée qu'un
+         * **479.3.a (task-200) — la LISTE où le rang se lit** : `granted` pour une capacité activée qu'un
          * effet actif accorde (« *give it "[A][A]: Ready me."* », `Dominus`), adressée par le rang du pas
          * de la carte qui l'accorde ({@see \App\Plugin\Riftbound\Game\Chain\AbilitySection} `#accordee`).
          * L'item de Chain la porte (`ChainItem::$sourceAbilitySection`) et la résolution la relit là.
@@ -161,7 +161,7 @@ final readonly class RiftboundActivation
         );
     }
 
-    /** 477.2 — la même capacité, jouée par une AUTRE source qui l'emprunte (`#empruntee`). */
+    /** 479.3 — la même capacité, jouée par une AUTRE source qui l'emprunte (`#empruntee`). */
     public function borrowedBy(string $sourceInstanceId): self
     {
         return new self(
@@ -186,7 +186,7 @@ final readonly class RiftboundActivation
 
     /**
      * <a id="la-remise-est-un-fait-de-carte"></a>
-     * **403 — le coût RÉSOLU de cette capacité sur CE plateau** (`#deux-temps`, une troisième fois).
+     * **404 — le coût RÉSOLU de cette capacité sur CE plateau** (`#deux-temps`, une troisième fois).
      *
      * `$costs` porte l'**imprimé**, fait de la carte ; ce que la 356.4 en retire dépend du plateau,
      * donc il se calcule là où tous les coûts se calculent
@@ -204,7 +204,7 @@ final readonly class RiftboundActivation
             $this->cardId,
             $this->abilityIndex,
             // Les composantes qui DÉSIGNENT voyagent toutes : en perdre une ici rendrait une
-            // capacité remisée gratuite de ce qu'elle demandait (416.6, 422, 428.1.a).
+            // capacité remisée gratuite de ce qu'elle demandait (417.6, 423, 429.1.a).
             new ActivationCosts(
                 $resolved,
                 $this->costs->nonStandard,
@@ -342,7 +342,7 @@ final readonly class RiftboundActivation
         );
     }
 
-    /** 441.1.c.1 — la borne d'Empower de la source, lue sur le plateau (`$empowerBound`). */
+    /** 442.1.c.1 — la borne d'Empower de la source, lue sur le plateau (`$empowerBound`). */
     public function withEmpowerBound(int $empowerBound): self
     {
         return new self(
@@ -389,7 +389,7 @@ final readonly class RiftboundActivation
     }
 
     /**
-     * **Le Rune Pool couvre-t-il déjà ce coût ?** (404.1)
+     * **Le Rune Pool couvre-t-il déjà ce coût ?** (405.1)
      *
      * Le pendant exact de `RiftboundPlayableCard::coveredByPool()`, et le même critère pour la même
      * raison : c'est lui qui décide si l'activation s'achève dans son pas ou si la partie s'arrête

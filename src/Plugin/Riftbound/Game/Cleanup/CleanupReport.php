@@ -27,14 +27,14 @@ final readonly class CleanupReport
      * @param int          $iterations    322 — combien de Cleanups il a fallu pour atteindre le
      *                                    point fixe. `1` est le cas ordinaire : un Cleanup qui ne
      *                                    constate rien
-     * @param bool         $concluded     323.1/472 — la partie s'est terminée pendant ce Cleanup
-     * @param list<string> $killed        323.5 — les `instanceId` partis au Trash de leur
-     *                                    propriétaire (142.4, 428.2)
-     * @param list<string> $deathTriggers 323.4 — les `instanceId` dont la mort a été annoncée
+     * @param bool         $concluded     323.1/474 — la partie s'est terminée pendant ce Cleanup
+     * @param list<string> $killed        323.4 — les `instanceId` partis au Trash de leur
+     *                                    propriétaire (142.4, 429.2)
+     * @param list<string> $deathTriggers 808.1.d.2 — les `instanceId` dont la mort a été annoncée
      *                                    **avant** le Kill (808.1.d.2)
      * @param list<string> $healed        3c/317.2.b — les `instanceId` dont les dégâts ont été
-     *                                    effacés (418.1). Special Cleanup de fin de tour seulement
-     * @param list<string> $recalled      323.7 — les `instanceId` rappelés ou retirés
+     *                                    effacés (419.1). Special Cleanup de fin de tour seulement
+     * @param list<string> $recalled      323.6 — les `instanceId` rappelés ou retirés
      * @param list<int>    $poolsEmptied  3e/317.2.d — les sièges dont le Rune Pool a été vidé
      * @param list<string> $replaced      370.1.c — les `instanceId` dont la mort a été REMPLACÉE,
      *                                    donc qui ne sont ni annoncés ni tués. Une liste à part et
@@ -43,9 +43,9 @@ final readonly class CleanupReport
      *                                    322 doit le compter comme un changement — le Replacement a
      *                                    bougé le plateau (un Recall, un Heal) sans qu'aucune des
      *                                    autres listes le porte
-     * @param list<string> $contested     323.11 — les `cardId` des Battlefields dont le statut
-     *                                    Contested a bougé, retiré (323.11) comme rappliqué
-     *                                    (323.11.a). Les deux sens dans une seule liste, parce que
+     * @param list<string> $contested     323.10 — les `cardId` des Battlefields dont le statut
+     *                                    Contested a bougé, retiré (323.10) comme rappliqué
+     *                                    (323.10.a). Les deux sens dans une seule liste, parce que
      *                                    la 322 ne pose qu'une question — l'état a-t-il changé —
      *                                    et qu'un rebond en est un autant qu'un retrait
      */

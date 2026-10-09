@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
  *
  * Son docblock affirmait « un test vérifie que la projection ne rend rien d'autre » depuis la
  * task-02. Il n'existait pas, et la liste a dérivé sans bruit : la task-03 a donné un producteur à
- * `Pay` (444) sans l'y ajouter, et rien ne l'a dit pendant une tranche entière. La task-04 l'a
+ * `Pay` (445) sans l'y ajouter, et rien ne l'a dit pendant une tranche entière. La task-04 l'a
  * découvert en ajoutant une cinquième valeur.
  *
  * C'est la même discipline que `RefusalCodeTest`, et elle vaut **dans les deux sens** : une valeur

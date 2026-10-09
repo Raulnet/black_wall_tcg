@@ -48,8 +48,8 @@ Deux constantes alimentent presque tout, et elles ont un point unique
 
 | | Formule | Règles |
 |---|---|---|
-| cartes vues au tour T | `4 + T` (+ `extraDrawsByTurn` déclarés) | main d'ouverture 116, une pioche par tour 413.2.a |
-| runes channelées au tour T | `2 × T` (+1 au T1 si on joue en second), plafonné à 12 | 315.3.b, 485.7, 103.3.a |
+| cartes vues au tour T | `4 + T` (+ `extraDrawsByTurn` déclarés) | main d'ouverture 116, une pioche par tour 414.2.a |
+| runes channelées au tour T | `2 × T` (+1 au T1 si on joue en second), plafonné à 12 | 315.3.b, 487.7, 103.4.a |
 
 Au tour 2 : **6 cartes vues, 4 runes**.
 

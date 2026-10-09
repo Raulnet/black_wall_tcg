@@ -72,19 +72,19 @@ final class AstAssembler
     // au grep. **Le texte n'a pas changé**, donc `computedFromRulesTextHash` ne bouge pas : c'est
     // la version du schéma qui dit que l'artefact a changé.
     // 2.175 (task-200, ADR 0126) — aucun champ ne s'ajoute : « *While I'm [Empowered] three times* »
-    // s'écrit en comparaison sur le compte `stat_ref empowered` (441.1.c.1) et non en `is_empowered`, et
+    // s'écrit en comparaison sur le compte `stat_ref empowered` (442.1.c.1) et non en `is_empowered`, et
     // « *Choose a spell with Energy cost no more than [4]* » relève sa borne en `statComparisons` au lieu
     // de l'aveu `unrecordedRestriction`. Trois artefacts changent.
     // 2.176 (task-201, ADR 0128) — `CostModifierNode.appliesToZone` : la zone d'où la carte remisée est JOUÉE,
     // que la relative « *Spells with [Flow] you play FROM YOUR TRASH* » (`Stargazer`) écrivait sur le sujet et que
-    // le nœud jetait (419.1.a). Présent seulement quand le sujet en nomme une ; un artefact change.
+    // le nœud jetait (420.1.a). Présent seulement quand le sujet en nomme une ; un artefact change.
     // 2.177 (task-206, ADR 0133) — `ChoiceEffectNode.modeRestriction: not_already_chosen`, l'idiome du `[Repeat]`
     // (« *Choose one you haven't already chosen* », `Curtain Call`, 820.2) que l'aveu `unrecorded` portait ; les
     // entrées de `costChoices` d'un mot-clef sont ses INSTANCES (820.1.c.2), et une instance à deux ressources
     // garde les deux (« *[1][A]* », « *[4][Mind]* ») ; le coût d'un `[Repeat]` ACCORDÉ est relevé en `grantedCost`
     // (« *your spells have [Repeat] [2][Chaos]* », `Syndra, Transcendent`). Aucun champ ne s'ajoute.
     // 2.178 (task-208, ADR 0135) — « *When they do, [Stun] it* » (`Bone Skewer`) s'écrit en `delayed_ability` dont la
-    // `triggered` écoute `card_played` et est `linkedTo` la carte jouée (390.5), et non plus en pas ordinaire du sort ;
+    // `triggered` écoute `card_played` et est `linkedTo` la carte jouée (391.5), et non plus en pas ordinaire du sort ;
     // `SelectorFilterNode` gagne `anyOfFilters`, `inCombatWith` et `chosenBy` (`Decree of Focus`, 355.9.b) ; « *you may
     // <coût> and <coût> to …* » est un `cost_gated` au coût composé (`Deceiver`, 383.3.b).
     // 2.179 (task-210, ADR 0137) — « *Until your next Ending Phase, you may play that card* » (`Runeblade Anvil`,
@@ -92,14 +92,14 @@ final class AstAssembler
     // vient de poser (liaison fixe `banish_target_1`), à durée `until_next_ending_phase` (317, une fenêtre qui
     // traverse les tours) ; « *It / I can't move this turn* » est le `restrict_permission` `move` de l'objet sujet ;
     // « *You may have me enter ready. If you do, …* » est un Replacement d'entrée `optional` (371.2).
-    // 2.180 (task-211, ADR 0138) — l'`EventId` `unit_exhausted` (« *When I become / is exhausted* », 414.2) ; la clef
-    // `times` d'un `delayed` (« *The next three times …* », 390.2, `Fanfare`) ; l'`attribute` d'une action peut nommer la
-    // valeur d'un mot-clef à valeur (« *double the [Shield] of …* », 432.1, `K'Sante, Dauntless`) ; un `cost_modifier`
+    // 2.180 (task-211, ADR 0138) — l'`EventId` `unit_exhausted` (« *When I become / is exhausted* », 415.2) ; la clef
+    // `times` d'un `delayed` (« *The next three times …* », 391.2, `Fanfare`) ; l'`attribute` d'une action peut nommer la
+    // valeur d'un mot-clef à valeur (« *double the [Shield] of …* », 433.1, `K'Sante, Dauntless`) ; un `cost_modifier`
     // porte `useRestriction` et `optional` (« *Once each turn, … you may pay [1][C] less* », `Orianna`). Le tiret
     // demi-cadratin est le signe moins (`High Note`), « *Energy cost* » se replie en `energy_cost` derrière « *equal
     // to its* », et « *have <X>'s base Might become …* » est le `set_trait` de `Dragon Form` (`Piltovan Guidebot`).
     // 2.181 (task-212, ADR 0139) — deux `NamedConditionId` : `was_played_from_facedown` (« *you played this from face
-    // down* », 811, `The Waters' Wage`) et `has_moved_this_turn` (« *an enemy unit that moved this turn* », 420,
+    // down* », 811, `The Waters' Wage`) et `has_moved_this_turn` (« *an enemy unit that moved this turn* », 421,
     // `Siren's Song`). Sans nouveau champ : « *you've played a unit or gear to a battlefield this turn* » est un
     // `event_occurred` dont l'objet porte `is_at_battlefield` ; « *in bases* » est le `allLocations` de « *at
     // battlefields* » ; « *it's not your turn* » un `not` ; « *with Might greater than each other unit* » une comparaison à
@@ -264,7 +264,7 @@ final class AstAssembler
                 unset($built['_companionReplacement']);
                 // Same second-AbilityNode mechanism as '_companionReplacement'
                 // just above, for a genuinely SEPARATE TriggeredAbilityNode
-                // (rule 390.5, Delayed Linked Ability - see
+                // (rule 391.5, Delayed Linked Ability - see
                 // tryParseAsheFocusedRevealBanishReturn()'s own docblock)
                 // rather than a Replacement sharing the primary ability's
                 // condition - already a fully-built TriggeredAbilityNode, so
@@ -1067,7 +1067,7 @@ final class AstAssembler
 
         // "When I hold, AT THE START OF YOUR NEXT MAIN PHASE, you may move
         // an enemy unit to this battlefield." (Iascylla unl-050-219) - rule
-        // 390.2's own Delayed Trigger family: a trigger's resolution
+        // 391.2's own Delayed Trigger family: a trigger's resolution
         // setting up a SECOND, later trigger, "recognized by describing a
         // specific time of the turn". Reuses the SAME nested-phase-trigger
         // delegation KeywordAbilityResolver::buildNestedTriggered() already
@@ -1534,11 +1534,11 @@ final class AstAssembler
      *
      *   2. "When they hold, return it to their hand (even if I'm no longer
      *      on the board)." is a SEPARATE Triggered Ability generated by the
-     *      first, not a continuation of its effect sequence - rule 390.5
+     *      first, not a continuation of its effect sequence - rule 391.5
      *      (Delayed Linked Ability): since the generating ability's own
      *      effect (banish) moved the card to a non-board zone, this
      *      second ability's active window is tied to THAT OBJECT's zone
-     *      (rule 390.5.a/390.5.c.1), not the source's own board presence
+     *      (rule 391.5.a/391.5.c.1), not the source's own board presence
      *      (rule 383.2.c's ordinary default) - exactly what "even if I'm no
      *      longer on the board" states outright. Modeled as a SECOND
      *      top-level TriggeredAbilityNode via TriggeredAbilityNode.linkedTo
@@ -1549,7 +1549,7 @@ final class AstAssembler
      *      trigger.reference and linkedTo both reuse the FIRST ability's own
      *      "Choose an opponent"/"Choose a card" bindingIds directly - a
      *      deliberate cross-ability reference, justified specifically by
-     *      rule 390.5 being about a Delayed Linked Ability that outlives and
+     *      rule 391.5 being about a Delayed Linked Ability that outlives and
      *      references the ability that generated it.
      *
      * @param list<LexicalToken> $tokens the WHOLE ability's tokens, checked
@@ -1635,7 +1635,7 @@ final class AstAssembler
      *
      * Rule 133.8/143.1: Tags are real card characteristics (not a separate
      * "named" bookkeeping concept the way NameTagEffectNode's open "name a
-     * tag" is for The List) - rule 477.1.a lists Tags among the
+     * tag" is for The List) - rule 479.2.a lists Tags among the
      * Trait-Altering Effects layer's own inherent traits, so "I gain that
      * tag" is layer='trait', operation='grant_tag' (schema 2.119, additive -
      * unlike set_trait's Might assignment, this doesn't replace existing
@@ -1754,7 +1754,7 @@ final class AstAssembler
      * Monch unl-035-219 - see assemble()'s own comment on
      * '_companionReplacement'). Mirrors ReplacementAbilityParser's own
      * self-subject "I enter ready" construction exactly (same watchedEvent/
-     * replacement shape, rule 182.1.d/390.3), just reached from a different
+     * replacement shape, rule 182.1.d/391.3), just reached from a different
      * caller with the condition already resolved rather than parsed from a
      * leading "if" clause. Narrowed to the self-subject case only (both
      * corpus examples are "I have.../I cost..." - a filtered non-self
@@ -1944,7 +1944,7 @@ final class AstAssembler
     /**
      * "Use only to play spells." (Daughter of the Void, Lux, Crownguard) -
      * rule 377.2.b: a condition on "using" an Activated Ability gates its
-     * activation; rule 429.3 places Add Reactions inside the paying of
+     * activation; rule 430.3 places Add Reactions inside the paying of
      * another card's costs, so the restriction names what that card may be.
      * The trailing sentence becomes ActivatedAbilityNode.useRestriction
      * instead of leaking into the effect as an unresolved step. "Use only
@@ -1973,7 +1973,7 @@ final class AstAssembler
             // the Mountain, sfd-189-221/sfd-244-221, the only corpus cards
             // with this compound shape) - TWO purposes at once: playing an
             // object of the given type, OR activating one of its
-            // ALREADY-PRINTED Activated Abilities (rule 429.3's Add
+            // ALREADY-PRINTED Activated Abilities (rule 430.3's Add
             // Reaction gating extended to cover using another card's own
             // ability, not just paying to play it). New 'activate_ability'
             // UseRestrictionNode purpose action (schema 2.85). Checked
@@ -2431,7 +2431,7 @@ final class AstAssembler
     }
 
     /**
-     * Rule 465.2.c.4 / 359.3.e.14 (task-170) - "if you assigned 5 or more EXCESS DAMAGE to enemy units,
+     * Rule 467.2.c.4 / 359.3.e.14 (task-170) - "if you assigned 5 or more EXCESS DAMAGE to enemy units,
      * you may deal THAT MUCH to an enemy unit" (Sivir, Ambitious): "that much" is the quantity the
      * condition has just compared, not the ChosenAmountValueNode of a "pay any amount" cost - there is
      * no such cost on the card. ActionEffectParser writes `chosen_amount` for every "that much" (Bullet

@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  *
  * ```
  * 108.3.d. A player may play their Chosen Champion from their Champion Zone.
- * 419.1.a. … a card may be played from a player's hand or Champion Zone.
+ * 420.1.a. … a card may be played from a player's hand or Champion Zone.
  * ```
  *
  * <a id="pourquoi-celle-la"></a>

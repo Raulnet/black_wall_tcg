@@ -27,8 +27,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **Task-145, tranche 1 — six lectures sans schéma** : les points d'un joueur (194), deux bornes
- * sur un contre (425), une population d'ÉTAT (704, 185.1), « *alone* » à la détection (740.2) et
- * la prise d'un lot qui BANNIT avant de jouer (427, 419.3).
+ * sur un contre (426), une population d'ÉTAT (704, 185.1), « *alone* » à la détection (740.2) et
+ * la prise d'un lot qui BANNIT avant de jouer (428, 420.3).
  *
  * | Carte | Ce qui l'ouvre |
  * |---|---|
@@ -70,7 +70,7 @@ final class OgnPointsStatesAndDesignationsTest extends KernelTestCase
 
     /**
      * **`Fiora, Peerless` ENTRE depuis la task-159** : sa durée « *this combat* » est une valeur
-     * d'`EffectDuration` (466.7.c, schéma 1.66), retirée à la fin du Combat.
+     * d'`EffectDuration` (468.7.c, schéma 1.66), retirée à la fin du Combat.
      */
     public function test_fiora_compiles_on_its_combat_duration(): void
     {
@@ -175,7 +175,7 @@ final class OgnPointsStatesAndDesignationsTest extends KernelTestCase
     }
 
     /**
-     * **425 / 356.1 — `Defy` plafonne le coût IMPRIMÉ du sort visé**, jamais son Total Cost.
+     * **426 / 356.1 — `Defy` plafonne le coût IMPRIMÉ du sort visé**, jamais son Total Cost.
      */
     public function test_defy_bounds_the_printed_cost_of_a_spell_on_the_chain(): void
     {
@@ -192,7 +192,7 @@ final class OgnPointsStatesAndDesignationsTest extends KernelTestCase
     }
 
     /**
-     * **427 / 419.3 — la prise du lot BANNIT, puis joue depuis le Bannissement**, avec la remise de
+     * **428 / 420.3 — la prise du lot BANNIT, puis joue depuis le Bannissement**, avec la remise de
      * la 356.4.a et la population bornée par « *a unit* ».
      */
     public function test_reinforce_takes_a_unit_by_banishing_it_first(): void

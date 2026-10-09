@@ -382,7 +382,7 @@ final class ReplacementAbilityParser
      * <condition>" qualifier (condition stays null, unlike Soraka's Might
      * comparison) and, unlike Soraka's UNCONDITIONAL heal/exhaust/recall,
      * this replacement is COST-GATED ("its controller MAY PAY... to..." -
-     * rule 424/425's Cost-based choice, the exact CostGatedEffectNode shape
+     * rule 425/426's Cost-based choice, the exact CostGatedEffectNode shape
      * already used everywhere else in this schema) - `replacement` is
      * `EffectNode`-typed precisely so a `cost_gated` wrapper fits here
      * without a schema change. "here" and "during combat" narrow WHICH deaths
@@ -461,11 +461,11 @@ final class ReplacementAbilityParser
      * "If you would reveal cards from a deck, look at the top card first.
      * You may recycle it. Then reveal those cards." (Void Hatchling,
      * sfd-018-221, the only corpus card with this exact text) - a
-     * continuously-active Replacement (rule 424's Reveal-from-deck action is
+     * continuously-active Replacement (rule 425's Reveal-from-deck action is
      * ALWAYS preceded by this Predict-like look/recycle step while this card
-     * is in play, not a one-shot ability of its own). Reuses rule 436's
+     * is in play, not a one-shot ability of its own). Reuses rule 437's
      * Predict process (looking at a card, choosing whether to Recycle it)
-     * verbatim rather than inventing a new EffectId, since 436.1's own
+     * verbatim rather than inventing a new EffectId, since 437.1's own
      * wording ("looking at a single card from the top of the Main Deck and
      * choosing whether or not to Recycle it") is this sentence almost
      * word-for-word.
@@ -487,10 +487,10 @@ final class ReplacementAbilityParser
      * "Skip your Draw Phase." (Endless Riches, ven-022-166, the only corpus
      * card with this shape).
      *
-     * Rule 443.1.a uses this exact sentence as its own worked example, and
-     * rule 443.4 states Skip IS a Replacement Effect - so this is modelled
+     * Rule 444.1.a uses this exact sentence as its own worked example, and
+     * rule 444.4 states Skip IS a Replacement Effect - so this is modelled
      * with the machinery the rulebook itself names, not as a Static ability
-     * with a bespoke "skipped phase" flag. Rule 443.2: "When an event or
+     * with a bespoke "skipped phase" flag. Rule 444.2: "When an event or
      * procedure of the turn is Skipped, it is replaced with NOTHING" - hence
      * the new NoEffectNode (schema 2.130) rather than an empty
      * SequenceEffectNode, whose steps keep minItems 1 so that "the parser
@@ -551,7 +551,7 @@ final class ReplacementAbilityParser
      *
      * "your trash" is carried as controller='friendly' on the watched
      * object rather than a zone reference: a card always goes to its
-     * OWNER's trash (rule 428.2 / 108.2.a), so "goes to YOUR trash" and
+     * OWNER's trash (rule 429.2 / 108.2.a), so "goes to YOUR trash" and
      * "is a card of yours" are the same constraint stated from two ends,
      * and TriggerNode has no destination-zone slot to state it the other
      * way round.
@@ -617,7 +617,7 @@ final class ReplacementAbilityParser
      *
      *   - "score ... from conquering or holding" becomes the two existing
      *     EventIds 'conquered'/'held' with logic='or', rather than a Score
-     *     event of its own: rule 469 defines those as the only two ways a
+     *     event of its own: rule 471 defines those as the only two ways a
      *     player scores, and TriggerVerbMap already maps the word "score"
      *     onto exactly that pair.
      *   - "during their first or second turn" reuses DurationNode's
@@ -674,7 +674,7 @@ final class ReplacementAbilityParser
      *
      * Three heterogeneous watched events joined by "or", all aimed at self,
      * all replaced by one buff. Encoded as a single TriggerNode with
-     * logic='or' over the three EventIds - 'unit_stunned' (rule 423) and
+     * logic='or' over the three EventIds - 'unit_stunned' (rule 424) and
      * 'returned' already existed; 'might_reduced' is new (schema 2.130),
      * because dropping the "-[Might]" leg would have silently narrowed a
      * three-way replacement to a two-way one.
@@ -898,7 +898,7 @@ final class ReplacementAbilityParser
      * choice of its controller as the unit enters - the same `optional` wrapper `Zilean, Time Mage` puts around
      * its own replacement. "If you do" reads that choice, so its consequence is the next step of the same
      * optional body: it happens exactly when the replacement is applied. The consequence is read for the one
-     * evidenced form only - "I can't move this turn" (420.1 / 445, the restriction on the object itself,
+     * evidenced form only - "I can't move this turn" (421.1 / 447, the restriction on the object itself,
      * permissionId 'move') -; any other tail returns null and keeps the unresolved verdict.
      *
      * @param array<LexicalToken> $tokens

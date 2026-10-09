@@ -13,16 +13,16 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * — les points d'en face, lus contre le seuil de victoire.
  *
  * ```
- * 469.1. [le Victory Score — le nombre de points qui gagne la partie]
- * 472.   [la partie se gagne au Cleanup, quand un joueur atteint ce nombre]
+ * 471.1. [le Victory Score — le nombre de points qui gagne la partie]
+ * 474.   [la partie se gagne au Cleanup, quand un joueur atteint ce nombre]
  * ```
  *
  * <a id="une-distance-et-pas-un-seuil"></a>
  * ## Ce que « *within N* » dit exactement
  *
  * `points(adversaire) >= victoryScore - N`. Ce n'est **pas** un seuil choisi : les deux nombres
- * viennent du plateau — les points sont marqués (469), et le Victory Score est une propriété du
- * **Mode** (`GameMode::victoryScore()`, 485 pour le Duel). La carte n'apporte que la distance `N`,
+ * viennent du plateau — les points sont marqués (471), et le Victory Score est une propriété du
+ * **Mode** (`GameMode::victoryScore()`, 487 pour le Duel). La carte n'apporte que la distance `N`,
  * qu'elle imprime.
  *
  * C'est ce qui la rend licite là où un `points >= 5` codé en dur ne le serait pas : un Mode à un
@@ -54,7 +54,7 @@ final readonly class OpponentIsNearVictory implements BoardPredicate
     ) {
     }
 
-    /** 469.1 — le Victory Score, le nombre contre lequel la distance se lit. */
+    /** 471.1 — le Victory Score, le nombre contre lequel la distance se lit. */
     public function rule(): string
     {
         return '469.1';

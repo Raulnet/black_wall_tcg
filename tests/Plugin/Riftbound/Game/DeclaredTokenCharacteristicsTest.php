@@ -22,12 +22,12 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **439.2 — un objet CRÉÉ qu'aucune carte du corpus ne décrit** (task-123, schéma 1.48).
+ * **440.2 — un objet CRÉÉ qu'aucune carte du corpus ne décrit** (task-123, schéma 1.48).
  *
  * ```
  * 187.    (les tokens — des Game Objects sans carte imprimée)
- * 439.2.  Created objects have the characteristics specified by the Game Effect that created them.
- * 439.4.  (le propriétaire d'un token)
+ * 440.2.  Created objects have the characteristics specified by the Game Effect that created them.
+ * 440.4.  (le propriétaire d'un token)
  * 142.    (une Unit a une Might)
  * 150.2.  (les tags)
  * ```
@@ -44,7 +44,7 @@ final class DeclaredTokenCharacteristicsTest extends TestCase
     private const SCRAPPER = 'sfd-089-221';
 
     /**
-     * **439.2 — le token entre avec la Might, les tags et les types que l'EFFET a écrits.**
+     * **440.2 — le token entre avec la Might, les tags et les types que l'EFFET a écrits.**
      *
      * C'est `Assembly Rig` (sfd-019-221) mot pour mot : « *Play a 3 [M] Mech unit token to your
      * base* ». Rien ici ne vient d'une ligne de corpus — le `cardId` n'en désigne aucune.
@@ -57,7 +57,7 @@ final class DeclaredTokenCharacteristicsTest extends TestCase
         self::assertTrue($token->isToken, 'rule 185.1');
         self::assertSame(self::MECH, $token->cardId, '439.2 — une identité dérivée du nœud');
         self::assertSame(ZoneId::Base, $token->zone());
-        // 439.4 / 182 — le créateur est contrôleur ET propriétaire.
+        // 440.4 / 182 — le créateur est contrôleur ET propriétaire.
         self::assertSame(0, $token->ownerIndex());
         self::assertSame(0, $token->controllerIndex());
 
@@ -72,7 +72,7 @@ final class DeclaredTokenCharacteristicsTest extends TestCase
      * ({@see \App\Plugin\Riftbound\Game\Layers\ReadsDeclaredCharacteristics} `#un-seul-lecteur`).
      *
      * La map déclarée du scénario ne connaît pas ce `cardId` : sans la lecture d'instance, la Might
-     * vaudrait `null` — donc une unité que la 323.5 ne tuerait jamais — et les tags `[]`.
+     * vaudrait `null` — donc une unité que la 323.4 ne tuerait jamais — et les tags `[]`.
      */
     public function test_the_layer_zero_answers_from_the_instance(): void
     {
@@ -122,7 +122,7 @@ final class DeclaredTokenCharacteristicsTest extends TestCase
     }
 
     /**
-     * **Deux créateurs différents produisent le MÊME identifiant** (439.2).
+     * **Deux créateurs différents produisent le MÊME identifiant** (440.2).
      *
      * `Assembly Rig`, `Ferrous Forerunner`, `Hextech Disc`, `Iterative Design` et
      * `Rumble, Scrapper` écrivent toutes « *a 3 [M] Mech unit token* » : c'est **un** objet, pas
@@ -233,7 +233,7 @@ final class DeclaredTokenCharacteristicsTest extends TestCase
         new DeclaredTokenCharacteristics(['unit'], null, []);
     }
 
-    /** **439.2 — un objet sans classification n'est décrit par rien.** */
+    /** **440.2 — un objet sans classification n'est décrit par rien.** */
     public function test_a_declared_object_without_a_card_type_raises(): void
     {
         $this->expectException(\LogicException::class);

@@ -121,7 +121,7 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
         self::assertSame($hand + 1, $board->player(0)->hand->count(), 'Draw 1');
     }
 
-    /** 390.2 / 359.3.f.3 — « *When a friendly unit is played this turn, buff it* » : l'unité jouée. */
+    /** 391.2 / 359.3.f.3 — « *When a friendly unit is played this turn, buff it* » : l'unité jouée. */
     public function test_rally_the_troops_buffs_the_friendly_unit_played_this_turn(): void
     {
         $this->skipWithoutArtifacts();
@@ -181,7 +181,7 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
         self::assertTrue($board->player(0)->trash->contains('p0:away'), 'rule 359.3.f.1 : pas ici');
     }
 
-    /** 434 / 477.2.a — l'attache optionnelle, puis la capacité accordée pour le tour, écoutée et relue. */
+    /** 435 / 479.3.a — l'attache optionnelle, puis la capacité accordée pour le tour, écoutée et relue. */
     public function test_relentless_pursuit_grants_its_quoted_ability_for_the_turn(): void
     {
         $this->skipWithoutArtifacts();
@@ -220,7 +220,7 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
         self::assertTrue($resolved->steps[0]->onSource, '« me » est l’unité');
     }
 
-    /** 449.1 / 477.1.a / 390.5.b — le gear ennemi vient chez Akshan, s'attache, et repart avec lui. */
+    /** 451.1 / 479.2.a / 391.5.b — le gear ennemi vient chez Akshan, s'attache, et repart avec lui. */
     public function test_akshan_controls_an_enemy_gear_until_he_leaves_the_board(): void
     {
         $this->skipWithoutArtifacts();

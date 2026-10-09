@@ -24,7 +24,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 /**
  * **Task-203 — un sort qui s'ordonne de se jouer pendant qu'il résout : la lecture A, littérale** (décision
  * Raulnet du 2026-10-08, ADR 0129). L'instruction est INERTE — la carte est sur la Chain quand elle s'exécute
- * (359.3.d), aucune zone d'où l'on joue ne la porte (419.1.a), rien n'est éligible (419.3.c) — : rien ne
+ * (359.3.d), aucune zone d'où l'on joue ne la porte (420.1.a), rien n'est éligible (420.3.c) — : rien ne
  * s'offre, rien ne se mémorise, rien ne se rejoue, et le journal de la résolution le dit. Aucune liste ne joue
  * ces cartes : des parties scénarisées.
  */
@@ -46,7 +46,7 @@ final class ReplayOnTheChainLiteralReadingTest extends KernelTestCase
     private const BATTLEFIELD = 'ogn-278-298';
 
     /**
-     * 808.1.d.3 / 419.3.c — la Might du tué est notée au rang du Kill, la condition la relit, et sa branche est
+     * 808.1.d.3 / 420.3.c — la Might du tué est notée au rang du Kill, la condition la relit, et sa branche est
      * une instruction inerte : la carte se compile, plus aucun refus.
      */
     public function test_death_from_below_reads_the_noted_might_and_its_replay_is_inert(): void
@@ -101,7 +101,7 @@ final class ReplayOnTheChainLiteralReadingTest extends KernelTestCase
     }
 
     /**
-     * 411.1 / 419.1.a / 419.3.c — « *Its controller may play this spell again for [A]. If they do, …* » : la porte
+     * 412.1 / 420.1.a / 420.3.c — « *Its controller may play this spell again for [A]. If they do, …* » : la porte
      * entière est inerte, le prix étant celui du jeu ; le Deal s'exécute, aucune question n'est posée au
      * contrôleur de la cible, et la carte finit au Trash.
      */

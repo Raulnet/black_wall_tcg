@@ -29,8 +29,8 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **Les trois Steps of Combat** (463-466), le Showdown (341-348) et le Conquer (469.1) sous la
- * garde de la 470.
+ * **Les trois Steps of Combat** (465-468), le Showdown (341-348) et le Conquer (471.1) sous la
+ * garde de la 472.
  *
  * Le Combat se déroule ici comme le moteur le déroulera : on lit `outstanding()`, on `perform()`,
  * on recommence — et les passes de Focus, qui sont des décisions, sont posées à la main. C'est ce
@@ -52,10 +52,10 @@ final class CombatProcessTest extends TestCase
     private ?array $drained = null;
 
     /**
-     * **461 / 464.2.c — deux camps, et les désignations se LISENT du Contested.**
+     * **463 / 466.2.c — deux camps, et les désignations se LISENT du Contested.**
      *
      * Le ⚖️ n°1 de la task-06 vérifié par son effet : personne n'a déclaré d'attaque, et pourtant
-     * l'Attacker est nommé — parce que c'est lui qui a contesté (450, 464.2.c.1).
+     * l'Attacker est nommé — parce que c'est lui qui a contesté (452, 466.2.c.1).
      */
     public function test_a_combat_opens_with_designations_read_from_contested(): void
     {
@@ -68,7 +68,7 @@ final class CombatProcessTest extends TestCase
         self::assertTrue($showdown->isCombat(), 'rule 461');
         self::assertSame(1, $showdown->attackerIndex(), 'rule 464.2.c.1');
         self::assertSame(0, $showdown->defenderIndex(), 'rule 464.2.c.2');
-        // 464.2.d / 345 — l'Attacker gagne le Focus, et 313.2 lui donne Priority avec.
+        // 466.2.c.1.a / 345 — l'Attacker gagne le Focus, et 313.2 lui donne Priority avec.
         self::assertSame(1, $game->focusIndex(), 'rule 464.2.d');
         self::assertSame(1, $game->priorityIndex(), 'rule 313.2');
     }
@@ -131,14 +131,14 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **465.2 — les dégâts, simultanés, et assignés au minimum létal.**
+     * **467.2 — les dégâts, simultanés, et assignés au minimum létal.**
      *
-     * Trois de Might contre trois unités à 1 : la 465.2.c.3 impose de tuer complètement avant de
-     * passer à la suivante, la 465.2.c.4 interdit d'en mettre plus qu'il n'en faut. Le résultat est
+     * Trois de Might contre trois unités à 1 : la 467.2.c.3 impose de tuer complètement avant de
+     * passer à la suivante, la 467.2.c.4 interdit d'en mettre plus qu'il n'en faut. Le résultat est
      * donc 1/1/1 et pas 3/0/0 ni 2/1/0.
      */
     /**
-     * **465.2.c.3 / 465.2.c.4 — sur un plateau SANS Tank, l'assignation est celle d'avant la
+     * **467.2.c.3 / 467.2.c.4 — sur un plateau SANS Tank, l'assignation est celle d'avant la
      * task-54, au chiffre près.**
      *
      * Aucune des cartes déclarées ici ne porte `tank` (`combat()` sans troisième argument), donc
@@ -171,7 +171,7 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **423.1.b — une unité Stunned ne contribue RIEN à la somme de son camp**, et la 423.1.c la
+     * **424.1.b — une unité Stunned ne contribue RIEN à la somme de son camp**, et la 424.1.c la
      * laisse mourir à sa Might pleine. Les deux moitiés dans un seul montage.
      *
      * Le siège 1 attaque avec `strong` (3 Might) **stunnée** ; le siège 0 défend avec `weak`
@@ -179,11 +179,11 @@ final class CombatProcessTest extends TestCase
      *
      * | Ce qu'on regarde | Ce que la règle donne |
      * |---|---|
-     * | ce que l'attaquant **inflige** | **0** — sa Might ne compte pas (423.1.b), le défenseur est intact |
-     * | ce qu'il **encaisse** | 1 des défenseurs, donc il survit — la 423.1.c garde ses 3 Might « *full* » |
+     * | ce que l'attaquant **inflige** | **0** — sa Might ne compte pas (424.1.b), le défenseur est intact |
+     * | ce qu'il **encaisse** | 1 des défenseurs, donc il survit — la 424.1.c garde ses 3 Might « *full* » |
      *
      * Un `LayersResolver` qui aurait rendu 0 pour une unité Stunned aurait produit le premier
-     * chiffre **et** tué l'attaquant au premier dégât, ce qui est exactement le sens que la 423.1.c
+     * chiffre **et** tué l'attaquant au premier dégât, ce qui est exactement le sens que la 424.1.c
      * interdit (`CombatProcess::totalMight()` `#stun-ne-compte-pas`).
      */
     public function test_a_stunned_attacker_deals_nothing_and_still_dies_at_its_full_might(): void
@@ -205,8 +205,8 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **423.1.b ne distingue pas l'attaque de la défense** — « *a Stunned Unit* », sans un mot de
-     * plus. La méthode répond pour la 465.2.a comme pour la 465.2.b, donc un défenseur Stunned
+     * **424.1.b ne distingue pas l'attaque de la défense** — « *a Stunned Unit* », sans un mot de
+     * plus. La méthode répond pour la 467.2.a comme pour la 467.2.b, donc un défenseur Stunned
      * n'ajoute rien non plus.
      *
      * Écrit à part et pas déduit du précédent : `totalMight()` a **deux** appelants, et un `if`
@@ -230,8 +230,8 @@ final class CombatProcessTest extends TestCase
 
     /**
      * <a id="galio"></a>
-     * **054.1 / 465.2.a — « *I don't deal combat damage* » retire la même contribution que le
-     * Stun**, et la 423.1.c vaut pour elle aussi : `Galio, Indefatigable` (unl-171-219) meurt à sa
+     * **054.1 / 467.2.a — « *I don't deal combat damage* » retire la même contribution que le
+     * Stun**, et la 424.1.c vaut pour elle aussi : `Galio, Indefatigable` (unl-171-219) meurt à sa
      * Might pleine.
      *
      * Le montage est celui du Stun **au mot près**, et c'est délibéré : ce sont deux règles
@@ -310,7 +310,7 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **826.3 / 826.4.b / 465.2.c.6 — le porteur de Backline reçoit les dégâts EN DERNIER**, même
+     * **826.3 / 826.4.b / 467.2.c.6 — le porteur de Backline reçoit les dégâts EN DERNIER**, même
      * posé en TÊTE du plateau (task-148, `CombatProcess` `#lordre-dassignation`).
      *
      * Le siège 0 aligne `weak_backline` **en tête** puis deux `weak`. L'attaquant porte 1 Might :
@@ -344,7 +344,7 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **466 / 469.1 / 470 — l'attaquant nettoie le Battlefield, le prend, et marque UN point.**
+     * **468 / 471.1 / 472 — l'attaquant nettoie le Battlefield, le prend, et marque UN point.**
      *
      * Le chemin complet, et le premier point que ce moteur produise autrement que par un Burn Out.
      */
@@ -363,7 +363,7 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **470 — deux Combats sur le même Battlefield le même tour ne scorent qu'une fois.**
+     * **472 — deux Combats sur le même Battlefield le même tour ne scorent qu'une fois.**
      *
      * Le critère d'acceptation de la task-06, et il ne pouvait pas être structurel : le Scoring
      * Step passait une fois par tour, un Combat peut se produire plusieurs fois dans une Main
@@ -387,7 +387,7 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **470 — un Hold puis un Conquer sur le MÊME Battlefield dans le même tour : un seul point.**
+     * **472 — un Hold puis un Conquer sur le MÊME Battlefield dans le même tour : un seul point.**
      *
      * Le croisement des deux sources de points, et il n'existait pas avant cette task : le Scoring
      * Step passait une fois par tour et était le seul marqueur, donc « une fois par tour » était
@@ -420,7 +420,7 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **470 — et l'ardoise se vide au passage de tour**, sans quoi un Battlefield scoré une fois ne
+     * **472 — et l'ardoise se vide au passage de tour**, sans quoi un Battlefield scoré une fois ne
      * le serait plus jamais.
      */
     public function test_the_per_turn_ledger_is_cleared_when_the_turn_changes(): void
@@ -437,8 +437,8 @@ final class CombatProcessTest extends TestCase
     /**
      * **348.2 / 344.2 — un Non-Combat Showdown**, le chemin le plus court vers un point.
      *
-     * Une unité seule marche sur un Battlefield inoccupé : elle le conteste (450), un Showdown s'y
-     * met en Staged (323.8) mais **pas** un Combat (323.9 exige deux camps), et sa fermeture établit
+     * Une unité seule marche sur un Battlefield inoccupé : elle le conteste (452), un Showdown s'y
+     * met en Staged (323.7) mais **pas** un Combat (323.8 exige deux camps), et sa fermeture établit
      * le contrôle — donc un Conquer (348.2.a.1).
      */
     public function test_a_non_combat_showdown_establishes_control_on_its_own(): void
@@ -462,18 +462,18 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **466.1.a.2 (3d) — un assaut repoussé repart, et ne prend rien.**
+     * **468.1.a.2 (3d) — un assaut repoussé repart, et ne prend rien.**
      *
-     * Les deux camps survivent, donc la 3d rappelle l'attaquant à sa Base et la 466.3.d rend « No
+     * Les deux camps survivent, donc la 3d rappelle l'attaquant à sa Base et la 468.3.d rend « No
      * Result » : le défenseur garde son Battlefield **sans avoir tué qui que ce soit**. C'est ce que
      * la règle décrit, et ce qu'un moteur qui s'arrêterait aux morts raterait entièrement.
      *
      * <a id="zero-might"></a>
      * **Les deux unités sont à 0 Might, et c'est aujourd'hui la SEULE façon d'y arriver.** Avec des
-     * unités ordinaires, la 465.2.c.4 (« *unless no further units remain* ») met tout le reliquat
+     * unités ordinaires, la 467.2.c.4 (« *unless no further units remain* ») met tout le reliquat
      * sur la dernière cible, donc un camp seul face à un camp seul se tue toujours mutuellement dès
      * qu'un Might est non nul. Ce qui produirait un vrai répit — `shield`, une valeur de prevent,
-     * un `Deflect` — passe par des mots-clefs qu'aucun compilateur ne lit encore. La 143.2.b traite
+     * un `Deflect` — passe par des mots-clefs qu'aucun compilateur ne lit encore. La 143.2.c traite
      * explicitement le cas 0, donc ce plateau est légal et pas un montage de convenance ; il est
      * simplement le seul disponible.
      */
@@ -496,7 +496,7 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **466.7.a** — les désignations tombent, **partout**, y compris sur une unité rappelée.
+     * **468.7.a** — les désignations tombent, **partout**, y compris sur une unité rappelée.
      */
     public function test_designations_are_removed_when_the_combat_ends(): void
     {
@@ -504,7 +504,7 @@ final class CombatProcessTest extends TestCase
         $combat = $this->combat();
 
         $combat->perform($game, CombatTaskId::Open);
-        // 464.2.c.3 — les unités présentes portent leur désignation dès l'ouverture. Ce test
+        // 466.2.c.3 — les unités présentes portent leur désignation dès l'ouverture. Ce test
         // appelait le Cleanup à la main jusqu'à la task-23 (tranche 1) parce que rien ne le faisait
         // pour lui ; c'est `open()` qui le rend Outstanding désormais
         // (`CombatProcess` `#designations-maintenant`).
@@ -524,12 +524,12 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **464.2.c.3 — les unités PRÉSENTES sont désignées à l'ouverture**, et pas au Cleanup suivant.
+     * **466.2.c.3 — les unités PRÉSENTES sont désignées à l'ouverture**, et pas au Cleanup suivant.
      *
      * ```
-     * 464.2.c.3.   Units at the Contested Battlefield controlled by the Attacker or Defender gain
+     * 466.2.c.3.   Units at the Contested Battlefield controlled by the Attacker or Defender gain
      *              the Attacker or Defender designation now, as appropriate.
-     * 464.2.c.3.a. If a Unit … becomes present at this Battlefield AFTER this moment, it will gain
+     * 466.2.c.3.a. If a Unit … becomes present at this Battlefield AFTER this moment, it will gain
      *              the … designation during the Cleanup phase following the action…
      * ```
      *
@@ -549,7 +549,7 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **807 / 465.2 — « *using their current Might* », donc `[Assault X]` compte DES DEUX CÔTÉS.**
+     * **807 / 467.2 — « *using their current Might* », donc `[Assault X]` compte DES DEUX CÔTÉS.**
      *
      * C'est la moitié que le défaut ci-dessus rendait fausse en silence : sans désignation au Damage
      * Step, un attaquant à `[Assault 2]` frappait à sa Might imprimée, et n'était renforcé qu'au
@@ -571,7 +571,7 @@ final class CombatProcessTest extends TestCase
         // la somme du camp défenseur à 4 — de quoi tuer un attaquant à 3 et pas un à 5.
         $game->battlefieldAt(0)->units->add($this->unit(0, 'strong', 1));
 
-        // 807.1.b — « *While I am an attacker, I have +X [M]* ». Le siège 1 attaque (450).
+        // 807.1.b — « *While I am an attacker, I have +X [M]* ». Le siège 1 attaque (452).
         $combat = $this->combat(['strong' => ['assault' => 2]]);
 
         $combat->perform($game, CombatTaskId::Open);
@@ -580,7 +580,7 @@ final class CombatProcessTest extends TestCase
         $combat->perform($game, CombatTaskId::Damage);
 
         $battlefield = $game->battlefieldAt(0);
-        // 465.2.c.3 / 465.2.c.4 — 5 à répartir : 1 sur le `weak` (son minimum létal), 4 sur le reste.
+        // 467.2.c.3 / 467.2.c.4 — 5 à répartir : 1 sur le `weak` (son minimum létal), 4 sur le reste.
         self::assertSame([1, 4], array_map(
             static fn ($unit): int => $unit->damage(),
             $battlefield->unitsOf(0),
@@ -596,19 +596,19 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **469.1 / 466.3 — les DEUX cris de la tranche 2, et l'ordre dans lequel ils partent.**
+     * **471.1 / 468.3 — les DEUX cris de la tranche 2, et l'ordre dans lequel ils partent.**
      *
-     * `combat_won` (466.3) avant `conquered` (466.5.d → 469.1), parce que c'est l'ordre du
+     * `combat_won` (468.3) avant `conquered` (468.5.d → 471.1), parce que c'est l'ordre du
      * règlement : la 383.3.d.1 ordonne les capacités qui **répondent**, jamais les faits qui les
      * provoquent, donc la file est l'ordre des faits eux-mêmes.
      *
      * **La file d'un Combat entier en porte SEPT depuis la task-60**, et l'ordre est celui du
-     * règlement de bout en bout : l'ouverture (464.1), les deux désignations que le Cleanup pose
-     * derrière elle (464.2.c.3), les morts du Combat Cleanup (466.1 → 323.4), le résultat (466.3),
-     * le Conquer (466.5.d) et la fin (466.7). Ce qui vient **après** est le Cleanup *suivant*, qui
+     * règlement de bout en bout : l'ouverture (466.1), les deux désignations que le Cleanup pose
+     * derrière elle (466.2.c.3), les morts du Combat Cleanup (468.1 → 808.1.d.2), le résultat (468.3),
+     * le Conquer (468.5.d) et la fin (468.7). Ce qui vient **après** est le Cleanup *suivant*, qui
      * vit dans un autre pas et donc dans une autre file.
      *
-     * **`combat_ended` n'apparaît qu'UNE fois ici, et c'est la mesure du cri par camp** : la 466.7
+     * **`combat_ended` n'apparaît qu'UNE fois ici, et c'est la mesure du cri par camp** : la 468.7
      * est criée par siège encore présent (`CombatProcess::announceCombatEnd()` `#un-cri-par-camp`),
      * et sur ce plateau les deux défenseurs sont morts — il ne reste que l'attaquant. Un Combat
      * dont les deux camps survivent en porte deux, ce qui est ce que « *a combat that I was in* »
@@ -630,7 +630,7 @@ final class CombatProcessTest extends TestCase
                 'combat_opened',
                 'gains_defender_designation',
                 'gains_attacker_designation',
-                // 465.2.d / 417 (task-157) — un dégât infligé à chaque unité blessée, après le marquage.
+                // 467.2.d / 418 (task-157) — un dégât infligé à chaque unité blessée, après le marquage.
                 'deal_damage',
                 'deal_damage',
                 'permanent_killed',
@@ -646,7 +646,7 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **466.3.c — le fait est celui du joueur, et les unités qui restent en HÉRITENT.**
+     * **468.3.c — le fait est celui du joueur, et les unités qui restent en HÉRITENT.**
      *
      * C'est le ⚖️ n°1 de la task-40 (option A) vérifié sur les deux bouts d'un même événement : la
      * **source** est le carton du Battlefield — ce qu'un « *When you conquer **here*** » compare
@@ -671,10 +671,10 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **470 — reprendre un Battlefield déjà scoré ce tour n'est PAS un Conquer, donc rien ne crie.**
+     * **472 — reprendre un Battlefield déjà scoré ce tour n'est PAS un Conquer, donc rien ne crie.**
      *
      * C'est la première des deux bornes de `conquer()` `#deux-refus-et-un-seul-fait`, et celle qui
-     * porte sur le **fait** : la 469.1 définit un Conquer comme « *gains Control of a Battlefield
+     * porte sur le **fait** : la 471.1 définit un Conquer comme « *gains Control of a Battlefield
      * they did not yet Score this turn* », donc la condition est dans la définition et pas dans le
      * point. Un cri ici ferait piocher « *When I conquer* » deux fois pour un seul Conquer.
      */
@@ -696,17 +696,17 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **471.1.b — un Conquer dont le POINT est refusé crie quand même.**
+     * **473.1.b — un Conquer dont le POINT est refusé crie quand même.**
      *
      * L'autre borne de `#deux-refus-et-un-seul-fait`, et la seule des deux qui porte sur le point :
-     * la 471.1.b parle de « *tries to **Gain a Point** through a Conquer* », donc le Conquer a bien
-     * eu lieu — le contrôle est établi (469.1, « *gains Control* »), seule sa récompense est bornée.
+     * la 473.1.b parle de « *tries to **Gain a Point** through a Conquer* », donc le Conquer a bien
+     * eu lieu — le contrôle est établi (471.1, « *gains Control* »), seule sa récompense est bornée.
      * L'écrire autrement ferait dépendre un déclenchement du **score** de son contrôleur.
      */
     public function test_a_conquer_refused_the_final_point_still_shouts(): void
     {
         $game = $this->contestedBoard();
-        // 471.1.b — le siège 1 est à un point du Victory Score, et n'a pas scoré TOUS les
+        // 473.1.b — le siège 1 est à un point du Victory Score, et n'a pas scoré TOUS les
         // battlefields ce tour (le 1 ne l'est pas), donc le point tombe.
         $game->player(1)->addPoints($game->victoryScore - 1);
 
@@ -718,11 +718,11 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **466.3.d — « No Result » ne crie rien, et sa PREMIÈRE cause est le Recall de l'étape 3d.**
+     * **468.3.d — « No Result » ne crie rien, et sa PREMIÈRE cause est le Recall de l'étape 3d.**
      *
      * C'est celle qu'on oublie en lisant vite : un assaut repoussé laisse **un seul camp** au
      * Battlefield, donc les deux causes symétriques (les deux camps, ou aucun) le déclareraient
-     * vainqueur. La 466.3.d la nomme avant elles, et `announceCombatResult()` la teste en premier.
+     * vainqueur. La 468.3.d la nomme avant elles, et `announceCombatResult()` la teste en premier.
      */
     public function test_a_recall_during_the_combat_cleanup_is_no_result_and_shouts_nothing(): void
     {
@@ -739,14 +739,14 @@ final class CombatProcessTest extends TestCase
     }
 
     /**
-     * **466.3.a — gagner demande une DÉSIGNATION, et pas seulement d'être le dernier debout.**
+     * **468.3.a — gagner demande une DÉSIGNATION, et pas seulement d'être le dernier debout.**
      *
-     * La 466.5.e dit en toutes lettres que celui qui établit le contrôle « *does not have to be the
+     * La 468.5.e dit en toutes lettres que celui qui établit le contrôle « *does not have to be the
      * player that applied Contested* », donc les deux questions sont distinctes — et c'est pour ça
      * que la désignation est lue sur le `Showdown` (`#la-designation-se-lit-sur-le-showdown`) et
      * non sur des unités que le camp perdant n'a plus.
      *
-     * Le montage est un Showdown **non Combat** : personne n'y reçoit de désignation (464.2.c ne
+     * Le montage est un Showdown **non Combat** : personne n'y reçoit de désignation (466.2.c ne
      * s'applique qu'à un Combat), donc le contrôle s'établit — et rien ne dit qu'un Combat a été
      * gagné, parce qu'aucun ne s'est produit.
      */
@@ -774,16 +774,16 @@ final class CombatProcessTest extends TestCase
      * (`EmittedEvent` `#participants`), donc le compter fait partie de ce que ces tests gardent.
      */
     /**
-     * **465.2.c.4 / 464.2.c / 170.11.c / 708 — les QUATRE faits qu'un Conquer porte** (task-98).
+     * **467.2.c.4 / 466.2.c / 170.11.c / 708 — les QUATRE faits qu'un Conquer porte** (task-98).
      *
      * Le montage est celui de tous les combats de ce fichier : le siège 1 attaque avec `strong`
      * (3 Might), le siège 0 défend avec `weak` (1 Might). L'attaquant assigne donc **3** à une
-     * unité dont le létal est **1** — la 465.2.c.4 laisse le reliquat aller sur la dernière cible,
+     * unité dont le létal est **1** — la 467.2.c.4 laisse le reliquat aller sur la dernière cible,
      * et cet excédent de **2** est exactement ce que « *if you assigned 3 or more excess damage* »
      * interroge.
      *
      * Les trois autres clefs sont lues au même instant, et c'est le dernier où elles sont vraies :
-     * la 466.7.a retire les désignations une ligne plus loin.
+     * la 468.7.a retire les désignations une ligne plus loin.
      */
     public function test_a_conquer_carries_the_excess_and_the_three_circumstances(): void
     {
@@ -807,7 +807,7 @@ final class CombatProcessTest extends TestCase
      *
      * `Yone, Blademaster` dit « *When I conquer an open battlefield* » : ce Conquer-ci est celui
      * d'une unité qui entre sur un lieu que personne n'occupe ni ne contrôle, donc un Showdown
-     * **non-Combat** (462 : un Combat oppose les unités de deux joueurs). C'est cette absence de
+     * **non-Combat** (464 : un Combat oppose les unités de deux joueurs). C'est cette absence de
      * Combat qui porte l'« inoccupé », et le contrôleur d'avant qui porte l'« non contrôlé ».
      *
      * **`after_attack` est ABSENTE et non `false`** : sans Combat il n'y a ni attaquant ni
@@ -897,7 +897,7 @@ final class CombatProcessTest extends TestCase
         }
     }
 
-    /** Le siège 1 a contesté le Battlefield 0 du siège 0 : un Combat y est Staged (461). */
+    /** Le siège 1 a contesté le Battlefield 0 du siège 0 : un Combat y est Staged (463). */
     private function contestedBoard(): Boardgame
     {
         $game = $this->board();

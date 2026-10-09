@@ -73,7 +73,7 @@ final class OrderedMainPhasePolicyTest extends TestCase
 
     /**
      * **Le `#sans-add` est repris tel quel** : hors d'un paiement, épuiser une rune ne fait que
-     * remplir un Rune Pool que la 316.3 videra. Une activation (377) n'est pas un `[Add]` (429.2),
+     * remplir un Rune Pool que la 316.3 videra. Une activation (377) n'est pas un `[Add]` (430.2),
      * et confondre les deux prendrait pour un remplissage de pool un geste que l'adversaire peut
      * contrer.
      */

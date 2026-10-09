@@ -20,7 +20,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
  * limit is rule 118, and a projection does not cross it.
  *
  * **Why the window matters at all**: the closed form treats a mulligan as free extra draws and
- * never charges for the cards sent to the bottom (416.1). Within the opening hand that is
+ * never charges for the cards sent to the bottom (417.1). Within the opening hand that is
  * harmless, because the bottom is out of reach either way. Over several turns it stops being
  * harmless — a branch that binned the one card this deck needed pays for it, and only a window
  * wider than the hand can see that.
@@ -38,7 +38,7 @@ final class ProjectedPlayability
 
     /**
      * @param int $turn      how many cards past the opening hand this seat would have drawn
-     * @param int $runesByT  how many Runes turn `$turn` would have channelled (315.3.b, 485.7)
+     * @param int $runesByT  how many Runes turn `$turn` would have channelled (315.3.b, 487.7)
      */
     public function holdsAPlayBy(
         Boardgame $game,
@@ -79,7 +79,7 @@ final class ProjectedPlayability
 
     /**
      * The Domains the Runes channelled by turn T would supply — the top of the Rune Deck, read and
-     * left in place (430.1 takes from the top, so the top is what a turn would see).
+     * left in place (431.1 takes from the top, so the top is what a turn would see).
      *
      * @return array<string, int>
      */

@@ -45,7 +45,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * producteur — écarter est permis, écarter en silence ne l'est pas (`.agent/roadmap.md`) :
  *
  * - **337.2** — **écrite depuis la task-03** : voir `#immediat`. La troisième moitié de la règle,
- *   la capacité qui **Add**, n'atteint toujours jamais cette classe — la 429.2 la fait résoudre
+ *   la capacité qui **Add**, n'atteint toujours jamais cette classe — la 430.2 la fait résoudre
  *   **hors** de la Chain (`AddAbilities` docblock `#chain`) ;
  * - **340.1** — « *execute its game effects in their entirety* » : `resolve()` retire l'item et
  *   n'exécute rien, faute d'`EffectExecutor` (task-04). C'est le no-op assumé de la tranche ;
@@ -102,7 +102,7 @@ final readonly class ChainProcess
      * <a id="ability-resolvesimmediately"></a>
      * **`$resolvesImmediately` porte la TROISIÈME moitié de la 337.2 — « *an ability that Adds
      * resources* » — depuis task-51.** `ChainItemKind::resolvesOnFinalize()` ne peut pas le dire :
-     * son propre docblock nomme le manque (« *ça, c'est la 429.2, une propriété de ce que la
+     * son propre docblock nomme le manque (« *ça, c'est la 430.2, une propriété de ce que la
      * capacité **fait**, pas de ce qu'elle est* »), et « ce qu'elle fait » suppose d'avoir compilé
      * son texte — un fait du corpus que `Game/` ne lit jamais (§7.3). L'appelant qui PEUT le lire
      * (`RiftboundActivateAction`, via `RiftboundActivation::$effect`) le passe donc en argument, la
@@ -126,14 +126,14 @@ final readonly class ChainProcess
         // ⚖️ n°1). La 358.1 vérifie à ce moment que « *all chosen targets are legal* » et la
         // 809.1.c fait payer « *each time they choose* » à l'étape 3, qui vient de se terminer :
         // un choix posé plus tôt (`RiftboundTargetChoice::record()`) peut encore être défait par
-        // une reprise (444.2.a → 358.5), et rien ici ne sait décrier un événement.
+        // une reprise (445.2.a → 358.5), et rien ici ne sait décrier un événement.
         //
         // **Un cri par cible retenue**, l'objet choisi en SOURCE et le contrôleur de l'item en
         // siège — le raisonnement complet est sur {@see GameEvent::Chosen} `#un-cri-par-cible`.
         // Ce site sert les trois familles d'item : une carte, une capacité activée et une
         // déclenchée (355.5.b), qui finalisent toutes par ici.
         // task-98 — la CHARGE UTILE du choix : de quelle SORTE est l'item qui a choisi
-        // (355.9.a.2, « *When you choose me with a spell* ») et ce qu'il a payé (444.1). Les deux
+        // (355.9.a.2, « *When you choose me with a spell* ») et ce qu'il a payé (445.1). Les deux
         // se lisent sur le même item, donc le second est gratuit — l'étape 4 vient d'avoir lieu
         // ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts}).
         $facts = EventFacts::none()->with(EventFact::CauseKind, $item->kind->value);
@@ -161,11 +161,11 @@ final readonly class ChainProcess
         // 329.3 / 812.1.c — **la finalisation d'une CARTE est un fait**, et c'est le seul endroit du
         // moteur où elle a lieu. `[Legion]` demande « *a card … has been Finalized by you on the
         // same turn* », ce qu'un sort **contré** a bel et bien été : lire `card_played` l'aurait
-        // manqué, ce cri-là partant à la RÉSOLUTION (419.4.a.1) que le contre empêche
+        // manqué, ce cri-là partant à la RÉSOLUTION (420.4.a.1) que le contre empêche
         // ({@see GameEvent::CardFinalized} `#finalisee-nest-pas-resolue`).
         //
         // **Une CAPACITÉ n'en crie aucun** : la 812.1.c dit « *a card* », et un item `Ability` n'en
-        // est pas une (400). Le cri part AVANT la résolution d'un permanent (337.2), donc avant son
+        // est pas une (401). Le cri part AVANT la résolution d'un permanent (337.2), donc avant son
         // propre `card_played` — ce qui est ce qui permet à la 812.1.c d'exclure « *the one with the
         // Legion ability* » par son instance plutôt que par un rang de registre.
         if ($item->kind !== ChainItemKind::Ability && $item->instanceId !== null) {
@@ -229,7 +229,7 @@ final readonly class ChainProcess
      * 339.1 — tous les joueurs ont-ils passé d'affilée sans rien ajouter à la Chain ?
      *
      * Compté sur le nombre de sièges plutôt que sur deux, pour la raison que `Boardgame` donne à
-     * garder ses joueurs en liste : la 483.1 autorise des Modes à 3 et 4 joueurs, et « tous ont
+     * garder ses joueurs en liste : la 485.1 autorise des Modes à 3 et 4 joueurs, et « tous ont
      * passé » y veut dire trois ou quatre passes.
      *
      * <a id="pas-pendant-une-suspension"></a>
@@ -239,7 +239,7 @@ final readonly class ChainProcess
      * 340.1. …resolve the effects of that item in their entirety…
      * ```
      *
-     * Une résolution qui s'est arrêtée pour demander (419.3, 422.1.a) laisse son item **sur la
+     * Une résolution qui s'est arrêtée pour demander (420.3, 423.1.a) laisse son item **sur la
      * Chain** et ne touche ni aux passes ni aux Pending : les trois conditions ci-dessus restent
      * donc vraies, et le moteur repartait résoudre le même item — `Boardgame::suspendResolution()`
      * levait alors « *cannot suspend while … already has* ». C'est le défaut que la tranche 1 de la
@@ -254,7 +254,7 @@ final readonly class ChainProcess
     public function readyToResolve(Boardgame $game): bool
     {
         return !$game->chainIsEmpty()
-            // 419.3 / 359.3 — une frame PARQUÉE laisse la Chain résoudre le sort qu'elle a joué
+            // 420.3 / 359.3 — une frame PARQUÉE laisse la Chain résoudre le sort qu'elle a joué
             // (`Boardgame` `#une-question-ouverte`).
             && !$game->hasOpenQuestion()
             && $game->chain()->oldestPending() === null
@@ -279,7 +279,7 @@ final readonly class ChainProcess
     public function resolve(Boardgame $game, ?ChainItem $resolved = null): ?ChainItem
     {
         // <a id="la-branche-au-dessus"></a>
-        // 388.1 / 401.2 (task-162) — une branche réflexe a été posée AU-DESSUS de l'item qui résout
+        // 389.1 / 402.2 (task-162) — une branche réflexe a été posée AU-DESSUS de l'item qui résout
         // pendant sa résolution : c'est CET item qui sort, pas le plus récent.
         $item = $resolved === null ? $game->popChainItem() : $game->removeChainItem($resolved);
 
@@ -300,7 +300,7 @@ final readonly class ChainProcess
      *
      * **Ce n'était indiscernable que tant que rien ne posait d'item pendant qu'une carte attendait
      * son paiement.** Depuis la tranche 2, un déclenchement détecté à la fin du pas où une carte
-     * s'est arrêtée sur la 444 se retrouve **au-dessus** d'elle sur la Chain ; `resolve()` aurait
+     * s'est arrêtée sur la 445 se retrouve **au-dessus** d'elle sur la Chain ; `resolve()` aurait
      * alors retiré la capacité en croyant retirer l'unité qui vient d'entrer sur le plateau, sans
      * qu'une seule ligne ne plante. Voir `PlayCard` `#337-2`.
      *
@@ -433,7 +433,7 @@ final readonly class ChainProcess
      * (`ChainItem` `#devoir`) — `false` pour une déclenchée que la 383.3 pose toute faite.
      *
      * **La seconde moitié de la 346.1 est VIDE et le restera** : une capacité qui `[Add]` n'atteint
-     * jamais la Chain (429.2, `AddAbilities` `#chain`), donc il n'y a rien à en exempter.
+     * jamais la Chain (430.2, `AddAbilities` `#chain`), donc il n'y a rien à en exempter.
      */
     private function returnToAnOpenState(Boardgame $game, ?ChainItem $opener): void
     {

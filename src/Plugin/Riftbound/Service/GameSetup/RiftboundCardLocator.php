@@ -11,7 +11,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **Où se trouve une instance, et comment on la décrit** — la question que `projection.chain` pose
- * de la **source** d'une capacité (400), et que rien ne savait poser à l'envers.
+ * de la **source** d'une capacité (401), et que rien ne savait poser à l'envers.
  *
  * Tout le reste de ce dossier énumère *en avant* : `RiftboundTargetView` balaie le Board et garde
  * ce qu'une contrainte admet, `RiftboundBaseView` décrit une Base entière. Un Chain Item de sorte
@@ -38,7 +38,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * La recherche ne visite **que des zones publiques**, et le filtre est
  * `ZoneId::isPubliclyVisible()` — la 128 relue par zone, déjà écrite — plutôt qu'une liste à la
- * main. La main (108.7), les deux decks (108.4.d, 108.5) et une Facedown Zone (107.3) sont donc
+ * main. La main (108.7), les deux decks (108.4.e, 108.5) et une Facedown Zone (107.3) sont donc
  * hors d'atteinte **par construction** : il n'y a pas de masque à oublier, parce qu'il n'y a rien
  * à masquer.
  *
@@ -144,10 +144,10 @@ final readonly class RiftboundCardLocator
 
     /**
      * <a id="la-source-dune-retardee"></a>
-     * **392 — la source d'une capacité RETARDÉE**, la seule qui n'ait aucune instance à situer.
+     * **393 — la source d'une capacité RETARDÉE**, la seule qui n'ait aucune instance à situer.
      *
      * ```
-     * 392. Delayed Abilities are not associated with Units or Gear; they are created by other
+     * 393. Delayed Abilities are not associated with Units or Gear; they are created by other
      *      Abilities or Spells.
      * ```
      *

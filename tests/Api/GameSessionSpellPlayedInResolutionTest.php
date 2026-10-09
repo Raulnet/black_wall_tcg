@@ -26,7 +26,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **419.3 / 359.3 — un sort joué EN RÉSOLUTION, par le vrai chemin de session** (task-161,
+ * **420.3 / 359.3 — un sort joué EN RÉSOLUTION, par le vrai chemin de session** (task-161,
  * `Kai'Sa, Evolutionary`) : la résolution extérieure parque, le sort suit son Process of Play et
  * résout, puis la résolution reprend — sans qu'aucun pas ne gèle.
  */

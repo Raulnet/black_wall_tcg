@@ -106,14 +106,14 @@ famille ici échantillonne une pile, et le Legend n'est dans aucune pile.
 
 ### L'identité
 
-Ses domaines sont la **Domain Identity** du deck (103.1.b.2), c'est-à-dire l'ensemble fermé
-auquel toute autre carte doit se conformer (103.1.b.1) et duquel le rune deck est tiré
-(103.3.a.1). Les [KPI 4](kpi-resources.md#kpi-4), [10](kpi-resources.md#kpi-10) et
+Ses domaines sont la **Domain Identity** du deck (103.2.b.2), c'est-à-dire l'ensemble fermé
+auquel toute autre carte doit se conformer (103.2.b.1) et duquel le rune deck est tiré
+(103.4.a.1). Les [KPI 4](kpi-resources.md#kpi-4), [10](kpi-resources.md#kpi-10) et
 [15](kpi-resources.md#kpi-15) mesurent tous de la couleur contre le rune split sans jamais
 nommer le plafond dont ce split est tiré. C'est ici qu'il est nommé.
 
-Une carte mono-domaine est légale dans l'identité correspondante (103.1.b.3) ; une carte
-multi-domaines seulement si l'identité contient **tous** ses domaines (103.1.b.4) — le test
+Une carte mono-domaine est légale dans l'identité correspondante (103.2.b.3) ; une carte
+multi-domaines seulement si l'identité contient **tous** ses domaines (103.2.b.4) — le test
 est donc une inclusion, pas une intersection. Une carte sans domaine est dans toutes les
 identités, la même lecture que le `colourlessCopies` du KPI 15.
 
@@ -124,19 +124,19 @@ ne le montrerait : le KPI 10 rapporterait un terme `colour` à 0 sur chacune, s�
 jamais dire qu'elles partagent une cause.
 
 `offIdentityCopies` est **rapporté, pas appliqué**. Cette couche n'applique aucune règle de
-construction ([le sideboard](README.md#sideboard) le dit déjà), et la règle 103.1.b.5 autorise
+construction ([le sideboard](README.md#sideboard) le dit déjà), et la règle 103.2.b.6 autorise
 des effets de jeu à ajouter des cartes hors identité. Un compte non nul est un fait sur la
 liste, à charge du lecteur de le juger.
 
 **`championTagMatch` obéit à la même règle, et ça a coûté un deck illégal déclaré légal.**
 C'est une lecture — « les tags correspondent-ils » — et le verdict de construction vit dans
 `RiftboundDeckLegality`, qui est le seul endroit à répondre « ce deck est-il jouable ». Les
-deux ne coïncidaient pas : jusqu'au 2026-08-05 aucun `LegalityCheck` ne portait 103.2.a.2, si
+deux ne coïncidaient pas : jusqu'au 2026-08-05 aucun `LegalityCheck` ne portait 103.3.a.2, si
 bien qu'un Legend Kennen avec `Nocturne, Horrifying` comme Chosen Champion passait les neuf
 contrôles en étant illégal, l'unique indice étant ce `championTagMatch: false` enfoui dans une
 charge utile que `deckLegal` ne lit pas.
 
-Le contrôle existe désormais, et il teste **plus** que ce champ : 103.2.a.2 exige une *unité
+Le contrôle existe désormais, et il teste **plus** que ce champ : 103.3.a.2 exige une *unité
 champion* **et** un tag partagé, et le règlement donne lui-même l'exemple qui sépare les deux
 (Tibbers porte le tag *Annie* et reste interdit, étant une unité signature). `championTagMatch`
 ne répond qu'à la seconde moitié, ce qui est correct pour une lecture et insuffisant pour un
@@ -164,7 +164,7 @@ partout. Et sur les 15 decks complets :
 - `offIdentityCopies` vaut **0 partout** ;
 - `unusedDomains` est **vide partout**.
 
-Le corpus respecte donc intégralement 103.1.b et 103.3.a.1 — ce qui est la vérification que le
+Le corpus respecte donc intégralement 103.2.b et 103.4.a.1 — ce qui est la vérification que le
 mécanisme ne produit pas de faux positif, pas un résultat décevant.
 
 **Le seizième deck est l'exception, et elle est instructive.** `Yi Proving Grounds` ressort à
@@ -228,7 +228,7 @@ main et survit aux imports qui réécrivent tout le reste. Un champ maintenu à 
 rien est un champ qui pourrit en silence.
 
 Il a sa place ici et non ailleurs parce qu'il répond à la même question que la Domain Identity
-du [KPI 22](#kpi-22) : **qu'est-ce que ce deck a le droit de contenir.** La 103.1.b.1 en donne
+du [KPI 22](#kpi-22) : **qu'est-ce que ce deck a le droit de contenir.** La 103.2.b.1 en donne
 une moitié — les domaines —, la banlist donne l'autre.
 
 **Rapporté, jamais appliqué**, exactement comme `offIdentityCopies`. Cette couche n'applique
@@ -242,7 +242,7 @@ le main deck sans broncher. Une même carte présente dans deux sections est rap
 deux.
 
 `format` **peut désormais nommer le format**, et `source` dit lequel des deux a répondu.
-103.2.e rend un deck « subject to card legality of the **Format** being played » : le format
+103.3.e rend un deck « subject to card legality of the **Format** being played » : le format
 fait donc partie de la question, et le booléen `Card::$banned` ne pouvait pas le porter. La
 table `card_legality` clefée `(carte, format)` existe depuis
 [l'étape 1](roadmap.md#etape-1) ; tant qu'aucune ligne n'y décrit le format demandé, la

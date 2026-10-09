@@ -26,11 +26,11 @@ use App\Plugin\Riftbound\Game\Cleanup\SpecialCleanup;
  * Cette classe faisait le quart du travail à la main (317.2.d) et nommait les trois autres lignes
  * en creux. Elle en fait maintenant zéro : elle **invoque** le Cleanup, qui exécute ses quatorze
  * sous-étapes plus les trois insérées à la place que leur numérotation leur donne — 3c, 3d et 3e
- * viennent après 3b (le Kill) et avant 4. Ce déplacement est tout l'intérêt de la task-05 : une fin
+ * viennent après 3a (le Kill) et avant 4. Ce déplacement est tout l'intérêt de la task-05 : une fin
  * de tour n'est pas une routine à part, c'est un Cleanup avec trois lignes en plus.
  *
  * **La numérotation change un comportement, pas seulement une organisation** : soigner (3c) après
- * avoir tué (3b) fait qu'une unité à Lethal Damage meurt bel et bien à la fin du tour. L'ordre
+ * avoir tué (3a) fait qu'une unité à Lethal Damage meurt bel et bien à la fin du tour. L'ordre
  * inverse — soigner d'abord — l'aurait sauvée, et c'est le genre d'erreur qu'aucun test de zone
  * n'attrape.
  *
@@ -73,7 +73,7 @@ final class ExpireTurn
         // `Boardgame::recycledRunes()`.
         $game->clearRecycledRunes();
 
-        // 323.1 a pu conclure la partie pendant ce Cleanup (472). Rendre la main au joueur suivant
+        // 323.1 a pu conclure la partie pendant ce Cleanup (474). Rendre la main au joueur suivant
         // relancerait alors un tour après la fin — 196 : « When a player wins the game, the game
         // ends. »
         if (!$game->isGameOver()) {

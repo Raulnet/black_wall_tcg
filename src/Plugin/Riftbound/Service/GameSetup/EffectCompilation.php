@@ -60,7 +60,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
  * la 383.3.b.1 retire de la Chain.
  *
  * Il est `null` pour tout le reste, `$effect` portant alors le texte entier : une capacité
- * **activée** paie ses coûts par un autre chemin (404, {@see ActivationCost}), et une carte n'a
+ * **activée** paie ses coûts par un autre chemin (405, {@see ActivationCost}), et une carte n'a
  * pas de coût de base au sens de la 383.3.
  *
  * <a id="cout-optionnel"></a>

@@ -23,7 +23,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
  * **Une clef ABSENTE ne satisfait AUCUN qualifier**, et c'est la 359.3.e.6 sous une autre forme :
  * un fait dont personne n'a mesuré la circonstance ne prouve pas qu'elle soit remplie. Le moteur
  * offre donc **moins** que la règle plutôt que plus, ce qui est le côté sûr — un
- * `permanent_killed` crié par des dégâts létaux (323.5) n'a aucune cause, donc « *when you kill a
+ * `permanent_killed` crié par des dégâts létaux (323.4) n'a aucune cause, donc « *when you kill a
  * unit **with a spell*** » ne part pas, ce qui est exactement la lettre.
  *
  * **`of_gear` n'est PAS ici**, et c'est mesuré : le classifieur le connaît, **aucune carte du
@@ -36,7 +36,7 @@ enum EventQualifier: string
     /** 355.9.a.2 — « *When you kill a unit **with a spell*** » (`Immortal Phoenix`, `Jae Medarda`). */
     case WithSpell = 'with_spell';
 
-    /** 464.2.c — « *When I conquer **after an attack*** » (`Tryndamere`, `Sivir, Ambitious`). */
+    /** 466.2.c — « *When I conquer **after an attack*** » (`Tryndamere`, `Sivir, Ambitious`). */
     case AfterAttack = 'after_attack';
 
     /** 170.11.c — « *When I conquer **an open battlefield*** » (`Yone, Blademaster`). */

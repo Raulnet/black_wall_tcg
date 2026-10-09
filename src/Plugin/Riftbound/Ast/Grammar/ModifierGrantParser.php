@@ -198,7 +198,7 @@ final class ModifierGrantParser
         // unl-035-219 - the latter reaches an identical bail-out in
         // DynamicCostReductionParser instead, for its "cost X less" variant)
         // - the trailing clause is a Replacement-shaped entry-state override
-        // (rule 182.1.d/390.3: a unit's default entry state), not a second
+        // (rule 182.1.d/391.3: a unit's default entry state), not a second
         // arithmetic/keyword grant ModifierEffectNode has any operation for.
         // Stripped the same way the trailing "and KEYWORD" case above is
         // (mutually exclusive with it in the corpus - never both), but
@@ -554,8 +554,8 @@ final class ModifierGrantParser
      * turn." (Kato the Arm, sfd-112-221, the only corpus card with this
      * shape) - a COMPOUND grant joining two entirely different mechanisms
      * with "and": granting all of the source's currently-active KEYWORDS
-     * (grant_keywords_of, schema 2.167 - rule 477.2.a, a layer-2 grant and
-     * NOT a copy: rule 477.1.b makes "becomes a copy" a layer-1 change of
+     * (grant_keywords_of, schema 2.167 - rule 479.3.a, a layer-2 grant and
+     * NOT a copy: rule 479.1 makes "becomes a copy" a layer-1 change of
      * every trait, which is what the earlier become_copy_of/keywords_only
      * reading claimed (task-167); distinct from grant_ability_pool, which is
      * scoped to Exhaust-cost Activated Abilities) and a dynamic Might
@@ -731,7 +731,7 @@ final class ModifierGrantParser
 
         if ($amount === null) {
             // "–[M] this turn EQUAL TO THE NUMBER OF exhausted units you control" (High Note
-            // rad-048-167, task-211) - a grant whose number is a COUNT of a population (rule 414.2:
+            // rad-048-167, task-211) - a grant whose number is a COUNT of a population (rule 415.2:
             // "Exhausted" is a state effects reference), the counted twin of the possessed stat
             // below. The CountValueNode is the one "[Assault] equal to the number of …" already
             // writes (`matchEqualToTheNumberOf()`), read here for a Might grant.

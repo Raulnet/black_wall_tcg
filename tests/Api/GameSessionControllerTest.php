@@ -562,7 +562,7 @@ final class GameSessionControllerTest extends WebTestCase
 
     /**
      * Deux decks jouables **au sens de `assertPlayable`**, et rien de plus : un Champion
-     * Legend, un Chosen Champion, exactement trois Battlefields (485.4.a) et de quoi tirer
+     * Legend, un Chosen Champion, exactement trois Battlefields (487.4.a) et de quoi tirer
      * quatre cartes (116). Le setup ne lit que des `originId` — construire un deck de corpus
      * complet n'éprouverait rien de plus et lierait le test à une liste importée.
      *

@@ -156,14 +156,14 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **429.2 — les capacités `[Add]` qui remplissent le Rune Pool ne posent rien sur la Chain.**
+     * **430.2 — les capacités `[Add]` qui remplissent le Rune Pool ne posent rien sur la Chain.**
      *
      * La Chain porte un item : la carte jouée. Les trois runes activées pour la payer résolvent
-     * immédiatement et hors Chain, et c'est la 429.2.b — les **sorts** qui ajoutent des ressources
+     * immédiatement et hors Chain, et c'est la 430.2.b — les **sorts** qui ajoutent des ressources
      * — qui marque la frontière à ne pas franchir.
      *
      * **Elles sont activées ICI depuis la sous-tranche 5.1.3** et non plus dans `complete()`, qui
-     * ne fait plus que retirer du pool (444.1) : c'est le joueur qui tape (444.2.c). Ce que le test
+     * ne fait plus que retirer du pool (445.1) : c'est le joueur qui tape (445.2.c). Ce que le test
      * constate est inchangé, et c'est le point — le plateau ne sait pas dire par où une rune a été
      * activée.
      */
@@ -188,11 +188,11 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **419.1.a — on ne joue que ce qu'on a dans l'UNE des deux zones d'origine.**
+     * **420.1.a — on ne joue que ce qu'on a dans l'UNE des deux zones d'origine.**
      *
      * Le code garde son nom et sa valeur (`not_in_hand`, un vocabulaire fermé que la table
      * `REFUSALS` d'`api.js` miroite), et c'est la **règle citée** qui bouge : la 354 dit d'où on
-     * déplace la carte, la 419.1.a dit d'où on a le droit de la jouer, et c'est celle-ci qui
+     * déplace la carte, la 420.1.a dit d'où on a le droit de la jouer, et c'est celle-ci qui
      * refuse.
      */
     public function test_a_card_that_is_in_neither_origin_is_refused(): void
@@ -212,7 +212,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **419.1.a / 108.3.d — le Chosen Champion se joue depuis SA zone**, et l'item le dit.
+     * **420.1.a / 108.3.d — le Chosen Champion se joue depuis SA zone**, et l'item le dit.
      *
      * ```
      * 108.3.d. The Chosen Champion can be played from here as normal, following the rules of
@@ -249,7 +249,7 @@ final class PlayCardTest extends TestCase
      * **829.1.b — la TROISIÈME origine, et elle est CONDITIONNELLE.**
      *
      * ```
-     * 419.1.a.  By default, a player can only Play cards from their hand or their Chosen Champion
+     * 420.1.a.  By default, a player can only Play cards from their hand or their Chosen Champion
      *           zone.
      * 829.1.b.  "You may play this from your trash for its flow cost. Then banish it."
      * ```
@@ -283,7 +283,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **419.1.a — et sans cette permission, la même carte est refusée par son PROPRE code.**
+     * **420.1.a — et sans cette permission, la même carte est refusée par son PROPRE code.**
      *
      * `not_playable_from_trash` et non `not_in_hand`, parce que les deux ne demandent pas le même
      * travail : « *elle n'est nulle part où tu peux jouer* » est définitif, « *elle est au Trash* »
@@ -368,7 +368,7 @@ final class PlayCardTest extends TestCase
      * tout ce qui n'était pas la Champion Zone revenait en MAIN —, donc reprendre un sort joué
      * depuis le Trash l'aurait fait apparaître en main. Une carte de plus, sans une erreur.
      *
-     * Et ce n'est **pas** la 829.1.b.1 : la 444.2.a défait un acte de jeu sur un item **Pending**,
+     * Et ce n'est **pas** la 829.1.b.1 : la 445.2.a défait un acte de jeu sur un item **Pending**,
      * donc la carte n'a jamais quitté la Chain « *after becoming a Finalized Chain Item* ».
      */
     public function test_withdrawing_a_flow_spell_returns_it_to_the_trash(): void
@@ -398,7 +398,7 @@ final class PlayCardTest extends TestCase
         self::assertSame(0, $game->player(0)->banishment->count(), 'rule 829.1.b.1 ne s’applique pas');
     }
 
-    /** 419.1.a — et une carte de la MAIN porte l'autre origine, jamais `null`. */
+    /** 420.1.a — et une carte de la MAIN porte l'autre origine, jamais `null`. */
     public function test_a_card_played_from_hand_records_that_origin(): void
     {
         $game = $this->board(runes: 3);
@@ -460,7 +460,7 @@ final class PlayCardTest extends TestCase
      * valide, et l'unité y entre pour de bon.**
      *
      * C'est le pendant positif du test au-dessus, et il n'était pas écrivable avant : le contrôle
-     * d'un Battlefield ne s'obtient que par un Conquer (469.1) ou un Hold (469.2), donc jusqu'à la
+     * d'un Battlefield ne s'obtient que par un Conquer (471.1) ou un Hold (471.2), donc jusqu'à la
      * task-06 le cas légal de la 355.2.a n'existait que sur le papier.
      *
      * **La garnison n'est pas décorative** : la 190.4.c retire le contrôle d'un Battlefield qu'aucune
@@ -525,13 +525,13 @@ final class PlayCardTest extends TestCase
      */
     public function test_a_non_unit_gear_enters_ready_where_a_unit_enters_exhausted(): void
     {
-        // Six runes : trois pour le gear, trois pour le témoin — le pool se vide en payant (444.1)
-        // et une rune épuisée ne se retape pas (415.1).
+        // Six runes : trois pour le gear, trois pour le témoin — le pool se vide en payant (445.1)
+        // et une rune épuisée ne se retape pas (416.1).
         $game = $this->board(runes: 6);
         $game->player(0)->hand->add(new CardInstance('p0:gear:0', 'a-gear', 0, 0, ZoneId::Hand));
 
         // Les six runes sont tapées d'un coup : le pool porte 6 Energy et les deux poses y puisent
-        // 3 chacune (444.1). Les taper en deux fois retomberait sur les mêmes runes, déjà épuisées.
+        // 3 chacune (445.1). Les taper en deux fois retomberait sur les mêmes runes, déjà épuisées.
         $this->fillPool($game, 6);
 
         $play = $this->playCard();
@@ -609,7 +609,7 @@ final class PlayCardTest extends TestCase
      *
      * L'assertion qui compte est la dernière : les 2 Energy tapées sont encore là. Ce moteur ne sait
      * pas défaire un paiement à moitié fait, donc il vérifie d'abord — et depuis la sous-tranche
-     * 5.1.3 il n'a même plus de rune à activer, seulement un pool à ne pas entamer (444.1).
+     * 5.1.3 il n'a même plus de rune à activer, seulement un pool à ne pas entamer (445.1).
      */
     public function test_a_pool_that_does_not_cover_the_cost_leaves_the_board_untouched(): void
     {
@@ -631,10 +631,10 @@ final class PlayCardTest extends TestCase
 
     /**
      * <a id="419-4-a"></a>
-     * **419.4.a — un PERMANENT crie à sa pose, parce qu'il résout à sa finalisation** (337.2).
+     * **420.4.a — un PERMANENT crie à sa pose, parce qu'il résout à sa finalisation** (337.2).
      *
      * ```
-     * 419.4.a. Any such triggered abilities trigger when the act of playing the card has been
+     * 420.4.a. Any such triggered abilities trigger when the act of playing the card has been
      *          completed by THE RESOLUTION of the card.
      * 337.2.   If, after finalizing the Chain Item, that item is a Unit, Gear, or an ability that
      *          Adds resources, it resolves immediately.
@@ -661,19 +661,19 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **419.4.a — un SORT ne crie RIEN à sa pose**, et c'est ce qui rend la 425.1.b gratuite.
+     * **420.4.a — un SORT ne crie RIEN à sa pose**, et c'est ce qui rend la 426.1.b gratuite.
      *
      * ```
-     * 419.4.a.1. If a game effect prevents the resolution of the card—for example, because the card
+     * 420.4.a.1. If a game effect prevents the resolution of the card—for example, because the card
      *            was countered—abilities that trigger on playing cards will not trigger.
-     * 425.1.b.   A card that is Countered is not considered to have been played for abilities that
+     * 426.1.b.   A card that is Countered is not considered to have been played for abilities that
      *            trigger on cards being played.
      * ```
      *
      * La preuve est **négative et suffisante** : un sort contré n'atteint jamais la résolution, donc
      * si rien ne part à la pose, rien ne part du tout. C'est l'écart que la task-72 a corrigé — le
      * commentaire d'origine revendiquait l'inverse (« *un sort contré aura bel et bien été joué* »),
-     * et la 419.4.a.1 dit exactement le contraire.
+     * et la 420.4.a.1 dit exactement le contraire.
      */
     public function test_playing_a_spell_emits_nothing_until_it_resolves(): void
     {
@@ -699,7 +699,7 @@ final class PlayCardTest extends TestCase
      * **337.2 — « *that item* resolves immediately », et pas le plus récent.**
      *
      * <a id="au-dessus"></a>
-     * Le cas qui l'a rendu observable : la 444 arrête le pas entre `begin()` et `complete()` quand
+     * Le cas qui l'a rendu observable : la 445 arrête le pas entre `begin()` et `complete()` quand
      * plusieurs paiements couvrent le coût, et un déclenchement détecté pendant cette pause se pose
      * **au-dessus** de la carte qui attend encore. `resolve()` (340.1, LIFO) aurait alors retiré la
      * capacité en croyant retirer l'unité — sans qu'une seule ligne ne plante, l'unité arrivant
@@ -731,7 +731,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **383.3 / 400 — une capacité résout sans qu'aucune carte ne bouge.**
+     * **383.3 / 401 — une capacité résout sans qu'aucune carte ne bouge.**
      *
      * `resolveTopItem()` rend `null` : sa source est restée là où elle était, et rien n'est parti
      * au Trash. Un appelant qui attendrait une carte irait la chercher là où elle n'est pas.
@@ -742,7 +742,7 @@ final class PlayCardTest extends TestCase
         $item = new ChainItem('p0:unit:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 1);
         $game->pushChainItem($item);
 
-        // 419.1.a — une capacité n'a aucune origine parce qu'aucune carte n'a quitté de zone
+        // 420.1.a — une capacité n'a aucune origine parce qu'aucune carte n'a quitté de zone
         // (`ChainItem` `#origin`) : `null` est une information, pas une absence.
         self::assertNull($item->origin, 'rule 400 : la source ne bouge pas, donc elle ne vient de nulle part');
 
@@ -755,13 +755,13 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **419.3 / 422.1.a — la première résolution de ce moteur qui s'ARRÊTE pour demander.**
+     * **420.3 / 423.1.a — la première résolution de ce moteur qui s'ARRÊTE pour demander.**
      *
      * Le cycle complet en trois temps, et c'est le contrat de la tranche 7b :
      *
      * 1. `resolveTopItem()` exécute ce qui précède, **suspend** sur l'instruction de défausse, et
      *    laisse l'item sur la Chain — rien n'est parti au Trash, l'état reste Closed ;
-     * 2. `discard()` désigne une carte, une seule, et le compte descend (422.5) ;
+     * 2. `discard()` désigne une carte, une seule, et le compte descend (423.5) ;
      * 3. `resumeResolution()` rejoue **la suite** et la résolution s'achève.
      *
      * L'assertion qui compte est la dernière : la pioche du rang 2 a lieu **une** fois. Un moteur
@@ -805,7 +805,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **422.4 — une main vide n'arrête RIEN**, et l'instruction est simplement ignorée.
+     * **423.4 — une main vide n'arrête RIEN**, et l'instruction est simplement ignorée.
      *
      * « *If instructed to discard more cards than they have in their hand, further discard
      * instructions are ignored.* » La conséquence pratique est celle dont tout le reste dépend :
@@ -829,11 +829,11 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **422.4 / 422.5 — « Discard 2 » avec une seule carte en main ne demande qu'UNE fois.**
+     * **423.4 / 423.5 — « Discard 2 » avec une seule carte en main ne demande qu'UNE fois.**
      *
      * Le bornage est fait au moment où la question se pose et pas en la reposant : le compte dû est
      * `min(X, taille de la main)`. Le vérifier ici est ce qui garde vraie l'invariant du poseur de
-     * question, et c'est aussi la seule façon de lire la 422.4 sans compter les cartes deux fois.
+     * question, et c'est aussi la seule façon de lire la 423.4 sans compter les cartes deux fois.
      */
     public function test_a_discard_of_two_with_one_card_in_hand_asks_once(): void
     {
@@ -848,7 +848,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **422.1.a — c'est le contrôleur de l'item qui choisit, et personne d'autre.**
+     * **423.1.a — c'est le contrôleur de l'item qui choisit, et personne d'autre.**
      *
      * « *The player who is **performing the action*** ». Le contrôle est doublé côté session, et il
      * est ici parce qu'une liste peut être contournée là où une règle ne le peut pas.
@@ -867,7 +867,7 @@ final class PlayCardTest extends TestCase
         self::assertSame(RefusalCode::NotYourSeat->value, $refusal->refusalCode);
     }
 
-    /** 422.1.a — répondre quand rien n'attend est un refus, pas un no-op. */
+    /** 423.1.a — répondre quand rien n'attend est un refus, pas un no-op. */
     public function test_discarding_with_no_suspended_resolution_is_refused(): void
     {
         $game = $this->board(runes: 0, hand: 1);
@@ -880,16 +880,16 @@ final class PlayCardTest extends TestCase
 
     /** Le Main Deck d'où les pioches de ces tests viennent. */
     /**
-     * **436.1 — le cycle d'une PRÉDICTION, en trois temps comme celui d'une défausse.**
+     * **437.1 — le cycle d'une PRÉDICTION, en trois temps comme celui d'une défausse.**
      *
      * ```
-     * 436.1.   … looking at a single card from the top of the Main Deck and choosing whether or
+     * 437.1.   … looking at a single card from the top of the Main Deck and choosing whether or
      *          not to Recycle it.
-     * 416.1.   … takes one or more cards from a specific zone and then puts it on the bottom of
+     * 417.1.   … takes one or more cards from a specific zone and then puts it on the bottom of
      *          the corresponding deck.
      * ```
      *
-     * Ce que ce test mesure et que celui de la 422.1.a ne peut pas : la carte recyclée part au
+     * Ce que ce test mesure et que celui de la 423.1.a ne peut pas : la carte recyclée part au
      * **FOND** du deck, donc le dessus se referme tout seul et la question suivante porte sur la
      * carte d'en dessous — c'est ce qui permet de ne rien stocker
      * (`RiftboundPredictChoice` `#rien-nest-stocke`).
@@ -930,7 +930,7 @@ final class PlayCardTest extends TestCase
         );
         self::assertSame(1, $game->suspendedResolution()?->remaining, 'rule 422.5, lue pour la 436');
 
-        // 436.1.a — « *any number of them* » : le reste est gardé, et la question se referme.
+        // 437.1.a — « *any number of them* » : le reste est gardé, et la question se referme.
         $play->keepPredicted($game, 0);
 
         self::assertTrue($game->suspendedResolution()?->isAnswered(), 'rule 436.1.a');
@@ -943,16 +943,16 @@ final class PlayCardTest extends TestCase
 
     /**
      * <a id="regarder-puis-prendre"></a>
-     * **424.4.a / 383.3.a.3 / 436.1 — « *look at the top N, you may reveal one from among them and
+     * **425.4.a / 383.3.a.3 / 437.1 — « *look at the top N, you may reveal one from among them and
      * draw it, then recycle the rest* », de bout en bout** (task-99 T2).
      *
      * Le chemin ENTIER en deux pas et **deux arrêts déjà écrits**, sans qu'aucun champ de
      * `Boardgame` ne bouge (⚖️ n°2 et n°3, options A) :
      *
      * 1. la résolution s'arrête sur le « you may » (`ResolutionCost`, la 383.3.a.3) ;
-     * 2. **accepter n'exécute rien** : ça REMPLACE l'arrêt par celui de la 436.1, au même rang —
+     * 2. **accepter n'exécute rien** : ça REMPLACE l'arrêt par celui de la 437.1, au même rang —
      *    ce qui a été décidé est *oui*, ce qui reste est *laquelle* ;
-     * 3. désigner révèle (424.1.a.1) puis pioche (413.1) ;
+     * 3. désigner révèle (425.1.a.1) puis pioche (414.1) ;
      * 4. la reprise recycle le RESTE, un de moins parce qu'une carte est partie.
      */
     public function test_accepting_a_look_and_take_asks_which_card_then_draws_it(): void
@@ -1012,7 +1012,7 @@ final class PlayCardTest extends TestCase
 
     /**
      * <a id="tuer-puis-debloquer"></a>
-     * **355.12 / 383.3.a.3 / 428 — « *you may kill a gear. If you do, buff me* », de bout en bout**
+     * **355.12 / 383.3.a.3 / 429 — « *you may kill a gear. If you do, buff me* », de bout en bout**
      * (task-117 T1, `Adaptatron` ogn-056-298).
      *
      * La cible a été choisie à l'étape 2 avec les autres (355.12) : elle vit dans la table figée que
@@ -1070,7 +1070,7 @@ final class PlayCardTest extends TestCase
      * 357.2. In addition, pay any non-standard Cost summed in step 3 in any order.
      * ```
      *
-     * Le Power sort du Rune Pool (444.1), la SOURCE s'épuise (414.4), et le `then` s'exécute — dans
+     * Le Power sort du Rune Pool (445.1), la SOURCE s'épuise (415.4), et le `then` s'exécute — dans
      * cet ordre, parce que « *If you do* » n'est vrai qu'une fois le coût payé.
      */
     public function test_accepting_a_composite_cost_pays_the_pool_and_exhausts_the_source(): void
@@ -1100,7 +1100,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **414.4 — une source DÉJÀ épuisée ne peut pas payer une seconde fois**, donc le geste est
+     * **415.4 — une source DÉJÀ épuisée ne peut pas payer une seconde fois**, donc le geste est
      * refusé par la RÈGLE même si l'offre le portait (`assertNonStandardCostsPayable()`).
      */
     public function test_a_composite_cost_is_refused_when_the_source_is_already_exhausted(): void
@@ -1179,7 +1179,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **355.12 / 454 — une composante qui DÉSIGNE et une part de ressources, sur le même pas**
+     * **355.12 / 456 — une composante qui DÉSIGNE et une part de ressources, sur le même pas**
      * (task-126, `Emperor's Dais` sfd-207-221).
      *
      * L'Energy quitte le Rune Pool, l'unité désignée rentre en main de son propriétaire, puis le
@@ -1313,7 +1313,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **436.1 / 337.1 — seul le contrôleur de l'item qui résout prédit**, la garde de `discard()`
+     * **437.1 / 337.1 — seul le contrôleur de l'item qui résout prédit**, la garde de `discard()`
      * doublée pour la seconde zone privée : une liste peut être contournée, une règle non.
      */
     public function test_only_the_controller_of_the_resolving_item_may_predict(): void
@@ -1335,14 +1335,14 @@ final class PlayCardTest extends TestCase
 
     /**
      * <a id="accepter-puis-nommer-la-case"></a>
-     * **383.3.a.3 / 449.1 — « *you may move an enemy unit here … to a different battlefield* », de
+     * **383.3.a.3 / 451.1 — « *you may move an enemy unit here … to a different battlefield* », de
      * bout en bout** (task-125 T1, `Imposing Challenger` unl-105-219).
      *
      * Le pas pose DEUX questions au même rang, l'une après l'autre (⚖️ n°1, option A) : le oui/non
      * d'abord ({@see SuspensionStage::ResolutionCost}), puis la case
      * ({@see SuspensionStage::Location}) — le geste que la task-88 a écrit pour un `play`, repris
      * pour un Move. Ce que le test tient en plus est la BORNE : « *a different battlefield* »
-     * retire la Base de ce que la 446.1 offre, donc l'offre ne porte que des Battlefields.
+     * retire la Base de ce que la 448.1 offre, donc l'offre ne porte que des Battlefields.
      */
     public function test_accepting_an_optional_move_then_asks_which_battlefield(): void
     {
@@ -1456,7 +1456,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **464.2.c — « *When you defend at a battlefield, you may move me there* »** (task-125 T1,
+     * **466.2.c — « *When you defend at a battlefield, you may move me there* »** (task-125 T1,
      * `Loyal Pup` sfd-126-221).
      *
      * La TROISIÈME destination dérivée, et la seule que ni la source ni la cible ne portent : elle
@@ -1516,7 +1516,7 @@ final class PlayCardTest extends TestCase
         self::assertNotNull($game->player(0)->base->find('p0:pup:0'), '359.3.e.6 — elle n’a pas bougé');
     }
 
-    /** 446.1 — deux cases visables, ce qu'un Move par effet demande pour poser une question. */
+    /** 448.1 — deux cases visables, ce qu'un Move par effet demande pour poser une question. */
     private function boardWithTwoBattlefields(): Boardgame
     {
         $game = $this->board(runes: 0, hand: 0);
@@ -1528,7 +1528,7 @@ final class PlayCardTest extends TestCase
         return $game;
     }
 
-    /** 383.3.a.3 / 449.1 / 355.10.b — la forme d'`Imposing Challenger`, sans son plafond de Might. */
+    /** 383.3.a.3 / 451.1 / 355.10.b — la forme d'`Imposing Challenger`, sans son plafond de Might. */
     private function optionalMoveStep(): EffectStep
     {
         return new EffectStep(
@@ -1541,12 +1541,12 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **424 / 419.3 — « *Reveal the top 2. You may play one. Then recycle the rest.* »**, le geste
+     * **425 / 420.3 — « *Reveal the top 2. You may play one. Then recycle the rest.* »**, le geste
      * entier sur UN rang (task-136).
      *
-     * Le lot est PUBLIC (424.1), donc les deux cartes sont présentées avant que la question se
-     * pose ; la carte désignée est jouée par le Process of Play (419.3) et l'autre part au fond du
-     * deck (416).
+     * Le lot est PUBLIC (425.1), donc les deux cartes sont présentées avant que la question se
+     * pose ; la carte désignée est jouée par le Process of Play (420.3) et l'autre part au fond du
+     * deck (417).
      */
     public function test_a_revealed_pool_asks_which_card_then_plays_it(): void
     {
@@ -1565,7 +1565,7 @@ final class PlayCardTest extends TestCase
         self::assertSame(0, $suspended->stepIndex, 'le MÊME rang : rien n’a été exécuté');
         self::assertSame(1, $suspended->remaining, 'rule 355.13 : une carte, une fois');
 
-        // 424.1 — présentées « *to all players* » avant la question, et pas après.
+        // 425.1 — présentées « *to all players* » avant la question, et pas après.
         self::assertSame(
             [['p0:deck:3', 'p0:deck:2']],
             array_map(
@@ -1593,7 +1593,7 @@ final class PlayCardTest extends TestCase
 
     /**
      * <a id="promising-future"></a>
-     * **436.1 / 419.3 / 303.2.a — « *Each player looks at the top N, chooses one, then recycles the
+     * **437.1 / 420.3 / 303.2.a — « *Each player looks at the top N, chooses one, then recycles the
      * rest. Starting with the next player, each player plays those cards, ignoring Energy costs.* »**
      * (`Promising Future`, task-150, ⚖️ n°1 option A).
      *
@@ -1652,7 +1652,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **355.13 / 436.1.a — « aucune » est une réponse**, et tout le lot est alors recyclé.
+     * **355.13 / 437.1.a — « aucune » est une réponse**, et tout le lot est alors recyclé.
      */
     public function test_taking_nothing_from_a_pool_recycles_all_of_it(): void
     {
@@ -1669,7 +1669,7 @@ final class PlayCardTest extends TestCase
         self::assertFalse($play->takeFromPool($game, 0, $item, $effect, [], null));
 
         self::assertSame(4, $game->player(0)->mainDeck->count(), 'rien n’a quitté le deck');
-        // 416.5 — deux cartes recyclées ensemble partent au fond dans un ordre ALÉATOIRE, donc ce
+        // 417.5 — deux cartes recyclées ensemble partent au fond dans un ordre ALÉATOIRE, donc ce
         // qui se mesure est l'ensemble et jamais la suite.
         self::assertEqualsCanonicalizing(
             ['p0:deck:3', 'p0:deck:2'],
@@ -1683,7 +1683,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **413.1 — « *Draw any you did not play this way* »** (`Void Rush`, sfd-188-221) : le reste
+     * **414.1 — « *Draw any you did not play this way* »** (`Void Rush`, sfd-188-221) : le reste
      * n'est pas recyclé, il est PIOCHÉ.
      */
     public function test_a_pool_whose_rest_is_drawn_puts_it_in_hand(): void
@@ -1837,7 +1837,7 @@ final class PlayCardTest extends TestCase
             'rule 359.3 : un sort *lingers*, donc il n’est pas offert',
         );
 
-        // 419.3.c — « *nothing happens and resolution continues* », et « *the rest* » reste dû.
+        // 420.3.c — « *nothing happens and resolution continues* », et « *the rest* » reste dû.
         $this->pushResolvingAbility($game);
         $play = $this->playCard();
         $play->resolveTopItem($game, new CompiledEffect([$step]));
@@ -1854,7 +1854,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * 424 / 419.3 — un pas qui désigne dans un lot de DEUX cartes révélées, joué sans payer
+     * 425 / 420.3 — un pas qui désigne dans un lot de DEUX cartes révélées, joué sans payer
      * (356.1.b) : ce que ces scénarios mesurent est la question et le geste, jamais le prix.
      */
     private function poolStep(PoolRest $rest): EffectStep
@@ -1890,7 +1890,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **164.2.a / 444.2.c — le test tape ses runes**, ce que `complete()` faisait à sa place jusqu'à
+     * **164.2.a / 445.2.c — le test tape ses runes**, ce que `complete()` faisait à sa place jusqu'à
      * la sous-tranche 5.1.3 de la task-19.
      *
      * Le chemin est celui d'un joueur (`AddAbilities`), sur la **même** instance de `Cleanup` que
@@ -1930,11 +1930,11 @@ final class PlayCardTest extends TestCase
 
     /**
      * <a id="jouer-par-effet"></a>
-     * **419.3 + 356.1.b.2 — « *Play a unit from your trash, ignoring its Energy cost* ».**
+     * **420.3 + 356.1.b.2 — « *Play a unit from your trash, ignoring its Energy cost* ».**
      *
      * `The Harrowing` (ogn-198-298) au corpus, et son rappel dit le reste : « *(You must still pay
      * its Power cost.)* ». Trois faits en un pas, et chacun est une règle distincte — la carte
-     * quitte le Trash (419.1.a, la troisième origine), le prix est celui de la 356.1 et pas de
+     * quitte le Trash (420.1.a, la troisième origine), le prix est celui de la 356.1 et pas de
      * l'imprimé, et l'unité entre **épuisée** à la Base (359.2.c) parce que la 337.2 la fait
      * résoudre dès sa finalisation.
      */
@@ -1960,7 +1960,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **358.2 / 419.3.c — un pool qui ne couvre pas ne joue RIEN, et la résolution continue.**
+     * **358.2 / 420.3.c — un pool qui ne couvre pas ne joue RIEN, et la résolution continue.**
      *
      * Le refus est un **silence** et jamais une exception : lever ici ferait échouer le geste du
      * siège qui résout un texte qu'il n'a pas écrit ({@see PlayCard} `#le-paiement`). Le témoin est
@@ -1985,7 +1985,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **355.2.a — deux cases, donc une QUESTION** : l'arrêt de la 449.1 avec un second énumérateur.
+     * **355.2.a — deux cases, donc une QUESTION** : l'arrêt de la 451.1 avec un second énumérateur.
      *
      * C'est le ⚖️ n°2 (option A) : le contrôleur nomme la Location, la réponse fait le geste, et
      * `resumeResolution()` repart au rang suivant. Le même `SuspensionStage::Location` que la
@@ -2022,7 +2022,7 @@ final class PlayCardTest extends TestCase
 
     /**
      * <a id="un-token-ici"></a>
-     * **359.3.f.1 / 439.2.c — « *play a 1 [M] Recruit token **here*** » : la case de la SOURCE.**
+     * **359.3.f.1 / 440.2.c — « *play a 1 [M] Recruit token **here*** » : la case de la SOURCE.**
      *
      * `Faithful Manufactor` (ogn-211-298) et les cinq autres nœuds `here` du corpus. Rien n'est
      * demandé — c'est le ⚖️ n°1 (option A) : la carte a écrit où, donc la 355.10.d.2 n'a même pas à
@@ -2056,7 +2056,7 @@ final class PlayCardTest extends TestCase
     public function test_a_token_created_here_by_a_source_off_the_board_is_ignored(): void
     {
         $game = $this->boardWithAGarrison();
-        // `p0:spell:0` n'est à aucune Location du Board — la 446.1 n'a rien à lire.
+        // `p0:spell:0` n'est à aucune Location du Board — la 448.1 n'a rien à lire.
         $this->pushResolvingAbility($game);
 
         $effect = new CompiledEffect([
@@ -2095,7 +2095,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **439.2.b.1 / ⚖️ n°3 — N tokens sont N QUESTIONS, une par pas déroulé.**
+     * **440.2.b.1 / ⚖️ n°3 — N tokens sont N QUESTIONS, une par pas déroulé.**
      *
      * « *You may play them to different locations* » (`Vanguard Armory`, sfd-168-221) est la lettre
      * de la règle, et elle est **gratuite** : la task-82 déroule un `repeat` en N pas à la
@@ -2138,7 +2138,7 @@ final class PlayCardTest extends TestCase
         self::assertTrue($game->chainIsEmpty());
     }
 
-    /** 439.3 — un Recruit 1 [M], la forme des huit nœuds à destination choisie du corpus. */
+    /** 440.3 — un Recruit 1 [M], la forme des huit nœuds à destination choisie du corpus. */
     private function createTokenStep(bool $fromSource): EffectStep
     {
         return new EffectStep(
@@ -2150,7 +2150,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **419.3.c — « *If there are no eligible cards to Play … nothing happens* ».**
+     * **420.3.c — « *If there are no eligible cards to Play … nothing happens* ».**
      *
      * Ici la carte désignée a quitté sa zone entre la finalisation et ce rang, ce que la 340.1 rend
      * possible en théorie et qu'un scénario monte à la main : le silence est la réponse, jamais une
@@ -2175,16 +2175,16 @@ final class PlayCardTest extends TestCase
 
     /**
      * <a id="bannir-puis-rejouer"></a>
-     * **427 + 419.3 + 411.1 — « *Banish a unit, then ITS OWNER plays it to the same location* ».**
+     * **428 + 420.3 + 412.1 — « *Banish a unit, then ITS OWNER plays it to the same location* ».**
      *
      * `Temporal Breach` (ven-066-166), et c'est le scénario le plus dense de ce fichier parce que
      * les trois faits qu'il vérifie viennent de trois règles qui ne se recouvrent pas :
      *
-     * - la carte passe par le **Bannissement** (427.2) et non par le Trash (427.2.a/b), donc la
+     * - la carte passe par le **Bannissement** (428.2) et non par le Trash (428.2.a/b), donc la
      *   QUATRIÈME origine de `PlayCard::fromOrigin()` est ouverte par le pas lié ;
-     * - le siège qui joue est le **PROPRIÉTAIRE** (411.1), ici l'adversaire du contrôleur de la
+     * - le siège qui joue est le **PROPRIÉTAIRE** (412.1), ici l'adversaire du contrôleur de la
      *   résolution — l'unité rentre donc sous SON contrôle (359.2) ;
-     * - la case est celle d'**avant** le Banish (446.1), lue sur l'instance parce que la 124 a fait
+     * - la case est celle d'**avant** le Banish (448.1), lue sur l'instance parce que la 124 a fait
      *   de la carte un nouvel objet.
      */
     public function test_a_banished_unit_is_replayed_by_its_owner_to_the_same_location(): void
@@ -2214,7 +2214,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **427.1 — « *Banish this* » atteint une carte qui est sur la CHAIN, et la 359.3.d n’a plus
+     * **428.1 — « *Banish this* » atteint une carte qui est sur la CHAIN, et la 359.3.d n’a plus
      * rien à trasher** (⚖️ n°2 de la task-94, option A).
      *
      * `Arcane Shift` (sfd-200-221) finit par bannir son propre carton. Le sort a bien RÉSOLU — ce
@@ -2242,7 +2242,7 @@ final class PlayCardTest extends TestCase
         self::assertSame(0, $game->player(0)->trash->count(), '427.2.b — et jamais au Trash');
     }
 
-    /** 427 + 419.3 — le pas qui rejoue la carte que le rang 0 vient de bannir (411.1, 446.1). */
+    /** 428 + 420.3 — le pas qui rejoue la carte que le rang 0 vient de bannir (412.1, 448.1). */
     private function replayStep(): EffectStep
     {
         return new EffectStep(
@@ -2272,7 +2272,7 @@ final class PlayCardTest extends TestCase
         $game->pushChainItem($item);
     }
 
-    /** 419.3 — un pas qui joue une carte du Trash désignée par la 355.9.a. */
+    /** 420.3 — un pas qui joue une carte du Trash désignée par la 355.9.a. */
     private function playStep(BaseCostWaiver $waiver): EffectStep
     {
         return new EffectStep(
@@ -2290,20 +2290,20 @@ final class PlayCardTest extends TestCase
             new EffectExecutor(
                 new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),
                 new Channel(),
-                // 440 (task-79) — le Burn, qui porte lui-même son Burn Out (440.4).
+                // 441 (task-79) — le Burn, qui porte lui-même son Burn Out (441.4).
                 new Burn(new ZoneTransfer(), new BurnOut(new Recycle(new ZoneTransfer()))),
                 new Kill(new ZoneTransfer()),
                 new Buff(),
                 new Attach(),
                 new Empower(),
                 new Stun(),
-                // 425 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
+                // 426 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
                 // en fait sortir la carte par le site unique de la 359.3.d.
                 new Counter(new LeaveChain(), new PermissionRestrictions(new DeclaredCharacteristics())),
-                // 429.1 (task-51) — la même instance de `Cleanup` que `playCard()` et `fillPool()`,
+                // 430.1 (task-51) — la même instance de `Cleanup` que `playCard()` et `fillPool()`,
                 // la stance de `AddAbilities` `#menage`.
                 new AddAbilities($this->cleanup()),
-                // 124.1 / 420 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est
+                // 124.1 / 421 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est
                 // la MÊME instance que le geste discrétionnaire de la 144, ce que le ⚖️ n°1
                 // impose (`StandardMove` `#la-meme-machinerie`).
                 new ReturnToHand(new ZoneTransfer()),
@@ -2313,7 +2313,7 @@ final class PlayCardTest extends TestCase
                     new PermissionRestrictions(new DeclaredCharacteristics()),
                     new PermissionGrants(new DeclaredCharacteristics()),
                 ),
-                // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
+                // 440 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
                 new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())),
                 // 355.10.d (task-56) — aucun `each` ici : l'ensemble est DÉCLARÉ vide
@@ -2322,21 +2322,21 @@ final class PlayCardTest extends TestCase
                 new Ready(new PermissionRestrictions(new DeclaredCharacteristics())),
                 // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
                 new PlayDestinations($this->playedCards(), self::playPermissions($this->playedCards())),
-                // 477.3.b (task-92) — la Might COURANTE d'une cible, lue sur les imprimés DÉCLARÉS.
+                // 479.4.b (task-92) — la Might COURANTE d'une cible, lue sur les imprimés DÉCLARÉS.
                 new LayersResolver($this->playedCards()),
-                // 427 (task-94) — le Bannissement, la seizième Game Action.
+                // 428 (task-94) — le Bannissement, la seizième Game Action.
                 new Banish(new ZoneTransfer()),
-                // 422.1 (task-99) — la défausse, dix-septième collaborateur : la 424.3.a lui donne une
+                // 423.1 (task-99) — la défausse, dix-septième collaborateur : la 425.3.a lui donne une
                 // forme qui ne demande rien, celle d'une carte DÉSIGNÉE dans une main révélée.
                 new Discard(new ZoneTransfer()),
-                // 416 (task-99) — le recyclage, dix-huitième collaborateur : la 424.4.a donne à une
+                // 417 (task-99) — le recyclage, dix-huitième collaborateur : la 425.4.a donne à une
                 // CARTE une façon de le demander (« *Then recycle the rest* »).
                 new Recycle(new ZoneTransfer()),
                 new PlaceInZone(new ZoneTransfer()),
-                // 454-458 (task-130) — le Recall, que la 189 fait demander par une carte.
+                // 456-460 (task-130) — le Recall, que la 189 fait demander par une carte.
                 new Recall(new ZoneTransfer()),
             ),
-            // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
+            // 359.3.d / 426.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),
@@ -2354,11 +2354,11 @@ final class PlayCardTest extends TestCase
             // trouve aucun modificateur et rend l'imprimé plus les coûts additionnels : le Total
             // Cost que ce chemin calculait déjà (`CostResolver` `#un-seul-site`).
             new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects(), new NoDelayedAbilities(), new LayersResolver(new DeclaredCharacteristics())),
-            // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
+            // 417 / 437.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),
-            // 413.1 (task-99) — la pioche d'une carte NOMMÉE, celle qu'un « *reveal one from among
-            // them and draw it* » vient de désigner (424.4.a).
+            // 414.1 (task-99) — la pioche d'une carte NOMMÉE, celle qu'un « *reveal one from among
+            // them and draw it* » vient de désigner (425.4.a).
             new Draw(),
             // 359.2.c/d (task-85) — ce que le JEU écrit de l'état d'entrée. Trois définitions le
             // déclarent, `a-unit` et `a-gear` n'en portent aucune : le défaut de la règle, son
@@ -2385,14 +2385,14 @@ final class PlayCardTest extends TestCase
             // 355.2.a / 356 (task-88) — où une carte jouée PAR UN EFFET peut entrer, et ce
             // qu'elle coûte imprimé. Les deux lectures viennent du corpus, donc le scénario les
             // DÉCLARE : sans classification, `isPermanent()` répondrait `false` partout et la
-            // 419.3.c ferait « nothing happens » sur tous les tests.
+            // 420.3.c ferait « nothing happens » sur tous les tests.
             new PlayDestinations($this->playedCards(), self::playPermissions($this->playedCards())),
-            // 442 (task-102) — le statut Empowered qu'un coût non standard retire.
+            // 443 (task-102) — le statut Empowered qu'un coût non standard retire.
             new Disempower(),
-            // 444.1 (task-134) — l'arithmétique du paiement, extraite pour la partager avec la Game
-            // Action Hide (421.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
+            // 445.1 (task-134) — l'arithmétique du paiement, extraite pour la partager avec la Game
+            // Action Hide (422.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
             new RunePoolPayment(),
-            // 424 / 436.1 (task-136) — la population d'un lot regardé, et le geste d'un « *Put 1
+            // 425 / 437.1 (task-136) — la population d'un lot regardé, et le geste d'un « *Put 1
             // into your hand* » (124). La première lit le corpus DÉCLARÉ, comme `PlayDestinations`
             // juste au-dessus : sans classification, un `play` n'offrirait aucune candidate.
             new PoolCandidates($this->playedCards()),
@@ -2433,7 +2433,7 @@ final class PlayCardTest extends TestCase
 
     /** Un plateau à sa Main Phase ouverte, avec `$runes` runes prêtes et `$hand` unités en main. */
     /**
-     * **444.2.a → 358.5 — la reprise rend la carte à la MAIN et vide la Chain.**
+     * **445.2.a → 358.5 — la reprise rend la carte à la MAIN et vide la Chain.**
      *
      * ```
      * 358.5. If any of the above checks fail, the actions taken in this process are undone and the
@@ -2465,7 +2465,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **419.1.a — une carte venue de la Champion Zone y RETOURNE**, et c'est tout l'intérêt d'avoir
+     * **420.1.a — une carte venue de la Champion Zone y RETOURNE**, et c'est tout l'intérêt d'avoir
      * inscrit l'origine sur l'item (sous-tranche 5.1.4).
      *
      * La 108.3.c ne s'y oppose pas : « *cannot be returned to this zone by normal means* » vise les
@@ -2535,7 +2535,7 @@ final class PlayCardTest extends TestCase
      * **358.5 — ce qui est posé AU-DESSUS part avec la carte** (`PlayCard` `#au-dessus`).
      *
      * Le cas est atteignable en partie réelle : une carte posée à pool vide reste Pending, et le
-     * déclenchement que sa propre pose a produit (419.1) se pose **au-dessus** d'elle au pas
+     * déclenchement que sa propre pose a produit (420.1) se pose **au-dessus** d'elle au pas
      * suivant. Reprendre la carte en laissant la capacité ferait piocher pour un sort repris, donc
      * une pioche infinie à qui repose et reprend ; la refuser ferait une impasse sur une carte
      * devenue impayable. La 358.5 lue à la lettre donne la troisième issue, et c'est celle-ci.
@@ -2606,7 +2606,7 @@ final class PlayCardTest extends TestCase
      * ```
      *
      * L'intervalle est réel et il est nommé : entre `begin()` (355.2, l'étape 2) et `complete()`
-     * (358) il y a le Total Cost (356) et le paiement (357, 444), c'est-à-dire des pas pendant
+     * (358) il y a le Total Cost (356) et le paiement (357, 445), c'est-à-dire des pas pendant
      * lesquels un joueur tape ses runes. Le test vide le Battlefield **là**, ce qu'aucun autre
      * montage ne peut faire.
      *
@@ -2623,7 +2623,7 @@ final class PlayCardTest extends TestCase
         $this->fillPool($game, 3);
 
         // 822.3 « *for any reason* » — ici un simple retrait, qui vaut un Kill, un Recall ou la
-        // 323.5 d'un Cleanup : la règle regarde l'ÉTAT et jamais la cause.
+        // 323.4 d'un Cleanup : la règle regarde l'ÉTAT et jamais la cause.
         $game->battlefieldAt(0)->units->remove('p0:garrison:0');
 
         $refusal = $this->refusalOf(
@@ -2697,7 +2697,7 @@ final class PlayCardTest extends TestCase
      * montage exact de la 822.1.b, et le seul où la permission se distingue de la 355.2.a.
      */
     /**
-     * **401.1 — activer pose un item et NE DÉPLACE RIEN** (377.3.a.1).
+     * **402.1 — activer pose un item et NE DÉPLACE RIEN** (377.3.a.1).
      *
      * C'est la différence tenue par la forme entre les deux portes du Process of Play : `begin()`
      * retire la carte de sa zone (354), `activate()` laisse la source exactement où elle est. Le
@@ -2726,7 +2726,7 @@ final class PlayCardTest extends TestCase
      *
      * La 827.1.c.1 déplie « *[Empower] [Cost]* » en « *[Cost]: Empower this. **Play only if not
      * Empowered.*** », donc la seconde phrase est une borne de l'activation et non de son effet :
-     * sans elle, un joueur paierait son coût pour un geste que la 441.1.b rend silencieux.
+     * sans elle, un joueur paierait son coût pour un geste que la 442.1.b rend silencieux.
      *
      * **Deux gardes et non une** (`PlayCard` `#un-seul-predicat`) : l'offre a déjà écarté ce geste
      * (`RiftboundActivations` `#restriction`), donc ce refus n'est atteignable qu'en contournant la
@@ -2919,11 +2919,11 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **406.1-406.4 — payer FINALISE et ouvre la fenêtre**, sans résoudre.
+     * **407.1-406.4 — payer FINALISE et ouvre la fenêtre**, sans résoudre.
      *
      * `ChainItemKind::Ability` répond `false` à `resolvesOnFinalize()` : la 337.2 n'y fait
-     * d'exception que pour un `[Add]` (400.2), qui ne passe pas par la Chain du tout (429.2). Une
-     * capacité activée *lingers* donc comme un sort, et la 406.4 donne la parole à l'adversaire —
+     * d'exception que pour un `[Add]` (401.2), qui ne passe pas par la Chain du tout (430.2). Une
+     * capacité activée *lingers* donc comme un sort, et la 407.4 donne la parole à l'adversaire —
      * ce que le test lit sur Priority.
      */
     public function test_paying_an_activation_finalizes_it_and_opens_the_window(): void
@@ -2942,9 +2942,9 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **404.2 → 358.5 — une activation se REPREND, et elle ne rend aucune carte** (⚖️ n°2).
+     * **405.2 → 358.5 — une activation se REPREND, et elle ne rend aucune carte** (⚖️ n°2).
      *
-     * La 444.2.a rend le même droit qu'à une carte : renoncer défait l'acte. Ce qui diffère est ce
+     * La 445.2.a rend le même droit qu'à une carte : renoncer défait l'acte. Ce qui diffère est ce
      * qu'il y a à défaire — rien n'a quitté de zone (377.3.a.1), donc la 358.5 n'a qu'un item à
      * retirer, et la source est là avant comme après (`PlayCard` `#rien-a-rendre`).
      */
@@ -2988,10 +2988,10 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **357.2 / 414 — un coût `exhaust:self` est PAYÉ, et la source en porte la marque.**
+     * **357.2 / 415 — un coût `exhaust:self` est PAYÉ, et la source en porte la marque.**
      *
      * C'est la seconde famille de la 356.7 et le premier geste de ce moteur qui paie autre chose
-     * que du Rune Pool. La 414.5 en fait le sens du symbole — « *the Exhaust symbol represents the
+     * que du Rune Pool. La 415.5 en fait le sens du symbole — « *the Exhaust symbol represents the
      * cost "Exhaust this" or "Exhaust me"* » — donc c'est bien la SOURCE qui est marquée, et jamais
      * une carte qu'on aurait choisie.
      */
@@ -3011,12 +3011,12 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **414.4 — une source DÉJÀ épuisée ne peut pas payer**, et le refus arrive avant toute mutation.
+     * **415.4 — une source DÉJÀ épuisée ne peut pas payer**, et le refus arrive avant toute mutation.
      *
      * « *When Exhausting is listed as a Cost, then the Action must be able to be completed for the
      * cost to be paid.* » C'est ce qui borne la répétabilité que la 377 annonce (« *repeatable
      * effects with a cost* ») : le coût est ce qui empêche d'activer deux fois dans le même tour,
-     * puisque la 415.1 ne redresse qu'à l'Awakening.
+     * puisque la 416.1 ne redresse qu'à l'Awakening.
      */
     public function test_an_already_exhausted_source_cannot_pay_an_exhaust_cost(): void
     {
@@ -3040,7 +3040,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **428.1.a.1 — « *Kill this* » tue la source pour payer sa propre capacité**, et elle part au
+     * **429.1.a.1 — « *Kill this* » tue la source pour payer sa propre capacité**, et elle part au
      * Trash.
      *
      * `Poro Snax` (sfd-046-221) est la carte du corpus qui l'écrit : « *[1][Calm], Exhaust, Kill
@@ -3126,10 +3126,10 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **805.1.a / 359.2.d — une unité ACCÉLÉRÉE entre PRÊTE là où la même entre épuisée.**
+     * **805.1.b / 359.2.d — une unité ACCÉLÉRÉE entre PRÊTE là où la même entre épuisée.**
      *
      * ```
-     * 805.1.a. As you play me, you may pay [1][C] as an additional cost. If you do, I enter ready.
+     * 805.1.b. As you play me, you may pay [1][C] as an additional cost. If you do, I enter ready.
      * ```
      *
      * **Le témoin est la MÊME carte, sur le MÊME plateau, par le MÊME appel** — deux exemplaires
@@ -3144,7 +3144,7 @@ final class PlayCardTest extends TestCase
     public function test_an_accelerated_unit_enters_ready_where_the_bare_form_enters_exhausted(): void
     {
         // Le pool porte exactement les DEUX poses : 3 Energy et 2 Power Fury. L'accélérée en prend
-        // 2 + 1 (805.1.a), la nue 1 + 1 — donc le second appel ne peut réussir que parce que le
+        // 2 + 1 (805.1.b), la nue 1 + 1 — donc le second appel ne peut réussir que parce que le
         // premier a payé le surcoût, ce qu'un pool trop large aurait laissé passer sans le dire.
         $game = $this->board(runes: 6, hand: 2);
         $this->fillPool($game, 3);
@@ -3223,7 +3223,7 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **356.2.b / 805.1.a — un coût déclaré que l'OFFRE ne portait pas est refusé.**
+     * **356.2.b / 805.1.b — un coût déclaré que l'OFFRE ne portait pas est refusé.**
      *
      * C'est la garde de qui contourne la liste, et elle est **posée avant** le retrait de la carte
      * de sa zone : la 358.5 défait ce qui a été fait, et le plus sûr est qu'il n'y ait rien à
@@ -3412,13 +3412,13 @@ final class PlayCardTest extends TestCase
     }
 
     /**
-     * **370.2 / 476 — deux sources qui se contredisent sur une même entrée sont NOMMÉES, jamais
+     * **370.2 / 478 — deux sources qui se contredisent sur une même entrée sont NOMMÉES, jamais
      * tranchées** ({@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#un-seul-etat`).
      *
      * Aucune carte du corpus ne produit ce cas — mesuré à la task-85 : les trois Gear qui écrivent
      * « *enters exhausted* » ne portent pas `[Accelerate]`, qui ne s'imprime que sur des unités.
      * Le plateau est donc monté à la main, et c'est justement ce que le test vaut : le jour où une
-     * carte l'écrira, l'ordre du contrôleur (476) devra être écrit au lieu d'être supposé.
+     * carte l'écrira, l'ordre du contrôleur (478) devra être écrit au lieu d'être supposé.
      */
     /**
      * **363 / 740.1.a — « *Other friendly units enter ready* »** (`Magma Wurm`, task-85 T2) : une
@@ -3487,7 +3487,7 @@ final class PlayCardTest extends TestCase
     public function test_a_declared_cost_that_contradicts_the_printed_entry_state_is_refused(): void
     {
         // Le montage du témoin de `[Accelerate]` mot pour mot : 3 Energy au pool et une rune Fury
-        // recyclée, de quoi payer le surcoût de la 805.1.a.
+        // recyclée, de quoi payer le surcoût de la 805.1.b.
         $game = $this->board(runes: 6);
         $game->player(0)->hand->add(new CardInstance('p0:ballista:0', 'stubborn-gear', 0, 0, ZoneId::Hand));
         $this->fillPool($game, 3);

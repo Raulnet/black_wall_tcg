@@ -32,7 +32,7 @@ n'aura pour producteur qu'une action discrétionnaire de son propre objet, il se
 
 <a id="trois-engine-facts-de-moins"></a>
 **IL RESTE DEUX `EngineFact`, et la task-87 en a retiré TROIS le même jour** — `chosen` (355.8),
-`recycle` (416) et `draw` (413). C'est le premier départ de ce verdict-là, et il ne ressemble à
+`recycle` (417) et `draw` (414). C'est le premier départ de ce verdict-là, et il ne ressemble à
 aucun des précédents : les onze événements partis avant attendaient un **geste** (un handler, une
 Game Action), ceux-ci l'avaient et ce qui manquait était le **cri**. C'est exactement ce que le cas
 3 dit — « le fait se produit, rien ne peut l'empêcher, la carte reste refusée » —, donc aucune
@@ -41,18 +41,18 @@ capacité n'a été rendue inerte et aucun chiffre de déclencheur neutralisé n
 **Ce qu'il a fallu trancher n'était pas le producteur mais le GRAIN et le MOMENT**, ce qu'aucune
 règle n'écrit pour `chosen` : il est crié à la **finalisation** de l'item (`GameEvent::Chosen`
 `#a-la-finalisation`, la 809.1.c payant « *each time they choose* » à la 356.2), un cri par cible
-retenue ; un recyclage crie par **ACTE** (416.1, « *one or more cards* ») et une pioche par
-**CARTE** (413.1, « *a single card* »), parce que `Frigid Jewel` compte « *your second card each
+retenue ; un recyclage crie par **ACTE** (417.1, « *one or more cards* ») et une pioche par
+**CARTE** (414.1, « *a single card* »), parce que `Frigid Jewel` compte « *your second card each
 turn* » et que le registre du tour compte des **faits**.
 
 <a id="une-activee-a-resolu"></a>
 **Il n'en reste aucun : `ability_activated` est crié à la RÉSOLUTION d'une capacité activée posée sur la Chain** (377.2.a,
 task-171 — `Prize of Progress`, schéma 1.75), avec le fait `of_gear` ; un `[Add]` ne le crie pas — il résout hors Chain
-(429.2) et un Add défait par la 444.2.a n'a pas été utilisé (`GameEvent` `#pas-un-add`). Mesure :
+(430.2) et un Add défait par la 445.2.a n'a pas été utilisé (`GameEvent` `#pas-un-add`). Mesure :
 [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures). `left_board` est crié au point commun des changements
 de zone (`ZoneTransfer` `#quitter-le-board`, 319.6 / 124.1), après le déplacement, et il regarde en
 arrière comme la mort (`GameEvent::LeftBoard` `#quitter-regarde-en-arriere`) — une carte face cachée
-qui quitte sa Facedown Zone ne crie rien (421.3, 107.3.e). Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures). Somme close des 16 écoutantes et remesures :
+qui quitte sa Facedown Zone ne crie rien (422.3, 107.3.e). Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures). Somme close des 16 écoutantes et remesures :
 [task-87](../../../../../docs/tasks/task-87-les-emetteurs-chosen-recycle-draw.md#mesures).
 
 **Le compte des déclencheurs neutralisés n'a pas à descendre, il a à être RELU.**
@@ -62,13 +62,13 @@ et la liste jouable raccourcit. **C'est le seul chiffre de ce dossier dont une r
 bonne nouvelle.**
 
 **Il vaut 1 aujourd'hui** (`card_seen_while_looking`), et **deux** handlers l'ont laissé **là où il
-était** — `reveal` (424) et `burn` (440), l'inverse exact du `stun` ci-dessous. Le premier a deux
+était** — `reveal` (425) et `burn` (441), l'inverse exact du `stun` ci-dessous. Le premier a deux
 écoutantes qui butent ailleurs (une `replacement`, et une qui écoute depuis le Main Deck) ; le
 second n'en neutralisait **aucune**, sa seule écoutante du corpus (`Forgotten Relic`, ven-108-166)
 étant une capacité **retardée** que rien ne compile. Un `NoProducer` peut donc être levé sans qu'un
 seul chiffre de la couverture bouge, et c'est ce que la task-79 a mesuré. Sa
 descente de **7 à 1** est la
-démonstration de la phrase ci-dessus plutôt qu'un progrès : le handler `stun` (423) fait exister le
+démonstration de la phrase ci-dessus plutôt qu'un progrès : le handler `stun` (424) fait exister le
 fait, donc `unit_stunned` a quitté `UnemittedEvent` et les **six** capacités qu'il neutralisait ont
 cessé d'être inertes — deux redeviennent refusées sur `trigger_subject_unknown`, quatre sur
 `unsupported_trigger: filter.controller`. Une baisse de ce compteur n'est donc **pas** une bonne
@@ -89,7 +89,7 @@ rapports. Le récit et sa mesure : [task-04](../../../../../docs/tasks/task-04-e
 |---|---|---|
 | `object` | `self` / `filtered` / `any` / `unrecorded` | à QUOI le fait est arrivé (383.4.a) |
 | `location` | `any` / `here` / `battlefield` / `other_battlefield` / `unrecorded` | OÙ (359.3.f.1, 141.1.a.1, 740.1.a) |
-| `direction` | `to` / `from` / `null` | le SENS du lieu, que seul `move_completed` (453) ait |
+| `direction` | `to` / `from` / `null` | le SENS du lieu, que seul `move_completed` (455) ait |
 | `restrictions[]` | **sept** genres `{kind, …}` | sous quelles CIRCONSTANCES |
 
 <a id="une-condition-n-clauses"></a>
@@ -110,7 +110,7 @@ exactement les mêmes questions qu'à la tête, et **s'arrête à la première q
 refus porte le **rang** de la clause qui bute (`alt:{n}:` devant le détail), sans quoi deux
 chantiers distincts se compteraient sous un mot.
 
-**La septième circonstance est `participant`** (434.1.a.1) — « *When you attach an Equipment **to
+**La septième circonstance est `participant`** (435.1.a.1) — « *When you attach an Equipment **to
 me*** » : le sujet est `self`, l'Equipment est ce **avec quoi** le fait arrive. `Attach::perform()` crie
 l'objet ATTACHÉ en source et le Top-Most en participant, donc « *me* » se reconnaît par le participant
 et le tag se lit sur l'attaché (`TriggerListener` `#lattache-a-moi`, task-165 — `Aphelios, Exalted`,
@@ -132,11 +132,11 @@ l'instant où la capacité pourrait partir. La **812.2** est vraie sans une lign
 même siège lisent le même registre.
 
 **⚠️ FINALISÉE N'EST PAS RÉSOLUE, et c'est ce qui a décidé du fait à lire** : `card_played` part à la
-RÉSOLUTION (419.4.a, `#419-4-a`), donc un sort **contré** (425) ne le crie jamais alors que la 812.1.c
+RÉSOLUTION (420.4.a, `#419-4-a`), donc un sort **contré** (426) ne le crie jamais alors que la 812.1.c
 le compte. Le registre porte donc `card_finalized` (329.3, schéma **1.46**,
 [ADR 0066](../../../../../docs/adr/0066-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md)), crié par le
 **seul** site où la 329.3 a lieu (`ChainProcess::finalize()` `#la-finalisation-est-un-fait`), un cri
-par **CARTE** — une capacité n'en crie aucun (400), et la porteuse s'exclut par son instance (« *a
+par **CARTE** — une capacité n'en crie aucun (401), et la porteuse s'exclut par son instance (« *a
 card different* »). **Aucune carte du corpus ne l'écoute**, mesuré : il n'entre dans aucun
 déclencheur.
 
@@ -170,7 +170,7 @@ zéro occupant). Somme close : [task-148](../../../../../docs/tasks/task-148-bac
 **Une activée `[Legion]` inactive est ÉCARTÉE et grisée**, la stance de l'`[Empower]` déjà Empowered :
 `UnplayableReason::NoOtherCardPlayed` sous la couche `restricted`, `RefusalCode::NoOtherCardFinalized`
 pour qui contourne l'offre. `Sun Disc` est le **troisième écrivain** de `delayedAbilities` après un
-sort et une déclenchée — une passive retardée (390.4) posée par une ACTIVÉE, lue par
+sort et une déclenchée — une passive retardée (391.4) posée par une ACTIVÉE, lue par
 `EntryStateResolver` `#la-fenetre` sans une ligne.
 
 **Ce qui reste dehors, et par son nom** : un `[Legion]` dont le `[Text]` n'est ni une déclenchée ni
@@ -207,7 +207,7 @@ ne monte**.
 un `[Deathknell]` est lu comme « *this **and similar effects that trigger on their source's
 death*** » (808.1.d) — le fait doit nommer la SOURCE de la capacité amplifiée, donc « *when a
 friendly unit dies* » n'en est pas un —, et le « *here* » se compare au Battlefield que le Hold
-(469.2) ou le Conquer (469.1) porte en source. Le « *Your* » est le contrôleur de la capacité
+(471.2) ou le Conquer (471.1) porte en source. Le « *Your* » est le contrôleur de la capacité
 **amplifiée** (740.1.a) et jamais le siège du fait : un Deathknell part d'une mort que l'adversaire
 a provoquée.
 
@@ -257,17 +257,17 @@ deux. Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-
 refus doublé `RefusalCode::AbilityAlreadyUsedThisTurn`. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="depuis-un-battlefield"></a>
-**« *WHEN I MOVE FROM A BATTLEFIELD* » LIT L'ORIGINE** (447.1, 456.1, task-168 — `Harpoon Squad`). Un sujet `direction:
+**« *WHEN I MOVE FROM A BATTLEFIELD* » LIT L'ORIGINE** (449.1, 458.1, task-168 — `Harpoon Squad`). Un sujet `direction:
 from` au lieu `battlefield` compare la Location QUITTÉE que le cri `move_completed` porte (`TriggerListener` `#depuis-ici`) :
 elle doit être un Battlefield, la destination ne compte pas. Un Recall n'est pas un Move et ne crie rien ici. Mesure :
 [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="accordee"></a>
 **« *THIS TURN, THAT UNIT HAS "WHEN I CONQUER, YOU MAY MOVE ME TO MY BASE"* » : UNE CAPACITÉ DÉCLENCHÉE ACCORDÉE**
-(477.2.a, 383.4.c, task-169 — `Relentless Pursuit`). Un effet actif `grant_ability` l'adresse (la carte, le rang du pas
+(479.3.a, 383.4.c, task-169 — `Relentless Pursuit`). Un effet actif `grant_ability` l'adresse (la carte, le rang du pas
 qui l'accorde) ; le détecteur l'écoute comme une capacité de l'objet, et l'item porte la section `granted`, le rang et
 `borrowedCardId` — la forme de la capacité empruntée, donc chaque site qui recompile un item la relit sans changer.
-L'objet est la source : « *me* » et l'arrêt du « *you may* » (419.3) sont les siens. Seul l'effet d'une carte en accorde
+L'objet est la source : « *me* » et l'arrêt du « *you may* » (420.3) sont les siens. Seul l'effet d'une carte en accorde
 (`grant_ability:in_ability`), et une capacité accordée autre que déclenchée garde son refus (`grant_ability:activated`).
 Schéma 1.73, [ADR 0107](../../../../../docs/adr/0107-schema-1-73-le-controle-borne-par-la-source-et-la-capacite-accordee.md). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
 
@@ -278,7 +278,7 @@ Schéma 1.73, [ADR 0107](../../../../../docs/adr/0107-schema-1-73-le-controle-bo
 cartes entrent avec leur `[Equip]`, leur Effect Text étant honoré (`#effect-text-applique`). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="effect-text-applique"></a>
-**UN EFFECT TEXT EST HONORÉ QUAND CHAQUE CAPACITÉ ÉCOUTE OU EST UNE PASSIVE APPLIQUÉE** (136.2.b, 718.3, 434.4, task-170 —
+**UN EFFECT TEXT EST HONORÉ QUAND CHAQUE CAPACITÉ ÉCOUTE OU EST UNE PASSIVE APPLIQUÉE** (136.2.b, 718.3, 435.4, task-170 —
 `Rabadon's Deathcrown`, `Shurelya's Requiem`). Deux familles de passives sont lues depuis l'attaché, qui partage la
 Location du porteur : le Bonus Damage (713) et une passive amie sans « *I* », sans « *other* » et sans condition
 (`EffectTextPassive` `#lue-depuis-lattache`) ; tout autre `static` garde le refus de l'`[Equip]`. « *Me* » dans un
@@ -286,9 +286,9 @@ Effect Text est le porteur pour sa propre mort (136.2.d, 808.1.c — `RiftboundE
 sous un autre fait il vise encore l'attaché, un écart nommé. Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="le-texte-deux-fois"></a>
-**UN OBJET A SON TEXTE AUTANT DE FOIS QUE LA SOURCE UNIQUE LE DIT** (136.2.c, 718.3, 477.1.b, task-190 — `Svellsongur`).
+**UN OBJET A SON TEXTE AUTANT DE FOIS QUE LA SOURCE UNIQUE LE DIT** (136.2.c, 718.3, 479.1, task-190 — `Svellsongur`).
 `TextCopies` (`#la-source-unique`) rend `1 + N`, `N` étant le nombre de cartes attachées qui copient le texte IMPRIMÉ de
-leur porteur (477.1.b.1.b : la copie, en couche 1, ne prend ni l'Effect Text d'un autre attaché ni elle-même) ; rien
+leur porteur (479.1.c : la copie, en couche 1, ne prend ni l'Effect Text d'un autre attaché ni elle-même) ; rien
 n'est stocké, détaché le nombre retombe. Chaque lecteur du texte d'un objet y figure avec son verdict — `multiplied`
 (une déclenchée part N fois, une valeur de mot-clef et un Bonus Damage se somment, une remise s'applique N fois, une
 borne « *once per turn* » ou « *haven't chosen this turn* » compte N usages, N regards avant de révéler),
@@ -297,11 +297,11 @@ borne « *once per turn* » ou « *haven't chosen this turn* » compte N usages,
 (`EmittedEvent` `#les-attaches-notees`). Mesure : [task-190](../../../../../docs/tasks/task-190-svellsongur-le-texte-du-porteur-deux-fois.md#mesures).
 
 <a id="toi-ou-un-allie"></a>
-**« *YOU OR AN ALLY* » SE LIT « *YOU* »** (383.4.d, 483.2.a, task-170 — `Chem-Baroness`, `Gloomist`) : le moteur ne
+**« *YOU OR AN ALLY* » SE LIT « *YOU* »** (383.4.d, 485.2.a, task-170 — `Chem-Baroness`, `Gloomist`) : le moteur ne
 joue que le Duel, où le joueur n'a pas d'allié (`RiftboundEffectCompiler` `#toi-ou-un-allie`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="selon-le-type"></a>
-**« *DO THE FOLLOWING BASED ON THE DISCARDED CARD'S TYPE* » EST UN REFLEXIVE TRIGGER** (387.1.b, 388.1, task-181 —
+**« *DO THE FOLLOWING BASED ON THE DISCARDED CARD'S TYPE* » EST UN REFLEXIVE TRIGGER** (388.1.b, 389.1, task-181 —
 `Hwei, Brooding Painter`) : la défausse en résolution note sa carte sur l'item (`discarded:{rang}:{instance}`,
 schéma 1.79), et chaque type de cette carte pose sa branche en item Pending — deux types, deux branches (`Patched
 Porobot`). Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
@@ -312,8 +312,8 @@ Fountain`) : le renvoi est résolu à la lecture de l'artefact (`RiftboundEffect
 n'est pas l'activation de la 383.4.g.1. Mesure : [task-181](../../../../../docs/tasks/task-181-unl-rangs-53-a-82-de-scuttle-crab-a-lillia.md#mesures).
 
 <a id="une-copie"></a>
-**UN OBJET DEVENU COPIE PORTE LE `cardId` DE CE QU'IL COPIE** (477.1.b, task-181, ⚖️ n°1 en A — `Keeper of Masks`) :
-les traits copiables (477.1.b.1.a) sont ceux d'un `cardId`, donc chaque lecteur lit la copie par son chemin ordinaire ;
+**UN OBJET DEVENU COPIE PORTE LE `cardId` DE CE QU'IL COPIE** (479.1, task-181, ⚖️ n°1 en A — `Keeper of Masks`) :
+les traits copiables (479.1.b.1) sont ceux d'un `cardId`, donc chaque lecteur lit la copie par son chemin ordinaire ;
 la marque `copyOf` garde la Might de l'objet (non copiable) et ce qu'il était (`CopyOf`
 `#la-copie-est-une-caracteristique-derivee`, [ADR 0114](../../../../../docs/adr/0114-schema-1-79-le-lieu-du-fait-la-carte-defaussee-et-la-copie.md)).
 « *It becomes a copy of THAT unit* » (`Mirror Image`, task-186) lit le rang désigné (`CopyInstruction`
@@ -358,9 +358,9 @@ voyage à côté comme prédicat (`RiftboundActivation` `#deux-conditions`) ; le
 [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
 
 <a id="lepuisement-crie"></a>
-**« *WHEN I BECOME EXHAUSTED* » ÉCOUTE UN FAIT CRIÉ PAR UN SEUL POINT DE PASSAGE** (414.1, 414.2, 414.3.a, task-211 —
+**« *WHEN I BECOME EXHAUSTED* » ÉCOUTE UN FAIT CRIÉ PAR UN SEUL POINT DE PASSAGE** (415.1, 415.2, 415.3.a, task-211 —
 `Riven, Broken Blade`, `Resplendent Rostrum`, `Seraphine, Not Alone`) : `unit_exhausted` part de `Game/Action/Exhaust`
-(`#le-jumeau-de-ready`) sur la seule transition (414.1.c), depuis chaque site qui épuise un objet du Board — un coût
+(`#le-jumeau-de-ready`) sur la seule transition (415.1.c), depuis chaque site qui épuise un objet du Board — un coût
 d'activée (la `[exhaust]` du Rostrum fait partir sa propre capacité), le Standard Move, un coût désigné, un Replacement,
 l'instruction `exhaust`. Une carte qui entre épuisée ne crie rien, et un `[Add]` non plus : son paiement peut être défait
-(444.2.a, `Exhaust` `#pas-un-add`). Schéma 1.96, ADR 0138. Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).
+(445.2.a, `Exhaust` `#pas-un-add`). Schéma 1.96, ADR 0138. Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).

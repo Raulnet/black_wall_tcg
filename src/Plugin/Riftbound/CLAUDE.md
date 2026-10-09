@@ -103,8 +103,8 @@ est la seule façon dont une recherche dans ce document se trompe :
 
 | Convention | Exemple | Table de l'index |
 |---|---|---|
-| Titre Markdown | `#### 467. Scoring` | Sections |
-| Nom en gras | `431. **Burn Out**` | Actions, Mots-clés, Concepts |
+| Titre Markdown | `#### 469. Scoring` | Sections |
+| Nom en gras | `432. **Burn Out**` | Actions, Mots-clés, Concepts |
 | **Titre nu, sans gras ni `#`** | `363. Passive Abilities` | Sous-titres sans gras |
 
 Deux pièges vérifiés sur ce document, et tenus par un test (`tools/rules/riftbound/test_index_rulebook.py`) :
@@ -135,8 +135,8 @@ glossaire).
 Tant qu'il restait une phrase, il ne se refaisait que le jour où quelqu'un y pensait.
 `tests/Plugin/Riftbound/Ast/DictionaryRulebookAnchorTest.php` le tient désormais dans les deux
 sens — les 25 mots-clés de `805`-`829`, les 34 têtes nommées de `408`-`444` (dont trois sont
-**nommées comme non exécutées**, avec leur motif : la 408 est le titre de la famille, la 411 dit
-*qui* accomplit une action, et la 444 est une étape du Process of Play), et chaque numéro cité par
+**nommées comme non exécutées**, avec leur motif : la 409 est le titre de la famille, la 412 dit
+*qui* accomplit une action, et la 445 est une étape du Process of Play), et chaque numéro cité par
 une entrée. **Il rougira le jour où un Set ajoute un mot-clé, et c'est son rôle** :
 `riftbound:keywords:discover` dit ce que le **corpus imprime**, ce test dit ce que le **règlement
 nomme**, et une mécanique peut être définie par les règles avant qu'une carte ne la porte.
@@ -148,13 +148,13 @@ apporte de **neuf**, celui-ci ce qu'un set **rebaptise**, et le test du règleme
 règlement **nomme** — trois questions, trois commandes. Un texte qui égale la définition d'un
 mot-clef **est** ce mot-clef et la grammaire le normalise
 ([ADR 0047](../../../docs/adr/0047-la-definition-lemporte-sur-la-forme.md)) : trois formes au
-corpus aujourd'hui — `[Burn N]` (440.1), `[Predict N]` (436.1), `[Backline]` (826.3) —, six
+corpus aujourd'hui — `[Burn N]` (441.1), `[Predict N]` (437.1), `[Backline]` (826.3) —, six
 artefacts, et le nœud produit est celui du mot-clef **par le même code**. Détail :
 `docs/CARDAST.md#les-gardes-dentree`.
 
 **Ce qu'il ne prétend PAS faire est écrit avec lui** : vérifier qu'un numéro cité parle bien de ce
 que l'entrée dit. `document/deck-analyse/roadmap.md#etape-12-citations` a trouvé six citations
-fausses en **lisant** les règles, et aucune n'aurait été vue — 448, 441.2, 449-453 et 187 existent
+fausses en **lisant** les règles, et aucune n'aurait été vue — 450, 442.2, 451-455 et 187 existent
 tous. Le test tient l'ossature ; la justesse se vérifie à la lecture.
 
 **Et le dépôt sait enfin QUI CITE QUOI** (task-47) : `docs/rules-citations.md` est un fichier

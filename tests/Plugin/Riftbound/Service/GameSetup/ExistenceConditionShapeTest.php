@@ -221,7 +221,7 @@ final class ExistenceConditionShapeTest extends TestCase
     }
 
     /**
-     * **415.2 — `is_ready` est l'`is_exhausted` lu à l'envers**, et c'est la forme de `Dune Drake`
+     * **416.2 — `is_ready` est l'`is_exhausted` lu à l'envers**, et c'est la forme de `Dune Drake`
      * (ogn-131-298, « *if there is a ready enemy unit here* »).
      */
     public function test_ready_reads_the_exhausted_field_backwards(): void
@@ -308,7 +308,7 @@ final class ExistenceConditionShapeTest extends TestCase
     /** Sans type, la clause ne dit pas QUOI chercher — et le supposer serait l'écrire. */
     public function test_a_filter_without_a_type_is_refused(): void
     {
-        // 441.2 (task-196) — un ÉTAT seul dit quoi chercher (`#quelque-chose-dans-un-etat`) : sans type,
+        // 442.2 (task-196) — un ÉTAT seul dit quoi chercher (`#quelque-chose-dans-un-etat`) : sans type,
         // sans tag ET sans état, la population ne dit rien.
         $condition = $this->condition([]);
         $condition['target']['filter']['cardTypeIds'] = [];

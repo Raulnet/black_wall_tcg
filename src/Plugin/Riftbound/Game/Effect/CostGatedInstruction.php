@@ -9,7 +9,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 
 /**
  * **Le « *you may pay X. If you do, Y* » d'une carte, devenu un PAS** (383.3.a.3) — la quatrième
- * nature d'instruction de ce moteur, après la Game Action (408-444), l'effet de couche (473-480)
+ * nature d'instruction de ce moteur, après la Game Action (409-445), l'effet de couche (475-482)
  * et la condition (359.3.d).
  *
  * ```
@@ -52,7 +52,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
  *
  * | Ce que c'est | Quand ça se paie | Ce qu'un refus de payer produit |
  * |---|---|---|
- * | le Total Cost d'une carte (356) | à l'étape 4 du Process of Play | la reprise (444.2.a → 358.5) |
+ * | le Total Cost d'une carte (356) | à l'étape 4 du Process of Play | la reprise (445.2.a → 358.5) |
  * | le coût de base d'une déclenchée (383.3.b) | à la **finalisation** (337.1) | la capacité est retirée (383.3.a.2) |
  * | **celui-ci** (383.3.a.3) | **pendant** la résolution (340.1) | **une instruction sautée** (359.3.e.6) |
  *
@@ -70,7 +70,7 @@ final readonly class CostGatedInstruction implements CompiledInstruction
      *                                   s'exécute, ou `null` quand le coût DÉSIGNE (`#le-cout-qui-designe`)
      * @param list<EffectStep>     $then ce que le paiement débloque — jamais vide, un coût qui ne
      *                                   paierait rien étant refusé à la compilation
-     * @param ExecutableEffect|null $designates 355.12 / 428 — la Game Action que ce coût fait
+     * @param ExecutableEffect|null $designates 355.12 / 429 — la Game Action que ce coût fait
      *                                          accomplir sur un objet DÉSIGNÉ, ou `null` quand la
      *                                          source paie avec elle-même ou avec des ressources
      */
@@ -92,7 +92,7 @@ final readonly class CostGatedInstruction implements CompiledInstruction
         public bool $punitive = false,
         /**
          * Ce que le payeur fait faire quand il accepte (`#un-unless-est-une-porte-inversee`) — des
-         * instructions, là où `$cost` porte des ressources de SON pool (444.1).
+         * instructions, là où `$cost` porte des ressources de SON pool (445.1).
          *
          * @var list<EffectStep>
          */
@@ -106,11 +106,11 @@ final readonly class CostGatedInstruction implements CompiledInstruction
         public bool $declaresTarget = false,
         /**
          * <a id="un-montant-choisi"></a>
-         * **204.3.b / 444.2 — « *Pay ANY AMOUNT of [A] to deal THAT MUCH damage …* »** (`Bullet
+         * **204.3.a / 445.2 — « *Pay ANY AMOUNT of [A] to deal THAT MUCH damage …* »** (`Bullet
          * Time`, task-158, ⚖️ n°1 en A) : le contrôleur choisit X en résolution — une réponse
          * `rescost:amount:{source}:{X}` par X que son Rune Pool couvre en Power de n'importe quel
          * domaine (135.2.e.5) —, paie X, et chaque pas du `$then` s'exécute avec X pour montant
-         * ({@see EffectStep::withResolvedAmount()}). Décliner est l'instruction ignorée de la 444.2.
+         * ({@see EffectStep::withResolvedAmount()}). Décliner est l'instruction ignorée de la 445.2.
          * `$cost` est alors `null` : le prix n'est pas écrit, il est la réponse. Rien n'est stocké,
          * le `$then` s'exécute dans le geste de la réponse.
          */
@@ -251,7 +251,7 @@ final readonly class CostGatedInstruction implements CompiledInstruction
      */
     /**
      * <a id="ma-propre-amelioration"></a>
-     * **204.3.b / 702.2.b — « *SPEND MY BUFF to [Stun] an enemy unit* »** (`Riven, Broken Blade`, task-211) :
+     * **204.3.a / 702.2.b — « *SPEND MY BUFF to [Stun] an enemy unit* »** (`Riven, Broken Blade`, task-211) :
      * la seule porte qui nomme sa propre source — l'unité dont le buff est dépensé est celle qui porte la
      * capacité (359.3.f.1, « *my* »), jamais une cible. Toute autre porte désigne ou ne nomme rien.
      */

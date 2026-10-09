@@ -82,7 +82,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      *
      * <a id="elle-a-change-197"></a>
      * **`Wild Claw` (ven-089-166) a remplacé `Decree of Strength` (ven-085-166) le 2026-10-07** (task-197) : « *They
-     * recycle that card* » est accompli par le joueur désigné (411.1), donc Decree of Strength compile ; Wild Claw
+     * recycle that card* » est accompli par le joueur désigné (412.1), donc Decree of Strength compile ; Wild Claw
      * garde son refus (le « *do this* » d'un sort) et ne cible rien.
      *
      * <a id="elle-a-change-210"></a>
@@ -110,11 +110,11 @@ final class GameSessionPlaySpellTest extends WebTestCase
      *
      * <a id="elle-a-change-150"></a>
      * **Il a remplacé `Catalyst of Aeons` (ogn-138-298) le 2026-09-24** (task-150) : le nœud
-     * `shortfall` a un exécuteur (430.5, `ShortfallInstruction`), donc Catalyst compile et se joue.
+     * `shortfall` a un exécuteur (431.5, `ShortfallInstruction`), donc Catalyst compile et se joue.
      *
      * <a id="elle-a-change"></a>
      * **Elle a remplacé `Abandon` (unl-131-219) le 2026-09-05** (task-72) : ce sort-là *contrait et
-     * prédisait*, et les deux ont désormais un exécuteur — la 436 depuis la task-61, la 425 depuis
+     * prédisait*, et les deux ont désormais un exécuteur — la 437 depuis la task-61, la 426 depuis
      * la tranche 3 de la task-72. Il compile donc en entier et n'est plus refusé qu'à la couche
      * `no_legal_choice`, faute de sort à contrer sur une Chain vide (355.8). **C'est une
      * conséquence mesurable des tranches, pas un bruit** — et ce qui la rend visible est que ce
@@ -156,7 +156,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * **Le test de la tranche** : un sort réel du corpus, joué de bout en bout, en trois pas.
      *
      * Il tient ensemble tout ce que la task-04 a écrit — la compilation depuis l'artefact, la sorte
-     * de Chain Item, la fenêtre de la 359.3.c, l'exécution de la 413, et le Trash de la 359.3.d.
+     * de Chain Item, la fenêtre de la 359.3.c, l'exécution de la 414, et le Trash de la 359.3.d.
      */
     public function test_a_spell_is_played_answered_then_resolves_and_draws(): void
     {
@@ -216,7 +216,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
         self::assertSame([], $projection['chain']['items'], 'rule 340.2 : la Chain est vide');
         self::assertFalse($projection['state']['closed'], 'rule 310.1 : retour en Neutral Open');
         self::assertSame(1, $this->seat($projection, 0)['trashCount'], 'rule 359.3.d : au Trash du PROPRIÉTAIRE');
-        // Deux cartes en main au départ, une jouée, deux piochées : la 413 a bien fait « Draw 2 »,
+        // Deux cartes en main au départ, une jouée, deux piochées : la 414 a bien fait « Draw 2 »,
         // et le compte le dit sans ambiguïté puisque la carte jouée, elle, est au Trash.
         self::assertCount(3, $projection['seats'][0]['hand'], 'rule 413 : « Draw 2 »');
         self::assertSame(4, $this->seat($projection, 0)['mainDeckCount'], 'six moins les deux piochées');
@@ -446,7 +446,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
             ['play:p0:' . self::SPELL . ':0', ChainProcess::PASS_PRIORITY],
             array_column($journal, 'actionId'),
         );
-        // 429.2.a — `alternatives` porte TOUT ce qui était ouvert, les `add:` du plateau compris
+        // 430.2.a — `alternatives` porte TOUT ce qui était ouvert, les `add:` du plateau compris
         // (task-178, entrée 4) ; les RÉPONSES que la machine a déclinées sont celles-ci.
         /** @var list<array{id: string}> $alternatives */
         $alternatives = $journal[1]['alternatives'];
@@ -689,7 +689,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * piocher.
      *
      * **Quatre runes par défaut, exactement**, parce que `Consult the Past` coûte 4 Energy : il n'y
-     * a alors qu'une façon de payer (les épuiser toutes), donc la 444 ne pose aucune question et le
+     * a alors qu'une façon de payer (les épuiser toutes), donc la 445 ne pose aucune question et le
      * jeu du sort reste **un** pas. Ce fichier éprouve la fenêtre de la 359.3.c, pas la Decision
      * Request du paiement, qui a ses propres tests.
      *
@@ -727,8 +727,8 @@ final class GameSessionPlaySpellTest extends WebTestCase
             $board->player(0)->base->add($this->instance(0, $rune, ZoneId::Base, $i));
         }
 
-        // 413.1.a — piocher prend du dessus du Main Deck : sans cartes dedans, « Draw 2 » ferait
-        // un Burn Out (413.4) et ce test mesurerait autre chose que ce qu'il annonce.
+        // 414.1.a — piocher prend du dessus du Main Deck : sans cartes dedans, « Draw 2 » ferait
+        // un Burn Out (414.4) et ce test mesurerait autre chose que ce qu'il annonce.
         for ($i = 0; $i < 6; $i++) {
             $board->player(0)->mainDeck->add($this->instance(0, self::SPELL, ZoneId::MainDeck, 10 + $i));
         }
@@ -750,9 +750,9 @@ final class GameSessionPlaySpellTest extends WebTestCase
         // <a id="deja-tape"></a>
         // **Le siège a DÉJÀ tapé ses runes**, et ces trois lignes sont ce que la sous-tranche 5.1.3
         // de la task-19 rend nécessaire : une carte posée sur un Rune Pool qui ne couvre pas son
-        // coût reste **Pending** (444), alors que ces tests-ci mesurent la fenêtre de la 359.3.c et
+        // coût reste **Pending** (445), alors que ces tests-ci mesurent la fenêtre de la 359.3.c et
         // pas le paiement. C'est le VRAI geste — `AddAbilities`, le service que `POST /action`
-        // traverse (444.2.c) — et jamais un pool posé à la main : un fixture qui fabriquerait des
+        // traverse (445.2.c) — et jamais un pool posé à la main : un fixture qui fabriquerait des
         // ressources sans épuiser de rune décrirait un plateau impossible.
         $this->tapEverything($board, 0, $vanillaSpell ? self::MIND_DOMAIN : null);
 
@@ -763,7 +763,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * **164.2 — toutes les runes de ce siège sont activées**, voir `#deja-tape`.
      *
      * Une par une, dans l'ordre de la Base : la première est **recyclée** quand un Power est
-     * demandé (164.2.b, elle quitte le plateau par la 416.1.b), les autres sont **épuisées** pour
+     * demandé (164.2.b, elle quitte le plateau par la 417.1.b), les autres sont **épuisées** pour
      * 1 Energy chacune (164.2.a). Le pool couvre alors largement ce que les tests jouent, ce qui
      * est le point — ils ne mesurent pas le paiement.
      */

@@ -626,7 +626,7 @@ final class StaticAbilityParser
 
                 // "Spells with [Flow] you play FROM YOUR TRASH cost [E]2 less" (Stargazer,
                 // ven-098-166, schema 2.176) - the relative clause TargetPhraseParser already
-                // read into the subject's zone (rule 419.1.a: where the card is played FROM).
+                // read into the subject's zone (rule 420.1.a: where the card is played FROM).
                 // Copying only the filter dropped it, and the artifact then discounted a [Flow]
                 // spell played from the hand too - WIDER than the card. Absent otherwise.
                 if (($subjectMatch['target']['zone'] ?? null) !== null) {
@@ -719,7 +719,7 @@ final class StaticAbilityParser
 
     // "I have all [Exhaust] abilities of all friendly legends, units,
     // and gear." (Heimerdinger, Inventor) - a DYNAMIC pool grant (rule
-    // 477.2.a: "grant, remove, or replace the abilities or rules text
+    // 479.3.a: "grant, remove, or replace the abilities or rules text
     // of Game Objects"), distinct from BOTH the FIXED quoted-ability colon
     // shape just below (no colon in this sentence at all) and the
     // ordinary keyword/stat grant further down (grantParser has no
@@ -987,7 +987,7 @@ final class StaticAbilityParser
      * OF THEIR CHANNEL PHASE." (Sandstone Chimera, ven-036-166, the only
      * corpus card with this shape).
      *
-     * Rule 430.4.a fixes the default outright - "A player Channels two Runes
+     * Rule 431.4.a fixes the default outright - "A player Channels two Runes
      * during the Channel Phase on their turn" - so "only channel 1" is not a
      * modifier of anything continuous: it REPLACES that routine with a
      * smaller one, which is rule 370's Replacement Effect, and
@@ -1011,7 +1011,7 @@ final class StaticAbilityParser
      * "Your deck can have any number of cards named Spiderling."
      * (ven-097-166, the only corpus card with this shape).
      *
-     * A DECK-BUILDING permission, not a play one: it lifts rule 103.2.b's
+     * A DECK-BUILDING permission, not a play one: it lifts rule 103.3.b's
      * limit ("Your Main Deck can include up to 3 copies of the same named
      * card"), and is the exact opposite of what the [Unique] keyword's own
      * reminder states. The subject is a ZONE ("Your deck"), which the object
@@ -1211,7 +1211,7 @@ final class StaticAbilityParser
      * other ActionEffectNode. The "enemy spells and abilities" restriction
      * goes in the new ActionEffectNode.damageSource (schema 2.130) - an
      * ordinary SelectorFilterNode, whose 'includesAbilities' flag carries
-     * the half of that phrase which is not a card type (rule 417.6.b
+     * the half of that phrase which is not a card type (rule 418.6.b
      * enumerates unit/spell/ability as the complete set of damage sources,
      * and an Ability is not a card).
      *
@@ -1741,7 +1741,7 @@ final class StaticAbilityParser
 
     // "Your spells and abilities deal 1 Bonus Damage." (Annie, Fiery
     // ogs-001-024) / "Spells and abilities affecting units here each
-    // deal 1 Bonus Damage." (Void Gate ogn-296-298 - rule 417.1.e.1's
+    // deal 1 Bonus Damage." (Void Gate ogn-296-298 - rule 418.1.e.1's
     // own worked example) - see BonusDamageModifierNode's $comment.
     // Exact skeletons, only the number varies; 'here' becomes
     // is_at_my_battlefield (the source IS the battlefield).

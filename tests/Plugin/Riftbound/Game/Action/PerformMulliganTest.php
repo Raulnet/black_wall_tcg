@@ -24,11 +24,11 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundGameSetup;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Rule 117 carried out, and rule 416 underneath it.
+ * Rule 117 carried out, and rule 417 underneath it.
  *
  * Every test names the rule it holds up, because the arithmetic alone proves nothing: a hand
  * back at four and a deck still at thirty-five is only *right* because 117.2 says redraw as
- * many as were set aside and 416.1 says the rest goes to the bottom rather than away.
+ * many as were set aside and 417.1 says the rest goes to the bottom rather than away.
  */
 final class PerformMulliganTest extends TestCase
 {
@@ -48,7 +48,7 @@ final class PerformMulliganTest extends TestCase
         self::assertSame($before, $this->deckAndHandTotal($game), 'the population is 39 either way');
     }
 
-    /** 416.1 puts them on the **bottom** — index 0 by `Zone::add`'s convention, not the top. */
+    /** 417.1 puts them on the **bottom** — index 0 by `Zone::add`'s convention, not the top. */
     public function test_the_set_aside_cards_are_at_the_bottom_of_the_deck(): void
     {
         $game = $this->game();
@@ -65,7 +65,7 @@ final class PerformMulliganTest extends TestCase
         self::assertSame($chosen, $bottom);
     }
 
-    /** They are still in the deck (416.1) and still out of reach of the redraw that follows. */
+    /** They are still in the deck (417.1) and still out of reach of the redraw that follows. */
     public function test_a_set_aside_card_never_comes_straight_back(): void
     {
         $game = $this->game();
@@ -105,7 +105,7 @@ final class PerformMulliganTest extends TestCase
      * short for the redraw: recycle first and the set-aside cards are drawn straight back.
      *
      * So the deck here is four cards, which the opening hand empties. It is not a legal Riftbound
-     * deck (103.2 wants forty) and does not need to be — setup reports rather than enforces, and
+     * deck (103.3 wants forty) and does not need to be — setup reports rather than enforces, and
      * the smallest deck it accepts is exactly the one that makes this rule visible.
      */
     public function test_recycling_happens_last_so_a_short_deck_cannot_return_a_discard(): void
@@ -177,7 +177,7 @@ final class PerformMulliganTest extends TestCase
     }
 
     /**
-     * 416.5 draws from its own named stream, which is what keeps the three branches of one seed
+     * 417.5 draws from its own named stream, which is what keeps the three branches of one seed
      * comparable: a seat that recycles two cards must not shift anybody else's randomness.
      */
     public function test_recycling_two_cards_touches_only_its_own_rng_stream(): void

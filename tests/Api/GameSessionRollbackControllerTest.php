@@ -520,7 +520,7 @@ final class GameSessionRollbackControllerTest extends WebTestCase
         return $this->session($sessionId)->getStatus()->value;
     }
 
-    /** Une partie gagnée sans la jouer : ce fichier éprouve le retour arrière, pas la 472. */
+    /** Une partie gagnée sans la jouer : ce fichier éprouve le retour arrière, pas la 474. */
     private function declareFinished(int $sessionId): void
     {
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);

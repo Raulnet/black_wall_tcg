@@ -24,7 +24,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * la Base, et `ZoneId::Runes` n'existe pas : le découpage est un choix d'affichage, l'état ne
  * porte qu'une Base et doit continuer.
  *
- * **Les flottantes ne sont pas dans la Base**, elles sont au fond du Rune Deck (416.1.b). Elles
+ * **Les flottantes ne sont pas dans la Base**, elles sont au fond du Rune Deck (417.1.b). Elles
  * sont ici quand même parce qu'elles comptent encore et qu'on peut les reprendre — voir
  * `Boardgame::$floatingRunes`, qui dit pourquoi ce mot n'est pas du règlement.
  */
@@ -72,7 +72,7 @@ final readonly class RiftboundBaseView
             'permanents' => $permanents,
             'floating' => $this->describeFloating($board, $seatIndex),
             // Tout ce qui, sur ce plateau, donne quelque chose quand on l'épuise — runes et
-            // permanents mélangés, parce que la 429.2 ne distingue pas les deux. C'est cette
+            // permanents mélangés, parce que la 430.2 ne distingue pas les deux. C'est cette
             // liste que les actions légales lisent, jamais `runes`.
             'adds' => array_values(array_filter($onBoard, fn (array $card): bool => isset($card['adds']))),
         ];
@@ -209,27 +209,27 @@ final readonly class RiftboundBaseView
 
     /**
      * <a id="stunned-a-la-base"></a>
-     * ## Le statut Stunned est servi ICI AUSSI, et la 423.1 l'impose
+     * ## Le statut Stunned est servi ICI AUSSI, et la 424.1 l'impose
      *
      * ```
-     * 423.1. Stunning is the act of selecting one or more Units ON THE BOARD and rendering them
+     * 424.1. Stunning is the act of selecting one or more Units ON THE BOARD and rendering them
      *        Stunned.
      * ```
      *
      * La règle borne le geste au **Board**, dont la Base fait partie (107) — et une unité y arrive
      * stunnée sans qu'aucun effet ne la vise là : la 3d d'un Combat Cleanup rappelle les Repelled
-     * Attackers à leur Base (466.1.a.2) et la 423.1.a.2 ne retire le statut qu'à la **fin de
+     * Attackers à leur Base (468.1.a.2) et la 424.1.a.2 ne retire le statut qu'à la **fin de
      * tour**, donc le cas est atteignable par le seul déroulement des règles. Le raisonnement de
-     * `#empowered-a-la-base`, avec une règle qui nomme le **geste** là où la 441.2 nommait la zone.
+     * `#empowered-a-la-base`, avec une règle qui nomme le **geste** là où la 442.2 nommait la zone.
      *
-     * **Sa `might` reste entière ici aussi** (423.1.c) : ce que le statut retire vit dans la somme
-     * de la 465.2.a/b, et une unité à sa Base n'est dans aucun Combat.
+     * **Sa `might` reste entière ici aussi** (424.1.c) : ce que le statut retire vit dans la somme
+     * de la 467.2.a/b, et une unité à sa Base n'est dans aucun Combat.
      *
      * <a id="empowered-a-la-base"></a>
-     * ## Le statut Empowered est servi ICI AUSSI, et la 441.2 l'impose
+     * ## Le statut Empowered est servi ICI AUSSI, et la 442.2 l'impose
      *
      * ```
-     * 441.2.   "Empowered" is a state for Game Objects ON THE BOARD that other game effects and
+     * 442.2.   "Empowered" is a state for Game Objects ON THE BOARD that other game effects and
      *          abilities can reference.
      * 827.1.a. Empower is normally present on permanents and legends.
      * ```
@@ -254,7 +254,7 @@ final readonly class RiftboundBaseView
      * l'avait vu parce qu'il fallait, pour s'en apercevoir, une unité **à sa Base** dont la Might
      * courante diffère de l'imprimée.
      *
-     * Le défaut est donc plus vieux que la task-30 : un `+2 [M] this turn` (477.3, task-23
+     * Le défaut est donc plus vieux que la task-30 : un `+2 [M] this turn` (479.4, task-23
      * tranche 2) ou un compteur de Buff (703, tranche 3) posés sur une unité de Base produisaient
      * déjà un écran qui affiche 3 là où le Cleanup compare 5. Ce qui a changé est qu'un Equipment
      * **rend le cas fréquent** — une unité s'équipe le plus souvent chez elle avant de marcher.
@@ -262,11 +262,11 @@ final readonly class RiftboundBaseView
      * `null` reste `null` pour tout ce qui n'est pas une Unit (`UnitMight` `#null`), donc une rune
      * et un gear gardent la réponse qu'ils avaient : la question ne se pose pas pour eux.
      *
-     * **434.1.b / 719.3 — ce que la Base montre, sans les cartes ATTACHÉES.**
+     * **435.1.b / 719.3 — ce que la Base montre, sans les cartes ATTACHÉES.**
      *
      * <a id="attaches-a-la-base"></a>
      * Une unité peut entrer à sa Base (355.2.a.1) et y être équipée : la 719.3 met alors le gear
-     * **à la même Location**, donc il est dans cette zone. La 434.1.b le décrit posé **sous** son
+     * **à la même Location**, donc il est dans cette zone. La 435.1.b le décrit posé **sous** son
      * porteur (« *nothing else from the card or cards Attached* » n'est visible), donc le rendre à
      * plat dessinerait deux cartes côte à côte là où il n'y en a qu'une.
      *
@@ -297,16 +297,16 @@ final readonly class RiftboundBaseView
         $described = $this->cards->describe($instances);
 
         foreach ($described as $position => $card) {
-            // L'état épuisé vit sur l'instance et non sur la carte : 415.1.a parle de CETTE
+            // L'état épuisé vit sur l'instance et non sur la carte : 416.1.a parle de CETTE
             // rune-ci. Les deux listes sont dans le même ordre, ce que `describe()` garantit en
             // décrivant position par position.
             $described[$position]['exhausted'] = $instances[$position]->isExhausted();
             $described[$position]['instanceId'] = $instances[$position]->instanceId;
-            // 142.4.b / 473-480 — la Might COURANTE et jamais l'imprimée (`#might-a-la-base`).
+            // 142.4.b / 475-482 — la Might COURANTE et jamais l'imprimée (`#might-a-la-base`).
             $described[$position]['might'] = $this->might->of($board, $instances[$position]);
-            // 441.1.a / 441.2 — le statut Empowered, servi ICI AUSSI (`#empowered-a-la-base`).
+            // 442.1.a / 442.2 — le statut Empowered, servi ICI AUSSI (`#empowered-a-la-base`).
             $described[$position]['empowered'] = $instances[$position]->isEmpowered();
-            // 423.1.a / 124.2 — le statut Stunned, servi ICI AUSSI (`#stunned-a-la-base`).
+            // 424.1.a / 124.2 — le statut Stunned, servi ICI AUSSI (`#stunned-a-la-base`).
             $described[$position]['stunned'] = $instances[$position]->isStunned();
             // 718 / 719 — ce qui lui est attaché, décrit (`#attaches-a-la-base`). Toujours servi,
             // `[]` compris : ici « rien n'est attaché » et « la question ne se pose pas » sont la
@@ -322,7 +322,7 @@ final readonly class RiftboundBaseView
                 ];
             }
 
-            // 204.3.b / 429.2 (task-171) — « *Pay any amount of Energy to [Add] that much* »
+            // 204.3.a / 430.2 (task-171) — « *Pay any amount of Energy to [Add] that much* »
             // (`RiftboundActivatedAdds` `#un-montant-choisi`) : la ressource ajoutée par Energy
             // payée, et le plus grand montant que le pool de son contrôleur paie maintenant. ABSENTE
             // partout ailleurs ; la carte n'entre pas dans `adds` — elle ne s'épuise pas sans payer,
@@ -349,7 +349,7 @@ final readonly class RiftboundBaseView
                     // toujours été : une clef posée à `null` se lirait « on a regardé » sur les
                     // 99 % de cartes qui ne bornent rien.
                     ...($adds->purpose === null ? [] : ['purpose' => $adds->purpose->jsonSerialize()]),
-                    // 429.5 — ABSENTE quand rien ne l'accompagne (`AddAbility` `#deux-ressources`).
+                    // 430.5 — ABSENTE quand rien ne l'accompagne (`AddAbility` `#deux-ressources`).
                     ...($adds->energyAlongside === 0 ? [] : ['energyAlongside' => $adds->energyAlongside]),
                 ];
             }

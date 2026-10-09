@@ -39,8 +39,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * ## Le Showdown n'est pas monté à la main, il est PROVOQUÉ
  *
  * Le plateau ne pose ni Showdown ni Contested : il pose une unité prête à la Base et laisse le
- * chemin réel faire son travail — `move:` (144), le Cleanup qui conteste (450) et met en Staged
- * (323.8), puis `combat:open` (323.12). C'est la seule façon d'éprouver que la chaîne tient depuis
+ * chemin réel faire son travail — `move:` (144), le Cleanup qui conteste (452) et met en Staged
+ * (323.7), puis `combat:open` (323.11). C'est la seule façon d'éprouver que la chaîne tient depuis
  * une **action de joueur**, ce qu'un `beginShowdown()` posé d'autorité n'aurait jamais montré.
  *
  * Ce fichier ne tourne **pas** sur l'hôte : il lui faut Postgres et le corpus en base
@@ -64,7 +64,7 @@ final class GameSessionShowdownTest extends WebTestCase
      *
      * <a id="la-carte-qui-scinde"></a>
      * **La seule carte du corpus qui puisse tenir la moitié « il a une réponse » de ce fichier**, et
-     * elle n'existe que depuis la tranche 4 de la task-23 : sa couche Ability (477.2) compile, donc
+     * elle n'existe que depuis la tranche 4 de la task-23 : sa couche Ability (479.3) compile, donc
      * la carte devient exécutable, donc la 347.1 a enfin quelque chose à offrir dans un Showdown
      * (`.agent/mesures.md#une-action-enfin`). Sans elle, la task-24 n'aurait pas pu être écrite —
      * le Smart Pass aurait fait disparaître la fenêtre entière.
@@ -115,7 +115,7 @@ final class GameSessionShowdownTest extends WebTestCase
         // 144 — le joueur fait marcher son unité : c'est ce geste qui ouvre tout le reste.
         $this->act($client, $sessionId, sprintf('move:p0:%s:0:battlefield:0', self::UNIT));
 
-        // 323.12 — le Cleanup a mis un Showdown en Staged, et le moteur l'ouvre tout seul : ouvrir
+        // 323.11 — le Cleanup a mis un Showdown en Staged, et le moteur l'ouvre tout seul : ouvrir
         // n'est pas une décision quand un seul Battlefield est candidat.
         $step = $this->step($client, $sessionId);
         self::assertSame('combat:open', $step['actionId']);
@@ -258,17 +258,17 @@ final class GameSessionShowdownTest extends WebTestCase
      *
      * <a id="combat-aussi"></a>
      * La 343.1 met « *a Showdown **or Combat** in progress* » en Showdown State, et la 348.1 fait
-     * reprendre les Steps après les passes : le Step 1 d'un Combat (463) est donc une fenêtre de la
+     * reprendre les Steps après les passes : le Step 1 d'un Combat (465) est donc une fenêtre de la
      * 347 comme les autres, et « rien à jouer » n'y dépend d'aucun Step. C'est même là que le clic
      * inutile est le plus fréquent — deux passes par Combat, 60 Combats sur 30 parties CPU vs CPU.
      *
      * **Ce que ce test prouve que le précédent ne peut pas** : la nature du Showdown. Elle se lit à
-     * ce qui suit les deux passes — un `combat:damage` (465.1) là où un Showdown sans Step se ferme
+     * ce qui suit les deux passes — un `combat:damage` (467.1) là où un Showdown sans Step se ferme
      * par `combat:close` (348.2). Deux camps au même Battlefield sont la seule chose qui fasse la
-     * différence (`#deux-camps`, 461).
+     * différence (`#deux-camps`, 463).
      *
-     * **Les Steps 2 et 3 ne sont PAS une fenêtre et n'atteignent jamais le Smart Pass** : la 465.1
-     * et la 466.2 en font des Tasks, donc `CombatProcess::outstanding()` les rend au moteur avant
+     * **Les Steps 2 et 3 ne sont PAS une fenêtre et n'atteignent jamais le Smart Pass** : la 467.1
+     * et la 468.2 en font des Tasks, donc `CombatProcess::outstanding()` les rend au moteur avant
      * qu'aucun siège ne soit consulté. Ce test le montre par sa suite de pas, qui n'y demande rien.
      */
     public function test_the_smart_pass_also_covers_a_combat_showdown(): void
@@ -385,7 +385,7 @@ final class GameSessionShowdownTest extends WebTestCase
      * **`$hand` est ce qui scinde les deux moitiés du Smart Pass** (`#scinde`) : le défaut vide est
      * le montage d'avant la task-24, celui d'un siège qui n'a rien à jouer dans un Showdown. Les
      * deux runes, elles, sont posées **toujours** — sans elles une `Cleave` en main serait refusée
-     * pour son coût (444) et le test mesurerait le paiement au lieu de la permission.
+     * pour son coût (445) et le test mesurerait le paiement au lieu de la permission.
      *
      * @param list<string> $hand les cartes que le siège 0 tient (108.7)
      */
@@ -399,7 +399,7 @@ final class GameSessionShowdownTest extends WebTestCase
             new Battlefield($this->instance(1, self::MIND_RUNE, ZoneId::Battlefield, 201)),
         ]);
 
-        // 413.1.a — de quoi piocher : sans Main Deck, la fin de tour ferait un Burn Out (413.4).
+        // 414.1.a — de quoi piocher : sans Main Deck, la fin de tour ferait un Burn Out (414.4).
         for ($i = 0; $i < 8; $i++) {
             $board->player(0)->mainDeck->add($this->instance(0, self::UNIT, ZoneId::MainDeck, 30 + $i));
             $board->player(1)->mainDeck->add($this->instance(1, self::UNIT, ZoneId::MainDeck, 40 + $i));
@@ -425,10 +425,10 @@ final class GameSessionShowdownTest extends WebTestCase
      * Le plateau ci-dessus, **plus une unité du siège 1 déjà au Battlefield 0** (141.1.a.1).
      *
      * <a id="deux-camps"></a>
-     * C'est la seule différence qui fasse d'un Showdown un **Combat** : la 461 dit que le Combat est
+     * C'est la seule différence qui fasse d'un Showdown un **Combat** : la 463 dit que le Combat est
      * Staged dès que deux joueurs opposés ont des unités au même Battlefield, et il n'existe aucune
      * déclaration d'attaque distincte du Move (`Battlefield::combatIsStaged()`). Le Move du siège 0
-     * ouvre donc `combat:open` avec son Step 1 (463) au lieu d'un Showdown sans Step.
+     * ouvre donc `combat:open` avec son Step 1 (465) au lieu d'un Showdown sans Step.
      *
      * @param list<string> $hand ce que le siège 0 tient, comme ci-dessus
      */
@@ -444,7 +444,7 @@ final class GameSessionShowdownTest extends WebTestCase
 
     /**
      * Le même plateau, **une fois le Move fait** : l'unité est au Battlefield 0 et le siège 0 l'a
-     * contesté (450). Voir `#apres-le-move` pour pourquoi une partie tout-CPU doit partir de là.
+     * contesté (452). Voir `#apres-le-move` pour pourquoi une partie tout-CPU doit partir de là.
      *
      * Ce que ce montage reproduit est exactement ce que `StandardMove::perform()` laisse derrière
      * lui, à l'épuisement près (144.2) — que le Combat ne lit pas.

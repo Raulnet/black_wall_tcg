@@ -20,7 +20,7 @@ final class HoldsComboPiecesCriterionTest extends TestCase
 {
     /**
      * **The trap this criterion was written around.** A `guaranteed` group is the Chosen Champion,
-     * which starts in the Champion Zone and is played from there (108.3.d, 419.1.a) — it is never
+     * which starts in the Champion Zone and is played from there (108.3.d, 420.1.a) — it is never
      * drawn, so looking for it in hand answers "combo not assembled" on a hand that assembles it.
      * The same mistake made KPI 6 read 3 to 10 times too low the first time it was measured.
      */

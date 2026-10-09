@@ -8,10 +8,10 @@ use App\Plugin\Riftbound\Service\GameSetup\MoveZoneShape;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **447 — les deux zones d'un déplacement, et ce que chacune décide** (task-73 T2).
+ * **449 — les deux zones d'un déplacement, et ce que chacune décide** (task-73 T2).
  *
  * Le contrat de l'objet que `assertZoneShape()` rend : trois booléens qui n'atterrissent pas au
- * même endroit — la destination sur le PAS (449.1), l'origine sur la CIBLE (355.10.b, 359.3.f.1).
+ * même endroit — la destination sur le PAS (451.1), l'origine sur la CIBLE (355.10.b, 359.3.f.1).
  * Les confondre ferait s'arrêter une résolution pour une restriction, ou offrir une unité qui n'est
  * pas où la carte l'exige.
  */

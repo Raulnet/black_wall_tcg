@@ -7,7 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **419.3 / 359.3 — les nœuds `play` du corpus qui visent un SORT**, et il y en a trois.
+ * **420.3 / 359.3 — les nœuds `play` du corpus qui visent un SORT**, et il y en a trois.
  *
  * Ce fichier PIN une **mesure** et non un comportement : la task-124 T2 s'était arrêtée sur ces
  * trois porteuses, et la task-161 a écrit le chemin (`PlayCard` `#un-sort-joue-en-resolution`) — les
@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class LimitedPlaySpellCorpusTest extends TestCase
 {
-    /** Les trois seules cartes dont un nœud `play` (419.3) nomme un `spell`. */
+    /** Les trois seules cartes dont un nœud `play` (420.3) nomme un `spell`. */
     private const CARRIERS = ['ogn-112-298', 'ogn-112a-298', 'sfd-140-221'];
 
     public function test_exactly_three_cards_play_a_spell_by_effect(): void

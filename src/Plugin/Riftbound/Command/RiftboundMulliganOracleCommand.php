@@ -37,7 +37,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * shuffled deck, so what separates them is the decision and nothing else.
  *
  * Later turns are where it gets interesting. The closed form treats a mulligan as free extra draws
- * and never charges for the cards sent to the bottom (416.1); over a window wider than the opening
+ * and never charges for the cards sent to the bottom (417.1); over a window wider than the opening
  * hand, a branch that binned the wrong card starts paying for it.
  */
 #[AsCommand(

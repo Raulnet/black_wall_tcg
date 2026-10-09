@@ -59,7 +59,7 @@ final readonly class ModeQuestion
         /**
          * <a id="a-un-autre-siege"></a>
          * **355.3 posée à l'ADVERSAIRE** — « *Each other player chooses Cards or Runes* » (`Party
-         * Favors`, task-148) : la 485 ne met qu'un adversaire en face, donc la question va à lui
+         * Favors`, task-148) : la 487 ne met qu'un adversaire en face, donc la question va à lui
          * et non au contrôleur (337.1). `false` est le cas normal.
          */
         public bool $askedToAnOpponent = false,

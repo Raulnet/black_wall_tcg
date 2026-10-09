@@ -334,16 +334,16 @@ engine (`LayersResolver`, `EffectExecutor`, `FeatureExtractor`, Maxn/Expectimini
 PIMC search) → matchup/self-play → snapshot/replay. **Two of those five now exist**:
 `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since
 task-19's slice 7b, can stop mid-resolution to ask) and `LayersResolver` (task-23, rules
-473-480 — an object's current Might, recomputed on every read from printed characteristics,
+475-482 — an object's current Might, recomputed on every read from printed characteristics,
 designations, Buff counters and the stored active effects). `CardKnowledge`, `SearchEngine`
 and `SnapshotStore` do not; `src/Plugin/Riftbound/Game/` (`Boardgame`, `Player`, `Zone`,
 `Battlefield`, `CardInstance`) is the current MVP game-state model, scoped deliberately to
 2-player 1v1 Duel only (no Bo3 Match mode, no Team mode).
 
 What `LayersResolver` deliberately does NOT do is named where the code is, never here:
-dependency (478-479) has no producer and no branch — the Trait layer (477.1) is written since
+dependency (480-481) has no producer and no branch — the Trait layer (479.2) is written since
 task-149 (schema 1.59, ADR 0082) — see its `#snapshotting` docblock, and `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md` for what each would
-cost. Snapshotting (477.3.b) is written since task-92 and moves no schema: what the rule remembers
+cost. Snapshotting (479.4.b) is written since task-92 and moves no schema: what the rule remembers
 is an amount, and `ActiveEffect::$amount` already carries it.
 
 ## Plugin structure convention

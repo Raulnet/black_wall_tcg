@@ -7,15 +7,15 @@ namespace App\Plugin\Riftbound\Game\Effect;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
 /**
- * **411.1 / 355.10.e / 416 — « *Each player chooses 2 units, 2 gear, 2 runes, and 2 cards in their
+ * **412.1 / 355.10.e / 417 — « *Each player chooses 2 units, 2 gear, 2 runes, and 2 cards in their
  * hands. Recycle the rest.* »** (`Divine Judgment`, task-162) et « *Each player chooses a unit they
  * control. Kill the rest.* » (`Cataclysmic Duel`).
  *
  * ```
- * 411.1.    Game Actions may be the responsibility of up to one player. …
+ * 412.1.    Game Actions may be the responsibility of up to one player. …
  * 355.10.e. It is part of a set of objects chosen in whole or in part by other players. …
  * 359.3.e.11. Instructions that can be partially followed are followed as much as possible …
- * 416.4.    When Recycling is part of an effect, a player must Recycle as many cards as possible …
+ * 417.4.    When Recycling is part of an effect, a player must Recycle as many cards as possible …
  * ```
  *
  * <a id="garder-le-reste"></a>
@@ -37,7 +37,7 @@ final readonly class EachSeatKeepsInstruction implements CompiledInstruction
      * @param list<array{requirement: TargetRequirement, count: int}> $populations ce que chaque
      *                                                                            siège garde, lu
      *                                                                            depuis SES objets
-     * @param ExecutableEffect $rest ce qui arrive au complément — `kill` (428) ou `recycle` (416)
+     * @param ExecutableEffect $rest ce qui arrive au complément — `kill` (429) ou `recycle` (417)
      */
     public function __construct(
         public array $populations,

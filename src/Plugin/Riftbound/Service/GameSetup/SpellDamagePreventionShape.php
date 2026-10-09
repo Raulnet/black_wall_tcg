@@ -8,14 +8,14 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
- * **437.1.b / 364.3.a — « *While you control 7 or more runes, prevent all damage that enemy spells and abilities
+ * **438.1.b / 364.3.a — « *While you control 7 or more runes, prevent all damage that enemy spells and abilities
  * would deal to me* »** (`Esteemed Hierophant`, task-194).
  *
  * ```
- * 437.1.b.   Prevent appears in statements that define an amount of damage and the source of the damage it will
+ * 438.1.b.   Prevent appears in statements that define an amount of damage and the source of the damage it will
  *            affect, as well as the timespan it will be relevant for.
- * 437.1.b.1.b. X can be "All," which specifies an infinite amount of damage.
- * 437.4.     Damage dealt to a Unit that has that all of that damage Prevented is not considered to have been dealt
+ * 438.1.b.1.b. X can be "All," which specifies an infinite amount of damage.
+ * 438.4.     Damage dealt to a Unit that has that all of that damage Prevented is not considered to have been dealt
  *            to it at all.
  * 364.3.a.   Conditional Passive Abilities can be recognized by the occurrence of "if" or "while" …
  * ```
@@ -23,8 +23,8 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * <a id="un-prevent-permanent"></a>
  * Un Prevent PERMANENT : la passive ne pose aucune entrée consommée (le Prevent de `DamagePrevention`
  * `#le-prochain-degat` en pose une) — elle est relue à chaque dégât, tant que sa source est sur le Board et que sa
- * condition (364.3.a) tient au moment du dégât. Montant « *all* » (437.1.b.1.b), source « *enemy spells and
- * abilities* » (un sort ou une capacité dont le contrôleur est un adversaire du contrôleur de l'unité, 417.6 : pas
+ * condition (364.3.a) tient au moment du dégât. Montant « *all* » (438.1.b.1.b), source « *enemy spells and
+ * abilities* » (un sort ou une capacité dont le contrôleur est un adversaire du contrôleur de l'unité, 418.6 : pas
  * le Combat), cible la source elle-même. Écrite pour X : la condition est lue par le lecteur d'existence
  * ({@see ExistenceConditionShape}) — tout compte, tout type —, absente elle vaut toujours.
  *
@@ -61,7 +61,7 @@ final class SpellDamagePreventionShape
         $target = is_array($modifier['target'] ?? null) ? $modifier['target'] : [];
         $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
 
-        // 437.1.b.1.b — « *all damage* » : aucun montant écrit.
+        // 438.1.b.1.b — « *all damage* » : aucun montant écrit.
         if (($modifier['amount'] ?? null) !== null) {
             throw self::refuse('amount');
         }
@@ -91,7 +91,7 @@ final class SpellDamagePreventionShape
     }
 
     /**
-     * 417.6 — « *enemy spells and abilities* » : un sort ou une capacité, d'un adversaire, et rien d'autre.
+     * 418.6 — « *enemy spells and abilities* » : un sort ou une capacité, d'un adversaire, et rien d'autre.
      *
      * @throws EffectNotCompilable
      */

@@ -11,10 +11,10 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 /**
  * **« Cet objet a-t-il ce mot-clef ? »** — la question de la 810.3 et de la 822.4, posée une fois
  * pour les deux moitiés qu'elle a toujours eues : ce que la carte **imprime**, et ce qu'un effet lui
- * **accorde** (477.2).
+ * **accorde** (479.3).
  *
  * ```
- * 477.2.   Ability-Altering Effects … grant, remove, or replace the abilities of Game Objects.
+ * 479.3.   Ability-Altering Effects … grant, remove, or replace the abilities of Game Objects.
  * 810.2.   Multiple instances of Ganking are redundant.
  * 810.3.   Ganking, and whether or not a unit has Ganking, is a characteristic of the Unit.
  * ```
@@ -22,8 +22,8 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * <a id="pourquoi-pas-le-layersresolver"></a>
  * ## Pourquoi ce n'est pas une méthode du `LayersResolver`
  *
- * Parce que ce dernier répond à « **combien** de Might », et que la 477.3 est ce qui rend cette
- * question chère : trois sous-couches, un point fixe (476), un ordre (480.3). Un mot-clef de
+ * Parce que ce dernier répond à « **combien** de Might », et que la 479.4 est ce qui rend cette
+ * question chère : trois sous-couches, un point fixe (478), un ordre (482.3). Un mot-clef de
  * permission n'a rien de tout ça — la 810.2 le dit en un mot, « *redundant* » —, donc lui faire
  * traverser cet appareil aurait fait payer un calcul de caractéristique à une lecture qui n'en est
  * pas une.
@@ -209,7 +209,7 @@ final readonly class KeywordsResolver
             return true;
         }
 
-        // 441.1.a — un état binaire de l'objet, relu à chaque question (`LayersResolver`
+        // 442.1.a — un état binaire de l'objet, relu à chaque question (`LayersResolver`
         // `#cinq-sources`). Sans lui, une unité accorderait sa permission avant de l'avoir gagnée.
         if (!$card->isEmpowered()) {
             return false;
@@ -229,7 +229,7 @@ final readonly class KeywordsResolver
      * **363 — une passive du Board qui accorde ce mot-clef** : la CINQUIÈME origine d'une
      * permission. Elle a été écrite pour une passive de SOI (« *I have [Assault] and [Ganking]* »,
      * `Raging Soul`, task-144) et lit depuis la task-149 une **POPULATION** (« *Other friendly
-     * units have [Vision]* », `Gemcraft Seer` — l'exemple de la 477.2), ce qui referme
+     * units have [Vision]* », `Gemcraft Seer` — l'exemple de la 479.3), ce qui referme
      * `#pas-la-passive-amie`.
      *
      * <a id="la-meme-collecte"></a>
@@ -255,7 +255,7 @@ final readonly class KeywordsResolver
 
     /**
      * <a id="tous-ses-mots-clefs"></a>
-     * **477.2.a — tous les mots-clefs accordables que cette carte A maintenant**, avec leur valeur
+     * **479.3.a — tous les mots-clefs accordables que cette carte A maintenant**, avec leur valeur
      * sommée (807.2, 809.2) ou `0` pour un mot-clef redondant (810.2, 815.2, 816.2) — « *give a
      * friendly unit MY keywords* » (`Kato the Arm`, task-167).
      *

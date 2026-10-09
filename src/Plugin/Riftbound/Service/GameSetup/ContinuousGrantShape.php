@@ -13,12 +13,12 @@ use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 
 /**
  * **La forme d'un accord CONTINU, lue une seule fois pour les deux familles qui en portent un**
- * (363, 477).
+ * (363, 479).
  *
  * ```
  * 363.       Passive Abilities are Abilities that apply as long as their source is on the board.
- * 477.2.     Ability-Altering Effects … grant, remove, or replace the abilities of Game Objects.
- * 477.3.     Arithmetic … the mathematics of increasing and decreasing the numeric values.
+ * 479.3.     Ability-Altering Effects … grant, remove, or replace the abilities of Game Objects.
+ * 479.4.     Arithmetic … the mathematics of increasing and decreasing the numeric values.
  * 828.1.b.1. [Empowered] > [Text] is functionally short for "While I have the Empowered status,
  *            this card gains '[Text]'."
  * ```
@@ -155,7 +155,7 @@ final class ContinuousGrantShape
         return match ($layer) {
             EffectLayer::Ability => self::abilityGrant($step, $operation, $prefix),
             EffectLayer::Arithmetic => self::arithmeticGrant($step, $operation, $prefix),
-            // 477.1 — une passive qui POSE une Might se relirait à chaque passe du point fixe, et
+            // 479.2 — une passive qui POSE une Might se relirait à chaque passe du point fixe, et
             // la couche Trait n'est écrite que pour un effet ARRÊTÉ (task-149, `LayersResolver`
             // `#la-couche-trait`). Zéro occupant, refusé par son nom comme avant.
             EffectLayer::Trait => throw self::refuse($prefix, 'layer:'.$layer->value),
@@ -163,7 +163,7 @@ final class ContinuousGrantShape
     }
 
     /**
-     * **477.2 — « *I have [Assault 2]* »**, la couche Ability d'une passive.
+     * **479.3 — « *I have [Assault 2]* »**, la couche Ability d'une passive.
      *
      * @param array<string, mixed> $step
      *
@@ -204,7 +204,7 @@ final class ContinuousGrantShape
         // de la lecture d'une valeur de mot-clef (164). Il suit le régime d'un +X [M] compté
         // (`#le-montant-compte`) : le facteur reste le montant, la population part sur l'accord, et
         // le résolveur fait le produit à chaque passe (`LayersResolver` `#le-compte-dune-passive`).
-        // Une passive n'est jamais « snapshottée » (477.3.b ne vaut que hors passive).
+        // Une passive n'est jamais « snapshottée » (479.4.b ne vaut que hors passive).
         $amount = $step['amount'] ?? null;
 
         if (is_array($amount) && ($amount['kind'] ?? null) !== 'constant' && GrantableKeywords::carriesAValue($keyword)) {
@@ -233,7 +233,7 @@ final class ContinuousGrantShape
     }
 
     /**
-     * **477.3 — « *I have +1 [M]* »**, la couche Arithmetic d'une passive.
+     * **479.4 — « *I have +1 [M]* »**, la couche Arithmetic d'une passive.
      *
      * @param array<string, mixed> $step
      *
@@ -244,7 +244,7 @@ final class ContinuousGrantShape
         ModifierOperation $operation,
         string $prefix,
     ): ContinuousGrant {
-        // 477.3.a nomme trois attributs et ce résolveur n'en lit qu'un — la même borne que
+        // 479.4.a nomme trois attributs et ce résolveur n'en lit qu'un — la même borne que
         // `arithmeticModifier()`, et le même motif nommé.
         if (($step['attribute'] ?? null) !== self::MIGHT) {
             $attribute = $step['attribute'] ?? null;
@@ -259,15 +259,15 @@ final class ContinuousGrantShape
         $amount = $step['amount'] ?? null;
 
         // <a id="le-montant-compte"></a>
-        // **477.3 / 476 — « *I have +1 [M] for each friendly gear* » est LU depuis la task-101**, et
+        // **479.4 / 478 — « *I have +1 [M] for each friendly gear* » est LU depuis la task-101**, et
         // seulement sous la forme d'un COMPTE : le facteur reste le montant, la population part sur
         // l'accord, et le résolveur fait le produit à chaque passe du point fixe
         // ({@see \App\Plugin\Riftbound\Game\Layers\LayersResolver} `#le-compte-dune-passive`).
         //
-        // **Ce qui reste refusé l'est par la 476 et non par un lecteur manquant** : une population
+        // **Ce qui reste refusé l'est par la 478 et non par un lecteur manquant** : une population
         // qui lirait une Might relancerait le point fixe sur lui-même
         // ({@see DerivedAmountShape} `#la-borne-de-la-476`), et un `stat_ref` serait la dépendance
-        // de la 478-479 que `LayersResolver` `#snapshotting` déclare sans producteur.
+        // de la 480-481 que `LayersResolver` `#snapshotting` déclare sans producteur.
         if (is_array($amount) && ($amount['kind'] ?? null) !== 'constant') {
             try {
                 $derived = DerivedAmountShape::read($amount, allowsMight: false, allowsStat: false, countsAZone: true);
@@ -292,7 +292,7 @@ final class ContinuousGrantShape
             throw self::refuse($prefix, 'amount:'.(is_string($kind) ? $kind : 'none'));
         }
 
-        // 477.3.e — le signe est porté par l'opération et jamais par le montant
+        // 479.4.e — le signe est porté par l'opération et jamais par le montant
         // (`ModifierOperation` `#pas-un-signe`), donc un montant négatif est une forme que rien ne
         // lit plutôt qu'une baisse déguisée.
         if ($amount['amount'] < 0) {

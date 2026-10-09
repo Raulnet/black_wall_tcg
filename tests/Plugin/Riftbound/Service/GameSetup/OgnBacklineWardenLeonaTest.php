@@ -18,8 +18,8 @@ use App\Plugin\Riftbound\Service\GameSetup\UnplayableReason;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **Task-148, tranche 1 — `[Backline]` (826), `Mageseeker Warden` (054.2, 415) et `Leona, Zealot`
- * (469.1, 477.3.b)**, mesurées sur les artefacts réels, plus la borne d'usage de `Caitlyn,
+ * **Task-148, tranche 1 — `[Backline]` (826), `Mageseeker Warden` (054.2, 416) et `Leona, Zealot`
+ * (471.1, 479.4.b)**, mesurées sur les artefacts réels, plus la borne d'usage de `Caitlyn,
  * Patrolling` (377.2.b) qui l'attendait derrière son mot-clef.
  */
 final class OgnBacklineWardenLeonaTest extends KernelTestCase

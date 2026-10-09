@@ -12,14 +12,14 @@ use App\Plugin\Riftbound\Game\Play\PaymentSource;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Payer un Total Cost (357, 444) — **ce qui est payable, et de combien de façons distinctes**.
+ * Payer un Total Cost (357, 445) — **ce qui est payable, et de combien de façons distinctes**.
  *
  * Chaque test tient une règle plutôt qu'un comportement, et deux d'entre elles se lisent mal si on
  * ne les a pas sous les yeux :
  *
  * - **164.2** donne DEUX capacités à toute rune de base, aux coûts différents, et rien n'interdit
  *   les deux à la suite : une rune prête peut donner 1 Energy *et* 1 Power de son domaine ;
- * - **103.1.b.2** borne l'identité de domaine d'un deck à celle de son Champion Legend, ce qui est
+ * - **103.2.b.2** borne l'identité de domaine d'un deck à celle de son Champion Legend, ce qui est
  *   la vraie raison pour laquelle la liste des façons de payer ne peut pas exploser.
  */
 final class PaymentSolverTest extends TestCase
@@ -77,7 +77,7 @@ final class PaymentSolverTest extends TestCase
     }
 
     /**
-     * 167 / 444.1 — ce qui est déjà dans le Rune Pool paie en premier, et ce n'est pas un choix.
+     * 167 / 445.1 — ce qui est déjà dans le Rune Pool paie en premier, et ce n'est pas un choix.
      *
      * Une Energy gardée est une Energy perdue (167 vide le pool deux fois par tour), donc « garder
      * le pool et épuiser une rune de plus » n'est pas une option écartée : c'en est une qui
@@ -103,7 +103,7 @@ final class PaymentSolverTest extends TestCase
     /**
      * 164.2 — **une même rune paie l'Energy puis le Power**, et les épuisements passent d'abord.
      *
-     * L'ordre est une contrainte de règle et non de style : la 416.1.b envoie la rune recyclée au
+     * L'ordre est une contrainte de règle et non de style : la 417.1.b envoie la rune recyclée au
      * fond du Rune Deck, donc l'épuiser après serait impossible et non simplement différent.
      */
     public function test_a_rune_can_pay_energy_then_power_and_the_exhausts_come_first(): void
@@ -204,7 +204,7 @@ final class PaymentSolverTest extends TestCase
     /**
      * Les deux sources que la 164.2 donne à chaque rune, plus rien d'autre.
      *
-     * Une rune épuisée n'offre plus que le Recycle : la 415.1 interdit d'épuiser deux fois, la
+     * Une rune épuisée n'offre plus que le Recycle : la 416.1 interdit d'épuiser deux fois, la
      * 164.2.b ne demande pas qu'elle soit prête.
      *
      * @return list<PaymentSource>

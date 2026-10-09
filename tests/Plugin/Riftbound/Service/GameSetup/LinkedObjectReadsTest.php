@@ -24,7 +24,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *
  * ```
  * 321.        A cleanup cannot occur during a Resolution.
- * 323.5.      3b. All Units that have Lethal Damage marked on them are killed …
+ * 323.4.      3b. All Units that have Lethal Damage marked on them are killed …
  * 359.3.e.13. A spell or ability that moves something to a different zone as a cost or effect can
  *             "look back" at its characteristics before it changes zones.
  * ```
@@ -32,7 +32,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * `Disintegrate` (« *Deal 3 to a unit at a battlefield. If this kills it, draw 1.* ») lit les
  * Lethal Damage de l'objet frappé au rang qui suit — la mort n'a pas encore eu lieu (321).
  * `Get Excited!` (« *Discard 1. Deal its Energy cost as damage to a unit at a battlefield.* ») lit
- * le coût IMPRIMÉ de la carte que la réponse de la 422.1.a a prise et figée au rang de la défausse.
+ * le coût IMPRIMÉ de la carte que la réponse de la 423.1.a a prise et figée au rang de la défausse.
  * Les deux sont joués de bout en bout : jeu, résolution, réponse, reprise.
  */
 final class LinkedObjectReadsTest extends KernelTestCase
@@ -61,7 +61,7 @@ final class LinkedObjectReadsTest extends KernelTestCase
         self::assertSame('323.5', $conditional->condition->rule());
     }
 
-    /** **323.5 lue à l'exécution** : 3 dégâts sur 3 Might tuent, donc la carte pioche. */
+    /** **323.4 lue à l'exécution** : 3 dégâts sur 3 Might tuent, donc la carte pioche. */
     public function test_disintegrate_draws_when_the_damage_is_lethal(): void
     {
         $this->skipWithoutArtifacts();

@@ -36,7 +36,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * `FirstReactionPolicy` se prouve sur une liste d'actions fabriquée : elle choisit ce que son nom
  * annonce, jamais que l'identifiant qu'elle rend soit **exécutable**. Ce fichier ferme la boucle,
- * exactement comme `GameSessionCpuPlaysTest` `#ce-quil-garde` l'a fait pour la 410.1 — la liste
+ * exactement comme `GameSessionCpuPlaysTest` `#ce-quil-garde` l'a fait pour la 411.1 — la liste
  * vient du moteur, l'identifiant retourne au moteur, et ce qui en sort est un vrai pas avec son
  * vrai snapshot.
  *
@@ -52,14 +52,14 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * | un sort du siège 0 **Finalized** sur la Chain | 359.3.c | aucune fenêtre ne s'ouvre (309.1.a) |
  * | Priority au siège **1** | 338.1 | c'est le siège 0 qu'on interroge, et il n'a rien à répondre |
  * | `Discipline` en main du siège 1 | 813.1.c.1 | l'offre ne porte que la passe, et `#seul-legal` s'écrit |
- * | deux runes **prêtes**, pool vide | 444.2.c | l'offre montre la carte (le budget est celui des SOURCES), et la 444 s'ouvre après la pose |
+ * | deux runes **prêtes**, pool vide | 445.2.c | l'offre montre la carte (le budget est celui des SOURCES), et la 445 s'ouvre après la pose |
  * | une unité à un Battlefield | 355.8 | le sort n'a aucune cible légale et n'est donc pas offert |
  *
  * <a id="le-pool-est-vide-expres"></a>
  * **Le pool est VIDE et les runes sont PRÊTES, et c'est la mesure d'entrée de la task-74** : un
  * siège CPU sur le tour adverse a vu son pool tomber à l'Expiration Step (317.2.d), donc c'est
  * l'état réel de la fenêtre. L'offre le montre quand même parce qu'elle juge sur le budget des
- * **sources** (`RiftboundPlayableCards::among()`), et le pas suivant est un tap de la 444.2.c.
+ * **sources** (`RiftboundPlayableCards::among()`), et le pas suivant est un tap de la 445.2.c.
  */
 final class GameSessionCpuReactionTest extends WebTestCase
 {
@@ -114,7 +114,7 @@ final class GameSessionCpuReactionTest extends WebTestCase
      * 1. le premier pas du siège 1 est un `play:` sous `kind = reaction` (338.1.a) ;
      * 2. `decided_by` porte le nom de la politique et jamais `only_legal_action` — la fenêtre en
      *    offrait deux (`RiftboundAdvanceSession::reactionWindow()` `#passe`) ;
-     * 3. ce qui suit est le Process of Play ordinaire — la 355.8 puis la 444 —, donc **aucun genre
+     * 3. ce qui suit est le Process of Play ordinaire — la 355.8 puis la 445 —, donc **aucun genre
      *    de pas nouveau** (`RiftboundAdvanceSession::reactionWindow()` `#aucun-pas-de-plus`) ;
      * 4. la Reaction résout **avant** le sort qu'elle a rejoint (340.1, « du plus récent ») — c'est
      *    la conséquence observable de « elle a bien rejoint la MÊME Chain » (330.1), et la seule
@@ -152,7 +152,7 @@ final class GameSessionCpuReactionTest extends WebTestCase
             'la fenêtre offrait deux gestes, donc ce n’est pas `only_legal_action`',
         );
 
-        // 355.8 puis 444 — le Process of Play ordinaire, dans son ordre, et rien d'autre : jouer une
+        // 355.8 puis 445 — le Process of Play ordinaire, dans son ordre, et rien d'autre : jouer une
         // Reaction n'ajoute AUCUN genre de pas (338.1.a.4, « *following the steps of playing a
         // card* »).
         $after = array_slice($steps, array_search($played[0], $steps, strict: true) + 1);

@@ -14,7 +14,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
  *
  * ```
  * 383.3.a.3. … the controller of the ability makes the decision … on resolution.
- * 411.1.     Game Actions may be the responsibility of up to one player.
+ * 412.1.     Game Actions may be the responsibility of up to one player.
  * 303.2.a.   … starting with the Turn Player and proceeding in Turn Order.
  * ```
  *
@@ -27,7 +27,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
  * Turn Player (303.2.a), la stance d'`EachSeatKeepsInstruction` —, sous l'arrêt `ResolutionCost` de
  * la 83, et la réponse (`rescost:accept:{source}` / `rescost:decline:{source}`) est figée dans les
  * choix de l'item sous `eachseat:{rang}:{siège}` (`choiceKey()`, opaque, 355.15). La question va au
- * siège qui décide (411.1), comme celle d'un « *unless its controller* » (`PlayCard`
+ * siège qui décide (412.1), comme celle d'un « *unless its controller* » (`PlayCard`
  * `#la-question-a-lautre-siege`).
  *
  * <a id="pour-chaque-adversaire-qui-la-fait"></a>
@@ -93,7 +93,7 @@ final readonly class EachSeatMayInstruction implements CompiledInstruction
         return 'each_seat_may';
     }
 
-    /** `false` — chaque siège répond pour lui-même, personne ne désigne (411.1). */
+    /** `false` — chaque siège répond pour lui-même, personne ne désigne (412.1). */
     public function needsTarget(): bool
     {
         return false;

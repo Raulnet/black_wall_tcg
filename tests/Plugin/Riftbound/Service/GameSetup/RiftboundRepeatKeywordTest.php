@@ -57,7 +57,7 @@ final class RiftboundRepeatKeywordTest extends TestCase
     /**
      * **820.1.c — le montant est lu sur la CARTE**, en Energy comme en Power.
      *
-     * C'est tout l'écart avec `[Accelerate]`, dont la 805.1.a écrit `[1][C]` dans la règle : ici le
+     * C'est tout l'écart avec `[Accelerate]`, dont la 805.1.b écrit `[1][C]` dans la règle : ici le
      * moteur ne peut rien additionner sans avoir ouvert l'artefact, et c'est
      * `RiftboundEffectCompiler::repeatCostOf()` qui le fait pour `Game/` (§7.3).
      *
@@ -172,7 +172,7 @@ final class RiftboundRepeatKeywordTest extends TestCase
     /**
      * **La 820 ne réserve rien aux unités, et l'identifiant d'action en porte la trace.**
      *
-     * `[Accelerate]` est une capacité d'unité (805.1) et toute unité a une Location (355.2), donc
+     * `[Accelerate]` est une capacité d'unité (805.1.a) et toute unité a une Location (355.2), donc
      * `play:{id}:accelerate` sans destination est **refusé** par `playActionId()`. Un `[Repeat]`
      * sur un **sort** n'entre nulle part (359.3.d) : sa forme déclarée a donc deux segments, et
      * l'aller-retour par `parsePlay()` la rend telle quelle.

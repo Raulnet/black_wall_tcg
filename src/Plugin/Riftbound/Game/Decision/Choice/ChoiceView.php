@@ -7,7 +7,7 @@ namespace App\Plugin\Riftbound\Game\Decision\Choice;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
 
 /**
- * Ce qu'un siège peut consulter pour désigner une carte à défausser (422.1.a) — **et rien d'autre**.
+ * Ce qu'un siège peut consulter pour désigner une carte à défausser (423.1.a) — **et rien d'autre**.
  *
  * <a id="masquage"></a>
  * ## Le masquage est structurel, comme pour `TargetView` — et il l'est ici DEUX fois
@@ -17,7 +17,7 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
  * joueur décident donc **de la même liste**, ce qui est la forme la plus forte de RFT-GAME-023.
  *
  * **Et la liste est celle d'une zone PRIVÉE**, ce qu'aucune vue de décision n'avait encore eu à
- * porter : la 422.1.a dit « *may use **Private Information** to do so* », et la 108.7 fait de la
+ * porter : la 423.1.a dit « *may use **Private Information** to do so* », et la 108.7 fait de la
  * main une zone cachée. La conséquence n'est pas ici mais dans la projection — le `detail` de
  * l'attente est **absent** pour l'autre siège (⚖️ n°1 de la tranche 7b) — et elle est nommée ici
  * parce que c'est le seul endroit du moteur où « l'offre » et « ce que l'adversaire a le droit de
@@ -29,7 +29,7 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
  * `CardScorer` ne mesure ce jugement. `PolicyViewIsolationTest` le vérifie sur les signatures.
  *
  * <a id="une-a-la-fois"></a>
- * **Une vue par désignation, et pas une par instruction.** « Discard 2 » (422.5) pose **deux**
+ * **Une vue par désignation, et pas une par instruction.** « Discard 2 » (423.5) pose **deux**
  * questions successives, comme la 355.5 pose une cible à la fois : c'est ce qui rend chaque choix
  * observable dans le journal, et ce qui évite d'inventer une forme d'action composite que le
  * navigateur devrait composer.
@@ -37,7 +37,7 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
 final readonly class ChoiceView
 {
     /**
-     * @param int $remaining 422.5 — combien de désignations restent dues à ce rang, celle-ci
+     * @param int $remaining 423.5 — combien de désignations restent dues à ce rang, celle-ci
      *                       comprise. Portée parce qu'une politique doit pouvoir la **consigner**
      *                       sans la recompter, jamais pour en déduire quoi jeter
      * @param list<OfferedDiscard> $cards dans l'ordre de la main, qui est un engagement pour que
@@ -50,7 +50,7 @@ final readonly class ChoiceView
         public array $cards,
     ) {
         if ($cards === []) {
-            // 422.4 — « *If instructed to discard more cards than they have in their hand, further
+            // 423.4 — « *If instructed to discard more cards than they have in their hand, further
             // discard instructions are ignored.* » Une main vide n'ouvre donc **aucune** attente :
             // celui qui pose la question l'applique en amont (`RiftboundDiscardChoice`
             // `#main-vide`). Arriver ici avec une liste vide veut dire que l'offre et l'exécution

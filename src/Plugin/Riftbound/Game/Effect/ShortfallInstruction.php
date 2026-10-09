@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect;
 
 /**
- * **430.3 / 430.5 — « *If you couldn't channel N runes this way, draw 1* »** : un pas qui ne
+ * **431.3 / 431.5 — « *If you couldn't channel N runes this way, draw 1* »** : un pas qui ne
  * s'exécute que si un pas ANTÉRIEUR a fait MOINS que ce qu'il demandait (task-150, ⚖️ n°6 option A).
  *
  * ```
- * 430.3. If there aren't sufficient runes in the Rune Deck, channel as many as possible.
- * 430.5. … e.g., "Channel 2 runes exhausted. If you couldn't channel 2 runes this way, draw 1."
+ * 431.3. If there aren't sufficient runes in the Rune Deck, channel as many as possible.
+ * 431.5. … e.g., "Channel 2 runes exhausted. If you couldn't channel 2 runes this way, draw 1."
  * ```
  *
  * <a id="le-resultat-dun-pas"></a>
@@ -24,7 +24,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * TRANSITOIRE, jamais sérialisé, et **aucun schéma ne monte**.
  *
  * C'est possible parce que **rien ne suspend entre les deux pas** : un Channel ne pose aucune
- * question (430.2), et le compilateur refuse qu'un pas de `then` en pose une
+ * question (431.2), et le compilateur refuse qu'un pas de `then` en pose une
  * (`RiftboundEffectCompiler` `#un-manque-est-deux-pas`). Une reprise ne peut donc jamais tomber
  * entre l'écrivain et le lecteur.
  *
@@ -37,7 +37,7 @@ final readonly class ShortfallInstruction implements CompiledInstruction
 {
     /**
      * @param int             $ofStep    le rang du Channel dont le résultat est comparé
-     * @param int             $requested ce que ce Channel demandait (430.5, « *channel 2 runes* »)
+     * @param int             $requested ce que ce Channel demandait (431.5, « *channel 2 runes* »)
      * @param list<EffectStep> $then     ce qui s'exécute quand il a posé MOINS
      */
     public function __construct(
@@ -54,7 +54,7 @@ final readonly class ShortfallInstruction implements CompiledInstruction
         }
     }
 
-    /** 430.5 — « *If you couldn't channel N runes this way* ». */
+    /** 431.5 — « *If you couldn't channel N runes this way* ». */
     public function isShort(int $placed): bool
     {
         return $placed < $this->requested;

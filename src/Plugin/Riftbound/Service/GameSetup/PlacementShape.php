@@ -96,7 +96,7 @@ final readonly class PlacementShape
 
     /**
      * <a id="depuis-un-lot"></a>
-     * **124 / 424 — la destination d'un « *Put 1 into your hand* » dont la carte se DÉSIGNE dans un
+     * **124 / 425 — la destination d'un « *Put 1 into your hand* » dont la carte se DÉSIGNE dans un
      * lot regardé** (`Stacked Deck`, ogn-183-298, task-136).
      *
      * Le nœud n'a ni `target` ni `fromAmong` — c'est ce que `read()` refuse sous
@@ -125,7 +125,7 @@ final readonly class PlacementShape
     {
         // 124 — SEUL un `return` change de handler, et seulement avec une origine hors Board
         // (`#deux-verbes-un-geste`) : les trois autres effets qui consomment un `fromZone` — le
-        // `play` de la 419.3, la défausse de la 422.1 et la révélation d'une main (424.3.a) —
+        // `play` de la 420.3, la défausse de la 423.1 et la révélation d'une main (425.3.a) —
         // gardent le leur, et leurs refus avec. Un `return` sans origine reste le *bounce* de la
         // task-53, et son `fromZone` de Battlefield garde le refus de la 73.
         $origin = $effect === ExecutableEffect::PlaceInZone || $effect === ExecutableEffect::Return
@@ -136,7 +136,7 @@ final readonly class PlacementShape
             return null;
         }
 
-        // 424.4.a / 436.1 — « *Look at the top 3. **Put 1 into your hand** and recycle the rest* »
+        // 425.4.a / 437.1 — « *Look at the top 3. **Put 1 into your hand** and recycle the rest* »
         // (`Stacked Deck`, ogn-183-298) ne désigne RIEN : son nœud n'a ni `target` ni clause
         // `fromAmong`, donc rien ne dit que la carte vient du lot que le `predict` a fait regarder.
         // La composition de la 99 (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#reveler-une-main-un-regard`) lit une LIAISON ;

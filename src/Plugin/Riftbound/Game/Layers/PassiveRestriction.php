@@ -74,17 +74,17 @@ final readonly class PassiveRestriction
          * unité renforcée sort de la population sans qu'aucun chemin ait à retirer quoi que ce
          * soit.
          *
-         * **Elle ne peut pas relancer le point fixe de la 476** : `LayersResolver` ne consulte
+         * **Elle ne peut pas relancer le point fixe de la 478** : `LayersResolver` ne consulte
          * jamais {@see PermissionRestrictions}, donc lire une Might résolue depuis une restriction
          * est une lecture de sortie et non une couche de plus.
          */
         public ?MightBound $mightBound = null,
         /**
          * <a id="des-types"></a>
-         * **141.1 / 415.1 — « *enemy units AND gear* »** (`Mageseeker Warden`, task-148) : les
+         * **141.1 / 416.1 — « *enemy units AND gear* »** (`Mageseeker Warden`, task-148) : les
          * classifications que la restriction vise quand elles sont plusieurs, lues à la couche 0 —
          * `[]` veut dire « la carte n'en nomme aucune » ou « seulement *units* », que `$unitsOnly`
-         * porte déjà. Un Readying vise aussi des runes (415.1), qu'une telle liste écarte.
+         * porte déjà. Un Readying vise aussi des runes (416.1), qu'une telle liste écarte.
          *
          * @var list<string>
          */
@@ -100,7 +100,7 @@ final readonly class PassiveRestriction
         public ?int $untilOwnTurn = null,
         /**
          * <a id="et-les-capacites"></a>
-         * **425.1.a — « *Your spells AND ABILITIES* »** (`Mel, Newly Awakened`, task-207) : une restriction qui
+         * **426.1.a — « *Your spells AND ABILITIES* »** (`Mel, Newly Awakened`, task-207) : une restriction qui
          * porte sur des items de la Chain vise aussi les CAPACITÉS (`includesAbilities` de l'artefact). `false`
          * partout ailleurs — un droit d'objet du Board ne se pose pas à une capacité.
          */

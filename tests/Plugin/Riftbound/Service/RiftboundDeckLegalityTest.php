@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 final class RiftboundDeckLegalityTest extends TestCase
 {
     /**
-     * **Le piège principal.** 103.2 : « A Main Deck of at least 40 cards: A Chosen Champion
+     * **Le piège principal.** 103.3 : « A Main Deck of at least 40 cards: A Chosen Champion
      * Unit, as well as Units, Gear, and Spells » — le Chosen Champion est dans les 40. Le
      * corpus le range dans sa propre section (39 + 1), donc ne compter que `main`
      * déclarerait illégal *chaque deck préconstruit du jeu*.
@@ -41,7 +41,7 @@ final class RiftboundDeckLegalityTest extends TestCase
         self::assertStringContainsString('40', $this->find($checks, 'Main deck')->label);
     }
 
-    /** 103.2 dit « at least » : 42 cartes est légal, une égalité stricte serait un faux positif. */
+    /** 103.3 dit « at least » : 42 cartes est légal, une égalité stricte serait un faux positif. */
     public function test_a_larger_main_deck_stays_legal(): void
     {
         $checks = $this->checksFor(['main' => $this->lines(42)]);
@@ -57,8 +57,8 @@ final class RiftboundDeckLegalityTest extends TestCase
     }
 
     /**
-     * Les trois Battlefields viennent du **mode de jeu** (485.4.a, Duel), pas de la
-     * construction : 103.4.a y renvoie explicitement. Le numéro affiché doit être celui-là.
+     * Les trois Battlefields viennent du **mode de jeu** (487.4.a, Duel), pas de la
+     * construction : 103.5.a y renvoie explicitement. Le numéro affiché doit être celui-là.
      */
     public function test_the_battlefield_count_cites_the_duel_rule(): void
     {
@@ -70,7 +70,7 @@ final class RiftboundDeckLegalityTest extends TestCase
     }
 
     /**
-     * 103.2.b.2 : « Cards have different names even if they represent the same character ».
+     * 103.3.b.2 : « Cards have different names even if they represent the same character ».
      * La limite porte donc sur le nom — compter par id laisserait passer six exemplaires du
      * même sort réparti sur deux éditions.
      */
@@ -127,7 +127,7 @@ final class RiftboundDeckLegalityTest extends TestCase
     }
 
     /**
-     * `103.1.b` — l'identité de domaine. La ligne doit **nommer les coupables** : c'est ce
+     * `103.2.b` — l'identité de domaine. La ligne doit **nommer les coupables** : c'est ce
      * qui permet à l'écran de mener jusqu'à eux, et une contrainte qui dit seulement « une
      * carte est hors identité » sur un deck de 56 cartes n'aide personne.
      */
@@ -163,13 +163,13 @@ final class RiftboundDeckLegalityTest extends TestCase
     }
 
     /**
-     * `103.4.c` — pas deux Battlefields du même nom. La contrainte s'applique toujours en
-     * Duel, où il en faut trois (485.4.a).
+     * `103.5.c` — pas deux Battlefields du même nom. La contrainte s'applique toujours en
+     * Duel, où il en faut trois (487.4.a).
      */
     public function test_two_battlefields_of_the_same_name_fail(): void
     {
         // Aiguille précise : « Battlefield » seul attraperait d'abord la ligne de *taille*
-        // (485.4.a), qui passe ici puisque 2 + 1 font bien trois.
+        // (487.4.a), qui passe ici puisque 2 + 1 font bien trois.
         $check = $this->find(
             $this->checksFor(['battlefield' => [$this->line('The Arena', 2), $this->line('Void Gate', 1)]]),
             'duplicated',
@@ -180,7 +180,7 @@ final class RiftboundDeckLegalityTest extends TestCase
     }
 
     /**
-     * `825` — **Unique** : un seul exemplaire, quel que soit ce que `103.2.b` autoriserait
+     * `825` — **Unique** : un seul exemplaire, quel que soit ce que `103.3.b` autoriserait
      * par ailleurs. Le mot-clé est repéré sur sa forme entre crochets, celle du corpus.
      */
     public function test_a_unique_card_in_two_copies_fails(): void
@@ -205,7 +205,7 @@ final class RiftboundDeckLegalityTest extends TestCase
     }
 
     /**
-     * 103.2.a.2 — le Chosen Champion porte un tag de champion du Legend. Le cas nominal.
+     * 103.3.a.2 — le Chosen Champion porte un tag de champion du Legend. Le cas nominal.
      */
     public function test_a_chosen_champion_sharing_a_tag_with_the_legend_passes(): void
     {
@@ -223,7 +223,7 @@ final class RiftboundDeckLegalityTest extends TestCase
     }
 
     /**
-     * 103.2.a.2 — le cas qui a motivé ce contrôle : un Legend Kennen et un Chosen Champion
+     * 103.3.a.2 — le cas qui a motivé ce contrôle : un Legend Kennen et un Chosen Champion
      * Nocturne. Les neuf autres lignes passaient, le deck était illégal, et le seul indice
      * était un `championTagMatch: false` enfoui dans le KPI 22 que `deckLegal` ne lit pas.
      */
@@ -243,7 +243,7 @@ final class RiftboundDeckLegalityTest extends TestCase
     }
 
     /**
-     * 103.2.a.2 — les **deux** moitiés de la règle, et le règlement insiste lui-même sur la
+     * 103.3.a.2 — les **deux** moitiés de la règle, et le règlement insiste lui-même sur la
      * seconde : « Tibbers has the tag *Annie*, but it is a signature unit, not a champion
      * unit. It cannot be your Chosen Champion, even if your Champion Legend has the tag
      * *Annie*. »

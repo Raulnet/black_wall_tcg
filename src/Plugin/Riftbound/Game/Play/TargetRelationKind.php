@@ -15,7 +15,7 @@ namespace App\Plugin\Riftbound\Game\Play;
 enum TargetRelationKind: string
 {
     /**
-     * 459 / 464.2.c.3 / 462 — « *in combat with an enemy Fury unit* » : la candidate est dans le Combat en cours, et
+     * 461 / 466.2.c.3 / 464 — « *in combat with an enemy Fury unit* » : la candidate est dans le Combat en cours, et
      * une unité du camp OPPOSÉ de ce Combat (l'autre désignation, Attacker contre Defender) admet la relation.
      */
     case InCombatWith = 'in_combat_with';

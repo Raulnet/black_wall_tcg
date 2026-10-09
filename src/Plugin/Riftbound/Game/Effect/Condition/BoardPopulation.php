@@ -30,12 +30,12 @@ use App\Plugin\Riftbound\Game\Play\TargetZone;
  * ```
  * 107.1.c.  [la Base fait partie du Board]
  * 141.1.a.1. Units are at one of several Locations while on the Board: a Battlefield or their Base.
- * 430.1.    Channeling is the action of taking one or more Runes from the top of a player's Rune
+ * 431.1.    Channeling is the action of taking one or more Runes from the top of a player's Rune
  *           Deck and putting them ON THE BOARD.
  * ```
  *
  * Les deux Bases et les garnisons de tous les Battlefields — et **une rune channelée vit à la
- * Base** (430.1, `Channel::fromRuneDeck()`), donc « *if you control 7 or more runes* »
+ * Base** (431.1, `Channel::fromRuneDeck()`), donc « *if you control 7 or more runes* »
  * (`Tomb-Raider Barbara`) se compte par ce balayage-ci et **non** par un prédicat de zone à part.
  * C'est mesuré et non supposé : `rune` est une classification du corpus comme `unit` ou `gear`
  * (18 cartes), donc `cardTypeIds: ['rune']` filtre les runes du Board sans une ligne de plus.
@@ -69,7 +69,7 @@ final readonly class BoardPopulation
          *
          * **Une contrainte qui en porte une SANS résolveur LÈVE**, et c'est la stance du `default`
          * de `performEngineStep()` : compter en ignorant la borne rendrait un nombre plus grand que
-         * la carte, sans une erreur. La borne de la 476 est ce qui rend ce `null` légitime — un
+         * la carte, sans une erreur. La borne de la 478 est ce qui rend ce `null` légitime — un
          * montant de passive qui lirait une Might relancerait le point fixe sur lui-même, donc
          * `PassiveAbility` `#la-condition-est-lue` le refuse et ce balayage-là n'en verra jamais.
          */
@@ -168,7 +168,7 @@ final readonly class BoardPopulation
     private function candidates(Boardgame $game, TargetRequirement $requirement, int $seatIndex): array
     {
         // <a id="le-trash-compte"></a>
-        // 108.2.d / 416.6 (task-149) — une population de ZONE hors Board : le Trash du siège qui
+        // 108.2.d / 417.6 (task-149) — une population de ZONE hors Board : le Trash du siège qui
         // pose la question (740.1.a, « *your trash* »). La seule zone qu'un compte de passive lise
         // (`DerivedAmountShape` `#le-trash-du-controleur`) ; toute autre LÈVE plutôt que de rendre
         // un balayage du Board sous un nom de zone.
@@ -197,9 +197,9 @@ final readonly class BoardPopulation
         }
 
         // <a id="quelque-chose"></a>
-        // 441.2 (task-196) — « *something that's [Empowered]* » : une population SANS type ni tag
+        // 442.2 (task-196) — « *something that's [Empowered]* » : une population SANS type ni tag
         // (un état seul la décrit, `ExistenceConditionShape` `#quelque-chose-dans-un-etat`) admet tout
-        // Game Object du Board, donc la Legend aussi — elle peut être Empowered (441.1). Une
+        // Game Object du Board, donc la Legend aussi — elle peut être Empowered (442.1). Une
         // population typée ou étiquetée garde son balayage, que la Legend Zone ne change pas.
         if ($requirement->cardTypeIds === [] && !$requirement->readsTags() && !$requirement->atBattlefield) {
             foreach ($game->players() as $owner => $player) {
@@ -247,7 +247,7 @@ final readonly class BoardPopulation
      *
      * **Elle ne balaie AUCUNE zone, et c'est pour ça qu'elle sert un objet HORS du Board** : une
      * carte au Trash qu'un `kill` vient d'y mettre (189 — le contrôleur survit au changement de
-     * zone), une carte du dessus d'un Main Deck qu'un `reveal` vient de présenter (424.1.a.2). Les
+     * zone), une carte du dessus d'un Main Deck qu'un `reveal` vient de présenter (425.1.a.2). Les
      * critères qu'elle lit sont ceux de la couche 0 (le corpus) et ceux que la PARTIE a écrits sur
      * l'instance, aucun ne demandant que l'objet soit posé quelque part.
      *
@@ -292,14 +292,14 @@ final readonly class BoardPopulation
             return false;
         }
 
-        // 464.2.c.3 — « *in combat* » se DÉRIVE du plateau ({@see TargetRequirement} `#en-combat`).
+        // 466.2.c.3 — « *in combat* » se DÉRIVE du plateau ({@see TargetRequirement} `#en-combat`).
         if (!$requirement->admitsCombat($game, $candidate)) {
             return false;
         }
 
         // 150.2 — les TAGS du corpus ({@see TargetRequirement} `#le-onzieme`), lus sur la couche 0
         // comme le mot-clef ci-dessous : « *another Dragon* » décrit une population par étiquette,
-        // et rien de ce que la 476 calcule n'y entre.
+        // et rien de ce que la 478 calcule n'y entre.
         if ($requirement->readsTags()
             && !$requirement->admitsTags($this->printed->tagsOf($candidate))
         ) {
@@ -313,7 +313,7 @@ final readonly class BoardPopulation
 
         // Le mot-clef IMPRIMÉ, lu sur la couche 0 ({@see TargetRequirement} `#le-dixieme`) : c'est
         // la seule lecture de ce balayage qui vienne du CORPUS, et elle n'entre dans aucune couche
-        // de la 476.
+        // de la 478.
         if ($requirement->keyword !== null
             && !$requirement->admitsKeyword($this->printed->hasKeyword($candidate, $requirement->keyword))
         ) {
@@ -322,7 +322,7 @@ final readonly class BoardPopulation
 
         // 708 / 710 — « *Mighty* », ou toute autre borne de Might. Lue en DERNIER, la stance
         // d'`admits()` chez `RiftboundTargetView` : c'est le seul critère de ce balayage qui
-        // traverse les couches de la 476.
+        // traverse les couches de la 478.
         if ($requirement->mightBound === null) {
             return true;
         }

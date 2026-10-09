@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class ContinuousGrantTest extends TestCase
 {
-    /** 477.3 — une hausse d'Arithmetic, la forme des quinze « *I have +X [M]* » du corpus. */
+    /** 479.4 — une hausse d'Arithmetic, la forme des quinze « *I have +X [M]* » du corpus. */
     public function test_an_arithmetic_grant_is_built(): void
     {
         $grant = new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 2);
@@ -32,7 +32,7 @@ final class ContinuousGrantTest extends TestCase
         self::assertNull($grant->keyword);
     }
 
-    /** 477.2 / 807.1.a — un mot-clef de Might porte son X. */
+    /** 479.3 / 807.1.a — un mot-clef de Might porte son X. */
     public function test_a_might_keyword_grant_carries_its_value(): void
     {
         $grant = new ContinuousGrant(
@@ -58,7 +58,7 @@ final class ContinuousGrantTest extends TestCase
         self::assertSame(0, $grant->amount);
     }
 
-    /** 477 — un `grant_keyword` rangé en Arithmetic serait lu par personne. */
+    /** 479 — un `grant_keyword` rangé en Arithmetic serait lu par personne. */
     public function test_a_grant_keyword_cannot_sit_in_arithmetic(): void
     {
         $this->expectException(\LogicException::class);
@@ -67,7 +67,7 @@ final class ContinuousGrantTest extends TestCase
         new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::GrantKeyword, MightKeyword::Assault, 1);
     }
 
-    /** 477.2 — une hausse rangée dans la couche Ability serait sommée deux fois, ou jamais. */
+    /** 479.3 — une hausse rangée dans la couche Ability serait sommée deux fois, ou jamais. */
     public function test_an_increase_cannot_sit_in_the_ability_layer(): void
     {
         $this->expectException(\LogicException::class);
@@ -75,7 +75,7 @@ final class ContinuousGrantTest extends TestCase
         new ContinuousGrant(EffectLayer::Ability, ModifierOperation::Increase, null, 2);
     }
 
-    /** 477.2 — un `grant_keyword` sans mot-clef n'accorde rien, et ne le dit pas. */
+    /** 479.3 — un `grant_keyword` sans mot-clef n'accorde rien, et ne le dit pas. */
     public function test_a_grant_keyword_without_a_keyword_is_refused(): void
     {
         $this->expectException(\LogicException::class);
@@ -93,10 +93,10 @@ final class ContinuousGrantTest extends TestCase
     }
 
     /**
-     * **477.3.e — le sens est l'opération, jamais le signe** (`ModifierOperation` `#pas-un-signe`).
+     * **479.4.e — le sens est l'opération, jamais le signe** (`ModifierOperation` `#pas-un-signe`).
      *
      * Un montant négatif rangé sous `Increase` serait une baisse appliquée dans la sous-couche des
-     * hausses, c'est-à-dire au mauvais moment de la 477.3.e — invisible sur une somme, faux dès
+     * hausses, c'est-à-dire au mauvais moment de la 479.4.e — invisible sur une somme, faux dès
      * qu'une limitation lira la valeur intermédiaire.
      */
     public function test_a_negative_amount_is_refused(): void

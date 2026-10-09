@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect;
 
 /**
- * **477.1.b / 718.1 — « *The equipped unit becomes a copy of that unit for as long as this is attached to
+ * **479.1 / 718.1 — « *The equipped unit becomes a copy of that unit for as long as this is attached to
  * it* »** (`Shady Spectacles`, task-204) : l'objet auquel la SOURCE est attachée devient la copie de
  * l'unité que la source a CHOISIE à l'attache (`CardInstance` `#ce-qui-a-ete-nomme`), et la copie est TENUE
  * par la source (`CopyOf` `#tant-que-attache`) — le Cleanup rend l'objet à ce qu'il était dès que la source

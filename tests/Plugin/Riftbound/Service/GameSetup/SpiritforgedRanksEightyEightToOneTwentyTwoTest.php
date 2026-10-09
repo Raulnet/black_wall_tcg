@@ -130,7 +130,7 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         self::assertSame(2, $two->power, 'rule 356.4.a : la remise est en Énergie');
     }
 
-    /** 413.1 / 416 / 108.2.a — deux cartes regardées, une PIOCHÉE, l'autre recyclée. */
+    /** 414.1 / 417 / 108.2.a — deux cartes regardées, une PIOCHÉE, l'autre recyclée. */
     public function test_called_shot_draws_one_of_the_two_looked_at_and_recycles_the_other(): void
     {
         $this->skipWithoutArtifacts();
@@ -164,7 +164,7 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         self::assertSame($looked[1]->instanceId, $deck[0]->instanceId, 'rule 416.1 : sous le deck');
     }
 
-    /** 818.3 / 417.6.b.3 / 435 — l'unité ÉQUIPÉE frappe de sa Might, puis perd l'Equipment désigné. */
+    /** 818.3 / 418.6.b.3 / 436 — l'unité ÉQUIPÉE frappe de sa Might, puis perd l'Equipment désigné. */
     public function test_strike_down_lets_an_equipped_unit_strike_then_detaches_one_of_its_equipment(): void
     {
         $this->skipWithoutArtifacts();
@@ -209,7 +209,7 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         self::assertSame('p0:equipped', $ring->attachedToInstanceId(), 'rule 435 : UN Equipment');
     }
 
-    /** 821.1.c / 434 / 383.3.b — l'attache de `[Weaponmaster]` crie, et Jax l'entend. */
+    /** 821.1.c / 435 / 383.3.b — l'attache de `[Weaponmaster]` crie, et Jax l'entend. */
     public function test_jax_hears_the_attach_its_own_weaponmaster_makes(): void
     {
         $this->skipWithoutArtifacts();
@@ -230,7 +230,7 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         self::assertSame([self::JAX], array_column($fired, 'cardId'), 'rule 434 : « When you attach an Equipment to me »');
     }
 
-    /** 477.2.a / 477.3.b / 809.2 — les mots-clefs que Kato A, et +[M] égal à sa Might, à la MÊME unité. */
+    /** 479.3.a / 479.4.b / 809.2 — les mots-clefs que Kato A, et +[M] égal à sa Might, à la MÊME unité. */
     public function test_kato_gives_one_friendly_unit_its_current_keywords_and_its_might(): void
     {
         $this->skipWithoutArtifacts();
@@ -264,8 +264,8 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
 
     /**
      * Les textes de la tranche 3 qui gardaient un refus NOMMÉ (écarts au cadrage, `docs/tasks/task-167-*.md`
-     * « Livrée ») ont été levés par la task-170 : `The Zero Drive` (427.3, `CardInstance` `#banni-par`) et
-     * `Sivir, Ambitious` ×2 (465.2.c.4, « *that much* ») compilent.
+     * « Livrée ») ont été levés par la task-170 : `The Zero Drive` (428.3, `CardInstance` `#banni-par`) et
+     * `Sivir, Ambitious` ×2 (467.2.c.4, « *that much* ») compilent.
      */
     public function test_the_third_slice_keeps_its_refusals_by_name(): void
     {
@@ -277,7 +277,7 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
     }
 
     /**
-     * 204.3.b / 429.2 — l'`[Add]` au montant choisi, refusé par la 167 (écart au cadrage), est entré
+     * 204.3.a / 430.2 — l'`[Add]` au montant choisi, refusé par la 167 (écart au cadrage), est entré
      * par la task-171 : le geste `add:amount:{X}:{instance}` porte le montant, hors Chain
      * (`SpiritforgedBattlefieldsTest` le joue).
      */

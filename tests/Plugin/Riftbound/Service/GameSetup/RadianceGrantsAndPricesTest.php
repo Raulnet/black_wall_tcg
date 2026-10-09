@@ -26,7 +26,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **task-211, T3 — les accords et les prix** : `Watchful Curator` (133.4.a.2 / 809.2 : « *Your gear have
- * [Deflect]* »), `Clocktower Guardian` (419.1.a / 383.3.a.3 / 356.1.b.2 : « *[Deathknell][>] Banish the top card of
+ * [Deflect]* »), `Clocktower Guardian` (420.1.a / 383.3.a.3 / 356.1.b.2 : « *[Deathknell][>] Banish the top card of
  * your Main Deck. You may play it, ignoring its Energy cost.* ») et `Orianna, Mechanical Marvel`, qui garde un refus
  * nommé (`CostModifierShape` `#une-remise-offerte`).
  */

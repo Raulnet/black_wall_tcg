@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  * Où va une carte, et qui décide.
  *
  * Le point que ces tests verrouillent est **que l'utilisateur ne décide pas** : les règles
- * `103.1` à `103.4` répondent déjà, et laisser le client choisir donnerait deux sources de
+ * `103.2` à `103.5` répondent déjà, et laisser le client choisir donnerait deux sources de
  * vérité pour un même fait. Ne restent négociables que les deux cas où les règles laissent
  * réellement le choix — le Chosen Champion et le sideboard.
  */
@@ -71,7 +71,7 @@ final class RiftboundGroupResolverTest extends TestCase
     }
 
     /**
-     * `103.2.a.2` — seul un **champion unit** peut être Chosen Champion. Une unité ordinaire
+     * `103.3.a.2` — seul un **champion unit** peut être Chosen Champion. Une unité ordinaire
      * ne doit donc jamais se voir proposer ce groupe, sinon le choix apparaîtrait sur les
      * 700 unités du corpus au lieu des quelques dizaines concernées.
      */
@@ -86,7 +86,7 @@ final class RiftboundGroupResolverTest extends TestCase
         self::assertNotContains(RiftboundGroupResolver::CHAMPION, $this->resolver->eligibleGroups($ordinary));
     }
 
-    /** Un signature unit porte un tag de champion sans être un champion unit (103.2.a.2). */
+    /** Un signature unit porte un tag de champion sans être un champion unit (103.3.a.2). */
     public function test_a_signature_unit_is_not_a_champion_unit(): void
     {
         self::assertFalse($this->resolver->isChampionUnit($this->card(['unit'], ['signature'])));

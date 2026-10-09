@@ -102,7 +102,7 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
     }
 
     /**
-     * 419.4.a / 427.3 / 124 / 430 / 413 — « *When you play a spell, if you spent [4] or more, you may
+     * 420.4.a / 428.3 / 124 / 431 / 414 — « *When you play a spell, if you spent [4] or more, you may
      * banish it. Then, if there are four spells banished with me, put each in its trash, channel 4
      * runes, and draw 1.* » : la quatrième bannie les range toutes.
      */
@@ -132,7 +132,7 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
     }
 
     /**
-     * 187.6 / 477.1.b / 816 — « *Choose a unit. Play a ready Reflection unit token to your base. It
+     * 187.6 / 479.1 / 816 — « *Choose a unit. Play a ready Reflection unit token to your base. It
      * becomes a copy of that unit. Give it [Temporary].* » : la copie et le [Temporary] sur le TOKEN,
      * jamais sur l'unité copiée.
      */
@@ -265,7 +265,7 @@ final class UnleashedRanksHundredEightyOneToTwoHundredTest extends KernelTestCas
         return [$board, $item];
     }
 
-    /** Un sort résolu par le siège 0 (419.4.a), au Trash, et la Virtuoso qui en part. */
+    /** Un sort résolu par le siège 0 (420.4.a), au Trash, et la Virtuoso qui en part. */
     private function accept(Boardgame $board, string $spell, int $energy, bool $accepts = true): void
     {
         $board->player(0)->trash->add(new CardInstance($spell, self::BIG_SPELL, 0, 0, ZoneId::Trash));

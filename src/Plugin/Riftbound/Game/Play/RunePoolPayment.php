@@ -8,10 +8,10 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Player;
 
 /**
- * **444.1 — retirer un `CardCost` d'un Rune Pool, et rien d'autre.**
+ * **445.1 — retirer un `CardCost` d'un Rune Pool, et rien d'autre.**
  *
  * ```
- * 444.1.     Paying a resource is the act of removing that resource from your Rune Pool.
+ * 445.1.     Paying a resource is the act of removing that resource from your Rune Pool.
  * 163.2.b.   Universal Power … may be spent as Power of any Domain.
  * 809.1.c.1. The Power used to pay this cost may always be of any Domain.
  * ```
@@ -26,7 +26,7 @@ use App\Plugin\Riftbound\Game\Player;
  *
  * Elle vivait entière dans `PlayCard`, qui la posait pour ses trois chemins (le Process of Play, le
  * coût de base d'une déclenchée, le coût optionnel en résolution). La task-134 en ajoute un
- * **quatrième** qui n'est pas un acte de jeu du tout — la Game Action **Hide** (421.2), dont la
+ * **quatrième** qui n'est pas un acte de jeu du tout — la Game Action **Hide** (422.2), dont la
  * 811.1.c.1 dit expressément « *Hide is **not** a subset of Play* ». La recopier là-bas aurait fait
  * deux arithmétiques à tenir d'accord sur l'ordre de trois ressources, et `#jamais-deux-listes`
  * posé sur un paiement plutôt que sur une liste.
@@ -44,7 +44,7 @@ use App\Plugin\Riftbound\Game\Player;
 final readonly class RunePoolPayment
 {
     /**
-     * **444.1** — l'Energy, puis le Power du domaine demandé, puis le `[A]`.
+     * **445.1** — l'Energy, puis le Power du domaine demandé, puis le `[A]`.
      *
      * @param Payable|null $for 377.2.b — ce que ce paiement paie, qui décide des poches
      *                          applicables. `null` dit « ce paiement n'est pas nommé », donc seul

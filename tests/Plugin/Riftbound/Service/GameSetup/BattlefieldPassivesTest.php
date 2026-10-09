@@ -26,7 +26,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **Task-159, T1** — trois lectures DÉRIVÉES de passives de Battlefield, aucune stockée :
- * « *Units here have +1 [M]* » / « *[Ganking]* » des deux camps (199.1, 477.3, 477.2), le Victory
+ * « *Units here have +1 [M]* » / « *[Ganking]* » des deux camps (199.1, 479.4, 479.3), le Victory
  * Score que `Aspirant's Climb` augmente (194.3.a) et l'occupation de la Facedown Zone que `Bandle
  * Tree` augmente (107.3.b.1).
  */
@@ -55,7 +55,7 @@ final class BattlefieldPassivesTest extends KernelTestCase
         }
     }
 
-    /** 199.1 / 477.3 — « *Units here* » : les deux camps, à cette Location seulement, contrôlé ou non. */
+    /** 199.1 / 479.4 — « *Units here* » : les deux camps, à cette Location seulement, contrôlé ou non. */
     public function test_units_here_get_the_might_of_both_sides(): void
     {
         $this->skipWithoutArtifacts();
@@ -80,7 +80,7 @@ final class BattlefieldPassivesTest extends KernelTestCase
         self::assertSame(4, $layers->of($board, $mine), 'rule 190.6 : le contrôle ne change rien à la passive');
     }
 
-    /** 477.2 / 810 — « *Units here have [Ganking]* ». */
+    /** 479.3 / 810 — « *Units here have [Ganking]* ». */
     public function test_units_here_get_ganking(): void
     {
         $this->skipWithoutArtifacts();

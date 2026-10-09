@@ -34,7 +34,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * ```
  *
  * C'est le pendant exact de {@see RiftboundPlayableCards} pour la seconde porte du Process of Play
- * (399), et il est écrit comme lui : une **énumération** qui n'exécute rien, dont la sortie nourrit
+ * (400), et il est écrit comme lui : une **énumération** qui n'exécute rien, dont la sortie nourrit
  * à la fois l'offre, la validation de `POST /action` et les `alternatives` du journal.
  *
  * <a id="deux-zones"></a>
@@ -67,7 +67,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * ## Le critère d'offre est le MÊME que celui d'une carte, et pas un cousin
  *
  * Une capacité est offerte quand un paiement existe — `PaymentSolver::options() !== []` —, lu sur
- * la **même** énumération de sources que la main (`RiftboundPaymentSources`). La 404 renvoie à la
+ * la **même** énumération de sources que la main (`RiftboundPaymentSources`). La 405 renvoie à la
  * 357 pour payer, donc les deux gestes puisent au même Rune Pool et aux mêmes runes ; deux critères
  * auraient fini par offrir une capacité qu'un paiement refuse ensuite, c'est-à-dire « la carte
  * cliquable et refusée » que `RiftboundSeatOffer` `#filtre` existe pour empêcher.
@@ -108,13 +108,13 @@ final readonly class RiftboundActivations
         private RiftboundEffectCompiler $effects,
         private PaymentSolver $solver,
         private RiftboundPaymentSources $paymentSources,
-        // 402.3 — voir `#ciblable`. Le MÊME prédicat que celui qui énumérera les candidates une
+        // 403.3 — voir `#ciblable`. Le MÊME prédicat que celui qui énumérera les candidates une
         // fois l'item posé (`RiftboundTargetChoice` `#la-402-3-a-un-producteur`) : une seconde
         // lecture aurait fini par offrir ce que l'autre refuse, et c'est exactement le désaccord
         // que cette tranche a mesuré.
         private RiftboundTargetChoice $targets,
-        // 416.3 / 402.3 — le balayage d'une zone hors Board, pour dire si le Trash (416.6) ou la
-        // MAIN (422) porte de quoi payer un coût à désignations (tasks 102 et 114). C'est le MÊME
+        // 417.3 / 403.3 — le balayage d'une zone hors Board, pour dire si le Trash (417.6) ou la
+        // MAIN (423) porte de quoi payer un coût à désignations (tasks 102 et 114). C'est le MÊME
         // lecteur que celui qui énumérera les candidates une fois l'item posé
         // ({@see RiftboundActivationCostChoice} `#la-contrainte-se-recompile`) : une seconde
         // lecture aurait offert ce que l'autre refuse. Il s'appelait `$trash` jusqu'à ce que la
@@ -128,17 +128,17 @@ final readonly class RiftboundActivations
         // Le MÊME site que `PlayCard::complete()` et que l'attente `pay` interrogent : une remise
         // vue par l'offre et pas par le paiement offrirait un geste que le paiement refuserait.
         private CostResolver $costs,
-        // 356.4.a / 402.2 — ce que la remise VAUT sur ce plateau, chiffré avant d'entrer dans le
+        // 356.4.a / 403.2 — ce que la remise VAUT sur ce plateau, chiffré avant d'entrer dans le
         // Total Cost ({@see RiftboundActivationDiscount} `#le-patron-du-deflect-a-lenvers`).
         private RiftboundActivationDiscount $discounts,
-        // 441.1.c.1 (task-200) — la borne d'Empower d'une source (`PermissionGrants` `#la-borne`).
+        // 442.1.c.1 (task-200) — la borne d'Empower d'une source (`PermissionGrants` `#la-borne`).
         private PermissionGrants $grants,
     ) {
     }
 
     /**
      * <a id="le-cout-resolu"></a>
-     * **403 — le coût de cette capacité sur CE plateau**, remise imprimée comprise (356.4.a).
+     * **404 — le coût de cette capacité sur CE plateau**, remise imprimée comprise (356.4.a).
      *
      * Posé sur l'activation **une fois**, par l'énumérateur qui tient le plateau
      * ({@see RiftboundActivation::withCost()}) : les lecteurs d'après — la payabilité, le journal,
@@ -263,7 +263,7 @@ final readonly class RiftboundActivations
                 $copies = $activation->borrowed ? 1 : TextCopies::of($board, $card, $this->printed);
                 $activation = $activation->withCopies($copies);
 
-                // 441.1.c.1 (task-200) — la borne d'Empower de la source, lue sur le plateau pour la
+                // 442.1.c.1 (task-200) — la borne d'Empower de la source, lue sur le plateau pour la
                 // restriction `not_empowered` (`RiftboundActivation` `$empowerBound`).
                 if ($activation->restriction === ActivationRestriction::NotEmpowered) {
                     $activation = $activation->withEmpowerBound($this->grants->empowermentBound($board, $card));
@@ -271,14 +271,14 @@ final readonly class RiftboundActivations
 
                 // 357.2 — voir `#completable`. Un coût non standard se compare à un ÉTAT de la
                 // source, pas à un nombre : une source déjà épuisée ne peut pas payer un `exhaust`
-                // (414.4) et une unité sans compteur ne peut pas payer un `spend_buff` (702.2.b.1).
+                // (415.4) et une unité sans compteur ne peut pas payer un `spend_buff` (702.2.b.1).
                 if (!$this->nonStandardCostsPayable($board, $player, $card, $activation)) {
                     continue;
                 }
 
-                // 403/404 — voir `#payable`. Une capacité impayable n'est pas offerte, exactement
+                // 404/405 — voir `#payable`. Une capacité impayable n'est pas offerte, exactement
                 // comme une carte de la main dont le coût ne se couvre pas.
-                // 377.2.b — ce que ce paiement paie est une ACTIVATION (399) de CETTE source,
+                // 377.2.b — ce que ce paiement paie est une ACTIVATION (400) de CETTE source,
                 // donc une poche « *only to play spells* » ne le couvre pas et une poche
                 // « *activated abilities of units* » le couvre ({@see Payable} `#ce-quon-paie`).
                 $payable = Payable::activating($this->typesOf($card), $board->showdown() !== null);
@@ -301,7 +301,7 @@ final readonly class RiftboundActivations
                     continue;
                 }
 
-                // 402.3 — voir `#ciblable`. Après le coût et le moment, avant la restriction : une
+                // 403.3 — voir `#ciblable`. Après le coût et le moment, avant la restriction : une
                 // capacité qu'aucune cible ne satisfait n'est pas activable du tout, donc elle ne
                 // s'offre ni ne se grise (`#restriction` ne parle que d'un obstacle d'ÉTAT).
                 if (!$this->targetable($board, $seatIndex, $card, $activation)) {
@@ -327,14 +327,14 @@ final readonly class RiftboundActivations
     }
 
     /**
-     * **337.1 / 404 — l'activation que l'item Pending de ce siège désigne**, avec ses façons de la
+     * **337.1 / 405 — l'activation que l'item Pending de ce siège désigne**, avec ses façons de la
      * payer sur le plateau **courant**.
      *
      * <a id="pas-of"></a>
      * ## Pourquoi ce n'est pas `of()` avec un filtre, et c'est la subtilité de cette classe
      *
      * `of()` répond à « que puis-je déclarer **maintenant** ? », donc elle commence par vérifier le
-     * moment — et le moment d'un paiement est un état **Closed** (401.1), que la 381 refuse. Elle
+     * moment — et le moment d'un paiement est un état **Closed** (402.1), que la 381 refuse. Elle
      * rendrait donc `[]` exactement quand cette question-ci se pose. Ce sont deux questions
      * différentes et non deux filtres de la même : celle-ci ne demande aucune permission, elle
      * relit un item que le joueur a **déjà** déclaré.
@@ -364,7 +364,7 @@ final readonly class RiftboundActivations
         $player = $board->player($seatIndex);
         $sources = $this->paymentSources->on($base);
 
-        // 477.2 (task-149) — le TEXTE emprunté se lit dans la liste de SA carte, et la source
+        // 479.3 (task-149) — le TEXTE emprunté se lit dans la liste de SA carte, et la source
         // reste celle qui paie (`ChainItem` `#la-capacite-empruntee`).
         $text = $item->borrowedCardId ?? $source->cardId;
 
@@ -391,13 +391,13 @@ final readonly class RiftboundActivations
             );
 
             // Les options peuvent être VIDES ici sans que ce soit une erreur : le joueur a déclaré
-            // trop tôt et n'a plus de quoi payer. C'est ce que la 444.2.a lui laisse défaire, donc
+            // trop tôt et n'a plus de quoi payer. C'est ce que la 445.2.a lui laisse défaire, donc
             // l'activation est rendue quand même — avec `coveredByPool()` à `false`.
             //
             // **Les coûts non standard ne sont PAS revérifiés ici**, et c'est délibéré : ils sont
-            // payés dans le même pas que la finalisation (357.2 → 406), donc rien ne peut les
+            // payés dans le même pas que la finalisation (357.2 → 407), donc rien ne peut les
             // rendre incomplétables entre la déclaration et le paiement. Les revérifier ferait
-            // disparaître l'item Pending d'un joueur qui a encore le droit d'y renoncer (444.2.a).
+            // disparaître l'item Pending d'un joueur qui a encore le droit d'y renoncer (445.2.a).
             return $options === [] ? $activation : $activation->withOptions($options);
         }
 
@@ -405,7 +405,7 @@ final readonly class RiftboundActivations
     }
 
     /**
-     * **357.2 / 414.4 — ce que la SOURCE peut payer avec elle-même, sur ce plateau-ci.**
+     * **357.2 / 415.4 — ce que la SOURCE peut payer avec elle-même, sur ce plateau-ci.**
      *
      * <a id="completable"></a>
      * ## Un coût non standard se compare à un ÉTAT, pas à un nombre
@@ -413,13 +413,13 @@ final readonly class RiftboundActivations
      * C'est ce qui le distingue d'un coût de ressources, et c'est écrit dans la règle :
      *
      * ```
-     * 414.4.     When Exhausting is listed as a Cost, then the Action must be able to be completed
+     * 415.4.     When Exhausting is listed as a Cost, then the Action must be able to be completed
      *            for the cost to be paid.
      * 702.2.b.1. A buff cannot be spent from a Unit that does not have a buff.
      * ```
      *
      * Le Rune Pool se compare à un total et se remplit en tapant une rune de plus ; une source déjà
-     * épuisée, elle, **ne le sera pas davantage ce tour-ci** (415.1 ne redresse qu'à l'Awakening).
+     * épuisée, elle, **ne le sera pas davantage ce tour-ci** (416.1 ne redresse qu'à l'Awakening).
      * Les deux ne se lisent donc pas pareil du côté de l'offre : un coût de ressources impayé laisse
      * la capacité **offerte** tant qu'un tap peut le couvrir (`#payable` passe par `PaymentSolver`),
      * un coût non standard incomplétable la **retire**.
@@ -430,7 +430,7 @@ final readonly class RiftboundActivations
      * lève.
      *
      * **Une conséquence observable et voulue** : une capacité à `exhaust:self` n'est offerte
-     * **qu'une fois par tour** (414.1.b), ce qui est exactement la répétabilité que la 377 décrit —
+     * **qu'une fois par tour** (415.1.b), ce qui est exactement la répétabilité que la 377 décrit —
      * « *repeatable effects with a cost* », le coût étant ce qui la borne.
      */
     private function nonStandardCostsPayable(
@@ -447,9 +447,9 @@ final readonly class RiftboundActivations
             return false;
         }
 
-        // 416.3 — « *the action must be able to be completed for the cost to be paid* », et
+        // 417.3 — « *the action must be able to be completed for the cost to be paid* », et
         // l'exemple de la règle EST une carte du corpus : « *If they have no cards in their trash,
-        // they can't activate the ability, because they can't pay its cost.* » C'est donc la 402.3
+        // they can't activate the ability, because they can't pay its cost.* » C'est donc la 403.3
         // qui l'écarte de l'offre, et non un refus au moment de payer.
         $recycle = $activation->costs->recycle;
 
@@ -459,11 +459,11 @@ final readonly class RiftboundActivations
             return false;
         }
 
-        // 402.3 — le JUMEAU du précédent sur l'autre zone (task-114, ⚖️ n°2 option A). Le règlement
-        // n'écrit la phrase de la 416.3 que pour le recyclage, donc une défausse impayable tombe
+        // 403.3 — le JUMEAU du précédent sur l'autre zone (task-114, ⚖️ n°2 option A). Le règlement
+        // n'écrit la phrase de la 417.3 que pour le recyclage, donc une défausse impayable tombe
         // sous la règle générale : « *If legal options are not available for an Activated Ability,
         // it is not legal to activate it* ». Une main sans carte du type demandé rend l'activation
-        // **ABSENTE** et jamais grisée, et la 422.4 (« *as many as possible* ») ne s'y applique
+        // **ABSENTE** et jamais grisée, et la 423.4 (« *as many as possible* ») ne s'y applique
         // pas — elle borne une INSTRUCTION ({@see ActivationDiscard} `#quatre-cent-deux-trois`).
         $discard = $activation->costs->discard;
 
@@ -473,7 +473,7 @@ final readonly class RiftboundActivations
             return false;
         }
 
-        // 402.3 / 428.1.a (task-149) — le TROISIÈME : un objet ami du Board à tuer, hors la source
+        // 403.3 / 429.1.a (task-149) — le TROISIÈME : un objet ami du Board à tuer, hors la source
         // ({@see \App\Plugin\Riftbound\Game\Play\ActivationKill} `#pas-la-source`).
         $kill = $activation->costs->kill;
 
@@ -487,11 +487,11 @@ final readonly class RiftboundActivations
             $payable = match ($cost) {
                 ActivationCost::Exhaust => !$source->isExhausted(),
                 ActivationCost::SpendBuff => $source->isBuffed(),
-                // 428.1.a.1 — un objet du Board peut toujours mourir.
+                // 429.1.a.1 — un objet du Board peut toujours mourir.
                 ActivationCost::Kill => true,
-                // 427.2 — rien n'empêche un objet du Board d'être banni.
+                // 428.2 — rien n'empêche un objet du Board d'être banni.
                 ActivationCost::Banish => true,
-                // 442.1.a.1 — « *will do nothing* » sur un objet qui n'est pas Empowered, donc le
+                // 443.1.a.1 — « *will do nothing* » sur un objet qui n'est pas Empowered, donc le
                 // coût ne serait pas payé (`ActivationCost` `#completable`).
                 ActivationCost::Disempower => $source->isEmpowered(),
             };
@@ -536,7 +536,7 @@ final readonly class RiftboundActivations
 
     /**
      * <a id="ciblable"></a>
-     * **402.3 — cette capacité a-t-elle de quoi cibler, ici et maintenant ?**
+     * **403.3 — cette capacité a-t-elle de quoi cibler, ici et maintenant ?**
      *
      * « *If legal options are not available for an Activated Ability, it is not legal to activate
      * it* » : le pendant exact de la 355.8 pour une carte, que `RiftboundPlayableCards` consulte
@@ -561,7 +561,7 @@ final readonly class RiftboundActivations
         return $this->targets->satisfiableAbility(
             $board,
             $seatIndex,
-            // 477.2 — la carte du TEXTE, qui n'est celle de la source que hors d'un emprunt.
+            // 479.3 — la carte du TEXTE, qui n'est celle de la source que hors d'un emprunt.
             $activation->cardId,
             $activation->abilityIndex,
             $card->instanceId,
@@ -569,7 +569,7 @@ final readonly class RiftboundActivations
     }
 
     /**
-     * 477.2.a (task-200) — les capacités activées qu'un EFFET ACTIF accorde à cet objet pour sa durée
+     * 479.3.a (task-200) — les capacités activées qu'un EFFET ACTIF accorde à cet objet pour sa durée
      * (`RiftboundActivation` `#accordee-par-un-effet`) : le texte est celui de la carte qui l'accorde,
      * la source est l'objet qui la reçoit — une capacité empruntée (`borrowedBy()`).
      *
@@ -599,7 +599,7 @@ final readonly class RiftboundActivations
     /**
      * <a id="emprunter"></a>
      * **Les capacités activées que cette source porte** — les siennes, puis celles qu'elle
-     * EMPRUNTE (477.2, task-149, `Heimerdinger, Inventor`).
+     * EMPRUNTE (479.3, task-149, `Heimerdinger, Inventor`).
      *
      * Un emprunt se RELIT à chaque offre (363) : les prêteurs sont les objets amis du Board et de la
      * Legend Zone que la population de la passive admet ({@see BorrowedAbilitiesShape}), la
@@ -658,7 +658,7 @@ final readonly class RiftboundActivations
 
     /**
      * <a id="accordees"></a>
-     * **477.2.a — les capacités activées que les passives du Board ACCORDENT à cet objet**
+     * **479.3.a — les capacités activées que les passives du Board ACCORDENT à cet objet**
      * (`Forge of the Fluft`, task-171 — {@see GrantedActivationShape} `#la-capacite-accordee`).
      *
      * Chaque objet des deux Boards et chaque carton de Battlefield est interrogé : la passive vise

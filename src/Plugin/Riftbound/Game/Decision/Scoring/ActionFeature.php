@@ -53,9 +53,9 @@ enum ActionFeature: string
      * 142.4.b — la **Might courante** de l'objet que cette action touche, servie par le
      * `LayersResolver` et jamais relue du corpus.
      *
-     * C'est la valeur que le Cleanup compare aux dégâts marqués (323.5) et que le Combat additionne
-     * (466.3), donc la seule qu'un jugement puisse honnêtement regarder : l'imprimée mentirait dès
-     * qu'un `+2 [M] this turn` (477.3), un compteur de Buff (703) ou un Might Bonus (137) est en
+     * C'est la valeur que le Cleanup compare aux dégâts marqués (323.4) et que le Combat additionne
+     * (468.3), donc la seule qu'un jugement puisse honnêtement regarder : l'imprimée mentirait dès
+     * qu'un `+2 [M] this turn` (479.4), un compteur de Buff (703) ou un Might Bonus (137) est en
      * jeu.
      *
      * Absente pour tout ce qui n'est pas une Unit — la 142.4.b ne parle que d'elles, et
@@ -86,7 +86,7 @@ enum ActionFeature: string
      * quelqu'un).
      *
      * La 190.3.a.1 fait du statut Contested la conséquence d'une unité qui arrive chez quelqu'un
-     * d'autre, la 323.13 en fait s'ouvrir un Showdown, et la 464.2.c.1 en fait l'Attacker d'un
+     * d'autre, la 323.12 en fait s'ouvrir un Showdown, et la 466.2.c.1 en fait l'Attacker d'un
      * Combat. C'est donc l'endroit où une Might va réellement servir — la distinction que
      * `#duree-cpu-23-4` nomme sans pouvoir la mesurer (« *un bonus d'attaquant y est presque
      * toujours perdu* » sur une unité au repos ailleurs).
@@ -94,19 +94,19 @@ enum ActionFeature: string
     case ContestedBattlefield = 'contested_battlefield';
 
     /**
-     * 414.1 — l'objet est-il **épuisé**, c'est-à-dire marqué « *spent* ».
+     * 415.1 — l'objet est-il **épuisé**, c'est-à-dire marqué « *spent* ».
      *
-     * Une lecture directe de `CardInstance::isExhausted()`, que la 415.3.a redresse à chaque
+     * Une lecture directe de `CardInstance::isExhausted()`, que la 416.3.a redresse à chaque
      * Awakening. Elle dit ce qu'un objet ne peut plus faire ce tour-ci, et c'est ce qui distingue
      * une unité qui va se battre d'une unité qui attend.
      */
     case Exhausted = 'exhausted';
 
     /**
-     * 464.2.c — l'objet porte-t-il une **désignation** d'Attacker ou de Defender, donc participe-t-il
+     * 466.2.c — l'objet porte-t-il une **désignation** d'Attacker ou de Defender, donc participe-t-il
      * au Combat en cours.
      *
-     * La 464.2.c.3.a fait du Cleanup (323.2) le seul écrivain de ces désignations, donc la lecture
+     * La 466.2.c.3.a fait du Cleanup (323.2) le seul écrivain de ces désignations, donc la lecture
      * est celle d'un fait posé par le moteur et non d'une dérivation. C'est aussi ce qui rend un
      * `[Assault X]` actif (807.1.d.1) : une Might accordée ne vaut que là.
      */
@@ -116,7 +116,7 @@ enum ActionFeature: string
      * 163.1 — l'**Energy imprimée** que cette action demande.
      *
      * La seule feature qui ne lise pas le Board mais le coût de la carte, et la seule qui
-     * s'applique à une carte de **main** — donc la seule que la 422.1.a puisse regarder
+     * s'applique à une carte de **main** — donc la seule que la 423.1.a puisse regarder
      * ({@see \App\Plugin\Riftbound\Game\Decision\Choice\ChoicePolicy}).
      *
      * <a id="pas-le-reste-a-payer"></a>
@@ -131,14 +131,14 @@ enum ActionFeature: string
 
     /**
      * 106 — l'objet que cette action touche est-il **sur le Board** (107), ou dans une zone hors
-     * Board (108) d'où la 419.1.a le fait jouer.
+     * Board (108) d'où la 420.1.a le fait jouer.
      *
      * <a id="l-ordre-des-genres"></a>
      * ## C'est la connaissance que `ORDER = [Play, Move]` portait, rendue à un POIDS
      *
      * `FirstPlayThenFirstMovePolicy` déclare son ordre de genres et l'explique par une règle : un
-     * Move suppose une unité déjà posée (141.1.a.1, 359.2.c) et peut **couper** la phase (450 →
-     * 323.9 → 335), là où jouer une carte ne le peut jamais.
+     * Move suppose une unité déjà posée (141.1.a.1, 359.2.c) et peut **couper** la phase (452 →
+     * 323.8 → 335), là où jouer une carte ne le peut jamais.
      * {@see \App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy}
      * `#l-ordre-des-genres-disparait` retire cet ordre — et la task-31 a mesuré ce que ça coûte :
      * `best_score:uniform` perd 13-17 contre 20-10 pour l'aveu, « *le siège bouge au lieu de
@@ -160,8 +160,8 @@ enum ActionFeature: string
      * le passe pas.
      *
      * La conséquence est qu'elle vaut pour les **trois** fenêtres notées : une candidate de la
-     * 355.9 est un objet du Board (`1.0`), une candidate de la 422.1.a est une carte de main
-     * (`0.0`), et la Champion Zone d'un `play:` (419.1.a, 108.3) tombe du bon côté sans un cas
+     * 355.9 est un objet du Board (`1.0`), une candidate de la 423.1.a est une carte de main
+     * (`0.0`), et la Champion Zone d'un `play:` (420.1.a, 108.3) tombe du bon côté sans un cas
      * particulier.
      *
      * Absente pour un `pass` (305), qui ne touche aucun objet.
@@ -183,7 +183,7 @@ enum ActionFeature: string
      *
      * **C'est une LECTURE et pas une opinion**, et c'est le test d'entrée de
      * `#lecture-jamais-opinion` : le `LayersResolver` la fait déjà pour de bon — `mightBonus()`
-     * somme les Might Bonus des cartes attachées dans la couche Arithmetic (477.3) depuis la
+     * somme les Might Bonus des cartes attachées dans la couche Arithmetic (479.4) depuis la
      * task-30 —, et la 137.2 en fait une caractéristique imprimée comme la Might. « Un gros bonus
      * vaut mieux qu'un petit » reste une **opinion**, elle vit dans le poids et `uniform` refuse
      * d'en choisir un.
@@ -230,7 +230,7 @@ enum ActionFeature: string
      * sous un poids négatif. C'est exactement ce qu'`on_board` a fait pour `ORDER = [Play, Move]`.
      *
      * **Elle est ABSENTE hors de la fenêtre de Reactions** : la Main Phase exige une Chain vide
-     * (410.1), donc la question n'y a pas de référent — et `RiftboundActionFeatures::forOffers()`
+     * (411.1), donc la question n'y a pas de référent — et `RiftboundActionFeatures::forOffers()`
      * ne la pose jamais, seul `forReactionWindow()` le fait (`#absente`).
      */
     case AnswersOpponent = 'answers_opponent';

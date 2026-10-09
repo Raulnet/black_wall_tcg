@@ -8,7 +8,7 @@ use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 
 /**
- * Comment un siège CPU répond à la 444 — la moitié « répondeur » du contrat des deux moitiés
+ * Comment un siège CPU répond à la 445 — la moitié « répondeur » du contrat des deux moitiés
  * (`docs/tasks/task-07`) : toute attente que le moteur sait produire pour un humain doit avoir un
  * répondeur **nommé** pour une machine, dans le même commit.
  *

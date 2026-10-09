@@ -17,7 +17,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **355.3 / 402.3 — « *Spend my buff: Choose one you've not chosen this turn —* »** (`Udyr, Wildman`,
+ * **355.3 / 403.3 — « *Spend my buff: Choose one you've not chosen this turn —* »** (`Udyr, Wildman`,
  * ogn-157-298, task-154 T3, ⚖️ n°1 option A).
  *
  * La mémoire est au registre du tour ({@see TurnLedger} `#les-modes-deja-choisis`), le filtre est

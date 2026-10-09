@@ -13,9 +13,9 @@ use App\Plugin\Riftbound\Service\DeckBuild\RiftboundGroupResolver;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Rule `103.1.b`, and the one way of reading it that is wrong.
+ * Rule `103.2.b`, and the one way of reading it that is wrong.
  *
- * The rule is an **all-of**, not an any-of: `103.1.b.4` says a multi-domain card is
+ * The rule is an **all-of**, not an any-of: `103.2.b.4` says a multi-domain card is
  * permitted *only* in an identity containing **all** of its domains. Implemented as an
  * intersection test — "does the card share a domain with the identity" — a Fury/Chaos card
  * would walk into a Fury/Order deck, and it would look right on every mono-domain card,

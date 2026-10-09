@@ -25,18 +25,18 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * | Clef | Règle | Ce qu'elle dit |
  * |---|---|---|
  * | `damage` | 143.1 | les dégâts marqués, `0` compris |
- * | `buffed` / `buffs` | 426, 702.3, 426.1.b.2 | la présence du compteur, et son COMPTE (plusieurs sous une permission) |
+ * | `buffed` / `buffs` | 427, 702.3, 427.1.b.2 | la présence du compteur, et son COMPTE (plusieurs sous une permission) |
  * | `printedMight` | 142.4.b, 711 | la Might IMPRIMÉE — la clef `might` de `RiftboundHandView` l'est aussi, et la vue l'écrase par la courante |
- * | `mightCauses` | 473-480 | ce qui sépare l'imprimée de la courante, `#les-causes` |
- * | `prevent` | 437.3 | le Prevent Value encore suivi, `null` quand aucun |
+ * | `mightCauses` | 475-482 | ce qui sépare l'imprimée de la courante, `#les-causes` |
+ * | `prevent` | 438.3 | le Prevent Value encore suivi, `null` quand aucun |
  *
  * <a id="les-causes"></a>
  * ## `mightCauses` — ce que l'écran peut NOMMER, et un reste qu'il ne décompose pas
  *
  * Trois causes se lisent sans refaire le calcul des couches : l'imprimée (couche 0), le compteur de
  * Buff (703, +1 chacun) et le Might Bonus de chaque attaché (137). Le **reste** — `+X this turn`
- * (477.3), un mot-clef accordé en Combat (807.1.d.1), une Empowered Ability, un niveau d'XP
- * (824.1.c) — sort du point fixe de la 476 (`LayersResolver` `#point-fixe`) et **n'est pas
+ * (479.4), un mot-clef accordé en Combat (807.1.d.1), une Empowered Ability, un niveau d'XP
+ * (824.1.c) — sort du point fixe de la 478 (`LayersResolver` `#point-fixe`) et **n'est pas
  * décomposé** : il est servi en UNE entrée `effects` dont le montant est la différence, jamais une
  * cause inventée. Le décomposer demanderait au résolveur de rendre sa trace, un chantier de moteur
  * nommé et non commencé (`src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`).
@@ -111,7 +111,7 @@ final readonly class RiftboundUnitState
         return $causes;
     }
 
-    /** 437.3 — la somme des Prevent Values suivies sur cette unité, `null` quand aucune. */
+    /** 438.3 — la somme des Prevent Values suivies sur cette unité, `null` quand aucune. */
     private function prevent(Boardgame $board, CardInstance $unit): ?int
     {
         $value = null;

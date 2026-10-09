@@ -10,10 +10,10 @@ namespace App\Plugin\Riftbound\Game\Layers;
  */
 enum ChosenInstruction: string
 {
-    /** 423 — rendre Stunned. */
+    /** 424 — rendre Stunned. */
     case Stun = 'unit_stunned';
 
-    /** 477.3 — un modificateur de Might NÉGATIF (« *give me -[M]* »). */
+    /** 479.4 — un modificateur de Might NÉGATIF (« *give me -[M]* »). */
     case MightReduced = 'might_reduced';
 
     /** 124.1 — le retour en main (« *return me to hand* »). */

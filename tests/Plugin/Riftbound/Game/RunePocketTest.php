@@ -20,7 +20,7 @@ use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **Les POCHES FLÉCHÉES du Rune Pool** (377.2.b, 429.1, 316.3, 002 — schéma 1.45, ADR 0063).
+ * **Les POCHES FLÉCHÉES du Rune Pool** (377.2.b, 430.1, 316.3, 002 — schéma 1.45, ADR 0063).
  *
  * Ce que ce fichier tient, et il les tient ENSEMBLE parce que le seul défaut qu'une poche puisse
  * produire est que deux de ses lecteurs cessent de s'accorder :

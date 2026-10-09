@@ -23,7 +23,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetActions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-162, T3** — `Mystic Reversal` (191.2 / 751 / 752.1 / 753 / 754 / 755 : « *Gain control of a
+ * **task-162, T3** — `Mystic Reversal` (191.3 / 751 / 752.1 / 753 / 754 / 755 : « *Gain control of a
  * spell. You may make new choices for it.* ») — le contrôle d'un sort change sur la Chain, et son
  * nouveau contrôleur en refait les cibles (`NewChoicesInstruction` `#un-arret-par-rang`).
  */

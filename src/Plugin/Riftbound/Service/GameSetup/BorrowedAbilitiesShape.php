@@ -8,11 +8,11 @@ use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
 /**
- * **477.2 — « *I have all [Exhaust] abilities of all friendly legends, units, and gear* »**
+ * **479.3 — « *I have all [Exhaust] abilities of all friendly legends, units, and gear* »**
  * (`Heimerdinger, Inventor`, ogn-111-298) : la passive qui EMPRUNTE des capacités — task-149, ⚖️ n°7.
  *
  * ```
- * 477.2.a. This layer deals with non-Copy effects that grant, remove, or replace the abilities or
+ * 479.3.a. This layer deals with non-Copy effects that grant, remove, or replace the abilities or
  *          rules text of Game Objects.
  * 363.     Passive Abilities are Abilities that apply as long as their source is on the board.
  * ```
@@ -35,7 +35,7 @@ final class BorrowedAbilitiesShape
 {
     public const PREFIX = 'static:grant_ability_pool:';
 
-    /** Les trois classifications que la 477.2 laisse prêter ici (107.4 — un Legend est un objet). */
+    /** Les trois classifications que la 479.3 laisse prêter ici (107.4 — un Legend est un objet). */
     private const LENDERS = ['legend', 'unit', 'gear'];
 
     /** @param array<string, mixed> $ability */

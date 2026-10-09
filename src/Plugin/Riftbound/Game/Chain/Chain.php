@@ -134,7 +134,7 @@ final class Chain implements \JsonSerializable
      * L'exception que la règle nomme, et la seule : « *If, after finalizing the Chain Item, **that
      * item** is a Unit, Gear, or an ability that Adds resources, **it** resolves immediately* ».
      * `pop()` reste le chemin de la 340.1 et de tout le reste ; celui-ci n'existe que parce qu'un
-     * déclenchement détecté pendant qu'une carte attend son paiement (444) se retrouve **au-dessus**
+     * déclenchement détecté pendant qu'une carte attend son paiement (445) se retrouve **au-dessus**
      * d'elle — voir `PlayCard` `#337-2`.
      *
      * Comparé par identité et non par `instanceId` : la 383.3 pose une capacité dont l'`instanceId`

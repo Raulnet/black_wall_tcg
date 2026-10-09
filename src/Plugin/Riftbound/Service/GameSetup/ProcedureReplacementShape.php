@@ -16,8 +16,8 @@ use App\Plugin\Riftbound\Game\Layers\ReplacedProcedure;
  * | Forme | Procédure | Occupant |
  * |---|---|---|
  * | une passive (`static`, condition de source) dont le `modifier` remplace `channel_phase_started` par un `channel` de N | 315.3.b | `Sandstone Chimera` |
- * | un `replacement` sur `conquered` / `held` de tout joueur, remplacé par une pioche de N, `until_turn` | 468.1 / 471.2 | `Otterpus` |
- * | un `replacement` sur `draw_phase_started` du contrôleur, remplacé par `no_effect` (« *Skip your Draw Phase* ») | 315.4 / 443.2 | `Endless Riches` (task-202) |
+ * | un `replacement` sur `conquered` / `held` de tout joueur, remplacé par une pioche de N, `until_turn` | 470.1 / 473.2 | `Otterpus` |
+ * | un `replacement` sur `draw_phase_started` du contrôleur, remplacé par `no_effect` (« *Skip your Draw Phase* ») | 315.4 / 444.2 | `Endless Riches` (task-202) |
  *
  * Le lecteur est PARTAGÉ par le compilateur (qui accepte la carte) et par
  * `RiftboundPrintedCharacteristics::procedureReplacements()` (qui la rend au site) — `#jamais-deux-listes`.
@@ -28,14 +28,14 @@ final class ProcedureReplacementShape
     /** 315.3 — le début de la Channel Phase, l'instant où la tâche 315.3.b est accomplie. */
     private const CHANNEL_PHASE = 'channel_phase_started';
 
-    /** 471.2.a / 471.2.b — les deux façons de scorer un Battlefield (469). */
+    /** 473.2.a / 473.2.b — les deux façons de scorer un Battlefield (471). */
     private const SCORES = ['conquered', 'held'];
 
     /** « *players* » / « *a player* » — la procédure de CHAQUE joueur. */
     private const EVERY_PLAYER = ['each_player', 'any_player'];
 
     /**
-     * 443.1 (task-202) — « *Skip your [procedure]* » : l'événement de début de la procédure regardé sur le
+     * 444.1 (task-202) — « *Skip your [procedure]* » : l'événement de début de la procédure regardé sur le
      * contrôleur, remplacé par rien (`no_effect`). Une ligne par procédure dont le moteur possède le site.
      *
      * @var array<string, ReplacedProcedure>
@@ -57,7 +57,7 @@ final class ProcedureReplacementShape
     {
         $procedure = self::procedureOf($ability) ?? throw self::refuse('shape');
 
-        // 443.2 — sautée : remplacée par rien, pour le seul contrôleur de la source (« *your* »).
+        // 444.2 — sautée : remplacée par rien, pour le seul contrôleur de la source (« *your* »).
         if (self::skipped($ability) !== null) {
             if (($ability['condition'] ?? null) !== null || ($ability['useRestriction'] ?? null) !== null) {
                 throw self::refuse('skip:condition');
@@ -144,7 +144,7 @@ final class ProcedureReplacementShape
     }
 
     /**
-     * 443.1 / 443.4 — « *Skip your [procedure]* » : un `replacement` sur le début d'une procédure du contrôleur,
+     * 444.1 / 444.4 — « *Skip your [procedure]* » : un `replacement` sur le début d'une procédure du contrôleur,
      * remplacé par `no_effect`. `null` pour toute autre forme.
      *
      * @param array<string, mixed> $ability

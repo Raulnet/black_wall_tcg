@@ -100,7 +100,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         self::assertFalse($board->player(0)->hand->contains('p1:enemy'));
     }
 
-    /** 433.1.b — la différence va en Increase à la plus basse et en Decrease à la plus haute. */
+    /** 434.1.b — la différence va en Increase à la plus basse et en Decrease à la plus haute. */
     public function test_switcheroo_swaps_the_might_of_two_units_at_one_battlefield(): void
     {
         $this->skipWithoutArtifacts();
@@ -124,7 +124,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         self::assertSame(3, $this->might()->of($board, $big), 'rule 433.1.b : −5 à la plus haute');
     }
 
-    /** 433.1.c — deux Might égales : l'échange ne pose rien. */
+    /** 434.1.c — deux Might égales : l'échange ne pose rien. */
     public function test_switcheroo_between_equal_mights_has_no_effect(): void
     {
         $this->skipWithoutArtifacts();
@@ -141,7 +141,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         self::assertCount($before, $board->activeEffects(), 'rule 433.1.c');
     }
 
-    /** 359.3.e.14 / 415 — « *ready it* » désigne le token que CETTE résolution vient de créer. */
+    /** 359.3.e.14 / 416 — « *ready it* » désigne le token que CETTE résolution vient de créer. */
     public function test_guards_readies_the_token_it_created_when_the_order_is_paid(): void
     {
         $this->skipWithoutArtifacts();
@@ -187,7 +187,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         self::assertTrue($this->onlyToken($board)->isExhausted(), 'rule 359.3.e.6');
     }
 
-    /** 390.3.a / 419.3 — le sort JOUÉ depuis le Trash est recyclé après sa résolution. */
+    /** 391.3.a / 420.3 — le sort JOUÉ depuis le Trash est recyclé après sa résolution. */
     public function test_fizz_recycles_the_spell_it_played(): void
     {
         $this->skipWithoutArtifacts();
@@ -232,7 +232,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         self::assertNotNull($board->player(0)->trash->find('p0:ray'), 'rule 359.3.e.14.a : le sort reste au Trash');
     }
 
-    /** 449.1 / 198.1 — la destination est une Location où une AUTRE unité du même contrôleur se trouve. */
+    /** 451.1 / 198.1 — la destination est une Location où une AUTRE unité du même contrôleur se trouve. */
     public function test_temptation_moves_an_enemy_unit_only_where_its_controller_has_another_unit(): void
     {
         $this->skipWithoutArtifacts();
@@ -281,7 +281,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         self::assertSame(2, $this->layers()->keywordValueOf($board, $warmonger, MightKeyword::Assault), 'rule 807.1.b : « here »');
     }
 
-    /** 447.1 / 456.1 — l'ORIGINE du Move est un Battlefield ; la destination ne compte pas. */
+    /** 449.1 / 458.1 — l'ORIGINE du Move est un Battlefield ; la destination ne compte pas. */
     public function test_harpoon_squad_hears_a_move_from_a_battlefield_only(): void
     {
         $this->skipWithoutArtifacts();
@@ -301,7 +301,7 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         self::assertSame([], $this->detector()->detect($board), 'rule 447.1 : parti de la Base');
     }
 
-    /** 444.1 / 364.3.a — deux Power dépensés ce tour, de n'importe quel domaine, et Sivir a +2 [M] et [Ganking]. */
+    /** 445.1 / 364.3.a — deux Power dépensés ce tour, de n'importe quel domaine, et Sivir a +2 [M] et [Ganking]. */
     public function test_sivir_mercenary_reads_the_power_spent_this_turn(): void
     {
         $this->skipWithoutArtifacts();

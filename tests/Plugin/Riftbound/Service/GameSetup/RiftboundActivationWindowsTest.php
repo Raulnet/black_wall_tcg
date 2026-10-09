@@ -40,7 +40,7 @@ use PHPUnit\Framework\TestCase;
  *
  * **Ce jour est arrivé — task-51, tranche 1 (2026-08-31).** Dix-sept des 56 cartes que
  * `#tranche-3-sans-carte` recensait sont devenues exécutables : leur capacité activée n'**ajoute
- * que des ressources** (429.1), et la 337.2/429.2 la font résoudre **immédiatement** à sa
+ * que des ressources** (430.1), et la 337.2/430.2 la font résoudre **immédiatement** à sa
  * finalisation, comme un Unit ou un Gear — sans ouvrir la fenêtre que ce fichier éprouve.
  * `ChainProcess::finalize()` `#ability-resolvesimmediately` porte le mécanisme, et
  * `RiftboundActivateAction::immediateEffectOf()` est le seul endroit qui lit le corpus pour le
@@ -48,14 +48,14 @@ use PHPUnit\Framework\TestCase;
  *
  * **Ce que ça NE changeait PAS à ce fichier** : ces dix-sept n'atteignent ni l'une ni l'autre
  * fenêtre — une capacité qui Add des ressources n'a jamais eu besoin d'aucune des deux pour
- * résoudre, exactement comme la 429.2 le dit d'une carte.
+ * résoudre, exactement comme la 430.2 le dit d'une carte.
  *
  * <a id="loffre-a-enfin-un-occupant"></a>
  * **⚠️ ET « SANS OCCUPANT RÉEL » A CESSÉ D'ÊTRE VRAI LE 2026-08-31 (task-54).** Ce paragraphe
  * écrivait que « *l'offre qu'il éprouve reste sans occupant réel* » et que tout y était « *vérifié
  * sur des activations synthétiques* ». Les deux `Eye of Twilight` (ven-147-166, ven-193-166)
  * compilent depuis que `[Tank]` (815) est appliqué, et elles portent `[Action]` seul sur un effet
- * qui n'est **pas** un Add : leur item Pending attend donc la fenêtre ordinaire (406.4), et la
+ * qui n'est **pas** un Add : leur item Pending attend donc la fenêtre ordinaire (407.4), et la
  * 347.1 a enfin de quoi offrir. Ce sont des **Legends** (107.4.d) — le montage les pose, donc un
  * Showdown réel les rencontre.
  *
@@ -188,27 +188,27 @@ final class RiftboundActivationWindowsTest extends TestCase
      * **Un garde se REPREND pour la réalité d'après, jamais ne s'affaiblit** : la liste des
      * dix-sept n'est pas allongée de deux lignes, elle est SCINDÉE en deux populations que la
      * production distingue elle-même. Les ajouter à la première aurait affirmé de deux `[Action]`
-     * ce que la 429.2 ne dit que d'un `[Add]`, c'est-à-dire exactement la carte « *qui atteint
+     * ce que la 430.2 ne dit que d'un `[Add]`, c'est-à-dire exactement la carte « *qui atteint
      * réellement l'une des deux fenêtres* » que le commentaire de la task-51 interdisait d'y
      * mettre.
      *
      * **LE CRITÈRE EST CELUI DE LA PRODUCTION, jamais une classification écrite ici** :
      * `CompiledEffect::onlyAddsResources()` `#only-adds-resources` est le prédicat que
      * `RiftboundActivateAction::immediateEffectOf()` consulte pour décider d'une résolution
-     * immédiate (337.2 / 429.2). Le lire d'ici garantit que ce test et le moteur ne peuvent pas
+     * immédiate (337.2 / 430.2). Le lire d'ici garantit que ce test et le moteur ne peuvent pas
      * diverger — une seconde lecture du corpus aurait été une seconde vérité à tenir d'accord.
      *
      * **56 cartes** portent toujours une capacité activée à permission — le compte de la task-29
      * ne bouge pas, ce test mesure une **fenêtre** et pas un effet. **Dix-neuf** sont désormais
      * exécutables, et la partition est nette :
      *
-     * - **17 n'ADDent QUE des ressources** (429.1), donc la 337.2/429.2 les fait résoudre
+     * - **17 n'ADDent QUE des ressources** (430.1), donc la 337.2/430.2 les fait résoudre
      *   **immédiatement** à leur finalisation, comme un Unit ou un Gear — elles n'ouvrent ni la
      *   338.1.a ni la 347.1, et c'est la liste que la task-51 avait mesurée, inchangée ;
      *   toutes portent `[Reaction]` ;
      * - **2 les ATTEIGNENT pour de bon** — les deux `Eye of Twilight`, `[Action]` seul (806.1.c.2),
      *   dont l'effet est un `modifier: grant_keyword` : rien n'y est un Add, donc leur item
-     *   Pending attend la fenêtre ordinaire (406.4). Ce sont des **Legends** (107.4.d), donc le
+     *   Pending attend la fenêtre ordinaire (407.4). Ce sont des **Legends** (107.4.d), donc le
      *   montage les pose et un Showdown réel peut les offrir.
      *
      * Les **trente-sept** cartes restantes n'atteignent toujours ni l'une ni l'autre fenêtre :
@@ -257,7 +257,7 @@ final class RiftboundActivationWindowsTest extends TestCase
                     continue;
                 }
 
-                // 337.2 / 429.2 — le MÊME prédicat que `RiftboundActivateAction::immediateEffectOf()`.
+                // 337.2 / 430.2 — le MÊME prédicat que `RiftboundActivateAction::immediateEffectOf()`.
                 if ($activation->effect?->onlyAddsResources() === true) {
                     $resolveImmediately[$cardId] = true;
 
@@ -271,13 +271,13 @@ final class RiftboundActivationWindowsTest extends TestCase
         // **66 le 2026-10-08 : deux des 29 cartes Radiance révélées après la 188 portent une activée à permission.**
         self::assertCount(66, $carriers, 'les cartes du corpus dont une capacité activée porte une permission');
 
-        // task-51 tranche 1 — 429.2 : celles-ci n'ADDent que des ressources et résolvent
+        // task-51 tranche 1 — 430.2 : celles-ci n'ADDent que des ressources et résolvent
         // IMMÉDIATEMENT à leur finalisation (337.2), donc elles n'ouvrent ni la 338.1.a ni la
         // 347.1 même en étant exécutables.
         //
         // **SEPT de plus depuis la task-104** (`ogs-014-024`, `unl-197-219`, `unl-234-219`,
         // `unl-234-star-219`, `ven-141-166`, `ven-190-166`, `ven-sp6-006`) : leur `[Add]` est
-        // FLÉCHÉ (377.2.b) et la borne d'usage ne change rien à la 429.2 — ce qu'elles ajoutent
+        // FLÉCHÉ (377.2.b) et la borne d'usage ne change rien à la 430.2 — ce qu'elles ajoutent
         // reste une ressource, donc elles résolvent au même moment que les dix-sept autres.
         //
         // **TROIS de MOINS depuis la task-111** — les trois `Hand of Noxus` (`ogn-253-298`,
@@ -294,14 +294,14 @@ final class RiftboundActivationWindowsTest extends TestCase
         // `sfd-244-221`) et les deux tokens `Gold` (`sfd-t03`, `unl-t05`) impriment « *[Add] [A]* »,
         // un Power **UNIVERSEL** (163.2.b) que le pool porte depuis le schéma 1.47. Elles arrivent
         // ICI et non dans la seconde liste pour la raison des vingt-quatre autres : ce qu'elles
-        // ajoutent est une ressource, donc la 429.2 les fait résoudre à leur finalisation sans
+        // ajoutent est une ressource, donc la 430.2 les fait résoudre à leur finalisation sans
         // ouvrir ni la 338.1.a ni la 347.1 — et cinq d'entre elles flèchent ce Power (377.2.b), ce
         // qui ne change rien au MOMENT de la résolution.
         //
         // **TROIS de plus depuis la task-144** — les trois `Hand of Noxus` (`ogn-253-298`,
         // `ogn-302-298`, `ogn-302-star-298`) : leur `[Legion]` est LU comme la condition d'usage de
         // la 377.2.b ({@see \App\Plugin\Riftbound\Game\Play\ActivationRestriction::Legion}),
-        // donc la capacité compile, et ce qu'elle ajoute est une Energy — la 429.2 la fait résoudre
+        // donc la capacité compile, et ce qu'elle ajoute est une Energy — la 430.2 la fait résoudre
         // hors des deux fenêtres comme les vingt-quatre autres.
         //
         // Une carte de plus ICI doit n'ADDer que des ressources,
@@ -312,8 +312,8 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'ogn-040-298',
                 'ogn-081-298',
                 'ogn-098-298',
-                // 428.1.a (task-149) — `Malzahar, Fanatic` : « *Kill a friendly unit or gear,
-                // [Exhaust]: [Add] [A][A]* », un coût qui DÉSIGNE puis un `[Add]` (429.2).
+                // 429.1.a (task-149) — `Malzahar, Fanatic` : « *Kill a friendly unit or gear,
+                // [Exhaust]: [Add] [A][A]* », un coût qui DÉSIGNE puis un `[Add]` (430.2).
                 'ogn-113-298',
                 'ogn-120-298',
                 'ogn-163-298',
@@ -344,7 +344,7 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'unl-234-219',
                 'unl-234-star-219',
                 'unl-t05',
-                // 429.2 / 828.1.c (task-196) — `Platewyrm Egg` : « *[Add] [1]. If this is [Empowered], [Add] [2]
+                // 430.2 / 828.1.c (task-196) — `Platewyrm Egg` : « *[Add] [1]. If this is [Empowered], [Add] [2]
                 // instead* », une ressource — résolue hors des deux fenêtres comme les autres.
                 'ven-075-166',
                 'ven-141-166',
@@ -361,7 +361,7 @@ final class RiftboundActivationWindowsTest extends TestCase
         // son effet n'est pas un Add et son item Pending attend la 347.1 (806.1.c.2).
         //
         // **Une TROISIÈME depuis la task-61 T3** : `unl-161-219` porte une capacité à permission
-        // dont l'effet est un `predict` (436.1), qui compile désormais. Le compte est daté, et il
+        // dont l'effet est un `predict` (437.1), qui compile désormais. Le compte est daté, et il
         // monte pour la raison qu'il existe — un effet de plus exécutable est une capacité de plus
         // qui atteint réellement une fenêtre.
         //
@@ -372,7 +372,7 @@ final class RiftboundActivationWindowsTest extends TestCase
         //
         // **SEPTIÈME et HUITIÈME depuis la task-135** : les deux faces de `Heart of the Tempest`
         // (ven-155-166, ven-197-166) entrent parce que leur déclenchée écoute « *when you play a
-        // card from anywhere other than your hand* » (419.1.a,
+        // card from anywhere other than your hand* » (420.1.a,
         // {@see \App\Plugin\Riftbound\Game\Trigger\TriggerOrigin} `#not-hand-nest-pas-une-union`).
         // La carte ENTIÈRE entre, donc sa capacité à permission avec elle — le même mouvement que
         // la troisième.
@@ -384,7 +384,7 @@ final class RiftboundActivationWindowsTest extends TestCase
         // atteint les deux fenêtres.
         //
         // **NEUVIÈME depuis la task-158** : `Hextech Anomaly` (sfd-083-221) — « *[Reaction] — Pay
-        // any amount of [A] to [Add] that much Energy* », l'autre exemple de la 204.3.b — entre avec
+        // any amount of [A] to [Add] that much Energy* », l'autre exemple de la 204.3.a — entre avec
         // la porte au montant choisi de `Bullet Time` (`CostGatedInstruction` `#un-montant-choisi`) :
         // son effet est une porte et non un Add, donc son item attend la fenêtre comme les autres.
         self::assertSame(
@@ -398,7 +398,7 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'sfd-082-221',
                 'sfd-082a-221',
                 'sfd-083-221',
-                // 377.2.b / 419.4.b (task-170) — `Prodigal Explorer` ×2, `[Reaction]` et une condition
+                // 377.2.b / 420.4.b (task-170) — `Prodigal Explorer` ×2, `[Reaction]` et une condition
                 // sur le registre du tour (`ActivationRestriction` `#un-fait-du-tour`).
                 'sfd-199-221',
                 'sfd-248-221',
@@ -406,7 +406,7 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'unl-045-219',
                 'unl-161-219',
                 'unl-194-219',
-                // 420.1 (task-198) — `Zed, Without a Sound` ×2, une activée `[Action]` qui échange deux Locations.
+                // 421.1 (task-198) — `Zed, Without a Sound` ×2, une activée `[Action]` qui échange deux Locations.
                 'ven-112-166',
                 'ven-112a-166',
                 // 806 (task-200) — `Rogue Assassin` ×3 et `Master of Shadows` ×3, deux activées `[Action]`.

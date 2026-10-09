@@ -19,10 +19,10 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **439 — Create**, la Game Action de la task-55, et la **186.1** qui la borne.
+ * **440 — Create**, la Game Action de la task-55, et la **186.1** qui la borne.
  *
  * ```
- * 439.1.  Creating is the action of putting a new Game Object into a zone.
+ * 440.1.  Creating is the action of putting a new Game Object into a zone.
  * 186.    Tokens are created on the Board or on the Chain.
  * 186.1.  If a token is put into a Non-Board zone besides the chain, it ceases to exist
  *         immediately after it finishes moving.
@@ -41,7 +41,7 @@ final class CreateTokenTest extends TestCase
     private const BIRD = 'unl-t02';
 
     /**
-     * **439.1 / 359.2.d** — le token est un Game Object neuf, posé à la **Base** de son contrôleur.
+     * **440.1 / 359.2.d** — le token est un Game Object neuf, posé à la **Base** de son contrôleur.
      *
      * Il porte le `cardId` d'une carte token du corpus, parce que c'est elle qui le DÉCRIT à
      * l'écran (`CreatedToken` `#lidentite-vient-du-corpus-les-stats-de-la-regle`) ; sans lui, la
@@ -124,7 +124,7 @@ final class CreateTokenTest extends TestCase
     /**
      * **186.1 — un token qui quitte le Board CESSE D'EXISTER**, et c'est vérifié sur le geste réel.
      *
-     * Le Kill (428) envoie normalement la carte au Trash (127.1) ; un token n'y arrive jamais parce
+     * Le Kill (429) envoie normalement la carte au Trash (127.1) ; un token n'y arrive jamais parce
      * que le point de passage unique de la 124.1 le retire aussitôt après le déplacement
      * (`ZoneTransfer` `#pourquoi-un-point-de-passage`). Le test regarde donc **le Trash**, seul
      * endroit où la différence entre une carte et un token soit observable.

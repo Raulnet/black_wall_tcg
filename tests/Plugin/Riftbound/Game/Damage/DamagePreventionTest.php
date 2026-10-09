@@ -22,7 +22,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **437 — PRÉVENIR des dégâts** (task-151 T3, ⚖️ n°4 option A, schéma 1.62, ADR 0093), éprouvé sur
+ * **438 — PRÉVENIR des dégâts** (task-151 T3, ⚖️ n°4 option A, schéma 1.62, ADR 0093), éprouvé sur
  * `Ki Barrier` (ven-126-166, « *Choose a unit. Prevent the next 7 damage that would be dealt to it
  * this turn.* ») et `Unyielding Spirit` (ogn-145-298, « *Prevent all spell and ability damage this
  * turn.* »). Voir {@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention} `#deux-formes`.

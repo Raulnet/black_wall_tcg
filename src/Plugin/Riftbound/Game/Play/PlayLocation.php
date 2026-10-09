@@ -16,13 +16,13 @@ namespace App\Plugin\Riftbound\Game\Play;
  * <a id="les-deux"></a>
  * **Il y en a deux, et la seconde a mis trois tranches à devenir vraie.** La 355.2.a fait d'un
  * Battlefield une Location valide *à la condition que le contrôleur le contrôle*, et le contrôle
- * ne s'obtient que par un Conquer (469.1) ou un Hold (469.2). Tant que le combat n'était pas écrit,
+ * ne s'obtient que par un Conquer (471.1) ou un Hold (471.2). Tant que le combat n'était pas écrit,
  * aucun siège n'en contrôlait jamais un : la Base était la seule réponse, et le cas Battlefield
  * n'existait ici que pour porter le **refus** — sans lui, une Location illégale n'aurait pas été
  * *refusée* mais *inexprimable*.
  *
  * Les trois obstacles sont tombés dans cet ordre : la task-06 a donné aux Battlefields une zone
- * d'unités (`Battlefield::$units`) puis un contrôleur (466.5), et celle-ci a posé la **question**
+ * d'unités (`Battlefield::$units`) puis un contrôleur (468.5), et celle-ci a posé la **question**
  * — `RiftboundPlayableCards` énumère les Locations valides d'une unité et
  * `RiftboundTurnActions` en fait une action par destination.
  *
@@ -45,9 +45,9 @@ namespace App\Plugin\Riftbound\Game\Play;
  *
  * - **355.2.b — les Locations qu'un Game Effect rend valides.** Aucun effet compilé n'en accorde,
  *   donc la liste reste celle de la 355.2.a. C'est offrir **moins** que la règle, ce qui est sûr ;
- * - **462.2 / 462.2.a — un Battlefield en Combat est une Location invalide.** La règle est bornée
+ * - **464.2 / 464.2.a — un Battlefield en Combat est une Location invalide.** La règle est bornée
  *   « *In Modes of Play with more than two players* » : en Duel la condition est **vide**, comme
- *   celle de la 447.2 dans `StandardMove::isValidDestination()`. Ce n'est donc pas un contrôle
+ *   celle de la 449.2 dans `StandardMove::isValidDestination()`. Ce n'est donc pas un contrôle
  *   manquant, et le jour où un `GameMode` ouvrira la condition, c'est `RiftboundPlayableCards` qui
  *   la portera — à côté de l'énumération qu'elle restreint.
  */

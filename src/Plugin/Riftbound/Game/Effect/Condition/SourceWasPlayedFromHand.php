@@ -9,7 +9,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **419.1.a / 811.3 — « *If you played this from your hand* »** (`Back Off`, unl-042-219, task-180).
+ * **420.1.a / 811.3 — « *If you played this from your hand* »** (`Back Off`, unl-042-219, task-180).
  *
  * ```
  * 811.3.   Instead of being hidden, a card with Hidden may be played for its cost as normal, at its

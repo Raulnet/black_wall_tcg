@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
 
 /**
  * <a id="pourquoi"></a>
- * **Un montant que la carte ne CHIFFRE pas** (359.3.f.4, 476) — la RECETTE de ce qu'il faudra lire,
+ * **Un montant que la carte ne CHIFFRE pas** (359.3.f.4, 478) — la RECETTE de ce qu'il faudra lire,
  * jamais le nombre.
  *
  * ```
@@ -21,7 +21,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  *            instruction is being executed. e.g., "when I attack, deal damage equal to my Might to
  *            an enemy unit here." This information is checked on execution of the referencing
  *            instruction.
- * 476.       The layers are applied repeatedly until all effects operating on objects have been
+ * 478.       The layers are applied repeatedly until all effects operating on objects have been
  *            applied once and no changes have been processed.
  * 710.       Units on the board are evaluated according to their CURRENT Might.
  * ```
@@ -50,12 +50,12 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * décriraient une somme que la grammaire n'écrit nulle part, aucune ne décrirait rien.
  *
  * <a id="la-might-de-lobjet-modifie"></a>
- * ## `$readsModifiedObject` — le DOUBLE (432), et ce n'est pas une quatrième forme
+ * ## `$readsModifiedObject` — le DOUBLE (433), et ce n'est pas une quatrième forme
  *
  * ```
- * 432.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
+ * 433.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
  *          attribute's current value.
- * 432.1.a. This creates an effect that modulates that attribute by that specific amount for the
+ * 433.1.a. This creates an effect that modulates that attribute by that specific amount for the
  *          duration specified by the Game Effect that instructed the player to perform this action.
  * ```
  *
@@ -67,15 +67,15 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  *
  * **Ce qu'il change est le MOMENT, et il est écrit par la règle** : les trois formes ci-dessus se
  * lisent UNE fois par pas (359.3.f.4, `EffectExecutor` `#lu-une-fois`), celle-ci se lit **par
- * cible** — la 432.1 dit « *that attribute's current value* », donc un `each` doublerait chaque
- * unité de SA Might. C'est exactement l'instant du snapshot de la 477.3.b, et c'est là qu'elle est
+ * cible** — la 433.1 dit « *that attribute's current value* », donc un `each` doublerait chaque
+ * unité de SA Might. C'est exactement l'instant du snapshot de la 479.4.b, et c'est là qu'elle est
  * lue (`EffectExecutor` `#snapshot`) : `perform()` la laisse passer sans la résoudre, parce
  * qu'aucune cible n'est encore connue à ce moment-là.
  *
  * **« *that specific amount* » est tenu par le snapshot et par rien d'autre** : ce qui est posé est
  * un entier sur {@see \App\Plugin\Riftbound\Game\Layers\ActiveEffect}, donc une unité
  * renforcée ensuite garde son +X au lieu de le voir regrandir. Un `ActiveEffect` « ×2 » relu à
- * chaque calcul aurait dit l'inverse de la règle **et** relancé le point fixe de la 476 sur
+ * chaque calcul aurait dit l'inverse de la règle **et** relancé le point fixe de la 478 sur
  * lui-même (⚖️ n°1 de la task-119, option A).
  *
  * <a id="le-instead-nest-pas-un-replacement"></a>
@@ -96,7 +96,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} `#replaces-previous`).
  *
  * **Un seul rang, et c'est structurel** : la table des cibles (355.15), celle des modes (355.3)
- * et les arrêts de résolution (419.3) sont tous clefés par le RANG du pas. Deux pas auraient
+ * et les arrêts de résolution (420.3) sont tous clefés par le RANG du pas. Deux pas auraient
  * dédoublé la cible du « *it* » et fait désigner deux fois ce que la carte désigne une fois.
  *
  * <a id="le-sujet-dune-condition"></a>
@@ -123,14 +123,14 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * 359.3.f.1. Some information used by abilities is referenced from the source of those abilities,
  *            or from one or more targets of a spell or ability. This can usually be recognized by
  *            the presence of words like "here," "my," or "its."
- * 417.       Deal — Spells, Units, Abilities, and other game effects may Deal Damage to units.
+ * 418.       Deal — Spells, Units, Abilities, and other game effects may Deal Damage to units.
  * ```
  *
  * La règle met « *my* » et « *its* » dans la MÊME phrase et leur donne **deux** référents
  * possibles : la source de la capacité, ou **une cible** du sort. « *Deal damage equal to **my**
  * Might* » (`Yasuo, Remorseful`) lit la première ; « *It deals damage equal to **its** Might* »
  * (`Last Breath`) lit la seconde — et ce qui dit laquelle est **qui inflige les dégâts**, c'est-à-dire
- * le champ `source` du nœud (417, task-121).
+ * le champ `source` du nœud (418, task-121).
  *
  * **`$subjectStep` porte donc le RANG et jamais l'instance**, la stance d'`EffectStep`
  * `#deux-cibles` : une compilation est une fonction pure d'un `cardId`, une instance est un fait de
@@ -147,7 +147,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * s'applique pas.
  *
  * **Son unique lecteur est le site du Total Cost** ({@see \App\Plugin\Riftbound\Game\Play\CostResolver}
- * `#la-plus-haute-might`), hors du point fixe de la 476 : un coût se calcule à l'annonce (356),
+ * `#la-plus-haute-might`), hors du point fixe de la 478 : un coût se calcule à l'annonce (356),
  * jamais pendant qu'une couche se résout, donc lire la Might courante n'y relance rien — le régime
  * de la remise que la 106 lit sur une CIBLE. `EffectExecutor` la **refuse** en levant : aucun pas
  * de résolution ne la porte, et `DerivedAmountShape` refuse l'agrégation par son nom
@@ -158,12 +158,12 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * damage equal to their Mights to each other* » (`Challenge`) est **deux** instructions au même rang
  * de cibles (⚖️ n°1 de la task-121, option A) : A frappe B, puis B frappe A. Les deux Might sont
  * pourtant celles d'avant le duel, et c'est une conséquence de deux règles plutôt qu'un mécanisme —
- * la 417.1.b **MARQUE** les dégâts sans toucher à la Might (710), et la 321 interdit un Cleanup
+ * la 418.1.b **MARQUE** les dégâts sans toucher à la Might (710), et la 321 interdit un Cleanup
  * pendant une résolution, donc B est encore sur le Board avec sa Might entière quand il riposte.
  * Pré-lire les deux nombres aurait figé ce que la 359.3.f.4 fait justement vérifier « *on execution
  * of the referencing instruction* ».
  *
- * **La carte DÉFAUSSÉE est lue depuis la task-144** : le geste de la 422.1.a fige son choix comme
+ * **La carte DÉFAUSSÉE est lue depuis la task-144** : le geste de la 423.1.a fige son choix comme
  * la 355.15 fige une cible (`RiftboundPlayCardAction` `#la-defausse-est-figee`), et la 359.3.e.13
  * autorise à relire au Trash le coût qu'elle imprimait ({@see DerivedStat::EnergyCost}).
  */
@@ -190,7 +190,7 @@ final readonly class DerivedAmount
         public ?int $subjectStep = null,
         /** 359.3.f.1 — la condition parle de la SOURCE (`#le-sujet-dune-condition`). */
         public bool $readsSource = false,
-        /** 432.1 — la stat se lit sur l'objet MODIFIÉ et non sur la source (`#la-might-de-lobjet-modifie`). */
+        /** 433.1 — la stat se lit sur l'objet MODIFIÉ et non sur la source (`#la-might-de-lobjet-modifie`). */
         public bool $readsModifiedObject = false,
         /** 356.4.a — la plus HAUTE stat d'une population, lue au site du coût (`#la-plus-haute`). */
         public bool $aggregatesHighest = false,
@@ -198,7 +198,7 @@ final readonly class DerivedAmount
         public ?PlayerStat $playerStat = null,
         /**
          * <a id="le-lot-revele"></a>
-         * **424 / 811.5 — la taille du LOT qu'un pas antérieur a révélé**, quand le compte porte sur
+         * **425 / 811.5 — la taille du LOT qu'un pas antérieur a révélé**, quand le compte porte sur
          * lui et non sur le Board (`Teemo, Strategist`, « *for each card with [Hidden]* », task-150,
          * ⚖️ n°3 option A — le ⚖️ n°2 de la task-141). Le lot est le PRÉFIXE du Main Deck relu à
          * l'exécution ({@see PoolCandidates::lookedAt()}) : rien n'est stocké, la stance de
@@ -217,7 +217,7 @@ final readonly class DerivedAmount
         public MightKeyword|AdditionalCostKeyword|null $keywordValue = null,
         /**
          * <a id="le-nombre-du-fait"></a>
-         * **465.2.c.4 / 383 — un NOMBRE porté par le fait qui a fait partir la capacité** (« *you may
+         * **467.2.c.4 / 383 — un NOMBRE porté par le fait qui a fait partir la capacité** (« *you may
          * deal THAT MUCH to an enemy unit* », `Sivir, Ambitious`, task-170) : l'excédent que
          * l'assignation a NOTÉ sur le Conquer (`CombatProcess` `#lexcedent-du-siege`), relu sur la
          * charge utile qui descend avec le pas (`EffectExecutor` `#la-charge-utile-descend`). Un fait
@@ -236,7 +236,7 @@ final readonly class DerivedAmount
         public array $coveredTags = [],
         /**
          * <a id="les-tues-dun-rang"></a>
-         * **359.3.e.14 / 387.1 / 142.4.b — « *for each unit THIS KILLS* »** (`Alpha Strike`, task-186) : le
+         * **359.3.e.14 / 388.1 / 142.4.b — « *for each unit THIS KILLS* »** (`Alpha Strike`, task-186) : le
          * rang dont les désignées sont comptées quand leurs dégâts marqués sont létaux, relu à
          * l'exécution (`EffectExecutor` `#les-tues-dun-rang`). `null` partout ailleurs.
          */
@@ -281,7 +281,7 @@ final readonly class DerivedAmount
 
         $counted = $population !== null || $lotSize !== null || $killedAtStep !== null;
 
-        // 441.1.c.1 (task-200) — une valeur sans couche (`PlayerStat`) PEUT porter un facteur imprimé.
+        // 442.1.c.1 (task-200) — une valeur sans couche (`PlayerStat`) PEUT porter un facteur imprimé.
         if (($counted && $factor === null) || (!$counted && $playerStat === null && $factor !== null)) {
             throw new \LogicException('Rule 359.3.f.4: a counted population carries its factor, the other forms carry none.');
         }
@@ -297,7 +297,7 @@ final readonly class DerivedAmount
         }
 
         if ($keywordValue !== null && ($subjectStep !== null || $readsSource || $readsEventObject)) {
-            // 359.3.f.1 — « *my [Assault]* » : la source ; 432.1 (task-211) — ou l'objet DOUBLÉ
+            // 359.3.f.1 — « *my [Assault]* » : la source ; 433.1 (task-211) — ou l'objet DOUBLÉ
             // (`#la-valeur-doublee`), et rien d'autre n'a d'occupant.
             throw new \LogicException('Rule 807.1.b.2: a keyword value is read on the source of the ability.');
         }
@@ -316,7 +316,7 @@ final readonly class DerivedAmount
         }
 
         if ($readsModifiedObject && $stat === null && $keywordValue === null) {
-            // 432.1 — « *that attribute's current value* » : le drapeau n'a de sens que sur la
+            // 433.1 — « *that attribute's current value* » : le drapeau n'a de sens que sur la
             // forme qui LIT une caractéristique, et le poser ailleurs ne désignerait rien.
             throw new \LogicException('Rule 432.1: only a stat read can be read on the modified object.');
         }
@@ -345,7 +345,7 @@ final readonly class DerivedAmount
     }
 
     /**
-     * **359.3.f.1 / 417 — « *It deals damage equal to **its** Might* »** : la Might COURANTE de
+     * **359.3.f.1 / 418 — « *It deals damage equal to **its** Might* »** : la Might COURANTE de
      * l'objet qu'un pas ANTÉRIEUR a désigné, c'est-à-dire de CELUI QUI FRAPPE
      * (`#la-might-de-celui-qui-frappe`).
      *
@@ -357,7 +357,7 @@ final readonly class DerivedAmount
     }
 
     /**
-     * 432.1 — « *Double my Might* » : la Might COURANTE de l'objet que l'effet modifie
+     * 433.1 — « *Double my Might* » : la Might COURANTE de l'objet que l'effet modifie
      * (`#la-might-de-lobjet-modifie`).
      */
     public static function ofModifiedStat(DerivedStat $stat): self
@@ -379,19 +379,19 @@ final readonly class DerivedAmount
      * ressource du CONTRÔLEUR de la source, la cinquième forme ({@see PlayerStat}).
      *
      * Elle se lit comme `[Level N]` lit l'XP (824.1.b) — sur le joueur, jamais sur un objet —, donc
-     * une PASSIVE peut la porter sans relancer le point fixe de la 476 : ce n'est pas une Might.
+     * une PASSIVE peut la porter sans relancer le point fixe de la 478 : ce n'est pas une Might.
      */
     public static function ofPlayerStat(PlayerStat $stat, ?int $factor = null): self
     {
-        // 441.1.c.1 (task-200) — « *+2 [M] for EACH time* » : le facteur imprimé, `null` (un) sinon.
+        // 442.1.c.1 (task-200) — « *+2 [M] for EACH time* » : le facteur imprimé, `null` (un) sinon.
         return new self(null, $factor, null, playerStat: $stat);
     }
 
     /**
      * <a id="la-valeur-doublee"></a>
-     * **432.1 / 814.2 — « *double the [Shield] of a unit you control here this turn* »** (`K'Sante, Dauntless`,
+     * **433.1 / 814.2 — « *double the [Shield] of a unit you control here this turn* »** (`K'Sante, Dauntless`,
      * task-211) : la valeur SOMMÉE du mot-clef de l'objet MODIFIÉ, lue par cible au moment d'appliquer
-     * (`#la-might-de-lobjet-modifie`) et posée comme un mot-clef accordé de ce montant (432.1.a).
+     * (`#la-might-de-lobjet-modifie`) et posée comme un mot-clef accordé de ce montant (433.1.a).
      */
     public static function ofModifiedKeywordValue(MightKeyword|AdditionalCostKeyword $keyword): self
     {
@@ -432,7 +432,7 @@ final readonly class DerivedAmount
         return new self(null, $factor, null, killedAtStep: $step);
     }
 
-    /** 424 / 811.5 — « *for each card with [Hidden]* » parmi les N cartes révélées (`#le-lot-revele`). */
+    /** 425 / 811.5 — « *for each card with [Hidden]* » parmi les N cartes révélées (`#le-lot-revele`). */
     public static function ofRevealedCount(int $factor, int $lotSize, PrintedOnlyKeyword $keyword): self
     {
         if ($lotSize < 1) {
@@ -474,7 +474,7 @@ final readonly class DerivedAmount
      *
      * Seule la forme CONDITIONNELLE le fait : sa question porte sur l'objet qu'elle affecte
      * (359.3.e.14, « *If **it**'s Empowered* »), donc le nombre peut différer d'un membre à l'autre.
-     * Une STAT liée nomme au contraire **un** objet — celui qui frappe (417) —, qui n'est pas un
+     * Une STAT liée nomme au contraire **un** objet — celui qui frappe (418) —, qui n'est pas un
      * membre de l'ensemble visé : la lire par membre poserait la question sur la mauvaise carte.
      *
      * Les deux portent pourtant `$subjectStep`, et c'est juste : le champ dit *de quel objet on
@@ -529,7 +529,7 @@ final readonly class DerivedAmount
 
         if ($this->stat !== null) {
             if ($this->subjectStep !== null) {
-                // 417 — la Might de CELUI QUI FRAPPE, nommé par le rang qui l'a désigné.
+                // 418 — la Might de CELUI QUI FRAPPE, nommé par le rang qui l'a désigné.
                 return 'stat:' . $this->stat->value . ':bound:' . $this->subjectStep;
             }
 

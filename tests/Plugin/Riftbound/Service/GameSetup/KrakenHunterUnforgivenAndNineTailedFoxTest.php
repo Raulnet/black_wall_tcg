@@ -23,7 +23,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * **task-160, T1** — `Kraken Hunter` (355.13 / 356.4.f / 702.2.b : « *spend any number of buffs as an
  * additional cost. Reduce my cost by [Body] for each buff you spend* »), `Unforgiven` (144.4.a /
  * 144.4.b : « *Move a friendly unit to or from its base* ») et `Nine-Tailed Fox` (190.2.b /
- * 464.2.c.3 : « *When an enemy unit attacks a battlefield you control* », compilé ; le détecteur est
+ * 466.2.c.3 : « *When an enemy unit attacks a battlefield you control* », compilé ; le détecteur est
  * tenu par `RiftboundTriggerDetectorTest`).
  */
 final class KrakenHunterUnforgivenAndNineTailedFoxTest extends KernelTestCase

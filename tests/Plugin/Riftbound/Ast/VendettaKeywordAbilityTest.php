@@ -179,13 +179,13 @@ final class VendettaKeywordAbilityTest extends TestCase
     }
 
     /**
-     * The three Vendetta action verbs as LEAF effects (rules 440/441/442),
+     * The three Vendetta action verbs as LEAF effects (rules 441/442/443),
      * distinct from the Empower KEYWORD above: 'burn' takes an amount and no
      * target, 'empower'/'disempower' a target and no amount.
      *
      * 'burn' must never collapse into the pre-existing 'burn_out' EffectId -
-     * rule 431's Burn Out is the replacement effect for drawing from an empty
-     * deck, rule 440's Burn is a deliberate mill, and nothing but this
+     * rule 432's Burn Out is the replacement effect for drawing from an empty
+     * deck, rule 441's Burn is a deliberate mill, and nothing but this
      * assertion distinguishes them once both are in the same enum.
      *
      * @return list<array{0: string, 1: string, 2: bool}>

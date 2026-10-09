@@ -17,7 +17,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * d'autre**, exactement comme `RiftboundPlayCardAction` le fait pour la 353.
  *
  * Cette moitié vivait dans `RiftboundApplySessionAction`, qui portait déjà les deux chemins (117 et
- * 410.1) et a gagné celui de la 353 : elle en est sortie **entière**, sans une ligne de règle
+ * 411.1) et a gagné celui de la 353 : elle en est sortie **entière**, sans une ligne de règle
  * changée. Ce qu'elle garde est la frontière que `AddAbilities` impose — ce moteur-là est une
  * fonction pure d'un plateau et ne connaît aucun corpus, donc le montant ajouté et le domaine d'une
  * rune sont des **arguments**, résolus ici par la même vue qui a construit la liste des actions
@@ -90,7 +90,7 @@ final readonly class RiftboundAddAbilityAction
     }
 
     /**
-     * Les quatre gestes d'une capacité qui ajoute sans rien payer (164.2, 429.2).
+     * Les quatre gestes d'une capacité qui ajoute sans rien payer (164.2, 430.2).
      *
      * @param array<string, mixed> $card
      *

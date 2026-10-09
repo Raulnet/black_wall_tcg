@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * The Chosen Champion is not in the pile, and no KPI may pretend otherwise.
  *
- * Rule 103.2 builds a Main Deck of at least 40 cards; rule 103.2.a.1 moves the Chosen Champion to the
+ * Rule 103.3 builds a Main Deck of at least 40 cards; rule 103.3.a.1 moves the Chosen Champion to the
  * Champion Zone before the first draw. The drawable population is therefore **39**, and a
  * probability computed on 40 is not a small error — it is an answer to a question the game
  * never asks. It has been got wrong before, and the reason it can be got wrong again is that
@@ -47,7 +47,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class RiftboundDrawablePopulationTest extends TestCase
 {
-    /** 39 drawable cards (103.2.a.1), 12 runes split 6/6 (103.3.a), a 4-card hand (116). */
+    /** 39 drawable cards (103.3.a.1), 12 runes split 6/6 (103.4.a), a 4-card hand (116). */
     private const DRAWABLE = 39;
     private const RUNE_DECK = 12;
     private const OPENING_HAND = 4;
@@ -82,7 +82,7 @@ final class RiftboundDrawablePopulationTest extends TestCase
     /**
      * The structural half of the invariant: nothing subtracts one anywhere, the Champion is
      * simply in another section. A deck of 39 drawable cards plus a Chosen Champion is a
-     * 40-card Main Deck under rule 103.2 — and 39 is what every population below must be.
+     * 40-card Main Deck under rule 103.3 — and 39 is what every population below must be.
      */
     public function test_the_chosen_champion_is_outside_the_drawable_population(): void
     {
@@ -119,7 +119,7 @@ final class RiftboundDrawablePopulationTest extends TestCase
         // The Main Deck (39), the Rune Deck (12), and the Main Deck minus the opening hand —
         // the mulligan of KPI 11 digs into what the hand left behind (rule 118.1.a), which is
         // a smaller population and not a different one. Nothing else is a pile this game deals
-        // from; 40 in particular is the Main Deck *including* the card 103.2.a.1 set aside.
+        // from; 40 in particular is the Main Deck *including* the card 103.3.a.1 set aside.
         $allowed = [self::DRAWABLE, self::DRAWABLE - self::OPENING_HAND, self::RUNE_DECK];
 
         // One assertion whatever the KPI does, including "it drew nothing": a KPI that samples

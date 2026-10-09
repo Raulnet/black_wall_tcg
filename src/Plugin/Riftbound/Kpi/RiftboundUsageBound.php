@@ -85,7 +85,7 @@ final class RiftboundUsageBound
         }
 
         // Une permission générale portée par le **Chosen Champion** compte comme les autres :
-        // il est en Champion Zone dès la mise en place (103.2.a.1) et jouable de là (108.3.d),
+        // il est en Champion Zone dès la mise en place (103.3.a.1) et jouable de là (108.3.d),
         // donc sa permission s'ouvre sans qu'aucune main ait à le trouver. Les enablers ciblés
         // du champion étaient déjà lus par `recursionEnablers()`, mais ce balayage-ci ne
         // regardait que le main deck — l'écart entre les deux est resté invisible jusqu'à ce
@@ -115,7 +115,7 @@ final class RiftboundUsageBound
      * Every card able to give *another* card a second execution, with how many activations
      * the deck can offer. The Champion Zone copy is listed separately from the main deck
      * copies of the same card — it is one extra, guaranteed activation the hand does not have
-     * to find (rules 108.3.d, 419.1.a).
+     * to find (rules 108.3.d, 420.1.a).
      *
      * @param array<string, RiftboundCardProfile> $profiles
      *

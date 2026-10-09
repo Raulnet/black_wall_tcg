@@ -428,7 +428,7 @@ final class RiftboundRecursionProfilerTest extends TestCase
      * The six cards that touch the Battlefields themselves, and the line between them.
      *
      * `Baron Nashor` **adds** the Baron Pit token to the board — a third Battlefield on a
-     * table rule 485.4 sets up with two, i.e. a scoring surface (469.2) the setup never dealt.
+     * table rule 487.4 sets up with two, i.e. a scoring surface (471.2) the setup never dealt.
      * `Green Father` **replaces** the Battlefield just scored with a Brush token, which moves
      * no count and changes which ability is on the table.
      *

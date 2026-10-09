@@ -32,21 +32,21 @@ namespace App\Plugin\Riftbound\Game\Play;
  *
  * | Coût `self` du corpus | Ici ? | Pourquoi |
  * |---|---|---|
- * | `exhaust` ×127 | **oui** | 414 est écrite, et la 414.5 dit que le symbole *est* « *Exhaust me* » |
- * | `kill` ×6 | **oui** | 428.1.a.1 est écrite depuis la task-16 |
+ * | `exhaust` ×127 | **oui** | 415 est écrite, et la 415.5 dit que le symbole *est* « *Exhaust me* » |
+ * | `kill` ×6 | **oui** | 429.1.a.1 est écrite depuis la task-16 |
  * | `spend_buff` ×6 | **oui** | 702.2.b est écrite depuis la task-26, et c'est son **premier appelant** |
- * | `disempower` ×11 | **oui** | 442 est écrite depuis la task-102, et la 442.1.a.1 lui donne sa garde |
- * | `banish` ×1 | non | la 427 est écrite depuis la task-94, mais elle bannit une **carte** et la 427.1 la fait quitter sa zone : un `banish:self` sur la source d'une capacité activée n'a aucun occupant hors de ce comptage, et son unique porteuse est refusée plus haut |
+ * | `disempower` ×11 | **oui** | 443 est écrite depuis la task-102, et la 443.1.a.1 lui donne sa garde |
+ * | `banish` ×1 | non | la 428 est écrite depuis la task-94, mais elle bannit une **carte** et la 428.1 la fait quitter sa zone : un `banish:self` sur la source d'une capacité activée n'a aucun occupant hors de ce comptage, et son unique porteuse est refusée plus haut |
  *
  * L'absente restante l'est donc par **vacuité d'occupant** et non par une décision de périmètre :
  * le jour où une carte l'atteindra, elle gagnera son `case` ici.
  *
  * <a id="le-recyclage-nest-pas-ici"></a>
- * ## Et le RECYCLAGE (416.3) n'a pas de `case` ici, pour la raison exacte qui en refuse un à l'XP
+ * ## Et le RECYCLAGE (417.3) n'a pas de `case` ici, pour la raison exacte qui en refuse un à l'XP
  *
  * « *Recycle 1 from your trash:* » est bien un coût non standard de la 357.2, et il est écrit
  * depuis la task-102. Il ne paie **pas** avec la source : il désigne N cartes du **Trash** de son
- * contrôleur (416.6, « *X cards of the instructed player's choice* »). Lui donner un `case` ici
+ * contrôleur (417.6, « *X cards of the instructed player's choice* »). Lui donner un `case` ici
  * rendrait fausse la seule phrase qui borne cette énumération — « la source paie avec elle-même »
  * —, et la question « cet objet peut-il payer ? » n'aurait plus de réponse uniforme.
  *
@@ -59,7 +59,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * ## Chacune peut ÉCHOUER, et la règle le dit pour chacune
  *
  * ```
- * 414.4.     When Exhausting is listed as a Cost, then the Action must be able to be completed for
+ * 415.4.     When Exhausting is listed as a Cost, then the Action must be able to be completed for
  *            the cost to be paid.
  * 702.2.b.1. A buff cannot be spent from a Unit that does not have a buff.
  * ```
@@ -71,33 +71,33 @@ namespace App\Plugin\Riftbound\Game\Play;
  * `#completable`).
  *
  * `Kill` est le seul des trois qui ne puisse pas échouer : un objet sur le Board peut toujours
- * mourir (428.1.a.1).
+ * mourir (429.1.a.1).
  */
 enum ActivationCost: string
 {
-    /** 414 / 414.5 — « *Exhaust me* », le symbole d'épuisement dans le texte d'une capacité. */
+    /** 415 / 415.5 — « *Exhaust me* », le symbole d'épuisement dans le texte d'une capacité. */
     case Exhaust = 'exhaust';
 
-    /** 428.1.a.1 — « *Kill this* » : la source meurt pour payer sa propre capacité. */
+    /** 429.1.a.1 — « *Kill this* » : la source meurt pour payer sa propre capacité. */
     case Kill = 'kill';
 
     /** 702.2.b — retirer un compteur de Buff de la source (task-26, premier appelant). */
     case SpendBuff = 'spend_buff';
 
     /**
-     * **442.1** — « *Disempower me* » : la source rend son statut Empowered pour payer sa propre
+     * **443.1** — « *Disempower me* » : la source rend son statut Empowered pour payer sa propre
      * capacité (task-102, six cartes du corpus).
      *
      * Elle est du `#self` au sens strict — la 827.1.b.1 place le statut sur la source de la
      * capacité, et les six impressions du corpus visent toutes `self` —, et elle peut **échouer**
-     * comme un `exhaust` : la 442.1.a.1 fait « *nothing* » sur un objet qui n'est pas Empowered,
+     * comme un `exhaust` : la 443.1.a.1 fait « *nothing* » sur un objet qui n'est pas Empowered,
      * donc un coût qui ne ferait rien n'est pas payé (`#completable`).
      */
     case Disempower = 'disempower';
 
     /**
-     * **427 / 357.2 — « *Banish this* »** (`The Zero Drive`, task-170) : la source se bannit pour
-     * payer sa propre capacité. Comme le Kill, elle ne peut pas échouer sur un objet du Board (427.2 :
+     * **428 / 357.2 — « *Banish this* »** (`The Zero Drive`, task-170) : la source se bannit pour
+     * payer sa propre capacité. Comme le Kill, elle ne peut pas échouer sur un objet du Board (428.2 :
      * « *placed directly into the Banishment zone from its origin* »).
      */
     case Banish = 'banish';
@@ -109,7 +109,7 @@ enum ActivationCost: string
             self::Exhaust => '414.4',
             self::Kill => '428.1.a.1',
             self::SpendBuff => '702.2.b.1',
-            // 442.1.a.1 — « *will do nothing* », donc le coût ne serait pas payé.
+            // 443.1.a.1 — « *will do nothing* », donc le coût ne serait pas payé.
             self::Disempower => '442.1.a.1',
             self::Banish => '427.2',
         };

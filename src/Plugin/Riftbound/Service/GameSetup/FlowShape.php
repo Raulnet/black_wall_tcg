@@ -83,7 +83,7 @@ final class FlowShape
         }
 
         if ($zone !== ZoneId::Trash) {
-            // 419.1.a — la zone d'origine est ce que cette task ouvre, et elle en ouvre UNE. Une
+            // 420.1.a — la zone d'origine est ce que cette task ouvre, et elle en ouvre UNE. Une
             // Facedown Zone (811.1.d) vient avec ses propres restrictions de jeu.
             return self::PREFIX.':zone:'.$zone->value;
         }

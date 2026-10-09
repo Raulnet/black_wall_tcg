@@ -48,7 +48,7 @@ final class KeywordsResolverTest extends TestCase
         self::assertFalse($this->resolver()->has($game, $this->unit(self::PLAIN), MoveKeyword::Ganking));
     }
 
-    /** 477.2 — le mot-clef **accordé**, lu sur les effets actifs que la 3d retirera. */
+    /** 479.3 — le mot-clef **accordé**, lu sur les effets actifs que la 3d retirera. */
     public function test_a_granted_keyword_is_read(): void
     {
         $game = $this->board();

@@ -31,7 +31,7 @@ final readonly class RiftboundPlayableCard
 {
     /**
      * @param array<string, mixed>          $card    la carte décrite, telle que `RiftboundHandView` la rend
-     * @param list<PaymentOption> $options 444/357 — les façons distinctes de payer ce coût (vide
+     * @param list<PaymentOption> $options 445/357 — les façons distinctes de payer ce coût (vide
      *                                     seulement pour une carte payable DÉCLARÉE seule,
      *                                     `RiftboundPlayableCards` `#la-forme-declaree-seule`)
      * @param CompiledEffect|null           $effect  ce que la carte exécutera en résolvant (340.1),
@@ -119,11 +119,11 @@ final readonly class RiftboundPlayableCard
         //
         // **Ce n'est PAS un `AlternatePlayCost`** : celui-là dit POUR QUOI une carte est jouée
         // (829.1.c.1) et décide de sa SORTIE de Chain (829.1.b.1) ; celui-ci dit D'OÙ, ce que
-        // `ChainItem::$origin` portera (419.1.a, schéma 1.51). Le coût, lui, se dérive de
+        // `ChainItem::$origin` portera (420.1.a, schéma 1.51). Le coût, lui, se dérive de
         // l'origine au site unique du Total Cost ({@see \App\Plugin\Riftbound\Game\Play\CostResolver}
         // `#le-cout-dune-cachee`), donc rien n'est recopié.
         public bool $fromFacedown = false,
-        // 419.1.a / 317 (task-210) — cette carte est jouée depuis le BANNISSEMENT, sous la permission qu'un effet
+        // 420.1.a / 317 (task-210) — cette carte est jouée depuis le BANNISSEMENT, sous la permission qu'un effet
         // y a posée jusqu'à la prochaine Ending Phase de ce siège ({@see \App\Plugin\Riftbound\Game\CardInstance}
         // `#jouable-depuis-le-bannissement`). Portée ici comme `fromFacedown`, et pour la même raison : D'OÙ, ce
         // que `PlayCard::begin()` ouvre (`#la-quatrieme`) ; le coût reste l'imprimé (« *You still pay its costs* »).
@@ -138,7 +138,7 @@ final readonly class RiftboundPlayableCard
         // n'a chiffrée (un double de test) : l'appelant retombe alors sur `cost`.
         public ?CardCost $baseCost = null,
         /**
-         * 419.3.b (task-161) — les termes qu'une résolution PARQUÉE impose au prix de ce sort
+         * 420.3.b (task-161) — les termes qu'une résolution PARQUÉE impose au prix de ce sort
          * (`RiftboundPlayableCards` `#les-termes-dune-frame`), `null` pour une carte jouée par son
          * contrôleur. Redérivés à chaque lecture, portés ici pour `complete()`.
          */
@@ -282,7 +282,7 @@ final readonly class RiftboundPlayableCard
      *
      * `additionalOptions` est clefé par **un** identifiant de coût et non par une combinaison, et
      * c'est exact sur tout le corpus, mesuré plutôt que supposé : **aucune carte ne porte à la fois
-     * `[Accelerate]` (805) et `[Repeat]` (820)** — la 805.1 réserve le premier aux unités et les 20
+     * `[Accelerate]` (805) et `[Repeat]` (820)** — la 805.1.a réserve le premier aux unités et les 20
      * nœuds `[Repeat]` sont ailleurs —, la 805.4 rend deux `[Accelerate]` redondants, et la seule
      * carte à plusieurs `[Repeat]` (`Curtain Call`, unl-182-219) est refusée par son nom
      * (`additional_cost:repeat:instances`). L'offre énumère donc, par Location, la forme nue puis
@@ -362,7 +362,7 @@ final readonly class RiftboundPlayableCard
     }
 
     /**
-     * **444 / 357 — les façons de payer une forme donnée**, ou `[]` quand cette forme-là n'est pas
+     * **445 / 357 — les façons de payer une forme donnée**, ou `[]` quand cette forme-là n'est pas
      * payable **maintenant**.
      *
      * <a id="vide-est-atteignable"></a>
@@ -371,12 +371,12 @@ final readonly class RiftboundPlayableCard
      * `options` (la forme nue) n'est vide que dans un cas : la carte n'est payable que DÉCLARÉE
      * (`RiftboundPlayableCards` `#la-forme-declaree-seule`, `Wallop`), et sa forme nue n'est alors
      * pas énumérée du tout. La forme **déclarée**, elle, peut cesser
-     * d'être payable pendant que le joueur paie : la 444.2.c le laisse taper ses runes dans
+     * d'être payable pendant que le joueur paie : la 445.2.c le laisse taper ses runes dans
      * n'importe quel ordre, et recycler pour un domaine qui ne sert pas peut rendre le surcoût hors
      * d'atteinte.
      *
-     * Ce n'est donc **pas** un état illégal mais l'état que la 444 décrit déjà — le pool ne couvre
-     * pas, l'item reste Pending, l'attente continue de servir le reste dû, et la 444.2.a laisse
+     * Ce n'est donc **pas** un état illégal mais l'état que la 445 décrit déjà — le pool ne couvre
+     * pas, l'item reste Pending, l'attente continue de servir le reste dû, et la 445.2.a laisse
      * reprendre (`RiftboundPaymentAction` `#deux-choses-a-achever`). Lever ici ferait planter un pas
      * parfaitement légal.
      *
@@ -518,7 +518,7 @@ final readonly class RiftboundPlayableCard
      * **Aucune montée de schéma, et c'est structurel** : la 337.2 fait résoudre un permanent *dès
      * sa finalisation*, donc `complete()` et l'entrée sur le plateau se produisent dans le **même
      * pas**. Le fait n'a jamais à survivre à un snapshot — un item Pending qui attend son paiement
-     * (444) le verra recalculé par l'offre au pas suivant, depuis le même corpus.
+     * (445) le verra recalculé par l'offre au pas suivant, depuis le même corpus.
      */
     public function isNonUnitGear(): bool
     {
@@ -563,7 +563,7 @@ final readonly class RiftboundPlayableCard
     }
 
     /**
-     * **444.1 — le Rune Pool couvre-t-il déjà ce coût**, de sorte qu'il n'y ait plus rien à taper ?
+     * **445.1 — le Rune Pool couvre-t-il déjà ce coût**, de sorte qu'il n'y ait plus rien à taper ?
      *
      * <a id="pool-couvre"></a>
      * ## Le critère a remplacé « il n'y a qu'une façon de payer » (sous-tranche 5.1.3)
@@ -572,8 +572,8 @@ final readonly class RiftboundPlayableCard
      * une seule rune prête était jouée **en épuisant cette rune** sans que le joueur l'ait cliquée.
      * C'était un rang de paiement sous un autre nom — un choix pré-fait par le serveur —, et le ⚖️
      * de 5.1 le refuse mot pour mot : « *rien n'est énuméré, rien n'est choisi pour lui* ». C'est
-     * **le joueur** qui tape ses runes (444.2.c), ou la politique CPU (`RiftboundDiscretionaryAction`
-     * `#tape-puis-pose`) ; le Process of Play ne fait que retirer du pool ce que la 444.1 y trouve.
+     * **le joueur** qui tape ses runes (445.2.c), ou la politique CPU (`RiftboundDiscretionaryAction`
+     * `#tape-puis-pose`) ; le Process of Play ne fait que retirer du pool ce que la 445.1 y trouve.
      *
      * **Une option vide EST « le pool couvre »**, et la réciproque tient aussi : `PaymentSolver`
      * `#pool-dabord` déduit le pool avant d'énumérer, donc un coût couvert laisse toujours le plan
@@ -590,7 +590,7 @@ final readonly class RiftboundPlayableCard
      * **Une liste VIDE répond `false`**, et c'est un cas réel depuis la 356.2.b : la forme déclarée
      * peut cesser d'être payable pendant qu'on paie (`#vide-est-atteignable`). « Le pool ne couvre
      * pas » est la réponse exacte — l'item reste Pending, l'attente continue de servir le reste dû,
-     * et la 444.2.a laisse reprendre.
+     * et la 445.2.a laisse reprendre.
      */
     public function coveredByPool(): bool
     {

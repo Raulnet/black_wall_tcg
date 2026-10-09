@@ -18,7 +18,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **Task-148, tranche 2 — un MODE posé à l'ADVERSAIRE** (355.3, 485) : `Party Favors` (ogn-071-298),
+ * **Task-148, tranche 2 — un MODE posé à l'ADVERSAIRE** (355.3, 487) : `Party Favors` (ogn-071-298),
  * « *Each other player chooses Cards or Runes* » ({@see \App\Plugin\Riftbound\Service\GameSetup\OptionChoiceShape}).
  */
 final class OptionChosenByTheOpponentTest extends KernelTestCase
@@ -55,7 +55,7 @@ final class OptionChosenByTheOpponentTest extends KernelTestCase
 
     /**
      * Task-185 — `Ivern` RÉEMPLOIE le tag choisi (`OptionChoiceShape` `#ivern`) : chaque option devient
-     * un mode dont le pas porte SA valeur (477.1.a), et la carte entre.
+     * un mode dont le pas porte SA valeur (479.2.a), et la carte entre.
      */
     public function test_ivern_reuses_the_chosen_tag_as_one_mode_per_option(): void
     {

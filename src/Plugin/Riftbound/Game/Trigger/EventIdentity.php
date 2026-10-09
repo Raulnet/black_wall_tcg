@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Trigger;
 
 /**
- * **L'IDENTITÉ d'un fait — quel siège l'a produit, quel objet il nommait** (411.1, 383.4.a),
+ * **L'IDENTITÉ d'un fait — quel siège l'a produit, quel objet il nommait** (412.1, 383.4.a),
  * portée jusqu'à la RÉSOLUTION de la capacité qu'il a fait partir (schéma 1.52).
  *
  * ```
- * 411.1.   Game Actions may be the responsibility of up to one player. The player that performs
+ * 412.1.   Game Actions may be the responsibility of up to one player. The player that performs
  *          the Game Action is responsible for it.
  * 383.4.a. … the object that the event happened to …
  * 359.3.e.6. Instructions that can't be followed … are ignored.
@@ -35,7 +35,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  *
  * | Champ | La question | Qui le lit |
  * |---|---|---|
- * | `seat` | **qui** a accompli l'action qui a produit le fait (411.1) | {@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#le-siege-du-fait-accomplit` |
+ * | `seat` | **qui** a accompli l'action qui a produit le fait (412.1) | {@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#le-siege-du-fait-accomplit` |
  * | `instanceId` | **à quoi** le fait est arrivé (383.4.a), source ou participant retenu | {@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#lobjet-du-fait` |
  *
  * **`null` n'est pas un défaut** : un fait de phase n'a aucun objet (`beginning_phase_started` et
@@ -68,7 +68,7 @@ final readonly class EventIdentity implements \JsonSerializable
     }
 
     /**
-     * **411.1** — le siège qui accomplit, ou le contrôleur quand aucun fait ne nomme personne.
+     * **412.1** — le siège qui accomplit, ou le contrôleur quand aucun fait ne nomme personne.
      *
      * Le repli est celui d'{@see \App\Plugin\Riftbound\Game\Effect\EffectStep::actingSeat()} mot
      * pour mot : une désignation ignorée ne fait pas lever, elle laisse l'instruction retomber sur

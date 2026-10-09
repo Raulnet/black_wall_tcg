@@ -16,7 +16,7 @@ l'exécution traverse le **même** `RiftboundShowdownAction` que `POST /action`
 vues** : la 338.1 rend Priority, la 347.2 rend le **Focus**, et un Showdown se tient **à un
 Battlefield** là où l'étape Execute ne se tient nulle part — c'est ce que la seconde porte en plus
 (le lieu et ses deux garnisons). Jouer là n'ajoute **aucun genre de pas** : la 347.1.a met la carte
-sur la Chain « *as normal* », donc la 355.2, la 355.8 et la 444 s'ouvrent après, lues avant cette
+sur la Chain « *as normal* », donc la 355.2, la 355.8 et la 445 s'ouvrent après, lues avant cette
 branche par `advance()`.
 
 **Le défaut reste l'aveu, et pour une raison qui n'est plus seulement un chiffre** : ce qu'un siège
@@ -37,7 +37,7 @@ porte `choose(ReactionView): ?string` — une interface **sans vue** ne pouvait 
 donc `pass_always` n'était pas un choix mais la seule valeur exprimable — et l'exécution traverse le
 **même** `RiftboundReactionAction` que `POST /action` (`#jamais-deux-listes` posé sur un exécuteur).
 Jouer une Reaction n'ajoute **aucun genre de pas** : la 338.1.a.4 renvoie au Process of Play, donc la
-355.8 et la 444 s'ouvrent après, lues avant cette branche par `advance()`.
+355.8 et la 445 s'ouvrent après, lues avant cette branche par `advance()`.
 
 **Le défaut reste l'aveu**, et sur un chiffre : `first_reaction` change **7 fenêtres sur 1 143** et
 **aucune issue** sur les deux paires de mesure. Les 7 sont jouées sur le tour du siège lui-même,
@@ -52,7 +52,7 @@ son propre pas ; avec un sort qui reste Finalized pendant la fenêtre, elles div
 `[Reaction]` joué sur le tour adverse (813.1.c.1) aurait laissé ce tour piocher sa carte en plein
 état Closed — sans que rien ne plante.
 
-**Ce que la 425 ajoute au genre `target`** : la cible d'un « *Counter a spell* » n'est pas un objet
+**Ce que la 426 ajoute au genre `target`** : la cible d'un « *Counter a spell* » n'est pas un objet
 du Board mais un **Chain Item finalisé** (355.9.a.2, « *"Spell" and "ability" refer to objects on
 the Chain* »). `TargetRequirement::$onChain` est le seul de ses six champs qui change la **zone
 balayée** au lieu de filtrer une candidate, et la 355.9.c — dont le règlement donne l'exemple mot
@@ -94,7 +94,7 @@ n'est consultée que si `replace:accept` est offert. `declines_optional_costs` d
 `session_decisions.decided_by` le nomme (ADR 0065). Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
 
 <a id="la-capacite-accordee"></a>
-**UNE CAPACITÉ ACTIVÉE ACCORDÉE PAR UNE PASSIVE EST EMPRUNTÉE PAR L'OBJET QUI LA REÇOIT** (477.2.a, 174.8, 190.6.a,
+**UNE CAPACITÉ ACTIVÉE ACCORDÉE PAR UNE PASSIVE EST EMPRUNTÉE PAR L'OBJET QUI LA REÇOIT** (479.3.a, 174.8, 190.6.a,
 task-171 — `Forge of the Fluft`). `RiftboundActivations` `#accordees` demande à chaque objet du Board et à chaque carton de
 Battlefield si sa passive atteint l'objet (`GrantedActivationShape` : des types, le camp ami de SON contrôleur — ou
 les deux camps quand la population ne nomme qu'un lieu, « *Units here have "…"* », `Gardens of Becoming`,
@@ -103,12 +103,12 @@ les deux camps quand la population ne nomme qu'un lieu, « *Units here have "…
 [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
 
 <a id="chaque-siege-defausse"></a>
-**« *EACH PLAYER DISCARDS 1* » EST DÉSIGNÉ PAR CHAQUE SIÈGE DANS SA MAIN** (422.1.a, 411.1, 303.2.a, task-198 — `Minah
+**« *EACH PLAYER DISCARDS 1* » EST DÉSIGNÉ PAR CHAQUE SIÈGE DANS SA MAIN** (423.1.a, 412.1, 303.2.a, task-198 — `Minah
 Swiftfoot`). L'arrêt de « *Each player kills one of their units* » posé sur la main (`EachSeatDesignation`
 `#une-main-gardee`), question masquée à l'autre siège ; les cartes désignées sont défaussées ensemble. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
 
 <a id="toi-et-ce-joueur"></a>
-**« *CHOOSE AN OPPONENT. YOU AND THAT PLAYER EACH DRAW 1* » EST DEUX PAS, LE SECOND ACCOMPLI PAR LE JOUEUR CHOISI** (411.1,
-413, 355.9.a, task-212 — `Suave Negotiator`) : la grammaire écrit deux `draw`, l'acteur du second lié au `choose` de
+**« *CHOOSE AN OPPONENT. YOU AND THAT PLAYER EACH DRAW 1* » EST DEUX PAS, LE SECOND ACCOMPLI PAR LE JOUEUR CHOISI** (412.1,
+414, 355.9.a, task-212 — `Suave Negotiator`) : la grammaire écrit deux `draw`, l'acteur du second lié au `choose` de
 joueur de la séquence (CardAst 2.181) ; `source: {role: controller}` est lu pour tout effet qu'un siège accomplit.
 Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).

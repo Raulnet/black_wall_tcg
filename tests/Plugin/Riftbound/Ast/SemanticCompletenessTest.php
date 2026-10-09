@@ -70,7 +70,7 @@ final class SemanticCompletenessTest extends TestCase
     /**
      * `Vi, Hotheaded` — "Double my Might this turn."
      *
-     * Rule 432.1 makes Doubling an increase of a named attribute on a named object, so a
+     * Rule 433.1 makes Doubling an increase of a named attribute on a named object, so a
      * double node that carries neither says nothing at all — which is exactly what every
      * corpus double node did: target null, attribute null, the whole clause in
      * `_unparsedContext`.
@@ -270,7 +270,7 @@ final class SemanticCompletenessTest extends TestCase
     /**
      * `Unforgiven` — "Move a friendly unit TO OR FROM ITS BASE."
      *
-     * One clause, two directions, which a single toZone/fromZone pair cannot state. Rule 420
+     * One clause, two directions, which a single toZone/fromZone pair cannot state. Rule 421
      * makes Base an ordinary Move endpoint, so these are two ordinary moves the player picks
      * between — a `choice`, not an exotic single node.
      */
@@ -474,7 +474,7 @@ final class SemanticCompletenessTest extends TestCase
     /**
      * `Rell, Magnetic` — "play an Equipment …, and ATTACH IT TO ME."
      *
-     * Rule 434.1.a: "Attaching affects TWO cards at once." The node named only the first.
+     * Rule 435.1.a: "Attaching affects TWO cards at once." The node named only the first.
      */
     public function test_an_attach_names_its_host(): void
     {
@@ -675,13 +675,13 @@ final class SemanticCompletenessTest extends TestCase
 
         self::assertCount(2, $choose);
         self::assertSame('hand', $choose[1]['target']['zone']['zoneId'] ?? null);
-        // 424.3.a — the hand is the CHOSEN player's, not the controller's.
+        // 425.3.a — the hand is the CHOSEN player's, not the controller's.
         self::assertSame(
             $choose[0]['target']['bindingId'],
             $choose[1]['target']['zone']['owner']['targetBindingId'] ?? null,
         );
         self::assertArrayNotHasKey('unrecordedRestriction', $choose[1]['target']);
-        // 411.1 — "THEY discard", so the chosen player performs it.
+        // 412.1 — "THEY discard", so the chosen player performs it.
         self::assertSame(
             $choose[0]['target']['bindingId'],
             $discard['source']['targetBindingId'] ?? null,
@@ -710,7 +710,7 @@ final class SemanticCompletenessTest extends TestCase
         self::assertSame('hand', $choose[1]['target']['zone']['zoneId'] ?? null);
         self::assertArrayNotHasKey('unrecordedRestriction', $choose[1]['target']);
         self::assertSame(['unit'], $choose[1]['target']['filter']['lacksCardTypeIds'] ?? null);
-        // 411.1 — nobody else is named, so the controller recycles.
+        // 412.1 — nobody else is named, so the controller recycles.
         self::assertNull($recycle['source'] ?? null);
         self::assertSame(
             $choose[1]['target']['bindingId'],

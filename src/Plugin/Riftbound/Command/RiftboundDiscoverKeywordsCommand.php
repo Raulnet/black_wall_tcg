@@ -36,7 +36,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * ## Three dictionaries are consulted, not one
  *
  * A bracketed term is not necessarily a keyword. `[Burn 1]`, `[Stun]`, `[Buff]`, `[Add]` and
- * `[Predict]` are **game actions** (rules 440, 423, 426, 429, 436) and live in
+ * `[Predict]` are **game actions** (rules 441, 424, 427, 430, 437) and live in
  * `EffectDictionary`; `EventDictionary` holds the triggers. Reporting them as "missing
  * keywords" would send someone to add a duplicate under the wrong category — which is exactly
  * the mistake `riftbound:kpi:coverage` made in its own first version by auditing one
@@ -499,7 +499,7 @@ final class RiftboundDiscoverKeywordsCommand extends Command
      * là où « 807 » suffit à y mener.
      *
      * **`defines` est une liste, et il le faut** : le règlement définit `Empower` deux fois —
-     * `441. **Empower**` l'action de jeu, `827. **Empower**` le mot-clé. Le premier passage de
+     * `442. **Empower**` l'action de jeu, `827. **Empower**` le mot-clé. Le premier passage de
      * cette commande n'en gardait qu'un, le premier rencontré, donc l'action ; le dictionnaire
      * des **mots-clés** aurait renvoyé vers la mauvaise règle. Cette dualité est exactement ce
      * qui a fait confondre les deux plus tôt, et l'écrire toute entière est ce qui évite de la

@@ -45,7 +45,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundStateWriter;
  * Il ne `flush()` pas (rien n'est persisté) et ne franchit aucune transition de workflow (elles
  * relisent la base pour répondre — `RiftboundSessionWriter::commit()` explique pourquoi, et cette
  * relecture n'aurait ici rien à lire). L'issue d'une partie simulée ne se lit donc **pas** sur
- * `GameSession::$status` mais sur le plateau lui-même, où la 472 l'a écrite :
+ * `GameSession::$status` mais sur le plateau lui-même, où la 474 l'a écrite :
  * `Boardgame::isGameOver()` et `winnerIndex()`. C'est la même source que le workflow consulte, prise
  * un cran plus tôt.
  */

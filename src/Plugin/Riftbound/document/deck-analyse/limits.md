@@ -73,7 +73,7 @@ Le défaut est passé à **0,5**, le point où une carte est plus probable qu'im
 version de cette section le disait, et c'était la bonne objection.
 
 L'argument est que 0,85 est **hors d'atteinte d'une partie de Riftbound, pas seulement de la
-fenêtre d'analyse**. Avec 3 copies (maximum légal de la 103.2.b) dans 39 cartes, il faut voir
+fenêtre d'analyse**. Avec 3 copies (maximum légal de la 103.3.b) dans 39 cartes, il faut voir
 **18 cartes** pour le franchir, soit le tour 14. Or le Victory Score est de **8 points**
 (règle 194.3), gagnés 1 par Conquer ou par Hold et par tour : une partie se joue en une
 poignée de tours, largement avant le 14ᵉ. Un seuil qu'aucune partie réelle ne peut atteindre
@@ -258,7 +258,7 @@ veut pas dire « ce deck n'a pas de Flow » mais « personne n'a dit combien il 
 
 `onThePlay` vaut `true` par défaut, et c'est une hypothèse **légitime pour un deck analysé seul**.
 Elle devient impossible dès qu'on analyse les deux decks d'un même match : la règle 115 tire l'ordre
-du tour, exactement un des deux commence, et la **485.7 donne à celui qui joue second une rune
+du tour, exactement un des deux commence, et la **487.7 donne à celui qui joue second une rune
 supplémentaire** à sa première Channel Phase. Le siège qui subit cette hypothèse peut donc payer
 plus au tour 1 que ce que le KPI lui accorde.
 
@@ -273,7 +273,7 @@ n'explique aucune part de l'écart — sur 20 000 mises en place :
 
 En forçant les deux sièges à 2 runes, comme la forme close le suppose, l'écart tombe à **−0,0009**
 et **−0,0032** — du bruit de Monte-Carlo à cette taille d'échantillon. **La totalité de la
-différence était la 485.7.**
+différence était la 487.7.**
 
 Deux conséquences, et la première est rassurante :
 
@@ -307,7 +307,7 @@ un deck sans dire de quel côté il est n'est donc pas une approximation fine.
 ### Et la position change la **décision**, pas seulement le résultat
 
 `UnplayableFirstTurnPolicy` lit le nombre de runes du tour 1 pour juger ce qui est injouable, donc
-la 485.7 déplace le choix lui-même. Sur les mêmes 40 000 manches :
+la 487.7 déplace le choix lui-même. Sur les mêmes 40 000 manches :
 
 | Deck | m moyen sur le play | sur le draw |
 |---|---|---|
@@ -414,7 +414,7 @@ fait.** Ce document porte les *raisons* ; les chiffres se régénèrent.
 Sa première version ne lisait que `KeywordDictionary` et présentait ces 26 entrées comme « le
 vocabulaire fermé ». **C'était 23 % de la vérité.** Le trou a été trouvé par un lecteur
 cherchant `[Burn]` dans le dictionnaire des mots-clés — où il n'a rien à faire : `Burn` est une
-**action de jeu** (règle 440), comme `Stun` (423), `Buff` (426), `Add` (429) et `Predict` (436),
+**action de jeu** (règle 441), comme `Stun` (424), `Buff` (427), `Add` (430) et `Predict` (437),
 et les actions vivent dans `EffectDictionary`.
 
 Un garde contre l'oubli qui oublie les trois quarts du vocabulaire est pire qu'aucun garde : il
@@ -457,7 +457,7 @@ raison qu'on ait de croire que rien n'a été oublié est que quelqu'un a regard
 Elle lit le texte imprimé de chaque carte, en extrait chaque `[Terme]`, et confronte le tout aux
 **trois** dictionnaires. Un terme déclaré n'importe où compte comme connu, et le rapport dit
 lequel — sans ça, `[Burn 1]` serait signalé comme mot-clé manquant alors que c'est une action de
-jeu (règle 440) déjà déclarée dans `EffectDictionary`, et quelqu'un irait créer un doublon sous
+jeu (règle 441) déjà déclarée dans `EffectDictionary`, et quelqu'un irait créer un doublon sous
 la mauvaise catégorie.
 
 **État actuel : 32 termes entre crochets, tous déclarés.** La commande n'a rien à dire
@@ -491,7 +491,7 @@ jamais.
 
 Deux résultats méritent d'être lus :
 
-- **`Empower` est défini deux fois** — `441. **Empower**` l'action de jeu et
+- **`Empower` est défini deux fois** — `442. **Empower**` l'action de jeu et
   `827. **Empower**` le mot-clé. `defines` est donc une **liste** : n'en garder qu'un ferait
   pointer le dictionnaire des mots-clés vers l'action, et c'est exactement la dualité qui a
   fait confondre les deux plus haut dans ce document ;
@@ -616,7 +616,7 @@ pipeline ajoutait du jeu plutôt que d'en perdre.
 attached to me » de `Gearhead`, lu là-bas par une branche littérale de `StaticAbilityParser`
 plutôt que par le parseur de cibles. La correction rend la même phrase lisible depuis n'importe
 quelle position de cible : **aucun changement de schéma**, deux artefacts modifiés, et une
-assertion de corpus — « aucune action `attach` ne peut ignorer son hôte » (règle 434.1.a :
+assertion de corpus — « aucune action `attach` ne peut ignorer son hôte » (règle 435.1.a :
 attacher concerne **deux** cartes) — qui aurait attrapé les trois défauts d'un seul coup.
 
 <a id="empower"></a>
@@ -893,7 +893,7 @@ c'est un chantier à part, à mesurer avant d'écrire.
   l'archétype X ». Une clé de configuration libre sur la version serait la suite.
   Ça touche aussi les hypothèses par défaut : `onThePlay` est fixé alors qu'en Bo3 le
   perdant choisit généralement de commencer la manche suivante, et les Battlefields tournent
-  d'une manche à l'autre (486.5) — sans effet ici, l'analyse ne les modélise pas.
+  d'une manche à l'autre (488.5) — sans effet ici, l'analyse ne les modélise pas.
   **Ce qu'aucune donnée ne dira jamais : quelles cartes entrer.** C'est une lecture du
   matchup, donc de la couche 4 « Matchup & meta » de `PROJECT_GUIDELINES.md`, qui nomme
   explicitement le sideboard. La substitution reste une entrée de l'appelant, au même titre
@@ -972,7 +972,7 @@ tour 4 ou 5. Le mot du pilote : « what is really important is that you are gett
 bottom of your deck as quickly as you can ».
 
 **Et le mécanisme n'est pas le Burn Out — c'est le contraire.** Un premier jet de cette
-section prêtait à la règle 431.2 le rôle d'outil (deck vide ⇒ le trash revient en deck) :
+section prêtait à la règle 432.2 le rôle d'outil (deck vide ⇒ le trash revient en deck) :
 c'est faux. Le vrai levier est `Forge of the Future` — « **Recycle up to 4 cards from
 trashes** » — joué sur un deck presque vide :
 
@@ -987,7 +987,7 @@ fond de deck est hors de portée ; sur un deck vide, c'est de la **mise en place
 déterministe**. Le pilote insiste là-dessus — « you can now play this without any RNG ».
 
 Le Burn Out reste dans le tableau, mais comme **écueil à éviter** : piocher sur un deck vide
-le déclenche, et la 431.2.c **donne un point à l'adversaire**. La séquence doit donc replacer
+le déclenche, et la 432.2.c **donne un point à l'adversaire**. La séquence doit donc replacer
 les cartes avec `Forge` *avant* de piocher à sec. D'où « trash minimal » — on veut contrôler
 exactement ce que `Forge` peut ramener — et non « faire exprès de brûler ».
 
@@ -1030,10 +1030,10 @@ muet tant qu'on ne lui donne pas le profil de pioche réel, ce qui est le compor
 #### Et pourquoi « tour 4 ou 5 » : l'horloge est celle de l'adversaire
 
 Le délai n'est pas un confort, c'est une contrainte de course. Pendant que le Lux creuse, **le
-joueur d'en face occupe les battlefields et marque à chaque tour** : la 469.2 (Hold) donne un
-point par battlefield contrôlé pendant sa Beginning Phase, la 470 en limite un par battlefield
-et par tour, et en Duel il y a **2 battlefields en jeu** (485.4.a). Soit 1 à 2 points par tour
-face à un Victory Score de 8 (194.3) — et le Burn Out en **offre un de plus** (431.2.c).
+joueur d'en face occupe les battlefields et marque à chaque tour** : la 471.2 (Hold) donne un
+point par battlefield contrôlé pendant sa Beginning Phase, la 472 en limite un par battlefield
+et par tour, et en Duel il y a **2 battlefields en jeu** (487.4.a). Soit 1 à 2 points par tour
+face à un Victory Score de 8 (194.3) — et le Burn Out en **offre un de plus** (432.2.c).
 
 La combo doit donc partir avant que l'accumulation adverse n'arrive à 8, ce qui place la
 fenêtre utile au T4–T5 et pas au T8.
@@ -1070,10 +1070,10 @@ Deux conséquences à ne pas confondre :
 
 Un deck peut avoir l'une sans l'autre, et le Lux a la seconde sans la première.
 
-**Une nuance à rapporter en [les deux familles](usage-bound.md#deux-familles) au passage.** Le `recycle` (416.1) y est classé « sans effet
+**Une nuance à rapporter en [les deux familles](usage-bound.md#deux-familles) au passage.** Le `recycle` (417.1) y est classé « sans effet
 sur T1–T6 », ce qui reste vrai de la *probabilité de pioche* : les cartes reviennent en fond
 de deck, hors d'atteinte des 10 cartes vues. Mais cette boucle montre qu'il peut être
-**porteur** : c'est lui qui empêche le moteur de se décker (burn out, 431.2) et qui remet
+**porteur** : c'est lui qui empêche le moteur de se décker (burn out, 432.2) et qui remet
 Ekko dans le deck. « Sans effet » vaut pour la question que les KPI posent, pas pour
 l'importance de la mécanique — la distinction méritait d'être écrite avant qu'on la lise à
 l'envers.
@@ -1133,7 +1133,7 @@ ignore le projet.
 
 Le guide n'annonce pas un plan mais **trois**, et la dérivation n'en retrouve qu'un. Les deux autres
 manquent pour trois raisons différentes, et aucune n'est le vocabulaire : `flow` (829), `empower`
-(441/827), `empowered` (828), `ganking` (810) et `hidden` (811) sont tous **définis** au dictionnaire
+(442/827), `empowered` (828), `ganking` (810) et `hidden` (811) sont tous **définis** au dictionnaire
 avec leur règle. Ce qui manque est ailleurs, et à chaque fois plus bas.
 
 <a id="derivation-contre-guide-fromzone"></a>
@@ -1260,7 +1260,7 @@ son artefact porte `trigger.events: ["card_seen_while_looking"]`. `Stacked Deck`
 `predict`. **Le lien entre les deux n'existe pas, et son absence est écrite** — `EffectEventMap.json`
 donne à `predict` un `eventId: null`, `relation: none`, avec sa justification :
 
-> « *Regarder la carte du dessus et choisir de la recycler ou non (436.1) : les deux issues sont déjà
+> « *Regarder la carte du dessus et choisir de la recycler ou non (437.1) : les deux issues sont déjà
 > nommées ailleurs […] `card_seen_while_looking` existe dans le vocabulaire mais sa propre entrée dit
 > qu'AUCUNE règle ne nomme ce moment : le lier ici inventerait la règle qui manque.* »
 
@@ -1806,7 +1806,7 @@ mesure le confirme exemplaire par exemplaire ; le « 21 » du message de commit 
 erreur d'addition.
 
 **Le KPI 18 n'a pas bougé d'un point** (`remeasure` : 384 valeurs, 0 écart), et c'est délibéré : la
-434.1.d module le Top-Most Card, donc un bonus se porte et ne se pose pas. Ce deck reste à
+435.1.d module le Top-Most Card, donc un bonus se porte et ne se pose pas. Ce deck reste à
 `printedMight` **5** pour `unitCopies` **1** — la lecture qui a ouvert cette confrontation est
 toujours exacte, elle a simplement cessé d'être la seule.
 
@@ -1842,13 +1842,13 @@ n'en retrouve aucun** :
 
 | Pièce | Ce que le guide dit | La carte | La règle |
 |---|---|---|---|
-| **Pit Crew** — le moteur | « *trois Pit Crew qui se préparent quand vous jouez un gear. Ça vous permet de conquérir avec le Pit Crew et de le remettre en base pour le protéger, ou même d'aller conquérir deux champs de bataille avec le même Pit Crew en un tour* » | `Pit Crew` (ogn-091-298) : `triggered` sur `card_played`, sujet `filtered` `cardTypeIds: [gear]`, effet `ready self` | 415 (Ready), 383.4.a |
-| **La Legend** — le robinet de runes | « *en réaction, vous pouvez rajouter un [recyclage] uniquement pour jouer des gears ou pour utiliser des capacités de gear* » — « *le Sprite Fountain coûte de et un recyclage, mais ce recyclage peut être payé par votre légende* » | `Fire Below the Mountain` (sfd-189-221) : `activated`, `[Reaction]`, coût `exhaust`, effet `add_resource power 1`, `useRestriction.purposes: [{play, gear}, {activate_ability, gear}]` | 813 (Reaction), 429.2 (Add), 377 |
+| **Pit Crew** — le moteur | « *trois Pit Crew qui se préparent quand vous jouez un gear. Ça vous permet de conquérir avec le Pit Crew et de le remettre en base pour le protéger, ou même d'aller conquérir deux champs de bataille avec le même Pit Crew en un tour* » | `Pit Crew` (ogn-091-298) : `triggered` sur `card_played`, sujet `filtered` `cardTypeIds: [gear]`, effet `ready self` | 416 (Ready), 383.4.a |
+| **La Legend** — le robinet de runes | « *en réaction, vous pouvez rajouter un [recyclage] uniquement pour jouer des gears ou pour utiliser des capacités de gear* » — « *le Sprite Fountain coûte de et un recyclage, mais ce recyclage peut être payé par votre légende* » | `Fire Below the Mountain` (sfd-189-221) : `activated`, `[Reaction]`, coût `exhaust`, effet `add_resource power 1`, `useRestriction.purposes: [{play, gear}, {activate_ability, gear}]` | 813 (Reaction), 430.2 (Add), 377 |
 | **Ornn's Forge** — la remise | « *tant que vous contrôlez ce champ de bataille, le premier gear non-token chaque tour que vous allez jouer coûte un de moins. Le Poro Snax serait gratuit avec la légende* » | `Ornn's Forge` (sfd-213-221) : `static` / `cost_modifier`, filtre `gear` `friendly` `lacksNamedConditions: [is_token]`, `appliesToOrdinal: {ordinal: 1, scope: this_turn, eventId: card_played}` | 356.4 (les remises), 383.1 (le rang) |
-| **Veiled Temple** — le second Ready | « *quand vous avez conquis ici, vous pouvez préparer un gear, et si vous ciblez un équipement vous pouvez le détacher. En sachant que le Patched Porobot est aussi considéré comme un gear, vous pouvez donc le préparer* » | `Veiled Temple` (sfd-221-221) : `triggered` sur `conquered`, `location: here`, `ready` un gear ami puis `detach` conditionnel | 415, 719 (l'attaché) |
-| **Seat of Power** — le robinet de cartes | « *vous piochez une carte pour chaque autre champ de bataille où vous avez d'autres unités* » | `Seat of Power` (sfd-217-221) : `triggered` sur `conquered` | 413 |
-| **Ornn, Blacksmith** — le chercheur de gear | « *quand vous le jouez ou quand il conquiert un champ de bataille, vous regardez les quatre cartes du dessus, vous pouvez y révéler un gear, le piocher, et vous recyclez le reste. Dans un deck qui a 19 gears, il y a de fortes chances que vous en touchiez un* » | `Ornn, Blacksmith` (sfd-058-221) | 424.4.a — le « *look at the top N* » que la [task-99](../../../../../docs/tasks/task-99-reveler-une-main-un-regard.md) a écrit |
-| **La cascade** — le vrai plan de victoire | « *envoyer une unité suréquipée sur le champ de bataille, la faire mourir pour au passage faire mourir une unité adverse ; on récupère ses équipements, on rééquipe à une autre unité qui va faire la même, ainsi de suite* » | `Brutalizer` (sfd-042-221, Effect Text « *+2 si équipé ce tour* »), `Sterak's Gage`, `Cloth Armor`, `Guardian Angel`, plus `Aspiring Engineer` (sfd-061-221) qui rend un gear du Trash à la main | 149.3 (le gear orphelin), 434 (Attach), 108.2.d |
+| **Veiled Temple** — le second Ready | « *quand vous avez conquis ici, vous pouvez préparer un gear, et si vous ciblez un équipement vous pouvez le détacher. En sachant que le Patched Porobot est aussi considéré comme un gear, vous pouvez donc le préparer* » | `Veiled Temple` (sfd-221-221) : `triggered` sur `conquered`, `location: here`, `ready` un gear ami puis `detach` conditionnel | 416, 719 (l'attaché) |
+| **Seat of Power** — le robinet de cartes | « *vous piochez une carte pour chaque autre champ de bataille où vous avez d'autres unités* » | `Seat of Power` (sfd-217-221) : `triggered` sur `conquered` | 414 |
+| **Ornn, Blacksmith** — le chercheur de gear | « *quand vous le jouez ou quand il conquiert un champ de bataille, vous regardez les quatre cartes du dessus, vous pouvez y révéler un gear, le piocher, et vous recyclez le reste. Dans un deck qui a 19 gears, il y a de fortes chances que vous en touchiez un* » | `Ornn, Blacksmith` (sfd-058-221) | 425.4.a — le « *look at the top N* » que la [task-99](../../../../../docs/tasks/task-99-reveler-une-main-un-regard.md) a écrit |
+| **La cascade** — le vrai plan de victoire | « *envoyer une unité suréquipée sur le champ de bataille, la faire mourir pour au passage faire mourir une unité adverse ; on récupère ses équipements, on rééquipe à une autre unité qui va faire la même, ainsi de suite* » | `Brutalizer` (sfd-042-221, Effect Text « *+2 si équipé ce tour* »), `Sterak's Gage`, `Cloth Armor`, `Guardian Angel`, plus `Aspiring Engineer` (sfd-061-221) qui rend un gear du Trash à la main | 149.3 (le gear orphelin), 435 (Attach), 108.2.d |
 
 **Et le mulligan n'est PAS décrit**, à la différence des deux guides précédents : la seule phrase
 qui s'en approche est « *ça keepe instantanément ça, la main elle est trop bien* ». C'est un fait de
@@ -1945,7 +1945,7 @@ retrouvé sur un tout autre mécanisme, et cette liste-ci le rend beaucoup plus 
 Les sept `self` sont des auto-appariements, que la dérivation écarte à juste titre (motif
 `degenerate`). **`Pit Crew` est le seul vrai écouteur, et il n'a rien en face** : son fournisseur
 serait « *n'importe lequel des 19 gears de la liste, en étant joué* », et l'index n'a aucune façon
-de dire qu'une carte, **par le seul fait d'être jouable**, fournit `card_played` (419.4.a). Le
+de dire qu'une carte, **par le seul fait d'être jouable**, fournit `card_played` (420.4.a). Le
 moteur central du deck vainqueur de Barcelone est donc structurellement invisible à l'inventaire.
 
 **Et `Patched Porobot` est l'occupant qui rend la seconde moitié mesurable** : sa condition
@@ -1963,7 +1963,7 @@ deux robinets que le guide nomme (« *piocher une carte pour chaque autre champ 
 un gear* ») sont donc des extrémités seules.
 
 **Ce n'est pas un défaut de lecture mais une frontière de l'index**, et elle est de la même famille
-que la précédente : conquérir est un fait de **partie** (469.1) que produisent des unités et un tour,
+que la précédente : conquérir est un fait de **partie** (471.1) que produisent des unités et un tour,
 jamais une carte nommée. Une clef que rien ne peut fournir mériterait d'être **comptée comme telle**
 plutôt que de rester une ligne muette de `requires` — c'est le pendant, côté index, de ce que
 `UnemittedEvent` fait côté moteur : « personne ne peut produire ce fait » et « personne ne l'écoute »
@@ -2068,10 +2068,10 @@ lesquelles des pièces du guide tournent réellement :
 
 | Effet résolu | Fois | Ce que c'est, chez ce deck |
 |---|---|---|
-| `attach` | **352** | la cascade d'équipements du guide, 434 — l'effet le plus résolu des deux sièges |
-| `ready` | **128** | `Pit Crew` (415) et le Ready de `Veiled Temple` |
+| `attach` | **352** | la cascade d'équipements du guide, 435 — l'effet le plus résolu des deux sièges |
+| `ready` | **128** | `Pit Crew` (416) et le Ready de `Veiled Temple` |
 | `draw` | 137 | les « petites unités qui piochent » |
-| `reveal` / `recycle` / `choose` | 71 / 71 / 109 | le « *look at the top 4, reveal a gear, draw it, recycle the rest* » d'`Ornn, Blacksmith` (424.4.a), écrit par la task-99 |
+| `reveal` / `recycle` / `choose` | 71 / 71 / 109 | le « *look at the top 4, reveal a gear, draw it, recycle the rest* » d'`Ornn, Blacksmith` (425.4.a), écrit par la task-99 |
 | `conditional:count:at_least:3` | **39** | la condition « *≥ 3 autres gears amis* » de `Patched Porobot`, la seule carte `unit` **et** `gear` du corpus |
 
 **Le moteur exécute donc la moitié du plan que l'index ne voit pas** — 352 attaches et 128 readies

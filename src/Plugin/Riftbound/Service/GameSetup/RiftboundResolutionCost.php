@@ -31,11 +31,11 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
  * quand il n'y a rien à payer (`#deux-formes`). ⚖️ n°1 de la task-83, décision Raulnet du
  * 2026-09-06 : **aucun dixième `AwaitingKind`**.
  *
- * Le cinquième énumérateur du genre `choice`, après {@see RiftboundDiscardChoice} (422.1.a),
- * {@see RiftboundModeChoice} (355.3), {@see RiftboundPredictChoice} (436.1) et
- * {@see RiftboundLocationChoice} (449.1) — et le premier qui **n'énumère rien** :
+ * Le cinquième énumérateur du genre `choice`, après {@see RiftboundDiscardChoice} (423.1.a),
+ * {@see RiftboundModeChoice} (355.3), {@see RiftboundPredictChoice} (437.1) et
+ * {@see RiftboundLocationChoice} (451.1) — et le premier qui **n'énumère rien** :
  *
- * | | 422.1.a / 436.1 | 355.3 | 449.1 | **383.3.a.3** |
+ * | | 423.1.a / 437.1 | 355.3 | 451.1 | **383.3.a.3** |
  * |---|---|---|---|---|
  * | **ce qu'on désigne** | une carte d'une zone privée | un rang imprimé | une case du Board | **rien** |
  * | **combien de réponses** | autant que la zone en porte | autant que la carte en imprime | autant que le Board en offre | **deux, toujours** |
@@ -73,7 +73,7 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
  * service** ({@see RiftboundOptionalBaseCost::payable()}) : les trois colonnes de la 356.7, lues
  * ensemble parce que la 358.2 les demande toutes. Le budget des ressources reste le **pool** et
  * jamais les sources — ⚖️ n°3 de la task-81 : le contrôleur tape ses runes pendant l'attente
- * (444.2.c, les `add:` que la même offre porte déjà), donc un pool vide n'est pas un refus mais un
+ * (445.2.c, les `add:` que la même offre porte déjà), donc un pool vide n'est pas un refus mais un
  * geste de plus à faire avant.
  *
  * **`decline` est TOUJOURS offert**, comme `basecost:decline:` : c'est la seule sortie quand rien
@@ -89,7 +89,7 @@ final readonly class RiftboundResolutionCost
         // trois colonnes : deux verdicts divergeraient sur la carte qui les départage
         // (`#payable-nest-pas-couvert`).
         private RiftboundOptionalBaseCost $costs,
-        // 424.4.a — de quoi savoir si accepter mènerait à une question SANS RÉPONSE
+        // 425.4.a — de quoi savoir si accepter mènerait à une question SANS RÉPONSE
         // (`#une-offre-doit-etre-vraie`). C'est le MÊME lecteur que celui des candidates, jamais un
         // second balayage du dessus du deck.
         private RiftboundPredictChoice $revealable,
@@ -111,7 +111,7 @@ final readonly class RiftboundResolutionCost
 
     /**
      * <a id="un-montant-choisi"></a>
-     * 204.3.b — « *Pay any amount of [A]* » : la réponse NOMME le montant (`CostGatedInstruction`
+     * 204.3.a — « *Pay any amount of [A]* » : la réponse NOMME le montant (`CostGatedInstruction`
      * `#un-montant-choisi`). Le montant est en queue pour que l'instance, qui porte des deux-points,
      * se lise sans découpe ambiguë.
      */
@@ -141,7 +141,7 @@ final readonly class RiftboundResolutionCost
      * reste rien à payer* », le fait fabriqué que le ⚖️ n°1 de la task-52 refusait et que l'absence
      * évite (`.agent/routing.md`, « *une ABSENCE et un VIDE ne disent pas la même chose* »).
      * **`accept` est alors TOUJOURS offert** : la payabilité ne borne plus rien quand aucune colonne
-     * de la 356.7 n'est demandée — et un coût qui désigne ne peut pas échouer non plus, la 428.1.a.1
+     * de la 356.7 n'est demandée — et un coût qui désigne ne peut pas échouer non plus, la 429.1.a.1
      * laissant toujours mourir un objet du Board. Une cible partie entre l'étape 2 et ce rang rend
      * l'instruction **ignorée** (359.3.e.6) plutôt qu'irrecevable : accepter ne fait alors rien, ce
      * qui est ce que décliner aurait fait.
@@ -164,7 +164,7 @@ final readonly class RiftboundResolutionCost
 
         $gate = $step?->effect instanceof CostGatedInstruction ? $step->effect : null;
 
-        // 383.3.a.3 / 411.1 (task-171) — « *you and each opponent may …* » : rien à payer, le siège
+        // 383.3.a.3 / 412.1 (task-171) — « *you and each opponent may …* » : rien à payer, le siège
         // demandé répond oui ou non ({@see EachSeatMayInstruction} `#un-oui-par-siege`). Les
         // identifiants portent la SOURCE, comme un « *you may* » nu ; c'est le siège attendu qui
         // dit qui répond.
@@ -206,7 +206,7 @@ final readonly class RiftboundResolutionCost
         $actions = [];
 
         // <a id="une-offre-doit-etre-vraie"></a>
-        // **424.4.a — le SECOND motif de ne pas offrir `accept`, et il ne parle d'aucun coût** :
+        // **425.4.a — le SECOND motif de ne pas offrir `accept`, et il ne parle d'aucun coût** :
         // un « *you may reveal a gear from among them* » dont aucune des N cartes regardées n'est
         // un gear mènerait à une question sans candidate. La 355.10.d.2 tranche la question à
         // réponse unique ; celle-ci n'en a aucune, donc elle ne se pose pas — et le contrôleur n'a
@@ -279,7 +279,7 @@ final readonly class RiftboundResolutionCost
     /**
      * `#un-montant-choisi` — une réponse par X que le Rune Pool couvre en Power de n'importe quel
      * domaine (135.2.e.5, `CardCost::$anyPower`), du plus petit au plus grand, puis le refus de payer
-     * (444.2 : l'instruction est ignorée). Une offre doit être vraie : aucun X au-delà du pool.
+     * (445.2 : l'instruction est ignorée). Une offre doit être vraie : aucun X au-delà du pool.
      *
      * @return list<array{id: string, type: string, rule: string, stepIndex: int}>
      */

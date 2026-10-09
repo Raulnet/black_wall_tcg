@@ -126,7 +126,7 @@ final class ChainDistanceCriterionTest extends TestCase
      *
      * Conséquence mesurable, et elle vaut d'être connue : ce critère rend **le même nombre des
      * deux côtés de l'ordre du tour**, là où `at_least_one_playable_card` en rend deux
-     * différents (485.7 donne une rune de plus au siège qui joue en second). Mesuré sur
+     * différents (487.7 donne une rune de plus au siège qui joue en second). Mesuré sur
      * `Zed Lex 1`, 40 000 parties : 0,1395 et 0,1301 pour `d0` contre 0,9531 et 0,9969 pour le
      * critère de jouabilité. Ça ne dit pas que le côté n'a pas d'importance pour ce deck — ça dit
      * que **ce critère-là ne peut pas le voir**, ce qu'une politique, elle, pourrait.

@@ -10,22 +10,22 @@
 <a id="la-permission-retiree"></a>
 **UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect`** (schéma 1.36,
 [ADR 0049](../../../../../docs/adr/0049-schema-1-36-la-permission-retiree.md)) : « *They can't move it this
-turn* » pose `permission: move`, à côté de l'arithmétique (477.3) et du mot-clef accordé (477.2).
+turn* » pose `permission: move`, à côté de l'arithmétique (479.4) et du mot-clef accordé (479.3).
 
 **Elle n'interdit que le Standard Move**, et la règle le dit depuis l'autre bout — la 810.1.c.1
 précise qu'un `[Ganking]` « *does not restrict or remove options from the Unit's Standard Move* » :
 les deux parlent de la liste de la **144**, donc les deux se lisent au même endroit
-(`StandardMove::destinations()`). Un Move par **effet** (449) reste possible, la carte disant
-« *THEY can't move it* » — le joueur (420.2.a) —, donc `destinationsByInstruction()` ne la lit pas.
+(`StandardMove::destinations()`). Un Move par **effet** (451) reste possible, la carte disant
+« *THEY can't move it* » — le joueur (421.2.a) —, donc `destinationsByInstruction()` ne la lit pas.
 
-**Elle expire à la 317.2.c et jamais au 3d de la 423.1.a.2** : la même carte pose aussi un Stun, les
+**Elle expire à la 317.2.c et jamais au 3d de la 424.1.a.2** : la même carte pose aussi un Stun, les
 deux durent le tour, et ce sont deux règles. **Elle n'entre dans aucune somme** — son `amount` vaut
 `0` et toute autre valeur lève, la stance d'un mot-clef redondant (810.2) — et les deux boucles de
 mot-clef du résolveur l'ignorent **par construction**, comparant un `keyword` non nul.
 
 **TROIS permissions d'EFFET sont lisibles** (schéma **1.43**,
 [ADR 0060](../../../../../docs/adr/0060-schema-1-43-deux-droits-retires-par-un-effet.md)) : `move` (144),
-`chosen_by_enemy_spells` (757, « *this turn* ») et `be_countered` (425.1). Les deux dernières
+`chosen_by_enemy_spells` (757, « *this turn* ») et `be_countered` (426.1). Les deux dernières
 n'ont demandé **aucune machinerie** — leur lecteur existait pour la passive qui dit la même chose,
 et il ne manquait que la valeur. `play_cards` et `play_spells` retirent un droit à un **JOUEUR** et
 ont leur porteur depuis le schéma 1.54 (`#un-droit-retire-a-un-joueur`) ; `activate_this_ability`
@@ -47,7 +47,7 @@ rendrait réel est une lecture **statique** du texte à la finalisation, qu'aucu
 
 **`ActiveEffect::$permission` a un lecteur UNIQUE** depuis la task-100 —
 `PermissionRestrictions::forbiddenByEffect()` —, interrogé par le Move (144), le ciblage (757) et le
-contre (425). Trois `foreach` identiques auraient divergé au premier champ ajouté à `ActiveEffect`.
+contre (426). Trois `foreach` identiques auraient divergé au premier champ ajouté à `ActiveEffect`.
 
 <a id="une-passive-qui-interdit"></a>
 **ET UNE PASSIVE AUSSI, sans rien stocker** (363, 054.1, task-89) : « *I can't be chosen by enemy
@@ -78,14 +78,14 @@ LIEU qui cible « ici » n'avait **aucune** candidate et partait pour être reti
 draw 1* »), dont la déclenchée partait 45 fois et était retirée 45 fois sur 30 parties.
 
 **Un Move par EFFET la lit, à la différence de la permission ci-dessus**, et c'est le règlement qui
-le veut : la 76 borne le JOUEUR (« *THEY can't move it* », 420.2.a), celle-ci borne l'objet **et sa
+le veut : la 76 borne le JOUEUR (« *THEY can't move it* », 421.2.a), celle-ci borne l'objet **et sa
 destination**, donc la 359.3.e.6 fait ignorer l'instruction — l'exemple que le règlement donne.
 
 **QUATRE droits de plus sont lus depuis la task-100**, chacun sur un site déjà écrit ou un site
-unique : `deal_combat_damage` (465.2.a/b — un `continue` jumeau de celui du Stun dans
+unique : `deal_combat_damage` (467.2.a/b — un `continue` jumeau de celui du Stun dans
 `CombatProcess::totalMight()`), `played_here` et `play_to_battlefield_not_conquered_this_turn`
 (355.2.a et 054.2 — un **FILTRE** sur l'offre de Locations, `PlayPermissions::forbids()`), et
-`be_readied` (415 — le point de passage unique du Readying).
+`be_readied` (416 — le point de passage unique du Readying).
 
 **Un `[Level N]` peut INTERDIRE**, et c'est le miroir de `grantsIn()` : `LevelAbility::
 restrictionsIn()` rend un `PassiveRestriction` **conditionné** par le seuil d'XP, relu à chaque
@@ -100,7 +100,7 @@ n'est **pas offerte** : `UnplayableReason` gagne `no_legal_location` (355.2), le
 `no_legal_target` sur l'autre choix de l'étape 2.
 
 **Les DEUX autres droits gardent leur refus par leur nom** (`static:permission:{id}`), chacun
-nommant le site qu'il faudrait écrire : `score_points` (les sites de la 469, et un droit retiré à un
+nommant le site qu'il faudrait écrire : `score_points` (les sites de la 471, et un droit retiré à un
 JOUEUR que rien ne porte) et `multiple_buffs` (704). **`revealed_here` est LU depuis la task-144**,
 comme le retrait du jeu depuis la face cachée (`08-cacher-et-face-cachee.md#le-saboteur`). **Un quatrième refus n'est pas un droit mais une PORTÉE** :
 `be_readied:target:each` — la grammaire écrit le même `permissionId` pour « *je ne peux pas être
@@ -112,7 +112,7 @@ carte plutôt que de figer un camp entier. Sommes closes, entrantes nommées et 
 
 <a id="le-only-dun-adversaire"></a>
 **UN « *ONLY* » PEUT VISER L'ADVERSAIRE, ET UNE POPULATION NE SE REDRESSE PLUS SOUS UN EFFET**
-(054.2, 355.2.a, 415, task-148, ⚖️ n°2 option A) — `Mageseeker Warden` : « *While I'm at a
+(054.2, 355.2.a, 416, task-148, ⚖️ n°2 option A) — `Mageseeker Warden` : « *While I'm at a
 battlefield, opponents can only play units to their base. While I'm at a battlefield, spells and
 abilities can't ready enemy units and gear* ».
 
@@ -124,7 +124,7 @@ abilities can't ready enemy units and gear* ».
   depuis la face cachée (054.1 sur la 811.1.d.1) ;
 - **la seconde est `be_readied` sur une POPULATION** (« *enemy units and gear* »,
   `PassiveRestriction::$cardTypes`) : le Readying ne la lit **que sous un effet**
-  (`Ready` `#un-readying-sans-effet`) — l'Awakening Phase (415.3.a) n'est ni un sort ni une capacité,
+  (`Ready` `#un-readying-sans-effet`) — l'Awakening Phase (416.3.a) n'est ni un sort ni une capacité,
   et la grammaire n'écrit pas « *spells and abilities* ». Une restriction de SOURCE (« *I can't be
   readied* », `Maduli`) est lue à tout Readying ;
 - **les deux sous « *While I'm at a battlefield* »**, relue à chaque question (363). Rien n'est
@@ -150,11 +150,11 @@ Ce qui reste dehors est le coût **ALTERNATIF** d'un `[Legion]` (`static:optiona
 `Undying Legion`) : `AlternatePlayCost` n'a qu'une valeur et ne porte aucune condition.
 
 **Il a DEUX origines, et la 002 explique la première** : la carte jouée elle-même, qui est encore
-en MAIN et n'est donc pas un Game Object (400, 108.7) — « *Card text supersedes rules text* » —, et
+en MAIN et n'est donc pas un Game Object (401, 108.7) — « *Card text supersedes rules text* » —, et
 une passive **amie du Board** (`Arachnoid Horror`, « *Friendly units can be played…* »), lue sur
 les deux Boards parce que le camp est une **donnée** de l'accord (740.1.a). Un prédicat par droit,
 chacun citant sa règle : « occupé, un ennemi seul » (170.11.a, 740.2.a), « que tu attaques »
-(464.2.c.1), « où il y a des unités ennemies » (822.1.d, que le règlement cite mot pour mot),
+(466.2.c.1), « où il y a des unités ennemies » (822.1.d, que le règlement cite mot pour mot),
 « occupé et à l'ennemi » (170.11.a + 190.2.b — `null` n'est pas un ennemi) et « ouvert » (170.11.c,
 dont les deux moitiés sont lues : la 190.4.a laisse un Battlefield contrôlé sans unité le temps
 d'un Cleanup, donc « vide » ne veut pas dire « ouvert »).
@@ -166,8 +166,8 @@ le reste — **la Base comprise**. L'ordre de lecture est écrit des deux côté
 restriction, un accord n'ajoutant qu'à une liste que la restriction filtre en sortie.
 
 **Ce qui reste refusé porte son nom, et sous un nom DISTINCT de celui d'une restriction** :
-`static:granted_permission:{id}` — `multiple_buffs` (426.1.b.2) et `be_empowered_again`
-(441.1.c.1) demandent un **compteur** là où le plateau stocke un booléen,
+`static:granted_permission:{id}` — `multiple_buffs` (427.1.b.2) et `be_empowered_again`
+(442.1.c.1) demandent un **compteur** là où le plateau stocke un booléen,
 `hide_additional_card_here` demande le Hide (811.1.c, sans handler), et `play_units_to_base` est
 une **restriction** que la grammaire a rangée en accord. Somme close des 12 et remesures :
 [task-93](../../../../../docs/tasks/task-93-les-passives-qui-accordent-un-droit.md#mesures) ; les six entrantes
@@ -175,7 +175,7 @@ de la seconde grammaire :
 [task-122](../../../../../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
 
 <a id="plusieurs-buffs"></a>
-**UNE PASSIVE PEUT ACCORDER PLUSIEURS BUFFS** (426.1.b.2, 703, schéma 1.58,
+**UNE PASSIVE PEUT ACCORDER PLUSIEURS BUFFS** (427.1.b.2, 703, schéma 1.58,
 [ADR 0081](../../../../../docs/adr/0081-schema-1-58-plusieurs-buffs.md)) — `Lee Sin, Ascetic`, « *I can
 have any number of buffs* ». Le compteur de la 702.3 est un ENTIER (`CardInstance` `#un-compteur`),
 `GrantedPermission::MultipleBuffs` est relue par `Buff::place()` à chaque pose (`#plusieurs`), et
@@ -184,7 +184,7 @@ couche 703 compte `+1 [M]` par compteur, `spendBuff()` en retire UN (702.2.b), e
 comme `FriendlyGrant::$state` (145) lisent `isBuffed()` sans changer. La projection sert toujours
 `buffed` (un booléen) : le compte n'y est pas, remontée consignée (`../plateau.md#unite-blessee`).
 Le token Buff (`unl-t04`) écrit `multiple_buffs` en RESTRICTION et garde son refus ;
-`be_empowered_again` (441.1.c.1) demanderait la même montée sur `$empowered`.
+`be_empowered_again` (442.1.c.1) demanderait la même montée sur `$empowered`.
 
 <a id="un-droit-retire-a-un-joueur"></a>
 **UN DROIT RETIRÉ À UN JOUEUR A SON PORTEUR : LE JOUEUR** (054.1, schéma 1.54, task-145,
@@ -199,7 +199,7 @@ Legend ferait d'elle le joueur (107.4.d).
 l'offre (`RiftboundPlayableCards` `#un-droit-retire`, commune à la main, à la Champion Zone, au Trash
 et à la face cachée — verdict `play_forbidden`, couche `restricted`) et le refus doublé de
 `PlayCard::begin()` (`#un-droit-retire-a-un-joueur`, code `action_not_offered`), qui vaut aussi pour
-une Limited Action (419.3.a). `Game/` ne lisant pas le corpus, « est-ce un sort ? » s'y lit sur la
+une Limited Action (420.3.a). `Game/` ne lisant pas le corpus, « est-ce un sort ? » s'y lit sur la
 sorte de Chain Item.
 
 **Deux façons de nommer le joueur** (`PlayerRestrictionInstruction` `#qui`) : les ADVERSAIRES du
@@ -215,7 +215,7 @@ un attribut sont refusés par leur nom (`restrict_player:*`). Somme close et rem
 l'exclusion, le « *here* » et le tag, lu par le **même** dictionnaire qu'une cible (`TargetState`,
 qui gagne `is_token`, 185.1). Un compteur de Buff (1.17) et la nature de token (1.28) sont stockés
 sur l'instance et ne sont **pas** des Might, donc la relecture à chaque passe du point fixe ne relance
-pas la 476. Deux états sur un filtre sont refusés par leur nom
+pas la 478. Deux états sur un filtre sont refusés par leur nom
 (`static:target:filter:namedConditions:states:*`).
 
 <a id="le-tag-dune-population"></a>
@@ -240,7 +240,7 @@ attaché ne donne rien (137.3.a), et « *each* » est un **compte** — deux gea
 est le TAG et non une forme de phrase, la grammaire rendant « *have* » et « *each give* » byte pour
 byte identiques.
 
-**Le point fixe de la 476 ne se relance pas** : ni un tag ni une attache n'est une Might, ce qu'un
+**Le point fixe de la 478 ne se relance pas** : ni un tag ni une attache n'est une Might, ce qu'un
 espion tient plutôt qu'une valeur.
 
 **Un mot-clef de permission ou de capacité synthétisée accordé à la population est LU** depuis la
@@ -249,8 +249,8 @@ Board par la collecte du `LayersResolver`, donc `static:grant_keyword:{id}:no_co
 garde aucun occupant parmi les trois familles lues par `has()`.
 
 <a id="un-mot-clef-accorde-a-une-population"></a>
-**UN MOT-CLEF ACCORDÉ À UNE POPULATION A UN LECTEUR** (477.2, 363, task-149) : « *Other friendly
-units have [Vision]* » (`Gemcraft Seer`, l'exemple que la 477.2.b cite mot pour mot) accorde une
+**UN MOT-CLEF ACCORDÉ À UNE POPULATION A UN LECTEUR** (479.3, 363, task-149) : « *Other friendly
+units have [Vision]* » (`Gemcraft Seer`, l'exemple que la 479.3.b cite mot pour mot) accorde une
 capacité synthétisée (817) à chaque AUTRE ami du Board, et `KeywordsResolver::has()` la trouve par
 **la même collecte** que la couche Ability — sources des deux Boards, camp, exclusion de la source,
 condition, tags, attache ({@see \App\Plugin\Riftbound\Game\Layers\LayersResolver::grantsKeywordFromAPassive()}
@@ -258,7 +258,7 @@ condition, tags, attache ({@see \App\Plugin\Riftbound\Game\Layers\LayersResolver
 l'offre de Move (810), la permission de pose (822) et le détecteur qui synthétise un `[Vision]` à
 l'entrée (`RiftboundTriggerDetector` `#vision-synthetise`) lisent tous la même réponse. **Une carte
 en MAIN ne reçoit rien** (363, 108.7) : la question n'est posée qu'à un objet du Board. Rien n'est
-stocké, et la 476 n'est pas relancée — aucune Might n'est lue.
+stocké, et la 478 n'est pas relancée — aucune Might n'est lue.
 
 **La 817.2 reste offerte à MOINS** : « *Multiple instances of Vision trigger separately* » demanderait
 un COMPTE, et `has()` rend un booléen ; une unité qui imprime `[Vision]` ET le reçoit de `Gemcraft
@@ -268,12 +268,12 @@ son obstacle suivant (`activated:use_restriction:event_occurred`). Somme close e
 [task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
 
 <a id="mes-mots-clefs"></a>
-**« *GIVE A FRIENDLY UNIT MY KEYWORDS* » ACCORDE CE QUE LA SOURCE A À L'APPLICATION** (477.2.a, 809.2,
-task-167 — `Kato the Arm`) : ce n'est pas une copie (477.1.b) ; CardAst 2.167 l'écrit `grant_keywords_of`, et
+**« *GIVE A FRIENDLY UNIT MY KEYWORDS* » ACCORDE CE QUE LA SOURCE A À L'APPLICATION** (479.3.a, 809.2,
+task-167 — `Kato the Arm`) : ce n'est pas une copie (479.1) ; CardAst 2.167 l'écrit `grant_keywords_of`, et
 `ModifierInstruction::$keywordsOfSource` pose un `grant_keyword` ordinaire par mot-clef que
 `KeywordsResolver::grantableKeywordsOf()` rend — imprimé, accordé à durée ou continu, la valeur sommée
 recopiée. Un mot-clef hors de `GrantableKeywords` n'est pas transmis (zéro occupant). « *and +[M] equal to my
-Might this turn* » vise la MÊME unité et retient la Might courante de la source (477.3.b). Mesure :
+Might this turn* » vise la MÊME unité et retient la Might courante de la source (479.4.b). Mesure :
 [task-167](../../../../../docs/tasks/task-167-renata-glasc-the-zero-drive-jaull-fish-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="une-passive-de-soi"></a>
@@ -287,14 +287,14 @@ refus retrouve (`Gemcraft Seer`, exécutable depuis la task-61 en promettant un 
 remesures CPU : [task-113](../../../../../docs/tasks/task-113-le-tag-dune-population-de-passive.md#mesures).
 
 <a id="ne-pas-subir-de-degats"></a>
-**« *I DON'T TAKE DAMAGE* » EST UN PREVENT « *ALL* » TENU PAR UNE PASSIVE** (437.1.b.1.b, 363, task-155).
+**« *I DON'T TAKE DAMAGE* » EST UN PREVENT « *ALL* » TENU PAR UNE PASSIVE** (438.1.b.1.b, 363, task-155).
 `Kayn, Unleashed` : `PassivePermission::TakeDamage`, lue par `DamagePrevention` (`#ne-pas-subir`) à tout
-Deal et à toute assignation de combat — le létal de la 437.5.a devient hors d'atteinte. Sa condition,
+Deal et à toute assignation de combat — le létal de la 438.5.a devient hors d'atteinte. Sa condition,
 « *if I have moved twice this turn* », est le compte des Moves de la source au registre du tour
 (`SourceMovedThisTurn` `#au-moins`, `of: self` CardAst 2.164), un plancher. Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
 
 <a id="accelerer-hors-de-la-main"></a>
-**`[ACCELERATE]` ACCORDÉ HORS DE LA MAIN EST UNE PERMISSION DE JEU** (805, 805.2.a, 805.3, 419.1.a, 356.1.b.3,
+**`[ACCELERATE]` ACCORDÉ HORS DE LA MAIN EST UNE PERMISSION DE JEU** (805, 805.2.a, 805.3, 420.1.a, 356.1.b.3,
 task-164 — `Rek'Sai, Breacher`). Le mot-clef ne sert qu'au moment de jouer, donc l'accord n'entre dans aucune
 couche : `AccelerateGrantShape` le lit en `GrantedPermission::AccelerateOutsideTheHand`, et
 `PlayPermissions::grantsAccelerate()` l'offre au site de l'imprimé selon l'ORIGINE du jeu — Champion Zone, Trash,
@@ -310,24 +310,24 @@ de la main). Écart nommé : l'accord est relu à la détection, une source part
 l'accorde plus. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="ne-pas-marquer"></a>
-**« *OPPONENTS CAN'T SCORE POINTS* » RETIRE LE GAIN DE LA 471.1, PAS LE SCORE** (468, 469, 471.1, 054.1, 383.4.c.2.c,
+**« *OPPONENTS CAN'T SCORE POINTS* » RETIRE LE GAIN DE LA 473.1, PAS LE SCORE** (470, 471, 473.1, 054.1, 383.4.c.2.c,
 383.4.d.2.c, task-166 — `Tianna Crownguard`). `PassivePermission::ScorePoints`, un droit retiré aux ADVERSAIRES du
 contrôleur de la source, lu par `PermissionRestrictions::forbidsSeat()` aux deux sites du Score (`ScoreHolds`,
-`CombatProcess::conquer()`) : le Conquer ou le Hold a lieu, le Battlefield est scoré (470), ses capacités partent. Un
-`gain_point` d'effet n'est pas un Score (468.1) et passe.
+`CombatProcess::conquer()`) : le Conquer ou le Hold a lieu, le Battlefield est scoré (472), ses capacités partent. Un
+`gain_point` d'effet n'est pas un Score (470.1) et passe.
 
 <a id="le-facteur-des-attaches"></a>
 **« *EACH EQUIPMENT ATTACHED TO ME GIVES DOUBLE ITS BASE MIGHT BONUS* » EST UN FACTEUR SUR UN TERME** (137.1, 137.3,
-477.3.d, 718.4, task-166 — `Gearhead`). `AttachedMightBonusShape` ; `PrintedCharacteristics::attachedMightBonusFactor()`
+479.4.d, 718.4, task-166 — `Gearhead`). `AttachedMightBonusShape` ; `PrintedCharacteristics::attachedMightBonusFactor()`
 multiplie la valeur imprimée de chaque attaché dans `LayersResolver` `#le-facteur`, et ce terme seul — ce n'est pas la
-432. Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).
+433. Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="ne-pas-marquer-ici"></a>
-**« *PLAYERS CAN'T SCORE HERE UNTIL THEIR THIRD TURN* » EST UN SCORE RETIRÉ À UN LIEU, PAR JOUEUR** (468, 470, 471.1,
+**« *PLAYERS CAN'T SCORE HERE UNTIL THEIR THIRD TURN* » EST UN SCORE RETIRÉ À UN LIEU, PAR JOUEUR** (470, 472, 473.1,
 115.1.c, task-171 — `Forgotten Monument`, ⚖️ n°1 en A). `PassivePermission::ScoreHere` borné à la Location de la source,
 chaque joueur visé tant qu'il n'a pas commencé son troisième tour (`PassiveRestriction::$untilOwnTurn`), compte DÉRIVÉ du
 numéro de tour et du premier joueur (`Boardgame::turnsStartedBy()`) ; lu par `PermissionRestrictions::forbidsSeat()`
-quand le Score nomme son lieu (`#un-score-a-un-lieu`). Le Conquer ou le Hold a lieu, le lieu est scoré (470) et ses
+quand le Score nomme son lieu (`#un-score-a-un-lieu`). Le Conquer ou le Hold a lieu, le lieu est scoré (472) et ses
 capacités partent (383.4.c.2.c, 383.4.d.2.c). Un Additional Turn (737, `Time Warp`) n'est pas vu
 (`Boardgame` `#lecart-du-tour-additionnel`). Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
 
@@ -346,34 +346,34 @@ commencé son quatrième tour (`Boardgame::turnsStartedBy()`, avec l'écart du t
 [task-194](../../../../../docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md#mesures).
 
 <a id="une-regle-de-construction"></a>
-**« *YOUR DECK CAN HAVE ANY NUMBER OF CARDS NAMED SPIDERLING* » NE FAIT RIEN EN PARTIE** (002, 103.2.b, task-197 —
+**« *YOUR DECK CAN HAVE ANY NUMBER OF CARDS NAMED SPIDERLING* » NE FAIT RIEN EN PARTIE** (002, 103.3.b, task-197 —
 `Spiderling`). `PassiveAbility` `#une-regle-de-construction` n'en tire aucun accord, la stance de `[Unique]` : la légalité
 du deck la lit sur le texte imprimé (`RiftboundDeckLegality`). Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
 
 <a id="un-flow-accorde"></a>
-**UN `[FLOW]` ACCORDÉ VIT SUR UNE CARTE DU TRASH** (829, 477.2, schéma 1.87, task-198 — `Kennen, Storm of Shuriken`).
+**UN `[FLOW]` ACCORDÉ VIT SUR UNE CARTE DU TRASH** (829, 479.3, schéma 1.87, task-198 — `Kennen, Storm of Shuriken`).
 `AlternateCostKeyword::Flow`, septième famille des mots-clefs accordés ; le Cleanup le garde tant que la carte est au
 Trash, l'offre la joue pour son coût IMPRIMÉ (« *equal to its cost* ») et la 829.1.b la bannit. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
 
 <a id="plusieurs-empowerments"></a>
-**« *I CAN BE [EMPOWERED] UP TO THREE TIMES* » EST UNE PERMISSION BORNÉE** (441.1.c.1, schéma 1.88, task-200 — `Kayle,
+**« *I CAN BE [EMPOWERED] UP TO THREE TIMES* » EST UNE PERMISSION BORNÉE** (442.1.c.1, schéma 1.88, task-200 — `Kayle,
 Justified`). `GrantedPermission::MultipleEmpowerments` porte sa borne (`PassiveGrant::$times`) ; `PermissionGrants::
 empowermentBound()` la lit pour `Empower` et pour la restriction `not_empowered` de `[Empower]` (827.1.c.1), au même
-compte. L'instance compte ses Empower (`CardInstance` `#un-compte-sous-permission`), le booléen de la 441.1.a se lit
+compte. L'instance compte ses Empower (`CardInstance` `#un-compte-sous-permission`), le booléen de la 442.1.a se lit
 dessus, et « *three times* » est une comparaison sur ce compte (`SourceEmpowermentsAre`). Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).
 
 <a id="ne-pas-etre-contre"></a>
-**« *YOUR SPELLS AND ABILITIES CAN'T BE COUNTERED* » EST UNE PASSIVE LUE À LA RÉSOLUTION DU CONTRE** (425.1, 054.1,
+**« *YOUR SPELLS AND ABILITIES CAN'T BE COUNTERED* » EST UNE PASSIVE LUE À LA RÉSOLUTION DU CONTRE** (426.1, 054.1,
 359.3.e.6, task-207 — `Mel, Newly Awakened`, sous `[Empowered]`). `PassivePermission::BeCountered` vise les items de la
 Chain que le contrôleur de la source contrôle (les capacités quand la carte les nomme, `PassiveRestriction::
 $includesAbilities`) ; `PermissionRestrictions::forbidsCountering()` est lue par `Counter::perform()` seul : le contre se
 joue et se résout, son instruction est ignorée (`Counter` `#une-passive-qui-protege`). Mesure : [task-207](../../../../../docs/tasks/task-207-mel-et-wild-claw-les-populations-sous-empowered-et-le-reflexive-d-un-sort.md#mesures).
 
 <a id="pas-pendant-lawaken"></a>
-**« *UNITS DON'T READY DURING THE AWAKEN PHASE* » RETIRE UNE POPULATION DE LA TÂCHE DE LA 315.1.b** (415.3.a, task-210 —
-`Firebrand Raider`) : ni un Skip (443) ni un droit de joueur — la tâche a lieu et ne redresse pas ces objets ; un effet qui
+**« *UNITS DON'T READY DURING THE AWAKEN PHASE* » RETIRE UNE POPULATION DE LA TÂCHE DE LA 315.1.b** (416.3.a, task-210 —
+`Firebrand Raider`) : ni un Skip (444) ni un droit de joueur — la tâche a lieu et ne redresse pas ces objets ; un effet qui
 redresse n'est pas concerné (`PassivePermission` `#pas-pendant-lawaken`, `Ready` `#pas-pendant-lawaken`). « *It / I can't
-move this turn* » est le `restrict_permission` `move` de l'objet sujet (420.1, `Hunker Down`, `Entrenched Boar`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
+move this turn* » est le `restrict_permission` `move` de l'objet sujet (421.1, `Hunker Down`, `Entrenched Boar`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
 
 <a id="les-gear-dune-population"></a>
 **« *YOUR GEAR HAVE [DEFLECT]* » BORNE LA POPULATION AUX GEAR** (133.4.a.2, 809.2, 809.3, task-211 — `Watchful Curator`) :

@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **419.3 — la SOMME CLOSE des vingt-deux cartes qui portent un nœud `play`**, entrantes et
+ * **420.3 — la SOMME CLOSE des vingt-deux cartes qui portent un nœud `play`**, entrantes et
  * refusées.
  *
  * Ce fichier est **daté** au sens de `RiftboundPlayableCardsTest` : il publie une mesure du
@@ -24,7 +24,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * utile, coût composé —, et c'est la démonstration que le grain d'un refus est l'ACTION.
  *
  * **La task-94 y ajoute QUATRE entrantes et déplace TROIS refus** : « *Banish X, then play it* »
- * (427 + 419.3) donne au `play` une quatrième origine, et deux refus changent de NOM sans changer
+ * (428 + 420.3) donne au `play` une quatrième origine, et deux refus changent de NOM sans changer
  * de chantier — `play:pool_selection` devient `play:binding:unrecorded` (la liaison n'est pas
  * connue sous un `optional`, donc le pas lié n'est pas lisible) et `play.source` devient
  * `play:source:controller_of_binding` (le champ est désormais LU, et c'est le rôle qui refuse).
@@ -54,12 +54,12 @@ final class PlayEffectShapeTest extends KernelTestCase
         // 355.9 — un plafond de coût IMPRIMÉ sur la carte désignée (`TargetCostBound`).
         yield 'Spectral Matron' => ['ogn-226-298'];
         yield 'Glasc Mixologist' => ['sfd-165-221'];
-        // 419.1.a — « *play me* » : la zone se lit sur l'instance, pas dans l'artefact.
+        // 420.1.a — « *play me* » : la zone se lit sur l'instance, pas dans l'artefact.
         yield 'Flame Chompers' => ['ogn-006-298'];
         // 356.4.a — « *reducing its cost by [3]* », et une destination bornée (355.2.a).
         yield 'Here to Help' => ['sfd-111-221'];
 
-        // 427 + 419.3 (task-94) — « *Banish X, then play it, ignoring its cost* » : la QUATRIÈME
+        // 428 + 420.3 (task-94) — « *Banish X, then play it, ignoring its cost* » : la QUATRIÈME
         // origine, ouverte par le pas lié. Les quatre destinations que le corpus écrit y sont, une
         // par carte, et c'est ce qui rend `LimitedPlayDestination` mesuré plutôt que prévu.
         yield 'Portal Rescue' => ['ogn-102-298'];       // `toZone: base` — dérivée
@@ -88,7 +88,7 @@ final class PlayEffectShapeTest extends KernelTestCase
      * **Les DEUX sorts qui s'ordonnent de se jouer pendant qu'ils résolvent** — sortis des refus par la
      * task-203 (lecture A, ADR 0129). Le refus de `Dancing Grenade` (`play:source:controller_of_binding`, le
      * dernier nœud `play` refusé du corpus) et celui de `Death from Below` (le look-back de sa Might) sont
-     * levés : la carte est sur la Chain quand l'instruction s'exécute (359.3.d), rien n'est éligible (419.3.c),
+     * levés : la carte est sur la Chain quand l'instruction s'exécute (359.3.d), rien n'est éligible (420.3.c),
      * et le `play` est compilé en instruction INERTE (`ReplayOnTheChainShape` `#la-zone-exigee`).
      *
      * @return iterable<string, array{string, string}>

@@ -180,7 +180,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         // 813.3 — « It is only Permission » : la compilation rend exactement les mêmes PAS.
         // La comparaison porte sur `steps` et non sur le `CompiledEffect` entier depuis la task-86 :
-        // celui-ci porte désormais son ADRESSE (390, {@see EffectAddress} `#pourquoi`), qui nomme la
+        // celui-ci porte désormais son ADRESSE (391, {@see EffectAddress} `#pourquoi`), qui nomme la
         // carte par construction — deux cartes ne peuvent donc jamais rendre le même objet, et ce
         // n'est pas ce que la 813.3 promet.
         self::assertEquals(
@@ -439,7 +439,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * vérification OPPOSÉE de celui qu'il remplace (task-54, 2026-08-31).**
      *
      * Il s'appelait `test_the_neighbouring_combat_keyword_is_still_refused` et disait : « *il porte
-     * lui aussi sur un Combat, mais il change l'**assignation** des dégâts (465.2.c) et non le
+     * lui aussi sur un Combat, mais il change l'**assignation** des dégâts (467.2.c) et non le
      * Might … les laisser entrer par ressemblance aurait été le mensonge que la tranche évite
      * précisément en fermant la liste sur `MightKeyword`* ». **Les deux moitiés de cette phrase
      * restent vraies** — ce qui a changé est qu'un lecteur existe : `CombatProcess::assign()` trie
@@ -468,7 +468,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **377 / 403.1.a — une capacité activée à coût STANDARD ne refuse plus sa carte** (task-29).
+     * **377 / 404.1.a — une capacité activée à coût STANDARD ne refuse plus sa carte** (task-29).
      *
      * <a id="activee-acceptee"></a>
      * Ce test s'appelait `test_an_ability_kind_out_of_scope_is_refused_by_its_kind` et affirmait
@@ -514,7 +514,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     /** @return iterable<string, array{array<string, mixed>, string}> */
     public static function nonStandardCosts(): iterable
     {
-        // 422.5 (task-114) — la DÉFAUSSE est payée depuis la task-114, donc ce qui reste refusé
+        // 423.5 (task-114) — la DÉFAUSSE est payée depuis la task-114, donc ce qui reste refusé
         // est ce que sa lecture ne sait pas faire : un montant que le plateau dérive. Un montant
         // constant ferait varier ce qu'il faut désigner pendant qu'on désigne
         // ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
@@ -543,7 +543,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'resource', 'resource' => 'glory', 'amount' => 3, 'domain' => null],
             'activated_cost:glory',
         ];
-        // 416.6 — un recyclage depuis une AUTRE zone que le Trash. La zone est nommée dans le
+        // 417.6 — un recyclage depuis une AUTRE zone que le Trash. La zone est nommée dans le
         // motif, donc le rapport dit ce qu'il faudrait écrire.
         yield 'un recyclage depuis une zone que la 416.6 ne sait pas payer' => [
             [
@@ -558,7 +558,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             ],
             'activated_cost:recycle:zone:hand',
         ];
-        // 416.1.c — « *each player recycles to their own decks* » : recycler depuis le Trash d'un
+        // 417.1.c — « *each player recycles to their own decks* » : recycler depuis le Trash d'un
         // AUTRE joueur est un geste distinct, sans occupant au corpus.
         yield 'un recyclage depuis le Trash d’un autre joueur' => [
             [
@@ -609,7 +609,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **416.3 / 416.6 — « *Recycle N from your trash* » est un coût, avec son montant et sa
+     * **417.3 / 417.6 — « *Recycle N from your trash* » est un coût, avec son montant et sa
      * population** (task-102).
      *
      * Il ne voyage pas dans `nonStandardCosts()` — cette liste-là est fermée par « la source paie
@@ -678,14 +678,14 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * **Un coût `self` d'une famille SANS ACTION refuse quand même**, et le détail le dit.
      *
-     * Ce test s'éprouvait sur `disempower` jusqu'à la task-102, qui lui a donné son geste (442) :
+     * Ce test s'éprouvait sur `disempower` jusqu'à la task-102, qui lui a donné son geste (443) :
      * il s'éprouvait sur `banish` jusqu'à la task-170 (`The Zero Drive`, `ActivationCost::Banish`) et
      * s'éprouve désormais sur `recall`, une famille qu'aucun coût ne sait payer. Ce qui est vérifié n'a pas bougé d'un mot — un coût qui vise bien `self` passe le
      * contrôle de FORME et refuse quand même, sans `:not_self` —, et c'est ce qui empêche les deux
      * moitiés du contrôle de se confondre.
      *
      * **`banish` a pourtant sa Game Action depuis la task-94**, et c'est ce qui rend la ligne
-     * intéressante : la 427.1 fait quitter sa zone à la carte bannie, donc « *Banish me* » comme
+     * intéressante : la 428.1 fait quitter sa zone à la carte bannie, donc « *Banish me* » comme
      * coût d'une capacité activée n'est pas le geste que la 94 a écrit. Il reste refusé par son
      * nom, avec un seul occupant au corpus refusé plus haut.
      */
@@ -700,7 +700,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **442 — « *Disempower me* » est un coût que ce moteur paie depuis la task-102.**
+     * **443 — « *Disempower me* » est un coût que ce moteur paie depuis la task-102.**
      *
      * Le miroir du test ci-dessus, et c'est le couple qui dit ce qui a changé : la famille avait un
      * `case` refusé « par vacuité d'action », elle a désormais son geste
@@ -744,7 +744,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated:use_restriction:twice_per_turn');
     }
 
-    /** **403.2 / 403.3** — une remise sur le coût d'activation refuse, comme la 356.4 le fait déjà. */
+    /** **404.2 / 404.3** — une remise sur le coût d'activation refuse, comme la 356.4 le fait déjà. */
     public function test_an_activated_ability_with_an_unreadable_cost_modifier_is_refused(): void
     {
         $ability = $this->activated([$this->resourceCost('energy', 1)], $this->action('draw', 1));
@@ -766,7 +766,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **403 — la seule portée qu'un modificateur écrit sur une capacité puisse avoir.** Une remise
+     * **404 — la seule portée qu'un modificateur écrit sur une capacité puisse avoir.** Une remise
      * qui viserait le coût d'une CARTE est une passive de la 356.4.a, lue ailleurs et refusée ici
      * sous le nom de ce qu'elle vise.
      */
@@ -801,13 +801,13 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **406.5 — ce qu'UNE capacité activée exécute**, la question que `compile()` ne pose pas.
+     * **407.5 — ce qu'UNE capacité activée exécute**, la question que `compile()` ne pose pas.
      *
-     * `compileAbility()` la portait pour les seules **déclenchées** (383.3) ; la 401.1 lui donne un
+     * `compileAbility()` la portait pour les seules **déclenchées** (383.3) ; la 402.1 lui donne un
      * second sujet. La branche activée n'appelle PAS `assertNoTarget()`, et c'est la seule ligne où
      * les deux diffèrent : la 355.5.b vise une déclenchée, dont les cibles seraient choisies par un
      * moment qui n'a pas de producteur — une activée les choisit à l'étape 2 de son propre process
-     * (402.2), par le même producteur qu'une carte.
+     * (403.2), par le même producteur qu'une carte.
      */
     public function test_an_activated_ability_compiles_what_it_executes(): void
     {
@@ -1068,7 +1068,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             $subject = $this->filteredSubject(['unit'], []);
             $subject['filter']['filter']['namedConditions'] = [$named];
 
-            // Un fait de look-back (428, `GameEvent::looksBack()`) : refusé, en nommant le prédicat.
+            // Un fait de look-back (429, `GameEvent::looksBack()`) : refusé, en nommant le prédicat.
             $this->artifact('mort-' . $named, [
                 $this->triggeredOn('left_board', $subject, $this->action('draw', 1)),
             ]);
@@ -1090,7 +1090,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **423.1.a / 359.3.e.13 — `is_stunned` sur une mort COMPILE** (schéma 1.57, task-148) : le
+     * **424.1.a / 359.3.e.13 — `is_stunned` sur une mort COMPILE** (schéma 1.57, task-148) : le
      * fait note l'état avant que le changement de zone ne le fasse tomber.
      */
     public function test_a_state_the_kill_records_compiles_on_a_look_back_event(): void
@@ -1330,17 +1330,17 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * **Il n'a pas cédé le 2026-08-16** : la décision qui pose le refus sur l'action plutôt que sur
      * la carte (`EventProducer` `#grain`) ne s'applique qu'aux faits que ce moteur ne produit
-     * **pas**. Une pioche de tour se produit vraiment (413.2.a), et personne ne peut décliner ce
+     * **pas**. Une pioche de tour se produit vraiment (414.2.a), et personne ne peut décliner ce
      * qui la fait arriver — le refus est donc toujours le seul comportement honnête.
      *
      * <a id="exemple-remplace-deux-fois"></a>
      * **L'exemple ÉTAIT `conquered`, et il a cessé d'en être un le 2026-08-26** (task-40,
-     * tranche 2) : `CombatProcess::conquer()` le crie désormais (469.1). C'est le second
+     * tranche 2) : `CombatProcess::conquer()` le crie désormais (471.1). C'est le second
      * remplacement de cette famille de tests après celui de `kill` à la task-16, et il dit la même
      * chose — **un test qui garde un exemple périmé mesure la mauvaise chose sans le dire**.
      * **ET `draw` A CÉDÉ À SON TOUR le 2026-09-06** (task-87, tranche 2), qui lui a donné son cri
-     * (413.1) : troisième remplacement de cette famille, même raison à chaque fois.
-     * `ability_activated` (399) a pris la place à la task-155, qui a donné son cri à `left_board`, et
+     * (414.1) : troisième remplacement de cette famille, même raison à chaque fois.
+     * `ability_activated` (400) a pris la place à la task-155, qui a donné son cri à `left_board`, et
      * l'a rendue à la task-171 (377.2.a) : c'était le dernier `EngineFact` de la table. L'exemple est
      * désormais `cleanup_started`, un identifiant du dictionnaire qu'aucune des deux tables ne
      * connaît — le refus historique (`UnemittedEvent` `#cleanup-started-est-parti`), la même réponse.
@@ -1361,10 +1361,10 @@ final class RiftboundEffectCompilerTest extends TestCase
      * capacité qui ne part jamais ne ment sur rien.
      *
      * **L'exemple a été remplacé CINQ fois, et chaque fois pour la même raison.** Il était
-     * `card_discarded` jusqu'au 2026-08-24 (la tranche 7b a écrit `Discard`, 422), `unit_stunned`
-     * jusqu'au 2026-09-05 (la task-70 a écrit `Stun`, 423), `reveal` le même jour (la task-72 a
-     * écrit `Reveal`, 424), `banish` jusqu'au 2026-09-07 (la task-94 a écrit `Banish`, 427) puis
-     * `card_hidden` jusqu'au 2026-09-16 (la task-134 a écrit `Hide`, 421) —
+     * `card_discarded` jusqu'au 2026-08-24 (la tranche 7b a écrit `Discard`, 423), `unit_stunned`
+     * jusqu'au 2026-09-05 (la task-70 a écrit `Stun`, 424), `reveal` le même jour (la task-72 a
+     * écrit `Reveal`, 425), `banish` jusqu'au 2026-09-07 (la task-94 a écrit `Banish`, 428) puis
+     * `card_hidden` jusqu'au 2026-09-16 (la task-134 a écrit `Hide`, 422) —
      * c'est exactement ce que
      * `EventProducer` `#vacuite` annonce : « un `NoProducer` est un constat daté, et une capacité
      * inerte redevient bloquante le jour où un émetteur ou un handler naît ». Remplacer l'exemple
@@ -1427,7 +1427,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * > `RiftboundMoveAction::assertMovable()`, l'unité bougerait et sa capacité ne partirait pas —
      * > exactement le silence que le motif `unemitted_event` existe pour empêcher.
      *
-     * `StandardMove` crie `move_completed` (453), donc l'événement est **émis** : la capacité n'est
+     * `StandardMove` crie `move_completed` (455), donc l'événement est **émis** : la capacité n'est
      * plus inerte du tout, `inertTriggers` est vide, et elle est enregistrée comme écouteur. C'est
      * le mouvement que `EventProducer` `#vacuite` annonce pour un `NoProducer` — un émetteur qui
      * naît **referme** une inertie —, appliqué ici au dernier verdict qui restait.
@@ -2193,7 +2193,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * nommer **le muet**, jamais celui qui parle.
      *
      * **Le muet était `draw` jusqu'au 2026-09-06** (task-87, tranche 2), qui lui a donné son cri
-     * (413.1) : `left_board` l'a remplacé, puis `ability_activated` (399) quand la task-155 a donné
+     * (414.1) : `left_board` l'a remplacé, puis `ability_activated` (400) quand la task-155 a donné
      * son cri à `left_board`, puis `cleanup_started` quand la task-171 a donné le sien à
      * `ability_activated`.
      * Ce couple-là est par ailleurs celui des cinq `Irelia, Fervent`, que la tranche 1 a fait
@@ -2213,10 +2213,10 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * 41 entrées au dictionnaire, quatorze handlers : la différence est ce motif.
      *
-     * L'exemple était `kill` jusqu'à la task-16, qui lui a donné son handler (428.1.a.1) ; `return`
+     * L'exemple était `kill` jusqu'à la task-16, qui lui a donné son handler (429.1.a.1) ; `return`
      * l'a remplacé, puis la **task-53** lui en a donné un à son tour, puis `banish` jusqu'à la
-     * **task-94** (427), puis `gain_control` jusqu'à la **task-130** (189), puis `detach` (435)
-     * jusqu'à la **task-164**, puis `disempower` (442) jusqu'à la **task-195**, et c'est `burn_out`
+     * **task-94** (428), puis `gain_control` jusqu'à la **task-130** (189), puis `detach` (436)
+     * jusqu'à la **task-164**, puis `disempower` (443) jusqu'à la **task-195**, et c'est `burn_out`
      * qui prend la place. Le remplacer est nécessaire plutôt que cosmétique — un test qui garde un
      * exemple périmé mesure la mauvaise chose sans le dire, et c'est la **sixième** fois que ce
      * fichier le paie.
@@ -2258,7 +2258,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **423 / 355.5.a — le handler `stun` compile la même forme de cible que les autres.**
+     * **424 / 355.5.a — le handler `stun` compile la même forme de cible que les autres.**
      *
      * ```
      * 355.5.a. […] Example: "Stun a unit at a battlefield" is a Choice.
@@ -2291,9 +2291,9 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **423.1 / 355.8 — un `stun` SANS cible ne compile pas**, et le refus vient de la forme.
+     * **424.1 / 355.8 — un `stun` SANS cible ne compile pas**, et le refus vient de la forme.
      *
-     * La 423.1 stunne « *one or more Units* » : il n'existe pas de Stun sans objet. Un nœud nu
+     * La 424.1 stunne « *one or more Units* » : il n'existe pas de Stun sans objet. Un nœud nu
      * atteindrait `EffectStep::assertCoherent()`, qui LÈVE — une `LogicException`, du code moteur
      * qui s'est trompé et jamais un joueur qui a mal cliqué —, donc le compilateur doit refuser
      * **avant**, par le nom de la forme qui a bloqué. C'est ce que ce test tient : un refus lisible
@@ -2307,10 +2307,10 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **426 — le handler `buff` compile la même forme de cible que les autres**, et rien de plus.
+     * **427 — le handler `buff` compile la même forme de cible que les autres**, et rien de plus.
      *
      * ```
-     * 426.3. This action is formatted as "Buff [one or more units]." e.g., "Buff a unit."
+     * 427.3. This action is formatted as "Buff [one or more units]." e.g., "Buff a unit."
      * ```
      *
      * Aucun champ de plus n'était à écrire pour lui : `buff` a rejoint `ExecutableEffect`, donc
@@ -2427,7 +2427,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * (`unsupported_node: conditional:named:is_at_battlefield`).
      *
      * **⚠️ ET UNE QUATRIÈME L'A QUITTÉE LE 2026-09-06 (task-76)** : `Arena Bar` portait
-     * `buff:filter:namedConditions:is_exhausted`, et un ÉTAT binaire du plateau (414.1, 423.1.a) se
+     * `buff:filter:namedConditions:is_exhausted`, et un ÉTAT binaire du plateau (415.1, 424.1.a) se
      * lit maintenant sur la candidate. Même mouvement que les trois précédentes — la ligne est
      * remplacée par sa vérification opposée, jamais effacée.
      *
@@ -2458,7 +2458,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         // `Peak Guardian` (ogn-223-298) — « buff me » : la cible est la source, pas un choix.
         //
         // `Arena Bar` (ogn-124-298) a QUITTÉ cette table le 2026-09-06 (task-76) : « *an exhausted
-        // friendly unit* » se lit désormais sur la candidate (414.1, `TargetState`), et sa
+        // friendly unit* » se lit désormais sur la candidate (415.1, `TargetState`), et sa
         // vérification opposée est {@see
         // RiftboundEffectCompilerTest::test_a_state_predicate_on_a_candidate_now_compiles()}.
 
@@ -2577,18 +2577,18 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **432 — un DOUBLE compile en un `+X [M]` dont le X se lit à l'application**, jamais en une
+     * **433 — un DOUBLE compile en un `+X [M]` dont le X se lit à l'application**, jamais en une
      * Game Action de plus (⚖️ n°1 de la task-119, option A).
      *
      * ```
-     * 432.1.a. This creates an effect that modulates that attribute by that specific amount for the
+     * 433.1.a. This creates an effect that modulates that attribute by that specific amount for the
      *          duration specified by the Game Effect that instructed the player to perform this
      *          action.
      * ```
      *
-     * Ce que le pas porte est donc une `ModifierInstruction` de la 477.3 — la **même** que « *+2 [M]
+     * Ce que le pas porte est donc une `ModifierInstruction` de la 479.4 — la **même** que « *+2 [M]
      * this turn* » — plus la RECETTE du montant ; le nombre lui-même n'est nulle part, parce que la
-     * 432.1 le lit sur l'objet modifié au moment d'appliquer. C'est `Vi, Hotheaded` (unl-030-219,
+     * 433.1 le lit sur l'objet modifié au moment d'appliquer. C'est `Vi, Hotheaded` (unl-030-219,
      * « *Double my Might this turn* »), dont la cible est sa propre source (355.10.d).
      */
     public function test_a_double_compiles_into_an_increase_read_on_the_modified_object(): void
@@ -2614,7 +2614,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertTrue($step->onSource, '355.10.d — « *my* Might » n’offre aucun choix');
     }
 
-    /** 432 / 355.9 — et la forme à cible DÉCRITE (`Last Stand`, ogn-069-298) ouvre la question. */
+    /** 433 / 355.9 — et la forme à cible DÉCRITE (`Last Stand`, ogn-069-298) ouvre la question. */
     public function test_a_double_on_a_described_target_asks_the_355_8_question(): void
     {
         $this->artifact('doubler-target', [$this->spellEffect($this->double($this->targetNode()))]);
@@ -2628,7 +2628,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **432 / 477.3.a — doubler autre chose qu'une Might reste refusé, par son nom.**
+     * **433 / 479.4.a — doubler autre chose qu'une Might reste refusé, par son nom.**
      *
      * Un `double` sans attribut ne dit pas ce qu'il double. `Lotus Trap` (unl-013-219), qui double « *all
      * damage that would be dealt* », écrit `attribute: incoming_damage` depuis CardAst 2.171 (task-193) et
@@ -2647,7 +2647,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         );
     }
 
-    /** 432.1 — et un montant IMPRIMÉ est refusé : le X EST la valeur courante de l'attribut. */
+    /** 433.1 — et un montant IMPRIMÉ est refusé : le X EST la valeur courante de l'attribut. */
     public function test_a_double_with_a_printed_amount_is_refused(): void
     {
         $node = $this->double($this->targetNode());
@@ -2662,7 +2662,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * 432 — « *Double a unit's Might this turn* » (`kind: action`, `effectId: double`).
+     * 433 — « *Double a unit's Might this turn* » (`kind: action`, `effectId: double`).
      *
      * @param array<string, mixed> $target
      *
@@ -2713,7 +2713,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **355.10.b — « *at **a** battlefield* » fait NOMMER le lieu, par l'arrêt de la 449.1.**
+     * **355.10.b — « *at **a** battlefield* » fait NOMMER le lieu, par l'arrêt de la 451.1.**
      *
      * ```
      * 355.10.b. e.g., "Kill all units at a battlefield" TARGETS a battlefield, but not any units.
@@ -2748,7 +2748,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * **355.10.b — et un `modifier` borné à UN Battlefield reste refusé par son nom.**
      *
-     * L'arrêt de la 449.1 est posé par le pas d'une **Game Action** ; un effet de couche (477.3) ne
+     * L'arrêt de la 451.1 est posé par le pas d'une **Game Action** ; un effet de couche (479.4) ne
      * le porte pas, donc la forme singulière y garde son refus — le moteur applique **moins** que
      * la carte plutôt que davantage. Zéro occupant au corpus, et c'est ce qui le laisse dehors.
      */
@@ -2885,15 +2885,15 @@ final class RiftboundEffectCompilerTest extends TestCase
      * Mesuré sur les artefacts : `is_at_my_battlefield` porte **92** nœuds de cible sur 90 cartes,
      * les dix-sept autres **44** occurrences réunies. C'est ce qui a décidé lequel entre.
      *
-     * **⚠️ DEUX ONT CESSÉ D'ÊTRE REFUSÉS LE 2026-09-06 (task-76)** — `is_exhausted` (414.1) et
-     * `is_stunned` (423.1.a), les deux ÉTATS binaires que le plateau **stocke**. La liste refusée
+     * **⚠️ DEUX ONT CESSÉ D'ÊTRE REFUSÉS LE 2026-09-06 (task-76)** — `is_exhausted` (415.1) et
+     * `is_stunned` (424.1.a), les deux ÉTATS binaires que le plateau **stocke**. La liste refusée
      * n'a donc plus rien d'un fourre-tout : ce qui y reste demande le corpus (`is_token`) ou une
-     * désignation de Combat (`is_attacker`, 464.2.c) — deux lectures que ce prédicat ne sait pas
+     * désignation de Combat (`is_attacker`, 466.2.c) — deux lectures que ce prédicat ne sait pas
      * faire. Le témoin de ce test change donc de prédicat, il ne disparaît pas.
      *
      * **⚠️ ET UN TROISIÈME A CESSÉ DE L'ÊTRE LE 2026-09-07 (task-101)** — `is_buffed` (704), pour
-     * la raison exacte des deux premiers : un compteur de Buff est **posé** sur la carte (426.1) et
-     * le plateau l'écrit (schéma 1.17), donc aucune couche de la 477 ne le recalcule. Il entre parce
+     * la raison exacte des deux premiers : un compteur de Buff est **posé** sur la carte (427.1) et
+     * le plateau l'écrit (schéma 1.17), donc aucune couche de la 479 ne le recalcule. Il entre parce
      * qu'une population le DEMANDE (`Sett, Kingpin`), et le témoin passe à `is_token`, qui demande
      * le corpus.
      *
@@ -2920,7 +2920,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
     /**
      * <a id="letat-dune-candidate"></a>
-     * **423.1.a / 414.1 — un ÉTAT binaire du plateau se lit sur la candidate**, et c'est la
+     * **424.1.a / 415.1 — un ÉTAT binaire du plateau se lit sur la candidate**, et c'est la
      * vérification OPPOSÉE de la ligne que `Arena Bar` occupait dans `#buff-sans-carte`.
      *
      * Ce que le test tient et qui n'allait pas de soi : l'état voyage dans le `TargetRequirement`
@@ -3113,7 +3113,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * porte pas fait refuser la carte, sans quoi le moteur exécuterait l'instruction en prétendant
      * avoir suivi un texte qu'il n'a pas lu.
      *
-     * **`enterExhausted` a quitté cette liste pour le seul `channel`** (task-107) : la 430.2 en
+     * **`enterExhausted` a quitté cette liste pour le seul `channel`** (task-107) : la 431.2 en
      * fait une stipulation de CETTE action, et le pas la porte désormais — le test voisin
      * `test_channel_compiles_the_entry_state_the_card_stipulates()` le tient. Sur tout autre
      * effet il reste refusé, et c'est ce que ce fixture vérifie.
@@ -3128,16 +3128,16 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **430.2 — « *Channel 1 rune exhausted* » entre, et la rune entre ÉPUISÉE** (task-107).
+     * **431.2 — « *Channel 1 rune exhausted* » entre, et la rune entre ÉPUISÉE** (task-107).
      *
      * ```
-     * 430.2.   The Game Effect that instructs a player to channel 1 or more runes may specify the
+     * 431.2.   The Game Effect that instructs a player to channel 1 or more runes may specify the
      *          conditions or circumstances under which those runes enter the board.
-     * 430.2.a. By default, runes are channeled readied.
+     * 431.2.a. By default, runes are channeled readied.
      * ```
      *
      * Les deux champs consommés sont lus ensemble : la clause « *a rune* » redit l'objet que la
-     * 430.1 nomme (`RiftboundEffectCompiler` `#une-rune-nest-pas-une-cible`) et n'est donc pas une
+     * 431.1 nomme (`RiftboundEffectCompiler` `#une-rune-nest-pas-une-cible`) et n'est donc pas une
      * cible, et la stipulation d'entrée voyage sur le pas.
      */
     public function test_channel_compiles_the_entry_state_the_card_stipulates(): void
@@ -3155,7 +3155,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertSame([], $compilation->effect->targetRequirements(), '430.1 — rien à désigner');
     }
 
-    /** 430.2.a — sans stipulation, la rune entre PRÊTE : l'absence est la règle, pas un aveu. */
+    /** 431.2.a — sans stipulation, la rune entre PRÊTE : l'absence est la règle, pas un aveu. */
     public function test_channel_without_a_stipulation_enters_readied(): void
     {
         $this->artifact('travelling-merchant', [$this->spellEffect(array_merge(
@@ -3171,7 +3171,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * 430.1 — une clause de `channel` qui dit PLUS que « *a rune* » est une restriction que rien
+     * 431.1 — une clause de `channel` qui dit PLUS que « *a rune* » est une restriction que rien
      * n'appliquerait, et le refus nomme le champ qui a bloqué.
      */
     public function test_a_channel_clause_that_restricts_more_than_the_action_refuses_the_card(): void
@@ -3191,7 +3191,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         );
     }
 
-    /** 430.1 — une clause muette ne redit rien : elle décrirait un objet que la règle ne nomme pas. */
+    /** 431.1 — une clause muette ne redit rien : elle décrirait un objet que la règle ne nomme pas. */
     public function test_a_channel_clause_without_a_classification_refuses_the_card(): void
     {
         $this->artifact('mute-rune', [$this->spellEffect(array_merge(
@@ -3207,11 +3207,11 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **411.1 — « *Its owner* channels 1 rune exhausted » fait channeler le PROPRIÉTAIRE**
+     * **412.1 — « *Its owner* channels 1 rune exhausted » fait channeler le PROPRIÉTAIRE**
      * (task-107, `Retreat`).
      *
      * ```
-     * 411.1. Game Actions may be the responsibility of up to one player.
+     * 412.1. Game Actions may be the responsibility of up to one player.
      * ```
      *
      * Ce qui voyage est le RANG du pas qui a visé l'unité, jamais un siège : le propriétaire se
@@ -3253,7 +3253,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertFalse($compilation->effect->steps[1]->byEachSeat);
     }
 
-    /** 411.1 / 303.2.a — « *each player* channels 1 rune exhausted » (`The Papertree`). */
+    /** 412.1 / 303.2.a — « *each player* channels 1 rune exhausted » (`The Papertree`). */
     public function test_channel_can_be_performed_by_each_seat(): void
     {
         $this->artifact('papertree', [$this->spellEffect(array_merge(
@@ -3273,7 +3273,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertNull($compilation->effect->steps[0]->ownerOfStep);
     }
 
-    /** 411.1 — tout autre rôle est refusé PAR SON NOM, et la ligne de couverture dit lequel. */
+    /** 412.1 — tout autre rôle est refusé PAR SON NOM, et la ligne de couverture dit lequel. */
     public function test_a_channel_performer_this_engine_cannot_resolve_refuses_the_card(): void
     {
         $this->artifact('party-favors', [$this->spellEffect(array_merge(
@@ -3293,7 +3293,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * 430.1 — la clause acceptée, celle des trente-six nœuds `channel` du corpus.
+     * 431.1 — la clause acceptée, celle des trente-six nœuds `channel` du corpus.
      *
      * @return array<string, mixed>
      */
@@ -3348,7 +3348,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **424.3 — la SEULE forme de `reveal` que ce moteur compile**, et les quatre qu'il nomme.
+     * **425.3 — la SEULE forme de `reveal` que ce moteur compile**, et les quatre qu'il nomme.
      *
      * Les 15 nœuds acceptés du corpus écrivent tous « *reveal the top N cards of your Main Deck* » :
      * le nombre vit dans `target.quantity` et la zone dans `target.zone`, le paramètre `amount` du
@@ -3373,7 +3373,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * `#la-main-de-ladversaire`), choisir parmi ce qu'on vient de révéler (une
      * question de plus), regarder un autre deck que le sien, ou re-révéler une carte prédite.
      *
-     * La main d'un joueur DÉSIGNÉ, elle, compile depuis la task-99 (424.3.a) — c'est le test
+     * La main d'un joueur DÉSIGNÉ, elle, compile depuis la task-99 (425.3.a) — c'est le test
      * voisin, et le nom du refus ici dit exactement ce qui manque à celle-ci.
      */
     public function test_reveal_refuses_every_other_shape_by_name(): void
@@ -3413,7 +3413,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **425 / 355.9.a.2 — « *Counter a spell* » compile, et sa contrainte vise la CHAIN.**
+     * **426 / 355.9.a.2 — « *Counter a spell* » compile, et sa contrainte vise la CHAIN.**
      *
      * ```
      * 355.9.a.2. "Spell" and "ability" refer to objects on the Chain unless specified otherwise.
@@ -3452,7 +3452,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * Un filtre de cible sur un effet qui ne cible pas est une restriction que rien n'appliquerait.
      *
      * **Le fixture a changé d'effet à la task-107** : `channel` consomme désormais sa clause, qui
-     * redit l'objet que la 430.1 nomme. Un `draw` n'en a aucune à redire, donc il porte encore le
+     * redit l'objet que la 431.1 nomme. Un `draw` n'en a aucune à redire, donc il porte encore le
      * refus générique — et c'est ce que ce test tient.
      */
     public function test_a_target_filter_on_a_non_targeting_effect_refuses_the_card(): void
@@ -3487,7 +3487,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * **`conditional` n'en fait plus partie depuis la task-35**, et c'est ce que ce test dit en
      * creux : il est refusé par sa **condition** et non par sa sorte (`#conditional-par-forme`).
-     * **`shortfall` non plus depuis la task-150** (430.5, `#un-manque-est-deux-pas`) : il est
+     * **`shortfall` non plus depuis la task-150** (431.5, `#un-manque-est-deux-pas`) : il est
      * refusé par ce qu'il compare, quand ce n'est pas un Channel.
      */
     public function test_a_structural_node_out_of_scope_is_refused_by_its_kind(): void
@@ -3502,7 +3502,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('cond', EffectCompilationRefusal::UnsupportedNode, 'for_each:each:none');
     }
 
-    /** **430.5 — un manque ne lit qu'un Channel** (`#un-seul-ecrivain`), toute autre action par son nom. */
+    /** **431.5 — un manque ne lit qu'un Channel** (`#un-seul-ecrivain`), toute autre action par son nom. */
     public function test_a_shortfall_on_another_action_is_refused_by_that_action(): void
     {
         $this->artifact('short', [$this->spellEffect([
@@ -3531,7 +3531,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             'kind' => 'additional_cost',
             'optional' => true,
             'keywordId' => null,
-            // 428 / 357.2 — un `kill` qui DÉSIGNE : sa population se décrit par une clause, donc
+            // 429 / 357.2 — un `kill` qui DÉSIGNE : sa population se décrit par une clause, donc
             // elle demande le lecteur de cibles du compilateur et non le namer statique
             // ({@see AdditionalCostShape} `#la-defausse-se-lit-ici`). La défausse, elle, se lit
             // depuis la task-143 — c'est l'unique composante non standard de la 356.2 qui n'écrive
@@ -3588,7 +3588,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **477.3 — la forme acceptée d'un `modifier`**, et elle produit un pas qui cible comme un
+     * **479.4 — la forme acceptée d'un `modifier`**, et elle produit un pas qui cible comme un
      * autre.
      *
      * Ce que ce test tient et qu'aucun autre ne peut : un `modifier` n'est pas une Game Action
@@ -3608,7 +3608,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $step = $compilation->effect->steps[0];
 
         self::assertInstanceOf(ModifierInstruction::class, $step->effect);
-        // La couche n'est pas affirmée : `EffectLayer` n'a qu'un `case` (477.3), donc l'assertion
+        // La couche n'est pas affirmée : `EffectLayer` n'a qu'un `case` (479.4), donc l'assertion
         // serait vraie de n'importe quel `modifier` compilé. Elle reviendra avec la seconde couche.
         self::assertSame(ModifierOperation::Increase, $step->effect->operation);
         self::assertSame(EffectDuration::ThisTurn, $step->effect->duration);
@@ -3621,10 +3621,10 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **477.3.b — une LIMITATION est COMPILÉE depuis la task-92, et elle voyage en deux nombres.**
+     * **479.4.b — une LIMITATION est COMPILÉE depuis la task-92, et elle voyage en deux nombres.**
      *
      * ```
-     * 477.3.b. When an arithmetic effect … has a limitation that applies, it is limited at the time
+     * 479.4.b. When an arithmetic effect … has a limitation that applies, it is limited at the time
      *          of its application, and is "remembered" at that limited level for the duration of its
      *          effect. This process is called "snapshotting." Example: If an effect gives a unit
      *          "-4 [M] to a min of 1 this turn" choosing a unit with 2 [M], then the effect will
@@ -3664,7 +3664,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **Ce que la 477.3.b ne sait toujours PAS lire, refusé par son nom** — et les trois formes ont
+     * **Ce que la 479.4.b ne sait toujours PAS lire, refusé par son nom** — et les trois formes ont
      * **zéro occupant** au corpus, mesuré : les seize nœuds `range` sont tous des baisses à
      * `minimum: 1` constant et `maximum: null`.
      *
@@ -3684,7 +3684,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function unsupportedLimitations(): iterable
     {
-        // 477.3.e.1.b — une hausse PLAFONNÉE : même mécanisme, autre sous-couche, aucun occupant.
+        // 479.4.e.1.b — une hausse PLAFONNÉE : même mécanisme, autre sous-couche, aucun occupant.
         yield 'un maximum' => [[
             'kind' => 'range',
             'amount' => ['kind' => 'constant', 'amount' => 4],
@@ -3692,7 +3692,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             'maximum' => ['kind' => 'constant', 'amount' => 6],
         ], 'modifier:limited:maximum'];
 
-        // Une borne DÉRIVÉE du plateau — la 478-479, refusée comme tout montant dérivé.
+        // Une borne DÉRIVÉE du plateau — la 480-481, refusée comme tout montant dérivé.
         yield 'une borne comptée' => [[
             'kind' => 'range',
             'amount' => ['kind' => 'constant', 'amount' => 4],
@@ -3710,7 +3710,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **477.3.b — « *from a source that is not a passive ability* », donc une HAUSSE limitée reste
+     * **479.4.b — « *from a source that is not a passive ability* », donc une HAUSSE limitée reste
      * dehors** : `min(X, Might − minimum)` est la formule d'une baisse, et l'appliquer à une hausse
      * rendrait un nombre que la règle n'écrit nulle part. Aucun occupant au corpus.
      */
@@ -3732,7 +3732,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * `default` silencieux.
      *
      * L'ordre des contrôles porte du sens et ce test le mesure : un `grant_keyword` sur la couche
-     * Ability se lit « il manque la 477.2 » et non « il manque un attribut ». Un refus plus profond
+     * Ability se lit « il manque la 479.3 » et non « il manque un attribut ». Un refus plus profond
      * est un refus plus juste, ce que la tranche 7b avait établi.
      *
      * @param array<string, mixed> $overrides
@@ -3756,7 +3756,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function unsupportedModifierShapes(): iterable
     {
-        // 477.2 — la couche Ability est ÉCRITE (tranche 4), et ce qu'elle refuse est ce qu'elle
+        // 479.3 — la couche Ability est ÉCRITE (tranche 4), et ce qu'elle refuse est ce qu'elle
         // accorderait sans savoir l'appliquer : un nœud sans `grantedKeywordId` n'accorde rien.
         yield 'couche ability sans mot-clef' => [
             ['layer' => 'ability', 'operation' => 'grant_keyword', 'attribute' => null],
@@ -3764,15 +3764,15 @@ final class RiftboundEffectCompilerTest extends TestCase
             EffectCompilationRefusal::UnsupportedKeyword,
         ];
 
-        // 477.2 / 477.3 — accorder un mot-clef n'est pas une arithmétique : le refus dit la COUCHE,
+        // 479.3 / 479.4 — accorder un mot-clef n'est pas une arithmétique : le refus dit la COUCHE,
         // parce que c'est elle qui est fausse, et pas le mot-clef qui serait par ailleurs connu.
         yield 'grant_keyword sur la couche arithmétique' => [
             ['operation' => 'grant_keyword', 'grantedKeywordId' => 'assault'],
             'modifier:operation:grant_keyword',
         ];
 
-        // 477.1 — la couche Trait : `become_copy_of`, `set_trait`, hors périmètre de la task.
-        // 477.1 (task-149) — la couche Trait est LUE pour `set_trait`. La copie (477.1.b) se lit depuis la
+        // 479.2 — la couche Trait : `become_copy_of`, `set_trait`, hors périmètre de la task.
+        // 479.2 (task-149) — la couche Trait est LUE pour `set_trait`. La copie (479.1) se lit depuis la
         // task-181 sous UNE forme (`#devenir-une-copie`) : un nœud sans `copySource` est refusé par son nom.
         yield 'couche trait' => [['layer' => 'trait', 'operation' => 'become_copy_of'], 'become_copy_of:source'];
 
@@ -3780,18 +3780,18 @@ final class RiftboundEffectCompilerTest extends TestCase
         // celui que le sort s'accorde SUR SON DEAL est lu (`#le-bonus-du-sort`) ; un nœud sans la forme garde son refus.
         yield 'attribut bonus_damage' => [['attribute' => 'bonus_damage'], 'modifier:attribute:bonus_damage:shape'];
 
-        // 477.3.a nomme le Might, l'Energy Cost et le Power Cost ; ce moteur n'en lit qu'un.
+        // 479.4.a nomme le Might, l'Energy Cost et le Power Cost ; ce moteur n'en lit qu'un.
         yield 'attribut absent' => [['attribute' => null], 'modifier:attribute:none'];
 
         // Un montant dérivé du plateau ou d'un autre objet — même refus que celui d'un `draw`.
-        // 477.3.b (task-167) — un `stat_ref` est LU depuis `Kato the Arm` (« *+[M] equal to my
+        // 479.4.b (task-167) — un `stat_ref` est LU depuis `Kato the Arm` (« *+[M] equal to my
         // Might* ») ; celui-ci n'écrit pas de `stat`, et le lecteur le refuse sous ce nom.
         yield 'montant stat_ref' => [
             ['amount' => ['kind' => 'stat_ref', 'attribute' => 'might']],
             'modifier:amount:stat_ref:malformed',
         ];
 
-        // 477 — une durée qui se réévalue, donc une relecture à chaque lecture de la Might.
+        // 479 — une durée qui se réévalue, donc une relecture à chaque lecture de la Might.
         yield 'durée conditionnelle' => [
             ['duration' => ['kind' => 'while_condition', 'condition' => null]],
             'modifier:duration:while_condition',
@@ -3803,19 +3803,19 @@ final class RiftboundEffectCompilerTest extends TestCase
             'modifier:duration:until_turn',
         ];
 
-        // 136 / 477.3.d — le Might Bonus d'un Equipment, derrière le handler `attach`.
+        // 136 / 479.4.d — le Might Bonus d'un Equipment, derrière le handler `attach`.
         yield 'durée while_attached' => [
             ['duration' => ['kind' => 'while_attached', 'condition' => null]],
             'modifier:duration:while_attached',
         ];
 
-        // Une durée connue mais conditionnée : la 477 n'écrit pas de « ce tour, si … ».
+        // Une durée connue mais conditionnée : la 479 n'écrit pas de « ce tour, si … ».
         yield 'durée this_turn conditionnée' => [
             ['duration' => ['kind' => 'this_turn', 'condition' => ['kind' => 'named']]],
             'modifier:duration:conditional',
         ];
 
-        // 477.2 — un mot-clef accordé, même posé sur la couche arithmétique : rien ne l'applique.
+        // 479.3 — un mot-clef accordé, même posé sur la couche arithmétique : rien ne l'applique.
         yield 'mot-clef accordé' => [['grantedKeywordId' => 'assault'], 'modifier:grantedKeywordId'];
     }
 
@@ -3874,7 +3874,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **477.2 — la forme acceptée d'un `grant_keyword`**, et elle produit le même genre de pas que
+     * **479.3 — la forme acceptée d'un `grant_keyword`**, et elle produit le même genre de pas que
      * son voisin arithmétique.
      *
      * Ce que ce test tient et qu'aucun autre ne peut : le mot-clef accordé arrive **sur
@@ -3935,7 +3935,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * Ils sont réellement au corpus (110 nœuds `grant_keyword`, dont 74 hors des deux de Might)
      * et chacun est une autre task : `flow` est une permission de jeu depuis une zone, `deflect` un
-     * surcoût (356.2.a.2), `tank` une règle d'assignation (465.2.c), `temporary` un Kill de fin de
+     * surcoût (356.2.a.2), `tank` une règle d'assignation (467.2.c), `temporary` un Kill de fin de
      * tour (816), `repeat` une seconde résolution. Les accepter ferait entrer leurs cartes en
      * promettant un mot-clef que rien n'appliquerait, et **le jour où l'un d'eux gagnera son
      * lecteur, cette ligne rougira** — c'est son objet.
@@ -3947,7 +3947,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * suivante le remplace par la vérification opposée.
      *
      * **⚠️ ET UNE SECONDE FOIS, le 2026-08-31 : `tank` a quitté cette liste** (task-54). Il y
-     * figurait sous le motif « une règle d'assignation (465.2.c) », et cette règle a désormais son
+     * figurait sous le motif « une règle d'assignation (467.2.c) », et cette règle a désormais son
      * lecteur — `CombatProcess::assign()` trie les cibles à Tank en tête (815.1.b). Deux des cinq
      * motifs de ce docblock sont donc consommés, chacun par la task qu'il annonçait, et
      * `test_a_granted_assignment_keyword_compiles_without_a_value()` est sa vérification opposée.
@@ -3985,7 +3985,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **829 / 477.2 (task-198) — `flow` a quitté la liste ci-dessus** : `AlternateCostKeyword` est sa famille et
+     * **829 / 479.3 (task-198) — `flow` a quitté la liste ci-dessus** : `AlternateCostKeyword` est sa famille et
      * l'offre du Trash son lecteur (`Kennen, Storm of Shuriken`). Un accord qui ne dit pas « *equal to its cost* »
      * (le coût IMPRIMÉ de la carte, CardAst 2.173 `grantedCost`) n'a rien à jouer et garde un refus nommé.
      */
@@ -3997,7 +3997,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **815 / 477.2 — un `[Tank]` ACCORDÉ compile, et il ne porte aucun X** (task-54, 2026-08-31).
+     * **815 / 479.3 — un `[Tank]` ACCORDÉ compile, et il ne porte aucun X** (task-54, 2026-08-31).
      *
      * C'est la vérification **opposée** de la ligne que `tank` vient de quitter au provider
      * ci-dessus, et elle est écrite pour la raison qui a fait écrire celle de `[Ganking]` : un
@@ -4049,7 +4049,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **810 / 477.2 — un `[Ganking]` ACCORDÉ compile, et il ne porte aucun X.**
+     * **810 / 479.3 — un `[Ganking]` ACCORDÉ compile, et il ne porte aucun X.**
      *
      * C'est la seconde moitié de la tranche 1 de la task-28, et la seule qui fasse entrer des
      * cartes : `Vault Breaker` (unl-010-219) et `Gem Jammer` (sfd-007-221) portent exactement ce
@@ -4241,7 +4241,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **477.2 — un `grantedCost` accompagne 101 des 110 nœuds `grant_keyword` du corpus**, et
+     * **479.3 — un `grantedCost` accompagne 101 des 110 nœuds `grant_keyword` du corpus**, et
      * aucune des deux couches ne le représente.
      *
      * Il dit ce que la capacité accordée **coûte** (« *gains "[Add] : …"* »), donc l'accepter
@@ -4311,7 +4311,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
     /**
      * Les quatre autres, relevées une par une sur les 1 180 artefacts. Elles étaient six avant la
-     * task-100, qui a écrit `be_countered` (425.1) et `chosen_by_enemy_spells` (757) — les deux
+     * task-100, qui a écrit `be_countered` (426.1) et `chosen_by_enemy_spells` (757) — les deux
      * dont le lecteur existait déjà pour la passive qui dit la même chose. Les deux droits retirés
      * à un **JOUEUR** (`play_cards`, `play_spells`) sont entrés avec la task-145 (schéma 1.54,
      * `PlayerRestrictionTest`) ; ce qui reste demande un lecteur d'activation.
@@ -4354,7 +4354,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function readablePermissions(): iterable
     {
-        // `Decree of Rage` (ven-015-166) — 425.1, lu par `Counter::perform()`.
+        // `Decree of Rage` (ven-015-166) — 426.1, lu par `Counter::perform()`.
         yield 'be countered' => ['be_countered', RestrictedPermission::BeCountered];
         // `Twilight Shroud` (ven-031-166) — 757, lu par le MÊME `forbid()` que la passive.
         yield 'be chosen' => ['chosen_by_enemy_spells', RestrictedPermission::ChosenByEnemySpells];
@@ -4530,7 +4530,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertSame(ExecutableEffect::Draw, $ability->effect->steps[0]->effect);
     }
 
-    /** 422.5 — « *Discard X* » : le nombre vient de l'instruction. `Undercover Agent` en défausse 2. */
+    /** 423.5 — « *Discard X* » : le nombre vient de l'instruction. `Undercover Agent` en défausse 2. */
     public function test_a_base_cost_carries_the_number_the_card_prints(): void
     {
         $this->artifact('agent', [$this->triggeredOn(
@@ -4622,9 +4622,9 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function provideSelfPaidOptionalCosts(): iterable
     {
-        // 414.4 / 414.5 — « *you may exhaust me to …* », les 8 cartes de cette famille au corpus.
+        // 415.4 / 415.5 — « *you may exhaust me to …* », les 8 cartes de cette famille au corpus.
         yield 'un exhaust sur la source' => ['duelliste', 'exhaust', ActivationCost::Exhaust];
-        // 428.1.a.1 — `Overzealous Fan` (sfd-128-221), la SEULE des 7 `kill` qui vise la source.
+        // 429.1.a.1 — `Overzealous Fan` (sfd-128-221), la SEULE des 7 `kill` qui vise la source.
         yield 'un kill sur la source' => ['fan', 'kill', ActivationCost::Kill];
         // 702.2.b — aucune carte du corpus ne l'écrit sur la source, et le `case` existe : c'est
         // la stance des `match` qui lèvent, écrite du côté qui accepte.
@@ -4887,7 +4887,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * `Emperor's Dais` (sfd-207-221, « *you may pay [1] and return a unit you control here to its
      * owner's hand. If you do, play a Sand Soldier token* ») : l'Energy se paie au Rune Pool
-     * (444.1) et le retour se choisit à l'étape 2 — donc le pas porte les DEUX colonnes, ce que
+     * (445.1) et le retour se choisit à l'étape 2 — donc le pas porte les DEUX colonnes, ce que
      * {@see CostGatedInstruction} `#les-deux-colonnes-cohabitent` a ouvert.
      *
      * **`recall` est exécuté comme un `Return`**, et le nom du nœud ment sur sa règle : voir
@@ -4971,7 +4971,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             'cost_gated:optional:composite:two_domains',
         ];
 
-        // 414.4 — on n'épuise pas une source deux fois.
+        // 415.4 — on n'épuise pas une source deux fois.
         yield 'deux fois le meme exhaust' => [
             'double-exhaust',
             [
@@ -5196,9 +5196,9 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **Une RESSOURCE ne devient PAS une instruction — elle devient une QUESTION** (task-212, 444.2).
+     * **Une RESSOURCE ne devient PAS une instruction — elle devient une QUESTION** (task-212, 445.2).
      *
-     * Payer de l'Energy n'est pas une Game Action (408-444), aucun `effectId` ne la nomme. Mais la 444.2 dit
+     * Payer de l'Energy n'est pas une Game Action (409-445), aucun `effectId` ne la nomme. Mais la 445.2 dit
      * « *that player MAY remove that resource … If they choose not to, the instruction is ignored* » : un coût de
      * ressource dans l'instruction n'est jamais imposé, et la porte est celle d'un « *you may pay X to* »
      * (`RiftboundEffectCompiler` `#payer-est-deja-un-choix`, `Reckless Innovator`).
@@ -5321,7 +5321,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * <a id="recycle-me"></a>
      * **383.3.b — « *Recycle me* » est LU** (`Ekko, Recurrent`, task-149) : le coût de base est un
      * recyclage de la SOURCE, payé à la finalisation. Tout autre recyclage garde un refus par son
-     * nom — « *Recycle X from your trash* » laisserait CHOISIR les cartes (416.6).
+     * nom — « *Recycle X from your trash* » laisserait CHOISIR les cartes (417.6).
      */
     public function test_a_recycle_me_base_cost_compiles_and_any_other_recycle_is_named(): void
     {
@@ -5413,7 +5413,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * 422.5 — la forme qu'un nœud de COÛT écrit pour une défausse : un nombre, et **aucune clause
+     * 423.5 — la forme qu'un nœud de COÛT écrit pour une défausse : un nombre, et **aucune clause
      * de sélection** (`RiftboundEffectCompiler` `#cout-de-base-sans-selecteur`).
      *
      * @return array<string, mixed>
@@ -5452,10 +5452,10 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **441.1 — un `empower` qui nomme un AUTRE objet reste un ciblage ordinaire.**
+     * **442.1 — un `empower` qui nomme un AUTRE objet reste un ciblage ordinaire.**
      *
      * `assertAttachesSelf()` **lève** sur autre chose que `self`, parce que la 818.1.b ne connaît
-     * qu'une forme. Celui-ci ne lève pas : la 441.1 empowere « *one or more Game Objects* », donc
+     * qu'une forme. Celui-ci ne lève pas : la 442.1 empowere « *one or more Game Objects* », donc
      * un nœud qui en nomme un autre est une cible de la 355.8 comme les autres — et c'est le
      * **filtre** qui décide s'il compile (`#nomme-sa-source`).
      *
@@ -5495,7 +5495,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * ```
      * 823.1.c.1. "When I Conquer or Hold, my controller gains X XP."
-     * 436.3.a.   If omitted, X is presumed to be 1.
+     * 437.3.a.   If omitted, X is presumed to be 1.
      * ```
      *
      * Une valeur de mot-clef est une **caractéristique** (823.2) : elle se relit, elle ne se pose
@@ -5514,7 +5514,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **Un X omis vaut 1** (436.3.a, et le rappel de `[Hunt]` dit « *gain 1 XP* »), et c'est la
+     * **Un X omis vaut 1** (437.3.a, et le rappel de `[Hunt]` dit « *gain 1 XP* »), et c'est la
      * même réponse pour un `[Hunt]` **accordé** : un `grant_keyword` de cette famille porte un
      * `amount` de 0, donc rien à lire sur l'artefact du porteur — le défaut répond sans une
      * branche. `false` ne veut jamais dire « son X vaut 1 » ailleurs
@@ -5662,7 +5662,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_a_you_may_over_a_step_that_already_suspends_is_refused_by_name(): void
     {
         $discard = $this->action('discard', 1);
-        // 422.1.a — la forme que le corpus écrit : `Discard 1` désigne une carte de la main, donc
+        // 423.1.a — la forme que le corpus écrit : `Discard 1` désigne une carte de la main, donc
         // le pas s'arrête pour la demander.
         $discard['target'] = [
             'bindingId' => null,
@@ -5803,7 +5803,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **127.1 / 411.1 — « *Its **owner** places it* » lit le propriétaire d'un objet LIÉ.**
+     * **127.1 / 412.1 — « *Its **owner** places it* » lit le propriétaire d'un objet LIÉ.**
      *
      * Le MÊME lecteur que « *Its owner channels* » (task-107) : ce qui change est la liste des
      * effets qui acceptent d'être accomplis par un autre, pas la façon de le dire.
@@ -5852,7 +5852,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **424.1.a.2 — « *Otherwise, put **it** in your trash* » redit la carte RÉVÉLÉE.**
+     * **425.1.a.2 — « *Otherwise, put **it** in your trash* » redit la carte RÉVÉLÉE.**
      *
      * Le TROISIÈME geste du corpus sur cette clause après `draw` et `recycle` (task-127) : le pas
      * ne porte ni cible ni nombre, et l'exécution relit le dessus du Main Deck.
@@ -5884,7 +5884,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertTrue($step->placement?->fromTopOfMainDeck, 'rule 424.1.a.2');
         self::assertNull($step->requirement);
         self::assertNull($step->boundToStep);
-        // 413.1 — UNE carte, celle du dessus : le nombre est la règle et non la carte.
+        // 414.1 — UNE carte, celle du dessus : le nombre est la règle et non la carte.
         self::assertSame(1, $step->amount, 'rule 424.1.a.2');
         self::assertSame('place_in_zone:trash', $step->label());
     }
@@ -5894,7 +5894,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public function test_a_placement_refuses_every_other_shape_by_name(): void
     {
-        // 424.4.a — « *Put 1 into your hand* » ne désigne RIEN : rien ne dit que la carte vient du
+        // 425.4.a — « *Put 1 into your hand* » ne désigne RIEN : rien ne dit que la carte vient du
         // lot que le `predict` a fait regarder (`PlacementShape::read()`).
         $pool = array_merge($this->action('place_in_zone', 1), [
             'toZone' => ['zoneId' => 'hand', 'owner' => ['role' => 'controller']],
@@ -5991,8 +5991,8 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **355.9.a.2 / 191.2 — gagner le contrôle d'un SORT est écrit depuis la task-162** (`Mystic
-     * Reversal`), et la cible est cherchée sur la Chain ; une CAPACITÉ (191.4.b) et la perte de
+     * **355.9.a.2 / 191.3 — gagner le contrôle d'un SORT est écrit depuis la task-162** (`Mystic
+     * Reversal`), et la cible est cherchée sur la Chain ; une CAPACITÉ (191.5.b) et la perte de
      * contrôle d'un sort gardent leur refus ({@see RiftboundEffectCompiler} `#le-controle-dun-item-de-chain`).
      */
     public function test_gaining_control_of_a_spell_targets_the_chain_and_an_ability_is_refused(): void
@@ -6078,7 +6078,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **390.2 — une liaison écrite dans l'effet EXTÉRIEUR est refusée par son nom**
+     * **391.2 — une liaison écrite dans l'effet EXTÉRIEUR est refusée par son nom**
      * (`Hostile Takeover`, sfd-202-221) : une capacité retardée se recompile seule, donc ses
      * `bindings` partent vides ({@see RiftboundEffectCompiler} `#la-liaison-vit-dehors`).
      */
@@ -6173,7 +6173,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * 355.15 / 414.5 — la cible qui désigne **l'objet dont on lit le texte** (`ActivationCost`
+     * 355.15 / 415.5 — la cible qui désigne **l'objet dont on lit le texte** (`ActivationCost`
      * `#self`).
      *
      * @return array<string, mixed>
@@ -6207,7 +6207,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * 403.1.a — **un nœud par symbole**, avec son domaine : c'est ce qui rend le coût d'une capacité
+     * 404.1.a — **un nœud par symbole**, avec son domaine : c'est ce qui rend le coût d'une capacité
      * plus précis que celui d'une carte (`RiftboundActivation` `#le-cout-est-lu-du-texte`).
      *
      * @return array<string, mixed>
@@ -6394,7 +6394,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **⚠️ ET TROIS LIGNES ONT ROUGI LE 2026-09-06 (task-84), ce qui était leur rôle** :
      * `existence` sait compter (355.9), `comparison` sait lire deux statistiques (108.7, 142.4.b),
      * `logical` **compose** (`AllOf` / `AnyOf`) et `within_range` lit les points contre le Victory
-     * Score (469.1). Ce qui reste refusé sous ces noms est ce que chacun ne sait **toujours** pas
+     * Score (471.1). Ce qui reste refusé sous ces noms est ce que chacun ne sait **toujours** pas
      * faire, et le détail le dit maintenant en entier — `comparison:resource_spent`,
      * `comparison:stat:might:target_binding`, `logical:empty`. Le tableau ci-dessus est daté du
      * 2026-08-26 et n'est pas réécrit : c'est un relevé, pas une doctrine.
@@ -6422,7 +6422,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      * muet ; `EmittedEvent` porte maintenant une charge utile (schéma 1.42), donc « *if you spent
      * [4] or more* » et « *if you assigned 3 or more excess damage* » compilent. Ce que ces lignes
      * tiennent est la **forme** : une portée que rien ne mesure (`scope: this_turn`, un cumul sans
-     * occupant exécutable) et une population d'assignation que la 465.2.c ne redit pas
+     * occupant exécutable) et une population d'assignation que la 467.2.c ne redit pas
      * ({@see ComparisonConditionShape} `#la-portee`, `#a-des-unites-ennemies`) — et depuis la
      * task-131 c'est l'**ACTIVITÉ** du cumul, non plus la portée : `scope: this_turn` est lu, un
      * `activityCardTypeIds: null` ne l'est pas.
@@ -6449,7 +6449,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     {
         // ⚠️ **Le CUMUL sur le tour est LU depuis la task-131** ({@see ResourceSpentThisTurn}) :
         // ce que cette ligne tient est ce qu'il refuse encore, l'ACTIVITÉ. Seul le cri d'un SORT
-        // porte l'Energy payée (419.4.a), donc un `activityCardTypeIds: null` compterait tout ce
+        // porte l'Energy payée (420.4.a), donc un `activityCardTypeIds: null` compterait tout ce
         // qui a été payé, permanents compris, et la somme du registre répondrait **moins** que la
         // carte sans que rien ne le dise — `Sivir, Mercenary` est dans ce cas et reste refusée.
         yield 'l’Energy dépensée sur tout le TOUR, toutes activités confondues' => [
@@ -6468,7 +6468,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             ],
             'conditional:comparison:resource_spent:this_turn:activity:any',
         ];
-        // 465.2.c fait assigner « *among the OTHER's Units* » : une population qui ne redit PAS
+        // 467.2.c fait assigner « *among the OTHER's Units* » : une population qui ne redit PAS
         // cette phrase demanderait une assignation ventilée par cible, que rien ne porte.
         yield 'les dégâts en excès assignés à une population que la 465.2.c ne redit pas' => [
             [
@@ -6515,7 +6515,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'named', 'conditionId' => 'is_mighty'],
             'conditional:named:is_mighty',
         ];
-        // **441.2 — « is Empowered » EST LUE depuis la task-118**, par le dictionnaire que
+        // **442.2 — « is Empowered » EST LUE depuis la task-118**, par le dictionnaire que
         // `TargetState` tient déjà ({@see \App\Plugin\Riftbound\Service\GameSetup\
         // SourceConditionShape} `#letat-est-le-quatrieme`). Ce qui la refuse ici n'est plus son NOM
         // mais sa PORTÉE : la 359.3.f.1 demande « *I* », et un nœud qui ne le dit pas poserait la
@@ -6747,7 +6747,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * Un `stun` (423) sur la cible donnée — une instruction SANS nombre, pour le seul refus que
+     * Un `stun` (424) sur la cible donnée — une instruction SANS nombre, pour le seul refus que
      * seule une telle instruction produit.
      *
      * @param array<string, mixed> $target
@@ -7123,7 +7123,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             'steps' => $this->revealedHandSteps('recycle'),
         ])]);
 
-        // 411.1 / 416 (task-197) — le texte fait recycler par le joueur DÉSIGNÉ, et `performedByChosenSeat()`
+        // 412.1 / 417 (task-197) — le texte fait recycler par le joueur DÉSIGNÉ, et `performedByChosenSeat()`
         // l'admet désormais (`Decree of Strength` entre) : la carte désignée part sous le Main Deck de son
         // propriétaire, et c'est LUI qui accomplit le recyclage.
         $steps = $this->compiler()->compile('decree')->effect->steps ?? [];

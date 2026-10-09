@@ -60,7 +60,7 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
     /** `Bandle Tree` — un Battlefield dont le texte ne touche à rien ici. */
     private const BATTLEFIELD = 'ogn-278-298';
 
-    /** 477.3 / 198.2 / 477.3.b — +2 par ennemi LÀ où est la cible, compté une fois puis retenu. */
+    /** 479.4 / 198.2 / 479.4.b — +2 par ennemi LÀ où est la cible, compté une fois puis retenu. */
     public function test_against_the_odds_counts_the_enemies_where_its_target_stands_and_remembers_it(): void
     {
         $this->skipWithoutArtifacts();
@@ -103,7 +103,7 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         self::assertSame(1, $board->battlefieldAt(0)->units->find('p1:here')?->damage(), 'rule 807.1.b.3 : [Assault] vaut 1');
     }
 
-    /** 356.4 / 419.4.b / 356.4.e — une remise par carte FINALISÉE ce tour, à un minimum de 1. */
+    /** 356.4 / 420.4.b / 356.4.e — une remise par carte FINALISÉE ce tour, à un minimum de 1. */
     public function test_battering_ram_costs_one_less_per_card_finalized_this_turn_to_a_minimum_of_one(): void
     {
         $this->skipWithoutArtifacts();
@@ -168,7 +168,7 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         self::assertSame(2, $repeated->steps[3]->requirement?->excludes?->ofStep, 'rule 820.2.a');
     }
 
-    /** 740.1 / 355.16 / 434 / 435 — un contrôleur commun, puis attacher OU détacher. */
+    /** 740.1 / 355.16 / 435 / 436 — un contrôleur commun, puis attacher OU détacher. */
     public function test_angle_shot_links_a_unit_and_an_equipment_of_the_same_controller(): void
     {
         $this->skipWithoutArtifacts();
@@ -205,7 +205,7 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         self::assertNull($board->findCard('p0:sword')->attachedToInstanceId(), 'rule 435');
     }
 
-    /** 419.1.a / 419.3 / 434 — « *you may play an Equipment … and attach it to me* ». */
+    /** 420.1.a / 420.3 / 435 — « *you may play an Equipment … and attach it to me* ». */
     public function test_rell_plays_an_equipment_from_the_hand_and_attaches_it_to_itself(): void
     {
         $this->skipWithoutArtifacts();
@@ -220,7 +220,7 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         self::assertTrue($steps[1]->attachesChosen, 'rule 434 : à la source');
     }
 
-    /** 416 / 383.3.b — le recyclage d'une unité du Board se lit ; la task-165 lit la remise NOTÉE (808.1.d.3). */
+    /** 417 / 383.3.b — le recyclage d'une unité du Board se lit ; la task-165 lit la remise NOTÉE (808.1.d.3). */
     public function test_rumble_enters_once_its_second_designation_is_hoisted(): void
     {
         $this->skipWithoutArtifacts();
@@ -230,7 +230,7 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         self::assertTrue($this->compiler()->compile(self::RUMBLE)->isExecutable, 'task-166');
     }
 
-    /** 805 / 419.1.a — `[Accelerate]` offert hors de la main seulement, tant que Rek'Sai est là. */
+    /** 805 / 420.1.a — `[Accelerate]` offert hors de la main seulement, tant que Rek'Sai est là. */
     public function test_reksai_grants_accelerate_to_units_played_from_anywhere_but_the_hand(): void
     {
         $this->skipWithoutArtifacts();

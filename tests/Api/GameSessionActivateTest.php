@@ -24,18 +24,18 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **Activer une capacité, de bout en bout sur le chemin HTTP** (377, 399, 401-406) — la seconde
+ * **Activer une capacité, de bout en bout sur le chemin HTTP** (377, 400, 402-407) — la seconde
  * porte du Process of Play, exercée du geste offert jusqu'à la ligne de journal.
  *
  * <a id="le-cycle-entier"></a>
  * ## Ce que ce fichier déroule, et pourquoi il le déroule en entier
  *
- * La 399 dit « *Playing or activating **Abilities** follows the same steps of playing cards* », et
+ * La 400 dit « *Playing or activating **Abilities** follows the same steps of playing cards* », et
  * le ⚖️ n°1 de la task-29 en a tiré l'option A — **un seul** Process of Play. Une prose ne prouve
  * pas ça : ce qui le prouve est que les six étapes se déroulent par les **mêmes** routes, avec les
  * mêmes attentes et les mêmes identifiants qu'une carte. D'où un fichier qui va jusqu'au bout —
- * l'offre (377/381), la déclaration (401.1), le paiement (404 → `awaiting: pay`), la reprise
- * (404.2 → 358.5), la fenêtre (406.4) et la résolution (406.5) — plutôt que six tests d'unité qui
+ * l'offre (377/381), la déclaration (402.1), le paiement (405 → `awaiting: pay`), la reprise
+ * (405.2 → 358.5), la fenêtre (407.4) et la résolution (407.5) — plutôt que six tests d'unité qui
  * vérifieraient chacun sa moitié.
  *
  * <a id="plateau-monte"></a>
@@ -51,7 +51,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * Ce fichier la **pose** donc directement à la Base, comme `GameSessionChoiceTest` pose sa
  * résolution suspendue. Ce que ça mesure reste réel : la capacité activée est celle du corpus, son
- * coût est celui que l'artefact écrit (1 Energy + 1 Power Mind, 403.1.a), et son effet est celui
+ * coût est celui que l'artefact écrit (1 Energy + 1 Power Mind, 404.1.a), et son effet est celui
  * que `compileAbility()` compile. Ce qui est simulé est seulement **comment la carte est arrivée
  * là**.
  *
@@ -120,8 +120,8 @@ final class GameSessionActivateTest extends WebTestCase
      *
      * L'identifiant porte l'index de la capacité et pas seulement l'instance, parce que la 377.1 en
      * autorise plusieurs sur un carton — `Renata Glasc` en écrit deux (`RiftboundTurnActions`
-     * `#activate`). La règle citée est la **377** (ce que le joueur fait) et non la 404 (ce qui le
-     * bornera ensuite), la même stance que `play:` qui cite 353 et jamais 444.
+     * `#activate`). La règle citée est la **377** (ce que le joueur fait) et non la 405 (ce qui le
+     * bornera ensuite), la même stance que `play:` qui cite 353 et jamais 445.
      */
     public function test_the_activation_is_offered_with_its_rank_and_its_rule(): void
     {
@@ -143,11 +143,11 @@ final class GameSessionActivateTest extends WebTestCase
     }
 
     /**
-     * **401.1 → 404 — déclarer ferme l'état et laisse le paiement à son contrôleur.**
+     * **402.1 → 405 — déclarer ferme l'état et laisse le paiement à son contrôleur.**
      *
      * Trois faits dans un seul pas, et chacun est une ligne du règlement : l'item est posé sans
      * qu'aucune carte ne bouge (377.3.a.1), l'état est **Closed** alors qu'aucun carton n'est visible
-     * sur la Chain (401.1 le dit en toutes lettres — « *players need to take note that it is now a
+     * sur la Chain (402.1 le dit en toutes lettres — « *players need to take note that it is now a
      * Closed State* »), et c'est la **337.1** qui attend, pas une fenêtre : `awaiting` dit `pay`.
      */
     public function test_declaring_closes_the_state_and_awaits_the_payment(): void
@@ -171,7 +171,7 @@ final class GameSessionActivateTest extends WebTestCase
         self::assertSame('battlefield:0', $item['source']['location'], 'elle n’a pas bougé (377.3.a.1)');
         self::assertSame('pending', $item['status'], 'rule 400 / 329.1');
 
-        // 403.1.a — le reste-à-payer est celui du texte de la capacité, pas celui de la carte.
+        // 404.1.a — le reste-à-payer est celui du texte de la capacité, pas celui de la carte.
         self::assertSame(
             ['energy' => 1, 'power' => ['mind' => 1]],
             $projection['awaiting']['detail'],
@@ -180,12 +180,12 @@ final class GameSessionActivateTest extends WebTestCase
     }
 
     /**
-     * **404.1 → 406 — payer finalise, ouvre la fenêtre, puis la capacité résout.**
+     * **405.1 → 407 — payer finalise, ouvre la fenêtre, puis la capacité résout.**
      *
      * C'est le cycle entier, et la seule chose qu'il prouve est celle du ⚖️ n°1 : **aucune de ces
-     * routes n'a de branche « capacité »**. Le joueur tape ses runes par les mêmes `add:*` (444.2.c),
-     * passe par le même `chain:pass_priority` (406.4 renvoie à la 327), et l'item résout par le même
-     * pas de moteur (406.5 : « *execute the Ability just like a Spell* »).
+     * routes n'a de branche « capacité »**. Le joueur tape ses runes par les mêmes `add:*` (445.2.c),
+     * passe par le même `chain:pass_priority` (407.4 renvoie à la 327), et l'item résout par le même
+     * pas de moteur (407.5 : « *execute the Ability just like a Spell* »).
      *
      * **Rien ne va au Trash à la fin**, et c'est la seule différence observable : la source est
      * restée sur le Board tout du long (377.3.a.1), donc la 359.3.d n'a pas de sujet.
@@ -200,12 +200,12 @@ final class GameSessionActivateTest extends WebTestCase
         $this->act($client, $sessionId, $this->offeredActivation($client, $sessionId));
         $this->payTheActivation($client, $sessionId);
 
-        // 406.4 — la fenêtre s'ouvre, exactement comme pour un sort (359.3.c).
+        // 407.4 — la fenêtre s'ouvre, exactement comme pour un sort (359.3.c).
         $projection = $this->projection($client, $sessionId);
         self::assertSame(AwaitingKind::Reaction->value, $projection['awaiting']['kind'], 'rule 406.4');
         self::assertSame('finalized', $projection['chain']['items'][0]['status'], 'rule 406.2');
 
-        // Les deux sièges passent, puis le moteur résout (406.5).
+        // Les deux sièges passent, puis le moteur résout (407.5).
         $this->act($client, $sessionId, 'chain:pass_priority');
         $this->advanceUntilSettled($client, $sessionId);
 
@@ -224,7 +224,7 @@ final class GameSessionActivateTest extends WebTestCase
     }
 
     /**
-     * **404.2 → 358.5 — renoncer défait l'activation, et ne rend AUCUNE carte** (⚖️ n°2).
+     * **405.2 → 358.5 — renoncer défait l'activation, et ne rend AUCUNE carte** (⚖️ n°2).
      *
      * La reprise passe par le **même** `unplay:{instance}` qu'une carte, et la garde par ressource
      * d'`AddAbilities` `#undo` s'y applique telle quelle — c'est ce que le ⚖️ demandait de vérifier
@@ -237,7 +237,7 @@ final class GameSessionActivateTest extends WebTestCase
         $client->loginUser($this->users[0]);
 
         $this->act($client, $sessionId, $this->offeredActivation($client, $sessionId));
-        // 444.2.c — une rune tapée pendant le paiement, puis on renonce.
+        // 445.2.c — une rune tapée pendant le paiement, puis on renonce.
         $this->act($client, $sessionId, sprintf('add:exhaust:p0:%s:0', self::RUNE));
 
         $this->act($client, $sessionId, sprintf('unplay:p0:%s:0', self::SOURCE));
@@ -314,13 +314,13 @@ final class GameSessionActivateTest extends WebTestCase
     }
 
     /**
-     * **357.2 / 414 — une capacité à coût `exhaust:self` se joue de bout en bout**, sur une carte
+     * **357.2 / 415 — une capacité à coût `exhaust:self` se joue de bout en bout**, sur une carte
      * du corpus et sans rien monter à la main.
      *
      * <a id="une-vraie-carte"></a>
      * `Bounty Hunter` (ogn-267-298) est ce que la tranche 2 ouvre, et elle exerce plus que son
      * coût : elle est **gratuite** en ressources (donc le pool couvre d'emblée, `#un-ou-deux-pas`)
-     * et elle **CIBLE** (« *Give **a unit** [Ganking] this turn* », 402.2). C'est donc aussi le
+     * et elle **CIBLE** (« *Give **a unit** [Ganking] this turn* », 403.2). C'est donc aussi le
      * premier test de ce dossier à passer par le producteur de la 355.8 depuis une **capacité**,
      * ce que `RiftboundTargetChoice` `#deux-compilations` a dû ouvrir.
      */
@@ -330,7 +330,7 @@ final class GameSessionActivateTest extends WebTestCase
         $client->loginUser($this->users[0]);
 
         $this->act($client, $sessionId, sprintf('activate:p0:%s:0:0', self::EXHAUST_SOURCE));
-        // 402.2 — « *Give **a unit** [Ganking] this turn* » : le plateau en porte plusieurs, donc
+        // 403.2 — « *Give **a unit** [Ganking] this turn* » : le plateau en porte plusieurs, donc
         // la 355.10.d.2 ne tranche pas et la question est posée pour de bon.
         $this->answerTheTarget($client, $sessionId);
 
@@ -350,12 +350,12 @@ final class GameSessionActivateTest extends WebTestCase
     }
 
     /**
-     * **414.1.b / 414.4 — la même capacité n'est plus offerte une fois payée**, et c'est ce qui
+     * **415.1.b / 415.4 — la même capacité n'est plus offerte une fois payée**, et c'est ce qui
      * borne la répétabilité de la 377.
      *
      * « *Activated Abilities are **repeatable** effects **with a cost*** » : le coût est ce qui les
      * borne, et rien d'autre ne le fait ici. Une source épuisée ne se redressera qu'à l'Awakening
-     * (415.1), donc l'offre la retire pour le reste du tour — `RiftboundActivations` `#completable`.
+     * (416.1), donc l'offre la retire pour le reste du tour — `RiftboundActivations` `#completable`.
      *
      * **C'est une propriété de l'OFFRE et non du refus**, ce que ce test vérifie dans les deux
      * sens : l'identifiant disparaît de la liste, ET `POST /action` le refuse à qui la contourne.
@@ -396,7 +396,7 @@ final class GameSessionActivateTest extends WebTestCase
      * unit* » a les **deux** familles, donc l'attente porte les trois clefs à la fois.
      *
      * **Elle CIBLE d'abord**, et c'est l'ordre du Process of Play plutôt qu'un détail de montage :
-     * la 402.2 est l'étape **2** et la 404 l'étape **4**, exactement comme la 355 précède la 444
+     * la 403.2 est l'étape **2** et la 405 l'étape **4**, exactement comme la 355 précède la 445
      * pour une carte (`.agent/moteur.md`, entrée `target`). Le test suit donc les deux attentes
      * dans cet ordre.
      */
@@ -425,7 +425,7 @@ final class GameSessionActivateTest extends WebTestCase
      * plateau des cinq premiers tests.
      *
      * Un `[]` se lirait « on a regardé et il n'y a rien à payer d'autre », ce qui est une réponse ;
-     * la question ne se pose pas. C'est la stance du `detail` de la 422.1.a, appliquée à une clef.
+     * la question ne se pose pas. C'est la stance du `detail` de la 423.1.a, appliquée à une clef.
      */
     public function test_the_pay_awaiting_omits_the_key_when_there_is_no_such_cost(): void
     {
@@ -512,10 +512,10 @@ final class GameSessionActivateTest extends WebTestCase
     }
 
     /**
-     * **428.1.a.1 — « *Kill this* » : la source meurt en payant, et sa capacité résout quand même.**
+     * **429.1.a.1 — « *Kill this* » : la source meurt en payant, et sa capacité résout quand même.**
      *
      * `Poro Snax` (sfd-046-221) écrit « *[1][Calm], Exhaust, Kill this: Draw 1* ». C'est le seul
-     * geste de ce moteur où l'objet qui agit n'existe plus quand son effet s'exécute, et la 406.5
+     * geste de ce moteur où l'objet qui agit n'existe plus quand son effet s'exécute, et la 407.5
      * le permet sans réserve : l'item est sur la Chain, sa source n'a plus à être là.
      */
     public function test_a_kill_cost_kills_the_source_and_the_ability_still_resolves(): void
@@ -596,7 +596,7 @@ final class GameSessionActivateTest extends WebTestCase
     }
 
     /**
-     * 444.2.c — taper jusqu'à ce que le pool couvre le coût, puis le paiement s'achève tout seul.
+     * 445.2.c — taper jusqu'à ce que le pool couvre le coût, puis le paiement s'achève tout seul.
      */
     private function payTheActivation(KernelBrowser $client, int $sessionId): void
     {
@@ -728,7 +728,7 @@ final class GameSessionActivateTest extends WebTestCase
     }
 
     /**
-     * **402.2 / 355.8 — désigner la première candidate**, quand la capacité en offre plus d'une.
+     * **403.2 / 355.8 — désigner la première candidate**, quand la capacité en offre plus d'une.
      *
      * Le front compose `target:{stepIndex}:{instance}` depuis `awaiting.detail` (tranche 7a de la
      * task-19), et ce helper fait la même chose : c'est ce que la moitié humaine du geste envoie.
@@ -749,7 +749,7 @@ final class GameSessionActivateTest extends WebTestCase
     }
 
     /**
-     * **444.2.c / 164.2 — deux runes Calm pour 1 Energy et 1 Power Calm.**
+     * **445.2.c / 164.2 — deux runes Calm pour 1 Energy et 1 Power Calm.**
      *
      * Une rune épuisée rend 1 Energy (164.2.a), une rune recyclée rend 1 Power de son domaine
      * (164.2.b) : `Poro Snax` demande les deux, donc deux gestes. Le paiement s'achève de lui-même
@@ -870,7 +870,7 @@ final class GameSessionActivateTest extends WebTestCase
             $board->player(0)->base->add($this->instance(0, self::RUNE, ZoneId::Base, $i));
         }
 
-        // Une carte au deck : « Draw 1 » doit avoir de quoi piocher (413.2.a).
+        // Une carte au deck : « Draw 1 » doit avoir de quoi piocher (414.2.a).
         for ($i = 0; $i < 3; $i++) {
             $board->player(0)->mainDeck->add($this->instance(0, self::RUNE, ZoneId::MainDeck, 10 + $i));
         }

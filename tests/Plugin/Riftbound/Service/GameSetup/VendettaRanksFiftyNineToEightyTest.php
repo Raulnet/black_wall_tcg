@@ -96,7 +96,7 @@ final class VendettaRanksFiftyNineToEightyTest extends KernelTestCase
     }
 
     /**
-     * 429.2 / 359.3.f.4 / 828.1.c — « *[E]: [Add] [1]. If this is [Empowered], [Add] [2] instead.* » : un seul
+     * 430.2 / 359.3.f.4 / 828.1.c — « *[E]: [Add] [1]. If this is [Empowered], [Add] [2] instead.* » : un seul
      * `[Add]`, son montant lu sur le statut de la SOURCE.
      */
     public function test_platewyrm_egg_adds_two_only_while_empowered(): void
@@ -121,7 +121,7 @@ final class VendettaRanksFiftyNineToEightyTest extends KernelTestCase
     }
 
     /**
-     * 356.4.b / 441.2 — « *This costs [2] less if you control something that's [Empowered].* » : TOUT Game Object
+     * 356.4.b / 442.2 — « *This costs [2] less if you control something that's [Empowered].* » : TOUT Game Object
      * du Board, Legend comprise.
      */
     public function test_shock_blast_is_discounted_by_anything_you_control_that_is_empowered(): void
@@ -177,7 +177,7 @@ final class VendettaRanksFiftyNineToEightyTest extends KernelTestCase
     }
 
     /**
-     * 383.1.b / 419.4.b / 185.1 — « *When I conquer, if you've played a non-token unit, a non-token gear, and a
+     * 383.1.b / 420.4.b / 185.1 — « *When I conquer, if you've played a non-token unit, a non-token gear, and a
      * spell this turn, you score 1 point.* » ; `Crumbling Sands` (un fait d'un AUTRE siège) entre à la task-205.
      */
     public function test_swain_reads_three_facts_of_the_turn_and_crumbling_sands_reads_an_opponents(): void
@@ -209,7 +209,7 @@ final class VendettaRanksFiftyNineToEightyTest extends KernelTestCase
     }
 
     /**
-     * 355.12 / 355.13 / 468.1 — « *At the start of your Main Phase, you may kill 3 other friendly units and/or
+     * 355.12 / 355.13 / 470.1 — « *At the start of your Main Phase, you may kill 3 other friendly units and/or
      * gear to score 1 point.* » : trois désignations au rang de la porte, toutes payées ou aucune.
      */
     public function test_bottled_constellation_kills_exactly_three_or_nothing(): void

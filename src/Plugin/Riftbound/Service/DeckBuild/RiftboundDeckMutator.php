@@ -17,9 +17,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * reading here, because the two are not the same thing:
  *
  * - It **refuses** what could never become legal by adding another card: a copy limit
- *   (`103.2.b`), a card outside the deck's Domain Identity (`103.1.b`), a second Battlefield
- *   of the same name (`103.4.c`), a Chosen Champion whose tag does not match the Legend
- *   (`103.2.a.2`), a banned card (`103.2.e`).
+ *   (`103.3.b`), a card outside the deck's Domain Identity (`103.2.b`), a second Battlefield
+ *   of the same name (`103.5.c`), a Chosen Champion whose tag does not match the Legend
+ *   (`103.3.a.2`), a banned card (`103.3.e`).
  * - It **allows, and lets `RiftboundDeckLegality` report**, a group that is simply the wrong
  *   size — 13 runes, 39 main-deck cards. Those are states you pass through while swapping
  *   cards, and a builder that refuses the intermediate step forces you to remove before you
@@ -30,7 +30,7 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class RiftboundDeckMutator
 {
-    /** 103.2.b — up to three copies of a card of the same **name**. */
+    /** 103.3.b — up to three copies of a card of the same **name**. */
     private const MAX_COPIES = 3;
 
     /** Groups that hold exactly one card, and which a second one replaces rather than joins. */
@@ -149,7 +149,7 @@ final readonly class RiftboundDeckMutator
     }
 
     /**
-     * 103.1.b — the Domain Identity comes from the Champion Legend, so this can only be
+     * 103.2.b — the Domain Identity comes from the Champion Legend, so this can only be
      * checked once one is in the deck. An empty deck refuses nothing, which is why the
      * catalogue filters rather than waits.
      *
@@ -174,7 +174,7 @@ final readonly class RiftboundDeckMutator
     }
 
     /**
-     * 103.2.a.2 — the Chosen Champion matches the Legend on a **tag**, not on a name.
+     * 103.3.a.2 — the Chosen Champion matches the Legend on a **tag**, not on a name.
      *
      * @throws DeckMutationRefusedException
      */
@@ -204,7 +204,7 @@ final readonly class RiftboundDeckMutator
     }
 
     /**
-     * 103.4.c — a deck cannot include more than one Battlefield of the same name when it
+     * 103.5.c — a deck cannot include more than one Battlefield of the same name when it
      * needs several of them, which in Duel it always does.
      *
      * @throws DeckMutationRefusedException
@@ -223,7 +223,7 @@ final readonly class RiftboundDeckMutator
     }
 
     /**
-     * 103.2.b — the limit is on the **name**, and it spans the main deck and the Chosen
+     * 103.3.b — the limit is on the **name**, and it spans the main deck and the Chosen
      * Champion together: two printings share a name, and counting by id would let six copies
      * of the same spell through in two editions.
      *

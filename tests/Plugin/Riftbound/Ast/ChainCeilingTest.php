@@ -13,8 +13,8 @@ use PHPUnit\Framework\TestCase;
  * Le multiplicateur de chaîne (étape 12), et **le chiffre que le cadrage annonçait**.
  *
  * `Ride the Wind` bouge une unité puis ready celle qu'il vient de bouger : le binding le dit,
- * et cela autorise un troisième mouvement — 1 (le Standard Move que l'unité avait déjà, 420.3)
- * + 1 (le mouvement du sort) + 1 (le Standard Move rendu par le ready, 415.1). Trois, écrit
+ * et cela autorise un troisième mouvement — 1 (le Standard Move que l'unité avait déjà, 421.3)
+ * + 1 (le mouvement du sort) + 1 (le Standard Move rendu par le ready, 416.1). Trois, écrit
  * dans la roadmap avant qu'une ligne de code existe, et c'est ce que ce test tient.
  *
  * Ce qui est vérifié ensuite est la **retenue** du calcul, qui compte autant : un mouvement
@@ -74,7 +74,7 @@ final class ChainCeilingTest extends TestCase
 
     /**
      * Redresser une unité ne rend pas une pioche : seul le Standard Move est payé par un
-     * `exhaust` (420.3), donc seul lui est remboursable. `Ride the Wind` ne pioche pas, et son
+     * `exhaust` (421.3), donc seul lui est remboursable. `Ride the Wind` ne pioche pas, et son
      * plafond sur un autre événement doit rester nul plutôt que d'hériter de son multiplicateur.
      */
     public function test_the_refund_applies_to_the_move_and_to_nothing_else(): void

@@ -115,7 +115,7 @@ final readonly class RiftboundSeatPolicyResolver
      * ce que `riftbound:game:measure --behaviour1/2` produit.
      *
      * **Un profil et non une politique de mulligan**, à la différence de `keep` et
-     * d'`unplayable_first_turn` : il nomme quatre genres à la fois (410.1, 355.8, 422.1.a et,
+     * d'`unplayable_first_turn` : il nomme quatre genres à la fois (411.1, 355.8, 423.1.a et,
      * depuis la task-74, 338.1), donc il est intercepté **avant**
      * `MulliganPolicyCatalog::fromSpec()`, qui ne saurait qu'en faire.
      */
@@ -129,7 +129,7 @@ final readonly class RiftboundSeatPolicyResolver
      * **C'est la forme de `best_score:{profil}` lue à l'endroit** : un préfixe qui dit le PROFIL, un
      * suffixe qui nomme ce qui VARIE. `deck_plan:first_play_activate_move` est donc le profil
      * `deck_plan` — mulligan du playbook, repli `unplayable_first_turn`, les neuf autres genres au
-     * défaut — avec **cette** politique de 410.1, et `deck_plan:first_play_then_first_move` est le
+     * défaut — avec **cette** politique de 411.1, et `deck_plan:first_play_then_first_move` est le
      * défaut d'aujourd'hui écrit en toutes lettres.
      *
      * **Deux formes ont été écartées, et chacune pour ce qu'elle coûterait** : un mot nouveau par
@@ -176,7 +176,7 @@ final readonly class RiftboundSeatPolicyResolver
     /**
      * @param string      $behaviour   la valeur de `game_session_seats.behaviour`
      * @param Deck|null   $deck        la liste du siège, `null` si elle a été supprimée depuis
-     * @param bool        $onThePlay   115/485.7 — le playbook s'indexe dessus, donc il faut le
+     * @param bool        $onThePlay   115/487.7 — le playbook s'indexe dessus, donc il faut le
      *                                 connaître avant de résoudre, pas après
      */
     public function resolve(string $behaviour, ?Deck $deck, int $seatIndex, bool $onThePlay): ResolvedSeatProfile
@@ -192,7 +192,7 @@ final readonly class RiftboundSeatPolicyResolver
         $mainPhase = $this->mainPhaseIn($behaviour);
         if ($mainPhase !== null) {
             // Le PROFIL est celui de `deck_plan` — même mulligan, même repli, mêmes neuf autres
-            // genres —, et seule la 410.1 change. C'est ce qui rend l'écart mesuré imputable à
+            // genres —, et seule la 411.1 change. C'est ce qui rend l'écart mesuré imputable à
             // l'ordre et à rien d'autre, la discipline de `scored()` juste en dessous.
             return $this->fromPlan($deck, $onThePlay, $mainPhase)
                 ?? $this->profile(new UnplayableFirstTurnPolicy(), mainPhase: $mainPhase);
@@ -273,7 +273,7 @@ final readonly class RiftboundSeatPolicyResolver
             optionalCost: new DeclinesOptionalCostsPolicy(),
             mode: new FirstModePolicy(),
             predict: new KeepsTopCardPolicy(),
-            // 449.1 — l'aveu de la task-73 : la première case offerte, la Base en tête
+            // 451.1 — l'aveu de la task-73 : la première case offerte, la Base en tête
             // ({@see FirstLocationPolicy} `#aveu`).
             location: new FirstLocationPolicy(),
             planSlug: $planSlug,
@@ -483,7 +483,7 @@ final readonly class RiftboundSeatPolicyResolver
             // à en dire, donc un `BestScoreModePolicy` devrait comparer deux effets — l'opinion que
             // le ⚖️ n°3 de la task-31 lui interdit d'inventer.
             mode: $base->mode,
-            // 436.1 — **l'aveu est gardé sous un profil qui note, pour la quatrième fois** : les
+            // 437.1 — **l'aveu est gardé sous un profil qui note, pour la quatrième fois** : les
             // huit lectures d'`ActionFeature` portent sur un objet du PLATEAU, et une carte du
             // dessus du Main Deck n'en est pas un. Un `BestScorePredictPolicy` devrait juger le
             // contenu d'un deck, ce que le ⚖️ n°3 de la task-31 lui interdit d'inventer.

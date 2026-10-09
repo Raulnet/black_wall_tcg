@@ -7,11 +7,11 @@ namespace App\Plugin\Riftbound\Game\Play;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **419.1.a — « *I cost [2] less to play from anywhere other than your hand* »** : la zone d'où la
+ * **420.1.a — « *I cost [2] less to play from anywhere other than your hand* »** : la zone d'où la
  * carte PART, lue comme une condition de remise.
  *
  * ```
- * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion zone.
+ * 420.1.a. By default, a player can only Play cards from their hand or their Chosen Champion zone.
  * 356.4.a. Discounts may be applied by the card being played or by any other card or effect.
  * ```
  *
@@ -42,10 +42,10 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 enum PlayOriginRequirement: string
 {
-    /** 419.1.a — « *from anywhere other than your hand* ». */
+    /** 420.1.a — « *from anywhere other than your hand* ». */
     case OtherThanHand = 'other_than_hand';
 
-    /** 419.1.a / 829.1.b (task-201) — « *Spells with [Flow] you play FROM YOUR TRASH* » (`Stargazer`). */
+    /** 420.1.a / 829.1.b (task-201) — « *Spells with [Flow] you play FROM YOUR TRASH* » (`Stargazer`). */
     case FromTrash = 'from_trash';
 
     /** Cet acte de jeu satisfait-il la clause ? (`#une-origine-inconnue-repond-non`) */

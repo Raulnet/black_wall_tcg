@@ -11,18 +11,18 @@ use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 
 /**
- * **425 — Counter** : nier l'exécution d'un sort posé sur la Chain (task-72).
+ * **426 — Counter** : nier l'exécution d'un sort posé sur la Chain (task-72).
  *
  * ```
- * 425.1.     Countering is the act of negating the execution, activation, or otherwise playing of
+ * 426.1.     Countering is the act of negating the execution, activation, or otherwise playing of
  *            a card or ability by a player.
- * 425.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
- * 425.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
- * 425.1.b.   A card that is Countered is not considered to have been played for abilities that
+ * 426.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
+ * 426.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
+ * 426.1.b.   A card that is Countered is not considered to have been played for abilities that
  *            trigger on cards being played.
- * 425.1.c.   Countering does not refund any costs paid to play a card, activate an ability, or
+ * 426.1.c.   Countering does not refund any costs paid to play a card, activate an ability, or
  *            trigger an ability.
- * 425.2.     Countering is a Limited Action.
+ * 426.2.     Countering is a Limited Action.
  * ```
  *
  * <a id="trois-choses-quil-ne-fait-pas"></a>
@@ -30,8 +30,8 @@ use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
  *
  * | Ce que la règle dit | Pourquoi rien n'est écrit pour ça |
  * |---|---|
- * | 425.1.b — le sort n'a pas été « joué » | un sort ne crie `card_played` qu'à sa **résolution** (419.4.a), et un item contré ne résout pas : rien n'a été crié (`PlayCard` `#419-4-a`) |
- * | 425.1.c — les coûts ne sont pas rendus | rien ne les rend jamais : la seule reprise est `unplay:` (444.2.a), qui défait un item **Pending** |
+ * | 426.1.b — le sort n'a pas été « joué » | un sort ne crie `card_played` qu'à sa **résolution** (420.4.a), et un item contré ne résout pas : rien n'a été crié (`PlayCard` `#419-4-a`) |
+ * | 426.1.c — les coûts ne sont pas rendus | rien ne les rend jamais : la seule reprise est `unplay:` (445.2.a), qui défait un item **Pending** |
  * | ses cibles et ses choix sont oubliés | ils vivent dans `ChainItem::$choices` (355.15), et l'item quitte la Chain avec eux |
  *
  * <a id="un-item-pending-ne-se-contre-pas"></a>
@@ -47,7 +47,7 @@ use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
  * <a id="un-droit-retire"></a>
  * ## 054.1 — « *This can't be countered* », et le refus sort par le MÊME `false`
  *
- * `Decree of Rage` (ven-015-166) retire à son propre item le droit de la 425.1, sous la forme d'un
+ * `Decree of Rage` (ven-015-166) retire à son propre item le droit de la 426.1, sous la forme d'un
  * `ActiveEffect` ({@see \App\Plugin\Riftbound\Game\Layers\RestrictedPermission} `#une-seule-valeur`,
  * schéma 1.43). L'item **reste** sur la Chain et le contre « *does nothing* » (359.3.e.6) : c'est
  * exactement la sortie d'une cible disparue, et elle est écrite au même endroit parce que c'est le
@@ -66,12 +66,12 @@ use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
  *
  * `Mel, Newly Awakened` le retire, sous `[Empowered]`, à tous les items que son contrôleur contrôle
  * ({@see \App\Plugin\Riftbound\Game\Layers\PassivePermission} `#ne-pas-etre-contre`). La question se pose ICI,
- * à la résolution du contre, et nulle part à l'offre : la 425.1 ne fait pas d'un sort protégé une cible
+ * à la résolution du contre, et nulle part à l'offre : la 426.1 ne fait pas d'un sort protégé une cible
  * illégale (355.9.b ne nomme que les restrictions de CIBLAGE), donc le contre se joue, se paie et se résout —
  * et son instruction est ignorée (359.3.e.6), l'item protégé restant sur la Chain. Aucun fait n'est crié : une
  * instruction ignorée n'a pas d'événement (`#trois-choses-quil-ne-fait-pas`), et le journal des décisions garde
  * le contre JOUÉ, la Chain d'après dit qu'il n'a rien fait. La condition est relue au même instant : un Mel
- * qui a quitté le Board, ou perdu l'Empowered (442), ne protège plus rien.
+ * qui a quitté le Board, ou perdu l'Empowered (443), ne protège plus rien.
  */
 final readonly class Counter
 {
@@ -87,10 +87,10 @@ final readonly class Counter
      * Rend `false` quand plus rien de contrable ne porte cet identifiant (359.3.e.6).
      *
      * <a id="une-capacite"></a>
-     * **425.1.a — « *A card or ability that is Countered does nothing and is cleared from the
+     * **426.1.a — « *A card or ability that is Countered does nothing and is cleared from the
      * chain* »** (task-165, `Not So Fast`) : `$includesAbilities` ouvre les CAPACITÉS, que la clause
      * désigne par leur SOURCE (`TargetRequirement` `#un-sort-ou-une-capacite`). Aucune carte ne va au
-     * Trash (425.1.a.1 ne parle que des cartes) — `LeaveChain` ne trouve rien sur la Chain à déplacer.
+     * Trash (426.1.a.1 ne parle que des cartes) — `LeaveChain` ne trouve rien sur la Chain à déplacer.
      * **Deux capacités d'une même source sur la Chain** se désignent par le même identifiant : la
      * plus haute est contrée, un écart nommé (zéro occupant mesuré).
      */
@@ -104,18 +104,18 @@ final readonly class Counter
                 continue;
             }
 
-            // 054.1 / 425.1 — voir `#un-droit-retire` : l'item reste, et le contre ne fait rien.
+            // 054.1 / 426.1 — voir `#un-droit-retire` : l'item reste, et le contre ne fait rien.
             if ($this->restrictions->forbiddenByEffect($game, $instanceId, RestrictedPermission::BeCountered)) {
                 return false;
             }
 
-            // 054.1 / 425.1 / 359.3.e.6 (task-207) — `#une-passive-qui-protege` : la même sortie, lue sur une
+            // 054.1 / 426.1 / 359.3.e.6 (task-207) — `#une-passive-qui-protege` : la même sortie, lue sur une
             // passive du Board qui protège les items de son contrôleur.
             if ($this->restrictions->forbidsCountering($game, $item) !== null) {
                 return false;
             }
 
-            // 425.1.a — « *cleared from the chain* », puis la 425.1.a.1 dit où va la carte : le
+            // 426.1.a — « *cleared from the chain* », puis la 426.1.a.1 dit où va la carte : le
             // site unique de la sortie de Chain, celui-là même que la résolution emprunte.
             $game->removeChainItem($item);
             $this->leaveChain->perform($game, $item);

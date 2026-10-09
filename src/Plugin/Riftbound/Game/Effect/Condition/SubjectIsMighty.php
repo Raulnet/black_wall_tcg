@@ -22,7 +22,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  *
  * À la différence de {@see SubjectMightIs}, qui lit la Might d'un objet DU BOARD et répond non ailleurs (la borne
  * d'un « *If it has 3 [M] or less* » parle d'une unité désignée sur le plateau), la description de la 707 vaut
- * **dans toute zone** : une carte révélée du dessus du Main Deck (424.1.a.2) est Mighty si son imprimée vaut 5 ou
+ * **dans toute zone** : une carte révélée du dessus du Main Deck (425.1.a.2) est Mighty si son imprimée vaut 5 ou
  * plus. La lecture est celle de `UnitMight::of()`, qui rend l'imprimée hors du Board (711) et `null` pour ce qui
  * n'est pas une unité — et une carte qui n'est pas une unité n'est pas Mighty (707 : « *applies to some units* »).
  */

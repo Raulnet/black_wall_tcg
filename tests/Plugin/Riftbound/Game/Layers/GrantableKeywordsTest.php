@@ -11,7 +11,7 @@ use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **Le registre des familles** (477.2) — et surtout ce qu'il garantit que le ⚖️ n°1 de la task-28
+ * **Le registre des familles** (479.3) — et surtout ce qu'il garantit que le ⚖️ n°1 de la task-28
  * (option B) suppose sans le dire.
  */
 final class GrantableKeywordsTest extends TestCase

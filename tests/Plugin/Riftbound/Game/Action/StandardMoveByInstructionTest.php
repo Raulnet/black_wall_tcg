@@ -23,17 +23,17 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **Le Move PAR EFFET** (449) — où il peut envoyer, et ce qu'il déclenche en arrivant (task-73 T1).
+ * **Le Move PAR EFFET** (451) — où il peut envoyer, et ce qu'il déclenche en arrivant (task-73 T1).
  *
  * Le pendant de `StandardMoveTest` pour l'autre appelant de `complete()`, et ce fichier vérifie
  * exactement ce que la Base n'exerçait pas : `moveToBase()` était le seul client de
- * `byInstruction()` depuis la task-53, donc **aucun** test n'avait jamais vu ce que la 450, la 451
- * et la 452 font d'une destination Battlefield atteinte par un effet.
+ * `byInstruction()` depuis la task-53, donc **aucun** test n'avait jamais vu ce que la 452, la 453
+ * et la 454 font d'une destination Battlefield atteinte par un effet.
  */
 final class StandardMoveByInstructionTest extends TestCase
 {
     /**
-     * **446.1 — « *from any space on the Board to another* », et rien de moins.**
+     * **448.1 — « *from any space on the Board to another* », et rien de moins.**
      *
      * La liste d'un Move par effet n'est PAS celle de la 144.4 : depuis un Battlefield, elle porte
      * la Base **et l'autre Battlefield**, alors que le Standard Move exigerait `[Ganking]`
@@ -61,7 +61,7 @@ final class StandardMoveByInstructionTest extends TestCase
         );
     }
 
-    /** **446.1 — l'ORIGINE n'est jamais une destination** : « *to **another** space* ». */
+    /** **448.1 — l'ORIGINE n'est jamais une destination** : « *to **another** space* ». */
     public function test_the_origin_is_never_offered(): void
     {
         $game = $this->board();
@@ -92,7 +92,7 @@ final class StandardMoveByInstructionTest extends TestCase
     }
 
     /**
-     * **450 — une unité amie posée sur un Battlefield adverse non contesté le CONTESTE**, et le
+     * **452 — une unité amie posée sur un Battlefield adverse non contesté le CONTESTE**, et le
      * Move par effet l'obtient gratuitement : les deux appelants passent par `complete()`
      * (`StandardMove` `#la-meme-machinerie`).
      */
@@ -109,9 +109,9 @@ final class StandardMoveByInstructionTest extends TestCase
     }
 
     /**
-     * **451 / 452 — arriver là où l'adversaire garnisonne met le lieu en Showdown**, et le
+     * **453 / 454 — arriver là où l'adversaire garnisonne met le lieu en Showdown**, et le
      * constat est fait **à la résolution** plutôt qu'après un Cleanup de plus : `complete()` rend
-     * le Cleanup Outstanding dans le même geste (453).
+     * le Cleanup Outstanding dans le même geste (455).
      */
     public function test_arriving_where_the_enemy_stands_stages_a_showdown(): void
     {
@@ -125,7 +125,7 @@ final class StandardMoveByInstructionTest extends TestCase
         self::assertTrue($game->battlefieldAt(1)->showdownIsStaged(), 'rule 451');
     }
 
-    /** **453 — le cri part, avec le CONTRÔLEUR de l'unité déplacée et son instance** (189). */
+    /** **455 — le cri part, avec le CONTRÔLEUR de l'unité déplacée et son instance** (189). */
     public function test_a_move_by_instruction_still_shouts_move_completed(): void
     {
         $game = $this->board();
@@ -144,7 +144,7 @@ final class StandardMoveByInstructionTest extends TestCase
     }
 
     /**
-     * **446.1 — ce qui n'est sur aucune Location du Board n'a rien à déplacer.**
+     * **448.1 — ce qui n'est sur aucune Location du Board n'a rien à déplacer.**
      *
      * Une liste vide, jamais une levée : l'appelant est une résolution, et la 359.3.e.5 laisse
      * simplement l'instruction tomber (`PlayCard` `#la-location-demandee`).

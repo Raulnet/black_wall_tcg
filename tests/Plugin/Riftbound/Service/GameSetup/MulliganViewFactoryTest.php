@@ -67,12 +67,12 @@ final class MulliganViewFactoryTest extends TestCase
         $two = $this->viewFor($this->runSetup(seed: 7), seat: 0);
 
         // `assertEquals` and not `assertSame`: the key order is the composition builder's, and
-        // pinning it here would assert an accident rather than the twelve runes of 103.3.a.
+        // pinning it here would assert an accident rather than the twelve runes of 103.4.a.
         self::assertEquals(['fury' => 6, 'calm' => 6], $one->runeSupply, 'rule 103.3.a: twelve runes');
         self::assertSame($one->runeSupply, $two->runeSupply, 'the same list shuffled twice supplies the same');
     }
 
-    /** 315.3.b gives the Turn Player 2 Runes; 485.7 gives the seat going second one more. */
+    /** 315.3.b gives the Turn Player 2 Runes; 487.7 gives the seat going second one more. */
     public function test_the_two_seats_do_not_forecast_turn_one_alike(): void
     {
         $result = $this->runSetup(seed: 42);

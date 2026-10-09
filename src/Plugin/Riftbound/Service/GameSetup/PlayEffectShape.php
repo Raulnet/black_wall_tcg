@@ -13,15 +13,15 @@ use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **419.3 / 353 — la forme d'une instruction `play`**, lue jusqu'à ce qu'elle soit exécutable ou
+ * **420.3 / 353 — la forme d'une instruction `play`**, lue jusqu'à ce qu'elle soit exécutable ou
  * refusée par son nom.
  *
  * ```
  * 353.      Playing a Card is a Discretionary Action …
- * 419.1.a.  By default, a player can only Play cards from their hand or their Chosen Champion zone.
- * 419.3.    A player may be instructed to play a card during the resolution of an effect. This is a
+ * 420.1.a.  By default, a player can only Play cards from their hand or their Chosen Champion zone.
+ * 420.3.    A player may be instructed to play a card during the resolution of an effect. This is a
  *           Limited Action.
- * 419.3.b.  Treat all steps of Play as normal, except as noted by the game effect creating this
+ * 420.3.b.  Treat all steps of Play as normal, except as noted by the game effect creating this
  *           Limited Play Effect.
  * 356.1.b.  If an ability or instruction allows you to "ignore" one or more of a card's costs, set
  *           the appropriate Base Cost(s) of the card to zero.
@@ -43,7 +43,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * Le prix venait en premier tant qu'aucun prix n'était lisible (356.1 n'était pas écrite) : une
  * carte dont le coût était ignoré ne pouvait pas être jouée, quelle que soit sa zone. Depuis que
  * `CostResolver` porte la 356.1, le prix ne refuse plus rien, et l'ordre est celui de la règle —
- * **quelle carte** (355.9.a), **depuis où** (419.1.a), **vers où** (355.2.a), à **quel prix**
+ * **quelle carte** (355.9.a), **depuis où** (420.1.a), **vers où** (355.2.a), à **quel prix**
  * (356.1). Nommer une question déjà répondue ferait porter à une carte le travail d'une autre.
  *
  * <a id="le-perimetre"></a>
@@ -51,9 +51,9 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * | Refus | Ce qu'il attend |
  * |---|---|
- * | `play:pool_selection` | une carte choisie parmi un lot que `reveal` (424) vient de montrer |
+ * | `play:pool_selection` | une carte choisie parmi un lot que `reveal` (425) vient de montrer |
  * | `play:from:unrecorded` | la grammaire n'a enregistré aucune zone, et rien ne peut en ouvrir une |
- * | `play:from:{zone}` | une zone que la 419.1.a n'ouvre pas |
+ * | `play:from:{zone}` | une zone que la 420.1.a n'ouvre pas |
  * | `play:to:{forme}` | une destination que la 355.2.a ne décrit pas (« *play it here* ») |
  * | `play:ignores_cost:{v}` | la 356.5, qui emporterait aussi les coûts NON standard de la 357.2 |
  * | `play:cost_reduction:{kind}` | une remise dont le montant se lit au plateau |
@@ -71,7 +71,7 @@ final class PlayEffectShape
     private const PLAYABLE_TYPES = ['unit', 'gear', 'spell'];
 
     /**
-     * **419.3.b — les termes que cette instruction impose au Process of Play**, ou un refus nommé.
+     * **420.3.b — les termes que cette instruction impose au Process of Play**, ou un refus nommé.
      *
      * @param array<string, mixed> $node
      * @param array<string, int>   $bindings la table des liaisons du compilateur — lue pour la seule
@@ -85,12 +85,12 @@ final class PlayEffectShape
         array $bindings = [],
         bool $boundToADesignation = false,
         // <a id="la-source-bannie"></a>
-        // 427.1 / 419.1.a (task-210) — « *Banish me, then play me to your base, ignoring my cost* » (`Ekko,
+        // 428.1 / 420.1.a (task-210) — « *Banish me, then play me to your base, ignoring my cost* » (`Ekko,
         // Revolutionary`) : la SOURCE, que le pas d'avant vient de bannir, se joue depuis le Bannissement — la
         // quatrième origine ouverte par le pas qui la précède, comme pour une liaison (`#la-quatrieme-origine`).
         bool $sourceJustBanished = false,
     ): LimitedPlay {
-        // 427.3 / 108.6 (task-193) — une carte DÉSIGNÉE au Bannissement (`#bannie-avec-la-source`).
+        // 428.3 / 108.6 (task-193) — une carte DÉSIGNÉE au Bannissement (`#bannie-avec-la-source`).
         $fromBanishment = self::assertPlayableCard($node, $boundEffect, $boundToADesignation)
             || self::zoneOf($node) === TargetZone::Banishment
             || $sourceJustBanished;
@@ -115,31 +115,31 @@ final class PlayEffectShape
 
     /**
      * <a id="depuis-un-lot"></a>
-     * **424 / 419.3.b — les termes d'un `play` dont la carte se DÉSIGNE dans un lot regardé**
+     * **425 / 420.3.b — les termes d'un `play` dont la carte se DÉSIGNE dans un lot regardé**
      * (task-136).
      *
      * Le jumeau de `read()` pour la seule forme que celle-ci refuse par son nom
      * (`play:pool_selection`) : la carte n'est pas cherchée dans une zone nommée par la clause
-     * (419.1.a) mais sur le **dessus du Main Deck**, où le regard du même rang vient de la montrer
+     * (420.1.a) mais sur le **dessus du Main Deck**, où le regard du même rang vient de la montrer
      * ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#le-lot-est-un-prefixe`). Ce qui
      * reste identique est tout le reste, et c'est voulu : le prix passe par les **mêmes** lecteurs
      * (356.1.b, 356.4.a) et la case par le **même** vocabulaire.
      *
      * **La forme de la clause a déjà été vérifiée** par l'idiome qui appelle
      * ({@see RiftboundEffectCompiler} `#choisir-dans-un-lot`) : un `fromAmong` vers la liaison du
-     * regard, `up to 1`. Ce qui reste à lire ici sont les TERMES de la 419.3.b.
+     * regard, `up to 1`. Ce qui reste à lire ici sont les TERMES de la 420.3.b.
      *
      * @param array<string, mixed> $node
      * @param bool                 $here 359.3.f.1 — « *you may play it here* » : la clause qui suit
      *                                   dérive la case de la SOURCE (`Rek'Sai`)
-     * @param bool                 $banishesFirst 427 — la prise BANNIT la carte avant de la jouer
+     * @param bool                 $banishesFirst 428 — la prise BANNIT la carte avant de la jouer
      *
      * @throws EffectNotCompilable
      */
     public static function readFromPool(array $node, bool $here, bool $banishesFirst = false): LimitedPlay
     {
         if (($node['fromZone'] ?? null) !== null) {
-            // 419.1.a — une zone nommée EN PLUS du lot dirait deux endroits pour une carte.
+            // 420.1.a — une zone nommée EN PLUS du lot dirait deux endroits pour une carte.
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,
                 self::PREFIX . ':pool_selection:from_zone',
@@ -149,7 +149,7 @@ final class PlayEffectShape
         return new LimitedPlay(
             new LimitedPlayCost(self::waiverOf($node), self::reductionOf($node)),
             $here ? LimitedPlayDestination::SourceLocation : self::destinationOf($node),
-            // 427 / 419.1.a — « *banish a unit from among them, THEN play it* » (`Reinforce`,
+            // 428 / 420.1.a — « *banish a unit from among them, THEN play it* » (`Reinforce`,
             // task-145) : la carte quitte le lot pour le Bannissement, et c'est de LÀ qu'elle est
             // jouée — la QUATRIÈME origine, ouverte par le banish du même rang
             // ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#la-quatrieme-origine`).
@@ -160,7 +160,7 @@ final class PlayEffectShape
 
     /**
      * <a id="la-main-par-defaut"></a>
-     * **419.1.a — « *By default, a player can only Play cards from their hand* »** (`Rell,
+     * **420.1.a — « *By default, a player can only Play cards from their hand* »** (`Rell,
      * Magnetic`, task-164 : « *you may play an Equipment with Energy cost no more than [2]* ») : une
      * clause qui DÉSIGNE une carte à jouer sans nommer de zone la cherche dans la main de celui qui
      * joue. La main est privée (355.10.a) : ce n'est pas une cible, et la population est celle de la
@@ -183,9 +183,9 @@ final class PlayEffectShape
         }
 
         // <a id="bannie-avec-la-source"></a>
-        // 427.3 / 108.6 (task-193) — « *Play a unit BANISHED WITH THIS* » (`Cursed Sarcophagus`) : la
+        // 428.3 / 108.6 (task-193) — « *Play a unit BANISHED WITH THIS* » (`Cursed Sarcophagus`) : la
         // clause nomme sa zone par la condition elle-même — une carte bannie est au Bannissement de son
-        // propriétaire (427.2). La population est bornée à ce que la source a banni
+        // propriétaire (428.2). La population est bornée à ce que la source a banni
         // ({@see \App\Plugin\Riftbound\Game\Play\TargetRequirement} `#bannie-par-la-source`).
         $conditions = is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [];
 
@@ -201,7 +201,7 @@ final class PlayEffectShape
     }
 
     /**
-     * **355.9.a / 419.3 — la ZONE où la clause cherche la carte**, ou `null` quand elle nomme la
+     * **355.9.a / 420.3 — la ZONE où la clause cherche la carte**, ou `null` quand elle nomme la
      * source elle-même (« *play me* »).
      *
      * Elle est lue une seconde fois par le compilateur pour la poser sur la contrainte de cible
@@ -238,20 +238,20 @@ final class PlayEffectShape
         $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
 
         if (($target['fromAmong'] ?? null) !== null) {
-            // 424 — la carte se choisit EN RÉSOLUTION, parmi ce qu'une révélation vient de montrer.
+            // 425 — la carte se choisit EN RÉSOLUTION, parmi ce qu'une révélation vient de montrer.
             // C'est le régime de `#predire-au-navigateur`, et il n'a aucun énumérateur.
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, self::PREFIX . ':pool_selection');
         }
 
         if (($reference['role'] ?? null) === 'target_binding') {
             // <a id="la-carte-quun-banish-vient-de-poser"></a>
-            // 427.4.a / 419.1.a — « *Banish a friendly unit, THEN play it* » : la carte est celle
-            // que le pas LIÉ vient d'envoyer au Bannissement, une zone que la 419.1.a n'ouvre à
+            // 428.4.a / 420.1.a — « *Banish a friendly unit, THEN play it* » : la carte est celle
+            // que le pas LIÉ vient d'envoyer au Bannissement, une zone que la 420.1.a n'ouvre à
             // personne. Le lien est donc vérifié ICI plutôt que supposé — une carte liée à un
             // `kill` se rejouerait sinon depuis le Trash sans que rien ne l'ait dit
             // ({@see LimitedPlay} `#la-quatrieme-origine`).
             // <a id="la-carte-quune-designation-a-nommee"></a>
-            // 355.5 / 419.3 (task-166) — « *to play a Mech from your trash* » : la carte a été
+            // 355.5 / 420.3 (task-166) — « *to play a Mech from your trash* » : la carte a été
             // DÉSIGNÉE au rang lié, dans la zone même d'où elle part (`RiftboundEffectCompiler`
             // `#la-seconde-designation`). Elle se joue de là, comme toute carte que la clause cherche
             // dans une zone nommée ; `assertOrigin()` lit cette zone.
@@ -290,7 +290,7 @@ final class PlayEffectShape
     }
 
     /**
-     * **419.1.a — d'où la carte part**, et la 355.2.a — où elle entre.
+     * **420.1.a — d'où la carte part**, et la 355.2.a — où elle entre.
      *
      * @param array<string, mixed> $node
      *
@@ -299,7 +299,7 @@ final class PlayEffectShape
     private static function assertOrigin(array $node, bool $fromBanishment): void
     {
         if ($fromBanishment) {
-            // 427.2 — la carte est au Bannissement, où le `banish` du pas lié vient de la mettre :
+            // 428.2 — la carte est au Bannissement, où le `banish` du pas lié vient de la mettre :
             // l'artefact n'a aucune zone à nommer, et l'y exiger refuserait les quatre cartes de la
             // 94 sur un champ que leur texte n'écrit pas (`#la-carte-quun-banish-vient-de-poser`).
             return;
@@ -341,13 +341,13 @@ final class PlayEffectShape
         // écrit `owner: null` pour la main (« *from hand* », le possessif implicite) et
         // `{role: controller}` pour le Trash ; toute autre forme nommerait un siège que rien ne
         // résout, donc elle est refusée plutôt que lue comme « le mien ».
-        // 419.3 / 355.10.a (task-199) — le Trash d'EN FACE, quand une désignation l'a borné
+        // 420.3 / 355.10.a (task-199) — le Trash d'EN FACE, quand une désignation l'a borné
         // (`RiftboundEffectCompiler::withDesignatedOrigin()`, `PlayCard` `#le-trash-dun-autre`).
         if ($zone === TargetZone::Trash && $role === 'all_opponents') {
             return;
         }
 
-        // 419.3 / 424.3.a (task-208) — la MAIN d'en face, révélée et désignée par un pas antérieur, que son
+        // 420.3 / 425.3.a (task-208) — la MAIN d'en face, révélée et désignée par un pas antérieur, que son
         // propriétaire joue (`RiftboundEffectCompiler` `#joue-par-ladversaire`).
         if ($zone === TargetZone::Hand && $role === 'all_opponents' && self::byOwner($node)) {
             return;
@@ -412,7 +412,7 @@ final class PlayEffectShape
         $role = is_string($location['reference']['role'] ?? null) ? $location['reference']['role'] : null;
 
         if ($role === 'location_of_binding') {
-            // 446.1 — « *to the SAME location* » (`Temporal Breach`, ven-066-166) : la case que le
+            // 448.1 — « *to the SAME location* » (`Temporal Breach`, ven-066-166) : la case que le
             // pas lié vient de faire quitter, lue sur l'instance ({@see \App\Plugin\Riftbound\Game\CardInstance}
             // `#la-case-davant`).
             return LimitedPlayDestination::BoundOrigin;
@@ -466,10 +466,10 @@ final class PlayEffectShape
     }
 
     /**
-     * **411.1 — QUI accomplit l'acte de jeu** : le propriétaire de la carte, ou le contrôleur de la
+     * **412.1 — QUI accomplit l'acte de jeu** : le propriétaire de la carte, ou le contrôleur de la
      * résolution ({@see LimitedPlay} `#qui-joue`).
      *
-     * `null` est le cas courant — la 411 fait du contrôleur de la résolution le responsable. La
+     * `null` est le cas courant — la 412 fait du contrôleur de la résolution le responsable. La
      * seule autre forme du corpus est `owner_of_binding`, et elle est vérifiée contre la liaison de
      * la CIBLE : « *its owner* » désigne le propriétaire de la carte qu'on joue, donc un renvoi
      * vers une autre liaison nommerait un joueur que ce moteur ne saurait pas résoudre.

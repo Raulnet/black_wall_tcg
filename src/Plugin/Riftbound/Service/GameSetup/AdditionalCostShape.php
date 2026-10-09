@@ -505,7 +505,7 @@ final class AdditionalCostShape
      * **356.7 / 357.2 — ce qu'il faut payer**, ou `null` quand une composante n'est pas lisible.
      *
      * Les composantes sont celles d'{@see ActivationCosts} et rien d'autre
-     * ({@see CardAdditionalCost} `#pourquoi-activationcosts`) : la 356.7 et la 403.1.a décrivent le
+     * ({@see CardAdditionalCost} `#pourquoi-activationcosts`) : la 356.7 et la 404.1.a décrivent le
      * même vocabulaire, à un moment près.
      *
      * @param array<string, mixed> $node
@@ -533,7 +533,7 @@ final class AdditionalCostShape
             $domain = is_string($part['domain'] ?? null) ? $part['domain'] : null;
             $resource = is_string($part['resource'] ?? null) ? $part['resource'] : null;
 
-            // 422 / 357.2 — la SEULE composante non standard que ce site sache lire, et la seule
+            // 423 / 357.2 — la SEULE composante non standard que ce site sache lire, et la seule
             // qu'il puisse lire **statiquement** : « *you may discard 1 as an additional cost* »
             // n'écrit aucune clause, donc la population est la main entière et se décrit sans le
             // lecteur de cibles du compilateur (`#la-defausse-se-lit-ici`).
@@ -567,7 +567,7 @@ final class AdditionalCostShape
                 continue;
             }
 
-            // 428.1.a / 414.4 (task-156) — `#tuer-ou-epuiser` : les deux composantes qui désignent un
+            // 429.1.a / 415.4 (task-156) — `#tuer-ou-epuiser` : les deux composantes qui désignent un
             // objet du Board par un FILTRE, lu par le lecteur de cibles du compilateur.
             // 124 / 356.2.a.1 (task-165) — le renvoi en main, la troisième composante qui désigne par
             // un FILTRE (`Legion Quartermaster`).
@@ -650,7 +650,7 @@ final class AdditionalCostShape
 
     /**
      * <a id="tuer-ou-epuiser"></a>
-     * **428.1.a / 414.4 — « *kill a friendly unit* », « *exhaust a friendly unit* » en coût
+     * **429.1.a / 415.4 — « *kill a friendly unit* », « *exhaust a friendly unit* » en coût
      * additionnel** (task-156, `Cruel Patron`, `Meditation`), ou `null` quand la forme ne se lit pas.
      *
      * La population est un FILTRE, donc elle se lit par le lecteur de cibles du compilateur
@@ -788,10 +788,10 @@ final class AdditionalCostShape
 
     /**
      * <a id="la-defausse-se-lit-ici"></a>
-     * **422 / 357.2 — « *you may discard 1 as an additional cost* »**, ou `null` quand la forme
+     * **423 / 357.2 — « *you may discard 1 as an additional cost* »**, ou `null` quand la forme
      * n'est pas celle-là.
      *
-     * Elle se lit **ici** et non chez le compilateur, à la différence de son jumeau de la 403.1.a
+     * Elle se lit **ici** et non chez le compilateur, à la différence de son jumeau de la 404.1.a
      * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} —
      * `activationDiscardCost()`), et c'est une propriété MESURÉE du corpus : les cinq nœuds
      * `discard` de la 356.2 n'écrivent **aucune clause**, donc la population est la main entière
@@ -817,7 +817,7 @@ final class AdditionalCostShape
             return null;
         }
 
-        // 422.1 — « *from **their** hand* », et `zoneOwner` rend la contrainte légale là où aucun
+        // 423.1 — « *from **their** hand* », et `zoneOwner` rend la contrainte légale là où aucun
         // type n'est nommé : c'est la forme exacte du « *Discard 1* » nu d'une capacité activée.
         return new ActivationDiscard(
             $amount['amount'],

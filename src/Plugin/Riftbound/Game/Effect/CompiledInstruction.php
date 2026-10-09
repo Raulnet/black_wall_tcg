@@ -13,9 +13,9 @@ namespace App\Plugin\Riftbound\Game\Effect;
  *
  * `ExecutableEffect` est la liste des `effectId` du **vocabulaire fermé** des effets
  * (`EffectDictionary.json`, 41 entrées), et `ExecutableEffectTest` la confronte à ce fichier :
- * chaque `case` doit y correspondre, et sa règle doit être une **Game Action** (408-444). Un
+ * chaque `case` doit y correspondre, et sa règle doit être une **Game Action** (409-445). Un
  * `modifier` n'est ni l'un ni l'autre — c'est un `kind` de nœud du CardAst, il n'a pas d'`effectId`,
- * et sa règle est la 477.3. Lui fabriquer une entrée aurait cassé les deux contrats à la fois.
+ * et sa règle est la 479.4. Lui fabriquer une entrée aurait cassé les deux contrats à la fois.
  *
  * Un pas porte donc l'un **ou** l'autre, et cette interface est ce que `EffectStep` `#coherence`
  * interroge pour savoir ce qu'il a le droit de porter — le nombre, la cible, la question à poser.
@@ -28,8 +28,8 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * est un second dictionnaire, pas une porte ouverte — ses deux implémentations sont fermées, l'une
  * par le vocabulaire d'effets, l'autre par ce que le résolveur sait appliquer.
  *
- * @see ExecutableEffect     les Game Actions (408-444)
- * @see ModifierInstruction  les effets de couche (473-480)
+ * @see ExecutableEffect     les Game Actions (409-445)
+ * @see ModifierInstruction  les effets de couche (475-482)
  */
 interface CompiledInstruction
 {
@@ -53,16 +53,16 @@ interface CompiledInstruction
     /** 355.8 — l'instruction demande-t-elle une **cible** ? */
     public function needsTarget(): bool;
 
-    /** 422.1.a — fait-elle choisir des cartes dans la MAIN de celui qui l'exécute ? */
+    /** 423.1.a — fait-elle choisir des cartes dans la MAIN de celui qui l'exécute ? */
     public function choosesFromHand(): bool;
 
     /**
-     * **436.1 — fait-elle REGARDER le dessus du Main Deck pour y choisir ?**
+     * **437.1 — fait-elle REGARDER le dessus du Main Deck pour y choisir ?**
      *
      * Le jumeau de `choosesFromHand()` et jamais son synonyme : les deux arrêtent la résolution et
      * posent une `AwaitingKind::Choice` sur une zone **privée**, mais la zone n'est pas la même
      * (108.7 pour la main, 108.2.a pour le deck), le geste de la réponse n'est pas le même
-     * (défausser, 422 ; recycler, 416) et **zéro est une réponse** ici alors que la 422.4 impose
+     * (défausser, 423 ; recycler, 417) et **zéro est une réponse** ici alors que la 423.4 impose
      * de défausser autant que possible. Les confondre ferait défausser une carte que personne
      * n'a tirée.
      */
@@ -71,7 +71,7 @@ interface CompiledInstruction
     /**
      * **827.1.b.1** — l'instruction peut-elle nommer sa propre SOURCE au lieu d'une cible ?
      *
-     * Le troisième axe, après `needsTarget()` (355.8) et `choosesFromHand()` (422.1.a). Il dit
+     * Le troisième axe, après `needsTarget()` (355.8) et `choosesFromHand()` (423.1.a). Il dit
      * qu'un nœud de cette instruction **a le droit** d'écrire `determiner: self` sans que ce soit
      * une cible, pas qu'il le fait — c'est le compilateur qui tranche nœud par nœud, et
      * {@see EffectStep::$onSource} qui porte la réponse.

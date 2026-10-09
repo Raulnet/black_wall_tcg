@@ -27,7 +27,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **task-161, T1** — `Fox-Fire` (355.11 / 355.13 / 710 : « *Kill any number of units at a battlefield
- * with total Might 4 or less* ») et `Guerilla Warfare` (421.2.a / 356.1.b : « *You can hide cards
+ * with total Might 4 or less* ») et `Guerilla Warfare` (422.2.a / 356.1.b : « *You can hide cards
  * ignoring costs this turn* »).
  */
 final class FoxFireAndGuerillaWarfareTest extends KernelTestCase

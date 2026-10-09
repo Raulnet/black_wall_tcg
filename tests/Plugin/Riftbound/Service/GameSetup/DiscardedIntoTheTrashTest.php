@@ -105,7 +105,7 @@ final class DiscardedIntoTheTrashTest extends KernelTestCase
     }
 
     /**
-     * 419.3.b — « *pay [Fury] to play me* » : le coût de base est le prix du jeu, le Play ne fait pas
+     * 420.3.b — « *pay [Fury] to play me* » : le coût de base est le prix du jeu, le Play ne fait pas
      * payer le coût imprimé une seconde fois (`RiftboundEffectCompiler` `#le-prix-du-jeu`).
      */
     public function test_the_play_that_follows_is_priced_by_the_base_cost(): void

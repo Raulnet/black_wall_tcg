@@ -76,7 +76,7 @@ final readonly class CostResolver
     public function __construct(
         private PrintedCharacteristics $printed,
         private AffectedObjects $affected,
-        // 390.4 — la TROISIÈME source de la 356.4, et la seule qui ne se lise sur aucune carte du
+        // 391.4 — la TROISIÈME source de la 356.4, et la seule qui ne se lise sur aucune carte du
         // Board : une FENÊTRE (`#la-remise-dune-fenetre`).
         private DelayedAbilityReader $delayed,
         // 359.3.f.4 — la Might COURANTE qu'un montant dérivé lit (`#la-plus-haute-might`).
@@ -97,14 +97,14 @@ final readonly class CostResolver
      * alors le coût inchangé plutôt que d'appliquer des remises à un objet qu'il ne sait pas
      * décrire — le côté sûr, celui de `PrintedCharacteristics` `#null`.
      *
-     * `$limited` porte ce qu'une instruction de la 419.3 change au prix de la carte qu'elle fait jouer
+     * `$limited` porte ce qu'une instruction de la 420.3 change au prix de la carte qu'elle fait jouer
      * — le coût de base ignoré (356.1.b) et la remise écrite (356.4.a) —, `null` partout ailleurs.
      * Il arrive par la même porte que la Deflect Value : `Game/` ne lit aucun corpus (§7.3), et rien
      * n'en est stocké ({@see LimitedPlayCost} `#jamais-stocke`).
      *
      * `$writtenAdditional` est le montant qu'un coût additionnel écrit sur SA CARTE (820.1.c,
      * `AdditionalCost` `#qui-ecrit-le-montant`), `null` quand aucun de ceux que l'item a déclarés
-     * n'en écrit — c'est le cas d'`[Accelerate]`, dont la 805.1.a donne le montant. Il arrive par
+     * n'en écrit — c'est le cas d'`[Accelerate]`, dont la 805.1.b donne le montant. Il arrive par
      * la même porte que la Deflect Value : `Game/` ne lit aucun corpus (§7.3).
      */
     public function totalFor(
@@ -130,10 +130,10 @@ final readonly class CostResolver
         // <a id="le-cout-dune-cachee"></a>
         // 811.1.b — « *you may play this, **ignoring its base cost*** ». La remise n'est PAS un
         // argument que trois couches se passeraient : elle se DÉRIVE de l'origine, qui est déjà
-        // portée par l'item (419.1.a, schéma 1.51) et que les trois lecteurs de ce nombre ont
+        // portée par l'item (420.1.a, schéma 1.51) et que les trois lecteurs de ce nombre ont
         // tous sous la main — l'offre, la reprise d'un item Pending (`RiftboundPlayableCards::
         // pending()` rebâtit le prix depuis la CARTE) et le paiement. C'est exactement le trou que
-        // {@see LimitedPlay} `#le-perimetre` nomme pour la 419.3.b, et l'origine le referme ici.
+        // {@see LimitedPlay} `#le-perimetre` nomme pour la 420.3.b, et l'origine le referme ici.
         //
         // **Zéro n'est pas « moins beaucoup »** ({@see BaseCostWaiver} `#pas-une-remise`) : elle
         // écrase la composante de base EN TÊTE, donc un surcoût de la 356.3 reste dû et la 809.1.c
@@ -143,7 +143,7 @@ final readonly class CostResolver
         }
 
         // <a id="jouer-sans-lenergie"></a>
-        // 356.1.b.2 / 390.4 (task-166) — « *you may play a gear … from hand this turn, ignoring its
+        // 356.1.b.2 / 391.4 (task-166) — « *you may play a gear … from hand this turn, ignoring its
         // Energy cost* » (`Jayce, Man of Progress`) : une fenêtre du tour met à zéro l'Énergie de
         // BASE de la carte qu'elle admet, jouée depuis la main ; la Power reste due, et un surcoût
         // de la 356.3 s'ajoute encore (356.1.b.3). Consommée par `consumeDelayedDiscounts()`.
@@ -801,7 +801,7 @@ final readonly class CostResolver
     }
 
     /**
-     * **390.4 — les fenêtres qui remisent CETTE carte**, avec leur entrée pour qui doit la
+     * **391.4 — les fenêtres qui remisent CETTE carte**, avec leur entrée pour qui doit la
      * consommer.
      *
      * Le filtre est lu sur l'instruction (`$applies`, 355.9.b) et le contrôleur sur l'**entrée** :
@@ -819,7 +819,7 @@ final readonly class CostResolver
             $instruction = $this->delayed->read($entry);
             $modifier = $instruction?->costModifier;
 
-            // `applies` est `null` sur un déclencheur retardé (390.2), qui ne remise rien : la
+            // `applies` est `null` sur un déclencheur retardé (391.2), qui ne remise rien : la
             // condition sur `costModifier` l'exclut déjà, et la relire ici est ce qui le dit au
             // lecteur plutôt que de le laisser déduire (`DelayedInstruction` `#deux-charges`).
             if ($modifier === null || $modifier->isNeutral() || $entry->controllerIndex !== $seatIndex
@@ -948,7 +948,7 @@ final readonly class CostResolver
             return null;
         }
 
-        // 419.1.a — « *I cost [2] less to play from anywhere other than your hand* » : la zone d'où
+        // 420.1.a — « *I cost [2] less to play from anywhere other than your hand* » : la zone d'où
         // la carte PART, que seul ce site connaît ({@see PlayOriginRequirement} `#pas-un-boardpredicate`).
         // Une origine inconnue (un coût d'`[Equip]`, 821.1.c.2) ne satisfait rien, donc elle
         // applique MOINS que la carte plutôt que de supposer.
@@ -991,8 +991,8 @@ final readonly class CostResolver
         // <a id="la-plus-haute-might"></a>
         // 359.3.f.4 / 356.4.a — « *reduced by the highest Might among units you control* » (`Sky
         // Splitter`, task-140) : le montant se lit ICI, à chaque calcul, sur la population que la
-        // carte décrit relativement à sa source (740.1.a). **La 478 ne s'y applique pas** — un coût
-        // se calcule à l'annonce (356), hors du point fixe de la 476, donc la Might COURANTE s'y
+        // carte décrit relativement à sa source (740.1.a). **La 480 ne s'y applique pas** — un coût
+        // se calcule à l'annonce (356), hors du point fixe de la 478, donc la Might COURANTE s'y
         // lit comme la 106 la lit sur une cible ({@see DerivedAmount} `#la-plus-haute`). Une
         // population vide rend zéro, et une remise nulle ne s'applique pas.
         if ($modifier->derivedEnergy !== null) {
@@ -1137,11 +1137,11 @@ final readonly class CostResolver
 
     /**
      * <a id="le-premier-du-tour"></a>
-     * **419.4.b — une AUTRE carte que cette remise admet a-t-elle déjà été jouée ce tour ?**
+     * **420.4.b — une AUTRE carte que cette remise admet a-t-elle déjà été jouée ce tour ?**
      * (`CostModifier` `#le-premier-du-tour`, task-171)
      *
      * ```
-     * 419.4.b. Non-triggered abilities that check cards being played do so by means of referencing
+     * 420.4.b. Non-triggered abilities that check cards being played do so by means of referencing
      *          whether said cards have been Finalized.
      * ```
      *

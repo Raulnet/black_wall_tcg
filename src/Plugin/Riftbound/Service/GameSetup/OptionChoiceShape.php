@@ -25,7 +25,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * `mode:{rang}:{k}` et la politique `first_mode` servent tels quels. **Aucun schéma ne monte.**
  *
  * **Le `chooser` décide à QUI la question se pose** : `controller` la laisse au contrôleur
- * (337.1), `all_opponents` la pose à l'adversaire — la 485 n'en met qu'un en face, donc « *each
+ * (337.1), `all_opponents` la pose à l'adversaire — la 487 n'en met qu'un en face, donc « *each
  * other player* » est UN siège (355.10.d.2) et « *for each player that chooses X* » est LA
  * branche qu'il a prise. Le nœud synthétisé porte `askedTo: opponent`, que
  * {@see \App\Plugin\Riftbound\Game\Effect\ModeQuestion::$askedToAnOpponent} recopie.
@@ -35,7 +35,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  *
  * Chaque branche écrit deux pas jumeaux — l'un fait par le contrôleur, l'autre par le joueur
  * CHOISI (`source.role: chosen_player`). En Duel ce sont les deux sièges, donc les deux pas se
- * lisent comme UN pas accompli par CHAQUE joueur (`each_player`, 411.1, 303.2.a) — le lecteur
+ * lisent comme UN pas accompli par CHAQUE joueur (`each_player`, 412.1, 303.2.a) — le lecteur
  * que `The Papertree` et `Invert Timelines` ont écrit. Un `chosen_player` qui n'a pas son jumeau
  * du contrôleur est refusé par son nom : il ne se réduit à rien que ce moteur sache faire
  * accomplir.
@@ -55,7 +55,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  *
  * `Ivern, Friend to All` (unl-177-219) choisit un TAG et le RÉEMPLOIE plus loin (« *I gain that
  * tag* », task-185) : chaque branche porte le même pas, écrit avec SA valeur — « choisir Poro, puis
- * gagner le tag choisi » et « gagner Poro » sont la même instruction (477.1.a,
+ * gagner le tag choisi » et « gagner Poro » sont la même instruction (479.2.a,
  * {@see \App\Plugin\Riftbound\Game\Effect\GainTagInstruction}). Tout autre réemploi garde son refus
  * nommé par l'usage (`choose_option:chosen_option:{usage}`).
  */
@@ -105,7 +105,7 @@ final class OptionChoiceShape
                 throw self::refuse('shape');
             }
 
-            // 477.1.a (task-185) — « *I gain THAT tag* » (`#ivern`) : le pas qui RÉEMPLOIE l'option
+            // 479.2.a (task-185) — « *I gain THAT tag* » (`#ivern`) : le pas qui RÉEMPLOIE l'option
             // choisie devient, dans chaque branche, le même pas écrit avec SA valeur.
             if (self::grantsTheChosenTag($step, $binding)) {
                 foreach (array_keys($branches) as $option) {
@@ -230,7 +230,7 @@ final class OptionChoiceShape
     }
 
     /**
-     * 477.1.a — `modifier grant_tag` dont le tag est l'option CHOISIE à ce nœud (`#ivern`).
+     * 479.2.a — `modifier grant_tag` dont le tag est l'option CHOISIE à ce nœud (`#ivern`).
      *
      * @param array<string, mixed> $step
      */

@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
  * **Ce qu'il ne prétend PAS faire**, et le dossier l'a déjà payé une fois
  * (`document/deck-analyse/roadmap.md#etape-12-citations`) : vérifier qu'un numéro cité parle bien
  * de ce que l'entrée dit. Six citations fausses ont été trouvées en **lisant** les règles, et
- * aucune n'aurait été vue ici — 448, 441.2, 449-453 et 187 existent tous. Ce test tient
+ * aucune n'aurait été vue ici — 450, 442.2, 451-455 et 187 existent tous. Ce test tient
  * l'ossature : un mot-clé sans entrée, une action sans effet, une entrée sans ancrage, un numéro
  * inventé. La justesse d'une citation se vérifie à la lecture, et rien d'autre ne le fera.
  */
@@ -44,14 +44,14 @@ final class DictionaryRulebookAnchorTest extends TestCase
     private const KEYWORDS_TO = 829;
 
     /**
-     * Les Game Actions, `## 407. Game Actions`. La 412 les énumère ; les têtes nommées de cette
+     * Les Game Actions, `## 408. Game Actions`. La 413 les énumère ; les têtes nommées de cette
      * plage sont ce que le règlement appelle une action.
      */
     private const ACTIONS_FROM = 408;
     private const ACTIONS_TO = 444;
 
     /**
-     * Les trois têtes nommées de la plage 408-444 qui ne sont PAS une action exécutable, avec le
+     * Les trois têtes nommées de la plage 409-445 qui ne sont PAS une action exécutable, avec le
      * motif de chacune. Une liste d'exceptions sans motif serait une façon de rendre le test vert.
      *
      * La clef est déclarée `int|string` parce que PHP retourne `'408'` en `int` : le numéro reste
@@ -60,7 +60,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
      * @var array<int|string, string>
      */
     private const NOT_AN_EXECUTED_ACTION = [
-        // Le titre de la famille, pas un de ses membres : la 408 ouvre la section que la 412
+        // Le titre de la famille, pas un de ses membres : la 409 ouvre la section que la 413
         // énumère.
         '408' => 'le titre de la famille des Game Actions',
         // « *Responsibility* » dit QUI accomplit une action, jamais laquelle. Il n'y a rien à
@@ -109,8 +109,8 @@ final class DictionaryRulebookAnchorTest extends TestCase
      * @var array<string, list<string>>
      */
     private const STALE_CITATIONS = [
-        // « *Changes an object's controller … rule 464.1.b for battlefields* ». La 464 est le
-        // Combat ; le contrôle d'un Battlefield par un Conquer se lit en 469.1, et la 189 que la
+        // « *Changes an object's controller … rule 464.1.b for battlefields* ». La 466 est le
+        // Combat ; le contrôle d'un Battlefield par un Conquer se lit en 471.1, et la 189 que la
         // même description cite déjà porte le changement de contrôle lui-même.
         'gain_control' => ['464.1.b'],
     ];
@@ -215,7 +215,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
      * nommée comme non exécutée.
      *
      * L'appariement se fait par le NUMÉRO cité dans la description et jamais par le nom : le
-     * dictionnaire écrit `add_resource` pour la 429 « Add » et `swap_values` pour la 433 « Swap »,
+     * dictionnaire écrit `add_resource` pour la 430 « Add » et `swap_values` pour la 434 « Swap »,
      * donc comparer des noms rendrait rouge ce qui est simplement traduit.
      */
     public function test_every_game_action_has_an_effect_or_is_named_as_not_executed(): void
@@ -257,7 +257,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
      * Chaque effet du dictionnaire cite au moins une règle, et chaque numéro cité existe.
      *
      * ⚠️ **Ce test ne dit rien de la JUSTESSE d'une citation**, et c'est écrit ici parce que le
-     * dossier s'y est déjà trompé : `recall` a cité `449-453` — les règles du **Move** — pendant
+     * dossier s'y est déjà trompé : `recall` a cité `451-455` — les règles du **Move** — pendant
      * des mois, dans l'entrée dont tout l'intérêt est qu'un Recall n'est *pas* un Move. Le numéro
      * existait, donc rien ici ne l'aurait vu.
      */
@@ -315,7 +315,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
     }
 
     /**
-     * Le nom en gras d'une règle : `431. **Burn Out**` rend `Burn Out`.
+     * Le nom en gras d'une règle : `432. **Burn Out**` rend `Burn Out`.
      *
      * `[^*]+` et non `[A-Za-z ]+` : c'est le trait d'union de `**Quick-Draw**` qui a fait rater ce
      * mot-clé une première fois, et le motif étroit est la seule cause du trou.
@@ -330,7 +330,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
     }
 
     /**
-     * Les numéros de règle qu'une description cite — `See 413. Draw.`, `(rule 189, rule 359.3.f.4)`.
+     * Les numéros de règle qu'une description cite — `See 414. Draw.`, `(rule 189, rule 359.3.f.4)`.
      *
      * @return list<string>
      */
@@ -355,7 +355,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
 
         foreach (self::$named as $index => $name) {
             // PHP retourne une clef `'305'` en `int`, donc le numéro se relit en chaîne avant
-            // toute comparaison — un `ctype_digit(305)` est déprécié et, surtout, `'103.2'` et
+            // toute comparaison — un `ctype_digit(305)` est déprécié et, surtout, `'103.3'` et
             // `103` ne doivent pas se ressembler ici.
             $number = (string) $index;
 

@@ -193,7 +193,7 @@ final class VoidHatchlingLookBeforeRevealTest extends KernelTestCase
 
     /**
      * « *Each opponent reveals the top card of their Main Deck* » (`Blind Fury`) : c'est l'ADVERSAIRE qui
-     * révèle (411.1), donc c'est SA source qui s'applique et la question lui est posée, sur son deck.
+     * révèle (412.1), donc c'est SA source qui s'applique et la question lui est posée, sur son deck.
      */
     public function test_the_seat_that_reveals_is_the_one_that_looks(): void
     {
@@ -238,7 +238,7 @@ final class VoidHatchlingLookBeforeRevealTest extends KernelTestCase
     }
 
     /**
-     * Site 4 — `takeRevealed()` : la carte révélée « *from among them* » l'est depuis le Main Deck (424.1.a.2),
+     * Site 4 — `takeRevealed()` : la carte révélée « *from among them* » l'est depuis le Main Deck (425.1.a.2),
      * donc le regard précède ; la carte recyclée reste du lot, et « *the rest* » la reprend sans toucher la
      * carte qu'aucun regard n'a vue (`LookBeforeReveal` `#le-lot-regarde`).
      */
@@ -355,7 +355,7 @@ final class VoidHatchlingLookBeforeRevealTest extends KernelTestCase
         );
     }
 
-    /** @return list<string> les `$n` cartes du fond, triées par nom (416 : l'ordre du fond n'est pas l'objet) */
+    /** @return list<string> les `$n` cartes du fond, triées par nom (417 : l'ordre du fond n'est pas l'objet) */
     private function bottom(Zone $deck, int $n): array
     {
         $ids = array_slice(array_map(static fn (CardInstance $card): string => $card->instanceId, $deck->cards()), 0, $n);

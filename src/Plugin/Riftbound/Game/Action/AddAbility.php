@@ -8,7 +8,7 @@ use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Game\Player;
 
 /**
- * Ce qu'une capacité met dans un Rune Pool — rule 429.1 : « **Adding** is the action of putting
+ * Ce qu'une capacité met dans un Rune Pool — rule 430.1 : « **Adding** is the action of putting
  * resources into a player's **Rune Pool** ».
  *
  * **Un objet et pas trois arguments**, parce que les trois ne sont pas indépendants : 163.1.a dit
@@ -48,12 +48,12 @@ final readonly class AddAbility
      * @param string|null $domain   le domaine du Power (163.2.a), `null` pour de l'Energy — et
      *                              `null` aussi pour un Power **Universal** (163.2.b), que le
      *                              corpus écrit sans domaine
-     * @param int                  $amount  429.5 — « Add [2] » veut dire 2 Energy
+     * @param int                  $amount  430.5 — « Add [2] » veut dire 2 Energy
      * @param ResourcePurpose|null $purpose 377.2.b — la BORNE d'usage que la carte écrit sur ce
      *                                      qu'elle ajoute (« *Use only to play spells* »), `null`
      *                                      pour une ressource librement dépensable — ce que la 166
      *                                      décrit et ce que fait toute rune (164.2)
-     * @param int                  $energyAlongside <a id="deux-ressources"></a> 429.1 / 429.5 (task-180) —
+     * @param int                  $energyAlongside <a id="deux-ressources"></a> 430.1 / 430.5 (task-180) —
      *                                      l'Energy qu'un même geste ajoute À CÔTÉ d'un Power :
      *                                      « *[Add] [1][A]* » (`Honeyfruit`, sous `[Level 6]`) met
      *                                      les deux dans le pool d'une seule capacité. `0` partout
@@ -104,7 +104,7 @@ final readonly class AddAbility
      * recomposer était écrit à trois endroits (l'exécution, le paiement, et l'offre depuis la
      * task-33), c'est-à-dire trois occasions d'oublier un champ le jour où il y en aura un
      * quatrième. Elle **rend** `null` plutôt que de lever : l'appelant seul sait si l'absence est
-     * un défaut (429.2 pour `RiftboundAddAbilityAction`) ou la réponse (une carte du plateau qui
+     * un défaut (430.2 pour `RiftboundAddAbilityAction`) ou la réponse (une carte du plateau qui
      * n'ajoute rien).
      *
      * @param array<string, mixed>|null $adds la clef `adds` d'une carte décrite
@@ -122,7 +122,7 @@ final readonly class AddAbility
             // 377.2.b — la borne voyage AVEC le reste, pour la raison que ce docblock donne : la
             // recomposer ailleurs serait la quatrième occasion d'oublier un champ.
             isset($adds['purpose']) ? ResourcePurpose::fromArray($adds['purpose']) : null,
-            // 429.5 (task-180) — `#deux-ressources` : la clef est ABSENTE quand rien ne l'accompagne.
+            // 430.5 (task-180) — `#deux-ressources` : la clef est ABSENTE quand rien ne l'accompagne.
             (int) ($adds['energyAlongside'] ?? 0),
         );
     }

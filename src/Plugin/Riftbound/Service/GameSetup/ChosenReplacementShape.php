@@ -105,7 +105,7 @@ final class ChosenReplacementShape
     }
 
     /**
-     * 477.3 — « *give me +N [M] instead* » : un modificateur arithmétique de Might, constant, sur la source.
+     * 479.4 — « *give me +N [M] instead* » : un modificateur arithmétique de Might, constant, sur la source.
      *
      * @param array<string, mixed> $replacement
      *

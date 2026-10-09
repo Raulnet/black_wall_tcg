@@ -14,7 +14,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
 /**
  * **Activer une capacité, côté session** — le pendant exact de {@see RiftboundPlayCardAction} pour
- * la seconde porte du Process of Play (399).
+ * la seconde porte du Process of Play (400).
  *
  * <a id="meme-processus"></a>
  * ## Ce qu'elle NE fait pas, et c'est tout l'intérêt du ⚖️ n°1
@@ -24,21 +24,21 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  *
  * | Ce qui suit | Qui le fait | Règle |
  * |---|---|---|
- * | attendre le paiement | `RiftboundSeatOffer::of()` rend l'item en `pending` | 337.1, 404 |
- * | payer, ou reprendre | `RiftboundPaymentAction` (`add:*`, `unplay:`) | 404.1, 404.2 |
- * | finaliser puis ouvrir la fenêtre | `PlayCard::complete()` → `ChainProcess::finalize()` | 406.1-406.4 |
- * | résoudre | `RiftboundPlayCardAction::resolve()`, qui lit `sourceAbilityIndex` | 406.5 |
+ * | attendre le paiement | `RiftboundSeatOffer::of()` rend l'item en `pending` | 337.1, 405 |
+ * | payer, ou reprendre | `RiftboundPaymentAction` (`add:*`, `unplay:`) | 405.1, 405.2 |
+ * | finaliser puis ouvrir la fenêtre | `PlayCard::complete()` → `ChainProcess::finalize()` | 407.1-406.4 |
+ * | résoudre | `RiftboundPlayCardAction::resolve()`, qui lit `sourceAbilityIndex` | 407.5 |
  *
  * Aucune de ces quatre lignes n'a demandé une branche : elles lisaient déjà l'item et non la carte.
  * C'est la mesure de ce que l'option A achète — un `ActivateAbility` parallèle aurait dû les
- * réécrire toutes les quatre, et la 406.4 est précisément celle qui aurait divergé.
+ * réécrire toutes les quatre, et la 407.4 est précisément celle qui aurait divergé.
  *
  * <a id="un-ou-deux-pas"></a>
  * ## Un pas, ou deux — le même critère que `play:`
  *
- * Le pool couvre le coût (403.1.a) → l'activation s'achève dans le pas qui la déclare, et l'item
+ * Le pool couvre le coût (404.1.a) → l'activation s'achève dans le pas qui la déclare, et l'item
  * reste sur la Chain le temps de la fenêtre. Il ne le couvre pas → l'item reste **Pending**, l'état
- * est Closed (401.1) et la partie attend `pay`. C'est `RiftboundPlayableCard` `#pool-couvre` mot
+ * est Closed (402.1) et la partie attend `pay`. C'est `RiftboundPlayableCard` `#pool-couvre` mot
  * pour mot, et surtout pas « une seule façon de payer » — un rang de paiement sous un autre nom.
  */
 final readonly class RiftboundActivateAction
@@ -59,7 +59,7 @@ final readonly class RiftboundActivateAction
      * <a id="une-seule-porte"></a>
      * ## Un seul dispatcheur pour les trois fenêtres
      *
-     * La Main Phase (410.1), l'étape Execute (338.1.a) et le Showdown (347.1) offrent toutes les
+     * La Main Phase (411.1), l'étape Execute (338.1.a) et le Showdown (347.1) offrent toutes les
      * trois « *Play a Card **or Activated Ability*** », et les trois doivent traduire le même
      * `activate:{instance}:{rang}` en le même appel. Le parseur vit donc **à côté de l'exécuteur**
      * plutôt que recopié chez chaque appelant : c'est la stance de `#jamais-deux-listes` appliquée à
@@ -105,13 +105,13 @@ final readonly class RiftboundActivateAction
         string $instanceId,
         int $abilityIndex,
         array $activations,
-        // 477.2 (task-149) — la carte du TEXTE quand la source l'emprunte (`RiftboundTurnActions`
+        // 479.3 (task-149) — la carte du TEXTE quand la source l'emprunte (`RiftboundTurnActions`
         // `#emprunte`), `null` pour une capacité de la source.
         ?string $borrowedCardId = null,
     ): TurnTaskOutcome {
         $activation = $this->among($activations, $instanceId, $abilityIndex, $borrowedCardId);
 
-        // 402.3 — AVANT de poser l'item, et c'est ce qui distingue ce refus du précédent : `among()`
+        // 403.3 — AVANT de poser l'item, et c'est ce qui distingue ce refus du précédent : `among()`
         // dit que l'offre ne portait pas ce geste, celui-ci dit que la RÈGLE ne l'autorise pas.
         // L'offre l'a déjà écarté (`RiftboundActivations` `#ciblable`), donc il n'est atteignable
         // qu'en contournant la liste — la stance d'`assertSatisfiable()` pour une carte, mot pour
@@ -124,7 +124,7 @@ final readonly class RiftboundActivateAction
             $instanceId,
         );
 
-        // 401.1 — l'item est posé, rien ne bouge, l'état se ferme.
+        // 402.1 — l'item est posé, rien ne bouge, l'état se ferme.
         //
         // La permission vient de la CAPACITÉ et jamais de la fenêtre appelante (`RiftboundActivation`
         // `#reaction-porte-action`), et c'est ce qui garde un seul appelant pour les trois : le
@@ -149,7 +149,7 @@ final readonly class RiftboundActivateAction
             $activation->baseEnergy(),
         );
 
-        // 402.2 — les choix de l'étape 2, et la 355.10.d.2 pour celles qui n'ont qu'une candidate :
+        // 403.2 — les choix de l'étape 2, et la 355.10.d.2 pour celles qui n'ont qu'une candidate :
         // une cible unique n'est pas une décision, donc aucun pas n'est inséré. Le même appel que
         // pour une carte, sur le même item.
         $this->targets->resolveObviousChoices($board, $item);
@@ -159,10 +159,10 @@ final readonly class RiftboundActivateAction
         }
 
         // <a id="le-recyclage-sarrete"></a>
-        // **416.3 / 422 — un coût à DÉSIGNATIONS demande, et il demande AVANT le pool.**
+        // **417.3 / 423 — un coût à DÉSIGNATIONS demande, et il demande AVANT le pool.**
         //
-        // Deux composantes y entrent depuis la task-114 — le recyclage (416.6, le Trash) et la
-        // DÉFAUSSE (422, la main) —, et elles partagent l'arrêt : ce qui décide de la zone est la
+        // Deux composantes y entrent depuis la task-114 — le recyclage (417.6, le Trash) et la
+        // DÉFAUSSE (423, la main) —, et elles partagent l'arrêt : ce qui décide de la zone est la
         // composante impayée du coût et jamais le `stage` ({@see RiftboundActivationCostChoice}
         // `#la-composante`). Ce site ne branche donc sur aucune des deux, il demande seulement si
         // le coût pose une question (`ActivationCosts::questionCount()`).
@@ -189,8 +189,8 @@ final readonly class RiftboundActivateAction
             return $this->outcome($board, $seatIndex, $activation, paid: false, rule: '377');
         }
 
-        // 404.1 → 406 — payer achève la déclaration : l'item est finalisé et devient un Finalized
-        // Chain Item (406.2), puis la 406.4 ouvre la fenêtre — SAUF pour un `[Add]` généralisé
+        // 405.1 → 407 — payer achève la déclaration : l'item est finalisé et devient un Finalized
+        // Chain Item (407.2), puis la 407.4 ouvre la fenêtre — SAUF pour un `[Add]` généralisé
         // (task-51), qui résout dès sa finalisation comme une Unit ou un Gear (`#immediate`).
         $this->playCard->complete(
             $board,
@@ -200,7 +200,7 @@ final readonly class RiftboundActivateAction
             // 730.2 — l'XP se dépense ici, au même moment que les trois autres coûts de la 357.2.
             xpCost: $activation->xpCost(),
             immediateAbilityEffect: $this->immediateEffectOf($activation),
-            // 377.2.b — ce paiement ACTIVE une capacité (399) de cette source : une poche
+            // 377.2.b — ce paiement ACTIVE une capacité (400) de cette source : une poche
             // « *only to play spells* » ne l'admet pas ({@see Payable} `#ce-quon-paie`).
             payable: $this->playables->pendingPayable($board, $seatIndex),
         );
@@ -209,12 +209,12 @@ final readonly class RiftboundActivateAction
     }
 
     /**
-     * **404.1 → 406 — le pool couvre enfin, l'activation s'achève.**
+     * **405.1 → 407 — le pool couvre enfin, l'activation s'achève.**
      *
      * Le pendant exact de `RiftboundPlayCardAction::pay()`, appelé par le même endroit et au même
      * moment : `RiftboundPaymentAction::tap()` relit le plateau après chaque rune tapée et achève
      * ce qui est couvert. La seule différence est **d'où vient le coût** — le texte de la capacité
-     * (403.1.a) et non les colonnes du corpus (`RiftboundActivation` `#le-cout-est-lu-du-texte`).
+     * (404.1.a) et non les colonnes du corpus (`RiftboundActivation` `#le-cout-est-lu-du-texte`).
      */
     public function pay(Boardgame $board, int $seatIndex, RiftboundActivation $activation): TurnTaskOutcome
     {
@@ -226,7 +226,7 @@ final readonly class RiftboundActivateAction
             // 730.2 — l'XP se dépense ici, au même moment que les trois autres coûts de la 357.2.
             xpCost: $activation->xpCost(),
             immediateAbilityEffect: $this->immediateEffectOf($activation),
-            // 377.2.b — ce paiement ACTIVE une capacité (399) de cette source : une poche
+            // 377.2.b — ce paiement ACTIVE une capacité (400) de cette source : une poche
             // « *only to play spells* » ne l'admet pas ({@see Payable} `#ce-quon-paie`).
             payable: $this->playables->pendingPayable($board, $seatIndex),
         );
@@ -236,7 +236,7 @@ final readonly class RiftboundActivateAction
 
     /**
      * <a id="immediate"></a>
-     * **337.2 / 429.2 (task-51) — cette activation Add-t-elle SEULEMENT des ressources ?**
+     * **337.2 / 430.2 (task-51) — cette activation Add-t-elle SEULEMENT des ressources ?**
      *
      * Le seul endroit qui lit le corpus sur ce chemin (`RiftboundActivation::$effect`, déjà
      * compilé par `RiftboundEffectCompiler::activations()`), pour que `PlayCard::complete()`
@@ -271,7 +271,7 @@ final readonly class RiftboundActivateAction
         foreach ($activations as $activation) {
             if ($activation->instanceId === $instanceId
                 && $activation->abilityIndex === $abilityIndex
-                // 477.2 — une capacité empruntée ne répond qu'à SON identifiant, et une capacité de
+                // 479.3 — une capacité empruntée ne répond qu'à SON identifiant, et une capacité de
                 // la source qu'au sien : deux rangs égaux sur deux cartes sont deux capacités.
                 && ($activation->borrowed ? $activation->cardId : null) === $borrowedCardId
             ) {
@@ -337,7 +337,7 @@ final readonly class RiftboundActivateAction
                 // n'y en a aucun : une liste vide se lirait « on a regardé et il n'y avait rien »,
                 // alors que la question ne se pose pas pour une capacité à coût de ressources seul.
                 ...(self::paidWith($activation) === [] ? [] : ['paidWith' => self::paidWith($activation)]),
-                // **Ce que `play:` a et qui n'a PAS de sens ici** : ni `location` (401.1 ne pose
+                // **Ce que `play:` a et qui n'a PAS de sens ici** : ni `location` (402.1 ne pose
                 // aucune carte, donc la 355.2 n'a pas de sujet) ni `origin` (la source n'a quitté
                 // aucune zone, 377.3.a.1). Les écrire à `null` prétendrait que la question se pose.
                 'paid' => $paid,

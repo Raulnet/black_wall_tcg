@@ -14,7 +14,7 @@ use App\Plugin\Riftbound\Exception\InvalidSideboardSubstitutionException;
  * **Why this exists at all.** A stored `DeckAnalyse` has always described the *game 1*
  * configuration and nothing else: `RiftboundDeckCompositionBuilder` reads `maindeck`,
  * `runes`, `legend` and `champion`, so a sideboard card was never drawn, never channelled
- * and never counted. Rule 486 makes 1v1 (Match) a Best of 3, first to two Game Wins, and
+ * and never counted. Rule 488 makes 1v1 (Match) a Best of 3, first to two Game Wins, and
  * the sideboard is how the deck is adapted between those games — so the *majority* of a
  * match was being analysed as if it were game 1. This turns "games 2-3 are a different
  * deck" from a documented limitation into an analysable one.

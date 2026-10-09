@@ -28,7 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * 829.1.b.   "You may play this from your trash for its flow cost. Then banish it."
  * 829.1.b.1. … it is banished instead.
  * 829.1.c.1. This is an alternative cost, replacing the base cost of the card …
- * 419.1.a.   By default, a player can only Play cards from their hand or their Chosen Champion zone.
+ * 420.1.a.   By default, a player can only Play cards from their hand or their Chosen Champion zone.
  * 108.2.d.   Cards in a player's Trash are Public Information.
  * ```
  *
@@ -116,12 +116,12 @@ final class GameSessionFlowTest extends WebTestCase
      * **829.1.b.1 — jouée pour son Flow, la carte finit au BANNISSEMENT et non au Trash.**
      *
      * Le test paie **d'abord** (`add:exhaust:` × 2), puis pose : c'est le chemin humain de la
-     * 444.2.c, et il rend l'assertion sur la zone d'arrivée sans détour. Trois faits sont tenus,
+     * 445.2.c, et il rend l'assertion sur la zone d'arrivée sans détour. Trois faits sont tenus,
      * et ils ne disent pas la même chose :
      *
      * 1. la carte a bien quitté le **Trash** (354, la troisième origine) ;
      * 2. elle est au **Bannissement** à la fin, et le Trash ne l'a **pas** reprise (829.1.b.1) ;
-     * 3. son effet s'est exécuté — la main a gagné une carte (413).
+     * 3. son effet s'est exécuté — la main a gagné une carte (414).
      *
      * Sans le troisième, un bannissement pourrait venir d'un sort qui n'a jamais résolu.
      */
@@ -130,7 +130,7 @@ final class GameSessionFlowTest extends WebTestCase
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->users[0]);
 
-        // 444.2.c — le chemin humain : on tape avant de poser.
+        // 445.2.c — le chemin humain : on tape avant de poser.
         for ($copy = 0; $copy < self::FLOW_ENERGY; ++$copy) {
             $this->act($client, $sessionId, sprintf('add:exhaust:p0:%s:%d', self::RUNE, $copy));
         }
@@ -329,7 +329,7 @@ final class GameSessionFlowTest extends WebTestCase
     {
         $board = Boardgame::newDuel('m-flow-http', 'Seat zero', 'Seat one', rngSeed: 4244);
 
-        // 108.2.d — le Trash, la troisième origine de la 419.1.a, et son témoin sans `[Flow]`.
+        // 108.2.d — le Trash, la troisième origine de la 420.1.a, et son témoin sans `[Flow]`.
         $board->player(0)->trash->add($this->instance(0, self::SPELL, ZoneId::Trash));
         $board->player(0)->trash->add($this->instance(0, self::PLAIN, ZoneId::Trash));
 
@@ -339,7 +339,7 @@ final class GameSessionFlowTest extends WebTestCase
             $board->player(0)->base->add($this->instance(0, self::RUNE, ZoneId::Base, $copy));
         }
 
-        // 413 — le sort pioche, donc il faut quelque chose à piocher.
+        // 414 — le sort pioche, donc il faut quelque chose à piocher.
         $board->player(0)->mainDeck->add($this->instance(0, self::PLAIN, ZoneId::MainDeck, 9));
 
         $board->markMulliganed(0);

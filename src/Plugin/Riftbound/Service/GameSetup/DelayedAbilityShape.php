@@ -14,22 +14,22 @@ use App\Plugin\Riftbound\Game\Replacement\ReplacementObject;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
- * **Ce qu'un nœud `delayed` du CardAst dit, et ce qu'il ne dit pas** (390) — le lecteur unique, et
+ * **Ce qu'un nœud `delayed` du CardAst dit, et ce qu'il ne dit pas** (391) — le lecteur unique, et
  * le seul endroit qui NOMME ce que cette famille refuse.
  *
  * <a id="un-seul-namer"></a>
  * La forme de {@see CostModifierShape} : une classe statique qui rend un objet du `Game/` ou lève
- * un refus **préfixé**, de sorte que `riftbound:effects:coverage` groupe les chantiers de la 390
+ * un refus **préfixé**, de sorte que `riftbound:effects:coverage` groupe les chantiers de la 391
  * sous un seul mot et les distingue par leur détail.
  *
  * <a id="trois-sortes"></a>
- * ## La 390 en nomme TROIS, cette tranche en écrit UNE
+ * ## La 391 en nomme TROIS, cette tranche en écrit UNE
  *
  * | Sorte | Règle | État |
  * |---|---|---|
- * | passive retardée | 390.4 | **écrite** — l'état d'entrée (359.2.c/d remplacée) et la remise (356.4) |
- * | déclencheur retardé | 390.2 | **écrit** (task-90) — un Chain Item dont la source a quitté le plateau (392) |
- * | Replacement retardé | 390.3 | refusé **par son nom**, `delayed:replacement`, voir `#le-instead` |
+ * | passive retardée | 391.4 | **écrite** — l'état d'entrée (359.2.c/d remplacée) et la remise (356.4) |
+ * | déclencheur retardé | 391.2 | **écrit** (task-90) — un Chain Item dont la source a quitté le plateau (393) |
+ * | Replacement retardé | 391.3 | refusé **par son nom**, `delayed:replacement`, voir `#le-instead` |
  *
  * <a id="le-instead"></a>
  * ## Un Replacement retardé se DISTINGUE depuis le schéma 2.158
@@ -37,12 +37,12 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * `Highlander` écrit « *The next time it dies this turn, recall it exhausted **instead*** » et
  * `Deadly Flourish` « *When it dies this turn, play a Gold gear token* » : la grammaire produisait
  * le **même** nœud `delayed` au byte près — `quantifier`, `eventId: permanent_killed`, `boundTo` —
- * et n'enregistrait nulle part le « *instead* » qui fait de l'un un Replacement (370, 390.3). Un
+ * et n'enregistrait nulle part le « *instead* » qui fait de l'un un Replacement (370, 391.3). Un
  * lecteur qui aurait fait partir Highlander **après** la mort aurait rappelé une unité déjà au
  * Trash : un texte faux exécuté sans erreur.
  *
  * `DelayedEffectNode.replacesEvent` (schéma 2.158, task-90) le dit, et ce lecteur le refuse **avant
- * tout le reste** : la 390.3 demande un point d'interception AVANT l'événement (370.1.c), que rien
+ * tout le reste** : la 391.3 demande un point d'interception AVANT l'événement (370.1.c), que rien
  * ici ne fournit. **Trois nœuds sur 19** sont dans ce cas, mesurés — `Highlander` (ogs-020-024),
  * `Tactical Retreat` (unl-175-219) et `Unlicensed Armory` (ogn-023-298), le troisième trouvé par la
  * mesure et non par la lecture.
@@ -50,9 +50,9 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * <a id="passive-ou-declencheur"></a>
  * ## Ce qui sépare une PASSIVE d'un DÉCLENCHEUR — la charge utile, et jamais l'événement
  *
- * La 390.4 fait d'une passive retardée quelque chose qui **s'applique** pendant une fenêtre, et ses
+ * La 391.4 fait d'une passive retardée quelque chose qui **s'applique** pendant une fenêtre, et ses
  * deux lecteurs ne l'exécutent pas : l'un répond à « comment cet objet entre-t-il ? » (359.2.c/d
- * remplacée), l'autre à « combien coûte cette carte ? » (356.4). La 390.2 décrit au contraire
+ * remplacée), l'autre à « combien coûte cette carte ? » (356.4). La 391.2 décrit au contraire
  * quelque chose qui **se produit**, donc une capacité qui PART et un Chain Item qui résout.
  *
  * Le discriminant est donc « *cette charge utile se LIT-elle, ou doit-elle s'EXÉCUTER ?* » — un
@@ -64,7 +64,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * <a id="une-forme"></a>
  * ## `delayed` et `delayed_ability` sont UNE forme — tranché par la règle
  *
- * La 390.2 nomme deux **écritures** de la même chose : « *describing a specific time of the turn* »
+ * La 391.2 nomme deux **écritures** de la même chose : « *describing a specific time of the turn* »
  * (`Targon's Peak`, « *ready 2 runes at the end of this turn* » — la grammaire niche une capacité
  * `triggered` entière et rend un nœud `delayed_ability`) et « *structuring a Triggered Ability with
  * a specific frame of time as a restriction* » (`Deadly Flourish`, « *When it dies this turn, …* » —
@@ -84,20 +84,20 @@ final class DelayedAbilityShape
     /** L'événement d'une passive retardée — voir `#passive-ou-declencheur`. */
     private const PASSIVE_EVENT = 'card_played';
 
-    /** 419 — les cartes qui se JOUENT (« *your next card* », `#sans-borne`). */
+    /** 420 — les cartes qui se JOUENT (« *your next card* », `#sans-borne`). */
     private const PLAYED_CARD_TYPES = ['unit', 'gear', 'spell'];
 
     /** 179 — la condition nommée « est un token », la seule négation lue (`#sans-les-tokens`). */
     private const IS_TOKEN = 'is_token';
 
     /**
-     * 390.2 / 317.2.c — la fenêtre qu'une écriture NICHÉE dérive de l'événement qu'elle surveille
+     * 391.2 / 317.2.c — la fenêtre qu'une écriture NICHÉE dérive de l'événement qu'elle surveille
      * (`#une-forme`). Un événement absent de cette table est refusé par son nom : inventer une
      * fenêtre ferait durer une capacité aussi longtemps que la partie.
      */
     private const NESTED_WINDOWS = [
         'ending_step_started' => DelayedWindow::ThisTurn,
-        // 390.2 — « *at the start of your **next** Main Phase* » (`Iascylla`) : la seule fenêtre du
+        // 391.2 — « *at the start of your **next** Main Phase* » (`Iascylla`) : la seule fenêtre du
         // corpus qui traverse un tour, donc la seule que la 317.2.c ne referme pas.
         'main_phase_started' => DelayedWindow::UntilNextMainPhase,
     ];
@@ -108,14 +108,14 @@ final class DelayedAbilityShape
     /** 713 — l'attribut d'un `modifier` que cette famille sait LIRE au lieu de l'exécuter. */
     private const BONUS_DAMAGE = 'bonus_damage';
 
-    /** 428.1.a — le seul événement dont ce moteur possède le point d'interception (370.1.c). */
+    /** 429.1.a — le seul événement dont ce moteur possède le point d'interception (370.1.c). */
     private const REPLACED_EVENT = 'permanent_killed';
 
     /**
      * **Le nœud `delayed` ou `delayed_ability`, lu ou refusé par son nom** (`#une-forme`).
      *
      * @param array<string, mixed>                        $node
-     * @param (\Closure(mixed): CompiledEffect)|null       $compileApplied 390.2 — de quoi compiler
+     * @param (\Closure(mixed): CompiledEffect)|null       $compileApplied 391.2 — de quoi compiler
      *        l'effet que le Chain Item résoudra. Absent, un déclencheur retardé est refusé par son
      *        nom : cette classe ne compile rien elle-même, elle NOMME
      *
@@ -133,7 +133,7 @@ final class DelayedAbilityShape
         $applied = $node['appliedEffect'] ?? null;
         $kind = is_array($applied) ? ($applied['kind'] ?? null) : null;
 
-        // 390.3 / 370 — un Replacement retardé arrive À LA PLACE de l'événement, donc il demande un
+        // 391.3 / 370 — un Replacement retardé arrive À LA PLACE de l'événement, donc il demande un
         // point d'interception AVANT lui (370.1.c) — celui de la task-120 (`#le-instead`). Lu ici
         // et non plus refusé en bloc : ce n'est pas une charge utile de plus, c'est une autre
         // **règle**, et c'est pourquoi elle sort de l'aiguillage passive/déclencheur.
@@ -142,7 +142,7 @@ final class DelayedAbilityShape
         }
 
         // <a id="laiguillage"></a>
-        // 390.4 contre 390.2 — la charge utile décide, jamais l'événement (`#passive-ou-declencheur`).
+        // 391.4 contre 391.2 — la charge utile décide, jamais l'événement (`#passive-ou-declencheur`).
         // Ce qui se LIT est une passive ; tout ce qui doit s'EXÉCUTER part sur la Chain.
         if ($event === self::PASSIVE_EVENT && self::isPassivePayload($applied, $kind)) {
             // `DelayedInstruction` `#n-fois` — une passive retardée ne compte pas ses lectures. Zéro occupant.
@@ -169,7 +169,7 @@ final class DelayedAbilityShape
                 $filter['lacksNamedConditions'] = [];
             }
 
-            // 419 (task-195) — « *your next CARD* » (`Astral Heron`) : aucun type écrit, et ce qui se
+            // 420 (task-195) — « *your next CARD* » (`Astral Heron`) : aucun type écrit, et ce qui se
             // JOUE est une unité, un gear ou un sort. Lu pour une remise de coût seulement, la seule
             // charge utile qu'une carte quelconque puisse recevoir (`#sans-borne`).
             if ($kind === 'cost_modifier' && is_array($filter) && ($filter['cardTypeIds'] ?? []) === []) {
@@ -212,7 +212,7 @@ final class DelayedAbilityShape
     }
 
     /**
-     * **390.4 — cette charge utile se LIT-elle sans rien exécuter ?** (`#passive-ou-declencheur`)
+     * **391.4 — cette charge utile se LIT-elle sans rien exécuter ?** (`#passive-ou-declencheur`)
      *
      * Les deux seules formes qu'un lecteur de passive sache traduire : l'état d'entrée que la
      * 359.2.c/d remplacée écrit, et la remise de la 356.4. Le premier est reconnu sur son
@@ -243,10 +243,10 @@ final class DelayedAbilityShape
 
     /**
      * <a id="le-replacement-retarde"></a>
-     * **390.3 / 370 — le Replacement RETARDÉ**, la troisième sorte de la 390.
+     * **391.3 / 370 — le Replacement RETARDÉ**, la troisième sorte de la 391.
      *
      * ```
-     * 390.3.     Delayed Replacements are Replacement Effects that can be recognized by specifying
+     * 391.3.     Delayed Replacements are Replacement Effects that can be recognized by specifying
      *            the effect they are replacing at a specific time, or "the [Nth] time" …
      * 370.1.c.   Replacement Effects are applied before any qualifying event has actually occurred.
      * 359.3.e.14 … linked instructions …
@@ -258,7 +258,7 @@ final class DelayedAbilityShape
      * amie, c'est-à-dire PLUS que la carte.
      *
      * **Un seul événement est intercepté**, `permanent_killed` : chaque événement a son propre site
-     * d'interception ({@see DeathReplacementShape} `#lévénement-decide`), et la 428.1.a est le seul
+     * d'interception ({@see DeathReplacementShape} `#lévénement-decide`), et la 429.1.a est le seul
      * que ce moteur possède. Tout autre garde son refus **sous le nom de l'événement**.
      *
      * <a id="loptionnel-descend"></a>
@@ -292,7 +292,7 @@ final class DelayedAbilityShape
         }
 
         if (($node['filter'] ?? null) !== null) {
-            // 359.3.e.14 — un objet NOMMÉ et une population DÉCRITE sont deux sujets, et la 390.3
+            // 359.3.e.14 — un objet NOMMÉ et une population DÉCRITE sont deux sujets, et la 391.3
             // n'en a qu'un. **Zéro occupant.**
             throw self::refuse('replacement:filter');
         }
@@ -306,13 +306,13 @@ final class DelayedAbilityShape
         }
 
         if ($cost?->exhaustsSource === true) {
-            // 392 — une capacité retardée n'a aucune source à épuiser. **Zéro occupant.**
+            // 393 — une capacité retardée n'a aucune source à épuiser. **Zéro occupant.**
             throw self::refuse('replacement:optional:exhaust:self');
         }
 
         foreach ($body as $instruction) {
             if ($instruction->on === ReplacementObject::Source) {
-                // 392 — « *regardless of whether the source … is still on the board* » : une
+                // 393 — « *regardless of whether the source … is still on the board* » : une
                 // capacité retardée n'a AUCUNE source à viser, donc « *kill this instead* » n'a pas
                 // de référent. **Zéro occupant.**
                 throw self::refuse('replacement:'.$instruction->verb->value.':target:self');
@@ -331,10 +331,10 @@ final class DelayedAbilityShape
 
     /**
      * <a id="le-declencheur"></a>
-     * **390.2 / 392 — le déclencheur retardé**, dont la source n'est nulle part.
+     * **391.2 / 393 — le déclencheur retardé**, dont la source n'est nulle part.
      *
      * ```
-     * 392. Delayed Abilities are not associated with Units or Gear; they are created by other
+     * 393. Delayed Abilities are not associated with Units or Gear; they are created by other
      *      Abilities or Spells. As such they are executed when their condition and/or specified
      *      time occurs regardless of whether the source of the Delayed Ability is still on the
      *      board or not.
@@ -381,9 +381,9 @@ final class DelayedAbilityShape
             event: $emitted,
             triggered: $compileApplied($applied),
             bound: $bound,
-            // 390.5 / 383.4.d.2.b (task-185) — `DelayedInstruction` `#par-un-adversaire`.
+            // 391.5 / 383.4.d.2.b (task-185) — `DelayedInstruction` `#par-un-adversaire`.
             byAnOpponent: ($node['byOpponent'] ?? null) === true,
-            // 390.2 (task-211) — `DelayedInstruction` `#n-fois` : « *the next three times* » (`Fanfare`).
+            // 391.2 (task-211) — `DelayedInstruction` `#n-fois` : « *the next three times* » (`Fanfare`).
             times: self::times($node, $quantifier),
         );
     }
@@ -412,7 +412,7 @@ final class DelayedAbilityShape
     }
 
     /**
-     * **390.2 — l'écriture NICHÉE**, une capacité `triggered` entière dans l'effet (`#une-forme`).
+     * **391.2 — l'écriture NICHÉE**, une capacité `triggered` entière dans l'effet (`#une-forme`).
      *
      * @param array<string, mixed>                  $node
      * @param (\Closure(mixed): CompiledEffect)|null $compileApplied
@@ -427,7 +427,7 @@ final class DelayedAbilityShape
             throw self::refuse('nested:shape');
         }
 
-        // 383.3 — une condition de tête se relit sur un plateau où la source n'est plus (392) :
+        // 383.3 — une condition de tête se relit sur un plateau où la source n'est plus (393) :
         // rien ici ne sait de quoi elle parlerait. Refusée par son nom plutôt que ignorée.
         if (($ability['condition'] ?? null) !== null) {
             throw self::refuse('nested:condition');
@@ -441,7 +441,7 @@ final class DelayedAbilityShape
         }
 
         // 383.4.a — le sujet d'une capacité retardée ne peut nommer aucun objet du plateau : sa
-        // source n'y est plus (392). Toute restriction, tout filtre et tout lieu sont donc refusés
+        // source n'y est plus (393). Toute restriction, tout filtre et tout lieu sont donc refusés
         // par leur nom plutôt que lus contre une source absente.
         $subject = is_array($trigger['subject'] ?? null) ? $trigger['subject'] : [];
 
@@ -466,7 +466,7 @@ final class DelayedAbilityShape
 
         return new DelayedInstruction(
             $window,
-            // 390.2 — un moment NOMMÉ n'arrive qu'une fois dans sa fenêtre, donc l'entrée sert une
+            // 391.2 — un moment NOMMÉ n'arrive qu'une fois dans sa fenêtre, donc l'entrée sert une
             // fois. `each` demanderait une fenêtre qui contienne plusieurs fois le même moment.
             DelayedQuantifier::First,
             null,
@@ -476,7 +476,7 @@ final class DelayedAbilityShape
     }
 
     /**
-     * 390 / 317.2.c — la fenêtre, ou son nom en refus.
+     * 391 / 317.2.c — la fenêtre, ou son nom en refus.
      *
      * **`scope: null` est une fenêtre NON DITE et non une fenêtre par défaut** : deux nœuds du
      * corpus l'écrivent (`Fizz, Trickster`, `Astral Heron`), et leur donner le tour ferait durer une
@@ -495,7 +495,7 @@ final class DelayedAbilityShape
 
     /**
      * <a id="sans-borne"></a>
-     * **390.4 — une remise retardée qui n'a d'autre borne que son usage** (task-195, `Astral Heron` : « *your
+     * **391.4 — une remise retardée qui n'a d'autre borne que son usage** (task-195, `Astral Heron` : « *your
      * next card costs [2][A][A] less* »), ou `null`. La forme exacte : aucune fenêtre écrite, la PREMIÈRE
      * carte jouée (`first` sur `card_played`), une charge utile de coût, aucun remplacement. Toute autre
      * fenêtre non dite garde son refus (`delayed:scope:none`) — lui donner le tour la ferait durer moins que
@@ -568,7 +568,7 @@ final class DelayedAbilityShape
      *
      * L'instruction doit viser l'objet de l'événement (`reference.role: event_param`) : c'est la
      * carte qu'on vient de jouer, la seule que cette fenêtre puisse atteindre. Une instruction qui
-     * viserait autre chose ferait de la 390.4 un déclencheur, ce que `#pourquoi-card-played` refuse.
+     * viserait autre chose ferait de la 391.4 un déclencheur, ce que `#pourquoi-card-played` refuse.
      *
      * @param array<string, mixed> $applied
      *
@@ -578,7 +578,7 @@ final class DelayedAbilityShape
     {
         $effectId = $applied['effectId'] ?? null;
 
-        // `ready` (415) est le seul effet dont la 359.2.c fasse un état d'ENTRÉE ; un `exhaust`
+        // `ready` (416) est le seul effet dont la 359.2.c fasse un état d'ENTRÉE ; un `exhaust`
         // écrirait le défaut de la règle et n'a aucun occupant au corpus.
         if ($effectId !== 'ready') {
             throw self::refuse('applied:action:'.(is_string($effectId) ? $effectId : 'none'));
@@ -627,7 +627,7 @@ final class DelayedAbilityShape
             throw self::refuse('applied:bonus_damage:granted_keyword');
         }
 
-        // 390 — la fenêtre du nœud dit déjà combien de temps l'accord vaut (`scope`), donc une
+        // 391 — la fenêtre du nœud dit déjà combien de temps l'accord vaut (`scope`), donc une
         // durée sur le modificateur en poserait une seconde à tenir d'accord avec elle.
         $duration = $applied['duration'] ?? null;
         $durationKind = is_array($duration) ? ($duration['kind'] ?? null) : null;

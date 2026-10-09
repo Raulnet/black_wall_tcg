@@ -18,7 +18,7 @@ namespace App\Plugin\Riftbound\Game;
  * | Terme | Ce que c'est | Ce que ce n'est pas |
  * |---|---|---|
  * | **Command** | l'intention d'un joueur transmise au moteur — `{seq, actionId}` sur `POST /action`, ou un pas de Mulligan. Terme **logiciel**, aucun numéro de règle. | « une action », dans du code moteur neuf |
- * | **Game Action** | la catégorie de la règle 408 : Discretionary (410.1) ou Limited. Terme **de règle**. | une notion HTTP |
+ * | **Game Action** | la catégorie de la règle 409 : Discretionary (411.1) ou Limited. Terme **de règle**. | une notion HTTP |
  * | **Action** | un **keyword** imprimé sur une carte (801, 806) : la permission de jouer pendant les Showdowns. | un usage logiciel générique |
  * | **Reaction** | le keyword de la 813 : Action, plus le droit de jouer en Closed State. | « la réponse du serveur » |
  *
@@ -33,7 +33,7 @@ namespace App\Plugin\Riftbound\Game;
  * Un refus portait jusqu'ici une phrase et un `rule`, et il manquait la troisième chose : un
  * **identifiant stable**. La phrase bouge (elle cite l'action, le siège, la carte), donc un test
  * qui s'y accroche casse au premier reformulage ; le numéro de règle, lui, ne discrimine pas —
- * la 415.1 refuse aussi bien « déjà épuisée » que « déjà prête », et la 107.1.c est levée de deux
+ * la 416.1 refuse aussi bien « déjà épuisée » que « déjà prête », et la 107.1.c est levée de deux
  * endroits différents. Le code est ce qui manque pour qu'un écran distingue deux refus sans lire
  * une phrase, et pour qu'un journal se compte par motif.
  *
@@ -47,7 +47,7 @@ namespace App\Plugin\Riftbound\Game;
  *
  * <a id="un-code-retire"></a>
  * **ET UN CODE A ÉTÉ RETIRÉ POUR LA PREMIÈRE FOIS LE 2026-08-25 (task-37)** — la même discipline
- * lue dans l'autre sens, et c'est ce qui la rend vérifiable. `ListenerEventUnemitted` (144 / 453)
+ * lue dans l'autre sens, et c'est ce qui la rend vérifiable. `ListenerEventUnemitted` (144 / 455)
  * refusait le Standard Move d'une unité dont la capacité écoutait son propre Move, faute d'un
  * émetteur pour `move_completed` ; l'émetteur existe (`GameEvent::MoveCompleted` `#le-cas-2`), donc
  * son unique site (`RiftboundMoveAction::assertMovable()`) est parti et le code avec lui.
@@ -61,7 +61,7 @@ namespace App\Plugin\Riftbound\Game;
  *
  * **Un code n'est pas un numéro de règle, et ne le remplace pas.** Le code dit *ce qui* n'allait
  * pas, le `rule` dit *qui* l'a refusé — d'où deux cas qui partagent un code en citant deux règles
- * (`AddedResourcesSpent` vaut pour la 429.1 et la 164.2.b, `NotYourSeat` pour la 117 et la
+ * (`AddedResourcesSpent` vaut pour la 430.1 et la 164.2.b, `NotYourSeat` pour la 117 et la
  * 316.5.b). Fusionner les deux champs perdrait l'un ou l'autre.
  *
  * Le Core, lui, ne connaît pas cet enum : `SessionActionRefusedException::$code` est une chaîne
@@ -81,11 +81,11 @@ enum RefusalCode: string
     case ActionNotOffered = 'action_not_offered';
 
     /**
-     * 429.1 / 164.2.b — l'annulation est refusée : ce que la carte avait ajouté a été dépensé.
+     * 430.1 / 164.2.b — l'annulation est refusée : ce que la carte avait ajouté a été dépensé.
      *
      * La borne des deux annulations d'interface d'`AddAbilities` (voir son docblock `#undo`) :
      * une ressource dépensée a produit des conséquences ailleurs, et reprendre le geste
-     * fabriquerait de la ressource. Le `rule` distingue l'Energy de la 429.1 du Power de la
+     * fabriquerait de la ressource. Le `rule` distingue l'Energy de la 430.1 du Power de la
      * 164.2.b ; le motif est le même.
      */
     case AddedResourcesSpent = 'added_resources_spent';
@@ -106,19 +106,19 @@ enum RefusalCode: string
      */
     case AdditionalCostNotOffered = 'additional_cost_not_offered';
 
-    /** 429.2 — la carte désignée ne porte aucune capacité `[Add]` à activer. */
+    /** 430.2 — la carte désignée ne porte aucune capacité `[Add]` à activer. */
     case CardAddsNothing = 'card_adds_nothing';
 
-    /** 415.1 — la carte est déjà épuisée, donc un coût d'épuisement ne peut pas être payé avec. */
+    /** 416.1 — la carte est déjà épuisée, donc un coût d'épuisement ne peut pas être payé avec. */
     case CardAlreadyExhausted = 'card_already_exhausted';
 
     /**
-     * **827.1.c.1 / 441.1.b** — la source est déjà Empowered, donc son `[Empower]` ne peut pas être
+     * **827.1.c.1 / 442.1.b** — la source est déjà Empowered, donc son `[Empower]` ne peut pas être
      * activé.
      *
      * <a id="un-etat-et-pas-une-regle"></a>
      * **Le troisième « déjà » de cet enum**, après `CardAlreadyExhausted` et `CardAlreadyReadied`,
-     * et c'est la même raison qui lui donne un code à lui : la 415.1 fonde ces deux-là et ne les
+     * et c'est la même raison qui lui donne un code à lui : la 416.1 fonde ces deux-là et ne les
      * confond pas, parce que ce qu'un joueur doit lire est l'**état** de l'objet et non le numéro
      * qui l'interdit. « Cette capacité a une condition d'usage » serait générique et ne dirait
      * laquelle qu'au prix d'une phrase, alors que le client **imprime l'identifiant** sans le
@@ -126,13 +126,13 @@ enum RefusalCode: string
      *
      * **Distinct de `NotDuringShowdown` et de `NotYourSeat`**, qui refusent le **moment** d'une
      * activation (381, 145.2) : ceux-là s'ouvrent au pas suivant ou au tour suivant, celui-ci ne
-     * s'ouvre jamais tant que rien ne Disempower — le règlement en a une action (442) qu'aucun
+     * s'ouvre jamais tant que rien ne Disempower — le règlement en a une action (443) qu'aucun
      * handler n'écrit. Les confondre enverrait attendre un tour qui ne changera rien, exactement ce
      * que `CostNotRepresentable` évite déjà côté `UnplayableReason`.
      */
     case CardAlreadyEmpowered = 'card_already_empowered';
 
-    /** 415.1 — la carte est déjà prête, donc il n'y a rien à remettre en place (415.1.b). */
+    /** 416.1 — la carte est déjà prête, donc il n'y a rien à remettre en place (416.1.b). */
     case CardAlreadyReadied = 'card_already_readied';
 
     /**
@@ -158,12 +158,12 @@ enum RefusalCode: string
      * 358.2 — le paiement proposé ne couvre pas le Total Cost de la carte.
      *
      * **Il double l'énumération plutôt que de la remplacer**, et c'est la même stance que partout
-     * ailleurs : `legalActions` n'offre « jouer X » que si un paiement existe (444, `PaymentSolver`
+     * ailleurs : `legalActions` n'offre « jouer X » que si un paiement existe (445, `PaymentSolver`
      * `#payable`), et le moteur revérifie derrière — mais il vérifie autre chose. La liste répond
      * « ce coût était payable au moment où je l'ai construite » ; ce refus répond « ce paiement-ci
      * couvre ce coût-ci », ce qu'un client en retard d'un pas rate.
      *
-     * **Une SECONDE règle depuis la task-52 — la 444.1**, et c'est le même « ce qui n'allait pas »
+     * **Une SECONDE règle depuis la task-52 — la 445.1**, et c'est le même « ce qui n'allait pas »
      * : le Rune Pool ne porte pas ce que le geste promettait. `PlayCard::payOptionalBaseCost()`
      * (383.3.a) le pose quand un contrôleur accepte un coût optionnel que son pool ne couvre pas —
      * un geste que l'offre n'énumère que couvert ({@see
@@ -271,7 +271,7 @@ enum RefusalCode: string
      * cours (305). Celui-ci refuse d'en *commencer un second* : la 331.1.a interdit par défaut de
      * jouer quoi que ce soit en Closed State, et la 338.1.a.2 nomme la seule exception. Il est
      * atteignable dès cette tranche parce que le plateau reste Closed pendant qu'un paiement attend
-     * sa réponse (444).
+     * sa réponse (445).
      */
     case NotAReaction = 'not_a_reaction';
 
@@ -306,11 +306,11 @@ enum RefusalCode: string
     case NotDuringShowdown = 'not_during_showdown';
 
     /**
-     * **419.1.a** — la carte qu'on veut jouer n'est **ni** dans la main de ce siège **ni** dans sa
+     * **420.1.a** — la carte qu'on veut jouer n'est **ni** dans la main de ce siège **ni** dans sa
      * Champion Zone.
      *
      * ```
-     * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
+     * 420.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
      *          zone.
      * ```
      *
@@ -318,7 +318,7 @@ enum RefusalCode: string
      * **Le nom est plus étroit que ce qu'il refuse, et il le reste** (sous-tranche 5.1.4 de la
      * task-19). Il disait « la main » parce que la main était la seule origine que ce moteur eût,
      * et son docblock renvoyait la seconde à « un chantier nommé » ; ce chantier est fait, la 354
-     * a cédé la citation à la 419.1.a, et la valeur `not_in_hand` **n'a pas bougé** — c'est un
+     * a cédé la citation à la 420.1.a, et la valeur `not_in_hand` **n'a pas bougé** — c'est un
      * vocabulaire fermé, miroité par la table `REFUSALS` d'`api.js`, et la renommer coûterait un
      * identifiant de plus pour le même refus. La phrase du client, elle, nomme bien les deux zones.
      *
@@ -330,7 +330,7 @@ enum RefusalCode: string
     case NotInHand = 'not_in_hand';
 
     /**
-     * **419.1.a / 829.1.b — cette carte est au Trash, et rien n'autorise à l'en jouer.**
+     * **420.1.a / 829.1.b — cette carte est au Trash, et rien n'autorise à l'en jouer.**
      *
      * <a id="pas-le-meme-refus"></a>
      * Un code à lui plutôt qu'un `not_in_hand` de plus, parce que les deux ne demandent pas le même
@@ -359,7 +359,7 @@ enum RefusalCode: string
      * 358.5 — il n'y a **pas d'item Pending de ce siège dont l'acte de jeu puisse être défait**.
      *
      * ```
-     * 444.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
+     * 445.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
      *          choosing not to pay those resources will cause the act of playing the card or
      *          ability to be undone.
      * 358.5.   If any of the above checks fail, the actions taken in this process are undone and
@@ -378,7 +378,7 @@ enum RefusalCode: string
      */
     case NothingToWithdraw = 'nothing_to_withdraw';
 
-    /** 416.1.b — la rune n'est plus là où on l'avait recyclée : rien ne peut être repris. */
+    /** 417.1.b — la rune n'est plus là où on l'avait recyclée : rien ne peut être repris. */
     case RecycledRuneMoved = 'recycled_rune_moved';
 
     /**
@@ -389,7 +389,7 @@ enum RefusalCode: string
      */
     case RuneDomainUnknown = 'rune_domain_unknown';
 
-    /** 416.1 — seule une rune recyclée **inutilisée** dans cette Main Phase peut être reprise. */
+    /** 417.1 — seule une rune recyclée **inutilisée** dans cette Main Phase peut être reprise. */
     case RuneNotFloating = 'rune_not_floating';
 
     /**
@@ -407,7 +407,7 @@ enum RefusalCode: string
      * **702.2.b.2** — « *A player can only spend buffs on units they control.* »
      *
      * <a id="pourquoi-un-refus"></a>
-     * Le seul refus que la 702 pose, et il n'a **aucun jumeau du côté du Buff** : la 426.2.a laisse
+     * Le seul refus que la 702 pose, et il n'a **aucun jumeau du côté du Buff** : la 427.2.a laisse
      * un Game Effect buffer n'importe quelle unité (`Buff` `#qui-buffe`), là où la 702.2.b.2 borne
      * la dépense au contrôleur (189). Deux gestes sur le même compteur, deux règles opposées — les
      * uniformiser ferait dépenser le compteur d'en face.

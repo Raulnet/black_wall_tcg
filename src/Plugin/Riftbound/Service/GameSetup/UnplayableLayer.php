@@ -60,7 +60,7 @@ enum UnplayableLayer: string
      */
     case NotExecutable = 'not_executable';
 
-    /** 444 — le Total Cost n'a aucune solution de paiement sur ce plateau, ou n'est pas lisible. */
+    /** 445 — le Total Cost n'a aucune solution de paiement sur ce plateau, ou n'est pas lisible. */
     case NotPayable = 'not_payable';
 
     /**
@@ -87,7 +87,7 @@ enum UnplayableLayer: string
      *
      * `not_now` promet une réponse qui **change au pas suivant**, et c'est la promesse qui décide
      * ici : un `[Empower]` refusé parce que sa source est déjà Empowered (827.1.c.1) ne s'ouvrira
-     * ni au pas suivant, ni au tour suivant — le règlement a bien une action inverse (442,
+     * ni au pas suivant, ni au tour suivant — le règlement a bien une action inverse (443,
      * Disempower) mais aucun handler ne l'écrit, et rien d'autre ne retire ce statut tant que
      * l'objet reste sur le Board. Le ranger là enverrait attendre un tour qui ne changera rien,
      * exactement la confusion que `CostNotRepresentable` a été créée pour éviter

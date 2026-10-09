@@ -51,8 +51,8 @@ use Random\Randomizer;
  * day a view carries the opponent's *mulligan count* — public information at a table — and the
  * loop is already in the right order for that day.
  *
- * The random decisions it makes — turn order (115), each player's Battlefield (485.5), the two
- * shuffles per player (114), and now 416.5's random bottom order when a seat recycles two cards —
+ * The random decisions it makes — turn order (115), each player's Battlefield (487.5), the two
+ * shuffles per player (114), and now 417.5's random bottom order when a seat recycles two cards —
  * each take their own named stream from `Boardgame::randomizerFor()`, so none of them shifts the
  * others and all of them replay from the seed alone.
  */
@@ -72,7 +72,7 @@ final class RiftboundGameSetup
     /** Rule 116. */
     private const OPENING_HAND = 4;
 
-    /** Rule 485.4.a: each player provides three, of which setup uses one. */
+    /** Rule 487.4.a: each player provides three, of which setup uses one. */
     private const BATTLEFIELDS_PROVIDED = 3;
 
     public function __construct(
@@ -141,7 +141,7 @@ final class RiftboundGameSetup
             ));
         }
 
-        // Rule 485.5: "placed simultaneously in the Battlefield Zone" — one assignment, not
+        // Rule 487.5: "placed simultaneously in the Battlefield Zone" — one assignment, not
         // one per player, so no intermediate state exists where only one is in play.
         $game->setBattlefields($battlefields);
 
@@ -226,7 +226,7 @@ final class RiftboundGameSetup
      * **Les deux passent AVANT les decks**, et l'ordre décide de qui garde `:0` : une carte que la
      * liste range à la fois en Champion Zone et au Main Deck (11 listes du corpus sur 36) verra son
      * exemplaire de deck prendre `:1`, jamais l'inverse. C'est ce qui garde stable l'identifiant
-     * qu'un Process of Play nomme depuis la sous-tranche 5.1.4 de la task-19 (419.1.a).
+     * qu'un Process of Play nomme depuis la sous-tranche 5.1.4 de la task-19 (420.1.a).
      *
      * @param array<string, int> $copies
      */
@@ -251,7 +251,7 @@ final class RiftboundGameSetup
             $player->index,
             $player->index,
             ZoneId::ChampionZone,
-            // 103.2.a.3 (task-159) — le Chosen Champion est un statut posé au montage
+            // 103.3.a.3 (task-159) — le Chosen Champion est un statut posé au montage
             // (`CardInstance` `#chosen-champion`).
             isChosenChampion: $championId !== '',
         ));
@@ -284,7 +284,7 @@ final class RiftboundGameSetup
     }
 
     /**
-     * Rule 485.5: one of the three is selected at random, the other two are removed and will
+     * Rule 487.5: one of the three is selected at random, the other two are removed and will
      * not be used for this game.
      *
      * @return array{selected: string, removed: list<string>}
@@ -327,7 +327,7 @@ final class RiftboundGameSetup
                     $playerIndex,
                     $playerIndex,
                     $zone,
-                    // 103.2.a.3 — « *any additional copies … in their Main Deck* » (`#chosen-champion`).
+                    // 103.3.a.3 — « *any additional copies … in their Main Deck* » (`#chosen-champion`).
                     isChosenChampion: $championId !== null && (string) $originId === $championId,
                 );
             }
@@ -354,7 +354,7 @@ final class RiftboundGameSetup
      * `Fiora, Peerless`…), et le défaut est aussi vieux que cette méthode.
      *
      * **Il était INATTEIGNABLE, et c'est ce qui l'a caché** : un Chosen Champion ne quitte sa zone
-     * que s'il est jouable (419.1.a), et aucune des onze cartes ne compilait. La tranche 2 en rend
+     * que s'il est jouable (420.1.a), et aucune des onze cartes ne compilait. La tranche 2 en rend
      * une exécutable, et la collision est devenue une partie qui **plante** — `findCard()` rendait
      * l'exemplaire du Main Deck quand le Move demandait celui du Board, donc un Standard Home offert
      * puis refusé (144.4). Trouvé par `{jeu}:game:measure` et pas par une lecture, comme l'invariant

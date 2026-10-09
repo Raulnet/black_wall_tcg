@@ -20,7 +20,7 @@ use RuntimeException;
  * rule refused is indistinguishable from a bug.
  *
  * **And it carries a `RefusalCode`, typed rather than spelled.** The rule number says *who*
- * refused, the code says *what* was wrong, and the two are not interchangeable: 415.1 refuses
+ * refused, the code says *what* was wrong, and the two are not interchangeable: 416.1 refuses
  * both "already exhausted" and "already readied", so a screen that wants to tell them apart has
  * nothing but the sentence to read — which is precisely what no caller should ever parse. Taking
  * the enum in the constructor is what makes an anonymous refusal impossible to write here; the

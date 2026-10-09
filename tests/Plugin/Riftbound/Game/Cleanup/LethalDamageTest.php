@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * **142.4.b — une définition des Lethal Damage, deux lecteurs** (task-144,
- * {@see LethalDamage} `#un-seul-lecteur`) : le Cleanup (323.5) et « *If this kills it* ».
+ * {@see LethalDamage} `#un-seul-lecteur`) : le Cleanup (323.4) et « *If this kills it* ».
  */
 final class LethalDamageTest extends TestCase
 {

@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  * ```
  * 369.1.     A Replacement Effect can usually be identified by the presence of the terms "as,"
  *            "would," or "instead."
- * 423.1.a.1. A Stunned Unit can not be Stunned again.
+ * 424.1.a.1. A Stunned Unit can not be Stunned again.
  * 359.3.e.14. Some instructions may reference Game Objects affected by … other instructions in a
  *             card.
  * ```
@@ -30,13 +30,13 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  *
  * La réécriture se fait sur l'artefact : l'instruction remplacée devient une désignation (la cible
  * reste choisie à l'étape 2, 355.5), puis un `conditional` dont l'`else` est l'instruction d'origine
- * redite sur la liaison. Seule cette forme est réécrite — un état de la 423 / 414 lu sur la liaison
+ * redite sur la liaison. Seule cette forme est réécrite — un état de la 424 / 415 lu sur la liaison
  * de l'instruction d'avant, et une branche qui la redit ; tout autre « *instead* » garde son chemin.
  *
  * <a id="un-modificateur-a-la-place"></a>
  * **La branche peut être un modificateur** (task-210, `Iridescent Avian` : « *[Buff] a unit. If it's already buffed,
- * give it +2 [M] this turn instead* », 426.1.b.1) : « *already buffed* » est lu AVANT le Buff — c'est lui qu'il remplace
- * (426.1.c écrit la forme inverse, « *if it was buffed this way* », lue après).
+ * give it +2 [M] this turn instead* », 427.1.b.1) : « *already buffed* » est lu AVANT le Buff — c'est lui qu'il remplace
+ * (427.1.c écrit la forme inverse, « *if it was buffed this way* », lue après).
  */
 final class InsteadOnTheTargetStateShape
 {
@@ -91,7 +91,7 @@ final class InsteadOnTheTargetStateShape
             && is_string($condition['conditionId'] ?? null) && TargetState::tryFrom($condition['conditionId']) !== null
             && ($condition['of']['reference']['role'] ?? null) === 'target_binding'
             && ($condition['of']['reference']['targetBindingId'] ?? null) === $binding
-            // 426.1.b.1 (task-210) — « *[Buff] a unit. If it's already buffed, give it +2 [M] this turn instead* »
+            // 427.1.b.1 (task-210) — « *[Buff] a unit. If it's already buffed, give it +2 [M] this turn instead* »
             // (`Iridescent Avian`) : la branche peut être un MODIFICATEUR, une autre sorte d'instruction redite sur la
             // même liaison (`#un-modificateur-a-la-place`).
             && in_array($thenKind, ['action', 'modifier'], true)

@@ -42,7 +42,7 @@ use App\Plugin\Riftbound\Game\Damage\BonusDamageModifier;
  *
  * « *The next spell you play this turn deals 1 Bonus Damage* » s'écrit en `modifier` d'attribut sur
  * une cible ordinaire (« *ONE specific object* », dit le `$comment` du schéma), niché dans un nœud
- * `delayed` : c'est une **passive retardée** (390.4), lue par {@see DelayedAbilityShape} et portée
+ * `delayed` : c'est une **passive retardée** (391.4), lue par {@see DelayedAbilityShape} et portée
  * par le plateau. Les deux familles se rejoignent au seul endroit qui compte — la somme de la 714,
  * chez {@see \App\Plugin\Riftbound\Game\Damage\BonusDamage} `#trois-sources-une-somme`.
  */
@@ -114,7 +114,7 @@ final class BonusDamageShape
      *
      * Un montant DÉRIVÉ du plateau (« *deal Bonus Damage equal to…* ») se lirait à l'instant du
      * Deal (359.3.f.4) alors que ce modificateur est relu par une passive : ce serait la lecture
-     * de Might que la 476 interdit à une passive ({@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation}
+     * de Might que la 478 interdit à une passive ({@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation}
      * `#la-might-est-optionnelle-et-son-absence-leve`). **Zéro occupant**, et le refus le dit.
      *
      * @param array<string, mixed> $modifier

@@ -14,8 +14,8 @@ namespace App\Plugin\Riftbound\Game\Effect;
  *            card and then place the card in the Trash of the owning player.
  * 359.3.e.6. Instructions that can't be followed, either because of illegal targets or other circumstances,
  *            are ignored.
- * 419.1.a.   By default, a player can only Play cards from their hand or their Chosen Champion zone.
- * 419.3.c.   If there are no eligible cards to Play when instructed to Play in this manner, then nothing
+ * 420.1.a.   By default, a player can only Play cards from their hand or their Chosen Champion zone.
+ * 420.3.c.   If there are no eligible cards to Play when instructed to Play in this manner, then nothing
  *            happens and resolution continues.
  * ```
  *
@@ -25,8 +25,8 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * « *you may play THIS from your trash* » (`Death from Below`) et « *Its controller may play THIS spell
  * again* » (`Dancing Grenade`) s'exécutent pendant que le sort résout : la carte est l'item qui résout,
  * sur la Chain, et elle n'est placée au Trash qu'APRÈS son texte (359.3.d). L'instruction est vérifiée à
- * son exécution (359.3.f.2) : il n'y a rien à jouer depuis le Trash, ni depuis la main (419.1.a), donc
- * rien ne se passe et la résolution continue (419.3.c, 359.3.e.6). **Rien ne s'offre, rien ne se
+ * son exécution (359.3.f.2) : il n'y a rien à jouer depuis le Trash, ni depuis la main (420.1.a), donc
+ * rien ne se passe et la résolution continue (420.3.c, 359.3.e.6). **Rien ne s'offre, rien ne se
  * mémorise, rien ne se rejoue** — l'instruction reste dans l'effet pour que la mesure et le journal la
  * voient (`RiftboundPlayCardAction::resolve()`, `detail.inert_instruction`), au lieu de disparaître en
  * silence.

@@ -29,7 +29,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * l'erreur qu'on craint ici, puisque `hand` — juste à côté dans la même méthode — est masquée, elle.
  *
  * **Le troisième est le Chosen Champion** (sous-tranche 5.1.4, 2026-08-19), et il est arrivé pour la
- * même raison que le Trash : la 419.1.a en fait une zone d'origine du Process of Play, donc un écran
+ * même raison que le Trash : la 420.1.a en fait une zone d'origine du Process of Play, donc un écran
  * l'affiche enfin comme une carte. Il obéit à la même 108.3.e — public, pour les deux sièges — avec
  * une nuance que le Trash n'a pas : `unplayable` n'a de sens que pour le siège qui regarde.
  *
@@ -40,7 +40,7 @@ final class RiftboundSessionProjectionPublicZonesTest extends KernelTestCase
     /** 829 — `Dredge Up`, un `[Flow]` que le moteur sait jouer et payer avec des runes Mind. */
     private const A_FLOW_SPELL = 'ven-049-166';
 
-    /** La même zone, sans `[Flow]` : la 419.1.a ne l'ouvre pas, donc aucun geste. */
+    /** La même zone, sans `[Flow]` : la 420.1.a ne l'ouvre pas, donc aucun geste. */
     private const A_PLAIN_CARD = 'ogn-083-298';
 
     private const MIND_RUNE = 'ogn-089-298';
@@ -158,12 +158,12 @@ final class RiftboundSessionProjectionPublicZonesTest extends KernelTestCase
      * ```
      *
      * Il servait un identifiant de corpus nu, ce qui suffisait tant que personne ne pouvait le
-     * jouer ; la 419.1.a en fait une seconde zone d'origine (sous-tranche 5.1.4), donc l'écran a
+     * jouer ; la 420.1.a en fait une seconde zone d'origine (sous-tranche 5.1.4), donc l'écran a
      * besoin de l'**instance** que l'action nommera, du nom et de l'illustration — comme pour
      * n'importe quelle carte jouable.
      *
      * **`legend` a suivi le 2026-08-25 (task-32), et deux ans de raison séparent les deux
-     * mouvements** : le champion a été décrit parce qu'on le *joue* (419.1.a), la Legend l'est
+     * mouvements** : le champion a été décrit parce qu'on le *joue* (420.1.a), la Legend l'est
      * parce qu'on l'*active* (107.4, 380). Voir `#legend-decrite` plus bas — l'assertion qui disait
      * le contraire est gardée, démentie et datée, plutôt que remplacée en silence.
      */

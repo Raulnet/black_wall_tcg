@@ -198,10 +198,10 @@ enum EffectCompilationRefusal: string
      * | genre | ce qu'il faudrait |
      * |---|---|
      * | `turn_owner` | le Turn Player (304), que `Boardgame` porte déjà |
-     * | `window` | un Showdown ouvert (308.1) / un Combat (464), tous deux dérivables du plateau |
+     * | `window` | un Showdown ouvert (308.1) / un Combat (466), tous deux dérivables du plateau |
      * | `ordinal` | **écrit** (task-75) — le registre du tour porte le compte de la 383.1 (schéma 1.35), et ce qui reste refusé est un rang sur un sujet **filtré** ou d'une portée autre que le tour |
      * | `origin` | `[Hidden]` (811) n'a aucun producteur, et `ChainItem::$origin` ne voyage pas dans l'événement |
-     * | `designation` | le compte des unités d'un camp à l'INSTANT du fait (464.2.c) |
+     * | `designation` | le compte des unités d'un camp à l'INSTANT du fait (466.2.c) |
      * | `event_qualifier` | une charge utile d'événement plus riche que le siège, l'objet et les participants d'`EmittedEvent` |
      */
     case UnsupportedTriggerRestriction = 'unsupported_trigger_restriction';

@@ -22,8 +22,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * Le navigateur ne demande jamais d'où vient une candidate : il cherche le nœud qui porte son
  * `instanceId`. Ce test tient la moitié serveur de ce contrat pour les trois surfaces dont une
  * candidate peut venir sans être une unité — le carton d'un Battlefield (355.9, « *choose a
- * battlefield* »), le Legend de la Legend Zone et une carte du Trash (355.9.a, 416.6) : chacune
- * sert l'instance que la 355.8 ou la 422.1.a désignera. Une surface qui la perdrait laisserait
+ * battlefield* »), le Legend de la Legend Zone et une carte du Trash (355.9.a, 417.6) : chacune
+ * sert l'instance que la 355.8 ou la 423.1.a désignera. Une surface qui la perdrait laisserait
  * une candidate servie sans aucun nœud, et la question passerait en silence au panneau des
  * réponses au lieu d'être marquée là où la carte est dessinée.
  *

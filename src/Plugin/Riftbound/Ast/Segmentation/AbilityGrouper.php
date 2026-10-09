@@ -27,7 +27,7 @@ namespace App\Plugin\Riftbound\Ast\Segmentation;
  * bracket outside of a Spell, so there is no ambiguous case to arbitrate there.
  *
  * CAVEAT: Rune cards are neither "Spell" nor, per GameStructure.json, "permanents"
- * (they are Channeled, not Played - rule 430 vs rule 349). The corpus has no Rune
+ * (they are Channeled, not Played - rule 431 vs rule 349). The corpus has no Rune
  * with multi-line rules text to test against, so this class defaults Runes to the
  * Independent (permanent-like) behavior. Revisit if a counter-example appears.
  *

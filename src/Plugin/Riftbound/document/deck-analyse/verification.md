@@ -203,8 +203,8 @@ déclenche pas tout seul.
   arrive avant ses artefacts, le chiffre le dira au lieu de laisser croire à un deck sans
   Assault.
 - **`offIdentityCopies` vaut 0 et `unusedDomains` est vide sur les 19 decks complets**
-  ([KPI 22](kpi-permission.md#kpi-22)). Le corpus respecte donc intégralement 103.1.b et
-  103.3.a.1, ce qui est la vérification que le test d'inclusion ne produit pas de faux
+  ([KPI 22](kpi-permission.md#kpi-22)). Le corpus respecte donc intégralement 103.2.b et
+  103.4.a.1, ce qui est la vérification que le test d'inclusion ne produit pas de faux
   positif. Un mécanisme de conformité qui signalerait quelque chose partout ne mesurerait que
   lui-même.
 - **Le seul deck incomplet, `Yi Proving Grounds`, ressort à `runesInIdentity: 0` et
@@ -312,7 +312,7 @@ token `Brush` (3 impressions). Deux KPI répondaient à côté :
   qui s'y tient ;
 - le [KPI 19](kpi-board.md#kpi-19) donnait `inPlay` depuis le paramètre `battlefieldsInPlay`,
   comme si le nombre de surfaces était fixé au setup — alors qu'une surface de plus vaut un
-  point de plus par tour (469.2), et que `certain` promettait une ability connue à un deck
+  point de plus par tour (471.2), et que `certain` promettait une ability connue à un deck
   capable de l'échanger en cours de partie.
 
 Les deux correctifs ont été écrits **sans deck pour les déclencher** : les 16 decks d'alors
@@ -346,7 +346,7 @@ vérifie pas qu'on regarde au bon endroit. Le corpus est l'instrument de cette q
 **La 20ᵉ liste a fermé le dernier champ nul et ouvert une quatrième correction**
 (`Orn Power Nexus 9 Seals`). `battlefieldPoints` était resté à 0 sur tout le corpus faute d'un
 deck jouant un battlefield qui marque pour son seul contrôleur ; il sort à **0,333** — le poids
-d'un tiers de la 485.5 appliqué à un point, exactement ce que le champ promettait.
+d'un tiers de la 487.5 appliqué à un point, exactement ce que le champ promettait.
 
 Ce deck a aussi montré ce que le KPI taisait : `Power Nexus` marque « when you hold here » dans
 les **mêmes mots** qu'`Ahri, Alluring`, que ce deck joue aussi en 3 exemplaires — sauf qu'il
@@ -499,7 +499,7 @@ le propriétaire du projet** qui les ont révélés.
    **Ce que ça dit de la méthode** : aucun test, aucune mesure de corpus et aucune relecture
    de code ne l'aurait attrapé, parce que tout était cohérent avec la définition posée au
    départ. Seule la confrontation à la règle elle-même — 164.2.b n'a pas de symbole `[E]`,
-   et 414.1.b n'interdit que d'épuiser deux fois — pouvait le faire. Les KPI dérivés d'une
+   et 415.1.b n'interdit que d'épuiser deux fois — pouvait le faire. Les KPI dérivés d'une
    règle doivent citer la règle **et** son mécanisme, pas seulement son numéro : le docblock
    fautif citait bien « 164.2 » tout en en tirant la mauvaise conclusion.
 

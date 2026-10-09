@@ -124,7 +124,7 @@ final class MulliganMeasurementRunnerTest extends TestCase
 
     /**
      * **Four measurements, not two**: each seat is reported on the play and on the draw
-     * separately, because 485.7 makes them two different decision problems on one deck.
+     * separately, because 487.7 makes them two different decision problems on one deck.
      */
     public function test_each_seat_is_measured_on_both_sides_of_the_turn_order(): void
     {
@@ -154,7 +154,7 @@ final class MulliganMeasurementRunnerTest extends TestCase
     /**
      * The closed form is recomputed **on the matching side**, so the two answers stop disagreeing
      * about how many Runes turn 1 has. `onThePlay: false` is what makes KPI 11 count the extra
-     * Rune of 485.7.
+     * Rune of 487.7.
      */
     public function test_the_closed_form_is_taken_on_the_same_side(): void
     {

@@ -11,12 +11,12 @@ use App\Plugin\Riftbound\Game\Effect\EachSeatKeepsInstruction;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
- * **411.1 / 355.10.e — « *Each player kills one of THEIR units* »** (`Cull the Weak`, `Acceptable
+ * **412.1 / 355.10.e — « *Each player kills one of THEIR units* »** (`Cull the Weak`, `Acceptable
  * Losses`, task-154) : ce que CHAQUE siège a le droit de désigner, et le lecteur UNIQUE de cette
  * population.
  *
  * ```
- * 411.1.    Game Actions may be the responsibility of up to one player. The player that performs
+ * 412.1.    Game Actions may be the responsibility of up to one player. The player that performs
  *           the Game Action is responsible for it. Example: Cull the Weak is a spell that reads
  *           "Each player kills one of their units." When the spell resolves, each player chooses
  *           a unit they control and kills it. …
@@ -71,14 +71,14 @@ final readonly class EachSeatDesignation
         ?int $describedFor = null,
         array $alreadyChosen = [],
         ?string $nearSource = null,
-        // 355.4.a / 446.1 (task-192) — `PlayCard::eachSeatViewpoint()` : la destination d'un Move, où
+        // 355.4.a / 448.1 (task-192) — `PlayCard::eachSeatViewpoint()` : la destination d'un Move, où
         // une unité déjà présente n'a aucun Move légal.
         ?string $awayFrom = null,
     ): array {
         $viewpoint = $describedFor ?? $seatIndex;
         $here = $nearSource === null ? null : $game->locationOf($nearSource);
 
-        // 411.1 — « *2 cards in THEIR hands* » (`Divine Judgment`, task-162, `#une-main-gardee`) : la
+        // 412.1 — « *2 cards in THEIR hands* » (`Divine Judgment`, task-162, `#une-main-gardee`) : la
         // main du siège qui désigne, zone privée (108.7) — la seule population hors du Board.
         if ($requirement->zone === TargetZone::Hand) {
             return array_values(array_filter(
@@ -120,7 +120,7 @@ final readonly class EachSeatDesignation
 
     /**
      * <a id="la-question-de-garder"></a>
-     * **411.1 / 359.3.e.11 — la prochaine question de « *each player chooses N … Recycle the rest* »**
+     * **412.1 / 359.3.e.11 — la prochaine question de « *each player chooses N … Recycle the rest* »**
      * (`EachSeatKeepsInstruction` `#garder-le-reste`) : le premier siège, dans l'ordre reçu, dont une
      * population n'est pas encore gardée en entier, avec ce qu'il peut encore garder.
      *
@@ -218,14 +218,14 @@ final readonly class EachSeatDesignation
         return $seats;
     }
 
-    /** 416.1.b / 161.2.b — une rune se recycle sous le RUNE Deck, pas sous le Main Deck. */
+    /** 417.1.b / 161.2.b — une rune se recycle sous le RUNE Deck, pas sous le Main Deck. */
     public function isRune(CardInstance $card): bool
     {
         return in_array('rune', $this->printed->cardTypesOf($card), true);
     }
 
     /**
-     * **416.5.a / ⚖️ n°2 de la task-175 (option A) — ces cartes portent-elles toutes les MÊMES
+     * **417.5.a / ⚖️ n°2 de la task-175 (option A) — ces cartes portent-elles toutes les MÊMES
      * domaines imprimés ?** Deux runes identiques recyclées ensemble ne font aucune différence
      * observable, donc leur ordre ne se demande pas.
      *

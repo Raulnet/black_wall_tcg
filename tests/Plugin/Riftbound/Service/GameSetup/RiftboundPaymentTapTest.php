@@ -47,7 +47,7 @@ final class RiftboundPaymentTapTest extends KernelTestCase
     /**
      * **Les épuisements d'abord** (`PaymentOption` `#ordre`), et ce n'est pas une préférence.
      *
-     * Recycler une rune la retire du plateau (416.1.b) : la recycler avant de l'épuiser ne serait
+     * Recycler une rune la retire du plateau (417.1.b) : la recycler avant de l'épuiser ne serait
      * pas « un autre ordre », ce serait impossible. Le premier tap d'un coût mixte est donc toujours
      * un `add:exhaust:`, et `tapBefore()` le rend tel quel plutôt que de retrier ce que le solveur a
      * déjà ordonné.

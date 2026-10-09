@@ -25,25 +25,25 @@ use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **428 — Kill**, la Game Action qui emmène un permanent du plateau au Trash.
+ * **429 — Kill**, la Game Action qui emmène un permanent du plateau au Trash.
  *
  * ```
- * 428.1.   Killing is the action of a Permanent going to the trash from the board.
- * 428.1.a. This can be Active or Passive.
- * 428.2.   When a permanent is killed it is placed directly in the trash from its place of origin.
- * 428.2.a. It is only considered Killed if its origin was any zone on the board.
- * 428.2.b. This is not a subset of Move.
+ * 429.1.   Killing is the action of a Permanent going to the trash from the board.
+ * 429.1.a. This can be Active or Passive.
+ * 429.2.   When a permanent is killed it is placed directly in the trash from its place of origin.
+ * 429.2.a. It is only considered Killed if its origin was any zone on the board.
+ * 429.2.b. This is not a subset of Move.
  * ```
  *
  * <a id="deux-appelants"></a>
  * ## Une classe, deux appelants, et c'est le point
  *
- * La 428.1.a donne au Kill **deux causes** et un seul geste :
+ * La 429.1.a donne au Kill **deux causes** et un seul geste :
  *
  * | | Règle | Qui l'invoque |
  * |---|---|---|
- * | **Passif** | 428.1.a.2 — les Lethal Damage constatés | la routine de fin de geste (323.4, 323.5) |
- * | **Actif** | 428.1.a.1 — une Kill Instruction d'un texte de carte | `EffectExecutor`, à la résolution |
+ * | **Passif** | 429.1.a.2 — les Lethal Damage constatés | la routine de fin de geste (808.1.d.2, 323.4) |
+ * | **Actif** | 429.1.a.1 — une Kill Instruction d'un texte de carte | `EffectExecutor`, à la résolution |
  *
  * Les deux font exactement la même chose au plateau, et les deux doivent annoncer la mort **avant**
  * de déplacer la carte. Écrire le second en recopiant le premier aurait produit deux
@@ -54,7 +54,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Annoncer d'abord, déplacer ensuite — et le règlement le dit deux fois
  *
  * ```
- * 428.1.a.1.b. When a unit with a Deathknell or other ability that triggers on its own death is to
+ * 429.1.a.1.b. When a unit with a Deathknell or other ability that triggers on its own death is to
  *              be put in the Trash due to a Kill Instruction, it first has any such ability added
  *              to the chain as a Pending Item. Note the unit's location, attributes, and other
  *              relevant information […] before completing this Kill Instruction.
@@ -63,7 +63,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ```
  *
  * D'où **deux méthodes et pas une** : le Kill passif annonce TOUTES les morts d'un même constat
- * avant d'en déplacer aucune (323.4 puis 323.5, deux boucles), là où une Kill Instruction n'en
+ * avant d'en déplacer aucune (808.1.d.2 puis 323.4, deux boucles), là où une Kill Instruction n'en
  * traite qu'une et enchaîne les deux gestes. `byInstruction()` est ce raccourci, et il ne fait rien
  * de plus que les appeler dans l'ordre.
  *
@@ -85,13 +85,13 @@ final readonly class Kill
          *
          * **`null` est une DÉCLARATION et non un défaut**, la stance de
          * {@see \App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics} : « ce plateau ne
-         * porte aucun Replacement que je sache lire », donc la mort a lieu — le défaut de la 428.
+         * porte aucun Replacement que je sache lire », donc la mort a lieu — le défaut de la 429.
          * C'est la réponse juste d'un plateau monté à la main, et la production câble le vrai
          * lecteur par autowiring.
          */
         private ?DeathReplacements $replacements = null,
         /**
-         * 454-458 — le Recall, verbe le plus fréquent de ce que la 370 met à la place d'une mort.
+         * 456-460 — le Recall, verbe le plus fréquent de ce que la 370 met à la place d'une mort.
          * `null` le construit sur le même point de passage de zone, parce qu'il n'a rien d'autre.
          */
         private ?Recall $recall = null,
@@ -117,10 +117,10 @@ final readonly class Kill
      *
      * ## Un seul site, les DEUX causes — ⚖️ n°1 de la task-120 (option A, Raulnet 2026-09-14)
      *
-     * La 428.1.a donne au Kill deux causes (`#deux-appelants`) et la 370 doit s'appliquer aux deux :
+     * La 429.1.a donne au Kill deux causes (`#deux-appelants`) et la 370 doit s'appliquer aux deux :
      * une unité tuée par une Kill Instruction et une unité que ses Lethal Damage emportent au
-     * ménage (323.5) meurent du même événement. Ce point-ci est consulté par `byInstruction()` pour
-     * la première et par `Cleanup` pour la seconde, **avant** son inventaire de 323.4 — donc avant
+     * ménage (323.4) meurent du même événement. Ce point-ci est consulté par `byInstruction()` pour
+     * la première et par `Cleanup` pour la seconde, **avant** son inventaire de 808.1.d.2 — donc avant
      * toute annonce.
      *
      * ## Ce qui ne part PAS quand un Replacement s'applique
@@ -161,7 +161,7 @@ final readonly class Kill
             $this->apply($game, $step, $applicable->source, $dying);
         }
 
-        // 390 — une entrée RETARDÉE a servi, et son quantificateur dit « une fois » : elle quitte
+        // 391 — une entrée RETARDÉE a servi, et son quantificateur dit « une fois » : elle quitte
         // le plateau. Ici et nulle part ailleurs, la stance de la remise de la task-86 — ce qui
         // consomme une fenêtre est le chemin qui l'APPLIQUE. Le retrait est silencieux si
         // l'identifiant a déjà disparu.
@@ -211,7 +211,7 @@ final readonly class Kill
     }
 
     /**
-     * 444.1 / 414 — payer le coût d'un Replacement optionnel retenu : le pool, puis l'épuisement de la
+     * 445.1 / 415 — payer le coût d'un Replacement optionnel retenu : le pool, puis l'épuisement de la
      * source. `false` quand le pool ne le couvre plus, et l'objet meurt (`#le-replacement-optionnel`).
      */
     private function pays(Boardgame $game, ApplicableDeathReplacement $applicable): bool
@@ -235,7 +235,7 @@ final readonly class Kill
         (new RunePoolPayment())->spend($player, $cost->resources, $for);
 
         if ($cost->exhaustsSource) {
-            // 414.3.a (task-211) — un coût d'Exhaust ({@see Exhaust}).
+            // 415.3.a (task-211) — un coût d'Exhaust ({@see Exhaust}).
             if ($applicable->source !== null) {
                 Exhaust::apply($game, $applicable->source);
             }
@@ -249,7 +249,7 @@ final readonly class Kill
      * **370.1.c / 371.2.a — cette mort attend-elle la décision de son Replacement ?** (task-160)
      *
      * Vrai quand la question sur CET objet est ouverte : l'événement n'a pas lieu tant que son
-     * contrôleur n'a pas tranché. Seul un tap de la 444.2.c peut courir pendant l'attente
+     * contrôleur n'a pas tranché. Seul un tap de la 445.2.c peut courir pendant l'attente
      * (`RiftboundReplacementChoice` `#deux-verbes`), et le ménage qu'il fait courir ne doit ni tuer ni
      * redemander : `Cleanup` écarte la mort de son inventaire, et elle sera tranchée au pas rejoué.
      */
@@ -273,10 +273,10 @@ final readonly class Kill
      *
      * | La décision retenue ({@see ReplacementChoices}) | Ici |
      * |---|---|
-     * | aucune, et la source ne peut pas s'épuiser (414) | la mort a lieu — rien ne pourrait payer |
+     * | aucune, et la source ne peut pas s'épuiser (415) | la mort a lieu — rien ne pourrait payer |
      * | aucune | {@see ReplacementChoiceRequired} : le pas est abandonné et la question posée (`#rejouer-le-pas`) |
      * | `false` (décliné) | la mort a lieu |
-     * | `true` (accepté) | le coût est payé — pool (444.1) puis épuisement de la source — et le corps s'applique |
+     * | `true` (accepté) | le coût est payé — pool (445.1) puis épuisement de la source — et le corps s'applique |
      *
      * Une décision acceptée dont le coût n'est plus payable au moment du rejeu fait mourir l'objet :
      * l'état rejoué est celui où la réponse a été donnée, donc ce cas n'a aucun chemin qui le produise.
@@ -311,7 +311,7 @@ final readonly class Kill
      *
      * **Les cinq verbes sont exécutés ici et non par `EffectExecutor`**, et le motif est double :
      * un Replacement n'a aucun Chain Item à faire résoudre (330.1), et deux de ces verbes —
-     * `recall` (454) et `spend_buff` (702.2.b) — n'ont **aucun** `ExecutableEffect`, donc le
+     * `recall` (456) et `spend_buff` (702.2.b) — n'ont **aucun** `ExecutableEffect`, donc le
      * résolveur ne saurait pas les jouer ({@see ReplacementVerb} `#pourquoi-pas-executableeffect`).
      * Y passer aurait par ailleurs refermé le cycle `Kill` → `EffectExecutor` → `Kill`.
      */
@@ -321,7 +321,7 @@ final readonly class Kill
         ?CardInstance $source,
         CardInstance $dying,
     ): void {
-        // 392 — un Replacement RETARDÉ n'a aucune source sur le Board, et aucun de ses pas ne peut
+        // 393 — un Replacement RETARDÉ n'a aucune source sur le Board, et aucun de ses pas ne peut
         // en viser une : le lecteur le refuse par son nom
         // ({@see \App\Plugin\Riftbound\Service\GameSetup\DelayedAbilityShape}
         // `#le-replacement-retarde`). La garde est celle du `default` de `performEngineStep()` —
@@ -333,28 +333,28 @@ final readonly class Kill
             : $dying;
 
         match ($step->verb) {
-            // 428 — « *kill this instead* ». Il repasse par `byInstruction()`, donc par ce même
+            // 429 — « *kill this instead* ». Il repasse par `byInstruction()`, donc par ce même
             // point d'interception : la 370.2 ne porte que sur UN événement, et la mort de la
             // source en est un autre. Rien ne boucle — la source quitte le Board en mourant, donc
             // la 363 la retire de la lecture suivante.
             ReplacementVerb::Kill => $this->byInstruction($game, $object),
             ReplacementVerb::Recall => $this->recallTo($game, $object, $step->exhausted),
-            // 418 / 143.3 — « *heal it* » sans montant efface les dégâts marqués.
+            // 419 / 143.3 — « *heal it* » sans montant efface les dégâts marqués.
             ReplacementVerb::Heal => $object->healDamage(),
             ReplacementVerb::Exhaust => Exhaust::apply($game, $object),
             // 702.2.b — « *spend its buff* » : le compteur part, et le rendu est jeté (une unité
             // sans compteur ne peut pas en dépenser, ce que la 359.3.e.6 fait ignorer).
             ReplacementVerb::SpendBuff => $object->spendBuff(),
-            // 427 — « *banish it instead* » (`Smite`, task-144) : le Bannissement a son point de
+            // 428 — « *banish it instead* » (`Smite`, task-144) : le Bannissement a son point de
             // passage à lui ({@see Banish} `#pas-un-kill`), construit sur le même transfert de zone.
             ReplacementVerb::Banish => (new Banish($this->zones))->byInstruction($game, $object),
         };
     }
 
     /**
-     * **454 / 414 — le Recall, et l'exhaustion qui l'accompagne dans cinq cartes sur sept.**
+     * **456 / 415 — le Recall, et l'exhaustion qui l'accompagne dans cinq cartes sur sept.**
      *
-     * L'ordre compte : la 454 déplace, la 414 marque — exhauster d'abord puis recaller donnerait le
+     * L'ordre compte : la 456 déplace, la 415 marque — exhauster d'abord puis recaller donnerait le
      * même plateau ici, et l'inverse le jour où un Recall remettrait une carte prête.
      */
     private function recallTo(Boardgame $game, CardInstance $card, bool $exhausted): void
@@ -369,7 +369,7 @@ final readonly class Kill
     }
 
     /**
-     * **323.4 / 428.1.a.1.b / 808.1.d.2** — noter la mort **avant** que la carte ne bouge.
+     * **429.1.a.1.b / 808.1.d.2** — noter la mort **avant** que la carte ne bouge.
      *
      * L'événement porte l'objet mort (`sourceInstanceId`), ce que la 808.1.d.3 appelle prendre note
      * de sa localisation et de ses attributs : c'est ce que le détecteur relit ensuite par son
@@ -381,7 +381,7 @@ final readonly class Kill
             ? EventFacts::none()
             : EventFacts::none()->with(EventFact::CauseKind, $cause->value);
 
-        // 423.1.a / 359.3.e.13 — l'état au moment du fait, noté AVANT que `moveTo()` ne le fasse
+        // 424.1.a / 359.3.e.13 — l'état au moment du fait, noté AVANT que `moveTo()` ne le fasse
         // tomber (124.1) : c'est ce que le look-back d'un « *kill a stunned enemy unit* » relit
         // (`EventFact` `#stunned`, schéma 1.57).
         if ($card->isStunned()) {
@@ -421,9 +421,9 @@ final readonly class Kill
     }
 
     /**
-     * **428.2 / 428.2.a** — la carte va **directement** au Trash de son **propriétaire**.
+     * **429.2 / 429.2.a** — la carte va **directement** au Trash de son **propriétaire**.
      *
-     * « Directement », donc aucun Move (428.2.b) : la 319.8 ne s'applique pas, et ce qui rend le
+     * « Directement », donc aucun Move (429.2.b) : la 319.8 ne s'applique pas, et ce qui rend le
      * ménage suivant nécessaire est la 319.6 — des Game Objects ont quitté le Board.
      *
      * Le propriétaire et non le contrôleur, 127.1 en faisant le Trash de celui-là. La distinction
@@ -432,7 +432,7 @@ final readonly class Kill
      * `CardInstance::moveTo()` efface les dégâts au passage (124.1), ce qui est la règle et non un
      * ménage : la carte au Trash est un **nouvel** objet.
      *
-     * @return bool `false` quand la carte n'était sur aucune zone du plateau — 428.2.a en fait
+     * @return bool `false` quand la carte n'était sur aucune zone du plateau — 429.2.a en fait
      *              alors autre chose qu'un Kill. Le cas est réel : une cible peut avoir quitté le
      *              plateau entre le choix (355.5) et la résolution (359.3.e.2)
      */
@@ -453,7 +453,7 @@ final readonly class Kill
     }
 
     /**
-     * **428.1.a.1 — l'Active Kill**, c'est-à-dire les deux gestes dans l'ordre que la 428.1.a.1.b
+     * **429.1.a.1 — l'Active Kill**, c'est-à-dire les deux gestes dans l'ordre que la 429.1.a.1.b
      * impose (`#annoncer-avant`).
      *
      * **L'annonce a lieu même si le déplacement échoue**, et c'est délibéré : les deux réponses
@@ -482,7 +482,7 @@ final readonly class Kill
         // traverser `EffectExecutor::perform()` avec un paramètre dont un seul handler a l'usage.
         //
         // **Ce n'est PAS `announce()` qui le fait**, et c'est ce qui rend la lettre vraie : un Kill
-        // par dégâts LÉTAUX (323.5) passe par `announce()` sans item du tout, donc la clef est
+        // par dégâts LÉTAUX (323.4) passe par `announce()` sans item du tout, donc la clef est
         // ABSENTE et « *with a spell* » ne part pas — le sort a infligé des dégâts, il n'a pas tué
         // ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts} `#absente`).
         // 370.1.c — AVANT l'annonce : un Replacement s'applique « *before any qualifying event has
@@ -499,7 +499,7 @@ final readonly class Kill
     /**
      * La zone qui tient cette carte, ou `null` si aucune.
      *
-     * `allZones()` balaie le plateau entier, ce qui est ce que la 428.2.a demande — « *any zone on
+     * `allZones()` balaie le plateau entier, ce qui est ce que la 429.2.a demande — « *any zone on
      * the board* » — plutôt qu'une liste de zones que chaque appelant devrait tenir à jour.
      */
     private function zoneHolding(Boardgame $game, CardInstance $card): ?Zone

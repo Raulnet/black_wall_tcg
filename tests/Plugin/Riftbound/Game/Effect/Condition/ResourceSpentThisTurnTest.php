@@ -14,11 +14,11 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **444.1 / 356.7 — « *If you've spent [4] or more to play a spell this turn* »** (`Prepared
+ * **445.1 / 356.7 — « *If you've spent [4] or more to play a spell this turn* »** (`Prepared
  * Neophyte`, unl-004-219, task-131).
  *
  * Chaque test isole **un mot** de la phrase, la discipline d'`UnitIsAloneTest` : « *spent* »
- * (l'Energy réellement retirée), « *a spell* » (419.4.a — seul son cri porte la charge utile),
+ * (l'Energy réellement retirée), « *a spell* » (420.4.a — seul son cri porte la charge utile),
  * « *this turn* » (le registre se vide au changement de tour) et « *you* » (740.1.a).
  *
  * <a id="une-somme-et-pas-un-maximum"></a>
@@ -43,7 +43,7 @@ final class ResourceSpentThisTurnTest extends TestCase
     }
 
     /**
-     * **419.4.a — le cri d'un PERMANENT part à la POSE**, avant que l'étape 4 n'ait payé quoi que
+     * **420.4.a — le cri d'un PERMANENT part à la POSE**, avant que l'étape 4 n'ait payé quoi que
      * ce soit, donc il ne porte aucune charge utile et n'entre dans aucune somme.
      *
      * C'est ce qui rend « *to play a **spell*** » vrai sans que ce prédicat lise le type d'une
@@ -112,7 +112,7 @@ final class ResourceSpentThisTurnTest extends TestCase
         );
     }
 
-    /** 444.1 — le numéro de règle cité par la couverture et par le journal. */
+    /** 445.1 — le numéro de règle cité par la couverture et par le journal. */
     public function test_it_cites_the_rule_that_defines_paying(): void
     {
         self::assertSame('444.1', $this->atLeastFour()->rule());
@@ -124,7 +124,7 @@ final class ResourceSpentThisTurnTest extends TestCase
         return new ResourceSpentThisTurn(StatComparison::GreaterThanOrEqual, 4);
     }
 
-    /** 419.4.a — le cri d'un sort, avec l'Energy que l'étape 4 a retirée du pool. */
+    /** 420.4.a — le cri d'un sort, avec l'Energy que l'étape 4 a retirée du pool. */
     private function spell(Boardgame $game, int $seat, int $energy): void
     {
         $game->emit(new EmittedEvent(

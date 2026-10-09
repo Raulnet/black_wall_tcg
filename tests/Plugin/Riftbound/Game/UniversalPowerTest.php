@@ -86,7 +86,7 @@ final class UniversalPowerTest extends TestCase
         self::assertSame(0, $player->powerAvailable('fury'), 'aucun domaine ne l’a reçu');
     }
 
-    /** **Jhin ajoute les deux dans le MÊME pas** — « *When I move, [Add] [1][A]* » (429.5). */
+    /** **Jhin ajoute les deux dans le MÊME pas** — « *When I move, [Add] [1][A]* » (430.5). */
     public function test_jhin_adds_one_energy_and_one_universal_power(): void
     {
         $game = $this->game();

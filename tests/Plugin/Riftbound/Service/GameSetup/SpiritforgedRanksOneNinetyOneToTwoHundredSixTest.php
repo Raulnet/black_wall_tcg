@@ -99,7 +99,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         self::assertSame(0, $this->bonus()->forDeal($board, 1, null, $bearer), 'rule 740.1.a : pas ceux de l’adversaire');
     }
 
-    /** 810 / 359.3.f.1 / 434.4 — « *Your units here have [Ganking]* » : la Location du porteur. */
+    /** 810 / 359.3.f.1 / 435.4 — « *Your units here have [Ganking]* » : la Location du porteur. */
     public function test_shurelyas_requiem_grants_ganking_to_your_units_at_the_bearers_location(): void
     {
         $this->skipWithoutArtifacts();
@@ -126,7 +126,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         self::assertFalse($this->keywords()->has($board, $enemy, MoveKeyword::Ganking), 'rule 740.1.a : pas l’ennemie');
     }
 
-    /** 434 / 434.1.f / 718.1 — deux activées, la même attache, un état d'Attachement opposé. */
+    /** 435 / 435.1.f / 718.1 — deux activées, la même attache, un état d'Attachement opposé. */
     public function test_grandmaster_at_arms_attaches_a_detached_then_an_attached_equipment(): void
     {
         $this->skipWithoutArtifacts();
@@ -162,7 +162,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         self::assertSame('p0:second', $crown->attachedToInstanceId(), 'rule 434.1.f : détachée du premier');
     }
 
-    /** 377.2.b / 419.4.b — « *Use only if you've played an Equipment this turn* » : la finalisation compte. */
+    /** 377.2.b / 420.4.b — « *Use only if you've played an Equipment this turn* » : la finalisation compte. */
     public function test_emperor_of_the_sands_is_used_only_after_an_equipment_was_played(): void
     {
         $this->skipWithoutArtifacts();
@@ -188,7 +188,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         self::assertTrue($activation->restrictionIsMet($board, $legend), 'rule 419.4.b');
     }
 
-    /** 439 / 359.3.f.4 / 355.10.d — un token par Equipment contrôlé, puis deux d'entre eux préparés. */
+    /** 440 / 359.3.f.4 / 355.10.d — un token par Equipment contrôlé, puis deux d'entre eux préparés. */
     public function test_arise_plays_a_sand_soldier_per_equipment_then_readies_two_of_them(): void
     {
         $this->skipWithoutArtifacts();
@@ -241,7 +241,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         self::assertTrue($activation->restrictionIsMet($board, $legend), 'rule 355.6 : deux ciblages, la même unité deux fois');
     }
 
-    /** 363 / 429 / 194.3.a — « *your Gold [Add] an additional [1]* » près du Victory Score. */
+    /** 363 / 430 / 194.3.a — « *your Gold [Add] an additional [1]* » près du Victory Score. */
     public function test_chem_baroness_makes_your_gold_add_one_more_energy_near_victory(): void
     {
         $this->skipWithoutArtifacts();
@@ -287,7 +287,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         self::assertSame([self::BLADE_DANCER], array_column($this->detector()->detect($board), 'cardId'), '« a friendly unit »');
     }
 
-    /** 425 / 206 / 359.3.e.14 — « *Counter that spell and give that unit +[M] equal to that spell's Energy cost* ». */
+    /** 426 / 206 / 359.3.e.14 — « *Counter that spell and give that unit +[M] equal to that spell's Energy cost* ». */
     public function test_riposte_counters_the_spell_and_gives_its_energy_cost_as_might(): void
     {
         $this->skipWithoutArtifacts();
@@ -311,7 +311,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         self::assertSame(3 + 2, $this->might()->of($board, $unit), 'rule 206 : son coût d’Énergie IMPRIMÉ, 2');
     }
 
-    /** 437.1.b.1.b / 437.1.b.2 / 437.4 / 437.5.b — le prochain dégât, prévenu en entier, une seule fois. */
+    /** 438.1.b.1.b / 438.1.b.2 / 438.4 / 438.5.b — le prochain dégât, prévenu en entier, une seule fois. */
     public function test_counter_strike_prevents_the_next_damage_this_turn_and_only_that_one(): void
     {
         $this->skipWithoutArtifacts();
@@ -337,7 +337,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         self::assertSame(2, $this->prevention()->passing($board, $unit, 2, false), 'le dégât suivant passe');
     }
 
-    /** 427.3 / 395 / 397 / 136.2.d — la mort du porteur le bannit AVEC le gear, que l'activée rejoue sans coût. */
+    /** 428.3 / 396 / 398 / 136.2.d — la mort du porteur le bannit AVEC le gear, que l'activée rejoue sans coût. */
     public function test_the_zero_drive_banishes_its_bearer_with_it_then_plays_it_for_free(): void
     {
         $this->skipWithoutArtifacts();
@@ -380,7 +380,7 @@ final class SpiritforgedRanksOneNinetyOneToTwoHundredSixTest extends KernelTestC
         self::assertTrue($board->player(0)->banishment->contains('p0:stranger'), 'rule 427.3.a : pas banni avec CET objet');
     }
 
-    /** 465.2.c.4 / 383.2.a.1 — « *deal that much* » : l'excédent noté au Conquer, la condition relevée. */
+    /** 467.2.c.4 / 383.2.a.1 — « *deal that much* » : l'excédent noté au Conquer, la condition relevée. */
     public function test_sivir_deals_the_excess_damage_she_noted_after_an_attack(): void
     {
         $this->skipWithoutArtifacts();

@@ -58,7 +58,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class GameSessionOrderTriggersTest extends WebTestCase
 {
-    /** `Glorious Executioner` — « When you win a combat, draw 1 » (466.3), sujet `any/any`. */
+    /** `Glorious Executioner` — « When you win a combat, draw 1 » (468.3), sujet `any/any`. */
     private const EXECUTIONER = 'sfd-185-221';
 
     /** Le second tirage de la même carte — deux exemplaires, deux capacités, un seul siège. */
@@ -192,7 +192,7 @@ final class GameSessionOrderTriggersTest extends WebTestCase
     }
 
     /**
-     * **Le siège d'en face voit la question et son détail**, à l'inverse de celui de la 422.1.a.
+     * **Le siège d'en face voit la question et son détail**, à l'inverse de celui de la 423.1.a.
      *
      * Ce n'est pas une main (108.7) : la 383.3 met ces capacités sur la Chain, où la 328 les rend
      * publiques, donc l'adversaire les verra de toute façon au pas suivant. Cacher ce que le siège
@@ -365,19 +365,19 @@ final class GameSessionOrderTriggersTest extends WebTestCase
      * <a id="deux-attaquants-pour-un-survivant"></a>
      * ## Il faut DEUX attaquants, et le montage évident ne marche pas
      *
-     * La 466.3.a demande une désignation **et** un seul camp debout. Les deux montages plus simples
+     * La 468.3.a demande une désignation **et** un seul camp debout. Les deux montages plus simples
      * échouent, chacun à sa façon, et les nommer évite de les réessayer :
      *
-     * - **un seul camp présent** — la 323.9 ne stage alors aucun Combat (elle en exige deux), donc
+     * - **un seul camp présent** — la 323.8 ne stage alors aucun Combat (elle en exige deux), donc
      *   le Showdown se referme par la 348.2 et il n'y a jamais de `combat_won` ;
-     * - **un contre un** — la 465.2 les fait se **tuer mutuellement** (1 Might contre 1 Might),
-     *   donc plus personne n'occupe le Battlefield et la 466.3.d rend « No Result ». Mesuré : la
+     * - **un contre un** — la 467.2 les fait se **tuer mutuellement** (1 Might contre 1 Might),
+     *   donc plus personne n'occupe le Battlefield et la 468.3.d rend « No Result ». Mesuré : la
      *   file ne porte alors que deux `permanent_killed`.
      *
      * **Deux attaquants contre un défenseur** produisent le seul vainqueur qu'un plateau de
      * `Watchful Sentry` (1 Might) puisse donner : le camp attaquant somme 2 et tue le défenseur, le
-     * défenseur somme 1 et n'en tue qu'un — la 465.2.c.4 mettant tout le reliquat sur la dernière
-     * cible. Un attaquant survit, il porte la désignation, et la 466.3.a le déclare vainqueur.
+     * défenseur somme 1 et n'en tue qu'un — la 467.2.c.4 mettant tout le reliquat sur la dernière
+     * cible. Un attaquant survit, il porte la désignation, et la 468.3.a le déclare vainqueur.
      *
      * C'est le pendant de `CombatProcessTest` `#zero-might` : là-bas le Might nul était la seule
      * façon d'obtenir un « No Result », ici le nombre est la seule façon d'obtenir un survivant.
@@ -410,7 +410,7 @@ final class GameSessionOrderTriggersTest extends WebTestCase
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-order-http', 'Seat zero', 'Seat one', rngSeed: 4242);
-        // 413.1.a — sans Main Deck, « draw 1 » ferait un Burn Out (413.4) et le test mesurerait
+        // 414.1.a — sans Main Deck, « draw 1 » ferait un Burn Out (414.4) et le test mesurerait
         // autre chose que ce qu'il annonce.
         for ($i = 0; $i < 8; $i++) {
             $board->player(0)->mainDeck->add($this->instance(0, self::SMALL_SPELL, ZoneId::MainDeck, 30 + $i));

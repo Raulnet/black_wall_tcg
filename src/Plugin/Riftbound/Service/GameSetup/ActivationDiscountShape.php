@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
 /**
- * **356.4 / 403 — la remise qu'une capacité ACTIVÉE imprime sur son propre coût**, ou un refus
+ * **356.4 / 404 — la remise qu'une capacité ACTIVÉE imprime sur son propre coût**, ou un refus
  * qui nomme ce qui bloque.
  *
  * ```
@@ -21,8 +21,8 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * 356.4.b. Discounts may say that cards "cost [amount] less" or that one or more of their costs
  *          are "reduced by [amount]."
  * 356.6.   Energy and Power costs can't be reduced below 0.
- * 399.     Playing or activating Abilities follows the same steps of playing cards.
- * 403.     3. Determine Total Cost.
+ * 400.     Playing or activating Abilities follows the same steps of playing cards.
+ * 404.     3. Determine Total Cost.
  * ```
  *
  * <a id="pourquoi-pas-costmodifiershape"></a>
@@ -33,7 +33,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  *
  * | | {@see CostModifierShape} | celle-ci |
  * |---|---|---|
- * | ce qu'elle remise | le coût d'une carte **jouée** (353) | le coût d'une capacité **activée** (399) |
+ * | ce qu'elle remise | le coût d'une carte **jouée** (353) | le coût d'une capacité **activée** (400) |
  * | où le nœud vit | `abilities[].modifier` d'une passive `static` | `abilities[].costModifiers[]` d'une `activated` |
  * | `appliesTo` | `own_play_cost` / `matching_play_cost` | `ability_activation_cost`, et rien d'autre |
  * | où vit la condition | sur la **capacité** (131.4) | sur le **pas**, ce que l'autre refuse par son nom (`step_condition`) |
@@ -63,7 +63,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * Six remises du corpus écrivent un montant imprimé — `[1]` par occurrence, ou `[3]` sous
  * condition — et se chiffrent du seul plateau. `Hextech Gauntlets` (unl-188-219) lit une
  * **caractéristique de la cible** (« *reduced by the Might of the unit you choose* »), donc son
- * montant ne se connaît qu'une fois la désignation faite (402.2, puis 403) : les deux voyagent
+ * montant ne se connaît qu'une fois la désignation faite (403.2, puis 404) : les deux voyagent
  * dans un {@see ActivationDiscount}, dont la seconde forme ne porte que la RECETTE.
  *
  * **Le `bindingId` dit un RANG de pas, jamais un objet** : la table de la 355.15 est clefée par le
@@ -76,7 +76,7 @@ final class ActivationDiscountShape
     /** Le préfixe de refus de cette famille, celui que `riftbound:effects:coverage` groupe. */
     public const PREFIX = 'activated:cost_modifier';
 
-    /** 403 — la seule portée qu'un modificateur écrit sur une capacité puisse avoir. */
+    /** 404 — la seule portée qu'un modificateur écrit sur une capacité puisse avoir. */
     private const SCOPE = 'ability_activation_cost';
 
     /**
@@ -321,7 +321,7 @@ final class ActivationDiscountShape
      *
      * **`allowsMight` vaut `true`, et ce n'est pas une commodité** : la borne de
      * {@see DerivedAmountShape} `#la-borne-de-la-476` interdit à un montant de **passive** de lire
-     * une Might, parce qu'il est relu à chaque passe du point fixe de la 476. Un coût n'est pas une
+     * une Might, parce qu'il est relu à chaque passe du point fixe de la 478. Un coût n'est pas une
      * couche — il se détermine une fois, à l'étape 3 — donc rien ne s'y relance. Zéro occupant au
      * corpus : aucune remise d'activation ne compte « *Mighty* ».
      *

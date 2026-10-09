@@ -32,7 +32,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *   Trash du contrôleur compté au calcul du coût (`CostModifierShape` `#compter-le-trash`, 356.4) ;
  * - `Pack of Wonders` (ogn-181-298) — « *Return another friendly gear, unit, or [Hidden] card* » :
  *   une population ALTERNATIVE qui atteint une carte face cachée (`TargetRequirement`
- *   `#la-population-alternative`, 811.5 / 107.3), rendue avec la révélation de la 421.4.
+ *   `#la-population-alternative`, 811.5 / 107.3), rendue avec la révélation de la 422.4.
  */
 final class TreasureTroveRhasaPackOfWondersTest extends KernelTestCase
 {

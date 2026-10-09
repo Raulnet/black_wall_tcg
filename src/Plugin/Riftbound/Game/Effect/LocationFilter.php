@@ -9,10 +9,10 @@ use App\Plugin\Riftbound\Game\Play\TargetController;
 
 /**
  * <a id="le-filtre-de-lieux"></a>
- * **449.1 / 355.4 / 170.11 — ce qu'une carte dit d'un BATTLEFIELD qu'on choisit** (task-192).
+ * **451.1 / 355.4 / 170.11 — ce qu'une carte dit d'un BATTLEFIELD qu'on choisit** (task-192).
  *
  * ```
- * 449.1.    The source of the Move will provide details on any restrictions on legality for Destination.
+ * 451.1.    The source of the Move will provide details on any restrictions on legality for Destination.
  * 355.4.    For Spells and Abilities that Move one or more Units, choose a valid Location as the Move
  *           Destination for each Move that will be performed.
  * 170.11.a. Battlefields can be "occupied." This means they have a Unit present.
@@ -20,7 +20,7 @@ use App\Plugin\Riftbound\Game\Play\TargetController;
  * ```
  *
  * UN filtre, lu aux DEUX endroits où une carte borne un Battlefield qu'on nomme — la destination d'un Move
- * ({@see EffectStep::$destinationFilter}, la question de la 449.1) et un Battlefield désigné
+ * ({@see EffectStep::$destinationFilter}, la question de la 451.1) et un Battlefield désigné
  * ({@see \App\Plugin\Riftbound\Game\Play\TargetRequirement::$battlefieldIs}, 355.5) :
  *
  * | Texte | Carte | Champ |

@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * `move_completed` dont la source est l'objet même, au registre du tour (schéma 1.35).
  *
  * ```
- * 420.1. Moving is the act of a Game Object moving between two Locations on The Board.
+ * 421.1. Moving is the act of a Game Object moving between two Locations on The Board.
  * ```
  *
  * <a id="au-moins"></a>
@@ -28,7 +28,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * **Le sujet est la source** (`$subject`), celui que `CardAst` 2.164 écrit `of: {role: self}` —
  * la seule forme que la grammaire produit.
  *
- * **Elle ne lit aucune Might**, ce qui l'autorise sur une PASSIVE (la borne de la 476).
+ * **Elle ne lit aucune Might**, ce qui l'autorise sur une PASSIVE (la borne de la 478).
  */
 final readonly class SourceMovedThisTurn implements BoardPredicate
 {

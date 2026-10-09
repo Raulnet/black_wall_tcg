@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Decision\Location;
 
 /**
- * **449.1 — ce qu'un siège CPU voit d'une destination à nommer**, et rien de plus.
+ * **451.1 — ce qu'un siège CPU voit d'une destination à nommer**, et rien de plus.
  *
  * Le jumeau de {@see \App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView} pour une question qui
  * ne porte sur aucune carte. **Rien n'y est masqué**, et c'est la seule différence de contrat qui

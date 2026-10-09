@@ -79,8 +79,8 @@ Ce document détaille chaque couche dans les sections suivantes.
   (`cast`, `block`, `search`, `bounce` supprimés/renommés).
 - `SymbolDictionary.json` — mapping token → rendu visuel.
 - `EffectDictionary.json` — vocabulaire fermé des effets de carte (**40 entrées**). Croisé
-  avec les actions de jeu 408-444 : concordance complète à deux exceptions documentées,
-  `444. Pay` sans `effectId` et `return`/`place_in_zone` sans action nommée.
+  avec les actions de jeu 409-445 : concordance complète à deux exceptions documentées,
+  `445. Pay` sans `effectId` et `return`/`place_in_zone` sans action nommée.
 - `EventDictionary.json` — vocabulaire fermé des triggers (**48 entrées**, incluant
   `conquered`/`held`, absents du premier jet malgré leur rôle central dans le scoring).
   **L'autorité est l'enum `$defs.EventId` de `CardAst.schema.json`** ; ce fichier la décrit
@@ -227,7 +227,7 @@ d'être simulées — jamais de source de valeur en soi.
     2. **Sélection du Battlefield en setup** (rule 480.5) — chaque joueur choisit
        aléatoirement 1 de ses 3 Battlefields apportés en deck-building.
     3. **Mélange initial des decks** (rule 115) — Main Deck et Rune Deck, séparément.
-    4. **Recycle multiple** (rule 416.5) — quand 2+ cartes sont Recycled simultanément,
+    4. **Recycle multiple** (rule 417.5) — quand 2+ cartes sont Recycled simultanément,
        elles vont au fond du Main Deck dans un ordre aléatoire *entre elles* (pas un
        mélange complet du deck).
 
@@ -253,13 +253,13 @@ d'être simulées — jamais de source de valeur en soi.
 
 Les stats d'un objet en jeu (Might, etc.) ne sont **jamais** lues depuis les données
 imprimées directement — toujours via un résolveur qui rejoue les 3 layers ordonnées
-(rule 468-475) :
+(rule 470-477) :
 
 1. Trait-Altering Effects (traits inhérents, assignation directe du Might)
 2. Ability-Altering Effects (mots-clés accordés, texte des cartes Attached ajouté)
 3. Arithmetic (augmentations puis diminutions ; Might Bonus des cartes Attached)
 
-avec résolution de dépendance (rule 473-474) et ordre de timestamp (rule 475) en cas
+avec résolution de dépendance (rule 475-476) et ordre de timestamp (rule 477) en cas
 d'ambiguïté au sein d'une même layer. Ce recalcul est **order-independent** pour l'état
 final (jouer l'unité puis équiper, ou l'inverse, donne le même résultat) — la seule vraie
 contrainte d'ordre vient de la **légalité de ciblage** (ex: Equip a besoin d'une unité
@@ -321,19 +321,19 @@ Composants runtime, hors de `Knowledge/` (logique/état, pas données) :
 ```
 src/Plugin/Riftbound/Game/          → Couche 3, état de partie (construit)
 ├─ Boardgame.php         → racine d'agrégat : joueurs, battlefields, chaîne, tour/phase,
-│                           seed RNG, condition de victoire (rule 467)
+│                           seed RNG, condition de victoire (rule 469)
 ├─ Player.php            → zones par joueur, Energy/Power/Points/XP
 ├─ Zone.php              → conteneur générique réutilisé pour toutes les zones
 ├─ CardInstance.php      → un exemplaire physique en jeu (délibérément mince : pas de
 │                           stats calculées, c'est le rôle du LayersResolver, rule
-│                           468-475)
+│                           470-477)
 ├─ Battlefield.php       → composition autour de CardInstance + Contrôle (rule 187) +
 │                           Facedown Zone
 └─ ZoneId / GameMode / Phase / Step (enums fermés)
 ```
 
-Portée volontairement limitée au MVP : 2 joueurs, seul le mode 1v1 Duel (rule 480) est
-implémenté — le mode Match (rule 481, Bo3) et tout mode Équipe sont explicitement absents
+Portée volontairement limitée au MVP : 2 joueurs, seul le mode 1v1 Duel (rule 482) est
+implémenté — le mode Match (rule 483, Bo3) et tout mode Équipe sont explicitement absents
 plutôt qu'à moitié modélisés (principe §2.3 : hypothèse non confirmée ≠ implémentée comme
 réglée).
 
@@ -344,9 +344,9 @@ Composants runtime restant à créer :
 **Deux de cette liste sont ÉCRITS depuis, et ils y étaient jusqu'au 2026-08-25** :
 `EffectExecutor` (task-04, rule 340.1 — il résout les instructions d'un Chain Item et sait
 s'arrêter pour poser une question depuis la task-19) et `LayersResolver` (task-23, rules
-473-480 — la Might courante, recalculée à chaque lecture). Ce que le second ne fait **pas**
+475-482 — la Might courante, recalculée à chaque lecture). Ce que le second ne fait **pas**
 est nommé à côté du code plutôt qu'ici (`LayersResolver` `#snapshotting`) : le snapshotting
-de la 477.3.b, la dépendance des 478-479 et la couche Trait de la 477.1 n'ont aucun
+de la 479.4.b, la dépendance des 480-481 et la couche Trait de la 479.2 n'ont aucun
 producteur et aucune branche.
 
 ## 11. Questions ouvertes / hypothèses non confirmées

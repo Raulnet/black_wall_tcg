@@ -343,7 +343,7 @@ final class ActionEffectParser
 
                     // Schema 2.171 (task-193) - "Double all damage that would be dealt to it": what is
                     // doubled is the INCOMING DAMAGE (rules 369.1 / 370.1.b, a Replacement), not an
-                    // attribute of the object (rule 432.1). Until 2.171 the node said `attribute: null`
+                    // attribute of the object (rule 433.1). Until 2.171 the node said `attribute: null`
                     // and the engine refused it as `double:attribute:none` - a double of nothing.
                     if ($effectId === 'double') {
                         $attribute = 'incoming_damage';
@@ -352,7 +352,7 @@ final class ActionEffectParser
             }
         }
         // "Double MY MIGHT this turn." / "Double A FRIENDLY UNIT'S MIGHT this
-        // turn." - rule 432.1 makes Doubling "increasing a numeric attribute
+        // turn." - rule 433.1 makes Doubling "increasing a numeric attribute
         // by an amount equal to that attribute's current value", so the clause
         // names WHOSE attribute and WHICH one, and never an amount. The
         // generic target parse below can read neither half: the head noun of
@@ -426,7 +426,7 @@ final class ActionEffectParser
                 $target = $revealMatch['target'];
                 $pos = $revealMatch['pos'];
                 // "banish THE TOP CARD of your Main Deck" (Runeblade Anvil rad-012-167, Akali, Brash
-                // rad-015-167, task-210) - rule 427.1: a card banished from a hidden zone, the same
+                // rad-015-167, task-210) - rule 428.1: a card banished from a hidden zone, the same
                 // positional slice "reveal the top card" names. Its own fixed binding id (never the
                 // shared counter, docs/CARDAST.md#discipline-schema): "that card" in the next sentence
                 // names the banished card, not a revealed one.
@@ -657,7 +657,7 @@ final class ActionEffectParser
             // harmless since it simply never matches.
             //
             // 'move' added for "move X TO (my/your/its/their) base" (rule
-            // 420 - Base is a valid Move destination like any other, this
+            // 421 - Base is a valid Move destination like any other, this
             // path was simply never extended to the 'move' effectId before):
             // 18 corpus cards (Relentless Pursuit sfd-184-221 among them),
             // most already "resolving" with this destination silently lost
@@ -874,7 +874,7 @@ final class ActionEffectParser
             // matchZoneTrailer.
             //
             // Widened from 'move' to 'play' as well: rule 355.2 makes a
-            // battlefield a valid Play location exactly as rule 420 makes it a
+            // battlefield a valid Play location exactly as rule 421 makes it a
             // valid Move destination, and the corpus writes it the same way -
             // "you may play IT HERE" (Rek'Sai, Swarm Queen sfd-170-221/
             // sfd-170a-221), "...play a unit from your trash HERE ignoring its
@@ -996,7 +996,7 @@ final class ActionEffectParser
             //
             // Emitted as a ChoiceEffectNode over two move actions - the
             // schema's own way of saying "one of these", and the reading the
-            // card gives: rule 420 makes Base an ordinary Move endpoint, so
+            // card gives: rule 421 makes Base an ordinary Move endpoint, so
             // "to its base" and "from its base" are two ordinary moves rather
             // than one exotic one. Built here, before the plain "to" trailer
             // below, because that trailer would otherwise claim the "to" and
@@ -1256,11 +1256,11 @@ final class ActionEffectParser
             }
         }
 
-        // "Channel 1 rune EXHAUSTED" - rule 430.2: "The Game Effect that
+        // "Channel 1 rune EXHAUSTED" - rule 431.2: "The Game Effect that
         // instructs a player to channel 1 or more runes may specify the
         // conditions or circumstances under which those runes enter the
         // board... that rune enters the board exhausted rather than ready",
-        // and 430.5 gives the surface form ("Channel X rune(s)," optionally
+        // and 431.5 gives the surface form ("Channel X rune(s)," optionally
         // followed by conditions). Materially different from a plain channel:
         // an exhausted rune cannot pay Energy this turn (rule 164.2.a needs a
         // ready rune), so the two produce the same board size and a different
@@ -1283,9 +1283,9 @@ final class ActionEffectParser
         //
         // Left `null` rather than `false` when the word is absent: null means
         // the card said nothing, and the ready default is the rules' business
-        // (430), not something the parser should assert on every channel node.
+        // (431), not something the parser should assert on every channel node.
         //
-        // Widened to 'recall' (rules 449-453 - Recall sends an object to its
+        // Widened to 'recall' (rules 451-455 - Recall sends an object to its
         // Base): "RECALL IT EXHAUSTED instead" (Highlander ogs-020-024,
         // Unlicensed Armory ogn-023-298, Zhonya's Hourglass ogn-077-298) says
         // what state it arrives in, exactly as "channel 1 rune exhausted" does.
@@ -1336,7 +1336,7 @@ final class ActionEffectParser
         }
 
         // "attach it TO ME" / "...TO A UNIT YOU CONTROL HERE" / "...TO IT" -
-        // the Top-Most Card. Rule 434.1.a: "Attaching affects TWO cards at
+        // the Top-Most Card. Rule 435.1.a: "Attaching affects TWO cards at
         // once", one becoming Attached and the other the Top-Most Card. The
         // node's `target` is the first; nothing carried the second, so all six
         // corpus attach nodes stated what was attached and left the host in
@@ -1382,7 +1382,7 @@ final class ActionEffectParser
         // The preposition follows the direction: an attach names the host it goes
         // TO, a detach the host it comes FROM ("detach that Equipment FROM IT",
         // Angle Shot sfd-011-221 and Strike Down sfd-107-221). Same field either
-        // way - it is the Top-Most Card in both, and rule 434.1.a names it once.
+        // way - it is the Top-Most Card in both, and rule 435.1.a names it once.
         $attachTo = null;
         $hostPreposition = $effectId === 'detach' ? 'from' : 'to';
         if (in_array($effectId, ['attach', 'detach'], true) && ($canonicalWords[$pos] ?? null) === $hostPreposition) {
@@ -1441,7 +1441,7 @@ final class ActionEffectParser
 
         // "Counter a spell. Return it to its owner's hand INSTEAD OF PUTTING IT IN THEIR
         // TRASH." (Abandon unl-131-219) - the destination the stated one displaces. Rule
-        // 425.1.a.1 fixes that default for every countered card ("Cards that are cleared from
+        // 426.1.a.1 fixes that default for every countered card ("Cards that are cleared from
         // the chain in this way are placed in the trash"), so the clause restates the rule
         // rather than adding to it; the substitution itself is already expressed by this
         // node's own toZone naming the hand instead.
@@ -1531,7 +1531,7 @@ final class ActionEffectParser
         }
 
         // "...this turn." / "...this combat." - the window the action's own
-        // modulation stays applied for (rule 432.1.a for Double, and the same
+        // modulation stays applied for (rule 433.1.a for Double, and the same
         // wording for Swap and Prevent). Read at the very end, once every
         // other field has taken what it wanted.
         //
@@ -2223,7 +2223,7 @@ final class ActionEffectParser
         // player meant is whoever the sentence's own subject named ("each opponent"), which
         // the antecedent pass resolves and this leaf parser cannot see.
         $possessive = $canonicalWords[$p + 1] ?? null;
-        // "of EACH OPPONENT'S Main Deck" (Drakehound Packmaster rad-018-167, task-210) - rule 424.1:
+        // "of EACH OPPONENT'S Main Deck" (Drakehound Packmaster rad-018-167, task-210) - rule 425.1:
         // the controller reveals, and the deck is the opponents' own. Unlike "their", the owner is
         // written in the phrase itself, so it is the role TargetPhraseParser already gives a zone
         // "each opponent's" names (`all_opponents`) and never a dangling binding.
@@ -2430,7 +2430,7 @@ final class ActionEffectParser
         $pos++;
 
         if ($zoneWord === 'battlefield zone') {
-            // Play (rule 355.2.a) and Move (rule 420) destinations/sources
+            // Play (rule 355.2.a) and Move (rule 421) destinations/sources
             // are a specific Battlefield LOCATION ("a battlefield you
             // control"), never the whole public Battlefield Zone container -
             // mirrors ZoneId's own 'battlefield' vs 'battlefield_zone' split.
@@ -2691,7 +2691,7 @@ final class ActionEffectParser
         // "<symbol> or more" form below could read it, and the clause took the rest of the
         // sentence down with it ("without paying its Energy cost" included).
         //
-        // `points` is already a StatRefValueNode stat - a player's Point Total, rule 466.1 -
+        // `points` is already a StatRefValueNode stat - a player's Point Total, rule 468.1 -
         // and `of` is the CONTROLLER because "your" names the player, not an object. Distinct
         // from VictoryScoreValueNode, which is the fixed total needed to WIN (rule 478.3),
         // not the total currently held.
@@ -2825,7 +2825,7 @@ final class ActionEffectParser
      *    through the keyword dictionary rather than a word list, since "Assault" is just a
      *    capitalised word to the Lexer and the dictionary is the closed vocabulary that says
      *    which capitalised words are keywords.
-     *  - **marked damage** — "equal to the damage marked on it". Rule 465's marked damage,
+     *  - **marked damage** — "equal to the damage marked on it". Rule 467's marked damage,
      *    which nothing prints, so no existing ValueNode could hold it.
      *
      * @param list<string>       $canonicalWords
@@ -2909,7 +2909,7 @@ final class ActionEffectParser
      * The keywords whose X is a numeric attribute of the object that has them: the Assault Value
      * (807.1.b.2), the Deflect Value (809.1.b.2), the Shield Value (814.1.b.2) and the Hunt Value
      * (823.1.c.3). Every other keyword of the dictionary is redundant or valueless, so "double the
-     * [Tank] of …" would name nothing rule 432.1 could increase.
+     * [Tank] of …" would name nothing rule 433.1 could increase.
      */
     private const VALUED_KEYWORDS = ['assault', 'deflect', 'shield', 'hunt'];
 
@@ -2917,7 +2917,7 @@ final class ActionEffectParser
      * `the [KEYWORD] of <TARGET>` — "double THE [SHIELD] OF a unit you control here this turn"
      * (K'Sante, Dauntless rad-045-167/rad-045a-167, task-211).
      *
-     * Rule 432.1 doubles "a numeric attribute", and a valued keyword's X is one: rules 807.1.b.2,
+     * Rule 433.1 doubles "a numeric attribute", and a valued keyword's X is one: rules 807.1.b.2,
      * 809.1.b.2 and 814.1.b.2 name it the Assault/Deflect/Shield Value, and 807.2/809.2/814.2 sum
      * every instance into a single value - which is what is doubled. The OF-genitive is the spelling
      * Switcheroo's "swap the Might of" already reads; the keyword, a capitalised word the Lexer does
@@ -2952,7 +2952,7 @@ final class ActionEffectParser
     /**
      * `<POSSESSOR> <STAT>` — the attribute a Double clause names, and whose it is.
      *
-     * Rule 432.1: Doubling increases a numeric attribute by its own current value, so the
+     * Rule 433.1: Doubling increases a numeric attribute by its own current value, so the
      * clause carries an object and an attribute and no amount at all. Two surface forms,
      * both verified at the tokenizer rather than assumed:
      *

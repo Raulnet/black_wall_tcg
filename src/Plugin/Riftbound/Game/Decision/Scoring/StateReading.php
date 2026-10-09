@@ -22,7 +22,7 @@ namespace App\Plugin\Riftbound\Game\Decision\Scoring;
  * `uniform`, tous les poids à 1 — l'absence de choix, jamais un réglage.
  *
  * <a id="ce-quelle-ne-lit-pas"></a>
- * **Ce qu'elle ne lit pas, et qui se voit dans la mesure** : l'état d'épuisement (414.1) — sa polarité serait un
+ * **Ce qu'elle ne lit pas, et qui se voit dans la mesure** : l'état d'épuisement (415.1) — sa polarité serait un
  * choix —, les runes et l'Energy, la Facedown Zone. Une réponse dont le gain ne se voit qu'au-delà du pas simulé
  * (une unité accélérée, une carte cachée) n'a donc rien à gagner ici, et l'aveu de sa politique le dit.
  */

@@ -34,10 +34,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * différemment à la même question et rien ne le dirait.
  *
  * **Trois attentes ont un producteur, et cette classe les sert toutes les trois.** La 117 tant que
- * le montage n'est pas fini ; la 410.1 ensuite — la 305, les deux capacités de la 164.2, et
- * désormais la 353, jouer une carte ; et la **444** quand une carte en cours de jeu peut être payée
+ * le montage n'est pas fini ; la 411.1 ensuite — la 305, les deux capacités de la 164.2, et
+ * désormais la 353, jouer une carte ; et la **445** quand une carte en cours de jeu peut être payée
  * de plusieurs façons — à laquelle on répond depuis la sous-tranche 5.1.2 en **tapant ses runes**
- * (444.2.c) autant qu'en nommant un rang. Rien d'autre : quand le moteur a une tâche imposée à faire (channeler,
+ * (445.2.c) autant qu'en nommant un rang. Rien d'autre : quand le moteur a une tâche imposée à faire (channeler,
  * piocher), il n'attend personne, et une action postée là est refusée plutôt qu'acceptée sans effet.
  * `RiftboundAdvanceSession` est ce qui fait avancer ces pas-là.
  *
@@ -292,12 +292,12 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
-     * Rules 410.1 et 444 — ce qu'un siège décide de son propre chef, ou parce qu'il doit finir de
+     * Rules 411.1 et 445 — ce qu'un siège décide de son propre chef, ou parce qu'il doit finir de
      * jouer une carte.
      *
      * **Deux attentes, un seul chemin**, et ce qui les sépare est une question au plateau : un
      * **Pending Chain Item** veut dire qu'une carte est en cours de jeu et que son contrôleur doit
-     * la payer (337.1, 444) ; sinon la Main Phase est ouverte et la 410.1 s'applique. La ligne est
+     * la payer (337.1, 445) ; sinon la Main Phase est ouverte et la 411.1 s'applique. La ligne est
      * exactement celle qu'`awaitedSeat()` lit dans le même ordre — un devoir avant un droit
      * (`RiftboundTurnEngine` `#devoir`).
      *
@@ -358,7 +358,7 @@ final readonly class RiftboundApplySessionAction
                     sprintf('Rule 313.1: seat %d holds Focus in this Showdown, not seat %d.', $awaited, $bySeat),
                     '313.1',
                 ],
-                // 422.1.a — « *the player who is performing the action* » : une cinquième règle
+                // 423.1.a — « *the player who is performing the action* » : une cinquième règle
                 // derrière le même code, exactement ce que `RefusalCode` `#codes` décrit.
                 AwaitingKind::Choice => [
                     sprintf('Rule 422.1.a: seat %d is resolving this effect, not seat %d.', $awaited, $bySeat),
@@ -391,14 +391,14 @@ final readonly class RiftboundApplySessionAction
 
         try {
             $outcome = match ($kind) {
-                // 422.1.a — le siège dit *quelle carte* il défausse, et la résolution reprendra au
+                // 423.1.a — le siège dit *quelle carte* il défausse, et la résolution reprendra au
                 // pas suivant (`RiftboundPlayCardAction` `#detail-de-defausse`).
-                // 355.3 / 422.1.a — DEUX questions sous un même genre depuis la task-58, et
+                // 355.3 / 423.1.a — DEUX questions sous un même genre depuis la task-58, et
                 // l'identifiant les sépare : `mode:` répond d'un rang de branche (355.3),
-                // `choice:` d'une carte de la main (422.1.a). Le genre est le même parce que la
+                // `choice:` d'une carte de la main (423.1.a). Le genre est le même parce que la
                 // question l'est — « le contrôleur désigne » —, et le préfixe parce que ce qu'on
                 // désigne ne l'est pas (`RiftboundModeActions` `#mode-et-pas-choice`).
-                // 449.1 — TROIS préfixes sous un même genre depuis la task-73, et la règle est
+                // 451.1 — TROIS préfixes sous un même genre depuis la task-73, et la règle est
                 // toujours celle-ci : le genre suit la QUESTION (« le contrôleur désigne »), le
                 // préfixe suit ce qu'on désigne — un rang de branche (`mode:`), une case du Board
                 // (`location:`), une carte (`choice:` et `predict:`).
@@ -407,7 +407,7 @@ final readonly class RiftboundApplySessionAction
                 // ici on ne désigne **rien**, on répond oui ou non à un coût (`rescost:`).
                 AwaitingKind::Choice => match (true) {
                     // 371.2.a (task-160) — la question d'un Replacement optionnel, et les taps de la
-                    // 444.2.c qu'elle laisse faire pour payer (`RiftboundReplacementChoice` `#deux-verbes`).
+                    // 445.2.c qu'elle laisse faire pour payer (`RiftboundReplacementChoice` `#deux-verbes`).
                     $board->replacementChoices()->question() !== null
                         => $this->replacementAnswer($board, $bySeat, $actionId),
                     str_starts_with($actionId, 'mode:') => $this->modeChoice($board, $bySeat, $actionId, $offer),
@@ -433,7 +433,7 @@ final readonly class RiftboundApplySessionAction
                 AwaitingKind::Pay => $this->payment($board, $bySeat, $actionId, $offer),
                 AwaitingKind::Reaction => $this->reactionAction($board, $bySeat, $actionId, $offer),
                 AwaitingKind::Showdown => $this->showdownAction($board, $bySeat, $actionId, $offer),
-                // 410.1 — la Main Phase entière, dans le service que le chemin CPU appelle aussi
+                // 411.1 — la Main Phase entière, dans le service que le chemin CPU appelle aussi
                 // (`RiftboundDiscretionaryAction` `#un-seul-site`).
                 default => $this->discretionaryAction->perform($board, $bySeat, $actionId, $offer),
             };
@@ -490,10 +490,10 @@ final readonly class RiftboundApplySessionAction
      *
      * | La Chain | Attente | Règle |
      * |---|---|---|
-     * | une **résolution suspendue** | `choice` — le contrôleur désigne une carte de sa main | 419.3 / 422.1.a |
-     * | un item **Pending** | `pay` — un devoir, pas un droit | 337.1 / 444 |
+     * | une **résolution suspendue** | `choice` — le contrôleur désigne une carte de sa main | 420.3 / 423.1.a |
+     * | un item **Pending** | `pay` — un devoir, pas un droit | 337.1 / 445 |
      * | non vide, tout Finalized | `reaction` — la fenêtre est ouverte | 359.3.c / 338.1 |
-     * | vide | `discretionary` — la Main Phase | 410.1 |
+     * | vide | `discretionary` — la Main Phase | 411.1 |
      */
     private function awaitedKind(Boardgame $board): AwaitingKind
     {
@@ -501,11 +501,11 @@ final readonly class RiftboundApplySessionAction
             // 371.2.a (task-160) — plus profonde que tout ce que le pas rejoué pourrait ouvrir
             // (`RiftboundTurnEngine::awaitedSeat()`).
             $board->replacementChoices()->question() !== null => AwaitingKind::Choice,
-            // 422.1.a — AVANT tout le reste : une résolution suspendue est plus profonde qu'un item
+            // 423.1.a — AVANT tout le reste : une résolution suspendue est plus profonde qu'un item
             // Pending, la 340.1 ne laissant rien d'autre se produire à l'intérieur d'une résolution
             // (`RiftboundTurnEngine` `#suspendue`).
             $this->playCard->pendingChoices($board) !== [] => AwaitingKind::Choice,
-            // 449.1 — la MÊME profondeur : c'est une résolution suspendue, et les deux arrêts
+            // 451.1 — la MÊME profondeur : c'est une résolution suspendue, et les deux arrêts
             // s'excluent par construction (`SuspensionStage` `#jamais-les-deux`), donc l'ordre
             // entre ces deux lignes ne décide de rien.
             $this->playCard->pendingLocations($board) !== [] => AwaitingKind::Choice,
@@ -524,7 +524,7 @@ final readonly class RiftboundApplySessionAction
             // que la projection et qu'`awaitedSeat()`, sans quoi l'écran et le routeur ne diraient
             // pas la même chose du même plateau (`RiftboundModeChoice` `#avant-la-cible`).
             $this->playCard->pendingModes($board) !== [] => AwaitingKind::Choice,
-            // 355.8 — l'étape 2 du Process of Play, donc AVANT la 444 qui est l'étape 4
+            // 355.8 — l'étape 2 du Process of Play, donc AVANT la 445 qui est l'étape 4
             // (`RiftboundTargetChoice` `#ou-dans-l-ordre`).
             $this->playCard->pendingTargets($board) !== [] => AwaitingKind::Target,
             $board->chain()->oldestPending() !== null => AwaitingKind::Pay,
@@ -546,7 +546,7 @@ final readonly class RiftboundApplySessionAction
      * siège CPU en joue désormais aussi, et sa politique choisit dans la **même** liste
      * ({@see \App\Plugin\Riftbound\Game\Decision\Reaction\ReactionView} `#masquage`) — donc les deux
      * portes traversent le même exécuteur, sous la doctrine que {@see RiftboundDiscretionaryAction}
-     * `#un-seul-site` a écrite pour la 410.1 à la task-07. Rien n'a changé de comportement ; le
+     * `#un-seul-site` a écrite pour la 411.1 à la task-07. Rien n'a changé de comportement ; le
      * raisonnement complet (le Process of Play de la 338.1.a.4, les deux contrôles et ce qu'ils
      * disent) vit avec le code, dans {@see RiftboundReactionAction} `#fenetre` et `#deux-controles`.
      *
@@ -602,14 +602,14 @@ final readonly class RiftboundApplySessionAction
         $base = $offer['base'];
 
         return match ($kind) {
-            // 422.1.a — les cartes qu'il n'a PAS jetées, ce qui est ce qui rend la mesure lisible :
+            // 423.1.a — les cartes qu'il n'a PAS jetées, ce qui est ce qui rend la mesure lisible :
             // « il en avait cinq en main et a pris la première » se lit, là où une liste à un
             // élément confondrait un choix avec une réponse imposée.
-            // 355.3 / 422.1.a — DEUX questions sous un même genre : les modes déclinés quand un
+            // 355.3 / 423.1.a — DEUX questions sous un même genre : les modes déclinés quand un
             // mode est ouvert, les cartes non jetées sinon. La lecture suit celle de la projection,
             // sans quoi le journal consignerait comme « déclinée » une carte que personne n'a
             // offerte.
-            // 449.1 — et les cases qu'il n'a PAS prises, troisième lecture du même genre. Elle
+            // 451.1 — et les cases qu'il n'a PAS prises, troisième lecture du même genre. Elle
             // suit celle de la projection, sans quoi le journal consignerait comme « déclinée »
             // une case que personne n'a offerte.
             // 383.3.a.3 — et le geste qu'il n'a PAS pris, quatrième lecture du même genre : « il
@@ -634,7 +634,7 @@ final readonly class RiftboundApplySessionAction
             // confondrait un choix avec une réponse imposée.
             AwaitingKind::OrderTriggers => $this->orderActions->forBatch($board->pendingTriggers()),
             AwaitingKind::Target => $this->playCard->pendingTargets($board),
-            // 444.2.c — les taps du contrôleur de l'item, par le seul énumérateur qui les
+            // 445.2.c — les taps du contrôleur de l'item, par le seul énumérateur qui les
             // connaisse. Les rangs `pay:{n}` sont partis en sous-tranche 5.1.3.
             AwaitingKind::Pay => $this->seatOffer->paymentActions($offer),
             AwaitingKind::Reaction => $this->seatOffer->reactionActions($offer),
@@ -691,7 +691,7 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
-     * **Rule 449.1** — le siège dit **où** l'unité que l'effet déplace se rend.
+     * **Rule 451.1** — le siège dit **où** l'unité que l'effet déplace se rend.
      *
      * L'`$offer` n'est pas lu, à la différence du mode et du paiement : une destination ne se
      * compose d'aucune rune et l'appartenance à l'offre est vérifiée par l'énumérateur lui-même
@@ -764,7 +764,7 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
-     * **371.2.a / 444.2.c — une réponse à la question d'un Replacement optionnel** : `replace:` la
+     * **371.2.a / 445.2.c — une réponse à la question d'un Replacement optionnel** : `replace:` la
      * tranche, `add:` tape une rune pour pouvoir payer. L'appartenance est vérifiée sur la liste
      * unique que {@see RiftboundReplacementChoice::outstanding()} énumère.
      *
@@ -797,8 +797,8 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
-     * Rule 444 — le siège paie la carte qu'il est en train de jouer, **et il a deux façons de le
-     * faire** depuis la sous-tranche 5.1.2 : taper une rune (444.2.c) ou nommer un rang.
+     * Rule 445 — le siège paie la carte qu'il est en train de jouer, **et il a deux façons de le
+     * faire** depuis la sous-tranche 5.1.2 : taper une rune (445.2.c) ou nommer un rang.
      *
      * L'appartenance est contrôlée ici, sur la liste unique que `RiftboundSeatOffer`
      * `#deux-reponses` assemble — la même que la projection sert et que le journal consigne.

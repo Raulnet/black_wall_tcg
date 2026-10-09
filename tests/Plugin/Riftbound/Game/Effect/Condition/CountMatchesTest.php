@@ -80,7 +80,7 @@ final class CountMatchesTest extends TestCase
     }
 
     /**
-     * **430.1 — une rune channelée vit à la BASE**, donc elle se compte par le balayage du Board et
+     * **431.1 — une rune channelée vit à la BASE**, donc elle se compte par le balayage du Board et
      * jamais par un prédicat de zone à part ({@see \App\Plugin\Riftbound\Service\GameSetup\ExistenceConditionShape}
      * `#les-runes-passent-par-le-board`).
      */

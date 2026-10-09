@@ -84,13 +84,13 @@ final class RiftboundPassiveRestrictionTest extends TestCase
     /** « *Units can't move from here to base.* », que la 359.3.e.6 cite mot pour mot. */
     private const VILEMAWS_LAIR = 'ogn-295-298';
 
-    /** 465.2.a — « *I don't deal combat damage.* » (task-100). */
+    /** 467.2.a — « *I don't deal combat damage.* » (task-100). */
     private const GALIO = 'unl-171-219';
 
     /** 355.2.a — « *Units can't be played here.* » (task-100). */
     private const ROCKFALL_PATH = 'sfd-216-221';
 
-    /** 415 — « *I can't be readied.* » (task-100). */
+    /** 416 — « *I can't be readied.* » (task-100). */
     private const MADULI = 'unl-144-219';
 
     /** 054.2 — « *Play me only to a battlefield you conquered this turn.* » (task-100). */
@@ -199,7 +199,7 @@ final class RiftboundPassiveRestrictionTest extends TestCase
     public static function namedRefusals(): iterable
     {
         // **Task-166** — `Tianna Crownguard` (sfd-060-221) a quitté cette liste : `score_points` est
-        // LU aux deux sites du Score (471.1, {@see \App\Plugin\Riftbound\Game\Layers\PassivePermission}
+        // LU aux deux sites du Score (473.1, {@see \App\Plugin\Riftbound\Game\Layers\PassivePermission}
         // `#ne-pas-marquer`).
         // **Task-179** — le token `Buff` a quitté cette liste : son texte EST la 702.3, que le moteur
         // applique déjà (`PassiveAbility` `#le-rappel-de-la-702-3`).
@@ -388,14 +388,14 @@ final class RiftboundPassiveRestrictionTest extends TestCase
     }
 
     /**
-     * **415 / 054.1 — un objet interdit de Ready reste épuisé, quel que soit CE QUI le redresse**
+     * **416 / 054.1 — un objet interdit de Ready reste épuisé, quel que soit CE QUI le redresse**
      * (task-100, ⚖️ n°3).
      *
      * Le point de passage unique est le seul site du refus (`Ready` `#je-ne-me-redresse-pas`), donc
-     * une seule assertion couvre les deux producteurs — l'Awakening Phase (415.3.a) et le handler
+     * une seule assertion couvre les deux producteurs — l'Awakening Phase (416.3.a) et le handler
      * d'effet. Le voisin, lui, se redresse : la portée `self` ne déborde sur personne.
      *
-     * **Rien n'est crié** : le refus sort par le même `false` que la 415.1.c, donc `ReadyAll` ne
+     * **Rien n'est crié** : le refus sort par le même `false` que la 416.1.c, donc `ReadyAll` ne
      * nomme pas cette unité et aucun `unit_readied` ne part — deux règles, une réponse.
      */
     public function test_an_object_forbidden_to_be_readied_stays_exhausted(): void
@@ -470,7 +470,7 @@ final class RiftboundPassiveRestrictionTest extends TestCase
             );
         }
 
-        // 469.1 — le Conquer, tel que `CombatProcess` le crie : le siège conquérant, et l'instance
+        // 471.1 — le Conquer, tel que `CombatProcess` le crie : le siège conquérant, et l'instance
         // de la carte du Battlefield en source.
         $game->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf:0'));
 
@@ -532,7 +532,7 @@ final class RiftboundPassiveRestrictionTest extends TestCase
     }
 
     /**
-     * **054.2 / 415 — `Mageseeker Warden` compile ses DEUX interdits** (task-148) : le « *only* »
+     * **054.2 / 416 — `Mageseeker Warden` compile ses DEUX interdits** (task-148) : le « *only* »
      * rangé en accord par la grammaire devient une restriction (`#un-only-range-en-accord`), et la
      * population de `be_readied` est lue — les deux sous « *While I'm at a battlefield* ».
      */
@@ -579,8 +579,8 @@ final class RiftboundPassiveRestrictionTest extends TestCase
     }
 
     /**
-     * **415 — « *spells and abilities can't ready enemy units and gear* »** : un EFFET ne redresse
-     * pas une unité ennemie, l'Awakening Phase (415.3.a) si, et une unité du contrôleur de la
+     * **416 — « *spells and abilities can't ready enemy units and gear* »** : un EFFET ne redresse
+     * pas une unité ennemie, l'Awakening Phase (416.3.a) si, et une unité du contrôleur de la
      * Warden n'est pas touchée (`Ready` `#un-readying-sans-effet`).
      */
     public function test_a_warden_forbids_only_an_effect_to_ready_an_enemy_unit(): void

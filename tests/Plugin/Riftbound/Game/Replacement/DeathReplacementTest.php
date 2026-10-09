@@ -25,7 +25,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **370 — une mort qui n'a pas lieu**, éprouvée sur les DEUX causes du Kill (428.1.a).
+ * **370 — une mort qui n'a pas lieu**, éprouvée sur les DEUX causes du Kill (429.1.a).
  *
  * Le plateau est monté à la main et le corpus DÉCLARÉ ({@see DeclaredCharacteristics}), la stance
  * de `CleanupTest` : ce qui est éprouvé est le point d'interception, pas la lecture d'un artefact
@@ -40,14 +40,14 @@ final class DeathReplacementTest extends TestCase
     private const UNIT = 'ogn-088-298';
 
     /**
-     * **370.1.a.1 / 370.1.c** — les Lethal Damage de la 323.5 ne tuent plus : Zhonya part au Trash
+     * **370.1.a.1 / 370.1.c** — les Lethal Damage de la 323.4 ne tuent plus : Zhonya part au Trash
      * à sa place, l'unité revient à la Base **exhausted**, et **aucun `permanent_killed` n'est crié
      * pour elle** — donc aucun Deathknell (808.1.d) et aucun « *when a friendly unit dies* ».
      *
      * <a id="le-combat-cleanup"></a>
-     * **Le Cleanup est celui d'un COMBAT (466.1), et ce n'est pas un détail de montage** : la 454
+     * **Le Cleanup est celui d'un COMBAT (468.1), et ce n'est pas un détail de montage** : la 456
      * n'efface aucun dégât (`Recall` `#rien-ne-tombe`), donc ce qui sauve réellement l'unité est le
-     * 3c de la 466.1.a.1, qui efface les dégâts du plateau entier dans le MÊME passage. C'est le
+     * 3c de la 468.1.a.1, qui efface les dégâts du plateau entier dans le MÊME passage. C'est le
      * cas réel — des Lethal Damage arrivent par un Combat —, et la mort d'une unité recallée hors
      * de ce cas est mesurée par
      * {@see self::test_a_recalled_unit_keeps_its_lethal_damage_outside_a_combat_cleanup()}.
@@ -76,7 +76,7 @@ final class DeathReplacementTest extends TestCase
     }
 
     /**
-     * **428.1.a.1 — l'autre cause**, une Kill Instruction : le même point d'interception, le même
+     * **429.1.a.1 — l'autre cause**, une Kill Instruction : le même point d'interception, le même
      * résultat, et `byInstruction()` rend `false` parce que rien n'est allé au Trash.
      */
     public function test_a_kill_instruction_is_replaced_too(): void
@@ -151,7 +151,7 @@ final class DeathReplacementTest extends TestCase
 
     /**
      * **La stance de `DeclaredCharacteristics`** : un plateau qui ne déclare aucun Replacement
-     * laisse la 428 faire son geste — c'est le défaut de la règle, et c'est ce qu'un `Kill`
+     * laisse la 429 faire son geste — c'est le défaut de la règle, et c'est ce qu'un `Kill`
      * construit sans registre répond ({@see Kill} `#linterception`).
      */
     public function test_a_board_that_declares_no_replacement_kills_as_before(): void
@@ -164,7 +164,7 @@ final class DeathReplacementTest extends TestCase
     }
 
     /**
-     * **456 — « *Recalling is not a Move* »** : aucun `move_completed` n'est crié, donc un « *when a
+     * **458 — « *Recalling is not a Move* »** : aucun `move_completed` n'est crié, donc un « *when a
      * unit moves* » ne voit rien de ce que la 370 vient de faire.
      */
     public function test_the_recall_of_a_replacement_is_not_a_move(): void
@@ -183,8 +183,8 @@ final class DeathReplacementTest extends TestCase
     }
 
     /**
-     * **454 / 143.3.b — un Recall n'efface AUCUN dégât**, et le règlement ne les efface qu'à deux
-     * moments : la fin de tour (317.2.b) et un Combat Cleanup (466.1.a.1).
+     * **456 / 143.3.b — un Recall n'efface AUCUN dégât**, et le règlement ne les efface qu'à deux
+     * moments : la fin de tour (317.2.b) et un Combat Cleanup (468.1.a.1).
      *
      * Hors de ces deux-là, l'unité revient à la Base avec ses Lethal Damage marqués et **meurt au
      * tour de boucle suivant** de la 322 — la source, elle, s'est tuée et ne remplace plus rien

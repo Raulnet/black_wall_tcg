@@ -163,7 +163,7 @@ final readonly class RiftboundDeckChains implements DeckChainsInterface
      * <a id="sans-cote"></a>
      * **Cet écran n'a pas de côté, donc il ne s'en invente pas un.** `entryFor()` demande
      * `onThePlay` parce qu'une décision de mulligan se prend dans une partie, où le côté est un
-     * fait (485.7) ; une fiche de deck n'en est pas une. Passer `true` « pour appeler la méthode »
+     * fait (487.7) ; une fiche de deck n'en est pas une. Passer `true` « pour appeler la méthode »
      * afficherait l'entrée d'un côté sur un écran qui n'en nomme aucun — plausible et faux dès
      * qu'un playbook écrit deux entrées. La sélection se fait donc sur l'entrée **sans axe**,
      * celle que le dériveur écrit (`onThePlay: null` : le critère de chaîne est aveugle au côté).

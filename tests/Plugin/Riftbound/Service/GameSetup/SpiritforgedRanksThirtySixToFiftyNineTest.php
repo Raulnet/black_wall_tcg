@@ -159,7 +159,7 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
         self::assertTrue($this->compiler()->compile(self::RUMBLE)->isExecutable, 'task-166 : l’écart n°3 levé');
     }
 
-    /** 355.9.a.4 / 414 / 415 — « *ready or exhaust a legend* » : les DEUX modes visent n'importe quelle légende. */
+    /** 355.9.a.4 / 415 / 416 — « *ready or exhaust a legend* » : les DEUX modes visent n'importe quelle légende. */
     public function test_royal_entourage_readies_or_exhausts_any_legend(): void
     {
         $this->skipWithoutArtifacts();
@@ -186,7 +186,7 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
         }
     }
 
-    /** 425 / 355.9.a.2 / 383.4.b.3 — un sort OU une capacité ennemi qui a choisi un objet ami. */
+    /** 426 / 355.9.a.2 / 383.4.b.3 — un sort OU une capacité ennemi qui a choisi un objet ami. */
     public function test_not_so_fast_counters_an_enemy_spell_or_ability_that_chose_a_friendly_object(): void
     {
         $this->skipWithoutArtifacts();
@@ -215,7 +215,7 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
         self::assertNotNull($board->player(1)->base->find('p1:source'), 'rule 425.1.a.1 : sa source ne bouge pas');
     }
 
-    /** 434 / 818.2.a — « *When you attach an Equipment to me* » : le porteur entend le fait `attach`. */
+    /** 435 / 818.2.a — « *When you attach an Equipment to me* » : le porteur entend le fait `attach`. */
     public function test_aphelios_hears_an_equipment_attached_to_it_and_nothing_else(): void
     {
         $this->skipWithoutArtifacts();
@@ -242,7 +242,7 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
         self::assertNotNull($modes, 'rule 355.3 : trois branches, une par tour');
     }
 
-    /** 420.1 / 377.2.b / 818.3 — l'échange, puis un de SES Equipment, une fois par tour. */
+    /** 421.1 / 377.2.b / 818.3 — l'échange, puis un de SES Equipment, une fois par tour. */
     public function test_azir_swaps_takes_one_of_its_equipment_and_is_used_once_per_turn(): void
     {
         $this->skipWithoutArtifacts();

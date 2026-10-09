@@ -15,7 +15,7 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  *
  * L'attente est bien la même — `AwaitingKind::Choice`, qui retrouve ici sa règle d'ORIGINE, la
  * 355.3 (`AwaitingKind` `#pas-355-3`) —, mais l'identifiant ne peut pas l'être : `choice:` porte
- * déjà `choice:{stepIndex}:{instanceId}` (422.1.a), c'est-à-dire une **instance**. Un rang de mode
+ * déjà `choice:{stepIndex}:{instanceId}` (423.1.a), c'est-à-dire une **instance**. Un rang de mode
  * n'en est pas une, et deux grammaires sous un même préfixe finiraient par se lire l'une pour
  * l'autre — un `instanceId` numérique n'existe pas aujourd'hui, mais un identifiant se lit sans
  * connaître le corpus.

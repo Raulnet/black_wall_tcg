@@ -26,7 +26,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **task-175, T1** — le sous-ensemble d'un groupe qui ne tient plus sa restriction (355.11.b,
- * `Fox-Fire`) et l'ordre des runes recyclées ensemble (416.5.a, `Divine Judgment`).
+ * `Fox-Fire`) et l'ordre des runes recyclées ensemble (417.5.a, `Divine Judgment`).
  */
 final class GroupSubsetAndRuneOrderTest extends KernelTestCase
 {

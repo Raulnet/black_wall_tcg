@@ -48,7 +48,7 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
     private const BATTLEFIELD = 'ogn-278-298';
 
     /**
-     * 427.1 / 427.3 / 108.6 — « *When you play this, banish all units from your trash. [E]: Play a unit
+     * 428.1 / 428.3 / 108.6 — « *When you play this, banish all units from your trash. [E]: Play a unit
      * banished with this. (You must pay its costs.)* » : le Banish part du Trash du contrôleur, chaque carte
      * porte la marque de la source, et l'activée désigne au Bannissement ce que CETTE source a banni.
      */
@@ -141,7 +141,7 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
     }
 
     /**
-     * 369.1 / 370.1.b / 372 / 465.2.c.5 — « *Choose a unit. Double all damage that would be dealt to it this
+     * 369.1 / 370.1.b / 372 / 467.2.c.5 — « *Choose a unit. Double all damage that would be dealt to it this
      * turn.* » : un Replacement suivi sur l'unité pour le tour, jamais consommé, appliqué après le Prevent.
      */
     public function test_lotus_trap_doubles_the_damage_the_unit_takes_this_turn(): void
@@ -169,7 +169,7 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
         self::assertSame(4, $prevention->passing($board, $unit, 2, true), 'rule 370.1.b');
         self::assertSame(2, $prevention->passing($board, $unit, 1, true), '« all damage … this turn » : pas consommé');
 
-        // 465.2.c.5 — une Prevent Value de 2 : prévenue d'abord, le dernier point doublé (2, et non 4).
+        // 467.2.c.5 — une Prevent Value de 2 : prévenue d'abord, le dernier point doublé (2, et non 4).
         $board->addActiveEffect(new ActiveEffect('p1:ki', 'p1:trapped', EffectLayer::Ability, ModifierOperation::Prevent, 2, EffectDuration::ThisTurn));
         self::assertSame(2, $prevention->passing($board, $unit, 3, true), 'rule 372 : Prevent puis Double');
     }
@@ -181,7 +181,7 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
      * `Dancing Grenade` par la task-203 (`ReplayOnTheChainLiteralReadingTest`), `Undying Loyalty` par la task-205
      * (`TurnFactsTheGrammarLostTest`), `Curtain Call` et `Syndra, Transcendent` par la task-206
      * (`RepeatInstancesAndGrantedRepeatTest`), et les deux derniers par la task-209 (`ZileanAndIascyllaTest`) : un
-     * Replacement optionnel au site de création d'un jeton (371.2.a), une capacité retardée qui s'arrête (392).
+     * Replacement optionnel au site de création d'un jeton (371.2.a), une capacité retardée qui s'arrête (393).
      */
     public function test_what_unleashed_left_open_has_entered(): void
     {

@@ -23,14 +23,14 @@ use App\Plugin\Riftbound\Game\Zone;
  * 370.2.     A Replacement Effect can only be applied once to an event …
  * 372.1.     If it is a player being acted on, that player decides the order the Replacement Effects
  *            will apply.
- * 436.1.     Predicting a card is the act of looking at a single card from the top of the Main Deck and
+ * 437.1.     Predicting a card is the act of looking at a single card from the top of the Main Deck and
  *            choosing whether or not to Recycle it.
  * ```
  *
  * <a id="les-marques"></a>
  * ## Une marque par item, par rang et par source — schéma 1.78
  *
- * Le regard est une QUESTION posée en pleine résolution (l'arrêt `predict` de la 436.1, sans en porter
+ * Le regard est une QUESTION posée en pleine résolution (l'arrêt `predict` de la 437.1, sans en porter
  * le nom : la carte ne dit pas `[Predict]`, donc rien de ce qui écoute un Predict ne part). Ce que la
  * reprise doit savoir et qu'aucun calcul ne retrouve est **quels regards ont eu lieu à ce rang** — la
  * 370.2 interdit d'en refaire un. D'où deux clefs d'item, opaques comme `eachseat:` (355.15) :
@@ -41,7 +41,7 @@ use App\Plugin\Riftbound\Game\Zone;
  * | | `kept` / `recycled:{instance}` | elle a été répondue, et comment |
  * | `look:{rang}` | `revealed` | la révélation a eu lieu : le pas a fini de regarder |
  *
- * **Une révélation de N cartes est UN événement** (370.1.a.2, 424.3) — un regard, pas N —, et c'est le
+ * **Une révélation de N cartes est UN événement** (370.1.a.2, 425.3) — un regard, pas N —, et c'est le
  * RANG qui l'adresse : deux révélations d'un même texte sont deux rangs, et la seconde exécution d'un
  * `[Repeat]` décale ses rangs (`EffectStep` `#les-rangs-dune-seconde-execution`). « *Reveal until* » est
  * UN événement aussi : le moteur le crie en une fois (`PlayCard` `#reveler-jusqua`), la carte écrit
@@ -144,11 +144,11 @@ final class LookBeforeReveal
 
     /**
      * <a id="le-lot-regarde"></a>
-     * **424.4.a — les cartes d'un lot REGARDÉ que les regards de ce rang ont recyclées** (`Ornn, Blacksmith`).
+     * **425.4.a — les cartes d'un lot REGARDÉ que les regards de ce rang ont recyclées** (`Ornn, Blacksmith`).
      *
      * Le lot d'un « *look at the top N … you may reveal one from among them* » préexiste à la révélation :
      * le regard de la 370.1.b porte sur sa première carte, et une carte recyclée reste « *among them* » —
-     * elle est au fond du deck (416), plus au dessus. Tant que moins de N cartes ont été recyclées, la carte
+     * elle est au fond du deck (417), plus au dessus. Tant que moins de N cartes ont été recyclées, la carte
      * du dessus regardée est la suivante du lot, donc les recyclées du lot sont les `min(r, N)` premières.
      *
      * @return list<string>
@@ -194,7 +194,7 @@ final class LookBeforeReveal
 
     /**
      * **Le deck dont on regarde le dessus** : celui d'où le pas révèle — le Rune Deck pour la rune d'un
-     * Reflexive Trigger (387.1.b), le Main Deck partout ailleurs. Dérivé du PAS, jamais stocké.
+     * Reflexive Trigger (388.1.b), le Main Deck partout ailleurs. Dérivé du PAS, jamais stocké.
      */
     public static function deckOf(Boardgame $game, int $revealer, ?EffectStep $step): Zone
     {

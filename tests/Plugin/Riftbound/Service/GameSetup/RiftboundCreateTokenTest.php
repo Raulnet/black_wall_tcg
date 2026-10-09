@@ -20,10 +20,10 @@ use PHPUnit\Framework\TestCase;
  * **180-187 — ce que le compilateur fait d'un nœud `create_token`, et ce qu'il REFUSE par son nom.**
  *
  * ```
- * 439.     Creating is the action of putting a new Game Object into a zone.
- * 439.2.b  If a zone is not specified by the effect, the Game Object will be created to the
+ * 440.     Creating is the action of putting a new Game Object into a zone.
+ * 440.2.b  If a zone is not specified by the effect, the Game Object will be created to the
  *          appropriate zone for its type.
- * 439.2.c  … under the control of the player who controlled the source.
+ * 440.2.c  … under the control of the player who controlled the source.
  * 187.     Standard Tokens — la règle écrit leurs caractéristiques.
  * ```
  *
@@ -127,11 +127,11 @@ final class RiftboundCreateTokenTest extends TestCase
     }
 
     /**
-     * **439.2.b.1 / 359.3.f.1 — les DEUX destinations écrites par la task-96, et ce qui les
+     * **440.2.b.1 / 359.3.f.1 — les DEUX destinations écrites par la task-96, et ce qui les
      * distingue est un drapeau chacune.**
      *
      * ```
-     * 439.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
+     * 440.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
      * 359.3.f.1. "Here" refers to the Location of the source of the effect.
      * ```
      *
@@ -271,7 +271,7 @@ final class RiftboundCreateTokenTest extends TestCase
         $unknownTag['token']['tags'] = ['Mech', 'Zaunite Poro'];
         yield 'un tag hors dictionnaire (150.2)' => [$unknownTag, 'create_token:unknown_tag:Zaunite Poro'];
 
-        // 439.2.b.1 / 359.3.f.1 — la destination CHOISIE et la destination « *here* » sont écrites
+        // 440.2.b.1 / 359.3.f.1 — la destination CHOISIE et la destination « *here* » sont écrites
         // depuis la task-96 : elles ont quitté cette liste et sont éprouvées par
         // `test_the_two_written_destinations_compile()`.
 
@@ -319,15 +319,15 @@ final class RiftboundCreateTokenTest extends TestCase
      *
      * `sfd-t03` imprime « *Kill this, [Exhaust]: [Reaction] — [Add] {rainbow}* », c'est-à-dire un
      * coût non standard sur une carte **plus** un `add_resource` à Power **universel** (163.2.b).
-     * Le premier a son chemin depuis la task-102 (`ActivationCost::Kill`, 428), le second depuis le
+     * Le premier a son chemin depuis la task-102 (`ActivationCost::Kill`, 429), le second depuis le
      * schéma 1.47 : le pool porte une colonne `universal` et le crédit a enfin où atterrir. Le token
      * posé sur le Board porte donc une capacité **vivante**, là où il portait une capacité inerte.
      *
      * **Ce que le test tient n'a pas changé de nature** : les deux moitiés du fait restent
-     * mesurées côte à côte — la création (439) d'un côté, ce que la carte créée sait faire de
+     * mesurées côte à côte — la création (440) d'un côté, ce que la carte créée sait faire de
      * l'autre —, et c'est leur ÉCART qui était le sujet. Il vaut zéro aujourd'hui.
      *
-     * **La stance, elle, reste entière** : si un jour un Gold cessait de compiler, la 439 ordonnerait
+     * **La stance, elle, reste entière** : si un jour un Gold cessait de compiler, la 440 ordonnerait
      * toujours de le poser (le précédent de `[Hidden]` 811.3 — le moteur applique **moins** que la
      * carte, jamais rien).
      */
@@ -404,7 +404,7 @@ final class RiftboundCreateTokenTest extends TestCase
     }
 
     /**
-     * **439.2 — un token qu'aucune carte du corpus ne décrit compile, et PORTE ce que le nœud dit**
+     * **440.2 — un token qu'aucune carte du corpus ne décrit compile, et PORTE ce que le nœud dit**
      * (task-123).
      *
      * La forme est celle des sept nœuds `Mech` du corpus (`Assembly Rig`, `Ferrous Forerunner`,

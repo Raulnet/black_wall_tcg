@@ -30,7 +30,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * ```
  * 812.1.c. As long as a card different than the one with the Legion ability has been Finalized by
  *          you on the same turn then the Dependent Ability is Active on the card with Legion.
- * 422.1.b. [Discarding] is an event that can be referenced by other Game Effects.
+ * 423.1.b. [Discarding] is an event that can be referenced by other Game Effects.
  * ```
  *
  * Un prédicat `[Legion]` — celui de l'oreille de la task-111 — gagne deux lecteurs : un
@@ -105,7 +105,7 @@ final class LegionAndTurnHistoryTest extends KernelTestCase
     }
 
     /**
-     * **390.4 — une ACTIVÉE écrit une passive retardée** (le troisième écrivain de
+     * **391.4 — une ACTIVÉE écrit une passive retardée** (le troisième écrivain de
      * `delayedAbilities`, après un sort et une déclenchée), et l'unité suivante entre prête.
      */
     public function test_sun_disc_makes_the_next_unit_enter_ready(): void

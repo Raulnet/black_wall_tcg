@@ -27,7 +27,7 @@ use App\Plugin\Riftbound\Game\Player;
  */
 final class PerformMulligan
 {
-    /** Names the RNG stream 416.5 draws from, so a mulligan's randomness is legible as such. */
+    /** Names the RNG stream 417.5 draws from, so a mulligan's randomness is legible as such. */
     public const REASON = 'mulligan';
 
     public function __construct(

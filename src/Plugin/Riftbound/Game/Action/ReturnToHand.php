@@ -19,11 +19,11 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="aucune-game-action"></a>
  * ## C'est la seule action de ce dossier dont le règlement ne nomme PAS le verbe
  *
- * Les onze autres classes de `Game/Action/` portent le nom d'une Game Action numérotée (413 Draw,
- * 422 Discard, 428 Kill, 434 Attach, 441 Empower…). Celle-ci n'en a aucune : le corpus imprime
+ * Les onze autres classes de `Game/Action/` portent le nom d'une Game Action numérotée (414 Draw,
+ * 423 Discard, 429 Kill, 435 Attach, 442 Empower…). Celle-ci n'en a aucune : le corpus imprime
  * « *return it to its owner's hand* » et le dictionnaire d'effets le nomme `return`, mais le
- * règlement ne définit ce mot nulle part — la **454-458** ne couvre que le **Recall**, qui va
- * toujours à la **Base** et que la 456 déclare explicitement ne pas être un Move.
+ * règlement ne définit ce mot nulle part — la **456-460** ne couvre que le **Recall**, qui va
+ * toujours à la **Base** et que la 458 déclare explicitement ne pas être un Move.
  *
  * Ce que ce moteur cite est donc la règle du **fait** plutôt que celle du verbe :
  *
@@ -39,7 +39,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## La 124.1 n'est pas écrite ici, et c'est le point
  *
  * `CardInstance::moveTo()` la porte depuis toujours : franchir la ligne Board / Non-Board efface
- * les dégâts (417.1.b), le compteur de Buff (705), le statut Empowered (441.2), la Might observée
+ * les dégâts (418.1.b), le compteur de Buff (705), le statut Empowered (442.2), la Might observée
  * (709) et l'attache (719.3). Cette classe n'ajoute **aucune** ligne de ménage — elle appelle le
  * geste, et la règle s'applique. Un test le constate plutôt que de le supposer : c'est exactement
  * ce que la 124 veut dire, « *becomes a new object* ».
@@ -88,10 +88,10 @@ final readonly class ReturnToHand
         }
 
         // <a id="depuis-une-facedown-zone"></a>
-        // 421.4 — « *If a facedown card would change zones … its owner reveals it to all
+        // 422.4 — « *If a facedown card would change zones … its owner reveals it to all
         // players* » (`Pack of Wonders`, task-155) : le cri de la révélation est posé AVANT le
         // déplacement, la forme de `Cleanup` `#la-421-4` — la carte est encore face cachée à
-        // l'instant où elle est présentée (424.1). Le retour libère l'occupation (107.3.b).
+        // l'instant où elle est présentée (425.1). Le retour libère l'occupation (107.3.b).
         if ($zone->id === ZoneId::FacedownZone) {
             $game->emit(new EmittedEvent(GameEvent::Reveal, $card->ownerIndex(), null, [$card->instanceId]));
         }

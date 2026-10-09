@@ -16,18 +16,18 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
- * **437 — ce qu'un Prevent laisse passer des dégâts qu'une unité allait subir** (task-151, ⚖️ n°4
+ * **438 — ce qu'un Prevent laisse passer des dégâts qu'une unité allait subir** (task-151, ⚖️ n°4
  * option A, schéma 1.62, ADR 0093).
  *
  * ```
- * 437.1.a.1. Prevent includes any applied Bonus Damage when determining the total damage being prevented.
- * 437.2.     When damage is Prevented, it is replaced with an event where it deals that much damage
+ * 438.1.a.1. Prevent includes any applied Bonus Damage when determining the total damage being prevented.
+ * 438.2.     When damage is Prevented, it is replaced with an event where it deals that much damage
  *            reduced by the Prevent Value tracked on the Unit specifically.
- * 437.3.     When damage is dealt this way, reduce the Prevent Value … by the prevented amount.
- * 437.3.a.   If the Prevent Value is 0 or less, then Prevent is no longer being tracked …
- * 437.4.     Damage dealt to a Unit that has all of that damage Prevented is not considered to have
+ * 438.3.     When damage is dealt this way, reduce the Prevent Value … by the prevented amount.
+ * 438.3.a.   If the Prevent Value is 0 or less, then Prevent is no longer being tracked …
+ * 438.4.     Damage dealt to a Unit that has all of that damage Prevented is not considered to have
  *            been dealt to it at all.
- * 437.5.     … The damage dealt as a result of that assignment will be affected by the Prevent action.
+ * 438.5.     … The damage dealt as a result of that assignment will be affected by the Prevent action.
  * ```
  *
  * <a id="deux-formes"></a>
@@ -38,20 +38,20 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  *
  * | Forme | Occupant | Portée | Lue sur |
  * |---|---|---|---|
- * | un Prevent Value sur UNE unité | `Ki Barrier` | tout dégât — sort, capacité ou combat (437.5) | `ActiveEffect` `prevent` (1.62) |
- * | « *I don't take damage* », sous condition | `Kayn, Unleashed` | TOUT dégât, tant que la passive tient (437.1.b.1.b, `#ne-pas-subir`) | une passive relue (363) — aucun schéma |
- * | « *all spell and ability damage this turn* » | `Unyielding Spirit` | les dégâts dont la SOURCE est un sort ou une capacité (417.6), à toute unité | une passive RETARDÉE `each` / `ThisTurn` (390.4, 86) — aucun schéma |
+ * | un Prevent Value sur UNE unité | `Ki Barrier` | tout dégât — sort, capacité ou combat (438.5) | `ActiveEffect` `prevent` (1.62) |
+ * | « *I don't take damage* », sous condition | `Kayn, Unleashed` | TOUT dégât, tant que la passive tient (438.1.b.1.b, `#ne-pas-subir`) | une passive relue (363) — aucun schéma |
+ * | « *all spell and ability damage this turn* » | `Unyielding Spirit` | les dégâts dont la SOURCE est un sort ou une capacité (418.6), à toute unité | une passive RETARDÉE `each` / `ThisTurn` (391.4, 86) — aucun schéma |
  *
- * **Le montant reçu est le TOTAL, Bonus compris** (437.1.a.1) : l'appelant le chiffre avant de
+ * **Le montant reçu est le TOTAL, Bonus compris** (438.1.a.1) : l'appelant le chiffre avant de
  * demander. Les Prevent Values se consomment dans l'ordre de pose ; ce qui reste est marqué, et zéro
- * n'est pas un dégât (437.4) — l'appelant ne marque rien.
+ * n'est pas un dégât (438.4) — l'appelant ne marque rien.
  */
 final readonly class DamagePrevention
 {
     /**
      * <a id="ne-pas-subir"></a>
-     * **437.1.b.1.b — un Prevent Value « *All* » tenu par une passive** (task-155) : la valeur de
-     * létal que la 437.5.a ajoute à la Might d'une unité qui ne subit aucun dégât. Un nombre fini et
+     * **438.1.b.1.b — un Prevent Value « *All* » tenu par une passive** (task-155) : la valeur de
+     * létal que la 438.5.a ajoute à la Might d'une unité qui ne subit aucun dégât. Un nombre fini et
      * non `PHP_INT_MAX` : il s'additionne à une Might sans déborder, et aucune assignation n'en
      * atteint le quart.
      */
@@ -59,17 +59,17 @@ final readonly class DamagePrevention
 
     public function __construct(
         private DelayedAbilityReader $delayed = new NoDelayedAbilities(),
-        // 437.1.b.1.b — `null` est le régime des montages à la main, qui ne posent aucune passive.
+        // 438.1.b.1.b — `null` est le régime des montages à la main, qui ne posent aucune passive.
         private ?PermissionRestrictions $restrictions = null,
-        // 437.1.b (task-194) — `#le-prevent-permanent` ; `null` est le régime des montages à la main.
+        // 438.1.b (task-194) — `#le-prevent-permanent` ; `null` est le régime des montages à la main.
         private ?PrintedCharacteristics $printed = null,
     ) {
     }
 
     /**
-     * Les dégâts qui passent, et chaque Prevent Value consommé réduit ou retiré (437.3).
+     * Les dégâts qui passent, et chaque Prevent Value consommé réduit ou retiré (438.3).
      *
-     * @param bool $bySpellOrAbility 417.6 — la source est un sort ou une capacité, pas une unité en combat
+     * @param bool $bySpellOrAbility 418.6 — la source est un sort ou une capacité, pas une unité en combat
      */
     public function passing(
         Boardgame $game,
@@ -78,7 +78,7 @@ final readonly class DamagePrevention
         bool $bySpellOrAbility,
         ?int $dealerSeat = null,
     ): int {
-        // 437.1.b (task-194) — `#le-prevent-permanent` : rien ne passe, et rien n'est consommé.
+        // 438.1.b (task-194) — `#le-prevent-permanent` : rien ne passe, et rien n'est consommé.
         if ($amount > 0 && $bySpellOrAbility && $this->enemySpellDamageIsPrevented($game, $target, $dealerSeat)) {
             return 0;
         }
@@ -89,10 +89,10 @@ final readonly class DamagePrevention
 
     /**
      * <a id="le-prevent-permanent"></a>
-     * **437.1.b / 364.3.a — « *While you control 7 or more runes, prevent all damage that enemy spells and
+     * **438.1.b / 364.3.a — « *While you control 7 or more runes, prevent all damage that enemy spells and
      * abilities would deal to me* »** (`Esteemed Hierophant`, task-194) : une passive de l'unité BLESSÉE, relue à
      * chaque dégât (`PrintedCharacteristics` `#le-prevent-permanent-imprime`) — aucune entrée n'est posée ni
-     * consommée. Elle tient quand le dégât vient d'un sort ou d'une capacité (417.6) que contrôle un ADVERSAIRE du
+     * consommée. Elle tient quand le dégât vient d'un sort ou d'une capacité (418.6) que contrôle un ADVERSAIRE du
      * contrôleur de l'unité, et que sa condition est vraie à cet instant (364.3.a), lue pour ce contrôleur. Un
      * siège inconnu (`null`) ne prévient rien : le côté sûr est que le dégât passe.
      */
@@ -123,7 +123,7 @@ final readonly class DamagePrevention
      * appliqué une fois au même événement (370.2) — un facteur 4.
      *
      * **L'ordre Prevent puis Double est FIXÉ, et c'est un écart nommé** : la 372 fait choisir l'ordre au
-     * contrôleur de l'unité, et la 465.2.c.5 en donne les deux issues (`Lotus Trap` et une Prevent Value de
+     * contrôleur de l'unité, et la 467.2.c.5 en donne les deux issues (`Lotus Trap` et une Prevent Value de
      * 2 : 2 ou 4 dégâts). Prévenir d'abord rend toujours le moins de dégâts ; la question n'est pas posée.
      */
     public function doublingFactorOn(Boardgame $game, CardInstance $unit): int
@@ -139,7 +139,7 @@ final readonly class DamagePrevention
         return $factor;
     }
 
-    /** 437.2 / 437.3 — ce que les Prevent Values laissent passer, chacune consommée. */
+    /** 438.2 / 438.3 — ce que les Prevent Values laissent passer, chacune consommée. */
     private function prevented(Boardgame $game, CardInstance $target, int $amount, bool $bySpellOrAbility): int
     {
         if ($amount <= 0) {
@@ -189,7 +189,7 @@ final readonly class DamagePrevention
     }
 
     /**
-     * **437.5.a — la somme des Prevent Values suivies sur cette unité**, que le létal d'une
+     * **438.5.a — la somme des Prevent Values suivies sur cette unité**, que le létal d'une
      * assignation de combat doit franchir en plus de la Might : « *A unit with 2 [M] … "prevent the
      * first 3 damage" … would need to be assigned 5 damage* ».
      */
@@ -207,7 +207,7 @@ final readonly class DamagePrevention
             }
         }
 
-        // 437.5.b — « *No amount of damage is ever considered lethal if the Prevent Value is "All"* » :
+        // 438.5.b — « *No amount of damage is ever considered lethal if the Prevent Value is "All"* » :
         // une entrée `#le-prochain-degat` compte pour sa valeur, plafonnée à ALL.
         foreach ($this->nextDamageEntries($game, $unit) as [, $prevented]) {
             $value = min(self::ALL, $value + $prevented);
@@ -241,12 +241,12 @@ final readonly class DamagePrevention
 
     /**
      * <a id="le-prochain-degat"></a>
-     * **437.1.b.2 / 437.7 — « *The next time that unit would be dealt damage this turn, prevent it* »**
+     * **438.1.b.2 / 438.7 — « *The next time that unit would be dealt damage this turn, prevent it* »**
      * (`Counter Strike`, task-170) : une entrée retardée `first` qui surveille CETTE unité
      * ({@see \App\Plugin\Riftbound\Game\Effect\DelayedInstruction} `#prevenir-le-prochain-degat`).
-     * Le premier dégât la CONSOMME — la 437.1.b.2 l'applique « *to the next damage* » —, et ce qui passe
-     * est ce dégât moins sa Prevent Value, jamais négatif (437.2.a). « *All* » ne laisse rien passer, et un
-     * dégât entièrement prévenu n'est pas infligé (437.4) : l'appelant ne marque rien.
+     * Le premier dégât la CONSOMME — la 438.1.b.2 l'applique « *to the next damage* » —, et ce qui passe
+     * est ce dégât moins sa Prevent Value, jamais négatif (438.2.a). « *All* » ne laisse rien passer, et un
+     * dégât entièrement prévenu n'est pas infligé (438.4) : l'appelant ne marque rien.
      *
      * **Écart nommé** : plusieurs Prevent sur une même unité s'appliqueraient dans l'ordre que le joueur
      * affecté choisit (370.2) ; ce moteur applique d'abord l'entrée retardée, puis les Prevent Values

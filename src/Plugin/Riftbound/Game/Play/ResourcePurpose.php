@@ -6,12 +6,12 @@ namespace App\Plugin\Riftbound\Game\Play;
 
 /**
  * <a id="la-borne"></a>
- * **CE QU'UNE RESSOURCE AJOUTÉE A LE DROIT DE PAYER** (377.2.b, 429.1, 002) — la borne que six
+ * **CE QU'UNE RESSOURCE AJOUTÉE A LE DROIT DE PAYER** (377.2.b, 430.1, 002) — la borne que six
  * cartes du corpus écrivent, sous deux grammaires que le schéma CardAst 2.161 ramène à une
  * ([ADR 0062](../../../../../docs/adr/0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md)).
  *
  * ```
- * 429.1.   Adding is the action of putting resources into a player's Rune Pool.
+ * 430.1.   Adding is the action of putting resources into a player's Rune Pool.
  * 166.     Rune Pools
  * 002.     Card text supersedes rules text.
  * ```
@@ -45,7 +45,7 @@ final readonly class ResourcePurpose implements \JsonSerializable
     {
         if ($clauses === []) {
             // Une borne sans clause serait une poche que rien n'admet, c'est-à-dire une ressource
-            // ajoutée et perdue — le contraire de ce que la 429.1 fait.
+            // ajoutée et perdue — le contraire de ce que la 430.1 fait.
             throw new \InvalidArgumentException('Rule 377.2.b: a purpose bounds at least one thing.');
         }
     }

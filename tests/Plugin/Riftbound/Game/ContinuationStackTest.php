@@ -26,7 +26,7 @@ final class ContinuationStackTest extends TestCase
      * **Un payload 1.48 se relit comme une pile d'UNE frame**, et c'est la lecture EXACTE.
      *
      * `suspendResolution()` refusait alors la seconde plutôt que de l'empiler (340.1, 321), et le
-     * seul chemin qui en demanderait deux — un SORT joué en résolution (419.3) — était refusé à la
+     * seul chemin qui en demanderait deux — un SORT joué en résolution (420.3) — était refusé à la
      * compilation. Aucun plateau antérieur ne peut donc porter plus d'une frame.
      */
     public function test_a_1_48_payload_reads_as_a_stack_of_one_frame(): void

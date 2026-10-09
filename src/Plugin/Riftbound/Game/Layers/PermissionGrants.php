@@ -30,7 +30,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | `grants()` | « une passive accorde-t-elle ce droit à CET OBJET du Board ? » | `StandardMove::destinations()` (144.4) |
  * | `grantsToPlayedUnit()` | « … à une UNITÉ que ce siège s'apprête à jouer ? » | `PlayPermissions` (355.2.b) |
  *
- * La seconde existe parce qu'une carte qu'on joue n'est **pas** un Game Object (400, 108.7) : elle
+ * La seconde existe parce qu'une carte qu'on joue n'est **pas** un Game Object (401, 108.7) : elle
  * est en main, elle n'a aucune Location, et aucun `CardInstance` du Board ne la représente. Les
  * deux traversent le **même** `reaches()`, donc les clauses de `PassiveGrant` ne peuvent pas être
  * lues de deux façons (`#un-seul-predicat` de `PermissionRestrictions`, appliqué à un accord).
@@ -101,8 +101,8 @@ final readonly class PermissionGrants
      */
     /**
      * <a id="la-borne"></a>
-     * **441.1.b / 441.1.c.1 — combien de fois cet objet peut-il être Empowered ?** Un sans
-     * permission (441.1.b) ; la plus haute borne des accords `be_empowered_again` qui l'atteignent
+     * **442.1.b / 442.1.c.1 — combien de fois cet objet peut-il être Empowered ?** Un sans
+     * permission (442.1.b) ; la plus haute borne des accords `be_empowered_again` qui l'atteignent
      * sinon (« *Such an effect ignores this restriction* »), sans limite pour un accord sans borne.
      * Lue par la Game Action (`Empower` `#sous-permission`) et par l'offre de `[Empower]`
      * (827.1.c.1), au même compte.

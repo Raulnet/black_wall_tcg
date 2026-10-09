@@ -112,7 +112,7 @@ final class TurnLedgerTest extends TestCase
         self::assertSame(1, $ledger->occurrencesBefore($secondDeath, null, 0));
     }
 
-    /** Un tour qui finit remet l'ardoise à zéro, comme `$scoredThisTurn` (470). */
+    /** Un tour qui finit remet l'ardoise à zéro, comme `$scoredThisTurn` (472). */
     public function testClearingEmptiesIt(): void
     {
         $ledger = new TurnLedger();

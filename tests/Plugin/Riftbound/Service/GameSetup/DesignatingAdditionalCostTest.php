@@ -22,7 +22,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 /**
  * **356.2 — la famille des coûts additionnels de carte, du plus simple au plus contraint** (task-156,
  * T1) : `Clockwork Keeper` (une ressource et une conséquence, 356.4.f.1 / 359.2.b), `Meditation`
- * (un objet ami PRÊT désigné puis épuisé, 414.4) et `Cruel Patron` (un Kill OBLIGATOIRE, 204.2.a).
+ * (un objet ami PRÊT désigné puis épuisé, 415.4) et `Cruel Patron` (un Kill OBLIGATOIRE, 204.2.a).
  */
 final class DesignatingAdditionalCostTest extends KernelTestCase
 {

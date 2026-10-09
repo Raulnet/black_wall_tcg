@@ -111,7 +111,7 @@ final readonly class EventFacts implements \JsonSerializable
         return is_bool($value) ? $value : null;
     }
 
-    /** 420.1 — la Location qu'un Move a quittée, ou `null` quand le fait n'en porte aucune. */
+    /** 421.1 — la Location qu'un Move a quittée, ou `null` quand le fait n'en porte aucune. */
     public function movedFrom(): ?string
     {
         $value = $this->values[EventFact::MovedFrom->value] ?? null;

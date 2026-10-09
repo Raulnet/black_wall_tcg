@@ -80,7 +80,7 @@ final class RiftboundDiscoverKeywordsCommandTest extends TestCase
     }
 
     /**
-     * `[Burn 1]` est une **action de jeu** (règle 440), pas un mot-clé, et elle vit dans
+     * `[Burn 1]` est une **action de jeu** (règle 441), pas un mot-clé, et elle vit dans
      * `EffectDictionary`. La signaler comme mot-clé manquant enverrait quelqu'un ajouter un
      * doublon sous la mauvaise catégorie — la faute que `riftbound:kpi:coverage` a commise
      * dans sa propre première version en n'auditant qu'un dictionnaire sur trois.
@@ -261,7 +261,7 @@ final class RiftboundDiscoverKeywordsCommandTest extends TestCase
     }
 
     /**
-     * **Le règlement définit `Empower` deux fois** — l'action de jeu (441) et le mot-clé (827).
+     * **Le règlement définit `Empower` deux fois** — l'action de jeu (442) et le mot-clé (827).
      * N'en garder qu'un ferait pointer le dictionnaire des mots-clés vers l'action.
      */
     public function test_a_term_defined_twice_keeps_both_numbers(): void

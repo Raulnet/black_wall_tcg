@@ -15,21 +15,21 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * 136.2.b. Effect Text is inactive unless the card with the Effect Text is Attached to another card.
  * 718.3.   While in this state, Abilities in the card's Effect Text are appended to the Rules Text
  *          of the Top-Most Card.
- * 434.4.   When a card Attaches to a card, its location becomes the same as the new Top-Most Card.
+ * 435.4.   When a card Attaches to a card, its location becomes the same as the new Top-Most Card.
  * ```
  *
  * <a id="lue-depuis-lattache"></a>
  * ## Elle est lue depuis l'ATTACHÉ, et c'est exact pour deux familles seulement
  *
  * La 718.3 appendait le texte au porteur ; ce moteur la lit sur l'objet attaché, qui partage sa
- * Location (434.4) et, au moment de l'attache, son contrôleur (l'`[Equip]` n'attache qu'à « *a unit
+ * Location (435.4) et, au moment de l'attache, son contrôleur (l'`[Equip]` n'attache qu'à « *a unit
  * you control* », 818.1.c.2). Pour une passive qui ne nomme ni « *I* » ni « *other* » ni une condition sur sa source, les deux
  * lectures rendent la même réponse :
  *
  * | Famille | Carte | Ce que la lecture depuis l'attaché donne |
  * |---|---|---|
  * | Bonus Damage (713) | `Rabadon's Deathcrown` — « *Your spells and abilities deal 3* » | « *your* » = le contrôleur de l'attaché = celui du porteur |
- * | une passive amie (363) | `Shurelya's Requiem` — « *Your units here have [Ganking]* » | « *here* » = la Location de l'attaché = celle du porteur (434.4) |
+ * | une passive amie (363) | `Shurelya's Requiem` — « *Your units here have [Ganking]* » | « *here* » = la Location de l'attaché = celle du porteur (435.4) |
  *
  * **Tout le reste garde le refus de `RiftboundEffectCompiler` `#effect-text-honore`**, et c'est
  * l'écart que cette classe existe pour borner : « *I have +2 [M]* » (`sourceOnly`) donnerait la

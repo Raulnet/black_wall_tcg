@@ -48,7 +48,7 @@ final readonly class ActivationSpendBuff
     }
 
     /**
-     * **402.3 — au moins une unité buffée amie est-elle là ?** Le corpus n'en fait dépenser qu'UN
+     * **403.3 — au moins une unité buffée amie est-elle là ?** Le corpus n'en fait dépenser qu'UN
      * par coût, donc la question est une existence.
      *
      * @param list<mixed> $eligible

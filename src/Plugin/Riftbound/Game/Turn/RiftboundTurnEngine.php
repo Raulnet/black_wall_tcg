@@ -131,7 +131,7 @@ final readonly class RiftboundTurnEngine
      *
      * | The board says | Who is awaited | Rule |
      * |---|---|---|
-     * | a **resolution is suspended** | the controller of the item that is resolving — see `#suspendue` | 419.3, 422.1.a |
+     * | a **resolution is suspended** | the controller of the item that is resolving — see `#suspendue` | 420.3, 423.1.a |
      * | …and it has been answered | nobody: the engine resumes the resolution | 340.1 |
      * | **several abilities of one seat have triggered** | that seat, who orders them — see `#ordre-des-declenchements` | 383.3.d |
      * | …and only one has | nobody: the engine places it | 383.3 |
@@ -170,7 +170,7 @@ final readonly class RiftboundTurnEngine
      *
      * **The seat is asked only when it has a CHOICE.** 383.3.d says "*multiple Abilities*", so a
      * single one is placed without a step — the same arbitration as a single legal target
-     * (355.10.d.2) and as a payment whose pool covers (444). `PendingTriggers::awaitedSeat()`
+     * (355.10.d.2) and as a payment whose pool covers (445). `PendingTriggers::awaitedSeat()`
      * carries that answer, which is why this method has no count in it.
      *
      * <a id="devoir"></a>
@@ -202,12 +202,12 @@ final readonly class RiftboundTurnEngine
             return null;
         }
 
-        // 419.3 / 422.1.a — see `#suspendue`: a resolution that stopped to ask outranks everything
+        // 420.3 / 423.1.a — see `#suspendue`: a resolution that stopped to ask outranks everything
         // else, because 340.1 lets nothing else happen inside one. `null` once it has been answered
         // is the same `null` as 339.1's "everyone has passed": the engine has to move, not a seat.
         $suspended = $game->suspendedResolution();
 
-        // 419.3 / 359.3 (task-161) — une frame PARQUÉE n'attend personne : tant que le sort qu'elle
+        // 420.3 / 359.3 (task-161) — une frame PARQUÉE n'attend personne : tant que le sort qu'elle
         // a joué est sur la Chain, la Chain a le sol (lu ci-dessous) ; une fois sorti, le moteur
         // reprend (`Boardgame` `#une-question-ouverte`).
         if ($suspended !== null && $suspended->isParked()) {
@@ -378,7 +378,7 @@ final readonly class RiftboundTurnEngine
     /**
      * Rule 118 — play has begun, so a turn has structure to walk.
      *
-     * Two things stop it, and they are different in kind: a finished game (472) has no next
+     * Two things stop it, and they are different in kind: a finished game (474) has no next
      * position at all, while an unfinished Setup Process (117) has one it may not reach yet.
      */
     private function hasBegun(Boardgame $game): bool
@@ -398,7 +398,7 @@ final readonly class RiftboundTurnEngine
      * **This is where the Victory Check changed seats.** `ScoreHolds` used to call it itself, "where
      * one thinks of it"; it no longer does, because this Cleanup does it for it and for everything
      * that comes next. The one direct call left is `BurnOut`'s, and it cites the rule that allows it
-     * (431.3.c.1 — see `Cleanup::victoryCheck()` `#deux-exceptions`).
+     * (432.3.c.1 — see `Cleanup::victoryCheck()` `#deux-exceptions`).
      */
     private function cleanupIfPhaseChanged(Boardgame $game, Phase $before): void
     {
@@ -428,9 +428,9 @@ final readonly class RiftboundTurnEngine
 
     /**
      * <a id="la-pioche-sautee"></a>
-     * **315.4.b — the Turn Player draws 1, unless the Draw Phase is SKIPPED** (443.2, task-202 —
+     * **315.4.b — the Turn Player draws 1, unless the Draw Phase is SKIPPED** (444.2, task-202 —
      * `ProcedureReplacements` `#sauter-la-pioche`). A skipped phase is replaced with nothing: no draw, no Burn
-     * Out, and nothing cried (443.2.a). The task itself stays in the walk — the procedure is read when it is
+     * Out, and nothing cried (444.2.a). The task itself stays in the walk — the procedure is read when it is
      * carried out, never removed from the queue — and its detail says so (`skipped`).
      *
      * @return array<string, mixed>
@@ -493,7 +493,7 @@ final readonly class RiftboundTurnEngine
      * `beginningEffects()`'s reasoning, applied at the other end of the turn.
      *
      * <a id="la-fenetre-se-ferme"></a>
-     * **317 / 419.1.a — and the turn player's "*until your next Ending Phase*" windows close here** (task-210,
+     * **317 / 420.1.a — and the turn player's "*until your next Ending Phase*" windows close here** (task-210,
      * `Runeblade Anvil`, `Akali, Brash`): a card banished with the permission to be played from Banishment loses it
      * as that seat's Ending Phase begins (`CardInstance` `#jouable-depuis-le-bannissement`). A permission another
      * seat holds is untouched — its own next Ending Phase is still to come.
@@ -557,15 +557,15 @@ final readonly class RiftboundTurnEngine
     }
 
     /**
-     * Rule 315.3.b, and rule 485.7 on top of it.
+     * Rule 315.3.b, and rule 487.7 on top of it.
      *
-     * **The extra Rune is a Mode adjustment, not a turn-engine special case** (483.7): the seat
+     * **The extra Rune is a Mode adjustment, not a turn-engine special case** (485.7): the seat
      * going second channels one more in its FIRST Channel Phase. `Boardgame` answers how many and
      * records that the phase happened, so the "first" is a fact the state carries rather than a
      * test on `turnNumber` — which would be right until something granted an extra turn.
      *
      * It is reported separately (`extra`) rather than only through the count: three runes and a
-     * short Rune Deck that yielded three are the same number and not the same event, and 430.3
+     * short Rune Deck that yielded three are the same number and not the same event, and 431.3
      * makes the second perfectly legal.
      *
      * @return array{channeled: list<string>, extra: bool}
@@ -577,7 +577,7 @@ final readonly class RiftboundTurnEngine
         $game->markChannelled($seatIndex);
 
         return [
-            // 430.3 lets it be fewer than asked when the Rune Deck is short.
+            // 431.3 lets it be fewer than asked when the Rune Deck is short.
             'channeled' => array_map(
                 static fn (CardInstance $rune): string => $rune->cardId,
                 $this->channel->fromRuneDeck($game->player($seatIndex), $count),

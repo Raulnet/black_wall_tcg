@@ -17,13 +17,13 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | `event` | qu'est-il arrivé | `GameEvent` |
  * | `seatIndex` | **à qui** — le siège dont l'action a produit le fait | 383, `reference.role` |
  * | `sourceInstanceId` | **où / à quoi** — l'objet auquel c'est arrivé, ou la **localité** | 383.4.a, 359.3.f.1 |
- * | `participantInstanceIds` | **qui d'autre en hérite** | 466.3.c |
+ * | `participantInstanceIds` | **qui d'autre en hérite** | 468.3.c |
  * | `facts` | **ce que le fait porte en plus** — la charge utile (task-98) | {@see EventFact} |
  *
  * <a id="participants"></a>
  * ## Pourquoi un quatrième champ (⚖️ n°1 de la task-40, option A)
  *
- * Un Conquer (469.1) est un fait de **joueur** que deux familles de cartes écoutent avec deux « à
+ * Un Conquer (471.1) est un fait de **joueur** que deux familles de cartes écoutent avec deux « à
  * quoi » **différents**, mesurés sur le corpus :
  *
  * | Ce que la carte dit | Sujet | Ce qu'elle compare | Combien |
@@ -38,9 +38,9 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * **deux fois** pour un seul Conquer. C'est l'option B du ⚖️, écartée pour ça.
  *
  * La source reste donc la **localité** — le Battlefield, exactement ce que `held` fait déjà pour
- * « *hold here* » (469.2, `ScoreHolds`) — et les objets qui **héritent** du fait voyagent à côté.
- * La 466.3.c l'écrit pour le Combat : « *Units at this battlefield inherit the same combat result
- * as their controllers* » ; la 469.1 ne le dit pas d'un Conquer, mais la question qu'une carte pose
+ * « *hold here* » (471.2, `ScoreHolds`) — et les objets qui **héritent** du fait voyagent à côté.
+ * La 468.3.c l'écrit pour le Combat : « *Units at this battlefield inherit the same combat result
+ * as their controllers* » ; la 471.1 ne le dit pas d'un Conquer, mais la question qu'une carte pose
  * est la même (« *When I conquer* » sur une unité qui n'a rien fait d'autre qu'être là).
  *
  * **Ils sont lus à l'instant du fait et jamais dérivés du plateau plus tard**, ce qui est l'option C
@@ -84,7 +84,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * La 811 fait écouter à sept cartes du corpus « *when you play a card **from face down*** » (et ses
  * deux autres impressions — {@see TriggerOrigin} `#deux-mots-un-fait`), donc la circonstance d'un
- * `card_played` doit dire **d'où**. `ChainItem::$origin` le porte (419.1.a), mais l'item n'existe
+ * `card_played` doit dire **d'où**. `ChainItem::$origin` le porte (420.1.a), mais l'item n'existe
  * déjà plus quand le détecteur tourne : un permanent résout à sa finalisation (337.2) et quitte la
  * Chain (359.2) dans le **même** pas que son cri, et `detect()` draine la file en fin de pas. Lire
  * l'item à la détection rendrait donc `null` pour toutes les entrées de cette famille.
@@ -109,17 +109,17 @@ final readonly class EmittedEvent
      *                                            qu'un `reference.role: controller` compare au
      *                                            contrôleur de la capacité qui écoute
      * @param string|null  $sourceInstanceId      l'objet auquel c'est arrivé : la carte jouée
-     *                                            (353), le battlefield tenu (469.2) ou conquis
-     *                                            (469.1). Voir `#a-quoi`
+     *                                            (353), le battlefield tenu (471.2) ou conquis
+     *                                            (471.1). Voir `#a-quoi`
      * @param list<string> $participantInstanceIds les objets qui **héritent** du fait sans en être
-     *                                            la localité (466.3.c). Voir `#participants`
-     * @param EventFacts   $facts                 la CHARGE UTILE du fait — l'Energy payée (444.1),
-     *                                            l'excédent assigné (465.2.c.4), la sorte de la
+     *                                            la localité (468.3.c). Voir `#participants`
+     * @param EventFacts   $facts                 la CHARGE UTILE du fait — l'Energy payée (445.1),
+     *                                            l'excédent assigné (467.2.c.4), la sorte de la
      *                                            cause (355.9.a.2), les circonstances d'un Combat.
      *                                            Vide partout où rien n'est mesuré, ce qui est le
      *                                            cas de la plupart des cris ({@see EventFacts}
      *                                            `#absente`)
-     * @param ZoneId|null $playedFrom             419.1.a — la zone d'où la carte est partie, posée
+     * @param ZoneId|null $playedFrom             420.1.a — la zone d'où la carte est partie, posée
      *                                            au seul cri de `card_played` et **TRANSITOIRE**
      *                                            (`#lorigine-ne-se-stocke-pas`)
      * @param list<string> $activatedFor          383.4.g.1 — `#une-activation`

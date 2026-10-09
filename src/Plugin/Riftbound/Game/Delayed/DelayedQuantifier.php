@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Delayed;
 
 /**
- * **Combien de fois une capacité retardée s'applique dans sa fenêtre** (390).
+ * **Combien de fois une capacité retardée s'applique dans sa fenêtre** (391).
  *
  * « *Units you play this turn enter ready* » s'applique à chacune (`each`) ; « *The next unit you
  * play this turn enters ready* » ne s'applique qu'une fois (`first`) et l'entrée **quitte le

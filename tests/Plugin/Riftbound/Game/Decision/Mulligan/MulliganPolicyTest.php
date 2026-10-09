@@ -117,7 +117,7 @@ final class MulliganPolicyTest extends TestCase
         self::assertSame([0], (new UnplayableFirstTurnPolicy())->decide($view)->handIndices);
     }
 
-    /** Rule 485.7 — the seat going second channels 3, so the same 3-cost is playable for it. */
+    /** Rule 487.7 — the seat going second channels 3, so the same 3-cost is playable for it. */
     public function test_the_seat_going_second_forecasts_one_more_rune(): void
     {
         $hand = [$this->card('three', cost: 3)];

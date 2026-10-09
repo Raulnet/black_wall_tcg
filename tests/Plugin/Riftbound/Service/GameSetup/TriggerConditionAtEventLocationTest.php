@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
  * 383.2.a.1. Any additional conditional statement immediately after the Condition must be true in
  *            order for the Condition to be fulfilled. Such a conditional statement is part of the
  *            Trigger Condition and not the Effect.
- * 469.1.     Conquer: A player gains Control of a Battlefield they did not yet Score this turn.
+ * 471.1.     Conquer: A player gains Control of a Battlefield they did not yet Score this turn.
  * ```
  *
  * Ce fichier tient les DEUX moitiés de la tranche : le **relèvement** (la grammaire écrit le « if »
@@ -72,7 +72,7 @@ final class TriggerConditionAtEventLocationTest extends TestCase
     }
 
     /**
-     * **469.1 — le compte porte sur le Battlefield du FAIT**, et sur aucun autre : deux unités ici,
+     * **471.1 — le compte porte sur le Battlefield du FAIT**, et sur aucun autre : deux unités ici,
      * quatre là-bas, et la condition reste fausse au lieu de sommer le Board.
      */
     public function test_the_count_is_bounded_to_the_battlefield_the_event_named(): void

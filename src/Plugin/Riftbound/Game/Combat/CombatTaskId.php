@@ -13,7 +13,7 @@ namespace App\Plugin\Riftbound\Game\Combat;
  *
  * `TurnTaskId` est « un `case` par **position du tour** » et son `at()` associe une phase et un
  * step à une tâche. Un Combat n'est pas une position : il court **dans** une phase, déclenché par
- * un Move (452), et la spec de la task-06 insiste — « la structure du Combat ne dépend pas de sa
+ * un Move (454), et la spec de la task-06 insiste — « la structure du Combat ne dépend pas de sa
  * source ». L'y mettre aurait cassé l'invariant de `phase()`/`step()`/`at()` pour trois valeurs qui
  * n'ont pas de place fixe.
  *
@@ -30,29 +30,29 @@ namespace App\Plugin\Riftbound\Game\Combat;
 enum CombatTaskId: string
 {
     /**
-     * 323.12 / 323.13 — un Showdown ou un Combat Staged commence à un Battlefield.
+     * 323.11 / 323.12 — un Showdown ou un Combat Staged commence à un Battlefield.
      *
      * Cette tâche n'existe que **quand un seul Battlefield est candidat** : plusieurs font une
      * Decision Request au Turn Player (`AwaitingKind::Showdown`), parce que la règle lui donne
      * explicitement le choix. Un choix à réponse unique obligatoire n'est pas une décision, même
-     * arbitrage que la 444 (`PlayCard` `#un-pas`).
+     * arbitrage que la 445 (`PlayCard` `#un-pas`).
      */
     case Open = 'combat:open';
 
     /**
      * 348.2 — un **Non-Combat** Showdown se ferme : le camp resté seul établit le contrôle, ce qui
-     * est un Conquer (348.2.a.1) si la 470 l'autorise.
+     * est un Conquer (348.2.a.1) si la 472 l'autorise.
      *
      * C'est aujourd'hui **le chemin le plus court vers un point** de ce moteur : une unité qui
-     * marche seule sur un Battlefield inoccupé le conteste (450), un Showdown s'y met en Staged
-     * (323.8), il s'ouvre, les deux sièges passent, et le contrôle s'établit.
+     * marche seule sur un Battlefield inoccupé le conteste (452), un Showdown s'y met en Staged
+     * (323.7), il s'ouvre, les deux sièges passent, et le contrôle s'établit.
      */
     case Close = 'combat:close';
 
-    /** 465 — le Combat Damage Step : les Might s'additionnent, les dégâts sont assignés puis infligés. */
+    /** 467 — le Combat Damage Step : les Might s'additionnent, les dégâts sont assignés puis infligés. */
     case Damage = 'combat:damage';
 
-    /** 466 — le Resolution Step : Combat Cleanup, résultat, contrôle, Conquer, fin du Combat. */
+    /** 468 — le Resolution Step : Combat Cleanup, résultat, contrôle, Conquer, fin du Combat. */
     case Resolve = 'combat:resolve';
 
     /** La règle qui rend cette tâche Outstanding — ce que l'écran affiche en `.rb-ruleref`. */

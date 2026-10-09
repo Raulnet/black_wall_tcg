@@ -198,7 +198,7 @@ final class InEffectConditionParser
     {
         // "...and YOU PLAYED THIS FROM FACE DOWN" (The Waters' Wage rad-100-167) - rule 811's origin
         // of the play, the positive sibling of was_played_from_hand: the item that resolves was
-        // played from a Facedown Zone (419.1.a, 811.1.d).
+        // played from a Facedown Zone (420.1.a, 811.1.d).
         if (array_slice($canon, 0, 5) === ['you', 'play', 'this', 'from', 'facedown zone'] && !isset($canon[5])) {
             return ['kind' => 'named', 'conditionId' => 'was_played_from_facedown', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
@@ -906,7 +906,7 @@ final class InEffectConditionParser
         // fixed-skeleton match could not stretch to cover it.
         //
         // "ANOTHER spell" (task-205) is an exclusion, and the countered spell is what it
-        // excludes: a spell on the Chain has been Finalized (419.4.b), so the very spell the
+        // excludes: a spell on the Chain has been Finalized (420.4.b), so the very spell the
         // counter targets HAS been played this turn and would satisfy the check on its own -
         // the card would counter any spell. The exclusion points at the target of the
         // instruction this condition guards, which this parser cannot see: it is written as a
@@ -1062,7 +1062,7 @@ final class InEffectConditionParser
     private function tryParseAttackingOrDefendingAlone(array $canon, array $words): ?array
     {
         // "I have +2 Might while I'm attacking with another unit." (Crimson Pigeons unl-154-219) -
-        // rule 364.3.a's Conditional Passive Ability, the attacker designation of rule 464.2.c on
+        // rule 364.3.a's Conditional Passive Ability, the attacker designation of rule 466.2.c on
         // the source AND on another friendly unit. Written with the two pieces this parser already
         // builds - the is_attacker NamedConditionId on self, and an existence of another friendly
         // unit (the excludes:self of the "alone" shape below) carrying the same designation as a
@@ -1273,7 +1273,7 @@ final class InEffectConditionParser
             && in_array($afterIAm[2] ?? null, ['time', 'times'], true)
         ) {
             // "While I'm [Empowered] three times, I have [Deflect 3] and [Ganking]." (Kayle,
-            // Justified ven-134-166/ven-185-166, task-200) - rule 441.1.c.1 lets a Game Object be
+            // Justified ven-134-166/ven-185-166, task-200) - rule 442.1.c.1 lets a Game Object be
             // Empowered several times, so "three times" is a COUNT of the Empowered status, not the
             // binary state: answering `is_empowered` would grant both keywords from the first
             // Empower on. The count reached (>=), the reading of "N times" in a passive (364.3.a);

@@ -210,7 +210,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
  *
  * **La tranche 4 a ouvert la seconde moitié de la même phrase** : un `grant_keyword` — un nœud
  * `modifier` qui **accorde** `[Assault 2]` — compile désormais, parce que la couche Ability de la
- * 477.2 est écrite et que le résolveur somme l'accordé à l'imprimé (807.2). Le mot-clef accordé est
+ * 479.3 est écrite et que le résolveur somme l'accordé à l'imprimé (807.2). Le mot-clef accordé est
  * borné par la **même** énumération que l'imprimé (`abilityModifier()` `#grant-keyword`), donc les
  * deux moitiés ne peuvent pas diverger : ce qu'on peut imprimer est ce qu'on peut accorder.
  *
@@ -237,13 +237,13 @@ final readonly class RiftboundEffectCompiler
     private const XP = 'xp';
 
     /**
-     * 416.3 — le `kind` d'un coût de recyclage dans l'artefact. Nommé plutôt que littéral parce
+     * 417.3 — le `kind` d'un coût de recyclage dans l'artefact. Nommé plutôt que littéral parce
      * qu'il est lu à un endroit et écrit à un autre ({@see self::activationRecycleCost()}).
      */
     private const RECYCLE_COST = 'recycle';
 
     /**
-     * 422 — le `kind` d'un coût de DÉFAUSSE dans l'artefact, le jumeau du précédent à la zone près
+     * 423 — le `kind` d'un coût de DÉFAUSSE dans l'artefact, le jumeau du précédent à la zone près
      * ({@see self::activationDiscardCost()}). Nommé pour la même raison : lu ici, écrit là-bas.
      */
     private const DISCARD_COST = 'discard';
@@ -349,7 +349,7 @@ final readonly class RiftboundEffectCompiler
      * sans comparaison, la même réponse pour une autre raison.
      *
      * **Ce qui ne l'était pas est la SUITE**, et c'est pourquoi il a attendu le schéma 1.52 : le
-     * « *they* » qui suit est le siège du FAIT (411.1), que `PendingTrigger::$seatIndex` ne porte
+     * « *they* » qui suit est le siège du FAIT (412.1), que `PendingTrigger::$seatIndex` ne porte
      * pas — celui-là est le CONTRÔLEUR, dont la 383.3.d a besoin pour l'ordre. Ce siège voyage
      * désormais dans l'identité du fait ({@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity}).
      *
@@ -376,9 +376,9 @@ final readonly class RiftboundEffectCompiler
      * une unité AMIE peut mourir de l'action d'un adversaire (`#le-sujet-est-un-objet`), donc
      * `permanent_killed` n'y est pas et n'y sera jamais.
      *
-     * - `card_played` (419.4.a) — « *the act of playing the card has been completed* » : le siège
-     *   qui a joué la carte en est le contrôleur (189, 411.1) ;
-     * - `draw` (413.1) — « *a single card … into their hand* » : la carte entre dans la main du
+     * - `card_played` (420.4.a) — « *the act of playing the card has been completed* » : le siège
+     *   qui a joué la carte en est le contrôleur (189, 412.1) ;
+     * - `draw` (414.1) — « *a single card … into their hand* » : la carte entre dans la main du
      *   siège qui pioche (108.7).
      */
     private const SEAT_STATING_EVENTS = [
@@ -453,23 +453,23 @@ final readonly class RiftboundEffectCompiler
      * 383.4.a — les `eventParam` qui nomment l'OBJET du fait (`#deux-ecritures-un-antecedent`).
      *
      * `object` est la TROISIÈME écriture du même antécédent (task-151, ⚖️ n°2) : « *When you ready a
-     * friendly unit, give **it** +1 [M]* » (`Pirate's Haven`, 415) — la grammaire nomme l'objet du
+     * friendly unit, give **it** +1 [M]* » (`Pirate's Haven`, 416) — la grammaire nomme l'objet du
      * fait par sa fonction plutôt que par son type, et c'est le même objet que `card` et `unit`.
      */
-    // `target` (task-157) — l'unité qui SUBIT les dégâts d'un `deal_damage` (417, `Imperial Decree`).
+    // `target` (task-157) — l'unité qui SUBIT les dégâts d'un `deal_damage` (418, `Imperial Decree`).
     private const EVENT_OBJECT_PARAMS = ['card', 'unit', 'object', 'target'];
 
-    /** 411.1 — les `eventParam` qui nomment le SIÈGE du fait (`#le-siege-du-fait-accomplit-ce-pas`). */
+    /** 412.1 — les `eventParam` qui nomment le SIÈGE du fait (`#le-siege-du-fait-accomplit-ce-pas`). */
     // `player` (task-155) — « *At the start of each player's first Beginning Phase, THAT PLAYER
     // channels 1 rune* » (`Obelisk of Power`, `The Arena's Greatest`) : le joueur dont la phase
-    // commence, c'est-à-dire le siège du fait (315.2, 411.1).
+    // commence, c'est-à-dire le siège du fait (315.2, 412.1).
     private const EVENT_SEAT_PARAMS = ['controller', 'chooser', 'player'];
 
     /** task-98 — le genre de restriction qui porte une CIRCONSTANCE DU FAIT (famille F de la 71). */
     private const EVENT_QUALIFIER_RESTRICTION = 'event_qualifier';
 
     /**
-     * 446.1 — « *to a **different** battlefield* » : la seule condition nommée qu'une destination
+     * 448.1 — « *to a **different** battlefield* » : la seule condition nommée qu'une destination
      * de Move puisse porter sans rien ajouter à la liste, l'origine en étant déjà exclue
      * (`#trois-destinations-de-plus`).
      */
@@ -489,13 +489,13 @@ final readonly class RiftboundEffectCompiler
     private const ORDINAL_SCOPE_TURN = 'this_turn';
 
     /** Le même mot sous la clef de la 71 — voir `#deux-noms-une-question`. */
-    /** 419.1.a / 811 — la circonstance qui dit D'OÙ la carte jouée est partie ({@see TriggerOrigin}). */
+    /** 420.1.a / 811 — la circonstance qui dit D'OÙ la carte jouée est partie ({@see TriggerOrigin}). */
     private const ORIGIN_RESTRICTION = 'origin';
 
     /** 740.2 — « *attacks or defends alone* », la circonstance lue sur l'unité désignée (task-145). */
     private const DESIGNATION_RESTRICTION = 'designation';
 
-    /** 434 / 818.2.a (task-165) — la SEPTIÈME circonstance : l'autre objet du fait (`#lattache-a-moi`). */
+    /** 435 / 818.2.a (task-165) — la SEPTIÈME circonstance : l'autre objet du fait (`#lattache-a-moi`). */
     private const PARTICIPANT_RESTRICTION = 'participant';
 
     private const ORDINAL_RESTRICTION = 'ordinal';
@@ -520,7 +520,7 @@ final readonly class RiftboundEffectCompiler
     private const SUPPORTED_DETERMINER = 'a';
 
     /**
-     * 355.15 / 414.5 — le déterminant qui désigne **l'objet dont on lit le texte**.
+     * 355.15 / 415.5 — le déterminant qui désigne **l'objet dont on lit le texte**.
      *
      * C'est le seul que la 357.2 sache payer ici (`ActivationCost` `#self`) : une source paie avec
      * elle-même sans qu'on ait rien à lui demander.
@@ -551,7 +551,7 @@ final readonly class RiftboundEffectCompiler
     private const EACH_DETERMINER = 'each';
 
     /**
-     * **441.1.a** — l'identifiant que `namedConditions` donne au statut Empowered, et le seul que
+     * **442.1.a** — l'identifiant que `namedConditions` donne au statut Empowered, et le seul que
      * `#restriction-lue` sache lire.
      *
      * Il vient du vocabulaire **fermé** de la grammaire (`KeywordAbilityResolver::
@@ -571,7 +571,7 @@ final readonly class RiftboundEffectCompiler
     private const EQUIP_KEYWORD = 'equip';
 
     /**
-     * 422.1.a / 422.5 — le seul `determiner` qu'une clause de défausse puisse porter ici.
+     * 423.1.a / 423.5 — le seul `determiner` qu'une clause de défausse puisse porter ici.
      *
      * `exactly` et pas `a`, et c'est ce que le corpus écrit : « *Discard 1* » est un nombre exact
      * de cartes à désigner, là où « *a unit* » est une cible unique parmi plusieurs. Les deux mots
@@ -580,38 +580,38 @@ final readonly class RiftboundEffectCompiler
     private const HAND_SELECTION_DETERMINER = 'exactly';
 
     /**
-     * 430.1 — la classification que l'action Channel nomme elle-même (« *taking one or more
+     * 431.1 — la classification que l'action Channel nomme elle-même (« *taking one or more
      * **Runes** from the top of a player's Rune Deck* »), et le seul mot qu'une clause de `channel`
      * ait le droit de redire (`#une-rune-nest-pas-une-cible`).
      */
     private const RUNE_TYPE = 'rune';
 
-    /** 411.1 — « *its owner* » : le rôle qui nomme le PROPRIÉTAIRE d'un objet visé plus haut. */
+    /** 412.1 — « *its owner* » : le rôle qui nomme le PROPRIÉTAIRE d'un objet visé plus haut. */
     private const OWNER_OF_BINDING_ROLE = 'owner_of_binding';
 
-    /** 411.1 / 303.2.a — « *each player* » : le seul rôle FIXE que le corpus écrive sur une action. */
+    /** 412.1 / 303.2.a — « *each player* » : le seul rôle FIXE que le corpus écrive sur une action. */
     private const EACH_PLAYER_ROLE = 'each_player';
 
     /**
-     * 411.1 / 462 (task-185) — « *each opponent* », « *the defender* » : les rôles d'un siège AUTRE que
+     * 412.1 / 464 (task-185) — « *each opponent* », « *the defender* » : les rôles d'un siège AUTRE que
      * le contrôleur qui accomplit une action (`EffectStep` `#les-adversaires-designent`). En Duel, le
-     * Defender d'un Combat où la source attaque est l'adversaire du contrôleur (462, 464.2.c.2).
+     * Defender d'un Combat où la source attaque est l'adversaire du contrôleur (464, 466.2.c.2).
      */
     private const OPPONENT_SEAT_ROLES = ['all_opponents', 'opponent'];
 
     /**
-     * 411.1 / 485 (task-208) — « *AN OPPONENT reveals their hand* » (`Bone Skewer`) : un rôle et non une
+     * 412.1 / 487 (task-208) — « *AN OPPONENT reveals their hand* » (`Bone Skewer`) : un rôle et non une
      * désignation, l'adversaire du contrôleur (`EffectStep` `#ladversaire-accomplit`). En Duel, un seul siège.
      */
     private const CHOSEN_OPPONENT_ROLE = 'chosen_opponent';
 
-    /** 390.5 (task-185) — la capacité liée qu'une génératrice inscrit (`#la-capacite-liee`). */
+    /** 391.5 (task-185) — la capacité liée qu'une génératrice inscrit (`#la-capacite-liee`). */
     private const INSCRIBED_KIND = 'inscribed';
 
     /** 383 — le seul opérateur de comparaison que les filtres du corpus emploient (`#filtre`). */
     private const SUPPORTED_OPERATOR = 'greater_than_or_equal';
 
-    /** 436.1 — la seule zone qu'un `predict` puisse regarder, et la seule position (`#combien-de-cartes`). */
+    /** 437.1 — la seule zone qu'un `predict` puisse regarder, et la seule position (`#combien-de-cartes`). */
     private const PREDICT_ZONE = 'main_deck';
     private const PREDICT_POSITION = 'top';
 
@@ -633,15 +633,15 @@ final readonly class RiftboundEffectCompiler
      *
      * <a id="ici-nest-plus-seul"></a>
      * **Il n'est plus le seul depuis la task-76** : les deux ÉTATS binaires du plateau se lisent à
-     * côté de lui ({@see TargetState}), parce que la 423.1.a et la 414.1 en font des champs
+     * côté de lui ({@see TargetState}), parce que la 424.1.a et la 415.1 en font des champs
      * **stockés** qu'aucune couche ne recalcule — `is_exhausted` occupe 4 cartes, `is_stunned` 0 sur
      * ce lecteur. Les autres prédicats demandent chacun une lecture différente — `is_buffed` (704),
-     * `is_token` (179), `is_attacker` (464.2.c) — et restent refusés **par leur nom**, ce que le
+     * `is_token` (179), `is_attacker` (466.2.c) — et restent refusés **par leur nom**, ce que le
      * détail du refus dit un par un.
      */
     private const TARGET_HERE = 'is_at_my_battlefield';
 
-    /** 427.3 — « *banished with me* » : la marque `banishedBy` de la source (`#bannies-avec-moi`). */
+    /** 428.3 — « *banished with me* » : la marque `banishedBy` de la source (`#bannies-avec-moi`). */
     private const BANISHED_WITH_ME = 'is_banished_with_me';
 
     /** 355.3 — « *one you've not chosen this turn* » (CardAst 2.163, `ModeQuestion` `#pas-deux-fois-par-tour`). */
@@ -650,7 +650,7 @@ final readonly class RiftboundEffectCompiler
     /** CardAst 2.177 (task-206) — « *Choose one you haven't already chosen* », l'idiome du `[Repeat]` (`#un-mode-par-execution`). */
     private const NOT_ALREADY_CHOSEN = 'not_already_chosen';
 
-    /** 415.1 / 355.9.a / 355.9.a.4 — « *something* » sur le Board (`#quelque-chose-dexhausted`). */
+    /** 416.1 / 355.9.a / 355.9.a.4 — « *something* » sur le Board (`#quelque-chose-dexhausted`). */
     private const BOARD_OBJECT_TYPES = ['unit', 'gear', 'rune', 'legend'];
 
     /**
@@ -663,10 +663,10 @@ final readonly class RiftboundEffectCompiler
     /** 355.11 / 740 (task-181) — `TargetRequirement` `#le-meme-controleur-du-groupe`. */
     private const TARGET_SAME_CONTROLLER = 'is_same_controller';
 
-    /** 433 — l'échange (`#echanger`). */
+    /** 434 — l'échange (`#echanger`). */
     private const SWAP_EFFECT = 'swap_values';
 
-    /** 464.2.c.3 — « *in combat* », une dérivation et non un état ({@see TargetRequirement} `#en-combat`). */
+    /** 466.2.c.3 — « *in combat* », une dérivation et non un état ({@see TargetRequirement} `#en-combat`). */
     private const TARGET_IN_COMBAT = 'is_in_combat';
 
     /** 308.1 / 344.1 (task-200) — « *a friendly unit in a showdown* » (`TargetRequirement` `#en-showdown`). */
@@ -675,10 +675,10 @@ final readonly class RiftboundEffectCompiler
     /** 811 (task-212) — `ItemWasPlayedFromFacedown` `#joue-depuis-la-face-cachee`. */
     private const PLAYED_FROM_FACEDOWN = 'was_played_from_facedown';
 
-    /** 420.1 (task-212) — `TargetRequirement` `#qui-a-bouge-ce-tour`. */
+    /** 421.1 (task-212) — `TargetRequirement` `#qui-a-bouge-ce-tour`. */
     private const TARGET_MOVED_THIS_TURN = 'has_moved_this_turn';
 
-    /** 477.2.a (task-167) — « *give … my keywords* » (`#mes-mots-clefs`). */
+    /** 479.3.a (task-167) — « *give … my keywords* » (`#mes-mots-clefs`). */
     private const GRANT_KEYWORDS_OF = 'grant_keywords_of';
 
     /** 818.3 (task-167) — « *an equipped unit* » ({@see TargetRequirement} `#equipee`). */
@@ -720,13 +720,13 @@ final readonly class RiftboundEffectCompiler
     ];
 
     /**
-     * 477.3.a — le seul attribut que ce résolveur sache modifier. Les deux autres que la règle
+     * 479.4.a — le seul attribut que ce résolveur sache modifier. Les deux autres que la règle
      * nomme (Energy Cost, Power Cost) et le `bonus_damage` de la 713 sont refusés par leur nom.
      */
     private const MIGHT_ATTRIBUTE = 'might';
 
     /**
-     * **432 — l'identifiant du dictionnaire que ce compilateur lit SANS handler de Game Action**
+     * **433 — l'identifiant du dictionnaire que ce compilateur lit SANS handler de Game Action**
      * (`#le-double`).
      */
     private const DOUBLE_EFFECT = 'double';
@@ -739,7 +739,7 @@ final readonly class RiftboundEffectCompiler
      *
      * C'est `UNREPRESENTED_FIELDS` moins les trois que `doubleStep()` CONSOMME — `target` (la
      * 355.8, lue par `modifierOn()`), `attribute` (la caractéristique doublée) et `amount`/
-     * `duration` (432.1.a) —, la stance de `ARITHMETIC_UNREPRESENTED_FIELDS` : « ce champ n'a pas
+     * `duration` (433.1.a) —, la stance de `ARITHMETIC_UNREPRESENTED_FIELDS` : « ce champ n'a pas
      * de sens ici » et « ce champ est la question » sont deux choses opposées.
      */
     private const DOUBLE_UNREPRESENTED_FIELDS = [
@@ -748,14 +748,14 @@ final readonly class RiftboundEffectCompiler
     ];
 
     /**
-     * 477.3.b — la forme sous laquelle le corpus écrit une **limitation** (« *to a min of 1* ») :
+     * 479.4.b — la forme sous laquelle le corpus écrit une **limitation** (« *to a min of 1* ») :
      * un `amount` de type `range` avec un `minimum`. Voir `modifierAmount()` `#limitation`.
      */
     private const LIMITED_AMOUNT = 'range';
 
     /**
      * Les champs d'un nœud `modifier` qu'aucune des deux couches écrites ne représente — la couche
-     * Trait (477.1) et les autres façons dont la 477.2 altère une capacité (remplacer, accorder un
+     * Trait (479.2) et les autres façons dont la 479.3 altère une capacité (remplacer, accorder un
      * texte, accorder une permission).
      *
      * Ils sont contrôlés **après** la couche, donc la plupart ne parlent jamais : un `copySource`
@@ -769,7 +769,7 @@ final readonly class RiftboundEffectCompiler
     ];
 
     /**
-     * 477.3 — `grantedKeywordId` s'y ajoute pour la seule couche **Arithmetic**, qui n'accorde rien.
+     * 479.4 — `grantedKeywordId` s'y ajoute pour la seule couche **Arithmetic**, qui n'accorde rien.
      *
      * La couche Ability, elle, le **lit** : c'est sa charge utile. Deux listes plutôt qu'une seule
      * plus un cas particulier, parce que « ce champ n'a pas de sens ici » et « ce champ est la
@@ -788,13 +788,13 @@ final readonly class RiftboundEffectCompiler
     private const UNREPRESENTED_FIELDS = [
         'target', 'source', 'fromZone', 'toZone', 'resource', 'domain',
         'attribute', 'attributeB', 'enterExhausted', 'ignoresCost', 'costReduction',
-        // 434 — le SECOND sélecteur d'un `attach` (`ExecutableEffect` `#deux-selecteurs`). Il est
+        // 435 — le SECOND sélecteur d'un `attach` (`ExecutableEffect` `#deux-selecteurs`). Il est
         // listé ici pour la raison qui y met `target` : un effet qui n'attache pas peut porter ce
         // champ dans son artefact, et ce serait une restriction que rien n'appliquerait. Seul
         // `attach` le CONSOMME, par `targetField()`.
         'attachTo',
         // <a id="une-repartition"></a>
-        // 417 — la RÉPARTITION d'un montant (`Alpha Strike` : « *deals damage equal to its Might
+        // 418 — la RÉPARTITION d'un montant (`Alpha Strike` : « *deals damage equal to its Might
         // **split among** enemy units at battlefields* »). Elle est listée ici parce qu'elle n'était
         // lue NULLE PART : trois nœuds du corpus l'écrivent, et un `each` l'aurait appliquée en
         // ENTIER à chaque membre — c'est-à-dire bien PLUS que la carte, sans une erreur. Ce qui la
@@ -855,15 +855,15 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-capacite-liee"></a>
-     * **390.5 — une Delayed Linked Ability est INSCRITE par la capacité qui la génère, jamais écoutée
+     * **391.5 — une Delayed Linked Ability est INSCRITE par la capacité qui la génère, jamais écoutée
      * pour elle-même** (task-185, `Ashe, Focused`).
      *
      * ```
-     * 390.5.     Delayed Linked Abilities are Linked Abilities that are generated by another Ability and
+     * 391.5.     Delayed Linked Abilities are Linked Abilities that are generated by another Ability and
      *            reference that Ability or Game Objects it affects instead of a window of time.
-     * 390.5.a.   If that Ability affects a Game Object, the Delayed Linked Ability's window will be as
+     * 391.5.a.   If that Ability affects a Game Object, the Delayed Linked Ability's window will be as
      *            long as that Game Object is in an appropriate zone.
-     * 390.5.c.1. If the Linked Ability causes the affected Game Objects to change zone to a non-board
+     * 391.5.c.1. If the Linked Ability causes the affected Game Objects to change zone to a non-board
      *            zone, the appropriate zone for the Delayed Linked Ability will be the zone the Game
      *            Object is moved to.
      * ```
@@ -933,7 +933,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * 427 — un pas de la génératrice bannit-il l'objet de cette liaison ?
+     * 428 — un pas de la génératrice bannit-il l'objet de cette liaison ?
      *
      * @param array<mixed> $steps
      */
@@ -1042,7 +1042,7 @@ final readonly class RiftboundEffectCompiler
             $compiled = $this->fromAbilities($artifact['abilities'], $choices, $mode);
             $effect = $compiled['effect'];
 
-            // 390 — l'ADRESSE voyage avec l'effet pour qu'un pas `delayed` puisse en écrire la
+            // 391 — l'ADRESSE voyage avec l'effet pour qu'un pas `delayed` puisse en écrire la
             // recette ({@see EffectAddress} `#pourquoi`). `abilityIndex: null` dit « l'effet de la
             // CARTE », dont les pas sont la fusion des capacités : c'est le rang dans CETTE liste
             // que la recette retiendra, et `compile()` la reconstruit à l'identique.
@@ -1166,7 +1166,7 @@ final readonly class RiftboundEffectCompiler
      * **Un pas `kill` sur sa propre SOURCE**, et rien d'autre : « *kill this* » ne désigne rien
      * (355.10.d), donc `onSource` et jamais une `requirement`. C'est la forme que la task-56 a
      * posée pour `determiner: self`, réutilisée telle quelle — aucune attente, aucun mistargeting,
-     * et le même `Game/Action/Kill` (428.1.a.1) que tout le reste du moteur.
+     * et le même `Game/Action/Kill` (429.1.a.1) que tout le reste du moteur.
      *
      * **Elle passe par `EffectExecutor` comme les autres**, et c'est le point : un `match` qui
      * aurait tué directement depuis la résolution aurait été un SECOND chemin d'exécution, ce que
@@ -1210,7 +1210,7 @@ final readonly class RiftboundEffectCompiler
                     requirement: new TargetRequirement(['unit'], TargetController::Friendly),
                 ),
                 // 817.1.b — « *When this is played, predict.* » Le X est celui de l'imprimé, 1
-                // quand il est omis (436.3.a) — la lecture de `[Hunt]`, sur une autre famille.
+                // quand il est omis (437.3.a) — la lecture de `[Hunt]`, sur une autre famille.
                 TriggeredKeyword::Vision => new EffectStep(
                     effect: ExecutableEffect::Predict,
                     amount: $this->printedKeywordValue($cardId, $keyword),
@@ -1230,7 +1230,7 @@ final readonly class RiftboundEffectCompiler
                 //
                 // **Rien n'exclut la source**, et ce n'est pas un oubli : une unité qui porte
                 // `[Weaponmaster]` devrait aussi porter le tag `Equipment` pour se désigner
-                // elle-même, ce qu'**aucune des 18 du corpus** ne fait (mesuré). La 434.1.g rendrait
+                // elle-même, ce qu'**aucune des 18 du corpus** ne fait (mesuré). La 435.1.g rendrait
                 // de toute façon `false` sans rien changer au plateau.
                 //
                 // **Aucun Equipment ami → la capacité est RETIRÉE** (383.3.a.2), la stance de la
@@ -1261,7 +1261,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="le-x-dun-mot-clef-synthetise"></a>
-     * **Le X imprimé d'un mot-clef qui écrit sa propre capacité**, 1 quand il est omis (436.3.a).
+     * **Le X imprimé d'un mot-clef qui écrit sa propre capacité**, 1 quand il est omis (437.3.a).
      *
      * Lu ICI et non passé par la file de déclenchements, parce que c'est une **caractéristique**
      * (823.2, 816.3) : elle se relit, elle ne se pose pas — le régime du Might Bonus, et ce qui
@@ -1360,7 +1360,7 @@ final readonly class RiftboundEffectCompiler
             $kind = 'activated';
         }
 
-        // 477.2.a (task-171) — le rang d'une passive qui ACCORDE une capacité activée désigne cette
+        // 479.3.a (task-171) — le rang d'une passive qui ACCORDE une capacité activée désigne cette
         // capacité-là ({@see GrantedActivationShape} `#la-capacite-accordee`) : c'est l'adresse que
         // l'offre a posée sur l'item, comme pour une Dependent Ability juste au-dessus.
         if (is_array($ability) && GrantedActivationShape::isGrant($ability)) {
@@ -1375,10 +1375,10 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        // 406.5 — « *execute the Ability just like a Spell* ». Une capacité ACTIVÉE n'a ni
+        // 407.5 — « *execute the Ability just like a Spell* ». Une capacité ACTIVÉE n'a ni
         // condition à évaluer (383.2.c) ni sujet à comparer : c'est son contrôleur qui a décidé
         // qu'elle partait (378), donc les deux contrôles de la branche déclenchée n'ont pas de
-        // sujet ici. Ses cibles, elles, sont choisies à l'étape 2 de SON process (402.2) et par le
+        // sujet ici. Ses cibles, elles, sont choisies à l'étape 2 de SON process (403.2) et par le
         // même producteur que celles d'une carte — ce qui, depuis la task-40 (`#cible-capacite`),
         // est vrai de la branche déclenchée aussi : les deux ne diffèrent plus que par le sujet.
         if ($kind === 'activated') {
@@ -1396,7 +1396,7 @@ final readonly class RiftboundEffectCompiler
                     self::paidBindingsOf($ability),
                 );
                 $this->assertNoReflexive($steps);
-                // 718 / 477.1.b (task-204) — l'`[Equip]` qui attache la carte fait le choix « *As this is
+                // 718 / 479.1 (task-204) — l'`[Equip]` qui attache la carte fait le choix « *As this is
                 // attached* » de ses passives, dans la même résolution (`AttachedChoiceShape` `#le-choix-a-lattache`).
                 $steps = [...$steps, ...$this->attachedChoiceSteps($abilities, $section, $ability)];
             } catch (EffectNotCompilable $refusal) {
@@ -1448,7 +1448,7 @@ final readonly class RiftboundEffectCompiler
             // branche `activated` cesse d'être « *la seule ligne où les deux branches diffèrent* ».
             $steps = $this->flatten($effectNode, $this->looksBack($verdict), $choices, $mode);
 
-            // 388.1 / 403.1.b — la branche réflexe relit la capacité qui l'a créée : ni coût de base
+            // 389.1 / 404.1.b — la branche réflexe relit la capacité qui l'a créée : ni coût de base
             // ni « you may » de tête ne doivent s'y relire (`#la-branche-reflexe`).
             if (($baseCost !== null || $optionalBaseCost !== null) && self::reflexiveRank($steps) !== null) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'reflexive:base_cost');
@@ -1457,7 +1457,7 @@ final readonly class RiftboundEffectCompiler
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
         }
 
-        // 477.2.a (task-169) — une capacité accordée s'adresse par le rang d'un pas de l'effet de la
+        // 479.3.a (task-169) — une capacité accordée s'adresse par le rang d'un pas de l'effet de la
         // CARTE (`#accordee`) : celle qu'une capacité accorderait n'aurait pas d'adresse.
         foreach ($steps as $step) {
             if ($step->effect instanceof ModifierInstruction && $step->effect->grantedAbility !== null) {
@@ -1480,10 +1480,10 @@ final readonly class RiftboundEffectCompiler
      * l'aiguillage de {@see \App\Plugin\Riftbound\Game\Chain\ChainItem::effectAddress()}.
      *
      * Trois formes d'item passent ici et une seule ligne les sépare : un item-carte (aucun rang de
-     * capacité), une capacité d'une source vivante (un rang), et une capacité **RETARDÉE** (392),
+     * capacité), une capacité d'une source vivante (un rang), et une capacité **RETARDÉE** (393),
      * dont l'effet vit sous un pas `delayed` de l'effet que l'adresse désigne — d'où le rang de pas.
      *
-     * **Une capacité retardée n'a ni mode ni coût de base**, et c'est la règle qui le dit : la 390
+     * **Une capacité retardée n'a ni mode ni coût de base**, et c'est la règle qui le dit : la 391
      * la fait créer par une résolution, donc ses choix (355.3) et son coût (383.3.b) auraient été
      * tranchés là. Ce qui reste est l'effet, et les cibles (355.5.b) qu'il demande à la
      * finalisation.
@@ -1517,14 +1517,14 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **388.1 — ce qu'une branche réflexe exécute** (`ChainItem` `#la-branche-reflexe`), relu dans la
+     * **389.1 — ce qu'une branche réflexe exécute** (`ChainItem` `#la-branche-reflexe`), relu dans la
      * capacité qui l'a créée : ses pas à elle, à une adresse qui les nomme. Ni mode, ni coût de base —
-     * la capacité d'origine les a déjà tranchés (402.1, 403.1.b). **Un refus est un AVEU** : la
+     * la capacité d'origine les a déjà tranchés (403.1, 404.1.b). **Un refus est un AVEU** : la
      * capacité ne compile plus, ou ne porte plus de Reflexive Trigger à ce rang.
      */
     private function reflexiveBranchAt(EffectAddress $address): EffectCompilation
     {
-        // 388.1 (task-207) — une branche posée par un SORT est adressée par la carte seule
+        // 389.1 (task-207) — une branche posée par un SORT est adressée par la carte seule
         // (`#un-reflexe-pose-par-un-sort`) : c'est l'effet du sort qui la porte.
         $origin = $address->abilityIndex === null
             ? $this->compile($address->cardId)
@@ -1549,7 +1549,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="rejouer-une-retardee"></a>
-     * **390 — l'effet d'une capacité RETARDÉE, REJOUÉ depuis sa recette** (⚖️ n°1 de la task-86).
+     * **391 — l'effet d'une capacité RETARDÉE, REJOUÉ depuis sa recette** (⚖️ n°1 de la task-86).
      *
      * Ce que le plateau porte est une {@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} :
      * l'adresse du nœud plus le **rang** du pas qui l'a inscrite. La recompilation retrouve le même
@@ -1564,9 +1564,9 @@ final readonly class RiftboundEffectCompiler
      */
     /**
      * <a id="inscrire-une-retardee"></a>
-     * **390 — le pas qui INSCRIT une capacité retardée**, sous ses deux écritures.
+     * **391 — le pas qui INSCRIT une capacité retardée**, sous ses deux écritures.
      *
-     * `delayed` et `delayed_ability` sont la MÊME chose pour la 390.2 ({@see DelayedAbilityShape}
+     * `delayed` et `delayed_ability` sont la MÊME chose pour la 391.2 ({@see DelayedAbilityShape}
      * `#une-forme`), donc une seule porte. Ce que cette méthode ajoute au lecteur est ce que lui
      * seul ne peut pas savoir : la table des **liaisons** — « *when **it** dies* » (359.3.e.14)
      * désigne l'objet qu'un pas ANTÉRIEUR a choisi, et son rang n'est connu qu'ici.
@@ -1583,7 +1583,7 @@ final readonly class RiftboundEffectCompiler
      */
     private function delayedInto(array $node, string $kind, array &$steps, array &$bindings): void
     {
-        // 390.3.a (task-168) — « *Recycle that spell after you play it* » (`#apres-lavoir-joue`).
+        // 391.3.a (task-168) — « *Recycle that spell after you play it* » (`#apres-lavoir-joue`).
         $recycle = $this->recycleAfterPlay($node, $steps, $bindings);
 
         if ($recycle !== null) {
@@ -1593,7 +1593,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="la-liaison-du-dehors"></a>
-        // 359.3.e.14 / 392 — « *Take control of an enemy unit … **Lose control of that unit** …
+        // 359.3.e.14 / 393 — « *Take control of an enemy unit … **Lose control of that unit** …
         // at end of turn* » (`Hostile Takeover`) : l'effet retardé nomme l'objet que le SORT a
         // désigné. Une capacité retardée se recompile seule, ses `bindings` partant vides, donc la
         // liaison ne résoudrait rien plus tard — elle est résolue ICI, où la table est encore là,
@@ -1634,7 +1634,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="leffet-dun-declencheur-retarde"></a>
-     * **390.2 — l'effet que le Chain Item d'une capacité retardée résoudra**, compilé ICI.
+     * **391.2 — l'effet que le Chain Item d'une capacité retardée résoudra**, compilé ICI.
      *
      * Il est aplati avec une table de liaisons **VIDE**, et c'est ce qui le rend sûr : une
      * `reference` vers un `bindingId` de l'effet englobant ne désigne rien à ce moment-là — le sort
@@ -1747,7 +1747,7 @@ final readonly class RiftboundEffectCompiler
      */
     private static function rewriteOuterBinding(array $node, string $outerBinding): array
     {
-        // 127.1 / 390.5 (task-185) — « *return it to THEIR hand* » : le propriétaire de l'objet du
+        // 127.1 / 391.5 (task-185) — « *return it to THEIR hand* » : le propriétaire de l'objet du
         // dehors est celui de l'objet que l'entrée vise, donc il suit la même réécriture.
         if (($node['role'] ?? null) === self::OWNER_OF_BINDING_ROLE && ($node['targetBindingId'] ?? null) === $outerBinding) {
             $node['targetBindingId'] = self::TRIGGER_SUBJECT_BINDING;
@@ -1791,7 +1791,7 @@ final readonly class RiftboundEffectCompiler
             $this->flattenInto($node, $steps, $bindings);
         } catch (EffectNotCompilable $refusal) {
             // Le refus garde sa FAMILLE et gagne le préfixe du chantier : `riftbound:effects:
-            // coverage` groupe la 390 sous un mot et distingue par le détail, la stance de
+            // coverage` groupe la 391 sous un mot et distingue par le détail, la stance de
             // {@see DelayedAbilityShape} `#un-seul-namer`. Sans le préfixe, « ce moteur ne sait pas
             // exécuter *buff it* » se rangerait avec les cartes qui le font MAINTENANT.
             throw new EffectNotCompilable($refusal->refusal, 'delayed:applied:' . $refusal->detail);
@@ -1807,9 +1807,9 @@ final readonly class RiftboundEffectCompiler
             }
 
             // <a id="une-retardee-ne-suspend-pas"></a>
-            // 419.3 — un arrêt de résolution est clefé par l'item suspendu
+            // 420.3 — un arrêt de résolution est clefé par l'item suspendu
             // ({@see \App\Plugin\Riftbound\Game\Play\SuspendedResolution}), et une capacité
-            // retardée n'a aucune source (392). Depuis le schéma 1.94 (task-209) elle a une
+            // retardée n'a aucune source (393). Depuis le schéma 1.94 (task-209) elle a une
             // IDENTITÉ — l'identifiant de l'entrée qui l'a fait partir, recopié sur l'item
             // ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#lidentite-dun-retarde`) —, et
             // l'arrêt du « *you may* » (383.3.a.3, `ResolutionCost`) la nomme : un « you may » NU
@@ -1849,7 +1849,7 @@ final readonly class RiftboundEffectCompiler
         $step = $compilation->effect?->steps[$stepIndex] ?? null;
 
         // <a id="une-inscription-derriere-une-porte"></a>
-        // 390 / 383.3.a.3 (task-166) — « *you may kill a friendly gear. If you do, you may play a gear
+        // 391 / 383.3.a.3 (task-166) — « *you may kill a friendly gear. If you do, you may play a gear
         // … this turn* » : l'inscription est le `then` UNIQUE d'une porte, exécutée au rang de la
         // porte (`EffectExecutor::payCostGate()`), donc c'est ce rang que la recette porte.
         if ($step?->effect instanceof CostGatedInstruction && count($step->effect->then) === 1
@@ -1978,7 +1978,7 @@ final readonly class RiftboundEffectCompiler
      * **Il ne lit que l'IMPRIMÉ**, à la différence de `KeywordsResolver::has()`, et c'est une borne
      * mesurée plutôt qu'un raccourci : **aucun nœud `grant_keyword:ambush` n'existe au corpus**
      * (`PlayKeyword` `#rien-ne-l-accorde`), et une carte encore en main n'est de toute façon pas un
-     * Game Object que la 477.2 pourrait viser (400, 108.7).
+     * Game Object que la 479.3 pourrait viser (401, 108.7).
      */
     public function carriesAmbush(string $cardId): bool
     {
@@ -1986,7 +1986,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **805.1 / 805.5** — cette carte porte-t-elle `[Accelerate]` ?
+     * **805.1.a / 805.5** — cette carte porte-t-elle `[Accelerate]` ?
      *
      * <a id="accelerate"></a>
      * Le cinquième lecteur de mots-clefs de cette classe, et le seul qui parle d'un **coût** depuis
@@ -1999,8 +1999,8 @@ final readonly class RiftboundEffectCompiler
      *
      * **Il ne lit que l'IMPRIMÉ**, comme `carriesAmbush()`, et pour une raison plus forte : la 805.3
      * dit « *has no function while on the board* », donc un Accelerate **accordé** par la couche
-     * Ability (477.2) n'aurait pas d'effet là où elle s'applique, et la carte qu'il concerne n'est
-     * de toute façon pas un Game Object au moment où la question se pose (400, 108.7). Les **deux**
+     * Ability (479.3) n'aurait pas d'effet là où elle s'applique, et la carte qu'il concerne n'est
+     * de toute façon pas un Game Object au moment où la question se pose (401, 108.7). Les **deux**
      * nœuds `grant_keyword:accelerate` du corpus restent donc refusés par leur famille
      * ({@see \App\Plugin\Riftbound\Game\Play\AdditionalCost} `#pourquoi-pas-grantable`).
      */
@@ -2187,7 +2187,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **136.2.b / 434 — ce moteur honore-t-il l'INTÉGRALITÉ de l'Effect Text de cette carte ?**
+     * **136.2.b / 435 — ce moteur honore-t-il l'INTÉGRALITÉ de l'Effect Text de cette carte ?**
      *
      * <a id="effect-text-honore"></a>
      * ## C'est le `#grain-action` appliqué à l'attache, et il vient réparer la tranche 2
@@ -2659,7 +2659,7 @@ final readonly class RiftboundEffectCompiler
             return [];
         }
 
-        // 390.5 (task-185) — une capacité liée INSCRITE par sa génératrice (`#la-capacite-liee`) : elle
+        // 391.5 (task-185) — une capacité liée INSCRITE par sa génératrice (`#la-capacite-liee`) : elle
         // n'écoute ni n'exécute rien par elle-même.
         if ($kind === self::INSCRIBED_KIND) {
             return [];
@@ -2703,8 +2703,8 @@ final readonly class RiftboundEffectCompiler
         }
 
         if ($kind === 'activated') {
-            // 377 / 401-406 — une capacité activée ne s'exécute PAS quand sa carte résout : son
-            // contrôleur la déclare quand il veut (378), elle pose son propre item (401.1) et
+            // 377 / 402-407 — une capacité activée ne s'exécute PAS quand sa carte résout : son
+            // contrôleur la déclare quand il veut (378), elle pose son propre item (402.1) et
             // elle est **répétable** (377). Ses pas ne rejoignent donc jamais ceux de la carte,
             // exactement comme ceux d'une déclenchée (`compileAbility()` `#une-capacite`) — les
             // additionner ferait piocher `Renata Glasc` en entrant sur le plateau.
@@ -2763,7 +2763,7 @@ final readonly class RiftboundEffectCompiler
                 return [];
             }
 
-            // 369.1 / 468.1 (task-195) — « *If a player would score 1 point from conquering or holding …, they
+            // 369.1 / 470.1 (task-195) — « *If a player would score 1 point from conquering or holding …, they
             // draw 1 instead* » : une PROCÉDURE remplacée, relue au site du Score ({@see ProcedureReplacementShape}).
             if (ProcedureReplacementShape::reads($ability)) {
                 ProcedureReplacementShape::read($ability);
@@ -2868,7 +2868,7 @@ final readonly class RiftboundEffectCompiler
      * Un `static` était refusé en bloc sous `unsupported_ability: static` — **146 cartes**, le plus
      * gros motif du rapport, et c'est le chantier de la task-43. Cette branche n'en prend qu'une
      * part : celle dont la condition est **nommée par le règlement** et lisible sur l'objet
-     * lui-même (441.1.a, un état binaire du Board). Tout `static` qui n'est pas une Dependent
+     * lui-même (442.1.a, un état binaire du Board). Tout `static` qui n'est pas une Dependent
      * Ability garde donc son refus **au mot près**, ce qui est ce qui rend la mesure de cette
      * tranche lisible : la ligne `static` ne bouge que de ce que cette tranche ouvre.
      *
@@ -2944,7 +2944,7 @@ final readonly class RiftboundEffectCompiler
             return null;
         }
 
-        // 477.2.a (task-171) — une passive qui ACCORDE une capacité activée ({@see
+        // 479.3.a (task-171) — une passive qui ACCORDE une capacité activée ({@see
         // GrantedActivationShape} `#la-capacite-accordee`) : la population se lit, et la capacité
         // accordée doit être activable par ce moteur, sans quoi l'offre la sauterait en silence.
         if (GrantedActivationShape::isGrant($ability)) {
@@ -2967,7 +2967,7 @@ final readonly class RiftboundEffectCompiler
         if (!EmpoweredAbility::isDependentAbility($ability)) {
             // 356.3 / 356.4 — une passive qui ne dit pas ce qu'une carte FAIT mais ce qu'elle
             // COÛTE. C'est une famille à part et pas un accord continu : elle ne pèse sur aucune
-            // couche de la 477, donc elle a son lecteur, ses refus nommés et son propre résolveur
+            // couche de la 479, donc elle a son lecteur, ses refus nommés et son propre résolveur
             // ({@see CostModifierShape} `#un-seul-namer`). Elle est routée AVANT la passive amie,
             // sans quoi `assertIsModifier()` la refuserait sous le mot `cost_modifier` et les
             // seize formes qu'elle recouvre resteraient indistinguables.
@@ -3006,7 +3006,7 @@ final readonly class RiftboundEffectCompiler
                     return null;
                 }
 
-                // 824.1.b.1 / 429.2 (task-180) — un `[Text]` qui est une capacité d'`[Add]` : servi
+                // 824.1.b.1 / 430.2 (task-180) — un `[Text]` qui est une capacité d'`[Add]` : servi
                 // par le geste `add:` de sa source sous le seuil ({@see RiftboundActivatedAdds}
                 // `#un-add-de-niveau`). Toute autre activée garde son refus par sa sorte.
                 $activated = LevelAbility::activatedIn($ability);
@@ -3068,7 +3068,7 @@ final readonly class RiftboundEffectCompiler
                 }
             }
 
-            // 421.2.a / 002 — le COÛT d'un Hide qu'une carte écrit à la place du `[A]` de la
+            // 422.2.a / 002 — le COÛT d'un Hide qu'une carte écrit à la place du `[A]` de la
             // 811.1.b, routé ici pour le motif des voisines : `ContinuousGrantShape::
             // assertIsModifier()` le refuserait sous `static:cost_gated`, un mot qui recouvre cinq
             // cartes et autant de chantiers. Ce qui est rendu ici est jeté — {@see HideCostShape}
@@ -3092,7 +3092,7 @@ final readonly class RiftboundEffectCompiler
             // {@see \App\Plugin\Riftbound\Game\Damage\BonusDamage} relit l'artefact à chaque
             // Deal (363).
             // <a id="copier-le-texte-du-porteur"></a>
-            // 136.2.c / 718.3 / 477.1.b (task-190, ⚖️ n°1 en A) — « *As this is attached to a unit, copy
+            // 136.2.c / 718.3 / 479.1 (task-190, ⚖️ n°1 en A) — « *As this is attached to a unit, copy
             // that unit's text to this Equipment's effect text* » (`Svellsongur`) : la forme est lue
             // au nœud près ({@see CopyTextShape}), puis JETÉE comme toutes ses voisines — le porteur a
             // alors son texte deux fois, et c'est {@see TextCopies} `#la-source-unique` qui le dit à
@@ -3103,7 +3103,7 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
-            // 718 / 477.1.b (task-204) — « *As this is attached to a unit, choose another friendly unit …* » :
+            // 718 / 479.1 (task-204) — « *As this is attached to a unit, choose another friendly unit …* » :
             // posée par l'`[Equip]` de la carte (`AttachedChoiceShape` `#le-choix-a-lattache`).
             if (AttachedChoiceShape::reads($ability)) {
                 return null;
@@ -3115,7 +3115,7 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
-            // 363 / 429 (task-170) — « *Your Gold [Add] an additional [1]* » ({@see ResourceBonusShape}) :
+            // 363 / 430 (task-170) — « *Your Gold [Add] an additional [1]* » ({@see ResourceBonusShape}) :
             // jeté ici, relu à chaque `[Add]` par `EffectExecutor` `#ladd-et-son-bonus`.
             if (ResourceBonusShape::isResourceBonus($ability)) {
                 ResourceBonusShape::read($ability, $this->printed, $this->tokens);
@@ -3129,7 +3129,7 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
-            // 740.3.a / 466.1.a.2 (task-157) — « *If a combat where you are the attacker ends in a
+            // 740.3.a / 468.1.a.2 (task-157) — « *If a combat where you are the attacker ends in a
             // tie, recall ALL units instead* » ({@see CombatTieReplacementShape}), appliqué par le 3d
             // du Combat Cleanup.
             // 142.4.c (task-193) — « *Any amount of your damage is enough to kill enemy units* »
@@ -3156,7 +3156,7 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
-            // 437.1.b / 364.3.a (task-194) — « *While you control 7 or more runes, prevent all damage that
+            // 438.1.b / 364.3.a (task-194) — « *While you control 7 or more runes, prevent all damage that
             // enemy spells and abilities would deal to me* » ({@see SpellDamagePreventionShape}) : jeté ici,
             // relu par `DamagePrevention` `#le-prevent-permanent` à chaque dégât.
             if (SpellDamagePreventionShape::isSpellDamagePrevention($ability)) {
@@ -3180,7 +3180,7 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
-            // 137.3 / 477.3.d (task-166) — « *Each Equipment attached to me gives double its base
+            // 137.3 / 479.4.d (task-166) — « *Each Equipment attached to me gives double its base
             // Might bonus* » ({@see AttachedMightBonusShape}) : ce qui est rendu est jeté,
             // `LayersResolver` relit l'artefact à chaque calcul de Might (363).
             if (AttachedMightBonusShape::isAttachedMightBonus($ability)) {
@@ -3241,7 +3241,7 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
-            // 477.2 (task-149) — la passive qui EMPRUNTE des capacités (`Heimerdinger`), routée ici
+            // 479.3 (task-149) — la passive qui EMPRUNTE des capacités (`Heimerdinger`), routée ici
             // pour le motif des précédentes : `ContinuousGrantShape` la refuserait sous
             // `static:operation:grant_ability_pool`. Ce qui est rendu est jeté —
             // {@see RiftboundActivations} relit l'artefact à chaque offre (363).
@@ -3761,12 +3761,12 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-premiere-de-la-partie"></a>
-     * **115.2 / 483.7 — « *At the start of each player's FIRST Beginning Phase* »** (`Obelisk of
+     * **115.2 / 485.7 — « *At the start of each player's FIRST Beginning Phase* »** (`Obelisk of
      * Power`, `The Arena's Greatest`, task-155) : l'unique `scope: this_game` que ce moteur lit.
      *
      * Aucun registre de PARTIE n'est écrit pour elle, parce qu'un fait stocké la dit déjà : la
      * Channel Phase suit la Beginning Phase dans chaque tour (315.2, 315.3), et `channelledSeats`
-     * note qu'un siège en a eu une (le fait que la 485.7 lit — `Boardgame::hasChannelled()`). À
+     * note qu'un siège en a eu une (le fait que la 487.7 lit — `Boardgame::hasChannelled()`). À
      * l'instant où SA Beginning Phase commence, un siège qui n'a jamais channelé en est donc à sa
      * PREMIÈRE, quel que soit le numéro de tour et même si un tour supplémentaire s'est inséré
      * (735-738) — la dérivation par `turnNumber` que ce champ existe pour ne pas écrire.
@@ -3993,7 +3993,7 @@ final readonly class RiftboundEffectCompiler
      * `sequence[optional(exhaust me), cost_gated{pay [A], optional: false}]` — un épuisement facultatif
      * puis un paiement obligatoire, c'est-à-dire une autre capacité. La forme est relue ici en un
      * `cost_gated` optionnel au coût composé (`#un-composite-est-une-somme`) ; seul l'épuisement de
-     * SOI est replié (414.4 — impossible s'il est déjà épuisé, ce que le payable dit), tout autre « *may* »
+     * SOI est replié (415.4 — impossible s'il est déjà épuisé, ce que le payable dit), tout autre « *may* »
      * rend le nœud intact. `Deceiver` (« *you may discard 1 and exhaust me* ») n'y passe pas : la grammaire écrit son
      * coût composé en UN `cost_gated` depuis le CardAst 2.178 (task-208, `#you-may-discard`).
      */
@@ -4076,7 +4076,7 @@ final readonly class RiftboundEffectCompiler
      * <a id="cout-de-base-discard"></a>
      * ## Un seul genre de coût OBLIGATOIRE passe, et c'est MESURÉ et non choisi
      *
-     * Des 9 obligatoires, **8 sont un `discard`** — la question de la 422.1.a, que ce moteur sait
+     * Des 9 obligatoires, **8 sont un `discard`** — la question de la 423.1.a, que ce moteur sait
      * poser depuis la tranche 7b de la task-19. Le neuvième est un `recycle`, qu'aucune action
      * n'écrit.
      *
@@ -4157,7 +4157,7 @@ final readonly class RiftboundEffectCompiler
             // le coût qui suit le « *you may* » est le coût de BASE (383.3.b), et le contrôleur décide
             // à la finalisation s'il accomplit la capacité (383.3.a). Les deux champs sont donc posés
             // ENSEMBLE, la seule forme qui le fasse : un oui/non sans prix d'abord
-            // ({@see EffectCompilation} `#cout-optionnel`), puis la défausse de la 422.1.a qu'un oui
+            // ({@see EffectCompilation} `#cout-optionnel`), puis la défausse de la 423.1.a qu'un oui
             // ouvre — exactement l'ordre de la règle.
             if (is_array($cost) && ($cost['kind'] ?? null) === ExecutableEffect::Discard->value) {
                 return [
@@ -4170,8 +4170,8 @@ final readonly class RiftboundEffectCompiler
             // 383.3.a + 383.3.b + 356.7 (task-208) — « *you may DISCARD 1 AND EXHAUST ME to …* » (`Deceiver`) : UN « *you
             // may* » pour un coût COMPOSÉ, décidé à la finalisation. Les deux champs sont posés ensemble : le oui paie
             // les autres composantes (`#un-composite-est-une-somme` — l'épuisement de la source), puis la défausse de la
-            // 422.1.a qu'il ouvre ; une main trop courte retire le « payer » de l'offre (`RiftboundOptionalBaseCost`
-            // `#you-may-discard`, 422.3).
+            // 423.1.a qu'il ouvre ; une main trop courte retire le « payer » de l'offre (`RiftboundOptionalBaseCost`
+            // `#you-may-discard`, 423.3).
             $discard = self::theDiscardAmong($cost);
 
             if ($discard !== null && is_array($cost) && array_is_list($cost)) {
@@ -4183,10 +4183,10 @@ final readonly class RiftboundEffectCompiler
             }
 
             // <a id="you-may-burn"></a>
-            // 383.3.a + 440.3.a (task-197) — « *you may [BURN 1] to give me +1 [M]* » (`Shadow Order Disciple`) :
+            // 383.3.a + 441.3.a (task-197) — « *you may [BURN 1] to give me +1 [M]* » (`Shadow Order Disciple`) :
             // la forme de `#you-may-discard`, un oui/non sans prix d'abord puis le coût de base qu'il ouvre.
-            // Le Burn ne DÉSIGNE rien (440.1, le dessus du Main Deck du contrôleur) et se paie toujours —
-            // « *as many as possible* », Burn Out compris (440.4, 431) —, donc il ne pose aucune question :
+            // Le Burn ne DÉSIGNE rien (441.1, le dessus du Main Deck du contrôleur) et se paie toujours —
+            // « *as many as possible* », Burn Out compris (441.4, 432) —, donc il ne pose aucune question :
             // il est payé dans le pas de finalisation (`RiftboundPlayCardAction::baseCostStep()`).
             if (is_array($cost) && ($cost['kind'] ?? null) === ExecutableEffect::Burn->value) {
                 return [
@@ -4206,10 +4206,10 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="exhaust-me"></a>
-        // 204.3.a / 383.3.b / 383.3.b.1 (task-212) — « *When you play a unit …, EXHAUST ME TO draw 1* » (`Titanic
+        // 204.1.c / 383.3.b / 383.3.b.1 (task-212) — « *When you play a unit …, EXHAUST ME TO draw 1* » (`Titanic
         // Shrine`) : un coût dans l'instruction, en TÊTE de l'effet d'une déclenchée, est son coût de BASE, payé pour la
         // finaliser. La désignation est triviale (la source), donc rien n'est demandé : payé dans le pas de
-        // finalisation (`PlayCard` `#epuiser-la-source`), impayable — la source est déjà épuisée (414.1.c) ou a quitté
+        // finalisation (`PlayCard` `#epuiser-la-source`), impayable — la source est déjà épuisée (415.1.c) ou a quitté
         // le Board —, la capacité est retirée comme un « *Recycle me* » impayable.
         if ($cost['kind'] === ExecutableEffect::Exhaust->value && self::namesTheSource($cost['target'] ?? null)) {
             return [new CompiledEffect([new EffectStep(ExecutableEffect::Exhaust, onSource: true)]), null, $node['then'] ?? null];
@@ -4217,14 +4217,14 @@ final readonly class RiftboundEffectCompiler
 
         if ($cost['kind'] === ExecutableEffect::Recycle->value) {
             // <a id="recycle-me"></a>
-            // 383.3.b / 416.3 — « *[Deathknell] — Recycle me to ready your runes* » (`Ekko,
+            // 383.3.b / 417.3 — « *[Deathknell] — Recycle me to ready your runes* » (`Ekko,
             // Recurrent`, l'exemple que la 383.3.b cite mot pour mot) : le coût de base est un
             // RECYCLAGE DE SOI, payé depuis le Trash où la mort vient de poser la carte (808.1.d).
             return [new CompiledEffect([$this->recycleSelfCostStep($cost)]), null, $node['then'] ?? null];
         }
 
         // <a id="le-cout-impose-qui-designe"></a>
-        // 383.3.b / 355.10.a / 427.1 (task-198) — « *banish a card from any trash TO give a unit
+        // 383.3.b / 355.10.a / 428.1 (task-198) — « *banish a card from any trash TO give a unit
         // [Assault 2]* » (`Gust Monk`) : un coût de TÊTE obligatoire qui DÉSIGNE une carte d'une zone
         // publique — donc une CIBLE de l'item (355.10.a), choisie à l'étape 2 comme celle du coût
         // optionnel de la 117. Le nœud redescend dans l'aplatissement, où la porte se paie SANS
@@ -4263,7 +4263,7 @@ final readonly class RiftboundEffectCompiler
      *
      * | Colonne | Ce qui entre | Qui paie |
      * |---|---|---|
-     * | 357.1 | l'Energy, le Power d'un domaine nommé | le Rune Pool (444.1) |
+     * | 357.1 | l'Energy, le Power d'un domaine nommé | le Rune Pool (445.1) |
      * | 357.2 | `exhaust`, `kill`, `spend_buff` **sur la source** | l'objet, avec lui-même ({@see ActivationCost} `#self`) |
      * | 357.2 / 730.2 | l'XP, avec son **montant** | le contrôleur (729.1) |
      *
@@ -4352,7 +4352,7 @@ final readonly class RiftboundEffectCompiler
      * **Trois collisions sont refusées PAR LEUR NOM**, et aucune n'a d'occupant au corpus : deux
      * domaines de Power différents (`CardCost` `#domaine` ne sait pas dire lequel se paie
      * d'abord), la même composante non standard deux fois (on n'épuise pas une source deux fois,
-     * 414.4), et deux montants d'XP (730.2). Les additionner en silence répondrait à une question
+     * 415.4), et deux montants d'XP (730.2). Les additionner en silence répondrait à une question
      * que personne n'a posée.
      *
      * @param list<mixed> $components
@@ -4407,7 +4407,7 @@ final readonly class RiftboundEffectCompiler
 
         foreach ($right->nonStandard as $each) {
             if (in_array($each, $left->nonStandard, true)) {
-                // 414.4 — « on n'épuise pas une source deux fois », et la même phrase vaut pour un
+                // 415.4 — « on n'épuise pas une source deux fois », et la même phrase vaut pour un
                 // compteur dépensé ou un `kill`. La liste de {@see ActivationCosts} n'a pas de
                 // multiplicité, donc la seconde serait perdue en silence.
                 throw new EffectNotCompilable(
@@ -4604,7 +4604,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="designer-plutot-que-payer"></a>
-     * **355.12 / 428 — ce coût fait-il accomplir une Game Action sur un objet DÉSIGNÉ ?**
+     * **355.12 / 429 — ce coût fait-il accomplir une Game Action sur un objet DÉSIGNÉ ?**
      *
      * ```
      * 355.12. If a spell specifies that a player may perform a Game Action on some number of Game
@@ -4617,15 +4617,15 @@ final readonly class RiftboundEffectCompiler
      * le **même** champ — deux lectures divergeraient sur la carte qui les départage.
      *
      * <a id="deux-familles-et-un-nom-qui-ment"></a>
-     * **DEUX familles, et c'est mesuré plutôt que choisi.** `kill` (428) est celle que la task-117
+     * **DEUX familles, et c'est mesuré plutôt que choisi.** `kill` (429) est celle que la task-117
      * a lue ; `recall` est celle que la task-126 y ajoute, et son nom **ment sur sa règle** — la
-     * 455 fait d'un Recall un retour à la **Base**, là où le seul nœud que la grammaire écrit sous
+     * 457 fait d'un Recall un retour à la **Base**, là où le seul nœud que la grammaire écrit sous
      * ce `kind` est gardé par « *to its owner's hand* » ({@see \App\Plugin\Riftbound\Ast\Grammar\CostClauseParser},
      * et le `$comment` de `RecallCostNode` au schéma, qui le définit comme « *return a friendly
      * gear to its owner's hand* »). Ce que le moteur exécute est donc {@see ExecutableEffect::Return}
      * (`ReturnToHand`) et jamais {@see \App\Plugin\Riftbound\Game\Action\Recall} : c'est le CONTRAT
      * DU SCHÉMA qui décide, pas le mot. **Le renommer est un travail de GRAMMAIRE**, nommé ici
-     * plutôt que corrigé en passant — tant qu'il n'est pas fait, un vrai Recall de coût (455)
+     * plutôt que corrigé en passant — tant qu'il n'est pas fait, un vrai Recall de coût (457)
      * arriverait sous le même `kind` et serait renvoyé en main.
      *
      * Toute autre famille garde son refus **par son nom**
@@ -4643,16 +4643,16 @@ final readonly class RiftboundEffectCompiler
             // 702.2.b (task-151, ⚖️ n°6) — « *you may spend a buff to …* » : la TROISIÈME famille,
             // un objet du Board désigné puis dépossédé de son buff (`Wildclaw Shaman`).
             ExecutableEffect::SpendBuff->value => ExecutableEffect::SpendBuff,
-            // 416 / 383.3.b (task-164) — « *you may recycle ANOTHER friendly unit to …* » (`Rumble,
+            // 417 / 383.3.b (task-164) — « *you may recycle ANOTHER friendly unit to …* » (`Rumble,
             // Hotheaded`) : la QUATRIÈME famille, un objet du Board désigné puis recyclé sous le Main
-            // Deck de son propriétaire (416.1.c). « *Recycle me* » est l'autre forme
+            // Deck de son propriétaire (417.1.c). « *Recycle me* » est l'autre forme
             // (`paysWithItself()`, `#recycle-me`).
             ExecutableEffect::Recycle->value => ExecutableEffect::Recycle,
-            // 442.1 / 355.12 (task-197) — « *you may disempower SOMETHING you control to …* » (`Profiteer`) :
+            // 443.1 / 355.12 (task-197) — « *you may disempower SOMETHING you control to …* » (`Profiteer`) :
             // la CINQUIÈME famille, un objet Empowered du Board désigné puis privé de son état
             // (`#desempouvoir-pour-payer`). « *Disempower me* » est l'autre forme (`paysWithItself()`).
             ExecutableEffect::Disempower->value => ExecutableEffect::Disempower,
-            // 427.1 / 355.10.a (task-198) — « *banish a card FROM ANY TRASH to …* » (`Gust Monk`) : la
+            // 428.1 / 355.10.a (task-198) — « *banish a card FROM ANY TRASH to …* » (`Gust Monk`) : la
             // SIXIÈME famille, et la première dont l'objet n'est pas sur le Board — une carte d'un Trash,
             // zone publique, donc une cible (`#le-cout-impose-qui-designe`).
             ExecutableEffect::Banish->value => $this->designatesACardInAZone($cost) ? ExecutableEffect::Banish : null,
@@ -4661,14 +4661,14 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * 427.1 / 108.2.a — un coût « *banish a card from your trash / any trash* » : la carte est cherchée
+     * 428.1 / 108.2.a — un coût « *banish a card from your trash / any trash* » : la carte est cherchée
      * dans un Trash, celui du contrôleur ou celui de chaque joueur.
      */
     /**
      * <a id="ma-propre-amelioration"></a>
-     * **204.3.b / 702.2.b / 702.2.b.1 — « *Spend my buff to [Stun] an enemy unit* »** (`Riven, Broken Blade`,
+     * **204.3.a / 702.2.b / 702.2.b.1 — « *Spend my buff to [Stun] an enemy unit* »** (`Riven, Broken Blade`,
      * task-211) : un coût dans une instruction, « *[do X] to [do Y]* », que la résolution paie pour obtenir
-     * l'effet (204.3.b). Une suite plate (`costGatedSequenceInto()`) ferait étourdir même sans buff à
+     * l'effet (204.3.a). Une suite plate (`costGatedSequenceInto()`) ferait étourdir même sans buff à
      * dépenser ; la 702.2.b.1 dit qu'un buff ne se dépense pas d'une unité qui n'en a pas, donc rien n'est
      * payé et l'effet ne suit pas — le mode est inerte, jamais refusé. C'est la porte imposée de
      * `#le-cout-impose-qui-designe`, posée sur la SOURCE (359.3.f.1, « *my* ») plutôt que sur une cible
@@ -4692,19 +4692,19 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="prevenir"></a>
-     * **437 — les deux formes d'un Prevent** (task-151, ⚖️ n°4 option A,
+     * **438 — les deux formes d'un Prevent** (task-151, ⚖️ n°4 option A,
      * {@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention} `#deux-formes`).
      *
      * - **« *Prevent all spell and ability damage this turn* »** (`Unyielding Spirit`) : la grammaire
      *   range la CATÉGORIE de la source dans `target` (`cardTypeIds: [spell]`, `includesAbilities`) —
      *   le détournement que le `$comment` de `damageSource` au schéma documente. Lue telle quelle, une
-     *   PASSIVE RETARDÉE `each` / `ThisTurn` (390.4) qui protège toute unité ; rendue ici.
+     *   PASSIVE RETARDÉE `each` / `ThisTurn` (391.4) qui protège toute unité ; rendue ici.
      * - **« *Prevent the next X damage that would be dealt to it this turn* »** (`Ki Barrier`) : `null`
      *   rendu, et le chemin commun compile la cible et le montant — un Prevent Value (1.62).
      *
      * Trois gardes communs, chacun nommé : une `damageSource` écrite (`Esteemed Hierophant`, une
      * catégorie par contrôleur que rien ne lit), une durée qui n'est pas « *this turn* », et — pour le
-     * Prevent Value — un montant qui n'est pas un nombre imprimé (« *All* », 437.1.b.1.b, zéro occupant).
+     * Prevent Value — un montant qui n'est pas un nombre imprimé (« *All* », 438.1.b.1.b, zéro occupant).
      *
      * @param array<string, mixed> $node
      *
@@ -4783,7 +4783,7 @@ final readonly class RiftboundEffectCompiler
         $each = $node['each'];
         $role = is_array($each['reference'] ?? null) ? ($each['reference']['role'] ?? 'shape') : null;
 
-        // 359.3.e.14 / 387.1 (task-186) — `#pour-chaque-tue`.
+        // 359.3.e.14 / 388.1 (task-186) — `#pour-chaque-tue`.
         $killed = $role === self::TARGET_BINDING_ROLE ? $this->forEachKilled($node, $bindings, $steps) : null;
 
         if ($killed !== null) {
@@ -4902,14 +4902,14 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-branche-reflexe"></a>
-     * **387 / 387.1.b / 424 / 416.1.b — « *reveal the top rune of your rune deck, then recycle it. Do
+     * **388 / 388.1.b / 425 / 417.1.b — « *reveal the top rune of your rune deck, then recycle it. Do
      * one of the following based on its domain:* »** (`Twisted Fate, Gambler`, task-162).
      *
      * Trois nœuds — le `reveal` du dessus du Rune Deck de son contrôleur, le `recycle` qui le relit par
      * sa liaison, puis le `domain_branch` sur cette même liaison — compilent en UN pas
      * {@see ReflexiveTriggerInstruction} : la carte révélée n'est lue que pour son domaine, donc rien
      * n'est stocké. Chaque branche est aplatie À PART, dans son propre espace de rangs — elle sera les
-     * pas d'un AUTRE item (388.1). Toute autre forme rend zéro et garde son chemin — et son refus,
+     * pas d'un AUTRE item (389.1). Toute autre forme rend zéro et garde son chemin — et son refus,
      * `reveal.target:zone:rune_deck`.
      *
      * @param list<mixed>      $siblings
@@ -4971,7 +4971,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **411.1 / 355.10.e — chaque siège garde, le reste subit** ({@see EachSeatKeepsShape}).
+     * **412.1 / 355.10.e — chaque siège garde, le reste subit** ({@see EachSeatKeepsShape}).
      *
      * @param list<mixed>      $siblings
      * @param list<EffectStep> $steps
@@ -4993,7 +4993,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="chaque-siege-peut"></a>
-     * **383.3.a.3 / 411.1 — « *You and each opponent may play a Gold gear token exhausted. For each
+     * **383.3.a.3 / 412.1 — « *You and each opponent may play a Gold gear token exhausted. For each
      * opponent who did, you play a Gold gear token exhausted.* »** (`Card Sharp`, task-171) — un
      * `each_player_optional` suivi du `for_each_choice` (`did`) qui compte ses « oui », compilés en UN
      * pas {@see EachSeatMayInstruction} (`#un-oui-par-siege`). Toute autre forme rend zéro et garde
@@ -5030,12 +5030,12 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="ladversaire-deplace-le-sien"></a>
-     * **411.1 / 355.10.e / 420.1 — « *Then, choose an opponent. They move a unit they control to the same
+     * **412.1 / 355.10.e / 421.1 — « *Then, choose an opponent. They move a unit they control to the same
      * battlefield* »** (`Call to Battle`, task-192) : deux nœuds, un geste.
      *
      * ```
      * 355.10.e. It is part of a set of objects chosen in whole or in part by other players.
-     * 411.1.    The player that performs the Game Action is responsible for it.
+     * 412.1.    The player that performs the Game Action is responsible for it.
      * ```
      *
      * L'adversaire est désigné (355.9.a) ; l'unité, elle, n'est PAS une cible — c'est lui qui la choisit
@@ -5102,7 +5102,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="les-autres-choisissent"></a>
-     * **411.1 / 355.10.e / 303.2.a — « *Starting with the next player, each other player chooses a
+     * **412.1 / 355.10.e / 303.2.a — « *Starting with the next player, each other player chooses a
      * unit you don't control that hasn't been chosen for this spell. Kill those units.* »**
      * (`King's Edict`, task-161).
      *
@@ -5195,19 +5195,19 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="desempouvoir-pour-payer"></a>
-     * **442.1.a / 355.12 — le coût « *disempower something you control* » ne désigne qu'un objet EMPOWERED**
+     * **443.1.a / 355.12 — le coût « *disempower something you control* » ne désigne qu'un objet EMPOWERED**
      * (`Profiteer`, task-197).
      *
      * ```
-     * 442.1.a.   Disempowering affects only cards that are currently Empowered.
-     * 442.1.a.1. Game effects that instruct a player to Disempower a card that is not currently Empowered
+     * 443.1.a.   Disempowering affects only cards that are currently Empowered.
+     * 443.1.a.1. Game effects that instruct a player to Disempower a card that is not currently Empowered
      *            will do nothing.
      * ```
      *
      * Un coût s'accomplit ou ne s'accomplit pas : désigner un objet qui n'est pas Empowered ferait payer
      * un geste qui ne fait rien, donc « *to empower …* » suivrait un prix nul. L'état est posé sur la
      * désignation comme la carte le sous-entend, et la population sans type est celle de
-     * `#quelque-chose-dexhausted` (« *something* » : unité, gear, rune, légende — la 441.2 rend l'état
+     * `#quelque-chose-dexhausted` (« *something* » : unité, gear, rune, légende — la 442.2 rend l'état
      * propre aux objets du Board). Un objet qui a perdu l'état avant la résolution ne paie rien
      * ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#payer-la-designation`).
      *
@@ -5275,7 +5275,7 @@ final readonly class RiftboundEffectCompiler
      * **Ce qu'un coût porte À CÔTÉ de sa désignation**, ou `null` quand elle est tout le coût.
      *
      * `Emperor's Dais` (sfd-207-221) écrit « *pay [1] and return a unit you control here to its
-     * owner's hand* » : l'Energy se paie au Rune Pool (444.1), le retour se choisit à l'étape 2
+     * owner's hand* » : l'Energy se paie au Rune Pool (445.1), le retour se choisit à l'étape 2
      * (355.12), et les deux vivent sur le MÊME pas — c'est ce qui a fait tomber l'exclusivité que
      * {@see CostGatedInstruction} posait entre ses deux colonnes.
      *
@@ -5367,7 +5367,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="le-prix-du-jeu"></a>
-     * **419.3.b — « *you may pay [Fury] TO PLAY ME* » : le coût de base de la capacité EST le prix
+     * **420.3.b — « *you may pay [Fury] TO PLAY ME* » : le coût de base de la capacité EST le prix
      * du jeu** (task-178). « *Treat all steps of Play as normal, except as noted by the game effect
      * creating this Limited Play Effect* » — et l'effet le note : la capacité dit ce qu'on paie pour
      * jouer la carte, le coût de base que la 383.3.b fait payer à la finalisation. Le Play qui suit
@@ -5519,12 +5519,12 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **422.5 / 422.1.a** — le `discard N` d'un coût de base, en un pas exécutable.
+     * **423.5 / 423.1.a** — le `discard N` d'un coût de base, en un pas exécutable.
      *
      * <a id="cout-de-base-sans-selecteur"></a>
      * Un nœud de **coût** ne porte pas de clause de sélection là où un nœud d'**effet** en porte
      * une (`assertPlainHandSelection()` `#defausse-nue`), et l'absence est la bonne forme : la
-     * 422.1.a désigne le choisissant sans qu'aucun texte ait à le dire — « *the player who is
+     * 423.1.a désigne le choisissant sans qu'aucun texte ait à le dire — « *the player who is
      * performing the action chooses which cards to send to their Trash* » —, et c'est le contrôleur
      * de la capacité (337.1). Il n'y a donc rien à vérifier ici que le nombre, et **rien à
      * fabriquer** : synthétiser la clause qu'un effet aurait portée reviendrait à inventer une
@@ -5556,7 +5556,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **440.2 — le `[Burn N]` d'un coût de base**, en un pas exécutable (`#you-may-burn`, task-197).
+     * **441.2 — le `[Burn N]` d'un coût de base**, en un pas exécutable (`#you-may-burn`, task-197).
      *
      * @param array<string, mixed> $cost
      *
@@ -5575,11 +5575,11 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **383.3.b / 416.3 — le coût de base « *Recycle me* »** (`#recycle-me`, task-149).
+     * **383.3.b / 417.3 — le coût de base « *Recycle me* »** (`#recycle-me`, task-149).
      *
      * Payé à la finalisation par {@see \App\Plugin\Riftbound\Game\Play\PlayCard::payRecycledSourceBaseCost()} :
-     * la carte source quitte le Trash pour le dessous du Main Deck de son propriétaire (416.1), et
-     * une carte qui n'y est plus RETIRE la capacité (416.3, « *must be able to be completed* »).
+     * la carte source quitte le Trash pour le dessous du Main Deck de son propriétaire (417.1), et
+     * une carte qui n'y est plus RETIRE la capacité (417.3, « *must be able to be completed* »).
      *
      * @param array<string, mixed> $cost
      *
@@ -5590,7 +5590,7 @@ final readonly class RiftboundEffectCompiler
         $target = is_array($cost['target'] ?? null) ? $cost['target'] : [];
         $amount = is_array($cost['amount'] ?? null) ? $cost['amount'] : [];
 
-        // 416.6 — « *Recycle X from your trash* » laisse CHOISIR les cartes, et une question de
+        // 417.6 — « *Recycle X from your trash* » laisse CHOISIR les cartes, et une question de
         // plus au coût de base d'une déclenchée n'a aucun occupant : seule la forme « *me* » est
         // lue, dont la désignation est TRIVIALE (la source, 383.3.b).
         if (($target['determiner'] ?? null) !== self::SELF_DETERMINER
@@ -5652,7 +5652,7 @@ final readonly class RiftboundEffectCompiler
 
         if (isset($reference['role'])) {
             // <a id="toi-ou-un-allie"></a>
-            // 383.4.d / 483.2.a (task-170) — « *When you OR AN ALLY hold* » (`Chem-Baroness`) : ce
+            // 383.4.d / 485.2.a (task-170) — « *When you OR AN ALLY hold* » (`Chem-Baroness`) : ce
             // moteur ne joue que le Duel (`CLAUDE.md`, aucun mode d'équipe), où le joueur n'a pas
             // d'allié. Le rôle se réduit donc à « *you* » — l'écart est NOMMÉ, et il redeviendrait
             // un refus le jour où un mode Team existerait.
@@ -5828,7 +5828,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="direction-from"></a>
-        // 420.1 — **`direction: from` se lit depuis la task-154, et sur la Location QUITTÉE.**
+        // 421.1 — **`direction: from` se lit depuis la task-154, et sur la Location QUITTÉE.**
         // `StandardMove` crie `move_completed` avec l'unité en source et, depuis le schéma 1.63,
         // la Location qu'elle a quittée en charge utile (`EventFact` `#dou-part-le-move`) : c'est
         // la seule chose qu'un « *moves FROM here* » demande, et le plateau ne la dit plus une
@@ -5839,7 +5839,7 @@ final readonly class RiftboundEffectCompiler
         $departsFromHere = ($subject['direction'] ?? null) === TriggerSubject::DIRECTION_FROM;
 
         // <a id="depuis-une-location"></a>
-        // 197 / 420.1 (task-181) — « *When I move FROM A LOCATION* » (`Lillia, Fae Fawn`) : une Base et
+        // 197 / 421.1 (task-181) — « *When I move FROM A LOCATION* » (`Lillia, Fae Fawn`) : une Base et
         // un Battlefield sont deux Locations, donc tout Move en quitte une et la phrase ne restreint
         // rien qu'un `move_completed` ne dise déjà. Lue comme `location: any` sans borne d'origine ;
         // le « *there* » de l'effet relit l'origine sur la charge utile (`CreatedToken`
@@ -5849,7 +5849,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="depuis-un-battlefield"></a>
-        // 447.1 (task-168) — « *When I move FROM A BATTLEFIELD* » (`Harpoon Squad`) : l'Origine est
+        // 449.1 (task-168) — « *When I move FROM A BATTLEFIELD* » (`Harpoon Squad`) : l'Origine est
         // n'importe quel Battlefield, lue sur la même charge utile (`TriggerListener` `#depuis-ici`).
         if ($departsFromHere && !in_array($location, [TriggerSubject::LOCATION_HERE, TriggerSubject::LOCATION_BATTLEFIELD], true)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'direction:from:location:' . $location);
@@ -6122,7 +6122,7 @@ final readonly class RiftboundEffectCompiler
      * Le critère est celui de `filter()` un cran plus bas : **une circonstance entre si le plateau
      * la porte déjà**, jamais si on peut l'approcher. `turn_owner` se lit sur
      * `Boardgame::turnPlayerIndex()` (304) et `window` sur `Boardgame::showdown()` plus
-     * `Showdown::isCombat()` (308.1, 464) — deux lectures qui existaient avant cette tranche et
+     * `Showdown::isCombat()` (308.1, 466) — deux lectures qui existaient avant cette tranche et
      * dont aucune n'a demandé un champ de plus.
      *
      * **`ordinal` est entré à la task-75** (le registre du tour, schéma 1.35) et
@@ -6130,7 +6130,7 @@ final readonly class RiftboundEffectCompiler
      * demandé exactement ce que ce paragraphe annonçait — un état de plus, parce que rien ne le
      * redérivait. **Les DEUX derniers demandent encore quelque chose que rien ne produit** : un
      * `[Hidden]` pour `origin` (811, sans producteur) et le compte des unités d'un camp **à
-     * l'instant du fait** pour `designation` (464.2.c).
+     * l'instant du fait** pour `designation` (466.2.c).
      *
      * <a id="un-qualifier-sur-quatre-reste-dehors"></a>
      * **Quatre des cinq `event_qualifier` sont lus, le cinquième est refusé par son nom** :
@@ -6185,7 +6185,7 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            // 434 / 818.2.a (task-165) — « *attach an Equipment TO ME* » : lu par
+            // 435 / 818.2.a (task-165) — « *attach an Equipment TO ME* » : lu par
             // `attachedTags()`, qui a besoin de l'événement et du sujet.
             if ($restriction['kind'] === self::PARTICIPANT_RESTRICTION) {
                 continue;
@@ -6222,7 +6222,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="lattache-a-moi"></a>
-     * **434 / 818.2.a — « *When you attach an Equipment TO ME* »** (`Aphelios, Exalted`, `Jax,
+     * **435 / 818.2.a — « *When you attach an Equipment TO ME* »** (`Aphelios, Exalted`, `Jax,
      * Unrelenting`, task-165) : le sujet est la source (« *me* ») et la restriction `participant`
      * décrit l'AUTRE objet du fait — la carte attachée, que l'événement porte en `sourceInstanceId`
      * pendant que le Top-Most voyage en participant ({@see \App\Plugin\Riftbound\Game\Action\Attach}).
@@ -6298,12 +6298,12 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **419.1.a / 811 — D'OÙ la carte jouée devait partir**, et les DEUX mots qui disent la même
+     * **420.1.a / 811 — D'OÙ la carte jouée devait partir**, et les DEUX mots qui disent la même
      * zone ({@see TriggerOrigin} `#deux-mots-un-fait`).
      *
      * C'est la CINQUIÈME circonstance lue, et la première qui n'interroge ni le plateau, ni le
      * registre du tour, ni la charge utile d'un fait : ce qu'elle compare est l'**origine de
-     * l'item** que le cri de `card_played` transporte (419.4.a). Le critère de `#deux-genres`
+     * l'item** que le cri de `card_played` transporte (420.4.a). Le critère de `#deux-genres`
      * s'applique tel quel — elle entre parce que `ChainItem::$origin` est déjà porté (1.51) et
      * qu'il ne manquait qu'un chemin jusqu'au détecteur.
      *
@@ -6375,7 +6375,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * **L'objet d'une désignation est l'unité que la 323.2 désigne**, et seuls les deux cris de la
-     * 464.2.c le portent en source : sur un autre fait, « *alone* » ne dirait pas de QUELLE unité
+     * 466.2.c le portent en source : sur un autre fait, « *alone* » ne dirait pas de QUELLE unité
      * il parle. Refusé par son nom, zéro occupant au corpus.
      *
      * @param list<GameEvent> $events
@@ -6487,7 +6487,7 @@ final readonly class RiftboundEffectCompiler
      * | l'objet n'est décrit par **rien** | un `cardTypeIds`, un tag, un état ou une exclusion serait une restriction que le registre du tour ne saurait pas rejouer — c'est le motif entier de `#ordinal-et-filtre` |
      * | `controller: friendly` | c'est la seule chose que le filtre dise, et le contrôleur **SURVIT** au changement de zone (189, `#controller-relatif`) |
      * | `role: controller` | le rôle dit « *le fait m'est arrivé* », donc il pose déjà exactement le siège que le filtre redit — les deux ensemble ne disent pas deux choses |
-     * | l'événement rend l'objet au siège du fait | `card_played` (419.4.a, « *the act of playing the card has been completed* ») et `draw` (413.1, « *a single card … into their hand* ») : dans les deux, le joueur dont l'action produit le fait CONTRÔLE la carte concernée (189, 411.1). Ce n'est **pas** vrai en général — une unité AMIE peut mourir de l'action d'un adversaire (`#le-sujet-est-un-objet`) —, donc la liste est fermée et mesurée |
+     * | l'événement rend l'objet au siège du fait | `card_played` (420.4.a, « *the act of playing the card has been completed* ») et `draw` (414.1, « *a single card … into their hand* ») : dans les deux, le joueur dont l'action produit le fait CONTRÔLE la carte concernée (189, 412.1). Ce n'est **pas** vrai en général — une unité AMIE peut mourir de l'action d'un adversaire (`#le-sujet-est-un-objet`) —, donc la liste est fermée et mesurée |
      * | aucun `matches_filter` | il redirait l'objet, que ce sujet n'a plus |
      *
      * **Sans le quatrième, la réconciliation serait FAUSSE** : `permanent_killed` porte un siège
@@ -6595,7 +6595,7 @@ final readonly class RiftboundEffectCompiler
      * | Prédicat | Nœuds | Événement écouté | Ici |
      * |---|---|---|---|
      * | `is_token` | 2 | `card_played` | **évalué** — {@see CardInstance::$isToken} (179, schéma 1.28), une identité que rien ne fait tomber |
-     * | `is_stunned` | 1 | `permanent_killed` | lu par {@see TargetState} (423.1.a), et **refusé sur cet événement-là** |
+     * | `is_stunned` | 1 | `permanent_killed` | lu par {@see TargetState} (424.1.a), et **refusé sur cet événement-là** |
      * | `is_buffed` | 1 | `permanent_killed` | idem par {@see CardInstance::isBuffed()} (704) |
      * | `is_mighty` | 3 | `card_played` | **évalué depuis la task-158** — la Might courante sur le Board (710), l'imprimée hors du Board (711), par `LayersResolver::of()` ({@see SubjectCondition} `#mighty`) |
      * | `is_at_my_battlefield` | 3 | `permanent_killed` | lu comme `location: here` (`#ici-ecrit-en-predicat`, task-196) : le lire ici doublerait `location` |
@@ -6604,7 +6604,7 @@ final readonly class RiftboundEffectCompiler
      * **UN ÉTAT QUE LE CHANGEMENT DE ZONE FAIT TOMBER N'EST PAS LISIBLE AU LOOK-BACK**, et c'est le
      * seul refus de cette task qui vienne d'une règle plutôt que d'un manque de code.
      * `CardInstance::moveTo()` remet à zéro `buffed` (705), `stunned` (124.1) et `empowered`
-     * (441.2) dès que l'objet quitte le Board ; or le détecteur regarde **après** le Cleanup, donc
+     * (442.2) dès que l'objet quitte le Board ; or le détecteur regarde **après** le Cleanup, donc
      * une unité tuée est déjà au Trash (808.1.d.3) et le prédicat répond `false` **par
      * construction**. Évaluer quand même donnerait une capacité qui ne part jamais, en silence — ce
      * que `#grain` interdit. Le refus porte son nom (`filter.namedConditions:{prédicat}:looks_back`)
@@ -6795,7 +6795,7 @@ final readonly class RiftboundEffectCompiler
 
             // `#un-etat-qui-tombe` — l'état a disparu avec la zone, donc le lire répondrait `false`
             // par construction et la capacité ne partirait jamais.
-            // 423.1.a — sauf l'état que le fait NOTE avant le déplacement (`SubjectCondition`
+            // 424.1.a — sauf l'état que le fait NOTE avant le déplacement (`SubjectCondition`
             // `#note-par-le-fait`, schéma 1.57, task-148).
             if ($looksBack && !$condition->survivesAZoneChange() && !$condition->isRecordedByTheFact($events)) {
                 throw new EffectNotCompilable(
@@ -7036,7 +7036,7 @@ final readonly class RiftboundEffectCompiler
         // l'applique — `AdditionalCost` — pour la raison qui fait déjà lire `GrantableKeywords`
         // au-dessus : la liste appartient à l'appliqueur, jamais à un littéral tenu ici.
         if (AdditionalCost::tryFrom($keywordId) !== null) {
-            // 805.1.a — le montant est **fixe** (`[1][C]`), donc un `[Accelerate 2]` imprimé dirait
+            // 805.1.b — le montant est **fixe** (`[1][C]`), donc un `[Accelerate 2]` imprimé dirait
             // un surcoût que rien n'applique. Aucun des 39 nœuds du corpus n'en porte, mesuré et
             // non supposé — même stance que le `:valued` des redondants.
             if (($ability['value'] ?? null) !== null) {
@@ -7060,7 +7060,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="les-preteurs"></a>
-     * **477.2 — la population dont cette carte EMPRUNTE les capacités `[Exhaust]`**, ou `null`
+     * **479.3 — la population dont cette carte EMPRUNTE les capacités `[Exhaust]`**, ou `null`
      * quand elle n'en emprunte aucune (task-149, {@see BorrowedAbilitiesShape}).
      *
      * Une forme illisible rend `null` et jamais un refus : la carte entière l'a déjà été par son
@@ -7086,7 +7086,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **376-381 / 401-406 — les capacités activées que ce moteur sait DÉCLARER**, source par source.
+     * **376-381 / 402-407 — les capacités activées que ce moteur sait DÉCLARER**, source par source.
      *
      * <a id="activations"></a>
      * ## Un troisième lecteur, et il répond à la question que les deux autres ne posent pas
@@ -7095,10 +7095,10 @@ final readonly class RiftboundEffectCompiler
      * ses capacités exécute quand son item résout. Aucun des deux ne dit *ce qu'un joueur peut
      * déclarer maintenant*, et c'est ce que l'offre demande : la 378 (« *The controlling player
      * chooses when and whether to activate* ») fait de chaque capacité activée un geste distinct,
-     * avec son coût (403.1.a) et son rang.
+     * avec son coût (404.1.a) et son rang.
      *
      * **Elle rend une liste et jamais une seule**, à la différence de `RiftboundActivatedAdds`
-     * `#thesis`, qui rend la première trouvée : là-bas la 429.2 fait résoudre l'`[Add]` hors Chain
+     * `#thesis`, qui rend la première trouvée : là-bas la 430.2 fait résoudre l'`[Add]` hors Chain
      * et aucune carte du corpus n'en porte deux, ici `Renata Glasc, Mastermind` en porte deux qui
      * font des choses opposées (piocher, marquer un point). Choisir pour le joueur serait la
      * décision que la 378 lui réserve.
@@ -7155,7 +7155,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-capacite-accordee"></a>
-     * **477.2.a — les capacités activées que les passives de cette carte ACCORDENT**, chacune
+     * **479.3.a — les capacités activées que les passives de cette carte ACCORDENT**, chacune
      * adressée par le rang de sa passive, prêtes à être empruntées par l'objet qui les reçoit
      * ({@see GrantedActivationShape} `#la-capacite-accordee`, task-171). `$instanceId` est l'objet
      * qui active — le Legend de `Forge of the Fluft` —, et l'appelant le dit par `borrowedBy()`.
@@ -7222,7 +7222,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * 477.2.a (task-200) — les capacités ACTIVÉES que l'effet de cette carte accorde (« *give it "[A][A]: Ready
+     * 479.3.a (task-200) — les capacités ACTIVÉES que l'effet de cette carte accorde (« *give it "[A][A]: Ready
      * me."* », `Dominus`), chacune adressée par le rang du pas qui l'accorde dans la liste `granted`
      * ({@see AbilitySection} `#accordee`). L'offre ne les lit que sur l'objet qu'un effet actif désigne
      * (`RiftboundActivations::activationsOf()`), et l'item de Chain les relit par cette adresse.
@@ -7308,7 +7308,7 @@ final readonly class RiftboundEffectCompiler
         array $ability,
         ?ActivationRestriction $cardWide,
     ): ?RiftboundActivation {
-        // `#un-add-a-montant-choisi` — un `[Add]` à montant choisi résout hors Chain (429.2).
+        // `#un-add-a-montant-choisi` — un `[Add]` à montant choisi résout hors Chain (430.2).
         if (RiftboundActivatedAdds::paysAnyAmountToAdd($ability)) {
             return null;
         }
@@ -7392,7 +7392,7 @@ final readonly class RiftboundEffectCompiler
      * <a id="restriction"></a>
      * ## Un champ de plus, refusé parce qu'il change COMBIEN
      *
-     * `costModifiers` est la 403.2/403.3 (remises et augmentations), la 356.4 vue depuis l'autre
+     * `costModifiers` est la 404.2/404.3 (remises et augmentations), la 356.4 vue depuis l'autre
      * porte : 7 capacités du corpus en portent, toutes visant `ability_activation_cost`.
      * **Six sont LUES depuis la task-106** ({@see ActivationDiscountShape}) : une remise imprimée
      * est la 356.4.a écrite sur une capacité, donc elle se lit et se chiffre au site unique du
@@ -7411,7 +7411,7 @@ final readonly class RiftboundEffectCompiler
     private function assertActivatable(array $ability): void
     {
         // <a id="un-add-a-montant-choisi"></a>
-        // 204.3.b / 429.2 (task-171) — « *[E]: Pay any amount of Energy to [Add] that much [A]* »
+        // 204.3.a / 430.2 (task-171) — « *[E]: Pay any amount of Energy to [Add] that much [A]* »
         // (`Ancient Henge`) : servi par le geste `add:amount:{X}:{instance}` hors de la Chain
         // ({@see RiftboundActivatedAdds} `#un-montant-choisi`), donc ni aplati ni offert en
         // `activate:` (`activationOf()` le saute) — la forme est toute la vérification.
@@ -7560,7 +7560,7 @@ final readonly class RiftboundEffectCompiler
      * | Forme | Nœuds | Ici ? |
      * |---|---|---|
      * | `logical: not` sur `named: is_empowered` de `self` | **50** | **oui** — {@see ActivationRestriction::NotEmpowered} |
-     * | `purposes` | 6 | non — la 429.2 généralisée, un usage FLÉCHÉ de la ressource produite |
+     * | `purposes` | 6 | non — la 430.2 généralisée, un usage FLÉCHÉ de la ressource produite |
      * | `condition: event_occurred` | 4 | non — un journal de tour (⚖️ n°2 de la task-35, sans producteur) |
      * | `frequency: once_per_turn` | 2 | non — une mémoire de tour sur l'objet |
      *
@@ -7602,7 +7602,7 @@ final readonly class RiftboundEffectCompiler
             // geste (« *must be true in order to activate* »), or « *Use only to play spells* »
             // borne la DÉPENSE : la ressource est déjà ajoutée quand la question se pose, et le
             // texte de rappel des cartes le dit (« *Abilities that add resources can't be reacted
-            // to* », 429.2). La borne voyage donc par {@see self::activationPurpose()} jusqu'à la
+            // to* », 430.2). La borne voyage donc par {@see self::activationPurpose()} jusqu'à la
             // POCHE du Rune Pool, et cette capacité n'a aucune condition d'activation.
             //
             // **Une forme que le vocabulaire ne sait pas dire reste REFUSÉE** — par son nom, ici :
@@ -7710,7 +7710,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-poche-dune-activee"></a>
-     * **377.2.b / 429.1 — la BORNE d'usage de ce que cette capacité AJOUTE**, ou `null` quand elle
+     * **377.2.b / 430.1 — la BORNE d'usage de ce que cette capacité AJOUTE**, ou `null` quand elle
      * n'en écrit aucune (task-104).
      *
      * Ce qu'elle rend descend jusqu'au `CompiledEffect`, et de là dans la **poche** du Rune Pool
@@ -7865,7 +7865,7 @@ final readonly class RiftboundEffectCompiler
      * **Zéro occupant tant que la task-106 T1 est seule** : la seule carte du corpus dont
      * l'`[Equip]` porte un `cost_modifier` est `Hextech Gauntlets` (unl-188-219), et son montant
      * est une **caractéristique de la cible** — refusée par son nom (`amount:stat_ref`) jusqu'à ce
-     * que le moment de la 402.2 soit écrit.
+     * que le moment de la 403.2 soit écrit.
      */
     public function equipDiscountOf(string $cardId): ?ActivationDiscount
     {
@@ -7945,7 +7945,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **419.1.a / 366.1 — cette carte ouvre-t-elle le Trash de son contrôleur à toutes ses cartes, pour leur coût
+     * **420.1.a / 366.1 — cette carte ouvre-t-elle le Trash de son contrôleur à toutes ses cartes, pour leur coût
      * imprimé ?** (`Endless Riches`, task-202) — par le lecteur de la compilation
      * ({@see OptionalPlayShape} `#le-trash-ouvert`) : une forme qui compile est une forme que l'offre ouvre.
      */
@@ -8187,14 +8187,14 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="replace"></a>
-     * **438.3 / 438.7 — « *replace that battlefield with a Brush battlefield token* » et « *replace
+     * **439.3 / 439.7 — « *replace that battlefield with a Brush battlefield token* » et « *replace
      * this with the battlefield it replaced* »** (`Green Father`, `Brush`, task-179) : un pas
      * `Replace`, ou un refus qui nomme la forme.
      *
      * Deux sujets, chacun une LECTURE et jamais une question : la source (« *this* », 359.3.f.1) et
      * l'objet du fait (« *that battlefield* », 383.4.a — le lieu conquis ou tenu). Deux
-     * remplaçants : un jeton de Battlefield que le corpus décrit (439.2, `RiftboundTokenIdentity`),
-     * ou « *the battlefield it replaced* » — le Swap Back de la 438.7, qui ne vise que la source.
+     * remplaçants : un jeton de Battlefield que le corpus décrit (440.2, `RiftboundTokenIdentity`),
+     * ou « *the battlefield it replaced* » — le Swap Back de la 439.7, qui ne vise que la source.
      * Tout le reste refuse par son nom, zéro occupant chacun.
      *
      * @param array<string, mixed> $node
@@ -8219,7 +8219,7 @@ final readonly class RiftboundEffectCompiler
 
         $replacement = is_array($node['replacement'] ?? null) ? $node['replacement'] : [];
 
-        // 438.7 — « *the battlefield it replaced* » : le Swap Back, de la source seulement.
+        // 439.7 — « *the battlefield it replaced* » : le Swap Back, de la source seulement.
         if (($replacement['reference']['role'] ?? null) === 'replaced_by_self') {
             if (!$onSource) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, 'replace:swap_back:target');
@@ -8627,7 +8627,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **403.1.a** — le coût écrit avant le « : », ou le refus qui nomme ce qui n'est pas standard.
+     * **404.1.a** — le coût écrit avant le « : », ou le refus qui nomme ce qui n'est pas standard.
      *
      * @param array<string, mixed> $ability
      *
@@ -8661,7 +8661,7 @@ final readonly class RiftboundEffectCompiler
 
             if ($kind === self::DISCARD_COST) {
                 if ($discard !== null) {
-                    // 422.5 — un second coût de défausse sur la même capacité demanderait de savoir
+                    // 423.5 — un second coût de défausse sur la même capacité demanderait de savoir
                     // laquelle des deux une réponse paie, alors que la composante se dérive du
                     // `remaining` d'un arrêt unique
                     // ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice}
@@ -8680,7 +8680,7 @@ final readonly class RiftboundEffectCompiler
 
             if ($kind === self::RECYCLE_COST) {
                 if ($recycle !== null) {
-                    // 416.6 — un second recyclage demanderait DEUX arrêts sur le même item, et un
+                    // 417.6 — un second recyclage demanderait DEUX arrêts sur le même item, et un
                     // plateau n'en porte qu'un (`SuspendedResolution` `#minimal`). Zéro occupant au
                     // corpus, nommé plutôt que supposé impossible.
                     throw new EffectNotCompilable(
@@ -8694,7 +8694,7 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            // 414.4 / 357.2 (task-191) — « *Exhaust a unit you control, [E]: …* » (`Forgotten Signpost`) :
+            // 415.4 / 357.2 (task-191) — « *Exhaust a unit you control, [E]: …* » (`Forgotten Signpost`) :
             // la composante qui désigne un objet ami PRÊT, la population lue par le lecteur des coûts
             // additionnels (task-156), la source exclue comme pour un Kill.
             if ($kind === 'exhaust' && is_array($cost) && !$this->paysWithItself($cost)) {
@@ -8882,7 +8882,7 @@ final readonly class RiftboundEffectCompiler
         try {
             $steps = $this->flatten(
                 OtherThanTheDesignatedShape::rewriteOnASpell(
-                    // 359.3.d / 419.3.c (task-203) — `ReplayOnTheChainShape` `#la-zone-exigee`.
+                    // 359.3.d / 420.3.c (task-203) — `ReplayOnTheChainShape` `#la-zone-exigee`.
                     ReplayOnTheChainShape::rewriteOnASpell($this->withoutOwnCost($ability['effect'] ?? null)),
                 ),
                 paidBindings: self::paidBindingsOfAdditionalCost($ability['additionalCost'] ?? null),
@@ -8972,7 +8972,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="tuer-est-un-cout"></a>
-     * **357.2 / 428.1.a — « *Kill a friendly unit or gear* » listé comme COÛT** (task-149), ou le
+     * **357.2 / 429.1.a — « *Kill a friendly unit or gear* » listé comme COÛT** (task-149), ou le
      * refus qui nomme ce que la carte demande de plus.
      *
      * Le jumeau d'{@see self::activationRecycleCost()} sur le Board : la population est lue par
@@ -9043,13 +9043,13 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="recycler-depuis-une-zone"></a>
-     * **416.1 / 355.9.a — un recyclage qui DÉSIGNE ce qu'il recycle**, ou `null` quand la forme n'est
+     * **417.1 / 355.9.a — un recyclage qui DÉSIGNE ce qu'il recycle**, ou `null` quand la forme n'est
      * pas celle-là (task-156).
      *
      * ```
      * 355.9.a.  … e.g. "Recycle a unit from your trash" targets a unit card in your trash.
-     * 416.1.b.  Runes are Recycled to the Rune Deck.
-     * 416.1.c.  Each player Recycles cards to their own Main Deck and Rune Deck …
+     * 417.1.b.  Runes are Recycled to the Rune Deck.
+     * 417.1.c.  Each player Recycles cards to their own Main Deck and Rune Deck …
      * ```
      *
      * Deux formes, et chacune garde un refus nommé pour ce qui en déborde :
@@ -9112,7 +9112,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **416.6 — « *recycle 3 from your trash* »** (`Dr. Mundo, Expert`, task-156) : un nombre, SON
+     * **417.6 — « *recycle 3 from your trash* »** (`Dr. Mundo, Expert`, task-156) : un nombre, SON
      * Trash, et aucune clause de cible — le contrôleur choisit en résolution
      * ({@see EffectStep} `#recycler-depuis-le-trash`).
      *
@@ -9144,13 +9144,13 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **428.1.a / 414.4 — la population d'un coût additionnel qui désigne**, ou `null` quand elle ne
+     * **429.1.a / 415.4 — la population d'un coût additionnel qui désigne**, ou `null` quand elle ne
      * se lit pas (task-156).
      *
      * La forme de `activationKillCost()` : un seul objet (« *a* »), des types, le camp. Le corpus
      * n'écrit que « *friendly* » (740.1.a) ; un coût payé sur un objet adverse serait un geste que la
-     * 357.2 ne décrit pas. L'épuisement ajoute l'état PRÊT, que l'exemple de la 414.4 exige : un objet
-     * déjà épuisé ne paierait rien (414.1.b).
+     * 357.2 ne décrit pas. L'épuisement ajoute l'état PRÊT, que l'exemple de la 415.4 exige : un objet
+     * déjà épuisé ne paierait rien (415.1.b).
      *
      * @param array<string, mixed> $part
      */
@@ -9164,8 +9164,8 @@ final readonly class RiftboundEffectCompiler
             $part['target']['determiner'] = 'a';
         }
 
-        // 103.1 / 414.4 (task-166) — « *exhaust YOUR legend* » (`Bard, Mercurial`) : la grammaire écrit
-        // `each` sur un possessif, et un joueur n'a qu'UNE Champion Legend (103.1), donc « chacune »
+        // 103.2 / 415.4 (task-166) — « *exhaust YOUR legend* » (`Bard, Mercurial`) : la grammaire écrit
+        // `each` sur un possessif, et un joueur n'a qu'UNE Champion Legend (103.2), donc « chacune »
         // et « la » désignent le même objet. Lu seulement sur une légende amie.
         if (is_array($part['target'] ?? null) && ($part['target']['determiner'] ?? null) === 'each'
             && ($part['target']['filter']['cardTypeIds'] ?? null) === ['legend']
@@ -9232,7 +9232,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **357.2 / 422 — « *Discard a spell* », « *Discard 1* » listé comme COÛT**, ou le refus qui
+     * **357.2 / 423 — « *Discard a spell* », « *Discard 1* » listé comme COÛT**, ou le refus qui
      * nomme ce que la carte demande de plus.
      *
      * <a id="la-defausse-est-un-cout"></a>
@@ -9247,7 +9247,7 @@ final readonly class RiftboundEffectCompiler
      * là où `Vi, Destructive` écrit « *from your trash* » et en a un sans type. La contrainte est
      * alors construite ici plutôt que par `requirement()`, qui refuserait sur `:no_target` —
      * légitimement, puisqu'un effet qui CIBLE sans nœud de cible viserait n'importe quoi (355.8).
-     * Une défausse ne cible pas (422.1.a), donc l'absence est une **réponse** : la zone est la
+     * Une défausse ne cible pas (423.1.a), donc l'absence est une **réponse** : la zone est la
      * population ({@see TargetRequirement} `#une-main-est-une-population`).
      *
      * **Le montant doit être une CONSTANTE**, comme partout ailleurs dans ce compilateur : un
@@ -9297,7 +9297,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **416.3 / 416.6 — « *Recycle N from your trash* » listé comme COÛT**, ou le refus qui nomme
+     * **417.3 / 417.6 — « *Recycle N from your trash* » listé comme COÛT**, ou le refus qui nomme
      * ce que la carte demande de plus.
      *
      * <a id="le-recyclage-est-un-cout"></a>
@@ -9332,7 +9332,7 @@ final readonly class RiftboundEffectCompiler
         $owner = is_array($zone['owner'] ?? null) ? $zone['owner'] : [];
 
         if (($zone['zoneId'] ?? null) !== ZoneId::Trash->value) {
-            // 416.6 — « *from [Zone]* ». Une autre zone n'aurait pas la même garde : le Trash est
+            // 417.6 — « *from [Zone]* ». Une autre zone n'aurait pas la même garde : le Trash est
             // public (108.2.d) et ses candidates voyagent sans masquage. Le refus porte la zone
             // demandée, donc le rapport dit ce qu'il faudrait écrire.
             throw new EffectNotCompilable(
@@ -9342,7 +9342,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         if (($owner['role'] ?? null) !== self::CONTROLLER_ROLE) {
-            // 416.1.c — « *each player recycles to their own decks* ». Recycler depuis le Trash
+            // 417.1.c — « *each player recycles to their own decks* ». Recycler depuis le Trash
             // d'un autre joueur enverrait des cartes sous SON deck pour payer notre capacité :
             // c'est un geste distinct, sans occupant au corpus.
             throw new EffectNotCompilable(
@@ -9450,7 +9450,7 @@ final readonly class RiftboundEffectCompiler
         // ({@see OtherThanTheDesignatedShape} `#sur-un-sort`).
         $steps = $this->flatten(
             OtherThanTheDesignatedShape::rewriteOnASpell(
-                // 359.3.d / 419.3.c (task-203) — `ReplayOnTheChainShape` `#la-zone-exigee`.
+                // 359.3.d / 420.3.c (task-203) — `ReplayOnTheChainShape` `#la-zone-exigee`.
                 ReplayOnTheChainShape::rewriteOnASpell($this->withoutOwnCost($ability['effect'] ?? null)),
             ),
             false,
@@ -9649,7 +9649,7 @@ final readonly class RiftboundEffectCompiler
 
         $this->flattenInto($node, $steps, $bindings, $looksBack);
 
-        // 401.2 — une branche réflexe est posée quand la résolution FINIT : son pas est le dernier
+        // 402.2 — une branche réflexe est posée quand la résolution FINIT : son pas est le dernier
         // (`ReflexiveTriggerInstruction` `#une-branche-est-un-item`).
         $reflexive = self::reflexiveRank($steps);
 
@@ -9678,13 +9678,13 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="do-this-sur-le-brule"></a>
-     * **440.1 / 387.1 / 388.1 — « *[Burn 1]. When you burn a unit this way, do this: Give a friendly unit
+     * **441.1 / 388.1 / 389.1 — « *[Burn 1]. When you burn a unit this way, do this: Give a friendly unit
      * +[M] equal to the burned card's Might this turn.* »** (`Forgotten Relic`, task-198).
      *
      * La grammaire écrit le second membre en `delayed_ability` déclenchée par `burn` et filtrée sur le type
      * de la carte (`matches_filter` sur `event_param: card`) ; « *this way* » et « *do this* » en font un
-     * REFLEXIVE Trigger (387.1) conditionné par ce que le Burn de CETTE résolution a brûlé (440.1.a), et non
-     * une capacité retardée qui écouterait tout Burn du tour. Le corps devient un item Pending (388.1) ;
+     * REFLEXIVE Trigger (388.1) conditionné par ce que le Burn de CETTE résolution a brûlé (441.1.a), et non
+     * une capacité retardée qui écouterait tout Burn du tour. Le corps devient un item Pending (389.1) ;
      * « *the burned card's Might* » est la Might IMPRIMÉE de la carte au Trash (711), portée par la charge
      * utile de l'item ({@see ReflexiveTriggerInstruction} `#le-type-du-brule`). Toute autre forme rend 0.
      *
@@ -9735,20 +9735,20 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="quand-ils-le-font"></a>
-     * **390.5 / 390.5.a / 419.3 — « *They play that unit to that battlefield, ignoring any and all costs. When they
+     * **391.5 / 391.5.a / 420.3 — « *They play that unit to that battlefield, ignoring any and all costs. When they
      * do, [Stun] it.* »** (`Bone Skewer`, task-208).
      *
      * ```
-     * 390.5.   Delayed Linked Abilities are Linked Abilities that are generated by another Ability and reference
+     * 391.5.   Delayed Linked Abilities are Linked Abilities that are generated by another Ability and reference
      *          that Ability or Game Objects it affects instead of a window of time.
-     * 390.5.a. If that Ability affects a Game Object, the Delayed Linked Ability's window will be as long as that
+     * 391.5.a. If that Ability affects a Game Object, the Delayed Linked Ability's window will be as long as that
      *          Game Object is in an appropriate zone.
      * ```
      *
      * La grammaire écrit le second membre en `delayed_ability` déclenchée par `card_played`, du joueur qui accomplit
      * le `play` (« *they* », le même rôle que son `source`), et LIÉE (`linkedTo`) à la liaison de la carte jouée.
      * C'est une capacité ENGENDRÉE par cet effet sur l'événement qu'il provoque : elle ne se déclenche que si CE pas
-     * joue sa carte (`ChainItem::playedKey()`), et son « *it* » est l'objet que le jeu affecte (390.5.a) — porté par
+     * joue sa carte (`ChainItem::playedKey()`), et son « *it* » est l'objet que le jeu affecte (391.5.a) — porté par
      * l'item ({@see ReflexiveTriggerInstruction} `#quand-ils-le-font`). Le corps devient un item Pending ; le jeu se
      * faisant pendant cette résolution, la fenêtre ne lui survit pas. Toute autre forme rend 0.
      *
@@ -9823,15 +9823,15 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="do-this-sur-le-revele"></a>
-     * **387.1 / 387.2 / 388.1 / 424.1 — « *Then if you revealed a Bird, Cat, Dog, or Poro, do this:
+     * **388.1 / 388.2 / 389.1 / 425.1 — « *Then if you revealed a Bird, Cat, Dog, or Poro, do this:
      * [Buff] a friendly unit.* »** (task-191, `Ivern, Nurturer`).
      *
-     * La condition (387.2) porte sur la carte que le rang lié a RÉVÉLÉE (`matches_filter` sur la liaison
-     * du lot, CardAst 2.169), et le corps devient un item Pending (388.1) dont la cible se choisit à sa
+     * La condition (388.2) porte sur la carte que le rang lié a RÉVÉLÉE (`matches_filter` sur la liaison
+     * du lot, CardAst 2.169), et le corps devient un item Pending (389.1) dont la cible se choisit à sa
      * finalisation ({@see ReflexiveTriggerInstruction} `#les-tags-du-revele`). Seule une condition de
      * TAGS sur une liaison est lue ; toute autre garde son refus par son nom.
      *
-     * **Le rang lu est celui du pas qui RÉVÈLE parmi ce qu'on regarde** (424.4.a, `amongRequirement`) :
+     * **Le rang lu est celui du pas qui RÉVÈLE parmi ce qu'on regarde** (425.4.a, `amongRequirement`) :
      * la grammaire lie la carte révélée à la sélection du lot, que le compilateur fond dans ce pas sans
      * l'inscrire dans la table des liaisons — c'est ce rang que `PlayCard::takeRevealed()` note.
      *
@@ -9882,20 +9882,20 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="do-this-sans-condition"></a>
-     * **387.1 / 387.2 / 388.1 / 383.3.a.3 — « *Then you may do this: Choose a unit in their trash and play it,
+     * **388.1 / 388.2 / 389.1 / 383.3.a.3 — « *Then you may do this: Choose a unit in their trash and play it,
      * ignoring its cost.* »** (`Kharox`, task-199).
      *
-     * « *Do this:* » fait du corps un Reflexive Trigger (387.1, CardAst 2.174 `reflexive`) : il n'est pas exécuté
-     * dans la capacité qui le crée, il devient un item Pending de la même capacité (388.1), dont les cibles se
+     * « *Do this:* » fait du corps un Reflexive Trigger (388.1, CardAst 2.174 `reflexive`) : il n'est pas exécuté
+     * dans la capacité qui le crée, il devient un item Pending de la même capacité (389.1), dont les cibles se
      * choisissent à sa finalisation et auquel l'adversaire peut répondre. Aucune condition ne le précède, donc
-     * il est toujours posé (387.2, {@see ReflexiveTriggerInstruction} `#sans-condition`) — sauf si le
+     * il est toujours posé (388.2, {@see ReflexiveTriggerInstruction} `#sans-condition`) — sauf si le
      * contrôleur décline le « *you may* », qui marque le PAS (383.3.a.3, `EffectStep::$optional`) : décliner
      * ne pose rien, et la résolution finit.
      *
      * **« *their trash* » nomme le joueur que le rang ANTÉRIEUR a désigné** (« *choose an opponent* »), et la
      * branche est compilée à part : le rang n'y désigne rien. La lecture est celle de
      * `#le-role-plutot-que-le-rang` — la désignation liée doit être un JOUEUR de rôle `opponent`, et en Duel
-     * c'est le Trash du camp ennemi (485, 740.1.a) ; toute autre liaison garde le refus de `chooseZone()`.
+     * c'est le Trash du camp ennemi (487, 740.1.a) ; toute autre liaison garde le refus de `chooseZone()`.
      *
      * Un Reflexive Trigger posé par une ACTIVÉE garde le refus `reflexive:not_triggered` ; posé par un SORT, il est
      * lu depuis la task-207 (`#un-reflexe-pose-par-un-sort`, `Wild Claw`), et un « *it* » qui nomme un rang
@@ -9912,7 +9912,7 @@ final readonly class RiftboundEffectCompiler
     private function reflexiveOptionalInto(array $node, array &$steps, array &$bindings, bool $looksBack): void
     {
         $body = $this->withDesignatedOpponentAsRole($node['effect'] ?? null, $bindings, $steps);
-        // 359.3.e.14 / 388.1 (task-207) — `ReflexiveTriggerInstruction` `#lobjet-du-pas-precedent`.
+        // 359.3.e.14 / 389.1 (task-207) — `ReflexiveTriggerInstruction` `#lobjet-du-pas-precedent`.
         [$body, $carried] = $this->withOuterBindingAsEventObject($body, $bindings);
         $branch = [];
         $branchBindings = [];
@@ -9930,7 +9930,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="it-dun-pas-precedent"></a>
-     * **359.3.e.14 / 388.1 (task-207) — « *Then you may do this: Empower IT* »** (`Wild Claw`) : la branche nomme
+     * **359.3.e.14 / 389.1 (task-207) — « *Then you may do this: Empower IT* »** (`Wild Claw`) : la branche nomme
      * l'objet qu'un rang ANTÉRIEUR de la capacité a désigné. Compilée à part, elle n'a pas ce rang : la référence
      * est réécrite en objet du fait (`trigger_subject`, 383.4.a), et le rang est rendu pour que l'exécuteur fige
      * cet objet sur l'item qu'il pose ({@see ReflexiveTriggerInstruction} `#lobjet-du-pas-precedent`). Une
@@ -10001,7 +10001,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * 387 — un Reflexive Trigger est une capacité DÉCLENCHÉE : une carte ou une capacité activée qui en
+     * 388 — un Reflexive Trigger est une capacité DÉCLENCHÉE : une carte ou une capacité activée qui en
      * porterait un le refuse par son nom (l'item créé n'aurait pas de rang de capacité à relire).
      *
      * @param list<EffectStep> $steps
@@ -10017,7 +10017,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="un-reflexe-pose-par-un-sort"></a>
-     * **387.2 / 388.1 (task-207) — un SORT pose un Reflexive Trigger SANS condition** (`Wild Claw`) : l'item créé est
+     * **388.2 / 389.1 (task-207) — un SORT pose un Reflexive Trigger SANS condition** (`Wild Claw`) : l'item créé est
      * la branche du sort lui-même (`ChainItem` `#la-branche-reflexe`, adressée par la carte sans rang de capacité),
      * et il survit au sort, dont la carte part au Trash à la fin de sa résolution (`LeaveChain`). Un Reflexive
      * posé par un sort sous un SÉLECTEUR (un domaine, un type, des tags, un Burn) n'a aucun occupant et garde le
@@ -10032,7 +10032,7 @@ final readonly class RiftboundEffectCompiler
         $rank = self::reflexiveRank($steps);
         $reflexive = $rank === null ? null : $steps[$rank]->effect;
 
-        // 390.5 (task-208) — la déclenchée liée au jeu (`#quand-ils-le-font`) se pose par la même porte qu'une branche
+        // 391.5 (task-208) — la déclenchée liée au jeu (`#quand-ils-le-font`) se pose par la même porte qu'une branche
         // sans condition : `pushBranches()`, qui sait qu'un sort n'a pas de rang de capacité.
         if ($reflexive instanceof ReflexiveTriggerInstruction && !$reflexive->always && $reflexive->playedAtStep === null) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'reflexive:not_triggered');
@@ -10125,7 +10125,7 @@ final readonly class RiftboundEffectCompiler
             return $modes[$chosen];
         }
 
-        // 355.3 / 485 — à QUI la question se pose (`OptionChoiceShape` `#un-mode-a-un-autre-siege`).
+        // 355.3 / 487 — à QUI la question se pose (`OptionChoiceShape` `#un-mode-a-un-autre-siege`).
         $mode = new ModeQuestion(
             self::ROOT_MODE_STEP,
             $labels,
@@ -10176,7 +10176,7 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // 359.3.d / 419.3.c (task-203, lecture A) — un sort qui s'ordonne de se jouer pendant qu'il résout : la
+        // 359.3.d / 420.3.c (task-203, lecture A) — un sort qui s'ordonne de se jouer pendant qu'il résout : la
         // zone exigée n'est jamais celle où il est, l'instruction est INERTE ({@see InertInstruction}
         // `#la-lecture-litterale`). Un pas qui ne fait rien, et que la mesure et le journal voient.
         if ($kind === ReplayOnTheChainShape::KIND) {
@@ -10193,12 +10193,12 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // 416.1.b / 355.10.d (task-210) — « *recycle all your runes* » (`Coalesced Energy`) : un ENSEMBLE de runes du
+        // 417.1.b / 355.10.d (task-210) — « *recycle all your runes* » (`Coalesced Energy`) : un ENSEMBLE de runes du
         // Board (`#recycler-ses-runes`).
         if ($this->recyclesEveryOwnRune($node)) {
             $this->push($steps, $bindings, new EffectStep(
                 ExecutableEffect::Recycle,
-                // 416.1 — une carte par membre : l'instruction s'applique à CHACUN (355.10.d).
+                // 417.1 — une carte par membre : l'instruction s'applique à CHACUN (355.10.d).
                 amount: 1,
                 eachRequirement: $this->requirement($node, 'target', ExecutableEffect::Recycle->value, true, bindings: $bindings),
             ), $node);
@@ -10220,63 +10220,63 @@ final readonly class RiftboundEffectCompiler
             $siblings = OtherThanTheDesignatedShape::rewrite(
                 array_values(is_array($node['steps'] ?? null) ? $node['steps'] : []),
             );
-            // 369.1 / 423.1.a.1 (task-183) — « *If it's already stunned, return it … instead* » : un
+            // 369.1 / 424.1.a.1 (task-183) — « *If it's already stunned, return it … instead* » : un
             // choix entre deux instructions par l'état de la cible ({@see InsteadOnTheTargetStateShape}).
             $siblings = InsteadOnTheTargetStateShape::rewrite($siblings);
-            // 424.4.a — les QUATRE premiers nœuds peuvent être un seul geste du règlement
+            // 425.4.a — les QUATRE premiers nœuds peuvent être un seul geste du règlement
             // (`#regarder-et-prendre`) ; quand c'est le cas ils compilent en DEUX pas et la
             // boucle reprend après eux. Sinon `$taken` vaut zéro et rien ne change.
             $taken = $this->lookAndTakeInto($siblings, $steps);
             $count = count($siblings);
 
             while ($taken < $count) {
-                // 424 / 436.1 — « *Reveal the top N. You may play one. Then recycle the rest.* »
+                // 425 / 437.1 — « *Reveal the top N. You may play one. Then recycle the rest.* »
                 // est UN geste du règlement sur TROIS nœuds, et il peut commencer n'importe où dans
                 // la séquence (`#choisir-dans-un-lot`). Quand la forme correspond, il compile en UN
                 // pas et la boucle reprend après lui ; sinon `$read` vaut zéro et rien ne change.
-                // 436.1 / 303.2.a — « *EACH player looks at …, chooses one, … each player plays
+                // 437.1 / 303.2.a — « *EACH player looks at …, chooses one, … each player plays
                 // those cards* » (`Promising Future`, task-150) : lu avant le lot d'un seul siège,
                 // qui refuserait sa zone d'un AUTRE propriétaire que le contrôleur.
                 $read = $this->eachPlayerPoolInto($siblings, $taken, $steps);
-                // 431.1.c / 424 — « *reveal … UNTIL you reveal a unit. Play it … and recycle the
+                // 432.1.c / 425 — « *reveal … UNTIL you reveal a unit. Play it … and recycle the
                 // rest* » (`Dazzling Aurora`, task-154) : un lot dont la TAILLE se lit au deck.
                 $read = $read > 0 ? $read : $this->revealUntilInto($siblings, $taken, $steps);
-                // 446.1 / 355.15 — « *Move an enemy unit. Then choose another enemy unit at its
+                // 448.1 / 355.15 — « *Move an enemy unit. Then choose another enemy unit at its
                 // destination* » (`Dragon's Rage`, task-154, `#a-sa-destination`).
                 $read = $read > 0 ? $read : $this->moveToTheChosenInto($siblings, $taken, $steps, $bindings);
                 $read = $read > 0 ? $read : $this->poolSelectionInto($siblings, $taken, $steps, $bindings, $looksBack);
                 // 702.2.b / 702.3 / 355.13 — « *spend any number of buffs. For each buff spent, …* »
                 // (`Albus Ferros`, task-158, `#des-buffs-depenses`) : deux nœuds, un geste.
                 $read = $read > 0 ? $read : $this->spentBuffsInto($siblings, $taken, $steps, $bindings, $looksBack);
-                // 411.1 / 355.10.e — « *each other player chooses a unit you don't control …. Kill
+                // 412.1 / 355.10.e — « *each other player chooses a unit you don't control …. Kill
                 // those units* » (`King's Edict`, task-161, `#les-autres-choisissent`) : deux nœuds, un geste.
                 $read = $read > 0 ? $read : $this->chosenByTheOthersInto($siblings, $taken, $steps);
-                // 411.1 / 355.10.e — « *each player chooses 2 units, … Recycle the rest* » (`Divine
+                // 412.1 / 355.10.e — « *each player chooses 2 units, … Recycle the rest* » (`Divine
                 // Judgment`, task-162, `EachSeatKeepsShape`) : 1 + N nœuds, un geste.
                 $read = $read > 0 ? $read : $this->keptByEachSeatInto($siblings, $taken, $steps);
-                // 387 / 387.1.b — « *reveal the top rune of your rune deck, then recycle it. Do one of
+                // 388 / 388.1.b — « *reveal the top rune of your rune deck, then recycle it. Do one of
                 // the following based on its domain* » (`Twisted Fate, Gambler`, task-162) : un geste.
                 $read = $read > 0 ? $read : $this->reflexiveInto($siblings, $taken, $steps, $looksBack);
-                // 440.1 / 387.1 — « *[Burn 1]. When you burn a unit this way, do this: …* » (`Forgotten Relic`,
+                // 441.1 / 388.1 — « *[Burn 1]. When you burn a unit this way, do this: …* » (`Forgotten Relic`,
                 // task-198, `#do-this-sur-le-brule`) : deux nœuds, un Burn et un Reflexive Trigger.
                 $read = $read > 0 ? $read : $this->reflexiveOnTheBurnedInto($siblings, $taken, $steps, $bindings, $looksBack);
-                // 390.5 / 419.3 — « *They play that unit … When they do, [Stun] it.* » (`Bone Skewer`, task-208,
+                // 391.5 / 420.3 — « *They play that unit … When they do, [Stun] it.* » (`Bone Skewer`, task-208,
                 // `#quand-ils-le-font`) : deux nœuds, un `play` et la déclenchée qu'il engendre.
                 $read = $read > 0 ? $read : $this->linkedToThePlayInto($siblings, $taken, $steps, $bindings, $looksBack);
-                // 420.1 / 446.3 — « *Choose a unit you control. Move me to its location and it to my
+                // 421.1 / 448.3 — « *Choose a unit you control. Move me to its location and it to my
                 // original location* » (`Azir, Ascendant`, task-165) : l'échange de `Tideturner`
                 // (`#echanger-deux-places`) posé à la racine d'une séquence et non sous un « *you may* ».
                 $read = $read > 0 ? $read : $this->exchangeSiblingsInto($siblings, $taken, $steps, $bindings);
-                // 383.3.a.3 / 411.1 — « *you and each opponent may … For each opponent who did, you …* »
+                // 383.3.a.3 / 412.1 — « *you and each opponent may … For each opponent who did, you …* »
                 // (`Card Sharp`, task-171, {@see EachSeatMayInstruction}) : deux nœuds, un geste.
                 $read = $read > 0 ? $read : $this->eachSeatMayInto($siblings, $taken, $steps, $bindings);
-                // 411.1 / 356.4.f.1 — « *each player must kill … If you paid my additional cost, you don't
+                // 412.1 / 356.4.f.1 — « *each player must kill … If you paid my additional cost, you don't
                 // kill a unit this way* » (`Safety Inspector`, task-185, `#sauf-le-controleur-qui-a-paye`).
                 $read = $read > 0 ? $read : $this->exemptedEachSeatInto($siblings, $taken, $steps);
-                // 411.1 / 355.10.e / 420.1 — « *Then, choose an opponent. They move a unit they control to
+                // 412.1 / 355.10.e / 421.1 — « *Then, choose an opponent. They move a unit they control to
                 // the same battlefield* » (`Call to Battle`, task-192, `#ladversaire-deplace-le-sien`).
                 $read = $read > 0 ? $read : $this->chosenOpponentMovesInto($siblings, $taken, $steps, $bindings, $looksBack);
-                // 427.1 / 419.1.a — « *banish the top card of your Main Deck. Until your next Ending Phase, you may
+                // 428.1 / 420.1.a — « *banish the top card of your Main Deck. Until your next Ending Phase, you may
                 // play that card* » (`Runeblade Anvil`, task-210, `#bannir-le-dessus-du-deck`) : deux nœuds, un pas.
                 $read = $read > 0 ? $read : $this->banishedFromDeckTopInto($siblings, $taken, $steps, $bindings);
 
@@ -10305,7 +10305,7 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
-            // 387.1 / 388.1 (task-191) — « *…, do this:* » : le corps est un Reflexive Trigger, un item
+            // 388.1 / 389.1 (task-191) — « *…, do this:* » : le corps est un Reflexive Trigger, un item
             // Pending et non un pas de cette résolution (`#do-this-sur-le-revele`).
             if (($node['doThis'] ?? null) === true) {
                 $steps[] = $this->reflexiveOnTheRevealed($node, $bindings, $looksBack, $steps);
@@ -10313,7 +10313,7 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
-            // 818.3 / 434 (task-165) — « *If it's equipped, you may attach one of its Equipment to
+            // 818.3 / 435 (task-165) — « *If it's equipped, you may attach one of its Equipment to
             // me* » : la condition EST la population de l'attache (`#une-de-ses-armes`).
             $ofItsEquipment = $this->attachOneOfItsEquipment($node, $bindings);
 
@@ -10323,7 +10323,7 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
-            // 449.1 / 359.3.f.2 (task-192) — « *Move me to an occupied enemy battlefield if my Might is
+            // 451.1 / 359.3.f.2 (task-192) — « *Move me to an occupied enemy battlefield if my Might is
             // greater than the total Might of enemy units there* » : la condition lit la case NOMMÉE
             // (`#la-condition-lit-la-destination`).
             $gated = $this->destinationGatedMove($node, $bindings, $steps);
@@ -10334,7 +10334,7 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
-            // 420.1 (task-192) — « *If at least one of them has [Temporary], move each to the other's
+            // 421.1 (task-192) — « *If at least one of them has [Temporary], move each to the other's
             // location* » (`#echanger-si-lun-porte`).
             $exchange = $this->exchangeIfEitherCarries($node, $bindings);
 
@@ -10362,7 +10362,7 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // 429.1 / 356.2 — « *Spend this Energy only during Showdowns* » (task-51). Ce n'est pas un
+        // 430.1 / 356.2 — « *Spend this Energy only during Showdowns* » (task-51). Ce n'est pas un
         // pas de plus qui suivrait l'`add_resource` qu'il restreint : c'est le SEUL nœud produit
         // par `SequenceEffectParser::tryParseAddedResourceSpendRestriction()`, et une ressource
         // FLÉCHÉE demanderait au pool de se souvenir d'un filtre — la machinerie sans entrée tant
@@ -10374,16 +10374,16 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, 'add_resource:spend_restriction');
         }
 
-        // 473-480 — un nœud `modifier` n'est PAS une Game Action : il ne fait rien au plateau, il
+        // 475-482 — un nœud `modifier` n'est PAS une Game Action : il ne fait rien au plateau, il
         // pose un effet qui s'y appliquera (`ModifierInstruction` `#pas-un-effet`). D'où une
         // seconde porte à ce niveau plutôt qu'un `effectId` de plus, que le vocabulaire fermé des
         // effets ne porte pas (`CompiledInstruction` `#pourquoi-deux`).
         if ($kind === 'modifier') {
             // <a id="cacher-sans-payer"></a>
-            // 421.2.a / 356.1.b — « *You can hide cards ignoring costs this turn* » (`Guerilla
+            // 422.2.a / 356.1.b — « *You can hide cards ignoring costs this turn* » (`Guerilla
             // Warfare`, task-161) : une permission de COÛT posée sur un joueur pour le tour. Ce n'est
             // pas un effet de couche — aucun objet n'est modifié —, c'est une passive RETARDÉE
-            // (390.4) que le site du coût d'un Hide lit, la forme de `#un-surcout-pour-le-tour`.
+            // (391.4) que le site du coût d'un Hide lit, la forme de `#un-surcout-pour-le-tour`.
             if ($this->isHideIgnoringCosts($node)) {
                 $this->push($steps, $bindings, new EffectStep(new DelayedInstruction(
                     DelayedWindow::ThisTurn,
@@ -10398,7 +10398,7 @@ final readonly class RiftboundEffectCompiler
             // <a id="regarder-les-cartes-cachees"></a>
             // 128.4 / 129.4 — « *You can look at their facedown cards this turn* » (`Scuttle Crab`,
             // task-181) : une permission de LECTURE posée sur le contrôleur pour le tour, la forme de
-            // `#cacher-sans-payer` — aucun objet n'est modifié, c'est une passive RETARDÉE (390.4)
+            // `#cacher-sans-payer` — aucun objet n'est modifié, c'est une passive RETARDÉE (391.4)
             // que le site qui sert une carte cachée lit ({@see DelayedInstruction}
             // `#regarder-les-cartes-cachees`).
             if ($this->isTurnPermissionOfTheController($node, 'look_at_facedown_cards')) {
@@ -10413,10 +10413,10 @@ final readonly class RiftboundEffectCompiler
             }
 
             // <a id="devenir-une-copie"></a>
-            // 477.1.b (task-181) — « *They become copies of me* » (`Keeper of Masks`) : la copie n'est
+            // 479.1 (task-181) — « *They become copies of me* » (`Keeper of Masks`) : la copie n'est
             // pas un effet de couche stocké mais une caractéristique de l'instance (`CopyInstruction`).
             if (($node['operation'] ?? null) === 'become_copy_of') {
-                // 477.1.b / 355.5 (task-208) — « *a copy of ANOTHER UNIT THERE* » : la source copiée est une
+                // 479.1 / 355.5 (task-208) — « *a copy of ANOTHER UNIT THERE* » : la source copiée est une
                 // DÉSIGNATION posée avant (`#la-source-est-une-designation`).
                 $node = $this->designateTheCopySource($node, $steps, $bindings);
                 $this->push($steps, $bindings, $this->copyStep($node, $bindings, $steps), $node);
@@ -10424,7 +10424,7 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
-            // 477.1 / 355.5 — un référent de Trait non lié est une SECONDE désignation, posée avant
+            // 479.2 / 355.5 — un référent de Trait non lié est une SECONDE désignation, posée avant
             // (`#le-referent-est-une-designation`). Sans effet sur tout autre modificateur.
             $node = $this->designateTheTraitReferent($node, $steps, $bindings);
             $this->push($steps, $bindings, $this->modifierStep($node, $this->withTargetLocation($node, $bindings, count($steps))), $node);
@@ -10447,9 +10447,9 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // 439 — produire un Game Object qui n'existait pas (`#create-token`). Ce n'est pas un nœud
+        // 440 — produire un Game Object qui n'existait pas (`#create-token`). Ce n'est pas un nœud
         // `action` : la grammaire lui donne sa propre sorte parce qu'il porte un DESCRIPTEUR
-        // (439.3) là où une action porte une cible, donc il a sa porte comme le `modifier`.
+        // (440.3) là où une action porte une cible, donc il a sa porte comme le `modifier`.
         if ($kind === 'create_token') {
             $this->push($steps, $bindings, $this->createTokenStep($node, $bindings, $steps), $node);
 
@@ -10478,7 +10478,7 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
-            // 356.1.b.2 / 390.4 (task-166) — « *you may play a gear … from hand THIS TURN, ignoring its
+            // 356.1.b.2 / 391.4 (task-166) — « *you may play a gear … from hand THIS TURN, ignoring its
             // Energy cost* » : une permission pour le tour, pas un jeu en résolution
             // (`#jouer-sans-lenergie`).
             $waiver = $this->energyWaiverForTheTurn($node['effect'] ?? null);
@@ -10533,7 +10533,7 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // 387.1.b (task-181) — « *Then, do the following based on the discarded card's type* »
+        // 388.1.b (task-181) — « *Then, do the following based on the discarded card's type* »
         // (`Hwei, Brooding Painter`) : un Reflexive Trigger dont la branche est choisie par le TYPE
         // de la carte défaussée (`#selon-le-type`).
         if ($kind === 'type_branch') {
@@ -10558,7 +10558,7 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // 390.4 — le pas qui INSCRIT une capacité retardée. Sa porte est ici et non dans `step()`
+        // 391.4 — le pas qui INSCRIT une capacité retardée. Sa porte est ici et non dans `step()`
         // pour la raison du `modifier` et du `create_token` : ce n'est pas une Game Action, il n'a
         // pas d'`effectId`, et il ne fait rien au plateau — il pose une attente que deux autres
         // moments liront ({@see DelayedInstruction} `#pas-un-effet`).
@@ -10575,9 +10575,9 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="un-surcout-pour-le-tour"></a>
-        // 390.4 — « *When you hold here, your non-token units cost [1] more to play this turn* »
+        // 391.4 — « *When you hold here, your non-token units cost [1] more to play this turn* »
         // (`Vaults of Helia`, task-140) : un modificateur de coût qu'une résolution POSE pour une
-        // fenêtre est une passive RETARDÉE (task-86), et la 390.4 l'écrit en toutes lettres. Le nœud
+        // fenêtre est une passive RETARDÉE (task-86), et la 391.4 l'écrit en toutes lettres. Le nœud
         // est RÉÉCRIT en l'inscription qu'il décrit — `each`, la fenêtre du tour, la population de
         // son filtre — et traverse le même chemin que « *the next spell you play this turn costs
         // [5] less* ». Aucun schéma ne monte : l'entrée existe depuis la 1.38, et sa recette est
@@ -10588,7 +10588,7 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // 437.7 / 390.3 (task-170) — « *The next time that unit would be dealt damage this turn,
+        // 438.7 / 391.3 (task-170) — « *The next time that unit would be dealt damage this turn,
         // prevent it* » (`#le-prochain-degat-previent`).
         if ($kind === 'would_instead') {
             $this->push($steps, $bindings, $this->nextDamagePrevented($node, $bindings), $node);
@@ -10600,15 +10600,15 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $kind);
         }
 
-        // 433 (task-168) — « *Swap the Might of two units …* » n'est pas une Game Action du
-        // vocabulaire des handlers : ce sont DEUX effets de la couche 477.3 (`#echanger`).
+        // 434 (task-168) — « *Swap the Might of two units …* » n'est pas une Game Action du
+        // vocabulaire des handlers : ce sont DEUX effets de la couche 479.4 (`#echanger`).
         if (($node['effectId'] ?? null) === self::SWAP_EFFECT) {
             $this->push($steps, $bindings, $this->swapStep($node, $bindings), $node);
 
             return;
         }
 
-        // 419.3 / 427.3 (task-170) — `#jouer-ce-quelle-a-banni`.
+        // 420.3 / 428.3 (task-170) — `#jouer-ce-quelle-a-banni`.
         $banished = self::playEachBanishedWithMe($node) ?? self::placeEachBanishedWithMe($node);
 
         if ($banished !== null) {
@@ -10633,14 +10633,14 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="le-prochain-degat-previent"></a>
-     * **437 / 437.7 / 390.3 — « *The next time THAT UNIT would be dealt damage THIS TURN, prevent it* »**
-     * (`Counter Strike`, task-170, ⚖️ n°1 option A) : un Replacement RETARDÉ (437.7 — « *Prevent is a
+     * **438 / 438.7 / 391.3 — « *The next time THAT UNIT would be dealt damage THIS TURN, prevent it* »**
+     * (`Counter Strike`, task-170, ⚖️ n°1 option A) : un Replacement RETARDÉ (438.7 — « *Prevent is a
      * Delayed Replacement Effect* ») sur l'objet qu'un rang antérieur a désigné, inscrit pour le tour
      * et consommé par le premier dégât ({@see DelayedInstruction} `#prevenir-le-prochain-degat`).
      *
      * La grammaire écrit un nœud `would_instead` — sujet lié, événement `be_dealt_damage`, portée
      * `this_turn`, remplacement `prevent_damage` du même objet. Sa Prevent Value est le montant
-     * imprimé, ou « *All* » quand la phrase dit « *prevent it* » (437.1.b.1.b) — un entier OU All.
+     * imprimé, ou « *All* » quand la phrase dit « *prevent it* » (438.1.b.1.b) — un entier OU All.
      * Toute autre forme (un autre événement, une condition, une portée, un remplacement qui ne
      * prévient pas) garde le refus `would_instead` et son nom.
      *
@@ -10678,9 +10678,9 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="attacher-deux-objets-decrits"></a>
-     * **434 / 434.3 / 718.1 — « *Attach a detached Equipment you control to a unit you control* »**
+     * **435 / 435.3 / 718.1 — « *Attach a detached Equipment you control to a unit you control* »**
      * (`Grandmaster at Arms`, task-170) : les DEUX bouts de l'attache sont décrits, aucun n'est lié.
-     * La 434.3 laisse l'effet choisir ; le Top-Most est désigné par un pas à lui (355.8, une
+     * La 435.3 laisse l'effet choisir ; le Top-Most est désigné par un pas à lui (355.8, une
      * liaison au nom fixe — `#liaisons` : aucun compteur partagé n'est consommé), puis la carte
      * attachée par le pas d'attache lui-même ({@see attachAnEquipmentTo()} `#attacher-un-equipment-decrit`).
      * Tout autre bout décrit rend le nœud intact et garde le refus du chemin de l'`[Equip]`.
@@ -10784,13 +10784,13 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="un-manque-est-deux-pas"></a>
-     * **430.3 / 430.5 — « *Channel N runes exhausted. If you couldn't channel N runes this way, draw
+     * **431.3 / 431.5 — « *Channel N runes exhausted. If you couldn't channel N runes this way, draw
      * 1* »** (`Mobilize`, `Catalyst of Aeons`, task-150, ⚖️ n°6 option A) : DEUX pas — l'action, puis
      * un pas qui compare ce qu'elle a FAIT à ce qu'elle demandait
      * ({@see ShortfallInstruction} `#le-resultat-dun-pas`).
      *
      * **Un seul écrivain est admis, le Channel** (`#un-seul-ecrivain`) : c'est la seule Game Action
-     * que la 430.3 fasse s'exécuter « *as many as possible* » sous un manque que le corpus teste.
+     * que la 431.3 fasse s'exécuter « *as many as possible* » sous un manque que le corpus teste.
      * Toute autre action est refusée par son nom (`shortfall:action:{effet}`), et un Channel dont le
      * nombre est dérivé aussi (`shortfall:action:amount`) — comparer à une recette demanderait de la
      * relire au moment du manque.
@@ -10912,7 +10912,7 @@ final readonly class RiftboundEffectCompiler
      *
      * ```
      * 135.2.b. If a number is written out as a word, it is treated as that number.
-     * 439.1.   Create is the action of creating a new Game Object that did not exist before.
+     * 440.1.   Create is the action of creating a new Game Object that did not exist before.
      * ```
      *
      * « *Play four 1 [M] Recruit unit tokens* » n'est pas une instruction qui porterait un montant :
@@ -10971,7 +10971,7 @@ final readonly class RiftboundEffectCompiler
 
         $timesKind = is_string($times['kind'] ?? null) ? $times['kind'] : 'malformed';
 
-        // 439 / 359.3.f.4 (task-170) — « *Play a 2 [M] Sand Soldier unit token for each Equipment
+        // 440 / 359.3.f.4 (task-170) — « *Play a 2 [M] Sand Soldier unit token for each Equipment
         // you control* » (`Arise!`) : `#des-tokens-comptes`.
         if ($timesKind !== 'constant' && $this->countsTheBoard($times)
             && is_array($node['effect'] ?? null) && ($node['effect']['kind'] ?? null) === 'create_token'
@@ -11003,11 +11003,11 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="des-tokens-comptes"></a>
-     * **439 / 359.3.f.4 — « *Play a … token FOR EACH Equipment you control* »** (`Arise!`, task-170) :
+     * **440 / 359.3.f.4 — « *Play a … token FOR EACH Equipment you control* »** (`Arise!`, task-170) :
      * le nombre de tokens est un compte lu à l'EXÉCUTION, jamais déroulé à la compilation
      * (`#repeat-se-deroule` ne le peut pas). Un seul pas `create_object` porte la recette
      * ({@see DerivedAmount}) ; l'exécuteur crée N objets au même rang et les note tous
-     * (`EffectExecutor` `#le-token-cite`). **Écart nommé** : la 439.2.b.1 pose la case de CHAQUE
+     * (`EffectExecutor` `#le-token-cite`). **Écart nommé** : la 440.2.b.1 pose la case de CHAQUE
      * token ; ici une seule question sert les N, la stance de la 355.13 que la 169 a prise pour
      * `Bard` (`#n-objets-une-case`) — les N objets sont identiques.
      *
@@ -11034,7 +11034,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **427.3 — « *a unit banished WITH THIS* »** (task-193) : la condition n'est lue que pour une carte
+     * **428.3 — « *a unit banished WITH THIS* »** (task-193) : la condition n'est lue que pour une carte
      * désignée au Bannissement (`TargetRequirement` `#bannie-par-la-source`) ; ailleurs elle garde son
      * refus par son nom.
      *
@@ -11062,12 +11062,12 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="bannir-depuis-une-zone"></a>
-     * **427.1 — « *Banishing is the action of placing a card from any other zone into Banishment* »**
+     * **428.1 — « *Banishing is the action of placing a card from any other zone into Banishment* »**
      * (task-193, `Cursed Sarcophagus`). Le Banish d'une carte du Board est le cas courant ; la carte peut
      * aussi être désignée dans une zone hors Board, et la seule que le corpus écrive sous cette forme est
      * le TRASH de son contrôleur (« *banish all units from your trash* »). Le geste lui-même ne change
      * pas : {@see \App\Plugin\Riftbound\Game\Action\Banish::toBanishment()} cherche déjà la carte
-     * dans toutes les zones, et marque `banishedBy` la source de l'instruction (427.3). Toute autre
+     * dans toutes les zones, et marque `banishedBy` la source de l'instruction (428.3). Toute autre
      * zone, ou le Trash d'un autre joueur, rend `null` et garde le refus `banish.fromZone`.
      *
      * @param array<string, mixed> $node
@@ -11093,7 +11093,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="toute-la-zone"></a>
-     * **427.1 / 427.5 — « *Banish your hand and trash* »** (task-202, `Endless Riches`) : la grammaire écrit le
+     * **428.1 / 428.5 — « *Banish your hand and trash* »** (task-202, `Endless Riches`) : la grammaire écrit le
      * déterminant `all` sans aucun filtre et la zone d'origine (`fromZone`, la main ou le Trash du
      * contrôleur). C'est la population ENTIÈRE de la zone, ce que le `each` de la 355.10.d décrit déjà quand son
      * filtre est vide : le nœud est relu comme tel, marqué `wholeZone` (la main n'est lue que sous cette marque,
@@ -11130,7 +11130,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="jouer-ce-quelle-a-banni"></a>
-     * **419.3 / 427.3 / 356.1.b.1 / 397 — « *Play all units banished with this, ignoring their costs* »**
+     * **420.3 / 428.3 / 356.1.b.1 / 398 — « *Play all units banished with this, ignoring their costs* »**
      * (`The Zero Drive`, task-170, ⚖️ n°1 de la 167 option A). La population est celle que la SOURCE a
      * bannie (`namedConditions: is_banished_with_me` — `CardInstance` `#banni-par`), lue au
      * Bannissement en résolution, et chacune se joue par le Process of Play limité au même rang
@@ -11178,7 +11178,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="pour-chaque-tue"></a>
-     * **359.3.e.14 / 387.1 / 142.4.b — « *Then for each unit this kills, do this: Gain 1 XP* »** (`Alpha
+     * **359.3.e.14 / 388.1 / 142.4.b — « *Then for each unit this kills, do this: Gain 1 XP* »** (`Alpha
      * Strike`, task-186) : la population est la liaison d'un rang antérieur, le corps est « *If this
      * kills it* » (une existence niée de chaque membre) sur UNE instruction à montant constant. Elle
      * devient ce pas, son montant multiplié par le nombre de désignées du rang dont les dégâts sont
@@ -11221,7 +11221,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="ranger-ce-quelle-a-banni"></a>
-     * **427.3 / 124 — « *put each in its trash* »** (`Virtuoso`, task-186) : la population est celle
+     * **428.3 / 124 — « *put each in its trash* »** (`Virtuoso`, task-186) : la population est celle
      * que la SOURCE a bannie (`is_banished_with_me`), au plus un type, rangée chacune dans la zone de
      * son propriétaire ({@see CardPlacement} `#bannies-avec-moi`). Toute autre forme rend `null` et
      * garde le refus du ciblage.
@@ -11346,11 +11346,11 @@ final readonly class RiftboundEffectCompiler
      * - `optional:{effet}:sequence` — l'enveloppe produit plusieurs rangs. Une suspension porte UN
      *   rang (schéma 1.15), donc décliner ne saurait pas combien de pas sauter ;
      * - `optional:{effet}:suspends` — le pas enveloppé s'arrête déjà pour sa propre question (une
-     *   main, 422.1.a ; le dessus du deck, 436.1 ; une case, 449.1). Un arrêt niché dans un arrêt
+     *   main, 423.1.a ; le dessus du deck, 437.1 ; une case, 451.1). Un arrêt niché dans un arrêt
      *   n'a nulle part où s'écrire.
      *
      * **Ce qui ne compile pas garde le nom de l'EFFET INTERNE** (`optional:play`), parce que c'est
-     * lui qui dit le travail : un `play` en résolution (419.3) reste le chantier voisin, et nommer
+     * lui qui dit le travail : un `play` en résolution (420.3) reste le chantier voisin, et nommer
      * l'enveloppe dirait « une question sans porte » d'une carte dont ce n'est pas l'obstacle.
      *
      * @param array<string, mixed> $node
@@ -11366,7 +11366,7 @@ final readonly class RiftboundEffectCompiler
         $inner = $node['effect'] ?? null;
 
         // <a id="chaque-siege-peut-rendre"></a>
-        // 411.1 / 355.10.e — « *Starting with the next player, each player MAY return a unit to its
+        // 412.1 / 355.10.e — « *Starting with the next player, each player MAY return a unit to its
         // owner's hand* » (`Whirlwind`, task-155) : le « *may* » est celui de chaque siège, donc ce
         // n'est pas le oui/non du contrôleur que ce `optional` pose d'ordinaire (`EffectStep`
         // `#chaque-siege-peut`). L'ordre part du joueur qui SUIT le contrôleur, la lecture de
@@ -11382,7 +11382,7 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // 387.1 / 388.1 (task-199) — « *Then you may do this: …* » : un Reflexive Trigger que le
+        // 388.1 / 389.1 (task-199) — « *Then you may do this: …* » : un Reflexive Trigger que le
         // contrôleur peut refuser de créer (`#do-this-sans-condition`).
         if (($node['reflexive'] ?? false) === true) {
             $this->reflexiveOptionalInto($node, $steps, $bindings, $looksBack);
@@ -11406,7 +11406,7 @@ final readonly class RiftboundEffectCompiler
             }
         } catch (EffectNotCompilable $refusal) {
             // <a id="le-detail-de-linterieur"></a>
-            // 419.3 — le refus d'un `play` porte DÉJÀ la forme qui a bloqué
+            // 420.3 — le refus d'un `play` porte DÉJÀ la forme qui a bloqué
             // ({@see PlayEffectShape} `#le-perimetre`), donc l'enveloppe le **préfixe** au lieu de
             // le remplacer par un `effectId` nu : `optional:play:spell` dit quel chantier
             // rouvrirait la carte, `optional:play` n'en disait aucun.
@@ -11438,7 +11438,7 @@ final readonly class RiftboundEffectCompiler
         if ($step->effect->choosesFromHand()
             || $step->effect->looksAtTheTopOfTheDeck()
             // <a id="le-move-ne-suspend-plus"></a>
-            // **449.1 — un `move` dont la destination est une QUESTION n'est plus refusé**
+            // **451.1 — un `move` dont la destination est une QUESTION n'est plus refusé**
             // (task-125, ⚖️ n°1). Les deux questions sont SÉQUENTIELLES et vivent au même rang :
             // le oui/non de la 383.3.a.3 d'abord, puis la case quand le contrôleur accepte
             // ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#deux-questions-un-rang`, que
@@ -11508,7 +11508,7 @@ final readonly class RiftboundEffectCompiler
             destinationGate: $step->destinationGate,
             movesToControllersBase: $step->movesToControllersBase,
             controlsWhileSourceOnBoard: $step->controlsWhileSourceOnBoard,
-            // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
+            // 423.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
             // paragraphe ci-dessus donne : un pas qui perdrait sa destination ne saurait plus où
             // envoyer sa carte, et `EffectStep` `#coherence` le refuse à la construction.
             discardsWholeHand: $step->discardsWholeHand,
@@ -11520,7 +11520,7 @@ final readonly class RiftboundEffectCompiler
             onEventObject: $step->onEventObject,
             byPlayerOfEvent: $step->byPlayerOfEvent,
             // <a id="ce-que-le-you-may-perdait"></a>
-            // 434 (task-169) — quatre champs écrits depuis cette énumération et qu'elle laissait
+            // 435 (task-169) — quatre champs écrits depuis cette énumération et qu'elle laissait
             // tomber : `attachesToStep` (« *You may attach an Equipment … to it* », `Relentless
             // Pursuit`, dont l'attache partait sans Top-Most), et trois autres, recopiés pour la
             // raison du paragraphe d'en haut.
@@ -11550,7 +11550,7 @@ final readonly class RiftboundEffectCompiler
      * La désignation se fait donc à la finalisation comme toute autre (355.12), et « *you may choose* » y admet
      * zéro objet : c'est « *choose up to one* » (355.13), réécrit sur le nœud plutôt qu'en un pas marqué —
      * l'enveloppe produirait plusieurs rangs, que `:sequence` refuse. Décliner désigne rien, et chaque pas qui
-     * suit n'a pas d'objet : ignoré (359.3.e.6), « *nothing happens* » pour un `play` (419.3.c).
+     * suit n'a pas d'objet : ignoré (359.3.e.6), « *nothing happens* » pour un `play` (420.3.c).
      *
      * **La forme est bornée et vérifiée** : une séquence qui COMMENCE par une désignation `a` sans quantité, et
      * dont CHAQUE pas suivant nomme cette liaison. Toute autre garde le refus `optional:…:sequence`.
@@ -11617,10 +11617,10 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="create-token"></a>
-     * **439 — un nœud `create_token` compilé**, ou un refus qui nomme la forme qui a bloqué.
+     * **440 — un nœud `create_token` compilé**, ou un refus qui nomme la forme qui a bloqué.
      *
      * ```
-     * 439.1.   Create is the action of creating a new Game Object that did not exist before.
+     * 440.1.   Create is the action of creating a new Game Object that did not exist before.
      * 185.2.d. Tokens follow all rules for their type.
      * 187.     [les caractéristiques des tokens standard — 1 [M] Recruit, Gold gear, 1 [M] Bird…]
      * ```
@@ -11628,7 +11628,7 @@ final readonly class RiftboundEffectCompiler
      * ## Ce que le pas porte, et ce qu'il ne porte PAS
      *
      * Un `EffectStep` de cet effet ne porte **qu'une identité et un état d'entrée**
-     * ({@see CreatedToken}) : pas de cible (439.2 crée sans désigner), pas de montant (deux
+     * ({@see CreatedToken}) : pas de cible (440.2 crée sans désigner), pas de montant (deux
      * Recruits sont un `repeat` autour d'UN nœud, `ExecutableEffect::CreateObject` `#pas-un-cas-de-plus`),
      * pas de destination (le périmètre n'ouvre que la Base, et un champ à valeur unique ne dit rien).
      *
@@ -11645,11 +11645,11 @@ final readonly class RiftboundEffectCompiler
      * | un `battlefield` créé (107.2) | `create_token:battlefield` | une **zone** de plus sur le Board, pas un objet à la Base |
      * | « *only if there is no …* » (`onlyIfAbsent`) | `create_token:only_if_absent` | une condition d'existence à évaluer au rang de l'instruction |
      * | un mot-clef accordé que rien n'applique | `unsupported_keyword: {mot}` | l'appliquer, exactement comme s'il était imprimé |
-     * | un nœud qui ne DÉCRIT pas l'objet (439.2) | `create_token:undescribed_types:{nom}` / `:undescribed_might:{nom}` | une grammaire qui lise la Might d'une Reflection |
-     * | une destination que la règle laisse CHOISIR (439.2.b.1) | `create_token:destination:choice` | une attente que rien ne sert |
+     * | un nœud qui ne DÉCRIT pas l'objet (440.2) | `create_token:undescribed_types:{nom}` / `:undescribed_might:{nom}` | une grammaire qui lise la Might d'une Reflection |
+     * | une destination que la règle laisse CHOISIR (440.2.b.1) | `create_token:destination:choice` | une attente que rien ne sert |
      * | une destination liée à une Location | `create_token:destination:battlefield` | résoudre la Location de la source |
      *
-     * **⚠️ LA LIGNE « aucune carte du corpus » A DISPARU DE CE TABLEAU** (task-123) : la 439.2 met
+     * **⚠️ LA LIGNE « aucune carte du corpus » A DISPARU DE CE TABLEAU** (task-123) : la 440.2 met
      * les caractéristiques d'un objet créé **dans l'effet**, donc une famille que le corpus
      * n'illustre pas (Mech, Sand Soldier, Shadow Clone, Tentacle) reçoit une identité **synthétique**
      * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity} `#lidentite-synthetique`)
@@ -11770,14 +11770,14 @@ final readonly class RiftboundEffectCompiler
         $cardId = $this->tokens->cardIdFor($name, $types, $might);
         $declared = null;
 
-        // 439.2 — le corpus décrit quatorze tokens et pas un de plus (`RiftboundTokenIdentity`
+        // 440.2 — le corpus décrit quatorze tokens et pas un de plus (`RiftboundTokenIdentity`
         // `#lidentite-synthetique`) : pour les cinq familles qu'il n'illustre pas, l'identité se
         // DÉRIVE du nœud et les caractéristiques voyagent avec l'objet créé.
         if ($cardId === null) {
             $cardId = $this->tokens->syntheticIdFor($name, $types, $might);
 
             if ($cardId === null) {
-                // `#ce-que-le-noeud-ne-decrit-pas` — le nœud n'écrit pas ce que la 439.2 promet.
+                // `#ce-que-le-noeud-ne-decrit-pas` — le nœud n'écrit pas ce que la 440.2 promet.
                 // Un objet sans classification (150) ou une unité sans Might (142) ne sont pas
                 // décrits, et les poser demanderait d'inventer le nombre qui manque.
                 throw new EffectNotCompilable(
@@ -11796,7 +11796,7 @@ final readonly class RiftboundEffectCompiler
         $atTheMoveOrigin = $isUnit && self::namesTheMoveOrigin($node['destination'] ?? null);
         // 383.4.c / 383.4.d (task-208) — `CreatedToken` `#la-ou-le-fait-a-eu-lieu`.
         $atTheEventBattlefield = $isUnit && self::namesTheEventBattlefield($node['destination'] ?? null);
-        // 355.5 / 439.2.c (task-210) — `CreatedToken` `#au-battlefield-designe`.
+        // 355.5 / 440.2.c (task-210) — `CreatedToken` `#au-battlefield-designe`.
         $atTheDesignated = $isUnit ? $this->designatedBattlefieldRank($node['destination'] ?? null, $bindings, $steps) : null;
         [$choosesLocation, $fromSource] = $atTheMoveOrigin || $atTheEventBattlefield || $atTheDesignated !== null
             ? [false, false]
@@ -11813,7 +11813,7 @@ final readonly class RiftboundEffectCompiler
                 $cardId,
                 entersReady: ($token['entersReady'] ?? null) === true,
                 grantedKeywords: $grantedKeywords,
-                // 439.2 — `null` quand le corpus décrit l'objet : c'est lui qui répond alors, et
+                // 440.2 — `null` quand le corpus décrit l'objet : c'est lui qui répond alors, et
                 // deux sources pour une même caractéristique n'auraient aucun arbitre.
                 declared: $declared,
                 // 359.3.e.14 (task-168) — `#le-token-cite`.
@@ -11822,8 +11822,8 @@ final readonly class RiftboundEffectCompiler
                 atTheEventBattlefield: $atTheEventBattlefield,
                 atTheDesignatedBattlefieldOfStep: $atTheDesignated,
             ),
-            // 439.2.b.1 — la case est une QUESTION (`#ou-le-token-arrive`), et l'arrêt qui la pose
-            // est celui de la 449.1 réemployé : même `stage`, même identifiant, aucun schéma.
+            // 440.2.b.1 — la case est une QUESTION (`#ou-le-token-arrive`), et l'arrêt qui la pose
+            // est celui de la 451.1 réemployé : même `stage`, même identifiant, aucun schéma.
             choosesLocation: $choosesLocation,
             // 359.3.f.1 — « *here* » : le pas dit qu'il faudra RELIRE la Location de la source,
             // jamais laquelle ({@see EffectStep} `#la-destination-se-derive`).
@@ -11909,13 +11909,13 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="ou-le-token-arrive"></a>
-     * **439.2 — OÙ le token arrive**, en DEUX drapeaux, ou un refus qui nomme ce qui manque.
+     * **440.2 — OÙ le token arrive**, en DEUX drapeaux, ou un refus qui nomme ce qui manque.
      *
      * ```
-     * 439.2.b.   If a zone is not specified by the effect, the Game Object will be created to the
+     * 440.2.b.   If a zone is not specified by the effect, the Game Object will be created to the
      *            appropriate zone for its type.
-     * 439.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
-     * 439.2.c.   The zone a Game Object is created to can be specified implicitly by the Game Action
+     * 440.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
+     * 440.2.c.   The zone a Game Object is created to can be specified implicitly by the Game Action
      *            being performed.
      * 359.2.d.   If it is a Non-Unit Gear, it enters the Board Ready at the player's Base.
      * 359.3.f.1. "Here" refers to the Location of the source of the effect.
@@ -11927,15 +11927,15 @@ final readonly class RiftboundEffectCompiler
      * | Ce que le nœud écrit | Ce que ça veut dire | Ce qui est rendu |
      * |---|---|---|
      * | `destination: null` sur un **Gear** | la 359.2.d **fixe** la Base : rien à demander | `[false, false]` |
-     * | `destination: null` sur une **unité** | la 439.2.b.1 en fait un **CHOIX du contrôleur** | `[true, false]` |
+     * | `destination: null` sur une **unité** | la 440.2.b.1 en fait un **CHOIX du contrôleur** | `[true, false]` |
      * | `zoneId: base` | la Base du contrôleur, écrite | `[false, false]` |
      * | `zoneId: battlefield` + `location.reference.role: self` | « *play a … token **here*** » — la Location de la SOURCE, relue à l'exécution | `[false, true]` |
      *
-     * **La 439.2.c est ce qui autorise la deuxième ligne** : « *specified implicitly by the Game
+     * **La 440.2.c est ce qui autorise la deuxième ligne** : « *specified implicitly by the Game
      * Action being performed* », et elle prend pour exemple le texte même des cartes du corpus —
      * « *Play a 1 [M] Recruit token* ». La liste des cases est donc celle de la 355.2.a, servie par
      * {@see \App\Plugin\Riftbound\Game\Play\PlayDestinations::forToken()}, et **la question est
-     * l'arrêt de la 449.1 réemployé** : même `SuspensionStage`, même identifiant, aucun schéma.
+     * l'arrêt de la 451.1 réemployé** : même `SuspensionStage`, même identifiant, aucun schéma.
      *
      * **La question n'est posée qu'à une UNITÉ**, et c'est ce qui garde
      * `CreateToken::place()` sûr : un Gear non-Unit n'entre qu'à la Base (359.2.d), donc aucune
@@ -11946,7 +11946,7 @@ final readonly class RiftboundEffectCompiler
      * **Ce qui reste refusé porte son nom** : une `location` que la grammaire écrit autrement que
      * `{determiner: self, reference: {role: self}}` (un lieu **nommé**, un lieu **lié** — la
      * famille que `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md#la-destination-dun-move` tient déjà dehors), un `zoneId` qui
-     * n'est ni la Base ni un Battlefield, et un `owner.role` autre que `controller` (439.2.c).
+     * n'est ni la Base ni un Battlefield, et un `owner.role` autre que `controller` (440.2.c).
      *
      * @param array<string, mixed> $node
      *
@@ -11959,7 +11959,7 @@ final readonly class RiftboundEffectCompiler
         $destination = $node['destination'] ?? null;
 
         if ($destination === null) {
-            // 439.2.b.1 contre 359.2.d — la même absence dit deux choses selon le type.
+            // 440.2.b.1 contre 359.2.d — la même absence dit deux choses selon le type.
             return [$isUnit, false];
         }
 
@@ -11980,7 +11980,7 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        // 439.2.c — « *created under the control of the player who controlled the source* ». Le
+        // 440.2.c — « *created under the control of the player who controlled the source* ». Le
         // corpus n'écrit que ce rôle-là ; un autre désignerait un siège que ce pas ne connaît pas.
         $owner = is_array($destination['owner'] ?? null) ? $destination['owner'] : [];
         $role = is_string($owner['role'] ?? null) ? $owner['role'] : 'none';
@@ -12133,7 +12133,7 @@ final readonly class RiftboundEffectCompiler
      */
     private function designationStep(array $node, array $bindings, array $steps): EffectStep
     {
-        // 424.3.a — la zone hors Board où la désignation cherche, et à qui elle est
+        // 425.3.a — la zone hors Board où la désignation cherche, et à qui elle est
         // (`#la-main-revelee`). `null` partout ailleurs, c'est-à-dire sur le Board (355.9.a.1).
         [$zone, $zoneOwner] = $this->chooseZone($node, $bindings, $steps);
 
@@ -12155,27 +12155,27 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="regarder-et-prendre"></a>
-     * **424.4.a / 436.1 / 383.3.a.3 — « *look at the top N, you may reveal one from among them and
+     * **425.4.a / 437.1 / 383.3.a.3 — « *look at the top N, you may reveal one from among them and
      * draw it, then recycle the rest* », en DEUX pas et sans aucun arrêt de plus.**
      *
      * ```
-     * 424.4.a.  … "Reveal 2 cards from the top of your Main Deck. Put one into your hand and
+     * 425.4.a.  … "Reveal 2 cards from the top of your Main Deck. Put one into your hand and
      *           Recycle the other" …
-     * 436.1.a.  When more than one card is Predicted, the Predicting player looks at that many
+     * 437.1.a.  When more than one card is Predicted, the Predicting player looks at that many
      *           cards and Recycles any number of them before putting the rest back …
      * 383.3.a.3 … Ornn, Blacksmith reads "… look at the top 4 cards of your Main Deck. You may
      *           reveal a gear from among them and draw it. Then recycle the rest." This "you may"
      *           does not appear as the first part of its effect, so the choice is made on
      *           resolution.
-     * 413.1.    Drawing a card takes a single card from a zone and adds it to the player's Hand.
+     * 414.1.    Drawing a card takes a single card from a zone and adds it to the player's Hand.
      * ```
      *
      * <a id="pourquoi-un-idiome"></a>
      * ## Pourquoi un idiome ENTIER plutôt que quatre nœuds lus un à un
      *
      * Le `predict` de tête n'est pas un `[Predict N]` : personne n'y recycle quoi que ce soit —
-     * on **REGARDE** (436.1, « *looks at that many cards* »), et ce qui part au fond est décidé
-     * deux phrases plus loin. Le lire seul l'aurait fait s'arrêter sur la question de la 436.1,
+     * on **REGARDE** (437.1, « *looks at that many cards* »), et ce qui part au fond est décidé
+     * deux phrases plus loin. Le lire seul l'aurait fait s'arrêter sur la question de la 437.1,
      * c'est-à-dire poser au contrôleur une question que la carte ne pose pas. Le seul discriminant
      * est ce que les nœuds SUIVANTS font de sa liaison, donc la reconnaissance porte sur la suite
      * et jamais sur un nœud.
@@ -12194,8 +12194,8 @@ final readonly class RiftboundEffectCompiler
      * | 0 | `Reveal`, `amount: N`, `optional`, et le FILTRE dans `amongRequirement` | 383.3.a.3 — `rescost:accept:` / `rescost:decline:`, la question du « you may » |
      * | 1 | `Recycle`, `amount: N` | rien — il achève |
      *
-     * Accepter rouvre le MÊME rang sous l'arrêt `Predict` de la 436.1 : les candidates sont les N
-     * cartes du dessus **filtrées**, et la réponse révèle (424.1.a.1) puis pioche (413.1). ⚖️ n°2,
+     * Accepter rouvre le MÊME rang sous l'arrêt `Predict` de la 437.1 : les candidates sont les N
+     * cartes du dessus **filtrées**, et la réponse révèle (425.1.a.1) puis pioche (414.1). ⚖️ n°2,
      * option A : une source de plus n'est pas un genre de plus, et les deux moments sont écrits.
      *
      * **Rien n'est stocké** (⚖️ n°3, option A) : les N cartes se relisent du dessus du deck à chaque
@@ -12208,7 +12208,7 @@ final readonly class RiftboundEffectCompiler
      * fait d'un pas une cible de l'ÉTAPE 2 du Process of Play (`CompiledEffect::targetRequirements()`),
      * or celle-ci se choisit en pleine résolution — la 355.12 ne s'applique pas, la carte ne
      * « performe une Game Action sur » aucun objet désigné d'avance. D'où `amongRequirement`, lu
-     * par le seul énumérateur de la 436.1.
+     * par le seul énumérateur de la 437.1.
      *
      * **Tout ce qui n'est pas exactement cette forme rend zéro** : la boucle ordinaire reprend, et
      * chaque nœud garde le refus qu'il avait — `optional:reveal` pour l'enveloppe,
@@ -12224,7 +12224,7 @@ final readonly class RiftboundEffectCompiler
     private function lookAndTakeInto(array $siblings, array &$steps): int
     {
         if (count($siblings) < 4 || $steps !== []) {
-            // Le geste est celui d'un texte ENTIER : la 424.4.a le décrit du regard au recyclage,
+            // Le geste est celui d'un texte ENTIER : la 425.4.a le décrit du regard au recyclage,
             // donc il ne commence pas au milieu d'une autre séquence.
             return 0;
         }
@@ -12265,7 +12265,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **436.1 — le premier nœud REGARDE, et il rend la liaison qu'il pose**, ou `null`.
+     * **437.1 — le premier nœud REGARDE, et il rend la liaison qu'il pose**, ou `null`.
      *
      * @param array<string, mixed> $node
      */
@@ -12281,7 +12281,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **383.3.a.3 / 424.4.a — le second nœud est un « *you may* » qui RÉVÈLE une des cartes
+     * **383.3.a.3 / 425.4.a — le second nœud est un « *you may* » qui RÉVÈLE une des cartes
      * regardées.**
      *
      * @param array<string, mixed> $node
@@ -12311,7 +12311,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **413.1 — le troisième nœud pioche CETTE carte**, celle que le « you may » vient de révéler.
+     * **414.1 — le troisième nœud pioche CETTE carte**, celle que le « you may » vient de révéler.
      *
      * @param array<string, mixed> $node
      */
@@ -12327,7 +12327,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **416 — le quatrième nœud recycle LE RESTE**, c'est-à-dire chacune des cartes regardées.
+     * **417 — le quatrième nœud recycle LE RESTE**, c'est-à-dire chacune des cartes regardées.
      *
      * @param array<string, mixed> $node
      */
@@ -12345,15 +12345,15 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="choisir-dans-un-lot"></a>
-     * **424 / 436 / 355.3 — « *Reveal the top N of your Main Deck. You may play one. Then recycle
+     * **425 / 437 / 355.3 — « *Reveal the top N of your Main Deck. You may play one. Then recycle
      * the rest.* »**, un geste du règlement sur TROIS nœuds (task-136, ⚖️ n°1 option A).
      *
      * ```
-     * 424.1.     Revealing is the act of presenting a card to all players from a zone that one or
+     * 425.1.     Revealing is the act of presenting a card to all players from a zone that one or
      *            more players do not have access to the information of.
-     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
-     * 436.1.     … looks at that many cards from the top of their Main Deck …
-     * 419.3.     Game effects may result in cards being played as part of their resolution.
+     * 425.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 437.1.     … looks at that many cards from the top of their Main Deck …
+     * 420.3.     Game effects may result in cards being played as part of their resolution.
      * 124.       … a card changes zones …
      * ```
      *
@@ -12376,9 +12376,9 @@ final readonly class RiftboundEffectCompiler
      *
      * | Nœud | Ce qu'il donne |
      * |---|---|
-     * | le REGARD (`reveal` 424.1, ou `predict` 108.2.a) | la taille du lot, et s'il est PUBLIC — c'est lui qui décide du masquage |
-     * | la PRISE (`play` 419.3, ou `place_in_zone` 124) | le geste, ses termes (356.1.b, 356.4.a, 355.2) et si « aucune » est une réponse |
-     * | le RESTE (`recycle` 416, ou `draw` 413) | ce que deviennent les cartes non prises |
+     * | le REGARD (`reveal` 425.1, ou `predict` 108.2.a) | la taille du lot, et s'il est PUBLIC — c'est lui qui décide du masquage |
+     * | la PRISE (`play` 420.3, ou `place_in_zone` 124) | le geste, ses termes (356.1.b, 356.4.a, 355.2) et si « aucune » est une réponse |
+     * | le RESTE (`recycle` 417, ou `draw` 414) | ce que deviennent les cartes non prises |
      * | *(facultatif)* le « *if the played card is a unit, you may play it here* » | la case, 359.3.f.1 (⚖️ n°2) |
      *
      * **Tout ce qui n'est pas exactement cette forme rend zéro** : la boucle ordinaire reprend et
@@ -12414,7 +12414,7 @@ final readonly class RiftboundEffectCompiler
         $take = $this->poolTakeFrom($siblings[$at + 1], $look['binding']);
         $restAt = $at + 2;
 
-        // 427 / 419.1.a (task-158) — « *You may banish a unit from among them … and play it,
+        // 428 / 420.1.a (task-158) — « *You may banish a unit from among them … and play it,
         // ignoring its cost. Then recycle the rest.* » (`Baited Hook`) : le banish et le `play` sont
         // DEUX nœuds frères (`#banir-puis-jouer-en-deux-noeuds`), donc le reste est un rang plus loin.
         if ($take === null && isset($siblings[$at + 3])) {
@@ -12422,7 +12422,7 @@ final readonly class RiftboundEffectCompiler
             $restAt = $take === null ? $restAt : $at + 3;
         }
 
-        // 413.1 (task-200) — « *You may choose a card from among them and draw it.* » (`Lightning Rush`) : la
+        // 414.1 (task-200) — « *You may choose a card from among them and draw it.* » (`Lightning Rush`) : la
         // désignation et la pioche sont deux nœuds frères (`#choisir-puis-piocher`), le reste un rang plus loin.
         if ($take === null && isset($siblings[$at + 3])) {
             $take = $this->poolChooseThenDrawSiblings($siblings[$at + 1], $siblings[$at + 2], $look['binding']);
@@ -12437,7 +12437,7 @@ final readonly class RiftboundEffectCompiler
 
         // `PoolSelection` `#le-lot-dun-autre` (task-161) — le deck d'en face n'est lu que si « *their* »
         // désigne exactement la carte prise, et que la prise la BANNIT d'abord : c'est du Bannissement
-        // de son propriétaire que le contrôleur la joue (427.1). Toute autre forme garde son refus.
+        // de son propriétaire que le contrôleur la joue (428.1). Toute autre forme garde son refus.
         if ($look['fromOpponent']
             && (($look['ownerBinding'] !== null && $take['binding'] !== $look['ownerBinding']) || !$take['banishes'])
         ) {
@@ -12488,7 +12488,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="chaque-joueur-regarde-puis-joue"></a>
-     * **436.1 / 419.3 / 303.2.a — « *Each player looks at the top 5 cards of their Main Deck,
+     * **437.1 / 420.3 / 303.2.a — « *Each player looks at the top 5 cards of their Main Deck,
      * chooses one, then recycles the rest. Starting with the next player, each player plays those
      * cards, ignoring Energy costs.* »** (`Promising Future`, task-150, ⚖️ n°1 option A).
      *
@@ -12497,7 +12497,7 @@ final readonly class RiftboundEffectCompiler
      * | Rang | Ce que le pas fait | Qui |
      * |---|---|---|
      * | k | le lot de la 136, dont la carte désignée est GARDÉE au dessus ({@see PoolSelection} `#garder-pour-plus-tard`) et le reste recyclé | chaque siège sur SON deck, dans l'ordre du tour (303.2.a) |
-     * | k+1 | un `play` de la 419.3 lié au rang k, Energy ignorée (356.1.b.1), joué par le propriétaire | chaque siège, en partant du joueur SUIVANT (`EffectStep` `#en-partant-du-suivant`) |
+     * | k+1 | un `play` de la 420.3 lié au rang k, Energy ignorée (356.1.b.1), joué par le propriétaire | chaque siège, en partant du joueur SUIVANT (`EffectStep` `#en-partant-du-suivant`) |
      *
      * **La référence AVANT de la grammaire est lue, et c'est une lecture sans supposition** : le
      * propriétaire de la zone regardée est écrit `target_binding` vers le `choose` qui SUIT, alors
@@ -12580,11 +12580,11 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="a-sa-destination"></a>
-     * **446.1 / 355.5 / 355.15 — « *Move an enemy unit. Then choose another enemy unit AT ITS
+     * **448.1 / 355.5 / 355.15 — « *Move an enemy unit. Then choose another enemy unit AT ITS
      * DESTINATION.* »** (`Dragon's Rage`, ogn-258-298, task-154, CardAst 2.163).
      *
      * Les deux objets sont désignés à l'étape 2 (355.5) et la destination du Move en DÉCOULE : un
-     * Move sans destination écrite ferait nommer sa case en résolution (449.1), et « *at its
+     * Move sans destination écrite ferait nommer sa case en résolution (451.1), et « *at its
      * destination* » désignerait alors un objet d'un lieu que personne n'a encore nommé. Choisir
      * la seconde unité, c'est choisir ce lieu — celui où elle se trouve —, donc le Move part vers
      * la Location de l'objet du rang suivant ({@see EffectStep} `#la-ou-est-lobjet-designe`) et
@@ -12592,7 +12592,7 @@ final readonly class RiftboundEffectCompiler
      * forme rend 0 et le `choose` garde son refus nommé.
      *
      * **L'écart est nommé** : une seconde unité DÉJÀ à la Location de la première n'y laisse aucun
-     * Move possible (446.1), et la carte réelle ne la désignerait pas (355.16) ; le moteur l'admet,
+     * Move possible (448.1), et la carte réelle ne la désignerait pas (355.16) ; le moteur l'admet,
      * le Move est ignoré (359.3.e.6) et les dégâts sont échangés — moins que la carte, jamais plus.
      *
      * @param list<mixed>        $siblings
@@ -12642,7 +12642,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="echanger-deux-places"></a>
-     * **420.1 / 383.3.a — « *you may choose a friendly unit. Move me to its location and it to my
+     * **421.1 / 383.3.a — « *you may choose a friendly unit. Move me to its location and it to my
      * original location* »** (`Tideturner`, task-155, ⚖️ n°1) : trois nœuds — le `choose`, le Move de
      * la source vers la Location du désigné, le Move du désigné vers `self_before_move` — et UN pas
      * ({@see EffectStep} `#echanger-avec-la-source`), que l'enveloppe marque optionnel comme tout
@@ -12690,7 +12690,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="une-de-ses-armes"></a>
-     * **818.3 / 434 / 355.13 — « *If it's equipped, you may attach one of its Equipment to me* »**
+     * **818.3 / 435 / 355.13 — « *If it's equipped, you may attach one of its Equipment to me* »**
      * (`Azir, Ascendant`, task-165), ou `null` quand la forme n'y est pas.
      *
      * La condition (818.3 : Equipped ⇔ au moins un Equipment attaché) et la population de l'attache
@@ -12734,7 +12734,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="echanger-avec-le-designe"></a>
-     * **420.1 / 433 (task-198) — « *Move me and a Shadow Clone you control to each other's locations* »**
+     * **421.1 / 434 (task-198) — « *Move me and a Shadow Clone you control to each other's locations* »**
      * (`Zed, Without a Sound`) : `#echanger-deux-places` en DEUX nœuds — la grammaire écrit la désignation
      * dans le second Move (« *a Shadow Clone you control* », sa liaison) et le premier va vers sa Location
      * (`location_of_binding`). Le même pas, la même désignation ; toute autre forme rend `false`.
@@ -12812,7 +12812,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="chaque-joueur-tue"></a>
-     * **411.1 / 355.10.e — « *Each player kills one of their units* »** (`Cull the Weak`,
+     * **412.1 / 355.10.e — « *Each player kills one of their units* »** (`Cull the Weak`,
      * `Acceptable Losses`, task-154).
      *
      * Le `source: each_player` dit QUI accomplit, et la cible décrit ce que chacun désigne parmi SES
@@ -12833,7 +12833,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="sauf-le-controleur-qui-a-paye"></a>
-     * **411.1 / 356.4.f.1 — « *each player must kill one of their units. If you paid my additional
+     * **412.1 / 356.4.f.1 — « *each player must kill one of their units. If you paid my additional
      * cost, you don't kill a unit this way* »** (`Safety Inspector`, task-185) : deux nœuds, UN pas —
      * le Kill de chaque siège, dont le contrôleur est exempté tant que la décision de l'étape 2 dit
      * qu'il a payé (`EffectStep` `#le-controleur-exempte`, lue sur le fait `card_played` comme toute
@@ -12872,7 +12872,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **411.1 / 355.10.e — le pas que chaque siège désigne en résolution**, tué (`Cull the Weak`,
+     * **412.1 / 355.10.e — le pas que chaque siège désigne en résolution**, tué (`Cull the Weak`,
      * « *one of THEIR units* » : les siens) ou rendu (`Whirlwind`, « *a unit* » : n'importe
      * laquelle, chaque siège pouvant décliner — `EffectStep` `#chaque-siege-peut`).
      *
@@ -12937,7 +12937,7 @@ final readonly class RiftboundEffectCompiler
             eachSeatDesignates: new TargetRequirement($types, $may ? null : TargetController::Friendly, atSourceLocation: $here),
             startsWithNextPlayer: $may,
             eachSeatMay: $may,
-            // 411.1 (task-185) — « *each opponent* », « *the defender* » (`#les-adversaires-designent`).
+            // 412.1 (task-185) — « *each opponent* », « *the defender* » (`#les-adversaires-designent`).
             onlyOpponentsDesignate: in_array($node['source']['role'] ?? null, self::OPPONENT_SEAT_ROLES, true),
             controllerExemptWhen: $controllerExemptWhen,
         );
@@ -12945,7 +12945,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * `#chaque-siege-ne-peut-pas-choisir` (task-198) — « *Each player discards 1* » : une carte par siège,
-     * désignée dans sa propre main (422.1.a, 411.1).
+     * désignée dans sa propre main (423.1.a, 412.1).
      *
      * @param array<string, mixed> $node
      *
@@ -12973,15 +12973,15 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="reveler-jusqua"></a>
-     * **431.1.c / 424 / 419.3 / 356.1.b.1 — « *Reveal cards from the top of your Main Deck UNTIL
+     * **432.1.c / 425 / 420.3 / 356.1.b.1 — « *Reveal cards from the top of your Main Deck UNTIL
      * you reveal a unit. Play it, ignoring its cost, and recycle the rest.* »** (`Dazzling Aurora`,
      * task-154).
      *
      * ```
-     * 431.1.c.   If an instruction directs a player to look at or reveal cards in excess to the
+     * 432.1.c.   If an instruction directs a player to look at or reveal cards in excess to the
      *            number of cards in a player's Main Deck, that player looks at or Reveals as many as
      *            possible, but does not Burn Out, then proceeds with the rest of the instruction.
-     * 431.1.c.1. If there are insufficient cards among the looked at or revealed cards to perform
+     * 432.1.c.1. If there are insufficient cards among the looked at or revealed cards to perform
      *            subsequent actions …, any further instructions are ignored.
      * ```
      *
@@ -13085,10 +13085,10 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **424.1 / 436.1 — le premier nœud OUVRE un lot du dessus du Main Deck**, ou `null`.
+     * **425.1 / 437.1 — le premier nœud OUVRE un lot du dessus du Main Deck**, ou `null`.
      *
      * Trois choses en sortent, et la deuxième est celle qui décide du masquage : la taille du lot,
-     * s'il a été **révélé** (424.1, « *to all players* ») ou seulement **regardé** (108.2.a), et le
+     * s'il a été **révélé** (425.1, « *to all players* ») ou seulement **regardé** (108.2.a), et le
      * coût que la porte de tête demande quand la carte en écrit une.
      *
      * @param array<string, mixed> $node
@@ -13138,7 +13138,7 @@ final readonly class RiftboundEffectCompiler
         $fromOpponent = ($inner['source']['role'] ?? null) === 'all_opponents'
             && ($zone['owner']['role'] ?? null) === self::TARGET_BINDING_ROLE
             && is_string($zone['owner']['targetBindingId'] ?? null);
-        // 424.1 / 108.4 (task-210) — « *reveal the top card of EACH OPPONENT'S Main Deck* » (`Drakehound
+        // 425.1 / 108.4 (task-210) — « *reveal the top card of EACH OPPONENT'S Main Deck* » (`Drakehound
         // Packmaster`) : le CONTRÔLEUR révèle (aucun `source`), et le propriétaire du deck est écrit dans la
         // phrase même — le rôle, sans liaison à vérifier. Le même lot que `Blind Fury` (`#le-lot-dun-autre`).
         $ofEachOpponent = ($inner['source'] ?? null) === null
@@ -13161,7 +13161,7 @@ final readonly class RiftboundEffectCompiler
             'size' => $amount,
             // 383.3.a.3 — « *you may reveal* » : la porte de tête, sans coût.
             'optional' => $optional,
-            // 424.1 contre 108.2.a — c'est ici, et nulle part ailleurs, que se décide qui verra les
+            // 425.1 contre 108.2.a — c'est ici, et nulle part ailleurs, que se décide qui verra les
             // candidates ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#le-masquage-suit-le-regard`).
             'public' => $effectId === ExecutableEffect::Reveal->value,
             'cost' => $cost,
@@ -13171,9 +13171,9 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **419.3 / 124 — le deuxième nœud PREND une carte du lot**, ou `null`.
+     * **420.3 / 124 — le deuxième nœud PREND une carte du lot**, ou `null`.
      *
-     * Deux gestes, mesurés sur les cinq cartes du corpus : jouer la carte (419.3) ou la mettre en
+     * Deux gestes, mesurés sur les cinq cartes du corpus : jouer la carte (420.3) ou la mettre en
      * main (124). Le premier la cite par un `fromAmong` vers la liaison du regard ; le second ne
      * cite RIEN — `Stacked Deck` n'a ni `target` ni liaison (task-129) —, et ce qui l'autorise est
      * sa place dans la séquence, juste après le regard et juste avant « *the rest* ».
@@ -13245,15 +13245,15 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="piocher-dans-un-lot"></a>
-     * **413.1 — « *Look at the top 2 cards of your Main Deck. Draw one and recycle the other* »**
+     * **414.1 — « *Look at the top 2 cards of your Main Deck. Draw one and recycle the other* »**
      * (`Called Shot`, task-167) : la PRISE du lot est une pioche, la troisième forme de l'idiome
-     * après le jeu (419.3) et la mise en main (124).
+     * après le jeu (420.3) et la mise en main (124).
      *
      * ```
-     * 413.1. Drawing a card takes a single card from a zone and adds it to the player's Hand.
+     * 414.1. Drawing a card takes a single card from a zone and adds it to the player's Hand.
      * ```
      *
-     * La 413.1 ne lie pas la pioche au dessus du deck — la 413.1.a n'en fait que le défaut (« *Unless
+     * La 414.1 ne lie pas la pioche au dessus du deck — la 414.1.a n'en fait que le défaut (« *Unless
      * specified otherwise* ») —, donc piocher LA carte désignée dans le lot est une pioche (l'événement
      * `draw` crie), et pas une mise en main. La grammaire écrit « *one* » `up_to 1` ; la prise n'est
      * pas un « you may » (aucune porte), donc l'offre ne porte aucun `keep`
@@ -13287,7 +13287,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="banir-puis-jouer-en-deux-noeuds"></a>
-     * **427 / 419.1.a / 356.1.b.1 — « *You may banish a unit from among them that has Might up to 1
+     * **428 / 420.1.a / 356.1.b.1 — « *You may banish a unit from among them that has Might up to 1
      * more than the killed unit and play it, ignoring its cost* »** (`Baited Hook`, task-158) : la
      * forme de `poolBanishThenPlay()` écrite en DEUX nœuds frères — un `optional` qui banit depuis
      * le lot, puis un `play` de la carte banie. Le filtre de la prise porte sa classification et,
@@ -13349,7 +13349,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="bannir-puis-jouer-dans-un-lot"></a>
-     * **427 / 419.3 — « *You may banish a unit from among them, then play it, reducing its cost by
+     * **428 / 420.3 — « *You may banish a unit from among them, then play it, reducing its cost by
      * [5]* »** (`Reinforce`, `Void Burrower`, task-145) : la prise du lot est un BANISH suivi d'un
      * PLAY LIÉ, le geste de `#bannir-puis-rejouer` (task-94) posé sur une carte du lot.
      *
@@ -13416,7 +13416,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="choisir-puis-piocher"></a>
-     * **355.12 / 413.1 — « *You may choose a card from among them and draw it* »** (`Lightning Rush`, task-200) :
+     * **355.12 / 414.1 — « *You may choose a card from among them and draw it* »** (`Lightning Rush`, task-200) :
      * la prise du lot est un `choose` OPTIONNEL suivi d'une pioche LIÉE, deux nœuds frères — la forme de
      * `#piocher-dans-un-lot` (`Called Shot`) écrite en deux temps. « *a card* » ne nomme aucune classification,
      * et ce n'est pas un trou : la population est le LOT (355.9.a, des cartes d'une zone hors Board), dont toute
@@ -13460,7 +13460,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **416 / 413 — le troisième nœud dit ce que deviennent les cartes NON prises**, ou `null`.
+     * **417 / 414 — le troisième nœud dit ce que deviennent les cartes NON prises**, ou `null`.
      *
      * @param array<string, mixed> $node
      */
@@ -13540,10 +13540,10 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-main-revelee"></a>
-     * **424.3.a — la MAIN d'un autre siège, ouverte par la révélation qui précède.**
+     * **425.3.a — la MAIN d'un autre siège, ouverte par la révélation qui précède.**
      *
      * ```
-     * 424.3.a. … "Choose an opponent and reveal your hand. That player picks a card in your
+     * 425.3.a. … "Choose an opponent and reveal your hand. That player picks a card in your
      *          hand…" When instructed to reveal their hand, that player reveals the cards
      *          currently in their hand.
      * 108.7.   A player's hand is Private Information.
@@ -13563,7 +13563,7 @@ final readonly class RiftboundEffectCompiler
      * traverser demanderait un paramètre de plus à ses vingt-deux appelants pour une seule carte.
      *
      * **Le rôle rend le MÊME siège, et c'est une propriété du Duel** : la désignation liée porte
-     * `playerRole: opponent` (740.2.a), et la 485 n'en met qu'un en face — donc « le joueur
+     * `playerRole: opponent` (740.2.a), et la 487 n'en met qu'un en face — donc « le joueur
      * désigné » et « l'adversaire » sont le même nombre, ce qu'un test tient. Un Mode à plus de deux
      * sièges rendrait les deux lectures distinctes, et c'est ce jour-là qu'il faudra le rang.
      *
@@ -13590,7 +13590,7 @@ final readonly class RiftboundEffectCompiler
 
         $zoneId = is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'malformed';
 
-        // 355.9.a / 419.3 (task-166) — « *a Mech from YOUR trash* », désigné pour être joué
+        // 355.9.a / 420.3 (task-166) — « *a Mech from YOUR trash* », désigné pour être joué
         // (`#la-seconde-designation`) : son propre Trash, zone publique (108.6), et rien d'autre.
         if ($zoneId === ZoneId::Trash->value
             && (is_array($zone['owner'] ?? null) ? ($zone['owner']['role'] ?? null) : null) === self::CONTROLLER_ROLE
@@ -13600,7 +13600,7 @@ final readonly class RiftboundEffectCompiler
 
         // 355.10.a / 108.6 (task-182) — « *cards from OPPONENTS' trashes* » (`Disposal Order`) : le
         // Trash d'en face, zone publique, donc ses cartes sont des cibles. En Duel, « *opponents* »
-        // est un seul siège (483.2.a), et le Trash est celui du camp ennemi (740.1.a).
+        // est un seul siège (485.2.a), et le Trash est celui du camp ennemi (740.1.a).
         if ($zoneId === ZoneId::Trash->value
             && (is_array($zone['owner'] ?? null) ? ($zone['owner']['role'] ?? null) : null) === 'all_opponents'
         ) {
@@ -13622,11 +13622,11 @@ final readonly class RiftboundEffectCompiler
         $role = is_string($owner['role'] ?? null) ? $owner['role'] : 'malformed';
 
         if ($role === self::CONTROLLER_ROLE) {
-            // 419.1.a — sa propre main : la lecture que la 88 avait déjà écrite pour un `play`.
+            // 420.1.a — sa propre main : la lecture que la 88 avait déjà écrite pour un `play`.
             return [TargetZone::Hand, null];
         }
 
-        // 424.3.a / 485 (task-208) — « *An opponent reveals their hand. You may choose a unit FROM IT* » (`Bone
+        // 425.3.a / 487 (task-208) — « *An opponent reveals their hand. You may choose a unit FROM IT* » (`Bone
         // Skewer`) : la main du RÔLE, désignable parce qu'un pas antérieur l'a fait révéler par l'adversaire
         // (`#la-main-de-ladversaire`). Sans ce pas, la 108.7 la garde fermée et le refus reste.
         if ($role === self::CHOSEN_OPPONENT_ROLE) {
@@ -13667,7 +13667,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="bannir-le-dessus-du-deck"></a>
-     * **427.1 / 419.1.a / 317 — « *banish the top card of your Main Deck. Until your next Ending Phase, you may play
+     * **428.1 / 420.1.a / 317 — « *banish the top card of your Main Deck. Until your next Ending Phase, you may play
      * that card. (You still pay its costs.)* »** (`Runeblade Anvil`, `Akali, Brash`, task-210) : le Banish d'une carte
      * qu'aucune étape 2 ne désigne (le dessus du deck est secret, 108.2.a), et la permission que la phrase suivante pose
      * sur ELLE ({@see BanishFromDeckTopInstruction} `#pourquoi`). Les deux nœuds deviennent UN pas, parce que la carte
@@ -13728,9 +13728,9 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="recycler-ses-runes"></a>
-     * **416.1.b / 355.10.d — « *recycle all your runes* »** (`Coalesced Energy`, task-210) : un `recycle` qui ne désigne
+     * **417.1.b / 355.10.d — « *recycle all your runes* »** (`Coalesced Energy`, task-210) : un `recycle` qui ne désigne
      * rien et décrit un ENSEMBLE — chaque rune que le contrôleur contrôle, qui retourne au fond de SON Rune Deck
-     * (416.1.b, 416.1.c). Le recyclage d'UNE rune désignée (`#recycler-depuis-une-zone`, « *recycle one of your
+     * (417.1.b, 417.1.c). Le recyclage d'UNE rune désignée (`#recycler-depuis-une-zone`, « *recycle one of your
      * runes* ») reste celui de `recycledTargets()`. Toute autre population rend `false` et garde son chemin.
      *
      * @param array<string, mixed> $node
@@ -13781,7 +13781,7 @@ final readonly class RiftboundEffectCompiler
             $bindings[$origin] = $rank;
         }
 
-        // 449.1 / 420.1 (task-192) — la DESTINATION qu'un Move nomme (« *to a battlefield you control*
+        // 451.1 / 421.1 (task-192) — la DESTINATION qu'un Move nomme (« *to a battlefield you control*
         // … *to the same battlefield* », `Call to Battle`) : relue au rang du Move, là où son objet est
         // arrivé (`#un-battlefield-filtre`).
         $destination = $node['toZone']['location']['bindingId'] ?? null;
@@ -13806,7 +13806,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="sa-propre-cible"></a>
-     * **355.15 / 417.1.c (task-194) — le montant d'un pas peut lire SA PROPRE cible** (« *deal damage to a unit
+     * **355.15 / 418.1.c (task-194) — le montant d'un pas peut lire SA PROPRE cible** (« *deal damage to a unit
      * equal to the damage marked on it* », `Morgana, Vindictive`) : la liaison que la cible du pas porte est
      * ajoutée à la table, au rang que le pas va prendre (`push()` le donne à `count($steps)`). Le pas n'est pas
      * encore poussé, donc sans cela « *it* » ne résolvait aucun rang (`:unbound`).
@@ -13941,7 +13941,7 @@ final readonly class RiftboundEffectCompiler
 
         $previous = $steps[$rank];
 
-        // 429.1 / 429.2 — un `[Add]` ne traverse pas la Chain, et sa capacité est recomposée
+        // 430.1 / 430.2 — un `[Add]` ne traverse pas la Chain, et sa capacité est recomposée
         // ailleurs à partir d'un montant ENTIER lu sur l'artefact
         // ({@see RiftboundActivatedAdds}, {@see \App\Plugin\Riftbound\Game\Action\AddAbility}) :
         // une recette n'y a nulle part où vivre, et compiler celle-ci ferait diverger le montant
@@ -14035,7 +14035,7 @@ final readonly class RiftboundEffectCompiler
      * La fusion de `#fusionner` exige que la branche REDISE le pas à un nombre près ; celle-ci fait autre chose (trois
      * jetons prêts au lieu d'un épuisé). Quand la condition ne lit qu'un fait que AUCUNE instruction de la résolution
      * ne peut changer — le Turn Player (304 ; il ne change pas pendant une résolution, 306) et l'origine de l'item qui
-     * résout (419.1.a, {@see ItemWasPlayedFromFacedown}) —, « *X. If C, Y instead* » est exactement « *si C, Y ; sinon
+     * résout (420.1.a, {@see ItemWasPlayedFromFacedown}) —, « *X. If C, Y instead* » est exactement « *si C, Y ; sinon
      * X* » : le pas d'avant est gardé par la négation, chaque pas de la branche par la condition
      * (`EffectStep` `#garde-par-un-seuil`). Toute autre condition — qu'un pas de la résolution pourrait rendre vraie
      * ou fausse entre les deux — garde la fusion et ses refus nommés.
@@ -14208,7 +14208,7 @@ final readonly class RiftboundEffectCompiler
     {
         $then = $node['then'] ?? null;
         // <a id="une-suite-sous-le-tour"></a>
-        // 304 / 402.2 (task-200) — « *If it's your turn, move a friendly unit in a showdown to base and if
+        // 304 / 403.2 (task-200) — « *If it's your turn, move a friendly unit in a showdown to base and if
         // I'm [Empowered], ready it.* » (`Rogue Assassin`) : une SUITE qui désigne, gardée par un fait du
         // TOUR. Sa cible se désigne à l'étape des choix comme celle d'un `choose` gardé, et chaque pas est
         // gardé par le même prédicat : le Turn Player ne change pas pendant une résolution (306), donc le
@@ -14552,7 +14552,7 @@ final readonly class RiftboundEffectCompiler
             $then,
             $else,
             $subjectStep,
-            // 424.1.a.2 — la carte RÉVÉLÉE n'a bougé de nulle part, donc « elle » se RELIT au
+            // 425.1.a.2 — la carte RÉVÉLÉE n'a bougé de nulle part, donc « elle » se RELIT au
             // dessus du Main Deck plutôt que dans une table de cibles ({@see ConditionalInstruction}
             // `#le-sujet-est-le-dessus-du-deck`).
             $subjectStep !== null && $this->revealsTheTopOfTheDeck($steps[$subjectStep] ?? null),
@@ -14604,19 +14604,19 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="selon-le-type"></a>
-     * **387.1.b / 388.1 — « *do the following based on the discarded card's type: Spell — … Gear — …
+     * **388.1.b / 389.1 — « *do the following based on the discarded card's type: Spell — … Gear — …
      * Unit — …* »** (`Hwei, Brooding Painter`, task-181).
      *
      * ```
-     * 387.1.b. "Do the following" … The effect will specify which of the related Reflexive Triggers
+     * 388.1.b. "Do the following" … The effect will specify which of the related Reflexive Triggers
      *          will go on the chain when the condition is met.
-     * 388.1.   A new ability is created and added to the chain as a Pending Item.
+     * 389.1.   A new ability is created and added to the chain as a Pending Item.
      * ```
      *
      * La forme de `Twisted Fate, Gambler` (`#reflexe`) dont le SÉLECTEUR change : non plus le domaine
-     * de la rune du dessus révélée, mais les types de la carte que le rang lié a DÉFAUSSÉE (422.1.a),
+     * de la rune du dessus révélée, mais les types de la carte que le rang lié a DÉFAUSSÉE (423.1.a),
      * notée sur l'item à la réponse ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem}
-     * `#la-carte-defaussee`, schéma 1.79). Chaque branche devient un item Pending (388.1). **Une
+     * `#la-carte-defaussee`, schéma 1.79). Chaque branche devient un item Pending (389.1). **Une
      * carte à deux types prend les DEUX branches** (`Patched Porobot`, unité et gear) : « *based on
      * the discarded card's type* » nomme chacun de ses types, et la règle ne départage pas. Seule
      * une liaison vers une DÉFAUSSE est lue ; toute autre garde le refus `type_branch`.
@@ -14769,7 +14769,7 @@ final readonly class RiftboundEffectCompiler
         if (($condition['kind'] ?? null) === 'existence') {
             $named = $condition['target']['filter']['namedConditions'] ?? [];
 
-            // 427.3 / 359.3.f.1 (task-186) — « *banished WITH ME* » (`Virtuoso`) : la source aussi.
+            // 428.3 / 359.3.f.1 (task-186) — « *banished WITH ME* » (`Virtuoso`) : la source aussi.
             return is_array($named) && (in_array(self::TARGET_HERE, $named, true)
                 || in_array(self::BANISHED_WITH_ME, $named, true));
         }
@@ -14780,10 +14780,10 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="le-sujet-revele"></a>
-     * **424.3 — ce pas est-il le `reveal` du dessus du Main Deck ?**
+     * **425.3 — ce pas est-il le `reveal` du dessus du Main Deck ?**
      *
      * Le discriminant du sujet d'un `matches_filter` : un pas de `reveal` n'inscrit RIEN dans la
-     * table de la 355.15 — la 424.1.a.2 laisse les cartes dans leur zone et
+     * table de la 355.15 — la 425.1.a.2 laisse les cartes dans leur zone et
      * `revealCount()` `#rien-ne-lie` dit pourquoi rien n'est stocké —, donc « elle » se relit du
      * dessus du deck. Tout autre pas lié a bien désigné quelque chose (355.12), et son objet vit
      * dans la table.
@@ -14794,14 +14794,14 @@ final readonly class RiftboundEffectCompiler
      */
     private function revealsTheTopOfTheDeck(?EffectStep $step, bool $aLot = false): bool
     {
-        // 416 (task-150) — un recyclage peut redire un LOT (« *recycle them* ») ; « *draw it* » et
+        // 417 (task-150) — un recyclage peut redire un LOT (« *recycle them* ») ; « *draw it* » et
         // « *put it* » ne redisent qu'UNE carte.
         return $step !== null && $step->effect === ExecutableEffect::Reveal
             && ($aLot ? $step->amount !== null && $step->amount >= 1 : $step->amount === 1);
     }
 
     /**
-     * **424 — la taille du lot que le pas lié a révélé**, ou `null` (`#le-compte-dun-lot`).
+     * **425 — la taille du lot que le pas lié a révélé**, ou `null` (`#le-compte-dun-lot`).
      *
      * @param array<string, mixed> $node
      * @param array<string, int>   $bindings
@@ -14818,7 +14818,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="le-lot-du-dernier-reveal"></a>
-     * **424 — le lot qu'un pas ANTÉRIEUR de cette résolution a révélé du dessus du Main Deck**, ou
+     * **425 — le lot qu'un pas ANTÉRIEUR de cette résolution a révélé du dessus du Main Deck**, ou
      * `null` (`DerivedAmountShape` `#le-compte-dun-lot`). Le DERNIER : un compte parle du lot qui
      * vient d'être présenté, et le corpus n'en écrit jamais deux dans un même effet.
      *
@@ -14884,10 +14884,10 @@ final readonly class RiftboundEffectCompiler
 
         // `#le-cout-impose-qui-designe` (task-198) — un coût obligatoire qui désigne une carte d'un Trash
         // se paie sans question, au rang de la porte ; tout autre coût obligatoire est une suite.
-        // `#ma-propre-amelioration` (task-211) — « *Spend my buff to X* » : le coût d'une instruction (204.3.b) se
+        // `#ma-propre-amelioration` (task-211) — « *Spend my buff to X* » : le coût d'une instruction (204.3.a) se
         // paie aussi sans question, et le `then` ne suit que s'il a été payé (702.2.b.1).
         // <a id="payer-est-deja-un-choix"></a>
-        // 444.2 / 204.3.b (task-212) — « *Pay [Chaos] to draw 1* » (`Reckless Innovator`) : « *When a player is
+        // 445.2 / 204.3.a (task-212) — « *Pay [Chaos] to draw 1* » (`Reckless Innovator`) : « *When a player is
         // instructed to Pay a resource, that player MAY remove that resource … If they choose not to, the instruction
         // is ignored* ». Un coût de RESSOURCE dans l'instruction n'est donc jamais imposé : la porte est celle d'un
         // « *you may pay X to* » (383.3.a.3), le oui/non posé en résolution, et le `then` ne suit que s'il est payé.
@@ -14929,14 +14929,14 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="jouer-sans-lenergie"></a>
-     * **356.1.b.2 / 390.4 / 419.1.a — « *you may play a gear with Energy cost no more than [7] from
+     * **356.1.b.2 / 391.4 / 420.1.a — « *you may play a gear with Energy cost no more than [7] from
      * hand this turn, ignoring its Energy cost* »** (`Jayce, Man of Progress`, task-166), ou `null`
      * pour toute autre forme.
      *
-     * Ce n'est pas un jeu en résolution (419.3) : « *this turn* » ouvre une FENÊTRE, et la carte se
+     * Ce n'est pas un jeu en résolution (420.3) : « *this turn* » ouvre une FENÊTRE, et la carte se
      * joue ensuite par le Process of Play ordinaire, depuis la main, quand son contrôleur le décide.
      * La permission est donc une passive RETARDÉE ({@see DelayedInstruction} `#jouer-sans-lenergie`),
-     * consommée par la première carte admise — « *a gear* » en dit une (390.4, quantificateur
+     * consommée par la première carte admise — « *a gear* » en dit une (391.4, quantificateur
      * `first`). Le « *you may* » est celui de la permission elle-même : ne pas s'en servir est ne pas
      * jouer de gear, rien n'est demandé en résolution. **Écart nommé** : la première carte admise
      * jouée depuis la main la consomme, même si son contrôleur aurait préféré la garder pour une
@@ -15095,7 +15095,7 @@ final readonly class RiftboundEffectCompiler
             return null;
         }
 
-        // 419.3 — « *play a Mech from your trash* » : la ZONE où la carte est cherchée est celle d'où
+        // 420.3 — « *play a Mech from your trash* » : la ZONE où la carte est cherchée est celle d'où
         // elle part, donc la désignation la porte (355.9.a) et le `then` la relit par la liaison.
         if (($target['zone'] ?? null) === null && is_array($then['fromZone'] ?? null)) {
             $target['zone'] = $then['fromZone'];
@@ -15177,7 +15177,7 @@ final readonly class RiftboundEffectCompiler
         array &$bindings,
         bool $looksBack = false,
     ): void {
-        // 204.3.b (task-158) — `#pay-any-amount` : le seul coût en ressource d'une instruction, et
+        // 204.3.a (task-158) — `#pay-any-amount` : le seul coût en ressource d'une instruction, et
         // il pose une question plutôt qu'une suite d'instructions.
         if ($this->paysAnyAmount($node)) {
             $this->payAnyAmountInto($node, $steps, $bindings, $looksBack);
@@ -15185,13 +15185,13 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // 204.3.b / 429.2 / 429.3.a (task-167) — « *Pay any amount of Energy to [Add] that much [A]* »
+        // 204.3.a / 430.2 / 430.2 (task-167) — « *Pay any amount of Energy to [Add] that much [A]* »
         // (`Ancient Henge`) : la forme de `#pay-any-amount`, mais son `then` AJOUTE. Un `[Add]`
-        // activé résout dès qu'il est finalisé, hors Chain et sans Priority (429.2, 429.2.a), et
-        // s'active pendant un paiement (429.3) — par le geste `add:exhaust:` de
+        // activé résout dès qu'il est finalisé, hors Chain et sans Priority (430.2, 430.2.a), et
+        // s'active pendant un paiement (430.3) — par le geste `add:exhaust:` de
         // `RiftboundActivatedAdds`, qui ne pose aucune question. La porte au montant choisi est une
         // question en RÉSOLUTION, posée par un item de la Chain : la servir par la Chain ferait
-        // passer la Priority (contre la 429.2.a) et l'interdirait pendant un paiement. Le geste
+        // passer la Priority (contre la 430.2.a) et l'interdirait pendant un paiement. Le geste
         // `add:` porte son montant depuis la task-171 (`#un-add-a-montant-choisi`), donc cette porte
         // n'est atteinte que par une forme que ce lecteur-là ne reconnaît pas : le refus reste.
         if ($this->addsAnyAmount($node)) {
@@ -15204,13 +15204,13 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="pay-any-amount"></a>
-     * **204.3.b / 444.2 — « *Pay any amount of [A] to deal that much damage to all enemy units at a
-     * battlefield* »** (`Bullet Time`, task-158, ⚖️ n°1 en A) — l'exemple même de la 204.3.b.
+     * **204.3.a / 445.2 — « *Pay any amount of [A] to deal that much damage to all enemy units at a
+     * battlefield* »** (`Bullet Time`, task-158, ⚖️ n°1 en A) — l'exemple même de la 204.3.a.
      *
      * ```
-     * 204.3.b. … Bullet Time … As the spell resolves, its controller pays any amount of [A] as a
+     * 204.3.a. … Bullet Time … As the spell resolves, its controller pays any amount of [A] as a
      *          cost, and deals that much damage to all units at a battlefield as the effect.
-     * 444.2.   When a player is instructed to Pay a resource, that player may remove that resource
+     * 445.2.   When a player is instructed to Pay a resource, that player may remove that resource
      *          from their Rune Pool if it exists there. If they choose not to, the instruction is
      *          ignored.
      * ```
@@ -15297,7 +15297,7 @@ final readonly class RiftboundEffectCompiler
      * de représentabilité de `step()` vérifie derrière.
      *
      * **Une RESSOURCE est refusée par son nom**, et c'est la seule forme que cette relecture écarte :
-     * payer de l'Energy n'est pas une Game Action (408-444), aucun `effectId` ne la nomme, et une
+     * payer de l'Energy n'est pas une Game Action (409-445), aucun `effectId` ne la nomme, et une
      * instruction « dépense 1 » n'existe pas. Les trois cartes du corpus dans ce cas écrivent
      * d'ailleurs « *Pay ANY amount* » (`chosen_amount`), un montant que le joueur choisit et
      * qu'aucun genre d'attente ne porte — hors périmètre de la task-81, nommé par ce refus.
@@ -15380,7 +15380,7 @@ final readonly class RiftboundEffectCompiler
         // **355.12 — le coût qui DÉSIGNE : une cible au rang de la porte**, et rien à payer au Rune
         // Pool ({@see CostGatedInstruction} `#le-cout-qui-designe`). L'objet a été choisi à l'étape
         // 2 avec les autres cibles de l'item (355.5, 355.8) ; ce que la résolution demande est le
-        // seul oui/non de la 383.3.a.3, et accepter tue (428) avant d'exécuter le `then`.
+        // seul oui/non de la 383.3.a.3, et accepter tue (429) avant d'exécuter le `then`.
         $designation = $this->designatingComponent($cost, 'cost_gated:resolution');
 
         if ($designation !== null && ($node['else'] ?? null) !== null) {
@@ -15433,7 +15433,7 @@ final readonly class RiftboundEffectCompiler
                 $then,
                 otherwise: $otherwise,
             ),
-            // 411.1 — « *When a player plays a unit here, **THEY** may pay [1] …* » : la porte
+            // 412.1 — « *When a player plays a unit here, **THEY** may pay [1] …* » : la porte
             // appartient au siège que son `then` nomme, sans quoi la question serait posée au
             // contrôleur du Battlefield et payée de SON pool ({@see EffectStep}
             // `#le-siege-du-fait-accomplit`). Le drapeau REMONTE du pas débloqué plutôt que d'être
@@ -15491,7 +15491,7 @@ final readonly class RiftboundEffectCompiler
      * rend le contrôleur du sort, qui peut être celui de la résolution.
      *
      * **Deux formes de prix** : une instruction (« *has you draw 2* », exécutée par le contrôleur
-     * de la résolution) ou des ressources du pool du PAYEUR (« *pays [2]* », 444.1 — la grammaire
+     * de la résolution) ou des ressources du pool du PAYEUR (« *pays [2]* », 445.1 — la grammaire
      * l'écrit en `cost_gated` à `then: no_effect`). **Deux formes de cible** : déclarée par un pas
      * antérieur (`Shakedown`, un `choose`) ou par l'instruction elle-même (`Hard Bargain`), et
      * alors la porte la porte à son rang (355.5) et l'instruction la relit par liaison.
@@ -15578,7 +15578,7 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'unless:price:none');
         }
 
-        // 444.1 — « *pays [2]* » : la grammaire l'écrit en `cost_gated` dont le `then` ne fait rien.
+        // 445.1 — « *pays [2]* » : la grammaire l'écrit en `cost_gated` dont le `then` ne fait rien.
         if (($price['kind'] ?? null) === 'cost_gated') {
             if (($price['then']['kind'] ?? null) !== 'no_effect') {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'unless:price:then');
@@ -15597,10 +15597,10 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * Le `then` d'une porte de coût nomme-t-il le siège du FAIT ? (411.1)
+     * Le `then` d'une porte de coût nomme-t-il le siège du FAIT ? (412.1)
      *
      * **Un seul suffit**, et c'est exact au corpus : les portes dont le `then` tient plusieurs pas
-     * ne mêlent jamais deux responsables — la 411.1 écrit « *up to ONE player* », donc deux
+     * ne mêlent jamais deux responsables — la 412.1 écrit « *up to ONE player* », donc deux
      * responsables dans un même « you may » seraient une carte qui se contredit.
      *
      * @param list<EffectStep> $then
@@ -15669,12 +15669,12 @@ final readonly class RiftboundEffectCompiler
                 );
             }
 
-            // 390 — une inscription NICHÉE porterait un rang que rien ne saurait relire : la recette
+            // 391 — une inscription NICHÉE porterait un rang que rien ne saurait relire : la recette
             // d'une capacité retardée ({@see DelayedAbility} `#la-recette`) clefe le pas par son rang
             // dans l'effet de la carte, et un pas de branche n'en a pas. Refusé par son nom plutôt
             // qu'inscrit à un rang faux.
             // <a id="une-branche-ne-choisit-pas-de-case"></a>
-            // **449.1 / 439.2.b.1 — un pas de branche qui CHOISIRAIT UNE CASE est refusé lui
+            // **451.1 / 440.2.b.1 — un pas de branche qui CHOISIRAIT UNE CASE est refusé lui
             // aussi** (task-98), et c'était le trou de cette liste : `$step->choosesLocation` vit
             // sur le PAS et non sur l'effet ({@see EffectExecutor} `#suspendre`), donc les deux
             // prédicats d'à côté ne le voyaient pas. La boucle d'`execute()` s'arrête devant un
@@ -15683,21 +15683,21 @@ final readonly class RiftboundEffectCompiler
             // **Trouvé par une paire de mesure et non par un test** : `Trapping Grounds`
             // (unl-217-219, « *if you assigned 3 or more excess damage, play a 1 [M] Bird unit
             // token* ») est devenue exécutable avec la charge utile d'un fait, et sa création de
-            // token — une UNITÉ, donc une case à choisir (439.2.b.1) — vit dans la branche d'un
+            // token — une UNITÉ, donc une case à choisir (440.2.b.1) — vit dans la branche d'un
             // `conditional`. Trente parties `Vi / Fiora` l'ont fait planter au premier Conquer.
-            // 390 (task-166) — la SEULE inscription d'une porte de coût porte le rang de la porte, et
+            // 391 (task-166) — la SEULE inscription d'une porte de coût porte le rang de la porte, et
             // `delayedAt()` l'y retrouve (`#une-inscription-derriere-une-porte`).
             $soleInscription = $step->effect instanceof DelayedInstruction && count($steps) === 1
                 && $prefix === 'cost_gated:resolution';
 
-            // 424.3.a (task-183) — lu sur le PAS et non sur l'effet, la stance de la boucle d'`execute()` :
+            // 425.3.a (task-183) — lu sur le PAS et non sur l'effet, la stance de la boucle d'`execute()` :
             // un `discard` LIÉ à une carte désignée n'a rien à demander ({@see EffectStep}
             // `#designee-ou-choisie`), donc il ne s'arrête pas et une branche peut le porter.
             if ($step->choosesFromHand()
                 || $step->effect->looksAtTheTopOfTheDeck()
                 || $step->choosesLocation
                 || ($step->effect instanceof DelayedInstruction && !$soleInscription)
-                // 430.5 — un manque lit la boucle d'`execute()`, qu'une branche ne traverse pas.
+                // 431.5 — un manque lit la boucle d'`execute()`, qu'une branche ne traverse pas.
                 || $step->effect instanceof ShortfallInstruction
             ) {
                 throw new EffectNotCompilable(
@@ -15711,7 +15711,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **`#letat-dune-cible` — un état binaire (423, 414) lu sur un rang désigné**, ou `null`.
+     * **`#letat-dune-cible` — un état binaire (424, 415) lu sur un rang désigné**, ou `null`.
      *
      * @param array<string, mixed> $condition
      * @param array<string, int>   $bindings
@@ -15862,7 +15862,7 @@ final readonly class RiftboundEffectCompiler
         // ({@see SourceConditionShape} `#deux-sujets`). Le prédicat ne dépend d'aucune liaison : son
         // sujet est celui de la capacité, que `EffectExecutor` passe déjà.
         // <a id="letat-dune-cible"></a>
-        // 423 / 359.3.e.14 (task-157) — « *choose an enemy unit. If IT is stunned, kill it.
+        // 424 / 359.3.e.14 (task-157) — « *choose an enemy unit. If IT is stunned, kill it.
         // Otherwise, stun it* » (`Solari Chief`) : l'état binaire se lit sur l'objet qu'un pas
         // ANTÉRIEUR a désigné (355.15), au moment de la résolution — le même prédicat que pour la
         // source ({@see SubjectHasState}), posé sur le rang lié. Une cible qui n'est plus sur le
@@ -15892,7 +15892,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         // 108.7 / 142.4.b — une COMPARAISON de statistique. Ce lecteur n'a qu'un appelant, et c'est
-        // une borne de la 476 ({@see ComparisonConditionShape} `#un-seul-appelant`).
+        // une borne de la 478 ({@see ComparisonConditionShape} `#un-seul-appelant`).
         if (ComparisonConditionShape::reads($condition)) {
             try {
                 return [ComparisonConditionShape::read($condition, $this->printed, $this->might), null];
@@ -15911,7 +15911,7 @@ final readonly class RiftboundEffectCompiler
             return [$this->logicalPredicate($condition, $bindings), null];
         }
 
-        // 469.1 — « *within N points of the Victory Score* » : les deux nombres viennent du plateau,
+        // 471.1 — « *within N points of the Victory Score* » : les deux nombres viennent du plateau,
         // la carte n'apporte que la distance ({@see OpponentIsNearVictory} `#une-distance-et-pas-un-seuil`).
         if ($kind === 'within_range') {
             return [$this->nearVictoryPredicate($condition), null];
@@ -16049,7 +16049,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **469.1 — « *within N points of the Victory Score* »**, ou un refus qui nomme la forme.
+     * **471.1 — « *within N points of the Victory Score* »**, ou un refus qui nomme la forme.
      *
      * Les trois champs sont vérifiés plutôt que supposés : la **statistique** lue doit être les
      * points, la **portée** un adversaire (`OpponentIsNearVictory` `#un-seul-adversaire`), et le
@@ -16075,7 +16075,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="un-fait-du-tour-dans-un-effet"></a>
-     * **383.1.b / 419.4.b (task-196) — « *if you've played a non-token unit, a non-token gear, and a spell
+     * **383.1.b / 420.4.b (task-196) — « *if you've played a non-token unit, a non-token gear, and a spell
      * this turn* »** (`Swain, Visionary`) : une condition d'effet sur le registre du tour, lue par le
      * lecteur des conditions d'usage (`EventOccurredConditionShape`, task-170) et relue à la résolution.
      *
@@ -16240,17 +16240,17 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="si-ca-la-tue"></a>
-     * **« *If this kills it* » — les Lethal Damage de l'objet LIÉ** (323.5, 359.3.e.14, task-144).
+     * **« *If this kills it* » — les Lethal Damage de l'objet LIÉ** (323.4, 359.3.e.14, task-144).
      *
      * La grammaire écrit la phrase en existence NIÉE de l'objet qu'un pas antérieur a frappé
      * (`InEffectConditionParser`, « *it no longer exists* ») ; la 321 interdit le Cleanup pendant la
-     * résolution, donc ce qui se lit est la condition de la 323.5 et non la mort
+     * résolution, donc ce qui se lit est la condition de la 323.4 et non la mort
      * ({@see BoundObjectHasLethalDamage} `#la-mort-na-pas-encore-eu-lieu`).
      *
      * **La forme est vérifiée champ par champ**, parce qu'une existence d'objet lié qui dirait autre
      * chose — non niée, filtrée, ou à une zone — n'a aucun occupant et ne veut pas dire « tué » :
      * elle garde le refus `conditional:existence:reference`. `Smite` ne passe plus par ici depuis
-     * que sa grammaire écrit le Replacement retardé qu'elle imprime (390.3, `SequenceEffectParser`
+     * que sa grammaire écrit le Replacement retardé qu'elle imprime (391.3, `SequenceEffectParser`
      * `splitIfItWouldDieThisTurn()`).
      *
      * @param array<string, mixed> $condition
@@ -16342,13 +16342,13 @@ final readonly class RiftboundEffectCompiler
             return $this->atTheBoundLocation($condition, $boundLocation, $bindings);
         }
 
-        // 427.3 (task-186) — « *if there are four spells banished with me* » (`Virtuoso`) : un compte
+        // 428.3 (task-186) — « *if there are four spells banished with me* » (`Virtuoso`) : un compte
         // au Bannissement de ce que la SOURCE a banni ({@see BanishedWithTheSource}).
         if (($filter['namedConditions'] ?? null) === [self::BANISHED_WITH_ME]) {
             return [$this->banishedWithMe($condition, $target, $filter), null];
         }
 
-        // 423.1.a / 414.1 / 415.2 — un ÉTAT binaire, et depuis la task-84 un COMPTE (`at_least`,
+        // 424.1.a / 415.1 / 416.2 — un ÉTAT binaire, et depuis la task-84 un COMPTE (`at_least`,
         // `exactly`, `at_most`) : les deux se lisent AVANT le refus groupé, parce que ce sont les
         // seules formes qu'un plateau sache trancher sans corpus ni compteur
         // ({@see ExistenceConditionShape} `#deux-questions-un-lecteur`). Tout autre prédicat garde
@@ -16387,7 +16387,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="bannies-avec-moi"></a>
-     * **427.3 — « *four spells banished with me* »** (`Virtuoso`, task-186) : un compte (`exactly` /
+     * **428.3 — « *four spells banished with me* »** (`Virtuoso`, task-186) : un compte (`exactly` /
      * `at_least` / `at_most`, 355.11) des cartes du Bannissement de son contrôleur que la source a
      * bannies, un seul type au plus. Toute autre clause du filtre refuse par son nom.
      *
@@ -16490,7 +16490,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="existence-detat"></a>
-     * **423.1.a / 414.1** — « *if an opponent controls a stunned unit* » : la forme est lue par
+     * **424.1.a / 415.1** — « *if an opponent controls a stunned unit* » : la forme est lue par
      * {@see ExistenceConditionShape}, partagée avec les deux autres appelants de la même grammaire
      * (`#trois-appelants`), et ce qu'elle refuse est **renommé** sous la famille de ce compilateur.
      *
@@ -16582,7 +16582,7 @@ final readonly class RiftboundEffectCompiler
      * **La grammaire écrit la même chose de DEUX façons**, et le second lecteur existe pour la
      * raison qui a donné trois écritures à `predictCount()` (`#combien-de-cartes`) : `determiner: a`
      * avec un filtre dont **chaque champ est vide**, ce qu'écrit une clause qui redit son antécédent
-     * par un article (« *…and they discard **that card*** », 424.3.a). Un filtre à clefs présentes
+     * par un article (« *…and they discard **that card*** », 425.3.a). Un filtre à clefs présentes
      * et vides ne dit rien de plus qu'un filtre absent — la comparaison est donc faite sur les
      * VALEURS et non sur la présence des clefs, sans quoi les deux écritures diraient deux choses.
      *
@@ -16641,7 +16641,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="le-it-nu"></a>
-        // 390.2 / 359.3.f.3 (task-169) — « *When a friendly unit is played this turn, buff IT* »
+        // 391.2 / 359.3.f.3 (task-169) — « *When a friendly unit is played this turn, buff IT* »
         // (`Rally the Troops`) : la grammaire écrit l'antécédent d'un déclencheur RETARDÉ sans
         // `eventParam` — `{role: event_param}` nu, « l'objet auquel le fait surveillé est arrivé »
         // (`ReplacementAbilityParser`). C'est l'objet que l'entrée a admis et que l'item porte
@@ -16681,13 +16681,13 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="le-siege-du-fait-accomplit-ce-pas"></a>
-     * **411.1 / 411.4 — ce pas est-il accompli par le siège qui a produit le FAIT ?**
+     * **412.1 / 412.4 — ce pas est-il accompli par le siège qui a produit le FAIT ?**
      *
      * La forme lue est le `source` du nœud, sous les **trois** écritures que le corpus emploie pour
      * dire la même chose : `{role: any_player}` (`Star Spring`), `{role: event_param, eventParam:
      * controller}` (`Valley of Idols`) et `{role: event_param, eventParam: chooser}`
      * (`The Dreaming Tree`). Les trois nomment « *they* », c'est-à-dire le siège du fait — et c'est
-     * la RÈGLE qui les réunit, pas une commodité : la 411.4 fait d'un « *when **you** …* » un fait
+     * la RÈGLE qui les réunit, pas une commodité : la 412.4 fait d'un « *when **you** …* » un fait
      * dont le responsable est nommé, et ces cartes disent « *when **a player** …* ».
      *
      * **Un effet que ce moteur ne sait pas faire accomplir par ce siège-là est refusé PAR SON NOM**
@@ -16791,8 +16791,8 @@ final readonly class RiftboundEffectCompiler
      * <a id="quelle-action-a-produit-la-liaison"></a>
      * **La Game Action du pas LIÉ**, ou `null` quand il n'y a aucune liaison.
      *
-     * Son unique lecteur est la 419.3 : « *Banish a friendly unit, THEN play it* » ne se compile
-     * que si le pas lié est bien un `banish` (427.4.a), sans quoi la zone d'origine serait
+     * Son unique lecteur est la 420.3 : « *Banish a friendly unit, THEN play it* » ne se compile
+     * que si le pas lié est bien un `banish` (428.4.a), sans quoi la zone d'origine serait
      * SUPPOSÉE — une carte liée à un `kill` se rejouerait depuis le Trash sans que rien ne l'ait
      * dit ({@see PlayEffectShape} `#la-carte-quun-banish-vient-de-poser`).
      *
@@ -16809,7 +16809,7 @@ final readonly class RiftboundEffectCompiler
         $bound = $rank === null ? null : ($steps[$rank] ?? null);
         $effect = $bound?->effect;
 
-        // 427.1 / 419.1.a (task-211) — « *Banish the top card of your Main Deck. You may play IT* » (`Clocktower
+        // 428.1 / 420.1.a (task-211) — « *Banish the top card of your Main Deck. You may play IT* » (`Clocktower
         // Guardian`) : la carte que le dessus du deck vient d'envoyer au Bannissement, retenue au rang du Banish
         // (`EffectExecutor` `#le-rang-retient-la-bannie`) — un Banish, une carte.
         if ($effect instanceof BanishFromDeckTopInstruction && $effect->count === 1) {
@@ -16820,7 +16820,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * 419.3 (task-198) — un `play` sans origine dont la cible est une LIAISON vers une désignation hors
+     * 420.3 (task-198) — un `play` sans origine dont la cible est une LIAISON vers une désignation hors
      * Board prend la zone de cette désignation ; tout autre nœud est rendu tel quel.
      *
      * @param array<string, mixed> $node
@@ -16841,7 +16841,7 @@ final readonly class RiftboundEffectCompiler
 
         // 740.1.a — seule la zone du CHOISISSEUR se nomme « *your* » : une désignation dans la zone
         // d'un autre siège ou de chaque siège garde la lecture d'avant, et son refus.
-        // 419.3 / 355.10.a (task-199) — « *Choose a unit in THEIR trash and play it* » (`Kharox`) : le Trash d'en
+        // 420.3 / 355.10.a (task-199) — « *Choose a unit in THEIR trash and play it* » (`Kharox`) : le Trash d'en
         // face, que la désignation a borné (`PlayCard` `#le-trash-dun-autre`).
         if ($zone === TargetZone::Trash && $requirement?->zoneOwner === TargetController::Enemy && !$requirement->everyOwner) {
             $node['fromZone'] = ['zoneId' => $zone->value, 'owner' => ['role' => 'all_opponents']];
@@ -16850,7 +16850,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="joue-par-ladversaire"></a>
-        // 419.3 / 411.1 / 485 (task-208) — « *You may choose a unit from it. THEY play that unit* » (`Bone Skewer`) :
+        // 420.3 / 412.1 / 487 (task-208) — « *You may choose a unit from it. THEY play that unit* » (`Bone Skewer`) :
         // la carte désignée dans la main révélée de l'adversaire (`#la-main-de-ladversaire`) part de CETTE main,
         // et « *they* » est son propriétaire — le siège qui accomplit l'acte (`LimitedPlay` `#qui-joue`). Le rôle
         // est réécrit en la forme que `PlayEffectShape::byOwner()` lit déjà.
@@ -16896,7 +16896,7 @@ final readonly class RiftboundEffectCompiler
      * ## Une seule forme passe, et elle est « *A unit gets +N [M] [this turn]* »
      *
      * ```
-     * 477.3.a. This layer deals with the mathematics of increasing and decreasing the numeric
+     * 479.4.a. This layer deals with the mathematics of increasing and decreasing the numeric
      *          values of the traits of Game Objects. Might Energy Cost Power Cost
      * 710.     Units on the board are evaluated according to their current Might.
      * ```
@@ -16907,7 +16907,7 @@ final readonly class RiftboundEffectCompiler
      * le producteur de la 355.8 sache poser.
      *
      * <a id="deux-couches"></a>
-     * ## Et une SECONDE depuis la tranche 4 : « *give a unit [Assault 2] this turn* » (477.2)
+     * ## Et une SECONDE depuis la tranche 4 : « *give a unit [Assault 2] this turn* » (479.3)
      *
      * `layer: ability`, `operation: grant_keyword`, `grantedKeywordId` dans `MightKeyword`, la même
      * durée, la même cible, et un `amount` **facultatif** — un `[Assault]` nu vaut 1 (807.1.b.3).
@@ -16920,19 +16920,19 @@ final readonly class RiftboundEffectCompiler
      *
      * | Détail du refus | Motif | Ce qui le débloque |
      * |---|---|---|
-     * | `modifier:layer:trait` | `unsupported_node` | la couche 477.1 — `set_trait`, `become_copy_of` (hors périmètre) |
+     * | `modifier:layer:trait` | `unsupported_node` | la couche 479.2 — `set_trait`, `become_copy_of` (hors périmètre) |
      * | `modifier:attribute:…` | `unsupported_node` | un `bonus_damage` (713) ou un `might_bonus` (137) que rien ne lit |
-     * | `modifier:limited` | `unsupported_node` | le **snapshotting** de la 477.3.b (`LayersResolver` `#snapshotting`) |
+     * | `modifier:limited` | `unsupported_node` | le **snapshotting** de la 479.4.b (`LayersResolver` `#snapshotting`) |
      * | `modifier:amount:stat_ref` | `unsupported_node` | une Might dérivée d'un autre objet, donc une lecture pendant la résolution |
      * | `modifier:amount:binary` / `:count` | `unsupported_node` | un montant dérivé du plateau, refusé comme celui d'un `draw` |
-     * | `modifier:duration:while_condition` | `unsupported_node` | une durée qui se **réévalue**, donc le point fixe de la 476 avec un producteur |
-     * | `modifier:duration:until_turn` | `unsupported_node` | un tour nommé, donc un compteur que rien ne porte (`this_combat` est lu depuis la task-159, 466.7.c) |
+     * | `modifier:duration:while_condition` | `unsupported_node` | une durée qui se **réévalue**, donc le point fixe de la 478 avec un producteur |
+     * | `modifier:duration:until_turn` | `unsupported_node` | un tour nommé, donc un compteur que rien ne porte (`this_combat` est lu depuis la task-159, 468.7.c) |
      * | `modifier:duration:while_attached` | `unsupported_node` | le handler `attach` (task à part) |
-     * | `grant_keyword:ganking` / `:deflect` / `:tank` / `:temporary` / `:repeat` / `:flow` | `unsupported_keyword` | une permission de Move, un surcoût (356.2.a.2), une assignation (465.2.c), un Kill de fin de tour (816)… une task chacun |
+     * | `grant_keyword:ganking` / `:deflect` / `:tank` / `:temporary` / `:repeat` / `:flow` | `unsupported_keyword` | une permission de Move, un surcoût (356.2.a.2), une assignation (467.2.c), un Kill de fin de tour (816)… une task chacun |
      * | `grant_keyword:determiner:each` etc. | `targeting_effect` | comptés avec les autres cibles |
      *
      * **L'ordre des contrôles porte du sens** : la couche d'abord, parce qu'un `become_copy_of` doit
-     * se lire « il manque la 477.1 » et non « il manque un attribut » — un refus plus profond est un
+     * se lire « il manque la 479.2 » et non « il manque un attribut » — un refus plus profond est un
      * refus plus juste, et c'est ce que la 7b avait établi.
      *
      * @param array<string, mixed> $node
@@ -16941,22 +16941,22 @@ final readonly class RiftboundEffectCompiler
      * @throws EffectNotCompilable
      */
     /**
-     * **432 — « *Double a friendly unit's Might this turn* »**, compilé en un `+X [M]` dont le X se
+     * **433 — « *Double a friendly unit's Might this turn* »**, compilé en un `+X [M]` dont le X se
      * lit sur l'objet modifié (`#le-double`).
      *
      * ```
-     * 432.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
+     * 433.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
      *          attribute's current value.
-     * 432.1.a. This creates an effect that modulates that attribute by that specific amount for the
+     * 433.1.a. This creates an effect that modulates that attribute by that specific amount for the
      *          duration specified by the Game Effect that instructed the player to perform this
      *          action.
-     * 432.2.   Doubling is a Limited Action.
+     * 433.2.   Doubling is a Limited Action.
      * ```
      *
-     * **L'opération est une HAUSSE et le montant n'est pas ici** : la 432.1 dit « *increasing … by
+     * **L'opération est une HAUSSE et le montant n'est pas ici** : la 433.1 dit « *increasing … by
      * an amount equal to that attribute's current value* », donc ce qui est compilé est
      * `Increase` plus une RECETTE, et le nombre se lit à l'application — le régime du snapshot de
-     * la 477.3.b ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#le-double`).
+     * la 479.4.b ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#le-double`).
      *
      * **La cible passe par `modifierOn()` et non par une seconde lecture** : les trois formes du
      * corpus sont celles qu'il lit déjà — la SOURCE (`Vi, Hotheaded`, 355.10.d), une cible
@@ -16965,7 +16965,7 @@ final readonly class RiftboundEffectCompiler
      * **Ce qui reste refusé porte son nom** : un attribut qui n'est pas la Might
      * (`double:attribute:none` — `Lotus Trap` double des **dégâts** « *that would be dealt* »,
      * c'est-à-dire un Replacement de la 370 sans point d'interception), et un montant imprimé, que
-     * la 432.1 interdit d'écrire.
+     * la 433.1 interdit d'écrire.
      *
      * @param array<string, mixed> $node
      * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
@@ -16995,12 +16995,12 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="doubler-un-mot-clef"></a>
-        // 432.1 / 432.1.a / 814.2 (task-211) — « *double the [Shield] of a unit you control here this turn* »
+        // 433.1 / 433.1.a / 814.2 (task-211) — « *double the [Shield] of a unit you control here this turn* »
         // (`K'Sante, Dauntless`, CardAst 2.180) : la valeur d'un mot-clef à valeur (807.1.b.2, 809.1.b.2,
         // 814.1.b.2) est un attribut numérique, et la doubler l'augmente de sa valeur COURANTE — la somme de
         // toutes ses instances (814.2) —, lue par cible à l'application ({@see DerivedAmount}
         // `#la-valeur-doublee`) et posée comme un mot-clef ACCORDÉ de ce montant pour la durée dite
-        // (432.1.a, 477.2). Écrit pour X : Assault, Shield, Deflect ; la valeur d'un `[Hunt]` (823.1.c.3)
+        // (433.1.a, 479.3). Écrit pour X : Assault, Shield, Deflect ; la valeur d'un `[Hunt]` (823.1.c.3)
         // n'a pas de lecteur et garde son refus (`double:attribute:hunt`).
         $doubledKeyword = is_string($node['attribute'] ?? null)
             ? (MightKeyword::tryFrom($node['attribute']) ?? AdditionalCostKeyword::tryFrom($node['attribute']))
@@ -17022,7 +17022,7 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        // 477.3.a — la couche Arithmetic ne sait lire que la Might, la borne d'`arithmeticModifier()`
+        // 479.4.a — la couche Arithmetic ne sait lire que la Might, la borne d'`arithmeticModifier()`
         // mot pour mot. `Lotus Trap` tombe ici : son `attribute` est nul parce que ce qu'elle
         // double n'est pas une caractéristique d'objet mais un ÉVÉNEMENT (370).
         if (($node['attribute'] ?? null) !== self::MIGHT_ATTRIBUTE) {
@@ -17033,7 +17033,7 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        // 432.1 — le montant EST la valeur courante de l'attribut, donc un montant imprimé
+        // 433.1 — le montant EST la valeur courante de l'attribut, donc un montant imprimé
         // décrirait un second nombre que rien ne saurait départager. Zéro occupant au corpus.
         if (($node['amount'] ?? null) !== null) {
             throw new EffectNotCompilable(
@@ -17078,7 +17078,7 @@ final readonly class RiftboundEffectCompiler
      * ## Une seule forme passe, et elle est « *A unit gets +N [M] [this turn]* »
      *
      * ```
-     * 477.3.a. This layer deals with the mathematics of increasing and decreasing the numeric
+     * 479.4.a. This layer deals with the mathematics of increasing and decreasing the numeric
      *          values of the traits of Game Objects. Might Energy Cost Power Cost
      * 710.     Units on the board are evaluated according to their current Might.
      * ```
@@ -17089,7 +17089,7 @@ final readonly class RiftboundEffectCompiler
      * le producteur de la 355.8 sache poser.
      *
      * <a id="deux-couches"></a>
-     * ## Et une SECONDE depuis la tranche 4 : « *give a unit [Assault 2] this turn* » (477.2)
+     * ## Et une SECONDE depuis la tranche 4 : « *give a unit [Assault 2] this turn* » (479.3)
      *
      * `layer: ability`, `operation: grant_keyword`, `grantedKeywordId` dans `MightKeyword`, la même
      * durée, la même cible, et un `amount` **facultatif** — un `[Assault]` nu vaut 1 (807.1.b.3).
@@ -17102,19 +17102,19 @@ final readonly class RiftboundEffectCompiler
      *
      * | Détail du refus | Motif | Ce qui le débloque |
      * |---|---|---|
-     * | `modifier:layer:trait` | `unsupported_node` | la couche 477.1 — `set_trait`, `become_copy_of` (hors périmètre) |
+     * | `modifier:layer:trait` | `unsupported_node` | la couche 479.2 — `set_trait`, `become_copy_of` (hors périmètre) |
      * | `modifier:attribute:…` | `unsupported_node` | un `bonus_damage` (713) ou un `might_bonus` (137) que rien ne lit |
-     * | `modifier:limited` | `unsupported_node` | le **snapshotting** de la 477.3.b (`LayersResolver` `#snapshotting`) |
+     * | `modifier:limited` | `unsupported_node` | le **snapshotting** de la 479.4.b (`LayersResolver` `#snapshotting`) |
      * | `modifier:amount:stat_ref` | `unsupported_node` | une Might dérivée d'un autre objet, donc une lecture pendant la résolution |
      * | `modifier:amount:binary` / `:count` | `unsupported_node` | un montant dérivé du plateau, refusé comme celui d'un `draw` |
-     * | `modifier:duration:while_condition` | `unsupported_node` | une durée qui se **réévalue**, donc le point fixe de la 476 avec un producteur |
-     * | `modifier:duration:until_turn` | `unsupported_node` | un tour nommé, donc un compteur que rien ne porte (`this_combat` est lu depuis la task-159, 466.7.c) |
+     * | `modifier:duration:while_condition` | `unsupported_node` | une durée qui se **réévalue**, donc le point fixe de la 478 avec un producteur |
+     * | `modifier:duration:until_turn` | `unsupported_node` | un tour nommé, donc un compteur que rien ne porte (`this_combat` est lu depuis la task-159, 468.7.c) |
      * | `modifier:duration:while_attached` | `unsupported_node` | le handler `attach` (task à part) |
-     * | `grant_keyword:ganking` / `:deflect` / `:tank` / `:temporary` / `:repeat` / `:flow` | `unsupported_keyword` | une permission de Move, un surcoût (356.2.a.2), une assignation (465.2.c), un Kill de fin de tour (816)… une task chacun |
+     * | `grant_keyword:ganking` / `:deflect` / `:tank` / `:temporary` / `:repeat` / `:flow` | `unsupported_keyword` | une permission de Move, un surcoût (356.2.a.2), une assignation (467.2.c), un Kill de fin de tour (816)… une task chacun |
      * | `grant_keyword:determiner:each` etc. | `targeting_effect` | comptés avec les autres cibles |
      *
      * **L'ordre des contrôles porte du sens** : la couche d'abord, parce qu'un `become_copy_of` doit
-     * se lire « il manque la 477.1 » et non « il manque un attribut » — un refus plus profond est un
+     * se lire « il manque la 479.2 » et non « il manque un attribut » — un refus plus profond est un
      * refus plus juste, et c'est ce que la 7b avait établi.
      *
      * @param array<string, mixed> $node
@@ -17139,7 +17139,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-couche-trait"></a>
-     * **477.1.a.1 — « *Its Might becomes 5 this turn* », « *increase its Might TO the Might of
+     * **479.2.a — « *Its Might becomes 5 this turn* », « *increase its Might TO the Might of
      * another friendly unit* »** (task-149, schéma 1.59).
      *
      * Le nombre POSÉ est une constante imprimée (`Dragon Form`) ou la Might COURANTE d'un objet
@@ -17160,7 +17160,7 @@ final readonly class RiftboundEffectCompiler
      */
     private function traitModifier(array $node, array $bindings): EffectStep
     {
-        // 477.1.a (task-185) — « *I gain that tag* » (`GainTagInstruction` `#pourquoi`).
+        // 479.2.a (task-185) — « *I gain that tag* » (`GainTagInstruction` `#pourquoi`).
         if (($node['operation'] ?? null) === 'grant_tag') {
             return $this->gainedTagStep($node);
         }
@@ -17173,7 +17173,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         if (($node['operation'] ?? null) !== ModifierOperation::SetTrait->value) {
-            // 477.1.b — `become_copy_of` : une copie de caractéristiques entières, sans lecteur.
+            // 479.1 — `become_copy_of` : une copie de caractéristiques entières, sans lecteur.
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
                 'modifier:trait:operation:' . (is_string($node['operation'] ?? null) ? $node['operation'] : 'none'),
@@ -17198,7 +17198,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **477.1.a — « *I gain that tag* »** (task-185, `Ivern, Friend to All`) : un tag du vocabulaire,
+     * **479.2.a — « *I gain that tag* »** (task-185, `Ivern, Friend to All`) : un tag du vocabulaire,
      * écrit en valeur par `OptionChoiceShape` `#ivern`, gagné par la SOURCE pour toujours (« *I* »,
      * 359.3.f.1 — `GainTagInstruction` `#pourquoi`). Une autre cible, une durée ou un tag inconnu
      * refusent par leur nom (`modifier:trait:grant_tag:…`).
@@ -17242,7 +17242,7 @@ final readonly class RiftboundEffectCompiler
         $reference = is_array($of['reference'] ?? null) ? $of['reference'] : [];
 
         // <a id="le-cout-de-la-carte-jouee"></a>
-        // 477.1.a.1 / 206 / 383.4.a (task-211) — « *have my base Might become equal to THAT CARD'S Energy cost
+        // 479.2.a / 206 / 383.4.a (task-211) — « *have my base Might become equal to THAT CARD'S Energy cost
         // this turn* » (`Piltovan Guidebot`) : le coût IMPRIMÉ de la carte que le fait a jouée, relu à
         // l'exécution sur l'objet du fait ({@see DerivedAmount} `#lobjet-du-fait`) et posé comme un nombre.
         if (($amount['stat'] ?? null) === DerivedStat::EnergyCost->value && ($amount['aggregation'] ?? null) === null
@@ -17272,7 +17272,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-source-est-une-designation"></a>
-     * **477.1.b / 355.5 (task-208) — « *It becomes a copy of ANOTHER UNIT THERE* » désigne l'objet copié** (`Deceiver`) :
+     * **479.1 / 355.5 (task-208) — « *It becomes a copy of ANOTHER UNIT THERE* » désigne l'objet copié** (`Deceiver`) :
      * la grammaire l'écrit en sélecteur nu (`determiner: a`, sans liaison), là où `Mirror Image` le lie à une
      * désignation antérieure (« *that unit* », `CopyInstruction` `#une-autre-source`). Il devient un pas de DÉSIGNATION
      * posé AVANT la copie, lié à un identifiant synthétique que `copiedRank()` lit comme un rang — la forme de
@@ -17388,20 +17388,20 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="echanger"></a>
-     * **433 — « *Swap the Might of two units at the same battlefield this turn* »** (`Switcheroo`,
+     * **434 — « *Swap the Might of two units at the same battlefield this turn* »** (`Switcheroo`,
      * task-168).
      *
      * ```
-     * 433.1.a. Swapping creates two different effects … One that Increases one value and one that
+     * 434.1.a. Swapping creates two different effects … One that Increases one value and one that
      *          Decreases the other. These effects last for the duration specified by the effect.
-     * 433.1.b. … determine the difference between these values and then apply an Increase for that
+     * 434.1.b. … determine the difference between these values and then apply an Increase for that
      *          amount to the lower value … and a Decrease of that amount to the higher value.
      * ```
      *
      * Deux désignations à UN rang (355.14, `#exactement-n`) bornées à une même Location (355.11),
      * et une instruction de la couche Arithmetic qui les lit ENSEMBLE : la différence est arrêtée à
-     * l'application et retenue (477.3.b) — deux `ActiveEffect` ordinaires, aucun schéma
-     * (`EffectExecutor` `#echanger`). Seule la Might est lue (477.3.a nomme aussi deux coûts) ;
+     * l'application et retenue (479.4.b) — deux `ActiveEffect` ordinaires, aucun schéma
+     * (`EffectExecutor` `#echanger`). Seule la Might est lue (479.4.a nomme aussi deux coûts) ;
      * tout autre attribut est refusé par son nom.
      *
      * @param array<string, mixed> $node
@@ -17446,11 +17446,11 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="apres-lavoir-joue"></a>
-     * **390.3.a — « *you may play a spell from your trash … **Recycle that spell after you play it*** »**
+     * **391.3.a — « *you may play a spell from your trash … **Recycle that spell after you play it*** »**
      * (`Fizz, Trickster`, task-168).
      *
      * ```
-     * 390.3.a. Some Delayed Replacements take the form "then recycle it," or "then banish it," in
+     * 391.3.a. Some Delayed Replacements take the form "then recycle it," or "then banish it," in
      *          reference to chain items being played by linked abilities or instructions. These are
      *          short for "if it would leave the chain after becoming a finalized chain item, and
      *          leaving the chain wasn't instructed by its own execution, perform the specified game
@@ -17499,7 +17499,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **477.3** — « *A unit gets +N [M] [this turn]* » (`#modifier`).
+     * **479.4** — « *A unit gets +N [M] [this turn]* » (`#modifier`).
      *
      * @param array<string, mixed> $node
      * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
@@ -17508,7 +17508,7 @@ final readonly class RiftboundEffectCompiler
      */
     private function arithmeticModifier(array $node, array $bindings = []): EffectStep
     {
-        // 477.3.a nomme trois attributs (Might, Energy Cost, Power Cost) ; ce résolveur n'en lit
+        // 479.4.a nomme trois attributs (Might, Energy Cost, Power Cost) ; ce résolveur n'en lit
         // qu'un, et `ActiveEffect` `#pas-d-attribut` explique pourquoi il n'est pas un champ.
         if (($node['attribute'] ?? null) !== self::MIGHT_ATTRIBUTE) {
             throw new EffectNotCompilable(
@@ -17519,7 +17519,7 @@ final readonly class RiftboundEffectCompiler
 
         $operation = $this->modifierOperation($node);
 
-        // 477.2 posé sur la couche 477.3 — la grammaire l'écrit, et l'accepter appliquerait un
+        // 479.3 posé sur la couche 479.4 — la grammaire l'écrit, et l'accepter appliquerait un
         // mot-clef comme s'il était un nombre. Le refus dit la couche, pas le mot-clef.
         if ($operation === ModifierOperation::GrantKeyword) {
             throw new EffectNotCompilable(
@@ -17532,7 +17532,7 @@ final readonly class RiftboundEffectCompiler
             EffectLayer::Arithmetic,
             $operation,
             $this->modifierDuration($node),
-            // 477.3.b — la limitation, `null` quand la carte n'en écrit aucune. Elle voyage sur
+            // 479.4.b — la limitation, `null` quand la carte n'en écrit aucune. Elle voyage sur
             // l'INSTRUCTION et non dans le montant parce que ce qui est compilé est un X non borné
             // et une borne : ce qui les combine est la Might lue **au moment d'appliquer**, que
             // seul l'exécuteur a sous la main (`modifierMinimum()` `#limitation`).
@@ -17541,7 +17541,7 @@ final readonly class RiftboundEffectCompiler
 
         $this->assertModifierIsRepresentable($node, self::ARITHMETIC_UNREPRESENTED_FIELDS);
 
-        // 477.3.b / 710 (task-167) — « *+[M] equal to my Might this turn* » (`Kato the Arm`) : une
+        // 479.4.b / 710 (task-167) — « *+[M] equal to my Might this turn* » (`Kato the Arm`) : une
         // Might COURANTE lue par le même lecteur qu'un compte, une fois, à l'application, puis
         // retenue comme un nombre (`#un-modificateur-compte`).
         if (is_array($node['amount'] ?? null) && in_array($node['amount']['kind'] ?? null, ['binary', 'stat_ref', DerivedAmountShape::BURNED_CARD_MIGHT], true)) {
@@ -17549,7 +17549,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="un-compte-nu"></a>
-        // 355.10.d / 414.2 (task-211) — « *Give a unit –[M] this turn equal to the NUMBER OF exhausted units you
+        // 355.10.d / 415.2 (task-211) — « *Give a unit –[M] this turn equal to the NUMBER OF exhausted units you
         // control* » (`High Note`) : un compte NU, le facteur un d'un « *for each* » (`#un-modificateur-compte`),
         // lu par le même lecteur, une fois, à l'application.
         if (is_array($node['amount'] ?? null) && ($node['amount']['kind'] ?? null) === 'count') {
@@ -17563,10 +17563,10 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="un-modificateur-compte"></a>
-     * **477.3 / 359.3.f.4 — « *Give a friendly unit … +2 [M] this turn for each enemy unit there* »**
+     * **479.4 / 359.3.f.4 — « *Give a friendly unit … +2 [M] this turn for each enemy unit there* »**
      * (`Against the Odds`, task-164) : le X est un PRODUIT, lu par le même lecteur que celui d'un
      * `draw` ({@see DerivedAmountShape} `#toujours-multiply`), une fois, à l'exécution. Ce qui est
-     * posé est ensuite un NOMBRE (477.3.b, « *remembered* ») : une unité ennemie qui arrive après ne
+     * posé est ensuite un NOMBRE (479.4.b, « *remembered* ») : une unité ennemie qui arrive après ne
      * change rien, la stance du Double ({@see DerivedAmount} `#la-might-de-lobjet-modifie`).
      *
      * @param array<string, mixed> $node
@@ -17608,7 +17608,7 @@ final readonly class RiftboundEffectCompiler
      * **355.9 / 355.10.d** — sur QUOI ce `modifier` s'applique, dans les cinq formes que
      * `EffectStep` `#deux-cibles` énumère.
      *
-     * Extraite parce que les deux couches (477.3 et 477.2) posent exactement la même question et
+     * Extraite parce que les deux couches (479.4 et 479.3) posent exactement la même question et
      * qu'elles la posaient déjà en deux copies : la task-56 leur ajoutait deux façons chacune, donc
      * quatre lectures d'un même champ à tenir d'accord. Le nom de l'effet reste un **paramètre** —
      * `modifier` d'un côté, `grant_keyword` de l'autre — parce que c'est lui qui nomme le refus, et
@@ -17657,7 +17657,7 @@ final readonly class RiftboundEffectCompiler
             onSource: $onSource,
             eachRequirement: $onEach ? $described : null,
             onEventObject: $onEventObject,
-            // 432.1 — la RECETTE d'un Double, quand la carte ne chiffre rien
+            // 433.1 — la RECETTE d'un Double, quand la carte ne chiffre rien
             // ({@see DerivedAmount} `#la-might-de-lobjet-modifie`). `EffectStep` `#coherence`
             // refuse déjà qu'un pas porte les deux.
             derivedAmount: $derived,
@@ -17743,13 +17743,13 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="accordee"></a>
-     * **477.2.a — « *This turn, that unit has "When I conquer, you may move me to my base"* »**
+     * **479.3.a — « *This turn, that unit has "When I conquer, you may move me to my base"* »**
      * (`Relentless Pursuit`, task-169, schéma 1.73) : une capacité DÉCLENCHÉE écrite entre
      * guillemets, accordée à l'objet pour la durée. Le pas pose un effet actif `grant_ability` qui
      * l'ADRESSE (la carte, le rang de ce pas) ; le détecteur l'écoute comme une capacité de l'objet
      * ({@see AbilitySection} `#accordee`), et `compileAbility()` la relit sous la section `granted`.
      *
-     * Ce qui est vérifié ici est ce que la 477.2.a demande d'une capacité pour qu'elle AGISSE : un
+     * Ce qui est vérifié ici est ce que la 479.3.a demande d'une capacité pour qu'elle AGISSE : un
      * déclencheur que ce moteur entend et un effet qu'il exécute — la discipline de `#ecoute`. Une
      * capacité accordée d'un autre genre (activée, passive) garde son refus par son nom.
      *
@@ -17763,7 +17763,7 @@ final readonly class RiftboundEffectCompiler
         $granted = is_array($node['grantedAbility'] ?? null) ? $node['grantedAbility'] : null;
         $kind = is_string($granted['kind'] ?? null) ? $granted['kind'] : 'none';
 
-        // 477.2.a (task-200) — « *give it "[A][A]: Ready me."* » (`Dominus`) : une capacité ACTIVÉE accordée,
+        // 479.3.a (task-200) — « *give it "[A][A]: Ready me."* » (`Dominus`) : une capacité ACTIVÉE accordée,
         // offerte à l'objet qui la reçoit tant que l'effet dure (`RiftboundActivation` `#accordee-par-un-effet`).
         if ($granted !== null && $kind === 'activated') {
             $this->assertActivatable($granted);
@@ -17798,7 +17798,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **477.2.a — les capacités que cette carte ACCORDE, par le rang du pas qui les accorde dans
+     * **479.3.a — les capacités que cette carte ACCORDE, par le rang du pas qui les accorde dans
      * l'effet de la carte** (`#accordee`). Seul l'effet d'une CARTE (un sort) est relu — un pas d'une
      * capacité refuse sa compilation (`grant_ability:in_ability`) —, sans choix : une carte modale
      * qui accorderait déplacerait ses rangs, et aucune ne le fait au corpus.
@@ -17819,7 +17819,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **477.2.a — les écouteurs d'UNE capacité accordée** (`#accordee`), au rang qui l'adresse.
+     * **479.3.a — les écouteurs d'UNE capacité accordée** (`#accordee`), au rang qui l'adresse.
      *
      * @return list<TriggerListener>
      */
@@ -17890,13 +17890,13 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **477.2** — « *give a unit [Assault 2] this turn* » (`#deux-couches`).
+     * **479.3** — « *give a unit [Assault 2] this turn* » (`#deux-couches`).
      *
      * <a id="grant-keyword"></a>
      * ## Le mot-clef accordé est borné par `MightKeyword`, et pas par une liste locale
      *
      * ```
-     * 477.2.b.   Effects that use the words "give", "have", or "has" … are Ability-Altering Effects.
+     * 479.3.b.   Effects that use the words "give", "have", or "has" … are Ability-Altering Effects.
      * 807.1.b.3. If no value is given for X, X is 1.
      * ```
      *
@@ -17949,7 +17949,7 @@ final readonly class RiftboundEffectCompiler
             return $this->grantedFlowModifier($node, $keyword, $bindings);
         }
 
-        // 477.2 n'a pas d'attribut : ce qui est altéré est nommé par `grantedKeywordId`. Un nœud
+        // 479.3 n'a pas d'attribut : ce qui est altéré est nommé par `grantedKeywordId`. Un nœud
         // qui porterait les deux serait une forme que rien n'a lue.
         if (($node['attribute'] ?? null) !== null) {
             throw new EffectNotCompilable(
@@ -17978,7 +17978,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="un-flow-accorde"></a>
-     * **829 / 477.2 — « *give a spell in your trash [Flow] equal to its cost this turn* »** (`Kennen, Storm
+     * **829 / 479.3 — « *give a spell in your trash [Flow] equal to its cost this turn* »** (`Kennen, Storm
      * of Shuriken`, task-198, schéma 1.87) : un `[Flow]` ACCORDÉ à une carte du Trash du contrôleur
      * ({@see AlternateCostKeyword} `#la-septieme-famille`).
      *
@@ -18023,10 +18023,10 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="mes-mots-clefs"></a>
-     * **477.2.a — « *give a friendly unit my keywords … this turn* »** (`Kato the Arm`, task-167) :
+     * **479.3.a — « *give a friendly unit my keywords … this turn* »** (`Kato the Arm`, task-167) :
      * un accord de la couche 2 dont le mot-clef n'est pas imprimé mais LU sur la source à
      * l'application ({@see ModifierInstruction} `#les-mots-clefs-de-la-source`). La grammaire
-     * l'écrivait `become_copy_of` (`keywords_only`) jusqu'au CardAst 2.167 : la 477.1.b fait d'une
+     * l'écrivait `become_copy_of` (`keywords_only`) jusqu'au CardAst 2.167 : la 479.1 fait d'une
      * copie un changement de TOUS les traits en couche 1, ce que la carte ne dit pas. La seule
      * source lue est la source de la capacité (« *my* », 359.3.f.1) ; toute autre forme refuse par
      * son nom.
@@ -18144,7 +18144,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         if ($amount['amount'] < 0) {
-            // 477.3.c — un X négatif n'est pas une baisse déguisée, c'est une forme que rien ne lit.
+            // 479.4.c — un X négatif n'est pas une baisse déguisée, c'est une forme que rien ne lit.
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'grant_keyword:amount:negative');
         }
 
@@ -18155,7 +18155,7 @@ final readonly class RiftboundEffectCompiler
      * **317.2.c** — la durée, ou un refus qui dit laquelle manque (`#modifier`).
      *
      * Une `condition` non nulle sur une durée par ailleurs connue est refusée elle aussi : la
-     * 477 ne connaît pas de « *this turn, si …* », donc une durée conditionnelle est une forme que
+     * 479 ne connaît pas de « *this turn, si …* », donc une durée conditionnelle est une forme que
      * la grammaire a produite et que rien ne sait relire.
      *
      * @param array<string, mixed> $node
@@ -18184,13 +18184,13 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * Le montant — **constant, ou le X d'une limitation de la 477.3.b** (`#limitation`).
+     * Le montant — **constant, ou le X d'une limitation de la 479.4.b** (`#limitation`).
      *
      * <a id="limitation"></a>
-     * ## `amount.kind: range` EST la limitation de la 477.3.b, et elle est LUE depuis la task-92
+     * ## `amount.kind: range` EST la limitation de la 479.4.b, et elle est LUE depuis la task-92
      *
      * ```
-     * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a
+     * 479.4.b. When an arithmetic effect from a source that is not a passive ability has a
      *          limitation that applies, it is limited at the time of its application, and is
      *          "remembered" at that limited level for the duration of its effect. This process is
      *          called "snapshotting." Example: If an effect gives a unit "-4 [M] to a min of 1 this
@@ -18208,7 +18208,7 @@ final readonly class RiftboundEffectCompiler
      * (`EffectExecutor` `#snapshot`). Un montant borné dès la compilation serait un montant figé
      * pour toutes les cibles d'un `each`, ce que le ⚖️ n°3 (option A) refuse.
      *
-     * **Ce qui reste refusé porte son nom** : un `maximum` (477.3.e.1.b, une hausse plafonnée —
+     * **Ce qui reste refusé porte son nom** : un `maximum` (479.4.e.1.b, une hausse plafonnée —
      * même mécanisme, aucun occupant au corpus), une limitation sur une opération qui n'est pas une
      * **baisse** (la formule du snapshot est celle d'une baisse ; aucun occupant), et un X ou un
      * minimum qui ne soient pas des constantes (une dérivation du plateau, refusée comme partout).
@@ -18223,7 +18223,7 @@ final readonly class RiftboundEffectCompiler
         $kind = is_array($amount) && is_string($amount['kind'] ?? null) ? $amount['kind'] : 'malformed';
 
         if ($kind === self::LIMITED_AMOUNT && is_array($amount)) {
-            // 477.3.b — le X **non borné**, tel que la carte l'imprime. Il est niché sous une
+            // 479.4.b — le X **non borné**, tel que la carte l'imprime. Il est niché sous une
             // seconde enveloppe `constant`, la grammaire décrivant un intervalle par ses bouts.
             return $this->limitedBound($amount['amount'] ?? null, 'amount');
         }
@@ -18233,7 +18233,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         if ($amount['amount'] < 0) {
-            // 477.3.c — « *Players cannot increase a numeric attribute by a negative amount.* » Le
+            // 479.4.c — « *Players cannot increase a numeric attribute by a negative amount.* » Le
             // sens vit dans `operation`, jamais dans le signe (`ModifierOperation` `#pas-un-signe`),
             // donc un montant négatif ici est une forme que rien ne sait lire.
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:amount:negative');
@@ -18243,7 +18243,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **477.3.b — la LIMITATION, ou `null` quand la carte n'en écrit aucune** (`#limitation`).
+     * **479.4.b — la LIMITATION, ou `null` quand la carte n'en écrit aucune** (`#limitation`).
      *
      * Elle est lue à part du montant, et pas dans la même méthode, parce que les deux nombres
      * partent à deux endroits : le X sur `EffectStep::$amount` comme celui d'un `Draw`, la borne
@@ -18255,9 +18255,9 @@ final readonly class RiftboundEffectCompiler
      *
      * | Refus | Ce qu'il faudrait |
      * |---|---|
-     * | `modifier:limited:maximum` | la 477.3.e.1.b, une **hausse plafonnée** : même mécanisme, autre sous-couche |
+     * | `modifier:limited:maximum` | la 479.4.e.1.b, une **hausse plafonnée** : même mécanisme, autre sous-couche |
      * | `modifier:limited:{operation}` | une limitation sur autre chose qu'une baisse — `min(X, Might − minimum)` est la formule d'une baisse, et l'appliquer à une hausse rendrait un nombre que la règle n'écrit pas |
-     * | `modifier:limited:minimum:{kind}` | une borne **dérivée** du plateau, refusée comme tout montant dérivé (478-479) |
+     * | `modifier:limited:minimum:{kind}` | une borne **dérivée** du plateau, refusée comme tout montant dérivé (480-481) |
      *
      * @param array<string, mixed> $node
      *
@@ -18286,7 +18286,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * Un bout d'intervalle de la 477.3.b — une **constante positive**, ou un refus qui dit lequel.
+     * Un bout d'intervalle de la 479.4.b — une **constante positive**, ou un refus qui dit lequel.
      *
      * Les deux bouts (`amount`, `minimum`) sont écrits par la grammaire sous la même enveloppe
      * `{kind: constant, amount: N}`, donc ils se lisent par la même méthode : deux lectures d'une
@@ -18306,7 +18306,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         if ($bound['amount'] < 0) {
-            // 477.3.c / 143.2.b — ni un X ni une borne de Might ne sont négatifs : le sens vit dans
+            // 479.4.c / 143.2.c — ni un X ni une borne de Might ne sont négatifs : le sens vit dans
             // `operation` (`ModifierOperation` `#pas-un-signe`) et une Might est bornée à 0.
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
@@ -18324,7 +18324,7 @@ final readonly class RiftboundEffectCompiler
      * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
      * @param list<EffectStep>     $steps    les pas DÉJÀ compilés, pour la seule question qu'une
      *                                       liaison pose sur le pas lié : quelle Game Action l'a
-     *                                       produite (427.4.a — `PlayEffectShape`
+     *                                       produite (428.4.a — `PlayEffectShape`
      *                                       `#la-carte-quun-banish-vient-de-poser`)
      *
      * @throws EffectNotCompilable
@@ -18334,10 +18334,10 @@ final readonly class RiftboundEffectCompiler
         $effectId = is_string($node['effectId'] ?? null) ? $node['effectId'] : 'malformed';
 
         // <a id="le-double"></a>
-        // 432 — « *Double my Might this turn* » est lu AVANT `handlerFor()`, qui ne connaît que les
-        // Game Actions à handler. Ce n'en est pas une de plus : la 432.1.a écrit que doubler
+        // 433 — « *Double my Might this turn* » est lu AVANT `handlerFor()`, qui ne connaît que les
+        // Game Actions à handler. Ce n'en est pas une de plus : la 433.1.a écrit que doubler
         // **crée un effet qui module** la caractéristique, c'est-à-dire exactement ce qu'un
-        // `modifier` de la 477.3 pose déjà — et le X est la valeur courante de l'attribut, lue au
+        // `modifier` de la 479.4 pose déjà — et le X est la valeur courante de l'attribut, lue au
         // moment d'appliquer ({@see \App\Plugin\Riftbound\Game\Effect\DerivedAmount}
         // `#la-might-de-lobjet-modifie`). Écrire un `ExecutableEffect::Double` aurait demandé un
         // second site d'écriture d'`ActiveEffect`, un second lecteur de durée et un second contrôle
@@ -18360,7 +18360,7 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId);
         }
 
-        // 434 / 435 (task-164) — une attache dont AUCUN bout n'est la source (`#entre-deux-designes`).
+        // 435 / 436 (task-164) — une attache dont AUCUN bout n'est la source (`#entre-deux-designes`).
         if ($effect === ExecutableEffect::Attach || $effect === ExecutableEffect::Detach) {
             $link = $this->linkBetweenDesignated($node, $effect, $effectId, $bindings);
 
@@ -18369,8 +18369,8 @@ final readonly class RiftboundEffectCompiler
             }
         }
 
-        // 411.1 / 355.10.e — « *Each player kills one of their units* » (`#chaque-joueur-tue`).
-        // 411.1 (task-185) — « *each OPPONENT must kill …* », « *the DEFENDER must kill …* » : les
+        // 412.1 / 355.10.e — « *Each player kills one of their units* » (`#chaque-joueur-tue`).
+        // 412.1 (task-185) — « *each OPPONENT must kill …* », « *the DEFENDER must kill …* » : les
         // autres sièges seuls (`EffectStep` `#les-adversaires-designent`).
         if ($effect === ExecutableEffect::Kill
             && in_array($node['source']['role'] ?? null, [self::EACH_PLAYER_ROLE, ...self::OPPONENT_SEAT_ROLES], true)
@@ -18378,7 +18378,7 @@ final readonly class RiftboundEffectCompiler
             return $this->killedByEachSeat($node, $effectId);
         }
 
-        // 437 (task-151) — un Prevent se lit en deux formes (`#prevenir`) ; ce qui passe ce garde est
+        // 438 (task-151) — un Prevent se lit en deux formes (`#prevenir`) ; ce qui passe ce garde est
         // le Prevent Value d'UNE unité, compilé par le chemin commun (cible, liaison, montant).
         if ($effect === ExecutableEffect::PreventDamage) {
             $window = $this->preventionWindow($node);
@@ -18396,7 +18396,7 @@ final readonly class RiftboundEffectCompiler
             $node = $this->splitAsUpTo($node);
         }
 
-        // 427.1 / 427.5 (task-202) — « *banish your hand and trash* » : TOUTE la population d'une zone
+        // 428.1 / 428.5 (task-202) — « *banish your hand and trash* » : TOUTE la population d'une zone
         // (`#toute-la-zone`), relue comme le `each` de la 355.10.d sans filtre.
         $node = $effect === ExecutableEffect::Banish ? self::wholeZoneAsEach($node) : $node;
 
@@ -18413,15 +18413,15 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="jouer-par-effet"></a>
-        // 419.3 — la forme d'un `play` est lue AVANT tout le reste, et ce qu'elle refuse porte le
+        // 420.3 — la forme d'un `play` est lue AVANT tout le reste, et ce qu'elle refuse porte le
         // nom du chantier qui rouvrirait la carte ({@see PlayEffectShape} `#le-perimetre`). Avant
         // le ciblage, parce qu'un SORT reste dehors quelle que soit la forme de son filtre : nommer
         // `play:filter:statComparisons` sur `Fizz` ferait porter à cette carte le travail d'une
         // autre (`PlayEffectShape` `#ordre`).
-        // 419.1.a (task-164) — une carte désignée sans zone se cherche en main (`PlayEffectShape`
+        // 420.1.a (task-164) — une carte désignée sans zone se cherche en main (`PlayEffectShape`
         // `#la-main-par-defaut`).
         $node = $effect === ExecutableEffect::Play ? PlayEffectShape::withDefaultOrigin($node) : $node;
-        // 419.3 / 355.5 (task-198) — « *choose a unit in your trash … Play IT to your base* »
+        // 420.3 / 355.5 (task-198) — « *choose a unit in your trash … Play IT to your base* »
         // (`Tail-Cloaked Matriarch`) : « *it* » renvoie à une DÉSIGNATION hors Board, et la carte se
         // joue de la zone où elle a été désignée — la grammaire n'en répète aucune
         // (`#la-seconde-designation`).
@@ -18431,10 +18431,10 @@ final readonly class RiftboundEffectCompiler
                 $node,
                 $this->boundEffect($node['target'] ?? null, $bindings, $steps),
                 $bindings,
-                // 419.3 (task-166) — la carte qu'une DÉSIGNATION a nommée dans la zone d'où elle part
+                // 420.3 (task-166) — la carte qu'une DÉSIGNATION a nommée dans la zone d'où elle part
                 // (`#la-seconde-designation`).
                 $this->boundDesignationZone($node['target'] ?? null, $bindings, $steps) === PlayEffectShape::zoneOf($node),
-                // 427.1 / 419.1.a (task-210) — « *Banish me, then play me* » (`Ekko, Revolutionary`,
+                // 428.1 / 420.1.a (task-210) — « *Banish me, then play me* » (`Ekko, Revolutionary`,
                 // `PlayEffectShape` `#la-source-bannie`).
                 $this->sourceJustBanished($node, $steps),
             )
@@ -18456,12 +18456,12 @@ final readonly class RiftboundEffectCompiler
         // comme une forme de ciblage (`#nomme-sa-source`).
         $onSource = $effect->mayNameItsSource() && $this->namesItsSource($node, $effect->targetField());
 
-        // 424.3.a — un `discard` ne « cible » pas (`ExecutableEffect` `#pas-une-cible`) et peut
+        // 425.3.a — un `discard` ne « cible » pas (`ExecutableEffect` `#pas-une-cible`) et peut
         // néanmoins nommer un ANTÉCÉDENT : « *Choose a card from it, and they discard that card* ».
         // C'est la seule forme de ce dossier où une liaison arrive sur un effet qui n'a pas de
         // cible, et elle est lue ici plutôt qu'ailleurs pour que `assertPlainHandSelection()` ne
         // réclame pas une clause de sélection à une instruction qui n'en a aucune.
-        // 413.1 / 416 / 124 (task-127, task-129) — « *…draw **it*** », « *…recycle **it*** »,
+        // 414.1 / 417 / 124 (task-127, task-129) — « *…draw **it*** », « *…recycle **it*** »,
         // « *…put **it** in your trash* » : la clause REDIT la carte que le `reveal` du rang d'avant
         // a présentée, c'est-à-dire l'objet même de l'action
         // (`#la-carte-revelee-est-lobjet-de-laction`). Lu AVANT `boundToStep()`, qui rendrait sinon
@@ -18477,10 +18477,10 @@ final readonly class RiftboundEffectCompiler
             && ($effect->needsTarget() || $effect->choosesFromHand())
             && $this->targetsTheEventObject($node[$effect->targetField()] ?? null);
 
-        // 416 / 424.3.a (task-154) — « *Choose a non-unit card from it, and recycle THAT CARD* »
+        // 417 / 425.3.a (task-154) — « *Choose a non-unit card from it, and recycle THAT CARD* »
         // (`Sabotage`) : un `recycle` qui ne cible pas (`#recycle-une-seule-forme`) et nomme
         // pourtant un ANTÉCÉDENT, la carte désignée dans la main révélée — la forme exacte de la
-        // défausse liée de `Mindsplitter`, pour l'autre Game Action de la 424.3.a.
+        // défausse liée de `Mindsplitter`, pour l'autre Game Action de la 425.3.a.
         $recyclesADesignatedCard = $effect === ExecutableEffect::Recycle
             && ($node['target']['reference']['role'] ?? null) === self::TARGET_BINDING_ROLE;
 
@@ -18506,7 +18506,7 @@ final readonly class RiftboundEffectCompiler
         // <a id="le-each-dun-lieu"></a>
         // 355.10.b — « *Deal 3 to all enemy units **at a battlefield*** » : l'ensemble est borné à
         // UN lieu, que la règle fait CIBLER. Le pas s'arrête donc pour le faire nommer — l'arrêt
-        // de la 449.1, son identifiant `location:{rang}:{id}` et sa politique `first_location`,
+        // de la 451.1, son identifiant `location:{rang}:{id}` et sa politique `first_location`,
         // réemployés tels quels (`#tous-les-lieux`). Le QUATRIÈME énumérateur derrière un arrêt
         // qui en avait trois ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor}
         // `#la-quatrieme-question`).
@@ -18516,16 +18516,16 @@ final readonly class RiftboundEffectCompiler
         // un objet du Board : le contrôleur d'un item finalisé (329) et ses choix figés (355.15)
         // sont un chantier de Chain, pas de Board (`#le-controle-dun-item-de-chain`).
         $this->assertControlsABoardObject($node, $effect, $effectId);
-        // 390.5.b (task-169) — `#tant-que-la-source`.
+        // 391.5.b (task-169) — `#tant-que-la-source`.
         $controlWhileSource = $this->controlWhileSourceOnBoard($node, $effect, $effectId);
 
         // <a id="combien-de-designations"></a>
-        // 415 / 355.9.a.1 — « *Ready 2 runes* » : le nombre écrit sur un `ready` dit combien
+        // 416 / 355.9.a.1 — « *Ready 2 runes* » : le nombre écrit sur un `ready` dit combien
         // d'OBJETS le contrôleur désigne, jamais un montant d'effet (`designationCount()`).
         $designations = $this->designationCount($node, $effect);
 
-        // 427.1 (task-193) — « *banish all units from your trash* » (`Cursed Sarcophagus`) : un Banish
-        // désigne sa carte dans une zone HORS Board, la 427.1 écrivant « *from any other zone* »
+        // 428.1 (task-193) — « *banish all units from your trash* » (`Cursed Sarcophagus`) : un Banish
+        // désigne sa carte dans une zone HORS Board, la 428.1 écrivant « *from any other zone* »
         // (`#bannir-depuis-une-zone`). `fromZone` est CONSOMMÉ pour cette seule forme.
         $banishedFrom = $effect === ExecutableEffect::Banish && $bound === null ? self::banishedFromZone($node) : null;
 
@@ -18535,14 +18535,14 @@ final readonly class RiftboundEffectCompiler
                 $effect->targetField(),
                 $effectId,
                 $onEach,
-                // 191.2 (task-162) — « *Gain control of a spell* » cherche sur la Chain (355.9.a.2).
+                // 191.3 (task-162) — « *Gain control of a spell* » cherche sur la Chain (355.9.a.2).
                 $effect->targetsTheChain()
                     || ($effect === ExecutableEffect::GainControl && ($node['target']['filter']['cardTypeIds'] ?? null) === ['spell']),
-                // 355.9.a — la zone hors Board où chercher la carte que la 419.3 fait jouer, et le
+                // 355.9.a — la zone hors Board où chercher la carte que la 420.3 fait jouer, et le
                 // seul cas où un PLAFOND DE COÛT se lise sur une cible ({@see TargetCostBound}
                 // `#imprime`). Les deux voyagent ensemble parce qu'ils naissent du même besoin.
                 // 355.9.a — la zone hors Board où chercher : celle qu'un `play` niché nomme
-                // (419.3), ou celle d'où un changement de zone DÉSIGNE sa carte (`#changer-de-zone`).
+                // (420.3), ou celle d'où un changement de zone DÉSIGNE sa carte (`#changer-de-zone`).
                 // Les deux ne coexistent jamais — un `play` n'est pas un `place_in_zone`.
                 $limitedPlay === null ? ($placement->origin ?? $banishedFrom) : PlayEffectShape::zoneOf($node),
                 $banishedFrom === null ? null : TargetController::Friendly,
@@ -18567,18 +18567,18 @@ final readonly class RiftboundEffectCompiler
         // autre chose demanderait de désigner deux objets, et la 355.8 n'en pose qu'un.
         $attachesSelf = $effect === ExecutableEffect::Attach && $this->assertAttachesSelf($node, $effectId);
 
-        // 422.1.a — la même consommation, pour un champ qui ne dit PAS la même chose : la clause
+        // 423.1.a — la même consommation, pour un champ qui ne dit PAS la même chose : la clause
         // d'une défausse décrit les cartes à désigner dans sa propre main, pas une cible de la
         // 355.9 (`ExecutableEffect` `#pas-une-cible`). Elle est vérifiée et jetée — le pas ne porte
         // que le nombre, parce que c'est tout ce que la forme acceptée dit de plus.
-        // 424.3.a — la SECONDE forme n'a aucune clause à consommer : la carte est déjà désignée
+        // 425.3.a — la SECONDE forme n'a aucune clause à consommer : la carte est déjà désignée
         // (355.15), donc `assertPlainHandSelection()` n'a rien à lire et le pas n'a pas de nombre
         // à porter — il en défausse UNE, celle-là ({@see EffectStep} `#designee-ou-choisie`).
         $boundDiscard = ($bound !== null || $onEventObject) && $effect->choosesFromHand();
         $handChoice = !$boundDiscard && $effect->choosesFromHand()
             && $this->assertPlainHandSelection($node, $effectId);
 
-        // 411.1 / 422.1 (task-127) — les DEUX champs qu'une défausse porte et qu'aucun autre effet
+        // 412.1 / 423.1 (task-127) — les DEUX champs qu'une défausse porte et qu'aucun autre effet
         // ne porte sous cette forme : CHAQUE joueur comme responsable (107, « *Each player
         // discards…* ») et la MAIN ENTIÈRE comme objet de l'action. Les deux sont CONSOMMÉS ici, la
         // discipline de `channelPerformer()` et d'`assertZoneShape()` ; tout autre effet continue
@@ -18588,7 +18588,7 @@ final readonly class RiftboundEffectCompiler
             && $this->discardsTheWholeHand($node, $effectId, $byEachSeat);
 
         // <a id="chaque-siege-ne-peut-pas-choisir"></a>
-        // 422.1.a / 411.1 / 303.2.a — « *Each player discards 1* » (`Minah Swiftfoot`, task-198) : CHAQUE
+        // 423.1.a / 412.1 / 303.2.a — « *Each player discards 1* » (`Minah Swiftfoot`, task-198) : CHAQUE
         // siège choisit sa carte en résolution, dans l'ordre du tour, par l'arrêt de « *Each player kills
         // one of their units* » (`EffectStep` `#chaque-siege-designe`), posé sur sa MAIN — la population
         // que `EachSeatDesignation` lit déjà pour `Divine Judgment` (`#une-main-gardee`). Un siège désigne
@@ -18598,36 +18598,36 @@ final readonly class RiftboundEffectCompiler
             return $this->discardedByEachSeat($node, $effectId);
         }
 
-        // 436.1 / 436.3.a — combien de cartes on regarde, la même consommation par effet que
+        // 437.1 / 437.3.a — combien de cartes on regarde, la même consommation par effet que
         // `attachTo`, `resource` ou `toZone` : le nœud porte la réponse dans DEUX champs selon la
         // façon dont la grammaire l'a écrite, et le pas n'en garde que le nombre
         // (`#combien-de-cartes`).
         $predicted = $effect === ExecutableEffect::Predict ? $this->predictCount($node, $effectId) : null;
 
-        // 424.3 — la meme consommation, pour le seul autre effet dont le NOMBRE vive dans la cible :
+        // 425.3 — la meme consommation, pour le seul autre effet dont le NOMBRE vive dans la cible :
         // « *Reveal N cards from the top of your Main Deck* » (`#combien-de-cartes-revelees`).
         $revealed = $effect === ExecutableEffect::Reveal
             ? $this->revealCount($node, $effectId, $bindings, $steps)
             : null;
 
-        // 424.3.a — une main révélée n'a AUCUN nombre (`#une-main-revelee`), donc le pas n'en porte
+        // 425.3.a — une main révélée n'a AUCUN nombre (`#une-main-revelee`), donc le pas n'en porte
         // pas et le `?? $this->amount()` plus bas ne doit pas retomber sur `reveal.amount:null`.
         $revealsAHand = $effect === ExecutableEffect::Reveal && ($node['fromZone'] ?? null) !== null;
 
-        // 429.1 — `resource`/`domain` sont CONSOMMÉS ici pour ce seul effet, la même discipline
+        // 430.1 — `resource`/`domain` sont CONSOMMÉS ici pour ce seul effet, la même discipline
         // que `target`/`attachTo` : un nœud qui ne credite rien ne porte ni l'un ni l'autre, et
         // c'est ce que le contrôle de représentabilité continue de vérifier pour tous les autres.
         $credit = $effect === ExecutableEffect::AddResource ? $this->addResourceCredit($node, $effectId) : null;
 
-        // 430.1 / 430.2 — la même consommation, pour les DEUX champs qu'un `channel` porte et
+        // 431.1 / 431.2 — la même consommation, pour les DEUX champs qu'un `channel` porte et
         // qu'aucun autre effet ne porte : la clause « *a rune* », qui redit l'objet de l'action
-        // (`#une-rune-nest-pas-une-cible`), et l'état d'entrée que la 430.2 laisse stipuler.
+        // (`#une-rune-nest-pas-une-cible`), et l'état d'entrée que la 431.2 laisse stipuler.
         $channelsRunes = $effect === ExecutableEffect::Channel
             && $this->assertPlainRuneSelection($node, $effectId);
         $entersExhausted = $effect === ExecutableEffect::Channel
             && $this->assertChanneledEntryState($node, $effectId);
 
-        // 411.1 — QUI channelle, quand ce n'est pas le contrôleur : le PROPRIÉTAIRE d'un objet
+        // 412.1 — QUI channelle, quand ce n'est pas le contrôleur : le PROPRIÉTAIRE d'un objet
         // qu'un pas antérieur a visé, ou CHAQUE joueur (`#qui-channelle`). Le champ `source` est
         // consommé pour ce seul effet, et tout autre rôle est refusé par son nom.
         // 127.1 (task-129) — « *Its **owner** places it on the top or bottom of **their** Main
@@ -18644,9 +18644,9 @@ final readonly class RiftboundEffectCompiler
         // cette seule forme ; toute autre garde son refus `draw.source`.
         $controllerOfStep = $effect === ExecutableEffect::Draw ? $this->killedObjectController($node, $bindings, $steps) : null;
 
-        // 416 / 355.9.a (task-156) — un recyclage qui DÉSIGNE (« *recycle one of your runes* »,
+        // 417 / 355.9.a (task-156) — un recyclage qui DÉSIGNE (« *recycle one of your runes* »,
         // « *up to 4 cards from trashes* ») ou qui fait CHOISIR dans son Trash (« *recycle 3 from
-        // your trash* », 416.6) : `#recycler-depuis-une-zone`.
+        // your trash* », 417.6) : `#recycler-depuis-une-zone`.
         $recycledTargets = $effect === ExecutableEffect::Recycle && !$recyclesADesignatedCard && $bound === null
             && !$redescribesTheRevealed
             ? $this->recycledTargets($node, $effectId, $bindings)
@@ -18662,21 +18662,21 @@ final readonly class RiftboundEffectCompiler
         // `resource` ou `toZone` : un effet qui ne fait gagner aucun point ne le porte pas, et le
         // contrôle de représentabilité continue de le refuser pour tous les autres
         // (`#qui-gagne-le-point`).
-        // 411.1 — « *Choose a player. **They** [Burn 1]* » : le siège responsable de l'action est
+        // 412.1 — « *Choose a player. **They** [Burn 1]* » : le siège responsable de l'action est
         // celui qu'un pas ANTÉRIEUR a désigné. Lu avant `assertGainedByController()`, qui refuserait
         // sur `gain_point.source:target_binding` un `source` que celui-ci consomme.
         $actorStep = $this->actingSeatStep($node, $bindings, $steps, $effectId, $effect);
 
-        // 411.1 / 411.4 — « *When a player plays a unit here, **THEY** may …* » : le responsable
+        // 412.1 / 412.4 — « *When a player plays a unit here, **THEY** may …* » : le responsable
         // n'est ni le contrôleur ni un rang, c'est le siège du FAIT
         // (`#le-siege-du-fait-accomplit-ce-pas`). `source` est CONSOMMÉ ici pour les trois écritures
         // que le corpus emploie, et tout autre effet continue de le refuser.
         $byPlayerOfEvent = $actorStep === null && $this->performedByPlayerOfEvent($node, $effectId, $effect);
 
-        // 417 / 359.3.f.1 — QUI frappe, quand ce n'est pas la source de la capacité : `source` est
+        // 418 / 359.3.f.1 — QUI frappe, quand ce n'est pas la source de la capacité : `source` est
         // CONSOMMÉ pour ce seul effet, et ce qu'il change est le référent de « *its Might* »
         // (`#qui-frappe`). Lu APRÈS `actingSeatStep()`, qui lit le même champ pour un JOUEUR
-        // désigné — un `deal_damage` n'est pas de ceux que la 411.1 fait accomplir par un autre,
+        // désigné — un `deal_damage` n'est pas de ceux que la 412.1 fait accomplir par un autre,
         // donc les deux ne se marchent jamais dessus.
         $dealtBy = $effect === ExecutableEffect::DealDamage
             ? $this->damageSourceStep($node, $bindings, $steps, $effectId)
@@ -18689,7 +18689,7 @@ final readonly class RiftboundEffectCompiler
             && !$byPlayerOfEvent
             && $this->assertGainedByController($node, $effectId);
 
-        // 124.1 / 449 — `toZone` et `fromZone` sont CONSOMMÉS pour ces deux seuls effets, la même
+        // 124.1 / 451 — `toZone` et `fromZone` sont CONSOMMÉS pour ces deux seuls effets, la même
         // discipline que `target`/`attachTo`/`resource` : un effet qui ne change pas de zone ne les
         // porte pas, et le contrôle de représentabilité continue de les refuser pour tous les
         // autres (`#zone-de-destination`).
@@ -18697,8 +18697,8 @@ final readonly class RiftboundEffectCompiler
         // (`#changer-de-zone`), donc `assertZoneShape()` n'a plus rien à y lire.
         $movesZone = $effect === ExecutableEffect::Return || $effect === ExecutableEffect::Move;
 
-        // 447 — voir `#la-troisieme-forme` et `#fromzone-restreint-la-cible` : la forme lue dit si
-        // la destination est une QUESTION (449.1) et ce que l'ORIGINE restreint (355.10.b,
+        // 449 — voir `#la-troisieme-forme` et `#fromzone-restreint-la-cible` : la forme lue dit si
+        // la destination est une QUESTION (451.1) et ce que l'ORIGINE restreint (355.10.b,
         // 359.3.f.1). La première voyage jusqu'au pas, les deux autres jusqu'à la cible.
         $zones = $movesZone
             ? $this->assertZoneShape($node, $effect, $effectId, $onSource, $bindings)
@@ -18722,7 +18722,7 @@ final readonly class RiftboundEffectCompiler
                 $requirement->atSourceLocation || $zones->fromSourceLocation,
                 $requirement->tag,
                 $requirement->onChain,
-                // 423.1.a / 414.1 — l'état voyage avec le reste : une origine resserrée ne dit
+                // 424.1.a / 415.1 — l'état voyage avec le reste : une origine resserrée ne dit
                 // rien de l'état, donc l'oublier ici l'effacerait en silence.
                 $requirement->state,
                 inCombat: $requirement->inCombat,
@@ -18742,20 +18742,20 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            // 430.2 — `assertChanneledEntryState()` vient de lire ce champ, pour le seul effet
+            // 431.2 — `assertChanneledEntryState()` vient de lire ce champ, pour le seul effet
             // dont le règlement écrive une stipulation d'entrée. Tout autre effet continue de le
             // refuser : un `enterExhausted` posé ailleurs serait un état que personne ne lirait.
             if ($field === 'enterExhausted' && $effect === ExecutableEffect::Channel) {
                 continue;
             }
 
-            // 434 — `attachTo` porte la cible de la 355.8 pour ce seul effet, donc il est consommé
+            // 435 — `attachTo` porte la cible de la 355.8 pour ce seul effet, donc il est consommé
             // par `requirement()` au lieu d'être refusé (`ExecutableEffect` `#deux-selecteurs`).
             if ($field === 'attachTo' && $effect === ExecutableEffect::Attach) {
                 continue;
             }
 
-            // 429.1 — voir `#credit` : `resource` et `domain` sont ce que `addResourceCredit()`
+            // 430.1 — voir `#credit` : `resource` et `domain` sont ce que `addResourceCredit()`
             // vient de lire, pour le seul effet qui en ait besoin.
             if (($field === 'resource' || $field === 'domain') && $credit !== null) {
                 continue;
@@ -18763,19 +18763,19 @@ final readonly class RiftboundEffectCompiler
 
             // 194.1.c — voir `#qui-gagne-le-point` : `assertGainedByController()` vient de le lire,
             // pour le seul effet dont le bénéficiaire ne soit pas déductible du pas.
-            // 411.1 — `actingSeatStep()` vient de lire le même champ quand il nomme un joueur
+            // 412.1 — `actingSeatStep()` vient de lire le même champ quand il nomme un joueur
             // DÉSIGNÉ ({@see ExecutableEffect} `#par-un-autre-siege`).
             if ($field === 'source' && ($scoresController || $actorStep !== null)) {
                 continue;
             }
 
-            // 411.1 — `performedByPlayerOfEvent()` vient de lire le même champ quand il nomme le
+            // 412.1 — `performedByPlayerOfEvent()` vient de lire le même champ quand il nomme le
             // siège du FAIT ({@see ExecutableEffect} `#par-le-siege-du-fait`).
             if ($field === 'source' && $byPlayerOfEvent) {
                 continue;
             }
 
-            // 411.1 / 422.1 — voir `#la-main-entiere` : `discardedByEachSeat()` et
+            // 412.1 / 423.1 — voir `#la-main-entiere` : `discardedByEachSeat()` et
             // `discardsTheWholeHand()` viennent de lire ces deux champs pour le seul effet dont le
             // corpus écrive « *Each player discards their hand* ».
             if ($field === 'source' && $byEachSeat) {
@@ -18786,26 +18786,26 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            // 417 — `damageSourceStep()` vient de lire le même champ pour le seul effet dont la
+            // 418 — `damageSourceStep()` vient de lire le même champ pour le seul effet dont la
             // règle nomme un AUTEUR (`#qui-frappe`). Il a déjà refusé toute forme qu'il ne sait pas
             // lire, donc ce qui arrive ici est lu ; tout autre effet continue de refuser `source`.
             if ($field === 'source' && $effect === ExecutableEffect::DealDamage) {
                 continue;
             }
 
-            // 411.1 — `channelPerformer()` vient de lire le même champ pour les deux rôles que le
+            // 412.1 — `channelPerformer()` vient de lire le même champ pour les deux rôles que le
             // corpus écrit sur un `channel` (`#qui-channelle`).
             if ($field === 'source' && $effect === ExecutableEffect::Channel) {
                 continue;
             }
 
-            // 124.1 / 449 — voir `#zone-de-destination` : `assertZoneShape()` vient de les lire, et
+            // 124.1 / 451 — voir `#zone-de-destination` : `assertZoneShape()` vient de les lire, et
             // `fromZone` y est vérifié NUL plutôt qu'ignoré.
             if (($field === 'toZone' || $field === 'fromZone') && ($movesZone || $placement !== null)) {
                 continue;
             }
 
-            // 420.1 — « *I may BE MOVED with it* » (`Stealthy Pursuer`, task-154) : le passif écrit
+            // 421.1 — « *I may BE MOVED with it* » (`Stealthy Pursuer`, task-154) : le passif écrit
             // `source: {role: self}` sur un Move dont l'objet est déjà la source (`onSource`). Rien
             // n'est dit de plus que la cible : c'est le seul rôle consommé, tout autre refuse.
             if ($field === 'source' && $effect === ExecutableEffect::Move && $onSource
@@ -18814,10 +18814,10 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            // 411.1 (task-212) — « *YOU and that player each draw 1* » (`Suave Negotiator`) : `source: {role: controller}`
+            // 412.1 (task-212) — « *YOU and that player each draw 1* » (`Suave Negotiator`) : `source: {role: controller}`
             // nomme le siège qui accomplit déjà une action de joueur quand rien d'autre n'est nommé — le contrôleur
             // de la résolution. Lu pour les seuls effets qu'un siège ACCOMPLIT (`ExecutableEffect` `#par-un-autre-siege`),
-            // jamais pour un effet dont `source` dirait un auteur (417, une source de dégâts).
+            // jamais pour un effet dont `source` dirait un auteur (418, une source de dégâts).
             if ($field === 'source' && $effect->performedByChosenSeat()
                 && ($node['source']['role'] ?? null) === self::CONTROLLER_ROLE
             ) {
@@ -18838,7 +18838,7 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            // 359.3.e.14 / 416 (task-156) — `killedObjectController()`, `recycledTargets()` et
+            // 359.3.e.14 / 417 (task-156) — `killedObjectController()`, `recycledTargets()` et
             // `recyclesFromOwnTrash()` viennent de lire ces champs (`#recycler-depuis-une-zone`).
             if (($field === 'source' && $controllerOfStep !== null)
                 || (($field === 'target' || $field === 'fromZone') && $recycledTargets !== null)
@@ -18847,7 +18847,7 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            // 416.1.c (task-182) — « *Their OWNERS recycle them* » (`Disposal Order`) : le recyclage
+            // 417.1.c (task-182) — « *Their OWNERS recycle them* » (`Disposal Order`) : le recyclage
             // place déjà chaque carte sous le Main Deck de son propriétaire, donc `source` qui nomme le
             // propriétaire de la MÊME liaison ne dit rien de plus. Toute autre liaison refuse.
             if ($field === 'source' && $recyclesADesignatedCard
@@ -18857,17 +18857,17 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            // 424.3.a — `revealsAHand()` vient de lire `fromZone` ET `source` pour ce seul effet
+            // 425.3.a — `revealsAHand()` vient de lire `fromZone` ET `source` pour ce seul effet
             // (`#une-main-revelee`) : la même discipline que `toZone`/`fromZone` pour un Move.
             if (($field === 'fromZone' || $field === 'source') && $revealsAHand) {
                 continue;
             }
 
-            // 419.3.b / 356.1.b — les QUATRE champs qu'un `play` porte et que `PlayEffectShape::read()`
-            // vient de consommer : d'où la carte part (419.1.a), où elle entre (355.2.a), quel coût
+            // 420.3.b / 356.1.b — les QUATRE champs qu'un `play` porte et que `PlayEffectShape::read()`
+            // vient de consommer : d'où la carte part (420.1.a), où elle entre (355.2.a), quel coût
             // de base est ignoré (356.1.b) et quelle remise s'applique (356.4.a). La même discipline
             // que `toZone`/`fromZone` pour un Move : tout autre effet continue de les refuser.
-            // 411.1 — `source` s'y ajoute pour un `play` : « *its owner plays it* » nomme le siège
+            // 412.1 — `source` s'y ajoute pour un `play` : « *its owner plays it* » nomme le siège
             // RESPONSABLE de l'acte, ce que `PlayEffectShape::byOwner()` vient de lire.
             if ($limitedPlay !== null
                 && in_array($field, ['fromZone', 'toZone', 'ignoresCost', 'costReduction', 'source'], true)
@@ -18887,24 +18887,24 @@ final readonly class RiftboundEffectCompiler
         // 359.3.f.4 — le nombre IMPRIMÉ, ou la RECETTE de celui qu'il faudra lire à l'exécution
         // ({@see EffectStep} `#le-montant-derive`). Les deux sont exclusifs, et `amountOf()` est
         // seul à décider lequel : l'écrire en ligne aurait redemandé la sorte du nœud deux fois.
-        // 422.1 — « *discards their hand* » n'a PAS de nombre, la stance du `reveal` d'une main et
+        // 423.1 — « *discards their hand* » n'a PAS de nombre, la stance du `reveal` d'une main et
         // de la carte déjà désignée ({@see EffectStep} `#deux-formes-un-nombre`).
-        // 415 — un `ready` dont le nombre est un COMPTE DE DÉSIGNATIONS n'a plus de montant
+        // 416 — un `ready` dont le nombre est un COMPTE DE DÉSIGNATIONS n'a plus de montant
         // d'effet à lire : `requirement()` vient de le consommer (`#combien-de-designations`), et
         // le laisser arriver à `amountOf()` le referait refuser sous `ready.amount`.
-        // 416 — « *recycle THAT card* » (`Sabotage`) : une carte, celle que le rang lié a désignée ;
+        // 417 — « *recycle THAT card* » (`Sabotage`) : une carte, celle que le rang lié a désignée ;
         // le nombre est la liaison, pas un montant.
         $noAmount = $revealsAHand || $boundDiscard || $discardsWholeHand || $designations !== null
             || ($recyclesADesignatedCard && $bound !== null)
-            // 416 (task-156) — un recyclage qui désigne n'a pas de montant : ce sont ses cibles.
+            // 417 (task-156) — un recyclage qui désigne n'a pas de montant : ce sont ses cibles.
             || $recycledTargets !== null;
 
-        // 413.1 / 416.1 — « *draw it* » prend UNE carte, celle du dessus : le nombre est la règle
+        // 414.1 / 417.1 — « *draw it* » prend UNE carte, celle du dessus : le nombre est la règle
         // et non la carte (`#la-carte-revelee-est-lobjet-de-laction`). Un `place_in_zone` n'en
         // prend AUCUN — son paramètre est la destination (`ExecutableEffect` `#place-in-zone`) —,
         // donc la question est posée à l'effet plutôt qu'au seul drapeau.
         //
-        // 416 / 424 (task-150) — « *then recycle **them*** » (`Teemo, Strategist`) redit un LOT de N
+        // 417 / 425 (task-150) — « *then recycle **them*** » (`Teemo, Strategist`) redit un LOT de N
         // cartes révélées et non une seule : le recyclage en prend N, toutes encore au dessus.
         $one = $redescribesTheRevealed && $effect->takesAmount()
             ? ($effect === ExecutableEffect::Recycle ? ($this->referencedRevealSize($node, $bindings, $steps) ?? 1) : 1)
@@ -18924,62 +18924,62 @@ final readonly class RiftboundEffectCompiler
             resource: $credit?->resource,
             domain: $credit?->domain,
             eachRequirement: $onEach ? $described : null,
-            // 449.1 / 355.10.b — le pas dit qu'une case est à NOMMER, jamais laquelle. Deux
+            // 451.1 / 355.10.b — le pas dit qu'une case est à NOMMER, jamais laquelle. Deux
             // raisons de le dire, une seule question : la destination d'un Move ou d'un Create
             // (`#la-troisieme-forme`), et le LIEU où un ensemble se trouve (`#le-each-dun-lieu`).
             choosesLocation: $zones->choosesLocation || $eachAsksALocation,
             // 359.3.f.1 — « *to here* » : le pas dit qu'il faudra RELIRE la Location de la source,
             // jamais laquelle ({@see EffectStep} `#la-destination-se-derive`).
             derivesLocationFromSource: $zones->toSourceLocation,
-            // 411.1 — le RANG du pas qui a désigné le joueur accomplissant l'action, `null` quand
+            // 412.1 — le RANG du pas qui a désigné le joueur accomplissant l'action, `null` quand
             // c'est le contrôleur ({@see EffectStep} `#qui-accomplit`).
             actorStep: $actorStep,
-            // 383.4.a / 411.1 — les deux coordonnées du FAIT, schéma 1.52 : l'objet qu'il nommait
+            // 383.4.a / 412.1 — les deux coordonnées du FAIT, schéma 1.52 : l'objet qu'il nommait
             // et le siège qui l'a produit ({@see EffectStep} `#lobjet-du-fait`,
             // `#le-siege-du-fait-accomplit`).
             onEventObject: $onEventObject,
             byPlayerOfEvent: $byPlayerOfEvent,
-            // 411.1 / 485 (task-208) — `#la-main-de-ladversaire` : l'adversaire révèle sa main.
+            // 412.1 / 487 (task-208) — `#la-main-de-ladversaire` : l'adversaire révèle sa main.
             byOpponent: $revealsAHand && ($node['fromZone']['owner']['role'] ?? null) === self::CHOSEN_OPPONENT_ROLE,
-            // 419.3.b — ce que l'instruction change au Process of Play, `null` partout ailleurs
+            // 420.3.b — ce que l'instruction change au Process of Play, `null` partout ailleurs
             // ({@see EffectStep} `#le-play-est-un-pas-a-part`).
             play: $limitedPlay,
             // 359.3.f.4 — la RECETTE du montant, `null` quand la carte l'imprime.
             derivedAmount: $derived,
-            // 430.2 — « *Channel 1 rune **exhausted*** », `false` partout ailleurs : la 430.2.a
+            // 431.2 — « *Channel 1 rune **exhausted*** », `false` partout ailleurs : la 431.2.a
             // fait de « prêt » le défaut ({@see EffectStep} `#letat-dentree-dune-rune`).
             entersExhausted: $entersExhausted,
-            // 411.1 — les deux autres façons de nommer le responsable d'une Game Action, `null` et
+            // 412.1 — les deux autres façons de nommer le responsable d'une Game Action, `null` et
             // `false` partout ailleurs ({@see EffectStep} `#le-proprietaire-accomplit`).
             ownerOfStep: $channelPerformer[0],
-            // 411.1 — `each_player`, lu pour le `channel` (430) comme pour la défausse et la pioche
+            // 412.1 — `each_player`, lu pour le `channel` (431) comme pour la défausse et la pioche
             // que la task-127 fait entrer (`#chaque-siege-defausse`).
             byEachSeat: $channelPerformer[1] || $byEachSeat,
-            // 464.2.c / 355.10.b — les deux lectures que la task-125 ajoute au `toZone` : « *there* »
+            // 466.2.c / 355.10.b — les deux lectures que la task-125 ajoute au `toZone` : « *there* »
             // (le Battlefield du Showdown, relu à l'exécution) et la borne d'une destination
             // CHOISIE (`#trois-destinations-de-plus`).
             movesToDefendedBattlefield: $zones->toDefendedBattlefield,
-            // 420.1 — « *moved WITH IT* » ({@see EffectStep} `#avec-lobjet-du-fait`).
+            // 421.1 — « *moved WITH IT* » ({@see EffectStep} `#avec-lobjet-du-fait`).
             movesWithEventObject: $zones->toEventObjectLocation,
-            // 446.1 / 355.15 — « *at its destination* » ({@see EffectStep} `#la-ou-est-lobjet-designe`).
+            // 448.1 / 355.15 — « *at its destination* » ({@see EffectStep} `#la-ou-est-lobjet-designe`).
             movesToLocationOfStep: $zones->toLocationOfStep,
             destinationIsBattlefield: $zones->battlefieldsOnly,
-            // 449.1 / 198.1 (task-168) — `#la-ou-sont-les-siens`.
+            // 451.1 / 198.1 (task-168) — `#la-ou-sont-les-siens`.
             destinationHoldsAFellow: $zones->toAFellowsLocation,
             // 170.11.c (task-169) — `EffectStep` `#un-battlefield-open`.
             destinationIsOpen: $zones->toOpenBattlefield,
-            // 449.1 / 170.11.a (task-192) — `EffectStep` `#le-filtre-de-destination`.
+            // 451.1 / 170.11.a (task-192) — `EffectStep` `#le-filtre-de-destination`.
             destinationFilter: $zones->destinationFilter,
-            // 449.1 (task-169) — `EffectStep` `#vers-ta-base`.
+            // 451.1 (task-169) — `EffectStep` `#vers-ta-base`.
             movesToControllersBase: $zones->toControllersBase,
-            // 390.5.b (task-169) — `EffectStep` `#tant-que-la-source`.
+            // 391.5.b (task-169) — `EffectStep` `#tant-que-la-source`.
             controlsWhileSourceOnBoard: $controlWhileSource,
             // 144.4.a / 144.4.b (task-160) — `EffectStep` `#vers-ou-depuis-sa-base`.
             movesToOrFromBase: $zones->toOrFromBase,
-            // 422.1 — « *discards their hand* » : rien à choisir, donc rien à demander
+            // 423.1 — « *discards their hand* » : rien à choisir, donc rien à demander
             // ({@see EffectStep} `#la-main-entiere`).
             discardsWholeHand: $discardsWholeHand,
-            // 359.3.e.14 / 416.6 (task-156) — `#le-controleur-de-lobjet-tue`, `#recycler-depuis-le-trash`.
+            // 359.3.e.14 / 417.6 (task-156) — `#le-controleur-de-lobjet-tue`, `#recycler-depuis-le-trash`.
             controllerOfStep: $controllerOfStep,
             recyclesFromTrash: $recyclesFromTrash,
             // 108 / 124 — OÙ la carte va, et d'où elle se relit quand aucune cible ne la nomme
@@ -19034,7 +19034,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="un-split-derive"></a>
-        // 355.14.c / 417 (task-186) — « *It deals damage equal to its Might split among enemy units
+        // 355.14.c / 418 (task-186) — « *It deals damage equal to its Might split among enemy units
         // at battlefields* » (`Alpha Strike`) : la population (`each`) est celle où l'on désigne, le
         // montant est la Might de CELUI QUI FRAPPE (`#qui-frappe`), et elle borne le nombre de
         // cibles au moment de la question (`TargetRequirement` `#au-plus-sa-might`).
@@ -19089,10 +19089,10 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="chaque-siege-defausse"></a>
-     * **411.1 / 107 — CHAQUE joueur accomplit**, ou le contrôleur (task-127).
+     * **412.1 / 107 — CHAQUE joueur accomplit**, ou le contrôleur (task-127).
      *
      * ```
-     * 411.1. Game Actions may be the responsibility of up to one player.
+     * 412.1. Game Actions may be the responsibility of up to one player.
      * ```
      *
      * Le jumeau de `channelPerformer()` `#qui-channelle` pour les DEUX autres effets que le corpus
@@ -19121,17 +19121,17 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-main-entiere"></a>
-     * **422.1 — la défausse porte-t-elle sur la MAIN ENTIÈRE ?** (task-127)
+     * **423.1 — la défausse porte-t-elle sur la MAIN ENTIÈRE ?** (task-127)
      *
      * ```
-     * 422.1.   Discarding is the act of a player sending one or more cards from their hand to
+     * 423.1.   Discarding is the act of a player sending one or more cards from their hand to
      *          their Trash.
-     * 422.1.a. The player who is performing the discard chooses which card(s) … to discard.
+     * 423.1.a. The player who is performing the discard chooses which card(s) … to discard.
      * ```
      *
      * « *Each player discards **their hand*** » écrit la zone et **aucun montant** : ce n'est pas
-     * un « *Discard X* » de la 422.5 dont X se trouverait valoir la taille de la main, c'est la
-     * main comme OBJET de l'action. La 422.1.a n'y laisse donc rien à choisir
+     * un « *Discard X* » de la 423.5 dont X se trouverait valoir la taille de la main, c'est la
+     * main comme OBJET de l'action. La 423.1.a n'y laisse donc rien à choisir
      * ({@see EffectStep} `#la-main-entiere`).
      *
      * **La zone est vérifiée et non supposée**, et l'OWNER doit être le responsable : une défausse
@@ -19170,7 +19170,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         if (($node['amount'] ?? null) !== null) {
-            // 422.5 — « *Discard X from your hand* » dirait DEUX choses du même geste, un nombre et
+            // 423.5 — « *Discard X from your hand* » dirait DEUX choses du même geste, un nombre et
             // une zone entière. Zéro occupant au corpus, refusé plutôt que tranché.
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedField,
@@ -19183,22 +19183,22 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-carte-revelee-est-lobjet-de-laction"></a>
-     * **413.1 / 416.1 — « *draw it* », « *recycle it* » REDISENT l'objet de l'action** (task-127).
+     * **414.1 / 417.1 — « *draw it* », « *recycle it* » REDISENT l'objet de l'action** (task-127).
      *
      * ```
-     * 413.1.     Drawing a card is the act of taking a single card from the top of a player's Main
+     * 414.1.     Drawing a card is the act of taking a single card from the top of a player's Main
      *            Deck and putting it into their hand.
-     * 424.1.a.2. [Revealing] does not cause the card to leave the zone it is in.
+     * 425.1.a.2. [Revealing] does not cause the card to leave the zone it is in.
      * ```
      *
      * « *Reveal the top card of your Main Deck. If it's a gear, **draw it**. Otherwise, **recycle
      * it**.* » : la carte révélée EST le dessus du Main Deck, que le `reveal` n'a pas déplacée. Ce
-     * que le « *it* » nomme est donc exactement ce que la 413.1 prend, et ce que la 416 recycle —
+     * que le « *it* » nomme est donc exactement ce que la 414.1 prend, et ce que la 417 recycle —
      * la clause **redit** l'objet de l'action, elle n'en désigne pas un second.
      *
      * C'est la lecture qu'`assertPlainRuneSelection()` `#une-rune-nest-pas-une-cible` fait déjà
-     * pour un `channel` : la 430.1 nomme elle-même l'objet de l'action, donc la clause n'est pas une
-     * cible. Ici la règle est la 413.1, et le pas n'en garde que le NOMBRE — un.
+     * pour un `channel` : la 431.1 nomme elle-même l'objet de l'action, donc la clause n'est pas une
+     * cible. Ici la règle est la 414.1, et le pas n'en garde que le NOMBRE — un.
      *
      * <a id="pourquoi-le-pas-lie-est-verifie"></a>
      * ## Ce que le pas LIÉ doit être, et pourquoi c'est vérifié
@@ -19288,7 +19288,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="tant-que-la-source"></a>
-     * **390.5.b / 477.1.a — « *You control it UNTIL I LEAVE THE BOARD* »** (`Akshan, Mischievous`,
+     * **391.5.b / 479.2.a — « *You control it UNTIL I LEAVE THE BOARD* »** (`Akshan, Mischievous`,
      * task-169) : la durée d'un changement de contrôle, lue sur le nœud. Sans durée, `false` ;
      * `while_source_on_board` rend `true` ({@see EffectStep} `#tant-que-la-source`) ; toute autre
      * durée sur un `gain_control` REFUSE par son nom plutôt que d'être tue — le contrôle deviendrait
@@ -19302,7 +19302,7 @@ final readonly class RiftboundEffectCompiler
     {
         $duration = $node['duration'] ?? null;
 
-        // La durée d'un autre effet est lue par son propre site (`preventionWindow()` pour la 437).
+        // La durée d'un autre effet est lue par son propre site (`preventionWindow()` pour la 438).
         if ($duration === null || $effect !== ExecutableEffect::GainControl) {
             return false;
         }
@@ -19353,8 +19353,8 @@ final readonly class RiftboundEffectCompiler
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
         $types = is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [];
 
-        // 191.2 (task-162) — « *Gain control of a SPELL* » est écrit (`EffectExecutor`
-        // `#le-controle-dun-sort`) ; une capacité (191.4.b : son contrôle ne suit pas celui de sa
+        // 191.3 (task-162) — « *Gain control of a SPELL* » est écrit (`EffectExecutor`
+        // `#le-controle-dun-sort`) ; une capacité (191.5.b : son contrôle ne suit pas celui de sa
         // source) et la perte de contrôle d'un sort gardent le refus.
         if ($effect === ExecutableEffect::GainControl && $types === ['spell']) {
             return;
@@ -19406,7 +19406,7 @@ final readonly class RiftboundEffectCompiler
         array $bindings,
         array $steps,
     ): ?int {
-        // 425 (task-170) — « *Choose … a spell. COUNTER THAT SPELL …* » (`Riposte`) redit le sort
+        // 426 (task-170) — « *Choose … a spell. COUNTER THAT SPELL …* » (`Riposte`) redit le sort
         // désigné au rang de son `choose`, avec sa classification : la même lecture.
         if ($effect !== ExecutableEffect::LoseControl && $effect !== ExecutableEffect::Counter) {
             return null;
@@ -19422,7 +19422,7 @@ final readonly class RiftboundEffectCompiler
 
         if ($rank === null) {
             // <a id="la-liaison-vit-dehors"></a>
-            // 390.2 — la liaison est écrite dans l'effet EXTÉRIEUR : « *Take control of an enemy
+            // 391.2 — la liaison est écrite dans l'effet EXTÉRIEUR : « *Take control of an enemy
             // unit … **Lose control of that unit** … at end of turn* » (`Hostile Takeover`) inscrit
             // une capacité retardée dont l'effet nomme l'objet que le SORT a désigné, et une
             // capacité retardée se recompile seule ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility}
@@ -19477,12 +19477,12 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="combien-de-cartes"></a>
-     * **436.1 / 436.3.a — combien de cartes ce `predict` fait regarder**, jamais moins de une.
+     * **437.1 / 437.3.a — combien de cartes ce `predict` fait regarder**, jamais moins de une.
      *
      * ```
-     * 436.1.   Predicting a card is the act of looking at a single card from the top of the Main
+     * 437.1.   Predicting a card is the act of looking at a single card from the top of the Main
      *          Deck and choosing whether or not to Recycle it.
-     * 436.3.a. If omitted, X is presumed to be 1.
+     * 437.3.a. If omitted, X is presumed to be 1.
      * ```
      *
      * **La grammaire écrit la même chose de trois façons, mesuré sur les 26 nœuds du corpus** —
@@ -19491,12 +19491,12 @@ final readonly class RiftboundEffectCompiler
      * | Forme | Nœuds | Ce qu'elle dit |
      * |---|---|---|
      * | `amount: {constant N}`, `target: null` | 4 | « *Predict N* » |
-     * | `amount: null`, `target: null` | 5 | « *Predict* » — X vaut 1 (436.3.a) |
+     * | `amount: null`, `target: null` | 5 | « *Predict* » — X vaut 1 (437.3.a) |
      * | `amount: null`, `target: exactly N du dessus du `main_deck`` | 17 | « *look at the top N cards …* », la forme longue |
      *
      * La troisième est **lue** et non refusée, parce qu'elle ne dit rien de plus : la zone y est
      * le Main Deck du contrôleur et la position son dessus, c'est-à-dire exactement ce que la
-     * 436.1 impose déjà. La refuser aurait laissé dehors les deux tiers du corpus pour une
+     * 437.1 impose déjà. La refuser aurait laissé dehors les deux tiers du corpus pour une
      * différence d'orthographe. Toute AUTRE forme de `target` est refusée en la nommant — un
      * `predict` qui regarderait le deck d'en face n'est pas la même règle.
      *
@@ -19509,7 +19509,7 @@ final readonly class RiftboundEffectCompiler
         $target = $node['target'] ?? null;
 
         if ($target === null) {
-            // 436.3.a — un `amount` absent vaut 1, et `amount()` le refuserait : `needsAmount()`
+            // 437.3.a — un `amount` absent vaut 1, et `amount()` le refuserait : `needsAmount()`
             // répond `false` pour ce seul effet, précisément pour laisser ce défaut s'appliquer.
             return $this->amount($node, ExecutableEffect::Predict) ?? 1;
         }
@@ -19583,11 +19583,11 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="combien-de-cartes-revelees"></a>
-     * **424.3 — combien de cartes ce `reveal` présente, et depuis QUELLE zone.**
+     * **425.3 — combien de cartes ce `reveal` présente, et depuis QUELLE zone.**
      *
      * ```
-     * 424.3.   This action is formatted as "Reveal cards from [zone]." or "Reveal [Zone]."
-     * 424.2.a. Players may only Reveal cards from Private or Secret zones when instructed to do so
+     * 425.3.   This action is formatted as "Reveal cards from [zone]." or "Reveal [Zone]."
+     * 425.2.a. Players may only Reveal cards from Private or Secret zones when instructed to do so
      *          by Game Effects.
      * ```
      *
@@ -19611,10 +19611,10 @@ final readonly class RiftboundEffectCompiler
      *
      * Les 15 nœuds acceptés portent `bindingId: reveal_target_1`, et les 8 refusés ci-dessus sont
      * précisément ceux qui le **relisent** (« *…and draw it* », « *for each card with [Hidden]* »).
-     * Stocker l'ensemble révélé n'aurait donc **aucun lecteur** : `draw` (413) ne prend pas de cible
+     * Stocker l'ensemble révélé n'aurait donc **aucun lecteur** : `draw` (414) ne prend pas de cible
      * (`ExecutableEffect::needsTarget()`), et les huit consommateurs sont refusés sur leur propre
      * forme. C'est la stance de `predict` — « *rien des cartes regardées n'est stocké* » — et la
-     * règle la rend gratuite : la 424.1.a.2 laisse les cartes dans leur zone, donc le dessus du deck
+     * règle la rend gratuite : la 425.1.a.2 laisse les cartes dans leur zone, donc le dessus du deck
      * reste le dessus du deck et se relit.
      *
      * @param array<string, mixed> $node
@@ -19638,7 +19638,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         if (($target['fromAmong'] ?? null) !== null) {
-            // 424.4.a — choisir PARMI ce qui vient d'être révélé est une question de plus, que rien
+            // 425.4.a — choisir PARMI ce qui vient d'être révélé est une question de plus, que rien
             // ne sait poser (`#rien-ne-lie`).
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedField,
@@ -19716,13 +19716,13 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="une-main-revelee"></a>
-     * **424.3.a — révéler la MAIN d'un joueur désigné, et non N cartes d'un deck.**
+     * **425.3.a — révéler la MAIN d'un joueur désigné, et non N cartes d'un deck.**
      *
      * ```
-     * 424.3.a. … "Choose an opponent and reveal your hand. That player picks a card in your
+     * 425.3.a. … "Choose an opponent and reveal your hand. That player picks a card in your
      *          hand…" When instructed to reveal their hand, that player reveals the cards
      *          currently in their hand.
-     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 425.1.a.2. Cards remain in the zone they are being Revealed from.
      * ```
      *
      * **Rend `null`, et `null` n'est pas zéro** : le nombre n'est écrit nulle part parce que la
@@ -19733,7 +19733,7 @@ final readonly class RiftboundEffectCompiler
      * la même chose* ».
      *
      * **QUI révèle est lu ailleurs** : `source` nomme le joueur désigné, et `actingSeatStep()` en
-     * fait le siège responsable de l'action (411.1). Ce lecteur ne vérifie que la ZONE, et il exige
+     * fait le siège responsable de l'action (412.1). Ce lecteur ne vérifie que la ZONE, et il exige
      * que son propriétaire soit **le même** que celui du `source` — deux liaisons différentes
      * feraient révéler la main de l'un au nom de l'autre.
      *
@@ -19759,9 +19759,9 @@ final readonly class RiftboundEffectCompiler
         $owner = is_array($from) && is_array($from['owner'] ?? null) ? $from['owner'] : [];
 
         // <a id="la-main-de-ladversaire"></a>
-        // 424.3.a / 411.1 / 485 (task-208) — « *AN OPPONENT reveals THEIR hand* » (`Bone Skewer`) : le
+        // 425.3.a / 412.1 / 487 (task-208) — « *AN OPPONENT reveals THEIR hand* » (`Bone Skewer`) : le
         // propriétaire de la main et celui qui la révèle sont le même RÔLE, l'adversaire en Duel
-        // (`EffectStep` `#ladversaire-accomplit`). Aucune désignation : la 485 n'en met qu'un en face.
+        // (`EffectStep` `#ladversaire-accomplit`). Aucune désignation : la 487 n'en met qu'un en face.
         if (($owner['role'] ?? null) === self::CHOSEN_OPPONENT_ROLE) {
             if (($node['source']['role'] ?? null) !== self::CHOSEN_OPPONENT_ROLE) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.from:hand:source');
@@ -19788,7 +19788,7 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        // 411.1 — la main révélée est celle du joueur qui révèle. Les deux champs nomment la même
+        // 412.1 — la main révélée est celle du joueur qui révèle. Les deux champs nomment la même
         // liaison sur les six nœuds du corpus, et un désaccord serait un artefact dont on ne peut
         // rien faire plutôt qu'une carte à instruire.
         if ($this->referencedBinding($node['source'] ?? null, 'target_binding') !== $binding) {
@@ -19799,7 +19799,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         if (($node['target'] ?? null) !== null || ($node['amount'] ?? null) !== null) {
-            // 424.3.a ne compte rien : une quantité posée à côté dirait le nombre d'une main.
+            // 425.3.a ne compte rien : une quantité posée à côté dirait le nombre d'une main.
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedField,
                 $effectId . '.from:hand:target',
@@ -19811,11 +19811,11 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="credit"></a>
-     * **429.1 — ce que ce nœud `add_resource` crédite**, ou un refus nommé (task-51, tranche 1,
+     * **430.1 — ce que ce nœud `add_resource` crédite**, ou un refus nommé (task-51, tranche 1,
      * `ExecutableEffect::AddResource` `#formes-sures`).
      *
      * Trois formes SÛRES et rien de plus : un montant **constant** (les `chosen_amount` du corpus
-     * demanderaient une question que ce moteur ne sait pas poser à l'annonce d'un `[Add]`, 429.2
+     * demanderaient une question que ce moteur ne sait pas poser à l'annonce d'un `[Add]`, 430.2
      * le résolvant sans fenêtre), une Energy sans domaine, un Power **nommé** (163.2.a) ou un Power
      * **UNIVERSEL** (163.2.b, task-112).
      *
@@ -19886,7 +19886,7 @@ final readonly class RiftboundEffectCompiler
      * Le garde de l'attache **lève** sur autre chose que `self`, parce que la 818.1.b ne connaît
      * qu'une forme : un `[Equip]` attache « *the card with Equip* », et une carte qui en
      * attacherait une autre demanderait de désigner deux objets là où la 355.8 n'en pose qu'un.
-     * L'Empower n'a pas cette borne — la 441.1 en rend Empowered « *one or more Game Objects* » —,
+     * L'Empower n'a pas cette borne — la 442.1 en rend Empowered « *one or more Game Objects* » —,
      * donc un nœud qui nomme autre chose **retombe sur `requirement()`** et se fait refuser par la
      * forme de son ciblage, avec le détail qui dit lequel.
      *
@@ -19950,7 +19950,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="zone-de-destination"></a>
-     * **124.1 / 449 — la ZONE que ce nœud vise est-elle une que le moteur sache honorer ?**
+     * **124.1 / 451 — la ZONE que ce nœud vise est-elle une que le moteur sache honorer ?**
      *
      * Deux effets de la task-53 déplacent un objet, et ils ne portent leur destination ni dans
      * `target` ni dans un paramètre : `toZone` la dit, `fromZone` restreint parfois l'origine. Les
@@ -20022,19 +20022,19 @@ final readonly class RiftboundEffectCompiler
      * ## Une TROISIÈME forme passe depuis la task-73 : `move` SANS destination
      *
      * ```
-     * 449.1. The source of the Move will provide details on any restrictions on legality for
+     * 451.1. The source of the Move will provide details on any restrictions on legality for
      *        Destination.
      * ```
      *
      * Un `move` dont le `toZone` est nul ne dit pas où : « *Move a friendly unit* » (5 cartes du
      * corpus). Il était refusé parce que « *l'honorer serait choisir à la place de la carte* » —
-     * ce que cette task fait **DEMANDER** au lieu de refuser, la 449.1 faisant porter la légalité
+     * ce que cette task fait **DEMANDER** au lieu de refuser, la 451.1 faisant porter la légalité
      * de la destination par la source du Move, donc au moment où il a lieu.
      *
      * Elle rend donc un **booléen** plutôt que rien : `true` quand la destination est une
      * question, `false` quand elle se dérive de l'objet déplacé. C'est ce booléen qui devient
      * `EffectStep::$choosesLocation` — le pas dit qu'il y a une question, jamais quelles cases
-     * sont légales, que le Board seul connaît (446.1).
+     * sont légales, que le Board seul connaît (448.1).
      *
      * **`return` n'y a pas droit**, et le contrôle est explicite plutôt qu'implicite : un `return`
      * sans destination irait dans une main que personne ne nomme (124.1), là où un Move va dans
@@ -20054,7 +20054,7 @@ final readonly class RiftboundEffectCompiler
         array $bindings = [],
     ): MoveZoneShape {
         // 144.4.a / 144.4.b (task-160) — « *to or from its base* », fondu par `ToOrFromBaseShape` : la
-        // question de la 449.1 bornée aux Battlefields, posée seulement quand l'unité est à sa Base.
+        // question de la 451.1 bornée aux Battlefields, posée seulement quand l'unité est à sa Base.
         if ($effect === ExecutableEffect::Move && ($node[ToOrFromBaseShape::MARKER] ?? null) === true) {
             return new MoveZoneShape(true, battlefieldsOnly: true, toOrFromBase: true);
         }
@@ -20064,7 +20064,7 @@ final readonly class RiftboundEffectCompiler
         $to = $node['toZone'] ?? null;
 
         if (!is_array($to)) {
-            // 449.1 — un nœud sans destination ne dit pas où. Sur un **Move**, c'est une question
+            // 451.1 — un nœud sans destination ne dit pas où. Sur un **Move**, c'est une question
             // que le contrôleur tranche à la résolution (`#la-troisieme-forme`) ; sur un `return`,
             // ça reste un refus, une main n'étant pas une case qu'on désigne (124.1).
             if ($effect === ExecutableEffect::Move) {
@@ -20090,7 +20090,7 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        // 359.3.f.1 / 464.2.c / 355.10.b — les TROIS formes que la task-125 lit, chacune nommée là
+        // 359.3.f.1 / 466.2.c / 355.10.b — les TROIS formes que la task-125 lit, chacune nommée là
         // où elle est écrite (`#trois-destinations-de-plus`). Elles rendent toutes un `MoveZoneShape`
         // et jamais un refus ; ce qui n'est aucune des trois retombe sur la ligne d'après, qui
         // nomme ce qui a bloqué.
@@ -20131,7 +20131,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="vers-ta-base"></a>
-        // 449.1 (task-169) — « *move an ENEMY gear to YOUR base* » (`Akshan, Mischievous`) : `role:
+        // 451.1 (task-169) — « *move an ENEMY gear to YOUR base* » (`Akshan, Mischievous`) : `role:
         // controller` sur une cible qui n'est pas amie nomme la Base du siège de l'instruction, la
         // seule lecture que « *your* » ait (740.1.a) ({@see EffectStep} `#vers-ta-base`).
         if ($effect === ExecutableEffect::Move && $role === 'controller'
@@ -20160,7 +20160,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **447 — ce que le nœud dit de l'ORIGINE**, en restrictions de cible (`#fromzone-restreint-la-cible`).
+     * **449 — ce que le nœud dit de l'ORIGINE**, en restrictions de cible (`#fromzone-restreint-la-cible`).
      *
      * Un `fromZone` absent ne restreint rien, ce qui est le cas de tous les nœuds hors des quatre
      * `move` mesurés. Un `return` n'en porte aucun au corpus, et n'en portera pas : la 124.1 renvoie
@@ -20185,7 +20185,7 @@ final readonly class RiftboundEffectCompiler
      * source ne détermine pas.
      *
      * **Un `bindingId` ou un `filter` REFUSENT**, et l'ordre compte : un `location` qui porte l'un
-     * des deux décrit une case **choisie** (449.1) ou **restreinte**, pas la Location de la source
+     * des deux décrit une case **choisie** (451.1) ou **restreinte**, pas la Location de la source
      * — l'accepter ici enverrait l'unité ailleurs que là où la carte le dit.
      *
      * @param array<string, mixed> $to
@@ -20197,9 +20197,9 @@ final readonly class RiftboundEffectCompiler
      *
      * ```
      * 359.3.f.1. "Here" refers to the Location of the source of the effect.
-     * 464.2.c.   … units at that battlefield gain the Attacker or Defender designation …
+     * 466.2.c.   … units at that battlefield gain the Attacker or Defender designation …
      * 355.10.b.  e.g., "Kill a unit at a battlefield" targets a unit, but not a battlefield …
-     * 449.1.     The source of the Move will provide details on any restrictions on legality for
+     * 451.1.     The source of the Move will provide details on any restrictions on legality for
      *            Destination.
      * ```
      *
@@ -20207,7 +20207,7 @@ final readonly class RiftboundEffectCompiler
      * |---|---|---|
      * | `reference: {role: event_param, eventParam: to_location}` | `Irresistible Faefolk`, `sfd-125-221` | la Location de la SOURCE, relue à l'exécution — la MÊME que « *here* » |
      * | `reference: {role: event_param, eventParam: battlefield}` | `Loyal Pup` | le Battlefield du Showdown COURANT (`#la-defense` de {@see MoveZoneShape}) |
-     * | `filter: {cardTypeIds: [battlefield], namedConditions ⊆ [is_different_location]}` | `Imposing Challenger` | une QUESTION (449.1), bornée aux Battlefields |
+     * | `filter: {cardTypeIds: [battlefield], namedConditions ⊆ [is_different_location]}` | `Imposing Challenger` | une QUESTION (451.1), bornée aux Battlefields |
      *
      * <a id="pourquoi-to-location-est-ici"></a>
      * ## Pourquoi « *that battlefield* » est lu comme « *here* », et ce que ça suppose
@@ -20241,8 +20241,8 @@ final readonly class RiftboundEffectCompiler
         $location = $to['location'] ?? null;
 
         // <a id="la-ou-sont-les-siens"></a>
-        // 449.1 / 198.1 (task-168) — « *Move an enemy unit to a location where there's a unit with
-        // the same controller* » (`Temptation`) : la question de la 449.1, bornée par une RELATION
+        // 451.1 / 198.1 (task-168) — « *Move an enemy unit to a location where there's a unit with
+        // the same controller* » (`Temptation`) : la question de la 451.1, bornée par une RELATION
         // entre la destination et l'objet déplacé — un lieu où une autre unité du même contrôleur
         // se trouve déjà (`EffectStep` `#la-ou-sont-les-siens`).
         if ($moved !== null && is_array($location) && $this->holdsAFellowOf($location, $moved)) {
@@ -20255,10 +20255,10 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="vers-un-battlefield"></a>
-        // 449.1 / 355.10.b (task-157) — « *then move it to A battlefield* » (`Showstopper`) : la
-        // destination n'est ni décrite ni liée, donc c'est la question de la 449.1, bornée aux
+        // 451.1 / 355.10.b (task-157) — « *then move it to A battlefield* » (`Showstopper`) : la
+        // destination n'est ni décrite ni liée, donc c'est la question de la 451.1, bornée aux
         // Battlefields que la carte nomme — la forme de « *to a different battlefield* » sans la
-        // restriction que la 446.1 porte déjà.
+        // restriction que la 448.1 porte déjà.
         if ($location === null && ($to['owner'] ?? null) === null) {
             return new MoveZoneShape(
                 true,
@@ -20269,9 +20269,9 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="un-battlefield-filtre"></a>
-        // 449.1 / 355.4 / 170.11.a (task-192) — « *to a battlefield you control* » (`Call to Battle`),
+        // 451.1 / 355.4 / 170.11.a (task-192) — « *to a battlefield you control* » (`Call to Battle`),
         // « *to an occupied enemy battlefield* » (`Maduli`), « *to a battlefield where you have units* »
-        // (`Shadow Dash`) : la question de la 449.1 bornée aux Battlefields que le filtre admet
+        // (`Shadow Dash`) : la question de la 451.1 bornée aux Battlefields que le filtre admet
         // ({@see LocationFilter}). Avec ou sans liaison : une liaison NOMME la case pour une instruction
         // suivante (« *the same battlefield* »), que `push()` inscrit au rang du Move.
         $filtered = is_array($location) && ($location['reference'] ?? null) === null
@@ -20317,7 +20317,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="la-ou-est-le-designe"></a>
-        // 446.1 / 355.15 — « *Move an enemy unit. Then choose another enemy unit AT ITS DESTINATION* »
+        // 448.1 / 355.15 — « *Move an enemy unit. Then choose another enemy unit AT ITS DESTINATION* »
         // (`Dragon's Rage`, task-154) : la destination est la Location d'un objet DÉSIGNÉ à un autre
         // rang, relue à l'exécution. Seul `moveToTheChosenInto()` écrit cette forme, la liaison
         // déjà inscrite (`#a-sa-destination`).
@@ -20338,13 +20338,13 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="avec-lui"></a>
-        // 420.1 / 383.4.a — « *I may be moved WITH IT* » (`Stealthy Pursuer`, task-154) : la
+        // 421.1 / 383.4.a — « *I may be moved WITH IT* » (`Stealthy Pursuer`, task-154) : la
         // destination est la Location de l'objet du FAIT (`trigger_subject`), que l'item porte
         // depuis le schéma 1.52 (`EventIdentity`) — relue à l'exécution, là où l'unité suivie
         // vient d'arriver, Base comprise : la carte suit l'unité, le `zoneId` que la grammaire
         // écrit par défaut n'y ajoute rien.
         // <a id="le-lieu-du-fait"></a>
-        // 383.4.a / 423.1 (task-181) — « *you may move me to THAT battlefield* » (`Vex, Mocking`) :
+        // 383.4.a / 424.1 (task-181) — « *you may move me to THAT battlefield* » (`Vex, Mocking`) :
         // `location_of_event_param` nomme la Location de l'objet du FAIT — la même destination que
         // « *with it* », que l'exécutant lit d'abord sur la Location que le fait a NOTÉE (`EventFact`
         // `#la-ou-le-fait-est-arrive`, schéma 1.79), puis sur le plateau quand le fait n'en note
@@ -20377,8 +20377,8 @@ final readonly class RiftboundEffectCompiler
             return null;
         }
 
-        // 449.1 / 355.10.b — « *to a different battlefield* » : la question est posée, et la carte
-        // en borne les réponses aux Battlefields. La 446.1 exclut déjà l'origine, ce que la
+        // 451.1 / 355.10.b — « *to a different battlefield* » : la question est posée, et la carte
+        // en borne les réponses aux Battlefields. La 448.1 exclut déjà l'origine, ce que la
         // grammaire écrit `is_different_location` — le lire n'ajoute donc rien à la liste et le
         // taire n'en retirerait rien ; ce qui compte est de ne RIEN accepter d'autre.
         $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
@@ -20413,7 +20413,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-condition-lit-la-destination"></a>
-     * **449.1 / 359.3.f.2 — un « *if* » qui lit la destination d'un Move** (`Maduli the Gatekeeper`,
+     * **451.1 / 359.3.f.2 — un « *if* » qui lit la destination d'un Move** (`Maduli the Gatekeeper`,
      * task-192, {@see MightAgainstDestination}), ou `null` quand le `conditional` n'a pas cette forme.
      *
      * La forme : `then` est UN Move à destination choisie liée B, sans `else` ; la condition compare deux
@@ -20482,7 +20482,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="echanger-si-lun-porte"></a>
-     * **420.1 / 816.3 — « *If at least one of them has [Temporary], move each to the other's location* »**
+     * **421.1 / 816.3 — « *If at least one of them has [Temporary], move each to the other's location* »**
      * (`Smoke and Mirrors`, task-192, {@see EffectStep} `#echanger-deux-designes`), ou `null` quand le
      * `conditional` n'a pas cette forme.
      *
@@ -20584,7 +20584,7 @@ final readonly class RiftboundEffectCompiler
     /**
      * `#un-battlefield-filtre` (task-192) — le {@see LocationFilter} qu'un filtre de Battlefield écrit, ou
      * `null` quand il ne dit RIEN de plus que « *a battlefield* » ou dit autre chose que ce que le filtre
-     * sait lire (un tag, un mot-clef, une condition nommée autre que `is_different_location` — la 446.1
+     * sait lire (un tag, un mot-clef, une condition nommée autre que `is_different_location` — la 448.1
      * exclut déjà l'origine).
      *
      * ```
@@ -20831,9 +20831,9 @@ final readonly class RiftboundEffectCompiler
             return ':ref:' . $role;
         }
 
-        // Une destination CHOISIE mais restreinte : la question de la 449.1 avec un filtre de
+        // Une destination CHOISIE mais restreinte : la question de la 451.1 avec un filtre de
         // Location par-dessus. La task-125 en lit UNE borne — « *a different battlefield* »,
-        // c'est-à-dire la liste de la 446.1 sans la Base (`#trois-destinations-de-plus`) — et
+        // c'est-à-dire la liste de la 448.1 sans la Base (`#trois-destinations-de-plus`) — et
         // nomme les autres par la CONDITION qui bloque plutôt que par un `:malformed` muet : c'est
         // `is_open` (170.11) sur les trois nœuds restants, un travail qui a un nom.
         if (is_string($location['bindingId'] ?? null)) {
@@ -20875,7 +20875,7 @@ final readonly class RiftboundEffectCompiler
      *          that instruct them to gain one or more points.
      * ```
      *
-     * `EffectStep` ne porte aucun bénéficiaire — comme `draw` (413), `channel` (430) et `gain_xp`
+     * `EffectStep` ne porte aucun bénéficiaire — comme `draw` (414), `channel` (431) et `gain_xp`
      * (730.1), le siège est celui que `EffectExecutor` reçoit déjà. Ce garde vérifie donc que le
      * nœud dit bien **ça**, et refuse en nommant la forme qui dit autre chose.
      *
@@ -20991,10 +20991,10 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="qui-channelle"></a>
-     * **411.1** — QUI channelle, quand la carte le dit.
+     * **412.1** — QUI channelle, quand la carte le dit.
      *
      * ```
-     * 411.1. Game Actions may be the responsibility of up to one player. The player that performs
+     * 412.1. Game Actions may be the responsibility of up to one player. The player that performs
      *        the Game Action is responsible for it.
      * ```
      *
@@ -21044,7 +21044,7 @@ final readonly class RiftboundEffectCompiler
             return [null, true];
         }
 
-        // 411.1 — le siège du FAIT (« *that player channels* », task-155) : `performedByPlayerOfEvent()`
+        // 412.1 — le siège du FAIT (« *that player channels* », task-155) : `performedByPlayerOfEvent()`
         // consomme ce champ un pas plus bas (`#le-siege-du-fait-accomplit-ce-pas`).
         if ($role === self::EVENT_PARAM_ROLE && in_array($source['eventParam'] ?? null, self::EVENT_SEAT_PARAMS, true)) {
             return [null, false];
@@ -21072,10 +21072,10 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="une-rune-nest-pas-une-cible"></a>
-     * **430.1** — la clause d'un `channel` REDIT l'objet de l'action, elle ne désigne rien.
+     * **431.1** — la clause d'un `channel` REDIT l'objet de l'action, elle ne désigne rien.
      *
      * ```
-     * 430.1. Channeling is the action of taking one or more Runes from the top of a player's Rune
+     * 431.1. Channeling is the action of taking one or more Runes from the top of a player's Rune
      *        Deck and putting them on the board.
      * ```
      *
@@ -21096,7 +21096,7 @@ final readonly class RiftboundEffectCompiler
      * pas faire perdre une liaison — et le jour où une carte en citerait une, elle serait refusée
      * là où la liaison se lit, jamais ici.
      *
-     * **Une zone ou une origine autre que le Rune Deck reste dehors** faute d'occupant : la 430.1
+     * **Une zone ou une origine autre que le Rune Deck reste dehors** faute d'occupant : la 431.1
      * n'en connaît pas d'autre, et « *channel a rune from your trash* » n'existe nulle part.
      *
      * @param array<string, mixed> $node
@@ -21108,7 +21108,7 @@ final readonly class RiftboundEffectCompiler
         $target = $node['target'] ?? null;
 
         if (!is_array($target)) {
-            // 430.1 — un `channel` sans clause ne dit pas moins que les autres : l'action nomme
+            // 431.1 — un `channel` sans clause ne dit pas moins que les autres : l'action nomme
             // son objet. Rien à consommer, donc rien à refuser — `ven-036-166` est dans ce cas.
             return false;
         }
@@ -21145,7 +21145,7 @@ final readonly class RiftboundEffectCompiler
             }
         }
 
-        // 430.1 — la clause doit redire CE mot et aucun autre. Une clause muette n'est pas une
+        // 431.1 — la clause doit redire CE mot et aucun autre. Une clause muette n'est pas une
         // redite : « channel a … » sans classification décrirait quelque chose que la règle ne
         // nomme pas, donc elle est refusée comme n'importe quel filtre étranger.
         if (($filter['cardTypeIds'] ?? null) !== [self::RUNE_TYPE]) {
@@ -21160,15 +21160,15 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="la-rune-entre-epuisee"></a>
-     * **430.2** — la stipulation d'entrée d'un `channel`, `false` quand la carte n'en écrit aucune.
+     * **431.2** — la stipulation d'entrée d'un `channel`, `false` quand la carte n'en écrit aucune.
      *
      * ```
-     * 430.2.   The Game Effect that instructs a player to channel 1 or more runes may specify the
+     * 431.2.   The Game Effect that instructs a player to channel 1 or more runes may specify the
      *          conditions or circumstances under which those runes enter the board.
-     * 430.2.a. By default, runes are channeled readied.
+     * 431.2.a. By default, runes are channeled readied.
      * ```
      *
-     * **Un `null` n'est pas un aveu, c'est la 430.2.a** : la règle écrit le défaut, donc l'absence
+     * **Un `null` n'est pas un aveu, c'est la 431.2.a** : la règle écrit le défaut, donc l'absence
      * de stipulation dit « prêt » — exactement ce que la tâche de tour (316.2) channelle déjà.
      * Seule une valeur qui n'est ni l'un ni l'autre fait refuser, et le détail la nomme.
      *
@@ -21191,14 +21191,14 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **422.1.a** — la clause d'une défausse est-elle celle que ce moteur sait poser en question ?
+     * **423.1.a** — la clause d'une défausse est-elle celle que ce moteur sait poser en question ?
      *
      * <a id="defausse-nue"></a>
      * ## Une seule forme, et elle est « n'importe quelle carte de ta main »
      *
      * Le corpus écrit `Discard 1` avec un nœud `target` qui dit exactement ça : `determiner:
      * exactly`, une `quantity` constante, un `filter` **entièrement vide**, aucune `zone` et aucune
-     * `reference`. La 422.1.a n'en demande pas davantage — « *chooses which cards to send to their
+     * `reference`. La 423.1.a n'en demande pas davantage — « *chooses which cards to send to their
      * Trash* », sans restriction — et c'est cette forme-là qui devient l'attente `choice`.
      *
      * **Tout le reste est refusé en nommant ce qui a bloqué**, sous `UnsupportedField` et non sous
@@ -21210,12 +21210,12 @@ final readonly class RiftboundEffectCompiler
      * | Ce que l'artefact porte | La carte | Ce qu'il faudrait |
      * |---|---|---|
      * | `determiner: a` sans quantité | `unl-135-219` (« *discard a card* » d'une main visée) | savoir défausser dans la main d'un AUTRE |
-     * | `source: each_player` | `ogn-201-298`, `ven-111-166` | la 422 appliquée à plusieurs sièges |
+     * | `source: each_player` | `ogn-201-298`, `ven-111-166` | la 423 appliquée à plusieurs sièges |
      * | un `filter` non vide | aucune aujourd'hui | une restriction sur ce qu'on peut jeter |
      *
      * **La quantité n'est PAS confrontée à `amount`.** Les deux disent le même nombre dans tout le
      * corpus (« Discard 1 » → `amount: 1`, `quantity: 1`), et c'est `amount` qui fait foi : la
-     * 422.5 formate l'action « *Discard X* », donc X est le paramètre de l'action. Ajouter un
+     * 423.5 formate l'action « *Discard X* », donc X est le paramètre de l'action. Ajouter un
      * contrôle d'égalité inventerait une règle que le règlement n'écrit pas, pour un désaccord
      * qu'aucun artefact ne produit.
      *
@@ -21229,14 +21229,14 @@ final readonly class RiftboundEffectCompiler
 
         if (!is_array($target)) {
             // <a id="defausse-sans-clause"></a>
-            // 422.1.a / 411.1 (task-127) — **une défausse SANS clause est celle du contrôleur.**
+            // 423.1.a / 412.1 (task-127) — **une défausse SANS clause est celle du contrôleur.**
             // « *Discard 2* » (`Jinx, Demolitionist`), « *Discard 1, then draw 2* » (`Lunar Boon`)
-            // n'écrivent aucun `target`, et il n'y a rien à y lire : la 422.1 dit « *from THEIR
-            // hand* » et la 411.1 nomme le responsable — le contrôleur par défaut, le siège désigné
+            // n'écrivent aucun `target`, et il n'y a rien à y lire : la 423.1 dit « *from THEIR
+            // hand* » et la 412.1 nomme le responsable — le contrôleur par défaut, le siège désigné
             // quand un pas antérieur en nomme un (`#qui-channelle` pour le geste voisin). Un
             // `target` absent EST donc « le contrôleur », comme un `source` absent est la carte.
             //
-            // Ce que ce `return` ne décide PAS : le NOMBRE, qui reste celui de la 422.5 lu par
+            // Ce que ce `return` ne décide PAS : le NOMBRE, qui reste celui de la 423.5 lu par
             // `amountOf()`, et le SIÈGE, qu'`actingSeatStep()` a déjà consommé. La forme acceptée
             // ci-dessous ne dit rien de plus que celle-ci — elle le dit avec un nœud.
             return true;
@@ -21453,7 +21453,7 @@ final readonly class RiftboundEffectCompiler
             return new TargetRequirement([], playerRole: $playerRole);
         }
 
-        // 424.3.a — dans une main révélée, la ZONE est la population et « *a card* » n'a aucune
+        // 425.3.a — dans une main révélée, la ZONE est la population et « *a card* » n'a aucune
         // classification à nommer ({@see TargetRequirement} `#une-main-est-une-population`). Partout
         // ailleurs une absence de type reste un trou de grammaire, refusé par son nom.
         // 355.9.b / 710 — la borne de Might, lue AVANT `targetTypes()` : c'est elle qui CONSOMME
@@ -21463,7 +21463,7 @@ final readonly class RiftboundEffectCompiler
         // objet qui y est (711).
         //
         // <a id="le-plafond-dun-contre"></a>
-        // **425 / 355.9.a.2 — un Chain Item se borne par son coût IMPRIMÉ, comme une carte en zone**
+        // **426 / 355.9.a.2 — un Chain Item se borne par son coût IMPRIMÉ, comme une carte en zone**
         // (`Defy`, task-145) : « *Counter a spell that costs no more than [4] and no more than [1
         // Power]* » plafonne ce que le sort IMPRIME (356.1) et jamais son Total Cost — un sort
         // remisé reste contrable selon son imprimé. Un item de la Chain n'a pas de Might à borner
@@ -21524,7 +21524,7 @@ final readonly class RiftboundEffectCompiler
         // ({@see \App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword} `#pas-un-grantable`).
         // Lu AVANT `targetTypes()`, qui refuserait `hasKeywordIds` sans savoir qu'il est consommé.
         $printedKeyword = $this->targetPrintedKeyword($target, $zone);
-        // 477.2.a / 816.3 (task-185) — « *without [Temporary]* » (`TargetRequirement` `#sans-ce-mot-clef`),
+        // 479.3.a / 816.3 (task-185) — « *without [Temporary]* » (`TargetRequirement` `#sans-ce-mot-clef`),
         // lu AVANT `targetTypes()`, qui le refuserait sans savoir qu'il est consommé.
         $lacksKeyword = $this->targetLacksKeyword($target, $zone, $effectId);
 
@@ -21547,11 +21547,11 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="quelque-chose-dexhausted"></a>
-        // 415.1 / 355.9.a — « *ready SOMETHING ELSE that's exhausted* » (`Miss Fortune, Captain`,
+        // 416.1 / 355.9.a — « *ready SOMETHING ELSE that's exhausted* » (`Miss Fortune, Captain`,
         // task-154) : la clause ne nomme aucune classification, et ce n'est pas un trou de
         // grammaire — c'est l'ÉTAT qui dit quoi chercher, comme la zone le dit pour une main
         // révélée. La population est celle que la règle de l'action borne : « *a non-spell Game
-        // Object on the board* » (415.1), soit les familles de la 355.9.a (« *a permanent or rune
+        // Object on the board* » (416.1), soit les familles de la 355.9.a (« *a permanent or rune
         // on the board* ») et la légende de la 355.9.a.4 (la Legend Zone est du Board, 107.4).
         // Bornée à un état sur le Board, jamais ailleurs : sans état ni zone, une absence de type
         // reste le refus nommé `{effet}:filter:no_type`.
@@ -21587,7 +21587,7 @@ final readonly class RiftboundEffectCompiler
             // 355.9.a — « *a card in a zone other than the Board* » : la ZONE est la population, et
             // « *a card* » n'a aucune classification à nommer ({@see TargetRequirement}
             // `#une-main-est-une-population`). Deux occupants, et ils ne se ressemblent pas : la
-            // main révélée de la 424.3.a (`zoneOwner`) et « *put **a card** from your hand on the
+            // main révélée de la 425.3.a (`zoneOwner`) et « *put **a card** from your hand on the
             // top or bottom* » (`Altar of Memories`, task-129). Partout ailleurs — sur le Board, et
             // sur une zone dont l'appelant n'a pas dit que la zone bornait — une absence de type
             // reste un trou de grammaire, refusé par son nom.
@@ -21629,7 +21629,7 @@ final readonly class RiftboundEffectCompiler
         // La 355.10.d (« *at battlefields* ») passe telle quelle : `atBattlefield` borne déjà la
         // population aux Locations Battlefield (141.1.a.1), et c'est le MÊME champ que lisent
         // `RiftboundTargetView` et `BoardPopulation`. La 355.10.b (« *at **a** battlefield* »)
-        // passe SI l'appelant sait poser la question de la 449.1 — sinon elle reste refusée, parce
+        // passe SI l'appelant sait poser la question de la 451.1 — sinon elle reste refusée, parce
         // que l'appliquer partout viserait le plateau entier, c'est-à-dire PLUS que la carte.
         if ($each && $atBattlefield && !$this->coversEveryLocation($target) && !$mayAskALocation
             && $bound['atLocationOfStep'] === null && !$bound['atEventLocations'] && !$this->targetIsHere($target)
@@ -21654,7 +21654,7 @@ final readonly class RiftboundEffectCompiler
             printedCostAtMostOfStep: $boundsItsPrintedCost && $this->boundedByThePaidObject($target, $bindings)
                 ? StepBinding::PAID_COST
                 : null,
-            // 424.3.a — à QUI est la zone, quand ce n'est pas au choisisseur (`#la-main-revelee`).
+            // 425.3.a — à QUI est la zone, quand ce n'est pas au choisisseur (`#la-main-revelee`).
             zoneOwner: $zoneOwner,
             mightBound: $mightBound,
             // 355.9.b — « *another* » ({@see TargetExclusion} `#deux-formes-un-champ`).
@@ -21685,11 +21685,11 @@ final readonly class RiftboundEffectCompiler
                 strval(...),
                 is_array($target['filter']['lacksCardTypeIds'] ?? null) ? $target['filter']['lacksCardTypeIds'] : [],
             )),
-            // 108.2 / 416.1.c (task-156) — « *from trashes* » (`TargetRequirement` `#toutes-les-zones`).
+            // 108.2 / 417.1.c (task-156) — « *from trashes* » (`TargetRequirement` `#toutes-les-zones`).
             everyOwner: $everyOwner,
             // 811.5 / 107.3 — « *or [Hidden] card* » (`#ou-une-carte-cachee`).
             alternativeKeyword: $alternativeKeyword,
-            // 464.2.c.3 — « *all enemy units in combat* » (`Cannon Barrage`, task-150).
+            // 466.2.c.3 — « *all enemy units in combat* » (`Cannon Barrage`, task-150).
             inCombat: in_array(
                 self::TARGET_IN_COMBAT,
                 is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
@@ -21701,7 +21701,7 @@ final readonly class RiftboundEffectCompiler
                 is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
                 true,
             ),
-            // 198.2 / 199.1 / 198.1 / 420.1 (task-157) — `#la-zone-comme-perimetre`.
+            // 198.2 / 199.1 / 198.1 / 421.1 (task-157) — `#la-zone-comme-perimetre`.
             atLocationOfStep: $bound['atLocationOfStep'],
             atBase: $bound['atBase'],
             baseOwner: $bound['baseOwner'],
@@ -21743,11 +21743,11 @@ final readonly class RiftboundEffectCompiler
                 is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
                 true,
             ),
-            // 427.3 (task-193) — `TargetRequirement` `#bannie-par-la-source`.
+            // 428.3 (task-193) — `TargetRequirement` `#bannie-par-la-source`.
             banishedBySource: $this->targetBanishedBySource($target, $zone, $effectId),
             // 355.13 / 141.1.a.1 (task-193) — `TargetRequirement` `#un-par-lieu`.
             onePerLocation: $onePerLocation,
-            // 420.1 (task-212) — « *that moved this turn* » (`TargetRequirement` `#qui-a-bouge-ce-tour`).
+            // 421.1 (task-212) — « *that moved this turn* » (`TargetRequirement` `#qui-a-bouge-ce-tour`).
             movedThisTurn: in_array(
                 self::TARGET_MOVED_THIS_TURN,
                 is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
@@ -21832,7 +21832,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="entre-deux-designes"></a>
-     * **434 / 435 — « *Attach THAT Equipment to THAT unit* », « *… and attach it to me* »**
+     * **435 / 436 — « *Attach THAT Equipment to THAT unit* », « *… and attach it to me* »**
      * (`Angle Shot`, `Rell, Magnetic`, task-164) : la carte attachée est l'objet qu'un pas antérieur
      * a désigné, et le Top-Most un autre désigné (`attachTo` lié) ou la SOURCE (`attachTo: self`,
      * la polarité de `attachesChosen`, 821.1.c). Le handler est écrit une fois pour les attaches
@@ -21855,8 +21855,8 @@ final readonly class RiftboundEffectCompiler
         $ontoRole = is_array($onto['reference'] ?? null) ? ($onto['reference']['role'] ?? null) : null;
 
         if ($attached !== null && $onto === null && $effect === ExecutableEffect::Detach) {
-            // 435.1 — « *you may detach IT* » (`Veiled Temple`) : de son Top-Most courant, quel
-            // qu'il soit ; 435.1.a.1 si elle n'est attachée à rien.
+            // 436.1 — « *you may detach IT* » (`Veiled Temple`) : de son Top-Most courant, quel
+            // qu'il soit ; 436.1.a.1 si elle n'est attachée à rien.
             return new EffectStep($effect, boundToStep: $attached);
         }
 
@@ -21888,7 +21888,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="attacher-un-equipment-decrit"></a>
-     * **434 / 740.1 — « *You may attach AN EQUIPMENT WITH THE SAME CONTROLLER to IT* »**
+     * **435 / 740.1 — « *You may attach AN EQUIPMENT WITH THE SAME CONTROLLER to IT* »**
      * (`Relentless Pursuit`, task-169) : la carte attachée est DÉCRITE et désignée à l'étape 2
      * (355.8), le Top-Most est l'objet qu'un rang antérieur a désigné. La relation « *same
      * controller* » est celle d'`Angle Shot` (`TargetRequirement` `#le-meme-controleur`). Le « *may* »
@@ -21949,12 +21949,12 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="detacher-une-de-ses-armes"></a>
-     * **435 / 435.3 / 818.3 — « *Then detach an Equipment from it* »** (`Strike Down`, task-167) : la
+     * **436 / 436.3 / 818.3 — « *Then detach an Equipment from it* »** (`Strike Down`, task-167) : la
      * carte détachée est UN Equipment attaché à l'objet qu'un rang antérieur a désigné, la population
      * d'`attachOneOfItsEquipment()` (`TargetRequirement` `#attache-au-designe`) sous le verbe inverse.
-     * La 435.3 laisse l'effet choisir ; **écart nommé**, celui d'`Azir` et de `Rumble` : la
+     * La 436.3 laisse l'effet choisir ; **écart nommé**, celui d'`Azir` et de `Rumble` : la
      * désignation se fait à l'étape 2 (355.8) et non à la résolution. Une unité qui n'a plus
-     * d'Equipment à la résolution ne détache rien (435.1.a.1). Tout autre filtre rend `null` et le
+     * d'Equipment à la résolution ne détache rien (436.1.a.1). Tout autre filtre rend `null` et le
      * nœud garde le refus du chemin de l'`[Equip]`.
      *
      * @param array<string, mixed> $node
@@ -22120,7 +22120,7 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **477.2.a / 816.3 — le mot-clef qu'une candidate du BOARD ne doit pas avoir** (task-185,
+     * **479.3.a / 816.3 — le mot-clef qu'une candidate du BOARD ne doit pas avoir** (task-185,
      * `Shadow's Call` : « *a friendly unit without [Temporary]* »), ou `null` quand la clause n'en
      * exclut aucun. Un seul identifiant, d'une famille que `KeywordsResolver::has()` sait lire —
      * imprimé ou accordé ; une zone hors Board, plusieurs identifiants ou une autre famille refusent
@@ -22180,7 +22180,7 @@ final readonly class RiftboundEffectCompiler
      *
      * Une seule forme, celle du corpus : UN identifiant que {@see PrintedOnlyKeyword} connaît, sur
      * une clause qui cherche dans une zone hors Board. Sur le Board, un mot-clef peut être ACCORDÉ
-     * (477.2) et la couche 0 ne suffirait pas — la clause garde alors son refus
+     * (479.3) et la couche 0 ne suffirait pas — la clause garde alors son refus
      * (`{effet}:filter:hasKeywordIds`).
      *
      * @param array<string, mixed> $target
@@ -22279,13 +22279,13 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="combien-de-designations"></a>
-     * **415 / 355.9.a.1 — le nombre écrit sur un `ready` est un COMPTE D'OBJETS**, jamais un
+     * **416 / 355.9.a.1 — le nombre écrit sur un `ready` est un COMPTE D'OBJETS**, jamais un
      * montant d'effet.
      *
      * ```
      * 355.9.a.1. "Unit," "gear," and "rune" refer to objects on the Board unless specified otherwise.
      * 355.10.a.  … e.g., "Ready a legend" targets a legend, because the Legend Zone is Public.
-     * 415.1.c.   If a Unit is instructed to be Readied while it is already Ready, nothing
+     * 416.1.c.   If a Unit is instructed to be Readied while it is already Ready, nothing
      *            additional happens.
      * ```
      *
@@ -22299,7 +22299,7 @@ final readonly class RiftboundEffectCompiler
      * cartes écrivent, donc il se lit `null` — poser `minimum = maximum = 1` aurait fait passer un
      * rang ordinaire par la machinerie de la 132 pour exactement le même résultat.
      *
-     * **Une rune déjà prête reste une candidate** (415.1.c, « *nothing additional happens* ») : le
+     * **Une rune déjà prête reste une candidate** (416.1.c, « *nothing additional happens* ») : le
      * refus `state: is_exhausted` n'est pas posé, parce que la carte ne l'écrit pas.
      *
      * @param array<string, mixed> $node
@@ -22480,7 +22480,7 @@ final readonly class RiftboundEffectCompiler
      * ```
      *
      * **Il n'est lu QUE pour une cible en zone hors Board**, c'est-à-dire pour un `play` de la
-     * 419.3, et c'est une borne mesurée plutôt qu'une timidité : les six autres critères d'une
+     * 420.3, et c'est une borne mesurée plutôt qu'une timidité : les six autres critères d'une
      * cible interrogent un objet du **Board**, dont le « coût » n'est plus une question — il a été
      * payé. Les seules clauses du corpus qui plafonnent un coût sont celles qui choisissent une
      * carte à jouer (`Spectral Matron`, `Glasc Mixologist`, et les deux sorts que le ⚖️ n°1 laisse
@@ -22724,13 +22724,13 @@ final readonly class RiftboundEffectCompiler
                 || $condition === self::TARGET_SAME_CONTROLLER
                 || $condition === self::TARGET_IN_COMBAT || $condition === self::TARGET_EQUIPPED
                 || $condition === self::TARGET_IN_SHOWDOWN || $condition === self::TARGET_MOVED_THIS_TURN
-                // 427.3 (task-193) — lu par `requirement()` dans le seul Bannissement (`#bannie-par-la-source`).
+                // 428.3 (task-193) — lu par `requirement()` dans le seul Bannissement (`#bannie-par-la-source`).
                 || $condition === self::BANISHED_WITH_ME
             ) {
                 continue;
             }
 
-            // 423.1.a / 414.1 — un ÉTAT binaire du plateau se lit désormais (`TargetState`
+            // 424.1.a / 415.1 — un ÉTAT binaire du plateau se lit désormais (`TargetState`
             // `#un-etat-nest-pas-une-caracteristique`). Tout le reste garde son refus **par son
             // nom**, ce qui laisse `is_buffed`, `is_token` et les autres comptés un par un.
             if (is_string($condition) && TargetState::tryFrom($condition) !== null) {
@@ -22746,7 +22746,7 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="letat-dune-cible"></a>
-     * **423.1.a / 414.1** — l'état binaire que la clause demande, ou `null` quand elle n'en demande
+     * **424.1.a / 415.1** — l'état binaire que la clause demande, ou `null` quand elle n'en demande
      * aucun ({@see TargetRequirement} `#le-sixieme`).
      *
      * Lue **après** `targetTypes()`, exactement comme `targetIsHere()` et pour la même raison : ce
@@ -22808,10 +22808,10 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="qui-frappe"></a>
-     * **417 / 359.3.f.1 — QUI inflige les dégâts**, quand ce n'est pas la source de la capacité.
+     * **418 / 359.3.f.1 — QUI inflige les dégâts**, quand ce n'est pas la source de la capacité.
      *
      * ```
-     * 417.       Deal — Spells, Units, Abilities, and other game effects may Deal Damage to units.
+     * 418.       Deal — Spells, Units, Abilities, and other game effects may Deal Damage to units.
      * 359.3.f.1. Some information used by abilities is referenced from the source of those
      *            abilities, or from one or more targets of a spell or ability… words like "here,"
      *            "my," or "its."
@@ -22829,9 +22829,9 @@ final readonly class RiftboundEffectCompiler
      * | `role: target_binding` vers un OBJET | « ***They** deal damage equal to their Mights* » | le rang qui l'a désigné ({@see DamageSource}) |
      * | tout le reste | — | refusé par le nom du rôle |
      *
-     * **Une liaison vers un JOUEUR est refusée** et non ignorée : la 417 fait infliger les dégâts
+     * **Une liaison vers un JOUEUR est refusée** et non ignorée : la 418 fait infliger les dégâts
      * par un objet du jeu, un joueur n'a pas de Might (710), et `actingSeatStep()` fait le contrôle
-     * symétrique dans l'autre sens pour la 411.1.
+     * symétrique dans l'autre sens pour la 412.1.
      *
      * **Un montant IMPRIMÉ sous un frappeur désigné est refusé lui aussi**, et il faut lire pourquoi
      * plutôt que de le croire arbitraire : la source ne décide alors plus RIEN que ce moteur
@@ -22895,10 +22895,10 @@ final readonly class RiftboundEffectCompiler
 
     /**
      * <a id="qui-accomplit-laction"></a>
-     * **411.1** — le rang du pas qui a DÉSIGNÉ le joueur accomplissant cette action, ou `null`.
+     * **412.1** — le rang du pas qui a DÉSIGNÉ le joueur accomplissant cette action, ou `null`.
      *
      * ```
-     * 411.1. Some Game Actions are performed by a player … The player that performs the Game Action
+     * 412.1. Some Game Actions are performed by a player … The player that performs the Game Action
      *        is responsible for it.
      * ```
      *
@@ -23021,7 +23021,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @param array<string, mixed> $target
      *
-     * @return list<string> non vide, SAUF pour la main révélée de la 424.3.a, où la zone est déjà
+     * @return list<string> non vide, SAUF pour la main révélée de la 425.3.a, où la zone est déjà
      *                       la population ({@see TargetRequirement} `#une-main-est-une-population`)
      *
      * @throws EffectNotCompilable
@@ -23114,7 +23114,7 @@ final readonly class RiftboundEffectCompiler
         $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
 
         // <a id="quelque-chose-ici"></a>
-        // 355.9.a / 441.2 (task-198) — « *you may empower SOMETHING HERE* » (`Tornado Warrior`) : la clause
+        // 355.9.a / 442.2 (task-198) — « *you may empower SOMETHING HERE* » (`Tornado Warrior`) : la clause
         // ne nomme aucune classification, et ce n'est pas un trou — c'est le LIEU qui dit quoi chercher.
         // Ce qui se trouve à un Battlefield est un permanent (355.9.a, « *a permanent … on the board* ») :
         // une unité ou un gear. Bornée à « *here* » ; sans lieu, l'absence de type garde son refus.
@@ -23312,7 +23312,7 @@ final readonly class RiftboundEffectCompiler
             $params = is_array($reference['eventParams'] ?? null) ? $reference['eventParams'] : [];
             sort($params);
 
-            // 420.1 — « *to OR from* » : les deux Locations du Move, et elles seules.
+            // 421.1 — « *to OR from* » : les deux Locations du Move, et elles seules.
             if ($params !== ['from_location', 'to_location']) {
                 throw $refusal;
             }
@@ -23366,7 +23366,7 @@ final readonly class RiftboundEffectCompiler
      * se calcule — la règle dit « *checked on execution* », donc rien n'est chiffré ici.
      *
      * @param array<string, mixed> $node
-     * @param DamageSource|null    $dealtBy 417 — l'objet DÉSIGNÉ qui frappe, sur lequel « *its* »
+     * @param DamageSource|null    $dealtBy 418 — l'objet DÉSIGNÉ qui frappe, sur lequel « *its* »
      *                                      se lit alors (`#qui-frappe`)
      * @param array<string, int>   $bindings 355.15 — pour le coût d'une carte défaussée (359.3.e.13)
      *
@@ -23379,7 +23379,7 @@ final readonly class RiftboundEffectCompiler
         ExecutableEffect $effect,
         ?DamageSource $dealtBy = null,
         array $bindings = [],
-        // 424 — `#le-lot-du-dernier-reveal`, `null` quand aucun pas n'a révélé de lot.
+        // 425 — `#le-lot-du-dernier-reveal`, `null` quand aucun pas n'a révélé de lot.
         ?int $revealedLot = null,
     ): array {
         $raw = $node['amount'] ?? null;
@@ -23387,7 +23387,7 @@ final readonly class RiftboundEffectCompiler
 
         if ($kind === null || $kind === 'constant') {
             if ($dealtBy !== null) {
-                // 417 — un frappeur DÉSIGNÉ sous un montant imprimé ne décide plus rien que ce
+                // 418 — un frappeur DÉSIGNÉ sous un montant imprimé ne décide plus rien que ce
                 // moteur observe (`#qui-frappe`) : le laisser passer l'effacerait en silence.
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedField,
@@ -23421,7 +23421,7 @@ final readonly class RiftboundEffectCompiler
      * Le nombre IMPRIMÉ, qui doit être une **constante**.
      *
      * Tout le reste est une dérivation, que {@see amountOf()} lit ou refuse par son nom — ce
-     * lecteur-ci reste celui de la constante, et le `predict` de la 436.3.a l'appelle directement
+     * lecteur-ci reste celui de la constante, et le `predict` de la 437.3.a l'appelle directement
      * parce que son X ne se dérive jamais.
      *
      * @param array<string, mixed> $node

@@ -9,8 +9,8 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * valeurs, mesuré sur les cinq cartes du corpus (task-136).
  *
  * ```
- * 416.1. Recycling is the act of putting one or more cards from a zone into their owner's Main Deck.
- * 413.1. Drawing a card takes a single card from a zone and adds it to the player's Hand.
+ * 417.1. Recycling is the act of putting one or more cards from a zone into their owner's Main Deck.
+ * 414.1. Drawing a card takes a single card from a zone and adds it to the player's Hand.
  * ```
  *
  * Deux valeurs et pas un booléen, pour la raison de {@see \App\Plugin\Riftbound\Game\Play\LimitedPlayDestination}
@@ -19,17 +19,17 @@ namespace App\Plugin\Riftbound\Game\Effect;
  */
 enum PoolRest: string
 {
-    /** 416 — « *Then recycle the rest* » (`Rek'Sai`, `Void Burrower`, `Stacked Deck`). */
+    /** 417 — « *Then recycle the rest* » (`Rek'Sai`, `Void Burrower`, `Stacked Deck`). */
     case Recycle = 'recycle';
 
-    /** 413 — « *Draw any you did not play this way* » (`Void Rush`, sfd-188-221). */
+    /** 414 — « *Draw any you did not play this way* » (`Void Rush`, sfd-188-221). */
     case Draw = 'draw';
 
     /**
      * <a id="au-trash"></a>
      * **124 — « *Put the rest into your trash* »** (`Lightning Rush`, task-200) : le reste du lot quitte le
      * Main Deck pour le Trash de son propriétaire, une carte à la fois et par son nom
-     * (`PlaceInZone`, la destination `trash`). Ce n'est ni un Recycle (416) ni un Burn (440, qui prend le
+     * (`PlaceInZone`, la destination `trash`). Ce n'est ni un Recycle (417) ni un Burn (441, qui prend le
      * DESSUS du deck sans regarder) : ce sont CELLES du lot.
      */
     case Trash = 'trash';

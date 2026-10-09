@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  * est un jeu de données que personne ne maintient »), donc un test qui exigerait la base ne
  * tournerait nulle part. Ce qu'une liste porte seule — les tailles, les copies par nom, les
  * noms de battlefields — se vérifie sans elle ; ce qui demande la carte — l'identité de
- * domaine, `Unique`, la banlist, **et 103.2.a.2 depuis le 2026-08-05** — ne peut pas et n'est
+ * domaine, `Unique`, la banlist, **et 103.3.a.2 depuis le 2026-08-05** — ne peut pas et n'est
  * pas prétendu ici.
  *
  * Le dernier mérite une note, parce qu'il a fait échouer ce balayage sur ses 33 listes d'un
@@ -38,7 +38,7 @@ use PHPUnit\Framework\TestCase;
  * plutôt que d'accuser — la distinction entre « ne correspond pas » et « pas chargé », que
  * `RiftboundDeckLegalityTest` verrouille de son côté. Le corpus a été mesuré à la main contre
  * la base le jour où le contrôle a été écrit : **0 des 33 listes importées échoue à
- * 103.2.a.2**, ce que ce fichier-ci ne peut pas réaffirmer tout seul.
+ * 103.3.a.2**, ce que ce fichier-ci ne peut pas réaffirmer tout seul.
  *
  * Conséquence à ne pas confondre avec un échec : **`Yi Proving Grounds` est légal ici et
  * illégal une fois importé**, parce que 4 de ses lignes ne correspondent à aucune carte du
@@ -55,19 +55,19 @@ final class RiftboundCorpusLegalityTest extends TestCase
 {
     private const DECKS = '/src/Plugin/Riftbound/Resources/Decks';
 
-    /** 103.2 — « at least 40 », Chosen Champion compris (103.2.a.1 le met en Champion Zone). */
+    /** 103.3 — « at least 40 », Chosen Champion compris (103.3.a.1 le met en Champion Zone). */
     private const MAIN_DECK_MINIMUM = 40;
 
-    /** 103.3.a — 12 runes. 485.4.a — 3 battlefields en Duel. 103.1 — 1 Champion Legend. */
+    /** 103.4.a — 12 runes. 487.4.a — 3 battlefields en Duel. 103.2 — 1 Champion Legend. */
     private const EXPECTED = ['rune' => 12, 'battlefield' => 3, 'legend' => 1, 'champion' => 1];
 
-    /** 103.2.b — 3 exemplaires d'un même nom, Chosen Champion inclus (103.2.b.1). */
+    /** 103.3.b — 3 exemplaires d'un même nom, Chosen Champion inclus (103.3.b.1). */
     private const MAX_COPIES = 3;
 
     /** Le corpus de cartes normalisé, seule source de texte imprimé lisible sans base. */
     private const CARDS = '/src/Plugin/Riftbound/Resources/Cards/cards.normalized.json';
 
-    /** @var list<string>|null noms que leur propre texte dispense de 103.2.b (règle 002) */
+    /** @var list<string>|null noms que leur propre texte dispense de 103.3.b (règle 002) */
     private ?array $unlimited = null;
 
     /** @var array<string, string>|null nom de carte => texte de règles imprimé */
@@ -94,7 +94,7 @@ final class RiftboundCorpusLegalityTest extends TestCase
     }
 
     /**
-     * 103.2.b compte les **noms**, et le Chosen Champion en fait partie (103.2.b.1) : un deck
+     * 103.3.b compte les **noms**, et le Chosen Champion en fait partie (103.3.b.1) : un deck
      * jouant Volibear comme champion ne peut en garder que 2 de plus, pas 3.
      */
     public function test_no_corpus_list_exceeds_three_copies_of_a_name(): void
@@ -119,7 +119,7 @@ final class RiftboundCorpusLegalityTest extends TestCase
     }
 
     /**
-     * **103.2.b n'est pas décidable depuis une liste seule**, et c'est `Spiderling` qui l'a
+     * **103.3.b n'est pas décidable depuis une liste seule**, et c'est `Spiderling` qui l'a
      * appris à ce test : la règle **002** laisse le texte d'une carte l'emporter sur le
      * règlement, et cette carte-là écrit « Your deck can have any number of cards named
      * Spiderling. » Une liste tournoi parfaitement légale sortait donc en violation.
@@ -156,7 +156,7 @@ final class RiftboundCorpusLegalityTest extends TestCase
      * Nom => texte de règles imprimé, depuis le corpus normalisé.
      *
      * Une réimpression partage le nom : la dernière écrase la précédente, ce qui est sans
-     * conséquence ici — 103.2.b compte les **noms** (103.2.b.2), donc deux impressions d'un
+     * conséquence ici — 103.3.b compte les **noms** (103.3.b.2), donc deux impressions d'un
      * même nom disent nécessairement la même chose sur la limite de copies de ce nom.
      *
      * @return array<string, string>
@@ -181,7 +181,7 @@ final class RiftboundCorpusLegalityTest extends TestCase
         return $this->printed = $printed;
     }
 
-    /** 103.4.c — pas deux Battlefields du même nom quand le mode en demande plusieurs. */
+    /** 103.5.c — pas deux Battlefields du même nom quand le mode en demande plusieurs. */
     public function test_no_corpus_list_repeats_a_battlefield_name(): void
     {
         $violations = [];
@@ -255,7 +255,7 @@ final class RiftboundCorpusLegalityTest extends TestCase
     /**
      * Le service, avec un dépôt bouchon : les decks reconstitués ici n'ont pas de `Game`,
      * donc aucun format n'est atteignable et la banlist retombe sur `Card::$banned` — que ces
-     * cartes reconstituées ne portent pas non plus. La ligne 103.2.e passe, et c'est correct :
+     * cartes reconstituées ne portent pas non plus. La ligne 103.3.e passe, et c'est correct :
      * elle n'a rien à signaler sur des cartes sans caractéristiques.
      */
     private function legality(): RiftboundDeckLegality
@@ -280,7 +280,7 @@ final class RiftboundCorpusLegalityTest extends TestCase
                 $card = (new CardRiftbound())->setName($line['name']);
                 $card->setOriginId($line['name']);
                 // Le seul trait de la carte que la checklist doit voir sans base : le texte
-                // imprimé, parce que la règle 002 lui laisse contredire 103.2.b. Sans lui, ce
+                // imprimé, parce que la règle 002 lui laisse contredire 103.3.b. Sans lui, ce
                 // test déclarait illégale une liste tournoi légale.
                 $card->setRulesText($this->rulesTextOf($line['name']));
 

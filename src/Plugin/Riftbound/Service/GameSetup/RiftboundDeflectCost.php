@@ -58,7 +58,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
  * **Une cible introuvable ne coûte rien**, et c'est l'aveu sûr : entre le choix (355.5) et le
  * paiement (357), une Reaction peut avoir tué l'unité visée. Compter une Deflect Value pour un
  * objet que le plateau ne porte plus ferait payer un prix que rien ne justifie ; la 359.3.e.6
- * ignorera l'instruction à la résolution, et la 405.1 relira la légalité des cibles.
+ * ignorera l'instruction à la résolution, et la 406.1 relira la légalité des cibles.
  */
 final readonly class RiftboundDeflectCost
 {

@@ -48,9 +48,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * | Pièce | Règle | Sans elle |
  * |---|---|---|
- * | une unité du siège 0 au Battlefield 0, **contesté** | 450 / 323.8 | aucun Showdown ne s'ouvre (323.12) |
+ * | une unité du siège 0 au Battlefield 0, **contesté** | 452 / 323.7 | aucun Showdown ne s'ouvre (323.11) |
  * | `Cleave` en main du siège 1 | 806.1.c.2 | l'offre du Showdown ne porte que la passe |
- * | deux runes **prêtes** au siège 1, pool vide | 444.2.c | la carte n'est pas offerte, et la 444 ne s'ouvre pas après la pose |
+ * | deux runes **prêtes** au siège 1, pool vide | 445.2.c | la carte n'est pas offerte, et la 445 ne s'ouvre pas après la pose |
  * | une **seconde** unité, au Battlefield 1 | 355.10.d.2 | une cible légale unique se pose sans question, et la politique de cible ne répond jamais |
  *
  * <a id="apres-le-move"></a>
@@ -120,7 +120,7 @@ final class GameSessionCpuShowdownTest extends WebTestCase
      * 1. le siège 1 pose un `play:` sous `kind = showdown` (347.1) ;
      * 2. `decided_by` porte le nom de la politique et jamais `only_legal_action` — la fenêtre en
      *    offrait deux (`RiftboundAdvanceSession::showdownWindow()` `#passe`) ;
-     * 3. ce qui suit est le Process of Play ordinaire — la 355.8 puis la 444 —, donc **aucun genre
+     * 3. ce qui suit est le Process of Play ordinaire — la 355.8 puis la 445 —, donc **aucun genre
      *    de pas nouveau** (`#aucun-pas-de-plus`) ;
      * 4. l'identifiant joué est celui de l'**offre**, composé par personne d'autre.
      */
@@ -149,7 +149,7 @@ final class GameSessionCpuShowdownTest extends WebTestCase
             'la fenêtre offrait deux gestes, donc ce n’est pas `only_legal_action`',
         );
 
-        // 355.8 puis 444 — le Process of Play ordinaire, dans son ordre, et rien d'autre : jouer
+        // 355.8 puis 445 — le Process of Play ordinaire, dans son ordre, et rien d'autre : jouer
         // dans un Showdown n'ajoute AUCUN genre de pas (347.1.a, « *will start a Chain as normal* »).
         $after = array_slice($steps, array_search($played[0], $steps, strict: true) + 1);
         $kinds = array_values(array_unique(array_column($after, 'kind')));
@@ -344,7 +344,7 @@ final class GameSessionCpuShowdownTest extends WebTestCase
             new Battlefield($this->instance(1, self::MIND_RUNE, ZoneId::Battlefield, 201)),
         ]);
 
-        // 413.1.a — de quoi piocher : sans Main Deck, la fin de tour ferait un Burn Out (413.4).
+        // 414.1.a — de quoi piocher : sans Main Deck, la fin de tour ferait un Burn Out (414.4).
         for ($i = 0; $i < 8; $i++) {
             $board->player(0)->mainDeck->add($this->instance(0, self::UNIT, ZoneId::MainDeck, 30 + $i));
             $board->player(1)->mainDeck->add($this->instance(1, self::UNIT, ZoneId::MainDeck, 40 + $i));
@@ -363,8 +363,8 @@ final class GameSessionCpuShowdownTest extends WebTestCase
         $board->openMainPhase();
 
         // Ce que `StandardMove::perform()` laisse derrière lui (`#apres-le-move`) : l'unité du
-        // siège 0 est au Battlefield 0 et l'a contesté (450), donc le Cleanup le met en Staged
-        // (323.8) et `combat:open` suit.
+        // siège 0 est au Battlefield 0 et l'a contesté (452), donc le Cleanup le met en Staged
+        // (323.7) et `combat:open` suit.
         $mover = $this->instance(0, self::UNIT, ZoneId::Battlefield, 0);
         $board->battlefieldAt(0)->units->add($mover);
         $board->battlefieldAt(0)->applyContested(0);

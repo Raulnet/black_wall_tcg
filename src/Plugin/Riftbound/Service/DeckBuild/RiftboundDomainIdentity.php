@@ -8,7 +8,7 @@ use App\Core\Card\Entity\Card;
 use App\Core\Deck\Entity\Deck;
 
 /**
- * The Domain Identity of a deck — rule `103.1.b`.
+ * The Domain Identity of a deck — rule `103.2.b`.
  *
  * > Cards included in your deck must abide by your Domain Identity. Your deck's Domain
  * > Identity is dictated by the domains of your Champion Legend.
@@ -18,8 +18,8 @@ use App\Core\Deck\Entity\Deck;
  * the corpus, a Legend carries two domains, so choosing one makes **two thirds of the
  * cards ineligible** (403 of 1181 for Fury + Order).
  *
- * The rule is stated once for the deck (`103.1.b`) and repeated for the Rune Deck
- * (`103.3.a.1`) and the Battlefields (`103.4.b`), so it applies to every group without
+ * The rule is stated once for the deck (`103.2.b`) and repeated for the Rune Deck
+ * (`103.4.a.1`) and the Battlefields (`103.5.b`), so it applies to every group without
  * exception.
  */
 final readonly class RiftboundDomainIdentity
@@ -55,7 +55,7 @@ final readonly class RiftboundDomainIdentity
     }
 
     /**
-     * `103.1.b.4`: a multi-domain card is permitted **only** in an identity that contains
+     * `103.2.b.4`: a multi-domain card is permitted **only** in an identity that contains
      * *all* of its domains — so the question is whether the card has a domain the identity
      * lacks, not whether it shares one. An "any of" test would let a Fury/Chaos card into a
      * Fury/Order deck, which is exactly what the rule forbids.

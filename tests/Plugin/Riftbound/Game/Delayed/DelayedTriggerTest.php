@@ -17,10 +17,10 @@ use App\Plugin\Riftbound\Game\Trigger\PendingTrigger;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **390.2 / 392 — le PORTEUR d'un déclencheur retardé : un Chain Item sans source** (task-90).
+ * **391.2 / 393 — le PORTEUR d'un déclencheur retardé : un Chain Item sans source** (task-90).
  *
  * ```
- * 392. Delayed Abilities are not associated with Units or Gear; they are created by other
+ * 393. Delayed Abilities are not associated with Units or Gear; they are created by other
  *      Abilities or Spells. As such they are executed when their condition and/or specified time
  *      occurs regardless of whether the source of the Delayed Ability is still on the board or
  *      not.
@@ -70,7 +70,7 @@ final class DelayedTriggerTest extends TestCase
         self::assertNull($read->delayedStepIndex);
     }
 
-    /** **392 — un item sans source qui ne serait pas une capacité retardée est un item MUET.** */
+    /** **393 — un item sans source qui ne serait pas une capacité retardée est un item MUET.** */
     public function test_an_item_with_neither_a_source_nor_a_recipe_is_refused(): void
     {
         $this->expectException(\LogicException::class);
@@ -154,7 +154,7 @@ final class DelayedTriggerTest extends TestCase
 
     /**
      * <a id="la-cible-dune-retardee"></a>
-     * **355.5.b / 392 — une retardée qui CIBLE s'arrête sans source, et le plateau le relit**
+     * **355.5.b / 393 — une retardée qui CIBLE s'arrête sans source, et le plateau le relit**
      * (task-147, schéma 1.56).
      *
      * `Targon's Peak` (ogn-289-298) inscrit « *ready 2 runes at the end of this turn* » : son item

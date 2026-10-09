@@ -36,7 +36,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * **Les MODES ne se refont pas, et c'est un écart nommé** : la 752.1 les liste, ce moteur garde le
  * mode choisi et n'en refait que les cibles. Les Locations (355.2) ne concernent que les permanents,
  * qu'aucun « *spell* » ne désigne, et les destinations d'un sort se choisissent à sa résolution
- * (449.1), donc par son contrôleur du moment.
+ * (451.1), donc par son contrôleur du moment.
  */
 final readonly class NewChoicesInstruction implements CompiledInstruction
 {

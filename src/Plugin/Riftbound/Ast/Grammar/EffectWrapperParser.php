@@ -1089,7 +1089,7 @@ final class EffectWrapperParser
      * "the next <filter> you play" family - Raging Firebrand (ogn-031-298),
      * "the next spell you play this turn costs [E]5 less", is the same
      * sentence with a type and a turn limit added - rather than as a
-     * standing CostModifierNode. Rule 391 is explicit that the quantifier
+     * standing CostModifierNode. Rule 392 is explicit that the quantifier
      * itself names the window ("The next spell is a specific time"), so this
      * is a one-shot delayed application, not a continuous modifier: 'scope'
      * stays null because this card, unlike every other member of the family,
@@ -1189,7 +1189,7 @@ final class EffectWrapperParser
      *
      * A reflexive trigger: the ability's OWN preceding step performs the
      * action, and "this way" ties the trigger to that instance rather than
-     * to any Burn anywhere (rule 390.2's Delayed Trigger family - a trigger
+     * to any Burn anywhere (rule 391.2's Delayed Trigger family - a trigger
      * set up by another ability's resolution). Wrapped in the existing
      * DelayedAbilityEffectNode, which is exactly what that node was added
      * for; a bare TriggeredAbilityNode is not a member of EffectNode.
@@ -1440,7 +1440,7 @@ final class EffectWrapperParser
      * "be moved with it" (Stealthy Pursuer, the only corpus card with this
      * shape - EffectSubjectParser has already stripped the leading "I", and
      * the "may" branch above has already stripped "may") - passive voice for
-     * "move me to it's [sic - "its"] current location" (rule 420, an
+     * "move me to it's [sic - "its"] current location" (rule 421, an
      * ordinary Move whose destination is wherever a REFERENCED object
      * already is). "it" resolves to the trigger clause's OWN subject (the
      * friendly unit whose move fired this ability) via
@@ -1676,7 +1676,7 @@ final class EffectWrapperParser
      * and teaching it a name-identity qualifier off one card would be
      * generalizing from a single example. The filter field itself
      * (sharesNameWithSource) is new; see its schema $comment for the rule
-     * grounding (rule 132 Name, rule 103.2.b same-named card).
+     * grounding (rule 132 Name, rule 103.3.b same-named card).
      *
      * @param list<LexicalToken> $words the full clause, leading "this" included
      * @return array<string, mixed>|null
@@ -1787,9 +1787,9 @@ final class EffectWrapperParser
      * @param list<LexicalToken> $words
      */
     /**
-     * "The next <filter> you play this turn, <effect>." (rule 391, Delayed
+     * "The next <filter> you play this turn, <effect>." (rule 392, Delayed
      * Passive Ability - Ravenborn Tome is the RULES' OWN canonical example)
-     * / "...enters ready" (rule 390.3, Delayed Replacement - Sun Disc). A
+     * / "...enters ready" (rule 391.3, Delayed Replacement - Sun Disc). A
      * one-shot effect bound to the FIRST future object matching filter, not
      * TargetPhraseParser's usual job (present objects). Parsed narrowly here
      * rather than through TargetPhraseParser, which has no notion of "next".
@@ -1804,7 +1804,7 @@ final class EffectWrapperParser
      */
     /**
      * "The next time <subject> would <event>[, this turn], <replacement>
-     * instead." (rule 390.3 Delayed Replacement, prevention/substitution
+     * instead." (rule 391.3 Delayed Replacement, prevention/substitution
      * sub-shape - Zhonya's Hourglass, Tactical Retreat, Counter Strike,
      * Smite - 4 corpus cards). <subject> can be a filter ("a friendly
      * unit") or a pronoun bound earlier ("it"/"that unit") -
@@ -1983,7 +1983,7 @@ final class EffectWrapperParser
             && in_array($canon[6] ?? null, ['a', 'an'], true) && isset($canon[7]) && in_array($canon[7], $objectTypeWords, true)
         ) {
             // "THE NEXT THREE TIMES you play a unit this turn, draw 1." (Fanfare rad-047-167,
-            // task-211) - the Nami form above, counted: rule 390.2 frames the trigger in the turn, and
+            // task-211) - the Nami form above, counted: rule 391.2 frames the trigger in the turn, and
             // the printed number bounds how many times it applies before it is spent. Recorded as
             // `times` (schema 2.180) on the 'first' quantifier - "the next" still means a FUTURE
             // match, only the number of matches it lasts for changes.
@@ -2137,7 +2137,7 @@ final class EffectWrapperParser
     /**
      * "When any unit takes damage this turn, kill it." (Imperial Decree,
      * the only corpus card with this shape) - a Delayed Passive Ability
-     * (rule 390.4/391) watching a DAMAGE event rather than the PLAY event
+     * (rule 391.4/392) watching a DAMAGE event rather than the PLAY event
      * every other DelayedEffectNode above watches, hence needing an explicit
      * eventId (see the schema $comment on DelayedEffectNode.eventId) instead
      * of the implicit "card_played" the "the next X you play"/bare-plural
@@ -2226,7 +2226,7 @@ final class EffectWrapperParser
      * one sentence earlier), so DelayedEffectNode.boundTo carries a dangling
      * target_binding that SequenceEffectParser's antecedent-binding pass fills
      * - not a 'filter' (which would also fire on some unrelated friendly unit
-     * winning combat). Event is combat_won (rule 460's Combat resolution; the
+     * winning combat). Event is combat_won (rule 462's Combat resolution; the
      * enum already carried it, only this grammatical entry point was missing).
      * "gain 2 XP" builds an action with target === null, the CONSISTENT corpus
      * convention for gain_xp (15+ cards: unl-092/127/129/... all have target
@@ -2459,8 +2459,8 @@ final class EffectWrapperParser
      * rad-057-167, task-211) / "you may HAVE ANOTHER UNIT'S BASE MIGHT BECOME 4 this turn" (Lulu,
      * Whimsical rad-110-167) - the causative form of Dragon Form's "Its base Might becomes 5 this turn".
      *
-     * Rule 477.1.a.1 puts the ASSIGNMENT of Might in the trait layer ("A unit's Might becomes 4 this
-     * turn"), and 477.1.c recognises that layer by "become(s)": the node is the `set_trait` Dragon Form
+     * Rule 479.2.a puts the ASSIGNMENT of Might in the trait layer ("A unit's Might becomes 4 this
+     * turn"), and 479.2.b recognises that layer by "become(s)": the node is the `set_trait` Dragon Form
      * already writes, read for X - any possessor ("my", "its", or a target phrase in the genitive) and
      * either a printed number or an "equal to" amount. "Base" carries no field, for the reason the Dragon
      * Form branch gives: a trait-layer assignment IS the base every arithmetic modifier applies on top of.
@@ -2575,7 +2575,7 @@ final class EffectWrapperParser
         return $of === null ? null : ['kind' => 'stat_ref', 'stat' => $stat, 'of' => $of, 'aggregation' => null];
     }
 
-    /** "the next THREE times" — the occurrences a counted delayed ability lasts for (390.2). */
+    /** "the next THREE times" — the occurrences a counted delayed ability lasts for (391.2). */
     private const OCCURRENCE_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5];
 
     private function parseStatRefValue(array $words): ?array

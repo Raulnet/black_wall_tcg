@@ -11,10 +11,10 @@ use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * <a id="joue-depuis-la-face-cachee"></a>
- * **811 / 419.1.a — « *if … you played this from face down* »** (task-212, `The Waters' Wage`).
+ * **811 / 420.1.a — « *if … you played this from face down* »** (task-212, `The Waters' Wage`).
  *
  * ```
- * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion zone.
+ * 420.1.a. By default, a player can only Play cards from their hand or their Chosen Champion zone.
  * 811.1.b. [Hidden] is functionally short for "… you may pay [A] to hide this facedown at a battlefield you control …"
  * ```
  *
@@ -22,7 +22,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * « *from face down* » compare (`TriggerOrigin` `#une-zone-et-non-un-booleen`) : rien de neuf n'est stocké. La
  * question est posée à l'item qui RÉSOUT (`Boardgame::resolvingChainItem()`, `#litem-qui-resout`) — un sort lit
  * sa propre origine pendant sa résolution, l'item étant encore sur la Chain jusqu'à sa sortie (340.1). Un item de
- * capacité n'a pas d'origine de jeu (400) : il ne satisfait rien, la stance de `TriggerOrigin::admits()` sur `null`.
+ * capacité n'a pas d'origine de jeu (401) : il ne satisfait rien, la stance de `TriggerOrigin::admits()` sur `null`.
  *
  * **Un fait que rien ne change pendant la résolution** : aucune instruction ne réécrit d'où la carte a été jouée,
  * ce qui permet au compilateur de garder sur lui deux branches d'un « *instead* » (`RiftboundEffectCompiler`

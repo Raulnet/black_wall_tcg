@@ -26,7 +26,7 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckArchetype;
  * la ligne de base, cet archétype-là **ne peut pas être signé aujourd'hui**. Il reste déclaré ici
  * sans axe plutôt que retiré du vocabulaire — une case nommée est un chantier, une case absente
  * est un oubli. La matière existe d'ailleurs ailleurs : l'inventaire de chaînes de l'étape 12
- * décrit l'interaction réelle de deux cartes, là où le KPI 6 décrit surtout la règle 103.2.a.
+ * décrit l'interaction réelle de deux cartes, là où le KPI 6 décrit surtout la règle 103.3.a.
  *
  * **Ce que cette table n'est pas.** Elle ne pondère rien : les trois axes d'une signature comptent
  * pour un chacun et ne s'additionnent pas en un score. Et elle ne repondère aucun KPI selon

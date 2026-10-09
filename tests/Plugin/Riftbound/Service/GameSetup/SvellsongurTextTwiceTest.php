@@ -63,7 +63,7 @@ final class SvellsongurTextTwiceTest extends KernelTestCase
     /** « *Your spells and abilities deal 1 Bonus Damage.* » */
     private const ANNIE = 'ogs-001-024';
 
-    /** Effect Text « *Your spells and abilities deal 3 Bonus Damage* » — appendu en couche 2 (477.2.c). */
+    /** Effect Text « *Your spells and abilities deal 3 Bonus Damage* » — appendu en couche 2 (479.3.c). */
     private const RABADON = 'sfd-191-221';
 
     /** « *While I'm at a battlefield, the Energy costs for spells you play is reduced by [1], to a minimum of [1].* » */
@@ -152,7 +152,7 @@ final class SvellsongurTextTwiceTest extends KernelTestCase
         }
     }
 
-    /** `LayersResolver` — une passive de Might donnée aux autres : deux « *+1 [M]* », deux hausses (477.3). */
+    /** `LayersResolver` — une passive de Might donnée aux autres : deux « *+1 [M]* », deux hausses (479.4). */
     public function test_a_might_passive_applies_once_per_copy(): void
     {
         $this->skipWithoutArtifacts();
@@ -257,7 +257,7 @@ final class SvellsongurTextTwiceTest extends KernelTestCase
         self::assertSame(2, $this->costs()->totalFor($board, 0, new CardCost(4, 0), $spell)->energy, 'rule 356.4.a');
     }
 
-    /** `BonusDamage` — deux instances se somment (714) ; l'Effect Text d'un AUTRE attaché n'est pas copié (477.1.b.1.b). */
+    /** `BonusDamage` — deux instances se somment (714) ; l'Effect Text d'un AUTRE attaché n'est pas copié (479.1.c). */
     public function test_a_bonus_damage_is_summed_and_another_attached_text_is_not_copied(): void
     {
         $this->skipWithoutArtifacts();

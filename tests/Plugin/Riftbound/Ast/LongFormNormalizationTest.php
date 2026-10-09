@@ -98,7 +98,7 @@ final class LongFormNormalizationTest extends TestCase
     }
 
     /**
-     * 440.1 — `Minefield` produit le nœud de `Kennen, Storm of Shuriken`, effet pour effet.
+     * 441.1 — `Minefield` produit le nœud de `Kennen, Storm of Shuriken`, effet pour effet.
      *
      * Les deux cartes ont le **même déclencheur** ? Non — l'une écoute `conquered`, l'autre
      * `card_played` —, donc c'est l'EFFET qui se compare, et c'est précisément là que la
@@ -114,7 +114,7 @@ final class LongFormNormalizationTest extends TestCase
     }
 
     /**
-     * 436.1 — `The Candlelit Sanctum` produit le nœud de `Dramatic Visionary`.
+     * 437.1 — `The Candlelit Sanctum` produit le nœud de `Dramatic Visionary`.
      *
      * C'est le cas le plus fort des trois : trois phrases et une séquence de trois pas
      * (regarder, recycler, reposer) deviennent **un** nœud `predict {amount: 2}`, celui que le

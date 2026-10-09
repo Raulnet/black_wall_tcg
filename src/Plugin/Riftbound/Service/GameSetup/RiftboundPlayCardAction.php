@@ -57,7 +57,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * d'opportunité ne s'ouvre** en jouant une unité (337.2, `ChainProcess` `#immediat`), donc rien ne
  * doit couper ce pas en deux. La seconde ligne n'est pas une fenêtre non plus — personne d'autre ne
  * peut agir, l'état est Closed et l'adversaire n'a pas Priority (312.1.b) — c'est un **DEVOIR**
- * (337.1) que son contrôleur doit à la 444, et il y répond en tapant ses runes (444.2.c).
+ * (337.1) que son contrôleur doit à la 445, et il y répond en tapant ses runes (445.2.c).
  *
  * <a id="pool-et-pas-le-nombre"></a>
  * **Le critère de la première ligne a changé en sous-tranche 5.1.3, et c'était un rang de paiement
@@ -74,7 +74,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * Depuis la task-12, une carte `[Reaction]` jouée pendant un Closed State passe par **cette
  * méthode-ci**, sans branche : la 338.1.a.4 le dit mot pour mot — « *The Card or Activated Ability
  * will be added to the chain as a Pending Item, **following the steps of playing a card*** ». Le
- * tableau ci-dessus vaut donc tel quel dans la fenêtre, paiement compris (444 y pose la même
+ * tableau ci-dessus vaut donc tel quel dans la fenêtre, paiement compris (445 y pose la même
  * Decision Request), et la seule différence tient dans un booléen que la carte porte : `isReaction`,
  * lu par `PlayCard::assertTiming()` pour la 338.1.a.2.
  *
@@ -95,7 +95,7 @@ final readonly class RiftboundPlayCardAction
         private RiftboundDiscardChoice $discardChoice,
         private RiftboundPredictChoice $predictChoice,
         private RiftboundChoiceActions $choiceActions,
-        // 402.2 (task-29, tranche 2) — l'item pendant peut être une capacité (`#carte-ou-capacite`).
+        // 403.2 (task-29, tranche 2) — l'item pendant peut être une capacité (`#carte-ou-capacite`).
         private RiftboundActivations $activations,
         private RiftboundActivateAction $activateAction,
         // <a id="onze-dependances"></a>
@@ -103,7 +103,7 @@ final readonly class RiftboundPlayCardAction
         // écrit plutôt que découpé pour la raison que ce seuil énonce lui-même : il signale une
         // classe qui **accumule des responsabilités**, or celle-ci n'en a qu'une — finir le Process
         // of Play d'un item Pending — et son compte suit mécaniquement le nombre de **natures**
-        // qu'un tel item peut avoir. La 401.1 en a donné une seconde (une capacité activée,
+        // qu'un tel item peut avoir. La 402.1 en a donné une seconde (une capacité activée,
         // `#carte-ou-capacite`), la 383.3.a en donne une troisième : une déclenchée dont le
         // contrôleur doit décider.
         //
@@ -112,7 +112,7 @@ final readonly class RiftboundPlayCardAction
         // ({@see RiftboundOptionalBaseCost} `#un-seul-lecteur`). Le recalculer ici avec `$effects`
         // ferait exactement la divergence que cette classe-là existe pour empêcher.
         private RiftboundOptionalBaseCost $optionalCosts,
-        // 416.6 — le troisième énumérateur du genre `choice` (task-102), à côté des deux autres et
+        // 417.6 — le troisième énumérateur du genre `choice` (task-102), à côté des deux autres et
         // pour la même raison : `privateZoneChoice()` doit rester le point de lecture unique.
         private RiftboundActivationCostChoice $activationCostChoice,
         // 355.3 (task-58) — la DOUZIÈME, et le raisonnement de `#onze-dependances` vaut mot pour
@@ -127,7 +127,7 @@ final readonly class RiftboundPlayCardAction
         // introuvable et « aucun coût » se liraient pareil, et un Equipment impayable s'attacherait
         // gratuitement.
         private WeaponmasterEquip $weaponmaster,
-        // 449.1 (task-73) — la QUINZIÈME, et le raisonnement de `#onze-dependances` vaut encore :
+        // 451.1 (task-73) — la QUINZIÈME, et le raisonnement de `#onze-dependances` vaut encore :
         // ce n'est pas une responsabilité de plus mais un **arrêt** de plus qu'une résolution peut
         // porter, dont l'offre, la projection et l'exécution doivent lire la MÊME liste de cases.
         // Elle ne lit pas le Board elle-même — `EffectExecutor::destinationsForStep()` est le
@@ -140,7 +140,7 @@ final readonly class RiftboundPlayCardAction
         // encore : un arrêt de plus qu'une résolution peut porter, lu par un lecteur UNIQUE
         // ({@see RiftboundSplitChoice} `#pourquoi`).
         private RiftboundSplitChoice $splits,
-        // 411.1 / 355.10.e (task-154) — le ONZIÈME arrêt, lu par un lecteur UNIQUE
+        // 412.1 / 355.10.e (task-154) — le ONZIÈME arrêt, lu par un lecteur UNIQUE
         // ({@see RiftboundEachSeatChoice} `#un-seul-lecteur`), le raisonnement de
         // `#onze-dependances` mot pour mot.
         private RiftboundEachSeatChoice $eachSeatChoice,
@@ -332,13 +332,13 @@ final readonly class RiftboundPlayCardAction
      * **383.3.a.3 — la QUESTION posée**, dans la forme que `awaiting.detail` sert :
      * `{stepIndex, sourceInstanceId, cost}`.
      *
-     * **`cost` est le reste-à-payer de la 444 au caractère près** — `{energy, power}`, plus
+     * **`cost` est le reste-à-payer de la 445 au caractère près** — `{energy, power}`, plus
      * `paidWith` quand il s'applique — parce que c'est le même reste, lu par le même code : un
      * client qui sait afficher un coût optionnel de la 383.3.a sait afficher celui-ci sans une
      * ligne. Une sixième forme aurait été une sixième chose à tenir d'accord.
      *
      * **Rien n'est masqué** (166.3) : l'Energy et le Power sont de l'Information Publique, donc ce
-     * `detail` est servi aux deux sièges comme celui de la 449.1 et à l'inverse de la 422.1.a.
+     * `detail` est servi aux deux sièges comme celui de la 451.1 et à l'inverse de la 423.1.a.
      *
      * **`cost` est ABSENT pour un « *you may* » NU** (383.3.a.3, task-83) — pas `null`, pas
      * `{energy: 0}` : il n'y a rien à payer, et « on a regardé et il ne reste rien à payer » serait
@@ -436,7 +436,7 @@ final readonly class RiftboundPlayCardAction
 
         [$item, , $compilation] = $this->resolving($board);
 
-        // 204.3.b (task-158) — « *Pay any amount of [A]* » : la réponse nomme X
+        // 204.3.a (task-158) — « *Pay any amount of [A]* » : la réponse nomme X
         // (`RiftboundResolutionCost` `#un-montant-choisi`).
         if ($verb === 'amount') {
             $this->playCard->payChosenAmount(
@@ -522,7 +522,7 @@ final readonly class RiftboundPlayCardAction
 
     /**
      * <a id="offre-de-location"></a>
-     * **449.1 — les cases offertes par la résolution suspendue**, dans la forme que l'offre du
+     * **451.1 — les cases offertes par la résolution suspendue**, dans la forme que l'offre du
      * moteur et `session_decisions.alternatives` portent toutes les deux.
      *
      * Rend `[]` quand aucune destination n'est attendue, ce qui est la réponse et non un manque.
@@ -535,7 +535,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **449.1 — la QUESTION posée**, dans la forme que `awaiting.detail` sert (⚖️ n°2 de la
+     * **451.1 — la QUESTION posée**, dans la forme que `awaiting.detail` sert (⚖️ n°2 de la
      * task-73) : `{stepIndex, source, locations[]}`.
      *
      * **`source` désigne l'item qui RÉSOUT**, exactement comme pour une défausse : une résolution
@@ -543,7 +543,7 @@ final readonly class RiftboundPlayCardAction
      * (`ChainItem` `#zone`).
      *
      * **Rien n'est masqué** : le Board est de l'Information Publique (107.1.d), donc ce `detail`
-     * est servi aux deux sièges là où celui de la 422.1.a et celui de la 436.1 sont omis.
+     * est servi aux deux sièges là où celui de la 423.1.a et celui de la 437.1 sont omis.
      *
      * @return array{stepIndex: int, sourceInstanceId: string, locations: list<array{id: string, index: int|null, name: string|null}>}|null
      */
@@ -576,7 +576,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **449.1** — le siège nomme la case, l'unité s'y rend, et la question se referme.
+     * **451.1** — le siège nomme la case, l'unité s'y rend, et la question se referme.
      *
      * Un pas et une décision consignée, comme un choix de cible ou une défausse : la réponse **ne
      * reprend pas** la résolution, c'est `resumeResolution()` qui le fera au pas suivant. Répondre
@@ -779,9 +779,9 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * 353 — le siège joue une carte, de sa main ou de sa Champion Zone (419.1.a).
+     * 353 — le siège joue une carte, de sa main ou de sa Champion Zone (420.1.a).
      *
-     * Rend `null` quand la partie s'arrête sur la 444 : l'item est Pending, le pas est écrit, et
+     * Rend `null` quand la partie s'arrête sur la 445 : l'item est Pending, le pas est écrit, et
      * c'est `pay()` qui finira. Un `TurnTaskOutcome` sinon, comme toute action discrétionnaire.
      *
      * <a id="ou"></a>
@@ -894,19 +894,19 @@ final readonly class RiftboundPlayCardAction
             $declared === null ? [] : [$declared],
             // 355.2.b (task-206) — à CETTE Location, plus le coût qu'un lieu y offre (`#le-cout-dun-lieu`).
             $playable->declarableCostsAt($location),
-            // 829.1.c.1 — POUR QUOI la carte est jouée, et 419.1.a — d'où elle a le DROIT de
+            // 829.1.c.1 — POUR QUOI la carte est jouée, et 420.1.a — d'où elle a le DROIT de
             // partir. Les deux viennent de l'offre, jamais d'une relecture du Trash : une carte y
             // est jouable parce qu'un texte l'autorise, et le seul endroit qui ait lu ce texte est
             // celui qui l'a énumérée (`RiftboundPlayableCards` `#troisieme-origine`).
             $playable->alternateCost,
             // 356.1.a (task-206) — un coût que le tour OUVRE se paie depuis la main, pas depuis le Trash.
             $playable->alternateCost?->playsFromTheTrash() === true,
-            // 811.1.b / 419.1.a — la CINQUIÈME origine, ouverte par l'offre et par elle seule : une
+            // 811.1.b / 420.1.a — la CINQUIÈME origine, ouverte par l'offre et par elle seule : une
             // carte n'est jamais jouable parce qu'elle est face cachée, c'est un texte de mot-clef
             // qui l'autorise et le seul endroit qui l'ait lu est celui qui l'a énumérée
             // ({@see RiftboundPlayableCards} `#cinquieme-origine`).
             fromFacedown: $playable->fromFacedown,
-            // 419.1.a / 427 (task-210) — la QUATRIÈME origine, ouverte cette fois par l'OFFRE : une permission posée
+            // 420.1.a / 428 (task-210) — la QUATRIÈME origine, ouverte cette fois par l'OFFRE : une permission posée
             // sur la carte bannie, lue par celui qui l'a énumérée ({@see RiftboundPlayableCards} `#le-bannissement-ouvert`).
             fromBanishment: $playable->fromBanishment,
             // 356.4.f.1 — cette carte écrit-elle un coût additionnel OPTIONNEL ? C'est ce qui
@@ -968,14 +968,14 @@ final readonly class RiftboundPlayCardAction
         }
 
         // 357.2 — un coût additionnel qui DÉSIGNE s'ouvre ici, entre l'étape 2 et le pool : il pose
-        // une question (422.1.a, « *the player … chooses which card(s)* »), donc il faut y répondre
+        // une question (423.1.a, « *the player … chooses which card(s)* »), donc il faut y répondre
         // avant qu'un pas puisse payer quoi que ce soit (`#le-cout-additionnel-designe`).
         if ($this->openAdditionalCost($board, $playable)) {
             return $this->outcome($board, $seatIndex, $playable, false, '416.3', $offered, $item->origin);
         }
 
         if (!$this->playables->poolCoversPending($board, $seatIndex, $playable)) {
-            // 444 — le joueur paie, en tapant ses runes (444.2.c). L'item reste Pending, l'état
+            // 445 — le joueur paie, en tapant ses runes (445.2.c). L'item reste Pending, l'état
             // reste Closed (354.1), et `awaitedSeat()` rend ce siège-ci par la 337.1 et non par
             // Priority. Ce qu'il RESTE à payer se lit dans `awaiting.detail` (`remainingCost()`),
             // jamais une liste de façons de payer.
@@ -996,13 +996,13 @@ final readonly class RiftboundPlayCardAction
      * | Après ce choix | Ce qui se passe | Règle |
      * |---|---|---|
      * | une autre instruction cible | le pas s'arrête, l'attente reste `target` | 355.5 |
-     * | le Rune Pool ne couvre pas le coût | le pas s'arrête, l'attente devient `pay` | 444 |
+     * | le Rune Pool ne couvre pas le coût | le pas s'arrête, l'attente devient `pay` | 445 |
      * | sinon | la carte finit d'être jouée dans ce pas-ci | 357 → 359 |
      *
      * La troisième ligne est ce qui garde le découpage honnête : le critère de la task-02 est
      * qu'**un pas se termine là où une fenêtre d'opportunité s'ouvre**, et choisir une cible n'en
      * ouvre aucune — personne d'autre ne peut agir, l'état est Closed (354.1) et l'adversaire n'a
-     * pas Priority (312.1.b). C'est une Decision Request, exactement comme la 444.
+     * pas Priority (312.1.b). C'est une Decision Request, exactement comme la 445.
      *
      * <a id="quel-outcome"></a>
      * ## Les trois issues rendent le MÊME `actionId`, et c'est une correction
@@ -1178,7 +1178,7 @@ final readonly class RiftboundPlayCardAction
         }
 
         // <a id="carte-ou-capacite"></a>
-        // **402.2 — l'item pendant est une CARTE ou une CAPACITÉ**, et depuis la task-29 il faut le
+        // **403.2 — l'item pendant est une CARTE ou une CAPACITÉ**, et depuis la task-29 il faut le
         // demander avant de le relire. C'est la troisième fois que le même défaut se présente sur
         // ce chemin (`RiftboundTargetChoice` `#deux-compilations`, `RiftboundSessionProjection`
         // `#deux-endroits-ou-chercher`), et il ne s'annonce pas de la même façon partout : ici il
@@ -1292,7 +1292,7 @@ final readonly class RiftboundPlayCardAction
      * par `[]`, et pour le même lecteur : la projection.
      *
      * <a id="cible-privee"></a>
-     * **`private` voyage avec le reste depuis la task-88** : la 419.3 fait désigner une carte dans
+     * **`private` voyage avec le reste depuis la task-88** : la 420.3 fait désigner une carte dans
      * une ZONE (355.9.a), et l'une des deux est une main (108.7). C'est la seule attente `target`
      * dont le `detail` se taise devant un siège, et c'est la projection qui le décide
      * ({@see RiftboundTargetChoice} `#privee`).
@@ -1320,7 +1320,7 @@ final readonly class RiftboundPlayCardAction
             // et « il en faut exactement une » ne sont pas la même phrase.
             'remaining' => $outstanding['remaining'],
             'sourceInstanceId' => $outstanding['item']->instanceId,
-            // 392 — une capacité RETARDÉE n'a aucune instance à décrire, et sa recette porte le
+            // 393 — une capacité RETARDÉE n'a aucune instance à décrire, et sa recette porte le
             // `cardId` de la carte qui l'a créée : c'est tout ce que la projection peut en dire.
             'sourceCardId' => $outstanding['item']->delayedAddress?->cardId,
             'private' => $outstanding['private'],
@@ -1370,7 +1370,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **357 / 444.1 — le coût est retiré du Rune Pool, et la carte finit d'être jouée.**
+     * **357 / 445.1 — le coût est retiré du Rune Pool, et la carte finit d'être jouée.**
      *
      * Elle ne prend plus de `PaymentOption` depuis la sous-tranche 5.1.3 : le paiement n'a qu'une
      * implémentation, celle qui lit le pool (`PlayCard` `#depuis-le-pool`). L'appelant a la
@@ -1395,16 +1395,16 @@ final readonly class RiftboundPlayCardAction
 
     /**
      * <a id="le-cout-additionnel-designe"></a>
-     * **357.2 / 422 — le coût additionnel de la CARTE pose sa question**, ou rien à demander.
+     * **357.2 / 423 — le coût additionnel de la CARTE pose sa question**, ou rien à demander.
      *
      * ```
      * 357.2.   In addition, pay any non-standard Cost summed in step 3 in any order.
-     * 422.1.a. The player performing the discard chooses which card(s) are discarded …
+     * 423.1.a. The player performing the discard chooses which card(s) are discarded …
      * ```
      *
      * **Le MÊME arrêt que celui d'une capacité activée** ({@see SuspensionStage::ActivationCost},
      * schéma 1.44) : la question est la même, au même moment du Process of Play, et ce qui change
-     * est seulement où le coût se lit — le texte d'une capacité (403.1.a) ou la carte elle-même
+     * est seulement où le coût se lit — le texte d'une capacité (404.1.a) ou la carte elle-même
      * (356.2). L'ADR 0061 ne l'excluait pas : il parle d'« un item Pending ».
      *
      * **Il est ouvert APRÈS les cibles et AVANT le pool**, l'ordre exact de
@@ -1415,9 +1415,9 @@ final readonly class RiftboundPlayCardAction
      * par un pas du MOTEUR ({@see RiftboundPaymentAction::completeActivationCost()}
      * `#une-carte-aussi`), qui achève la carte dans la foulée — donc aucun chemin ne repasse ici.
      *
-     * **⚠️ Une carte jouée PENDANT une résolution (419.3) ne passe pas par ici** et son coût
+     * **⚠️ Une carte jouée PENDANT une résolution (420.3) ne passe pas par ici** et son coût
      * additionnel n'est donc pas demandé : `LimitedPlay` appelle `PlayCard::begin()`/`complete()`
-     * en direct. **Zéro occupant** — aucune des cartes que la 419.3 fait jouer n'écrit de coût
+     * en direct. **Zéro occupant** — aucune des cartes que la 420.3 fait jouer n'écrit de coût
      * additionnel lisible —, et l'écart est nommé plutôt que supposé impossible.
      */
     private function openAdditionalCost(Boardgame $board, RiftboundPlayableCard $playable): bool
@@ -1450,7 +1450,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **444.2.a → 358.5 — le siège renonce à payer, et l'acte de jouer est défait.**
+     * **445.2.a → 358.5 — le siège renonce à payer, et l'acte de jouer est défait.**
      *
      * <a id="rien-a-resoudre"></a>
      * **La seule méthode de cette classe qui ne résolve RIEN du corpus**, et c'est ce qui la rend
@@ -1491,7 +1491,7 @@ final readonly class RiftboundPlayCardAction
     /**
      * **383.3.a.2 — le contrôleur DÉCLINE**, et la capacité quitte la Chain sans avoir déclenché.
      *
-     * **Ce n'est PAS une reprise** ({@see PlayCard} `#pas-une-reprise`) : la 444.2.a défait l'acte
+     * **Ce n'est PAS une reprise** ({@see PlayCard} `#pas-une-reprise`) : la 445.2.a défait l'acte
      * de *jouer* une carte que quelqu'un a jouée (358.5), là où personne n'a joué une capacité
      * déclenchée — la 383.3 l'a posée toute seule. Rendre `WithdrawnPlay` ici ferait chercher à
      * l'appelant une carte à rendre à une main où elle n'a jamais été.
@@ -1506,7 +1506,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **444.2.c — les façons d'ACHEVER ce paiement**, surcoût de la 809.1.c compris.
+     * **445.2.c — les façons d'ACHEVER ce paiement**, surcoût de la 809.1.c compris.
      *
      * Elle passe par ici plutôt que d'appeler `RiftboundPlayableCards` en direct, pour la raison de
      * `withdraw()` : cette classe est le seul propriétaire du Process of Play côté session, et un
@@ -1524,7 +1524,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **444 — ce qu'il RESTE à payer**, ou `null` quand aucun item Pending n'attend ce siège.
+     * **445 — ce qu'il RESTE à payer**, ou `null` quand aucun item Pending n'attend ce siège.
      *
      * <a id="reste-a-payer"></a>
      * ## La forme est fermée aujourd'hui et ouverte demain
@@ -1560,7 +1560,7 @@ final readonly class RiftboundPlayCardAction
         // <a id="la-seconde-question"></a>
         // **383.3.a — l'attente `pay` a une SECONDE question depuis la task-52**, et elle se lit en
         // premier : un « *you may* » suspend un item Pending que `pendingCost()` ne décrit pas —
-        // celui-ci lit le coût d'une CARTE jouée ou d'une capacité ACTIVÉE (403.1.a), et une
+        // celui-ci lit le coût d'une CARTE jouée ou d'une capacité ACTIVÉE (404.1.a), et une
         // déclenchée n'est ni l'un ni l'autre. Sans cette branche le `detail` vaudrait `null`, ce
         // que le contrat de ce genre-là interdit (`#reste-a-payer` : les deux clefs sont toujours
         // là quand un item est Pending).
@@ -1611,13 +1611,13 @@ final readonly class RiftboundPlayCardAction
             // « *la 357.2 posera un `discard` ou un `kill` de coût additionnel **à côté** de ces
             // deux clefs, sans réécrire ce qui est servi* ». C'est ce qui arrive, à un détail près
             // que la mesure a imposé — ce n'est pas un coût **additionnel** (356.2) mais le coût de
-            // base d'une capacité (403.1.a), et les deux clefs existantes n'ont pas bougé d'un
+            // base d'une capacité (404.1.a), et les deux clefs existantes n'ont pas bougé d'un
             // caractère.
             //
             // **Elle est ABSENTE quand il n'y en a aucun**, et jamais `[]` : un tableau vide se
             // lirait « on a regardé et il n'y a rien à payer d'autre », ce qui est une réponse ;
             // la question ne se pose pas pour une carte, dont le coût n'a que des ressources. C'est
-            // la stance du `detail` de la 422.1.a, appliquée à une clef plutôt qu'à un siège.
+            // la stance du `detail` de la 423.1.a, appliquée à une clef plutôt qu'à un siège.
             //
             // **Ce sont des identifiants du moteur et jamais une phrase** (`ActivationCost`), comme
             // partout dans ce payload : l'écran imprime le mot, il ne le traduit pas.
@@ -1655,7 +1655,7 @@ final readonly class RiftboundPlayCardAction
      * ne suit pas — voir `RefusalCode::EffectNotExecutable` `#tout-ou-rien` pour pourquoi c'est un
      * refus en amont plutôt qu'une résolution partielle.
      *
-     * **Muet quand la carte n'est à AUCUNE des deux origines** de la 419.1.a : ce n'est alors pas la
+     * **Muet quand la carte n'est à AUCUNE des deux origines** de la 420.1.a : ce n'est alors pas la
      * question posée, et `PlayCard::fromOrigin()` y répond mieux (`RefusalCode::NotInHand`). Une
      * classe qui refuserait ici deux choses à la fois rendrait le premier code faux la moitié du
      * temps.
@@ -1701,7 +1701,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **422.1.a** — ce que le siège attendu doit désigner, dans la forme que `session_decisions.
+     * **423.1.a** — ce que le siège attendu doit désigner, dans la forme que `session_decisions.
      * alternatives` porte et contre laquelle `POST /action` vérifie.
      *
      * Rend `[]` quand aucune défausse n'est attendue, ce qui est la réponse et non un manque :
@@ -1719,8 +1719,8 @@ final readonly class RiftboundPlayCardAction
      * **La question de zone PRIVÉE qui est ouverte**, quelle que soit la zone — ou `null`.
      *
      * ```
-     * 422.1.a. The player … chooses which cards to send to their Trash …
-     * 436.1.   … looking at a single card from the top of the Main Deck …
+     * 423.1.a. The player … chooses which cards to send to their Trash …
+     * 437.1.   … looking at a single card from the top of the Main Deck …
      * ```
      *
      * **Les deux ne peuvent pas être ouvertes ensemble** : une résolution porte UN arrêt (schéma
@@ -1738,7 +1738,7 @@ final readonly class RiftboundPlayCardAction
     {
         return $this->discardChoice->outstanding($board)
             ?? $this->predictChoice->outstanding($board, $this->suspendedEffect($board))
-            // 416.6 / 422 — le TROISIÈME énumérateur, et le seul dont la zone ne soit pas décidée
+            // 417.6 / 423 — le TROISIÈME énumérateur, et le seul dont la zone ne soit pas décidée
             // par l'arrêt : elle se dérive de la composante impayée du coût
             // ({@see RiftboundActivationCostChoice} `#la-composante`), donc il sert tantôt un Trash
             // public (108.2.d), tantôt une MAIN privée (108.7). Il est ici et pas ailleurs pour la
@@ -1747,12 +1747,12 @@ final readonly class RiftboundPlayCardAction
             // cran depuis la task-102, et le mot juste est « la zone dont on désigne un
             // occupant » — renommer aurait touché quatre appelants pour un mot.
             ?? $this->activationCostChoice->outstanding($board)
-            // 411.1 — le QUATRIÈME : un objet du Board que le siège attendu contrôle (task-154).
+            // 412.1 — le QUATRIÈME : un objet du Board que le siège attendu contrôle (task-154).
             ?? $this->eachSeatChoice->outstanding($board, $this->eachSeatEffect($board));
     }
 
     /**
-     * **411.1 — l'effet dont la résolution attend que chaque siège désigne**, ou `null` — la garde
+     * **412.1 — l'effet dont la résolution attend que chaque siège désigne**, ou `null` — la garde
      * de `suspendedEffect()` : recompiler n'a lieu que sous cet arrêt-là.
      */
     private function eachSeatEffect(Boardgame $board): ?CompiledEffect
@@ -1768,7 +1768,7 @@ final readonly class RiftboundPlayCardAction
 
     /**
      * <a id="la-zone-decide-du-geste"></a>
-     * **416.6 / 422 — payer une désignation de COÛT, dans la zone que la composante nomme.**
+     * **417.6 / 423 — payer une désignation de COÛT, dans la zone que la composante nomme.**
      *
      * Le seul aiguillage de ce fichier qui ne se lise pas sur l'arrêt : deux composantes d'un même
      * coût désignent dans deux zones, donc c'est le COÛT recompilé qui décide
@@ -1818,8 +1818,8 @@ final readonly class RiftboundPlayCardAction
      * <a id="leffet-qui-attend"></a>
      * **L'effet dont la résolution est suspendue sur une PRÉDICTION**, ou `null`.
      *
-     * Il est lu parce que la 436.1 a désormais **deux** sources et que l'arrêt ne les distingue
-     * pas : un `[Predict N]` fait recycler, un « *you may reveal one from among them* » (424.4.a)
+     * Il est lu parce que la 437.1 a désormais **deux** sources et que l'arrêt ne les distingue
+     * pas : un `[Predict N]` fait recycler, un « *you may reveal one from among them* » (425.4.a)
      * fait prendre — et c'est le PAS qui le dit ({@see RiftboundPredictChoice}
      * `#parmi-ce-quon-regarde`).
      *
@@ -1842,7 +1842,7 @@ final readonly class RiftboundPlayCardAction
 
     /**
      * <a id="detail-de-defausse"></a>
-     * **422.1.a — la QUESTION posée**, dans la forme que `awaiting.detail` sert (⚖️ n°1 de la
+     * **423.1.a — la QUESTION posée**, dans la forme que `awaiting.detail` sert (⚖️ n°1 de la
      * tranche 7, appliqué tel quel par la 7b).
      *
      * `pendingChoices()` ci-dessus rend l'**offre** — des actions, avec leur identifiant. Celle-ci
@@ -1885,7 +1885,7 @@ final readonly class RiftboundPlayCardAction
      * `RiftboundAdvanceSession` d'injecter l'énumérateur pour cette seule ligne.
      *
      * Rend `null` quand aucune défausse n'est attendue, plutôt qu'une `ChoiceView` vide que son
-     * propre constructeur refuserait (422.4).
+     * propre constructeur refuserait (423.4).
      */
     public function choiceViewFor(Boardgame $board, bool $scored = false): ?ChoiceView
     {
@@ -1908,7 +1908,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **422.1.a** — le siège désigne la carte qu'il défausse, et elle part au Trash.
+     * **423.1.a** — le siège désigne la carte qu'il défausse, et elle part au Trash.
      *
      * Un pas et une décision consignée, comme un choix de cible : la réponse **ne reprend pas** la
      * résolution (`PlayCard` `#une-carte-a-la-fois`), c'est `resumeResolution()` qui le fera au pas
@@ -1928,7 +1928,7 @@ final readonly class RiftboundPlayCardAction
 
         $suspended = $outstanding['suspended'];
 
-        // 436.1.a — « *any number of them* » : la sortie d'une prédiction est une réponse de la MÊME
+        // 437.1.a — « *any number of them* » : la sortie d'une prédiction est une réponse de la MÊME
         // offre, pas un geste de plus (`RiftboundChoiceActions` `#keep`). Elle est traitée AVANT
         // `instanceFor()`, qui ne saurait rendre l'instance de personne.
         $pool = ($this->suspendedEffect($board)->steps ?? [])[$suspended->stepIndex] ?? null;
@@ -1960,7 +1960,7 @@ final readonly class RiftboundPlayCardAction
         if ($actionId === RiftboundChoiceActions::keepActionId($suspended->stepIndex)
             && $suspended->stage->asksForACardOnTopOfTheDeck()
         ) {
-            // 424 / 355.13 — « *You may play one* » décliné : rien n'est pris, et « *the rest* »
+            // 425 / 355.13 — « *You may play one* » décliné : rien n'est pris, et « *the rest* »
             // est tout le lot (task-136). C'est la MÊME entrée d'offre que le « je garde tout »
             // d'une prédiction, et un geste différent — le discriminant vit sur le PAS.
             return $selectsFromPool
@@ -1968,7 +1968,7 @@ final readonly class RiftboundPlayCardAction
                 : $this->keepPredicted($board, $seatIndex, $suspended);
         }
 
-        // 411.1 — « *each player MAY return a unit* » décliné (`RiftboundEachSeatChoice` `#decliner`) :
+        // 412.1 — « *each player MAY return a unit* » décliné (`RiftboundEachSeatChoice` `#decliner`) :
         // la MÊME sortie sans instance, le discriminant vit sur l'arrêt.
         if ($actionId === RiftboundChoiceActions::keepActionId($suspended->stepIndex)
             && $suspended->stage->asksEachSeatToChoose()
@@ -1985,21 +1985,21 @@ final readonly class RiftboundPlayCardAction
         $instanceId = $this->choiceActions->instanceFor($actionId, $outstanding['actions']);
 
         // <a id="la-meme-question-trois-gestes"></a>
-        // 424.4.a — la TROISIÈME lecture de la même question, et le geste change encore : ce qu'on
-        // désigne parmi les cartes REGARDÉES est révélé (424.1.a.1) puis pioché (413.1), là où un
+        // 425.4.a — la TROISIÈME lecture de la même question, et le geste change encore : ce qu'on
+        // désigne parmi les cartes REGARDÉES est révélé (425.1.a.1) puis pioché (414.1), là où un
         // `[Predict N]` recycle. Le discriminant vit sur le PAS et jamais sur l'arrêt, parce que
         // c'est la carte qui décide ({@see RiftboundPredictChoice} `#parmi-ce-quon-regarde`).
         $takes = $this->suspendedEffect($board)?->steps[$suspended->stepIndex] ?? null;
 
-        // 416 — la MÊME question, un autre geste : ce qu'on désigne au dessus du Main Deck est
-        // recyclé (436.1) et non défaussé (422). Les deux gardent leur refus inter-sièges, repris
+        // 417 — la MÊME question, un autre geste : ce qu'on désigne au dessus du Main Deck est
+        // recyclé (437.1) et non défaussé (423). Les deux gardent leur refus inter-sièges, repris
         // par le geste lui-même : une liste peut être contournée, une règle non
         // (`RiftboundTargetChoice` `#marque`, même stance).
         $card = match (true) {
             // 370.1.b (task-189) — la carte REGARDÉE est recyclée (`PlayCard` `#regarder-avant-de-reveler`).
             $looking => $this->playCard->recycleLooked($board, $seatIndex, $instanceId, $takes),
-            // 424 / 436.1 — la SEPTIÈME lecture de la même question (task-136), et le geste change
-            // encore : ce qu'on désigne dans un LOT est joué (419.3) ou mis en main (124), là où un
+            // 425 / 437.1 — la SEPTIÈME lecture de la même question (task-136), et le geste change
+            // encore : ce qu'on désigne dans un LOT est joué (420.3) ou mis en main (124), là où un
             // `[Predict N]` recycle et où un « *reveal one from among them* » pioche.
             $selectsFromPool => $this->takeFromPool($board, $seatIndex, $suspended, $instanceId),
             $takes?->revealsFromAmongTheTop() === true => $this->takeRevealed(
@@ -2009,15 +2009,15 @@ final readonly class RiftboundPlayCardAction
                 $instanceId,
             ),
             $suspended->stage->asksForACardOnTopOfTheDeck() => $this->playCard->recyclePredicted($board, $seatIndex, $instanceId),
-            // 411.1 — la CINQUIÈME lecture de la même question (task-154) : ce que le siège désigne
+            // 412.1 — la CINQUIÈME lecture de la même question (task-154) : ce que le siège désigne
             // parmi SES objets meurt avec ceux des autres une fois le dernier passé.
             $suspended->stage->asksEachSeatToChoose() => $this->designateForEachSeat($board, $seatIndex, $suspended, $instanceId),
-            // 416.6 (task-156) — « *recycle 3 from your trash* » (`PlayCard` `#recycler-du-trash`).
+            // 417.6 (task-156) — « *recycle 3 from your trash* » (`PlayCard` `#recycler-du-trash`).
             $suspended->stage->asksForACardInTrash() => $this->playCard->recycleFromTrash($board, $seatIndex, $instanceId),
-            // 416.5.a (task-175) — la rune désignée passe sous le Rune Deck (`PlayCard` `#lordre-des-runes`).
+            // 417.5.a (task-175) — la rune désignée passe sous le Rune Deck (`PlayCard` `#lordre-des-runes`).
             $suspended->stage->asksForARuneOrder() => $this->playCard->orderRecycledRune($board, $seatIndex, $instanceId),
-            // 416.6 / 422 — la QUATRIÈME lecture de la même question : ce qu'on désigne paie un
-            // COÛT (416.3), donc avant que l'item soit finalisé et non pendant une résolution. Le
+            // 417.6 / 423 — la QUATRIÈME lecture de la même question : ce qu'on désigne paie un
+            // COÛT (417.3), donc avant que l'item soit finalisé et non pendant une résolution. Le
             // geste dépend de la ZONE, et la zone se dérive de la composante impayée
             // ({@see RiftboundActivationCostChoice} `#la-composante`) : c'est le MÊME lecteur que
             // celui qui a énuméré les candidates, donc l'offre et la réponse ne peuvent pas
@@ -2032,7 +2032,7 @@ final readonly class RiftboundPlayCardAction
             default => $this->discardInResolution($board, $seatIndex, $suspended->stepIndex, $instanceId),
         };
 
-        // 422.5 — ce qu'il reste à désigner APRÈS ce pas. Lu dans une variable plutôt qu'en ligne :
+        // 423.5 — ce qu'il reste à désigner APRÈS ce pas. Lu dans une variable plutôt qu'en ligne :
         // répondre **décrémente** la suspension sans l'effacer (c'est la reprise qui l'efface), et
         // l'écrire ainsi le dit au lieu de le supposer.
         $stillDue = $board->suspendedResolution();
@@ -2063,7 +2063,7 @@ final readonly class RiftboundPlayCardAction
     /**
      * <a id="assez-de-morts"></a>
      * **355.13 — « *any number* » : le contrôleur s'arrête, et l'arrêt se referme** (task-156,
-     * `Commander Ledros`). L'entrée `keep` de la 436.1.a, sur l'arrêt de la 1.44 : rien n'est désigné,
+     * `Commander Ledros`). L'entrée `keep` de la 437.1.a, sur l'arrêt de la 1.44 : rien n'est désigné,
      * les morts déjà inscrites sur l'item restent comptées (`ChainItem` `#tues-pour-payer`).
      *
      * @throws TurnRuleViolationException 337.1 — ce n'est pas ce siège qu'on attend
@@ -2098,7 +2098,7 @@ final readonly class RiftboundPlayCardAction
 
     /**
      * <a id="la-defausse-est-figee"></a>
-     * **422.1.a / 355.15 — la carte défaussée est PRISE, et le rang la retient** (task-144).
+     * **423.1.a / 355.15 — la carte défaussée est PRISE, et le rang la retient** (task-144).
      *
      * ```
      * 359.3.e.13. A spell or ability that moves something to a different zone as a cost or effect
@@ -2111,7 +2111,7 @@ final readonly class RiftboundPlayCardAction
      * révélée de `#reveler-puis-prendre` — la table de la 355.15 est la seule mémoire qu'une
      * instruction liée ait (359.3.e.14). « *Discard X* » en fige X, un ordinal chacune.
      *
-     * **Aucun `chosen` n'est crié** (355.8) : la finalisation est passée, et la 422.1.a nomme un
+     * **Aucun `chosen` n'est crié** (355.8) : la finalisation est passée, et la 423.1.a nomme un
      * joueur qui « *chooses* », jamais une cible.
      */
     private function discardInResolution(
@@ -2135,16 +2135,16 @@ final readonly class RiftboundPlayCardAction
 
     /**
      * <a id="reveler-puis-prendre"></a>
-     * **424.1.a.1 / 413.1 — la carte désignée est PRÉSENTÉE, puis PRISE**, et le rang la retient.
+     * **425.1.a.1 / 414.1 — la carte désignée est PRÉSENTÉE, puis PRISE**, et le rang la retient.
      *
      * ```
-     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
-     * 413.1.     Drawing a card takes a single card from a zone and adds it to the player's Hand.
+     * 425.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 414.1.     Drawing a card takes a single card from a zone and adds it to the player's Hand.
      * ```
      *
      * **Deux gestes et deux cris**, dans l'ordre du texte de la carte : « *reveal … and draw it* ».
      * Les recopier dans l'autre sens ferait entendre à une écoutante de « *when you reveal* » une
-     * carte déjà en main, c'est-à-dire pas là où la 424.1.a.2 la laisse.
+     * carte déjà en main, c'est-à-dire pas là où la 425.1.a.2 la laisse.
      *
      * **Le rang RETIENT la carte prise** (355.15), et c'est ce qui permet au pas suivant de savoir
      * combien il reste à recycler sans qu'aucun champ de `Boardgame` ne bouge
@@ -2166,7 +2166,7 @@ final readonly class RiftboundPlayCardAction
 
     /**
      * <a id="prendre-dans-un-lot"></a>
-     * **424 / 419.3 / 124 — la carte du lot est DÉSIGNÉE**, et le geste appartient à la réponse.
+     * **425 / 420.3 / 124 — la carte du lot est DÉSIGNÉE**, et le geste appartient à la réponse.
      *
      * Un relais vers {@see \App\Plugin\Riftbound\Game\Play\PlayCard::takeFromPool()}, qui porte
      * la règle : ce qui vit ici est ce qui vit dans cette classe pour toutes les autres réponses —
@@ -2207,7 +2207,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **355.13 / 436.1.a — « aucune »**, la réponse que « *You may play one* » autorise.
+     * **355.13 / 437.1.a — « aucune »**, la réponse que « *You may play one* » autorise.
      *
      * Le jumeau de `keepPredicted()` pour la source de la task-136, et la ligne de journal est la
      * même : ce qu'on a renoncé à prendre est dans `alternatives`, donc « il n'avait rien à jouer »
@@ -2247,7 +2247,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **436.1.a — « je garde le reste »**, la seule réponse de ce moteur qui ne désigne rien.
+     * **437.1.a — « je garde le reste »**, la seule réponse de ce moteur qui ne désigne rien.
      *
      * Un pas et une décision consignée comme n'importe quelle autre réponse : c'est ce qui rend
      * l'aveu MESURABLE — les cartes offertes sont dans `alternatives`, donc « il n'avait rien à
@@ -2278,7 +2278,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **419.3 / 340.1** — la résolution suspendue reprend, et c'est un pas du **moteur**.
+     * **420.3 / 340.1** — la résolution suspendue reprend, et c'est un pas du **moteur**.
      *
      * Rend `null` quand rien n'est à reprendre : soit aucune résolution n'est suspendue, soit il
      * reste une désignation due et c'est un siège qu'on attend.
@@ -2300,7 +2300,7 @@ final readonly class RiftboundPlayCardAction
      * <a id="le-cout-dactivation-est-public"></a>
      * **108.2.d / 108.7 — le `detail` de cette attente de coût voyage-t-il aux DEUX sièges ?**
      *
-     * Un coût d'activation désigne dans le Trash (416.6, public) ou dans la MAIN (422, privée),
+     * Un coût d'activation désigne dans le Trash (417.6, public) ou dans la MAIN (423, privée),
      * donc le masquage ne se lit **pas** sur l'arrêt : il se lit sur la composante impayée du coût
      * ({@see RiftboundActivationCostChoice} `#le-masquage-suit-la-zone`). La projection passe par
      * ici plutôt que d'appeler l'énumérateur, pour la raison qui met déjà `pendingModes()` et
@@ -2308,11 +2308,11 @@ final readonly class RiftboundPlayCardAction
      */
     /**
      * <a id="le-lot-est-il-public"></a>
-     * **424.1 / 108.2.a — les candidates d'un lot voyagent-elles aux DEUX sièges ?** (task-136)
+     * **425.1 / 108.2.a — les candidates d'un lot voyagent-elles aux DEUX sièges ?** (task-136)
      *
      * Ce qui décide n'est ni l'arrêt ni le siège mais ce que la carte a fait AVANT de demander : un
-     * lot **révélé** est présenté « *to all players* » (424.1) et ses candidates sont publiques —
-     * la stance de la main révélée (424.3.a, task-99) — ; un lot seulement **regardé** reste de
+     * lot **révélé** est présenté « *to all players* » (425.1) et ses candidates sont publiques —
+     * la stance de la main révélée (425.3.a, task-99) — ; un lot seulement **regardé** reste de
      * l'Information Privée (108.2.a) et se masque comme une prédiction. C'est la discipline de
      * `activationCostIsPublic()` juste en dessous : le masquage se lit sur la COMPOSANTE, jamais
      * sur le `case`.
@@ -2344,7 +2344,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **411.1 — la réponse d'un siège sous « *each player kills one of their units* »**, rendue
+     * **412.1 — la réponse d'un siège sous « *each player kills one of their units* »**, rendue
      * sous la forme d'une carte désignée comme les autres lectures de `chooseDiscard()`.
      */
     private function designateForEachSeat(
@@ -2364,7 +2364,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **411.1 — un siège décline sous « *each player MAY return a unit* »** (`Whirlwind`, task-155) :
+     * **412.1 — un siège décline sous « *each player MAY return a unit* »** (`Whirlwind`, task-155) :
      * une décision consignée comme les autres, les candidates restant dans `alternatives` — « il
      * n'avait rien à rendre » et « il a choisi de ne rien rendre » se distinguent après coup.
      */
@@ -2391,13 +2391,13 @@ final readonly class RiftboundPlayCardAction
 
     /**
      * <a id="le-cout-dactivation-est-designe"></a>
-     * **416.3 — un coût à désignations a-t-il reçu toutes ses réponses ?**
+     * **417.3 — un coût à désignations a-t-il reçu toutes ses réponses ?**
      *
      * La sonde du NEUVIÈME arrêt, et la seule des trois de cette classe qui porte sur un item
      * Pending d'une capacité **activée**. Elle est distincte de `finalizableAbility()` parce que
      * cet item-là **attend son contrôleur** (`ChainItem::awaitsItsController()` rend `true` pour
      * une activée), donc le moteur ne doit pas le finaliser : il doit refermer l'arrêt et laisser
-     * le paiement de la 404 reprendre son cours
+     * le paiement de la 405 reprendre son cours
      * ({@see RiftboundPaymentAction::completeActivationCost()}).
      */
     public function activationCostIsAnswered(Boardgame $board): bool
@@ -2410,7 +2410,7 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
-     * **416.3** — l'arrêt se referme, et le siège qui l'attendait est rendu.
+     * **417.3** — l'arrêt se referme, et le siège qui l'attendait est rendu.
      *
      * Refermer AVANT de payer, pour la raison qui fait déjà refermer `pendingAbility()` avant de
      * finaliser : un paiement qui lèverait laisserait sinon une question ouverte sur un item qui
@@ -2448,7 +2448,7 @@ final readonly class RiftboundPlayCardAction
 
     /**
      * <a id="un-sort-sans-question"></a>
-     * **419.3.b / 358 (task-175) — un sort qu'une résolution a joué, qui n'a plus rien à demander et que
+     * **420.3.b / 358 (task-175) — un sort qu'une résolution a joué, qui n'a plus rien à demander et que
      * le pool couvre, se finalise sans pas de siège.** Un sort joué de la main se finit dans le geste qui
      * le pose ; un sort joué en résolution est posé par `PlayCard` (`#un-sort-joue-en-resolution`), qui
      * ne sait pas finir le Process of Play, et sans cible ni coût il ne restait aucune question pour le
@@ -2491,7 +2491,7 @@ final readonly class RiftboundPlayCardAction
     {
         $suspended = $board->suspendedResolution();
 
-        // 419.3 / 359.3 (task-161) — une frame PARQUÉE reprend quand le sort qu'elle a joué est SORTI
+        // 420.3 / 359.3 (task-161) — une frame PARQUÉE reprend quand le sort qu'elle a joué est SORTI
         // de la Chain, et pas avant (`Boardgame` `#une-question-ouverte`).
         if ($suspended?->isParked() === true) {
             return $board->parkedResolutionIsReleased();
@@ -2534,7 +2534,7 @@ final readonly class RiftboundPlayCardAction
             phase: $board->currentPhase(),
             step: $board->currentStep(),
             detail: [
-                // 392 — la CARTE qui a créé l'attente quand l'item n'a aucune source.
+                // 393 — la CARTE qui a créé l'attente quand l'item n'a aucune source.
                 'cardId' => $card === null ? (string) $item->delayedAddress?->cardId : $card->cardId,
                 'instanceId' => $item->instanceId,
                 'abilityIndex' => $item->sourceAbilityIndex,
@@ -2590,7 +2590,7 @@ final readonly class RiftboundPlayCardAction
      *
      * | Ce que le plateau porte | Ce que fait ce pas |
      * |---|---|
-     * | rien, et l'item porte un coût | **ouvrir** la question (422.1.a), l'item reste Pending |
+     * | rien, et l'item porte un coût | **ouvrir** la question (423.1.a), l'item reste Pending |
      * | une question ouverte et sans réponse | `null` — c'est le SIÈGE qu'on attend, pas le moteur |
      * | une question à laquelle on a répondu | fermer, puis finaliser comme d'habitude |
      *
@@ -2714,7 +2714,7 @@ final readonly class RiftboundPlayCardAction
         // que la ligne dit — quel objet ce rang a nommé — et muet sur les suivantes.
         $chosen = $this->targets->chosenOn($item);
 
-        // 419.3 / 422.1.a — la résolution s'est peut-être ARRÊTÉE pour demander (`PlayCard`
+        // 420.3 / 423.1.a — la résolution s'est peut-être ARRÊTÉE pour demander (`PlayCard`
         // `#suspendue`). Rien de plus à faire ici : l'item est toujours sur la Chain, le pas est
         // écrit, et c'est `awaiting.kind: choice` qui prendra la suite. Le journal le dit dans le
         // même champ que le reste, plutôt que par un second identifiant d'action — un pas raconte
@@ -2733,7 +2733,7 @@ final readonly class RiftboundPlayCardAction
             phase: $board->currentPhase(),
             step: $board->currentStep(),
             detail: [
-                // 392 — la CARTE qui a créé l'attente quand l'item n'a aucune source.
+                // 393 — la CARTE qui a créé l'attente quand l'item n'a aucune source.
                 'cardId' => $card === null ? (string) $item->delayedAddress?->cardId : $card->cardId,
                 'instanceId' => $item->instanceId,
                 'abilityIndex' => $item->sourceAbilityIndex,
@@ -2750,11 +2750,11 @@ final readonly class RiftboundPlayCardAction
                 // 355.15 — ce que l'item visait au moment de résoudre. Absent quand rien n'était
                 // ciblé, plutôt qu'une table vide qui se lirait comme « les cibles ont disparu ».
                 ...($chosen === [] ? [] : ['targets' => $chosen]),
-                // 419.3.c / 359.3.e.6 (task-203, lecture A) — l'instruction que cette carte imprime et qui ne fait
+                // 420.3.c / 359.3.e.6 (task-203, lecture A) — l'instruction que cette carte imprime et qui ne fait
                 // rien quand elle résout (`InertInstruction` `#la-lecture-litterale`) : « *play this from your
                 // trash* » n'a rien offert, rien rejoué. Absent sur toute carte qui n'en porte pas.
                 ...($inert === [] ? [] : ['inert_instruction' => $inert]),
-                // 422.1.a — absent quand la résolution est allée jusqu'au bout, ce qui est le cas
+                // 423.1.a — absent quand la résolution est allée jusqu'au bout, ce qui est le cas
                 // ordinaire : présent, il dit à quel rang elle s'est arrêtée pour demander.
                 ...($suspendedAt === null ? [] : ['suspendedAt' => $suspendedAt]),
             ],
@@ -2775,7 +2775,7 @@ final readonly class RiftboundPlayCardAction
      * donc c'est le corpus qui a bougé sous la partie — bruyant plutôt que poli.
      *
      * @return array{0: ChainItem, 1: CardInstance|null, 2: EffectCompilation} le deuxième vaut
-     *         `null` pour une capacité RETARDÉE, qui n'a aucune source (392, {@see ChainItem}
+     *         `null` pour une capacité RETARDÉE, qui n'a aucune source (393, {@see ChainItem}
      *         `#sans-source`)
      */
     private function resolving(Boardgame $board): array
@@ -2783,7 +2783,7 @@ final readonly class RiftboundPlayCardAction
         $item = $board->topChainItem()
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
 
-        // 400 / 328 — **c'est le `kind` qui décide et jamais `sourceAbilityIndex`**, ce que
+        // 401 / 328 — **c'est le `kind` qui décide et jamais `sourceAbilityIndex`**, ce que
         // `RiftboundChainView` `#source` énonce depuis la task-19 et que cette ligne lisait de
         // travers : le rang répond à « *laquelle* des capacités », pas à « est-ce une capacité ».
         // Les deux réponses coïncidaient tant qu'une capacité en portait toujours un ; une
@@ -2796,7 +2796,7 @@ final readonly class RiftboundPlayCardAction
         // est sur le plateau, pas dans la zone de la Chain. La chercher là où un sort attend
         // rendrait `null` sur toute capacité qui résout.
         //
-        // 392 — une capacité RETARDÉE n'a AUCUNE source, et c'est la règle qui l'écrit : le sort
+        // 393 — une capacité RETARDÉE n'a AUCUNE source, et c'est la règle qui l'écrit : le sort
         // qui l'a créée a fini de résoudre. `null` y est donc la réponse, jamais un défaut
         // ({@see ChainItem} `#sans-source`).
         $card = $item->delayedAddress !== null
@@ -2854,7 +2854,7 @@ final readonly class RiftboundPlayCardAction
      * | la main ne peut pas le payer | `chain:base_cost_unpaid` | l'item a quitté la Chain, rien n'a résolu |
      *
      * **Un item-carte n'a pas de coût de base**, et la garde est le `sourceAbilityIndex` : la
-     * 383.3.b ne parle que d'une Triggered Ability, et une carte paie son coût par la 444.
+     * 383.3.b ne parle que d'une Triggered Ability, et une carte paie son coût par la 445.
      *
      * **Une capacité ACTIVÉE n'y passe pas non plus** et le contrôle n'est pas ici : elle attend
      * son contrôleur (`ChainItem::awaitsItsController()`), donc l'appelant a déjà rendu `null`
@@ -2915,7 +2915,7 @@ final readonly class RiftboundPlayCardAction
      *
      * **`resolveObviousChoices()` court d'abord**, et ce n'est pas une optimisation : la 355.10.d.2
      * dit qu'une cible unique *reste* une cible mais n'est pas un choix, donc la poser sans insérer
-     * de pas est ce que la règle demande — le même arbitrage que la 444 quand le pool couvre. Sans
+     * de pas est ce que la règle demande — le même arbitrage que la 445 quand le pool couvre. Sans
      * elle, `Inviolus Vox` demanderait à son contrôleur de désigner la seule unité amie du plateau.
      *
      * <a id="pas-une-carte"></a>
@@ -2927,7 +2927,7 @@ final readonly class RiftboundPlayCardAction
      */
     private function targetStep(Boardgame $board, ChainItem $item): ?TurnTaskOutcome
     {
-        // 400 / 328 — **c'est le `kind` qui décide et jamais `sourceAbilityIndex`**, la correction
+        // 401 / 328 — **c'est le `kind` qui décide et jamais `sourceAbilityIndex`**, la correction
         // que `resolving()` `#deux-compilations` a déjà faite : une capacité SYNTHÉTISÉE par un
         // mot-clef (816.1.b, 819.1.c, 821.1.c) n'a aucun rang, donc l'ancienne lecture la traitait
         // comme une carte et ne lui demandait jamais sa cible — l'attache résolvait alors en visant
@@ -3000,7 +3000,7 @@ final readonly class RiftboundPlayCardAction
         }
 
         $compilation = $this->effects->compileAbility(
-            // 477.2 (task-149) — le TEXTE d'une capacité empruntée (`ChainItem` `#la-capacite-empruntee`).
+            // 479.3 (task-149) — le TEXTE d'une capacité empruntée (`ChainItem` `#la-capacite-empruntee`).
             $item->borrowedCardId ?? $card->cardId,
             $item->sourceAbilityIndex,
             $item->sourceAbilitySection,
@@ -3016,7 +3016,7 @@ final readonly class RiftboundPlayCardAction
             return null;
         }
 
-        // 383.3.b / 416.3 — « *Recycle me* » (`Ekko, Recurrent`) ne pose aucune question : payé,
+        // 383.3.b / 417.3 — « *Recycle me* » (`Ekko, Recurrent`) ne pose aucune question : payé,
         // la capacité se finalise dans ce MÊME pas (`null`) ; impayable, elle est retirée.
         $first = $compilation->baseCost->steps[0];
         if ($first->effect === ExecutableEffect::Recycle) {
@@ -3039,8 +3039,8 @@ final readonly class RiftboundPlayCardAction
             );
         }
 
-        // 204.3.a / 383.3.b.1 (task-212) — « *exhaust me to …* » (`Titanic Shrine`) ne pose aucune question : payé, la
-        // capacité se finalise dans ce MÊME pas ; impayable (déjà épuisée, 414.1.c), elle est retirée
+        // 204.1.c / 383.3.b.1 (task-212) — « *exhaust me to …* » (`Titanic Shrine`) ne pose aucune question : payé, la
+        // capacité se finalise dans ce MÊME pas ; impayable (déjà épuisée, 415.1.c), elle est retirée
         // (`PlayCard` `#epuiser-la-source`).
         if ($first->effect === ExecutableEffect::Exhaust) {
             if ($this->playCard->payExhaustedSourceBaseCost($board, $item)) {
@@ -3062,8 +3062,8 @@ final readonly class RiftboundPlayCardAction
             );
         }
 
-        // 440.3.a (task-197) — « *you may [Burn 1] to …* » (`RiftboundEffectCompiler` `#you-may-burn`) : rien à
-        // désigner, rien d'impayable (440.4) — payé dans ce MÊME pas, et la capacité se finalise.
+        // 441.3.a (task-197) — « *you may [Burn 1] to …* » (`RiftboundEffectCompiler` `#you-may-burn`) : rien à
+        // désigner, rien d'impayable (441.4) — payé dans ce MÊME pas, et la capacité se finalise.
         if ($first->effect === ExecutableEffect::Burn) {
             $this->playCard->payBurnedBaseCost($board, $item, (int) $first->amount);
 
@@ -3084,21 +3084,21 @@ final readonly class RiftboundPlayCardAction
                 'instanceId' => $item->instanceId,
                 'abilityIndex' => $item->sourceAbilityIndex,
                 // Ce que la capacité demande, et non ce que la main peut donner : c'est le second
-                // qui décide de l'issue, et le premier qui explique pourquoi (422.5).
+                // qui décide de l'issue, et le premier qui explique pourquoi (423.5).
                 'due' => $due,
             ],
         );
     }
 
     /**
-     * **383.3.a — ce qu'il reste à payer d'un coût OPTIONNEL**, dans la forme exacte de la 444.
+     * **383.3.a — ce qu'il reste à payer d'un coût OPTIONNEL**, dans la forme exacte de la 445.
      *
      * Les deux premières clefs sont les mêmes et portent la même chose : ce que le pool ne couvre
      * pas encore. `anyPower` reste **absente** — un coût optionnel du corpus n'a aucun surcoût de
      * `[Deflect]`, la 356.2.a.2 taxant qui CIBLE et non qui paie un « you may ».
      *
      * <a id="paidwith-optionnel"></a>
-     * **`paidWith` ENTRE ICI DEPUIS LA TASK-81**, et c'est la même clef que la 444 sert déjà : la
+     * **`paidWith` ENTRE ICI DEPUIS LA TASK-81**, et c'est la même clef que la 445 sert déjà : la
      * 383.3.a accepte les trois colonnes de la 356.7 (`RiftboundEffectCompiler` `#you-may`), donc
      * un « *you may exhaust me to …* » a bien quelque chose à publier là. Elle porte des
      * **identifiants** et jamais des phrases — `exhaust`, `kill`, `spend_buff`, `xp:{n}` — et reste
@@ -3108,7 +3108,7 @@ final readonly class RiftboundPlayCardAction
      * **Le nombre servi n'y est PAS un reste-à-payer**, à la différence des deux clefs de
      * ressources, et c'est ce qui interdit de les lire pareil : on n'épuise pas une source « à
      * moitié ». Ce que `paidWith` dit est *ce qu'il faudra faire*, pas *ce qui manque encore* —
-     * exactement ce que la 444 y met déjà pour une capacité activée.
+     * exactement ce que la 445 y met déjà pour une capacité activée.
      *
      * **Aucune clef ne dit que c'est optionnel**, et c'est délibéré : ce que l'attente doit dire
      * est ce qui reste dû, jamais une façon d'y répondre (`#reste-a-payer`). Le choix se lit dans
@@ -3160,7 +3160,7 @@ final readonly class RiftboundPlayCardAction
      * Rend `null` quand la capacité ne porte aucun coût optionnel, et un pas quand la question
      * vient d'être posée. **Il n'y a pas de troisième issue**, à la différence de `baseCostStep()`
      * qui peut retirer la capacité sur-le-champ : un coût optionnel impayable **maintenant** n'est
-     * pas un refus, le contrôleur pouvant taper ses runes pendant l'attente (444.2.c) puis décider
+     * pas un refus, le contrôleur pouvant taper ses runes pendant l'attente (445.2.c) puis décider
      * ({@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#toujours-ouvert`).
      *
      * **Ouvrir est un pas de MOTEUR et non une décision** : personne n'a choisi, la 383.3.a impose
@@ -3227,7 +3227,7 @@ final readonly class RiftboundPlayCardAction
         // n'existe plus après. C'est la seule source qui vaille pour les deux autres appelants
         // (`pay()`, `chooseTarget()`), dont l'action ne nomme aucune Location.
         $destination = $this->recordedLocation($board, $playable);
-        // 419.1.a — lue au MÊME endroit et pour la même raison que la Location juste au-dessus :
+        // 420.1.a — lue au MÊME endroit et pour la même raison que la Location juste au-dessus :
         // finaliser un permanent le fait quitter la Chain (359.2), donc l'item et l'origine qu'il
         // porte n'existent plus après `complete()`.
         $origin = $board->chain()->oldestPending()?->origin;
@@ -3261,7 +3261,7 @@ final readonly class RiftboundPlayCardAction
             // de l'offre comme les trois champs au-dessus, et pour la même raison : les
             // classifications sont du corpus, que `Game/` ne lit pas (§7.3).
             payable: $this->playables->playingPayable($board, $playable->card),
-            // 419.3.b (task-161) — les termes d'une résolution parquée (`RiftboundPlayableCards`
+            // 420.3.b (task-161) — les termes d'une résolution parquée (`RiftboundPlayableCards`
             // `#les-termes-dune-frame`), `null` pour toute carte jouée par son contrôleur.
             limitedCost: $playable->limitedCost,
         );
@@ -3549,13 +3549,13 @@ final readonly class RiftboundPlayCardAction
                 // 355.2 — où la carte est entrée. `null` pour un sort, qui n'entre nulle part : la
                 // Base qui s'y écrivait avant décrivait un endroit où il n'est jamais allé.
                 'location' => $destination,
-                // 419.1.a — **d'où** elle est partie (`hand` / `champion_zone`), ce que le nom de
-                // la carte ne dit pas : la 103.2.a.3 fait de toute copie au main deck un Chosen
+                // 420.1.a — **d'où** elle est partie (`hand` / `champion_zone`), ce que le nom de
+                // la carte ne dit pas : la 103.3.a.3 fait de toute copie au main deck un Chosen
                 // Champion elle aussi, donc « il a joué son champion » et « il a joué une copie de
                 // son champion » sont deux pas indiscernables sans ce champ. C'est aussi ce que la
-                // reprise (444.2.a → 358.5) relira.
+                // reprise (445.2.a → 358.5) relira.
                 'origin' => $origin?->value,
-                // **444.1 — payé ou non, et rien de plus.** Ce champ portait les runes que le
+                // **445.1 — payé ou non, et rien de plus.** Ce champ portait les runes que le
                 // paiement consommait (`spent`) ; depuis la sous-tranche 5.1.3 un paiement ne
                 // consomme que du Rune Pool, et *quelles* runes l'avaient rempli se lit sur les
                 // taps eux-mêmes — chacun est un pas journalisé qui nomme la carte qu'il paie

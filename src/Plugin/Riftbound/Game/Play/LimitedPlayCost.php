@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 /**
- * **419.3.b — ce qu'une instruction change au prix de la carte qu'elle fait jouer.**
+ * **420.3.b — ce qu'une instruction change au prix de la carte qu'elle fait jouer.**
  *
  * ```
- * 419.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
+ * 420.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
  *          Limited Play Effect.
  * ```
  *

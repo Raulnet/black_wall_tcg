@@ -120,7 +120,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * > retirée. `RiftboundMoveViewTest` tient l'autre bout : ces huit unités n'apparaissent dans aucune
  * > offre de Move, et les autres bougent toujours.
  *
- * `move_completed` (453) a son émetteur, donc le **cas 2** de `EventProducer` `#grain` n'a plus
+ * `move_completed` (455) a son émetteur, donc le **cas 2** de `EventProducer` `#grain` n'a plus
  * d'exemple : les huit sortent de cette liste (`#huit-de-moins`), le code de refus est retiré, et
  * `RiftboundMoveViewTest` affirme désormais l'inverse — **les deux unités sont offertes**.
  *
@@ -151,7 +151,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     ];
 
     /**
-     * **464.2.c.3 — les QUATRE capacités du corpus dont le sujet est `role: controller`**, et le
+     * **466.2.c.3 — les QUATRE capacités du corpus dont le sujet est `role: controller`**, et le
      * motif qui les refuse aujourd'hui (`#le-here-attend-la-tranche-2`).
      *
      * Les trois premières sont des **Battlefields** qui disent « *When you defend **here*** » ; la
@@ -160,7 +160,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * que le `participantInstanceIds` de la tranche 2 rendra audibles.
      */
     /**
-     * **464.2.c.3 — les cartes du corpus qui ENTENDENT une désignation, mesurées**
+     * **466.2.c.3 — les cartes du corpus qui ENTENDENT une désignation, mesurées**
      * (`#les-designations-ont-deux-auditeurs`).
      *
      * Elle a valu `[]` du 2026-08-26 au 2026-08-27, et c'est ce vide-là que la tranche 1 de la
@@ -202,7 +202,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 190.2.b (task-160) — `Nine-Tailed Fox` ×3 : « *When an enemy unit attacks a battlefield you
         // control* », le lieu contrôlé se lit (`TriggerListener` `#un-battlefield-que-tu-controles`).
         'ogn-255-298',
-        // 466.7.c (task-159) — `Fortified Position` : « *When you defend here, … this combat* ».
+        // 468.7.c (task-159) — `Fortified Position` : « *When you defend here, … this combat* ».
         'ogn-279-298',
         'ogn-285-298',
         'ogn-303-298',
@@ -222,12 +222,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-028a-221',
         'sfd-082-221',
         'sfd-082a-221',
-        // 466.7.c (task-159) — `Fiora, Peerless` : « *When I attack or defend one on one, … this combat* ».
+        // 468.7.c (task-159) — `Fiora, Peerless` : « *When I attack or defend one on one, … this combat* ».
         'sfd-110-221',
         'sfd-110a-221',
         'sfd-126-221',
         'sfd-128-221',
-        // 424 / 436.1 (task-136) — `Rek'Sai, Swarm Queen` : « *When I attack, you may reveal the
+        // 425 / 437.1 (task-136) — `Rek'Sai, Swarm Queen` : « *When I attack, you may reveal the
         // top 2 … You may play one … If the played card is a unit, you may play it here.* » Sa
         // case « *here* » (359.3.f.1) est la SEULE du corpus sur un `play` en résolution.
         'sfd-170-221',
@@ -248,7 +248,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-137-219',
         'unl-143-219',
         'unl-143a-219',
-        // task-185 — Atakhan : « the defender must kill one of their units here » (411.1).
+        // task-185 — Atakhan : « the defender must kill one of their units here » (412.1).
         'unl-170-219',
         'unl-176-219',
         'unl-176a-219',
@@ -258,7 +258,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-019-166',
         'ven-019a-166',
         'ven-020-166',
-        // 477.1 (task-149) — `Dame the Despoiler` : « *set my Might to the Might of a unit at my battlefield* ».
+        // 479.2 (task-149) — `Dame the Despoiler` : « *set my Might to the Might of a unit at my battlefield* ».
         'ven-041-166',
         'ven-079-166',
         // 355.13 (task-197) — `Corrupted Dragon` : « *you may move any number of enemy units here …* ».
@@ -277,14 +277,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     /** @var array<string, string> vide depuis la task-159 — la table reste pour le jour où un refus y revient */
     private const DESIGNATION_HERE_LISTENERS = [
         // **Task-159 : `Fortified Position` (ogn-279-298) a quitté cette table et ENTRE** — la durée
-        // « *this combat* » est une valeur d'`EffectDuration` (466.7.c, schéma 1.66).
+        // « *this combat* » est une valeur d'`EffectDuration` (468.7.c, schéma 1.66).
         // **Task-129 : `Ravenbloom Conservatory` (sfd-215-221) a quitté cette table et ENTRE** — le
         // `place_in_zone` qu'elle nommait est écrit (124), donc « *If it's a spell, put it in your
         // hand* » résout. Elle est désormais dans `DESIGNATION_LISTENERS_THAT_COMPILE`, le même
         // mouvement que `Loyal Pup` juste en dessous : un refus nommé, puis fermé.
         // **Task-125 : `Loyal Pup` (sfd-126-221) a quitté cette table et ENTRE** — le troisième
         // motif qu'elle traverse est tombé, « *move me there* » lisant le Battlefield du Showdown
-        // courant (464.2.c). Elle est désormais dans `DESIGNATION_LISTENERS_THAT_COMPILE`, et
+        // courant (466.2.c). Elle est désormais dans `DESIGNATION_LISTENERS_THAT_COMPILE`, et
         // c'est le mouvement que ce tableau existe pour rendre visible : un trou de pipeline
         // devenu une limite de moteur, puis fermé.
     ];
@@ -329,14 +329,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * tranche 7b de la task-19 avait désignée comme son cas canonique en se trompant sur ce qui la
      * bloquait : son `[Assault 2]` la refusait, pas son effet. Elle porte « *when you play me,
      * discard 1* », donc elle est le **premier producteur de corpus** de l'attente `choice`
-     * (422.1.a) — écrite et inatteignable depuis le 2026-08-24
+     * (423.1.a) — écrite et inatteignable depuis le 2026-08-24
      * (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#7b-sans-carte`).
      *
      * <a id="deux-de-moins"></a>
      * **Elle avait RACCOURCI le 2026-08-24, de 24 à 22, et c'était le résultat de la tranche 7b.**
      * `Flame Chompers` (ogn-006-298) et `Mask Mother` (ven-094-166) écoutent `card_discarded` : le
      * fait n'avait aucun producteur, donc leur déclencheur était inerte et la carte jouable par
-     * vacuité (cas 1 de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`). La 7b a écrit le handler `discard` (422)
+     * vacuité (cas 1 de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`). La 7b a écrit le handler `discard` (423)
      * et son émetteur — le déclencheur part désormais, et son effet (`cost_gated` pour l'une, un
      * `modifier` pour l'autre) n'est pas exécutable, donc les deux cartes sont **retournées au
      * refus**.
@@ -351,7 +351,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * écoutent `became_mighty` (709) : le fait arrivait depuis la task-23 et personne ne le criait,
      * donc leur déclencheur était inerte et la carte jouable par vacuité. `Cleanup::observeMight()`
      * le crie désormais, le déclencheur part, et son effet — un paiement optionnel en résolution
-     * (`unsupported_node: cost_gated`, la 419.3 de `Death from Below`) — n'est pas exécutable :
+     * (`unsupported_node: cost_gated`, la 420.3 de `Death from Below`) — n'est pas exécutable :
      * les deux cartes sont **retournées au refus**.
      *
      * Les deux autres écoutantes de la 709, `Grand Duelist` (sfd-205-221, sfd-251-221), n'ont jamais
@@ -378,7 +378,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * <a id="huit-de-moins"></a>
      * **ET ELLE A RACCOURCI DE HUIT LE 2026-08-25, de 29 à 21 — la plus grosse baisse jamais
-     * mesurée ici, et la QUATRIÈME occurrence du même mouvement** (task-37). `move_completed` (453)
+     * mesurée ici, et la QUATRIÈME occurrence du même mouvement** (task-37). `move_completed` (455)
      * a son émetteur : `StandardMove` le crie, donc les huit cartes dont le déclencheur écoutait
      * leur **propre Move** cessent d'être inertes et retournent au refus.
      *
@@ -428,7 +428,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * <a id="scrapheap"></a>
      * **ELLE GAGNE UNE LIGNE LE 2026-08-26 — 48 → 49 (task-40, tranche 1), et l'entrante n'est pas
-     * celle qu'on attendait.** La tranche livre les deux émetteurs de désignation (464.2.c.3), et
+     * celle qu'on attendait.** La tranche livre les deux émetteurs de désignation (466.2.c.3), et
      * son cadrage annonçait **zéro** entrée de ce côté ; c'est vrai des désignations — aucune des 65
      * capacités qui les écoutent ne compile. Ce qui entre vient de l'autre moitié de la tranche :
      * `Scrapheap` (ogn-182-298), « *When this is played, discarded, or killed, draw 1* », dont les
@@ -469,11 +469,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * | Carte | Ce que son `[Empowered] >` accorde | Couche |
      * |---|---|---|
-     * | `Shadow Fiend` (ven-014-166) | « *I have [Assault 3]* » | 477.2 |
+     * | `Shadow Fiend` (ven-014-166) | « *I have [Assault 3]* » | 479.3 |
      * | `Covert Informant` (ven-057-166) | « *When I move, draw 1* » | 828.1.d — un écouteur |
-     * | `Ambessa, The Wolf` (ven-084-166, ven-084a-166) | « *I have +3 [M]* » | 477.3 |
+     * | `Ambessa, The Wolf` (ven-084-166, ven-084a-166) | « *I have +3 [M]* » | 479.4 |
      * | `Kinkou Lifeblade` (ven-093-166) | « *I have +1 [M] et [Ganking]* » | les DEUX |
-     * | `Solari Sunhawk` (ven-122-166) | « *I have +1 [M]* » | 477.3 |
+     * | `Solari Sunhawk` (ven-122-166) | « *I have +1 [M]* » | 479.4 |
      *
      * **UNE SEPTIÈME entre dans la couverture et PAS ici** — `Brutal Hunter` (ven-070-166), dont le
      * `[Empowered] >` accorde exactement ce que `Kinkou Lifeblade` accorde : elle coûte **3 Energy
@@ -549,7 +549,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * les-capacites` refusait la carte ENTIÈRE dès qu'UNE de ses capacités — activée comprise —
      * échouait à compiler (`fromAbilities()` lève sur la première qui refuse), donc
      * `unsupported_effect: add_resource` sur un `[Exhaust]: [Add] …` bloquait aussi le simple fait
-     * d'entrer sur le plateau. La 429.1/429.2 étant lue depuis la tranche 1, la carte ENTIÈRE
+     * d'entrer sur le plateau. La 430.1/430.2 étant lue depuis la tranche 1, la carte ENTIÈRE
      * redevient compilable — pas seulement l'activation.
      *
      * | Carte | Ce qu'elle porte |
@@ -570,7 +570,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * <a id="cinq-create-token"></a>
      * **ET ELLE GAGNE CINQ LIGNES LE 2026-08-31 — 81 → 86 (task-55)**, `create_token` (180-187).
-     * Le handler `create_object` (439) fait entrer des cartes qui **posent un objet sur le Board**
+     * Le handler `create_object` (440) fait entrer des cartes qui **posent un objet sur le Board**
      * sans qu'aucune main ne le tienne, et les cinq qui arrivent ici sont exactement celles dont le
      * token était le seul obstacle :
      *
@@ -619,7 +619,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * | Carte | Ce que son niveau lui donne |
      * |---|---|
      * | `Concentrate` (unl-091-219) | une REMISE sur son propre coût (356.4), entrée en tranche 1 |
-     * | `Gustwalker` (unl-075-219) | « *[Level 3] I have +1 [M] and [Ganking]* » — les deux couches de la 477 dans un seul nœud |
+     * | `Gustwalker` (unl-075-219) | « *[Level 3] I have +1 [M] and [Ganking]* » — les deux couches de la 479 dans un seul nœud |
      * | `Gemhand Hunter` (unl-094-219) | « *[Level 6] I have +1 [M]* » |
      * | `Targonian Visionary` (unl-098-219) | « *[Level 11] I have +3 [M]* » |
      *
@@ -701,7 +701,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * <a id="sept-tokens-sans-carte"></a>
      * **ET ELLE GAGNE SEPT LIGNES À LA TASK-123 — le token qu'aucune carte du corpus ne décrit**
-     * (439.2) : `Assembly Rig` (sfd-019-221), `Rumble, Scrapper` ×2 (sfd-089, -a),
+     * (440.2) : `Assembly Rig` (sfd-019-221), `Rumble, Scrapper` ×2 (sfd-089, -a),
      * `Iterative Design` (ven-051-166), `Desert's Call` (sfd-031-221), `Royal Guard`
      * (sfd-157-221) et `Up from the Deep` (ven-100-166). Les sept entrent dans **les deux**
      * listes — aucune ne cible —, donc **l'écart ne bouge pas**, ce qui est la douzième fois que
@@ -739,7 +739,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const PLAYABLE = [
         'ogn-001-298',
-        // **356.2 / 422 (task-143)** — `Brazen Buccaneer` : « *you may discard 1 as an additional
+        // **356.2 / 423 (task-143)** — `Brazen Buccaneer` : « *you may discard 1 as an additional
         // cost. If you do, reduce my cost by [2]* ». Sa forme NUE n'a aucune cible, donc elle
         // entre dans les deux listes ; sa forme DÉCLARÉE est une seconde entrée d'offre.
         'ogn-002-298',
@@ -759,12 +759,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **383.1.b / 363 (task-144)** — `Raging Soul` : « *If you've discarded a card this turn, I
         // have [Assault] and [Ganking]* », une passive de SOI que `KeywordsResolver` relit.
         'ogn-019-298',
-        // 371.2 / 390 (task-160) — `Unlicensed Armory` : son Replacement retardé optionnel se lit.
+        // 371.2 / 391 (task-160) — `Unlicensed Armory` : son Replacement retardé optionnel se lit.
         'ogn-023-298',
         // **054.1 (task-145, schéma 1.54)** — `Brynhir Thundersong` : « *opponents can't play cards
         // this turn* », un droit retiré à un JOUEUR.
         'ogn-026-298',
-        // 713 / 390.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
+        // 713 / 391.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
         // turn deals 1 Bonus Damage* ». Une PERMISSION, donc elle grandit les DEUX listes — sa
         // capacité activée ne cible rien.
         'ogn-032-298',
@@ -773,11 +773,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **356.4.f.1 / 359.2.b (task-156)** — `Clockwork Keeper` : un coût optionnel en ressource
         // dont la conséquence s'exécute quand l'unité résout.
         'ogn-044-298',
-        // **356.4.a / 469.1 (task-140)** — `Find Your Center` : « *this costs [2] less* » quand un
+        // **356.4.a / 471.1 (task-140)** — `Find Your Center` : « *this costs [2] less* » quand un
         // adversaire approche du Victory Score. La remise se lit au site du coût et ne cible rien,
         // donc elle entre dans les DEUX listes — au prix imprimé, sur ce plateau.
         'ogn-047-298',
-        // **414.4 (task-156)** — `Meditation` : sa forme nue se joue, sa forme déclarée désigne.
+        // **415.4 (task-156)** — `Meditation` : sa forme nue se joue, sa forme déclarée désigne.
         'ogn-048-298',
         'ogn-049-298',
         'ogn-051-298',
@@ -788,7 +788,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **740.2.a (task-145)** — `Mask of Foresight` : sa circonstance « *alone* » se lit à la
         // détection (`TriggerDesignation`).
         'ogn-060-298',
-        // **427 / 419.3 (task-145)** — `Reinforce` : la prise du lot bannit, puis joue.
+        // **428 / 420.3 (task-145)** — `Reinforce` : la prise du lot bannit, puis joue.
         'ogn-062-298',
         'ogn-065-298',
         'ogn-071-298', // task-148
@@ -814,11 +814,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-105-298',
         'ogn-106-298',
         'ogn-107-298',
-        // **416.6 (task-156)** — `Dr. Mundo, Expert` : « *recycle 3 from your trash* », l'arrêt `trash_choice`.
+        // **417.6 (task-156)** — `Dr. Mundo, Expert` : « *recycle 3 from your trash* », l'arrêt `trash_choice`.
         'ogn-109-298',
         'ogn-110-298',
         'ogn-111-298',
-        // 419.3 / 359.3 (task-161) — `Kai'Sa, Evolutionary` ×2 : un sort joué en résolution.
+        // 420.3 / 359.3 (task-161) — `Kai'Sa, Evolutionary` ×2 : un sort joué en résolution.
         'ogn-112-298',
         'ogn-112a-298',
         'ogn-113-298',
@@ -868,12 +868,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-174-298',
         'ogn-175-298',
         'ogn-176-298',
-        // 411.1 / 355.10.e (task-154) — `Acceptable Losses` : « *Each player kills one of their
+        // 412.1 / 355.10.e (task-154) — `Acceptable Losses` : « *Each player kills one of their
         // gear* », une désignation par siège en résolution et jamais une cible.
         'ogn-179-298',
         'ogn-181-298',
         'ogn-182-298',
-        // 424 / 436.1 (task-136) — `Stacked Deck` : « *Look at the top 3. Put 1 into your hand and
+        // 425 / 437.1 (task-136) — `Stacked Deck` : « *Look at the top 3. Put 1 into your hand and
         // recycle the rest.* » Le regard, la prise et le reste tiennent sur UN rang, et sa prise
         // est la seule du corpus qui ne soit pas un acte de jeu.
         'ogn-183-298',
@@ -887,22 +887,22 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-200-298',
         'ogn-210-298',
         'ogn-211-298',
-        // **416.1.c / 108.2 (task-156)** — `Forge of the Future` : « *up to 4 cards from trashes* ».
+        // **417.1.c / 108.2 (task-156)** — `Forge of the Future` : « *up to 4 cards from trashes* ».
         'ogn-212-298',
         'ogn-215-298',
         'ogn-216-298',
         'ogn-217-298',
         'ogn-219-298',
         'ogn-222-298',
-        // 740.3.a / 466.1.a.2 (task-157) — `Symbol of the Solari` : « *ends in a tie, recall ALL units instead* ».
+        // 740.3.a / 468.1.a.2 (task-157) — `Symbol of the Solari` : « *ends in a tie, recall ALL units instead* ».
         'ogn-227-298',
         // 705 / 359.3.f.3 (task-157) — `Vanguard Helm` : « *When a buffed friendly unit dies* ».
         'ogn-228-298',
         // 702.2.b / 702.3 / 355.13 (task-158) — `Albus Ferros` : « *spend any number of buffs* ».
         'ogn-230-298',
-        // 476.3 (task-158) — `Fiora, Victorious` : « *While I'm [Mighty], I have …* ».
+        // 478.4 (task-158) — `Fiora, Victorious` : « *While I'm [Mighty], I have …* ».
         'ogn-232-298',
-        // 427 / 711 (task-158) — `Baited Hook` : « *Might up to 1 more than the killed unit* ».
+        // 428 / 711 (task-158) — `Baited Hook` : « *Might up to 1 more than the killed unit* ».
         'ogn-242-298',
         // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
         'ogn-256-298',
@@ -919,7 +919,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-016-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-026-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-027-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
-        'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (414.4)
+        'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (415.4)
         'rad-036-167', // task-188 : entrée avec le Set
         'rad-043-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-043a-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
@@ -962,7 +962,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-020-221',
         'sfd-020a-221',
         'sfd-024-221',
-        // **355.5 / 419.3 (task-166)** — `Rumble, Hotheaded` : le Mech à jouer est désigné au rang
+        // **355.5 / 420.3 (task-166)** — `Rumble, Hotheaded` : le Mech à jouer est désigné au rang
         // d'avant sa porte (`RiftboundEffectCompiler` `#la-seconde-designation`).
         'sfd-026-221',
         'sfd-026a-221',
@@ -1011,7 +1011,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-081-221',
         'sfd-082-221',
         'sfd-082a-221',
-        // 204.3.b (task-158) — `Hextech Anomaly` : « *Pay any amount of [A] to [Add] that much* ».
+        // 204.3.a (task-158) — `Hextech Anomaly` : « *Pay any amount of [A] to [Add] that much* ».
         'sfd-083-221',
         'sfd-084-221',
         'sfd-085-221',
@@ -1022,7 +1022,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-088a-221',
         'sfd-089-221',
         'sfd-089a-221',
-        // 427.3 (task-170) — `The Zero Drive`.
+        // 428.3 (task-170) — `The Zero Drive`.
         'sfd-090-221',
         'sfd-092-221',
         'sfd-094-221',
@@ -1199,7 +1199,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-161-219',
         'unl-162-219',
         'unl-163-219',
-        // task-185 — Ivern, Friend to All ×2 : le tag choisi (355.3 / 477.1.a) et le Score de la couverture.
+        // task-185 — Ivern, Friend to All ×2 : le tag choisi (355.3 / 479.2.a) et le Score de la couverture.
         // task-185 — Shard of Undoing : le rang borné à la Beginning Phase (383.1 / 315).
         'unl-174-219',
         'unl-177-219',
@@ -1226,7 +1226,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-019-166',
         'ven-019a-166',
         'ven-020-166',
-        // 420.1 (task-157) — `Akali, Deadly Weapon` : « *a unit at a battlefield I moved to or from* ».
+        // 421.1 (task-157) — `Akali, Deadly Weapon` : « *a unit at a battlefield I moved to or from* ».
         'ven-021-166',
         'ven-021a-166',
         'ven-024-166',
@@ -1261,7 +1261,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-067-166',
         'ven-068-166',
         'ven-068a-166',
-        // 425.1 / 370.1.b (task-207) — `Mel, Newly Awakened` ×2, ses deux populations sous `[Empowered]`
+        // 426.1 / 370.1.b (task-207) — `Mel, Newly Awakened` ×2, ses deux populations sous `[Empowered]`
         // (`EmpoweredAbility` `#deux-populations-sous-lenveloppe`).
         'ven-069-166',
         'ven-069a-166',
@@ -1291,7 +1291,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-099-166',
         'ven-100-166',
         'ven-101-166',
-        // 427.2 (task-170) — `Ravenbloom Prefect`, « *you may banish me* » (`ActivationCost::Banish`).
+        // 428.2 (task-170) — `Ravenbloom Prefect`, « *you may banish me* » (`ActivationCost::Banish`).
         'ven-102-166',
         'ven-104-166',
         'ven-108-166',
@@ -1312,12 +1312,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-128-166',
         'ven-130-166',
         'ven-133-166',
-        'ven-134-166',   // task-200 — Kayle, Justified (441.1.c.1)
+        'ven-134-166',   // task-200 — Kayle, Justified (442.1.c.1)
         'ven-135-166',
         'ven-135a-166',
         'ven-136-166',
         'ven-136a-166',
-        'ven-137-166',   // task-204 — Shady Spectacles (718, 477.1.b)
+        'ven-137-166',   // task-204 — Shady Spectacles (718, 479.1)
         'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ven-156-166',   // task-200 — Lightning Rush, le reste du lot au Trash (124)
         'ven-173-166',
@@ -1347,11 +1347,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * <a id="trois-modifier"></a>
      * **Elle a gagné TROIS sorts le 2026-08-25** — `En Garde`, `Discipline` et `Moonlight
      * Affliction` — et c'est la tranche 2 de la task-23 : un `modifier` arithmétique à durée
-     * (« *Give a unit +2 [M] this turn* », 477.3) est désormais une instruction que ce moteur
+     * (« *Give a unit +2 [M] this turn* », 479.4) est désormais une instruction que ce moteur
      * exécute. La 355.8 n'a pas bougé d'une ligne ; ce qui a changé est **ce qu'on peut demander à
      * une cible une fois choisie**.
      *
-     * **Et de 34 à 35 le même soir** (task-23 tranche 4) : la couche **Ability** (477.2) fait entrer
+     * **Et de 34 à 35 le même soir** (task-23 tranche 4) : la couche **Ability** (479.3) fait entrer
      * `Cleave` (ogn-004-298), « *Give a unit [Assault 3] this turn* ». La liste du plateau **vide**
      * ne bouge pas — comme les cinq `modifier` de la tranche 2, ce sort cible, donc il n'a rien à
      * viser sans unité (`TARGETED_SPELLS` `#une-de-plus`).
@@ -1429,7 +1429,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * <a id="retreat-deplace-lecart"></a>
      * **ET L'ÉCART BOUGE LE 2026-09-12 (task-107) — 18 → 19**, pour la première fois depuis la
      * task-101, et exactement pour la raison que cette série répète : `Retreat` entre par son
-     * `channel` (430.1, 411.1) et **CIBLE** l'unité qu'elle rend (355.8). Les cinq entrantes de la
+     * `channel` (431.1, 412.1) et **CIBLE** l'unité qu'elle rend (355.8). Les cinq entrantes de la
      * tranche 1 n'avaient déplacé l'écart d'aucun cran, ne ciblant rien ; celle-ci le déplace
      * seule. Le seul mouvement qui compte reste le ciblage.
      *
@@ -1446,13 +1446,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-001-298',
-        // **356.2 / 422 (task-143)** — `Brazen Buccaneer` : « *you may discard 1 as an additional
+        // **356.2 / 423 (task-143)** — `Brazen Buccaneer` : « *you may discard 1 as an additional
         // cost. If you do, reduce my cost by [2]* ». Sa forme NUE n'a aucune cible, donc elle
         // entre dans les deux listes ; sa forme DÉCLARÉE est une seconde entrée d'offre.
         'ogn-002-298',
         'ogn-003-298',
         'ogn-004-298',
-        // **323.5 / 359.3.e.14 (task-144)** — `Disintegrate` : « *Deal 3 to a unit at a battlefield.
+        // **323.4 / 359.3.e.14 (task-144)** — `Disintegrate` : « *Deal 3 to a unit at a battlefield.
         // If this kills it, draw 1.* ». Elle CIBLE, donc elle n'entre que dans cette liste.
         'ogn-005-298',
         'ogn-006-298',
@@ -1474,7 +1474,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **054.1 (task-145, schéma 1.54)** — `Brynhir Thundersong` : « *opponents can't play cards
         // this turn* », un droit retiré à un JOUEUR.
         'ogn-026-298',
-        // 713 / 390.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
+        // 713 / 391.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
         // turn deals 1 Bonus Damage* ». Une PERMISSION, donc elle grandit les DEUX listes — sa
         // capacité activée ne cible rien.
         'ogn-032-298',
@@ -1482,11 +1482,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-039a-298',
         'ogn-044-298',
         'ogn-046-298',
-        // **356.4.a / 469.1 (task-140)** — `Find Your Center` : « *this costs [2] less* » quand un
+        // **356.4.a / 471.1 (task-140)** — `Find Your Center` : « *this costs [2] less* » quand un
         // adversaire approche du Victory Score. La remise se lit au site du coût et ne cible rien,
         // donc elle entre dans les DEUX listes — au prix imprimé, sur ce plateau.
         'ogn-047-298',
-        // **414.4 (task-156)** — `Meditation` : sa forme nue se joue, sa forme déclarée désigne.
+        // **415.4 (task-156)** — `Meditation` : sa forme nue se joue, sa forme déclarée désigne.
         'ogn-048-298',
         'ogn-049-298',
         'ogn-051-298',
@@ -1532,11 +1532,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **355.16 (task-169)** — `Convergent Mutation` (ogn-108-298) a QUITTÉ cette liste : « *the Might of
         // ANOTHER friendly unit* » lie le premier rang (`TargetRequirement` `#lautre-que-celui-la`), et une
         // seule unité amie ne lui laisse personne. Elle était offerte, et son item restait Pending.
-        // **416.6 (task-156)** — `Dr. Mundo, Expert` : « *recycle 3 from your trash* », l'arrêt `trash_choice`.
+        // **417.6 (task-156)** — `Dr. Mundo, Expert` : « *recycle 3 from your trash* », l'arrêt `trash_choice`.
         'ogn-109-298',
         'ogn-110-298',
         'ogn-111-298',
-        // 419.3 / 359.3 (task-161) — `Kai'Sa, Evolutionary` ×2 : un sort joué en résolution.
+        // 420.3 / 359.3 (task-161) — `Kai'Sa, Evolutionary` ×2 : un sort joué en résolution.
         'ogn-112-298',
         'ogn-112a-298',
         'ogn-113-298',
@@ -1588,12 +1588,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-174-298',
         'ogn-175-298',
         'ogn-176-298',
-        // 411.1 / 355.10.e (task-154) — `Acceptable Losses` : « *Each player kills one of their
+        // 412.1 / 355.10.e (task-154) — `Acceptable Losses` : « *Each player kills one of their
         // gear* », une désignation par siège en résolution et jamais une cible.
         'ogn-179-298',
         'ogn-181-298',
         'ogn-182-298',
-        // 424 / 436.1 (task-136) — `Stacked Deck` : « *Look at the top 3. Put 1 into your hand and
+        // 425 / 437.1 (task-136) — `Stacked Deck` : « *Look at the top 3. Put 1 into your hand and
         // recycle the rest.* » Le regard, la prise et le reste tiennent sur UN rang, et sa prise
         // est la seule du corpus qui ne soit pas un acte de jeu.
         'ogn-183-298',
@@ -1607,27 +1607,27 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-200-298',
         // task-151 — `Call to Glory` : même forme que `Wallop`, « *+3 [M]* ».
         'ogn-207-298',
-        // **204.2.a / 428.1.a (task-156)** — `Cruel Patron` : son Kill OBLIGATOIRE demande une unité
+        // **204.2.a / 429.1.a (task-156)** — `Cruel Patron` : son Kill OBLIGATOIRE demande une unité
         // amie, donc il n'entre que dans la liste où une unité est posée.
         'ogn-208-298',
         'ogn-210-298',
         'ogn-211-298',
-        // **416.1.c / 108.2 (task-156)** — `Forge of the Future` : « *up to 4 cards from trashes* ».
+        // **417.1.c / 108.2 (task-156)** — `Forge of the Future` : « *up to 4 cards from trashes* ».
         'ogn-212-298',
         'ogn-215-298',
         'ogn-216-298',
         'ogn-217-298',
         'ogn-219-298',
         'ogn-222-298',
-        // 740.3.a / 466.1.a.2 (task-157) — `Symbol of the Solari` : « *ends in a tie, recall ALL units instead* ».
+        // 740.3.a / 468.1.a.2 (task-157) — `Symbol of the Solari` : « *ends in a tie, recall ALL units instead* ».
         'ogn-227-298',
         // 705 / 359.3.f.3 (task-157) — `Vanguard Helm` : « *When a buffed friendly unit dies* ».
         'ogn-228-298',
         // 702.2.b / 702.3 / 355.13 (task-158) — `Albus Ferros` : « *spend any number of buffs* ».
         'ogn-230-298',
-        // 476.3 (task-158) — `Fiora, Victorious` : « *While I'm [Mighty], I have …* ».
+        // 478.4 (task-158) — `Fiora, Victorious` : « *While I'm [Mighty], I have …* ».
         'ogn-232-298',
-        // 427 / 711 (task-158) — `Baited Hook` : « *Might up to 1 more than the killed unit* ».
+        // 428 / 711 (task-158) — `Baited Hook` : « *Might up to 1 more than the killed unit* ».
         'ogn-242-298',
         // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
         'ogn-248-298',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
@@ -1638,7 +1638,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogs-011-024',
         'ogs-014-024',
         'ogs-015-024',
-        // **390.3 (task-142)** — les DEUX Replacements RETARDÉS : `Highlander` (« *The next time
+        // **391.3 (task-142)** — les DEUX Replacements RETARDÉS : `Highlander` (« *The next time
         // it dies this turn, recall it exhausted instead* ») et `Tactical Retreat`. Les deux
         // CIBLENT l'unité qu'elles protègent (355.8), donc elles n'entrent que dans cette liste.
         'ogs-020-024',
@@ -1655,7 +1655,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-028-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-029-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-034-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
-        'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (414.4)
+        'rad-035-167', // task-191 : `Invigorating Bloom` (RAD), l'Exhaust désignant d'une activée (415.4)
         'rad-036-167', // task-188 : entrée avec le Set
         'rad-043-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-043a-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
@@ -1706,7 +1706,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-020-221',
         'sfd-020a-221',
         'sfd-024-221',
-        // **355.5 / 419.3 (task-166)** — `Rumble, Hotheaded` : le Mech à jouer est désigné au rang
+        // **355.5 / 420.3 (task-166)** — `Rumble, Hotheaded` : le Mech à jouer est désigné au rang
         // d'avant sa porte (`RiftboundEffectCompiler` `#la-seconde-designation`).
         'sfd-026-221',
         'sfd-026a-221',
@@ -1756,7 +1756,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-081-221',
         'sfd-082-221',
         'sfd-082a-221',
-        // 204.3.b (task-158) — `Hextech Anomaly` : « *Pay any amount of [A] to [Add] that much* ».
+        // 204.3.a (task-158) — `Hextech Anomaly` : « *Pay any amount of [A] to [Add] that much* ».
         'sfd-083-221',
         'sfd-084-221',
         'sfd-085-221',
@@ -1767,7 +1767,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-088a-221',
         'sfd-089-221',
         'sfd-089a-221',
-        // 427.3 (task-170) — `The Zero Drive`.
+        // 428.3 (task-170) — `The Zero Drive`.
         'sfd-090-221',
         'sfd-092-221',
         'sfd-094-221',
@@ -1914,7 +1914,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-098-219',
         'unl-099-219',
         'unl-100-219',
-        'unl-101-219', // task-192 — Call to Battle (449.1, `LocationFilter`)
+        'unl-101-219', // task-192 — Call to Battle (451.1, `LocationFilter`)
         'unl-102-219',
         'unl-103-219', // task-182
         'unl-104-219', // task-182
@@ -1966,7 +1966,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-182-219', // task-206 — 820.1.c.2, trois instances de [Repeat] (`Curtain Call`)
         'unl-188-219',
         'unl-194-219',
-        // task-186 — Mirror Image : « *a copy of that unit* » (477.1.b), une unité à choisir.
+        // task-186 — Mirror Image : « *a copy of that unit* » (479.1), une unité à choisir.
         'unl-200-219',
         'unl-220-219',
         'unl-221-219',
@@ -1980,7 +1980,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-005-166',
         'ven-006-166',
         'ven-007-166',
-        // **356.2 / 422 (task-143)** — `Boom!` : le même coût additionnel, sur un sort qui CIBLE
+        // **356.2 / 423 (task-143)** — `Boom!` : le même coût additionnel, sur un sort qui CIBLE
         // (« *Deal 3 to a unit* »), donc elle n'entre que dans cette liste-ci.
         'ven-008-166',
         'ven-010-166',
@@ -1991,7 +1991,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-019-166',
         'ven-019a-166',
         'ven-020-166',
-        // 420.1 (task-157) — `Akali, Deadly Weapon` : « *a unit at a battlefield I moved to or from* ».
+        // 421.1 (task-157) — `Akali, Deadly Weapon` : « *a unit at a battlefield I moved to or from* ».
         'ven-021-166',
         'ven-021a-166',
         'ven-024-166',
@@ -2030,7 +2030,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-067-166',
         'ven-068-166',
         'ven-068a-166',
-        // 425.1 / 370.1.b (task-207) — `Mel, Newly Awakened` ×2, ses deux populations sous `[Empowered]`
+        // 426.1 / 370.1.b (task-207) — `Mel, Newly Awakened` ×2, ses deux populations sous `[Empowered]`
         // (`EmpoweredAbility` `#deux-populations-sous-lenveloppe`).
         'ven-069-166',
         'ven-069a-166',
@@ -2082,13 +2082,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-128-166',
         'ven-130-166',
         'ven-133-166',
-        'ven-134-166',   // task-200 — Kayle, Justified (441.1.c.1)
+        'ven-134-166',   // task-200 — Kayle, Justified (442.1.c.1)
         'ven-135-166',
         'ven-135a-166',
         'ven-136-166',
         'ven-136a-166',
-        'ven-137-166',   // task-204 — Shady Spectacles (718, 477.1.b)
-        'ven-142-166',   // task-200 — Dominus, une activée accordée (477.2.a)
+        'ven-137-166',   // task-204 — Shady Spectacles (718, 479.1)
+        'ven-142-166',   // task-200 — Dominus, une activée accordée (479.3.a)
         'ven-146-166',
         'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ven-156-166',   // task-200 — Lightning Rush
@@ -2117,12 +2117,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * non une limite du ciblage : les six autres (`Hextech Ray`, `Void Seeker`, `Falling Star`,
      * `Icathian Rain`, `Primal Strength`, `Punch First`) demandent du Power d'un domaine que les
      * runes **Mind** de ce balayage ne produisent pas (164.2.b). Leur absence relève du paiement
-     * (444), pas de la 355.8, et `riftbound:effects:coverage` les compte bien parmi les cartes
+     * (445), pas de la 355.8, et `riftbound:effects:coverage` les compte bien parmi les cartes
      * compilées avec un effet.
      *
      * <a id="trois-de-plus"></a>
      * **Elle est passée de trois à six le 2026-08-25**, et les trois entrantes ne ciblent pas pour
-     * blesser : `En Garde`, `Discipline` et `Moonlight Affliction` posent un effet à durée (477.3,
+     * blesser : `En Garde`, `Discipline` et `Moonlight Affliction` posent un effet à durée (479.4,
      * task-23 tranche 2). C'est la seconde fois que cette liste s'allonge sans que la 355.8 bouge
      * d'une ligne — le producteur de cible existait, il manquait une instruction à lui donner.
      *
@@ -2131,7 +2131,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `[Assault 3]`, donc elle **cible** comme les six autres et rejoint la seconde liste seule.
      * C'est la troisième fois que l'écart grandit sans que la 355.8 change, et cette carte-là ajoute
      * deux choses qu'aucune des six ne portait : elle est la première du corpus dont l'effet vive
-     * sur la couche **Ability** (477.2), et la première carte exécutable à porter `[Action]`
+     * sur la couche **Ability** (479.3), et la première carte exécutable à porter `[Action]`
      * **seul** (806.1) — donc la première qu'un **Showdown** puisse offrir
      * (`RiftboundSeatOfferTest` `#une-action-enfin`).
      *
@@ -2148,7 +2148,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const TARGETED_SPELLS = [
         'ogn-004-298',   // Cleave — `grant_keyword` [Assault 3], task-23 tranche 4
-        'ogn-005-298',   // Disintegrate — `deal_damage` puis « *If this kills it* » (323.5), task-144
+        'ogn-005-298',   // Disintegrate — `deal_damage` puis « *If this kills it* » (323.4), task-144
         'ogn-046-298',   // En Garde — `modifier` +1, puis +1 de plus si elle est seule (740.2.a)
         // **704 (task-101)** — `Stand United` : son `each` sur les unités **buffées** compile, et
         // son premier pas cible une unité amie. Elle est la VINGT-QUATRIÈME de cet écart.
@@ -2159,16 +2159,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 355.10.b (task-73 T2) — Fight or Flight : « *Move a unit from a battlefield to its
         // controller's base* ». Elle CIBLE, donc elle n'entre que dans la seconde liste, et
         // elle entre parce que son `fromZone` se lit désormais en restriction de cible.
-        // **477.3.b (task-92)** — `Smoke Screen` et `Stupefy`, les DEUX SEULES des dix que le
+        // **479.4.b (task-92)** — `Smoke Screen` et `Stupefy`, les DEUX SEULES des dix que le
         // snapshotting fasse entrer ici sans entrer dans la liste d'au-dessus : ce sont des sorts
         // qui CIBLENT (355.8), donc ils demandent une unité sur le plateau.
         'ogn-093-298',
         'ogn-095-298',
-        // **427 + 419.3 (task-94)** — `Portal Rescue` : « *Banish a friendly unit, then play it to
+        // **428 + 420.3 (task-94)** — `Portal Rescue` : « *Banish a friendly unit, then play it to
         // base, ignoring its cost* ». Elle CIBLE l'unité qu'elle bannit, donc elle n'entre que
         // dans la seconde liste.
         'ogn-102-298',
-        // **411.1 (task-107)** — `Retreat` : « *Its owner channels 1 rune exhausted* ». Elle cible
+        // **412.1 (task-107)** — `Retreat` : « *Its owner channels 1 rune exhausted* ». Elle cible
         // l'unité qu'elle rend, donc elle est la VINGT-CINQUIÈME de cet écart.
         'ogn-104-298',
         // `Convergent Mutation` (ogn-108-298) sort avec la task-169 (355.16, `PLAYABLE_WITH_A_UNIT_ON_THE_BOARD`).
@@ -2178,7 +2178,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-208-298',   // Cruel Patron — un Kill de coût OBLIGATOIRE, task-156 (pas un sort : son coût désigne)
         'ogn-248-298',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ogs-003-024',   // Incinerate — `deal_damage`
-        // **390.3 (task-142)** — les DEUX Replacements RETARDÉS : `Highlander` (« *The next time
+        // **391.3 (task-142)** — les DEUX Replacements RETARDÉS : `Highlander` (« *The next time
         // it dies this turn, recall it exhausted instead* ») et `Tactical Retreat`. Les deux
         // CIBLENT l'unité qu'elles protègent (355.8), donc elles n'entrent que dans cette liste.
         'ogs-020-024',
@@ -2208,14 +2208,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 824.1.c / 158.2 (task-180) — `Combat Experience` : « *+1 [M]. [Level 6] +3 instead* », le
         // nombre du pas choisi à la résolution. Elle CIBLE, donc la seconde liste seule.
         'unl-031-219',
-        // 419.1.a / 811.3 (task-180) — `Back Off` (« *Stun a unit. If you played this from your
+        // 420.1.a / 811.3 (task-180) — `Back Off` (« *Stun a unit. If you played this from your
         // hand, draw 1* ») et 150.2 — `Friendship` (« *+1 [M] for each of the following tags* ») :
         // les deux CIBLENT.
         'unl-042-219',
         'unl-046-219',
-        'unl-063-219',   // task-61 T3 — `predict` compile (436.1 / 817)
+        'unl-063-219',   // task-61 T3 — `predict` compile (437.1 / 817)
         'unl-066-219',   // Moonlight Affliction — `modifier` -1
-        // 390.2 (task-90) — le DÉCLENCHEUR retardé que ce balayage rend jouable : « *Give a
+        // 391.2 (task-90) — le DÉCLENCHEUR retardé que ce balayage rend jouable : « *Give a
         // friendly unit +3 [M] this turn. When it wins a combat this turn, gain 2 XP* ». Il cible,
         // donc il n'entre que dans la seconde liste.
         //
@@ -2236,18 +2236,18 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 757 (task-100) — `Twilight Shroud` : « *Give a friendly unit +1 [M]. It can't be chosen
         // by enemy spells and abilities this turn.* » Le droit retiré par un EFFET (schéma 1.43),
         // et la carte cible une unité AMIE — donc la seconde liste seule.
-        // **356.2 / 422 (task-143)** — `Boom!` : le même coût additionnel, sur un sort qui CIBLE
+        // **356.2 / 423 (task-143)** — `Boom!` : le même coût additionnel, sur un sort qui CIBLE
         // (« *Deal 3 to a unit* »), donc elle n'entre que dans cette liste-ci.
         'ven-008-166',
         'ven-010-166',
         'ven-031-166',
         'ven-052-166',   // Mesmerize — `choice` : `return` OU `modifier` -2, task-58
-        // **356.4.b / 441.2 (task-196)** — `Shock Blast` : « *Deal 4 to a unit at a battlefield* », sa remise
+        // **356.4.b / 442.2 (task-196)** — `Shock Blast` : « *Deal 4 to a unit at a battlefield* », sa remise
         // lue sur « *something that's [Empowered]* ».
         'ven-059-166',
-        // **427 + 419.3 (task-94)** — `Temporal Breach` : « *Banish a unit, then its owner plays it
+        // **428 + 420.3 (task-94)** — `Temporal Breach` : « *Banish a unit, then its owner plays it
         // to the same location, ignoring its cost* ». La seule des quatre dont le siège qui JOUE
-        // puisse être l'adversaire (411.1), et la seule des deux entrantes qui soit dans une liste
+        // puisse être l'adversaire (412.1), et la seule des deux entrantes qui soit dans une liste
         // du corpus (`Teemo Turbo Tempo`, `Kai'Sa`).
         'ven-066-166',
         'ven-072-166',
@@ -2268,7 +2268,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // donc la carte cesse d'être refusée — et elle CIBLE (« deal 3 to a unit at … »).
         // fait apparaître compile, et son second `+1` est LIÉ à la cible du premier (359.3.e.14).
         // liste qui cible sans qu'on sache ENCORE avec quelle instruction — ses deux modes
-        // 432.1 / 477.2.a (task-200) — `Dominus` : « *double a unit's Might and give it "[A][A]: Ready me."* ».
+        // 433.1 / 479.3.a (task-200) — `Dominus` : « *double a unit's Might and give it "[A][A]: Ready me."* ».
         'ven-142-166',
         'ven-146-166',
     ];
@@ -2363,7 +2363,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * <a id="et-la-81-la-fait-descendre-encore"></a>
      * **⚠️ ET IL A CHANGÉ UNE TROISIÈME FOIS LE 2026-09-06 (task-81, T1).** Son `kill` vise la
      * SOURCE — elle est la seule des 7 `cost_gated:optional:kill` du corpus dans ce cas —, donc le
-     * coût entre (357.2, 428.1.a.1) et le refus descend d'un cran encore :
+     * coût entre (357.2, 429.1.a.1) et le refus descend d'un cran encore :
      * `targeting_effect: move:filter:namedConditions:is_attacker`, le « *move an **attacking**
      * unit* » de son effet. **Trois motifs successifs, tous plus profonds que le précédent**, ce qui
      * est la seule direction qu'une mécanique de plus puisse donner (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`)
@@ -2424,7 +2424,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **La DIXIÈME depuis la task-210** : `Hunker Down` ENTRE (« *It can't move this turn* », CardAst 2.179).
      * `Primordial Roar` (rad-082-167) tient le rôle : il porte `[Show Off]`, un mot-clef de Radiance qui attend le
      * règlement (dossier 210 `#attend-le-reglement`) et que la grammaire ne lit pas (`unsupported_node: unresolved`).
-     * Son prix (4 Energy, 2 Power) ne change rien : la couche `not_executable` passe avant le coût (340.1 puis 444).
+     * Son prix (4 Energy, 2 Power) ne change rien : la couche `not_executable` passe avant le coût (340.1 puis 445).
      */
     private const REFUSED_BY_TARGETING = 'rad-082-167';
 
@@ -2476,18 +2476,18 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     private const BI_DOMAIN_CARD = 'ogn-248-298';
 
     /**
-     * `Nocturne, Horrifying` — **le Chosen Champion exécutable** de la sous-tranche 5.1.4 (419.1.a),
+     * `Nocturne, Horrifying` — **le Chosen Champion exécutable** de la sous-tranche 5.1.4 (420.1.a),
      * et il a changé de carte pour la TROISIÈME fois, chaque fois pour la même raison.
      *
      * **C'était `Jinx, Rebel` (ogn-202-298), dont le déclencheur écoutait `card_discarded`** : rien
      * ne produisait le fait, donc la capacité était inerte et la carte « exécutable sans rien
      * exécuter » (cas 1 de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`). La tranche 7b a écrit le handler
-     * `discard` (422) et son émetteur ; le déclencheur part désormais, son effet n'est pas
+     * `discard` (423) et son émetteur ; le déclencheur part désormais, son effet n'est pas
      * exécutable, et la carte est retournée au refus (`#deux-de-moins`).
      *
      * **Puis `Hwei, Brooding Painter` (unl-080-219), le 2026-08-25 (task-37)**, et cette fois par le
      * **cas 2** : sa capacité écoutait `move_completed`, donc la carte était jouable et c'était
-     * *son Move* qui était retenu. `StandardMove` crie l'événement (453), la retenue disparaît avec
+     * *son Move* qui était retenu. `StandardMove` crie l'événement (455), la retenue disparaît avec
      * le verdict qui la payait, et la carte retourne au refus (`#huit-de-moins`).
      *
      * **Trois remplacements, une seule doctrine** : `EventProducer` `#vacuite` — « un `NoProducer`
@@ -2522,7 +2522,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * **`Zilean, Time Mage` jusqu'à la task-209**, dont le Replacement au site de création d'un jeton se lit
      * désormais : `K'Sante, Dauntless` (Radiance, `double:attribute:none`) a tenu le rôle jusqu'à la task-211, dont le
-     * Double d'un mot-clef à valeur se lit (432.1) ; `Kai'Sa, Rebel` (rad-063-167, `[Disarm]`, qui attend le règlement
+     * Double d'un mot-clef à valeur se lit (433.1) ; `Kai'Sa, Rebel` (rad-063-167, `[Disarm]`, qui attend le règlement
      * de Radiance) le tient — plus aucun champion des cinq Sets publiés n'est refusé.
      */
     private const UNEXECUTABLE_CHAMPION = 'rad-063-167';
@@ -2572,12 +2572,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * ```
      * 829.1.b.   "You may play this from your trash for its flow cost. Then banish it."
      * 829.1.c.1. This is an alternative cost, REPLACING the base cost of the card.
-     * 419.1.a.   By default, a player can only Play cards from their hand or their Chosen Champion
+     * 420.1.a.   By default, a player can only Play cards from their hand or their Chosen Champion
      *            zone.
      * ```
      *
      * Ce que ce test tient est la **provenance** du geste : la carte est offerte depuis une zone
-     * que la 419.1.a n'ouvre pas par defaut, et elle porte `alternateCost: Flow`, qui est ce que
+     * que la 420.1.a n'ouvre pas par defaut, et elle porte `alternateCost: Flow`, qui est ce que
      * `PlayCard::begin()` inscrira sur l'item pour decider de sa sortie de Chain (829.1.b.1).
      */
     public function test_a_flow_spell_in_the_trash_is_offered_for_its_flow_cost(): void
@@ -2599,7 +2599,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * **419.1.a — une carte du Trash SANS `[Flow]` n'est pas offerte, et n'a aucun verdict.**
+     * **420.1.a — une carte du Trash SANS `[Flow]` n'est pas offerte, et n'a aucun verdict.**
      *
      * Les deux moities comptent, et la seconde est la plus facile a perdre : « *un geste sans
      * verdict est ABSENT, jamais grise sous un motif fabrique* » (`.agent/routing.md`). Il n'existe
@@ -2654,7 +2654,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     {
         $this->skipWithoutArtifacts();
 
-        // 805.1.a — le total est 2 + 1 Energy et 0 + 1 Power Fury, donc le balayage doit tenir de
+        // 805.1.b — le total est 2 + 1 Energy et 0 + 1 Power Fury, donc le balayage doit tenir de
         // quoi le payer : des runes FURY, à la différence des deux balayages de corpus (`MIND_RUNE`).
         $board = $this->boardHolding([self::KEYWORD_ONLY_UNIT], runes: 4, runeCardId: self::FURY_RUNE);
         $playable = $this->playables()->of($board, 0, $this->base($board));
@@ -2666,7 +2666,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             '805.2 — un coût additionnel OPTIONNEL, donc déclarable',
         );
 
-        // 356 — l'imprimé et le total, côte à côte : `[1][C]` de plus (805.1.a).
+        // 356 — l'imprimé et le total, côte à côte : `[1][C]` de plus (805.1.b).
         self::assertSame(2, $playable[0]->cost->energy);
         self::assertSame(0, $playable[0]->cost->power);
         $total = $playable[0]->withDeclared(AdditionalCost::Accelerate)->totalCost();
@@ -2676,7 +2676,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * **805.1.a.1 — la seconde forme n'est PAS offerte quand le pool ne peut pas payer le surcoût.**
+     * **805.1.b.1 — la seconde forme n'est PAS offerte quand le pool ne peut pas payer le surcoût.**
      *
      * <a id="la-forme-acceleree-nest-pas-offerte"></a>
      *
@@ -2852,7 +2852,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * Troisième démonstration de la même leçon en trois tasks.
      *
      * **⚠️ ET LA TASK-107 LES FAIT ENTRER** — quatrième et dernière marche : la clause « *a rune* »
-     * redit l'objet que la 430.1 nomme et l'état d'entrée de la 430.2 voyage sur le pas, donc les
+     * redit l'objet que la 431.1 nomme et l'état d'entrée de la 431.2 voyage sur le pas, donc les
      * deux `Grand Duelist` COMPILENT. Le titre de ce test ne vaut donc plus que pour **deux** des
      * quatre, et il est gardé tel quel avec cette phrase plutôt que renommé : ce qu'il mesure est
      * la descente, pas un compte. Les deux `Fiora, Worthy` butent toujours sur le ciblage de leur
@@ -2869,7 +2869,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
         \assert($compiler instanceof RiftboundEffectCompiler);
 
-        // 430.1 / 430.2 (task-107) — les deux `Grand Duelist` ont fini de descendre : `null` dit
+        // 431.1 / 431.2 (task-107) — les deux `Grand Duelist` ont fini de descendre : `null` dit
         // qu'elles COMPILENT, et leur déclenchement de la 709 part pour de bon.
         // **383.4.a — les QUATRE compilent depuis la task-138.** « *… you may pay [Order] to ready
         // **it*** » visait l'objet que le FAIT nommait, et rien ne le portait jusqu'à la résolution :
@@ -2891,7 +2891,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * **464.2.c.3 — les DEUX émetteurs de désignation n'ont AUCUN auditeur, et ce test est DATÉ.**
+     * **466.2.c.3 — les DEUX émetteurs de désignation n'ont AUCUN auditeur, et ce test est DATÉ.**
      *
      * <a id="designations-sans-auditeur"></a>
      * ## Un émetteur écrit et sans auditeur, pour la troisième fois
@@ -3093,7 +3093,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * **441 / 827 — le handler `empower` est ÉCRIT et INATTEIGNABLE depuis le corpus. DATÉ.**
+     * **442 / 827 — le handler `empower` est ÉCRIT et INATTEIGNABLE depuis le corpus. DATÉ.**
      *
      * <a id="empower-sans-carte"></a>
      * ## Le quatrième « écrit et inatteignable » du dossier, et il a des OREILLES
@@ -3112,7 +3112,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **⚠️ ET LA TRANCHE 2 A OUVERT `use_restriction` SANS QU'AUCUNE CARTE N'ENTRE**, ce que la
      * dernière phrase de ce docblock annonçait comme la condition de sa rougeur. Elle a rougi, et
      * le résultat est plus intéressant que prévu : les 54 tombent **plus profond** au lieu d'entrer
-     * — `Rhaast, Darkin Scythe` sur son `costModifier` (403.2), et la grande majorité des autres
+     * — `Rhaast, Darkin Scythe` sur son `costModifier` (404.2), et la grande majorité des autres
      * sur leur Dependent Ability `[Empowered]` (828.1.b.1, `unsupported_ability: static` +23).
      * Le compte de ce fichier reste donc **zéro**, et sa prochaine rougeur sera la tranche 3.
      *
@@ -3125,7 +3125,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * <a id="la-102-la-rendue-atteignable"></a>
      * **⚠️ ET LA TASK-102 L'A RENDUE ATTEIGNABLE, PAR LE COÛT ET NON PAR L'EFFET.** Ce test a rougi
      * le 2026-09-08, et le chemin n'est aucun de ceux que ce docblock annonçait : ce n'est pas le
-     * `static` de la 828.1.b.1 qui s'est ouvert, c'est la 442 qui a reçu son geste. Six cartes du
+     * `static` de la 828.1.b.1 qui s'est ouvert, c'est la 443 qui a reçu son geste. Six cartes du
      * corpus écrivent « *Disempower me, …:* » comme coût d'une SECONDE capacité, donc leur carte
      * compile désormais — et la première, dont l'`effectId: empower` était refusé avec elle, entre
      * du même coup. `Soul's Reflection` (ven-151-166) en est l'exemple, et son `empower` est le
@@ -3133,7 +3133,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * <a id="la-106-a-ferme-la-derniere-porte"></a>
      * **⚠️ ET LA TASK-106 A OUVERT LA SECONDE, PAR LE COÛT ELLE AUSSI.** `Rhaast, Darkin Scythe`
-     * (ven-001-166) était la dernière refusée de ce test, et sur son `costModifier` (403.2, « *cette
+     * (ven-001-166) était la dernière refusée de ce test, et sur son `costModifier` (404.2, « *cette
      * capacité coûte [3] de moins si vous contrôlez 4 runes ou moins* ») : une remise imprimée sur
      * une activation est la 356.4.a, donc elle se lit et se chiffre au site unique du Total Cost.
      * Sa carte compile, et son `empower` est un occupant de plus du handler de la task-41.
@@ -3157,7 +3157,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
 
         // `Soul's Reflection` (ven-151-166) — une des dix écoutantes de `became_empowered`, et
         // depuis la task-102 le PREMIER occupant réel du handler `empower` : son coût
-        // « *Disempower me* » compile (442), donc sa carte compile, donc son `effectId: empower`
+        // « *Disempower me* » compile (443), donc sa carte compile, donc son `effectId: empower`
         // est enfin exécuté (`#la-102-la-rendue-atteignable`).
         $listener = $compiler->compile('ven-151-166');
         self::assertTrue($listener->isExecutable, '442 — le coût compile, donc la carte compile');
@@ -3169,13 +3169,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * **439.2.b.1 — un pas de BRANCHE qui choisirait une case est refusé par son nom** (task-98),
+     * **440.2.b.1 — un pas de BRANCHE qui choisirait une case est refusé par son nom** (task-98),
      * et ce test est là parce qu'une **mesure** l'a trouvé, pas un test.
      *
      * `Trapping Grounds` (unl-217-219) dit « *When you conquer here, if you assigned 3 or more
      * excess damage, play a 1 [M] Bird unit token* ». La charge utile d'un fait (schéma 1.42) a
      * rendu sa condition lisible, donc sa création de token est devenue atteignable — et c'est une
-     * **UNITÉ**, dont la case est une question (439.2.b.1). Or `execute()` s'arrête devant un pas
+     * **UNITÉ**, dont la case est une question (440.2.b.1). Or `execute()` s'arrête devant un pas
      * qui suspend ; `branch()` ne s'arrête devant rien, et l'exécuteur **lève**. Trente parties
      * `Vi Champion Deck / Fiora Champion Deck` ont planté au premier Conquer.
      *
@@ -3262,7 +3262,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // compile en pas MARQUÉ, dont l'exécution se décide en résolution. Ce qui reste ici
             // est ce que l'enveloppe CONTIENT et que le moteur ne sait pas faire, plus DEUX
             // lignes qui refusent l'enveloppe elle-même (`:suspends`).
-            // **427 (task-94)** — le handler `banish` existe, donc les deux cartes qui butaient
+            // **428 (task-94)** — le handler `banish` existe, donc les deux cartes qui butaient
             // sur `unsupported_effect:optional:banish` tombent une couche plus bas : celle-ci sur
             // le cri de la 355.8 (aucune cible légale n'est offerte tant que rien n'est jouable),
             // l'autre sur un refus qui n'est plus dans un `optional`.
@@ -3285,7 +3285,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // **355.8 (task-87)** — les deux `Blade Dancer` : le cri de la 355.8 les fait
             // tomber une couche plus bas, sur le « *you may exhaust me* » qu'elles enveloppent.
             // task-135 — `Tornado Warrior` (ven-099-166) entre dans ce recensement parce que sa
-            // déclenchée compile enfin (`origin: facedown`, 419.1.a) : son « *you may empower
+            // déclenchée compile enfin (`origin: facedown`, 420.1.a) : son « *you may empower
             // something here* » décrit une population par sa seule Location (355.10.b) et sans
             // aucune classification, donc le refus tombe une couche plus bas que le `disempower`
             // retardé que le cadrage annonçait.
@@ -3309,20 +3309,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // descendre le refus d'un cran sur son « *you may return* » — n'a plus de motif du
             // tout, sa carte étant entrée.
                     // −1 le 2026-09-24 (task-155) : `Zenith Blade` entre — « *that enemy unit's
-                    // battlefield* » désigne la cible du stun (CardAst 2.164, 446.1).
+                    // battlefield* » désigne la cible du stun (CardAst 2.164, 448.1).
                     // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
             // avait nommées non écrites compilent — « *to here* » (359.3.f.1, la Location de la
             // source) et « *to base* » sur une cible AMIE (740.1.a) —, donc `Blitzcrank` et
             // `Reaver's Row` cessent de buter là.
             // **−3 le 2026-09-15 (task-125)** : `Imposing Challenger`, `Irresistible Faefolk` et
             // `Loyal Pup` ENTRENT — un `move` optionnel pose ses deux questions au même rang
-            // (383.3.a.3 puis 449.1) et les deux destinations DÉRIVÉES se lisent du plateau.
+            // (383.3.a.3 puis 451.1) et les deux destinations DÉRIVÉES se lisent du plateau.
             // Ce qui reste est `Vex, Mocking` ×2, dont le lieu est celui de l'unité STUNNED :
             // ni `PendingTrigger` ni `ChainItem` ne la portent jusqu'à la résolution.
             // **+1 le 2026-09-15 (task-127)** : `Veiled Temple` (sfd-221-221) butait sur
             // `conditional:matches_filter` — « *If it's an Equipment* », un TAG sur la cible que
             // le `ready` a désignée (150.2) —, donc son « you may » n'était pas atteint. Il l'est,
-            // et ce qu'il contient est `detach` (435), un effet sans handler.
+            // et ce qu'il contient est `detach` (436), un effet sans handler.
             // **−1 le 2026-09-29 (task-164)** : `Veiled Temple` ENTRE — le `detach` a son handler.
             // **task-188** — une carte de Radiance (Set partiel) dont le « you may » laisse du texte non lu.
             'unparsed_context:optional:play' => 1,
@@ -3330,16 +3330,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // disparaît : le rang du Banish retient la carte (`EffectExecutor` `#le-rang-retient-la-bannie`), et la carte ENTRE.
             // **task-188** — une carte de Radiance : un `reveal` dont un champ n'est pas lu.
             'unsupported_field:optional:reveal' => 1,
-            // 419.3 (task-88) — les DOUZE cartes qui restaient sous un `optional:play` nu se
+            // 420.3 (task-88) — les DOUZE cartes qui restaient sous un `optional:play` nu se
             // lisent en trois lignes nommées, et cinq de plus sont entrées : ce qui reste dehors
-            // est un SORT (⚖️ n°1, la pile de continuations), un lot RÉVÉLÉ (424) et une zone que
+            // est un SORT (⚖️ n°1, la pile de continuations), un lot RÉVÉLÉ (425) et une zone que
             // la grammaire n'a pas enregistrée.
             // **−4 le 2026-09-16 (task-136)** : les QUATRE cartes du lot RÉVÉLÉ entrent —
             // `Rek'Sai` ×2, `Void Burrower` et `Void Rush`. Le regard, la prise et « *the rest* »
             // compilent en UN pas, parce que le « you may » de tête les enveloppe tous les trois
             // ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#un-seul-rang`). La
             // ligne disparaît de cette somme et le refus reste écrit, sans occupant.
-            // **−1 le 2026-09-29 (task-164)** : `Rell, Magnetic` ENTRE — la main par défaut (419.1.a).
+            // **−1 le 2026-09-29 (task-164)** : `Rell, Magnetic` ENTRE — la main par défaut (420.1.a).
             // **−3 le 2026-09-29 (task-161)** : un sort se joue en résolution (`PlayCard`
             // `#un-sort-joue-en-resolution`) — les deux `Kai'Sa, Evolutionary` ENTRENT, et `Fizz,
             // Trickster` bute hors de l'enveloppe, sur sa capacité retardée (`delayed:scope:none`).
@@ -3347,12 +3347,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // des deux camps (`static:target:each:any`), lue depuis ; elle bute sur son « *you may
             // replace* ».
             // `unsupported_effect:optional:replace` a disparu le 2026-10-05 (task-179) : `Brush` se rend
-            // à la carte qu'il a remplacée (438.7.b, `ExecutableEffect` `#replace`) et ENTRE.
+            // à la carte qu'il a remplacée (439.7.b, `ExecutableEffect` `#replace`) et ENTRE.
             // **−1 le 2026-09-25 (task-159)** : `Hallowed Tomb` ENTRE — la Champion Zone est une
             // destination (108.3.c.1) et le « *you may* » de sa branche se pose au rang du
             // `conditional` (`RiftboundEffectCompiler` `#le-you-may-dune-branche`).
             // `unsupported_effect:optional:sequence` a disparu le 2026-09-24 (task-155) : `Tideturner`
-            // échange deux places en un pas (`EffectStep` `#echanger-avec-la-source`, 420.1).
+            // échange deux places en un pas (`EffectStep` `#echanger-avec-la-source`, 421.1).
             // `unsupported_field:optional:attach` a disparu le 2026-10-01 (task-169) : `Relentless Pursuit`
             // attache un Equipment DÉCRIT au rang lié (`#attacher-un-equipment-decrit`) et ENTRE.
             // **−1 le 2026-09-12 (task-107)** : `Startipped Peak` (« *you may channel 1 rune
@@ -3361,18 +3361,18 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // chaque siège (`EffectStep` `#chaque-siege-peut`), et la ligne disparaît.
             // **−8 le 2026-09-07 (task-99 T2)** : les HUIT cartes de « *look at the top N, you may
             // reveal one from among them and draw it, then recycle the rest* » compilent en DEUX
-            // pas, par une COMPOSITION des arrêts de la 383.3.a.3 et de la 436.1
+            // pas, par une COMPOSITION des arrêts de la 383.3.a.3 et de la 437.1
             // ({@see RiftboundEffectCompiler} `#regarder-et-prendre`). Cinq ENTRENT ; les trois
             // autres butent plus profond, chacune sous son propre nom — deux sur le `conditional`
             // d'`Ivern` (`event_occurred:reveal`) et une sur le plafond de coût de `Fate Weaver`
             // (`reveal:filter:statComparisons`).
             // **Les DEUX seules lignes qui refusent l'ENVELOPPE**, et toutes deux pour une raison
             // de structure : une suspension porte UN rang (schéma 1.15), donc un « you may »
-            // dont le pas s'arrête déjà pour sa propre question (une main, 422.1.a ; une case,
-            // 449.1) n'a nulle part où écrire le second arrêt.
+            // dont le pas s'arrête déjà pour sa propre question (une main, 423.1.a ; une case,
+            // 451.1) n'a nulle part où écrire le second arrêt.
             // **+2 le 2026-09-07 (task-98)** : les deux `Sivir, Ambitious` (« *if you assigned 5 or
             // more excess damage, you may deal THAT MUCH* ») passent leur `event_qualifier`
-            // (464.2.c) et leur comparaison (465.2.c.4), et butent sur le montant LIÉ à celle-ci —
+            // (466.2.c) et leur comparaison (467.2.c.4), et butent sur le montant LIÉ à celle-ci —
             // un `chosen_amount` que rien ne relie au nombre mesuré, nommé hors périmètre.
             // **−2 le 2026-10-01 (task-170)** : « *that much* » est le montant comparé (CardAst,
             // `AstAssembler::thatMuchIsTheComparedAmount()`), lu sur le fait (`DerivedAmount`
@@ -3427,7 +3427,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **39 → 40 le 2026-09-15 (task-127)** : `Veiled Temple` DESCEND d'une couche et entre
         // donc dans ce compte, comme `Ocean Drake` l'a fait à la task-122 — son premier obstacle
         // était le `conditional:matches_filter` au-dessus de l'enveloppe, et ce qu'elle bute
-        // maintenant est le `detach` (435) que son « you may » contient.
+        // maintenant est le `detach` (436) que son « you may » contient.
         // **40 → 39 le 2026-09-15 (task-129)** : `Guardian of the Passage` ENTRE — « *you may
         // return a unit or gear from your trash to your hand* » est un `place_in_zone` (124), et
         // c'était le seul occupant d'`optional:return:from:trash`. La ligne qui la remplace dans
@@ -3440,7 +3440,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // filter:excludes` restent dans la table et changent de NOM : ce qui les retient est une
         // population sans TYPE, un refus plus profond et donc plus juste.
         // **38 → 39 le 2026-09-16 (task-135)** : `Tornado Warrior` ARRIVE dans cette table sans
-        // en sortir personne — sa déclenchée compile enfin (`origin: facedown`, 419.1.a), donc son
+        // en sortir personne — sa déclenchée compile enfin (`origin: facedown`, 420.1.a), donc son
         // « *you may empower something here* » devient LE premier refus de la carte. Une table qui
         // grandit d'une carte entrée une couche plus haut est le mouvement inverse des dix lignes
         // ci-dessus, et il est aussi mesuré qu'elles.
@@ -3458,10 +3458,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // haut — son `[Backline]` (826) se lit, donc son premier refus est la destination « *to a
         // different location* » de son « *you may move* ».
         // **34 → 32 le 2026-09-24 (task-154 T1)** : les DEUX `Miss Fortune, Captain` ENTRENT —
-        // « *ready something else that's exhausted* » se borne par l'ÉTAT (415.1, 355.9.a), donc
+        // « *ready something else that's exhausted* » se borne par l'ÉTAT (416.1, 355.9.a), donc
         // `optional:ready:filter:no_type` n'a plus d'occupant.
         // **29 → 27 le 2026-09-24 (task-157)** : les DEUX `Akali, Deadly Weapon` ENTRENT — « *a unit
-        // at a battlefield I moved to or from* » se borne aux Locations du FAIT (420.1), donc
+        // at a battlefield I moved to or from* » se borne aux Locations du FAIT (421.1), donc
         // `optional:deal_damage:zone:battlefield` n'a plus d'occupant.
         // **27 → 25 le 2026-09-29 (task-161)** : les DEUX `Azir, Sovereign` ENTRENT — « *any number* »
         // se lit (355.13), donc `optional:move:determiner:any` n'a plus d'occupant.
@@ -3913,10 +3913,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * **419.1.a / 108.3.d — le Chosen Champion est offert, et il l'est APRÈS la main.**
+     * **420.1.a / 108.3.d — le Chosen Champion est offert, et il l'est APRÈS la main.**
      *
      * ```
-     * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
+     * 420.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
      *          zone.
      * ```
      *
@@ -3960,7 +3960,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * 444 — le même champion, sans de quoi le payer : offert nulle part, et le motif est le COÛT.
+     * 445 — le même champion, sans de quoi le payer : offert nulle part, et le motif est le COÛT.
      *
      * Ce que ça borne est la cascade elle-même : la Champion Zone n'entre pas par une porte à
      * elle, elle passe par les quatre mêmes refus qu'une carte de la main (`among()`).
@@ -4090,7 +4090,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             );
         }
 
-        // 108.3.b — la seconde zone d'origine de la 419.1.a. Elle reste VIDE par défaut, ce qui est
+        // 108.3.b — la seconde zone d'origine de la 420.1.a. Elle reste VIDE par défaut, ce qui est
         // ce qui garde les deux listes de corpus comparables à celles d'avant la sous-tranche.
         if ($champion !== null) {
             $board->player(0)->championZone->add(
@@ -4114,7 +4114,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * | Ce qui reste | Pourquoi |
      * |---|---|
      * | `participant` (5) | ⚖️ n°3 — la grammaire l'écrit, `GameEvent::Attached` ne le porte pas : `Attach::perform()` crie l'objet ATTACHÉ en source et **aucun participant**, donc « *to me* » n'a rien à lire |
-     * | `alt:0:origin` (4) | 419.1.a — la seconde clause de Teemo vient de `[Hidden]`, que ce moteur ne lit sur aucun événement |
+     * | `alt:0:origin` (4) | 420.1.a — la seconde clause de Teemo vient de `[Hidden]`, que ce moteur ne lit sur aucun événement |
      * | `conditional:event_occurred:reveal` (2) | **le 2026-09-07 (task-99 T2)** : les deux `Ornn` ENTRENT, et les deux `Ivern` descendent encore d'une couche — leur « *you may reveal* » est lu, la condition qui suit (« *if you revealed a Bird…* ») ne l'est pas |
      * | `alt:0:filter.tags` (1) | `Gentle Gemdragon` — un filtre de tags sur un sujet ; **ENTRE depuis la task-182** (`TriggerListener` `#avec-ce-tag`) |
      * | `alt:0:filter.lacksNamedConditions` (2) | `Jayce` — « *a non-token gear* », même famille |

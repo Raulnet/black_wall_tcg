@@ -88,7 +88,7 @@ final class RiftboundDeckListParserTest extends TestCase
 
     /**
      * `Sideboard` is the one section header the Core Rules do not name — it is how a player
-     * adapts between the games of a Best of 3 match (rule 486), and that half of the rules
+     * adapts between the games of a Best of 3 match (rule 488), and that half of the rules
      * lives in the tournament document rather than in this one. Parsed rather than rejected
      * so the cards survive the import; kept out of every population because the composition
      * only reads the four sections the rules do define. The assertion below is what pins that

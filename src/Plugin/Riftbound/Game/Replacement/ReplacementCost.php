@@ -19,7 +19,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
  * ```
  *
  * Deux composantes, les seules que le corpus écrive sous cette forme : des ressources du Rune Pool
- * (444.1) et l'épuisement de la SOURCE (414). Rien n'est stocké : le coût se recompile de
+ * (445.1) et l'épuisement de la SOURCE (415). Rien n'est stocké : le coût se recompile de
  * l'artefact, seule la DÉCISION du contrôleur voyage dans l'état
  * ({@see ReplacementChoices} `#une-decision-pas-un-cout`).
  */
@@ -27,7 +27,7 @@ final readonly class ReplacementCost
 {
     public function __construct(
         public CardCost $resources,
-        /** 414 — « *and exhaust me* » : la source du Replacement doit être prête, et s'épuise. */
+        /** 415 — « *and exhaust me* » : la source du Replacement doit être prête, et s'épuise. */
         public bool $exhaustsSource = false,
     ) {
     }

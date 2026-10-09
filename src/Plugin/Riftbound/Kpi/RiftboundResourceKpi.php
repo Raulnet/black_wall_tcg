@@ -22,7 +22,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
  * already exhausted for Energy can still be recycled for Power. A card costing `E` Energy
  * and `P` Power therefore needs `max(E, P)` runes on the board — `getConvertedCost()` —
  * of which at least `P` carry one of its Domains, those `P` leaving for the bottom of the
- * Rune Deck (416.1.b). Power does not add to what a turn must supply; it costs runes
+ * Rune Deck (417.1.b). Power does not add to what a turn must supply; it costs runes
  * *permanently*, which is a different currency. Reading it as `E + P` overstated every card
  * carrying Power (`kpi-resources.md#cout-en-runes`).
  *
@@ -30,7 +30,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundRecursionProfiler;
  * `playability()` joined them
  * (`src/Plugin/Riftbound/document/deck-analyse/kpi-resources.md#couleur-et-reductions`).
  *
- * Main deck and rune deck are two separate piles (rule 103.3), so a draw from one is
+ * Main deck and rune deck are two separate piles (rule 103.4), so a draw from one is
  * independent of a draw from the other — which is what lets the join be an exact product
  * rather than an approximation.
  */
@@ -44,7 +44,7 @@ final class RiftboundResourceKpi
 
     /**
      * KPI 4 — colour consistency of the rune deck. Runes are channelled off the top of a
-     * separate 12-card pile (rules 103.3.a, 430.1), so this is a hypergeometric draw on that
+     * separate 12-card pile (rules 103.4.a, 431.1), so this is a hypergeometric draw on that
      * pile, unrelated to the main deck.
      *
      * "Enough" is read off the deck itself: the highest Power requirement any main deck card
@@ -92,7 +92,7 @@ final class RiftboundResourceKpi
      * turn.
      *
      * The hand is not the only source of plays: the Chosen Champion sits in the Champion Zone
-     * and is playable straight from there (rules 108.3.d, 419.1.a). Both numbers are reported
+     * and is playable straight from there (rules 108.3.d, 420.1.a). Both numbers are reported
      * rather than one — `probability` is the risk the hand alone is stuck,
      * `probabilityWithChampion` folds in that zone play, which is what actually decides
      * whether the turn is blank. The model deliberately keeps that copy available on every
@@ -138,7 +138,7 @@ final class RiftboundResourceKpi
      *
      * `accessible` is the second half of the answer, and it only differs from `inHand` for a
      * card the trash does not bury. A Flow card is playable straight from there (rule 829.1),
-     * so a copy that was **burned** (rule 440) is as reachable as one that was drawn — it
+     * so a copy that was **burned** (rule 441) is as reachable as one that was drawn — it
      * left the deck through a different door. `probability` deliberately stays on the printed
      * cost: the Flow play has its **own** cost (829.1.a), which lives in the AST rather than
      * on the card row, so folding it in would compare two different costs under one number.
@@ -222,7 +222,7 @@ final class RiftboundResourceKpi
      *
      * `gap` is `supplyShare − demandShare`: negative means the Domain is under-served. It is
      * a **diagnostic, not a prescription** — the rune deck holds exactly 12 cards (rule
-     * 103.3.a), so shares cannot be matched arbitrarily finely, and a small gap is normal.
+     * 103.4.a), so shares cannot be matched arbitrarily finely, and a small gap is normal.
      *
      * Distinct from `maxPowerDemand()`, used by KPI 4: that one asks "what is the single
      * heaviest requirement of this colour" (a threshold), this one asks "how much of this
@@ -250,12 +250,12 @@ final class RiftboundResourceKpi
      *
      * The two are not interchangeable (rule 164.2, laid out on `getConvertedCost()`). Energy
      * exhausts a rune, which readies again next turn: it is rent. Power **recycles** it to
-     * the bottom of the Rune Deck (416.1.b): it is capital, and the board shrinks by exactly
+     * the bottom of the Rune Deck (417.1.b): it is capital, and the board shrinks by exactly
      * that much until the rune is channelled back. Every other KPI reads the two as one
      * number; this one is the only place the distinction is the answer.
      *
      * **The rate is what matters, and the rules fix both sides of it.** Each turn a player
-     * draws 1 card (413.2.a) and channels 2 runes (315.3.b). So the board absorbs
+     * draws 1 card (414.2.a) and channels 2 runes (315.3.b). So the board absorbs
      * `runesPerTurn` recycled runes per turn, indefinitely, and the card drawn each turn asks
      * on average for `powerDemanded / mainDeckSize` of them. `attritionPressure` is the ratio
      * of the two:
@@ -413,7 +413,7 @@ final class RiftboundResourceKpi
      * - `reachableCost` — the highest printed cost the deck runs that turn T can pay for.
      *   A rune channelled at turn `t` stays in play and readies every turn, so turn T offers
      *   all the runes channelled by then (2 per turn, rule 315.3.b, plus one on turn 1 on the
-     *   draw, 485.7, capped at the 12 of 103.3.a). A card asks for `max(energy, power)` runes
+     *   draw, 487.7, capped at the 12 of 103.4.a). A card asks for `max(energy, power)` runes
      *   — `getConvertedCost()`, and **not** their sum: recycling for Power is not exhausting,
      *   so the same runes pay both (rule 164.2, detailed on `getConvertedCost()`). A card of
      *   cost `c` is payable exactly when `c <= runesInPlay`.
@@ -426,7 +426,7 @@ final class RiftboundResourceKpi
      * here as soon as one of them runs a top end — which is exactly the information the mean
      * destroys. `null` means the deck never gets there inside the window.
      *
-     * `beyondRuneDeck` is the boundary check: the Rune Deck holds exactly 12 cards (103.3.a)
+     * `beyondRuneDeck` is the boundary check: the Rune Deck holds exactly 12 cards (103.4.a)
      * and nothing channels a thirteenth, so a card needing more runes than that would be
      * unpayable at any turn of any game rather than merely slow. **It counts 0 on the whole
      * corpus**, the heaviest card in it needing exactly 12 (`Elder Dragon`, 12 Energy and

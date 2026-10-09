@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Layers;
 
 /**
- * **Ce qu'un `grant_keyword` de la couche Ability sait accorder** (477.2) — et, du même coup, ce
+ * **Ce qu'un `grant_keyword` de la couche Ability sait accorder** (479.3) — et, du même coup, ce
  * qu'une carte sait imprimer et qu'un lecteur du moteur sait appliquer.
  *
  * ```
- * 477.2.b. Effects that use the words "give", "have", or "has" to describe keywords and abilities
+ * 479.3.b. Effects that use the words "give", "have", or "has" to describe keywords and abilities
  *          are Ability-Altering Effects.
  * ```
  *
@@ -26,7 +26,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * | `MightKeyword` (807, 814) | une **caractéristique** — la Might, donc la 142.4.b, donc qui meurt | `LayersResolver` |
  * | `MoveKeyword` (810) | une **permission de Move** — les Destinations de la 144.4 | `StandardMove` |
  * | `PlayKeyword` (822) | une **permission de pose** — les Locations de la 355.2 | `AmbushPermission` |
- * | `AssignmentKeyword` (815) | l'**ordre d'assignation** des dégâts de Combat — 465.2.c | `CombatProcess::assign()` |
+ * | `AssignmentKeyword` (815) | l'**ordre d'assignation** des dégâts de Combat — 467.2.c | `CombatProcess::assign()` |
  *
  * **La quatrième est arrivée par la task-54 (2026-08-31)**, sans qu'aucune des trois précédentes ne
  * bouge : Tank ne pèse ni sur une caractéristique ni sur une permission de geste, donc il ne pouvait

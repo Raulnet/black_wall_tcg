@@ -28,19 +28,19 @@ use PHPUnit\Framework\TestCase;
  */
 final class EventQualifierTest extends TestCase
 {
-    /** 356.7 / 444.1 — `Revna the Lorekeeper` : « *When you play a spell, if you spent [4] or more, ready me* ». */
+    /** 356.7 / 445.1 — `Revna the Lorekeeper` : « *When you play a spell, if you spent [4] or more, ready me* ». */
     public function testRevnaReadsTheEnergyOfThatPlayAndNotOneLess(): void
     {
         $condition = new EventFactIs(EventFact::EnergySpent, StatComparison::GreaterThanOrEqual, 4);
 
         self::assertTrue($this->satisfies($condition, EventFact::EnergySpent, 4));
         self::assertFalse($this->satisfies($condition, EventFact::EnergySpent, 3));
-        // 419.4.a — le cri d'un permanent part à la POSE, avant tout paiement : la clef est absente,
+        // 420.4.a — le cri d'un permanent part à la POSE, avant tout paiement : la clef est absente,
         // et une clef absente ne satisfait rien ({@see EventFactIs} `#absente-repond-non`).
         self::assertFalse($condition->isSatisfiedBy($this->board(), 0, null, EventFacts::none()));
     }
 
-    /** 465.2.c.4 — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess damage* ». */
+    /** 467.2.c.4 — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess damage* ». */
     public function testYetiBrawlerReadsTheExcessAndNotOneLess(): void
     {
         $condition = new EventFactIs(EventFact::ExcessDamage, StatComparison::GreaterThanOrEqual, 3);
@@ -72,12 +72,12 @@ final class EventQualifierTest extends TestCase
 
         self::assertTrue(EventQualifier::WithSpell->isSatisfiedBy($bySpell));
         self::assertFalse(EventQualifier::WithSpell->isSatisfiedBy($byAbility));
-        // 323.5 — un Kill par dégâts LÉTAUX n'a aucune cause : le sort a infligé des dégâts, il n'a
+        // 323.4 — un Kill par dégâts LÉTAUX n'a aucune cause : le sort a infligé des dégâts, il n'a
         // pas tué, donc « *with a spell* » ne part pas. C'est la lettre du ⚖️ n°4.
         self::assertFalse(EventQualifier::WithSpell->isSatisfiedBy(EventFacts::none()));
     }
 
-    /** 464.2.c — `Tryndamere` et `Sivir, Ambitious` : « *When I conquer after an attack* ». */
+    /** 466.2.c — `Tryndamere` et `Sivir, Ambitious` : « *When I conquer after an attack* ». */
     public function testAfterAnAttackIsMeasuredInBothDirections(): void
     {
         self::assertTrue(EventQualifier::AfterAttack->isSatisfiedBy(

@@ -60,10 +60,10 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * `#ce-quun-lecteur-promet`, recopiée : une permission listée ici promet qu'un site du moteur la
  * lit réellement — les **cinq** premières dans `RiftboundPlayableCards::locationsFor()` et
  * `PlayCard::assertLocation()` (355.2.b), la sixième dans `StandardMove::destinations()`
- * (144.4), la septième dans `Buff::place()` (426.1.b.2, task-148). Les **deux** autres
+ * (144.4), la septième dans `Buff::place()` (427.1.b.2, task-148). Les **deux** autres
  * `permissionId` que le corpus accorde gardent leur refus nommé
  * (`static:granted_permission:{id}`), chacun disant le chantier qui l'ouvrirait :
- * `be_empowered_again` est lue depuis la task-200 (441.1.c.1, `#plusieurs-empowerments`) ; la huitième,
+ * `be_empowered_again` est lue depuis la task-200 (442.1.c.1, `#plusieurs-empowerments`) ; la huitième,
  * `hide_additional_card_here`, est lue depuis la task-159 (107.3.b.1, `#une-carte-cachee-de-plus`).
  * `play_units_to_base` n'en est plus un : c'est une
  * RESTRICTION que la grammaire range en accord, lue comme telle depuis la task-148
@@ -78,7 +78,7 @@ enum GrantedPermission: string
     case PlayToOccupiedBattlefield = 'play_to_occupied_battlefield';
 
     /**
-     * 355.2.b / 464.2.c.1 — « *I can be played to a battlefield you're attacking* »
+     * 355.2.b / 466.2.c.1 — « *I can be played to a battlefield you're attacking* »
      * (`Rengar, Pouncing`, sfd-025-221).
      */
     case PlayToAttackingBattlefield = 'play_to_attacking_battlefield';
@@ -118,7 +118,7 @@ enum GrantedPermission: string
 
     /**
      * <a id="multiple-buffs"></a>
-     * 426.1.b.2 — « *I can have any number of buffs* » (`Lee Sin, Ascetic`, ogn-078-298,
+     * 427.1.b.2 — « *I can have any number of buffs* » (`Lee Sin, Ascetic`, ogn-078-298,
      * task-148) : la permission d'être Buffé plusieurs fois, lue par la Game Action
      * ({@see \App\Plugin\Riftbound\Game\Action\Buff} `#plusieurs`) sur un compteur devenu
      * entier (schéma 1.58).
@@ -127,7 +127,7 @@ enum GrantedPermission: string
 
     /**
      * <a id="plusieurs-empowerments"></a>
-     * **441.1.c.1** — « *I can be [Empowered] up to three times* » (`Kayle, Justified`, task-200) :
+     * **442.1.c.1** — « *I can be [Empowered] up to three times* » (`Kayle, Justified`, task-200) :
      * l'objet peut être Empowered plusieurs fois, jusqu'à la borne que l'accord porte
      * ({@see PassiveGrant::$times}). Lu par `Empower::perform()` et par la restriction d'usage
      * de `[Empower]` (827.1.c.1, `ActivationRestriction::NotEmpowered`), au même compte
@@ -147,9 +147,9 @@ enum GrantedPermission: string
 
     /**
      * <a id="accelerer-hors-de-la-main"></a>
-     * 805 / 419.1.a — « *Friendly units played from anywhere other than a player's hand have
+     * 805 / 420.1.a — « *Friendly units played from anywhere other than a player's hand have
      * [Accelerate]* » (`Rek'Sai, Breacher`, sfd-029-221, task-164) : le coût additionnel optionnel de
-     * la 805.1.a offert à une unité amie jouée depuis une autre zone que la main, lu par
+     * la 805.1.b offert à une unité amie jouée depuis une autre zone que la main, lu par
      * {@see \App\Plugin\Riftbound\Game\Play\PlayPermissions::grantsAccelerate()}
      * (`AccelerateGrantShape` `#un-mot-clef-qui-ne-sert-quau-jeu`).
      */

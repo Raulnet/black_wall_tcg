@@ -14,7 +14,7 @@ use App\Plugin\Riftbound\Game\Play\LimitedSpellReader;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **424 / 436.1 — les cartes du lot qu'on a le droit de DÉSIGNER**, et le lecteur UNIQUE de cette
+ * **425 / 437.1 — les cartes du lot qu'on a le droit de DÉSIGNER**, et le lecteur UNIQUE de cette
  * population (task-136).
  *
  * <a id="jamais-deux-listes"></a>
@@ -33,8 +33,8 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Un `play` offre les permanents ET les sorts jouables (task-175)
  *
  * ```
- * 419.3.   Game effects may result in cards being played as part of their resolution.
- * 419.3.c. If there are no eligible cards to Play when instructed to Play in this manner, then
+ * 420.3.   Game effects may result in cards being played as part of their resolution.
+ * 420.3.c. If there are no eligible cards to Play when instructed to Play in this manner, then
  *          nothing happens and resolution continues.
  * ```
  *
@@ -52,7 +52,7 @@ final readonly class PoolCandidates
     public function __construct(
         // §7.3 — la seule porte que `Game/` ait vers le corpus, celle de `PlayDestinations`.
         private PrintedCharacteristics $printed,
-        // 419.3 / 355.8 (task-175) — un SORT du lot est-il jouable par le siège qui le jouerait
+        // 420.3 / 355.8 (task-175) — un SORT du lot est-il jouable par le siège qui le jouerait
         // (`#moins-que-la-carte`) ? `null` dans un montage à la main : les sorts n'y sont pas offerts.
         private ?LimitedSpellReader $spells = null,
         // 356 / 358.2 (task-175) — et son prix est-il couvert (`LimitedSpellPrice`, le calcul du geste).
@@ -64,7 +64,7 @@ final readonly class PoolCandidates
      * **Les cartes du lot que ce pas admet**, dans l'ordre du regard (`#le-dessus-dabord`).
      *
      * `[]` dit « rien à désigner » : le deck est vide, ou le lot ne porte que des cartes que le
-     * geste ne sait pas prendre. L'appelant en tire ce que la 419.3.c écrit — « *nothing happens
+     * geste ne sait pas prendre. L'appelant en tire ce que la 420.3.c écrit — « *nothing happens
      * and resolution continues* ».
      *
      * @return list<CardInstance>
@@ -144,7 +144,7 @@ final readonly class PoolCandidates
     }
 
     /**
-     * **416 / 413 — « *the rest* »** : les cartes du lot que la réponse n'a pas prises.
+     * **417 / 414 — « *the rest* »** : les cartes du lot que la réponse n'a pas prises.
      *
      * Lues APRÈS la réponse et dans le même ordre, donc sans aucun filtre de type : ce que la carte
      * ne prend pas, elle le rend ou le pioche tel quel.
@@ -163,11 +163,11 @@ final readonly class PoolCandidates
 
     /**
      * <a id="la-taille-du-lot"></a>
-     * **424 / 431.1.c — combien de cartes le lot contient**, le lecteur UNIQUE de cette taille : le
+     * **425 / 432.1.c — combien de cartes le lot contient**, le lecteur UNIQUE de cette taille : le
      * nombre imprimé, ou — pour un « *reveal UNTIL you reveal a unit* » ({@see PoolSelection}
      * `#jusqua-un-type`) — le rang de la première carte du dessus qui porte l'une des
-     * classifications, elle comprise, et tout le deck quand aucune ne la porte (431.1.c). Les cartes
-     * restent dans leur zone (424.1.a.2) et rien ne résout entre deux lectures (340.1), donc la
+     * classifications, elle comprise, et tout le deck quand aucune ne la porte (432.1.c). Les cartes
+     * restent dans leur zone (425.1.a.2) et rien ne résout entre deux lectures (340.1), donc la
      * même question rend la même taille à la révélation, à la prise et au reste.
      */
     public function sizeOf(Boardgame $game, int $seatIndex, PoolSelection $pool): int
@@ -203,7 +203,7 @@ final readonly class PoolCandidates
 
     /**
      * **811.5 — combien de cartes du lot portent ce mot-clef IMPRIMÉ** (`#le-lot`). Lu sur la couche
-     * 0 : une carte du Main Deck n'est pas un Game Object, aucune couche ne l'atteint (477).
+     * 0 : une carte du Main Deck n'est pas un Game Object, aucune couche ne l'atteint (479).
      */
     public function countWithKeyword(Boardgame $game, int $seatIndex, int $size, PrintedOnlyKeyword $keyword): int
     {

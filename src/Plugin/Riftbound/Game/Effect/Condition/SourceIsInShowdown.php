@@ -23,8 +23,8 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * <a id="deux-mots-un-prédicat"></a>
  * ## `$combatOnly` distingue deux conditions du corpus, et la règle les sépare
  *
- * La 464 fait d'un **Combat** un Showdown qui a franchi une étape de plus (`Showdown::isCombat()`,
- * 323.14) : « *in combat* » est donc strictement plus étroit que « *in a showdown* », et les deux
+ * La 466 fait d'un **Combat** un Showdown qui a franchi une étape de plus (`Showdown::isCombat()`,
+ * 323.13) : « *in combat* » est donc strictement plus étroit que « *in a showdown* », et les deux
  * existent au corpus sur des cartes différentes. Un booléen plutôt que deux classes parce que la
  * lecture du plateau est **la même** à un `&&` près ; le `label()` reste distinct, sans quoi un
  * refus nommé ne dirait pas laquelle des deux conditions n'a pas été honorée.

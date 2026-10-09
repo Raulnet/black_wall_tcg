@@ -11,7 +11,7 @@ use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
 
 /**
  * Les actions qu'un lot de **déclenchements simultanés** ouvre (383.3.d) — la troisième Decision
- * Request de ce moteur qui énumère, après la 355.8 et la 422.1.a.
+ * Request de ce moteur qui énumère, après la 355.8 et la 423.1.a.
  *
  * <a id="forme"></a>
  * ## `order:{rangs}`, la grammaire de `declared:` et non celle de `target:`

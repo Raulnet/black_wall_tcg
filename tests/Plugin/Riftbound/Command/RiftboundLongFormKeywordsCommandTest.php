@@ -47,8 +47,8 @@ final class RiftboundLongFormKeywordsCommandTest extends TestCase
      * Ce que le relevé manuel avait relevé à tort, et pourquoi chacune n'en est pas.
      *
      * `Stacked Deck`, `Ivern`, `Rift Herald` et `Lightning Rush` **piochent** ou **révèlent**,
-     * et la 436 ne fait ni l'un ni l'autre ; `Void Hatchling` est un Replacement, pas une
-     * action ; `Death from Below` joue depuis le trash en cours de résolution (419.3) et n'est
+     * et la 437 ne fait ni l'un ni l'autre ; `Void Hatchling` est un Replacement, pas une
+     * action ; `Death from Below` joue depuis le trash en cours de résolution (420.3) et n'est
      * pas un `[Flow]` (829).
      */
     private const NEVER = [

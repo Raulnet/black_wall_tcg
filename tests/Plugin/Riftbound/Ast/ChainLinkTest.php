@@ -120,7 +120,7 @@ final class ChainLinkTest extends TestCase
     }
 
     /**
-     * Un Deathknell d'unité ne part pas parce qu'on a tué du **gear** (428.1, 808.1.c).
+     * Un Deathknell d'unité ne part pas parce qu'on a tué du **gear** (429.1, 808.1.c).
      *
      * C'est la chaîne que le plan de `Kai'Sa` retient aujourd'hui : `Brittle Steel` (« *Kill a
      * gear* ») face à `Ferrous Forerunner`, une unité dont la capacité lit « *When I die* ». La

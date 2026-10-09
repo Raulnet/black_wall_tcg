@@ -56,7 +56,7 @@ final readonly class EntryStateResolver
 {
     public function __construct(
         private PrintedCharacteristics $printed,
-        // 390.4 — la TROISIÈME source, et la seule qui ne se lise sur aucune carte du Board : une
+        // 391.4 — la TROISIÈME source, et la seule qui ne se lise sur aucune carte du Board : une
         // FENÊTRE (`#la-fenetre`). Injectée à côté de `$printed` plutôt que dedans, parce que la
         // rejouer demande le compilateur — voir {@see DelayedAbilityReader}
         // `#pourquoi-pas-printedcharacteristics`.
@@ -71,7 +71,7 @@ final readonly class EntryStateResolver
      * Deux sources, dans cet ordre : le texte de la carte qui entre (avec sa condition, **relue
      * ici** et jamais stockée), puis les passives amies. Elles ne peuvent pas se contredire au
      * corpus — mesuré à la task-85, zéro occupant — et un désaccord **LÈVE** plutôt que de
-     * trancher : ce serait la 370.2 et l'ordre de la 476, où le contrôleur choisit.
+     * trancher : ce serait la 370.2 et l'ordre de la 478, où le contrôleur choisit.
      *
      * @param int  $seatIndex le CONTRÔLEUR de l'objet qui entre — c'est lui que « *friendly* »
      *                        désigne (740.1.a), et c'est lui que la condition interroge
@@ -186,7 +186,7 @@ final readonly class EntryStateResolver
                 }
 
                 if ($granted !== null && $granted !== $grant->entersReady) {
-                    // 370.2 / 476 — deux passives amies qui se contredisent. Zéro occupant au
+                    // 370.2 / 478 — deux passives amies qui se contredisent. Zéro occupant au
                     // corpus, et le contrôleur choisirait : le nommer vaut mieux que le deviner.
                     throw new \LogicException(sprintf(
                         'Rule 370.2: two friendly passives disagree on how "%s" enters the Board.',
@@ -203,10 +203,10 @@ final readonly class EntryStateResolver
 
     /**
      * <a id="la-fenetre"></a>
-     * **390.4 — ce qu'une FENÊTRE dit de l'entrée de cet objet**, ou `null`.
+     * **391.4 — ce qu'une FENÊTRE dit de l'entrée de cet objet**, ou `null`.
      *
      * ```
-     * 390.4. Delayed Passive Abilities are Passive Abilities that are applicable only during a
+     * 391.4. Delayed Passive Abilities are Passive Abilities that are applicable only during a
      *        specified window of time.
      * ```
      *
@@ -225,7 +225,7 @@ final readonly class EntryStateResolver
      * consommer dans le même pas sans qu'un ordre d'appel devienne une règle de jeu.
      *
      * **Deux fenêtres qui se contredisent LÈVENT**, comme deux passives amies : ce serait la 370.2
-     * et l'ordre de la 476. Zéro occupant au corpus.
+     * et l'ordre de la 478. Zéro occupant au corpus.
      */
     private function windowEntryState(Boardgame $game, int $seatIndex, CardInstance $card): ?bool
     {
@@ -239,7 +239,7 @@ final readonly class EntryStateResolver
 
             $instruction = $this->delayed->read($entry);
 
-            // `applies` est `null` sur un déclencheur retardé (390.2), qui n'écrit aucun état
+            // `applies` est `null` sur un déclencheur retardé (391.2), qui n'écrit aucun état
             // d'entrée : `entersReady === null` l'exclut déjà, et le relire ici le DIT.
             if ($instruction?->entersReady === null || $instruction->applies === null
                 || !$this->admits($instruction->applies, $card)

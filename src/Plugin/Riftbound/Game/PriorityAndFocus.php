@@ -28,7 +28,7 @@ namespace App\Plugin\Riftbound\Game;
  * **Pourquoi dans les mutateurs et pas chez l'appelant.** La 313.2 est une conséquence
  * automatique : un appelant qui écrirait `gainFocus(1)` puis `grantPriorityTo(1)` tiendrait la
  * règle une fois et l'oublierait au deuxième site. Une loi tenue par convention est une loi qu'on
- * finit par ne plus tenir — c'est le même raisonnement qui met la 429.2 dans `AddAbilities` plutôt
+ * finit par ne plus tenir — c'est le même raisonnement qui met la 430.2 dans `AddAbilities` plutôt
  * que dans ses appelants.
  *
  * <a id="deux-champs"></a>
@@ -42,7 +42,7 @@ namespace App\Plugin\Riftbound\Game;
  * **Le Focus a son producteur depuis la task-06**, et l'anticipation a payé exactement comme elle
  * l'annonçait : les quatre lois étaient écrites et testées sur cet objet avant qu'un seul Showdown
  * n'existe, donc le Combat les a **trouvées tenues** au lieu d'avoir à les redécouvrir. La 345 et la
- * 464.2.d l'accordent au joueur qui a appliqué Contested, `Boardgame::grantFocus()` ne refuse plus
+ * 466.2.c.1.a l'accordent au joueur qui a appliqué Contested, `Boardgame::grantFocus()` ne refuse plus
  * dès qu'un Showdown est ouvert, et `Boardgame::clearFocus()` le retire quand la 348 ferme la
  * fenêtre.
  *
@@ -127,7 +127,7 @@ final class PriorityAndFocus implements \JsonSerializable
      * et c'est 312.2.b qui transforme cette ouverture en Priority.
      *
      * **Ce n'est pas toute la question de la légalité** : le timing (309.1.a, 313.1.a) et le coût
-     * (444) sont d'autres refus, ailleurs. Celui-ci ne répond que du droit d'agir.
+     * (445) sont d'autres refus, ailleurs. Celui-ci ne répond que du droit d'agir.
      */
     public function mayTakeDiscretionaryActions(int $seatIndex): bool
     {

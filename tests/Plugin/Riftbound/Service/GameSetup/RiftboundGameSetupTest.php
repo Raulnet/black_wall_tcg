@@ -70,7 +70,7 @@ final class RiftboundGameSetupTest extends TestCase
         }
     }
 
-    /** Rule 485.4/485.5: three provided, one placed, and it belongs to no one yet (170.11.b). */
+    /** Rule 487.4/487.5: three provided, one placed, and it belongs to no one yet (170.11.b). */
     public function testOneBattlefieldPerPlayerIsPlacedAndTheOtherTwoAreRemoved(): void
     {
         $result = $this->setUp42();
@@ -281,7 +281,7 @@ final class RiftboundGameSetupTest extends TestCase
         }
     }
 
-    /** Same seed, same policies, same state — including 416.5's random bottom order. */
+    /** Same seed, same policies, same state — including 417.5's random bottom order. */
     public function testTheSameSeedAndPoliciesReplayIdentically(): void
     {
         $policies = static fn (): array => [
@@ -299,7 +299,7 @@ final class RiftboundGameSetupTest extends TestCase
      * **A snapshot of a post-Mulligan state resumes into the same state**, which is the one thing
      * a snapshot exists for and which nothing checked until now.
      *
-     * It matters more here than it did at rule 116, because 416.5 makes a two-card recycle
+     * It matters more here than it did at rule 116, because 417.5 makes a two-card recycle
      * consume randomness: `rngOperationCounts` has to survive the round trip or a resumed match
      * would re-draw a stream it already used, and deal an order it had already dealt.
      */

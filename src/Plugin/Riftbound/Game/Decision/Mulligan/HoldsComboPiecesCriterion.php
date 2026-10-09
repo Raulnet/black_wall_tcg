@@ -25,7 +25,7 @@ use InvalidArgumentException;
  * <a id="guaranteed"></a>
  * **A `guaranteed` group is already satisfied and must not be looked for in hand.** The Chosen
  * Champion sits in the Champion Zone from the start and is played straight from there (rules
- * 108.3.d, 419.1.a), so it is never drawn — demanding it in hand would make the criterion answer
+ * 108.3.d, 420.1.a), so it is never drawn — demanding it in hand would make the criterion answer
  * "no" on hands that hold the whole combo. This is not a hypothetical: getting the same rule wrong
  * made the first measurement of KPI 6 too low by a factor of 3 to 10
  * (`document/deck-analyse/verification.md#bugs-trouves`).

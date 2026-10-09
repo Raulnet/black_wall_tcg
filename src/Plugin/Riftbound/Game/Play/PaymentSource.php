@@ -35,7 +35,7 @@ final readonly class PaymentSource
         public string $instanceId,
         public string $cardId,
         public PaymentMode $mode,
-        /** Ce que l'activation met dans le Rune Pool (429.1). */
+        /** Ce que l'activation met dans le Rune Pool (430.1). */
         public AddAbility $adds,
         /** Le domaine de la carte, dont un Recycle tire la couleur de son Power (164.2.b.1). */
         public ?string $domain = null,

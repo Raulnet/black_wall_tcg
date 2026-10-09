@@ -177,20 +177,20 @@ class CardRiftbound extends Card
      * - `164.2.a` — `[E]: Add 1 Energy`. The cost is exhausting, so it needs a ready rune.
      * - `164.2.b` — `Recycle this: Add 1 Power` of that rune's Domain. The cost is
      *   **recycling, not exhausting** — no `[E]` symbol — so an *already exhausted* rune
-     *   still pays it. Rule 414.1.b only forbids exhausting twice; it says nothing about
+     *   still pays it. Rule 415.1.b only forbids exhausting twice; it says nothing about
      *   recycling something exhausted.
      *
      * So a card costing 12 Energy and 4 Power is paid by exhausting 12 runes for the Energy
      * and then recycling 4 of those same twelve for the Power: 12 runes, not 16. What is
      * left afterwards is 8 exhausted runes on the board, the 4 recycled ones having gone to
-     * the bottom of the Rune Deck (416.1.b).
+     * the bottom of the Rune Deck (417.1.b).
      *
      * **Power is therefore not paid in the same currency as Energy.** It does not raise the
      * runes a turn must supply; it costs runes *permanently* — board attrition, repaid only
      * by channelling again. Summing the two, which this method used to do, counted that
      * attrition as if it were a second turn of Energy and overstated every card carrying
      * Power. Measured on the corpus it moved the top end from a genuine 12 to a phantom 16,
-     * which is above the whole 12-card Rune Deck (103.3.a) and made three real cards look
+     * which is above the whole 12-card Rune Deck (103.4.a) and made three real cards look
      * structurally uncastable.
      *
      * The `power` half still constrains *which* runes: the recycled ones must carry one of

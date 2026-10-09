@@ -15,14 +15,14 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * 369.1.   A Replacement Effect can usually be identified by the presence of the terms "as," "would," or "instead."
  * 370.1.b. When a Replacement Effect applies, it replaces the qualifying event with one or more Game Actions
  *          or events, or the qualifying instruction with another instruction.
- * 427.1.   Banishing is the action of placing a card from any other zone into Banishment.
+ * 428.1.   Banishing is the action of placing a card from any other zone into Banishment.
  * ```
  *
  * | Champ | Ce qu'il dit | Occupant |
  * |---|---|---|
  * | `$exceptFrom` | les zones d'ORIGINE que le remplacement n'atteint pas | `Endless Riches` — « *from anywhere other than your Main Deck* » : `[MainDeck]` |
  *
- * **La destination est toujours le Bannissement** (427) : c'est la seule que le corpus écrit (« *banish it
+ * **La destination est toujours le Bannissement** (428) : c'est la seule que le corpus écrit (« *banish it
  * instead* »), et une autre garderait le refus de sa carte sous le nom de sa forme. **« *your trash* »** est le
  * Trash du PROPRIÉTAIRE de la carte (127.1, 359.3.d), donc la source doit être contrôlée par lui — c'est
  * `ZoneTransfer` `#vers-le-trash` qui le relit, au seul point où une carte arrive au Trash.

@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **426.1.b.2 / 703 — plusieurs Buffs** (schéma 1.58, task-148) : `Lee Sin, Ascetic` écrit « *I can
+ * **427.1.b.2 / 703 — plusieurs Buffs** (schéma 1.58, task-148) : `Lee Sin, Ascetic` écrit « *I can
  * have any number of buffs* », et le compteur est devenu un entier (`CardInstance` `#un-compteur`).
  */
 final class SeveralBuffsTest extends TestCase

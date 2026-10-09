@@ -77,16 +77,16 @@ use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
  *
  * ```
  * 187.    (les tokens — des Game Objects sans carte imprimée)
- * 439.2.  Created objects have the characteristics specified by the Game Effect that created them.
+ * 440.2.  Created objects have the characteristics specified by the Game Effect that created them.
  * ```
  *
  * Cinq familles du corpus n'ont **aucune carte token** — le Mech, le Sand Soldier, le Shadow
- * Clone, la Tentacle, la Reflection — et la 439.2 dit où sont leurs caractéristiques : dans
+ * Clone, la Tentacle, la Reflection — et la 440.2 dit où sont leurs caractéristiques : dans
  * l'effet. `syntheticIdFor()` en tire un identifiant **fermé et déterministe** —
  * `token:{nom en slug}:{types}:{might}`, donc `token:mech:unit:3` —, et les caractéristiques
  * voyagent avec l'objet ({@see DeclaredTokenCharacteristics} `#pourquoi-sur-linstance`).
  *
- * **Deux cartes qui décrivent le même token produisent le MÊME identifiant**, et c'est la 439.2
+ * **Deux cartes qui décrivent le même token produisent le MÊME identifiant**, et c'est la 440.2
  * lue à l'endroit : `Assembly Rig`, `Ferrous Forerunner`, `Hextech Disc`, `Iterative Design` et
  * `Rumble, Scrapper` écrivent toutes « *a 3 [M] Mech unit token* », donc elles créent le même
  * objet. C'est ce qui permet à « *Your Mechs have +1 [M]* » (sfd-089-221) de compter celui qu'une
@@ -100,7 +100,7 @@ use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
  * ## Un nœud qui ne décrit PAS reste refusé, et par son nom
  *
  * Une identité synthétique n'est pas un passe-droit : elle n'existe que si le nœud écrit
- * réellement ce que la 439.2 promet. Deux formes sont donc rendues `null` ici, et le compilateur
+ * réellement ce que la 440.2 promet. Deux formes sont donc rendues `null` ici, et le compilateur
  * les nomme :
  *
  * | Ce que le nœud écrit | Le refus | Pourquoi |
@@ -127,7 +127,7 @@ final class RiftboundTokenIdentity
      * Un `null` est une **réponse** et pas une erreur : le corpus n'illustre ni le Mech, ni le Sand
      * Soldier, ni le Shadow Clone, ni la Tentacle, ni la Reflection. Depuis la task-123 l'appelant
      * demande alors {@see syntheticIdFor()} (`#lidentite-synthetique`) plutôt que de refuser la
-     * carte — ce que la 439.2 autorise, les caractéristiques étant dans l'effet.
+     * carte — ce que la 440.2 autorise, les caractéristiques étant dans l'effet.
      *
      * @param string       $name        le nom que la 187 écrit, tel que le descripteur le porte
      * @param list<string> $cardTypeIds les types du descripteur (`unit`, `gear`…)
@@ -164,13 +164,13 @@ final class RiftboundTokenIdentity
     }
 
     /**
-     * **439.2 — l'identité DÉRIVÉE d'un descripteur qu'aucune carte du corpus ne décrit**, ou
+     * **440.2 — l'identité DÉRIVÉE d'un descripteur qu'aucune carte du corpus ne décrit**, ou
      * `null` quand le nœud ne décrit pas l'objet (`#ce-que-le-noeud-ne-decrit-pas`).
      *
      * <a id="la-forme"></a>
      * ## `token:{nom}:{types}:{might}` — trois champs, et aucun quatrième
      *
-     * Ce sont **exactement** les caractéristiques que la 439.2 fait porter à l'objet et que
+     * Ce sont **exactement** les caractéristiques que la 440.2 fait porter à l'objet et que
      * {@see DeclaredTokenCharacteristics} `#trois-et-pas-quatre` retient — les tags suivants le nom
      * n'entrent pas dans l'identifiant, parce que le NOM les implique : deux tokens nommés
      * « Tentacle » portent le même jeu de tags, la 187 écrivant une définition par nom.
@@ -178,7 +178,7 @@ final class RiftboundTokenIdentity
      * **Le séparateur de types est `+`**, le slug d'un nom composé employant déjà `_`
      * (`token:sand_soldier:unit:2`). Un seul type est écrit au corpus, donc la liste n'a **aucun
      * occupant à deux éléments** — elle est triée et jointe quand même, sans quoi `unit,gear` et
-     * `gear,unit` seraient deux objets là où la 439.2 n'en décrit qu'un.
+     * `gear,unit` seraient deux objets là où la 440.2 n'en décrit qu'un.
      *
      * **Le préfixe `token:` n'est pas décoratif** : c'est lui que la relecture d'un snapshot lit
      * pour **lever** sur des caractéristiques manquantes (`CardInstance` `#un-token-muet-leve`), et

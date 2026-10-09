@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
  * une contrainte de la 355.9.
  *
  * Chaque test isole **un mot** de cette phrase, la discipline d'{@see UnitIsAloneTest} : « *an
- * opponent* » (740.1.a), « *a stunned* » (423.1.a), « *unit* » (355.9.a). Un prédicat qui en
+ * opponent* » (740.1.a), « *a stunned* » (424.1.a), « *unit* » (355.9.a). Un prédicat qui en
  * oublierait un rendrait la bonne réponse la plupart du temps.
  */
 final class UnitExistsTest extends TestCase
@@ -109,7 +109,7 @@ final class UnitExistsTest extends TestCase
         self::assertFalse($this->predicate(atBattlefield: true)->isSatisfiedBy($game, 0, null));
     }
 
-    /** **414.1** — l'autre état, sur le même prédicat et par la même contrainte. */
+    /** **415.1** — l'autre état, sur le même prédicat et par la même contrainte. */
     public function test_the_exhausted_state_is_read_by_the_same_predicate(): void
     {
         $game = $this->board();

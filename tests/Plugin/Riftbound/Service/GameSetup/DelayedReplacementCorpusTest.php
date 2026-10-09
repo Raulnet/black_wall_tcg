@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **390.3 — la somme close des QUATRE Replacements retardés du corpus**, lue sur les artefacts
+ * **391.3 — la somme close des QUATRE Replacements retardés du corpus**, lue sur les artefacts
  * RÉELS (la stance de {@see DeathReplacementShapeTest}).
  *
  * | Carte | `cardId` | Verdict |
@@ -46,11 +46,11 @@ final class DelayedReplacementCorpusTest extends TestCase
     private const SMITE = 'unl-007-219';
 
     /**
-     * **427 — `Smite` est un Replacement RETARDÉ, et sa grammaire l'écrit ainsi** (task-144, ⚖️ n°1).
+     * **428 — `Smite` est un Replacement RETARDÉ, et sa grammaire l'écrit ainsi** (task-144, ⚖️ n°1).
      *
      * Elle arrivait jusque-là en existence NIÉE, byte pour byte celle de `Disintegrate` (« *If this
-     * kills it* ») : deux textes que la règle sépare — un Replacement (390.3) et une lecture à
-     * l'exécution (323.5) — sous un même nœud.
+     * kills it* ») : deux textes que la règle sépare — un Replacement (391.3) et une lecture à
+     * l'exécution (323.4) — sous un même nœud.
      */
     public function test_smite_reads_a_single_banish_bound_to_the_struck_unit(): void
     {
@@ -66,7 +66,7 @@ final class DelayedReplacementCorpusTest extends TestCase
         self::assertSame(ReplacementObject::DyingObject, $instruction->replacement[0]->on);
     }
 
-    /** **455 + 414 — un seul verbe, et l'état d'arrivée voyage avec lui.** */
+    /** **457 + 415 — un seul verbe, et l'état d'arrivée voyage avec lui.** */
     public function test_highlander_reads_a_single_recall(): void
     {
         $instruction = DelayedAbilityShape::read($this->delayedNodeOf(self::HIGHLANDER));

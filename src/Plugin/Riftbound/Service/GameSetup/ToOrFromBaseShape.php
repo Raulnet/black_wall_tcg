@@ -11,7 +11,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * ```
  * 144.4.a. Units may move from their Base to a Battlefield.
  * 144.4.b. Units may move from a Battlefield to their Base.
- * 420.1.   Moving is the act of a Game Object moving between two Locations on The Board.
+ * 421.1.   Moving is the act of a Game Object moving between two Locations on The Board.
  * ```
  *
  * <a id="une-branche-par-letat"></a>

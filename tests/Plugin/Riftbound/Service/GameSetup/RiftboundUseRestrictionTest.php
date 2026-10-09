@@ -136,7 +136,7 @@ final class RiftboundUseRestrictionTest extends TestCase
      * | **41** rendues par `activations()` | les autres sont refusées par leur **COÛT** (827.1.c.2) |
      * | **17** cartes exécutables | leur Dependent Ability `[Empowered]` compile (828.1.b.1) |
      *
-     * Les **neuf** écartées le sont chacune par son nom — 4 `discard`, 3 `cost_modifier` (403.2),
+     * Les **neuf** écartées le sont chacune par son nom — 4 `discard`, 3 `cost_modifier` (404.2),
      * 1 `kill:not_self` et 1 `cost_choice` — donc la tranche 2 ne cachait aucun refus derrière la
      * restriction qu'elle venait d'ouvrir.
      *
@@ -189,14 +189,14 @@ final class RiftboundUseRestrictionTest extends TestCase
         // **54 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
         self::assertSame(54, $this->empowerAbilitiesInTheCorpus(), 'rule 827.1.c.1 : ce que la grammaire écrit');
         // **48 depuis la task-114**, et les QUATRE entrantes le sont encore par leur COÛT : un
-        // `[Empower]` payé en DÉFAUSSANT (422) est lu depuis, donc `Mel, Defiant Soul` (ven-110-166,
+        // `[Empower]` payé en DÉFAUSSANT (423) est lu depuis, donc `Mel, Defiant Soul` (ven-110-166,
         // ven-110a-166, ven-188-166) et `Punching Poro` (ven-007-166) cessent d'être refusées avant
         // d'atteindre leur `[Empowered]`. Le compte valait 44 depuis la task-106, dont les trois
         // entrantes l'étaient par une remise imprimée (356.4.a). Un compte daté se **remesure**, il
         // ne se supprime pas — et les DEUX qui restent dehors sont celles dont le coût demande
         // encore autre chose.
         // **49 depuis la task-149** — `Escaped Grayback` (ven-124-166) paie son `[Empower]` en TUANT
-        // une unité amie désignée (428.1.a, {@see \App\Plugin\Riftbound\Game\Play\ActivationKill}).
+        // une unité amie désignée (429.1.a, {@see \App\Plugin\Riftbound\Game\Play\ActivationKill}).
         // **53 depuis la task-188** (Radiance, Set partiel).
         // **54 depuis la task-196** — `Legion Marauder` (ven-074-166) paie son `[Empower]` de l'UNE de deux
         // formes (827.1.c.3, `CardCost` `#lune-ou-lautre-forme`). Il n'en reste plus qu'UNE dehors par son coût.
@@ -206,8 +206,8 @@ final class RiftboundUseRestrictionTest extends TestCase
             // COÛT : « *cette capacité coûte [N] de moins …* » est une remise imprimée sur une
             // activation, refusée en bloc jusque-là et lue depuis.
             'ven-001-166',
-            // 422 / 827 (task-114) — les QUATRE entrantes de cette task, et elles entrent par leur
-            // COÛT : un `[Empower]` payé en DÉFAUSSANT une carte de la main (357.2, 422.1.a) est
+            // 423 / 827 (task-114) — les QUATRE entrantes de cette task, et elles entrent par leur
+            // COÛT : un `[Empower]` payé en DÉFAUSSANT une carte de la main (357.2, 423.1.a) est
             // lu depuis, donc `Punching Poro` (« *[Empower] — Discard 1* ») et les trois
             // impressions de `Mel, Defiant Soul` (« *[Empower] — Discard a spell* ») cessent d'être
             // refusées avant d'atteindre leur `[Empowered]`.
@@ -219,7 +219,7 @@ final class RiftboundUseRestrictionTest extends TestCase
             // I'm [Empowered], they have +2 instead* », lue depuis en deux accords que rien ne peut
             // satisfaire ensemble ({@see \App\Plugin\Riftbound\Service\GameSetup\ConditionalPassiveShape}).
             'ven-018-166',
-            // 420.1 (task-157) — `Akali, Deadly Weapon` : son `[Empower]` était offrable, et c'est sa
+            // 421.1 (task-157) — `Akali, Deadly Weapon` : son `[Empower]` était offrable, et c'est sa
             // déclenchée qui la retenait — « *a unit at a battlefield I moved to or from* ».
             'ven-021-166',
             'ven-021a-166',
@@ -244,18 +244,18 @@ final class RiftboundUseRestrictionTest extends TestCase
             // Ability butait sur le seul `gain_point` ; le handler la fait entrer, avec sa variante.
             'ven-046-166',
             'ven-046a-166',
-            // 436.1 (task-61 T3) — `predict` compile, donc sa Dependent Ability compile avec lui.
+            // 437.1 (task-61 T3) — `predict` compile, donc sa Dependent Ability compile avec lui.
             'ven-047-166',
             'ven-050-166',
-            // 442 (task-102) — `Questionable Tome` : son `[Empower]` compilait, et c'est la SECONDE
+            // 443 (task-102) — `Questionable Tome` : son `[Empower]` compilait, et c'est la SECONDE
             // capacité de la carte qui la retenait, « *Disempower me, [E]1, exhaust: draw 1* ».
-            // Le geste de la 442 la fait entrer, et c'est la seule entrante de cette task ici.
+            // Le geste de la 443 la fait entrer, et c'est la seule entrante de cette task ici.
             'ven-054-166',
             // 828.1.b.1 / 356.4.b (task-195) — `Applied Researchers` : l'enveloppe `[Empowered]` sur une
             // REMISE (`EmpoweredAbility` `#lenveloppe`).
             'ven-055-166',
             'ven-057-166',
-            // 425.1 / 370.1.b (task-207) — `Mel, Newly Awakened` ×2 (`EmpoweredAbility` `#deux-populations-sous-lenveloppe`).
+            // 426.1 / 370.1.b (task-207) — `Mel, Newly Awakened` ×2 (`EmpoweredAbility` `#deux-populations-sous-lenveloppe`).
             'ven-069-166',
             'ven-069a-166',
             'ven-070-166',
@@ -267,12 +267,12 @@ final class RiftboundUseRestrictionTest extends TestCase
             // « *give THAT UNIT +4 instead* » qui la retenait — une liaison qui recopie le seul type
             // de son antécédent (`RiftboundEffectCompiler` `#le-type-qui-departage`).
             'ven-077-166',
-            // 430.2 (task-107) — `Baccai Witherclaw` : « *[Empowered] [Deathknell] Channel 2 runes
+            // 431.2 (task-107) — `Baccai Witherclaw` : « *[Empowered] [Deathknell] Channel 2 runes
             // exhausted* ». Son `[Empower]` était offrable et c'est la clause de son `channel` qui
-            // la retenait ; la 430.1 nomme l'objet de l'action, donc il n'y avait rien à désigner.
+            // la retenait ; la 431.1 nomme l'objet de l'action, donc il n'y avait rien à désigner.
             // Seule entrante de cette task ici.
             'ven-078-166',
-            // 477.1 (task-149) — `Dame the Despoiler` : son Empowered Ability POSE sa Might (la
+            // 479.2 (task-149) — `Dame the Despoiler` : son Empowered Ability POSE sa Might (la
             // couche Trait, schéma 1.59).
             'ven-079-166',
             'ven-084-166',
@@ -280,20 +280,20 @@ final class RiftboundUseRestrictionTest extends TestCase
             // 369.1 / 370.1.b (task-197) — `Gangplank, Naval` : son `[Empower]` était offrable, et c'est son
             // Replacement « *that chooses me* » qui la retenait (`EffectExecutor` `#remplacer-ce-qui-me-choisit`).
             'ven-086-166',
-            // 439.2 (task-123) — `Hextech Disc` : son `[Empowered]` joue un « *3 [M] Mech unit
+            // 440.2 (task-123) — `Hextech Disc` : son `[Empowered]` joue un « *3 [M] Mech unit
             // token* », qu'aucune carte du corpus ne décrit. Elle entre par l'identité SYNTHÉTIQUE
             // du token et non par son coût, ce qui la distingue des sept entrantes ci-dessus.
             'ven-087-166',
             'ven-093-166',
-            // 419.3 (task-198) — `Tail-Cloaked Matriarch` : « *choose a unit in your trash … Play it* » se joue
+            // 420.3 (task-198) — `Tail-Cloaked Matriarch` : « *choose a unit in your trash … Play it* » se joue
             // depuis la zone de la désignation (`RiftboundEffectCompiler::withDesignatedOrigin()`).
             'ven-104-166',
             'ven-110-166',
             'ven-110a-166',
-            // task-199 — `Kharox` : son « *do this* » est un Reflexive Trigger (387.1, CardAst 2.174).
+            // task-199 — `Kharox` : son « *do this* » est un Reflexive Trigger (388.1, CardAst 2.174).
             'ven-114-166',
             'ven-122-166',
-            // 428.1.a (task-149) — `Escaped Grayback` : son `[Empower]` se paie en TUANT une unité
+            // 429.1.a (task-149) — `Escaped Grayback` : son `[Empower]` se paie en TUANT une unité
             // amie désignée ({@see \App\Plugin\Riftbound\Game\Play\ActivationKill}).
             'ven-124-166',
             // 135.2.b (task-82 T1) — `Noxian Emissary` : son Empowered Ability crée DEUX Recruits,
@@ -303,10 +303,10 @@ final class RiftboundUseRestrictionTest extends TestCase
             // task-199 — `Aurok General` : une population sous l'enveloppe (`EmpoweredAbility`
             // `#une-population-sous-lenveloppe`).
             'ven-130-166',
-            // 189 / 455 (task-130) — `Glowstone` : sa capacité à `[Disempower]` fait qu'un joueur
-            // DÉSIGNÉ prend le contrôle du gear et le rappelle à SA Base (411.1, 455).
+            // 189 / 457 (task-130) — `Glowstone` : sa capacité à `[Disempower]` fait qu'un joueur
+            // DÉSIGNÉ prend le contrôle du gear et le rappelle à SA Base (412.1, 457).
             'ven-133-166',
-            // 441.1.c.1 (task-200) — `Kayle, Justified` ×2 : la permission d'être Empowered trois fois.
+            // 442.1.c.1 (task-200) — `Kayle, Justified` ×2 : la permission d'être Empowered trois fois.
             'ven-134-166',
             // 355.9.b (task-101) — les trois `Ambessa, Redeemed and Fallen` : leur Empowered
             // Ability tue « *an enemy unit with less Might than me* », donc c'est la BORNE de Might

@@ -154,7 +154,7 @@ final class BecameMightyTest extends TestCase
      * (`observeMight()` `#ne-fait-pas-boucler`).
      *
      * Le montage force le rebouclage par un vrai constat : une unité à Lethal Damage meurt à la
-     * première passe (323.5), donc le rapport dit « quelque chose a changé » et la 322 rejoue tout.
+     * première passe (323.4), donc le rapport dit « quelque chose a changé » et la 322 rejoue tout.
      */
     public function test_the_fixed_point_does_not_shout_twice(): void
     {
@@ -182,7 +182,7 @@ final class BecameMightyTest extends TestCase
     }
 
     /**
-     * **323.2 puis 466.7.a — un Combat fait franchir 5, et le referme.**
+     * **323.2 puis 468.7.a — un Combat fait franchir 5, et le referme.**
      *
      * C'est le producteur que la task-23 a rendu réel : `[Assault X]` ne vaut rien sans la
      * désignation d'Attacker (807.1.d.1), et le **seul** écrivain de cette désignation est la
@@ -196,7 +196,7 @@ final class BecameMightyTest extends TestCase
      *
      * <a id="le-combat-pose-la-designation"></a>
      * **La désignation n'est PAS posée à la main ici, et une première rédaction s'y est trompée**
-     * (verte à l'envers) : la 323.2 est le seul écrivain (464.2.c.3.a), et elle *retire* toute
+     * (verte à l'envers) : la 323.2 est le seul écrivain (466.2.c.3.a), et elle *retire* toute
      * désignation qu'aucun Combat ne justifie. Un marqueur posé par le test était donc effacé à la
      * deuxième sous-étape avant d'être lu à la dernière. Ce qui met la Might à 5 est un vrai
      * `Showdown` de Combat sur le plateau — c'est-à-dire le seul chemin par lequel ça arrive en
@@ -218,7 +218,7 @@ final class BecameMightyTest extends TestCase
         $this->cleanup()->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
         self::assertSame([], $this->drain($game), '709 — rien n’a changé, donc rien ne se produit');
 
-        // 466.7.a — le Combat finit, les désignations tombent (323.2), la Might redescend à 3.
+        // 468.7.a — le Combat finit, les désignations tombent (323.2), la Might redescend à 3.
         $game->endShowdown();
         $this->cleanup()->becomesOutstanding($game, CleanupTrigger::PhaseChanged);
         self::assertSame([], $this->drain($game), 'une baisse ne crie jamais');
@@ -565,7 +565,7 @@ final class BecameMightyTest extends TestCase
         return $card;
     }
 
-    /** 465 — un Combat au Battlefield 0, dont le siège 0 est l'Attacker (464.2.c.1). */
+    /** 467 — un Combat au Battlefield 0, dont le siège 0 est l'Attacker (466.2.c.1). */
     private function combat(): Showdown
     {
         return new Showdown(0, CombatStep::Showdown, attackerIndex: 0, defenderIndex: 1);

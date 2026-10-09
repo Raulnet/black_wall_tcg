@@ -26,8 +26,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * le Total Cost servi par l'attente `pay`, et l'unité qui entre **prête**.
  *
  * ```
- * 805.1.    Accelerate is a Unit ability keyword.
- * 805.1.a.  As you play me, you may pay [1][C] as an additional cost. If you do, I enter ready.
+ * 805.1.a.    Accelerate is a Unit ability keyword.
+ * 805.1.b.  As you play me, you may pay [1][C] as an additional cost. If you do, I enter ready.
  * 805.2.    Accelerate is an Optional Additional Cost.
  * 356.2.b.1. … declares their intention to pay the additional cost in step 2 …
  * ```
@@ -77,7 +77,7 @@ final class GameSessionAccelerateTest extends WebTestCase
     /** 356 — le coût IMPRIMÉ, relu en base plutôt que recopié. */
     private const PRINTED_ENERGY = 2;
 
-    /** `Fury Rune` — le domaine que la 805.1.a.1 exige, celui de la carte. */
+    /** `Fury Rune` — le domaine que la 805.1.b.1 exige, celui de la carte. */
     private const RUNE = 'ogn-007-298';
 
     /** @var list<User> */
@@ -111,10 +111,10 @@ final class GameSessionAccelerateTest extends WebTestCase
     }
 
     /**
-     * **805.1.a — la forme DÉCLARÉE coûte `[1][C]` de plus, et l'attente `pay` sert ce total.**
+     * **805.1.b — la forme DÉCLARÉE coûte `[1][C]` de plus, et l'attente `pay` sert ce total.**
      *
      * C'est la seule assertion qui prouve que la 356 a lieu : le reste-à-payer servi est celui du
-     * **Total Cost**, donc `energy: 3` là où la carte imprime 2, plus le Power Fury que la 805.1.a.1
+     * **Total Cost**, donc `energy: 3` là où la carte imprime 2, plus le Power Fury que la 805.1.b.1
      * exige du domaine de l'unité. Un client qui lirait le coût imprimé taperait une rune de moins
      * et resterait bloqué sur une carte Pending, indéfiniment.
      *
@@ -140,7 +140,7 @@ final class GameSessionAccelerateTest extends WebTestCase
     }
 
     /**
-     * **805.1.a / 359.2.d — payée, elle entre PRÊTE ; sans le surcoût, elle entre épuisée.**
+     * **805.1.b / 359.2.d — payée, elle entre PRÊTE ; sans le surcoût, elle entre épuisée.**
      *
      * Le témoin est la **même carte**, dans la **même partie**, jouée par l'autre identifiant : deux
      * exemplaires, deux gestes, deux états. Sans lui, « elle entre prête » se lirait aussi bien
@@ -255,7 +255,7 @@ final class GameSessionAccelerateTest extends WebTestCase
     }
 
     /**
-     * 444.2.c — le siège tape ses runes : `$energy` épuisements (164.2.a) puis `$power` recyclages
+     * 445.2.c — le siège tape ses runes : `$energy` épuisements (164.2.a) puis `$power` recyclages
      * (164.2.b), et le Process of Play s'achève de lui-même quand le pool couvre.
      *
      * L'ordre compte et il est celui de `RiftboundDiscretionaryAction` `#tape-puis-pose` : recycler
@@ -398,7 +398,7 @@ final class GameSessionAccelerateTest extends WebTestCase
     {
         $board = Boardgame::newDuel('m-accel-http', 'Seat zero', 'Seat one', rngSeed: 4242);
 
-        // DEUX exemplaires : le témoin de `#805.1.a` se joue dans la MÊME partie que la forme
+        // DEUX exemplaires : le témoin de `#805.1.b` se joue dans la MÊME partie que la forme
         // déclarée, parce qu'un test fonctionnel ne monte qu'un noyau et donc qu'un client.
         for ($copy = 0; $copy < 2; ++$copy) {
             $board->player(0)->hand->add($this->instance(0, self::UNIT, ZoneId::Hand, $copy));
@@ -412,7 +412,7 @@ final class GameSessionAccelerateTest extends WebTestCase
             $board->player(0)->base->add($this->instance(0, self::RUNE, ZoneId::Base, $copy));
         }
 
-        // 416.1.b — une rune recyclée retourne au fond du Rune Deck, qui doit donc exister.
+        // 417.1.b — une rune recyclée retourne au fond du Rune Deck, qui doit donc exister.
         for ($copy = 10; $copy < 13; ++$copy) {
             $board->player(0)->runeDeck->add($this->instance(0, self::RUNE, ZoneId::RuneDeck, $copy));
         }

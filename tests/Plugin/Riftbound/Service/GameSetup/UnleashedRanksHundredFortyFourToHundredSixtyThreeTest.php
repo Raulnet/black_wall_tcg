@@ -85,7 +85,7 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
     }
 
     /**
-     * 364.3.a / 464.2.c — « *I have +2 [M] while I'm attacking with another unit* » : la condition
+     * 364.3.a / 466.2.c — « *I have +2 [M] while I'm attacking with another unit* » : la condition
      * que la grammaire perdait, relue à chaque calcul.
      */
     public function test_crimson_pigeons_grow_only_while_attacking_with_another_unit(): void
@@ -258,7 +258,7 @@ final class UnleashedRanksHundredFortyFourToHundredSixtyThreeTest extends Kernel
     }
 
     /**
-     * 383.4.a / 423.1 / 144 — « *When an opponent plays a unit while I'm at a battlefield, [Stun] it.
+     * 383.4.a / 424.1 / 144 — « *When an opponent plays a unit while I'm at a battlefield, [Stun] it.
      * They can't move it this turn* » : l'unité jouée, étourdie et privée de son Standard Move.
      */
     public function test_vex_stuns_the_unit_an_opponent_plays_and_forbids_its_move(): void

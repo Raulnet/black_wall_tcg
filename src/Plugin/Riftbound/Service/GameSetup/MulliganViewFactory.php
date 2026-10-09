@@ -59,7 +59,7 @@ final class MulliganViewFactory
     }
 
     /**
-     * Rule 315.3.b gives every Turn Player 2 Runes in their Channel Phase; rule 485.7 gives the
+     * Rule 315.3.b gives every Turn Player 2 Runes in their Channel Phase; rule 487.7 gives the
      * seat going second one extra in its first one. Both numbers come from a rule, neither is
      * a tuning constant.
      */

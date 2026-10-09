@@ -20,10 +20,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *
  * - `Tideturner` (ogn-199-298) — « *you may choose a friendly unit. Move me to its location and it
  *   to my original location* » : deux Moves en un pas (`EffectStep` `#echanger-avec-la-source`,
- *   420.1 — l'exemple même de la 383.3.a) ;
+ *   421.1 — l'exemple même de la 383.3.a) ;
  * - `Zenith Blade` (ogn-262-298) — « *Stun an enemy unit at a battlefield. You may move a friendly
  *   unit to THAT enemy unit's battlefield* » : le possessif anaphorique désigne la cible du stun
- *   (`ActionEffectParser`, CardAst 2.164), et la destination en découle (446.1).
+ *   (`ActionEffectParser`, CardAst 2.164), et la destination en découle (448.1).
  */
 final class TideturnerZenithBladeTest extends KernelTestCase
 {

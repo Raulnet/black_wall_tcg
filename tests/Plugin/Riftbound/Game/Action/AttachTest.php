@@ -13,15 +13,15 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **434 — la Game Action Attach**, ses deux issues et ce qu'elle refuse de toucher.
+ * **435 — la Game Action Attach**, ses deux issues et ce qu'elle refuse de toucher.
  *
- * Ce que ces tests tiennent que rien d'autre ne tient : le **booléen** de la 434.1.g (attacher à son
- * porteur courant ne fait rien), le détachement gratuit de la 434.1.f, et la 434.5 — « *does not
+ * Ce que ces tests tiennent que rien d'autre ne tient : le **booléen** de la 435.1.g (attacher à son
+ * porteur courant ne fait rien), le détachement gratuit de la 435.1.f, et la 435.5 — « *does not
  * modify either card's state except…* », dont l'exemple du règlement est repris tel quel.
  */
 final class AttachTest extends TestCase
 {
-    /** 434 — le geste est crié, et il porte la carte ATTACHÉE. */
+    /** 435 — le geste est crié, et il porte la carte ATTACHÉE. */
     public function test_the_event_is_emitted_and_carries_the_attached_card(): void
     {
         $game = $this->board();
@@ -38,7 +38,7 @@ final class AttachTest extends TestCase
     }
 
     /**
-     * **434.1.g / 434.1.h — attacher à son porteur COURANT ne fait rien, et ne crie rien.**
+     * **435.1.g / 435.1.i — attacher à son porteur COURANT ne fait rien, et ne crie rien.**
      *
      * C'est le troisième geste de ce moteur dont le fait ne se produit pas à chaque appel, après
      * `Buff::place()` et `Buff::spend()`. Le booléen **est** la règle : un cri inconditionnel ferait
@@ -59,7 +59,7 @@ final class AttachTest extends TestCase
     }
 
     /**
-     * **434.1.f — attacher à un NOUVEAU porteur détache du précédent**, sans geste à écrire.
+     * **435.1.f — attacher à un NOUVEAU porteur détache du précédent**, sans geste à écrire.
      *
      * La 718.5.d borne le lien à un seul Top-Most, donc réécrire le champ **est** le détachement
      * (`CardInstance::attachTo()`). Ce test est ce qui vérifie qu'aucun second lien ne subsiste.
@@ -80,10 +80,10 @@ final class AttachTest extends TestCase
     }
 
     /**
-     * **434.4 — la Location de l'attaché devient celle du porteur**, et 434.4.a : ce n'est pas un Move.
+     * **435.4 — la Location de l'attaché devient celle du porteur**, et 435.4.a : ce n'est pas un Move.
      *
      * Le gear part de la Base et rejoint le Battlefield où l'unité se trouve. Rien ne passe par
-     * `StandardMove`, donc aucun `move_completed` (453) n'est crié — la seule chose dans la file est
+     * `StandardMove`, donc aucun `move_completed` (455) n'est crié — la seule chose dans la file est
      * l'attache elle-même.
      */
     public function test_the_attached_card_joins_the_top_most_location(): void
@@ -105,7 +105,7 @@ final class AttachTest extends TestCase
     }
 
     /**
-     * **434.5 — rien d'autre ne bouge**, et le règlement donne l'exemple : « *An exhausted equipment
+     * **435.5 — rien d'autre ne bouge**, et le règlement donne l'exemple : « *An exhausted equipment
      * being attached to a unit does not ready the equipment.* »
      *
      * La 719.4 le dit depuis l'autre bout — les deux états d'épuisement sont indépendants —, donc le
@@ -152,7 +152,7 @@ final class AttachTest extends TestCase
     /**
      * Un porteur hors des deux Locations du Board ne fait rien bouger.
      *
-     * Le lien est **écrit quand même** — la 434.1 ne conditionne pas l'attache à une Location — et
+     * Le lien est **écrit quand même** — la 435.1 ne conditionne pas l'attache à une Location — et
      * le Cleanup suivant le coupera (719.5). Ce test dit que la méthode ne cherche pas une zone qui
      * n'existe pas plutôt qu'elle range l'attaché n'importe où.
      */

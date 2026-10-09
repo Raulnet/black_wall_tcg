@@ -26,7 +26,7 @@ use App\Plugin\Riftbound\Game\Phase;
  * ce qui s'y est produit, et la file d'événements est vidée à chaque pas
  * ({@see \App\Plugin\Riftbound\Game\Boardgame} `#transitoire`). « Combien de fois cette unité
  * a-t-elle bougé ce tour ? » ne se lit donc sur aucun plateau, et se perdrait à la première
- * reprise de snapshot. C'est le raisonnement de `$scoredThisTurn` (470) et de `$pendingTriggers`
+ * reprise de snapshot. C'est le raisonnement de `$scoredThisTurn` (472) et de `$pendingTriggers`
  * (383.3.d) — un registre de tour de plus, avec le même cycle de vie.
  *
  * <a id="pas-un-flux"></a>
@@ -298,7 +298,7 @@ final class TurnLedger implements \JsonSerializable
 
     /**
      * <a id="compter-un-fait"></a>
-     * **Combien de fois ce siège a-t-il fait CE fait-là ce tour ?** (356.4 / 419.4.b, task-164) — le
+     * **Combien de fois ce siège a-t-il fait CE fait-là ce tour ?** (356.4 / 420.4.b, task-164) — le
      * compte que `seatDid()` réduit à une existence, sur le registre ENTIER : un coût se chiffre hors
      * de toute détection (`#la-812-1-c-hors-detection`).
      */

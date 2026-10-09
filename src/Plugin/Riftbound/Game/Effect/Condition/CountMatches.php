@@ -96,7 +96,7 @@ final readonly class CountMatches implements EventLocatedPredicate
      * **355.9** — la contrainte est ce qu'un lecteur doit pouvoir remonter, jamais l'arithmétique.
      *
      * Un état nommé gagne, comme chez {@see UnitExists} : « *a ready enemy unit* » se remonte à la
-     * 415.2 et pas à une règle de comptage, qui n'existe pas (`CountComparison` `#pas-une-regle`).
+     * 416.2 et pas à une règle de comptage, qui n'existe pas (`CountComparison` `#pas-une-regle`).
      */
     public function rule(): string
     {

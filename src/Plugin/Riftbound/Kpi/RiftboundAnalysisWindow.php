@@ -22,8 +22,8 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckComposition;
  * class know about every KPI, which is exactly what the split is meant to avoid.
  *
  * Rules behind the numbers, all from `document/RiftboundCoreRules_en_EN.md`: opening hand
- * of 4 (116), 1 draw per turn (413.2.a), 2 runes channelled per turn (315.3.b) plus one on
- * turn 1 for the player on the draw (485.7), rune deck of exactly 12 (103.3.a).
+ * of 4 (116), 1 draw per turn (414.2.a), 2 runes channelled per turn (315.3.b) plus one on
+ * turn 1 for the player on the draw (487.7), rune deck of exactly 12 (103.4.a).
  */
 final readonly class RiftboundAnalysisWindow
 {
@@ -59,7 +59,7 @@ final readonly class RiftboundAnalysisWindow
 
     /**
      * Cards seen by the end of turn `$turn`: the opening hand plus one draw per turn. In
-     * Duel both players draw on their first turn — only the extra rune of rule 485.7
+     * Duel both players draw on their first turn — only the extra rune of rule 487.7
      * separates them — so this does not depend on who plays first.
      *
      * `extraDrawsByTurn` adds the cards a deck draws off its own cards, as a cumulative
@@ -80,7 +80,7 @@ final readonly class RiftboundAnalysisWindow
     }
 
     /**
-     * Cards burned off the top of the Main Deck by the end of turn `$turn` (rule 440).
+     * Cards burned off the top of the Main Deck by the end of turn `$turn` (rule 441).
      *
      * A caller input for the same reason as `extraDrawsByTurn`: most Burn effects of the
      * corpus are conditional or optional ("when I move, you may…", "when you hold here"), so
@@ -97,7 +97,7 @@ final readonly class RiftboundAnalysisWindow
      * caller says the deck **adds** to its Rune Pool that turn.
      *
      * Channelling is 2 per turn (315.3.b), one more on turn 1 for the player on the draw
-     * (485.7), and capped by the rune deck — 315.3.b.1 channels "as many as possible" when
+     * (487.7), and capped by the rune deck — 315.3.b.1 channels "as many as possible" when
      * fewer than 2 remain.
      *
      * **The cap belongs to channelling alone.** A card that says "[Add] a Power" never touches
@@ -153,7 +153,7 @@ final readonly class RiftboundAnalysisWindow
     /**
      * Every distinct main deck card, or only the requested ones when `targetCards` lists
      * origin ids. Cards outside the main deck are never targeted: they start the game out of
-     * the drawable pile (rules 103.1, 103.2.a), so a draw probability on them would be
+     * the drawable pile (rules 103.2, 103.3.a), so a draw probability on them would be
      * meaningless.
      *
      * @return array<string, array{card: CardRiftbound, quantity: int}>
@@ -188,7 +188,7 @@ final readonly class RiftboundAnalysisWindow
     /**
      * A named set of main deck cards, with the copies it holds. `guaranteed` marks the set
      * holding the Chosen Champion: that copy starts in the Champion Zone and is playable
-     * from there all game (rules 108.3.d, 419.1.a), so it never has to be drawn. Its main
+     * from there all game (rules 108.3.d, 420.1.a), so it never has to be drawn. Its main
      * deck copies are still counted — a second copy is a normal draw — but the group is
      * available whatever the hand holds.
      *

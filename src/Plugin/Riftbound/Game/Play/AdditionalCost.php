@@ -17,7 +17,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
  *            applies that additional cost in rule 356.2, … and discards a card to pay that
  *            additional cost in rule 357.2.
  * 356.4.f.1. An optional additional cost was "paid" if the player made the decision to pay it.
- * 805.1.a.   Accelerate is functionally short for "As you play me, you may pay [1][C] as an
+ * 805.1.b.   Accelerate is functionally short for "As you play me, you may pay [1][C] as an
  *            additional cost. If you do, I enter ready."
  * 805.2.     Accelerate is an Optional Additional Cost to be paid as a player plays the unit with
  *            the ability.
@@ -34,7 +34,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
  * l'étape 3 d'entrer enfin dans le Process of Play.
  *
  * Le domaine, lui, ne demande pas non plus le corpus : `CardCost::$domains` porte déjà ceux de la
- * carte, et la 805.1.a.1 dit que la part Power se paie « *with a Power that matches one of the
+ * carte, et la 805.1.b.1 dit que la part Power se paie « *with a Power that matches one of the
  * domains of the unit* ». Le surcoût se dérive donc du coût imprimé et de rien d'autre.
  *
  * <a id="un-seul-calcul"></a>
@@ -67,9 +67,9 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
  * ## Pourquoi ce n'est PAS une famille de `GrantableKeyword`
  *
  * `MightKeyword` (807/814), `MoveKeyword` (810) et `PlayKeyword` (822) sont des mots-clefs que le
- * `LayersResolver` **applique à un Game Object du Board** (477.2). La 805.3 dit l'inverse en une
+ * `LayersResolver` **applique à un Game Object du Board** (479.3). La 805.3 dit l'inverse en une
  * phrase — « *Accelerate has no function while on the board* » — et le seul moment où il compte est
- * celui où la carte n'est **pas** un Game Object : elle est en main, puis sur la Chain (400).
+ * celui où la carte n'est **pas** un Game Object : elle est en main, puis sur la Chain (401).
  *
  * Conséquence assumée et mesurée : un `grant_keyword:accelerate` reste refusé par sa famille, comme
  * `grant_keyword:deflect` l'est aujourd'hui. Le corpus en porte **deux** nœuds (`Rek'Sai, Breacher`
@@ -105,7 +105,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
  * ## Ce qui sépare `[Accelerate]` de `[Repeat]` : QUI écrit le montant
  *
  * `appliedTo()` vit sous `Game/`, qui ne lit pas le corpus (§7.3), et il le peut pour
- * `[Accelerate]` parce que la 805.1.a écrit `[1][C]` **dans la règle**. Tout le reste écrit son
+ * `[Accelerate]` parce que la 805.1.b écrit `[1][C]` **dans la règle**. Tout le reste écrit son
  * montant sur la carte — `[Repeat] [2]`, « *you may pay [Body] as an additional cost* » —, donc le
  * surcoût **arrive en argument** comme celui de `[Deflect]` (`PlayCard::complete()`
  * `$deflectSurcharge`, « *la Deflect Value est imprimée sur la carte visée, donc du corpus* »).
@@ -144,7 +144,7 @@ enum AdditionalCost: string
      * ```
      *
      * **Il est à `[Accelerate]` ce que la 356.2.b est à elle-même, à UN écart près** — celui que la
-     * task-42 tranche 3 avait nommé et laissé ouvert : **QUI écrit le montant**. La 805.1.a écrit
+     * task-42 tranche 3 avait nommé et laissé ouvert : **QUI écrit le montant**. La 805.1.b écrit
      * `[1][C]` dans la RÈGLE, donc `appliedTo()` peut l'additionner sans rien lire ; la 820.1.c
      * laisse le montant à la CARTE (`[Repeat] [2]`, `[Repeat] [Chaos]`), donc il arrive **en
      * argument**, exactement comme la Deflect Value (`PlayCard::complete()` `$deflectSurcharge`).
@@ -156,7 +156,7 @@ enum AdditionalCost: string
      * gratuitement la salve de choix de la 820.2.a — les rangs sont dédoublés, donc `target:{rang}`
      * demande naturellement une seconde cible et `mode:{rang}` un second mode.
      *
-     * **Il n'est PAS réservé aux unités**, à la différence d'`[Accelerate]` (805.1) : les 20 nœuds
+     * **Il n'est PAS réservé aux unités**, à la différence d'`[Accelerate]` (805.1.a) : les 20 nœuds
      * du corpus sont sur des sorts comme sur des permanents, donc `play:{instance}:repeat` existe
      * **sans** Location (`RiftboundTurnActions::playActionId()`).
      */
@@ -256,7 +256,7 @@ enum AdditionalCost: string
      *
      * L'écart que la task-42 tranche 3 avait nommé sans l'ouvrir, devenu un prédicat parce qu'il
      * décide de deux choses : qui doit fournir `$written` à `appliedTo()`, et ce qu'un `null` y
-     * signifie. `false` pour `[Accelerate]` (805.1.a écrit `[1][C]`), `true` pour `[Repeat]`
+     * signifie. `false` pour `[Accelerate]` (805.1.b écrit `[1][C]`), `true` pour `[Repeat]`
      * (820.1.c laisse le montant à la carte).
      */
     public function writtenOnTheCard(): bool
@@ -270,7 +270,7 @@ enum AdditionalCost: string
     }
 
     /**
-     * **805.1 — ce surcoût n'est-il déclarable que par une UNITÉ ?**
+     * **805.1.a — ce surcoût n'est-il déclarable que par une UNITÉ ?**
      *
      * « *Accelerate is a Unit ability* » le dit pour le premier ; la 820 ne dit rien de tel, et le
      * corpus le confirme — les 20 nœuds `[Repeat]` sont majoritairement des **sorts**. Le prédicat
@@ -334,7 +334,7 @@ enum AdditionalCost: string
      * <a id="jamais-un-ready"></a>
      * **Un remplacement et pas une Game Action**, et c'est ce que la 805.6.a rend observable :
      * `PlayCard::enterTheBoard()` pose l'unité **non épuisée** au lieu de l'épuiser puis de la
-     * redresser (415), donc rien n'émet `unit_readied` et aucune capacité qui écoute un redressement
+     * redresser (416), donc rien n'émet `unit_readied` et aucune capacité qui écoute un redressement
      * ne part. Passer par `ReadyAll` ou par un `Ready` aurait été un chemin plus court et une règle
      * fausse.
      */
@@ -358,15 +358,15 @@ enum AdditionalCost: string
      * **356.2** — ce coût, additionné à celui qu'on lui passe.
      *
      * ```
-     * 805.1.a.1. If the unit has one or more domains, the Power portion of the Accelerate cost can
+     * 805.1.b.1. If the unit has one or more domains, the Power portion of the Accelerate cost can
      *            be paid only with a Power that matches one of the domains of the unit.
-     * 805.1.a.2. If the unit has no domain, the Power portion of the Accelerate cost can be paid
+     * 805.1.b.2. If the unit has no domain, the Power portion of the Accelerate cost can be paid
      *            with [A] (a Power of any domain).
      * ```
      *
      * <a id="le-domaine-vient-du-cout"></a>
      * **Les domaines sont ceux du coût imprimé et ne bougent pas**, ce qui est exactement ce que la
-     * 805.1.a.1 demande : le `[C]` d'Accelerate est un Power de la carte elle-même. `CardCost`
+     * 805.1.b.1 demande : le `[C]` d'Accelerate est un Power de la carte elle-même. `CardCost`
      * porte déjà cette liste, donc l'addition ne lit rien de neuf — c'est ce qui permet à la 356 de
      * vivre sous `Game/`.
      *
@@ -375,8 +375,8 @@ enum AdditionalCost: string
      *
      * | La carte | Ce que la règle demande | Ce qui se passe |
      * |---|---|---|
-     * | **plusieurs** domaines | 805.1.a.1 : « *matches **one of** the domains* » — la 135.2.e.6.c, qui cite `Tibbers` en exemple | le coût garde « l'un ou l'autre » de l'imprimé (`CardCost` `#lun-ou-lautre`), donc il est représentable et payable (task-163) |
-     * | **aucun** domaine | 805.1.a.2 : « *can be paid with [A]* » | `CardCost::isRepresentable()` répond `false`, et la forme accélérée n'est pas énumérée — offrir **moins** que la règle, ce qui est sûr |
+     * | **plusieurs** domaines | 805.1.b.1 : « *matches **one of** the domains* » — la 135.2.e.6.c, qui cite `Tibbers` en exemple | le coût garde « l'un ou l'autre » de l'imprimé (`CardCost` `#lun-ou-lautre`), donc il est représentable et payable (task-163) |
+     * | **aucun** domaine | 805.1.b.2 : « *can be paid with [A]* » | `CardCost::isRepresentable()` répond `false`, et la forme accélérée n'est pas énumérée — offrir **moins** que la règle, ce qui est sûr |
      *
      * **Aucune n'a d'occupant exécuté aujourd'hui** : les 39 cartes à `[Accelerate]` sont des unités
      * à **exactement un** domaine, mesuré et non supposé — la première ligne est tenue pour le jour
@@ -385,7 +385,7 @@ enum AdditionalCost: string
     public function appliedTo(CardCost $printed, ?CardCost $written = null): CardCost
     {
         return match ($this) {
-            // 805.1.a — « *pay [1][C]* » : un Energy générique (163.1) et un Power (163.2). Le
+            // 805.1.b — « *pay [1][C]* » : un Energy générique (163.1) et un Power (163.2). Le
             // montant est celui de la RÈGLE et pas d'une colonne, donc il est écrit ici et non lu.
             self::Accelerate => $printed->withAmounts($printed->energy + 1, $printed->power + 1, $printed->anyPower),
             // 820.1.c — le montant est celui de la CARTE (`#repeat`), donc il ARRIVE. Un appelant

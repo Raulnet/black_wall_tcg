@@ -51,7 +51,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="borne"></a>
  * ## Ce qu'il accepte est BORNÉ par ce que le balayage sait réellement lire
  *
- * Un type, un contrôleur (740.1.a), un **état** (423.1.a / 414.1 / 415.2), le « *here* » de la
+ * Un type, un contrôleur (740.1.a), un **état** (424.1.a / 415.1 / 416.2), le « *here* » de la
  * 359.3.f.1, l'exclusion du sujet (« *other* ») et un **nombre constant**. Tout le reste est refusé
  * **par son nom** plutôt qu'ignoré : un `tag` demande le corpus, une négation demande une absence
  * (740.2.a, que `UnitIsAlone` couvre seule), une zone nommée demande un balayage que le Board ne
@@ -91,7 +91,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Les RUNES se comptent sans prédicat à part, et c'est mesuré
  *
  * « *if you control 7 or more runes* » (`Tomb-Raider Barbara`) est un `cardTypeIds: ['rune']`, et
- * une rune channelée vit **à la Base** (430.1) : le balayage du Board la trouve donc comme il trouve
+ * une rune channelée vit **à la Base** (431.1) : le balayage du Board la trouve donc comme il trouve
  * une unité, sans qu'un `RuneCount` soit écrit. Le cadrage laissait la porte ouverte à un prédicat
  * de zone ; la mesure l'a refermée — `rune` est une classification du corpus au même titre que
  * `unit` (18 cartes), et le Rune Deck n'est pas le Board.
@@ -146,7 +146,7 @@ final class ExistenceConditionShape
         }
 
         // Une présence n'entre que si elle porte un critère que le Board sache trancher : un état
-        // (423.1.a, 414.1, 415.2), le « *here* » de la 359.3.f.1, un **TAG** du corpus (150.2,
+        // (424.1.a, 415.1, 416.2), le « *here* » de la 359.3.f.1, un **TAG** du corpus (150.2,
         // task-122) ou un type de **Battlefield** (190.2, la seule population de cette famille qui
         // ne soit pas un objet posé sur le Board). Une présence NUE — « *a friendly Poro* » — n'en
         // porte aucun et garde le refus de son type.
@@ -812,7 +812,7 @@ final class ExistenceConditionShape
             }
 
             // <a id="quelque-chose-dans-un-etat"></a>
-            // 441.2 (task-196) — « *if you control something that's [Empowered]* » (`Shock Blast`) : un
+            // 442.2 (task-196) — « *if you control something that's [Empowered]* » (`Shock Blast`) : un
             // ÉTAT du Board dit QUOI chercher aussi bien qu'un type — tout Game Object qui le porte,
             // Legend comprise ({@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation}
             // `#quelque-chose`).

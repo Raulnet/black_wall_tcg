@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 /**
- * **419.3 — ce qu'un pas de résolution qui JOUE une carte porte**, à côté de la cible qui dit
+ * **420.3 — ce qu'un pas de résolution qui JOUE une carte porte**, à côté de la cible qui dit
  * laquelle.
  *
  * ```
- * 419.3.   Game effects may result in cards being played as part of their resolution.
- * 419.3.a. This treats Play as a Limited Action.
- * 419.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
+ * 420.3.   Game effects may result in cards being played as part of their resolution.
+ * 420.3.a. This treats Play as a Limited Action.
+ * 420.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
  *          Limited Play Effect.
- * 419.3.c. If there are no eligible cards to Play when instructed to Play in this manner, then
+ * 420.3.c. If there are no eligible cards to Play when instructed to Play in this manner, then
  *          nothing happens and resolution continues.
  * ```
  *
@@ -29,13 +29,13 @@ namespace App\Plugin\Riftbound\Game\Play;
  * - **l'étape 2 du sort** (355.3, 355.5) passe par les énumérateurs d'une carte de la main — la
  *   frame parquée n'est pas une question ouverte (`Boardgame` `#une-question-ouverte`), donc l'item
  *   Pending a le sol ; sa satisfiabilité est vérifiée AVANT la pose ({@see LimitedSpellReader}) ;
- * - **les termes de la 419.3.b se redérivent** de la frame qui attend ce sort
+ * - **les termes de la 420.3.b se redérivent** de la frame qui attend ce sort
  *   (`RiftboundPlayableCards` `#les-termes-dune-frame`) : rien n'est stocké, aucun schéma ne monte.
  *
  * **Et il n'y a AUCUNE carte derrière ce refus**, ce qui est le résultat de la tranche : les
  * **trois** nœuds `play` du corpus qui visent un `spell` — `Fizz, Trickster` (sfd-140-221) et
  * `Kai'Sa, Evolutionary` (ogn-112-298, ogn-112a-298) — butent **ailleurs** dès que `play:spell` est
- * levé : `delayed:scope:none` (390.2) pour la première, `optional:play:filter:statComparisons:energy_cost`
+ * levé : `delayed:scope:none` (391.2) pour la première, `optional:play:filter:statComparisons:energy_cost`
  * (un plafond de coût DÉRIVÉ du plateau) pour les deux autres. Lever le refus aujourd'hui
  * n'ouvrirait personne et laisserait un chemin qu'aucune partie ne traverse.
  *
@@ -54,12 +54,12 @@ namespace App\Plugin\Riftbound\Game\Play;
  * ## La QUATRIÈME origine (task-94), et elle est plus conditionnelle que le Trash
  *
  * ```
- * 427.4.a. Players may only Banish cards or permanents when Game Effects direct them to do so.
+ * 428.4.a. Players may only Banish cards or permanents when Game Effects direct them to do so.
  * ```
  *
  * « *Banish a friendly unit, then play it, ignoring its cost* » (`Portal Rescue`, `Temporal Breach`,
  * `Thrill of the Hunt`, `Arcane Shift`) joue une carte depuis le **Bannissement** — une zone que la
- * 419.1.a n'ouvre à personne. Elle n'est donc pas une origine « ouverte par l'instruction » comme le
+ * 420.1.a n'ouvre à personne. Elle n'est donc pas une origine « ouverte par l'instruction » comme le
  * Trash d'un `[Flow]` (829.1.b) : elle est ouverte par le pas **précédent**, le `banish` auquel ce
  * `play` est LIÉ (359.3.e.14). Aucune offre ne la porte, et aucun joueur ne peut y aller de
  * lui-même.
@@ -72,7 +72,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * ## QUI joue — le contrôleur de la résolution, sauf quand la carte nomme le PROPRIÉTAIRE
  *
  * ```
- * 411.1. Game Actions may be the responsibility of up to one player. The player that performs the
+ * 412.1. Game Actions may be the responsibility of up to one player. The player that performs the
  *        Game Action is responsible for it.
  * ```
  *
@@ -82,7 +82,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * camp, ce propriétaire peut être l'**adversaire** du contrôleur de la résolution.
  *
  * **Aucune question ne se pose pour autant à ce siège-là**, et c'est ce qui garde la tranche sans
- * genre d'attente de plus : la case est dérivée (446.1, `#la-quatrieme-origine`) et le coût est
+ * genre d'attente de plus : la case est dérivée (448.1, `#la-quatrieme-origine`) et le coût est
  * nul (356.1.b.1), donc il n'y a rien à lui demander.
  *
  * **Rien n'est stocké et aucun schéma ne monte** : la carte choisie est un choix de la 355.15 que
@@ -92,14 +92,14 @@ namespace App\Plugin\Riftbound\Game\Play;
 final readonly class LimitedPlay
 {
     /**
-     * @param LimitedPlayCost          $cost        419.3.b — ce que l'instruction change au prix
+     * @param LimitedPlayCost          $cost        420.3.b — ce que l'instruction change au prix
      * @param LimitedPlayDestination   $destination 355.2 — ce que l'instruction dit de la case, et
      *                                             `Anywhere` quand elle n'en dit rien : « toutes les
      *                                             Locations valides », jamais « à la Base »
-     * @param bool                     $fromBanishment 427.2 / 419.1.a — la carte vient du
+     * @param bool                     $fromBanishment 428.2 / 420.1.a — la carte vient du
      *                                             Bannissement, parce qu'un `banish` du même texte
      *                                             vient de l'y mettre (`#la-quatrieme-origine`)
-     * @param bool                     $byOwner     411.1 — « *its OWNER plays it* » : le siège
+     * @param bool                     $byOwner     412.1 — « *its OWNER plays it* » : le siège
      *                                             responsable de l'acte est le propriétaire de la
      *                                             carte, et non le contrôleur de la résolution
      *                                             (`#qui-joue`)
@@ -110,7 +110,7 @@ final readonly class LimitedPlay
         public bool $fromBanishment = false,
         public bool $byOwner = false,
         /**
-         * 419.1.a / 424 — la carte vient du **dessus du Main Deck**, parce qu'un regard de la même
+         * 420.1.a / 425 — la carte vient du **dessus du Main Deck**, parce qu'un regard de la même
          * résolution vient de l'y montrer ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection}).
          * C'est la SIXIÈME origine, et la plus conditionnelle après le Bannissement : aucune offre
          * ne la porte, seul le pas qui a ouvert le lot l'ouvre.
@@ -118,7 +118,7 @@ final readonly class LimitedPlay
         public bool $fromPool = false,
         /**
          * <a id="chaque-carte-bannie-avec"></a>
-         * **419.3 / 427.3 / 397 — « *Play ALL units banished with this* »** (`The Zero Drive`,
+         * **420.3 / 428.3 / 398 — « *Play ALL units banished with this* »** (`The Zero Drive`,
          * task-170) : le pas joue CHAQUE carte que la source de la résolution a bannie
          * (`CardInstance` `#banni-par`), une à une et au MÊME rang, chacune avec sa case (355.2.a) —
          * la boucle de `#chaque-siege-joue` posée sur les cartes plutôt que sur les sièges

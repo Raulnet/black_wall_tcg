@@ -15,7 +15,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * Rule 429 — the abilities that **Add** resources to a Rune Pool, and the undo of each.
+ * Rule 430 — the abilities that **Add** resources to a Rune Pool, and the undo of each.
  *
  * **Two costs, one action.** What differs between the abilities this class performs is what they
  * cost, never what they do — and the cost is what decides whether the gesture can be taken back:
@@ -25,7 +25,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | exhaust this | every Basic Rune, and every Gear whose text says so | 164.2.a, and the card's own text |
  * | Recycle this | every Basic Rune, and nothing else here | 164.2.b |
  *
- * **It was called `AddAbilities` and the name was already wrong when it was written.** 429.2
+ * **It was called `AddAbilities` and the name was already wrong when it was written.** 430.2
  * talks about `[Add]` abilities, not about runes: `Seal of Discord` is a **Gear** reading
  * `[E]: [Reaction] — [Add] [Chaos]`, and 27 cards of the corpus carry that same shape. What is
  * rune-specific is the *rule-granted* half — 164.2 gives its two abilities to every Basic Rune
@@ -47,15 +47,15 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * <a id="chain"></a>
  * **The missing Chain costs nothing here, and that is a RULE and not a coincidence.** Both are
- * `[Add]` abilities — 429.1 defines Adding as putting resources into a Rune Pool — and the
+ * `[Add]` abilities — 430.1 defines Adding as putting resources into a Rune Pool — and the
  * rulebook singles that shape out four times over:
  *
  * ```
- * 429.2.   Triggered and activated abilities that Add resources resolve as soon as they are
+ * 430.2.   Triggered and activated abilities that Add resources resolve as soon as they are
  *          finalized.
- * 429.2.a. Priority and Focus will NOT pass from Add abilities being finalized or resolving,
+ * 430.2.a. Priority and Focus will NOT pass from Add abilities being finalized or resolving,
  *          and will resolve before any other outstanding items on the chain are finalized.
- * 400.2.   When an Ability with the [Add] action is finalized it resolves immediately.
+ * 401.2.   When an Ability with the [Add] action is finalized it resolves immediately.
  * 337.2.   ...an ability that Adds resources, it resolves immediately — Move to Step 4.
  * ```
  *
@@ -69,12 +69,12 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * - **resolving where the ability is activated is correct**, and stays correct when the Chain
  *   arrives. Of everything a Chain-less engine does, this is the one thing it does exactly
  *   right, so the day `LayersResolver` is written, this class does not move.
- * - **the shape is not about runes.** 429.2 talks about `[Add]` abilities, and a Seal is a
+ * - **the shape is not about runes.** 430.2 talks about `[Add]` abilities, and a Seal is a
  *   *Gear* doing the same thing from another zone. When Gear can be played, its `[E]: Add`
  *   joins this path rather than growing one of its own — what is rune-specific here is the
  *   *cost* (a card on the board, its own Recycle), never the resolution.
  *
- * 429.2.b marks the boundary not to cross: **spells** that Add resources do linger on the
+ * 430.2.b marks the boundary not to cross: **spells** that Add resources do linger on the
  * Chain like anything else. The exemption belongs to abilities.
  *
  * **What it skips second: the domain.** A `CardInstance` carries a `cardId` and a zone, never a
@@ -103,8 +103,8 @@ final class AddAbilities
      * 319.7. After the status of any number of Game Objects changes for any reason
      * ```
      *
-     * Both apply here and neither used to be posted. Exhausting a rune changes its status (415);
-     * Recycling one takes it **off the Board** to the bottom of a Rune Deck (416.1.b). The two
+     * Both apply here and neither used to be posted. Exhausting a rune changes its status (416);
+     * Recycling one takes it **off the Board** to the bottom of a Rune Deck (417.1.b). The two
      * undos are the same two facts read backwards, so they post the same two triggers.
      *
      * **The site is here because this class is the shared one**, and that is the whole point of
@@ -153,12 +153,12 @@ final class AddAbilities
             );
         }
 
-        // 414.3.a / 444.2.a (task-211) — le coût d'un `[Add]` est un Exhaust, et il ne CRIE PAS : le paiement qu'il sert
+        // 415.3.a / 445.2.a (task-211) — le coût d'un `[Add]` est un Exhaust, et il ne CRIE PAS : le paiement qu'il sert
         // peut être défait (`#undo`), et un fait que la règle reprend ne doit rien faire partir — la stance de
         // `GameEvent::AbilityActivated` `#pas-un-add` ({@see Exhaust} `#pas-un-add`).
         $card->setExhausted(true);
         $this->add($game, $seatIndex, $adds);
-        // 319.7 — the status of a Game Object just changed (415). See `#menage`.
+        // 319.7 — the status of a Game Object just changed (416). See `#menage`.
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
 
         return $card;
@@ -166,7 +166,7 @@ final class AddAbilities
 
     /**
      * <a id="payer-pour-ajouter"></a>
-     * **204.3.b / 429.2 — « *[E]: Pay any amount of Energy to [Add] that much [A]* »** (`Ancient
+     * **204.3.a / 430.2 — « *[E]: Pay any amount of Energy to [Add] that much [A]* »** (`Ancient
      * Henge`, task-171) : épuiser la carte, retirer `$amount` Energy du pool LIBRE (une poche fléchée
      * n'a pas été écrite pour payer ce coût, 377.2.b), puis ajouter `$amount` fois ce que `$unit`
      * décrit. Aucune annulation n'existe : ce qui a été payé n'est pas un produit d'`[Add]` à reprendre
@@ -199,7 +199,7 @@ final class AddAbilities
         $card->setExhausted(true);
         $player->setEnergy($player->energy() - $amount);
         $this->add($game, $seatIndex, new AddAbility($unit->resource, $unit->domain, $amount));
-        // 319.7 — the status of a Game Object just changed (415). See `#menage`.
+        // 319.7 — the status of a Game Object just changed (416). See `#menage`.
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
 
         return $card;
@@ -242,10 +242,10 @@ final class AddAbilities
     }
 
     /**
-     * Rules 164.2.b and 416.1.b — Recycle a rune from the board to the **bottom of its owner's
+     * Rules 164.2.b and 417.1.b — Recycle a rune from the board to the **bottom of its owner's
      * Rune Deck**, and add 1 Power of its Domain.
      *
-     * **416.5.a does not apply here and that is why this can exist at all.** Two or more runes
+     * **417.5.a does not apply here and that is why this can exist at all.** Two or more runes
      * Recycled *simultaneously* go back in the order of their owner's choosing, which is a
      * player decision this engine cannot take — it is why `Recycle::toRuneDeck()` is absent. One
      * rune has no order to choose, so 164.2.b is implementable today while `Recycle` stays
@@ -264,7 +264,7 @@ final class AddAbilities
 
         $player->base->remove($instanceId);
         $rune->moveTo(ZoneId::RuneDeck);
-        // 416.1: on the BOTTOM. The top of an ordered zone is the END of its list — the
+        // 417.1: on the BOTTOM. The top of an ordered zone is the END of its list — the
         // convention `Zone::add()` documents and `Draw::fromMainDeck()` reads — so the bottom is
         // position 0, exactly as `Recycle::toMainDeck()` places its cards.
         $player->runeDeck->insertAt(0, $rune);
@@ -276,12 +276,12 @@ final class AddAbilities
         $this->add($game, $seatIndex, AddAbility::recycledRunePower($domain));
         $game->recordRecycledRunes($seatIndex, $domain);
         $game->markRuneFloating($seatIndex, $instanceId, $wasUsed);
-        // 416.1.b — le QUATRIÈME site du cri de la 416, et le seul qui ne passe pas par
+        // 417.1.b — le QUATRIÈME site du cri de la 417, et le seul qui ne passe pas par
         // `Recycle::toMainDeck()` : la destination est le Rune Deck. Un acte, une carte
-        // ({@see GameEvent::Recycle} `#un-cri-par-acte`) — la 416.5.a interdit d'en recycler
+        // ({@see GameEvent::Recycle} `#un-cri-par-acte`) — la 417.5.a interdit d'en recycler
         // plusieurs ici, donc le participant est toujours seul.
         $game->emit(new EmittedEvent(GameEvent::Recycle, $seatIndex, null, [$instanceId]));
-        // 319.6 — the rune just LEFT the Board (416.1.b), which is the larger of the two facts
+        // 319.6 — the rune just LEFT the Board (417.1.b), which is the larger of the two facts
         // this gesture produces. See `#menage`.
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
 
@@ -356,7 +356,7 @@ final class AddAbilities
     }
 
     /**
-     * 429.1 — put the resources in, wherever they came from.
+     * 430.1 — put the resources in, wherever they came from.
      *
      * <a id="pourquoi-public"></a>
      * **Public since task-51**, and for the reason `ExecutableEffect::AddResource` `#pas-runes`
@@ -394,7 +394,7 @@ final class AddAbilities
         }
 
         $player->addPower($adds->poolKey(), $adds->amount);
-        // 429.5 (task-180) — l'Energy qu'un même geste ajoute à côté (`AddAbility` `#deux-ressources`).
+        // 430.5 (task-180) — l'Energy qu'un même geste ajoute à côté (`AddAbility` `#deux-ressources`).
         $player->setEnergy($player->energy() + $adds->energyAlongside);
     }
 

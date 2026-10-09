@@ -22,7 +22,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **Un JOUEUR tape ses runes pour payer la carte qu'il vient de poser** — la 444.2.c sur le chemin
+ * **Un JOUEUR tape ses runes pour payer la carte qu'il vient de poser** — la 445.2.c sur le chemin
  * HTTP, sous-tranche 5.1.2 de la task-19.
  *
  * <a id="la-sequence"></a>
@@ -31,7 +31,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * ```
  * 357.1.a. During this step, the card's controller can use activated abilities with the Reaction
  *          tag that Add resources to add Energy and Power to pay the card's costs.
- * 444.2.c. Players may activate abilities that Add resources with the Reaction keyword at any time
+ * 445.2.c. Players may activate abilities that Add resources with the Reaction keyword at any time
  *          that they are instructed to Pay resources. Those abilities finalize and resolve
  *          immediately, ignoring normal restrictions.
  * ```
@@ -50,10 +50,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * <a id="corpus"></a>
  * **Le Rune Pool est VIDE au montage, et c'est ce qui pose la question.** `Shipyard Skulker` coûte
- * 3 Energy et rien n'est encore tapé, donc la 444 attend — quel que soit le nombre de façons de
+ * 3 Energy et rien n'est encore tapé, donc la 445 attend — quel que soit le nombre de façons de
  * payer, ce qui est précisément le critère que la 5.1.3 a substitué à « plus d'une option »
  * (`RiftboundPlayCardAction` `#pool-et-pas-le-nombre`). Le plateau reste à **deux domaines** parce
- * qu'il fait apparaître les huit `add:` que la 444.2.c ouvre, et le détail du reste dû par domaine.
+ * qu'il fait apparaître les huit `add:` que la 445.2.c ouvre, et le détail du reste dû par domaine.
  */
 final class GameSessionPaymentTapTest extends WebTestCase
 {
@@ -88,7 +88,7 @@ final class GameSessionPaymentTapTest extends WebTestCase
      * sort de la réponse.
      *
      * <a id="offre-descendue"></a>
-     * Ce test lisait la liste offerte : les deux `add:` de chaque rune (444.2.c / 164.2), l'absence
+     * Ce test lisait la liste offerte : les deux `add:` de chaque rune (445.2.c / 164.2), l'absence
      * de `play:` (331.1.a, jouer une seconde carte en Closed State est interdit), l'absence de rang
      * `pay:{n}` (parti avec la sous-tranche 5.1.3), le `type` et la `rule` d'un tap. La sous-tranche
      * 5.5 a retiré `legalActions` de la réponse, et **l'objet de ces cinq assertions est l'offre**,
@@ -116,7 +116,7 @@ final class GameSessionPaymentTapTest extends WebTestCase
             'sous-tranche 5.5 : le serveur ne compose plus aucune façon de payer',
         );
 
-        // 444 — le reste à payer, et jamais une façon de le payer. Le pool est vide au montage
+        // 445 — le reste à payer, et jamais une façon de le payer. Le pool est vide au montage
         // (`#corpus`), donc les 3 Energy de `Shipyard Skulker` sont dues en entier.
         self::assertSame(
             ['energy' => 3, 'power' => []],
@@ -208,7 +208,7 @@ final class GameSessionPaymentTapTest extends WebTestCase
      * **(b bis) Le journal dit que c'est un TAP qui a payé** — et il le dit sous l'attente à
      * laquelle le siège répondait.
      *
-     * `kind` vaut `pay` (444, l'attente), `rule` porte le mot du **geste** (429.2 — le même que
+     * `kind` vaut `pay` (445, l'attente), `rule` porte le mot du **geste** (430.2 — le même que
      * la Main Phase écrit, `PaymentMode` exigeant qu'un journal n'ait pas deux mots pour un même
      * geste), `actionId` est le tap, et `decidedBy` est nul : un humain a répondu lui-même.
      *
@@ -316,7 +316,7 @@ final class GameSessionPaymentTapTest extends WebTestCase
      * C'était le contrôle des DEUX portes jusqu'à la sous-tranche 5.1.3 : le même plateau était
      * monté deux fois et déroulé par un tap puis par un rang, pour montrer qu'elles menaient au
      * même état. Il n'en reste qu'une, donc il n'y a plus rien à comparer — ce qui est le résultat
-     * recherché plutôt qu'une perte : la 444.2.c n'a jamais créé de seconde façon de jouer une
+     * recherché plutôt qu'une perte : la 445.2.c n'a jamais créé de seconde façon de jouer une
      * carte, et il n'en existe désormais plus qu'une seule tout court.
      *
      * ```
@@ -361,10 +361,10 @@ final class GameSessionPaymentTapTest extends WebTestCase
 
     /**
      * <a id="lannulation-disparait-quand-lenergie-a-servi"></a>
-     * **164.2.a / 429.1 — l'écran cesse de proposer une annulation que le moteur refuse**
+     * **164.2.a / 430.1 — l'écran cesse de proposer une annulation que le moteur refuse**
      * (task-33, 2026-08-26).
      *
-     * Le défaut se lisait en trois clics : taper trois runes finit le play (444.1 retire les
+     * Le défaut se lisait en trois clics : taper trois runes finit le play (445.1 retire les
      * 3 Energy), et les trois runes gardaient une entrée « Redresser » que `AddAbilities` `#undo`
      * refuse — un `422` au clic, dans le menu qui existe précisément pour n'en jamais rendre un
      * (`RiftboundSeatGestures` `#pourquoi`).
@@ -389,7 +389,7 @@ final class GameSessionPaymentTapTest extends WebTestCase
             $this->act($client, $sessionId, 'add:exhaust:'.$instanceId);
         }
 
-        // 444.1 — le play s'est achevé dans le pas du troisième tap, donc le pool est vide.
+        // 445.1 — le play s'est achevé dans le pas du troisième tap, donc le pool est vide.
         $seat = $this->projection($client, $sessionId)['seats'][0];
         self::assertSame(0, $seat['energy'], 'rule 444.1 : les 3 Energy ont payé la carte');
 
@@ -622,7 +622,7 @@ final class GameSessionPaymentTapTest extends WebTestCase
 
     /**
      * Le plateau à deux domaines de `#corpus`, et le **Rune Pool est vide** : c'est ce qui fait de
-     * la 444 une vraie question et du tap une vraie réponse.
+     * la 445 une vraie question et du tap une vraie réponse.
      *
      * Le siège 1 tient une rune Fury pour le test (c) — sans elle, son `add:` serait refusé parce
      * qu'il ne possède rien, et on ne saurait pas si c'est le siège ou la carte qui l'a fait
@@ -646,8 +646,8 @@ final class GameSessionPaymentTapTest extends WebTestCase
 
         $board->player(1)->base->add($this->instance(1, self::FURY_RUNE, ZoneId::Base));
 
-        // 413.1.a — « Draw 2 » prend du dessus du Main Deck : sans cartes dedans, le sort ferait un
-        // Burn Out (413.4) et ce test mesurerait autre chose que ce qu'il annonce.
+        // 414.1.a — « Draw 2 » prend du dessus du Main Deck : sans cartes dedans, le sort ferait un
+        // Burn Out (414.4) et ce test mesurerait autre chose que ce qu'il annonce.
         for ($i = 0; $i < 6; $i++) {
             $board->player(0)->mainDeck->add($this->instance(0, self::UNIT, ZoneId::MainDeck, 10 + $i));
         }

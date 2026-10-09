@@ -202,7 +202,7 @@ final class RiftboundCrossMulliganCommand extends Command
     }
 
     /**
-     * Un tableau **par côté de l'ordre du tour**, jamais une moyenne des deux : 485.7 donne une
+     * Un tableau **par côté de l'ordre du tour**, jamais une moyenne des deux : 487.7 donne une
      * rune de plus au siège qui joue en second, et l'étape 6 a mesuré que le même deck ne
      * mulligane pas pareil des deux côtés.
      *

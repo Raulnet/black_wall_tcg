@@ -17,7 +17,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **423.1.a / 359.3.e.13 — l'état Stunned lu AU MOMENT du fait** (schéma 1.57, task-148) : le Kill
+ * **424.1.a / 359.3.e.13 — l'état Stunned lu AU MOMENT du fait** (schéma 1.57, task-148) : le Kill
  * le note avant que `moveTo()` ne le fasse tomber, et le look-back le relit dans la charge utile
  * (`EventFact` `#stunned`, `SubjectCondition` `#note-par-le-fait`).
  */

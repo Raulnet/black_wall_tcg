@@ -7,7 +7,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
 use App\Plugin\Riftbound\Game\CardInstance;
 
 /**
- * **439.2 — l'objet CRÉÉ répond avant le corpus, et un seul endroit le sait** (task-123).
+ * **440.2 — l'objet CRÉÉ répond avant le corpus, et un seul endroit le sait** (task-123).
  *
  * <a id="un-seul-lecteur"></a>
  * ## Pourquoi un trait et non six gardes recopiées
@@ -35,7 +35,7 @@ trait ReadsDeclaredCharacteristics
 {
     public function mightOf(CardInstance $card): ?int
     {
-        // 477.1.b.1.a (task-181) — la Might n'est pas un trait copiable : une copie garde la sienne
+        // 479.1.b.1 (task-181) — la Might n'est pas un trait copiable : une copie garde la sienne
         // (`CopyOf` `#la-copie-est-une-caracteristique-derivee`). Tout le reste se lit sur le `cardId`
         // de ce qu'elle copie, par le chemin ordinaire.
         if ($card->copyOf !== null) {
@@ -67,7 +67,7 @@ trait ReadsDeclaredCharacteristics
         $declared = $card->declared;
         $tags = $declared === null ? $this->printedTagsOf($card) : $declared->tags;
 
-        // 477.1.a (task-185) — les tags que l'objet a GAGNÉS (`CardInstance` `#les-tags-gagnes`),
+        // 479.2.a (task-185) — les tags que l'objet a GAGNÉS (`CardInstance` `#les-tags-gagnes`),
         // après les siens : un trait accordé s'ajoute, il ne remplace rien.
         foreach ($card->gainedTags() as $gained) {
             if (!in_array($gained, $tags, true)) {

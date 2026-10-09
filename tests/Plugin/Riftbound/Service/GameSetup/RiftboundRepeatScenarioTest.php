@@ -192,7 +192,7 @@ final class RiftboundRepeatScenarioTest extends KernelTestCase
             new CardInstance('bf:1', 'a-battlefield', 0, 0, ZoneId::Battlefield),
         )]);
 
-        // 444.2.c — les runes se tapent avant la pose, ce que le siège humain fait lui-même. Le
+        // 445.2.c — les runes se tapent avant la pose, ce que le siège humain fait lui-même. Le
         // scénario les tape d'un coup : ce qu'il mesure est le coût, pas le geste de paiement.
         $board->player(0)->setEnergy(2);
 
@@ -236,7 +236,7 @@ final class RiftboundRepeatScenarioTest extends KernelTestCase
     }
 
     /**
-     * **477.2 — cette unité porte-t-elle un `[Assault]` ACCORDÉ ?**
+     * **479.3 — cette unité porte-t-elle un `[Assault]` ACCORDÉ ?**
      *
      * Lue sur les effets actifs du plateau plutôt que par le résolveur de mots-clefs : ce que ce
      * scénario mesure est qu'une instruction s'est exécutée **deux fois**, donc ce qu'il faut

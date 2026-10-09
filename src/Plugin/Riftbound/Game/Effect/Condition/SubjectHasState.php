@@ -10,7 +10,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **« *If it's [Empowered]…* », « *If it's attacking…* »** — l'ÉTAT binaire d'un objet, posé en
- * question de plateau (359.3.f.1, 441.2, 323.2).
+ * question de plateau (359.3.f.1, 442.2, 323.2).
  *
  * <a id="un-predicat-deux-sujets"></a>
  * ## Un seul prédicat pour les deux sujets, parce que c'est la MÊME lecture
@@ -50,7 +50,7 @@ final readonly class SubjectHasState implements BoardPredicate
     {
     }
 
-    /** La règle qui fonde l'état lui-même — 441.2 pour Empowered, 323.2 pour la désignation. */
+    /** La règle qui fonde l'état lui-même — 442.2 pour Empowered, 323.2 pour la désignation. */
     public function rule(): string
     {
         return $this->state->rule();

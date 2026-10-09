@@ -10,12 +10,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * **Task-178, entrée 2 — la partie 303 REJOUÉE : Gust se paie et se joue pendant un Showdown**
- * (164.2.a, 347.1, 429.3, 355.8).
+ * (164.2.a, 347.1, 430.3, 355.8).
  *
  * ```
  * 347.1.  [During a Showdown, the player with Focus may] Play a Card or Activated Ability that is
  *         legally timed.
- * 429.3.  Activated abilities that Add resources and have the Reaction tag can be activated at any
+ * 430.3.  Activated abilities that Add resources and have the Reaction tag can be activated at any
  *         time that spells or abilities require resources be paid.
  * ```
  *
@@ -46,7 +46,7 @@ final class GameSessionShowdownGustTest extends WebTestCase
         self::assertContains(self::DARING_PORO, $this->unitsAt($projection, 0), 'rule 121 de la 303 : le CPU est monté');
         $handBefore = $projection['seats'][1]['handCount'];
 
-        // 164.2.a / 429.3 — les deux taps que la 303 refusait, dans l'ordre de Raulnet.
+        // 164.2.a / 430.3 — les deux taps que la 303 refusait, dans l'ordre de Raulnet.
         $this->act($client, $sessionId, 'add:exhaust:p0:ven-r05:4');
         $this->act($client, $sessionId, 'add:exhaust:p0:ven-r01:1');
         $awaiting = $this->projection($client, $sessionId)['awaiting'];

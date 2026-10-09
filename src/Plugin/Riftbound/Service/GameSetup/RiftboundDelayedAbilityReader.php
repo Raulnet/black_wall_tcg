@@ -9,7 +9,7 @@ use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 
 /**
- * **390 — rejouer l'effet d'une capacité retardée depuis son artefact** (⚖️ n°1 de la task-86).
+ * **391 — rejouer l'effet d'une capacité retardée depuis son artefact** (⚖️ n°1 de la task-86).
  *
  * Trois lignes de code et une décision : ce qui est stocké est une **recette**, jamais un
  * `CompiledEffect`, et une compilation est une **fonction pure** de (`cardId`, section, rang de

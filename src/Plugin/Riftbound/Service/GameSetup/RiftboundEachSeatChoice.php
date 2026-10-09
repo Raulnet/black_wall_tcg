@@ -14,7 +14,7 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 
 /**
- * **411.1 / 355.10.e — ce que le siège attendu peut désigner** sous « *Each player kills one of
+ * **412.1 / 355.10.e — ce que le siège attendu peut désigner** sous « *Each player kills one of
  * their units* » (task-154), le cinquième énumérateur du genre `choice`.
  *
  * <a id="un-seul-lecteur"></a>
@@ -74,9 +74,9 @@ final readonly class RiftboundEachSeatChoice
         );
 
         // <a id="decliner"></a>
-        // 411.1 — « *each player MAY return a unit* » (`Whirlwind`, task-155) : décliner est une entrée
+        // 412.1 — « *each player MAY return a unit* » (`Whirlwind`, task-155) : décliner est une entrée
         // de la MÊME offre, sans instance — la sortie « je ne prends rien » que `keepAction()` sert
-        // déjà à la 436.1.a et au « *you may play one* » d'un lot (`RiftboundChoiceActions` `#keep`).
+        // déjà à la 437.1.a et au « *you may play one* » d'un lot (`RiftboundChoiceActions` `#keep`).
         if ($step->eachSeatMay) {
             $actions[] = $this->actions->keepAction($suspended->stepIndex, '411.1');
         }
@@ -95,7 +95,7 @@ final readonly class RiftboundEachSeatChoice
         $suspended = $board->suspendedResolution();
         $step = $suspended === null ? null : $this->stepOf($effect, $suspended);
 
-        // 422.1.a / 108.7 (task-198) — « *Each player discards 1* » : la main du siège qui désigne.
+        // 423.1.a / 108.7 (task-198) — « *Each player discards 1* » : la main du siège qui désigne.
         if ($step?->eachSeatDesignates?->zone === TargetZone::Hand) {
             return false;
         }

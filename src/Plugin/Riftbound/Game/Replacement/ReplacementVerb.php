@@ -23,11 +23,11 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  *
  * **Les six sont MESURÉS et non choisis** : les cinq premiers sont exactement les verbes que les sept
  * Replacements de mort du corpus écrivent après leur « *instead* », le sixième (`banish`) celui du
- * Replacement RETARDÉ de `Smite` (390.3, task-144). Tout autre verbe est refusé
+ * Replacement RETARDÉ de `Smite` (391.3, task-144). Tout autre verbe est refusé
  * **par son nom** au lecteur ({@see \App\Plugin\Riftbound\Service\GameSetup\DeathReplacementShape}),
  * donc un huitième ne peut pas entrer en silence.
  *
- * **Deux d'entre eux n'ont pas d'`ExecutableEffect` du tout** — `recall` (454-458) et `spend_buff`
+ * **Deux d'entre eux n'ont pas d'`ExecutableEffect` du tout** — `recall` (456-460) et `spend_buff`
  * (702.2.b) — et c'est le fait à retenir avant d'en déduire quoi que ce soit sur le reste du
  * moteur : le corpus les écrit comme des instructions d'effet, `handlerFor()` n'en connaît aucun,
  * donc ils sont refusés partout ailleurs. Les écrire ici ne les ouvre **pas** à une résolution
@@ -35,31 +35,31 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  */
 enum ReplacementVerb: string
 {
-    /** **428** — « *kill this instead* » (`Zhonya's Hourglass`). */
+    /** **429** — « *kill this instead* » (`Zhonya's Hourglass`). */
     case Kill = 'kill';
 
     /**
-     * **454-458** — l'objet repart à la Base de son contrôleur, et ce **n'est pas un Move** (456).
+     * **456-460** — l'objet repart à la Base de son contrôleur, et ce **n'est pas un Move** (458).
      *
      * Le verbe le plus fréquent de cette famille : les sept Replacements de mort du corpus le
      * portent tous.
      */
     case Recall = 'recall';
 
-    /** **418** — « *heal it* » : les dégâts marqués tombent (143.3). */
+    /** **419** — « *heal it* » : les dégâts marqués tombent (143.3). */
     case Heal = 'heal';
 
-    /** **414** — « *exhaust it* ». */
+    /** **415** — « *exhaust it* ». */
     case Exhaust = 'exhaust';
 
     /** **702.2.b** — « *spend its buff* » (`The Boss`). */
     case SpendBuff = 'spend_buff';
 
     /**
-     * **427** — « *If it would die this turn, banish it instead* » (`Smite`, task-144), le seul
-     * verbe de cette liste qu'un Replacement RETARDÉ (390.3) écrive sans les sept passives. Le
+     * **428** — « *If it would die this turn, banish it instead* » (`Smite`, task-144), le seul
+     * verbe de cette liste qu'un Replacement RETARDÉ (391.3) écrive sans les sept passives. Le
      * geste existe depuis la task-94 ({@see \App\Plugin\Riftbound\Game\Action\Banish}) : ce n'est
-     * ni un Kill (427.2.a) ni une défausse, donc la mort remplacée ne crie aucun `permanent_killed`
+     * ni un Kill (428.2.a) ni une défausse, donc la mort remplacée ne crie aucun `permanent_killed`
      * et la carte ne passe pas par le Trash.
      */
     case Banish = 'banish';

@@ -50,12 +50,12 @@ final class RiftboundSessionProjectionBaseTest extends KernelTestCase
     /**
      * **Un Seal sur le plateau offre sa capacité, et il n'est pas une rune.**
      *
-     * C'est le test qui prouve que la 429.2 n'a pas été écrite pour les runes : `Seal of Discord`
+     * C'est le test qui prouve que la 430.2 n'a pas été écrite pour les runes : `Seal of Discord`
      * est un **Gear**, il se range donc dans `permanents`, et il figure quand même dans `adds`
      * avec ce que son texte donne — 1 Power Chaos, lu dans le CardAst.
      *
      * **Rien ne peut encore poser un Seal sur un plateau en cours de partie** : jouer une carte
-     * suppose un coût (444), une pile (325) et un exécuteur d'effets. Ce test est donc le seul
+     * suppose un coût (445), une pile (325) et un exécuteur d'effets. Ce test est donc le seul
      * endroit où la capacité s'exerce aujourd'hui, et c'est exactement pour ça qu'il existe.
      */
     public function test_a_gear_offers_its_add_ability_without_being_a_rune(): void
@@ -94,11 +94,11 @@ final class RiftboundSessionProjectionBaseTest extends KernelTestCase
     }
 
     /**
-     * Rule 416 — un compte par domaine, et les domaines sont ceux du Champion Legend.
+     * Rule 417 — un compte par domaine, et les domaines sont ceux du Champion Legend.
      *
      * C'est la moitié du test qui compte : la projection ne lit PAS le Rune Deck pour savoir
      * quels domaines montrer (108.5.d, son contenu est secret), elle lit la légende, qui est
-     * sur le plateau face visible et dont 103.1.b.2 fait l'identité de domaine du deck.
+     * sur le plateau face visible et dont 103.2.b.2 fait l'identité de domaine du deck.
      */
     public function test_the_recycled_tally_follows_the_legend_domains(): void
     {
@@ -122,7 +122,7 @@ final class RiftboundSessionProjectionBaseTest extends KernelTestCase
 
     /**
      * Un domaine compté hors de l'identité se voit quand même. Il ne devrait pas exister
-     * (103.3.a.1), et c'est exactement pour ça qu'il ne doit pas être caché.
+     * (103.4.a.1), et c'est exactement pour ça qu'il ne doit pas être caché.
      */
     public function test_a_domain_outside_the_identity_is_still_shown(): void
     {

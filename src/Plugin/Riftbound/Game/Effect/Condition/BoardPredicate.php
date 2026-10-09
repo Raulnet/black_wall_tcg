@@ -80,7 +80,7 @@ interface BoardPredicate
      * @param string|null $subject   l'objet qu'une instruction précédente a visé (`#le-sujet`),
      *                               `null` quand la liaison n'a rien donné
      * @param EventFacts  $facts     la CHARGE UTILE du fait qui a fait partir la capacité (task-98)
-     *                               — l'Energy payée (444.1), l'excédent assigné (465.2.c.4). Seul
+     *                               — l'Energy payée (445.1), l'excédent assigné (467.2.c.4). Seul
      *                               {@see EventFactIs} la lit ; **son défaut VIDE est la réponse
      *                               sûre**, un fait non mesuré ne satisfaisant aucune comparaison
      *                               ({@see EventFactIs} `#absente-repond-non`). Les appelants hors

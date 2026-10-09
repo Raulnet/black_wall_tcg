@@ -91,7 +91,7 @@ final class UnleashedRemainderBindingsAndCostsTest extends KernelTestCase
     }
 
     /**
-     * 357.2 / 355.10.c / 355.16 / 420.1 — « *Exhaust a unit you control, [E]: Move a different unit you
+     * 357.2 / 355.10.c / 355.16 / 421.1 — « *Exhaust a unit you control, [E]: Move a different unit you
      * control to the location of the unit you exhausted to pay for this ability.* » : l'objet du coût
      * n'est pas une cible ; la cible l'exclut à l'envers (le coût exclut la cible), et le Move le lit.
      */
@@ -149,7 +149,7 @@ final class UnleashedRemainderBindingsAndCostsTest extends KernelTestCase
     }
 
     /**
-     * 424.1 / 387.1 / 387.2 / 388.1 — « *… You may reveal a unit from among them and draw it. Recycle the
+     * 425.1 / 388.1 / 388.2 / 389.1 — « *… You may reveal a unit from among them and draw it. Recycle the
      * rest. Then if you revealed a Bird, Cat, Dog, or Poro, do this: [Buff] a friendly unit.* » : la
      * condition lit la carte révélée PAR CETTE résolution, et le corps devient un item Pending.
      */

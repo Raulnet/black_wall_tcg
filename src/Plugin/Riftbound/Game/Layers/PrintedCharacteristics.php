@@ -13,15 +13,15 @@ use App\Plugin\Riftbound\Game\Play\CostModifier;
  * `LayersResolver`, et la seule chose qu'il ne sait pas calculer lui-même.
  *
  * ```
- * 473.  Some effects change the characteristics of objects…
- * 477.  Layers are applied in the following order: Trait-Altering, Ability-Altering, Arithmetic.
+ * 475.  Some effects change the characteristics of objects…
+ * 479.  Layers are applied in the following order: Trait-Altering, Ability-Altering, Arithmetic.
  * ```
  *
  * <a id="couche-zero"></a>
  * ## Pourquoi une SECONDE interface, alors que `UnitMight` existe déjà
  *
  * Parce que les deux ne répondent pas à la même question, et que les confondre est exactement ce
- * que la 477 interdit. `UnitMight` demande « **combien de Might a cet objet** » — la valeur
+ * que la 479 interdit. `UnitMight` demande « **combien de Might a cet objet** » — la valeur
  * courante, celle que la 142.4.b compare aux dégâts marqués ; celle-ci demande « **qu'est-ce qui
  * est imprimé sur cette carte** », c'est-à-dire l'entrée du calcul et non son résultat.
  *
@@ -64,7 +64,7 @@ interface PrintedCharacteristics
      *
      * `null` garde le sens exact d'`UnitMight` `#null` — « ce n'est pas une Unit », jamais « je ne
      * sais pas quoi répondre » : une carte que la source ne connaît pas rend `null` elle aussi, ce
-     * qui la met hors de portée du 323.5. Ne pas savoir décrire un objet n'autorise pas à agir
+     * qui la met hors de portée du 323.4. Ne pas savoir décrire un objet n'autorise pas à agir
      * dessus.
      */
     public function mightOf(CardInstance $card): ?int;
@@ -144,10 +144,10 @@ interface PrintedCharacteristics
      *
      * **Un `int` signé et non un naturel** : la 137.1 dit « *an operator plus an integer* », donc
      * l'opérateur peut être une soustraction. C'est ce qui fait que le résolveur le range par son
-     * **signe** entre les deux sous-couches de la 477.3.e et non en bloc dans les hausses
+     * **signe** entre les deux sous-couches de la 479.4.e et non en bloc dans les hausses
      * (`LayersResolver` `#might-bonus`).
      *
-     * **Elle est posée sur la COUCHE 0 et pas sur une couche de la 477**, pour la raison qui y met
+     * **Elle est posée sur la COUCHE 0 et pas sur une couche de la 479**, pour la raison qui y met
      * déjà `keywordValue()` : la 137.3 en fait une caractéristique de la carte **qui le porte**,
      * lue avant qu'aucun effet ne s'applique. Ce que l'attache en fait — le modulateur de la Might
      * d'une **autre** carte (137.3.a) — est une question du résolveur, qui sait quels objets sont
@@ -174,7 +174,7 @@ interface PrintedCharacteristics
      * `keywordValue()` répond « *cette carte imprime `[Assault 2]`* » et c'est le résolveur qui
      * décide de l'appliquer, en lisant la **désignation** posée par le Cleanup (323.2) ; celle-ci
      * répond « *son `[Empowered] >` accorde ceci* » et c'est le résolveur qui décide, en lisant le
-     * **statut** de l'objet (441.1.a). Une caractéristique imprimée dont l'application dépend d'un
+     * **statut** de l'objet (442.1.a). Une caractéristique imprimée dont l'application dépend d'un
      * état du plateau — deux fois la même forme, et la condition n'est jamais rangée ici.
      *
      * <a id="pourquoi-une-liste"></a>
@@ -315,7 +315,7 @@ interface PrintedCharacteristics
      *
      * Le miroir de `permissionRestrictions()`, à **une** différence près qui décide de sa
      * signature : elle est clefée sur le `cardId` et non sur un `CardInstance`. Une carte qu'on
-     * s'apprête à jouer n'est pas un Game Object (400, 108.7) — elle est en main, aucune instance
+     * s'apprête à jouer n'est pas un Game Object (401, 108.7) — elle est en main, aucune instance
      * du Board ne la représente — et c'est pourtant elle qui porte « *I can be played to…* »
      * ({@see PassiveGrant} `#lobjet-peut-etre-en-MAIN`). Une méthode par instance aurait obligé
      * l'offre à en fabriquer une.
@@ -342,7 +342,7 @@ interface PrintedCharacteristics
      * {@see \App\Plugin\Riftbound\Game\Replacement\DeathReplacements}.
      *
      * **`[]` pour une carte inconnue ou dont une passive ne se lit pas** — ne rien remplacer est le
-     * côté sûr : la mort a lieu, ce qui est le défaut de la 428, et une carte que le compilateur
+     * côté sûr : la mort a lieu, ce qui est le défaut de la 429, et une carte que le compilateur
      * refuse n'atteint jamais le Board.
      *
      * @return list<\App\Plugin\Riftbound\Game\Replacement\DeathReplacement>
@@ -351,7 +351,7 @@ interface PrintedCharacteristics
 
     /**
      * <a id="ce-quelle-remplace-sur-une-egalite"></a>
-     * **740.3.a / 466.1.a.2 — la passive de cette carte rappelle-t-elle TOUTES les unités d'un
+     * **740.3.a / 468.1.a.2 — la passive de cette carte rappelle-t-elle TOUTES les unités d'un
      * Combat à égalité où son contrôleur attaque ?** (`Symbol of the Solari`, task-157,
      * {@see \App\Plugin\Riftbound\Service\GameSetup\CombatTieReplacementShape}). Clefée sur le
      * `cardId` comme les Replacements de mort : c'est la définition de carte (119).
@@ -371,7 +371,7 @@ interface PrintedCharacteristics
 
     /**
      * <a id="ce-quelle-copie"></a>
-     * **477.1.b / 718.3 — l'Effect Text de cette carte est-il, sous attachement, la COPIE du texte de son
+     * **479.1 / 718.3 — l'Effect Text de cette carte est-il, sous attachement, la COPIE du texte de son
      * porteur ?** (`Svellsongur`, task-190, {@see \App\Plugin\Riftbound\Service\GameSetup\CopyTextShape}).
      * Clefée sur le `cardId` : c'est la définition de carte (119). `false` quand la forme ne se lit pas —
      * le côté sûr : le porteur garde son texte une fois, et une carte refusée n'atteint pas le Board.
@@ -394,7 +394,7 @@ interface PrintedCharacteristics
      * **815.1.c / 826.4 — les mots-clefs d'ASSIGNATION que la passive de cette carte fait ignorer à son
      * contrôleur** (`Dune Surfer`, task-194, {@see \App\Plugin\Riftbound\Service\GameSetup\IgnoreAssignmentKeywordShape}),
      * chacun avec sa portée : `true` quand la passive ne vaut qu'au lieu de sa source (« *here* »). Clefée sur le
-     * `cardId` (la définition de carte) ; vide quand la forme ne se lit pas — le côté sûr : la contrainte de la 465.2.c.6 tient.
+     * `cardId` (la définition de carte) ; vide quand la forme ne se lit pas — le côté sûr : la contrainte de la 467.2.c.6 tient.
      * Lue par {@see LayersResolver::ignoresAssignmentKeyword()}.
      *
      * @return list<array{0: AssignmentKeyword, 1: bool}>
@@ -403,7 +403,7 @@ interface PrintedCharacteristics
 
     /**
      * <a id="le-prevent-permanent-imprime"></a>
-     * **437.1.b / 364.3.a — les Prevent PERMANENTS de cette carte contre les sorts et capacités ennemis**
+     * **438.1.b / 364.3.a — les Prevent PERMANENTS de cette carte contre les sorts et capacités ennemis**
      * (`Esteemed Hierophant`, task-194, {@see \App\Plugin\Riftbound\Service\GameSetup\SpellDamagePreventionShape}) :
      * une entrée par passive, sa condition (`null` : toujours). Vide quand la carte n'en porte aucune ou que la
      * forme ne se lit pas — le côté sûr : le dégât passe. Lue par
@@ -424,7 +424,7 @@ interface PrintedCharacteristics
 
     /**
      * <a id="le-facteur-des-attaches"></a>
-     * **137.3 / 477.3.d — par combien la passive de cette carte multiplie le Might Bonus de chacune
+     * **137.3 / 479.4.d — par combien la passive de cette carte multiplie le Might Bonus de chacune
      * de ses cartes attachées** (`Gearhead`, task-166,
      * {@see \App\Plugin\Riftbound\Service\GameSetup\AttachedMightBonusShape}). `1` quand elle n'en
      * écrit aucune, ou quand sa forme n'est pas lisible — le côté sûr : le Might Bonus imprimé.
@@ -448,7 +448,7 @@ interface PrintedCharacteristics
      * {@see \App\Plugin\Riftbound\Game\Damage\BonusDamage}.
      *
      * **`[]` pour une carte inconnue ou dont une passive ne se lit pas** — n'ajouter aucun Bonus
-     * est le côté sûr : le Deal inflige ce que la carte imprime, ce qui est le défaut de la 417.
+     * est le côté sûr : le Deal inflige ce que la carte imprime, ce qui est le défaut de la 418.
      *
      * <a id="ou-dans-leffect-text"></a>
      * **`$effectText` (task-170) — la section 136 de la carte**, active sous attachement seulement
@@ -460,7 +460,7 @@ interface PrintedCharacteristics
     public function bonusDamageModifiers(string $cardId, bool $effectText = false): array;
 
     /**
-     * **363 / 429 — ce que la passive de cette carte ajoute à l'`[Add]` d'AUTRES objets**
+     * **363 / 430 — ce que la passive de cette carte ajoute à l'`[Add]` d'AUTRES objets**
      * (`Chem-Baroness`, task-170, {@see ResourceBonus} `#une-analogie-nommee`), `[]` quand elle n'en
      * a pas ou qu'elle ne se lit pas — ne rien ajouter est le côté sûr.
      *
@@ -553,7 +553,7 @@ interface PrintedCharacteristics
 
     /**
      * <a id="les-domaines"></a>
-     * **163 / 387.1.b — les DOMAINES imprimés de cette carte**, en `originId` (`fury`, `mind`…).
+     * **163 / 388.1.b — les DOMAINES imprimés de cette carte**, en `originId` (`fury`, `mind`…).
      *
      * Le premier lecteur est la branche d'un Reflexive Trigger, « *Do one of the following based on
      * its domain* » (`Twisted Fate, Gambler`, task-162) : le domaine d'une rune révélée choisit la
@@ -578,7 +578,7 @@ interface PrintedCharacteristics
      *
      * La lecture existait déjà, à l'autre bout : `RiftboundPlayableCards::costOf()` la fait pour
      * une carte de la MAIN, depuis la ligne que le corpus décrit. Elle entre ici parce qu'une
-     * carte jouée **par un effet** (419.3) n'est pas dans une main décrite — elle est au Trash, et
+     * carte jouée **par un effet** (420.3) n'est pas dans une main décrite — elle est au Trash, et
      * seul ce contrat sait interroger le corpus depuis `Game/` (§7.3).
      *
      * **Un coût nul est un fait et jamais un aveu** : une carte que le corpus ne décrit pas rend
@@ -617,7 +617,7 @@ interface PrintedCharacteristics
      * `mightOf()` `#null` : ne pas savoir décrire un objet n'autorise pas à changer son état.
      *
      * **Une caractéristique imprimée et pas une couche**, ce qui la distingue des quatre lectures
-     * qui précèdent : elle n'entre dans aucun calcul de la 477 et n'est lue qu'**une fois**, au
+     * qui précèdent : elle n'entre dans aucun calcul de la 479 et n'est lue qu'**une fois**, au
      * seul instant où une carte entre sur le Board (`PlayCard` `#etat-dentree`). Un état d'entrée
      * relu plus tard ne voudrait rien dire — la 805.6 dit « *does not enter exhausted **and then**
      * become ready* », donc la question ne se pose qu'à l'entrée.

@@ -41,7 +41,7 @@ final readonly class MulliganView
     public const RUNES_PER_CHANNEL_PHASE = 2;
 
     /**
-     * Rule 485.7 — the player going second channels one extra Rune in their first Channel
+     * Rule 487.7 — the player going second channels one extra Rune in their first Channel
      * Phase, which is why the two seats do not forecast turn 1 alike.
      */
     public const EXTRA_RUNE_ON_THE_DRAW = 1;

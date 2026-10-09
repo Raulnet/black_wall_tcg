@@ -22,13 +22,13 @@ use App\Plugin\Riftbound\Game\Layers\PassiveGrant;
  *
  * `[Accelerate]` n'a aucune fonction sur le Board (805.3) : il ne sert qu'au moment de jouer
  * (805.2.a). L'accorder à une unité posée ne dirait rien ; ce que la passive fait est d'OUVRIR le
- * coût additionnel optionnel de la 805.1.a à une unité amie qu'on joue depuis une autre zone que la
+ * coût additionnel optionnel de la 805.1.b à une unité amie qu'on joue depuis une autre zone que la
  * main. Il se lit donc là où l'`[Accelerate]` imprimé est offert
  * (`RiftboundPlayableCards::declarableAdditionalCosts()`), qui demande à
  * {@see \App\Plugin\Riftbound\Game\Play\PlayPermissions::grantsAccelerate()} si une passive vivante
  * l'accorde à l'ORIGINE du jeu — la Champion Zone, le Trash, une Facedown Zone, un jeu en résolution.
  * {@see \App\Plugin\Riftbound\Game\Layers\GrantableKeywords} ne l'accueille pas : aucune couche de
- * la 477 n'a de quoi en faire.
+ * la 479 n'a de quoi en faire.
  *
  * **Une seule forme** : `grant_keyword: accelerate`, durée permanente, `each` unité amie, et le seul
  * filtre `lacksNamedConditions: [was_played_from_hand]`. Toute autre refuse par son nom

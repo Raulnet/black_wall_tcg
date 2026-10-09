@@ -40,7 +40,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * <a id="imprime"></a>
  * ## Imprimé, et le mot était un aveu — il est devenu une description
  *
- * La 142.4.b compare les dégâts au Might **courant** de l'unité, celui que les couches 473-480
+ * La 142.4.b compare les dégâts au Might **courant** de l'unité, celui que les couches 475-482
  * calculent ; ce que cette classe rend est celui que la carte porte. Elle a répondu aux **deux**
  * questions sous le même nom tant qu'aucun effet ne modifiait un Might, et son docblock le disait
  * ainsi : « le jour où l'un des deux arrive, c'est **cette classe** qu'un `LayersResolver`
@@ -85,7 +85,7 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * **Une carte introuvable est mémorisée comme telle** (`null`), pour la même raison : un corpus qui
  * ne connaît pas un `cardId` ne le connaîtra pas davantage au Cleanup suivant. `null` veut dire
- * « ce n'est pas une Unit » (`UnitMight` `#null`), donc elle est hors de portée du 323.5 — ne pas
+ * « ce n'est pas une Unit » (`UnitMight` `#null`), donc elle est hors de portée du 323.4 — ne pas
  * savoir décrire un objet n'autorise pas à le tuer.
  *
  * **Les mots-clefs ont leur propre mémoire**, et elle porte la table entière d'une carte plutôt
@@ -96,7 +96,7 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 {
-    // 439.2 — un token qu'aucune carte du corpus ne décrit répond depuis son instance, et un seul
+    // 440.2 — un token qu'aucune carte du corpus ne décrit répond depuis son instance, et un seul
     // endroit le sait ({@see ReadsDeclaredCharacteristics} `#un-seul-lecteur`). La base reste la
     // réponse de tout le reste, `cardId` synthétique compris : elle ne le connaît pas, donc elle
     // rend `null` / `[]` / `false`, ce qui est juste.
@@ -160,7 +160,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, list<BonusDamageModifier>> 136.2.b — le Bonus Damage de l'Effect Text (task-170) */
     private array $effectTextBonusDamageCache = [];
 
-    /** @var array<string, list<ResourceBonus>> 429 — `resourceBonuses()` (task-170) */
+    /** @var array<string, list<ResourceBonus>> 430 — `resourceBonuses()` (task-170) */
     private array $resourceBonusCache = [];
 
     /** @var array<string, list<FriendlyGrant>> 136.2.b — les passives amies de l'Effect Text (task-170) */
@@ -200,7 +200,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     }
 
     /**
-     * **363 / 429 — ce que la passive de cette carte ajoute à l'`[Add]` d'autres objets** (task-170),
+     * **363 / 430 — ce que la passive de cette carte ajoute à l'`[Add]` d'autres objets** (task-170),
      * lu par le MÊME lecteur que le compilateur ({@see ResourceBonusShape}) ; une passive illisible
      * n'ajoute rien.
      *
@@ -414,7 +414,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         $grants = $this->friendlyCache[$card->cardId] ??= $this->readFriendlyGrants($card->cardId);
 
         // 136.2.b / 718.3 (task-170) — l'Effect Text d'un objet ATTACHÉ porte ses passives amies pour
-        // le porteur, lues depuis l'attaché qui partage sa Location (434.4) — `EffectTextPassive`
+        // le porteur, lues depuis l'attaché qui partage sa Location (435.4) — `EffectTextPassive`
         // `#lue-depuis-lattache`. Hors attachement la section est inactive et rien n'est rendu.
         if ($card->attachedToInstanceId() === null) {
             return $grants;
@@ -619,7 +619,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      * ({@see DeathReplacementShape} `#deux-consommateurs`), même mémoire par `cardId`, et même
      * stance sur un refus : une carte dont **une** passive n'est pas lisible ne remplace **rien**.
      * C'est le côté sûr ici aussi — ne rien remplacer laisse la mort avoir lieu, ce qui est le
-     * défaut de la 428.
+     * défaut de la 429.
      *
      * @return list<DeathReplacement>
      */
@@ -684,9 +684,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     }
 
     /**
-     * 740.3.a / 466.1.a.2 (task-157) — `PrintedCharacteristics` `#ce-quelle-remplace-sur-une-egalite`,
+     * 740.3.a / 468.1.a.2 (task-157) — `PrintedCharacteristics` `#ce-quelle-remplace-sur-une-egalite`,
      * lu par le MÊME lecteur que le compilateur ({@see CombatTieReplacementShape}) : une forme qui
-     * compile est une forme que le 3d applique, et un refus n'applique rien (le côté sûr — la 466.1.a.2).
+     * compile est une forme que le 3d applique, et un refus n'applique rien (le côté sûr — la 468.1.a.2).
      */
     /**
      * 370.1.b (task-189) — `PrintedCharacteristics` `#ce-quelle-regarde-avant-de-reveler`, lu par le MÊME
@@ -790,7 +790,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     }
 
     /**
-     * 437.1.b / 364.3.a (task-194) — `PrintedCharacteristics` `#le-prevent-permanent-imprime`, lu par le MÊME
+     * 438.1.b / 364.3.a (task-194) — `PrintedCharacteristics` `#le-prevent-permanent-imprime`, lu par le MÊME
      * lecteur que le compilateur ({@see SpellDamagePreventionShape}).
      */
     public function spellDamagePreventions(string $cardId): array
@@ -1107,7 +1107,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             }
 
             // 356.4 — un `cost_modifier` de niveau est une passive de COÛT : elle a son lecteur,
-            // ses refus et son résolveur, et ne pèse sur aucune couche de la 477. C'est le même
+            // ses refus et son résolveur, et ne pèse sur aucune couche de la 479. C'est le même
             // aiguillage que le compilateur fait, dans le même ordre.
             if (CostModifierShape::isCostAbility($ability)) {
                 continue;
@@ -1518,7 +1518,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      * Trois lectures, chacune imposée par la règle et non par la forme de l'artefact :
      *
      * - seules les capacités `kind: keyword` comptent. Un `grant_keyword` (un `modifier` qui
-     *   accorde `[Assault 2]`) n'est **pas** imprimé — c'est la couche Ability de la 477.2, elle
+     *   accorde `[Assault 2]`) n'est **pas** imprimé — c'est la couche Ability de la 479.3, elle
      *   arrive à la tranche 4, et la confondre avec l'imprimée ici appliquerait un bonus que rien
      *   n'a encore accordé ;
      * - un `value` absent vaut `MightKeyword::IMPLICIT_VALUE` (807.1.b.3), jamais 0 ;

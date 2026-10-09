@@ -24,7 +24,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
  * La première ne demande pas d'avoir choisi ; la seconde est le choix. Quand `options()` n'en rend
  * qu'une, il n'y a rien à choisir et le moteur l'applique **sans insérer de pas** — la règle de
  * découpe de la tranche : une Decision Request à réponse unique obligatoire n'en est pas une.
- * Quand il y en a plusieurs, c'est là que `AwaitingKind::Pay` (444) gagne son producteur.
+ * Quand il y en a plusieurs, c'est là que `AwaitingKind::Pay` (445) gagne son producteur.
  *
  * <a id="pool-dabord"></a>
  * ## Le Rune Pool paie en premier, et ce n'est pas un choix
@@ -38,7 +38,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
  * ## Pourquoi la liste ne grossit pas en C(runes, coût)
  *
  * Parce qu'elle énumère des **groupes** et non des instances (`PaymentSource` `#interchangeables`).
- * La borne réelle est celle que la 103.1.b.2 impose au deck : son identité de domaine est celle de
+ * La borne réelle est celle que la 103.2.b.2 impose au deck : son identité de domaine est celle de
  * son Champion Legend, donc au plus deux domaines, donc au plus « coût + 1 » répartitions par
  * ressource. Payer 4 Energy avec six runes Fury et six runes Calm fait cinq options, pas quinze.
  */
@@ -116,7 +116,7 @@ final readonly class PaymentSolver
      * de garder celles qui tiennent.
      *
      * **La liste ne grossit pas**, pour la raison de `#combien` : le nombre de domaines est borné
-     * par le deck (103.1.b.2, au plus deux) et un Deflect Value du corpus vaut 1 ou 2 — donc au plus
+     * par le deck (103.2.b.2, au plus deux) et un Deflect Value du corpus vaut 1 ou 2 — donc au plus
      * une poignée de répartitions, dédoublonnées ensuite par `assemble()`.
      *
      * <a id="luniversel"></a>

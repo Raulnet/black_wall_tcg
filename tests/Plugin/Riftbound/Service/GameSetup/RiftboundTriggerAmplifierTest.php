@@ -235,7 +235,7 @@ final class RiftboundTriggerAmplifierTest extends TestCase
     }
 
     /**
-     * **359.3.f.1 / 469.2 — « *for holding HERE* »** : le Hold est crié avec le Battlefield en
+     * **359.3.f.1 / 471.2 — « *for holding HERE* »** : le Hold est crié avec le Battlefield en
      * source, donc « ici » se compare à cette carte-là.
      */
     public function test_a_hold_is_amplified_only_at_the_amplifiers_own_location(): void
@@ -394,7 +394,7 @@ final class RiftboundTriggerAmplifierTest extends TestCase
         return new TriggerAmplifier(GameEvent::PermanentKilled, false, true, 1);
     }
 
-    /** 469.2 — « *Your hold effects for holding here trigger an additional time* ». */
+    /** 471.2 — « *Your hold effects for holding here trigger an additional time* ». */
     private function holdAmplifier(): TriggerAmplifier
     {
         return new TriggerAmplifier(GameEvent::Held, true, false, 1);

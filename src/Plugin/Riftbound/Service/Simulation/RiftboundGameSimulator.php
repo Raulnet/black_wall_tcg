@@ -167,7 +167,7 @@ final readonly class RiftboundGameSimulator implements GameSimulatorInterface
     }
 
     /**
-     * L'issue, lue sur le PLATEAU et jamais sur le statut de la session (472).
+     * L'issue, lue sur le PLATEAU et jamais sur le statut de la session (474).
      *
      * `GameSession::$status` reste `Setup` de bout en bout, faute de workflow — donc s'y fier ferait
      * rendre `finished: false` à toutes les parties, y compris gagnées. `Boardgame::isGameOver()`

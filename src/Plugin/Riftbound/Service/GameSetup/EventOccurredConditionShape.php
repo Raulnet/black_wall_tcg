@@ -35,7 +35,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  *
  * Deux lectures de plus, toutes deux d'un `card_played` (`EventOccurredThisTurn`
  * `#un-autre-que-le-designe`) : `controller: enemy` dit le fait d'un siège ADVERSE — la face ennemie
- * de `#un-fait-du-siege`, le siège d'un fait étant celui qui a joué (411.1) ; `excludes` lié à la
+ * de `#un-fait-du-siege`, le siège d'un fait étant celui qui a joué (412.1) ; `excludes` lié à la
  * cible de l'instruction gardée (`target_binding`, 355.9.b) écarte le fait de l'objet désigné. Cette
  * liaison ne se lit que là où l'appelant connaît le rang lié (`$bindsTheExcluded`, la condition d'un
  * `conditional`) : ailleurs, elle garde le refus `event_occurred:filter:excludes`.
@@ -97,7 +97,7 @@ final class EventOccurredConditionShape
         // <a id="un-fait-du-siege"></a>
         // task-170 — « *you've played* » / « *you've chosen* » : un fait du SIÈGE qui demande
         // (`EventOccurredThisTurn` `#un-fait-du-siege`). Un `card_played` se lit sur sa FINALISATION
-        // (419.4.b : « *Non-triggered abilities that check cards being played do so by means of
+        // (420.4.b : « *Non-triggered abilities that check cards being played do so by means of
         // referencing whether said cards have been Finalized* ») ; un `chosen` se compte (« *twice* »)
         // et se borne à la sorte de l'item qui a choisi (355.6, « *with spells or unit abilities* »).
         // `#un-autre-que-le-designe` (task-205) — « *an OPPONENT has played* » : le siège du fait est un autre.
@@ -112,7 +112,7 @@ final class EventOccurredConditionShape
         // 355.2 / 383.1.b (task-212) — « *you've played a unit or gear TO A BATTLEFIELD this turn* » (`Hold 'Em`) :
         // OÙ la carte a été posée est le lieu que le fait `card_played` d'un permanent note à la pose
         // (`PlayCard` `#la-ou-le-permanent-est-joue`), relu dans le registre — jamais le plateau, où l'objet a pu
-        // bouger depuis. C'est donc ce fait-là qui se lit, pas la finalisation (419.4.a : un permanent résout à sa
+        // bouger depuis. C'est donc ce fait-là qui se lit, pas la finalisation (420.4.a : un permanent résout à sa
         // finalisation, les deux cris ont lieu au même passage).
         $atABattlefield = $event === GameEvent::CardPlayed && self::namesABattlefield($condition['filter'] ?? null);
         $read = $atABattlefield ? GameEvent::CardPlayed : $read;
@@ -121,7 +121,7 @@ final class EventOccurredConditionShape
         return new EventOccurredThisTurn(
             $read,
             // Le siège dit déjà l'adversaire : le contrôleur de l'objet n'est pas relu (un sort joué
-            // depuis le Trash d'un autre resterait joué par son joueur, 411.1).
+            // depuis le Trash d'un autre resterait joué par son joueur, 412.1).
             $byOpponent ? new TargetRequirement($filter->cardTypeIds, null, tags: $filter->tags) : $filter,
             $printed,
             $bySeat,

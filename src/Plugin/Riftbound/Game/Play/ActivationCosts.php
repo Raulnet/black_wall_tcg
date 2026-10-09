@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 /**
- * **403 — le Total Cost d'une capacité activée**, dans les deux familles que la 356.7 nomme.
+ * **404 — le Total Cost d'une capacité activée**, dans les deux familles que la 356.7 nomme.
  *
  * ```
  * 356.7. Costs may be Energy costs, Power costs, or non-standard costs.
@@ -60,16 +60,16 @@ namespace App\Plugin\Riftbound\Game\Play;
  * l'écrivent en coût d'ACTIVATION (`abilities[].costs[]`, 14 nœuds) — les seules que ce champ
  * couvre, et l'`[Equip]` de `Shepherd's Heirloom` (unl-158-219) en fait partie. Les sept autres
  * l'écrivent dans un `costChoices` (un choix ENTRE des coûts, `Conscription`) ou dans un `cost`
- * d'instruction (un paiement au milieu d'une résolution, 419.3), et restent dehors avec leurs
+ * d'instruction (un paiement au milieu d'une résolution, 420.3), et restent dehors avec leurs
  * motifs.
  *
  * <a id="le-recyclage-non-plus"></a>
  * ## Et le RECYCLAGE est un TROISIÈME champ, pour les deux mêmes raisons plus une
  *
  * ```
- * 416.3. When Recycling is listed as a Cost, the action must be able to be completed for the cost
+ * 417.3. When Recycling is listed as a Cost, the action must be able to be completed for the cost
  *        to be paid.
- * 416.6. "Recycle X from [Zone]." … X cards of the instructed player's choice …
+ * 417.6. "Recycle X from [Zone]." … X cards of the instructed player's choice …
  * ```
  *
  * « *Recycle 1 from your trash:* » (task-102, cinq cartes) rompt la phrase qui borne
@@ -78,7 +78,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * ({@see ActivationRecycle} `#pourquoi-une-classe`), donc même un champ entier n'aurait pas suffi.
  *
  * **C'est l'un des DEUX qui posent une QUESTION** (la défausse est l'autre,
- * `#la-defausse-non-plus`) : la 416.6 laisse le choix des cartes au joueur, donc son paiement
+ * `#la-defausse-non-plus`) : la 417.6 laisse le choix des cartes au joueur, donc son paiement
  * s'ARRÊTE et demande ({@see SuspensionStage::ActivationCost}) là où les
  * quatre autres et l'XP se paient sans rien demander. C'est ce qui fait qu'il n'entre pas non plus
  * dans `payNonStandard()` : ce site paie *pendant* l'étape 4, celui-ci paie *avant* qu'elle
@@ -90,7 +90,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * ## Et la DÉFAUSSE est un QUATRIÈME champ, pour les trois mêmes raisons à la ZONE près
  *
  * ```
- * 422.1.a. The player performing the discard chooses which card(s) are discarded, and may use
+ * 423.1.a. The player performing the discard chooses which card(s) are discarded, and may use
  *          Private Information to do so.
  * ```
  *
@@ -122,17 +122,17 @@ final readonly class ActivationCosts
         public array $nonStandard = [],
         public int $xp = 0,
         /**
-         * 357.2 / 416.3 — le recyclage que le CONTRÔLEUR paie depuis son Trash
+         * 357.2 / 417.3 — le recyclage que le CONTRÔLEUR paie depuis son Trash
          * (`#le-recyclage-non-plus`). `null` quand la capacité n'en demande pas.
          */
         public ?ActivationRecycle $recycle = null,
         /**
-         * 357.2 / 422.1.a — la défausse que le CONTRÔLEUR paie depuis sa main
+         * 357.2 / 423.1.a — la défausse que le CONTRÔLEUR paie depuis sa main
          * (`#la-defausse-non-plus`). `null` quand la capacité n'en demande pas.
          */
         public ?ActivationDiscard $discard = null,
         /**
-         * 357.2 / 428.1.a — l'objet du Board que le CONTRÔLEUR tue pour payer (task-149,
+         * 357.2 / 429.1.a — l'objet du Board que le CONTRÔLEUR tue pour payer (task-149,
          * {@see ActivationKill} `#le-troisieme-qui-designe`). `null` quand la capacité n'en demande
          * pas — et « *Kill this* » n'en est pas un : c'est `ActivationCost::Kill`.
          */
@@ -144,7 +144,7 @@ final readonly class ActivationCosts
          */
         public ?ActivationSpendBuff $spendBuff = null,
         /**
-         * **356.2.b / 414.4 — l'objet ami PRÊT qu'un coût additionnel de carte fait épuiser**
+         * **356.2.b / 415.4 — l'objet ami PRÊT qu'un coût additionnel de carte fait épuiser**
          * (task-156, {@see ActivationExhaust} `#le-cinquieme-qui-designe`). `null` quand le coût n'en
          * demande pas — et « *[Exhaust]:* » n'en est pas un : c'est `ActivationCost::Exhaust`.
          */
@@ -160,7 +160,7 @@ final readonly class ActivationCosts
     /**
      * <a id="les-deux-qui-demandent"></a>
      * **357.2 — le nombre total de désignations que ce coût demande au contrôleur**, défausse
-     * (422.5) puis recyclage (416.6).
+     * (423.5) puis recyclage (417.6).
      *
      * C'est ce que l'arrêt porte dans son `remaining`, et c'est **tout ce qu'il faut stocker** :
      * la composante à laquelle une réponse s'adresse se **dérive** de ce nombre
@@ -222,13 +222,13 @@ final readonly class ActivationCosts
         }
 
         $recycled = $this->recycle === null ? 0 : $this->recycle->amount;
-        // 428.1.a (task-149) — le Kill qui désigne se range ENTRE les deux : défausse, Kill,
+        // 429.1.a (task-149) — le Kill qui désigne se range ENTRE les deux : défausse, Kill,
         // recyclage. La même convention nommée que ci-dessus — zéro carte n'en écrit deux.
         $killed = $this->kill === null ? 0 : 1;
         // 702.2.b (task-151) — le buff désigné se range après le Kill et avant le recyclage : la
         // même convention nommée, et aucune carte n'écrit les deux.
         $spent = $this->spendBuff === null ? 0 : 1;
-        // 414.4 (task-156) — l'objet épuisé se range après le buff et avant le recyclage : la même
+        // 415.4 (task-156) — l'objet épuisé se range après le buff et avant le recyclage : la même
         // convention nommée, et aucune carte n'écrit les deux.
         $exhausted = $this->exhaust === null ? 0 : 1;
         // 124 (task-165) — l'objet rendu se range après l'épuisement et avant le recyclage : la même
@@ -259,7 +259,7 @@ final readonly class ActivationCosts
     }
 
     /**
-     * **422.1.a / 416.6 — la population que cette composante fait désigner.**
+     * **423.1.a / 417.6 — la population que cette composante fait désigner.**
      *
      * Le pendant de `componentDueAt()` : ce qu'il nomme, celle-ci le rend. Les deux vivent ici
      * plutôt que chez l'énumérateur parce que ce sont des propriétés du COÛT — et parce que le
@@ -288,18 +288,18 @@ final readonly class ActivationCosts
      * `paidWith` sert au navigateur (`.agent/routing.md`).
      *
      * **Un seul namer, et sa place est ici** : trois moments servent cette clef — le coût d'une
-     * capacité activée (403), le coût de base optionnel d'une déclenchée (383.3.a) et le coût qu'un
+     * capacité activée (404), le coût de base optionnel d'une déclenchée (383.3.a) et le coût qu'un
      * « you may » demande en résolution (383.3.a.3) —, et trois constructions divergeraient le jour
      * où une famille de plus entrerait. Le type qui porte les colonnes est le seul endroit d'où
      * elles ne peuvent pas diverger.
      *
      * **Des identifiants et jamais des phrases**, et **trois** portent un montant depuis la
-     * task-114 : `xp:{n}` (730.2), `recycle:{n}` (416.6) et `discard:{n}` (422.5). Les quatre
+     * task-114 : `xp:{n}` (730.2), `recycle:{n}` (417.6) et `discard:{n}` (423.5). Les quatre
      * autres n'en portent aucun — on n'épuise pas une source « deux fois »
      * (`#lxp-nest-pas-un-cout-de-soi`).
      *
      * **L'ORDRE est celui de la DÉCLARATION des champs** : ce que la source paie avec elle-même
-     * (357.2), puis l'XP (730.2), puis le recyclage (416.6), puis la défausse (422.5). La 357.2 dit
+     * (357.2), puis l'XP (730.2), puis le recyclage (417.6), puis la défausse (423.5). La 357.2 dit
      * « *in any order* », donc cet ordre-là ne décide de rien — il rend seulement deux journaux de
      * la même capacité comparables caractère par caractère. **Ce n'est pas l'ordre des QUESTIONS**,
      * qui est celui de `questionCount()` (`#les-deux-qui-demandent`) : une désignation se demande,
@@ -319,14 +319,14 @@ final readonly class ActivationCosts
         }
 
         if ($this->recycle !== null) {
-            // 416.6 — le montant est dans l'identifiant parce que « *Recycle 3* » et « *Recycle 1*
+            // 417.6 — le montant est dans l'identifiant parce que « *Recycle 3* » et « *Recycle 1*
             // » ne coûtent pas la même chose, et qu'un journal doit pouvoir dire laquelle des deux
             // a été payée. La forme est celle d'`xp:{n}`, à un mot près.
             $identifiers[] = 'recycle:' . $this->recycle->amount;
         }
 
         if ($this->kill !== null) {
-            // 428.1.a (task-149) — un objet DÉSIGNÉ et tué, jamais la source (`kill`, sans montant,
+            // 429.1.a (task-149) — un objet DÉSIGNÉ et tué, jamais la source (`kill`, sans montant,
             // est « *Kill this* ») : le montant dit « un objet choisi », la forme de `recycle:{n}`.
             $identifiers[] = 'kill:1';
         }
@@ -338,7 +338,7 @@ final readonly class ActivationCosts
         }
 
         if ($this->exhaust !== null) {
-            // 414.4 (task-156) — un objet DÉSIGNÉ et épuisé, jamais la source (`exhaust`, sans
+            // 415.4 (task-156) — un objet DÉSIGNÉ et épuisé, jamais la source (`exhaust`, sans
             // montant, est « *[Exhaust]:* ») : la forme de `kill:1`.
             $identifiers[] = 'exhaust:1';
         }
@@ -349,7 +349,7 @@ final readonly class ActivationCosts
         }
 
         if ($this->discard !== null) {
-            // 422.5 — le montant est dans l'identifiant pour la raison qui l'y met pour le
+            // 423.5 — le montant est dans l'identifiant pour la raison qui l'y met pour le
             // recyclage : « *Discard 2* » et « *Discard 1* » ne coûtent pas la même chose. La forme
             // est celle de `recycle:{n}`, à un mot près — un journal doit pouvoir dire laquelle des
             // deux zones a payé.

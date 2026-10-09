@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 /**
- * **Un prédicat dont la population est bornée au Battlefield du FAIT** (383.2.a, 469.1).
+ * **Un prédicat dont la population est bornée au Battlefield du FAIT** (383.2.a, 471.1).
  *
  * ```
  * 383.2.c. The Condition of a Trigger is evaluated after a potentially inciting event has been

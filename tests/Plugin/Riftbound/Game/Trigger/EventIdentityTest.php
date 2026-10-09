@@ -45,7 +45,7 @@ final class EventIdentityTest extends TestCase
         self::assertSame(['eventSeat' => 0], (new EventIdentity(0))->jsonSerialize());
     }
 
-    /** **411.1** — un item qu'aucun fait n'a fait partir retombe sur son contrôleur. */
+    /** **412.1** — un item qu'aucun fait n'a fait partir retombe sur son contrôleur. */
     public function test_the_seat_falls_back_to_the_controller(): void
     {
         self::assertSame(1, (new EventIdentity(1))->seatOr(0), 'le siège du fait gagne');
@@ -143,7 +143,7 @@ final class EventIdentityTest extends TestCase
     }
 
     /**
-     * **392 — « surveillé » n'est pas « visé »**, et les deux champs voyagent séparément.
+     * **393 — « surveillé » n'est pas « visé »**, et les deux champs voyagent séparément.
      *
      * `Hostile Takeover` surveille un fait de PHASE — `ending_step_started`, qui ne concerne aucun
      * objet — et VISE l'unité que le sort a prise. Les confondre ferait lire la phase comme

@@ -29,7 +29,7 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  *
  * ```
  * 363.       Passive Abilities are Abilities that apply as long as their source is on the board.
- * 477.3.     Arithmetic … the mathematics of increasing and decreasing the numeric values.
+ * 479.4.     Arithmetic … the mathematics of increasing and decreasing the numeric values.
  * 740.1.a.   A "friendly" object is an object controlled by the same player.
  * 141.1.a.1. Units are at one of several Locations while on the Board: a Battlefield or their
  *            Base.
@@ -56,8 +56,8 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  * Les 167 cartes de `unsupported_ability: static` portent 284 capacités, et cette classe n'en
  * ouvre que ce que la 363 partage avec la 828 (`ContinuousGrantShape`) : un `modifier`, sans
  * condition, visant **chaque unité amie** (740.1.a), avec ou sans « *here* » (359.3.f.1) — soit un
- * accord **Arithmetic** de Might (477.3, depuis la tranche 2), soit un accord **Ability** qui
- * accorde un mot-clef connu (477.2, depuis la tranche 3, `#operation-ouverte`). Tout le reste est
+ * accord **Arithmetic** de Might (479.4, depuis la tranche 2), soit un accord **Ability** qui
+ * accorde un mot-clef connu (479.3, depuis la tranche 3, `#operation-ouverte`). Tout le reste est
  * refusé **par son nom**, et chaque nom dit le travail qui l'ouvrirait — c'est le mouvement de la
  * task-29 (`activated`, dix familles), de la task-35 (`conditional`, huit lignes) et de la task-41
  * tranche 2 (`use_restriction`, trois lignes), pour la cinquième et sixième fois.
@@ -70,7 +70,7 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  * celle qui décide :
  *
  * - **treize des quatorze portent un montant DÉRIVÉ** (`stat_ref` sur les points, un `count` de
- *   Gear ou de tokens, un `binary` qui multiplie) : la 478-479 les refuserait de toute façon sous
+ *   Gear ou de tokens, un `binary` qui multiplie) : la 480-481 les refuserait de toute façon sous
  *   `static:amount:*`, et `LayersResolver` `#snapshotting` nomme déjà la dépendance comme sans
  *   producteur. Ouvrir la portée ne les ferait donc pas entrer ;
  * - **la quatorzième est `Crimson Pigeons`** (unl-154-219), « *I have +2 [M] **while I'm attacking
@@ -168,7 +168,7 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  * CHEMIN », et la réponse est dans le registre : {@see GrantableKeywords::isReadFromAFriendlyGrant()}
  * `#lu-depuis-un-accord-continu`.
  *
- * **Trois familles seulement sont lues depuis un accord AMI** — `MightKeyword` (477.2, par
+ * **Trois familles seulement sont lues depuis un accord AMI** — `MightKeyword` (479.3, par
  * `abilityLayer()`), `AssignmentKeyword` (815.3, par `hasTank()`) et `AdditionalCostKeyword`
  * (809.2, par `deflectValueOf()`). Tout le reste passe par `KeywordsResolver::has()`, qui ne relit
  * **pas** `friendlyGrants()` (`KeywordsResolver` `#pas-la-passive-amie`) : un `[Vision]` ou un
@@ -290,7 +290,7 @@ final class PassiveAbility
     /** 054.2 — l'identifiant que la grammaire range en accord (`#un-only-range-en-accord`). */
     private const PLAY_UNITS_TO_BASE = 'play_units_to_base';
 
-    /** 103.2.b — le droit de construction que `#une-regle-de-construction` lit (`Spiderling`, task-197). */
+    /** 103.3.b — le droit de construction que `#une-regle-de-construction` lit (`Spiderling`, task-197). */
     private const ANY_NUMBER_OF_COPIES = 'any_number_of_copies_in_deck';
 
     /** 359.3.f.1 / 141.1.a.1 — « *here* » : la MÊME Location que la source de la capacité. */
@@ -357,7 +357,7 @@ final class PassiveAbility
         $binding = self::boundSubjectIn($steps);
 
         // `FriendlyGrant` `#tant-que-je-suis-mighty` (task-158) — « *While I'm [Mighty]* » lit la
-        // Might que le point fixe calcule : elle ne devient pas un `BoardPredicate` (476.3).
+        // Might que le point fixe calcule : elle ne devient pas un `BoardPredicate` (478.4).
         $whileMighty = $binding === null && self::isSourceMighty($ability['condition'] ?? null);
         $condition = $whileMighty ? null : self::conditionOf($ability['condition'] ?? null, $printed, $binding);
 
@@ -379,8 +379,8 @@ final class PassiveAbility
 
             // ⚠️ `assertIsArithmetic()` vivait ici jusqu'à la tranche 3 — elle refusait tout pas
             // `operation: grant_keyword` avant même de regarder sa cible (`#operation-ouverte`).
-            // `ContinuousGrantShape::grantOf()` sait désormais lire les DEUX couches (477.2 comme
-            // 477.3) depuis la task-41, donc ce garde ne protégeait plus rien qu'un refus de forme
+            // `ContinuousGrantShape::grantOf()` sait désormais lire les DEUX couches (479.3 comme
+            // 479.4) depuis la task-41, donc ce garde ne protégeait plus rien qu'un refus de forme
             // — la cible (`targetOf()`) et le mot-clef (`GrantableKeywords::tryFrom()`) referment
             // le même travail, chacun sous son propre nom.
             // `FriendlyGrant` `#un-plancher` — « *…, to a minimum of 1 [M]* » est lu AVANT le
@@ -412,7 +412,7 @@ final class PassiveAbility
                 // `#un-montant-conditionnel` — « *instead* » : le pas PRÉCÉDENT ne vaut plus que
                 // tant que cette condition-ci est fausse. Deux accords qui ne peuvent pas être
                 // vrais ensemble disent exactement ce que la carte imprime, et rien n'est stocké —
-                // les deux conditions se relisent à chaque passe du point fixe (476).
+                // les deux conditions se relisent à chaque passe du point fixe (478).
                 $grants[] = self::onlyWithout(array_pop($grants), $friendly, $own);
             }
 
@@ -424,11 +424,11 @@ final class PassiveAbility
 
     /**
      * <a id="un-plancher-de-passive"></a>
-     * **477.3.b lue à l'envers — « *-8 [M], to a minimum of 1 [M]* » sur une passive** (`Leona,
+     * **479.4.b lue à l'envers — « *-8 [M], to a minimum of 1 [M]* » sur une passive** (`Leona,
      * Zealot`, task-148) : le montant `range` de la grammaire, rendu en une CONSTANTE et un
      * plancher ({@see FriendlyGrant} `#un-plancher`), ou le pas tel quel.
      *
-     * Ce qui reste refusé porte son nom, zéro occupant chacun : un `maximum` (477.3.e.1.b, une
+     * Ce qui reste refusé porte son nom, zéro occupant chacun : un `maximum` (479.4.e.1.b, une
      * hausse plafonnée), un plancher sur autre chose qu'une BAISSE, une borne ou un montant
      * DÉRIVÉ. Ce n'est plus `static:amount:range` qui refuse la carte — la 92 l'avait nommé
      * « *zéro occupant* », Leona en est le premier.
@@ -561,14 +561,14 @@ final class PassiveAbility
     }
 
     /**
-     * **477.2 — ce mot-clef accordé a-t-il un lecteur sur ce chemin-là ?**
+     * **479.3 — ce mot-clef accordé a-t-il un lecteur sur ce chemin-là ?**
      *
      * Le registre répond ({@see GrantableKeywords::isReadFromAFriendlyGrant()}
      * `#lu-depuis-un-accord-continu`), et le refus porte l'identifiant plutôt que la famille : ce
      * qui débloquerait `[Vision]` n'est pas ce qui débloquerait `[Ganking]`.
      *
      * **Il ne concerne PAS un accord `Arithmetic`** — un `+1 [M]` est sommé par `abilityLayer()`
-     * comme le reste (477.3), et la question ne se pose que pour la couche Ability.
+     * comme le reste (479.4), et la question ne se pose que pour la couche Ability.
      *
      * @throws EffectNotCompilable
      */
@@ -584,7 +584,7 @@ final class PassiveAbility
         // 363 (task-144, task-149) — une passive qui accorde une permission ou une capacité
         // synthétisée a un lecteur : `KeywordsResolver::has()` relit les accords des passives du
         // Board par la collecte du `LayersResolver` (`KeywordsResolver` `#une-passive-de-soi`),
-        // pour sa SOURCE (`Raging Soul`) comme pour une POPULATION (`Gemcraft Seer`, 477.2).
+        // pour sa SOURCE (`Raging Soul`) comme pour une POPULATION (`Gemcraft Seer`, 479.3).
         if (GrantableKeywords::isReadAsAPermission($keyword)) {
             return;
         }
@@ -597,7 +597,7 @@ final class PassiveAbility
      * **355.2.b / 144.4 — cette passive ACCORDE-t-elle un droit ?** — l'aiguillage, le miroir
      * exact d'`isRestriction()`.
      *
-     * Un accord de permission ne s'applique à aucune couche de la 477 — il n'entre dans aucune
+     * Un accord de permission ne s'applique à aucune couche de la 479 — il n'entre dans aucune
      * somme et n'a qu'un seul genre de lecteur, une **liste** (celle des Locations de la 355.2.a,
      * celle des destinations de la 144.4). Il a donc son lecteur, ses refus nommés et son propre
      * résolveur, et l'appelant l'aiguille **avant** de demander des accords amis — sans quoi
@@ -734,7 +734,7 @@ final class PassiveAbility
 
     /**
      * <a id="la-borne-dun-droit"></a>
-     * **441.1.c.1 — « *up to three times* »** (`Kayle, Justified`, task-200) : la borne d'un droit
+     * **442.1.c.1 — « *up to three times* »** (`Kayle, Justified`, task-200) : la borne d'un droit
      * qui se compte, un montant CONSTANT. Seul `be_empowered_again` en porte une au corpus, et un
      * montant sur un autre droit n'a aucun lecteur : il garde un refus nommé plutôt que d'être jeté.
      *
@@ -878,7 +878,7 @@ final class PassiveAbility
      * **363 / 054.1 — cette passive RETIRE-t-elle un droit ?** — l'aiguillage, sur le modèle
      * d'`EmpoweredAbility::isDependentAbility()`.
      *
-     * Une restriction ne s'applique à aucune couche de la 477 : elle ne pèse sur aucune somme et
+     * Une restriction ne s'applique à aucune couche de la 479 : elle ne pèse sur aucune somme et
      * ne descend pas la même population qu'un accord (`PassiveRestriction`
      * `#la-population-nest-pas-celle-dun-accord`). Elle a donc son lecteur, ses refus nommés et
      * son propre résolveur, et l'appelant l'aiguille **avant** de demander des accords — sans
@@ -968,8 +968,8 @@ final class PassiveAbility
 
     /**
      * <a id="une-regle-de-construction"></a>
-     * **002 / 103.2.b — « *Your deck can have any number of cards named Spiderling* »** (`Spiderling`,
-     * task-197) : une règle de CONSTRUCTION que la carte écrit contre la 103.2.b (trois exemplaires d'un
+     * **002 / 103.3.b — « *Your deck can have any number of cards named Spiderling* »** (`Spiderling`,
+     * task-197) : une règle de CONSTRUCTION que la carte écrit contre la 103.3.b (trois exemplaires d'un
      * nom), et que la 002 lui laisse dire. Elle ne fait rien en partie — le deck est déjà construit
      * quand la partie commence —, donc ce pas n'ajoute AUCUN accord et la carte entre comme une passive
      * sans effet propre, la stance de `[Unique]` (169) et de {@see restatesTheBuffRule()}. La légalité
@@ -1149,7 +1149,7 @@ final class PassiveAbility
             return self::playersCannotScoreHere($target, $filter, $condition);
         }
 
-        // 425.1 / 054.1 (task-207) — « *Your spells and abilities can't be countered* » : des ITEMS de la Chain
+        // 426.1 / 054.1 (task-207) — « *Your spells and abilities can't be countered* » : des ITEMS de la Chain
         // (`PassivePermission` `#ne-pas-etre-contre`).
         if ($permission === PassivePermission::BeCountered) {
             return self::itemsThatCannotBeCountered($target, $filter, $condition);
@@ -1185,10 +1185,10 @@ final class PassiveAbility
             throw self::refuse('permission:target:'.(is_string($determiner) ? $determiner : 'none'));
         }
 
-        // 415 — « *spells and abilities can't ready enemy units and gear* » (`Mageseeker Warden`,
+        // 416 — « *spells and abilities can't ready enemy units and gear* » (`Mageseeker Warden`,
         // task-148) : une POPULATION de `be_readied`, que le Readying ne lit QUE sous un effet
         // ({@see PassivePermission} `#seulement-sur-soi`). « *units and gear* » est la seule paire
-        // de types lue, et seulement ici : un Readying vise aussi des runes (415.1), qu'elle écarte.
+        // de types lue, et seulement ici : un Readying vise aussi des runes (416.1), qu'elle écarte.
         $types = [];
 
         if ($permission === PassivePermission::BeReadied && self::isUnitsAndGear($filter)) {
@@ -1238,7 +1238,7 @@ final class PassiveAbility
 
     /**
      * <a id="ne-pas-etre-contre"></a>
-     * **425.1 / 740.1.a — « *Your spells and abilities can't be countered* »** (`Mel, Newly Awakened`, task-207) :
+     * **426.1 / 740.1.a — « *Your spells and abilities can't be countered* »** (`Mel, Newly Awakened`, task-207) :
      * la population est celle des ITEMS de la Chain que le contrôleur de la source contrôle — « *Spell* » et
      * « *ability* » désignent des objets de la Chain (355.9.a.2). La seule forme lue est celle que la grammaire
      * écrit : `each`, `cardTypeIds: [spell]`, `controller: friendly`, et `includesAbilities` dit si les capacités
@@ -1322,7 +1322,7 @@ final class PassiveAbility
     }
 
     /**
-     * **468 / 740.1.a — « *opponents can't score points* »** ({@see PassivePermission}
+     * **470 / 740.1.a — « *opponents can't score points* »** ({@see PassivePermission}
      * `#ne-pas-marquer`) : la restriction vise les ADVERSAIRES du contrôleur de la source. La
      * grammaire écrit le camp sur la référence d'un JOUEUR, comme pour `#un-only-range-en-accord` ;
      * c'est la seule forme lue, tout autre rôle ou filtre refuse par son nom.
@@ -1363,7 +1363,7 @@ final class PassiveAbility
     }
 
     /**
-     * **468 / 470 — « *Players can't score here* »** ({@see PassivePermission} `#ne-pas-marquer-ici`,
+     * **470 / 472 — « *Players can't score here* »** ({@see PassivePermission} `#ne-pas-marquer-ici`,
      * task-171) : CHAQUE joueur (`each` + `each_player`), aucun camp — la 190.6.b ne dit rien d'une
      * interdiction qui n'instruit personne, donc elle vaut aussi sur un lieu non contrôlé. Tout
      * autre rôle ou filtre refuse par son nom.
@@ -1452,7 +1452,7 @@ final class PassiveAbility
      * - `condition:comparison:*` — une comparaison qui lit une **Might** (« *if your other units
      *   have total Might 5 or more* ») ne peut PAS être évaluée ici. `friendlyGrants()` est appelée
      *   *pendant* le calcul d'une Might, et demander une Might résolue à ce moment relancerait le
-     *   point fixe de la 476 sur lui-même (`LayersResolver` `#chaque-ami` : « *elle ne demande
+     *   point fixe de la 478 sur lui-même (`LayersResolver` `#chaque-ami` : « *elle ne demande
      *   AUCUNE Might résolue* »). C'est une borne de **règle**, pas un manque de lecteur ;
      * - `condition:named:*` hors des trois noms de source — `is_buffed` (704), `is_attached` (718)
      *   sont des états d'objet qu'aucun de ces deux lecteurs ne porte. « *While I'm [Mighty]* » (708)
@@ -1488,7 +1488,7 @@ final class PassiveAbility
         }
 
         // <a id="la-designation-dun-objet-lie"></a>
-        // 464.2.c.3 / 323.2 — « *While **a friendly unit** defends alone* » : la condition nommée
+        // 466.2.c.3 / 323.2 — « *While **a friendly unit** defends alone* » : la condition nommée
         // porte sur l'objet que le modificateur vise, pas sur la source, donc
         // {@see SourceConditionShape} ne peut pas la lire (elle exige `of.reference.role: self`).
         // Le prédicat, lui, est le MÊME — {@see SubjectHasState} reçoit son sujet en argument
@@ -1503,7 +1503,7 @@ final class PassiveAbility
             return self::aloneOrRefuse($node ?? [], $printed);
         }
 
-        // 441.1.c.1 (task-200) — « *While I'm [Empowered] three times* » (`Kayle, Justified`) : le
+        // 442.1.c.1 (task-200) — « *While I'm [Empowered] three times* » (`Kayle, Justified`) : le
         // COMPTE d'Empower de la source ({@see SourceEmpowermentsAre}), qu'aucune couche ne calcule.
         $empowerments = self::empowermentsConditionOf($node);
 
@@ -1524,7 +1524,7 @@ final class PassiveAbility
 
             // 383.1.b (task-144) — « *If you've discarded a card this turn* » (`Raging Soul`) et
             // la condition d'un `[Legion]` (812.1.c) : le REGISTRE du tour du contrôleur. Aucune
-            // Might n'y est lue, donc la borne de la 476 ne la concerne pas
+            // Might n'y est lue, donc la borne de la 478 ne la concerne pas
             // ({@see TurnHistoryConditionShape} `#deux-appelants`).
             if (TurnHistoryConditionShape::reads($node)) {
                 return TurnHistoryConditionShape::read($node ?? []);
@@ -1537,7 +1537,7 @@ final class PassiveAbility
                     // 359.3.f.1 — le lecteur partagé refuse une PORTÉE sous le mot nu `subject`,
                     // qui ne dit pas ce qu'il faudrait écrire. Ici on sait quelle condition le
                     // porte : « *If a combat where **you** are the attacker…* » (`Symbol of the
-                    // Solari`) pose la 464.2.c sur un JOUEUR, là où {@see TargetState} lit la
+                    // Solari`) pose la 466.2.c sur un JOUEUR, là où {@see TargetState} lit la
                     // désignation d'un OBJET. Le nom du backlog doit dire laquelle des deux manque.
                     throw self::refuse($refusal->detail === 'subject'
                         ? 'condition:'.self::conditionName($node).':subject'
@@ -1546,9 +1546,9 @@ final class PassiveAbility
             }
 
             // <a id="la-ressource-depensee"></a>
-            // 444.1 (task-131) — « *if you've spent [4] or more to play a spell this turn* ». La
+            // 445.1 (task-131) — « *if you've spent [4] or more to play a spell this turn* ». La
             // porte est ÉTROITE et {@see ComparisonConditionShape} `#la-porte-etroite` dit
-            // pourquoi : une passive est évaluée pendant le calcul d'une Might (476), donc elle
+            // pourquoi : une passive est évaluée pendant le calcul d'une Might (478), donc elle
             // n'a le droit de lire que ce qui ne demande aucune Might — le registre du tour, et
             // rien d'autre de cette famille.
             if (ComparisonConditionShape::readsResourceSpent($node)) {
@@ -1563,7 +1563,7 @@ final class PassiveAbility
 
     /**
      * <a id="le-compte-dempower"></a>
-     * **441.1.c.1 — le compte d'Empower de la source comparé à un nombre imprimé** (task-200),
+     * **442.1.c.1 — le compte d'Empower de la source comparé à un nombre imprimé** (task-200),
      * `null` pour toute autre forme : le reste de `conditionOf()` la lit ou la refuse par son nom.
      *
      * @param array<string, mixed>|null $node
@@ -1702,11 +1702,11 @@ final class PassiveAbility
     }
 
     /**
-     * **464.2.c.3 / 323.2 — l'ÉTAT que l'objet lié doit porter**, ou un refus qui le nomme.
+     * **466.2.c.3 / 323.2 — l'ÉTAT que l'objet lié doit porter**, ou un refus qui le nomme.
      *
      * Le dictionnaire est {@see TargetState}, consulté et jamais recopié — la stance de
      * {@see SourceConditionShape} `#letat-est-le-quatrieme` —, et **aucun des sept états ne lit une
-     * Might** : les interroger depuis une passive ne relance donc pas le point fixe de la 476.
+     * Might** : les interroger depuis une passive ne relance donc pas le point fixe de la 478.
      *
      * @param array<string, mixed> $node
      *
@@ -1804,7 +1804,7 @@ final class PassiveAbility
      * cette méthode~~ — LEVÉ à la tranche 3 (`#operation-ouverte`). Un mot-clef accordé n'est pas
      * qu'une Might : `[Ganking]` (810) est une permission de Move que `KeywordsResolver` lit
      * ailleurs, `[Tank]` (815) change l'assignation des dégâts et non le Might
-     * (`MightKeyword` `#tank`), et le point fixe de la 476 devient observable dès qu'une couche
+     * (`MightKeyword` `#tank`), et le point fixe de la 478 devient observable dès qu'une couche
      * Ability dépend d'une Arithmetic — les trois sont mesurés à `#operation-ouverte`.
      *
      * @param array<string, mixed> $step
@@ -1832,10 +1832,10 @@ final class PassiveAbility
         // « *While you have another unit here, I have +1 [M]* » — la portée `self` n'entre QUE
         // sous une condition lue (⚖️ n°1 de la task-84, `#pas-la-portee-self` pour le motif). Sans
         // elle, les trois mesures de la task-43 tiennent toujours : un montant dérivé que la
-        // 478-479 refuserait, ou un « *while* » perdu par la grammaire qu'on appliquerait en
+        // 480-481 refuserait, ou un « *while* » perdu par la grammaire qu'on appliquerait en
         // permanence — c'est-à-dire PLUS que la carte.
         // <a id="self-avec-un-montant-compte"></a>
-        // **477.3 (task-101)** — la portée `self` s'ouvre AUSSI quand le montant est un COMPTE
+        // **479.4 (task-101)** — la portée `self` s'ouvre AUSSI quand le montant est un COMPTE
         // (« *I have +1 [M] for each friendly gear* »), et c'est le motif de `#pas-la-portee-self`
         // lu à l'endroit : ce paragraphe refusait treize nœuds sur quatorze **parce que leur
         // montant était dérivé**, pas parce que la portée posait un problème. Le montant étant
@@ -1881,7 +1881,7 @@ final class PassiveAbility
         $tags = self::populationTags($filter);
 
         // 133.4.a.2 (task-211) — « *Your gear have [Deflect]* » (`FriendlyGrant` `#les-gear`) : la population de
-        // gear n'accorde qu'un mot-clef (477.2), un gear n'ayant pas de Might (141.1) ; le type est retiré du
+        // gear n'accorde qu'un mot-clef (479.3), un gear n'ayant pas de Might (141.1) ; le type est retiré du
         // filtre avant le lecteur de « *units* », qui le refuserait par son nom.
         $gearOnly = ($filter['cardTypeIds'] ?? null) === ['gear'];
 
@@ -1911,7 +1911,7 @@ final class PassiveAbility
 
     /**
      * `FriendlyGrant` `#avec-ce-mot-clef` — « *Units here WITH [Temporary]* » (816.3, task-187) : UN
-     * mot-clef que ce moteur sait nommer (477.2, {@see GrantableKeywords}), ou un refus qui le nomme.
+     * mot-clef que ce moteur sait nommer (479.3, {@see GrantableKeywords}), ou un refus qui le nomme.
      *
      * @param array<string, mixed> $filter
      *
@@ -2309,7 +2309,7 @@ final class PassiveAbility
      * tag (113) — et le dictionnaire est {@see TargetState}, consulté et jamais recopié : ce qu'une
      * population sait exiger est ce qu'une cible sait exiger. **Aucun des huit ne lit une Might**
      * (un compteur de Buff n'en est pas une, 704), donc la relecture à chaque passe du point fixe
-     * ne relance pas la 476. Deux états sur un même filtre sont refusés par leur nom : aucune carte
+     * ne relance pas la 478. Deux états sur un même filtre sont refusés par leur nom : aucune carte
      * n'en écrit deux, et un ET sans occupant serait un choix sans mesure.
      *
      * @param array<string, mixed> $filter

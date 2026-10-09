@@ -16,10 +16,10 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
  * Six champs nullables sur `EmittedEvent` auraient posé **cinq `null`** sur chaque fait du registre
  * du tour (schéma 1.35) et rouvert le constructeur au septième. Une table clefée par cet enum dit la
  * même chose sans écrire ce que personne n'a mesuré : **une clef ABSENTE dit « non mesuré »**, jamais
- * `0` ni `false` — la stance du `paidWith` de la 357.2 et du `detail` de la 422.1.a
+ * `0` ni `false` — la stance du `paidWith` de la 357.2 et du `detail` de la 423.1.a
  * (`.agent/routing.md`, « une ABSENCE et un VIDE ne disent pas la même chose »).
  *
- * La différence est observable sur `excess_damage` : un Conquer **sans Combat** (469.1, une unité
+ * La différence est observable sur `excess_damage` : un Conquer **sans Combat** (471.1, une unité
  * qui entre sur un lieu vide) n'assigne aucun dégât, donc la clef est absente — et « *if you
  * assigned 3 or more excess damage* » ne part pas. Un Combat où l'assignation a été exacte porte
  * la clef à **`0`**, qui est un fait : on a mesuré, et il n'y avait pas d'excédent.
@@ -30,9 +30,9 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
  * | Clef | Type | Règle | Ce qu'elle dit |
  * |---|---|---|---|
  * | `cause_kind` | `ChainItemKind` | 355.9.a.2 | l'item de la Chain qui a produit le fait était un **sort** ou une **capacité** |
- * | `energy_spent` | `int` | 356.7 / 444.1 | l'Energy réellement retirée du Rune Pool pour cet item |
- * | `excess_damage` | `int` | 465.2.c.4 | ce que l'assignation a mis **au-delà** du létal |
- * | `after_attack` | `bool` | 464.2.c | le siège du fait portait la désignation **Attaquant** |
+ * | `energy_spent` | `int` | 356.7 / 445.1 | l'Energy réellement retirée du Rune Pool pour cet item |
+ * | `excess_damage` | `int` | 467.2.c.4 | ce que l'assignation a mis **au-delà** du létal |
+ * | `after_attack` | `bool` | 466.2.c | le siège du fait portait la désignation **Attaquant** |
  * | `open_battlefield` | `bool` | 170.11.c | le Battlefield était **inoccupé et non contrôlé** |
  * | `mighty_participants` | `int` | 708 | combien de participants sont **Mighty** (Might ≥ 5) |
  *
@@ -46,13 +46,13 @@ enum EventFact: string
     /** 355.9.a.2 — « *"Spell" and "ability" refer to objects on the Chain* ». */
     case CauseKind = 'cause_kind';
 
-    /** 356.7 / 444.1 — l'Energy du Total Cost effectivement retirée du pool. */
+    /** 356.7 / 445.1 — l'Energy du Total Cost effectivement retirée du pool. */
     case EnergySpent = 'energy_spent';
 
-    /** 465.2.c.4 — le reliquat au-delà du minimum létal. */
+    /** 467.2.c.4 — le reliquat au-delà du minimum létal. */
     case ExcessDamage = 'excess_damage';
 
-    /** 464.2.c — la désignation Attaquant, lue au moment du fait. */
+    /** 466.2.c — la désignation Attaquant, lue au moment du fait. */
     case AfterAttack = 'after_attack';
 
     /** 170.11.c — « *unoccupied and uncontrolled* ». */
@@ -79,13 +79,13 @@ enum EventFact: string
 
     /**
      * <a id="stunned"></a>
-     * **423.1.a / 359.3.e.13 — l'objet tué était-il Stunned ?** (schéma 1.57, task-148,
+     * **424.1.a / 359.3.e.13 — l'objet tué était-il Stunned ?** (schéma 1.57, task-148,
      * [ADR 0080](../../../../../docs/adr/0080-schema-1-57-letat-lu-au-moment-du-fait.md))
      *
      * `CardInstance::moveTo()` remet `stunned` à zéro au changement de zone (124.1), et le
      * détecteur regarde APRÈS le Cleanup : « *When you kill a stunned enemy unit* » (`Solari
      * Shrine`) répondait donc `false` par construction. Le site unique du Kill la pose AVANT le
-     * déplacement, la stance du « *would* » de la 421.4 — un instantané de l'état au moment du fait.
+     * déplacement, la stance du « *would* » de la 422.4 — un instantané de l'état au moment du fait.
      *
      * **Posée `true` quand l'objet était Stunned, ABSENTE sinon** : un `false` écrit sur chaque mort
      * serait une mesure que personne ne lit, et l'absence dit exactement « pas Stunned » ici parce
@@ -95,7 +95,7 @@ enum EventFact: string
 
     /**
      * <a id="dou-part-le-move"></a>
-     * **420.1 — « *Moving is the act of a Game Object moving between TWO Locations* »**, la
+     * **421.1 — « *Moving is the act of a Game Object moving between TWO Locations* »**, la
      * première des deux : la Location QUITTÉE, `base:{siège}` ou `battlefield:{rang}` (task-154,
      * schéma 1.63). Posée par `StandardMove::complete()` AVANT le déplacement — une fois l'unité
      * arrivée, rien sur le plateau ne dit plus d'où elle venait — et relue par un « *When a unit
@@ -160,7 +160,7 @@ enum EventFact: string
 
     /**
      * <a id="joue-depuis-la-face-cachee"></a>
-     * **811.1.d.2 / 811.1.d.3 — le Battlefield où un PERMANENT joué depuis sa face cachée était caché**
+     * **811.1.d.2 / 811.1.d.5 — le Battlefield où un PERMANENT joué depuis sa face cachée était caché**
      * (schéma 1.70, task-175) : posé sur le `card_played` d'un permanent dont l'item venait d'une Facedown
      * Zone, ABSENT sinon. Sa déclenchée de pose (« *a play effect of a hidden permanent* ») le porte, et
      * ses choix s'y bornent (`ChainItem::hiddenAt()`).
@@ -176,7 +176,7 @@ enum EventFact: string
 
     /**
      * <a id="la-ou-le-fait-est-arrive"></a>
-     * **383.4.a / 423.1 — la Location de l'OBJET du fait au moment du fait** (schéma 1.79, task-181,
+     * **383.4.a / 424.1 — la Location de l'OBJET du fait au moment du fait** (schéma 1.79, task-181,
      * `Vex, Mocking` : « *When you [Stun] an enemy unit at a battlefield, you may move me to THAT
      * battlefield* »), `base:{siège}` ou `battlefield:{rang}`, ABSENTE pour un fait qui ne la pose pas.
      * Posée par le site unique du Stun (`Stun::perform()`), et c'est elle qui rend « *that battlefield* »

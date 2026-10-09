@@ -6,14 +6,14 @@ namespace App\Plugin\Riftbound\Game\Combat;
 
 /**
  * **Ce qui se passe à un Battlefield** : un Showdown (341-348), et éventuellement le Combat dont
- * il est le premier Step (463-466).
+ * il est le premier Step (465-468).
  *
  * <a id="un-seul-objet"></a>
  * ## Un seul objet pour les deux, parce que la 308.1 les traite pareil
  *
  * ```
  * 308.1. If a Showdown or Combat is in progress, the turn is in a Showdown State.
- * 464.2. When Combat opens, it either opens with a Combat Showdown, or the current Showdown
+ * 466.2. When Combat opens, it either opens with a Combat Showdown, or the current Showdown
  *        becomes a Combat Showdown.
  * ```
  *
@@ -23,21 +23,21 @@ namespace App\Plugin\Riftbound\Game\Combat;
  * (`CombatStep` `#null-est-une-valeur`), exactement le « *un champ, pas deux classes* » que la spec
  * demandait.
  *
- * **Une seule instance à la fois**, et la règle l'exige deux fois : la 460 ne fait commencer un
+ * **Une seule instance à la fois**, et la règle l'exige deux fois : la 462 ne fait commencer un
  * Combat que s'il n'y a « *no Showdown or Combat ongoing at any other Battlefield* », et les
- * 323.12/323.13 font choisir **un** Battlefield au Turn Player. `Boardgame` la porte donc en champ
+ * 323.11/323.12 font choisir **un** Battlefield au Turn Player. `Boardgame` la porte donc en champ
  * nullable et non en liste — comme la Chain, unique par construction (330.1).
  *
  * <a id="attacker"></a>
  * ## Attacker et Defender sont DÉRIVÉS de Contested, et stockés quand même
  *
- * La 464.2.c.1 les définit par un fait du plateau — « *the player whose unit(s) applied the
+ * La 466.2.c.1 les définit par un fait du plateau — « *the player whose unit(s) applied the
  * Contested status* » — donc on pourrait les relire de `Battlefield::contestedBy()`. Ils sont
- * stockés ici parce que la 466.5.a **efface Contested** au Step 3 alors que la 466.7.a ne retire
+ * stockés ici parce que la 468.5.a **efface Contested** au Step 3 alors que la 468.7.a ne retire
  * les désignations qu'à la toute fin : entre les deux, la dérivation ne répondrait plus, et c'est
- * précisément l'intervalle où la 466.3 s'en sert pour dire qui a gagné.
+ * précisément l'intervalle où la 468.3 s'en sert pour dire qui a gagné.
  *
- * `null` pour les deux tant que le Step 1 ne les a pas établis (464.2.c) : un Non-Combat Showdown
+ * `null` pour les deux tant que le Step 1 ne les a pas établis (466.2.c) : un Non-Combat Showdown
  * n'en a jamais.
  *
  * <a id="passes"></a>
@@ -58,9 +58,9 @@ namespace App\Plugin\Riftbound\Game\Combat;
 final class Showdown implements \JsonSerializable
 {
     /**
-     * 464.2.c.3 — les deux désignations, portées par un **marqueur de statut** sur l'instance.
+     * 466.2.c.3 — les deux désignations, portées par un **marqueur de statut** sur l'instance.
      *
-     * Un marqueur et pas un champ, pour la raison que la 466.7.a rend évidente : elles durent le
+     * Un marqueur et pas un champ, pour la raison que la 468.7.a rend évidente : elles durent le
      * temps d'un Combat et se retirent « *from all Units* », donc un champ dédié aurait demandé une
      * montée de schéma pour un état qui vit trois pas. `CardInstance::$statusMarkers` existe
      * précisément pour ça.
@@ -70,26 +70,26 @@ final class Showdown implements \JsonSerializable
     public const DEFENDER = 'defender';
 
     public function __construct(
-        /** 344 / 461.1 — le Battlefield où ça se passe, par sa position dans la Battlefield Zone. */
+        /** 344 / 463.1 — le Battlefield où ça se passe, par sa position dans la Battlefield Zone. */
         public readonly int $battlefieldIndex,
-        /** `null` = Non-Combat Showdown (344.2). Sinon, le Step du Combat en cours (463). */
+        /** `null` = Non-Combat Showdown (344.2). Sinon, le Step du Combat en cours (465). */
         private ?CombatStep $step = null,
         private ?int $attackerIndex = null,
         private ?int $defenderIndex = null,
         private int $consecutivePasses = 0,
         /**
          * <a id="lexcedent"></a>
-         * **465.2.c.4 — ce que chaque siège a assigné AU-DELÀ du létal**, clefé par siège
+         * **467.2.c.4 — ce que chaque siège a assigné AU-DELÀ du létal**, clefé par siège
          * (task-98, schéma 1.42).
          *
          * Il est stocké parce que **deux pas de moteur le séparent de son lecteur** : le Damage
-         * Step (465) assigne, le Resolution Step (466) crie le `combat_won` et le `conquered` que
+         * Step (467) assigne, le Resolution Step (468) crie le `combat_won` et le `conquered` que
          * « *if you assigned 3 or more excess damage* » interroge — deux tâches distinctes, donc
-         * deux snapshots. Le recalculer au second serait faux : le Combat Cleanup (466.1) a retiré
-         * les dégâts des unités mortes (323.5), et le nombre serait celui d'un plateau qui n'existe
+         * deux snapshots. Le recalculer au second serait faux : le Combat Cleanup (468.1) a retiré
+         * les dégâts des unités mortes (323.4), et le nombre serait celui d'un plateau qui n'existe
          * plus (⚖️ n°3 de la task-98, option B écartée).
          *
-         * **Une clef ABSENTE dit « aucune assignation n'a eu lieu »** — la 465.1 saute le Damage
+         * **Une clef ABSENTE dit « aucune assignation n'a eu lieu »** — la 467.1 saute le Damage
          * Step quand un seul camp reste — et `0` dit « on a assigné, sans excédent ». Les deux ne
          * disent pas la même chose, et c'est le contrat entier de la charge utile
          * ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts} `#absente`).
@@ -100,36 +100,36 @@ final class Showdown implements \JsonSerializable
     ) {
     }
 
-    /** 465.2.c.4 — voir `#lexcedent`. Écrit une fois par siège, au Damage Step. */
+    /** 467.2.c.4 — voir `#lexcedent`. Écrit une fois par siège, au Damage Step. */
     public function recordExcessAssigned(int $seatIndex, int $excess): void
     {
         $this->excessAssigned[$seatIndex] = $excess;
     }
 
-    /** 465.2.c.4 — voir `#lexcedent`. `null` dit « ce siège n'a rien assigné du tout ». */
+    /** 467.2.c.4 — voir `#lexcedent`. `null` dit « ce siège n'a rien assigné du tout ». */
     public function excessAssignedBy(int $seatIndex): ?int
     {
         return $this->excessAssigned[$seatIndex] ?? null;
     }
 
-    /** 463 — le Step courant, `null` pour un Non-Combat Showdown. */
+    /** 465 — le Step courant, `null` pour un Non-Combat Showdown. */
     public function step(): ?CombatStep
     {
         return $this->step;
     }
 
-    /** 459 — est-ce un Combat, par opposition à un Non-Combat Showdown (348.2) ? */
+    /** 461 — est-ce un Combat, par opposition à un Non-Combat Showdown (348.2) ? */
     public function isCombat(): bool
     {
         return $this->step !== null;
     }
 
     /**
-     * 460.1 / 323.14 — « *that Showdown will become a Combat Showdown and a Combat will be
+     * 462.1 / 323.13 — « *that Showdown will become a Combat Showdown and a Combat will be
      * initiated there* ».
      *
      * **Idempotente, et c'est la 322 qui l'exige** : le Cleanup répète ses sous-étapes jusqu'au
-     * point fixe, donc la 323.14 repassera sur un Showdown déjà promu. Promouvoir deux fois
+     * point fixe, donc la 323.13 repassera sur un Showdown déjà promu. Promouvoir deux fois
      * remettrait le Combat à son Step 1 au milieu de ses dégâts.
      */
     public function becomesCombat(): void
@@ -139,7 +139,7 @@ final class Showdown implements \JsonSerializable
         }
     }
 
-    /** 464.2.c.3 — les désignations, établies une fois au Step 1. Voir `#attacker`. */
+    /** 466.2.c.3 — les désignations, établies une fois au Step 1. Voir `#attacker`. */
     public function designate(int $attackerIndex, int $defenderIndex): void
     {
         $this->attackerIndex = $attackerIndex;
@@ -156,7 +156,7 @@ final class Showdown implements \JsonSerializable
         return $this->defenderIndex;
     }
 
-    /** 464.2.c.3 — la désignation de ce siège, ou `null` s'il n'en a aucune. */
+    /** 466.2.c.3 — la désignation de ce siège, ou `null` s'il n'en a aucune. */
     public function designationOf(int $seatIndex): ?string
     {
         return match ($seatIndex) {
@@ -167,10 +167,10 @@ final class Showdown implements \JsonSerializable
     }
 
     /**
-     * 348.1 / 465.3 — le Combat entre dans un Step nommé.
+     * 348.1 / 467.3 — le Combat entre dans un Step nommé.
      *
      * **Nommé et non « suivant »**, et ce n'est pas un détail de style : la 348.1 fait passer du
-     * Step 1 au Step 2 quand *tout le monde a passé* et la 465.3 du Step 2 au Step 3 « *skipping the
+     * Step 1 au Step 2 quand *tout le monde a passé* et la 467.3 du Step 2 au Step 3 « *skipping the
      * FEPR process* » — deux transitions dont aucune n'est « avance d'un cran », puisque chacune a
      * sa condition. Un `advanceStep()` incrémental aurait rendu impossible de dire, en lisant un
      * appel, quelle règle le justifie.
@@ -225,7 +225,7 @@ final class Showdown implements \JsonSerializable
             'attacker' => $this->attackerIndex,
             'defender' => $this->defenderIndex,
             'passes' => $this->consecutivePasses,
-            // 465.2.c.4 — voir `#lexcedent`. Un objet clefé par siège, vide tant qu'aucun Damage
+            // 467.2.c.4 — voir `#lexcedent`. Un objet clefé par siège, vide tant qu'aucun Damage
             // Step n'a eu lieu : « personne n'a assigné » n'est pas « personne n'a excédé ».
             'excessAssigned' => $this->excessAssigned,
         ];
@@ -249,7 +249,7 @@ final class Showdown implements \JsonSerializable
     }
 
     /**
-     * 465.2.c.4 — la table d'excédents telle qu'un payload la porte, clefs et valeurs réduites à
+     * 467.2.c.4 — la table d'excédents telle qu'un payload la porte, clefs et valeurs réduites à
      * des entiers (`#lexcedent`).
      *
      * @return array<int, int>

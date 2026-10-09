@@ -9,10 +9,10 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **423.1.a — l'état Stunned porté par l'instance**, la tranche 1 de la task-70.
+ * **424.1.a — l'état Stunned porté par l'instance**, la tranche 1 de la task-70.
  *
  * Ce que ce fichier tient est le CHAMP et rien d'autre : la pose, le refus d'une seconde pose
- * (423.1.a.1), le retrait que le Cleanup appelle (423.1.a.2), la chute au franchissement de la
+ * (424.1.a.1), le retrait que le Cleanup appelle (424.1.a.2), la chute au franchissement de la
  * ligne Board / Non-Board (124.1) et l'aller-retour de sérialisation (schéma 1.33).
  *
  * Le GESTE et son cri sont la tranche 2 (`StunTest`), le ménage de fin de tour est dans
@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class StunnedStatusTest extends TestCase
 {
-    /** **423.1** — « *rendering them Stunned* ». */
+    /** **424.1** — « *rendering them Stunned* ». */
     public function test_a_unit_starts_unstunned_and_becomes_stunned(): void
     {
         $unit = $this->unit();
@@ -31,7 +31,7 @@ final class StunnedStatusTest extends TestCase
     }
 
     /**
-     * **423.1.a.1** — « *A Stunned Unit can not be Stunned again.* »
+     * **424.1.a.1** — « *A Stunned Unit can not be Stunned again.* »
      *
      * Le booléen rendu est ce dont la tranche 2 tire l'absence de cri : l'exemple de la règle dit
      * qu'Eclipse Herald **ne se déclenche pas** sur une unité déjà stunnée, alors même que la
@@ -47,7 +47,7 @@ final class StunnedStatusTest extends TestCase
     }
 
     /**
-     * **423.1.a.2** — le retrait, et son booléen qui dit s'il y avait quelque chose à retirer.
+     * **424.1.a.2** — le retrait, et son booléen qui dit s'il y avait quelque chose à retirer.
      *
      * Le second appel rend `false` pour la même raison que `stun()` sur une unité déjà stunnée :
      * un geste qui ne change rien le **dit**, plutôt que de laisser croire qu'il a agi.
@@ -79,7 +79,7 @@ final class StunnedStatusTest extends TestCase
     /**
      * **124.1 lue par son autre bout** : Base ↔ Battlefield ne franchit aucune ligne, donc c'est
      * le même objet qui marche et il garde son statut. Le cas est réel — la 3d d'un Combat Cleanup
-     * rappelle un Repelled Attacker à sa Base (466.1.a.2) au milieu d'un tour, et la 423.1.a.2 ne
+     * rappelle un Repelled Attacker à sa Base (468.1.a.2) au milieu d'un tour, et la 424.1.a.2 ne
      * retire le statut qu'à la **fin** de ce tour.
      */
     public function test_the_status_survives_a_move_between_two_board_zones(): void

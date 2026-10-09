@@ -188,7 +188,7 @@ final class RiftboundReportEffectCoverageCommand extends Command
      * motif `unemitted_event` existait pour empêcher.
      *
      * **Ce compte n'a pas à descendre, il a à être RELU.** Un `no_producer` est daté du moteur qui
-     * l'a rendu : écrire le handler `stun` (423) ou un émetteur de combat (task-18) fait exister le
+     * l'a rendu : écrire le handler `stun` (424) ou un émetteur de combat (task-18) fait exister le
      * fait, donc ces cartes redeviennent refusées. Le nombre qui doit descendre est celui des refus.
      *
      * @param array<string, mixed> $measure

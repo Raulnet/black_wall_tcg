@@ -12,7 +12,7 @@ use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **390 — ce que le lecteur d'un nœud `delayed` accepte, et ce qu'il NOMME.**
+ * **391 — ce que le lecteur d'un nœud `delayed` accepte, et ce qu'il NOMME.**
  *
  * Chaque nœud de ce fichier est recopié d'un artefact du corpus, jamais paraphrasé : c'est la
  * discipline de `docs/CARDAST.md` (« *toujours le texte exact du corpus* ») appliquée à une forme
@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class DelayedAbilityShapeTest extends TestCase
 {
-    /** **390.4 — `Confront` (ogn-129-298) : « *Units you play this turn enter ready* ».** */
+    /** **391.4 — `Confront` (ogn-129-298) : « *Units you play this turn enter ready* ».** */
     public function test_an_entry_state_window_is_read(): void
     {
         $read = DelayedAbilityShape::read($this->entryStateNode('each'));
@@ -75,7 +75,7 @@ final class DelayedAbilityShapeTest extends TestCase
     /** @return iterable<string, array{0: array<string, mixed>, 1: string}> */
     public static function refusals(): iterable
     {
-        // 390.3 / 370 — un Replacement retardé est LU depuis la task-142
+        // 391.3 / 370 — un Replacement retardé est LU depuis la task-142
         // ({@see DelayedAbilityShape} `#le-replacement-retarde`), et ce qui reste refusé porte son
         // nom. Sans liaison, il n'a aucun objet dont remplacer la mort (359.3.e.14) : le décrire
         // remplacerait la mort de n'importe quelle unité amie.
@@ -84,14 +84,14 @@ final class DelayedAbilityShapeTest extends TestCase
             'delayed:replacement:unbound',
         ];
 
-        // 428.1.a — chaque événement a son propre site d'interception, et ce moteur n'en possède
+        // 429.1.a — chaque événement a son propre site d'interception, et ce moteur n'en possède
         // qu'un (`DeathReplacementShape` `#lévénement-decide`).
         yield 'un Replacement retardé sur un autre événement' => [
             self::node(['replacesEvent' => true, 'eventId' => 'card_played']),
             'delayed:replacement:card_played',
         ];
 
-        // 392 — une capacité retardée n'a AUCUNE source sur le Board, donc « *kill this instead* »
+        // 393 — une capacité retardée n'a AUCUNE source sur le Board, donc « *kill this instead* »
         // n'aurait aucun référent. **Zéro occupant.**
         yield 'un Replacement retardé qui vise sa source' => [
             self::node([
@@ -108,7 +108,7 @@ final class DelayedAbilityShapeTest extends TestCase
             'delayed:replacement:kill:target:self',
         ];
 
-        // 390.2 — cette classe NOMME, elle ne compile pas : sans de quoi compiler l'effet que le
+        // 391.2 — cette classe NOMME, elle ne compile pas : sans de quoi compiler l'effet que le
         // Chain Item résoudra, un déclencheur retardé est refusé par son nom. Le compilateur, lui,
         // passe toujours la fermeture (`RiftboundEffectCompiler` `#inscrire-une-retardee`).
         yield 'un déclencheur retardé sans de quoi compiler' => [
@@ -119,7 +119,7 @@ final class DelayedAbilityShapeTest extends TestCase
         // 383 — un fait qu'aucun émetteur ne crie : `Imperial Decree` (ogn-221-298) écoute
         // « *takes damage* », que `GameEvent` ne porte pas.
         yield 'un fait sans émetteur' => [
-            // `deal_damage` a un émetteur depuis la task-157 (417, `GameEvent` `#des-degats-infliges`).
+            // `deal_damage` a un émetteur depuis la task-157 (418, `GameEvent` `#des-degats-infliges`).
             self::node(['eventId' => 'control_changed', 'boundTo' => ['role' => 'target_binding']]),
             'delayed:trigger:control_changed',
         ];
@@ -130,7 +130,7 @@ final class DelayedAbilityShapeTest extends TestCase
         yield 'une fenêtre inconnue' => [self::node(['scope' => 'this_game']), 'delayed:scope:this_game'];
 
         // `The Academy` (unl-216-219) — un mot-clef accordé : une couche qu'aucun lecteur de
-        // passive ne porte, donc la charge se lit en 390.2 et c'est l'effet à exécuter qui refuse
+        // passive ne porte, donc la charge se lit en 391.2 et c'est l'effet à exécuter qui refuse
         // (`#passive-ou-declencheur`). Un `attribute: bonus_damage` (`Ravenborn Tome`) a quitté
         // cette ligne avec la task-142 : il se LIT désormais.
         yield 'un modificateur appliqué' => [
@@ -139,13 +139,13 @@ final class DelayedAbilityShapeTest extends TestCase
         ];
 
         // `Rally the Troops` (sfd-166-221) — « *buff it* » : une Game Action, donc un DÉCLENCHEUR
-        // retardé (390.2) et non un état d'entrée. Le même événement que `Sun Disc`, l'autre sorte.
+        // retardé (391.2) et non un état d'entrée. Le même événement que `Sun Disc`, l'autre sorte.
         yield 'une action qui n’est pas un état d’entrée' => [
             self::node(['appliedEffect' => ['kind' => 'action', 'effectId' => 'buff']]),
             'delayed:trigger:card_played:uncompiled',
         ];
 
-        // 390.2 — l'écriture NICHÉE, et ce qu'elle refuse : une fenêtre que l'événement surveillé
+        // 391.2 — l'écriture NICHÉE, et ce qu'elle refuse : une fenêtre que l'événement surveillé
         // ne nomme pas (`#une-forme`).
         yield 'une écriture nichée sans fenêtre connue' => [
             ['kind' => 'delayed_ability', 'ability' => [

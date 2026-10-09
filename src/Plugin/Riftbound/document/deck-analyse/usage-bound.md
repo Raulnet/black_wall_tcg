@@ -23,15 +23,15 @@ façon — les confondre produirait des nombres faux.
 
 | Mécanique | Règle | Effet | État |
 |---|---|---|---|
-| Pioche (`Draw N`) | 413.2.a et effets de cartes | `cardsSeen` augmente | **Modélisé** via `extraDrawsByTurn` ([les paramètres](README.md#parametres)) |
+| Pioche (`Draw N`) | 414.2.a et effets de cartes | `cardsSeen` augmente | **Modélisé** via `extraDrawsByTurn` ([les paramètres](README.md#parametres)) |
 | **Burn N** : les N cartes du dessus du Main Deck partent au trash | 440 | Retire des cartes de la population **sans les voir** | **Modélisé** (`burnByTurn`) — et sans effet sur les autres KPI, [Burn](usage-bound.md#burn) |
-| Recycle : trash → **fond** du Main Deck | 416.1.a | Remet des cartes dans la population piochable | Non modélisé — sans effet sur la *probabilité* en T1–T6, mais porteur pour un moteur ([les boucles de ressources](limits.md#boucles-de-ressources)) |
-| Burn out : deck vide ⇒ le trash est recyclé et randomisé | 431.2 | Reconstitue une population piochable | Non modélisé — hors fenêtre |
+| Recycle : trash → **fond** du Main Deck | 417.1.a | Remet des cartes dans la population piochable | Non modélisé — sans effet sur la *probabilité* en T1–T6, mais porteur pour un moteur ([les boucles de ressources](limits.md#boucles-de-ressources)) |
+| Burn out : deck vide ⇒ le trash est recyclé et randomisé | 432.2 | Reconstitue une population piochable | Non modélisé — hors fenêtre |
 
 Le recycle mérite d'être compris avant d'être implémenté : les cartes reviennent **en fond
-de deck** (416.1). Sur la fenêtre analysée (10 cartes vues sur 39 au T6), elles ne peuvent
+de deck** (417.1). Sur la fenêtre analysée (10 cartes vues sur 39 au T6), elles ne peuvent
 pas être atteintes. Ça ne devient significatif qu'en fin de partie longue, où le burn out
-(431.2) rebat le trash dans le deck. Modéliser ça demanderait d'abord d'étendre la fenêtre
+(432.2) rebat le trash dans le deck. Modéliser ça demanderait d'abord d'étendre la fenêtre
 d'analyse bien au-delà du T6.
 
 **Famille B — elles changent le nombre d'*usages*, pas la probabilité de voir.
@@ -122,7 +122,7 @@ filtre ne restreint pas ; un déterminant `self` ne matche que sa propre carte.
 
 **Le Chosen Champion compte comme enabler à part**, avec 1 copie et `guaranteed: true`, en
 plus de ses copies en main deck : il démarre en Champion Zone et est jouable de là (108.3.d,
-419.1.a), donc c'est une activation que la main n'a pas à trouver.
+420.1.a), donc c'est une activation que la main n'a pas à trouver.
 
 **La borne est optimiste, et c'est assumé** : elle suppose chaque enabler pioché, payé,
 résolu, et ciblant cette carte-là. « Return up to two » compte pour 2. Ce qui est
@@ -384,8 +384,8 @@ depuis la création de ce document, sont clos : voir [la mesure sur le corpus](u
 ## Burn : le trash comme seconde zone d'accès — **modélisé**
 
 Vendetta n'a pas seulement apporté Flow, il a apporté de quoi l'alimenter. `Burn N`
-(règle 440) met les N cartes du dessus du Main Deck au trash — une auto-meule
-**délibérée**, à ne jamais confondre avec le Burn Out de la règle 431 (l'effet de
+(règle 441) met les N cartes du dessus du Main Deck au trash — une auto-meule
+**délibérée**, à ne jamais confondre avec le Burn Out de la règle 432 (l'effet de
 remplacement du deck vide). 9 cartes du corpus en portent, **toutes Vendetta**, et le deck
 Zed en fait un axe de construction assumé :
 
@@ -430,7 +430,7 @@ Ce que ça change est ailleurs, et c'est **implémenté** dans le KPI 10 :
   absence veut dire « pas de burn », jamais « un peu de burn par défaut ».
 
 Ordre de grandeur, sur un 3-of au T1 (5 cartes vues sur **39**, la population piochable de
-[le modèle de jeu](README.md#modele) — le Chosen Champion n'est pas dans la pile, 103.2.a.1) :
+[le modèle de jeu](README.md#modele) — le Chosen Champion n'est pas dans la pile, 103.3.a.1) :
 `inHand` vaut 0,3452 et `accessible` monte à 0,6415 si 6 cartes ont été brûlées. Pour une
 carte Flow, brûler **double presque** l'accès — ce qui explique que le deck Zed traite
 l'auto-meule comme une ressource et non comme un coût.
@@ -445,7 +445,7 @@ l'auto-meule comme une ressource et non comme un coût.
 
 Une réserve qui reste : la fenêtre T1–T6 encaisse jusqu'à 10 pioches, et un deck Zed qui
 brûle agressivement y ajoute une dizaine de cartes. On reste sous les 39, donc hors burn out
-(431.2) — mais c'est la première construction du corpus qui approche cette limite, et
+(432.2) — mais c'est la première construction du corpus qui approche cette limite, et
 l'hypothèse « la fenêtre d'analyse ne rencontre jamais le fond du deck » cesserait d'être
 gratuite si la fenêtre s'étendait. Rien ne garde ce plafond aujourd'hui.
 

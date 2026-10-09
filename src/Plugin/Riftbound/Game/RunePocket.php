@@ -11,12 +11,12 @@ use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 /**
  * <a id="une-poche"></a>
  * **UNE POCHE FLÉCHÉE DU RUNE POOL** — de l'Energy ou du Power qu'un `[Add]` a mis là et que la
- * carte ne laisse dépenser que pour certaines choses (377.2.b, 429.1, 002 ; schéma Boardgame 1.45).
+ * carte ne laisse dépenser que pour certaines choses (377.2.b, 430.1, 002 ; schéma Boardgame 1.45).
  *
  * ```
  * 166.1.   Each player has a Rune Pool.
  * 316.3. Each player's Rune Pool empties. Any unspent Energy and Power are lost.
- * 429.1.   Adding is the action of putting resources into a player's Rune Pool.
+ * 430.1.   Adding is the action of putting resources into a player's Rune Pool.
  * ```
  *
  * **Le Rune Pool reste UN pool**, et une poche n'est pas une seconde zone : c'est une part de

@@ -79,7 +79,7 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
  * (740.1.a, read relatively to the source) are those places named.
  *
  * `direction` is beside them and not inside them, because the two questions are
- * independent: `move_completed` (453) is the one event whose place has a SENSE, and
+ * independent: `move_completed` (455) is the one event whose place has a SENSE, and
  * "When I move TO a battlefield" (Ribbon Dancer) and "When I move FROM a battlefield"
  * (Harpoon Squad sfd-137-221) are the same place with opposite meanings. Folding the
  * sense into the place would have needed `to_battlefield`/`from_battlefield` and would
@@ -285,7 +285,7 @@ final class TriggerSubject
      *
      * One corpus family needs this and it is instructive: "When you play a unit, gear, or
      * activated ability with Energy cost [E]7 or more" (Curator of the Sands ven-145-166)
-     * mixes card types with an ACTIVATED ABILITY, and rule 417.6.b.2.a says an ability is
+     * mixes card types with an ACTIVATED ABILITY, and rule 418.6.b.2.a says an ability is
      * not a card - so the restriction cannot be a `SelectorFilterNode` at all and lives as
      * a `matches_filter` ConditionNode in `filters[]`. `filtered` still means "represented";
      * `filter: null` says where to look.

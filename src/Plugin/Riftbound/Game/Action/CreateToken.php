@@ -20,11 +20,11 @@ use App\Plugin\Riftbound\Game\Replacement\TokenCopyReplacement;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
- * **439 — Create** : produire un Game Object qui n'existait pas (task-55).
+ * **440 — Create** : produire un Game Object qui n'existait pas (task-55).
  *
  * ```
- * 439.1.   Create is the action of creating a new Game Object that did not exist before.
- * 439.2.c. [le token est créé sous le contrôle du contrôleur de l'effet]
+ * 440.1.   Create is the action of creating a new Game Object that did not exist before.
+ * 440.2.c. [le token est créé sous le contrôle du contrôleur de l'effet]
  * 182.     A token's controller is the controller of the spell or ability that created it…
  * 183.     A token's owner is the player who controlled the effect that created it.
  * 359.2.d. If it is a Non-Unit Gear, it enters the Board Ready at the player's Base.
@@ -35,7 +35,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * **Ce n'est pas un `play`** (185.2.a distingue « *tokens can be played* » de « *created* ») : il
  * n'y a ni annonce, ni Chain Item, ni coût — la **185.3.a** dit qu'un token n'en a pas —, donc
- * aucune des étapes 354-359 n'a lieu. Le Game Object apparaît **directement** à sa zone (439.2.b),
+ * aucune des étapes 354-359 n'a lieu. Le Game Object apparaît **directement** à sa zone (440.2.b),
  * ce qui est aussi pourquoi rien de ce chemin ne traverse `PlayCard`.
  *
  * **Ce n'est pas un transfert non plus** : {@see ZoneTransfer} porte un *changement* de zone, et un
@@ -90,7 +90,7 @@ final readonly class CreateToken
 
     /**
      * <a id="le-site-de-creation"></a>
-     * **439 / 370.1.c / 371 — créer, après avoir demandé si un Replacement remplace la création** (task-209,
+     * **440 / 370.1.c / 371 — créer, après avoir demandé si un Replacement remplace la création** (task-209,
      * `Zilean, Time Mage` : « *Once each turn, if you would play a token unit while I'm at a battlefield, you may
      * play that token and an additional copy of it instead* »).
      *
@@ -231,14 +231,14 @@ final readonly class CreateToken
      * ## La Location est un ARGUMENT depuis la task-96, et jamais une dérivation d'ici
      *
      * ```
-     * 439.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
-     * 439.2.c.   The zone a Game Object is created to can be specified implicitly by the Game
+     * 440.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
+     * 440.2.c.   The zone a Game Object is created to can be specified implicitly by the Game
      *            Action being performed.
      * ```
      *
      * Trois textes décident de la case, et **aucun des trois n'est lisible ici** : la carte l'écrit
      * (« *play a … token here* », 359.3.f.1), la règle la fait choisir par le contrôleur
-     * (439.2.b.1), ou rien n'est dit et c'est la Base. Ce service ne connaît ni la source de
+     * (440.2.b.1), ou rien n'est dit et c'est la Base. Ce service ne connaît ni la source de
      * l'effet ni la réponse d'un joueur — il reçoit donc la case, exactement comme
      * `StandardMove::byInstruction()` la reçoit.
      *
@@ -249,10 +249,10 @@ final readonly class CreateToken
      *
      * @param int $seatIndex 182/183 — le contrôleur de l'effet, donc le contrôleur ET le
      *                       propriétaire du token (`#le-controleur-est-le-proprietaire`)
-     * @param PlayLocation $location 439.2.b — la case où l'objet naît. `PlayLocation::base()` est
-     *                               le défaut de la 439.2.b pour tout ce que l'effet ne place pas
+     * @param PlayLocation $location 440.2.b — la case où l'objet naît. `PlayLocation::base()` est
+     *                               le défaut de la 440.2.b pour tout ce que l'effet ne place pas
      */
-    /** 439.2 — l'identifiant d'un token créé, son ordinal dans la partie et la carte qui le décrit. */
+    /** 440.2 — l'identifiant d'un token créé, son ordinal dans la partie et la carte qui le décrit. */
     public static function instanceIdFor(int $ordinal, string $cardId): string
     {
         return sprintf('t%d:%s', $ordinal, $cardId);
@@ -270,7 +270,7 @@ final readonly class CreateToken
             ownerIndex: $seatIndex,
             controllerIndex: $seatIndex,
             // 141.1.a.1 — les deux Locations du Board sont deux ZONES, et l'objet naît directement
-            // dans la sienne (439.2.a). La question est posée AVANT `EntryStateResolver`, dont une
+            // dans la sienne (440.2.a). La question est posée AVANT `EntryStateResolver`, dont une
             // passive peut lire le lieu.
             zone: $location->battlefieldIndex === null ? ZoneId::Base : ZoneId::Battlefield,
             // 184.1 — l'état d'entrée est celui que l'EFFET écrit, lu à la compilation sur le
@@ -278,7 +278,7 @@ final readonly class CreateToken
             // du périmètre impriment « exhausted » et contredisent donc le défaut de la 359.2.d.
             exhausted: !$token->entersReady,
             isToken: true,
-            // 439.2 — les caractéristiques que l'EFFET écrit, pour les cinq familles qu'aucune
+            // 440.2 — les caractéristiques que l'EFFET écrit, pour les cinq familles qu'aucune
             // carte du corpus ne décrit (`CreatedToken` `#quand-le-corpus-ne-decrit-rien`).
             // `null` pour les quatorze autres : la base répond, comme pour toute carte.
             declared: $token->declared,
@@ -309,7 +309,7 @@ final readonly class CreateToken
         // `ActiveEffect` `#coherence` vérifie à la relecture.
         foreach ($token->grantedKeywords as $keyword) {
             $game->addActiveEffect(new ActiveEffect(
-                // 439.2.b — l'objet créé n'a pas de « source » qui lui survive : c'est l'EFFET qui
+                // 440.2.b — l'objet créé n'a pas de « source » qui lui survive : c'est l'EFFET qui
                 // le définit, et l'effet a fini de résoudre. `null` est l'aveu exact.
                 sourceInstanceId: null,
                 targetInstanceId: $card->instanceId,
@@ -326,7 +326,7 @@ final readonly class CreateToken
 
     /**
      * <a id="contested-par-la-190-3-a"></a>
-     * **439.2.a — l'objet naît DIRECTEMENT dans sa zone**, Base ou garnison d'un Battlefield.
+     * **440.2.a — l'objet naît DIRECTEMENT dans sa zone**, Base ou garnison d'un Battlefield.
      *
      * ```
      * 190.3.a. Contested is a temporary status applied to the battlefield when a Unit controlled by
@@ -338,7 +338,7 @@ final readonly class CreateToken
      * la sous-règle ne parle que d'unités « *moving to or being played to* », or la 185.2.a
      * distingue « *created* » de « *played* » — un token n'est ni l'un ni l'autre. La règle mère,
      * elle, écrit « *or otherwise becomes present there* », ce qui est exactement ce qui se passe
-     * ici. L'oublier laisserait un token naître chez l'adversaire sans que la 323.9 ne stage le
+     * ici. L'oublier laisserait un token naître chez l'adversaire sans que la 323.8 ne stage le
      * moindre Combat.
      *
      * **`applyContested()` sort par sa propre garde** quand la case est déjà contestée ou quand le

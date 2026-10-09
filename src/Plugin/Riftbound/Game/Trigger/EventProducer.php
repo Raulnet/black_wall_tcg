@@ -29,7 +29,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * <a id="le-cas-2-est-vide"></a>
  * ## Le CAS 2 n'a plus d'exemple, et il est barré plutôt qu'effacé (task-37, 2026-08-25)
  *
- * `move_completed` (453) était son **unique** porteur — la table le disait, « *il est le seul du
+ * `move_completed` (455) était son **unique** porteur — la table le disait, « *il est le seul du
  * corpus aujourd'hui* » — et il a gagné son émetteur (`GameEvent::MoveCompleted` `#le-cas-2`).
  * `Traveling Merchant` (ogn-185-298), la carte qui a fait naître cette décision en partie 95,
  * **bouge** : son Move n'est plus retenu.
@@ -54,7 +54,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * ## `NoProducer` est un constat daté, pas une propriété de la règle
  *
  * Une capacité inerte par vacuité **redevient bloquante le jour où un émetteur ou un handler
- * naît** : c'est arrivé au `stun` (423) le 2026-09-05 — le handler écrit a fait exister le fait,
+ * naît** : c'est arrivé au `stun` (424) le 2026-09-05 — le handler écrit a fait exister le fait,
  * donc `unit_stunned` a quitté cet enum et les six capacités qui l'écoutaient ont cessé d'être
  * inertes (`UnemittedEvent` `#stun-est-parti`). C'est pourquoi
  * `riftbound:effects:coverage` compte ces cartes **à part** plutôt que de les fondre dans les
@@ -63,8 +63,8 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * (`.agent/mesures.md#designations-sans-auditeur`).
  *
  * L'argument de vacuité n'est jamais « je n'ai pas trouvé » : le règlement range la plupart de ces
- * actions en **Limited Actions** que seul un Game Effect déclenche (423.2.a, 424.2.a, 426.2.a,
- * 427.4.a, 434.2.a, 441.3.a), et aucun `effectId` correspondant n'a de handler
+ * actions en **Limited Actions** que seul un Game Effect déclenche (424.2.a, 425.2.a, 427.2.a,
+ * 428.4.a, 435.2.a, 442.3.a), et aucun `effectId` correspondant n'a de handler
  * (`ExecutableEffect`). Le fait ne peut donc pas se produire, il ne se trouve pas « pas encore ».
  *
  * <a id="conservateur"></a>
@@ -88,8 +88,8 @@ enum EventProducer: string
     /**
      * **Le fait se produit, et rien ne peut l'empêcher** — la carte reste refusée.
      *
-     * C'est le cas 3 : un Conquer (469.1), une désignation d'Attacker (464.2.c), une pioche de
-     * tour (413.2.a), le début d'une phase. Aucun de ces faits n'est une action que le contrôleur
+     * C'est le cas 3 : un Conquer (471.1), une désignation d'Attacker (466.2.c), une pioche de
+     * tour (414.2.a), le début d'une phase. Aucun de ces faits n'est une action que le contrôleur
      * de la capacité pourrait décliner, donc le seul refus honnête porte sur la carte.
      */
     case EngineFact = 'engine_fact';

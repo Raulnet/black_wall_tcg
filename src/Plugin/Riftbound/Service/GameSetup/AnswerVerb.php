@@ -23,20 +23,20 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  *   (`RiftboundApplySessionAction::answers()`), jamais une seconde énumération ;
  * - **un verbe absent n'est pas dessiné**, et une clef `answers` ABSENTE dit « cette attente n'a
  *   aucune réponse sans objet » — jamais `[]` ;
- * - **un montant n'est pas une liste** — `rescost:amount:{X}:{source}` (204.3.b) donne UN verbe
+ * - **un montant n'est pas une liste** — `rescost:amount:{X}:{source}` (204.3.a) donne UN verbe
  *   `amount` et une borne `amount: {min, max}`, pas N verbes.
  *
  * | Verbe | Identifiant composé | Règle |
  * |---|---|---|
- * | `keep` | `predict:{rang}:keep` | 436.1.a (prédiction, lot regardé), 411.1 (« *each player may* »), 355.13 (« *kill any number* » d'un coût) |
+ * | `keep` | `predict:{rang}:keep` | 437.1.a (prédiction, lot regardé), 412.1 (« *each player may* »), 355.13 (« *kill any number* » d'un coût) |
  * | `keep` | `target:{rang}:keep` | 753 (les nouveaux choix) |
  * | `done` | `target:{rang}:done` | 355.13 (« *up to N* », « *any number* ») |
  * | `pay` / `decline` | `basecost:pay:` / `basecost:decline:` | 383.3.a, 383.3.a.2 |
  * | `accept` / `decline` | `rescost:accept:` / `rescost:decline:` | 383.3.a.3, 359.3.e.6, 702.2.b |
- * | `amount` / `decline` | `rescost:amount:{X}:` / `rescost:decline:` | 204.3.b, 444.2 |
+ * | `amount` / `decline` | `rescost:amount:{X}:` / `rescost:decline:` | 204.3.a, 445.2 |
  * | `accept` / `decline` | `replace:accept:` / `replace:decline:` | 371.2.a |
  *
- * **Les modes (355.3), les cases (449.1), les joueurs (355.9.a) et la répartition (355.14.e) n'y
+ * **Les modes (355.3), les cases (451.1), les joueurs (355.9.a) et la répartition (355.14.e) n'y
  * sont pas** : leur `detail` les énumère déjà (`modes`, `locations`, `players`, `candidates[].min`
  * / `max`), et un verbe de plus les dirait deux fois.
  */
@@ -49,7 +49,7 @@ enum AnswerVerb: string
     case Decline = 'decline';
     case Amount = 'amount';
 
-    /** 204.3.b — `rescost:amount:{X}:{source}` : le montant est le troisième segment. */
+    /** 204.3.a — `rescost:amount:{X}:{source}` : le montant est le troisième segment. */
     private const AMOUNT_PATTERN = '/^' . RiftboundResolutionCost::RESOLUTION_COST . ':amount:(\d+):./';
 
     /**

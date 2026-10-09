@@ -27,7 +27,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
  * Frigid Touch is played targeting that unit. When it resolves, the unit's Might becomes 3, and it
  * will have lethal damage marked on it.* » Un nombre rangé sur l'instance serait donc le nombre que
  * la règle n'utilise pas, et `CardInstance` refuse déjà de porter des statistiques résolues par
- * couches (473-480, `PROJECT_GUIDELINES` §7.3) pour cette raison exacte.
+ * couches (475-482, `PROJECT_GUIDELINES` §7.3) pour cette raison exacte.
  *
  * **C'est donc l'emplacement du futur `LayersResolver`**, pas un contournement en attendant : le
  * jour où il existe, il implémente cette interface et les modificateurs entrent par là sans qu'un
@@ -79,7 +79,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
  *
  * Une rune, un battlefield, un gear, une Legend n'ont pas de Might imprimé, et la 142.4.b ne parle
  * que des **Units** : rien d'autre ne peut porter de Lethal Damage. Une carte que le corpus ne
- * connaît pas rend donc `null` elle aussi, ce qui la met hors de portée du 323.5 — même stance que
+ * connaît pas rend donc `null` elle aussi, ce qui la met hors de portée du 323.4 — même stance que
  * `RiftboundTriggerDetector` `#introuvable` : ne pas savoir décrire un objet n'autorise pas à agir
  * dessus.
  *
@@ -87,7 +87,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
  * ## Elle gagne une SECONDE question depuis la task-54 (2026-08-31) — Tank et l'assignation
  *
  * ```
- * 465.2.c.   Starting with the Attacker, players must assign damage equal to the total Might of
+ * 467.2.c.   Starting with the Attacker, players must assign damage equal to the total Might of
  *            their Units to the opposing Units.
  * 815.1.b.   [Tank] is functionally short for "I must be assigned lethal damage before any other
  *            unit with the same controller as me that does not have [Tank]."
@@ -96,14 +96,14 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
  *            until all units with Tank have lethal damage assigned to them.
  * ```
  *
- * `CombatProcess::assign()` (465.2.c.3/c.4) répartissait ses cibles dans l'ordre du plateau, arbitraire
+ * `CombatProcess::assign()` (467.2.c.3/c.4) répartissait ses cibles dans l'ordre du plateau, arbitraire
  * et documenté comme tel (`CombatProcess` `#ecarte`). Ce n'est plus tout à fait vrai : il doit
  * d'abord épuiser les porteurs de Tank d'un camp avant d'atteindre les autres, ce qui est une
  * question sur les objets à assigner et non sur leur Might — d'où une **seconde** méthode plutôt
  * qu'un paramètre de plus sur `of()`, qui reste la seule question de la 142.4.b.
  *
  * **Elle vit sur cette interface et pas sur une seconde**, pour la raison qui garde `Cleanup` et
- * `Combat` d'accord sur un seul résolveur : les deux questions naissent du même appareil (473-480,
+ * `Combat` d'accord sur un seul résolveur : les deux questions naissent du même appareil (475-482,
  * `PrintedCharacteristics`, les accords continus), et les séparer en deux dépendances aurait ouvert
  * la possibilité qu'un appelant en tienne une à jour sans l'autre. `false` pour une carte que la
  * source ne connaît pas, même stance que `#null`.
@@ -118,7 +118,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 interface UnitMight
 {
     /**
-     * 142.4.b / 473-480 — le Might de cet objet, ou `null` si ce n'est pas une Unit (`#null`).
+     * 142.4.b / 475-482 — le Might de cet objet, ou `null` si ce n'est pas une Unit (`#null`).
      *
      * @param Boardgame $game l'état d'où sortent les effets qui s'appliquent (`#le-plateau-entre`)
      */
@@ -149,7 +149,7 @@ interface UnitMight
      * <a id="tout-degat-suffit"></a>
      * **142.4.c — une passive du siège `$seat` rend-elle LÉTAL tout dégât qu'il marque sur cette unité ?**
      * (`Elder Dragon`, task-193 : « *Any amount of your damage is enough to kill enemy units* »). Lue par
-     * {@see LethalDamage} (142.4.b, 323.5) et par l'assignation de Combat (465.2.c.5) ; `false` pour une
+     * {@see LethalDamage} (142.4.b, 323.4) et par l'assignation de Combat (467.2.c.5) ; `false` pour une
      * unité que `$seat` contrôle — la passive parle d'unités ENNEMIES.
      */
     public function killedByAnyDamageOf(Boardgame $game, CardInstance $unit, int $seat): bool;
@@ -157,7 +157,7 @@ interface UnitMight
     /**
      * **815.1.c / 826.4 — le siège `$seat` ignore-t-il ce mot-clef d'assignation en assignant les dégâts de
      * Combat à ce Battlefield ?** (`Dune Surfer`, task-194, `LayersResolver` `#ignorer-a-lassignation`). Lue
-     * par l'ordre d'assignation de Combat (465.2.c.6).
+     * par l'ordre d'assignation de Combat (467.2.c.6).
      */
     public function ignoresAssignmentKeyword(
         Boardgame $game,

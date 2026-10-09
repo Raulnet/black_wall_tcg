@@ -143,7 +143,7 @@ final class GameSessionAdvanceControllerTest extends WebTestCase
         self::assertSame('awaken', $first['detail']['phase'], 'la phase où la tâche a eu lieu');
     }
 
-    /** Rule 430 — la Channel Phase pose deux runes sur le plateau et le pas les nomme. */
+    /** Rule 431 — la Channel Phase pose deux runes sur le plateau et le pas les nomme. */
     public function test_the_channel_step_reports_the_two_runes_it_put_on_the_board(): void
     {
         [$client, $sessionId] = $this->game();

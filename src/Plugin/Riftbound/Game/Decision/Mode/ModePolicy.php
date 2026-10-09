@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
  * ## Hors de `policyFor()`, et c'est le précédent d'`OptionalCostPolicy`
  *
  * `ResolvedSeatProfile::policyFor()` associe **une** politique à un genre d'attente, et le genre
- * `Choice` en a déjà une — la 422.1.a, « quelle carte je défausse » (`FirstCardInHandPolicy`). Les
+ * `Choice` en a déjà une — la 423.1.a, « quelle carte je défausse » (`FirstCardInHandPolicy`). Les
  * deux répondent sous ce genre sans répondre à la même question : l'une désigne une carte d'une
  * main, l'autre un rang dans une liste imprimée. Le profil porte donc les deux côte à côte, comme
  * il porte déjà `most_runes_ready` et `declines_optional_costs` sous `Pay`.

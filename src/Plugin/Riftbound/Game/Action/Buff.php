@@ -14,15 +14,15 @@ use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
- * **426 — Buff**, la Game Action qui pose un compteur sur une Unit.
+ * **427 — Buff**, la Game Action qui pose un compteur sur une Unit.
  *
  * ```
- * 426.1.   Buffing is the action of placing a Buff counter on a Unit.
- * 426.1.a. A Buff is also an object.
- * 426.1.b. To Buff a unit, place a Buff Counter on it if it does not have one already
- * 426.1.b.1. If the unit already has a Buff Counter on it, it does not get another one.
- * 426.2.   Buffing is a Limited Action.
- * 426.2.a. Players may only Buff units when Game Effects direct them to do so.
+ * 427.1.   Buffing is the action of placing a Buff counter on a Unit.
+ * 427.1.a. A Buff is also an object.
+ * 427.1.b. To Buff a unit, place a Buff Counter on it if it does not have one already
+ * 427.1.b.1. If the unit already has a Buff Counter on it, it does not get another one.
+ * 427.2.   Buffing is a Limited Action.
+ * 427.2.a. Players may only Buff units when Game Effects direct them to do so.
  * 703.     Each Buff individually contributes +1 Might to a Unit.
  * ```
  *
@@ -30,7 +30,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * ## « Ne rien faire » est une ISSUE de la règle, pas un cas de bord
  *
  * ```
- * 426.1.c. Units with Buff Counters can still be chosen for actions that Buff units, but will
+ * 427.1.c. Units with Buff Counters can still be chosen for actions that Buff units, but will
  *          not be Buffed as part of the execution. Example: A unit reads "When you buff me, ready
  *          me." If that unit is chosen for a game effect that would buff it and it is already
  *          buffed, its ability will not trigger.
@@ -38,12 +38,12 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  *
  * La règle prend soin de distinguer **choisir** de **Buffer** : une unité déjà buffée reste une
  * cible légale que la 355.9 offre, et l'exécution ne la Buffe pas. Ce qui rend la distinction
- * observable est ce que la 426.1.c décrit en toutes lettres — **le déclenchement ne part pas**.
+ * observable est ce que la 427.1.c décrit en toutes lettres — **le déclenchement ne part pas**.
  *
  * D'où la forme de cette classe : elle rend un booléen, et **l'événement suit ce booléen**. Un cri
  * inconditionnel ferait partir un « *when you buff me* » sur un compteur qui n'a pas été posé,
  * c'est-à-dire exactement l'exemple que la règle donne pour dire l'inverse. C'est le pendant strict
- * de la 422.4 du côté du Discard (« *further discard instructions are ignored* ») : une instruction
+ * de la 423.4 du côté du Discard (« *further discard instructions are ignored* ») : une instruction
  * qu'on ne peut pas suivre est ignorée (359.3.e.6), et l'ignorer **en silence** est ici la bonne
  * réponse plutôt qu'un refus.
  *
@@ -60,7 +60,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * <a id="qui-buffe"></a>
  * ## Le siège est celui qui EXÉCUTE, jamais le contrôleur de l'unité
  *
- * 426.2.a : « *Players may only Buff units when Game Effects direct them to do so* » — c'est donc
+ * 427.2.a : « *Players may only Buff units when Game Effects direct them to do so* » — c'est donc
  * le contrôleur de l'item qui résout, ce que `EffectExecutor::execute()` reçoit et transmet. Un
  * déclenchement qui dit « *when **you** buff a friendly unit* » compare ce siège-là (383,
  * `EmittedEvent` `#a-quoi`), et prendre le contrôleur de la cible ferait partir la capacité du
@@ -74,7 +74,7 @@ final readonly class Buff
     public function __construct(
         /**
          * <a id="plusieurs"></a>
-         * **426.1.b.2 — la permission d'être Buffé plusieurs fois** (`Lee Sin, Ascetic`, task-148),
+         * **427.1.b.2 — la permission d'être Buffé plusieurs fois** (`Lee Sin, Ascetic`, task-148),
          * relue à chaque pose (363) sur les passives du Board. `null` est une DÉCLARATION — « ce
          * plateau n'accorde rien » —, la stance de `Kill::$replacements` : la borne de la 702.3.
          */
@@ -83,17 +83,17 @@ final readonly class Buff
     }
 
     /**
-     * **426.1.b** — poser le compteur, puis crier **si** on l'a posé (`#rien-est-un-fait`).
+     * **427.1.b** — poser le compteur, puis crier **si** on l'a posé (`#rien-est-un-fait`).
      *
-     * L'événement part **après**, comme celui d'une défausse (422.1.b) et à l'inverse de celui
-     * d'une mort (808.1.d.2) : rien dans la 426 ne demande d'annoncer avant, et l'unité ne bouge
+     * L'événement part **après**, comme celui d'une défausse (423.1.b) et à l'inverse de celui
+     * d'une mort (808.1.d.2) : rien dans la 427 ne demande d'annoncer avant, et l'unité ne bouge
      * pas — il n'y a donc aucune note à prendre au sens de la 808.1.d.3, d'où un
      * `GameEvent::UnitBuffed` qui ne regarde pas en arrière.
      *
      * @param int $seatIndex le siège qui **exécute** l'action (`#qui-buffe`)
      *
      * @return bool `true` si le compteur a été posé, `false` si l'unité en portait déjà un — ce que
-     *              la 426.1.c fait observer par l'absence du déclenchement
+     *              la 427.1.c fait observer par l'absence du déclenchement
      */
     public function place(Boardgame $game, int $seatIndex, CardInstance $unit): bool
     {
@@ -103,7 +103,7 @@ final readonly class Buff
             return false;
         }
 
-        // 426 — l'événement porte l'objet buffé pour la raison de tous les autres : un
+        // 427 — l'événement porte l'objet buffé pour la raison de tous les autres : un
         // déclenchement qui dit « quand tu ME buffes » a besoin de savoir laquelle (383.4.a).
         $game->emit(new EmittedEvent(GameEvent::UnitBuffed, $seatIndex, $unit->instanceId));
 
@@ -131,7 +131,7 @@ final readonly class Buff
      * <a id="un-refus-et-pas-une-issue"></a>
      * ## La 702.2.b.2 est un REFUS, et c'est la seule asymétrie des deux gestes
      *
-     * `place()` ne lève jamais (`#pas-de-refus`) parce que la 426.2.a laisse un Game Effect buffer
+     * `place()` ne lève jamais (`#pas-de-refus`) parce que la 427.2.a laisse un Game Effect buffer
      * n'importe quelle unité — le siège qui exécute et le contrôleur de la cible n'ont aucune
      * raison de coïncider. La 702.2.b.2 dit l'inverse en toutes lettres : « *only spend buffs on
      * units **they control*** ». Les deux règles portent sur le même compteur et ne se lisent pas
@@ -146,7 +146,7 @@ final readonly class Buff
      * ## Elle n'est appelée par aucun handler d'effet, et c'est mesuré
      *
      * `spend_buff` **n'est pas** une `ExecutableEffect` : sa règle est la 702.2.b, qui ne fait pas
-     * partie des « *Types of Actions* » de la 412 (413-444) — le contrat qu'`ExecutableEffectTest`
+     * partie des « *Types of Actions* » de la 413 (414-445) — le contrat qu'`ExecutableEffectTest`
      * vérifie sur chaque handler. Et `EffectDictionary.json` lui donne `targeting.required: false`,
      * ce que la 704.1 fonde (« *Buffs are counters, and thus are **not targeted** by spells and
      * abilities* », que la 355.10.c.1 redit du côté du ciblage), donc un `EffectStep` de cet

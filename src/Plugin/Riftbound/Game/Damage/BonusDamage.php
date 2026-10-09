@@ -38,7 +38,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * |---|---|---|
  * | `Annie, Fiery` — « *Your spells and abilities deal 1* » | une passive du Board (363) | le CONTRÔLEUR de l'item qui résout (740.1.a) |
  * | `Void Gate` — « *Spells and abilities affecting units here each deal 1* » | la carte d'un **LIEU** | la Location de la CIBLE, les DEUX camps |
- * | `Ravenborn Tome` — « *The next spell you play this turn deals 1* » | une **passive RETARDÉE** (390.4) | `first`, `this_turn`, et la carte que le PLAY a nommée |
+ * | `Ravenborn Tome` — « *The next spell you play this turn deals 1* » | une **passive RETARDÉE** (391.4) | `first`, `this_turn`, et la carte que le PLAY a nommée |
  *
  * Les deux premières se **relisent** du Board à chaque Deal ({@see BonusDamageModifier}
  * `#rien-nest-stocke`) ; la troisième est déjà portée par le plateau depuis le schéma 1.38, donc
@@ -82,7 +82,7 @@ final readonly class BonusDamage
     public function __construct(
         private PrintedCharacteristics $printed,
         /**
-         * 390.4 — la fenêtre du Tome, qu'aucune carte du Board ne porte : le sort qui l'a créée a
+         * 391.4 — la fenêtre du Tome, qu'aucune carte du Board ne porte : le sort qui l'a créée a
          * fini de résoudre. C'est le TROISIÈME lecteur de `delayedAbilities` après l'état d'entrée
          * ({@see \App\Plugin\Riftbound\Game\Play\EntryStateResolver} `#la-fenetre`) et la remise
          * ({@see \App\Plugin\Riftbound\Game\Play\CostResolver} `#la-remise-dune-fenetre`).
@@ -139,7 +139,7 @@ final readonly class BonusDamage
 
     /**
      * <a id="la-fenetre-a-servi"></a>
-     * **390.4 — cette carte que l'on vient de jouer porte-t-elle le Bonus d'une fenêtre ?**
+     * **391.4 — cette carte que l'on vient de jouer porte-t-elle le Bonus d'une fenêtre ?**
      *
      * Appelée par le seul chemin qui JOUE réellement, jamais par l'offre — la discipline de
      * `CostResolver::consumeDelayedDiscounts()` mot pour mot : une fenêtre `first` dépensée en
@@ -164,7 +164,7 @@ final readonly class BonusDamage
 
             $instruction = $this->delayed->read($entry);
 
-            // `applies` est `null` sur un déclencheur retardé (390.2), qui n'accorde aucun Bonus :
+            // `applies` est `null` sur un déclencheur retardé (391.2), qui n'accorde aucun Bonus :
             // la condition sur `bonusDamage` l'exclut déjà, et la relire ici le DIT
             // ({@see \App\Plugin\Riftbound\Game\Effect\DelayedInstruction} `#deux-charges`).
             if ($instruction?->bonusDamage === null || $instruction->applies === null

@@ -29,7 +29,7 @@ use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **436.1 — ce qu'une PRÉDICTION demande, et à quoi on répond** (task-61 T3).
+ * **437.1 — ce qu'une PRÉDICTION demande, et à quoi on répond** (task-61 T3).
  *
  * Le pendant de `RiftboundDiscardChoiceTest` pour la seconde zone privée du dossier, et ce fichier
  * vérifie surtout ce qui les **sépare** : la zone, l'ordre servi, la sortie à zéro recyclée, et le
@@ -42,7 +42,7 @@ use PHPUnit\Framework\TestCase;
 final class RiftboundPredictChoiceTest extends TestCase
 {
     /**
-     * **436.1 — les `remaining` cartes du DESSUS, la première regardée en tête.**
+     * **437.1 — les `remaining` cartes du DESSUS, la première regardée en tête.**
      *
      * Le dessus du Main Deck est la **dernière** carte de la zone (`Draw::fromMainDeck()`), donc
      * servir la zone dans son ordre de stockage montrerait « la troisième » là où le joueur regarde
@@ -67,9 +67,9 @@ final class RiftboundPredictChoiceTest extends TestCase
     }
 
     /**
-     * **436.1.a — « *any number of them* » : le renoncement est une entrée de la MÊME offre.**
+     * **437.1.a — « *any number of them* » : le renoncement est une entrée de la MÊME offre.**
      *
-     * C'est le seul point où cette question diffère structurellement d'une défausse (422.4 impose
+     * C'est le seul point où cette question diffère structurellement d'une défausse (423.4 impose
      * l'inverse), et le précédent est `basecost:decline:` (383.3.a). Il est en QUEUE pour qu'une
      * politique qui prend la première offre ne renonce pas par accident.
      */
@@ -115,7 +115,7 @@ final class RiftboundPredictChoiceTest extends TestCase
     }
 
     /**
-     * **`keeps_top_card` répond la sortie et rien d'autre** (436.1.a).
+     * **`keeps_top_card` répond la sortie et rien d'autre** (437.1.a).
      *
      * Le dixième aveu du dossier : il ne recycle jamais, et son nom le dit
      * (`KeepsTopCardPolicy` `#aveu`).
@@ -127,8 +127,8 @@ final class RiftboundPredictChoiceTest extends TestCase
         self::assertSame('keeps_top_card', $policy->name());
         self::assertSame(
             RiftboundChoiceActions::keepActionId(3),
-            // 422.4 — `ChoiceView` refuse une offre VIDE, et une prédiction n'en produit jamais :
-            // la sortie de la 436.1.a en fait toujours partie, même quand rien n'est recyclable.
+            // 423.4 — `ChoiceView` refuse une offre VIDE, et une prédiction n'en produit jamais :
+            // la sortie de la 437.1.a en fait toujours partie, même quand rien n'est recyclable.
             $policy->choose(new ChoiceView(0, 3, 1, [
                 new OfferedDiscard(RiftboundChoiceActions::keepActionId(3), 3, '436.1.a'),
             ])),
@@ -166,10 +166,10 @@ final class RiftboundPredictChoiceTest extends TestCase
 
     /**
      * <a id="parmi-ce-quon-regarde"></a>
-     * **424.4.a — la SECONDE source de cet arrêt n'offre PAS la même chose** (task-99 T2).
+     * **425.4.a — la SECONDE source de cet arrêt n'offre PAS la même chose** (task-99 T2).
      *
      * « *You may reveal a GEAR from among them and draw it* » : les candidates sont les N cartes
-     * regardées **que le filtre admet**, et le renoncement de la 436.1.a n'y a aucun occupant — il
+     * regardées **que le filtre admet**, et le renoncement de la 437.1.a n'y a aucun occupant — il
      * a déjà eu lieu à l'arrêt précédent (`rescost:decline:`, 383.3.a.3). Offrir un second « je
      * garde tout » ferait deux façons de dire non.
      */
@@ -254,16 +254,16 @@ final class RiftboundPredictChoiceTest extends TestCase
 
     private function predictChoice(?DeclaredCharacteristics $printed = null): RiftboundPredictChoice
     {
-        // 424.4.a (task-99) — la SECONDE source de cet arrêt filtre ce qu'on peut prendre parmi les
+        // 425.4.a (task-99) — la SECONDE source de cet arrêt filtre ce qu'on peut prendre parmi les
         // cartes regardées ; sans corpus ici, la lecture est DÉCLARÉE et aucun de ces tests ne
-        // l'exerce (ils portent tous sur le `[Predict N]` de la 436.1).
+        // l'exerce (ils portent tous sur le `[Predict N]` de la 437.1).
         $characteristics = $printed ?? new DeclaredCharacteristics();
 
         return new RiftboundPredictChoice(
             $this->hands(),
             $this->choiceActions(),
             $characteristics,
-            // 424 / 436.1 (task-136) — la TROISIÈME source de cet arrêt lit le MÊME corpus déclaré,
+            // 425 / 437.1 (task-136) — la TROISIÈME source de cet arrêt lit le MÊME corpus déclaré,
             // sans quoi un `play` n'offrirait aucune candidate.
             new PoolCandidates($characteristics),
         );

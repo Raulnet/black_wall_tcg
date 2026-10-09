@@ -49,9 +49,9 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  * la même ligne pour un montant).
  *
  * **Aucun des six états ne lit une Might**, et c'est ce qui autorise une PASSIVE à porter celui-ci
- * sans relancer le point fixe de la 476 : `TargetState::admits()` ne lit que des champs stockés —
- * l'orientation (414.1 / 415.1.a), le Stun (423.1.a), le compteur (704), le statut Empowered
- * (441.2) et la désignation que le Cleanup repose (323.2).
+ * sans relancer le point fixe de la 478 : `TargetState::admits()` ne lit que des champs stockés —
+ * l'orientation (415.1 / 416.1.a), le Stun (424.1.a), le compteur (704), le statut Empowered
+ * (442.2) et la désignation que le Cleanup repose (323.2).
  *
  * <a id="le-nom-dabord"></a>
  * ## Le NOM d'abord, la portée ensuite
@@ -63,7 +63,7 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  */
 final class SourceConditionShape
 {
-    /** 417.1 (task-194) — `SourceDamagedThisTurn`, la source a reçu des dégâts ce tour. */
+    /** 418.1 (task-194) — `SourceDamagedThisTurn`, la source a reçu des dégâts ce tour. */
     private const DAMAGED_THIS_TURN = 'has_been_dealt_damage_this_turn';
 
     /**
@@ -112,9 +112,9 @@ final class SourceConditionShape
             $named === 'is_at_battlefield' => new SourceIsAtABattlefield(),
             $named === 'is_in_showdown' => new SourceIsInShowdown(),
             $named === 'is_in_combat' => new SourceIsInShowdown(combatOnly: true),
-            // 419.1.a / 811.3 (task-180) — la zone d'où le sort qui résout est parti (`Back Off`).
+            // 420.1.a / 811.3 (task-180) — la zone d'où le sort qui résout est parti (`Back Off`).
             $named === 'was_played_from_hand' => new SourceWasPlayedFromHand(),
-            // 417.1 (task-194) — « *if I haven't been dealt damage this turn* », au registre du tour.
+            // 418.1 (task-194) — « *if I haven't been dealt damage this turn* », au registre du tour.
             $named === self::DAMAGED_THIS_TURN => new SourceDamagedThisTurn(),
             // task-118 — voir `#letat-est-le-quatrieme`.
             $state !== null => new SubjectHasState($state),

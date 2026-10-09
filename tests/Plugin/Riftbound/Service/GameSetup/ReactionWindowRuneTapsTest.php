@@ -10,13 +10,13 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **164.2 / 429.3 — le siège qui a la Priority tape ses runes dans la fenêtre de Reactions (338.1)**
+ * **164.2 / 430.3 — le siège qui a la Priority tape ses runes dans la fenêtre de Reactions (338.1)**
  * (`RiftboundTurnActions` `#les-taps-du-showdown`, task-178 entrée 4).
  *
  * L'entrée 2 a ouvert les taps au Showdown et nommé la seconde fenêtre qui les refusait : « taper
  * puis jouer une Reaction » était refusé en réponse à un sort, « jouer puis payer sous l'attente
  * `pay` » passait. Ces tests tiennent le même contrat que `ShowdownRuneTapsTest`, sous la 338.1.a :
- * l'offre porte les taps à leur place, et un tap n'est pas une réponse (429.2.a).
+ * l'offre porte les taps à leur place, et un tap n'est pas une réponse (430.2.a).
  */
 final class ReactionWindowRuneTapsTest extends TestCase
 {
@@ -46,7 +46,7 @@ final class ReactionWindowRuneTapsTest extends TestCase
         $actions->assertLegalInReactionWindow('add:exhaust:p0:rune:9', [], [], $this->base());
     }
 
-    /** 429.2.a — la Priority ne passe pas sur un `[Add]` : la passe seule reste la seule réponse. */
+    /** 430.2.a — la Priority ne passe pas sur un `[Add]` : la passe seule reste la seule réponse. */
     public function test_a_tap_is_not_an_answer_to_the_window(): void
     {
         $offered = (new RiftboundTurnActions())->forReactionWindow([], [], $this->base());

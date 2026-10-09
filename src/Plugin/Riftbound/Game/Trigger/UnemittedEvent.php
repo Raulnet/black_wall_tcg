@@ -32,7 +32,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * <a id="les-designations-sont-parties"></a>
  * **⚠️ Et les DEUX désignations de Combat sont parties le 2026-08-26 (task-40, tranche 1)** :
  * `gains_attacker_designation` et `gains_defender_designation` ont leur émetteur
- * (`Cleanup::assignCombatDesignations()`, 464.2.c.3), donc elles ont rejoint `GameEvent`. Leurs
+ * (`Cleanup::assignCombatDesignations()`, 466.2.c.3), donc elles ont rejoint `GameEvent`. Leurs
  * docblocks les ont suivies plutôt que d'être effacés — le précédent de `CardDiscarded`,
  * `UnitBuffed`, `BuffSpent`, `BecameMighty`, `Attached` et `MoveCompleted` — et le second portait
  * la phrase qui explique pourquoi le cas 3 était le bon verdict : « *on défend parce que
@@ -41,19 +41,19 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  *
  * <a id="le-conquer-et-le-combat-gagne-sont-partis"></a>
  * **⚠️ Et `conquered` et `combat_won` sont partis le 2026-08-26 (task-40, tranche 2)** : le premier
- * est crié par `CombatProcess::conquer()` (469.1, le point unique des deux chemins — 466.5.d et
- * 348.2.a.1), le second par `resolveCombat()` à l'étape 466.3. `conquered` était **le plus écouté
+ * est crié par `CombatProcess::conquer()` (471.1, le point unique des deux chemins — 468.5.d et
+ * 348.2.a.1), le second par `resolveCombat()` à l'étape 468.3. `conquered` était **le plus écouté
  * des événements sans émetteur** de tout ce fichier (38 cartes au motif, 86 capacités dans les
  * artefacts), et son fait se produisait depuis la task-06 : les remesures CPU vs CPU comptent
  * 30 parties sur 30 finies par les points. Il aura donc attendu son cri quatorze tasks.
  *
- * **`combat_lost` (466.3.b) n'entre nulle part, et c'est une décision et non un oubli** : aucune
+ * **`combat_lost` (468.3.b) n'entre nulle part, et c'est une décision et non un oubli** : aucune
  * capacité du corpus ne l'écoute, donc l'écrire produirait un cri que rien n'entend et un `case`
- * de plus dans deux enums. La 466.3.b est calculée de fait — c'est le complément de la 466.3.a que
+ * de plus dans deux enums. La 468.3.b est calculée de fait — c'est le complément de la 468.3.a que
  * `resolveCombat()` évalue —, elle n'est simplement pas publiée.
  *
  * <a id="empowered-est-parti"></a>
- * **⚠️ Et `became_empowered` est parti le 2026-08-27 (task-41, tranche 1)** : la Game Action 441
+ * **⚠️ Et `became_empowered` est parti le 2026-08-27 (task-41, tranche 1)** : la Game Action 442
  * est écrite (`Empower::perform()`) et son handler d'effet avec elle, donc l'événement a rejoint
  * `GameEvent` avec son docblock (`BecameEmpowered` `#empowered-releve`). C'est le premier départ
  * de ce fichier dont le fait ne se produit **encore jamais en partie** : les 67 cartes qui portent
@@ -69,8 +69,8 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * (`ExecutableEffect::Return`) et son geste avec lui (`ReturnToHand::perform()`), donc l'événement a
  * rejoint `GameEvent` avec son docblock (`GameEvent::Returned` `#returned-releve`). C'est le
  * **premier** départ de ce fichier dont la règle citée ne soit **pas un numéro de Game Action** —
- * aucune règle ne nomme un « retour en main », la 454-458 ne couvrant que le Recall (qui va toujours
- * à la Base et que la 456 déclare ne pas être un Move). Ce que `GameEvent` cite à la place est la
+ * aucune règle ne nomme un « retour en main », la 456-460 ne couvrant que le Recall (qui va toujours
+ * à la Base et que la 458 déclare ne pas être un Move). Ce que `GameEvent` cite à la place est la
  * règle du **fait** : la 124.1, l'objet qui franchit la frontière du Board.
  *
  * <a id="ferme"></a>
@@ -94,7 +94,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * rejoint `GameEvent` avec son docblock (`GameEvent::UnitStunned` `#stun-releve`).
  *
  * **C'est le départ que `#date` annonçait en exemple**, et il est le seul de ce fichier à l'avoir
- * été : la phrase disait « *écrire le handler `stun` (423) déplace `unit_stunned` et **referme** les
+ * été : la phrase disait « *écrire le handler `stun` (424) déplace `unit_stunned` et **referme** les
  * cartes qui l'écoutent* », ce qui est arrivé mot pour mot — les six capacités que
  * `riftbound:effects:coverage` comptait en `no_producer` ne sont plus inertes, donc leurs cartes
  * redeviennent refusées et la liste jouable raccourcit. Le compte des déclencheurs neutralisés
@@ -132,7 +132,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * **Les cinq entrantes sont celles qui écoutent `chosen | unit_readied` en `logic: or`**, ce que la
  * tranche a mesuré avant d'écrire une ligne plutôt que de le supposer : `or` a un lecteur
  * (`RiftboundEffectCompiler` `#or-nest-pas-une-logique`, 383.2.a) et `unit_readied` un émetteur
- * (`GameEvent::UnitReadied`, 415), donc il ne manquait que ce cri-ci.
+ * (`GameEvent::UnitReadied`, 416), donc il ne manquait que ce cri-ci.
  *
  * Ce que `GameEvent::Chosen` a dû trancher et que ce fichier ne portait pas est le **moment** :
  * aucune règle ne date « chosen », donc c'est le moteur qui le date (`GameEvent::Chosen`
@@ -141,8 +141,8 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * <a id="recycle-et-draw-sont-partis"></a>
  * **`recycle` et `draw` sont partis le même jour (task-87, tranche 2)** — les deux derniers
  * `EngineFact` que le moteur FAISAIT sans le dire, et leur départ tranche la question que ce
- * fichier ne posait pas : le **GRAIN** du cri. La 416.1 décrit **une** action qui déplace « *one
- * or more cards* », donc un recyclage crie par **ACTE** (⚖️ n°2) ; la 413.1 écrit « *a single
+ * fichier ne posait pas : le **GRAIN** du cri. La 417.1 décrit **une** action qui déplace « *one
+ * or more cards* », donc un recyclage crie par **ACTE** (⚖️ n°2) ; la 414.1 écrit « *a single
  * card* », donc une pioche crie par **CARTE** (⚖️ n°3) — et `Frigid Jewel` compte « *your second
  * card each turn* », ce qu'un cri par acte ne saurait pas dire. Les deux raisonnements sont sur
  * `GameEvent::Recycle` `#un-cri-par-acte` et `GameEvent::Draw` `#un-cri-par-carte`.
@@ -187,7 +187,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * <a id="lactivee-est-partie"></a>
  * **⚠️ Et `ability_activated` est parti le 2026-10-01 (task-171)** : il est crié à la résolution
  * d'une capacité activée posée sur la Chain (377.2.a, `GameEvent::AbilityActivated`
- * `#une-activee-a-resolu`), l'ambiguïté de la 429.2 tranchée par son nom — un `[Add]` ne le crie
+ * `#une-activee-a-resolu`), l'ambiguïté de la 430.2 tranchée par son nom — un `[Add]` ne le crie
  * pas (`#pas-un-add`). Il était le dernier `EngineFact` de ce fichier.
  */
 enum UnemittedEvent: string

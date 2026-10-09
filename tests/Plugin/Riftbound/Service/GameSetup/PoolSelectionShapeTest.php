@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **424 / 436 / 355.3 — les CINQ cartes qui choisissent dans un lot regardé** (task-136).
+ * **425 / 437 / 355.3 — les CINQ cartes qui choisissent dans un lot regardé** (task-136).
  *
  * La somme est CLOSE et elle est mesurée sur les artefacts : quatre grammaires, cinq cartes, et
  * **un seul pas** chacune ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#un-seul-rang`).
@@ -34,7 +34,7 @@ final class PoolSelectionShapeTest extends KernelTestCase
     /**
      * **Rek'Sai (sfd-170-221, -a) — « *you may reveal … you may play one … play it here* ».**
      *
-     * Trois faits en un pas : le lot est PUBLIC (424.1), la prise est OPTIONNELLE (le `keep` est
+     * Trois faits en un pas : le lot est PUBLIC (425.1), la prise est OPTIONNELLE (le `keep` est
      * offert), et la case est celle de la SOURCE — la seule du corpus sur un `play` en résolution.
      */
     public function test_reksai_folds_the_whole_text_into_one_optional_step(): void
@@ -94,7 +94,7 @@ final class PoolSelectionShapeTest extends KernelTestCase
     /**
      * **Void Rush (sfd-188-221) — « *reducing its cost by [2] … Draw any you did not play* ».**
      *
-     * Les deux termes de la 419.3.b que le ⚖️ n°2 fait entrer par des champs qui existaient : une
+     * Les deux termes de la 420.3.b que le ⚖️ n°2 fait entrer par des champs qui existaient : une
      * remise de la 356.4.a, et un « reste » qui se PIOCHE au lieu de se recycler.
      */
     public function test_void_rush_reduces_the_cost_and_draws_the_rest(): void

@@ -16,7 +16,7 @@ namespace App\Plugin\Riftbound\Game\Decision\Mulligan;
  * Channel Phase belongs to a turn (315.3.b) and turns begin at rule 118 — so "playable on turn
  * 1" is a forecast made from two things a player genuinely knows:
  *
- * - how many Runes they will channel: 2 (315.3.b), plus 1 for the seat going second (485.7);
+ * - how many Runes they will channel: 2 (315.3.b), plus 1 for the seat going second (487.7);
  * - whether their own Rune Deck can supply a card's Domains at all, which is a deck list fact.
  *
  * **Where it necessarily diverges from KPI 11, and this matters to whoever reads the result.**

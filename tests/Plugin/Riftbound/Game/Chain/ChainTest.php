@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
  *    cette existence à la présence d'un item ;
  * 2. **une seconde Chain est impossible** (330.1), et l'assertion porte sur l'identité de l'objet,
  *    pas sur un compte ;
- * 3. **une capacité `[Add]` n'y touche pas** (429.2) — y compris quand elle porte `[Reaction]`,
+ * 3. **une capacité `[Add]` n'y touche pas** (430.2) — y compris quand elle porte `[Reaction]`,
  *    qui est le piège que `Dragonsoul Sage` (unl-093-219) tend en toutes lettres.
  */
 final class ChainTest extends TestCase
@@ -133,11 +133,11 @@ final class ChainTest extends TestCase
     }
 
     /**
-     * Une capacité `[Add]` **ne crée pas de Chain et ne déplace ni Priority ni Focus** (429.2).
+     * Une capacité `[Add]` **ne crée pas de Chain et ne déplace ni Priority ni Focus** (430.2).
      *
      * ```
-     * 429.2.a. Priority and Focus will not pass from Add abilities being finalized or resolving.
-     * 400.2.   When an Ability with the [Add] action is finalized it resolves immediately.
+     * 430.2.a. Priority and Focus will not pass from Add abilities being finalized or resolving.
+     * 401.2.   When an Ability with the [Add] action is finalized it resolves immediately.
      * ```
      *
      * Le plateau est en Main Phase, donc le Turn Player a Priority par la 312.2.a : ce que ce test
@@ -170,8 +170,8 @@ final class ChainTest extends TestCase
      *
      * | | |
      * |---|---|
-     * | 813.1.c.2 / 429.3 | `[Reaction]` dit **quand** on peut l'activer : même en Closed State, typiquement pour payer |
-     * | 429.2 / 429.3.a | la 429.2 dit ce qui se passe **ensuite** : résolution immédiate, hors Chain, personne ne réagit |
+     * | 813.1.c.2 / 430.3 | `[Reaction]` dit **quand** on peut l'activer : même en Closed State, typiquement pour payer |
+     * | 430.2 / 430.2 | la 430.2 dit ce qui se passe **ensuite** : résolution immédiate, hors Chain, personne ne réagit |
      *
      * Coder « keyword Reaction ⇒ passe par la Chain avec fenêtre » serait donc faux ici. Ce test
      * l'active pendant qu'une Chain existe — le seul moment où la permission de la 813 sert à
@@ -187,7 +187,7 @@ final class ChainTest extends TestCase
         );
 
         // Un sort adverse est sur la Chain, finalisé : le tour est en Closed State et c'est
-        // l'adversaire qui a Priority (337.4). C'est exactement la 429.3 — « they may activate Add
+        // l'adversaire qui a Priority (337.4). C'est exactement la 430.3 — « they may activate Add
         // Reactions to add Energy or Power to pay costs ».
         $game->pushChainItem(new ChainItem('i-opp-spell', 1, ChainItemKind::Spell, ChainItemStatus::Finalized));
         $game->grantPriorityTo(1);

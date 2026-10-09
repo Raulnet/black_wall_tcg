@@ -64,7 +64,7 @@ final class AdditionalTurnTest extends KernelTestCase
         self::assertSame([0, 1, 1, 0], $this->nextTurnPlayers($game, 4));
     }
 
-    /** **735 — l'effet insère le tour pour le siège qui ACCOMPLIT** (411.1). */
+    /** **735 — l'effet insère le tour pour le siège qui ACCOMPLIT** (412.1). */
     public function test_the_effect_inserts_a_turn_for_the_controller(): void
     {
         $game = $this->board();

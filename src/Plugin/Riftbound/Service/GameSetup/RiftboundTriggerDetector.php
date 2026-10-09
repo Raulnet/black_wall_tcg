@@ -79,7 +79,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * **Personne ne pouvait le voir avant le 2026-08-25** : les cinq écoutantes du corpus écoutaient
  * `card_played`, `held` et `permanent_killed` — trois faits qu'aucune ne pouvait recevoir *depuis*
- * un Battlefield. `move_completed` (453, task-37) est le premier événement dont l'objet est, par
+ * un Battlefield. `move_completed` (455, task-37) est le premier événement dont l'objet est, par
  * définition, une unité qui vient d'arriver là ; `Traveling Merchant` est la première carte à
  * l'écouter, et sa capacité ne partait pas.
  *
@@ -182,7 +182,7 @@ final readonly class RiftboundTriggerDetector
      *
      * - **une seule** — le siège n'a rien à choisir (383.3.d dit « *multiple Abilities* »), donc
      *   l'item est posé sans insérer de pas. C'est l'arbitrage de la 355.10.d.2 pour une cible
-     *   unique et celui de la 444 quand le pool couvre, appliqué une troisième fois ;
+     *   unique et celui de la 445 quand le pool couvre, appliqué une troisième fois ;
      * - **plusieurs** — la 383.3.d donne l'ordre au joueur. Ce qui reste est **mis en attente sur
      *   le plateau** et la boucle s'arrête là : les capacités des sièges suivants restent dans la
      *   file, parce que la 383.3.d.1 les fait passer *après* et qu'un pas ne place rien au-delà de
@@ -206,7 +206,7 @@ final readonly class RiftboundTriggerDetector
 
             $trigger = $pending->triggers[0];
             $board->pushChainItem(new ChainItem(
-                // 392 — `null` sur une capacité RETARDÉE, dont la source a quitté le plateau
+                // 393 — `null` sur une capacité RETARDÉE, dont la source a quitté le plateau
                 // ({@see ChainItem} `#sans-source`). Le contrôleur, lui, est celui de l'ENTRÉE.
                 instanceId: $trigger->instanceId,
                 controllerIndex: $trigger->seatIndex,
@@ -223,14 +223,14 @@ final readonly class RiftboundTriggerDetector
                 // schéma 1.52 — et son IDENTITÉ, recopiée telle quelle : ce que le fait ÉTAIT ne se
                 // relit plus une fois la file drainée ({@see EventIdentity} `#a-cote-des-nombres`).
                 identity: $trigger->identity,
-                // 477.2.a (task-169) — le TEXTE d'une capacité accordée (`AbilitySection` `#accordee`).
+                // 479.3.a (task-169) — le TEXTE d'une capacité accordée (`AbilitySection` `#accordee`).
                 borrowedCardId: $trigger->borrowedCardId,
-                // 392 (task-209) — l'IDENTITÉ d'une capacité retardée (`ChainItem` `#lidentite-dun-retarde`).
+                // 393 (task-209) — l'IDENTITÉ d'une capacité retardée (`ChainItem` `#lidentite-dun-retarde`).
                 delayedId: $trigger->delayedId,
             ));
 
             $placed[] = [
-                // 392 — la narration nomme la CARTE qui a créé l'attente, que la recette porte :
+                // 393 — la narration nomme la CARTE qui a créé l'attente, que la recette porte :
                 // un item retardé n'a pas d'instance, mais son `cardId` est connu.
                 'cardId' => $trigger->instanceId === null
                     ? (string) $trigger->delayedAddress?->cardId
@@ -306,7 +306,7 @@ final readonly class RiftboundTriggerDetector
             );
 
             // <a id="accordee"></a>
-            // 477.2.a (task-169) — les capacités ACCORDÉES à cet objet par un effet actif (`Relentless
+            // 479.3.a (task-169) — les capacités ACCORDÉES à cet objet par un effet actif (`Relentless
             // Pursuit`) écoutent comme les siennes, leur texte relu sur la carte qui les accorde
             // (`AbilitySection` `#accordee`).
             foreach ($board->activeEffects() as $effect) {
@@ -377,7 +377,7 @@ final readonly class RiftboundTriggerDetector
                             // ({@see EventFacts} `#voyage`).
                             facts: $event->facts,
                             // schéma 1.52 — l'IDENTITÉ du fait à côté de ses nombres : le siège qui
-                            // l'a produit (411.1) et l'objet RETENU par le sujet (383.4.a). Les deux
+                            // l'a produit (412.1) et l'objet RETENU par le sujet (383.4.a). Les deux
                             // voyagent pour la même raison que `facts` — le fait ne se relit plus à
                             // la résolution ({@see EventIdentity} `#a-cote-des-nombres`).
                             identity: new EventIdentity($event->seatIndex, $object),
@@ -426,10 +426,10 @@ final readonly class RiftboundTriggerDetector
 
     /**
      * <a id="les-retardees"></a>
-     * **390.2 / 392 — les capacités RETARDÉES que le plateau porte, et qui partent.**
+     * **391.2 / 393 — les capacités RETARDÉES que le plateau porte, et qui partent.**
      *
      * ```
-     * 392. Delayed Abilities are not associated with Units or Gear; they are created by other
+     * 393. Delayed Abilities are not associated with Units or Gear; they are created by other
      *      Abilities or Spells. As such they are executed when their condition and/or specified
      *      time occurs regardless of whether the source of the Delayed Ability is still on the
      *      board or not.
@@ -437,7 +437,7 @@ final readonly class RiftboundTriggerDetector
      *
      * Elles ne passent par {@see self::sources()} ni par {@see self::synthesized()}, et ne
      * pouvaient pas : le premier balaie le **Board**, le second les objets qu'un mot-clef décore.
-     * Une capacité retardée n'a de porteur nulle part — c'est la phrase même de la 392 —, donc son
+     * Une capacité retardée n'a de porteur nulle part — c'est la phrase même de la 393 —, donc son
      * énumération part de la liste que `Boardgame` porte pour cette raison exacte.
      *
      * <a id="rien-nest-stocke"></a>
@@ -470,7 +470,7 @@ final readonly class RiftboundTriggerDetector
             }
 
             // <a id="la-fenetre-liee"></a>
-            // 390.5.a / 390.5.c.1 (task-185) — `DelayedWindow` `#tant-quelle-reste-bannie` : une entrée
+            // 391.5.a / 391.5.c.1 (task-185) — `DelayedWindow` `#tant-quelle-reste-bannie` : une entrée
             // liée dont l'objet n'est plus banni a fini sa fenêtre, et elle tombe sans partir.
             if ($entry->window === DelayedWindow::WhileTargetBanished
                 && ($entry->targetInstanceId === null
@@ -488,7 +488,7 @@ final readonly class RiftboundTriggerDetector
                     continue;
                 }
 
-                // 390.5 / 383.4.d.2.b (task-185) — « *When THEY hold* » (`DelayedInstruction`
+                // 391.5 / 383.4.d.2.b (task-185) — « *When THEY hold* » (`DelayedInstruction`
                 // `#par-un-adversaire`).
                 if ($instruction->byAnOpponent && $event->seatIndex === $entry->controllerIndex) {
                     continue;
@@ -498,7 +498,7 @@ final readonly class RiftboundTriggerDetector
                 // trois morts sont trois faits. Un événement qui ne nomme aucun objet — une phase —
                 // est un fait unique, ce que rend le `1` de la troisième branche.
                 foreach ($this->delayedFirings($board, $entry, $instruction, $event) as $matched) {
-                    // 390.2 (task-211) — « *the next N times* » ne part pas plus de N fois (`DelayedAbility` `#n-fois`).
+                    // 391.2 (task-211) — « *the next N times* » ne part pas plus de N fois (`DelayedAbility` `#n-fois`).
                     if ($entry->remaining !== null && $fired >= $entry->remaining) {
                         break 2;
                     }
@@ -515,7 +515,7 @@ final readonly class RiftboundTriggerDetector
                         facts: $entry->notedLocation === null ? $event->facts : $event->facts->with(EventFact::At, $entry->notedLocation),
                         delayedAddress: $entry->address,
                         delayedStepIndex: $entry->stepIndex,
-                        // 392 / schéma 1.52 — une capacité retardée n'a AUCUNE source sur le Board,
+                        // 393 / schéma 1.52 — une capacité retardée n'a AUCUNE source sur le Board,
                         // donc l'objet que son effet vise ne se relit nulle part : il a été résolu à
                         // l'inscription et voyage sur l'entrée ({@see DelayedAbility}
                         // `#surveille-et-vise`). Le siège, lui, est celui du fait comme partout.
@@ -523,7 +523,7 @@ final readonly class RiftboundTriggerDetector
                         // (« *When any unit takes damage this turn, kill IT* », `Imperial Decree`)
                         // porte l'objet qui l'a fait partir : c'est lui que « *it* » nomme.
                         identity: new EventIdentity($event->seatIndex, $entry->targetInstanceId ?? $matched),
-                        // 392 (task-209, schéma 1.94) — l'entrée NOMME l'item qu'elle fait partir.
+                        // 393 (task-209, schéma 1.94) — l'entrée NOMME l'item qu'elle fait partir.
                         delayedId: $entry->id,
                     );
                     ++$fired;
@@ -645,7 +645,7 @@ final readonly class RiftboundTriggerDetector
      * | Origine | Combien | Ce que l'artefact de l'objet porte |
      * |---|---|---|
      * | **imprimée** (`kind: keyword`) | 7 cartes | un nœud nu, qui ne dit rien de plus que le mot |
-     * | **accordée** (`grant_keyword`, 477.2) | 8 cartes | rien : la capacité est sur l'AUTRE carte |
+     * | **accordée** (`grant_keyword`, 479.3) | 8 cartes | rien : la capacité est sur l'AUTRE carte |
      * | **portée par un token** (`grantedKeywordIds`) | 11 nœuds | rien : le token n'imprime pas le mot |
      *
      * Lire l'artefact ne servirait donc **que le premier tiers**, et ferait mourir une unité que
@@ -832,8 +832,8 @@ final readonly class RiftboundTriggerDetector
      * ## `card_played` et pas « l'entrée sur le Board », et l'écart est MESURÉ
      *
      * La 817.1.c dit « *the permanent entering the Board* », ce qui couvre aussi un token créé
-     * (439) et un objet `return`é (124.1). **Aucun événement d'entrée n'existe** dans `GameEvent` —
-     * `card_played` (419.1) est le seul point de passage qu'un permanent franchisse aujourd'hui, et
+     * (440) et un objet `return`é (124.1). **Aucun événement d'entrée n'existe** dans `GameEvent` —
+     * `card_played` (420.1) est le seul point de passage qu'un permanent franchisse aujourd'hui, et
      * c'est celui que la 817.1.b écrit en toutes lettres (« *When this is **played*** »). Le moteur
      * offre donc **moins** que la règle, ce qui est sûr ; ce qui l'ouvrirait est un émetteur
      * d'entrée, pas une ligne ici.
@@ -903,7 +903,7 @@ final readonly class RiftboundTriggerDetector
      * `sourceInstanceId` et non un participant — l'inverse exact de `[Hunt]` (`#hunt-synthetise`),
      * et les deux formes cohabitent parce que ce sont deux sujets et non deux mécanismes.
      *
-     * **La carte est sur la CHAIN quand l'événement est crié** (419.1, `PlayCard::begin()`) et sur
+     * **La carte est sur la CHAIN quand l'événement est crié** (420.1, `PlayCard::begin()`) et sur
      * le Board quand il est LU : la 337.2 fait résoudre un Gear dès sa finalisation, et rien ne lit
      * la file avant la fin du pas. C'est ce qui rend l'attache possible — attacher un objet qui est
      * encore un carton sur la Chain (328) n'aurait aucun porteur.
@@ -961,19 +961,19 @@ final readonly class RiftboundTriggerDetector
      * ```
      * 823.1.b.   Hunt is both a Conquer and a Hold effect.
      * 823.1.c.1. "When I Conquer or Hold, my controller gains X XP."
-     * 466.3.c.   … the objects that participated inherit the fact.
+     * 468.3.c.   … the objects that participated inherit the fact.
      * ```
      *
      * ## Le sujet est un PARTICIPANT et jamais la source de l'événement
      *
      * « *When **I** Conquer or Hold* » : ce qui conquiert est une unité, alors que
      * `EmittedEvent::$sourceInstanceId` porte le **Battlefield** — la localité, celle que le
-     * « *here* » des écoutantes du corpus compare (469.1, `Conquered` `#participants`). Lire la
+     * « *here* » des écoutantes du corpus compare (471.1, `Conquered` `#participants`). Lire la
      * source ferait déclencher un `[Hunt]` porté par un carton de lieu et se taire pour l'unité qui
      * a gagné le combat. C'est la forme de `combat_won` (`Nidalee`), reprise telle quelle.
      *
      * **DEUX événements et une seule capacité par fait** : la 823.1.b dit « *both a Conquer and a
-     * Hold effect* », or un même tour ne peut pas produire les deux sur un même Battlefield — la 470
+     * Hold effect* », or un même tour ne peut pas produire les deux sur un même Battlefield — la 472
      * n'autorise qu'un score par lieu et par tour, et `Boardgame::hasScoredThisTurn()` le tient. Il
      * n'y a donc rien à dédoublonner ici, et une garde qui le ferait cacherait le jour où la règle
      * changerait.
@@ -1021,7 +1021,7 @@ final readonly class RiftboundTriggerDetector
                 $triggered[] = $trigger;
 
                 // 383.1 — un `[Hunt]` sur un Hold EST un « hold effect » : ce que l'amplificateur
-                // compte est le FAIT (469.2) et non l'écriture de la capacité (`#lamplificateur`).
+                // compte est le FAIT (471.2) et non l'écriture de la capacité (`#lamplificateur`).
                 for ($copy = $this->amplifications($board, $trigger, $event); $copy > 0; --$copy) {
                     $triggered[] = $trigger;
                 }
@@ -1052,7 +1052,7 @@ final readonly class RiftboundTriggerDetector
      * 363 lue à la lettre — le *look-back* de la 808.1.d.3 rattrape l'OReille d'un mort, jamais la
      * passive d'un tiers.
      *
-     * **Une capacité RETARDÉE n'est pas amplifiée** : la 392 lui retire toute source, donc « *your
+     * **Une capacité RETARDÉE n'est pas amplifiée** : la 393 lui retire toute source, donc « *your
      * … effects* » — qui parle des capacités d'objets qu'on contrôle — n'a rien à y lire. Zéro
      * occupant au corpus, les trois amplificateurs surveillant une mort, un Hold et un Conquer.
      */
@@ -1072,7 +1072,7 @@ final readonly class RiftboundTriggerDetector
                     continue;
                 }
 
-                // 359.3.f.1 — « *for holding HERE* » : le Hold (469.2) et le Conquer (469.1) sont
+                // 359.3.f.1 — « *for holding HERE* » : le Hold (471.2) et le Conquer (471.1) sont
                 // criés avec le Battlefield en source, donc « ici » se compare à cette carte-là.
                 if ($amplifier->atSourceLocation && !$this->atTheSameLocation($board, $source, $event)) {
                     continue;
@@ -1088,7 +1088,7 @@ final readonly class RiftboundTriggerDetector
     }
 
     /**
-     * **359.3.f.1 / 469.1 / 469.2 — l'amplificateur est-il à la Location du fait ?**
+     * **359.3.f.1 / 471.1 / 471.2 — l'amplificateur est-il à la Location du fait ?**
      *
      * `false` quand le fait ne nomme aucun Battlefield, ce qui est la réponse sûre : un « *here* »
      * sans lieu n'a aucun référent, et l'amplifier ferait partir deux fois une capacité que la
@@ -1103,7 +1103,7 @@ final readonly class RiftboundTriggerDetector
 
     /**
      * <a id="le-lieu-dun-fait"></a>
-     * **469.1 / 469.2 — la Location que ce fait NOMME**, ou `null`.
+     * **471.1 / 471.2 — la Location que ce fait NOMME**, ou `null`.
      *
      * Un Conquer et un Hold portent le **Battlefield en source** (`EmittedEvent` `#participants`),
      * qui n'est ni à une Base ni dans une garnison : `Boardgame::locationOf()` ne cherche que les
@@ -1126,7 +1126,7 @@ final readonly class RiftboundTriggerDetector
 
     /**
      * <a id="parti-dici"></a>
-     * **420.1 / 359.3.f.1 — le Move a-t-il quitté la Location de la source ?**
+     * **421.1 / 359.3.f.1 — le Move a-t-il quitté la Location de la source ?**
      *
      * La Location quittée est celle que le cri porte (`EventFact` `#dou-part-le-move`), et celle de
      * la source se lit au plateau de la détection : un Battlefield est sa propre Location
@@ -1269,7 +1269,7 @@ final readonly class RiftboundTriggerDetector
         // ({@see TriggerListener} `#la-812-1-c`).
         //
         // **Trois lectures, et chacune est un mot de la règle** : le fait est une FINALISATION
-        // (329.3, et non la résolution que `card_played` crie — 419.4.a.1, donc un sort **contré**
+        // (329.3, et non la résolution que `card_played` crie — 420.4.a.1, donc un sort **contré**
         // compte), « *by you* » est le contrôleur de la SOURCE (740.1.a) et jamais le siège du fait
         // courant, et « *a card different* » exclut la porteuse elle-même — dont le propre
         // `card_finalized` précède son `card_played` au registre, ce qui rendrait toute Legion
@@ -1387,7 +1387,7 @@ final readonly class RiftboundTriggerDetector
         // la section 136 : la capacité est appendue au Rules Text du **porteur**, donc c'est lui
         // que « me » désigne (`#je-suis-le-porteur`). `selfInstanceId` porte cette identité, et
         // vaut `instanceId` partout ailleurs.
-        // 466.3.c — **source OU participant** depuis la task-40 (⚖️ n°1, `EmittedEvent`
+        // 468.3.c — **source OU participant** depuis la task-40 (⚖️ n°1, `EmittedEvent`
         // `#participants`) : un fait de joueur porte sa localité et les objets qui en héritent, ce
         // qui laisse « *When I conquer* » et « *When you conquer here* » entendre le MÊME
         // événement, chacun par son bout.
@@ -1395,7 +1395,7 @@ final readonly class RiftboundTriggerDetector
             return [];
         }
 
-        // 434 / 818.2.a (task-165) — « *attach an Equipment TO ME* » : l'attaché est la source du
+        // 435 / 818.2.a (task-165) — « *attach an Equipment TO ME* » : l'attaché est la source du
         // fait, et c'est lui qui doit porter le tag (`TriggerListener` `#lattache-a-moi`).
         if ($listener->attachedTags !== [] && !$this->attachedCarries($board, $event, $source['selfInstanceId'], $listener->attachedTags)) {
             return [];
@@ -1417,7 +1417,7 @@ final readonly class RiftboundTriggerDetector
             return [];
         }
 
-        // 420.1 — « *moves FROM here* » : la Location QUITTÉE est celle de la source
+        // 421.1 — « *moves FROM here* » : la Location QUITTÉE est celle de la source
         // ({@see TriggerListener} `#depuis-ici`).
         if ($listener->departsFromHere && !$listener->requiresABattlefield()
             && !$this->departedFromTheSource($board, $source, $event)
@@ -1425,7 +1425,7 @@ final readonly class RiftboundTriggerDetector
             return [];
         }
 
-        // 115.2 / 483.7 — la PREMIÈRE Beginning Phase de ce siège : il n'a encore jamais channelé
+        // 115.2 / 485.7 — la PREMIÈRE Beginning Phase de ce siège : il n'a encore jamais channelé
         // (315.3 suit 315.2 dans chaque tour — {@see TriggerListener} `#la-premiere-de-la-partie`).
         if ($listener->firstOfTheGame && $board->hasChannelled($event->seatIndex)) {
             return [];
@@ -1443,7 +1443,7 @@ final readonly class RiftboundTriggerDetector
             return [];
         }
 
-        // 419.1.a / 811 — D'OÙ la carte est partie, posée au seul cri de `card_played`
+        // 420.1.a / 811 — D'OÙ la carte est partie, posée au seul cri de `card_played`
         // ({@see TriggerListener} `#lorigine`). Elle est ici pour la raison qui y met déjà les
         // qualifiers : ce qui répond est l'ÉVÉNEMENT et non le plateau — l'item qui la portait a
         // quitté la Chain dans le pas qui a crié ({@see EmittedEvent} `#lorigine-ne-se-stocke-pas`).
@@ -1647,7 +1647,7 @@ final readonly class RiftboundTriggerDetector
      * 2.155, confronté au plateau plutôt que porté par l'événement.
      *
      * **Le lieu se lit APRÈS COUP, et c'est ce qui rend la moitié de la famille lisible.**
-     * `StandardMove` crie `move_completed` (453) une fois l'unité déplacée, donc « *When I move TO
+     * `StandardMove` crie `move_completed` (455) une fois l'unité déplacée, donc « *When I move TO
      * a battlefield* » se vérifie en demandant au plateau où elle est **maintenant** — pas de champ
      * de plus, pas de seconde source de vérité. Son miroir « *move FROM a battlefield* » n'a pas
      * cette chance et est refusé à la compilation (`RiftboundEffectCompiler` `#direction-from`) :
@@ -1673,7 +1673,7 @@ final readonly class RiftboundTriggerDetector
         EmittedEvent $event,
     ): bool {
         $prefix = ZoneId::Battlefield->value . ':';
-        // 447.1 (task-168) — « *moves FROM a battlefield* » : le Battlefield est l'ORIGINE du Move,
+        // 449.1 (task-168) — « *moves FROM a battlefield* » : le Battlefield est l'ORIGINE du Move,
         // que le cri porte (`TriggerListener` `#depuis-ici`) ; l'unité n'y est plus.
         $where = match (true) {
             $listener->departsFromHere => $event->facts->movedFrom(),
@@ -1704,7 +1704,7 @@ final readonly class RiftboundTriggerDetector
     /**
      * <a id="circonstances"></a>
      * **Les deux CIRCONSTANCES que ce moteur évalue** (schéma 2.156) — de qui est le tour (304)
-     * et quelle fenêtre est ouverte (308.1, 464). Les quatre autres genres ne parviennent jamais
+     * et quelle fenêtre est ouverte (308.1, 466). Les quatre autres genres ne parviennent jamais
      * ici : ils font refuser la carte à la compilation (`RiftboundEffectCompiler` `#deux-genres`),
      * ce qui est la garantie que `TriggerListener` `#pourquoi-typé` énonce — un écouteur ne
      * transporte que de l'évaluable.
@@ -1713,7 +1713,7 @@ final readonly class RiftboundTriggerDetector
      * `self`/`opponent` parce que 740.1.a fait lire tout filtre relativement à sa source, et c'est
      * ici, la source sous la main, que le siège se résout.
      *
-     * **`combat` demande le Showdown ET son état** : la 464 fait du Combat une étape DANS un
+     * **`combat` demande le Showdown ET son état** : la 466 fait du Combat une étape DANS un
      * Showdown (308.1), donc « *die in combat* » exige les deux et « *during a showdown* » n'exige
      * que le premier. Les confondre ferait partir `Draven, Audacious` sur un Showdown qui n'a
      * jamais donné de Combat.
@@ -1762,7 +1762,7 @@ final readonly class RiftboundTriggerDetector
         $matching = [];
 
         foreach ($this->objectsOf($event) as $instanceId) {
-            // 423.1.a — la charge utile décrit la SOURCE du fait (`EventFact` `#stunned`) : elle ne
+            // 424.1.a — la charge utile décrit la SOURCE du fait (`EventFact` `#stunned`) : elle ne
             // parle d'un participant que s'il EST cette source.
             $facts = $instanceId === $event->sourceInstanceId ? $event->facts : null;
 
@@ -1779,7 +1779,7 @@ final readonly class RiftboundTriggerDetector
     /**
      * <a id="les-objets-du-fait"></a>
      * **Les objets auxquels ce fait est arrivé** — la source **et** les participants (383.4.a,
-     * 466.3.c), dans cet ordre.
+     * 468.3.c), dans cet ordre.
      *
      * C'est la population qu'`EmittedEvent::concerns()` interroge déjà pour « *me* » et « *here* »
      * (`#participants` : les deux sont disjointes par construction, la source étant la localité et
@@ -2048,7 +2048,7 @@ final readonly class RiftboundTriggerDetector
      * ```
      *
      * La note, ici, est l'événement lui-même : `Cleanup::deathTriggers()` l'émet **avant** le Kill
-     * (323.4 avant 323.5), et il porte l'`instanceId` de l'objet mort.
+     * (808.1.d.2 avant 323.4), et il porte l'`instanceId` de l'objet mort.
      *
      * **`GameEvent::looksBack()` est ce qui garde la porte étroite**, et ce n'est pas une précaution
      * de style. Rattraper en bloc tous les objets nommés par un événement ferait écouter un **sort**

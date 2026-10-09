@@ -39,7 +39,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * | `MightKeyword` (807, 814) | une **caractéristique** — la Might, donc la 142.4.b, donc qui meurt | `LayersResolver` |
  * | `MoveKeyword` (810) | une **permission de Move** — les Destinations de la 144.4 | `StandardMove` |
  * | `PlayKeyword` (822) | une **permission de pose** — les Locations de la 355.2 | `AmbushPermission` |
- * | `AssignmentKeyword` (815) | l'**ordre d'assignation** des dégâts — 465.2.c | `CombatProcess::assign()` |
+ * | `AssignmentKeyword` (815) | l'**ordre d'assignation** des dégâts — 467.2.c | `CombatProcess::assign()` |
  * | `TriggeredKeyword` (816) | **rien** — il fait PARTIR une capacité (383) | `RiftboundTriggerDetector` |
  *
  * <a id="redondant"></a>
@@ -187,7 +187,7 @@ enum TriggeredKeyword: string implements GrantableKeyword
      * 816.2. Multiple instances of Temporary are redundant.
      * 819.2. Quick-Draw has no effect beyond the first instance.
      * 823.1.c.1. "When I Conquer or Hold, my controller gains X XP."
-     * 436.3.a.   If omitted, X is presumed to be 1.
+     * 437.3.a.   If omitted, X is presumed to be 1.
      * ```
      *
      * `GrantableKeyword` `#pas-de-predicat` dit que **la famille EST le prédicat** : un
@@ -198,7 +198,7 @@ enum TriggeredKeyword: string implements GrantableKeyword
      * l'y monter obligerait quatre énumérations à répondre à une question qui ne se pose pas chez
      * elles.
      *
-     * **Un X omis vaut 1** (436.3.a, et le rappel de `[Hunt]` dit « *gain 1 XP* ») : `false` veut
+     * **Un X omis vaut 1** (437.3.a, et le rappel de `[Hunt]` dit « *gain 1 XP* ») : `false` veut
      * donc dire « ce mot-clef n'a pas de X du tout », jamais « son X vaut 1 ».
      */
     public function carriesAmount(): bool
@@ -208,7 +208,7 @@ enum TriggeredKeyword: string implements GrantableKeyword
             self::Hunt => true,
             // 819.2 — « *no effect beyond the first instance* » : redondant, donc sans X.
             self::QuickDraw => false,
-            // 817.1.b — `[Vision 2]` voudrait dire « regarde les DEUX premières » (436.3.a).
+            // 817.1.b — `[Vision 2]` voudrait dire « regarde les DEUX premières » (437.3.a).
             self::Vision => true,
             // 821.1.c.7 — les instances déclenchent séparément, mais aucune ne porte de X : la
             // 821 ne compte rien, elle désigne un Equipment et en paie l'`[Equip]`.

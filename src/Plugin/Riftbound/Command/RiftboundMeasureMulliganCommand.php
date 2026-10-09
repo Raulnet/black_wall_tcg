@@ -142,7 +142,7 @@ final class RiftboundMeasureMulliganCommand extends Command
      * One block per seat **and per side of the turn order**, never a mean of anything.
      *
      * Each player has their own deck and policy, so seat 0's number belongs beside seat 0's KPI.
-     * And each side is its own decision problem: 485.7 gives the seat going second an extra Rune,
+     * And each side is its own decision problem: 487.7 gives the seat going second an extra Rune,
      * which `UnplayableFirstTurnPolicy` reads to decide what is unplayable — the same deck faces
      * two different questions depending on the draw of rule 115.
      */

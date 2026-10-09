@@ -119,7 +119,7 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
     }
 
     /**
-     * 424.3.a / 355.12 / 730.2 / 411.1 — « *Choose an opponent. They reveal their hand. You may pay
+     * 425.3.a / 355.12 / 730.2 / 412.1 — « *Choose an opponent. They reveal their hand. You may pay
      * 2 XP to choose a card from their hand. If you do, they discard that card and draw 1.* »
      */
     public function test_insightful_investigator_makes_the_opponent_discard_and_draw(): void
@@ -237,7 +237,7 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
     }
 
     /**
-     * 423.1.a.1 / 369.1 / 820.2.a — « *[Repeat] [2]. [Stun] an attacking enemy unit. If it's already
+     * 424.1.a.1 / 369.1 / 820.2.a — « *[Repeat] [2]. [Stun] an attacking enemy unit. If it's already
      * stunned, return it to its owner's hand instead* » : la seconde exécution renvoie ce que la
      * première a étourdi.
      */
@@ -266,8 +266,8 @@ final class UnleashedRanksHundredEighteenToHundredFortyTwoTest extends KernelTes
     /**
      * Les textes que la task-183 n'ouvrait pas sont tous entrés depuis : le tag nommé à la pose (763, `The List`) par
      * la task-204 (`NamedInResolutionCardsTest`), `Elder Dragon` (le létal par source, 142.4.c) par la task-193
-     * (`UnleashedRemainderPlayAndDamageTest`), et le jeu par l'adversaire d'une carte de sa main révélée (424.3.a,
-     * 411.1, 390.5 — `Bone Skewer`) par la task-208 (`BoneSkewerDecreeAndDeceiverTest`).
+     * (`UnleashedRemainderPlayAndDamageTest`), et le jeu par l'adversaire d'une carte de sa main révélée (425.3.a,
+     * 412.1, 391.5 — `Bone Skewer`) par la task-208 (`BoneSkewerDecreeAndDeceiverTest`).
      */
     public function test_the_texts_left_out_have_all_entered(): void
     {

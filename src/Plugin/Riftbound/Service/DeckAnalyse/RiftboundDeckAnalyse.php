@@ -45,11 +45,11 @@ use App\Plugin\Riftbound\Service\RiftboundDeckLegality;
  *
  * Every default below is grounded in `document/RiftboundCoreRules_en_EN.md` rather than
  * chosen: opening hand of 4 (rule 116), mulligan of up to 2 (117.1), main deck of at least
- * 40 (103.2) with at most 3 copies of a name (103.2.b), rune deck of exactly 12 (103.3.a),
- * 1 draw per turn (413.2.a), 2 runes channelled per turn (315.3.b), and in Duel the player
+ * 40 (103.3) with at most 3 copies of a name (103.3.b), rune deck of exactly 12 (103.4.a),
+ * 1 draw per turn (414.2.a), 2 runes channelled per turn (315.3.b), and in Duel the player
  * going second channels one extra rune on their first turn while both players still draw
- * normally (485.7). Only Duel is modelled — the FFA modes skip the first player's first draw
- * (487.7), which would change every `cardsSeen`.
+ * normally (487.7). Only Duel is modelled — the FFA modes skip the first player's first draw
+ * (489.7), which would change every `cardsSeen`.
  *
  * Two model assumptions are made where the rules do not decide for us, and both are visible
  * in the stored parameters:
@@ -105,7 +105,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      *   celles qui la ramènent du trash (le croisement que `usage-bound.md#ce-qui-reste`
      *   demandait), et `tribal`, un payoff contre le sous-ensemble du deck qu'il réclame par
      *   tag ou mot-clé. Mineur, et le mot est mérité : **aucune valeur existante ne bouge** —
-     *   la paire par défaut de 103.2.a rend les mêmes probabilités qu'avant, les entrées
+     *   la paire par défaut de 103.3.a rend les mêmes probabilités qu'avant, les entrées
      *   nouvelles s'ajoutent à côté. Sur le corpus, 47 combos de récursion et 10 tribales
      *   font passer les decks muets de 8 à 5 sur 22.
      *   Deux champs apparaissent sur chaque entrée : `source` (sans lui un lecteur
@@ -196,7 +196,7 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
         'combos' => [],
         'roles' => [],
         'sideboard' => [],
-        // 103.2.e — la légalité se définit **par format**. `null` demande la seule réponse
+        // 103.3.e — la légalité se définit **par format**. `null` demande la seule réponse
         // qu'un projet mono-format peut donner, celle du drapeau `Card::$banned` ; nommer un
         // format que `card_legality` ne connaît pas retombe sur ce même drapeau plutôt que
         // sur une banlist vide, parce qu'un format non saisi est un inconnu, pas un « rien
@@ -288,10 +288,10 @@ final class RiftboundDeckAnalyse implements DeckAnalyseInterface
      * KPI 25 and the construction checklist, in one payload, because they answer one question.
      *
      * The KPI counts the banned copies and where they sit; the checklist walks the
-     * construction rules — deck sizes (103.2, 103.3.a), copies per name (103.2.b, and
-     * 103.2.b.1 which puts the Chosen Champion inside that limit), Signature totals (103.2.d),
-     * Domain Identity (103.1.b), `Unique` (825), Battlefield names (103.4.c) and the banlist
-     * itself (103.2.e). They used to live in two places that could disagree about the same
+     * construction rules — deck sizes (103.3, 103.4.a), copies per name (103.3.b, and
+     * 103.3.b.1 which puts the Chosen Champion inside that limit), Signature totals (103.3.d),
+     * Domain Identity (103.2.b), `Unique` (825), Battlefield names (103.5.c) and the banlist
+     * itself (103.3.e). They used to live in two places that could disagree about the same
      * deck; now the banlist is resolved once and handed to both.
      *
      * **`legal` is derived and blocks nothing.** It is `true` when no line failed, and the

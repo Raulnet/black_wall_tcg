@@ -21,7 +21,7 @@ use App\Plugin\Riftbound\Game\Trigger\TriggerAmplifier;
  * est tenue par les tests de session, qui ont une base).
  *
  * **Une map vide est une déclaration, pas un défaut** : « ce plateau ne porte aucune Unit dont je
- * connaisse le Might », donc la 323.5 ne tue rien. Un chemin qui ne connaît le Might de personne
+ * connaisse le Might », donc la 323.4 ne tue rien. Un chemin qui ne connaît le Might de personne
  * ne peut pas décider qu'une Unit meurt, et le faire quand même serait tuer sur une supposition.
  *
  * <a id="pluriel"></a>
@@ -47,7 +47,7 @@ use App\Plugin\Riftbound\Game\Trigger\TriggerAmplifier;
  */
 final readonly class DeclaredCharacteristics implements PrintedCharacteristics
 {
-    // 439.2 — un token qu'aucune carte ne décrit répond depuis son instance, et un seul endroit
+    // 440.2 — un token qu'aucune carte ne décrit répond depuis son instance, et un seul endroit
     // le sait ({@see ReadsDeclaredCharacteristics} `#un-seul-lecteur`). La map du scénario reste
     // la réponse de tout le reste.
     use ReadsDeclaredCharacteristics;
@@ -195,7 +195,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         /**
          * 370 — ce que la passive de cette carte met à la place d'une MORT, par `cardId`. La
          * **QUINZIÈME** map, et la troisième qu'aucun scénario JSON ne remplisse : un plateau
-         * pré-monté ne remplace donc aucune mort et le point d'interception laisse la 428 faire son
+         * pré-monté ne remplace donc aucune mort et le point d'interception laisse la 429 faire son
          * geste — le côté sûr, et le défaut de la règle. Elle existe pour qu'un TEST puisse monter
          * un Replacement sans passer par le corpus.
          *
@@ -216,7 +216,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
          * 713 — ce que la passive de cette carte AJOUTE à un Deal, par `cardId`. La
          * **DIX-SEPTIÈME** map, et la cinquième qu'aucun scénario JSON ne remplisse : un plateau
          * pré-monté n'ajoute donc aucun Bonus Damage et un Deal inflige ce que l'instruction
-         * imprime — le côté sûr, et le défaut de la 417. Elle existe pour qu'un TEST puisse monter
+         * imprime — le côté sûr, et le défaut de la 418. Elle existe pour qu'un TEST puisse monter
          * un Bonus sans passer par le corpus.
          *
          * @var array<string, list<BonusDamageModifier>>
@@ -225,14 +225,14 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         /**
          * 740.3.a (task-157) — les cartes dont la passive rappelle toutes les unités d'un Combat à
          * égalité. La **DIX-HUITIÈME** map, qu'aucun scénario JSON ne remplit : un plateau pré-monté
-         * rappelle les seuls Attackers au 3d, le défaut de la 466.1.a.2.
+         * rappelle les seuls Attackers au 3d, le défaut de la 468.1.a.2.
          *
          * @var list<string>
          */
         private array $tieReplacementCardIds = [],
         /**
          * 163 (task-162) — les domaines imprimés, par `cardId`. La **DIX-NEUVIÈME** map : une carte
-         * que le scénario ne nomme pas n'a aucun domaine, et une branche de la 387.1.b ne part pas.
+         * que le scénario ne nomme pas n'a aucun domaine, et une branche de la 388.1.b ne part pas.
          *
          * @var array<string, list<string>>
          */
@@ -276,7 +276,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return false;
     }
 
-    /** 477.1.b (task-190) — aucun scénario JSON ne pose une copie de texte : chaque texte est présent une fois. */
+    /** 479.1 (task-190) — aucun scénario JSON ne pose une copie de texte : chaque texte est présent une fois. */
     public function copiesTheTopMostText(string $cardId): bool
     {
         return false;
@@ -288,13 +288,13 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return false;
     }
 
-    /** 815.1.c (task-194) — aucun scénario JSON ne pose une telle passive : l'ordre de la 465.2.c.6 tient. */
+    /** 815.1.c (task-194) — aucun scénario JSON ne pose une telle passive : l'ordre de la 467.2.c.6 tient. */
     public function ignoredAssignmentKeywords(string $cardId): array
     {
         return [];
     }
 
-    /** 437.1.b (task-194) — aucun scénario JSON ne pose un Prevent permanent : le dégât passe. */
+    /** 438.1.b (task-194) — aucun scénario JSON ne pose un Prevent permanent : le dégât passe. */
     public function spellDamagePreventions(string $cardId): array
     {
         return [];
@@ -432,7 +432,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      * 713 — les Bonus Damage déclarés, `[]` pour une carte que le scénario n'a pas nommée
      * (`PrintedCharacteristics` `#ce-quelle-ajoute-a-un-deal`).
      */
-    /** 429 (task-170) — aucun scénario ne déclare de bonus d'`[Add]`. */
+    /** 430 (task-170) — aucun scénario ne déclare de bonus d'`[Add]`. */
     public function resourceBonuses(string $cardId): array
     {
         return [];

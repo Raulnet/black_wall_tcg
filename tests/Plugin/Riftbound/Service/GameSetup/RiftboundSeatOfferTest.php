@@ -69,7 +69,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     private const AMBUSH_UNIT = 'ven-123-166';
 
     /**
-     * `Cleave` — 1 Energy, `[Action]` **seul**, « *Give a unit [Assault 3] this turn* » (477.2).
+     * `Cleave` — 1 Energy, `[Action]` **seul**, « *Give a unit [Assault 3] this turn* » (479.3).
      *
      * La première carte exécutable du corpus à porter ce mot-clef (task-23, tranche 4), et donc la
      * première que la 347.1 puisse offrir — voir `#une-action-enfin`.
@@ -78,7 +78,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
 
     /**
      * `Falling Comet` — 5 Energy Mind, `[Action]` **seul** lui aussi, « *Deal 6 to a unit at a
-     * battlefield* » (417, 355.10.b).
+     * battlefield* » (418, 355.10.b).
      *
      * <a id="pas-la-premiere"></a>
      * **Elle est ici parce qu'elle CORRIGE un fait publié** (task-24, 2026-08-25). `.agent/moteur.md`
@@ -108,12 +108,12 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      * **Il a remplacé `Jinx, Rebel` (ogn-202-298) le 2026-08-24**, et le remplacement est le
      * résultat de la tranche plutôt qu'un ajustement : Jinx écoutait `card_discarded`, que rien
      * n'émettait, donc son déclencheur était inerte et la carte exécutable par vacuité. La 7b a
-     * écrit `Discard` (422) et son émetteur — le déclencheur part désormais, et son effet
+     * écrit `Discard` (423) et son émetteur — le déclencheur part désormais, et son effet
      * (`cost_gated`) n'est pas exécutable, donc la carte est retournée au refus. C'est le mouvement
      * que `EventProducer` `#vacuite` annonce mot pour mot.
      *
      * **Puis `Hwei, Brooding Painter` (unl-080-219) le 2026-08-25**, sorti par le MÊME mouvement une
-     * task plus loin : la task-37 donne son émetteur à `move_completed` (453), donc le « *When I
+     * task plus loin : la task-37 donne son émetteur à `move_completed` (455), donc le « *When I
      * move…* » de Hwei cesse d'être inerte et son effet n'est pas exécutable. Deux remplacements,
      * une seule règle — une carte exécutable *par vacuité* le reste jusqu'au jour où l'événement
      * qu'elle écoute gagne un producteur, et les Champions exécutables passent de **3 cartes /
@@ -171,7 +171,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         $this->skipWithoutArtifacts();
 
         $board = $this->boardHolding([self::REACTION_SPELL, self::PLAIN_SPELL]);
-        // 429.2.a — les `add:` du plateau sont offerts aussi (`#les-taps-du-showdown`), et ne sont
+        // 430.2.a — les `add:` du plateau sont offerts aussi (`#les-taps-du-showdown`), et ne sont
         // pas des réponses : ce test lit les RÉPONSES de la fenêtre.
         $actions = RiftboundTurnActions::answersIn($this->offer()->reactionActions($this->offer()->of($board, 0)));
 
@@ -206,7 +206,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
 
         // Une main sans aucune permission : exactement ce que le plateau de `GameSessionShowdownTest`
         // tient, et la passe est tout ce qui reste.
-        // Les RÉPONSES de la fenêtre : les taps de la Base y sont offerts aussi (429.3), et
+        // Les RÉPONSES de la fenêtre : les taps de la Base y sont offerts aussi (430.3), et
         // `ShowdownRuneTapsTest` les tient (`RiftboundTurnActions` `#les-taps-du-showdown`).
         $plain = RiftboundTurnActions::answersIn(
             $this->offer()->showdownActions($this->offer()->of($this->boardHolding([self::PLAIN_SPELL]), 0)),
@@ -236,7 +236,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      *
      * <a id="une-action-enfin"></a>
      * `Cleave` (ogn-004-298) lit « *[Action] — Give a unit [Assault 3] this turn* » : la tranche 4
-     * de la task-23 a écrit la couche Ability (477.2), donc son unique instruction compile, donc la
+     * de la task-23 a écrit la couche Ability (479.3), donc son unique instruction compile, donc la
      * carte devient exécutable — et son mot-clef, jusque-là simple **permission** sans porteur
      * exécutable (`RiftboundEffectCompiler` `#permissifs`), a enfin quelque chose à permettre.
      *
@@ -302,7 +302,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      *
      * Le même siège, la même main sans réponse — et pourtant `false`, parce qu'il n'y a pas de
      * fenêtre : sans Chain, la 359.3.c n'a rien ouvert et la Main Phase attend le joueur pour de
-     * vraies raisons (410.1). Un Smart Pass qui répondrait `true` ici passerait Priority que
+     * vraies raisons (411.1). Un Smart Pass qui répondrait `true` ici passerait Priority que
      * personne ne détient.
      */
     public function test_the_smart_pass_needs_a_window_to_exist(): void
@@ -434,18 +434,18 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     }
 
     /**
-     * **444 — ce qu'un état Closed laisse au CONTRÔLEUR de l'item Pending : taper, ou renoncer.**
+     * **445 — ce qu'un état Closed laisse au CONTRÔLEUR de l'item Pending : taper, ou renoncer.**
      *
      * **Deux** réponses depuis la sous-tranche 5.1.5, et pas une de plus. Les capacités `[Add]` du
-     * plateau (444.2.c), puis la **reprise** (444.2.a → 358.5), qui n'est pas une façon de payer
-     * mais la sortie que le « *may* » de la 444.2 réservait. Ce qui n'y est **pas** est un rang
+     * plateau (445.2.c), puis la **reprise** (445.2.a → 358.5), qui n'est pas une façon de payer
+     * mais la sortie que le « *may* » de la 445.2 réservait. Ce qui n'y est **pas** est un rang
      * `pay:{n}` — une combinaison de runes composée par le serveur pour que le navigateur en rejoue
      * une, c'est-à-dire le choix pré-fait que le ⚖️ de 5.1 refuse (`RiftboundSeatOffer`
      * `#plus-de-rangs`). C'est la liste que trois lecteurs partagent : la projection, le journal et
      * l'appartenance.
      *
-     * **La règle citée n'est pas celle de la Main Phase**, et c'est la moitié du test : la 444.2.c
-     * est la permission qui ouvre l'activation *ici*, quand la 429.2 est celle qui l'ouvre en
+     * **La règle citée n'est pas celle de la Main Phase**, et c'est la moitié du test : la 445.2.c
+     * est la permission qui ouvre l'activation *ici*, quand la 430.2 est celle qui l'ouvre en
      * Neutral Open. Le `type` suit — `pay` et non `discretionary`, puisque personne ne détient
      * Priority pendant une finalisation (312.1.b) — et la reprise cite sa **propre** règle, parce
      * que ce n'est pas la même permission.
@@ -560,7 +560,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     }
 
     /**
-     * **337.1 / 444 — un item Pending est un DEVOIR, et le Smart Pass n'y touche pas.**
+     * **337.1 / 445 — un item Pending est un DEVOIR, et le Smart Pass n'y touche pas.**
      *
      * La distinction que `RiftboundSeatOffer` `#hors-smart-pass` nomme : pendant qu'une carte attend
      * son paiement, l'état est Closed (354.1) mais personne ne détient Priority (312.1.b) — il n'y a
@@ -600,7 +600,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
      * fabriquer ces deux formes-là, chaque geste du plateau serait refusé et **rien** dans les
      * tests d'API ne le dirait plus.
      *
-     * Le Chosen Champion (419.1.a) est dans le même montage parce qu'il pose la même question
+     * Le Chosen Champion (420.1.a) est dans le même montage parce qu'il pose la même question
      * depuis l'autre zone : il se joue comme une unité, donc il déplie ses Locations comme une
      * unité. Le plateau est en runes **Chaos** depuis le 2026-08-25 (task-37, voir
      * `EXECUTABLE_CHAMPION`) : `Nocturne, Horrifying` demande 1 Power Chaos, que le Recycle d'une
@@ -831,7 +831,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
             '164.2.a — son Energy est encore au pool, donc le clic est réversible',
         );
 
-        // 444 — la carte a été payée : l'Energy a quitté le pool, et le geste a désormais des
+        // 445 — la carte a été payée : l'Energy a quitté le pool, et le geste a désormais des
         // conséquences ailleurs. `AddAbilities` `#undo` le refuse ; l'offre cesse de le promettre.
         $board->player(0)->spendEnergy(1);
 
@@ -877,7 +877,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     }
 
     /**
-     * **429.2 / 164.2.b — ce que la garde ne touche PAS, et c'est la moitié qui protège la tranche.**
+     * **430.2 / 164.2.b — ce que la garde ne touche PAS, et c'est la moitié qui protège la tranche.**
      *
      * Une annulation retirée est un geste de moins ; si la garde débordait, elle en retirerait un
      * que la règle offre. Trois choses sont donc affirmées sur le plateau le plus dépensé qui soit
@@ -912,7 +912,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     }
 
     /**
-     * **444.2.c — l'attente de PAIEMENT lit la même garde, parce qu'elle lit le même énumérateur.**
+     * **445.2.c — l'attente de PAIEMENT lit la même garde, parce qu'elle lit le même énumérateur.**
      *
      * `forPayment()` et `forMainPhase()` partagent `addActions()` (`#un-seul-emetteur-add`), donc
      * la tranche n'avait rien à écrire ici — et c'est précisément pour ça que le test existe : une
@@ -1036,7 +1036,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     }
 
     /**
-     * La carte du siège 0 est **posée et attend son coût** (354.2) — l'état que la 444 produit.
+     * La carte du siège 0 est **posée et attend son coût** (354.2) — l'état que la 445 produit.
      *
      * Elle quitte la main pour la Chain comme `PlayCard::begin()` le ferait, parce que c'est de
      * cette main-là que `of()` construit `plays` : la laisser des deux côtés ferait mesurer une
@@ -1057,7 +1057,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
     /**
      * Un plateau à sa Main Phase ouverte, douze runes **Mind** prêtes, et ces cartes en main.
      *
-     * `$champion` peuple la Champion Zone (419.1.a) et `$runeCardId` change le domaine des douze
+     * `$champion` peuple la Champion Zone (420.1.a) et `$runeCardId` change le domaine des douze
      * runes — les deux servent au seul test qui sorte du Mind, celui de la forme d'identifiant : son
      * Chosen Champion demande 1 Power **Chaos** depuis la task-37 (2026-08-25), donc il lui faut ses
      * propres runes.

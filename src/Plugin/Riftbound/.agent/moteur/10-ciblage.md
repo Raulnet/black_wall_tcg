@@ -8,7 +8,7 @@
 
 <!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
 <a id="choisir-un-joueur"></a>
-**UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION** (355.9.a, 411.1, task-97).
+**UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION** (355.9.a, 412.1, task-97).
 `TargetRequirement` gagne une forme **`player`** — le HUITIÈME champ et le seul EXCLUSIF : posé,
 `cardTypeIds` est vide et tout autre critère fait **lever** le constructeur, parce qu'un joueur n'a
 ni classification, ni Location, ni tag, ni état, ni coût imprimé. Les candidates sont des **SIÈGES**,
@@ -24,36 +24,36 @@ onze cartes sur douze l'interdisent (740.2.a) — PLUS que la carte. **En Duel, 
 pose donc AUCUNE question** (355.10.d.2, une réponse unique) ; « *a player* » ouvre l'attente
 `target` avec une TROISIÈME forme de `detail`, `players[{index}]` (`.agent/routing.md`).
 
-**QUI accomplit voyage par un RANG et jamais par un siège** (411.1, `EffectStep` `#qui-accomplit`) :
+**QUI accomplit voyage par un RANG et jamais par un siège** (412.1, `EffectStep` `#qui-accomplit`) :
 la désignation est un choix de partie que la 355.15 fige, donc le pas ne peut porter que l'adresse
 de la question — la stance exacte de `boundToStep`. **Quatre effets** acceptent d'être accomplis par
 un autre, et la liste est MESURÉE sur ce que le corpus écrit après « *Choose a player. **They** …* » :
-la défausse (422), le Burn (440), le point (194.1.c) et le token (439.4, dont le désigné est
+la défausse (423), le Burn (441), le point (194.1.c) et le token (440.4, dont le désigné est
 PROPRIÉTAIRE). Tout autre effet dont le `source` nomme un joueur désigné est refusé par son nom
 (`{effet}.source:player`) : laisser passer ferait agir le contrôleur, c'est-à-dire quelqu'un que la
 carte ne nomme pas.
 
-**ET LE SIÈGE DU FAIT EST LA QUATRIÈME FAÇON, celle qui ne DÉSIGNE personne** (411.1, 411.4,
+**ET LE SIÈGE DU FAIT EST LA QUATRIÈME FAÇON, celle qui ne DÉSIGNE personne** (412.1, 412.4,
 task-138) : « *When a player plays a unit here, **they** may …* » ne fige aucun choix de partie — le
 siège est une **coordonnée du fait**, portée par l'item (schéma 1.52,
 `#un-fait-de-nimporte-quel-siege`) et non par un rang. `EffectStep::$byPlayerOfEvent` entre donc dans
 le compte de « *up to ONE player* » avec les trois autres, et la liste des effets qu'il peut
 accomplir est **fermée et mesurée** sur ce que le corpus écrit après « *a player … they* » : la
-pioche (413.1), le Buff (426) et le Move (420.2.a).
+pioche (414.1), le Buff (427) et le Move (421.2.a).
 
-**LE CHANNEL EST LE CINQUIÈME, ET IL NOMME SON RESPONSABLE DEUX AUTRES FAÇONS** (430, task-107) :
+**LE CHANNEL EST LE CINQUIÈME, ET IL NOMME SON RESPONSABLE DEUX AUTRES FAÇONS** (431, task-107) :
 « *Its **owner** channels 1 rune exhausted* » (`Retreat`) lit le PROPRIÉTAIRE d'un objet qu'un pas
 antérieur a visé — un RANG qui voyage, comme ci-dessus, la 127.1 rendant le propriétaire stable d'une
 zone à l'autre — et « *each player* channels » (`The Papertree`) est un rôle FIXE que rien ne
 désigne, donc le pas s'exécute une fois par siège dans l'ordre du tour (303.2.a). Les trois façons
-sont EXCLUSIVES — la 411.1 écrit « *up to ONE player* » — et tout autre rôle est refusé par son nom
+sont EXCLUSIVES — la 412.1 écrit « *up to ONE player* » — et tout autre rôle est refusé par son nom
 (`channel.source:{rôle}`). Somme close des onze cartes et remesures :
 [task-107](../../../../../docs/tasks/task-107-qui-channel-et-dans-quel-etat.md#mesures).
 
 **« *They discard 1* » EST LA PREMIÈRE QUESTION DE CE MOTEUR POSÉE À L'AUTRE SIÈGE EN PLEINE
-RÉSOLUTION** : la 422.1.a donne le choix des cartes à « *the player who is performing the action* »,
+RÉSOLUTION** : la 423.1.a donne le choix des cartes à « *the player who is performing the action* »,
 qui « *may use Private Information to do so* ». `SuspendedResolution::$seatIndex` porte donc le siège
-désigné, et le bornage de la 422.4, l'énumérateur et l'attente suivent ce siège-là **sans une ligne
+désigné, et le bornage de la 423.4, l'énumérateur et l'attente suivent ce siège-là **sans une ligne
 de plus**.
 
 **La politique CPU est `first_legal_target` et non un nom à elle** : un profil résout une politique
@@ -78,7 +78,7 @@ douze et remesures CPU : [task-97](../../../../../docs/tasks/task-97-choisir-un-
 
 `TargetRequirement` gagne `maximum` (task-132), et le genre `target` ne gagne **aucun** arrêt : le
 rang pose jusqu'à N questions successives, `awaiting.detail` porte `remaining` (la forme de la
-422.5) et l'offre porte **`target:{rang}:done`** dès la première.
+423.5) et l'offre porte **`target:{rang}:done`** dès la première.
 
 **LA 355.8 NE S'APPLIQUE PAS À CETTE CLAUSE**, et c'est la dernière phrase de la règle : un sort à
 « *up to* » s'annonce sur un plateau vide, et un rang sans aucune candidate se referme **sans
@@ -141,7 +141,7 @@ létale à la première cible qu'elle peut tuer, sinon l'aveu `first_legal_targe
 [task-145](../../../../../docs/tasks/task-145-brynhir-draven-shakedown-volibear-defy-mask-of-foresight-reinforce-et-spirits-refuge.md#mesures).
 
 <a id="au-plus-sa-might"></a>
-**UN SPLIT DONT LE MONTANT EST LA MIGHT DE CELUI QUI FRAPPE** (355.14.c, 417, task-186 — `Alpha Strike`) : la
+**UN SPLIT DONT LE MONTANT EST LA MIGHT DE CELUI QUI FRAPPE** (355.14.c, 418, task-186 — `Alpha Strike`) : la
 clause est « *any number* » à la compilation et `TargetRequirement` `#au-plus-sa-might` lui fait chiffrer son
 maximum à la QUESTION, sur la Might courante du désigné qui frappe (`RiftboundTargetChoice` `#au-plus-sa-might`) ;
 le montant se relit en résolution (`EffectExecutor::splitTotal()`).
@@ -153,7 +153,7 @@ part quand le montant est épuisé ont cessé d'être des cibles. « *For each u
 rang dont les dégâts sont létaux (`DerivedAmount` `#les-tues-dun-rang`). Mesure : [task-186](../../../../../docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md#mesures).
 
 <a id="le-plafond-dun-contre"></a>
-**UN CONTRE SE BORNE PAR LE COÛT IMPRIMÉ DU SORT VISÉ** (425, 355.9.a.2, 356.1 — `Defy`,
+**UN CONTRE SE BORNE PAR LE COÛT IMPRIMÉ DU SORT VISÉ** (426, 355.9.a.2, 356.1 — `Defy`,
 task-145) : « *Counter a spell that costs no more than [4] and no more than [1 Power]* ». Le plafond
 de la task-88 (`TargetCostBound`) est lu sur un Chain Item comme sur une carte en zone, parce qu'un
 item de la Chain n'a pas de Might à borner (711) : `statComparisons` y est un coût ou rien. C'est
@@ -180,10 +180,10 @@ CPU : [task-132](../../../../../docs/tasks/task-132-deux-formes-de-ciblage.md#me
 <a id="letat-dun-objet"></a>
 **UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence** (task-76).
 `TargetRequirement` porte `state: ?TargetState` — un vocabulaire fermé à **huit** valeurs,
-`is_stunned` (423.1.a), `is_exhausted` (414.1), `is_ready` (415.2, le même champ lu à l'envers),
-`is_buffed` (704), `is_empowered` (441.2), `is_attacker` et **`is_defender`** (464.2.c.3 / 323.2, la
+`is_stunned` (424.1.a), `is_exhausted` (415.1), `is_ready` (416.2, le même champ lu à l'envers),
+`is_buffed` (704), `is_empowered` (442.2), `is_attacker` et **`is_defender`** (466.2.c.3 / 323.2, la
 task-131 — la 323.2 pose les deux marqueurs au même pas, donc le jumeau n'a coûté qu'un `case`), les seuls prédicats
-nommés que le plateau **stocke** et qu'aucune couche de la 477 ne recalcule. Les deux dernières sont
+nommés que le plateau **stocke** et qu'aucune couche de la 479 ne recalcule. Les deux dernières sont
 entrées avec la task-116, et par le même dictionnaire : ce qu'une cible sait exiger est exactement
 ce qu'une condition de montant sait demander ({@see SubjectHasState}), donc une seule liste sert les
 deux — et `is_attacker` a **vidé** les quatre refus `{move,stun}:filter:namedConditions:is_attacker`
@@ -210,7 +210,7 @@ délègue ici plutôt que de recopier), **mais pas sur un fait de look-back** : 
 808.1.d.3 n'a rien à lire. Le refus le dit par son nom (`#le-sujet-est-un-objet`), et l'unique
 occupant du corpus (`Solari Shrine`) n'écoute que `permanent_killed`.
 
-**`is_ready` est le MÊME champ qu'`is_exhausted` lu à l'envers** (task-84) : la 414.1 et la 415.1
+**`is_ready` est le MÊME champ qu'`is_exhausted` lu à l'envers** (task-84) : la 415.1 et la 416.1
 décrivent les deux orientations d'une carte, donc « ready » est exactement « pas exhausted » et
 jamais un troisième état stocké. `Dune Drake` (ogn-131-298) en est le premier occupant.
 
@@ -220,7 +220,7 @@ critère — un marqueur est posé ou il ne l'est pas, et personne ne le dérive
 lecture que `LayersResolver` fait déjà pour `[Assault]` (807.1.d.1).
 
 <a id="en-combat"></a>
-**« *IN COMBAT* » EST UN CRITÈRE DE POPULATION, PAS UN ÉTAT** (464.2.c.3, task-150, ⚖️ n°5 option A —
+**« *IN COMBAT* » EST UN CRITÈRE DE POPULATION, PAS UN ÉTAT** (466.2.c.3, task-150, ⚖️ n°5 option A —
 `Cannon Barrage`, « *Deal 2 to all enemy units in combat* »). `TargetRequirement::$inCombat` n'entre
 pas dans `TargetState` : un état est un fait que le plateau STOCKE sur l'objet, « en combat » se
 DÉRIVE de sa Location et du Showdown ouvert (344.1). Il est lu par le MÊME prédicat que la condition
@@ -231,7 +231,7 @@ cas d'usage est la `[Reaction]` jouée pendant un Combat. Remesure : [task-150](
 
 <a id="une-des-relations"></a>
 **« *THAT'S IN COMBAT WITH AN ENEMY FURY UNIT OR THAT'S BEING CHOSEN BY AN ENEMY FURY SPELL* » : UNE DISJONCTION DE
-RELATIONS** (355.9.b, 459, 464.2.c.3, 462, 355.6, 355.15, task-208 — `Decree of Focus`, CardAst 2.178). Une relation lie la
+RELATIONS** (355.9.b, 461, 466.2.c.3, 464, 355.6, 355.15, task-208 — `Decree of Focus`, CardAst 2.178). Une relation lie la
 candidate à un AUTRE objet décrit par sa classification, son camp et ses domaines (`TargetRelation`) ; la clause en porte
 N en disjonction (`TargetRequirement` `#une-des-relations`, `TargetRelationShape` `#une-disjonction-de-relations`), et la
 vue des cibles les tient sur le plateau (`RiftboundTargetView` `#une-relation-tient`) : en Combat contre une unité de
@@ -247,7 +247,7 @@ sur `Eclipse Herald`. Ils passent par `actedUpon()` (`EffectExecutor` `#ready-me
 <a id="trois-lectures-de-plus"></a>
 **TROIS LECTURES DE CIBLE DE PLUS** (task-154, CardAst 2.163) : « *damaged* » est un ÉTAT lu,
 `TargetState::Damaged` (142.2 — `Warwick, Hunter`), et non l'historique du tour ; « *something else
-that's exhausted* » borne une population SANS classification par l'état (415.1, 355.9.a, 355.9.a.4 — la
+that's exhausted* » borne une population SANS classification par l'état (416.1, 355.9.a, 355.9.a.4 — la
 Legend Zone est balayée, `RiftboundEffectCompiler` `#quelque-chose-dexhausted`, `Miss Fortune,
 Captain`) ; « *a non-unit card* » est `lacksCardTypeIds`, le jumeau nié de `cardTypeIds`
 (`TargetRequirement` `#le-type-exclu`, `Sabotage`). Mesure : [task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
@@ -257,7 +257,7 @@ Captain`) ; « *a non-unit card* » est `lacksCardTypeIds`, le jumeau nié de `c
 « *Return another friendly gear, unit, or [Hidden] card* » (`Pack of Wonders`) porte une population en
 UNION, `alternativeKeywordIds` → `TargetRequirement::$alternativeKeyword` (`#la-population-alternative`) :
 la seule qui visite les Facedown Zones (`RiftboundTargetView` `#la-carte-face-cachee`). Bornée à un
-`return` à cible unique ; la carte rendue est révélée en changeant de zone (421.4, `ReturnToHand`
+`return` à cible unique ; la carte rendue est révélée en changeant de zone (422.4, `ReturnToHand`
 `#depuis-une-facedown-zone`). Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
 
 <a id="exactement-n"></a>
@@ -269,11 +269,11 @@ candidates n'est pas offerte** (`RiftboundTargetChoice::satisfiable()`), la 355.
 valide par cible. Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
 
 <a id="recycler-une-cible"></a>
-**UN RECYCLAGE QUI DÉSIGNE** (355.9.a, 416.1, task-156 — `Sigil of the Storm`, `Forge of the Future`).
+**UN RECYCLAGE QUI DÉSIGNE** (355.9.a, 417.1, task-156 — `Sigil of the Storm`, `Forge of the Future`).
 « *recycle one of your runes* » désigne une rune AMIE du Board, qui retourne sous le Rune Deck de son
-propriétaire (416.1.b, 161.2.b, `Recycle` `#une-rune-sous-son-deck`) ; « *up to 4 cards from trashes* »
+propriétaire (417.1.b, 161.2.b, `Recycle` `#une-rune-sous-son-deck`) ; « *up to 4 cards from trashes* »
 désigne dans le Trash de CHAQUE joueur (`TargetRequirement` `#toutes-les-zones`), chaque carte chez son
-propriétaire (416.1.c). **Un par un, écart nommé** : la 416.5 mélangerait les cartes recyclées ensemble
+propriétaire (417.1.c). **Un par un, écart nommé** : la 417.5 mélangerait les cartes recyclées ensemble
 (`EffectExecutor` `#recycler-une-cible`). Tout autre objet du Board refuse `recycle.target:board`.
 Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
 
@@ -285,7 +285,7 @@ population sans être une cible, et l'artefact en écrit cinq formes, lues par u
 (`RiftboundEffectCompiler` `#la-zone-comme-perimetre`) : `atBattlefield`, `atLocationOfStep` (la Location
 de l'objet d'un rang antérieur — un Battlefield désigné est sa propre Location, 199.1,
 `Boardgame::locationOfDesignated()`), `atEventLocations` (« *a battlefield I moved to or from* », les deux
-Locations du fait, 420.1), `atBase` et `baseOwner` (198.1). Un `each` borné à un rang désigné est filtré
+Locations du fait, 421.1), `atBase` et `baseOwner` (198.1). Un `each` borné à un rang désigné est filtré
 à l'exécution (`EffectExecutor` `#lensemble-du-lieu-designe`) ; une cible unique l'est à l'offre
 (`RiftboundTargetView` `#au-lieu-dun-designe`). Toute autre forme garde `{effet}:zone:{zoneId}`.
 
@@ -333,7 +333,7 @@ Un `role: target_binding` sans identifiant cite la dernière liaison posée (359
 celle des cartes qui portent le tag. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="un-sort-ou-une-capacite"></a>
-**« *COUNTER AN ENEMY SPELL OR ABILITY THAT CHOOSES A FRIENDLY UNIT OR GEAR* »** (425, 425.1.a, 355.9.a.2, 383.4.b.3,
+**« *COUNTER AN ENEMY SPELL OR ABILITY THAT CHOOSES A FRIENDLY UNIT OR GEAR* »** (426, 426.1.a, 355.9.a.2, 383.4.b.3,
 task-165 — `Not So Fast`). `TargetRequirement::$includesAbilities` ouvre les CAPACITÉS de la Chain, désignées par
 leur SOURCE (aucune carte ne les représente, 377.3.a.1) — sans type ni `[Deflect]` à lire sur elle ;
 `$chooses` exige que l'item visé ait désigné un objet que la seconde contrainte admet, relativement au
@@ -342,7 +342,7 @@ d'une même source sur la Chain se désignent par le même identifiant : écart 
 descend sur `counter:filter:lacksTargetsFilter`. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="une-legende"></a>
-**« *READY OR EXHAUST A LEGEND* »** (355.9.a.4, 355.10.a, 414, 415, task-165 — `Royal Entourage`) : la grammaire
+**« *READY OR EXHAUST A LEGEND* »** (355.9.a.4, 355.10.a, 415, 416, task-165 — `Royal Entourage`) : la grammaire
 partage l'objet du second verbe avec le premier, et la Legend Zone des deux sièges est balayée depuis la task-154.
 Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
 
@@ -377,19 +377,19 @@ désignation : une clause obligatoire d'un objet qui exclut celui d'un rang ant�
 restait Pending sans rien à payer (le gel de la graine 1 d'`Azir Emperor`/`Garen`, trouvé par la mesure). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="attacher-un-equipment-decrit"></a>
-**« *YOU MAY ATTACH AN EQUIPMENT WITH THE SAME CONTROLLER TO IT* » : L'ATTACHÉ DÉCRIT, LE TOP-MOST LIÉ** (434, 740.1,
+**« *YOU MAY ATTACH AN EQUIPMENT WITH THE SAME CONTROLLER TO IT* » : L'ATTACHÉ DÉCRIT, LE TOP-MOST LIÉ** (435, 740.1,
 383.3.a.3, 355.12, task-169 — `Relentless Pursuit`). La carte attachée est désignée à l'étape 2
 (`RiftboundEffectCompiler` `#attacher-un-equipment-decrit`), la relation « *same controller* » est celle d'`Angle Shot`,
 et le « you may » se décide à la résolution. Le pas optionnel recopie désormais `attachesToStep` et trois autres champs
 qu'il laissait tomber (`#ce-que-le-you-may-perdait`). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="attacher-deux-decrits"></a>
-**« *ATTACH A DETACHED EQUIPMENT YOU CONTROL TO A UNIT YOU CONTROL* »** (434.3, 718.1, task-170 — `Grandmaster at Arms`) :
+**« *ATTACH A DETACHED EQUIPMENT YOU CONTROL TO A UNIT YOU CONTROL* »** (435.3, 718.1, task-170 — `Grandmaster at Arms`) :
 le Top-Most est désigné par un pas propre, l'Equipment par le pas d'attache, son état d'Attachement par
 `TargetState::Attached` / `Detached` (`RiftboundEffectCompiler` `#attacher-deux-objets-decrits`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="le-type-qui-departage"></a>
-**« *COUNTER THAT SPELL AND GIVE THAT UNIT* » REDISENT LEUR ANTÉCÉDENT PAR SON TYPE** (359.3.e.14, 425, task-170 —
+**« *COUNTER THAT SPELL AND GIVE THAT UNIT* » REDISENT LEUR ANTÉCÉDENT PAR SON TYPE** (359.3.e.14, 426, task-170 —
 `Riposte`, `Tools of Empire`) : une liaison dont le filtre ne porte que des types est lue comme la liaison seule
 (`RiftboundEffectCompiler` `#le-type-qui-departage`, `#redit-lobjet-lie`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
 
@@ -412,21 +412,21 @@ parti hors du Board ne compte plus. Le rang cité porte la 355.16 (`boundRank()`
 item ennemi ne vise seule. Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).
 
 <a id="le-trash-den-face"></a>
-**« *UP TO 3 CARDS FROM OPPONENTS' TRASHES* » EST UNE POPULATION DE CIBLES** (355.10.a, 355.13, 416.5, task-182 —
+**« *UP TO 3 CARDS FROM OPPONENTS' TRASHES* » EST UNE POPULATION DE CIBLES** (355.10.a, 355.13, 417.5, task-182 —
 `Disposal Order`) : le Trash est Public, ses cartes sont des cibles ; `chooseZone()` rend le Trash du camp ennemi
 (`zoneOwner: Enemy`, un seul adversaire en Duel), et « *their owners recycle them* » redit les cartes du rang lié,
 toutes ensemble, chacune sous le Main Deck de son propriétaire (`recycleTargets()`). Mesure : [task-182](../../../../../docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md#mesures).
 
 <a id="ailleurs-que-la-source"></a>
-**« *AT A DIFFERENT LOCATION* » EST LE CONTRAIRE DE « *HERE* »** (359.3.f.1, 446.1, task-183 — `Evelynn, Entrancing`) :
+**« *AT A DIFFERENT LOCATION* » EST LE CONTRAIRE DE « *HERE* »** (359.3.f.1, 448.1, task-183 — `Evelynn, Entrancing`) :
 `TargetRequirement::$awayFromSource`, lu par la même comparaison de deux Locations ; « *to my battlefield* » est la
 Location de la source (la grammaire l'écrit comme « *to here* »). Mesure : [task-183](../../../../../docs/tasks/task-183-unl-rangs-118-a-142-d-elder-dragon-a-heedless-resurrection.md#mesures).
 
 <a id="ailleurs-que-le-designe"></a>
 **« *AND ANOTHER UNIT YOU CONTROL AT A DIFFERENT LOCATION* » BORNE LA SECONDE CIBLE PAR LA PREMIÈRE** (355.5, 355.16,
-811.1.d.2.a, task-192 — `Smoke and Mirrors` ; `Resonating Strike` en VEN) : `TargetRequirement::$notAtLocationOfStep`,
+811.1.d.4, task-192 — `Smoke and Mirrors` ; `Resonating Strike` en VEN) : `TargetRequirement::$notAtLocationOfStep`,
 le jumeau inversé de `$atLocationOfStep` (CardAst 2.170, `notAtLocationOf`) ; la 355.16 tient la première par
-`colocated`, et la seconde n'est pas bornée au Battlefield caché (`admitsALocationBound()`, la 811.1.d.2.a cite la
+`colocated`, et la seconde n'est pas bornée au Battlefield caché (`admitsALocationBound()`, la 811.1.d.4 cite la
 carte). Mesure : [task-192](../../../../../docs/tasks/task-192-le-reliquat-d-unl-2-le-lieu-choisi-le-choix-et-les-arrets.md#mesures).
 
 <a id="lun-de-ces-tags"></a>
@@ -435,12 +435,12 @@ Wolf`) : une liste de plusieurs tags se range dans `TargetRequirement::$anyTags`
 (tous exigés) ; `readsTags()` garde la lecture des deux. Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
 
 <a id="sans-ce-mot-clef"></a>
-**« *WITHOUT [TEMPORARY]* » EXCLUT UN MOT-CLEF IMPRIMÉ OU ACCORDÉ** (477.2.a, 816.3, task-185 — `Shadow's Call`) :
+**« *WITHOUT [TEMPORARY]* » EXCLUT UN MOT-CLEF IMPRIMÉ OU ACCORDÉ** (479.3.a, 816.3, task-185 — `Shadow's Call`) :
 `TargetRequirement::$lacksKeyword`, lu par `KeywordsResolver::has()` dans `RiftboundTargetView` — la couche 2 comprise.
 Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md#mesures).
 
 <a id="la-liaison-de-pas"></a>
-**UN PAS LIT CE QU'UN PAS ANTÉRIEUR A DÉSIGNÉ SANS EN FAIRE UNE CIBLE PAR LA LIAISON DE PAS** (355.10.c, 357.2, 424.1,
+**UN PAS LIT CE QU'UN PAS ANTÉRIEUR A DÉSIGNÉ SANS EN FAIRE UNE CIBLE PAR LA LIAISON DE PAS** (355.10.c, 357.2, 425.1,
 task-191 — `Forgotten Signpost`, `Heedless Resurrection`, `Ivern, Nurturer`) : `StepBinding` porte le rang source et ce
 qu'on y lit ; l'objet d'un coût a le rang `StepBinding::PAID_COST`, avant le premier pas, et la table des désignations
 d'une résolution le porte (`ChainItem` `#lobjet-du-cout`, `#la-carte-revelee`, schéma 1.84,
@@ -490,12 +490,12 @@ la source, lue par `RiftboundTargetView` une fois pour le lot ; sans Might lue, 
 de l'UNIQUE `choose` antérieur dont le filtre est égal ; zéro ou deux candidats laissent le refus `:determiner:the`. Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
 
 <a id="quelque-chose-ici"></a>
-**« *SOMETHING HERE* » EST UN PERMANENT DE CE BATTLEFIELD** (355.9.a, 441.2, task-198 — `Tornado Warrior`). Sans
+**« *SOMETHING HERE* » EST UN PERMANENT DE CE BATTLEFIELD** (355.9.a, 442.2, task-198 — `Tornado Warrior`). Sans
 classification, une clause bornée par « *here* » désigne une unité ou un gear à la Location de la source
 (`RiftboundEffectCompiler` `#quelque-chose-ici`) ; sans lieu, l'absence de type garde son refus. Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
 
 <a id="echanger-avec-le-designe"></a>
-**« *MOVE ME AND A SHADOW CLONE YOU CONTROL TO EACH OTHER'S LOCATIONS* » EST L'ÉCHANGE DE `TIDETURNER`** (420.1,
+**« *MOVE ME AND A SHADOW CLONE YOU CONTROL TO EACH OTHER'S LOCATIONS* » EST L'ÉCHANGE DE `TIDETURNER`** (421.1,
 task-198 — `Zed, Without a Sound`), en deux nœuds dont le second porte la désignation (`#echanger-avec-le-designe`).
 Mesure : [task-198](../../../../../docs/tasks/task-198-ven-rangs-99-a-113-de-tornado-warrior-a-kennen.md#mesures).
 
@@ -516,17 +516,17 @@ l'étape des choix (`RiftboundEffectCompiler` `#une-suite-sous-le-tour`). Mesure
 
 <a id="au-battlefield-designe"></a>
 **« *CHOOSE AN OCCUPIED ENEMY BATTLEFIELD. PLAY THREE … TOKENS THERE* » POSE LES JETONS AU BATTLEFIELD DÉSIGNÉ** (355.5,
-170.11.a, 439.2.c, task-210 — `Rally for War`) : « *occupied* » est le `containsFilter` d'une unité, « *enemy* » le
+170.11.a, 440.2.c, task-210 — `Rally for War`) : « *occupied* » est le `containsFilter` d'une unité, « *enemy* » le
 contrôle du lieu (`LocationFilter`), et « *there* » la table figée du rang qui a désigné (`CreatedToken`
 `#au-battlefield-designe`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
 
 <a id="qui-a-bouge-ce-tour"></a>
-**« *MOVE AN ENEMY UNIT THAT MOVED THIS TURN* » DÉSIGNE PARMI LES UNITÉS QUE LE REGISTRE DU TOUR A VU BOUGER** (420.1,
+**« *MOVE AN ENEMY UNIT THAT MOVED THIS TURN* » DÉSIGNE PARMI LES UNITÉS QUE LE REGISTRE DU TOUR A VU BOUGER** (421.1,
 task-212 — `Siren's Song`) : `has_moved_this_turn` (CardAst 2.181) est le prédicat de source « *if I moved this turn* »
 posé sur chaque candidate (`TargetRequirement` `#qui-a-bouge-ce-tour`). Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
 
 <a id="dans-les-bases"></a>
-**« *DEAL 3 TO ALL UNITS IN BASES* » ATTEINT LA BASE DE CHAQUE JOUEUR** (417.1, 107.1, 355.10.d, task-212 — `Avalanche`) :
+**« *DEAL 3 TO ALL UNITS IN BASES* » ATTEINT LA BASE DE CHAQUE JOUEUR** (418.1, 107.1, 355.10.d, task-212 — `Avalanche`) :
 le pluriel sans déterminant est le `allLocations` de « *at battlefields* », zone `base`. Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
 
 <a id="la-designation-dun-you-may-garde"></a>

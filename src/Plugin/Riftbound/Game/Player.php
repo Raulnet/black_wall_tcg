@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
  * every zone with isPerPlayer()=true on ZoneId), current Energy/Power pool
  * (rule 317.2.d: both are lost at the Expiration Step, so tracked as
  * "available this turn" counters rather than a persistent resource), Points
- * (rule 468/472, compared against Boardgame's victoryScore to win), and XP
+ * (rule 470/474, compared against Boardgame's victoryScore to win), and XP
  * (rule 728-733: NOT itself a Game Object, unlike every card-backed zone
  * here, but still a per-player counter the engine must track).
  *
@@ -48,7 +48,7 @@ final class Player implements \JsonSerializable
 
     /**
      * <a id="les-poches"></a>
-     * **Les POCHES FLÉCHÉES de ce Rune Pool** (377.2.b, 429.1, 002 ; schéma 1.45), clefées par
+     * **Les POCHES FLÉCHÉES de ce Rune Pool** (377.2.b, 430.1, 002 ; schéma 1.45), clefées par
      * leur BORNE et jamais par la carte qui les a remplies ({@see ResourcePurpose} `#la-clef`).
      *
      * Ce qui est au-dessus est le pool **LIBRE** : tout ce qu'il porte paie n'importe quoi (166),
@@ -75,7 +75,7 @@ final class Player implements \JsonSerializable
 
     /**
      * <a id="le-power-depense"></a>
-     * **444.1 — le Power que ce joueur a RETIRÉ de son Rune Pool depuis le début du tour** (schéma
+     * **445.1 — le Power que ce joueur a RETIRÉ de son Rune Pool depuis le début du tour** (schéma
      * 1.72, task-168, [ADR 0106](../../../../docs/adr/0106-schema-1-72-le-power-depense-ce-tour.md)),
      * tous domaines confondus, pour quoi que ce soit — un sort, une unité, une activation, un coût
      * payé en résolution. Le pool se vide (167, 316.3) ; ce qui en a été DÉPENSÉ reste un fait du tour,
@@ -202,7 +202,7 @@ final class Player implements \JsonSerializable
     }
 
     /**
-     * **429.1 — la poche de CETTE borne**, ouverte si elle ne l'était pas.
+     * **430.1 — la poche de CETTE borne**, ouverte si elle ne l'était pas.
      *
      * Deux `[Add]` qui flèchent la même chose remplissent la même poche ({@see ResourcePurpose}
      * `#la-clef`) : ce que la carte borne est la ressource, pas la capacité qui l'a produite.
@@ -220,7 +220,7 @@ final class Player implements \JsonSerializable
 
     /**
      * <a id="dependable"></a>
-     * **444.1 / 054 — l'Energy réellement dépensable pour CE geste** : le pool libre, plus les
+     * **445.1 / 054 — l'Energy réellement dépensable pour CE geste** : le pool libre, plus les
      * poches dont la borne admet ce paiement.
      *
      * `null` n'est pas un geste mais l'absence de question (`#null-est-sûr` de {@see Payable}) :
@@ -332,19 +332,19 @@ final class Player implements \JsonSerializable
         $this->takePowerFor($domainId, $fromDomain, $for);
         // `#luniversel-en-dernier` — ce que le domaine ne couvrait pas, et rien de plus.
         $this->takePowerFor(AddAbility::UNIVERSAL_POWER, $amount - $fromDomain, $for);
-        // 444.1 — `#le-power-depense`.
+        // 445.1 — `#le-power-depense`.
         $this->powerSpentThisTurn += max(0, $amount);
 
         return true;
     }
 
-    /** 444.1 — `#le-power-depense`. */
+    /** 445.1 — `#le-power-depense`. */
     public function powerSpentThisTurn(): int
     {
         return $this->powerSpentThisTurn;
     }
 
-    /** 444.1 — le tour change : `#le-power-depense` repart de zéro (`Boardgame` `#le-power-depense`). */
+    /** 445.1 — le tour change : `#le-power-depense` repart de zéro (`Boardgame` `#le-power-depense`). */
     public function forgetPowerSpent(): void
     {
         $this->powerSpentThisTurn = 0;
@@ -395,8 +395,8 @@ final class Player implements \JsonSerializable
      * 194.4.     Players cannot have less than 0 points.
      * ```
      *
-     * La 468 (un Score, donc la 469 — conquérir ou tenir) est un **fait de plateau** : trois
-     * appelants la portent (`ScoreHolds`, `BurnOut` pour la 431.3.c, `CombatProcess`). La 194.1.c
+     * La 470 (un Score, donc la 471 — conquérir ou tenir) est un **fait de plateau** : trois
+     * appelants la portent (`ScoreHolds`, `BurnOut` pour la 432.3.c, `CombatProcess`). La 194.1.c
      * est l'autre porte — un **texte de carte** qui l'instruit, et qui arrive ici par
      * `EffectExecutor` (`ExecutableEffect::GainPoint` `#pas-un-score`) sans qu'aucun Battlefield ne
      * change de main.

@@ -15,10 +15,10 @@ use App\Plugin\Riftbound\Game\Boardgame;
  * ```
  *
  * <a id="le-score-courant"></a>
- * Le nombre du Mode (`Boardgame::$victoryScore`, 483.3) plus ce que les passives des cartes du Board
+ * Le nombre du Mode (`Boardgame::$victoryScore`, 485.3) plus ce que les passives des cartes du Board
  * ajoutent (`Aspirant's Climb`, {@see \App\Plugin\Riftbound\Service\GameSetup\VictoryScoreShape}).
- * **Rien n'est stocké** : la question se repose à chaque Victory Check (472, 194.2), à chaque Final
- * Point (471.1.b), à chaque « *near victory* » (469.1) et à chaque projection. Tous ces lecteurs
+ * **Rien n'est stocké** : la question se repose à chaque Victory Check (474, 194.2), à chaque Final
+ * Point (473.1.b), à chaque « *near victory* » (471.1) et à chaque projection. Tous ces lecteurs
  * passent par ici — un seul site calcule ce nombre.
  *
  * Le seul objet du corpus qui porte cette passive est un Battlefield, donc le balayage se borne aux

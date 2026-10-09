@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **Task-149, tranche 2 — un coût d'activation qui DÉSIGNE sur le Board** (357.2, 428.1.a,
+ * **Task-149, tranche 2 — un coût d'activation qui DÉSIGNE sur le Board** (357.2, 429.1.a,
  * {@see ActivationKill}) : `Malzahar, Fanatic` et ses deux compagnes.
  */
 final class MalzaharKillCostTest extends KernelTestCase
@@ -64,7 +64,7 @@ final class MalzaharKillCostTest extends KernelTestCase
         self::assertSame(['kill:1'], $costs->paidWith());
     }
 
-    /** **428.1.a — l'objet ami désigné meurt, et un objet d'en face est refusé.** */
+    /** **429.1.a — l'objet ami désigné meurt, et un objet d'en face est refusé.** */
     public function test_the_designated_friendly_object_is_killed(): void
     {
         $game = Boardgame::newDuel('m-149', 'Alice', 'Bo', rngSeed: 149, firstPlayerIndex: 0);

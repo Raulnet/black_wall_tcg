@@ -11,7 +11,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * La forme d'{@see UnreadableExistence} `#pourquoi-pas-effectnotcompilable` mot pour mot : la même
  * grammaire — « *ce qui arrive à la place* » (370.1.b) — est lue par DEUX appelants qui ne nomment
  * pas leurs refus de la même façon, un Replacement de passive (`would_instead:die:…`, 370) et un
- * Replacement RETARDÉ (`delayed:replacement:…`, 390.3). Le lecteur partagé rend donc le détail nu
+ * Replacement RETARDÉ (`delayed:replacement:…`, 391.3). Le lecteur partagé rend donc le détail nu
  * et laisse chacun le préfixer.
  */
 final class UnreadableReplacementBody extends \DomainException

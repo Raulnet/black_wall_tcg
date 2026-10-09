@@ -46,7 +46,7 @@ final class RiftboundSessionProjectionReadingTest extends KernelTestCase
 
     private const BATTLEFIELD = 'ogn-298-298';
 
-    /** 143.1, 703, 142.4.b, 437.3 — une unité blessée et buffée À SA BASE se lit comme ailleurs. */
+    /** 143.1, 703, 142.4.b, 438.3 — une unité blessée et buffée À SA BASE se lit comme ailleurs. */
     public function test_a_unit_at_its_base_serves_its_damage_buffs_printed_might_causes_and_prevent(): void
     {
         $board = $this->board();
@@ -107,7 +107,7 @@ final class RiftboundSessionProjectionReadingTest extends KernelTestCase
         self::assertSame(['additional' => false, 'queue' => []], $this->turnOf($board), 'la file épuisée : régulier');
     }
 
-    /** 471.1 — un Score interdit se sert au siège PRIVÉ, avec sa source ; 108.6.e — le Bannissement aux deux. */
+    /** 473.1 — un Score interdit se sert au siège PRIVÉ, avec sa source ; 108.6.e — le Bannissement aux deux. */
     public function test_a_forbidden_score_and_the_banishment_are_served_to_both_seats(): void
     {
         $board = $this->board();
@@ -144,7 +144,7 @@ final class RiftboundSessionProjectionReadingTest extends KernelTestCase
         self::assertSame([], $seats[1]['conditions']);
     }
 
-    /** 424.1 / 427 — ce que le pas a montré voyage dans SON payload, et jamais dans celui d'après. */
+    /** 425.1 / 428 — ce que le pas a montré voyage dans SON payload, et jamais dans celui d'après. */
     public function test_what_a_step_showed_is_served_once_then_forgotten(): void
     {
         $board = $this->board();

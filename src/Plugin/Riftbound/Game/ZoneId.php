@@ -36,7 +36,7 @@ enum ZoneId: string
 
     /**
      * The visibility split of rule 128 (Privacy), restated per zone (e.g.
-     * rule 108.7.c for the Hand, 108.4.d for the Main Deck): whether the
+     * rule 108.7.c for the Hand, 108.4.e for the Main Deck): whether the
      * zone's CONTENTS (not just its count) are visible to all players.
      * Hand is Private (contents hidden, count public); MainDeck/RuneDeck are
      * Secret (order hidden); FacedownZone is Private. Everything else is

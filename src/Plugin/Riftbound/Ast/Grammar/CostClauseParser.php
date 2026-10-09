@@ -228,7 +228,7 @@ final class CostClauseParser
             'recycle' => $this->parseRecycle($rest),
             'discard' => $this->parseDiscard($rest),
             // "you may [BURN 1] TO give me +1 [M] this turn." (Shadow Order Disciple
-            // ven-095-166) - rule 431's Burn action paid as a cost. Every other cost verb in
+            // ven-095-166) - rule 432's Burn action paid as a cost. Every other cost verb in
             // this table was already here; this one was only ever an EFFECT, so the clause
             // parsed as a bare burn and lost the purpose clause it exists for.
             'burn' => $this->parseBurn($rest),
@@ -244,7 +244,7 @@ final class CostClauseParser
             // draw 1", "exhaust this to channel 1 rune exhausted").
             'exhaust' => $this->parseExhaustWord($rest),
             // "Disempower this, [E]1, [Exhaust]: Draw 1." (Questionable Tome
-            // ven-054-166 and 7 other Vendetta cards) - rule 442.1:
+            // ven-054-166 and 7 other Vendetta cards) - rule 443.1:
             // "Disempowering is the act of removing the Empowered status from
             // one or more Game Objects", here spent as a cost rather than
             // performed as an effect. Its own CostNode kind (schema 2.130),
@@ -379,7 +379,7 @@ final class CostClauseParser
     }
 
     /**
-     * "[Burn 1]" - rule 431: put the top N cards of your Main Deck into your trash.
+     * "[Burn 1]" - rule 432: put the top N cards of your Main Deck into your trash.
      *
      * Numeric only: the rule fixes WHICH cards are burnt (the top ones), so there is nothing
      * for a target to say, and a "burn" followed by anything else is not this cost.
@@ -405,7 +405,7 @@ final class CostClauseParser
         // "Discard A GEAR, [E]1, [Exhaust]: ..." (Sky Cruiser ven-060-166) /
         // "[Empower] - Discard A SPELL" (Mel, Defiant Soul ven-110-166/
         // ven-110a-166/ven-188-166) - a discard cost constrained by WHAT
-        // must be discarded, not just how many. Rule 422.1's Discard is
+        // must be discarded, not just how many. Rule 423.1's Discard is
         // per-card either way, so the count is 1 and the target carries the
         // restriction, the same split kill/banish already use.
         $targetMatch = $this->targetParser->parse($words);
@@ -549,7 +549,7 @@ final class CostClauseParser
         }
 
         // "banish a card FROM ANY TRASH to give a unit [Assault 2]" (Gust Monk ven-101-166) - rule
-        // 427.1: a card is banished "from any other zone", so the zone is half of the cost, and
+        // 428.1: a card is banished "from any other zone", so the zone is half of the cost, and
         // the target phrase stops before "from …" exactly as it does for parseRecycle above. The
         // trailer was dropped here without trace. "any trash" names EVERY player's Trash (108.2.a,
         // "Each player has their own Trash") - the ownerless zone that "from trashes" already

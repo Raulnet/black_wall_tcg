@@ -391,7 +391,7 @@ final class EntryStateShape
 
     /**
      * **Le « *if …* » de la carte**, lu par les TROIS lecteurs de condition de la task-84 — plus
-     * celui de la 469.1 ({@see NearVictoryShape}, task-148) — les
+     * celui de la 471.1 ({@see NearVictoryShape}, task-148) — les
      * mêmes qu'une passive et qu'un modificateur de coût interrogent
      * ({@see ExistenceConditionShape} `#trois-appelants`), donc « ce que le Board sait trancher »
      * n'a pas deux définitions.
@@ -431,7 +431,7 @@ final class EntryStateShape
      * La condition d'UN filtre d'entrée, ou un refus qui la nomme.
      *
      * <a id="une-condition-niee"></a>
-     * **369.3 / 194.3 / 483.3 (task-197) — « *If your score is NOT within 3 points of the Victory Score, I enter ready* »**
+     * **369.3 / 194.3 / 485.3 (task-197) — « *If your score is NOT within 3 points of the Victory Score, I enter ready* »**
      * (`Corrupted Dragon`) : la grammaire écrit la négation en `logical: not` autour d'UN membre, et la
      * négation est une composition ({@see Not}) — le membre se lit par le lecteur de sa nature, puis sa
      * réponse est inversée à l'instant de l'entrée. Une négation à plusieurs membres garde son refus.
@@ -468,7 +468,7 @@ final class EntryStateShape
                 return SourceConditionShape::read($node ?? []);
             }
 
-            // 469.1 — « *If an opponent's score is within 3 points of the Victory Score, I enter
+            // 471.1 — « *If an opponent's score is within 3 points of the Victory Score, I enter
             // ready* » (`Leona, Zealot`, task-148). Le TROISIÈME appelant du même lecteur
             // ({@see NearVictoryShape} `#deux-appelants`) : une question du plateau, relue à
             // l'instant de l'entrée comme les trois autres.

@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
  *
  * ```
  * 135.2.b. If a number is written out as a word, it is treated as that number.
- * 439.1.   Create is the action of creating a new Game Object that did not exist before.
+ * 440.1.   Create is the action of creating a new Game Object that did not exist before.
  * ```
  *
  * Les artefacts sont **synthétiques**, la stance de {@see RiftboundCreateTokenTest} : ce qui est

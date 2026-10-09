@@ -39,7 +39,7 @@ namespace App\Plugin\Riftbound\Game\Damage;
  * Une passive s'applique « *as long as its source is on the board* », donc la question se repose à
  * chaque Deal et une source qui meurt cesse d'ajouter sans qu'aucun chemin n'ait à retirer quoi
  * que ce soit. **Aucun schéma ne monte**, et ce n'est surtout pas un
- * {@see \App\Plugin\Riftbound\Game\Layers\ActiveEffect} : la 477 range des couches sur un OBJET,
+ * {@see \App\Plugin\Riftbound\Game\Layers\ActiveEffect} : la 479 range des couches sur un OBJET,
  * et le Bonus d'`Annie, Fiery` est une propriété du **joueur** qui joue le sort.
  */
 final readonly class BonusDamageModifier

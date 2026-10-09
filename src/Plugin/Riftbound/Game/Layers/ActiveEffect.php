@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Layers;
 
 /**
- * **Un effet de jeu qui s'applique encore** — le seul morceau de la couche 473-480 que ce moteur
+ * **Un effet de jeu qui s'applique encore** — le seul morceau de la couche 475-482 que ce moteur
  * **stocke**, et il est stocké parce que rien ne le redérive.
  *
  * ```
- * 473.     Some effects change the characteristics of objects. These are applied in layers.
- * 480.1.   When an effect begins applying, it establishes a time for which it is compared against
+ * 475.     Some effects change the characteristics of objects. These are applied in layers.
+ * 482.1.   When an effect begins applying, it establishes a time for which it is compared against
  *          other Game Effects … as its Timestamp.
- * 480.1.a. Timestamps are not rote values.
- * 480.3.   Effects are applied such that the earliest Timestamp within each Layer and Sublayer
+ * 482.1.a. Timestamps are not rote values.
+ * 482.3.   Effects are applied such that the earliest Timestamp within each Layer and Sublayer
  *          applies first, followed by other Effects in that Layer and Sublayer in chronological
  *          order.
  * ```
@@ -35,7 +35,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * ## Elle porte DEUX couches depuis la tranche 4, et une seule liste
  *
  * ```
- * 477.2.b. Effects that use the words "give", "have", or "has" to describe keywords and abilities
+ * 479.3.b. Effects that use the words "give", "have", or "has" to describe keywords and abilities
  *          are Ability-Altering Effects.
  * ```
  *
@@ -44,19 +44,19 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * seconde couche gratuite en état : `layer` dit laquelle des deux, `keyword` dit lequel des deux
  * mots-clefs (807, 814), et `amount` porte son **X**. Une seconde liste sur `Boardgame` aurait
  * demandé un second ordre d'arrivée, donc un second timestamp à tenir d'accord avec le premier —
- * or la 480.3 en veut **un** pour tous les effets.
+ * or la 482.3 en veut **un** pour tous les effets.
  *
  * Ce qui les sépare est ce que le résolveur en fait, et **pas** où ils sont rangés : la couche
  * Ability produit des mots-clefs que l'Arithmetic somme ensuite (`LayersResolver` `#ability`).
  *
  * <a id="la-quatrieme-sorte"></a>
- * ## Et une TROISIÈME couche depuis la task-149 — la Might POSÉE (477.1, schéma 1.59)
+ * ## Et une TROISIÈME couche depuis la task-149 — la Might POSÉE (479.2, schéma 1.59)
  *
  * `layer: trait` avec `operation: set_trait` : « *Its Might becomes 5 this turn* » range dans
  * `amount` le NOMBRE posé, arrêté à l'application (`EffectExecutor` `#snapshot`, qui lit la Might
  * d'un référent au même instant). Le résolveur l'applique AVANT les deux autres couches, la
  * dernière posée gagnant (`LayersResolver` `#la-derniere-posee-gagne`), et la même liste porte
- * l'ordre de pose — la 480 n'en veut qu'un. **Elle n'entre dans aucune somme** : `signedAmount()`
+ * l'ordre de pose — la 482 n'en veut qu'un. **Elle n'entre dans aucune somme** : `signedAmount()`
  * lève sur elle comme sur un mot-clef.
  *
  * <a id="familles"></a>
@@ -74,7 +74,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  *
  * **Le champ ne se dédouble pas**, et c'est le même argument que `#deux-couches` un cran plus bas :
  * une seconde liste — ou un second champ — demanderait un second ordre d'arrivée à tenir d'accord
- * avec le premier, alors que la 480.3 en veut **un** pour tous les effets. Ce qui distingue les
+ * avec le premier, alors que la 482.3 en veut **un** pour tous les effets. Ce qui distingue les
  * familles est leur **type**, et `#coherence` en tire la seule conséquence arithmétique qui compte :
  * un mot-clef redondant n'a pas de X, donc son `amount` est 0.
  *
@@ -84,9 +84,9 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * | Absent | Pourquoi |
  * |---|---|
  * | l'**attribut** (`might`) | le compilateur refuse par leur nom tous les autres (`modifier:attribute:bonus_damage`), donc tout effet stocké est un effet de Might **par construction** — un champ à valeur unique se lirait comme une question ouverte |
- * | une **condition** (« *while I'm Mighty* », 477.2 / 479) | elle se **réévalue**, donc elle demande que quelque chose la relise à chaque lecture ; le compilateur refuse `modifier:duration:while_condition` (6 nœuds). Son absence ici est ce qui fait que le point fixe de la 476 se referme au second passage (`LayersResolver` `#point-fixe`) |
- * | la **limitation** (« *to a min of 1* ») | 477.3.b la fait « *remember* » **au niveau limité**, donc ce qui reste après elle est un montant : `amount` porte déjà `min(X, Might − minimum)`, calculé au moment de poser l'effet (`EffectExecutor` `#snapshot`, task-92). Porter le X et la borne jusqu'ici aurait demandé de re-limiter à chaque lecture, ce qui est l'inverse d'un snapshot |
- * | un **timestamp** | 480.1.a — « *not rote values* » : c'est une comparaison relative, et l'**ordre de la liste** la porte déjà. Un entier de plus serait une seconde vérité à tenir d'accord avec la première (⚖️ n°1 A, Raulnet 2026-08-25) |
+ * | une **condition** (« *while I'm Mighty* », 479.3 / 481) | elle se **réévalue**, donc elle demande que quelque chose la relise à chaque lecture ; le compilateur refuse `modifier:duration:while_condition` (6 nœuds). Son absence ici est ce qui fait que le point fixe de la 478 se referme au second passage (`LayersResolver` `#point-fixe`) |
+ * | la **limitation** (« *to a min of 1* ») | 479.4.b la fait « *remember* » **au niveau limité**, donc ce qui reste après elle est un montant : `amount` porte déjà `min(X, Might − minimum)`, calculé au moment de poser l'effet (`EffectExecutor` `#snapshot`, task-92). Porter le X et la borne jusqu'ici aurait demandé de re-limiter à chaque lecture, ce qui est l'inverse d'un snapshot |
+ * | un **timestamp** | 482.1.a — « *not rote values* » : c'est une comparaison relative, et l'**ordre de la liste** la porte déjà. Un entier de plus serait une seconde vérité à tenir d'accord avec la première (⚖️ n°1 A, Raulnet 2026-08-25) |
  * | la **Might** résultante | voir `#derive-ou-stocke` |
  *
  * <a id="source"></a>
@@ -99,7 +99,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * lit ne dit pas s'il est juste » vise un champ **dérivable** qu'on écrit d'avance ; celui-ci ne
  * l'est pas, et ne pas l'écrire le perdrait.
  *
- * Ses lecteurs sont nommés : la 480.2 (« *When Rules Text becomes Inactive … it loses its
+ * Ses lecteurs sont nommés : la 482.2 (« *When Rules Text becomes Inactive … it loses its
  * Timestamp* »), qui suppose des passives — tranche 4 —, et le journal d'une partie rejouée.
  *
  * @see LayersResolver                                  qui les applique
@@ -126,7 +126,7 @@ final readonly class ActiveEffect implements \JsonSerializable
      *                                      (810.2, `#familles`) : un mot-clef sans X n'a pas de
      *                                      grandeur, et `1` s'y lirait comme l'implicite de la
      *                                      807.1.b.3
-     * @param GrantableKeyword|null $keyword 477.2 — le mot-clef **accordé**, et `null` pour les deux
+     * @param GrantableKeyword|null $keyword 479.3 — le mot-clef **accordé**, et `null` pour les deux
      *                                      opérations d'Arithmetic. Voir `#coherence`
      * @param RestrictedPermission|null $permission 144 — le droit **retiré** ({@see
      *                                      RestrictedPermission}), et `null` partout ailleurs.
@@ -146,7 +146,7 @@ final readonly class ActiveEffect implements \JsonSerializable
         public ?RestrictedPermission $permission = null,
         /**
          * <a id="la-capacite-accordee"></a>
-         * **477.2.a — la capacité ACCORDÉE, adressée** (`ModifierOperation` `#grant-ability`,
+         * **479.3.a — la capacité ACCORDÉE, adressée** (`ModifierOperation` `#grant-ability`,
          * task-169, schéma 1.73) : la carte dont le texte la porte et le rang du pas qui l'accorde
          * dans l'effet de cette carte. `null` partout ailleurs ; les deux vont ensemble.
          */
@@ -156,9 +156,9 @@ final readonly class ActiveEffect implements \JsonSerializable
         $this->assertCoherent();
 
         if ($amount < 0) {
-            // 477.3.c — « *Players cannot increase a numeric attribute by a negative amount.* » Un
+            // 479.4.c — « *Players cannot increase a numeric attribute by a negative amount.* » Un
             // montant négatif rangé sous `increase` serait une baisse déguisée, donc appliquée dans
-            // la mauvaise sous-couche de la 477.3.e. C'est du code moteur qui s'est trompé, jamais
+            // la mauvaise sous-couche de la 479.4.e. C'est du code moteur qui s'est trompé, jamais
             // un joueur qui a mal cliqué — d'où la `LogicException`, comme `EffectStep` `#coherence`.
             throw new \LogicException(sprintf(
                 'Rule 477.3.c: an active effect carries a magnitude, never a sign, and %d is negative.',
@@ -209,7 +209,7 @@ final readonly class ActiveEffect implements \JsonSerializable
             ));
         }
 
-        // 437.3.a — un Prevent Value à zéro « *is no longer being tracked* » : l'effet est retiré, jamais
+        // 438.3.a — un Prevent Value à zéro « *is no longer being tracked* » : l'effet est retiré, jamais
         // stocké vide (`ModifierOperation` `#prevent`).
         if ($this->operation === ModifierOperation::Prevent && $this->amount < 1) {
             throw new \LogicException(sprintf('Rule 437.3.a: a tracked Prevent Value is positive, not %d.', $this->amount));
@@ -225,7 +225,7 @@ final readonly class ActiveEffect implements \JsonSerializable
             ));
         }
 
-        // 477.2.a (task-169) — une capacité accordée est ADRESSÉE, et seule cette opération l'est.
+        // 479.3.a (task-169) — une capacité accordée est ADRESSÉE, et seule cette opération l'est.
         if (($this->operation === ModifierOperation::GrantAbility)
             !== ($this->grantedCardId !== null && $this->grantedIndex !== null)
         ) {
@@ -286,13 +286,13 @@ final readonly class ActiveEffect implements \JsonSerializable
             'operation' => $this->operation->value,
             'amount' => $this->amount,
             'duration' => $this->duration->value,
-            // 477.2 — `null` sur un effet d'Arithmetic, ce qui est ce que **tout** effet écrit
+            // 479.3 — `null` sur un effet d'Arithmetic, ce qui est ce que **tout** effet écrit
             // avant le schéma 1.18 était : voir `Boardgame::SCHEMA_VERSION`.
             'keyword' => $this->keyword?->value,
             // 144 — `null` partout sauf sur la troisième sorte, ce que **tout** effet écrit avant
             // le schéma 1.36 était : rien ne pouvait poser une restriction.
             'permission' => $this->permission?->value,
-            // 477.2.a (schéma 1.73) — ABSENTES hors d'une capacité accordée (`#la-capacite-accordee`).
+            // 479.3.a (schéma 1.73) — ABSENTES hors d'une capacité accordée (`#la-capacite-accordee`).
             ...($this->grantedCardId === null ? [] : [
                 'grantedCardId' => $this->grantedCardId,
                 'grantedIndex' => $this->grantedIndex,

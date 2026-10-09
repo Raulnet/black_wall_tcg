@@ -9,7 +9,7 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\ScoringPolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 
 /**
- * **La première politique de ce moteur qui JUGE** — la Main Phase (410.1) décidée par un score, et
+ * **La première politique de ce moteur qui JUGE** — la Main Phase (411.1) décidée par un score, et
  * non par le rang d'une carte dans une liste.
  *
  * <a id="ce-qui-change"></a>

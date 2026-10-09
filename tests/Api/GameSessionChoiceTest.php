@@ -27,7 +27,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **Désigner une carte à défausser, sur le chemin HTTP** (422.1.a) — la Decision Request que la
+ * **Désigner une carte à défausser, sur le chemin HTTP** (423.1.a) — la Decision Request que la
  * tranche 7b ouvre, et la **première dont le `detail` se tait devant un siège**.
  *
  * <a id="ou-dans-la-resolution"></a>
@@ -35,13 +35,13 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * ```
  * 340.1.   The item resolves: execute its game effects in their entirety.
- * 419.3.   Game effects may result in cards being played as part of their resolution.
- * 422.1.a. The player who is performing the action chooses which cards to send to their Trash,
+ * 420.3.   Game effects may result in cards being played as part of their resolution.
+ * 423.1.a. The player who is performing the action chooses which cards to send to their Trash,
  *          and may use Private Information to do so.
  * ```
  *
  * Toutes les autres attentes de ce moteur se posent **avant** qu'un item résolve — la 355.8 à
- * l'étape 2, la 444 à l'étape 4. Celle-ci se pose **pendant**, ce qui a une conséquence que ce
+ * l'étape 2, la 445 à l'étape 4. Celle-ci se pose **pendant**, ce qui a une conséquence que ce
  * fichier vérifie : personne ne reçoit Priority, l'item reste sur la Chain, et l'état est Closed.
  *
  * <a id="pas-de-corpus"></a>
@@ -79,10 +79,10 @@ final class GameSessionChoiceTest extends WebTestCase
     private array $users = [];
 
     /**
-     * **422.1.a — l'attente est servie, avec la question et rien d'autre.**
+     * **423.1.a — l'attente est servie, avec la question et rien d'autre.**
      *
      * Quatre clefs exactement, et la quatrième est celle que la 355.8 n'a pas : `remaining`.
-     * « *Discard X* » (422.5) pose X questions successives, et un écran qui ne le dirait pas ferait
+     * « *Discard X* » (423.5) pose X questions successives, et un écran qui ne le dirait pas ferait
      * croire à la dernière à chaque fois.
      *
      * <a id="detail-verrouille"></a>
@@ -132,7 +132,7 @@ final class GameSessionChoiceTest extends WebTestCase
      * **⚖️ n°1 (Raulnet, 2026-08-22) — le `detail` est ABSENT pour l'autre siège.**
      *
      * C'est la première fois que la projection cache quelque chose **par siège** à l'intérieur
-     * d'`awaiting`, et la 422.1.a le demande mot pour mot : « *may use **Private Information** to do
+     * d'`awaiting`, et la 423.1.a le demande mot pour mot : « *may use **Private Information** to do
      * so* ». Les candidates d'une cible sont des objets du Board (107.1.d) ; celles d'une défausse
      * sont une main (108.7, 128).
      *
@@ -201,7 +201,7 @@ final class GameSessionChoiceTest extends WebTestCase
     }
 
     /**
-     * **422.1.a — l'autre siège ne peut pas répondre à sa place**, et le refus cite la bonne règle.
+     * **423.1.a — l'autre siège ne peut pas répondre à sa place**, et le refus cite la bonne règle.
      *
      * Cinquième règle derrière `not_your_seat`, ce que `RefusalCode` `#codes` prévoit : le code dit
      * *ce qui* n'allait pas, la règle dit *qui* refuse.
@@ -256,7 +256,7 @@ final class GameSessionChoiceTest extends WebTestCase
      *
      * Deux motifs distincts pour deux questions distinctes, alors que les deux disent « une
      * question est ouverte » : le client **imprime l'identifiant** (`.agent/routing.md`), et un
-     * joueur qui le cherche doit tomber sur la 422.1.a plutôt que sur la 355.8.
+     * joueur qui le cherche doit tomber sur la 423.1.a plutôt que sur la 355.8.
      */
     public function test_the_hand_says_it_is_waiting_on_a_choice_and_not_on_a_target(): void
     {
@@ -399,7 +399,7 @@ final class GameSessionChoiceTest extends WebTestCase
         // **Assez de runes pour que les deux cartes de la main soient PAYABLES**, et c'est une
         // condition du test et non un détail : la cascade de `RiftboundPlayableCards` refuse
         // d'abord sur le coût (`cost_not_payable`), donc une main impayable ne dirait jamais ce que
-        // le MOMENT lui refuse. C'est le motif de moment qui est mesuré ici (422.1.a).
+        // le MOMENT lui refuse. C'est le motif de moment qui est mesuré ici (423.1.a).
         for ($i = 0; $i < 8; $i++) {
             $board->player(0)->base->add($this->instance(0, self::RUNE, ZoneId::Base, $i));
         }
@@ -418,7 +418,7 @@ final class GameSessionChoiceTest extends WebTestCase
         $item->finalize();
         $board->pushChainItem($item);
 
-        // 419.3 / 422.1.a — la résolution s'est arrêtée au rang 0, et il reste une carte à désigner.
+        // 420.3 / 423.1.a — la résolution s'est arrêtée au rang 0, et il reste une carte à désigner.
         $board->suspendResolution(new SuspendedResolution($item->sourceInstanceId(), 0, 0, 1));
 
         return $board;

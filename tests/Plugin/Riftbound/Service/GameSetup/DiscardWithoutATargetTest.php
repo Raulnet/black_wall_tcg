@@ -11,14 +11,14 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **422.1 / 411.1 — une défausse SANS clause est celle du contrôleur** (task-127).
+ * **423.1 / 412.1 — une défausse SANS clause est celle du contrôleur** (task-127).
  *
  * ```
- * 422.1.   Discarding is the act of a player sending one or more cards from their hand to their
+ * 423.1.   Discarding is the act of a player sending one or more cards from their hand to their
  *          Trash.
- * 422.1.a. The player who is performing the discard chooses which card(s) … to discard.
- * 422.5.   This action is formatted as "Discard X."
- * 411.1.   Some Game Actions are performed by a player … The player that performs the Game Action
+ * 423.1.a. The player who is performing the discard chooses which card(s) … to discard.
+ * 423.5.   This action is formatted as "Discard X."
+ * 412.1.   Some Game Actions are performed by a player … The player that performs the Game Action
  *          is responsible for it.
  * ```
  *
@@ -27,18 +27,18 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *
  * | Ce que la carte écrit | Ce que l'artefact porte | Ce que le pas devient |
  * |---|---|---|
- * | « *Discard 2* » | `amount: 2`, **aucun** `target`, aucun `source` | le contrôleur désigne deux cartes — la résolution s'ARRÊTE (422.1.a) |
+ * | « *Discard 2* » | `amount: 2`, **aucun** `target`, aucun `source` | le contrôleur désigne deux cartes — la résolution s'ARRÊTE (423.1.a) |
  * | « *Each player discards their hand* » | `source: each_player`, `fromZone: hand`, **aucun** montant | les deux mains partent, **sans** question |
- * | « *…and they discard that card* » (424.3.a) | une **liaison** | la carte est désignée, rien à demander |
+ * | « *…and they discard that card* » (425.3.a) | une **liaison** | la carte est désignée, rien à demander |
  *
  * Le refus `discard.target:none` comptait les deux premières sous un mot, en disant qu'une défausse
- * sans clause ne nomme ni qui choisit ni quoi — or la 422.1 nomme la zone (« *their hand* ») et la
- * 411.1 le responsable. Un `target` absent **EST** le contrôleur, comme un `source` absent est la
+ * sans clause ne nomme ni qui choisit ni quoi — or la 423.1 nomme la zone (« *their hand* ») et la
+ * 412.1 le responsable. Un `target` absent **EST** le contrôleur, comme un `source` absent est la
  * carte.
  */
 final class DiscardWithoutATargetTest extends KernelTestCase
 {
-    /** `Jinx, Demolitionist` (ogn-030-298) — « *When you play me, discard 2* » (422.5). */
+    /** `Jinx, Demolitionist` (ogn-030-298) — « *When you play me, discard 2* » (423.5). */
     private const COUNTED = 'ogn-030-298';
 
     /**
@@ -60,10 +60,10 @@ final class DiscardWithoutATargetTest extends KernelTestCase
     private const REFUSED = 'ven-111-166';
 
     /**
-     * **422.5 — « *Discard 2* » compile en un pas qui porte le NOMBRE et rien d'autre.**
+     * **423.5 — « *Discard 2* » compile en un pas qui porte le NOMBRE et rien d'autre.**
      *
      * Ni cible (355.9 — une défausse ne cible pas), ni liaison, ni siège : le contrôleur est le
-     * défaut de la 411.1, donc l'absence est ce qui le dit.
+     * défaut de la 412.1, donc l'absence est ce qui le dit.
      */
     public function test_a_counted_discard_carries_only_its_number(): void
     {
@@ -98,11 +98,11 @@ final class DiscardWithoutATargetTest extends KernelTestCase
     }
 
     /**
-     * **107 / 411.1 / 422.1 — « *Each player discards their hand, then draws 4* »**, et les DEUX
+     * **107 / 412.1 / 423.1 — « *Each player discards their hand, then draws 4* »**, et les DEUX
      * pas nomment le même responsable.
      *
      * La main entière est l'OBJET de l'action et non un montant : le pas ne porte donc aucun
-     * nombre, et il ne suspend pas — la 422.1.a donne le choix *desquelles*, ce que « toutes » ne
+     * nombre, et il ne suspend pas — la 423.1.a donne le choix *desquelles*, ce que « toutes » ne
      * laisse pas ({@see EffectStep} `#la-main-entiere`).
      */
     public function test_each_player_discards_a_whole_hand_then_draws(): void
@@ -124,7 +124,7 @@ final class DiscardWithoutATargetTest extends KernelTestCase
     }
 
     /**
-     * **422.1.a / 411.1 — « *Each player discards 1* » ENTRE depuis la task-198** (`Minah Swiftfoot`) : chaque
+     * **423.1.a / 412.1 — « *Each player discards 1* » ENTRE depuis la task-198** (`Minah Swiftfoot`) : chaque
      * siège désigne sa carte dans SA main en résolution, par l'arrêt de « *Each player kills one of their
      * units* » (`RiftboundEffectCompiler` `#chaque-siege-ne-peut-pas-choisir`).
      */
@@ -141,8 +141,8 @@ final class DiscardWithoutATargetTest extends KernelTestCase
      * **La somme CLOSE des cinq cartes que `discard.target:none` comptait sous un mot.**
      *
      * Les CINQ entrent, et c'est ce qui distingue cette moitié de l'autre : le refus ne disait
-     * rien d'un chantier, il disait qu'une valeur par DÉFAUT n'était pas lue — la 422.1 nomme la
-     * zone (« *their hand* ») et la 411.1 le responsable. Il ne reste donc aucun occupant, et le
+     * rien d'un chantier, il disait qu'une valeur par DÉFAUT n'était pas lue — la 423.1 nomme la
+     * zone (« *their hand* ») et la 412.1 le responsable. Il ne reste donc aucun occupant, et le
      * voisin qui refuse encore refuse pour une AUTRE raison : `Minah Swiftfoot` fait choisir DEUX
      * sièges au même rang, ce qu'un arrêt de résolution ne porte pas.
      */

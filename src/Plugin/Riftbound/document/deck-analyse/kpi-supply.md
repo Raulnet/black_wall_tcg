@@ -130,7 +130,7 @@ fin du tour (167), et l'inutilisé est perdu (167.1).
 
 | Champ | Ce qu'il isole | Pourquoi |
 |---|---|---|
-| `guaranteedPerTurn` | la part venue du Legend ou du Chosen Champion | jamais piochée (174.2, 103.2.a.1) — une propriété du deck, pas d'un tirage |
+| `guaranteedPerTurn` | la part venue du Legend ou du Chosen Champion | jamais piochée (174.2, 103.3.a.1) — une propriété du deck, pas d'un tirage |
 | `restrictedPerTurn` | la ressource **fléchée** | la rune d'Ornn ne paie que du gear ; la compter libre surestimerait toutes les courbes |
 | `conditionalCards` | derrière un déclencheur | « quand je tiens, ajoute une rune » demande d'abord au plateau de coopérer |
 
@@ -176,7 +176,7 @@ calendrier. Savoir si un Seal est posé au tour 3 est une décision, et ce KPI n
 délibérément pas `extraRunesByTurn`.
 
 `channel` en est **volontairement absent** : `Mobilize` et `Catalyst of Aeons` prennent une rune
-**dans le Rune Deck** (315.3.b, 430), donc ils avancent la même pile de 12 que l'analyse modélise
+**dans le Rune Deck** (315.3.b, 431), donc ils avancent la même pile de 12 que l'analyse modélise
 déjà, là où `add_resource` crée une ressource par-dessus. Les compter ensemble reviendrait à
 compter deux fois un channel qui arrive seulement plus tôt — un effet de tempo que cette couche
 statique ne lit pas.

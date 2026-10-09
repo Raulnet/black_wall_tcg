@@ -14,23 +14,23 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
 
 /**
- * **La question qu'une PRÉDICTION pose** (436.1) — quelles cartes du dessus du Main Deck sont
+ * **La question qu'une PRÉDICTION pose** (437.1) — quelles cartes du dessus du Main Deck sont
  * désignables, et le rang de l'instruction qui demande.
  *
  * Le jumeau de {@see RiftboundDiscardChoice}, et la parenté va jusque dans ce qui les sépare :
  *
- * | | 422.1.a — la défausse | 436.1 — la prédiction |
+ * | | 423.1.a — la défausse | 437.1 — la prédiction |
  * |---|---|---|
  * | **où** | la main du choisissant (108.7) | le dessus de son Main Deck (108.2.a) |
- * | **le geste** | défausser (422) | recycler (416) |
- * | **zéro** | interdit (422.4, « *as many as possible* ») | **une réponse** (436.1.a, « *any number of them* ») |
+ * | **le geste** | défausser (423) | recycler (417) |
+ * | **zéro** | interdit (423.4, « *as many as possible* ») | **une réponse** (437.1.a, « *any number of them* ») |
  * | **la sortie** | `remaining` tombe à zéro | ça, **ou** `predict:{rang}:keep` |
  *
  * <a id="rien-nest-stocke"></a>
  * ## Les cartes regardées sont RECOMPUTÉES, jamais stockées
  *
  * Ce sont les `remaining` premières du Main Deck, relues à chaque question depuis l'ordre du deck.
- * C'est exact et ne peut pas vieillir : recycler l'une d'elles l'envoie **au fond** (416), donc le
+ * C'est exact et ne peut pas vieillir : recycler l'une d'elles l'envoie **au fond** (417), donc le
  * dessus se referme tout seul et le compte dû décroît du même pas. La 340.1 interdit par ailleurs
  * que quoi que ce soit d'autre se produise pendant la résolution.
  *
@@ -56,11 +56,11 @@ final readonly class RiftboundPredictChoice
     public function __construct(
         private RiftboundHandView $cards,
         private RiftboundChoiceActions $actions,
-        // 424.4.a — de quoi dire si une carte regardée satisfait le filtre du « *you may reveal a
+        // 425.4.a — de quoi dire si une carte regardée satisfait le filtre du « *you may reveal a
         // GEAR from among them* » (`#parmi-ce-quon-regarde`). C'est le corpus, et la seule porte
         // que `Game/` ait vers lui (§7.3).
         private PrintedCharacteristics $printed,
-        // 424 / 436.1 — le lecteur UNIQUE de la population d'un lot (task-136) : le MÊME que celui
+        // 425 / 437.1 — le lecteur UNIQUE de la population d'un lot (task-136) : le MÊME que celui
         // que l'arrêt et la réponse consultent, sans quoi l'offre et le geste pourraient diverger
         // ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates} `#jamais-deux-listes`).
         private PoolCandidates $candidates,
@@ -68,11 +68,11 @@ final readonly class RiftboundPredictChoice
     }
 
     /**
-     * **436.1** — ce que le siège attendu regarde, ou `null` quand aucune prédiction n'attend.
+     * **437.1** — ce que le siège attendu regarde, ou `null` quand aucune prédiction n'attend.
      *
      * Deux façons de rendre `null`, et aucune n'est une erreur : aucune résolution n'est arrêtée
      * sur une prédiction, ou toutes les désignations ont été faites. La troisième que l'on
-     * attendrait, « le deck est vide », n'existe pas : la 436.4 borne le compte dû au moment où la
+     * attendrait, « le deck est vide », n'existe pas : la 437.4 borne le compte dû au moment où la
      * question se pose (`PlayCard` `#quatre-vingt-deux-quatre`), donc une attente `choice` a
      * toujours au moins une candidate.
      *
@@ -94,7 +94,7 @@ final readonly class RiftboundPredictChoice
             return null;
         }
 
-        // 424.4.a — la SECONDE source de cet arrêt, et elle n'offre pas la même chose
+        // 425.4.a — la SECONDE source de cet arrêt, et elle n'offre pas la même chose
         // (`#parmi-ce-quon-regarde`). Le discriminant vit sur le PAS et non sur l'arrêt, parce que
         // c'est la carte qui décide : un `[Predict N]` fait recycler, un « *you may reveal one from
         // among them* » fait prendre.
@@ -119,9 +119,9 @@ final readonly class RiftboundPredictChoice
         }
 
         // <a id="parmi-un-lot"></a>
-        // 424 / 436.1 — la TROISIÈME source de cet arrêt (task-136), et le SECOND énumérateur que
+        // 425 / 437.1 — la TROISIÈME source de cet arrêt (task-136), et le SECOND énumérateur que
         // le même `stage` porte : « *Reveal the top 2. You may play one.* » désigne dans un LOT, et
-        // ce qu'on en fait est un `play` (419.3) ou un changement de zone (124) au lieu d'un
+        // ce qu'on en fait est un `play` (420.3) ou un changement de zone (124) au lieu d'un
         // recyclage. Le discriminant vit sur le PAS et non sur l'arrêt, la discipline de la ligne
         // du dessous : c'est la carte qui décide.
         $pool = $step?->poolSelectionStep();
@@ -140,7 +140,7 @@ final readonly class RiftboundPredictChoice
                 'suspended' => $suspended,
                 'actions' => [
                     ...$this->actions->forHand($suspended->stepIndex, $described),
-                    // 355.13 / 436.1.a — « *You may play ONE* » : zéro est une réponse, et c'est la
+                    // 355.13 / 437.1.a — « *You may play ONE* » : zéro est une réponse, et c'est la
                     // MÊME entrée d'offre que celle d'une prédiction. Elle est ABSENTE quand la
                     // carte écrit « *Put 1 into your hand* » — il n'y a rien à décliner, et offrir
                     // un « je garde tout » ferait une réponse que la carte ne donne pas.
@@ -154,7 +154,7 @@ final readonly class RiftboundPredictChoice
         if ($step?->revealsFromAmongTheTop() === true) {
             return [
                 'suspended' => $suspended,
-                // 436.1.a n'a AUCUN occupant ici : le renoncement a déjà eu lieu, à l'arrêt
+                // 437.1.a n'a AUCUN occupant ici : le renoncement a déjà eu lieu, à l'arrêt
                 // précédent (`rescost:decline:`, 383.3.a.3). Offrir un second « je garde tout »
                 // ferait deux façons de dire non, et la seconde referait un chemin que la 359.3.e.6
                 // a déjà refermé.
@@ -169,7 +169,7 @@ final readonly class RiftboundPredictChoice
 
         return [
             'suspended' => $suspended,
-            // 436.1.a — « *any number of them* » : le renoncement est une entrée de la MÊME offre, le
+            // 437.1.a — « *any number of them* » : le renoncement est une entrée de la MÊME offre, le
             // précédent de `basecost:decline:` (383.3.a). Il est posé en QUEUE pour que
             // `first_card_in_hand` — une politique qui prend la première — ne renonce pas par
             // accident : une politique qui garde doit le dire, et c'est `keeps_top_card`.
@@ -182,10 +182,10 @@ final readonly class RiftboundPredictChoice
 
     /**
      * <a id="parmi-ce-quon-regarde"></a>
-     * **424.4.a — les cartes REGARDÉES que le filtre admet**, dans l'ordre du regard.
+     * **425.4.a — les cartes REGARDÉES que le filtre admet**, dans l'ordre du regard.
      *
      * ```
-     * 424.4.a. … "Reveal 2 cards from the top of your Main Deck. Put one into your hand and
+     * 425.4.a. … "Reveal 2 cards from the top of your Main Deck. Put one into your hand and
      *          Recycle the other" …
      * ```
      *
@@ -208,7 +208,7 @@ final readonly class RiftboundPredictChoice
             return [];
         }
 
-        // 424.4.a (task-189) — le lot regardé, recyclées d'un regard comprises (`LookBeforeReveal`
+        // 425.4.a (task-189) — le lot regardé, recyclées d'un regard comprises (`LookBeforeReveal`
         // `#le-lot-regarde`) : sans regard, le préfixe des N cartes du dessus.
         $looked = LookBeforeReveal::lotOf(
             $board->player($suspended->seatIndex)->mainDeck,

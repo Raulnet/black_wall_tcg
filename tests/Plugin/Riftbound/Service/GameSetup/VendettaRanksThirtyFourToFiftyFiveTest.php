@@ -131,7 +131,7 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
     }
 
     /**
-     * 441 / 442.1 / 390.2 — « *Choose one — Empower a unit. Disempower it at end of turn. / Disempower a unit
+     * 442 / 443.1 / 391.2 — « *Choose one — Empower a unit. Disempower it at end of turn. / Disempower a unit
      * that's [Empowered]. Empower it at end of turn.* » : un geste et son inverse retardé, lié à la cible.
      */
     public function test_sanction_empowers_or_disempowers_and_delays_the_inverse(): void
@@ -165,7 +165,7 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
     }
 
     /**
-     * 355.5 / 442.1 / 428 — « *When you play me, if you control 7 or more runes, choose an enemy gear. If it's
+     * 355.5 / 443.1 / 429 — « *When you play me, if you control 7 or more runes, choose an enemy gear. If it's
      * [Empowered], disempower it. Otherwise, kill it.* » : un choix GARDÉ par la condition, puis l'état de la cible.
      */
     public function test_tomb_raider_barbara_chooses_only_with_seven_runes_and_reads_the_gear_state(): void
@@ -203,7 +203,7 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
     }
 
     /**
-     * 390.4 / 383.2.a.1 — « *When you play your first card each turn, if I'm at a battlefield, your next card
+     * 391.4 / 383.2.a.1 — « *When you play your first card each turn, if I'm at a battlefield, your next card
      * costs [2][A][A] less.* » : une remise retardée sans borne de temps, consommée par la carte qu'elle remise.
      */
     public function test_astral_heron_discounts_your_next_card_until_it_is_played(): void
@@ -263,7 +263,7 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
     }
 
     /**
-     * 369.1 / 468.1 / 115.1.c — « *If a player would score 1 point from conquering or holding during their first
+     * 369.1 / 470.1 / 115.1.c — « *If a player would score 1 point from conquering or holding during their first
      * or second turn, they draw 1 instead.* » : le point du Hold devient une pioche, sur les deux premiers tours.
      */
     public function test_otterpus_turns_an_early_hold_into_a_draw(): void
@@ -292,9 +292,9 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
     }
 
     /**
-     * 425.1 / 419.4.b — « *Counter a spell if an opponent has played ANOTHER spell this turn.* » : entrée à la
+     * 426.1 / 420.4.b — « *Counter a spell if an opponent has played ANOTHER spell this turn.* » : entrée à la
      * task-205 (`TurnFactsTheGrammarLostTest`), « another » lié à la cible du counter.
-     * 355.9.b / 459 — `Decree of Focus` : entrée à la task-208 (`BoneSkewerDecreeAndDeceiverTest`), la disjonction de
+     * 355.9.b / 461 — `Decree of Focus` : entrée à la task-208 (`BoneSkewerDecreeAndDeceiverTest`), la disjonction de
      * ses deux relations écrite (CardAst 2.178 `anyOfFilters`, `TargetRequirement` `#une-des-relations`).
      */
     public function test_crumbling_sands_and_decree_of_focus_enter(): void
@@ -309,7 +309,7 @@ final class VendettaRanksThirtyFourToFiftyFiveTest extends KernelTestCase
     }
 
     /**
-     * 419.3.c / 357.2 — le gel de la graine 2 (`Lux Infinite 1` / `Garen Proving Grounds`) : un jeu LIMITÉ ne pose
+     * 420.3.c / 357.2 — le gel de la graine 2 (`Lux Infinite 1` / `Garen Proving Grounds`) : un jeu LIMITÉ ne pose
      * pas la désignation d'un coût additionnel obligatoire, donc `Sacrifice` n'est pas joué par `Promising Future`,
      * même avec une unité [Mighty] — moins que la carte, jamais un item Pending que rien ne paie.
      */

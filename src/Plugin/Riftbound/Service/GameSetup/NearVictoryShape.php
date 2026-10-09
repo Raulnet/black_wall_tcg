@@ -9,7 +9,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\VictoryScore;
 
 /**
- * **469.1 — « *within N points of the Victory Score* »**, lu UNE fois pour trois appelants.
+ * **471.1 — « *within N points of the Victory Score* »**, lu UNE fois pour trois appelants.
  *
  * <a id="deux-appelants"></a>
  * ## Un `conditional` d'effet, une remise de coût et une condition d'ENTRÉE posent la même question

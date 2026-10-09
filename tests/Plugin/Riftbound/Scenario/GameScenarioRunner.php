@@ -91,7 +91,7 @@ use App\Tests\Plugin\Riftbound\Game\Effect\DeclaredAffectedObjects;
  * **Why this test is writable at all: `Boardgame::randomizerFor()`.** Randomness here is per
  * *named operation* rather than one stream consumed in order, so a scenario never has to account
  * for how much of it a step used. Shuffling one player's deck cannot shift the other's, a
- * two-card Mulligan (416.5) cannot shift the Channel Phase that follows it, and adding a step to
+ * two-card Mulligan (417.5) cannot shift the Channel Phase that follows it, and adding a step to
  * a future slice cannot re-deal the steps before it. Under a single stream, every scenario in
  * this family would have to be rewritten each time the engine consumed one more random number,
  * and the family would have been abandoned instead.
@@ -116,10 +116,10 @@ final class GameScenarioRunner
     private const PLAY = 'play';
 
     /**
-     * **419.1.a — the zone a `play` intent takes its card FROM**, declared and never guessed.
+     * **420.1.a — the zone a `play` intent takes its card FROM**, declared and never guessed.
      *
      * <a id="origine-declaree"></a>
-     * `play()` takes `hand->cards()[0]`, which was the only origin this engine had. Rule 419.1.a
+     * `play()` takes `hand->cards()[0]`, which was the only origin this engine had. Rule 420.1.a
      * gives it a second one — the Chosen Champion, played straight out of the Champion Zone
      * (108.3.d) — and a scenario says which one it means: absent is the hand, `champion_zone` is
      * the Champion Zone. Deriving it (« the hand is empty, so it must be the champion ») would make
@@ -143,13 +143,13 @@ final class GameScenarioRunner
      * <a id="pose"></a>
      * Two intents rather than a flag on `play`, for the reason `#kind` gives about the kind: what a
      * scenario declares is what it is about. `play` is « this card ends up somewhere » ; `pose` is
-     * « this card is waiting for its cost » (444, 354.2), which is the only state in which the
-     * withdrawal of 444.2.a has anything to undo. No rune is tapped here — that is the whole point.
+     * « this card is waiting for its cost » (445, 354.2), which is the only state in which the
+     * withdrawal of 445.2.a has anything to undo. No rune is tapped here — that is the whole point.
      */
     private const POSE = 'pose';
 
     /**
-     * Rules 444.2.a → 358.5 — the controller gives up on paying, and the play is **undone**.
+     * Rules 445.2.a → 358.5 — the controller gives up on paying, and the play is **undone**.
      *
      * <a id="reprise"></a>
      * It names no card, and it is the one intent of this family that should not: 337.1 says *the*
@@ -170,7 +170,7 @@ final class GameScenarioRunner
     private const MOVE = 'move';
 
     /**
-     * **377 / 401.1** — activer une capacité de la source **nommée**, à son rang **déclaré**.
+     * **377 / 402.1** — activer une capacité de la source **nommée**, à son rang **déclaré**.
      *
      * <a id="activation-declaree"></a>
      * ## Trois choses déclarées, et chacune pour la raison de `#cout-declare`
@@ -183,11 +183,11 @@ final class GameScenarioRunner
      * |---|---|---|
      * | quelle source | l'offre, qui balaie le Board | 380 |
      * | quel rang | l'artefact, qui numérote les « : » | 377.1 |
-     * | quel coût | l'artefact, avant le « : » | 403.1.a |
+     * | quel coût | l'artefact, avant le « : » | 404.1.a |
      *
      * **Ce qui reste honnête à éprouver est la STRUCTURE** : l'item posé sans qu'aucune carte ne
-     * bouge (377.3.a.1), la fenêtre de la 406.4 qui s'ouvre comme celle d'un sort, et la résolution
-     * qui ne met rien au Trash (406.5). Ce que ça ne peut pas éprouver est l'**offre** — quelles
+     * bouge (377.3.a.1), la fenêtre de la 407.4 qui s'ouvre comme celle d'un sort, et la résolution
+     * qui ne met rien au Trash (407.5). Ce que ça ne peut pas éprouver est l'**offre** — quelles
      * capacités le corpus rend activables —, et cette moitié vit dans `GameSessionActivateTest`,
      * qui a une base de données.
      */
@@ -248,7 +248,7 @@ final class GameScenarioRunner
     private ?Cleanup $cleanup = null;
 
     /**
-     * **428.1.a.1** — la cible que le sort en cours **tuera** en résolvant, ou `null`.
+     * **429.1.a.1** — la cible que le sort en cours **tuera** en résolvant, ou `null`.
      *
      * <a id="kill-declare"></a>
      * ## Une Kill Instruction déclarée, pour la raison qui fait déclarer un Total Cost
@@ -258,8 +258,8 @@ final class GameScenarioRunner
      * n'éprouve que la *structure* d'une résolution. Un scénario qui veut voir un Kill actif doit
      * donc le déclarer, exactement comme il déclare un Might (142.4.b) et une Energy (356).
      *
-     * **Ce que ça reste honnête d'éprouver** : la 428.2 (la carte va au Trash de son propriétaire,
-     * directement, sans Move) et la 428.1.a.1.b (la mort est annoncée avant). **Ce que ça ne peut
+     * **Ce que ça reste honnête d'éprouver** : la 429.2 (la carte va au Trash de son propriétaire,
+     * directement, sans Move) et la 429.1.a.1.b (la mort est annoncée avant). **Ce que ça ne peut
      * pas éprouver** : le Deathknell qui l'entend — le détecteur lit le corpus, donc cette moitié
      * appartient à `GameSessionTargetTest`, qui a une base de données.
      *
@@ -432,7 +432,7 @@ final class GameScenarioRunner
     }
 
     /**
-     * **144 / 453** — le Standard Move de l'unité **nommée** vers la Location déclarée.
+     * **144 / 455** — le Standard Move de l'unité **nommée** vers la Location déclarée.
      *
      * <a id="unite-nommee"></a>
      * **C'est le seul intent de cette famille qui nomme sa carte, et le seul qui le doive.** Les
@@ -473,7 +473,7 @@ final class GameScenarioRunner
     }
 
     /**
-     * **463-466 — un Step de Combat**, que personne ne décide.
+     * **465-468 — un Step de Combat**, que personne ne décide.
      *
      * Il rend l'identifiant du `CombatTaskId` tel quel, comme le fait `RiftboundAdvanceSession` :
      * la suite de pas d'un scénario doit rester comparable à celle d'une vraie partie.
@@ -513,7 +513,7 @@ final class GameScenarioRunner
         );
     }
 
-    /** Le Combat (463-466), avec le Might que le scénario a déclaré — même contrat que `cleanup()`. */
+    /** Le Combat (465-468), avec le Might que le scénario a déclaré — même contrat que `cleanup()`. */
     private function combat(): CombatProcess
     {
         return new CombatProcess($this->cleanup(), $this->might, $this->restrictions);
@@ -547,7 +547,7 @@ final class GameScenarioRunner
             return null;
         }
 
-        // 477.3 — « *give a friendly unit +1 [M] this turn* », le pas qui POSE la liaison.
+        // 479.4 — « *give a friendly unit +1 [M] this turn* », le pas qui POSE la liaison.
         $bonus = new ModifierInstruction(
             EffectLayer::Arithmetic,
             ModifierOperation::Increase,
@@ -608,7 +608,7 @@ final class GameScenarioRunner
         );
 
         // <a id="deux-resolutions"></a>
-        // **406.5 / 359.3.d — deux identifiants, comme sur le chemin de session.** Une capacité
+        // **407.5 / 359.3.d — deux identifiants, comme sur le chemin de session.** Une capacité
         // résout « *just like a Spell* » et sa carte source ne bouge pourtant pas (377.3.a.1), donc
         // le pas ne dit pas la même chose : `RiftboundPlayCardAction::resolve()` distingue déjà les
         // deux, et un scénario qui ne les distinguerait pas ne pourrait pas voir qu'une activation
@@ -658,7 +658,7 @@ final class GameScenarioRunner
      * `RiftboundTurnActions` `#deux-formes` le décide côté session.
      *
      * <a id="origine"></a>
-     * **419.1.a — la zone d'origine est DÉCLARÉE** (`from`, voir `#origine-declaree`), et le refus
+     * **420.1.a — la zone d'origine est DÉCLARÉE** (`from`, voir `#origine-declaree`), et le refus
      * qui l'accompagne est le même dans les deux cas : une zone vide n'a aucune carte à jouer.
      *
      * @param array{seat: int, action: string, energy?: int, kills?: string, grants?: string, location?: string, from?: string, ambushes?: bool} $intent
@@ -690,7 +690,7 @@ final class GameScenarioRunner
         }
 
         $isSpell = $kind === ChainItemKind::Spell;
-        // 428.1.a.1 — voir `#kill-declare` : la Kill Instruction est déclarée puisque l'artefact ne
+        // 429.1.a.1 — voir `#kill-declare` : la Kill Instruction est déclarée puisque l'artefact ne
         // peut pas l'être. Elle attend la résolution, jamais la finalisation.
         $this->declaredKill = $intent['kills'] ?? null;
         // 740.2.a — voir `#grant-declare` : le `conditional` d'`En Garde`, avec la cible que le
@@ -733,11 +733,11 @@ final class GameScenarioRunner
     }
 
     /**
-     * **444.2.c — le runner tape ses runes lui-même**, entre l'annonce et le paiement.
+     * **445.2.c — le runner tape ses runes lui-même**, entre l'annonce et le paiement.
      *
      * <a id="tape-lui-meme"></a>
      * `PlayCard::complete()` activait ces capacités à sa place jusqu'à la sous-tranche 5.1.3 de la
-     * task-19 ; depuis, payer est un retrait du Rune Pool et rien d'autre (444.1), donc quelqu'un
+     * task-19 ; depuis, payer est un retrait du Rune Pool et rien d'autre (445.1), donc quelqu'un
      * doit l'avoir rempli. Dans une vraie partie c'est le joueur ou la politique CPU ; ici c'est ce
      * runner, qui a le droit d'appeler `Game/` directement (`#cout-declare`).
      *
@@ -766,7 +766,7 @@ final class GameScenarioRunner
      *
      * See `#pose`. Nothing is tapped and `complete()` is never called, so the item stays Pending
      * (354.2) and the state stays Closed (354.1): that is what a player who puts a card down before
-     * preparing a rune produces, and the only state 444.2.a can undo.
+     * preparing a rune produces, and the only state 445.2.a can undo.
      *
      * @param array{seat: int, action: string, location?: string, from?: string} $intent
      */
@@ -797,11 +797,11 @@ final class GameScenarioRunner
     }
 
     /**
-     * **377 / 401.1 → 404 — activer, et payer dans le même pas.**
+     * **377 / 402.1 → 405 — activer, et payer dans le même pas.**
      *
-     * Le pendant de `play()` pour la seconde porte du Process of Play (399), et il tient en deux
+     * Le pendant de `play()` pour la seconde porte du Process of Play (400), et il tient en deux
      * appels parce que c'est exactement ce que la partie réelle fait quand le pool couvre : poser
-     * l'item (401.1), puis `complete()` le finalise (406.2) et la 406.4 ouvre la fenêtre.
+     * l'item (402.1), puis `complete()` le finalise (407.2) et la 407.4 ouvre la fenêtre.
      *
      * **Aucune carte ne bouge**, ni à l'aller ni à la résolution, et c'est ce que le scénario
      * constate depuis l'état plutôt que depuis l'appel — voir `#activation-declaree`.
@@ -834,7 +834,7 @@ final class GameScenarioRunner
 
         return new TurnTaskOutcome(
             actionId: sprintf('%s:%s:%d', self::ACTIVATE, $instanceId, $abilityIndex),
-            // 406.2 et pas 377 : ce que ce pas a fait est finaliser, l'item étant déjà déclaré.
+            // 407.2 et pas 377 : ce que ce pas a fait est finaliser, l'item étant déjà déclaré.
             rule: '406.2',
             seatIndex: $seat,
             phase: $game->currentPhase(),
@@ -843,7 +843,7 @@ final class GameScenarioRunner
     }
 
     /**
-     * **Rules 444.2.a → 358.5** — the play is undone and the card goes back where it came from.
+     * **Rules 445.2.a → 358.5** — the play is undone and the card goes back where it came from.
      *
      * See `#reprise` for why no card is named. **No rune comes back here**, and that is a property
      * of this family rather than a gap: undoing a tap needs to know what a card added, so it lives
@@ -878,25 +878,25 @@ final class GameScenarioRunner
             new EffectExecutor(
                 new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),
                 new Channel(),
-                // 440 (task-79) — le Burn, qui porte lui-même son Burn Out (440.4).
+                // 441 (task-79) — le Burn, qui porte lui-même son Burn Out (441.4).
                 new Burn(new ZoneTransfer(), new BurnOut(new Recycle(new ZoneTransfer()))),
                 new Kill(new ZoneTransfer()),
                 new Buff(),
                 new Attach(),
                 new Empower(),
                 new Stun(),
-                // 425 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
+                // 426 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
                 // en fait sortir la carte par le site unique de la 359.3.d.
                 new Counter(new LeaveChain(), $this->restrictions),
-                // 429.1 (task-51) — la même instance de `Cleanup` mémorisée que `cleanup()`, la
+                // 430.1 (task-51) — la même instance de `Cleanup` mémorisée que `cleanup()`, la
                 // stance de `AddAbilities` `#menage`.
                 new AddAbilities($this->cleanup()),
-                // 124.1 / 420 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est
+                // 124.1 / 421 (task-53) — le *bounce* et le Move d'EFFET. `StandardMove` est
                 // la MÊME instance que le geste discrétionnaire de la 144, ce que le ⚖️ n°1
                 // impose (`StandardMove` `#la-meme-machinerie`).
                 new ReturnToHand(new ZoneTransfer()),
                 new StandardMove($this->cleanup(), $this->keywords, $this->restrictions, $this->grants),
-                // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
+                // 440 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
                 new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())),
                 // 355.10.d (task-56) — un `each` affecte ce qu'un scénario DÉCLARE, et aucun n'en
@@ -907,22 +907,22 @@ final class GameScenarioRunner
                 new Ready($this->restrictions),
                 // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
                 new PlayDestinations(new DeclaredCharacteristics(), $this->playPermissions),
-                // 477.3.b (task-92) — la MÊME instance de résolveur que le reste du scénario : une
+                // 479.4.b (task-92) — la MÊME instance de résolveur que le reste du scénario : une
                 // seconde lecture de « la Might de cette unité » aurait pu diverger de la première.
                 $this->might,
-                // 427 (task-94) — le Bannissement, la seizième Game Action.
+                // 428 (task-94) — le Bannissement, la seizième Game Action.
                 new Banish(new ZoneTransfer()),
-                // 422.1 (task-99) — la défausse, dix-septième collaborateur : la 424.3.a lui donne une
+                // 423.1 (task-99) — la défausse, dix-septième collaborateur : la 425.3.a lui donne une
                 // forme qui ne demande rien, celle d'une carte DÉSIGNÉE dans une main révélée.
                 new Discard(new ZoneTransfer()),
-                // 416 (task-99) — le recyclage, dix-huitième collaborateur : la 424.4.a donne à une
+                // 417 (task-99) — le recyclage, dix-huitième collaborateur : la 425.4.a donne à une
                 // CARTE une façon de le demander (« *Then recycle the rest* »).
                 new Recycle(new ZoneTransfer()),
                 new PlaceInZone(new ZoneTransfer()),
-                // 454-458 (task-130) — le Recall, que la 189 fait demander par une carte.
+                // 456-460 (task-130) — le Recall, que la 189 fait demander par une carte.
                 new Recall(new ZoneTransfer()),
             ),
-            // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
+            // 359.3.d / 426.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),
@@ -937,11 +937,11 @@ final class GameScenarioRunner
             // trouve aucun modificateur et rend l'imprimé plus les coûts additionnels : le Total
             // Cost que ce chemin calculait déjà (`CostResolver` `#un-seul-site`).
             new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects(), new NoDelayedAbilities(), new LayersResolver(new DeclaredCharacteristics())),
-            // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
+            // 417 / 437.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),
-            // 413.1 (task-99) — la pioche d'une carte NOMMÉE, celle qu'un « *reveal one from among
-            // them and draw it* » vient de désigner (424.4.a).
+            // 414.1 (task-99) — la pioche d'une carte NOMMÉE, celle qu'un « *reveal one from among
+            // them and draw it* » vient de désigner (425.4.a).
             new Draw(),
             // 359.2.c/d (task-85) — ce que le JEU écrit de l'état d'entrée. Aucun scénario n'en
             // déclare, donc chaque carte entre sous le défaut de la règle
@@ -949,12 +949,12 @@ final class GameScenarioRunner
             new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities()),
             // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
             new PlayDestinations(new DeclaredCharacteristics(), $this->playPermissions),
-            // 442 (task-102) — le statut Empowered qu'un coût non standard retire.
+            // 443 (task-102) — le statut Empowered qu'un coût non standard retire.
             new Disempower(),
-            // 444.1 (task-134) — l'arithmétique du paiement, extraite pour la partager avec la Game
-            // Action Hide (421.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
+            // 445.1 (task-134) — l'arithmétique du paiement, extraite pour la partager avec la Game
+            // Action Hide (422.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
             new RunePoolPayment(),
-            // 424 / 436.1 (task-136) — la population d'un lot regardé et le geste d'un « *Put 1
+            // 425 / 437.1 (task-136) — la population d'un lot regardé et le geste d'un « *Put 1
             // into your hand* » (124). Aucun scénario de ce fichier ne les exerce.
             new PoolCandidates(new DeclaredCharacteristics()),
             new PlaceInZone(new ZoneTransfer()),
@@ -1021,7 +1021,7 @@ final class GameScenarioRunner
                 static fn (Battlefield $battlefield): array => [
                     'card' => $battlefield->card->cardId,
                     'controller' => $battlefield->controllerIndex(),
-                    // 464.2.c.1 / 461 — les trois faits qu'un Move produit et qu'aucun compte de
+                    // 466.2.c.1 / 463 — les trois faits qu'un Move produit et qu'aucun compte de
                     // zone ne révèle : qui conteste, et ce que la co-présence a mis en Staged. Ils
                     // sont ici plutôt que dans un scénario particulier parce qu'ils sont l'état du
                     // plateau, au même titre que le contrôleur.
@@ -1031,11 +1031,11 @@ final class GameScenarioRunner
                 ],
                 $game->battlefields(),
             ),
-            // 473-480 — combien d'effets s'appliquent encore. Un COMPTE et non la liste : ce qu'un
+            // 475-482 — combien d'effets s'appliquent encore. Un COMPTE et non la liste : ce qu'un
             // scénario observe est qu'un `this turn` a cessé (317.2.c) ou qu'un `permanent` est
             // resté, et le contenu de l'effet appartient au payload comme le reste.
             'activeEffects' => count($game->activeEffects()),
-            // 142.4.b / 473-480 — la Might COURANTE de chaque unité de Base, par instance.
+            // 142.4.b / 475-482 — la Might COURANTE de chaque unité de Base, par instance.
             //
             // C'est le seul fait par lequel un scénario puisse voir une **couche** s'appliquer puis
             // tomber : les comptes de zone ne bougent pas quand un `+2 [M] this turn` expire, et
@@ -1170,7 +1170,7 @@ final class GameScenarioRunner
      * cards between known zones, and the order inside them is the payload's business.
      *
      * `mulliganed` and `channelled` are in here because they are the two facts of the state that
-     * no count can reveal — rule 117 answered by keeping moves nothing, and 485.7's extra Rune is
+     * no count can reveal — rule 117 answered by keeping moves nothing, and 487.7's extra Rune is
      * granted once per game on a flag rather than on a turn number.
      *
      * @return array<string, mixed>
@@ -1192,7 +1192,7 @@ final class GameScenarioRunner
                 static fn (CardInstance $card): bool => $card->isExhausted(),
             )),
             'trash' => $player->trash->count(),
-            // 417.1.b — les dégâts marqués sur la Base. Le Cleanup les lit (142.4.b) et
+            // 418.1.b — les dégâts marqués sur la Base. Le Cleanup les lit (142.4.b) et
             // l'Ending Special Cleanup les efface (317.2.b), donc c'est le seul fait par lequel
             // un scénario puisse voir la différence entre « soigné » et « jamais blessé ».
             'damage' => array_sum(array_map(

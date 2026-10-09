@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 
 /**
  * Les actions qu'un tour ouvre à un siège — le pendant de `RiftboundMulliganActions` pour les
- * **deux** attentes que le tour produit : la 410.1 (`forMainPhase()`) et la fenêtre de Reactions de
+ * **deux** attentes que le tour produit : la 411.1 (`forMainPhase()`) et la fenêtre de Reactions de
  * la 359.3.c (`forReactionWindow()`, `#fenetre`).
  *
  * Deux énumérations et un seul vocabulaire d'identifiants : `play:{id}` désigne le même geste dans
@@ -25,14 +25,14 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  *
  * **La liste s'allonge par le bas, et elle vient de le faire une troisième fois.** La Main Phase
  * (316.5) n'a aucune structure définie : un joueur y prend autant d'actions discrétionnaires qu'il
- * en est capable. **Jouer une carte en est enfin une** — le coût (444) et la Chain (325) sont
+ * en est capable. **Jouer une carte en est enfin une** — le coût (445) et la Chain (325) sont
  * écrits, et le seul cas qui aille jusqu'au bout sans exécuteur d'effets est celui d'une unité
  * sans capacité, dont la résolution est « elle entre sur le Board » (359.2.c).
  *
  * | Identifiant | Ce que c'est |
  * |---|---|
  * | `pass` | 305 — ne rien faire, et finir la phase |
- * | `add:exhaust:{id}` | 429.2 — épuiser une carte, ajouter ce que sa capacité dit |
+ * | `add:exhaust:{id}` | 430.2 — épuiser une carte, ajouter ce que sa capacité dit |
  * | `add:recycle:{id}` | 164.2.b — recycler une rune, ajouter 1 Power de son domaine |
  * | `add:ready:{id}` | l'ANNULATION de la première |
  * | `add:takeback:{id}` | l'ANNULATION de la seconde |
@@ -40,8 +40,8 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * | `play:{id}:{location}` | 353 + 355.2 — jouer une **unité**, à la Location nommée |
  * | `play:{id}:{location}:{coût}` | 356.2.b.1 — la même, en **déclarant** un coût additionnel optionnel |
  * | `move:{id}:{location}` | 144 — le Standard Move d'une unité vers une Location |
- * | `hide:{id}:battlefield:{n}` | 421 — CACHER une carte face cachée à un Battlefield qu'on contrôle |
- * | `unplay:{id}` | 444.2.a — renoncer à payer, donc **défaire** l'acte de jouer la carte (358.5) |
+ * | `hide:{id}:battlefield:{n}` | 422 — CACHER une carte face cachée à un Battlefield qu'on contrôle |
+ * | `unplay:{id}` | 445.2.a — renoncer à payer, donc **défaire** l'acte de jouer la carte (358.5) |
  * | `basecost:pay:{id}` | 383.3.a — accepter le coût optionnel d'une capacité déclenchée |
  * | `basecost:decline:{id}` | 383.3.a.2 — le décliner, donc **retirer** la capacité de la Chain |
  *
@@ -64,7 +64,7 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * `forPayment()`.
  *
  * **La Location, elle, n'est pas une attente**, et la différence est dans le Process of Play : la
- * 355.2 est l'étape **2**, faite à l'annonce, quand la 444 est l'étape 4. Un choix fait à l'annonce
+ * 355.2 est l'étape **2**, faite à l'annonce, quand la 445 est l'étape 4. Un choix fait à l'annonce
  * se porte par l'action qui annonce (`PlayLocation` `#pas-une-attente`).
  *
  * <a id="troisieme-segment"></a>
@@ -120,19 +120,19 @@ final readonly class RiftboundTurnActions
     /**
      * Le préfixe des actions portées par une carte du plateau qui **ajoute des ressources**.
      *
-     * `add` et non `rune` : la 429.2 parle des capacités `[Add]`, et un `Seal of Discord` est un
+     * `add` et non `rune` : la 430.2 parle des capacités `[Add]`, et un `Seal of Discord` est un
      * **Gear** qui fait exactement la même chose. Le préfixe a porté `rune` le temps d'un commit,
      * et c'était déjà un nom faux — voir `AddAbilities`.
      */
     public const ADD = 'add';
 
-    /** 204.3.b / 429.2 (task-171) — le verbe d'un `[Add]` à montant choisi (`#un-add-a-montant`). */
+    /** 204.3.a / 430.2 (task-171) — le verbe d'un `[Add]` à montant choisi (`#un-add-a-montant`). */
     public const AMOUNT_VERB = 'amount';
 
     /**
      * Le préfixe de « jouer cette carte de ma main » (353).
      *
-     * Distinct d'`ADD` parce que ce sont deux règles : la 429.2 active une capacité d'une carte
+     * Distinct d'`ADD` parce que ce sont deux règles : la 430.2 active une capacité d'une carte
      * **déjà sur le plateau** et ne touche jamais la Chain ; la 353 fait passer une carte de la
      * main à la Chain puis au plateau. Les confondre sous un verbe commun aurait fait porter à
      * l'écran la distinction que le serveur doit tenir.
@@ -151,20 +151,20 @@ final readonly class RiftboundTurnActions
      * l'énumération sait déjà déplier, ou pire, à laisser le navigateur la choisir.
      *
      * Les deux préfixes restent distincts parce que ce sont deux règles : la 144 déplace un objet
-     * **déjà sur le plateau** sans toucher la Chain (446.3.c), la 355.2 dit où une carte de la main
+     * **déjà sur le plateau** sans toucher la Chain (448.3.c), la 355.2 dit où une carte de la main
      * arrivera au bout du Process of Play.
      */
     public const MOVE = 'move';
 
     /**
-     * Le préfixe de « **activer** cette capacité » (377, 401.1).
+     * Le préfixe de « **activer** cette capacité » (377, 402.1).
      *
      * <a id="activate"></a>
      * ## Un quatrième préfixe, et il ne pouvait être aucun des trois autres
      *
      * | Confusion possible | Ce qui l'interdit |
      * |---|---|
-     * | `add:` | la 429.2 fait résoudre une capacité `[Add]` **hors** de la Chain ; celle-ci y pose un item (401.1) et ouvre une fenêtre (406.4) |
+     * | `add:` | la 430.2 fait résoudre une capacité `[Add]` **hors** de la Chain ; celle-ci y pose un item (402.1) et ouvre une fenêtre (407.4) |
      * | `play:` | la 353 fait passer une carte de la main à la Chain ; ici **rien ne bouge** (377.3.a.1) et la source reste sur le Board (380) |
      * | `move:` | la 144 déplace un objet sans toucher la Chain |
      *
@@ -181,19 +181,19 @@ final readonly class RiftboundTurnActions
      */
     public const ACTIVATE = 'activate';
 
-    /** 477.2 — le segment d'une capacité EMPRUNTÉE (`#emprunte`). */
+    /** 479.3 — le segment d'une capacité EMPRUNTÉE (`#emprunte`). */
     private const BORROWED = 'borrowed';
 
     /**
-     * Le préfixe de « **cacher** cette carte » (421, 811.1.b).
+     * Le préfixe de « **cacher** cette carte » (422, 811.1.b).
      *
      * <a id="hide"></a>
      * ## Un cinquième préfixe, et il ne pouvait être aucun des quatre autres
      *
      * | Confusion possible | Ce qui l'interdit |
      * |---|---|
-     * | `play:` | la 811.1.c.1 en toutes lettres — « *Hide is not a subset of Play* ». Aucun Chain Item n'est posé (811.1.c.2), aucun `card_played` n'est crié (419.4.a) |
-     * | `move:` | la 144 déplace un objet **déjà sur le plateau** ; ici la carte vient d'une main ou d'une Champion Zone (421.2.a) |
+     * | `play:` | la 811.1.c.1 en toutes lettres — « *Hide is not a subset of Play* ». Aucun Chain Item n'est posé (811.1.c.2), aucun `card_played` n'est crié (420.4.a) |
+     * | `move:` | la 144 déplace un objet **déjà sur le plateau** ; ici la carte vient d'une main ou d'une Champion Zone (422.2.a) |
      * | `activate:` | la 377 pose un item et ouvre une fenêtre ; cacher est UN pas |
      * | `add:` | une ressource, pas une carte |
      *
@@ -220,7 +220,7 @@ final readonly class RiftboundTurnActions
     public const PASS_FOCUS = 'showdown:pass_focus';
 
     /**
-     * **444.2.a → 358.5** — la REPRISE : renoncer à payer, et défaire l'acte de jouer la carte.
+     * **445.2.a → 358.5** — la REPRISE : renoncer à payer, et défaire l'acte de jouer la carte.
      *
      * <a id="unplay"></a>
      * **`unplay` et pas `cancel` ni `withdraw`**, parce que c'est l'inverse exact de `play:` — la
@@ -241,14 +241,14 @@ final readonly class RiftboundTurnActions
      * ## Un préfixe à eux, et c'est une règle plutôt qu'un rangement
      *
      * `basecost:pay:` n'est pas un `add:` : taper une rune **remplit** le pool (164.2), accepter le
-     * coût le **vide** (444.1), et les deux sont offerts en même temps sous la même attente. Et
-     * `basecost:decline:` n'est surtout pas un `unplay:` — la 444.2.a défait un **acte de jeu**
+     * coût le **vide** (445.1), et les deux sont offerts en même temps sous la même attente. Et
+     * `basecost:decline:` n'est surtout pas un `unplay:` — la 445.2.a défait un **acte de jeu**
      * (358.5 : la carte revient, les runes reviennent), là où la 383.3.a.2 **retire** une capacité
      * que personne n'a jouée ({@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#pas-une-reprise`).
      * Leur prêter `unplay:` leur prêterait une reprise, donc la promesse que quelque chose revient.
      *
      * **Ils portent l'instance de la SOURCE**, comme `unplay:` porte celle de la carte : c'est ce
-     * que `chain.items[].source` nomme déjà à l'écran (400), et un pas de journal doit dire sur
+     * que `chain.items[].source` nomme déjà à l'écran (401), et un pas de journal doit dire sur
      * quoi il a agi. Le rang de la capacité n'y figure pas — la 337.1 ne fait finir que le **plus
      * ancien** item Pending, donc l'instance suffit à le désigner sans ambiguïté.
      */
@@ -267,7 +267,7 @@ final readonly class RiftboundTurnActions
      * @param list<RiftboundPlayableCard> $plays 353 — les cartes de la main dont un paiement existe
      * @param list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves 144 — les unités qui peuvent bouger, et vers où
      * @param list<RiftboundActivation> $activations 377/381 — les capacités activées du Board dont un paiement existe
-     * @param list<array{instanceId: string, cardId: string, battlefieldIndex: int}> $hides 421 — les cartes `[Hidden]` cachables, et où
+     * @param list<array{instanceId: string, cardId: string, battlefieldIndex: int}> $hides 422 — les cartes `[Hidden]` cachables, et où
      *
      * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string, abilityIndex?: int}>
      */
@@ -287,8 +287,8 @@ final readonly class RiftboundTurnActions
             'rule' => '305',
         ]];
 
-        // Les quatre gestes que le plateau porte (164.2, 429.2), énumérés par le seul émetteur qui
-        // les connaisse — voir `#un-seul-emetteur-add` pour pourquoi la 444 emprunte le même.
+        // Les quatre gestes que le plateau porte (164.2, 430.2), énumérés par le seul émetteur qui
+        // les connaisse — voir `#un-seul-emetteur-add` pour pourquoi la 445 emprunte le même.
         foreach ($this->addActions($base, self::TYPE, '429.2', '164.2.b') as $action) {
             $actions[] = $action;
         }
@@ -324,7 +324,7 @@ final readonly class RiftboundTurnActions
             $actions[] = $action;
         }
 
-        // 421 / 811.1.b — **une action par couple (carte, Battlefield)**, la forme de `move:`
+        // 422 / 811.1.b — **une action par couple (carte, Battlefield)**, la forme de `move:`
         // (`#hide`). En DERNIER de la liste, et ce n'est pas indifférent : les politiques d'aveu
         // prennent la première entrée de leur genre, donc un `hide:` posé plus haut ferait cacher
         // un siège CPU — ce que l'[ADR 0065](../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)
@@ -354,7 +354,7 @@ final readonly class RiftboundTurnActions
      * ## Un seul émetteur pour les trois fenêtres, comme `playActions()`
      *
      * La Main Phase (381), l'étape Execute (338.1.a) et le Showdown (347.1) offrent le **même**
-     * geste : la 399 dit que « *Playing or activating Abilities follows the same steps of playing
+     * geste : la 400 dit que « *Playing or activating Abilities follows the same steps of playing
      * cards* », et les 338.1.a / 347.1 écrivent « *Play a Card **or Activated Ability*** » dans la
      * même phrase. Ce qui change est la **règle citée** et la liste, jamais la forme de l'action —
      * exactement le contrat que `#un-seul-emetteur` tient déjà pour `play:`.
@@ -388,7 +388,7 @@ final readonly class RiftboundTurnActions
                 'abilityIndex' => $activation->abilityIndex,
             ];
 
-            // 477.2 — le TEXTE emprunté, ABSENT sur une capacité de la source (`#emprunte`).
+            // 479.3 — le TEXTE emprunté, ABSENT sur une capacité de la source (`#emprunte`).
             if ($activation->borrowed) {
                 $action['borrowedCardId'] = $activation->cardId;
             }
@@ -400,7 +400,7 @@ final readonly class RiftboundTurnActions
     }
 
     /**
-     * **444.2.c / 357.1.a** — ce que le contrôleur d'un item **Pending** peut activer pendant qu'on
+     * **445.2.c / 357.1.a** — ce que le contrôleur d'un item **Pending** peut activer pendant qu'on
      * lui demande de payer.
      *
      * <a id="payer"></a>
@@ -409,7 +409,7 @@ final readonly class RiftboundTurnActions
      * ```
      * 357.1.a. During this step, the card's controller can use activated abilities with the
      *          Reaction tag that Add resources to add Energy and Power to pay the card's costs.
-     * 444.2.c. Players may activate abilities that Add resources with the Reaction keyword at any
+     * 445.2.c. Players may activate abilities that Add resources with the Reaction keyword at any
      *          time that they are instructed to Pay resources. Those abilities finalize and
      *          resolve immediately, ignoring normal restrictions.
      * ```
@@ -432,25 +432,25 @@ final readonly class RiftboundTurnActions
      * ## Le `type` change, et la règle citée aussi — comme pour la fenêtre de Reactions
      *
      * `type` vaut `pay` et non `discretionary`, parce qu'en état Closed **ce n'est plus une
-     * Discretionary Action** : la 312.1 en fait le droit exclusif que Priority accorde, et la 444.3
+     * Discretionary Action** : la 312.1 en fait le droit exclusif que Priority accorde, et la 445.3
      * range le paiement parmi les **Limited Actions**. Le garder à `discretionary` dirait au front
      * qu'une Main Phase est ouverte alors qu'elle ne l'est pas.
      *
      * La règle citée suit la même logique que `#fenetre` (`338.1.a` au lieu de `353`) : les deux
-     * **activations** citent la permission qui les ouvre ici, la 444.2.c. Les deux **annulations**
+     * **activations** citent la permission qui les ouvre ici, la 445.2.c. Les deux **annulations**
      * gardent le numéro de la capacité qu'elles défont, parce qu'aucune règle ne les autorise
-     * (`AddAbilities` `#undo`) — leur prêter la 444.2.c leur prêterait une règle.
+     * (`AddAbilities` `#undo`) — leur prêter la 445.2.c leur prêterait une règle.
      *
      * <a id="deux-reponses"></a>
      * ## Deux réponses depuis la sous-tranche 5.1.5, et la seconde est la porte de sortie
      *
      * ```
-     * 444.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
+     * 445.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
      *          choosing not to pay those resources will cause the act of playing the card or
      *          ability to be undone.
      * ```
      *
-     * La 444.2 dit « *may* » : payer est un droit, donc y renoncer en est un autre, et il a sa
+     * La 445.2 dit « *may* » : payer est un droit, donc y renoncer en est un autre, et il a sa
      * propre porte. `unplay:{instance}` la porte, **en dernier** — l'ordre des actions est stable
      * et ce qui vient du plateau ne bouge pas d'un tour à l'autre, comme `play:` en Main Phase.
      *
@@ -480,8 +480,8 @@ final readonly class RiftboundTurnActions
             $actions[] = [
                 'id' => self::unplayActionId($pending->sourceInstanceId()),
                 'type' => AwaitingKind::Pay->value,
-                // La règle du GESTE et non celle de l'attente : c'est la 444.2.a qui autorise à
-                // renoncer, quand la 444.2.c autorise à taper. L'écran affiche la puce.
+                // La règle du GESTE et non celle de l'attente : c'est la 445.2.a qui autorise à
+                // renoncer, quand la 445.2.c autorise à taper. L'écran affiche la puce.
                 'rule' => '444.2.a',
                 'instanceId' => $pending->sourceInstanceId(),
             ];
@@ -505,7 +505,7 @@ final readonly class RiftboundTurnActions
         // contextuel, et c'est vrai des neuf verbes qu'il connaît — `play:`, `move:`, `activate:`,
         // `unplay:`, `target:` et les quatre `add:` agissent tous sur la carte qu'ils nomment.
         //
-        // Ici, non : la carte est la **source** d'une capacité (400), et ce que le contrôleur
+        // Ici, non : la carte est la **source** d'une capacité (401), et ce que le contrôleur
         // décide porte sur la CAPACITÉ — la 383.3.a.2 la retire de la Chain sans que la carte
         // bouge d'un pouce (377.3.a.1). La poser en geste de carte ferait apparaître « Décliner »
         // dans le menu d'une unité qui est au Battlefield en train de se battre, ce qui est
@@ -513,12 +513,12 @@ final readonly class RiftboundTurnActions
         //
         // **Le navigateur ne perd rien** : l'identifiant se compose depuis `chain.items[]`, là où
         // la surimpression de §12.13 dessine déjà l'item Pending et où `unplay:` est composé depuis
-        // la sous-tranche 5.3. C'est l'asymétrie de `choice` (422.1.a) relue d'un cran :
+        // la sous-tranche 5.3. C'est l'asymétrie de `choice` (423.1.a) relue d'un cran :
         // `RiftboundSeatGestures` `#deux-questions-hors-offre` la range hors du menu parce que ses
         // candidates sont une main ; celle-ci en sort parce que sa cible n'est pas une carte.
         //
         // <a id="payer-cest-jouer"></a>
-        // **419.3 — sauf quand payer, c'est JOUER la source** (task-178, « *you may pay [Fury] to
+        // **420.3 — sauf quand payer, c'est JOUER la source** (task-178, « *you may pay [Fury] to
         // play me* ») : la carte n'est pas au Battlefield, elle attend au Trash que son contrôleur
         // la joue, et la réponse `pay` la déplace. Là — et là seulement — `pay` porte l'instance et
         // le PRIX (le coût de base, 383.3.b), ce qui en fait l'entrée « Jouer » du menu de la carte
@@ -619,7 +619,7 @@ final readonly class RiftboundTurnActions
      *
      * <a id="un-seul-emetteur-add"></a>
      * **Un seul émetteur pour les deux moments**, et c'est le pendant exact de `#un-seul-emetteur`
-     * pour les cartes jouées : la Main Phase (410.1) et l'attente de paiement (444.2.c) offrent le
+     * pour les cartes jouées : la Main Phase (411.1) et l'attente de paiement (445.2.c) offrent le
      * **même** geste sur le **même** plateau, donc une seconde boucle finirait par en oublier une
      * des quatre d'un côté. Ce qui change d'un moment à l'autre est le `type` et la règle des deux
      * activations, jamais la forme ni l'ordre (`#type-et-regle`).
@@ -640,7 +640,7 @@ final readonly class RiftboundTurnActions
      * défaut. `self::NOTHING` reste valide : ses trois listes sont vides.
      *
      * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>, permanents?: list<array<string, mixed>>} $base
-     * @param string $exhaustRule la règle citée par l'activation de la 164.2.a / 429.2
+     * @param string $exhaustRule la règle citée par l'activation de la 164.2.a / 430.2
      * @param string $recycleRule la règle citée par l'activation de la 164.2.b
      *
      * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId: string, amount?: int}>
@@ -667,7 +667,7 @@ final readonly class RiftboundTurnActions
         }
 
         // <a id="un-add-a-montant"></a>
-        // 204.3.b / 429.2 (task-171) — `add:amount:{X}:{instance}`, un geste par montant de 1 au
+        // 204.3.a / 430.2 (task-171) — `add:amount:{X}:{instance}`, un geste par montant de 1 au
         // pool d'Energy (`RiftboundActivatedAdds` `#un-montant-choisi`). Le montant est AVANT
         // l'instance parce qu'un identifiant d'instance porte des deux-points (`#troisieme-segment`).
         // **Servi SANS `instanceId`**, et c'est nommé : le menu contextuel lève sur un geste de
@@ -761,7 +761,7 @@ final readonly class RiftboundTurnActions
      * **Les `[Add]` du plateau y sont offerts**, après la passe et avant les cartes, par le même
      * émetteur que la Main Phase et le Showdown, et sous la 338.1.a qui les ouvre : la fenêtre de
      * Reactions est la seconde fenêtre de `#les-taps-du-showdown`, qui dit pourquoi un tap est
-     * légal (164.2.a, 429.3) et pourquoi il n'est pas une réponse (429.2.a).
+     * légal (164.2.a, 430.3) et pourquoi il n'est pas une réponse (430.2.a).
      *
      * @param list<RiftboundPlayableCard> $reactions   813.1.c.1 — celles que l'état Closed autorise
      * @param list<RiftboundActivation>   $activations 813.1.c.2 — et les capacités, que la 338.1.a nomme
@@ -777,7 +777,7 @@ final readonly class RiftboundTurnActions
             'rule' => '338.1.b',
         ]];
 
-        // 164.2 / 429.3 — `#les-taps-du-showdown` : le plateau avant la main, comme en Main Phase.
+        // 164.2 / 430.3 — `#les-taps-du-showdown` : le plateau avant la main, comme en Main Phase.
         foreach ($this->addActions($base, AwaitingKind::Reaction->value, '338.1.a', '338.1.a') as $action) {
             $actions[] = $action;
         }
@@ -824,9 +824,9 @@ final readonly class RiftboundTurnActions
      * ```
      * 164.2.a. [E]: [Reaction] — Add [1].
      * 164.2.b. Recycle this: [Reaction] — Add [C].
-     * 429.2.   Triggered and activated abilities that Add resources resolve as soon as they are finalized.
-     * 429.2.a. Priority and Focus will not pass from Add abilities being finalized or resolving, [...]
-     * 429.3.   Activated abilities that Add resources and have the Reaction tag can be activated at any
+     * 430.2.   Triggered and activated abilities that Add resources resolve as soon as they are finalized.
+     * 430.2.a. Priority and Focus will not pass from Add abilities being finalized or resolving, [...]
+     * 430.3.   Activated abilities that Add resources and have the Reaction tag can be activated at any
      *          time that spells or abilities require resources be paid. Example: A player can add
      *          Energy and Power through any means before initiating the process of playing a spell.
      * ```
@@ -839,8 +839,8 @@ final readonly class RiftboundTurnActions
      * la permission qui les ouvre ici ; les deux annulations gardent le numéro de la capacité
      * qu'elles défont (`#type-et-regle`).
      *
-     * **Un tap n'est ni une carte jouée ni une Chain ouverte** : la 429.2 le résout dès sa
-     * finalisation et la 429.2.a dit que le Focus ne passe pas. Il ne remet donc pas à zéro la
+     * **Un tap n'est ni une carte jouée ni une Chain ouverte** : la 430.2 le résout dès sa
+     * finalisation et la 430.2.a dit que le Focus ne passe pas. Il ne remet donc pas à zéro la
      * suite de passes de la 347.2.a (`RiftboundShowdownAction` `#un-tap-nest-pas-un-play`), et il
      * n'est pas une RÉPONSE à la fenêtre : `answersIn()` l'écarte du compte que le Smart Pass et
      * `only_legal_action` lisent.
@@ -859,7 +859,7 @@ final readonly class RiftboundTurnActions
             'rule' => '347.2',
         ]];
 
-        // 164.2 / 429.3 — `#les-taps-du-showdown` : le plateau avant la main, comme en Main Phase.
+        // 164.2 / 430.3 — `#les-taps-du-showdown` : le plateau avant la main, comme en Main Phase.
         foreach ($this->addActions($base, AwaitingKind::Showdown->value, '347.1', '347.1') as $offer) {
             $offered[] = $offer;
         }
@@ -1059,7 +1059,7 @@ final readonly class RiftboundTurnActions
      * Base » sont deux choses différentes, et un sort dont l'action dirait `:base` porterait une
      * destination où il n'ira jamais.
      *
-     * **Un coût d'UNITÉ sans Location est refusé, et c'est une règle** : la 805.1 fait
+     * **Un coût d'UNITÉ sans Location est refusé, et c'est une règle** : la 805.1.a fait
      * d'`[Accelerate]` une capacité d'**unité**, et la 355.2 donne une Location à toute unité —
      * donc `play:{id}:accelerate` décrirait une carte qui déclare un surcoût sans entrer nulle
      * part. Le refus est bruyant plutôt qu'un identifiant que `parsePlay()` relirait de travers.
@@ -1121,7 +1121,7 @@ final readonly class RiftboundTurnActions
     }
 
     /**
-     * **421 / 811.1.b — l'identifiant d'un Hide**, une carte et le Battlefield qui la recevra.
+     * **422 / 811.1.b — l'identifiant d'un Hide**, une carte et le Battlefield qui la recevra.
      *
      * La destination est **toujours** un `battlefield:{n}` (`#hide`) : la 107.3.a n'associe de
      * Facedown Zone qu'à un Battlefield, donc la Base n'est jamais une réponse — d'où la découpe
@@ -1176,7 +1176,7 @@ final readonly class RiftboundTurnActions
      * Voir `#activate` — la source, puis le rang de sa capacité dans l'artefact.
      *
      * <a id="emprunte"></a>
-     * **477.2 — une capacité EMPRUNTÉE gagne un segment** (task-149, `Heimerdinger, Inventor`) :
+     * **479.3 — une capacité EMPRUNTÉE gagne un segment** (task-149, `Heimerdinger, Inventor`) :
      * `activate:{instance}:borrowed:{cardId}:{index}`, le rang se lisant dans la liste de la carte
      * du TEXTE ({@see RiftboundActivation} `#empruntee`). Un identifiant composé de plus, jamais
      * servi tout fait.
@@ -1388,7 +1388,7 @@ final readonly class RiftboundTurnActions
             ];
         }
 
-        // 805.1 — un coût d'UNITÉ déclaré sans Location ne désigne rien : `playActionId()` refuse
+        // 805.1.a — un coût d'UNITÉ déclaré sans Location ne désigne rien : `playActionId()` refuse
         // de l'écrire, donc le relire serait relire un identifiant que ce moteur n'émet pas. La
         // 820, elle, n'exige aucune Location, et `play:{id}:repeat` se relit sans destination.
         if ($additionalCost !== null && AdditionalCost::ofForm($additionalCost)?->unitsOnly() === true) {
@@ -1430,7 +1430,7 @@ final readonly class RiftboundTurnActions
      * **Les RÉPONSES d'une fenêtre** — son offre moins les `[Add]` du plateau.
      *
      * <a id="un-tap-nest-pas-une-reponse"></a>
-     * La 429.2.a dit que le Focus et la Priority ne passent pas sur un `[Add]` : taper une rune
+     * La 430.2.a dit que le Focus et la Priority ne passent pas sur un `[Add]` : taper une rune
      * prépare une réponse, il n'en est pas une. Une fenêtre qui n'offre que sa passe et des taps
      * n'a donc **rien à répondre**, et c'est ce que le Smart Pass (`RiftboundSeatOffer`
      * `#la-liste-entiere`) et `only_legal_action` comptent (`#les-taps-du-showdown`).

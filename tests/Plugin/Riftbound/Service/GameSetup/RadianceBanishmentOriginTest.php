@@ -24,11 +24,11 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-210, T1 — l'origine Banishment et le dessus du deck** : `Runeblade Anvil` / `Akali, Brash` (427.1 / 419.1.a
+ * **task-210, T1 — l'origine Banishment et le dessus du deck** : `Runeblade Anvil` / `Akali, Brash` (428.1 / 420.1.a
  * / 317 : « *banish the top card of your Main Deck. Until your next Ending Phase, you may play that card. (You still
- * pay its costs.)* »), `Drakehound Packmaster` (424.1 / 427.1 / 356.1.b.1 : « *reveal the top card of each
+ * pay its costs.)* »), `Drakehound Packmaster` (425.1 / 428.1 / 356.1.b.1 : « *reveal the top card of each
  * opponent's Main Deck. Choose one and banish it, then play it, ignoring its cost. Recycle the rest.* ») et `Ekko,
- * Revolutionary` (427.1 / 356.1.b.1 : « *Banish me, then play me to your base, ignoring my cost.* »).
+ * Revolutionary` (428.1 / 356.1.b.1 : « *Banish me, then play me to your base, ignoring my cost.* »).
  */
 final class RadianceBanishmentOriginTest extends KernelTestCase
 {
@@ -130,7 +130,7 @@ final class RadianceBanishmentOriginTest extends KernelTestCase
     }
 
     /**
-     * 424.1 / 427.1 — le lot de `Blind Fury` (`PoolSelection` `#le-lot-dun-autre`, que `KingsEdictAndBlindFuryTest`
+     * 425.1 / 428.1 — le lot de `Blind Fury` (`PoolSelection` `#le-lot-dun-autre`, que `KingsEdictAndBlindFuryTest`
      * joue jusqu'au bout) : ici c'est le CONTRÔLEUR qui révèle, et le propriétaire du deck est écrit dans la phrase.
      */
     public function test_drakehound_reads_the_opponents_pool_of_blind_fury(): void

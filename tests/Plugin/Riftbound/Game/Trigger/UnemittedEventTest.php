@@ -108,7 +108,7 @@ final class UnemittedEventTest extends TestCase
      *
      * Les deux tests de partition ci-dessus restent verts **par construction** quand un identifiant
      * migre : l'union ne bouge pas et l'intersection reste vide. Ils ne diraient donc rien d'un
-     * retour en arrière. Celui-ci nomme la carte et le sens du voyage (453,
+     * retour en arrière. Celui-ci nomme la carte et le sens du voyage (455,
      * `GameEvent::MoveCompleted` `#le-cas-2`), donc il rougit si quelqu'un ré-inscrit l'événement
      * du mauvais côté — ce qui rendrait `Traveling Merchant` immobile une seconde fois.
      */
@@ -125,7 +125,7 @@ final class UnemittedEventTest extends TestCase
      *
      * Les deux tests de partition ci-dessus restent verts **par construction** quand un identifiant
      * migre : l'union ne bouge pas et l'intersection reste vide. Ils ne diraient donc rien d'un
-     * retour en arrière. Celui-ci nomme la règle et le sens du voyage (441.2.a,
+     * retour en arrière. Celui-ci nomme la règle et le sens du voyage (442.2.a,
      * `GameEvent::BecameEmpowered` `#empowered-releve`), donc il rougit si quelqu'un ré-inscrit
      * l'événement du mauvais côté — ce qui rendrait inertes les dix capacités qui l'écoutent.
      */

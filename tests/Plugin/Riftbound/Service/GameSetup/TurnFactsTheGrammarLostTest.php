@@ -27,7 +27,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **task-205 — les faits du tour que la grammaire perdait** : « *another* » (`Crumbling Sands`, 355.9.b,
- * 419.4.b), le sujet à deux natures (`Curator of the Sands`, 206, 206.1, 377.2.a) et la condition liée en
+ * 420.4.b), le sujet à deux natures (`Curator of the Sands`, 206, 206.1, 377.2.a) et la condition liée en
  * avant (`Undying Loyalty`, 356.4.b, 355.5).
  */
 final class TurnFactsTheGrammarLostTest extends KernelTestCase
@@ -261,7 +261,7 @@ final class TurnFactsTheGrammarLostTest extends KernelTestCase
         return $board;
     }
 
-    /** Le sort adverse est sur la Chain, finalisé (419.4.b) : il est au registre du tour. */
+    /** Le sort adverse est sur la Chain, finalisé (420.4.b) : il est au registre du tour. */
     private function boardWithTheEnemySpell(): Boardgame
     {
         $board = $this->freshBoard();

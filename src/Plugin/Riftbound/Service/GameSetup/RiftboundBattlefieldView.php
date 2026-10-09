@@ -35,7 +35,7 @@ use App\Plugin\Riftbound\Game\Layers\VictoryScore;
  * ## `might` est SERVIE et jamais recalculée par l'écran
  *
  * Elle vient du `UnitMight` du moteur — donc du `LayersResolver`, donc de la couche 0 aujourd'hui
- * et des trois couches de la 477 demain. C'est la raison d'être du champ : le jour où un
+ * et des trois couches de la 479 demain. C'est la raison d'être du champ : le jour où un
  * `[Assault 2]` ou un `+2 [M] this turn` s'applique, l'écran affiche la valeur **que le Cleanup
  * compare aux dégâts** (142.4.b), et pas une valeur imprimée qu'il aurait relue du corpus.
  *
@@ -48,7 +48,7 @@ use App\Plugin\Riftbound\Game\Layers\VictoryScore;
  * ## `damage` et `might` valent `null` sur ce qui n'est pas une Unit
  *
  * Le carton du Battlefield lui-même en est un : la 142.4.b ne parle que des **Units**, et rien
- * d'autre ne porte de dégâts marqués (143.1) ni ne meurt au 323.5. `damage: 0` sur un lieu
+ * d'autre ne porte de dégâts marqués (143.1) ni ne meurt au 323.4. `damage: 0` sur un lieu
  * affirmerait qu'il peut être blessé ; `null` dit que la question ne se pose pas, exactement le
  * sens qu'`UnitMight` `#null` donne déjà à son `null`.
  *
@@ -113,20 +113,20 @@ use App\Plugin\Riftbound\Game\Layers\VictoryScore;
  * ## `stunned` est le SIXIÈME état servi, et le premier qui pèse sur un nombre AILLEURS
  *
  * ```
- * 423.1.a. Stunned is a binary state. A Unit is Stunned or it isn't.
- * 423.1.b. A Stunned Unit does not contribute its might to damage in the combat damage step.
- * 423.1.c. A Stunned Unit must still have damage applied to it equal to, or greater than, its full
+ * 424.1.a. Stunned is a binary state. A Unit is Stunned or it isn't.
+ * 424.1.b. A Stunned Unit does not contribute its might to damage in the combat damage step.
+ * 424.1.c. A Stunned Unit must still have damage applied to it equal to, or greater than, its full
  *          might value to be killed.
  * 124.2.   A Game Object can have any of the following statuses (non-exhaustive): … Stunned …
  * ```
  *
- * **La `might` servie à côté reste ENTIÈRE**, et c'est le seul piège de ce champ : la 423.1.c
+ * **La `might` servie à côté reste ENTIÈRE**, et c'est le seul piège de ce champ : la 424.1.c
  * l'exige (« *its full might value to be killed* »), donc l'écran ne doit pas lire `stunned` comme
- * un « 0 ». Ce que le statut retire est la **contribution à la somme** de la 465.2.a/b, calculée
+ * un « 0 ». Ce que le statut retire est la **contribution à la somme** de la 467.2.a/b, calculée
  * par `CombatProcess::totalMight()` `#stun-ne-compte-pas`, que ce payload ne sert pas — servir un
  * `might: 0` ici aurait affiché une unité qu'un seul dégât tue.
  *
- * **Il est PUBLIC comme le reste de ce champ** : la 423.1 stunne des Units « *on the Board* », zone
+ * **Il est PUBLIC comme le reste de ce champ** : la 424.1 stunne des Units « *on the Board* », zone
  * publique (107.1.d), et la 124.2 nomme Stunned parmi les statuses d'un Game Object. Aucune branche
  * par siège, comme partout ici (`#public`).
  *
@@ -136,8 +136,8 @@ use App\Plugin\Riftbound\Game\Layers\VictoryScore;
  * ## `empowered` est servi À CÔTÉ de `buffed`, et il ne dit PAS la même chose
  *
  * ```
- * 441.1.a. Empowered is a binary state. A Game Object is Empowered or it isn't.
- * 441.2.   "Empowered" is a state for Game Objects on the board that other game effects and
+ * 442.1.a. Empowered is a binary state. A Game Object is Empowered or it isn't.
+ * 442.2.   "Empowered" is a state for Game Objects on the board that other game effects and
  *          abilities can reference.
  * ```
  *
@@ -147,18 +147,18 @@ use App\Plugin\Riftbound\Game\Layers\VictoryScore;
  * qu'il change est ce qu'une carte **fait** (828.1.b.1, « *While I have the Empowered status, this
  * card gains …* »), donc deux unités identiques sur toutes les colonnes ne jouent pas pareil.
  *
- * **Il est PUBLIC comme le reste de ce champ** : la 441.2 le borne aux Game Objects « *on the
+ * **Il est PUBLIC comme le reste de ce champ** : la 442.2 le borne aux Game Objects « *on the
  * board* », zone publique (107.1.d). Aucune branche par siège, comme partout ici (`#public`).
  *
  * **La clef est TOUJOURS présente**, `false` compris, comme `buffed` et `exhausted` : ici « il ne
- * l'est pas » et « la question ne se pose pas » sont la même chose — la 441.1.a ne connaît que
+ * l'est pas » et « la question ne se pose pas » sont la même chose — la 442.1.a ne connaît que
  * deux états.
  *
  * <a id="pas-de-marqueur"></a>
  * ## Ce que la donnée permet et que le thème ne sait pas dessiner — remontée nommée
  *
  * Aucun composant du thème ne marque une unité **blessée** (`damage` non nul), ni une Might
- * modifiée, ni un compteur de Buff (`buffed`), ni le statut **Empowered** (441.1.a). Les quatre
+ * modifiée, ni un compteur de Buff (`buffed`), ni le statut **Empowered** (442.1.a). Les quatre
  * sont servis quand même, parce que la
  * donnée est ce que cette task rend et que le rendu est une décision de design : l'inventer dans `app.css` est ce que `.agent/frontend.md`
  * interdit. C'est la remontée de la tranche 0, et elle est écrite dans `.agent/plateau.md`.
@@ -221,7 +221,7 @@ final readonly class RiftboundBattlefieldView
                 'card' => $this->describeCard($battlefield, $described),
                 // 190.2.b — `null` est un état légal, « contrôlé par personne ».
                 'controller' => $battlefield->controllerIndex(),
-                // 190.3.a.1 / 464.2.c.1 — QUI conteste, et pas seulement « c'est contesté » : la
+                // 190.3.a.1 / 466.2.c.1 — QUI conteste, et pas seulement « c'est contesté » : la
                 // règle en fait l'Attacker d'un Combat, donc l'index est ce qui compte.
                 'contestedBy' => $battlefield->contestedBy(),
                 'units' => $this->describeUnits($board, $battlefield, $described),
@@ -334,7 +334,7 @@ final readonly class RiftboundBattlefieldView
         $units = [];
 
         foreach ($battlefield->units->cards() as $unit) {
-            // 434.1.b / 719.3 — une carte ATTACHÉE est au même endroit que son porteur, donc elle
+            // 435.1.b / 719.3 — une carte ATTACHÉE est au même endroit que son porteur, donc elle
             // est dans cette zone ; elle n'est pas une ligne de plus (`#attachments`).
             if ($unit->attachedToInstanceId() !== null) {
                 continue;
@@ -348,20 +348,20 @@ final readonly class RiftboundBattlefieldView
                 // 141.1.a.1 / 190 — à qui elle appartient, ce qui décide du côté du plateau où
                 // l'écran la dessine. Jamais sa position dans cette liste (`#public`).
                 'controller' => $unit->controllerIndex(),
-                // 415.1.a — l'épuisement vit sur l'INSTANCE et non sur la carte, comme dans
+                // 416.1.a — l'épuisement vit sur l'INSTANCE et non sur la carte, comme dans
                 // `RiftboundBaseView::describe()`. Sans lui, une unité épuisée à un Battlefield
                 // se dessinerait droite.
                 'exhausted' => $unit->isExhausted(),
-                // 142.4.b / 473-480 — la Might COURANTE, servie par le résolveur (`#might`).
+                // 142.4.b / 475-482 — la Might COURANTE, servie par le résolveur (`#might`).
                 'might' => $might,
-                // 143.1, 426/703 (`#buffed`), 142.4.b, 437.3 — `damage`, `buffed`, `buffs`,
+                // 143.1, 427/703 (`#buffed`), 142.4.b, 438.3 — `damage`, `buffed`, `buffs`,
                 // `printedMight`, `mightCauses`, `prevent` : la même source qu'à la Base
                 // (`RiftboundUnitState` `#une-seule-source`, task-177).
                 ...$this->state->of($board, $unit, $might, $attachments),
-                // 441.1.a / 441.2 — le statut Empowered (`#empowered`). Un booléen, parce que la
+                // 442.1.a / 442.2 — le statut Empowered (`#empowered`). Un booléen, parce que la
                 // règle écrit « *binary state* ».
                 'empowered' => $unit->isEmpowered(),
-                // 423.1.a / 124.2 — le statut Stunned (`#stunned`). Un booléen, parce que la règle
+                // 424.1.a / 124.2 — le statut Stunned (`#stunned`). Un booléen, parce que la règle
                 // écrit « *binary state* », et TOUJOURS servi : `false` est un fait.
                 'stunned' => $unit->isStunned(),
                 // 718 / 719 — ce qui lui est ATTACHÉ, décrit (`#attachments`).
@@ -377,7 +377,7 @@ final readonly class RiftboundBattlefieldView
      *
      * ```
      * 719.   A Top-Most Card is a card that has one or more cards linked to it through Attaching.
-     * 434.1.b. …physically laying the Top-Most card on top of the other or others such that all
+     * 435.1.b. …physically laying the Top-Most card on top of the other or others such that all
      *          Effect Texts and Might Bonuses are showing, but nothing else.
      * 718.5.e. Attached cards may have different Controllers from their Top-Most card.
      * ```
@@ -387,7 +387,7 @@ final readonly class RiftboundBattlefieldView
      *
      * La 719.3 la met à la **même Location** que son porteur, donc elle est bel et bien dans
      * `$battlefield->units` — et un écran qui lirait cette zone à plat dessinerait deux cartes
-     * côte à côte là où la 434.1.b en décrit une posée **sur** l'autre. `describeUnits()` la retire
+     * côte à côte là où la 435.1.b en décrit une posée **sur** l'autre. `describeUnits()` la retire
      * donc de la liste et la range ici : une seule carte est rendue, avec ce qu'elle porte.
      *
      * C'est le même geste que `RiftboundCardLocator` fait pour une source de capacité — le serveur
@@ -404,7 +404,7 @@ final readonly class RiftboundBattlefieldView
      * `might`, donc le champ dit qu'un objet est posé ».
      *
      * `null` reste « cette carte n'a pas de Might Bonus » et se distingue du `+0` de la 137.2
-     * (`PrintedCharacteristics` `#bonus`) : un Gear non-Equipment attaché est un état que la 434
+     * (`PrintedCharacteristics` `#bonus`) : un Gear non-Equipment attaché est un état que la 435
      * autorise, et lui prêter un `0` affirmerait qu'il en a un.
      *
      * **`controller` est servi et il n'est pas décoratif** : la 718.5.e autorise un attaché dont le
@@ -413,7 +413,7 @@ final readonly class RiftboundBattlefieldView
      * question se pose.
      *
      * **Servi aux DEUX sièges**, comme le reste du champ : 107.1.d met les Battlefields sur le
-     * Board, et la 434.1.b pose l'attache face visible. Il n'y a pas de branche par siège à
+     * Board, et la 435.1.b pose l'attache face visible. Il n'y a pas de branche par siège à
      * oublier parce qu'il n'y a rien à masquer.
      *
      * @param array<string, array<string, mixed>> $described
@@ -431,7 +431,7 @@ final readonly class RiftboundBattlefieldView
                 ...($described[$attached->instanceId] ?? []),
                 // 718.5.e — le sien, jamais celui du porteur (`#attachments`).
                 'controller' => $attached->controllerIndex(),
-                // 415.1.a / 719.4 — « *The Exhausted and Ready state of the Top-Most card does not
+                // 416.1.a / 719.4 — « *The Exhausted and Ready state of the Top-Most card does not
                 // affect nor change the status of the Attached cards* » : deux états distincts.
                 'exhausted' => $attached->isExhausted(),
                 // 137 — ce qu'il ajoute à la `might` du porteur, jamais une Might à lui

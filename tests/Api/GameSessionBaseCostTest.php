@@ -28,7 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * 383.3.b.   If a Triggered Ability contains a cost within instructions at the beginning of the
  *            effect …, that cost is treated as the base cost of the Triggered Ability.
  * 383.3.b.1. The cost must be paid in order to finalize the Triggered Ability to the Chain.
- * 422.1.a.   The player who is performing the action chooses which cards to send to their Trash.
+ * 423.1.a.   The player who is performing the action chooses which cards to send to their Trash.
  * ```
  *
  * <a id="le-cycle"></a>
@@ -37,12 +37,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * | # | Ce qui se produit | Règle |
  * |---|---|---|
  * | 1 | le siège déplace le marchand (`move:`) | 144.4.a |
- * | 2 | le Move accompli est **crié** et le Cleanup pose l'item | 453, 383.3 |
+ * | 2 | le Move accompli est **crié** et le Cleanup pose l'item | 455, 383.3 |
  * | 3 | le moteur **ouvre** le coût de base — l'item reste Pending | 383.3.b.1 |
- * | 4 | le siège désigne une carte de sa main (`choice:`) | 422.1.a |
+ * | 4 | le siège désigne une carte de sa main (`choice:`) | 423.1.a |
  * | 5 | le moteur **finalise** la capacité | 337.1 |
  * | 6 | la fenêtre de Reactions s'ouvre, les deux sièges passent | 359.3.c, 338.1.b |
- * | 7 | la capacité résout : `draw 1` | 340.1, 413 |
+ * | 7 | la capacité résout : `draw 1` | 340.1, 414 |
  *
  * **C'est la première fois qu'une carte du corpus atteint le producteur du coût de base**, et la
  * troisième fois qu'un « écrit et inatteignable » de ce dépôt trouve son entrée — après `discard`
@@ -108,7 +108,7 @@ final class GameSessionBaseCostTest extends WebTestCase
         // 1 — 144.4.a : le marchand marche.
         $this->act($client, $sessionId, 'move:p0:'.self::MERCHANT.':0:battlefield:0');
 
-        // 2 — 453 / 383.3 : le cri a réveillé la capacité, et son item attend sur la Chain.
+        // 2 — 455 / 383.3 : le cri a réveillé la capacité, et son item attend sur la Chain.
         $projection = $this->projection($client, $sessionId);
         self::assertCount(1, $projection['chain']['items'], '383.3 — la capacité est sur la Chain');
         self::assertSame('pending', $projection['chain']['items'][0]['status'], '329 — et elle est Pending');
@@ -120,7 +120,7 @@ final class GameSessionBaseCostTest extends WebTestCase
         self::assertSame('383.3.b.1', $step['rule']);
         self::assertSame(1, $step['detail']['due'], '422.5 — le nombre vient de l’instruction');
 
-        // 4 — 422.1.a : la question est posée au CONTRÔLEUR, et à lui seul.
+        // 4 — 423.1.a : la question est posée au CONTRÔLEUR, et à lui seul.
         $projection = $this->projection($client, $sessionId);
         self::assertSame('choice', $projection['awaiting']['kind']);
         self::assertSame(0, $projection['awaiting']['seat']);
@@ -139,7 +139,7 @@ final class GameSessionBaseCostTest extends WebTestCase
         $discarded = $projection['awaiting']['detail']['candidates'][0]['instanceId'];
         $this->act($client, $sessionId, 'choice:0:'.$discarded);
 
-        // La carte est partie au Trash (422), et la main est descendue à une.
+        // La carte est partie au Trash (423), et la main est descendue à une.
         $projection = $this->projection($client, $sessionId);
         self::assertCount(1, $projection['seats'][0]['hand'], '422 — une carte de moins');
 
@@ -149,7 +149,7 @@ final class GameSessionBaseCostTest extends WebTestCase
         self::assertContains('chain:finalize_ability', $steps, '337.1 — le coût payé, elle se finalise');
         self::assertContains('chain:resolve_ability', $steps, '340.1 — et elle résout');
 
-        // 413 — le `then` s'exécute : la main remonte à deux (une défaussée, une piochée).
+        // 414 — le `then` s'exécute : la main remonte à deux (une défaussée, une piochée).
         $projection = $this->projection($client, $sessionId);
         self::assertCount(2, $projection['seats'][0]['hand'], '413 — le `draw 1` a eu lieu');
         self::assertSame([], $projection['chain']['items'], '340.2 — la Chain est vide');
@@ -160,11 +160,11 @@ final class GameSessionBaseCostTest extends WebTestCase
      * **383.3.b.1 — une main VIDE ne paie pas, donc la capacité quitte la Chain sans résoudre.**
      *
      * C'est la seule chose que ce coût fait autrement qu'une défausse de résolution, et l'écart est
-     * une règle : la 422.4 fait **ignorer** une instruction qu'une main ne peut pas honorer — donc
+     * une règle : la 423.4 fait **ignorer** une instruction qu'une main ne peut pas honorer — donc
      * la suite s'exécuterait —, la 383.3.b.1 fait **échouer la finalisation**. Un marchand qui bouge
      * la main vide ne pioche donc pas.
      *
-     * Sans ce test, la 422.4 et la 383.3.b.1 rendraient le même plateau dans le cas courant et se
+     * Sans ce test, la 423.4 et la 383.3.b.1 rendraient le même plateau dans le cas courant et se
      * distingueraient **uniquement ici**.
      */
     public function test_an_unpayable_base_cost_removes_the_ability_without_drawing(): void
@@ -184,7 +184,7 @@ final class GameSessionBaseCostTest extends WebTestCase
         self::assertSame([], $projection['chain']['items'], 'la capacité a quitté la Chain');
         self::assertCount(0, $projection['seats'][0]['hand'], '413 — et RIEN n’a été pioché');
 
-        // 410.1 — le siège retrouve sa Main Phase : aucune question n'a été posée, et surtout
+        // 411.1 — le siège retrouve sa Main Phase : aucune question n'a été posée, et surtout
         // aucune n'est restée ouverte. C'est ce qui distingue « le coût est impayable » de « le
         // moteur s'est arrêté sur une question à laquelle rien ne sait répondre ».
         self::assertSame('discretionary', $projection['awaiting']['kind'], 'aucune question ne reste ouverte');
@@ -215,7 +215,7 @@ final class GameSessionBaseCostTest extends WebTestCase
      * sur le second producteur de cette question.
      *
      * « Il doit défausser » est public : l'item attend sur la Chain, où le carton est posé face
-     * visible (328). *Ce qu'il tient* ne l'est pas (108.7, et la 422.1.a dit « *may use **Private
+     * visible (328). *Ce qu'il tient* ne l'est pas (108.7, et la 423.1.a dit « *may use **Private
      * Information*** »). C'est le même contrat que pour une résolution suspendue, et il tient ici
      * **sans une ligne de plus** — la projection ne lit pas le `stage`.
      */
@@ -243,7 +243,7 @@ final class GameSessionBaseCostTest extends WebTestCase
      * `RiftboundSeatOffer::smartPasses()` refuse toute suspension **et** tout item Pending : les
      * deux gardes couvrent ce cas, chacune seule suffirait. Sans elles, le moteur « passerait pour »
      * un siège à qui personne n'a offert de fenêtre — 312.1.b n'accorde Priority à personne pendant
-     * une finalisation — et la question de la 422.1.a disparaîtrait sans avoir été posée.
+     * une finalisation — et la question de la 423.1.a disparaîtrait sans avoir été posée.
      */
     public function test_the_smart_pass_does_not_answer_a_base_cost(): void
     {
@@ -450,8 +450,8 @@ final class GameSessionBaseCostTest extends WebTestCase
             $board->player(0)->base->add($this->instance(0, self::RUNE, ZoneId::Base, $copy));
         }
 
-        // 413 — le `then` du marchand pioche, donc le Main Deck ne doit pas être vide : un Burn Out
-        // (431) répondrait à la place du tirage et brouillerait ce que ce fichier mesure.
+        // 414 — le `then` du marchand pioche, donc le Main Deck ne doit pas être vide : un Burn Out
+        // (432) répondrait à la place du tirage et brouillerait ce que ce fichier mesure.
         for ($copy = 0; $copy < 4; $copy++) {
             $board->player(0)->mainDeck->add($this->instance(0, self::IN_HAND, ZoneId::MainDeck, 10 + $copy));
         }

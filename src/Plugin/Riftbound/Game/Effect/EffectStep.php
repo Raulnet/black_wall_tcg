@@ -81,7 +81,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
  * celui d'un `attach` (`#deux-absences`).
  *
  * **Un booléen sur le PAS et non une réponse de l'effet**, et c'est ce qui la distingue de
- * `needsTarget()` : un `empower` peut parfaitement nommer un autre objet (441.1, « *one or more
+ * `needsTarget()` : un `empower` peut parfaitement nommer un autre objet (442.1, « *one or more
  * Game Objects* »), et trois cartes du corpus le font. C'est donc le **nœud** qui tranche, jamais
  * le vocabulaire — `ExecutableEffect::mayNameItsSource()` dit seulement qu'un effet a le droit
  * d'écrire cette forme (`#troisieme-axe`).
@@ -94,11 +94,11 @@ use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
  * ## `$resource` / `$domain` sont arrivés avec le CINQUIÈME effet, et lui seul (task-51)
  *
  * ```
- * 429.1. Adding is the action of putting resources into a player's Rune Pool.
+ * 430.1. Adding is the action of putting resources into a player's Rune Pool.
  * ```
  *
  * `ExecutableEffect::AddResource` `#pas-runes` est le seul de ce moteur dont l'exécution dépende
- * de *quoi* créditer et pas seulement de *combien* — `$amount` porte le nombre (429.5), ces deux
+ * de *quoi* créditer et pas seulement de *combien* — `$amount` porte le nombre (430.5), ces deux
  * champs portent le reste. Ils ne sont **pas** une cinquième façon de porter un objet : ils ne
  * désignent rien sur le plateau, ils décrivent la ressource elle-même, et c'est pour ça qu'ils
  * vivent à côté d'`$amount` plutôt qu'aux côtés des quatre de `#deux-cibles`.
@@ -107,7 +107,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
  * ## `$token` est arrivé avec le SIXIÈME effet, et lui seul (task-55)
  *
  * ```
- * 439.3. An effect that Creates a Game Object will specify the state and nature of the Game
+ * 440.3. An effect that Creates a Game Object will specify the state and nature of the Game
  *        Object created.
  * ```
  *
@@ -148,7 +148,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
  * ## Deux natures d'instruction, une seule forme de pas
  *
  * `$effect` n'est plus une `ExecutableEffect` depuis la tranche 2 de la task-23 mais une
- * {@see CompiledInstruction} : une **Game Action** (408-444) ou un effet de **couche** (473-480).
+ * {@see CompiledInstruction} : une **Game Action** (409-445) ou un effet de **couche** (475-482).
  * La forme du pas ne change pas d'un iota — un nombre, une cible, et les mêmes contrôles de
  * cohérence —, parce que ce qui varie entre les deux est ce qu'elles font, pas ce qu'on leur
  * passe. Voir `CompiledInstruction` `#pourquoi-deux` pour pourquoi une seule énumération ne
@@ -163,7 +163,7 @@ final readonly class EffectStep
 {
     /**
      * @param int|null $amount le nombre que l'instruction porte, ou `null` quand l'effet n'en prend
-     *                         pas. Pour `Heal`, `null` veut dire « effacer tous les dégâts » (418.1)
+     *                         pas. Pour `Heal`, `null` veut dire « effacer tous les dégâts » (419.1)
      * @param string|null $targetInstanceId l'objet visé (355.8) quand un appelant interne le
      *                                      connaît déjà — voir `#deux-cibles`
      * @param TargetRequirement|null $requirement ce que la cible devra être (355.9), quand elle
@@ -172,11 +172,11 @@ final readonly class EffectStep
      *                              voir `#la-troisieme`
      * @param bool $onSource l'instruction agit sur sa propre SOURCE, qui n'est pas une cible
      *                       (827.1.b.1) — voir `#la-quatrieme`
-     * @param string|null $resource 429.1 — voir `#resource`. `null` pour tout ce qui n'est pas
+     * @param string|null $resource 430.1 — voir `#resource`. `null` pour tout ce qui n'est pas
      *                              `ExecutableEffect::AddResource`
      * @param string|null $domain 163.2.a — le domaine du Power crédité, `null` pour de l'Energy
      *                            (163.1.a) — voir `#resource`
-     * @param CreatedToken|null $token 439.3 — voir `#token`. `null` pour tout ce qui n'est pas
+     * @param CreatedToken|null $token 440.3 — voir `#token`. `null` pour tout ce qui n'est pas
      *                                 `ExecutableEffect::CreateObject`
      * @param TargetRequirement|null $eachRequirement 355.10.d — ce que les objets affectés doivent
      *                                                être, quand l'instruction les décrit tous au
@@ -184,7 +184,7 @@ final readonly class EffectStep
      * @param bool $attachesChosen 821.1.c — sur une attache seulement : l'objet DÉSIGNÉ est ce qui
      *                             s'attache et la SOURCE est le Top-Most, l'inverse de la 819.1.c
      *                             — voir `#la-polarite-de-l-attache`
-     * @param bool $choosesLocation 449.1 / 439.2.b.1 — sur un `move` ou un `create_object` : la
+     * @param bool $choosesLocation 451.1 / 440.2.b.1 — sur un `move` ou un `create_object` : la
      *                              carte ne dit PAS où, donc c'est le contrôleur qui nomme la
      *                              Location à la résolution — voir `#la-destination-nest-pas-ecrite`
      * @param bool $optional 383.3.a.3 — le pas est enveloppé d'un « *you may* » écrit plus loin dans
@@ -193,15 +193,15 @@ final readonly class EffectStep
      * @param bool $derivesLocationFromSource 359.3.f.1 — sur un `move` ou un `create_object` : la
      *                                    destination est « *ici* », c'est-à-dire la Location de la
      *                                    SOURCE, relue à l'exécution — voir `#la-destination-se-derive`
-     * @param int|null $actorStep 411.1 — le rang du pas qui a DÉSIGNÉ le joueur accomplissant cette
+     * @param int|null $actorStep 412.1 — le rang du pas qui a DÉSIGNÉ le joueur accomplissant cette
      *                            Game Action (« *They [Burn 1]* »), `null` quand c'est le contrôleur
      *                            de la résolution — voir `#qui-accomplit`
-     * @param bool $entersExhausted 430.2 — sur un `channel` : la rune entre ÉPUISÉE plutôt que
-     *                              prête (430.2.a) — voir `#letat-dentree-dune-rune`
-     * @param int|null $ownerOfStep 411.1 — le rang du pas dont l'objet désigné a un PROPRIÉTAIRE
+     * @param bool $entersExhausted 431.2 — sur un `channel` : la rune entre ÉPUISÉE plutôt que
+     *                              prête (431.2.a) — voir `#letat-dentree-dune-rune`
+     * @param int|null $ownerOfStep 412.1 — le rang du pas dont l'objet désigné a un PROPRIÉTAIRE
      *                              qui accomplit (« *its owner channels* ») — voir
      *                              `#le-proprietaire-accomplit`
-     * @param bool $byEachSeat 411.1 / 303.2.a — CHAQUE joueur accomplit, dans l'ordre du tour
+     * @param bool $byEachSeat 412.1 / 303.2.a — CHAQUE joueur accomplit, dans l'ordre du tour
      *                         (« *each player channels* ») — voir `#chaque-siege-accomplit`
      */
     public function __construct(
@@ -238,32 +238,32 @@ final readonly class EffectStep
         public ?DerivedAmount $derivedAmount = null,
         /**
          * <a id="letat-dentree-dune-rune"></a>
-         * **430.2 — la rune entre-t-elle ÉPUISÉE ?**
+         * **431.2 — la rune entre-t-elle ÉPUISÉE ?**
          *
          * ```
-         * 430.2.   The Game Effect that instructs a player to channel 1 or more runes may specify
+         * 431.2.   The Game Effect that instructs a player to channel 1 or more runes may specify
          *          the conditions or circumstances under which those runes enter the board.
          *          Example: A spell reads "Channel 1 rune exhausted."
-         * 430.2.a. By default, runes are channeled readied.
+         * 431.2.a. By default, runes are channeled readied.
          * ```
          *
-         * **`false` est la RÈGLE et non un aveu** : la 430.2.a en fait le défaut, donc un pas qui
+         * **`false` est la RÈGLE et non un aveu** : la 431.2.a en fait le défaut, donc un pas qui
          * ne dit rien channelle prêt — c'est ce que la tâche de tour (316.2) fait déjà, et c'est
          * pourquoi ce champ est additif. Les dix nœuds `channel` que ce moteur compile disent tous
          * « exhausted » ; aucune carte du corpus n'écrit « ready », qui ne dirait rien.
          *
          * **Ce n'est PAS l'état d'entrée de la 359.2.c** ({@see \App\Plugin\Riftbound\Service\GameSetup\EntryStateResolver}) :
          * celui-là est relu sur le plateau à chaque entrée d'un OBJET et peut être contredit par
-         * une passive amie ; celui-ci est écrit par l'instruction qui channelle, et la 430.2 en
+         * une passive amie ; celui-ci est écrit par l'instruction qui channelle, et la 431.2 en
          * fait une stipulation du Game Effect — donc il voyage sur le pas.
          */
         public bool $entersExhausted = false,
         /**
          * <a id="le-proprietaire-accomplit"></a>
-         * **411.1 / 127.1 — le rang du pas dont l'objet désigné a un PROPRIÉTAIRE qui accomplit.**
+         * **412.1 / 127.1 — le rang du pas dont l'objet désigné a un PROPRIÉTAIRE qui accomplit.**
          *
          * ```
-         * 411.1. Game Actions may be the responsibility of up to one player. The player that
+         * 412.1. Game Actions may be the responsibility of up to one player. The player that
          *        performs the Game Action is responsible for it.
          * ```
          *
@@ -280,7 +280,7 @@ final readonly class EffectStep
         public ?int $ownerOfStep = null,
         /**
          * <a id="chaque-siege-accomplit"></a>
-         * **411.1 / 303.2.a — CHAQUE joueur accomplit l'action, dans l'ordre du tour.**
+         * **412.1 / 303.2.a — CHAQUE joueur accomplit l'action, dans l'ordre du tour.**
          *
          * ```
          * 303.2.a. If one or more game actions … are activated simultaneously, then Turn Order is
@@ -324,12 +324,12 @@ final readonly class EffectStep
         public bool $onEventObject = false,
         /**
          * <a id="le-siege-du-fait-accomplit"></a>
-         * **411.1 — le siège qui accomplit ce pas est celui qui a produit le FAIT** (schéma 1.52).
+         * **412.1 — le siège qui accomplit ce pas est celui qui a produit le FAIT** (schéma 1.52).
          *
          * ```
-         * 411.1. Game Actions may be the responsibility of up to one player. The player that
+         * 412.1. Game Actions may be the responsibility of up to one player. The player that
          *        performs the Game Action is responsible for it.
-         * 411.4. If an ability triggers when "you" do something, it triggers when a Game Action
+         * 412.4. If an ability triggers when "you" do something, it triggers when a Game Action
          *        that you are responsible for occurs.
          * ```
          *
@@ -340,7 +340,7 @@ final readonly class EffectStep
          * un siège que ni le contrôleur ni un rang ne disent.
          *
          * **C'est la QUATRIÈME façon de nommer un responsable, et elle reste exclusive des trois
-         * autres** (`$actorStep`, `$ownerOfStep`, `$byEachSeat`) : la 411.1 écrit « *up to ONE
+         * autres** (`$actorStep`, `$ownerOfStep`, `$byEachSeat`) : la 412.1 écrit « *up to ONE
          * player* ». Ce qui la distingue d'`$actorStep` est qu'aucun pas n'a DÉSIGNÉ personne — le
          * siège n'est pas un choix de partie que la 355.15 fige, c'est une coordonnée du fait.
          *
@@ -350,7 +350,7 @@ final readonly class EffectStep
         public bool $byPlayerOfEvent = false,
         /**
          * <a id="la-ou-lon-defend"></a>
-         * **464.2.c — la destination est le Battlefield où l'on DÉFEND** (task-125).
+         * **466.2.c — la destination est le Battlefield où l'on DÉFEND** (task-125).
          *
          * « *When you defend at a battlefield, you may move me **there*** » (`Loyal Pup`). Le lieu
          * n'est ni celui de la source (359.3.f.1, qui est la Base tant qu'elle n'a pas bougé) ni
@@ -363,17 +363,17 @@ final readonly class EffectStep
          */
         public bool $movesToDefendedBattlefield = false,
         /**
-         * **355.10.b — la question de la 449.1 bornée aux BATTLEFIELDS** (task-125).
+         * **355.10.b — la question de la 451.1 bornée aux BATTLEFIELDS** (task-125).
          *
          * Lu par le seul lecteur de destinations ({@see
          * \App\Plugin\Riftbound\Game\Effect\EffectExecutor::destinationsForStep()}), qui retire la
-         * Base de la liste de la 446.1. Il n'a de sens qu'avec `$choosesLocation` — seul ce que la
+         * Base de la liste de la 448.1. Il n'a de sens qu'avec `$choosesLocation` — seul ce que la
          * carte fait CHOISIR peut être borné — et ne dit rien tout seul.
          */
         public bool $destinationIsBattlefield = false,
         /**
          * <a id="la-ou-sont-les-siens"></a>
-         * **449.1 / 198.1 — la question de la 449.1 bornée aux Locations où une AUTRE unité du
+         * **451.1 / 198.1 — la question de la 451.1 bornée aux Locations où une AUTRE unité du
          * contrôleur de l'objet déplacé se trouve déjà** (`Temptation`, task-168). Lu par le seul
          * lecteur de destinations ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor::destinationsForStep()}),
          * la Base comprise (198.1). Il n'a de sens qu'avec `$choosesLocation`.
@@ -381,7 +381,7 @@ final readonly class EffectStep
         public bool $destinationHoldsAFellow = false,
         /**
          * <a id="un-battlefield-open"></a>
-         * **170.11.c / 449.1 — la question de la 449.1 bornée aux Battlefields OPEN** (`Bard,
+         * **170.11.c / 451.1 — la question de la 451.1 bornée aux Battlefields OPEN** (`Bard,
          * Mercurial`, task-169) : « *unoccupied and uncontrolled* », lu sur le Board de l'instant par
          * le seul lecteur de destinations. Aucun Battlefield open, aucune réponse : le Move n'a pas
          * lieu (359.3.e.6). Il n'a de sens qu'avec `$choosesLocation`.
@@ -389,7 +389,7 @@ final readonly class EffectStep
         public bool $destinationIsOpen = false,
         /**
          * <a id="le-filtre-de-destination"></a>
-         * **449.1 / 355.4 / 170.11.a — la question de la 449.1 bornée par ce que la carte dit du
+         * **451.1 / 355.4 / 170.11.a — la question de la 451.1 bornée par ce que la carte dit du
          * Battlefield** (task-192, {@see LocationFilter}) : « *to a battlefield you control* » (`Call to
          * Battle`), « *to an occupied enemy battlefield* » (`Maduli the Gatekeeper`), lu sur le Board de
          * l'instant par le seul lecteur de destinations, pour le siège de la résolution. Aucun Battlefield
@@ -407,14 +407,14 @@ final readonly class EffectStep
         public ?MightAgainstDestination $destinationGate = null,
         /**
          * <a id="vers-ta-base"></a>
-         * **449.1 — « *move an enemy gear to YOUR base* »** (`Akshan, Mischievous`, task-169) : la
+         * **451.1 — « *move an enemy gear to YOUR base* »** (`Akshan, Mischievous`, task-169) : la
          * Base du siège qui accomplit l'instruction, et non celle du contrôleur de l'objet
          * ({@see \App\Plugin\Riftbound\Game\Action\StandardMove} `#la-base-dun-autre`).
          */
         public bool $movesToControllersBase = false,
         /**
          * <a id="tant-que-la-source"></a>
-         * **390.5.b / 477.1.a — un changement de contrôle borné par la présence de la SOURCE sur le
+         * **391.5.b / 479.2.a — un changement de contrôle borné par la présence de la SOURCE sur le
          * Board** (`Akshan, Mischievous`, task-169) : l'exécuteur pose un effet actif
          * `gain_control` / `while_source_on_board`, que le Cleanup retire en rendant le contrôle
          * (`Cleanup` `#rendre-le-controle`). `false` partout ailleurs : un `gain_control` sans durée
@@ -423,30 +423,30 @@ final readonly class EffectStep
         public bool $controlsWhileSourceOnBoard = false,
         /**
          * <a id="la-main-entiere"></a>
-         * **422.1 / 107 — la défausse porte-t-elle sur la MAIN ENTIÈRE ?** (task-127)
+         * **423.1 / 107 — la défausse porte-t-elle sur la MAIN ENTIÈRE ?** (task-127)
          *
          * ```
-         * 422.1.   Discarding is the act of a player sending one or more cards from their hand to
+         * 423.1.   Discarding is the act of a player sending one or more cards from their hand to
          *          their Trash.
-         * 422.1.a. The player who is performing the action chooses which cards to send to their
+         * 423.1.a. The player who is performing the action chooses which cards to send to their
          *          Trash, and may use Private Information to do so.
-         * 422.5.   This action is formatted as "Discard X."
+         * 423.5.   This action is formatted as "Discard X."
          * ```
          *
          * « *Each player discards their hand* » (`Invert Timelines`) est la TROISIÈME forme d'un
-         * `discard`, à côté du « *Discard 2* » de la 422.5 et de la carte déjà désignée de la
-         * 424.3.a (`#designee-ou-choisie`). Ce qui la distingue des deux autres n'est pas la zone —
+         * `discard`, à côté du « *Discard 2* » de la 423.5 et de la carte déjà désignée de la
+         * 425.3.a (`#designee-ou-choisie`). Ce qui la distingue des deux autres n'est pas la zone —
          * les trois désignent dans une main — mais le fait qu'**il n'y ait rien à choisir** : la
-         * 422.1.a fait choisir le joueur *lesquelles*, et « toutes » ne laisse aucune question.
+         * 423.1.a fait choisir le joueur *lesquelles*, et « toutes » ne laisse aucune question.
          *
          * Elle ne porte donc **aucun nombre** (`#deux-formes-un-nombre`) et **ne suspend pas** : une
-         * question à réponse unique ne se pose pas, la stance du pool qui couvre (444) et de la
+         * question à réponse unique ne se pose pas, la stance du pool qui couvre (445) et de la
          * cible légale unique (355.10.d.2).
          *
          * **Le nombre n'est PAS relu à l'exécution pour autant** : « la main » n'est pas un montant
          * dérivé (359.3.f.4) mais l'objet même de l'action — un `DerivedAmount` aurait fabriqué un
          * `Discard X` dont X se trouve être la taille de la main, et aurait rouvert la question de
-         * la 422.1.a sur les X cartes.
+         * la 423.1.a sur les X cartes.
          */
         public bool $discardsWholeHand = false,
         /**
@@ -465,7 +465,7 @@ final readonly class EffectStep
          */
         public ?CardPlacement $placement = null,
         /**
-         * **424 / 436.1 — le pas DÉSIGNE une carte dans un lot du dessus du Main Deck** (task-136).
+         * **425 / 437.1 — le pas DÉSIGNE une carte dans un lot du dessus du Main Deck** (task-136).
          *
          * Le lot est un PRÉFIXE relu à chaque question et jamais stocké
          * ({@see PoolSelection} `#le-lot-est-un-prefixe`), et il vit sur un pas UNIQUE : le regard,
@@ -492,7 +492,7 @@ final readonly class EffectStep
         public bool $startsWithNextPlayer = false,
         /**
          * <a id="avec-lobjet-du-fait"></a>
-         * **420.1 / 383.4.a — « *I may be moved WITH IT* »** (`Stealthy Pursuer`, task-154) : la
+         * **421.1 / 383.4.a — « *I may be moved WITH IT* »** (`Stealthy Pursuer`, task-154) : la
          * QUATRIÈME destination dérivée d'un Move, la Location où se trouve l'objet que le FAIT
          * nommait ({@see $onEventObject}), relue à l'exécution — là où l'unité suivie vient
          * d'arriver. Exclusif des trois autres formes, comme elles le sont entre elles.
@@ -500,7 +500,7 @@ final readonly class EffectStep
         public bool $movesWithEventObject = false,
         /**
          * <a id="chaque-siege-designe"></a>
-         * **411.1 / 355.10.e — « *Each player kills one of their units* »** (task-154) : la
+         * **412.1 / 355.10.e — « *Each player kills one of their units* »** (task-154) : la
          * population que CHAQUE siège désigne en résolution, parmi les objets qu'il contrôle
          * ({@see \App\Plugin\Riftbound\Game\Play\EachSeatDesignation}). Ce n'est pas une cible
          * (355.10.e), donc pas un `$requirement` : rien n'est demandé à l'étape 2.
@@ -508,7 +508,7 @@ final readonly class EffectStep
         public ?TargetRequirement $eachSeatDesignates = null,
         /**
          * <a id="la-ou-est-lobjet-designe"></a>
-         * **446.1 / 355.15 — « *Move an enemy unit. Then choose another enemy unit AT ITS
+         * **448.1 / 355.15 — « *Move an enemy unit. Then choose another enemy unit AT ITS
          * DESTINATION* »** (`Dragon's Rage`, task-154, CardAst 2.163) : la CINQUIÈME destination
          * dérivée d'un Move, la Location de l'objet qu'un AUTRE rang a désigné à l'étape 2. Les deux
          * cibles sont figées à l'annonce (355.15) ; la destination du Move est celle où la seconde
@@ -518,7 +518,7 @@ final readonly class EffectStep
         public ?int $movesToLocationOfStep = null,
         /**
          * <a id="chaque-siege-peut"></a>
-         * **411.1 — « *each player MAY return a unit* »** (`Whirlwind`, task-155) : le « *may* » est
+         * **412.1 — « *each player MAY return a unit* »** (`Whirlwind`, task-155) : le « *may* » est
          * celui de CHAQUE siège, pas un oui/non du contrôleur (383.3.a.3 ne s'y applique pas — c'est
          * l'instruction qui est optionnelle, siège par siège). Un siège qui a des candidates peut
          * répondre « rien » ({@see \App\Plugin\Riftbound\Game\Play\EachSeatDesignation}). Posé
@@ -527,21 +527,21 @@ final readonly class EffectStep
         public bool $eachSeatMay = false,
         /**
          * <a id="echanger-avec-la-source"></a>
-         * **420.1 — « *Move me to its location and it to my original location* »** (`Tideturner`,
+         * **421.1 — « *Move me to its location and it to my original location* »** (`Tideturner`,
          * task-155) : DEUX Moves, la source vers la Location de l'objet désigné puis celui-ci vers
          * la Location que la source vient de QUITTER — lue avant le premier Move, donc rien n'est
          * stocké. Un seul pas, parce que « *my original location* » n'existe qu'entre les deux ;
-         * c'est la Game Action Move (420), jamais le Swap de la 433, qui échange deux VALEURS
+         * c'est la Game Action Move (421), jamais le Swap de la 434, qui échange deux VALEURS
          * numériques. Posé seulement sur un `move` qui désigne.
          */
         public bool $exchangesWithSource = false,
         /**
          * <a id="echanger-deux-designes"></a>
-         * **420.1 / 355.5 — « *Choose a unit you control and another unit you control at a different
+         * **421.1 / 355.5 — « *Choose a unit you control and another unit you control at a different
          * location. If at least one of them has [Temporary], move EACH TO THE OTHER'S location* »**
          * (`Smoke and Mirrors`, task-192) : l'objet de `$boundToStep` et celui de ce rang échangent leurs
          * Locations — les deux lues AVANT le premier Move, le jumeau d'`$exchangesWithSource` entre deux
-         * désignés. Le Move de la 420, jamais le Swap de la 433, qui échange deux VALEURS numériques.
+         * désignés. Le Move de la 421, jamais le Swap de la 434, qui échange deux VALEURS numériques.
          */
         public ?int $exchangesWithStep = null,
         /**
@@ -559,22 +559,22 @@ final readonly class EffectStep
          * quand ce pas-ci arrive. Des instructions LIÉES : si le rang nommé est ignoré (sa cible n'est
          * plus sur le Board), ce pas l'est aussi (359.3.e.14.a). Le rang est le PRÉCÉDENT, et rien ne
          * suspend entre les deux (`EffectExecutor` `#le-controleur-lu-avant`) ; la 355.10.d dit que
-         * ce joueur n'est pas une cible. Exclusif des autres façons de nommer le responsable (411.1).
+         * ce joueur n'est pas une cible. Exclusif des autres façons de nommer le responsable (412.1).
          */
         public ?int $controllerOfStep = null,
         /**
          * <a id="recycler-depuis-le-trash"></a>
-         * **416.6 — « *recycle 3 from your trash* »** (`Dr. Mundo, Expert`, task-156) : le contrôleur
-         * CHOISIT les cartes en résolution, et ce ne sont pas des cibles (416.6 : « *does not target
+         * **417.6 — « *recycle 3 from your trash* »** (`Dr. Mundo, Expert`, task-156) : le contrôleur
+         * CHOISIT les cartes en résolution, et ce ne sont pas des cibles (417.6 : « *does not target
          * the recycled cards* »). Le pas s'arrête sur l'arrêt `trash_choice` quand le Trash en porte
-         * plus que le nombre ; sinon il recycle tout (416.4, « *as many as possible* »), sans question.
+         * plus que le nombre ; sinon il recycle tout (417.4, « *as many as possible* »), sans question.
          */
         public bool $recyclesFromTrash = false,
         /**
          * <a id="vers-ou-depuis-sa-base"></a>
-         * **144.4.a / 144.4.b / 420.1 — « *Move a friendly unit to OR FROM its base* »** (`Unforgiven`,
+         * **144.4.a / 144.4.b / 421.1 — « *Move a friendly unit to OR FROM its base* »** (`Unforgiven`,
          * task-160) : la direction découle de la POSITION de l'objet désigné, relue à l'exécution —
-         * à sa Base, il va à un Battlefield que son contrôleur nomme (la question de la 449.1 bornée
+         * à sa Base, il va à un Battlefield que son contrôleur nomme (la question de la 451.1 bornée
          * aux Battlefields, `$choosesLocation` + `$destinationIsBattlefield`) ; à un Battlefield, il
          * rentre à sa Base sans question. Un seul choix de siège, l'unité (355.5) ; la grammaire
          * écrit deux modes dont les deux branches désignent la même liaison, et le compilateur les
@@ -583,7 +583,7 @@ final readonly class EffectStep
         public bool $movesToOrFromBase = false,
         /**
          * <a id="les-autres-choisissent"></a>
-         * **411.1 / 355.10.e / 303.2.a — « *Starting with the next player, each OTHER player chooses a
+         * **412.1 / 355.10.e / 303.2.a — « *Starting with the next player, each OTHER player chooses a
          * unit YOU don't control that hasn't been chosen for this spell. Kill those units* »**
          * (`King's Edict`, task-161) : les sièges qui désignent sont les AUTRES que le contrôleur,
          * en partant du suivant ; la population se lit du point de vue du CONTRÔLEUR (740.1.a,
@@ -594,7 +594,7 @@ final readonly class EffectStep
         public bool $othersChooseForTheController = false,
         /**
          * <a id="entre-deux-designes"></a>
-         * **434 / 435 — « *Attach THAT Equipment to THAT unit or detach that Equipment from that
+         * **435 / 436 — « *Attach THAT Equipment to THAT unit or detach that Equipment from that
          * unit* »** (`Angle Shot`, task-164) : le TOP-MOST est l'objet que le pas de ce rang a
          * désigné (355.15), et la carte attachée (ou détachée) est celle de `$boundToStep`. Le
          * troisième sens d'une attache, à côté de la 818.1.b (la source s'attache) et de la 821.1.c
@@ -605,7 +605,7 @@ final readonly class EffectStep
          * <a id="n-des-crees"></a>
          * **359.3.e.14 / 355.10.d — « *ready TWO OF THEM* »** (`Arise!`, task-170) : jusqu'à N des
          * objets que le rang `$boundToStep` a CRÉÉS (`RiftboundEffectCompiler` `#n-des-tokens-crees`).
-         * Ce n'est ni un montant de l'action (415 n'en a pas) ni une cible de l'étape 2 (355.8 — ils
+         * Ce n'est ni un montant de l'action (416 n'en a pas) ni une cible de l'étape 2 (355.8 — ils
          * n'existaient pas encore) : un plafond sur la liaison. Posé seulement avec `$boundToStep`.
          */
         public ?int $atMostOfBound = null,
@@ -633,7 +633,7 @@ final readonly class EffectStep
         public ?BoardPredicate $activeWhile = null,
         /**
          * <a id="les-adversaires-designent"></a>
-         * **411.1 / 303.2.a — « *EACH OPPONENT must kill one of their units* », « *the DEFENDER must
+         * **412.1 / 303.2.a — « *EACH OPPONENT must kill one of their units* », « *the DEFENDER must
          * kill …* »** (task-185, `Shard of Undoing`, `Atakhan`) : les sièges qui désignent sont les
          * AUTRES que le contrôleur, chacun parmi les SIENS (« *their* », 740.1.a) — le contraire de
          * `$othersChooseForTheController`, qui lit la population du point de vue du contrôleur. Posé
@@ -642,7 +642,7 @@ final readonly class EffectStep
         public bool $onlyOpponentsDesignate = false,
         /**
          * <a id="le-controleur-exempte"></a>
-         * **411.1 / 356.4.f.1 — « *If you paid my additional cost, you don't kill a unit this way* »**
+         * **412.1 / 356.4.f.1 — « *If you paid my additional cost, you don't kill a unit this way* »**
          * (task-185, `Safety Inspector`) : tant que ce prédicat tient À LA RÉSOLUTION — lu sur la charge
          * utile du fait qui a fait partir la capacité —, le contrôleur ne désigne rien. Posé seulement
          * avec {@see $eachSeatDesignates}. Il ne porte aucun RANG et se recopie tel quel.
@@ -653,15 +653,15 @@ final readonly class EffectStep
          * **713 / 715.1 — « *This deals 1 Bonus Damage for each card with this name in your trash* »** (task-194,
          * `Consuming Curse`) : le Bonus Damage que le sort accorde à SON PROPRE Deal, un montant DÉRIVÉ lu à
          * l'exécution du Deal (359.3.f.4) et ajouté par cible (715.2) au Bonus des sources du Board. Prevent le
-         * compte avec le reste (437.1.a.1) ; sans dégât infligé, il ne s'applique pas (715.4). Posé seulement sur
+         * compte avec le reste (438.1.a.1) ; sans dégât infligé, il ne s'applique pas (715.4). Posé seulement sur
          * un pas `deal_damage`.
          */
         public ?DerivedAmount $bonusDamage = null,
         /**
          * <a id="ladversaire-accomplit"></a>
-         * **411.1 / 485 (task-208) — « *AN OPPONENT reveals their hand* »** (`Bone Skewer`) : le responsable de
+         * **412.1 / 487 (task-208) — « *AN OPPONENT reveals their hand* »** (`Bone Skewer`) : le responsable de
          * l'action est l'adversaire du contrôleur de la résolution, nommé par un RÔLE et non par une désignation
-         * (`chosen_opponent` — aucun pas ne l'a choisi). En Duel la 485 n'en met qu'un en face, donc le rôle
+         * (`chosen_opponent` — aucun pas ne l'a choisi). En Duel la 487 n'en met qu'un en face, donc le rôle
          * rend un siège ; un Mode à plus de deux sièges demanderait la désignation que la 199 lit déjà
          * (`#qui-accomplit`). Exclusif de {@see $actorStep} et de {@see $byPlayerOfEvent}.
          */
@@ -683,12 +683,12 @@ final readonly class EffectStep
             throw new \LogicException('Rule 449.1: a Move says where it goes in exactly one way.');
         }
 
-        // 420.1 (task-192) — un Move qu'un autre siège accomplit va là où est l'objet d'un rang
+        // 421.1 (task-192) — un Move qu'un autre siège accomplit va là où est l'objet d'un rang
         // (`EffectExecutor` `#un-siege-deplace-le-sien`), jamais vers une case qu'il nommerait.
         $designatedMove = $effect === ExecutableEffect::Move && $movesToLocationOfStep !== null;
 
         if ($eachSeatDesignates !== null
-            // 422.1.a (task-198) — « *Each player discards 1* » : une défausse désignée dans la main du siège.
+            // 423.1.a (task-198) — « *Each player discards 1* » : une défausse désignée dans la main du siège.
             && (!in_array($effect, [ExecutableEffect::Kill, ExecutableEffect::Return, ExecutableEffect::Discard], true) && !$designatedMove
                 || $requirement !== null)
         ) {
@@ -750,12 +750,12 @@ final readonly class EffectStep
 
     /**
      * <a id="qui-accomplit"></a>
-     * **411.1 — le siège qui ACCOMPLIT l'action n'est pas toujours le contrôleur de la résolution.**
+     * **412.1 — le siège qui ACCOMPLIT l'action n'est pas toujours le contrôleur de la résolution.**
      *
      * ```
-     * 411.1.    Some Game Actions are performed by a player … The player that performs the Game
+     * 412.1.    Some Game Actions are performed by a player … The player that performs the Game
      *           Action is responsible for it.
-     * 422.1.a.  The player who is performing the action chooses which cards to send to their Trash,
+     * 423.1.a.  The player who is performing the action chooses which cards to send to their Trash,
      *           and may use Private Information to do so.
      * ```
      *
@@ -765,11 +765,11 @@ final readonly class EffectStep
      * donc le pas ne peut porter que l'adresse de la question — la stance exacte de `boundToStep`,
      * qui porte le rang d'un objet désigné et non l'objet.
      *
-     * **`null` est le cas normal et veut dire « le contrôleur »**, jamais « personne » : la 411.1
+     * **`null` est le cas normal et veut dire « le contrôleur »**, jamais « personne » : la 412.1
      * ne laisse aucune Game Action sans responsable. C'est ce qui rend ce champ additif — aucun pas
      * existant ne change de sens.
      *
-     * **La 422.1.a est ce qui interdit d'agir À SA PLACE** : le contrôleur ne choisit pas la carte
+     * **La 423.1.a est ce qui interdit d'agir À SA PLACE** : le contrôleur ne choisit pas la carte
      * que l'autre défausse, donc l'attente s'ouvre sur le siège désigné et non sur lui. C'est la
      * première question de ce moteur posée à l'autre siège en pleine résolution.
      */
@@ -793,7 +793,7 @@ final readonly class EffectStep
      * `#le-instead-nest-pas-un-replacement`).
      *
      * **Le rang ne bouge pas, et c'est tout le point** : la table des cibles (355.15), celle des
-     * modes (355.3) et les arrêts de résolution (419.3) sont clefés par le rang du pas, donc
+     * modes (355.3) et les arrêts de résolution (420.3) sont clefés par le rang du pas, donc
      * remplacer le pas en place est ce qui garde le « *it* » du texte pointé sur **une** cible.
      */
     public function withConditionalAmount(DerivedAmount $derived): self
@@ -835,7 +835,7 @@ final readonly class EffectStep
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
-            // 464.2.c / 355.10.b / 422.1 — les trois derniers champs écrits sont recopiés NOMMÉS
+            // 466.2.c / 355.10.b / 423.1 — les trois derniers champs écrits sont recopiés NOMMÉS
             // comme les autres : la forme positionnelle s'arrête plus haut, et un pas qui perdrait
             // sa destination ou la main qu'il vide mentirait sur ce qu'il fait.
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
@@ -1090,10 +1090,10 @@ final readonly class EffectStep
             $this->amongRequirement,
             // 359.3.f.4 — la recette a servi : le pas résolu porte un nombre et plus une lecture.
             derivedAmount: null,
-            // 430.2 — la stipulation d'entrée survit à la résolution du montant : « *channel X
+            // 431.2 — la stipulation d'entrée survit à la résolution du montant : « *channel X
             // runes exhausted* » lu sur le plateau reste « exhausted ».
             entersExhausted: $this->entersExhausted,
-            // 411.1 — QUI accomplit ne dépend pas du montant : les deux rôles survivent tels quels.
+            // 412.1 — QUI accomplit ne dépend pas du montant : les deux rôles survivent tels quels.
             ownerOfStep: $this->ownerOfStep,
             byEachSeat: $this->byEachSeat,
             startsWithNextPlayer: $this->startsWithNextPlayer,
@@ -1109,7 +1109,7 @@ final readonly class EffectStep
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
-            // 464.2.c / 355.10.b / 422.1 — les trois derniers champs écrits sont recopiés NOMMÉS
+            // 466.2.c / 355.10.b / 423.1 — les trois derniers champs écrits sont recopiés NOMMÉS
             // comme les autres : la forme positionnelle s'arrête plus haut, et un pas qui perdrait
             // sa destination ou la main qu'il vide mentirait sur ce qu'il fait.
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
@@ -1144,7 +1144,7 @@ final readonly class EffectStep
     }
 
     /**
-     * **411.1** — le siège qui accomplit CE pas, le contrôleur par défaut.
+     * **412.1** — le siège qui accomplit CE pas, le contrôleur par défaut.
      *
      * Deux replis, et les deux rendent le contrôleur : le pas ne désigne personne (le cas de tout
      * le corpus), ou la désignation a été **ignorée** — une liaison morte (359.3.e.14.a) ou un
@@ -1159,14 +1159,14 @@ final readonly class EffectStep
         array $targets,
         EventIdentity $identity = new EventIdentity(),
     ): int {
-        // 411.1 — la QUATRIÈME façon de nommer le responsable, lue AVANT le rang parce qu'elle est
+        // 412.1 — la QUATRIÈME façon de nommer le responsable, lue AVANT le rang parce qu'elle est
         // exclusive de lui (`#le-siege-du-fait-accomplit`). Un item qu'aucun fait n'a fait partir
         // retombe sur son contrôleur, comme une désignation ignorée.
         if ($this->byPlayerOfEvent) {
             return $identity->seatOr($controllerIndex);
         }
 
-        // 485 (task-208) — `#ladversaire-accomplit` : le seul siège d'en face.
+        // 487 (task-208) — `#ladversaire-accomplit` : le seul siège d'en face.
         if ($this->byOpponent) {
             return 1 - $controllerIndex;
         }
@@ -1189,14 +1189,14 @@ final readonly class EffectStep
      * C'est le régime de `moveToBase()` appliqué à la seconde destination dérivée : ce qui est
      * stocké est **qu'**il faut la relire, jamais laquelle — la source peut avoir bougé entre la
      * finalisation et la résolution, et c'est son lieu du **moment de l'exécution** que la règle
-     * nomme. Une source qui n'est à aucune Location du Board (446.1) fait donc laisser tomber
+     * nomme. Une source qui n'est à aucune Location du Board (448.1) fait donc laisser tomber
      * l'instruction (359.3.e.5), comme partout ici.
      *
      * **Ce n'est PAS `$choosesLocation`** : personne ne demande rien, la carte a écrit où.
      */
     /**
      * <a id="le-play-est-un-pas-a-part"></a>
-     * **419.3 — ce pas JOUE une carte, donc la boucle de résolution s'y arrête.**
+     * **420.3 — ce pas JOUE une carte, donc la boucle de résolution s'y arrête.**
      *
      * Le CINQUIÈME arrêt d'`EffectExecutor::execute()`, et le premier dont la raison ne soit pas
      * une question posée à un joueur : le geste est un Process of Play entier (354-359), que seul
@@ -1211,7 +1211,7 @@ final readonly class EffectStep
 
     /**
      * <a id="designee-ou-choisie"></a>
-     * **422.1.a — ce pas fait-il CHOISIR une carte dans une main, ou agit-il sur une carte déjà
+     * **423.1.a — ce pas fait-il CHOISIR une carte dans une main, ou agit-il sur une carte déjà
      * désignée ?**
      *
      * Le discriminant vit sur le PAS et non sur l'effet, exactement comme `$choosesLocation` pour
@@ -1221,7 +1221,7 @@ final readonly class EffectStep
      * | Forme | Ce que le pas porte | Ce qui se passe |
      * |---|---|---|
      * | « *Discard 2* » | un `amount`, aucune liaison | la résolution s'ARRÊTE, le contrôleur désigne |
-     * | « *… and they discard that card* » (424.3.a) | un `boundToStep` | la carte a été **désignée à l'étape 2** (355.5), donc il n'y a rien à demander |
+     * | « *… and they discard that card* » (425.3.a) | un `boundToStep` | la carte a été **désignée à l'étape 2** (355.5), donc il n'y a rien à demander |
      *
      * Lire l'effet seul aurait fait s'arrêter la seconde forme sur une question dont la réponse
      * était déjà figée — c'est-à-dire redemander au contrôleur ce que la 355.15 a verrouillé.
@@ -1233,13 +1233,13 @@ final readonly class EffectStep
      *
      * | Effet | La forme qui compte | La forme qui ne compte pas |
      * |---|---|---|
-     * | `reveal` (424) | « *Reveal 2 cards from the top …* » (424.4.a) | « *reveal your hand* » (424.3.a) — on présente ce qu'on a |
-     * | `discard` (422) | « *Discard 2* » (422.5) | « *they discard that card* » (424.3.a) — une carte, désignée |
+     * | `reveal` (425) | « *Reveal 2 cards from the top …* » (425.4.a) | « *reveal your hand* » (425.3.a) — on présente ce qu'on a |
+     * | `discard` (423) | « *Discard 2* » (423.5) | « *they discard that card* » (425.3.a) — une carte, désignée |
      *
      * Les deux secondes formes viennent de la MÊME règle, et c'est ce qui rend ce prédicat petit :
-     * la 424.3.a décrit une main entière puis une carte, c'est-à-dire les deux endroits d'un même
+     * la 425.3.a décrit une main entière puis une carte, c'est-à-dire les deux endroits d'un même
      * texte où un nombre serait un fait fabriqué. Le discriminant est ce que le pas porte déjà —
-     * le siège qui accomplit (411.1) pour l'un, la liaison (355.15) pour l'autre —, jamais un champ
+     * le siège qui accomplit (412.1) pour l'un, la liaison (355.15) pour l'autre —, jamais un champ
      * de plus.
      */
     public function needsAmount(): bool
@@ -1250,14 +1250,14 @@ final readonly class EffectStep
 
         return match (true) {
             $this->effect === ExecutableEffect::Reveal && $this->actorStep !== null => false,
-            // 424.3.a (task-208) — la main de l'adversaire nommé par un rôle (`#ladversaire-accomplit`).
+            // 425.3.a (task-208) — la main de l'adversaire nommé par un rôle (`#ladversaire-accomplit`).
             $this->effect === ExecutableEffect::Reveal && $this->byOpponent => false,
             $this->effect === ExecutableEffect::Discard && $this->boundToStep !== null => false,
-            // 416 (task-154) — « *recycle that card* » : la liaison EST le nombre (une carte).
+            // 417 (task-154) — « *recycle that card* » : la liaison EST le nombre (une carte).
             $this->effect === ExecutableEffect::Recycle && $this->boundToStep !== null => false,
-            // 416.1 (task-156) — un recyclage qui DÉSIGNE : ses cibles sont le nombre.
+            // 417.1 (task-156) — un recyclage qui DÉSIGNE : ses cibles sont le nombre.
             $this->effect === ExecutableEffect::Recycle && $this->requirement !== null => false,
-            // 422.1 — « *discards their hand* » : la TROISIÈME forme, et le nombre y serait un fait
+            // 423.1 — « *discards their hand* » : la TROISIÈME forme, et le nombre y serait un fait
             // fabriqué de la même façon que dans les deux du dessus (`#la-main-entiere`).
             $this->effect === ExecutableEffect::Discard && $this->discardsWholeHand => false,
             default => $this->effect->needsAmount(),
@@ -1266,19 +1266,19 @@ final readonly class EffectStep
 
     /**
      * <a id="parmi-ce-quon-regarde"></a>
-     * **424.4.a / 436.1 — ce pas fait-il DÉSIGNER une des cartes qu'un regard vient d'ouvrir ?**
+     * **425.4.a / 437.1 — ce pas fait-il DÉSIGNER une des cartes qu'un regard vient d'ouvrir ?**
      *
      * Le prédicat de l'idiome « *look at the top N, you may reveal one from among them and draw
      * it* » ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
      * `#regarder-et-prendre`), et il tient en un `&&` parce que les deux champs qu'il lit ne se
-     * rencontrent nulle part ailleurs : un `Reveal` OPTIONNEL — la 424 n'a rien d'autre à décider —
+     * rencontrent nulle part ailleurs : un `Reveal` OPTIONNEL — la 425 n'a rien d'autre à décider —
      * dont la carte à présenter est bornée par un filtre.
      *
      * **`amongRequirement` n'est PAS `requirement`**, et l'écart est de règle : ce dernier fait du
      * pas une cible de l'étape 2 du Process of Play ({@see CompiledEffect::targetRequirements()}),
      * or celle-ci se désigne en pleine RÉSOLUTION — la 383.3.a.3 met la décision là, et la 355.12
      * ne s'applique qu'à ce qu'une Game Action vise. Son unique lecteur est l'énumérateur de la
-     * 436.1.
+     * 437.1.
      */
     public function revealsFromAmongTheTop(): bool
     {
@@ -1288,9 +1288,9 @@ final readonly class EffectStep
     }
 
     /**
-     * **424 — ce pas révèle-t-il le DESSUS d'un deck dans la boucle de l'exécuteur ?** (task-189) — les
+     * **425 — ce pas révèle-t-il le DESSUS d'un deck dans la boucle de l'exécuteur ?** (task-189) — les
      * deux sites que `EffectExecutor` exécute lui-même : le lot du dessus du Main Deck (`reveal` avec un
-     * nombre, ni main ni « *from among them* ») et la rune d'un Reflexive Trigger (387.1.b). La boucle
+     * nombre, ni main ni « *from among them* ») et la rune d'un Reflexive Trigger (388.1.b). La boucle
      * s'y arrête quand un regard doit précéder ({@see \App\Plugin\Riftbound\Game\Action\RevealFromDeck}
      * `#regarder-dabord`) ; les deux sites de `PlayCard` (un lot montré, un lot regardé) le demandent
      * eux-mêmes.
@@ -1305,7 +1305,7 @@ final readonly class EffectStep
     public function choosesFromHand(): bool
     {
         return $this->boundToStep === null
-            // 422.1.a — « toutes » ne laisse rien à choisir, donc rien à demander : une question à
+            // 423.1.a — « toutes » ne laisse rien à choisir, donc rien à demander : une question à
             // réponse unique ne se pose pas (`#la-main-entiere`).
             && !$this->discardsWholeHand
             && $this->effect instanceof ExecutableEffect
@@ -1343,7 +1343,7 @@ final readonly class EffectStep
 
     /**
      * <a id="choisir-dans-un-lot"></a>
-     * **424 / 436.1 — ce pas fait-il DÉSIGNER une carte dans un lot qu'on vient de regarder ?**
+     * **425 / 437.1 — ce pas fait-il DÉSIGNER une carte dans un lot qu'on vient de regarder ?**
      *
      * Le prédicat de l'idiome « *Reveal the top N. You may play one. Then recycle the rest.* »
      * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} `#choisir-dans-un-lot`),
@@ -1416,7 +1416,7 @@ final readonly class EffectStep
     }
 
     /**
-     * **411.1 / 355.10.e — chaque siège choisit-il en résolution à ce rang ?** Qu'il désigne ce qui
+     * **412.1 / 355.10.e — chaque siège choisit-il en résolution à ce rang ?** Qu'il désigne ce qui
      * subit (`#chaque-siege-designe`) ou ce qu'il GARDE (`EachSeatKeepsInstruction`
      * `#garder-le-reste`, task-162) : le même arrêt, `each_seat_choice`.
      */
@@ -1461,13 +1461,13 @@ final readonly class EffectStep
         }
 
         // <a id="la-polarite-de-l-attache"></a>
-        // **Une attache a deux bouts, et le pas dit lequel est la SOURCE** (434.1). La 819.1.c en
+        // **Une attache a deux bouts, et le pas dit lequel est la SOURCE** (435.1). La 819.1.c en
         // fait la carte attachée — le gear que l'on vient de jouer —, la 821.1.c le Top-Most —
         // l'unité qui porte le mot-clef. Le champ ne désigne donc **aucun objet de plus** : il dit
         // dans quel sens lire les deux qu'il y a déjà, et c'est pourquoi il ne compte pas dans
         // `$named`. Le poser sur autre chose qu'une attache n'aurait aucun sens à lire, donc c'est
         // un refus et pas une valeur ignorée.
-        // 411.1 — « *up to ONE player* » : trois façons de nommer le responsable, jamais deux à la
+        // 412.1 — « *up to ONE player* » : trois façons de nommer le responsable, jamais deux à la
         // fois. Un pas qui en porterait deux ne dirait pas laquelle gagne.
         $responsible = ($this->actorStep !== null ? 1 : 0)
             + ($this->ownerOfStep !== null ? 1 : 0)
@@ -1501,7 +1501,7 @@ final readonly class EffectStep
             ));
         }
 
-        // 430.2 — « *channel 1 rune exhausted* » est une stipulation de l'action Channel, et
+        // 431.2 — « *channel 1 rune exhausted* » est une stipulation de l'action Channel, et
         // d'aucune autre : la poser ailleurs décrirait un état d'entrée que personne ne lirait.
         if ($this->entersExhausted && $this->effect !== ExecutableEffect::Channel) {
             throw new \LogicException(sprintf(
@@ -1520,10 +1520,10 @@ final readonly class EffectStep
         }
 
         // <a id="la-destination-nest-pas-ecrite"></a>
-        // **449.1 — le pas dit que la DESTINATION est une question, jamais laquelle.** « *The
+        // **451.1 — le pas dit que la DESTINATION est une question, jamais laquelle.** « *The
         // source of the Move will provide details on any restrictions on legality for
         // Destination* » : quand la carte n'en écrit aucune, c'est le contrôleur qui nomme, et les
-        // cases légales se relisent du Board (446.1) au moment où la résolution atteint ce rang —
+        // cases légales se relisent du Board (448.1) au moment où la résolution atteint ce rang —
         // le régime de `EffectExecutor` `#la-destination-se-derive`, pour une destination qu'on
         // demande au lieu de la dériver. Le champ ne désigne donc **aucun objet de plus** et ne
         // compte pas dans `$named` : la cible du Move reste celle des cinq façons ci-dessus.
@@ -1533,7 +1533,7 @@ final readonly class EffectStep
         // une valeur ignorée. C'est la stance d'`$attachesChosen` juste au-dessus.
         //
         // <a id="deux-effets-une-question"></a>
-        // **439.2.b.1 — le SECOND effet qui pose la question, et c'est la même** : « *Permanents
+        // **440.2.b.1 — le SECOND effet qui pose la question, et c'est la même** : « *Permanents
         // will be Created at any location on the Board that they can be played to* », c'est-à-dire
         // la liste de la 355.2.a — la même que celle du Play, servie par le même énumérateur et
         // répondue par le même `location:{rang}:{id}`. Ce qui change est le GESTE que la réponse
@@ -1571,7 +1571,7 @@ final readonly class EffectStep
             ));
         }
 
-        // 439.2.b — les deux destinations sont EXCLUSIVES : « ici » est une lecture silencieuse,
+        // 440.2.b — les deux destinations sont EXCLUSIVES : « ici » est une lecture silencieuse,
         // « n'importe où » est une question, et un pas qui porterait les deux poserait une question
         // dont la réponse serait déjà écrite.
         if ($this->choosesLocation && $this->derivesLocationFromSource) {
@@ -1581,13 +1581,13 @@ final readonly class EffectStep
             ));
         }
 
-        // 424 / 419.3 / 124 — un pas qui désigne dans un lot fait l'un des DEUX gestes mesurés au
+        // 425 / 420.3 / 124 — un pas qui désigne dans un lot fait l'un des DEUX gestes mesurés au
         // corpus, et il porte les termes de celui-là. Un troisième verbe serait un pas qui ment sur
         // ce qu'il fait ({@see PoolSelection}).
         if ($this->fromPool !== null
             && !($this->effect === ExecutableEffect::Play && $this->play !== null)
             && !($this->effect === ExecutableEffect::PlaceInZone && $this->placement !== null)
-            // 413.1 — « *Draw one* » (`Called Shot`, task-167) : piocher une carte DÉSIGNÉE du lot.
+            // 414.1 — « *Draw one* » (`Called Shot`, task-167) : piocher une carte DÉSIGNÉE du lot.
             && $this->effect !== ExecutableEffect::Draw
         ) {
             throw new \LogicException(sprintf(
@@ -1604,25 +1604,25 @@ final readonly class EffectStep
             ));
         }
 
-        // 424.1.a.2 — la SIXIÈME façon de nommer l'objet, et la seule qui n'en nomme aucun : la
+        // 425.1.a.2 — la SIXIÈME façon de nommer l'objet, et la seule qui n'en nomme aucun : la
         // carte révélée n'a quitté aucune zone, donc « elle » se relit au dessus du Main Deck
         // ({@see CardPlacement} `#deux-facons-de-nommer-la-carte`). Elle n'entre pas dans `$named`
         // — ce n'est ni une cible, ni une liaison, ni une source —, et c'est pourquoi le compte
         // attendu vaut zéro dans ce seul cas. `Draw` et `Recycle` y échappent autrement, en ne
         // ciblant pas du tout (`ExecutableEffect::needsTarget()`).
-        // 424 / 436.1 — la SEPTIÈME, et elle n'en nomme aucun non plus : la carte d'un lot se
+        // 425 / 437.1 — la SEPTIÈME, et elle n'en nomme aucun non plus : la carte d'un lot se
         // DÉSIGNE en pleine résolution (task-136), donc elle n'est ni une cible de l'étape 2
         // (355.5), ni une liaison, ni une source. La question se pose à ce rang, et la réponse
         // l'y écrit ({@see PoolSelection} `#le-lot-est-un-prefixe`).
-        // 411.1 / 355.10.e — la HUITIÈME : chaque siège désigne en résolution (task-154), donc rien
+        // 412.1 / 355.10.e — la HUITIÈME : chaque siège désigne en résolution (task-154), donc rien
         // n'est nommé à la compilation (`#chaque-siege-designe`).
-        // 419.3 / 427.3 (task-170) — la NEUVIÈME : chaque carte que la source a bannie, relue en
+        // 420.3 / 428.3 (task-170) — la NEUVIÈME : chaque carte que la source a bannie, relue en
         // résolution ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#chaque-carte-bannie-avec`).
         $expected = $this->fromPool !== null
             || ($this->placement !== null && $this->placement->fromTopOfMainDeck)
             || $this->eachSeatDesignates !== null
             || $this->play?->eachBanishedWithTheSource === true
-            // 427.3 (task-186) — la DIXIÈME, la même population rangée au Trash ({@see CardPlacement}
+            // 428.3 (task-186) — la DIXIÈME, la même population rangée au Trash ({@see CardPlacement}
             // `#bannies-avec-moi`).
             || $this->placement?->eachBanishedWithTheSource === true
             ? 0
@@ -1638,21 +1638,21 @@ final readonly class EffectStep
             ));
         }
 
-        // 424.3.a — l'EXCEPTION, et elle est de règle : un `discard` ne cible pas (355.9), et
+        // 425.3.a — l'EXCEPTION, et elle est de règle : un `discard` ne cible pas (355.9), et
         // « *they discard that card* » nomme quand même l'objet — celui qu'un pas antérieur a
         // désigné (355.15). C'est une LIAISON et jamais une cible, donc elle n'ouvre aucune
         // question de la 355.8 ({@see EffectStep} `#designee-ou-choisie`).
-        // 416 (task-154) — et le recyclage de la même carte (« *recycle that card* », `Sabotage`) :
-        // l'autre Game Action que la 424.3.a laisse faire à la carte désignée.
+        // 417 (task-154) — et le recyclage de la même carte (« *recycle that card* », `Sabotage`) :
+        // l'autre Game Action que la 425.3.a laisse faire à la carte désignée.
         $namesAnAntecedent = $this->effect instanceof ExecutableEffect
             && ($this->effect->choosesFromHand() || $this->effect === ExecutableEffect::Recycle)
             && $named === 1
             && $this->boundToStep !== null;
-        // 416.1 / 355.9.a (task-156) — un recyclage qui DÉSIGNE (« *recycle one of your runes* ») :
+        // 417.1 / 355.9.a (task-156) — un recyclage qui DÉSIGNE (« *recycle one of your runes* ») :
         // une vraie cible de la 355.9.a, portée par sa contrainte.
         $namesAnAntecedent = $namesAnAntecedent
             || ($this->effect === ExecutableEffect::Recycle && $named === 1 && $this->requirement !== null)
-            // 416.1.b / 355.10.d (task-210) — « *recycle all your runes* » : un ENSEMBLE décrit, rien de désigné.
+            // 417.1.b / 355.10.d (task-210) — « *recycle all your runes* » : un ENSEMBLE décrit, rien de désigné.
             || ($this->effect === ExecutableEffect::Recycle && $named === 1 && $this->eachRequirement !== null);
 
         if (!$this->effect->needsTarget() && $named !== 0 && !$namesAnAntecedent) {
@@ -1691,7 +1691,7 @@ final readonly class EffectStep
             ));
         }
 
-        // 429.1 — voir `#resource` : le SEUL effet qui porte ces deux champs, et il les porte
+        // 430.1 — voir `#resource` : le SEUL effet qui porte ces deux champs, et il les porte
         // toujours (son handler ne sait pas créditer une ressource qu'on ne lui a pas dite).
         $isAddResource = $this->effect === ExecutableEffect::AddResource;
 
@@ -1711,7 +1711,7 @@ final readonly class EffectStep
             ));
         }
 
-        // 439.3 — voir `#token` : le SEUL effet qui décrive l'objet qu'il produit, et il le décrit
+        // 440.3 — voir `#token` : le SEUL effet qui décrive l'objet qu'il produit, et il le décrit
         // toujours (son handler ne sait pas créer un objet dont personne ne lui a dit la nature).
         $isCreate = $this->effect === ExecutableEffect::CreateObject;
 
@@ -1723,7 +1723,7 @@ final readonly class EffectStep
             ));
         }
 
-        // 438.1 (task-179) — Replace CRÉE aussi un jeton, à la place d'un objet ; son pas sans jeton
+        // 439.1 (task-179) — Replace CRÉE aussi un jeton, à la place d'un objet ; son pas sans jeton
         // est le Swap Back (`ExecutableEffect` `#replace`).
         if (!$isCreate && $this->token !== null && $this->effect !== ExecutableEffect::Replace) {
             throw new \LogicException(sprintf(

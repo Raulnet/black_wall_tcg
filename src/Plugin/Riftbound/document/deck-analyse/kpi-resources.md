@@ -11,7 +11,7 @@ sans domaine) ou la **recycler** pour ajouter 1 Power de son propre domaine (164
 Une carte à `E` energy et `P` power demande **`max(E, P)` runes**, pas leur somme — voir
 [le coût en runes](#cout-en-runes) —, dont au moins `P` portant l'un de ses domaines.
 
-Main deck et rune deck sont deux piles séparées (103.3) : un tirage dans l'une est
+Main deck et rune deck sont deux piles séparées (103.4) : un tirage dans l'une est
 indépendant d'un tirage dans l'autre, ce qui rend la jointure du KPI 10 **exacte** et non
 approchée.
 
@@ -47,7 +47,7 @@ Deux points contrôlés sur le corpus à cette occasion :
   distribuées 20 / 7 / 3 / 2.
 
 **Limite connue** : le KPI compte les runes *channelées*, pas les runes *présentes*. Recycler
-en retire du plateau (416.1.b), donc après quelques paiements en power le plateau est plus
+en retire du plateau (417.1.b), donc après quelques paiements en power le plateau est plus
 petit que le cumul channelé. C'est précisément l'écart que mesure le [KPI 17](#kpi-17).
 
 <a id="kpi-8"></a>
@@ -85,7 +85,7 @@ P(jouable) = P(≥1 copie parmi les cartes vues) × P(≥P runes de son domaine)
 ```
 
 **Le produit est exact, pas une approximation** : main deck et rune deck sont deux piles
-séparées (103.3), donc les deux tirages sont indépendants par construction — exactement le
+séparées (103.4), donc les deux tirages sont indépendants par construction — exactement le
 découpage autour duquel `RiftboundDeckComposition` est bâti.
 Le nombre de runes channelées n'est pas aléatoire (2 par tour, 315.3.b) : la solvabilité est
 un fait, pas une probabilité. Sous le coût total la réponse est un 0 franc, et `affordable`
@@ -196,7 +196,7 @@ déjà, correctement nommée, dans `zeroPowerCopies` du [KPI 17](#kpi-17) ; voir
 ### L'écart
 
 `gap = supplyShare − demandShare`. Négatif = domaine sous-servi. C'est un **diagnostic, pas
-une prescription** : le rune deck fait exactement 12 cartes (103.3.a), les parts ne peuvent
+une prescription** : le rune deck fait exactement 12 cartes (103.4.a), les parts ne peuvent
 donc pas s'ajuster finement et un petit écart est normal.
 
 | Deck | Demande | Offre | Écart |
@@ -275,8 +275,8 @@ lit donc la **queue** de la distribution, pas son centre.
 | `beyondRuneDeck` | Copies coûtant plus que le rune deck entier — voir plus bas |
 
 Ancrage : une rune channelée reste en jeu et se réengage chaque tour, donc le tour T offre
-toutes les runes channelées jusque-là (2 par tour, 315.3.b, +1 au T1 en second, 485.7,
-plafonné aux 12 de 103.3.a). Une carte demande `max(energy, power)` runes
+toutes les runes channelées jusque-là (2 par tour, 315.3.b, +1 au T1 en second, 487.7,
+plafonné aux 12 de 103.4.a). Une carte demande `max(energy, power)` runes
 (`getConvertedCost()`, voir [le coût en runes](#cout-en-runes)), donc une carte de coût `c`
 est payable exactement quand `c ≤ runesInPlay`. `strandedCopies`
 est l'espérance linéaire du [KPI 14](kpi-draw.md#kpi-14), sommée sur la seule queue haute.
@@ -300,12 +300,12 @@ précisément l'information que la moyenne détruit.
 
 Aucun deck du corpus n'échoue à déverrouiller dans la fenêtre. Le plus tardif est Jayce
 Aurora Blue 1 au T6, avec son `Elder Dragon` à 12 runes — le plafond exact du rune deck
-(103.3.a).
+(103.4.a).
 
 <a id="hors-portee"></a>
 ### `beyondRuneDeck` — un garde-fou, pas un constat
 
-Le rune deck fait exactement 12 cartes (103.3.a) et rien n'en channèle une treizième. Une
+Le rune deck fait exactement 12 cartes (103.4.a) et rien n'en channèle une treizième. Une
 carte exigeant plus de 12 runes ne serait donc pas lente : elle serait **impayable en runes
 à n'importe quel tour de n'importe quelle partie**, et seule une réduction de coût ou une
 ressource ajoutée pourrait la lancer.
@@ -333,14 +333,14 @@ monnaies** il demande à être payé — et les deux ne sont pas interchangeable
 | | Ce que ça consomme | Ce qu'il en reste |
 |---|---|---|
 | **Energy** (164.2.a) | épuise une rune | elle se réengage au tour suivant — c'est un **loyer** |
-| **Power** (164.2.b) | **recycle** la rune sous le rune deck (416.1.b) | le plateau rétrécit d'autant — c'est du **capital** |
+| **Power** (164.2.b) | **recycle** la rune sous le rune deck (417.1.b) | le plateau rétrécit d'autant — c'est du **capital** |
 
 Toutes les autres charges utiles lisent les deux comme un seul nombre, via
 `getConvertedCost()`. C'est le seul endroit où la distinction *est* la réponse.
 
 ### Le taux : les deux côtés sont fixés par les règles
 
-Chaque tour un joueur pioche 1 carte (413.2.a) et channèle 2 runes (315.3.b). Le plateau
+Chaque tour un joueur pioche 1 carte (414.2.a) et channèle 2 runes (315.3.b). Le plateau
 absorbe donc `runesPerTurn` runes recyclées par tour, indéfiniment, et la carte piochée en
 réclame en moyenne `powerDemanded / mainDeckSize`. `attritionPressure` est le rapport des
 deux :
@@ -420,7 +420,7 @@ Une rune de base porte deux capacités (164.2) :
 | 164.2.b | **Recycler cette rune** | Add 1 Power du domaine de la rune (164.2.b.1) |
 
 **Les deux ne s'excluent pas sur un même paiement.** Le coût de 164.2.b est « recycler », pas
-« épuiser » : il n'y a aucun symbole `[E]` devant. Or la règle 414.1.b n'interdit que
+« épuiser » : il n'y a aucun symbole `[E]` devant. Or la règle 415.1.b n'interdit que
 d'épuiser deux fois — elle ne dit rien sur le fait de recycler quelque chose de déjà épuisé.
 Une rune déjà épuisée pour de l'Energy peut donc encore être recyclée pour du Power.
 
@@ -429,7 +429,7 @@ Concrètement, pour lancer `Elder Dragon` à 12 Energy + 4 Power :
 1. épuiser **12** runes → 12 Energy ;
 2. recycler **4 de ces mêmes 12** → 4 Power de leur domaine ;
 3. il reste **8 runes épuisées** sur le plateau, les 4 recyclées étant parties sous le rune
-   deck (416.1.b).
+   deck (417.1.b).
 
 Total : **12 runes**, pas 16.
 

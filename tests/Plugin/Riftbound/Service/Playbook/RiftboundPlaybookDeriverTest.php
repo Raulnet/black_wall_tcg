@@ -366,7 +366,7 @@ final class RiftboundPlaybookDeriverTest extends TestCase
     public function test_an_inert_chain_loses_to_a_rival_it_dominated_on_the_ceiling(): void
     {
         $payload = $this->deriver([
-            // Plafond 1 (Fizz rejoue une carte, 419.4) — la plus haute des deux, et inerte.
+            // Plafond 1 (Fizz rejoue une carte, 420.4) — la plus haute des deux, et inerte.
             'event:card_played' => ['provides' => ['sfd-140-221'], 'requires' => ['ogn-199-298']],
             // Plafond 0, aucun artefact, donc rien de confronté.
             'event:move_completed' => ['provides' => ['p1'], 'requires' => ['c1']],

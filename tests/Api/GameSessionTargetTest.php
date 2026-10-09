@@ -62,7 +62,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * **Les cartes sont celles du corpus, et c'est la moitié du test.** `Final Spark` (ogs-022-024)
  * coûte 8 Energy, porte `[Action]` et son texte est « Deal 8 to a unit » — une clause **sans
  * restriction de zone**, donc la 355.9.a.1 en fait « une unité sur le Board », Bases comprises. Les
- * cibles sont deux `Mountain Drake` (10 Might), qui **survivent** aux 8 dégâts : la 323.5 les
+ * cibles sont deux `Mountain Drake` (10 Might), qui **survivent** aux 8 dégâts : la 323.4 les
  * emporterait sinon, et le test mesurerait un Kill au lieu d'un ciblage.
  *
  * <a id="retrait-total"></a>
@@ -89,7 +89,7 @@ final class GameSessionTargetTest extends WebTestCase
     /** `Mountain Drake` — 10 Might, aucun texte : elle encaisse 8 sans mourir. */
     private const TARGET_UNIT = 'ogn-142-298';
 
-    /** `Vengeance` — 4 Energy + 2 Power Order, « Kill a unit » (428.1.a.1). */
+    /** `Vengeance` — 4 Energy + 2 Power Order, « Kill a unit » (429.1.a.1). */
     private const KILL_SPELL = 'ogn-229-298';
 
     /** `Watchful Sentry` — 1 Might, « [Deathknell] — Draw 1 » (808). La victime qui repond. */
@@ -167,7 +167,7 @@ final class GameSessionTargetTest extends WebTestCase
             'rule 355.15 : la cible figée à l’étape 2 est celle qui résout',
         );
 
-        // 417.1.b — et c'est bien CELLE-LÀ qui les porte.
+        // 418.1.b — et c'est bien CELLE-LÀ qui les porte.
         self::assertSame(
             ['p1:' . self::TARGET_UNIT . ':0' => 0, 'p1:' . self::TARGET_UNIT . ':1' => 8],
             $this->damageOnSeatOneBase($client, $sessionId),
@@ -239,7 +239,7 @@ final class GameSessionTargetTest extends WebTestCase
      * ```
      *
      * La cible **reste** une cible — elle est choisie et consignée — mais personne n'est interrogé :
-     * le pas va directement à la fenêtre de Reactions. C'est l'arbitrage que la 444 applique déjà à
+     * le pas va directement à la fenêtre de Reactions. C'est l'arbitrage que la 445 applique déjà à
      * un paiement à solution unique (`PlayCard` `#un-pas`), et ne pas le tenir ici ferait payer un
      * aller-retour au joueur pour une question à une seule réponse.
      */
@@ -328,7 +328,7 @@ final class GameSessionTargetTest extends WebTestCase
      * <a id="le-cycle-entier"></a>
      * ## Il tient le cycle ENTIER, parce que c'est là que le surcoût peut mentir
      *
-     * Choisir (355.5), voir le reste dû (444), payer (357), résoudre (359.3.d). Chaque pas est un
+     * Choisir (355.5), voir le reste dû (445), payer (357), résoudre (359.3.d). Chaque pas est un
      * endroit où le surcoût pourrait disparaître en silence : une offre qui ne le compte pas, un
      * `detail` qui ne le dit pas, un paiement qui ne le retire pas. Le montage y est fait pour —
      * `Final Spark` coûte 8 Energy, les huit runes sont **déjà tapées** pour l'Energy, donc le pool
@@ -357,7 +357,7 @@ final class GameSessionTargetTest extends WebTestCase
 
         $this->act($client, $sessionId, 'target:0:p1:' . self::DEFLECT_UNIT . ':0');
 
-        // 444 / 809.1.c.1 — le reste dû, et la QUATRIÈME clef : un Power sans domaine.
+        // 445 / 809.1.c.1 — le reste dû, et la QUATRIÈME clef : un Power sans domaine.
         $projection = $this->projection($client, $sessionId);
         self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind']);
         self::assertSame(
@@ -366,7 +366,7 @@ final class GameSessionTargetTest extends WebTestCase
             'rule 809.1.c.1 : le surcoût ne nomme AUCUN domaine, donc il ne peut pas vivre dans `power`',
         );
 
-        // 444.2.c / 164.2.b — le joueur recycle une rune, et n'importe quelle couleur paie.
+        // 445.2.c / 164.2.b — le joueur recycle une rune, et n'importe quelle couleur paie.
         $this->act($client, $sessionId, 'add:recycle:p0:' . self::RUNE . ':0');
 
         $projection = $this->projection($client, $sessionId);
@@ -390,7 +390,7 @@ final class GameSessionTargetTest extends WebTestCase
      *
      * <a id="loffre-est-vraie"></a>
      * L'autre issue — l'offrir et refuser ensuite — donnerait un `422` là où l'offre aurait dû se
-     * taire, et laisserait un joueur reprendre (444.2.a) une carte qu'on l'a laissé poser. C'est
+     * taire, et laisserait un joueur reprendre (445.2.a) une carte qu'on l'a laissé poser. C'est
      * `src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource` appliqué à un **ciblage** : une offre doit
      * être vraie, donc elle pose la même question que le paiement (`DeflectBudget` `#pourquoi`).
      *
@@ -481,19 +481,19 @@ final class GameSessionTargetTest extends WebTestCase
     }
 
     /**
-     * **428.1.a.1.b / 808 — un Kill actif fait partir un Deathknell**, et c'est le critère que la
+     * **429.1.a.1.b / 808 — un Kill actif fait partir un Deathknell**, et c'est le critère que la
      * task-05 avait nommé sans pouvoir l'éprouver.
      *
      * <a id="cascade"></a>
      * ## Ce que la task-05 ne pouvait pas écrire, et pourquoi
      *
-     * Le Kill **passif** (323.5) annonçait déjà les morts, mais rien n'en provoquait : aucun effet
+     * Le Kill **passif** (323.4) annonçait déjà les morts, mais rien n'en provoquait : aucun effet
      * n'infligeait de dégâts en partie réelle tant que la 355.8 n'avait pas de producteur. Le seul
      * Deathknell exécutable du corpus (`Watchful Sentry`) ne pouvait donc mourir que d'un état
      * monté à la main.
      *
-     * `Vengeance` change ça : c'est un **texte de carte** qui ordonne le Kill (428.1.a.1), et la
-     * chaîne complète devient observable — le sort résout, la 428.1.a.1.b annonce la mort **avant**
+     * `Vengeance` change ça : c'est un **texte de carte** qui ordonne le Kill (429.1.a.1), et la
+     * chaîne complète devient observable — le sort résout, la 429.1.a.1.b annonce la mort **avant**
      * de déplacer la carte, le détecteur pose la capacité sur la Chain, elle traverse la FEPR, et
      * son contrôleur pioche.
      *
@@ -821,7 +821,7 @@ final class GameSessionTargetTest extends WebTestCase
         //
         // **Sauf pour `$withoutRunes`** : l'Energy est posée directement et la Base reste vide, le
         // seul plateau d'où un Power soit hors d'atteinte (`#pourquoi-une-base-vide`). C'est un
-        // état de partie et non une fabrication — une rune recyclée quitte le plateau (416.1.b) et
+        // état de partie et non une fabrication — une rune recyclée quitte le plateau (417.1.b) et
         // l'Energy tapée avant elle flotte jusqu'à la 317.2.d.
         for ($i = 0; $i < ($withoutRunes ? 0 : 8); $i++) {
             $board->player(0)->base->add($this->instance(0, self::RUNE, ZoneId::Base, $i));
@@ -854,7 +854,7 @@ final class GameSessionTargetTest extends WebTestCase
 
     /**
      * Le montage de la cascade (`#cascade`) : `Vengeance` en main, un `Watchful Sentry` en face, et
-     * de quoi piocher — sans cartes au Main Deck, « Draw 1 » ferait un Burn Out (413.4) et le test
+     * de quoi piocher — sans cartes au Main Deck, « Draw 1 » ferait un Burn Out (414.4) et le test
      * mesurerait autre chose que ce qu'il annonce.
      */
     private function killBoard(Boardgame $board): Boardgame
@@ -886,11 +886,11 @@ final class GameSessionTargetTest extends WebTestCase
     }
 
     /**
-     * **164.2 / 444.2.c — le siège a DÉJÀ tapé ses runes**, comme un joueur le fait avant de poser.
+     * **164.2 / 445.2.c — le siège a DÉJÀ tapé ses runes**, comme un joueur le fait avant de poser.
      *
      * <a id="deja-tape"></a>
      * Ce que la sous-tranche 5.1.3 de la task-19 rend nécessaire : une carte posée sur un Rune Pool
-     * qui ne couvre pas son coût reste **Pending** (444), alors que ces tests-ci mesurent la 355.8
+     * qui ne couvre pas son coût reste **Pending** (445), alors que ces tests-ci mesurent la 355.8
      * et pas le paiement. C'est le VRAI geste — `AddAbilities`, le service que `POST /action`
      * traverse — et jamais un pool posé à la main : un montage qui fabriquerait des ressources sans
      * épuiser de rune décrirait un plateau impossible.
@@ -899,7 +899,7 @@ final class GameSessionTargetTest extends WebTestCase
      * Phase, donc taper d'abord ne laisserait rien.
      *
      * Les `$power` premières runes sont **recyclées** (164.2.b, elles quittent le plateau par la
-     * 416.1.b), les autres **épuisées** pour 1 Energy chacune (164.2.a).
+     * 417.1.b), les autres **épuisées** pour 1 Energy chacune (164.2.a).
      */
     private function tapEverything(Boardgame $board, int $seat, ?string $powerDomain = null, int $power = 0): void
     {

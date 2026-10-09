@@ -20,7 +20,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-175 — 811.1.d.3 / 811.1.d.2 : ce qu'une carte jouée depuis sa face cachée fait naître ou vise
+ * **task-175 — 811.1.d.5 / 811.1.d.2 : ce qu'une carte jouée depuis sa face cachée fait naître ou vise
  * est borné au Battlefield où elle était cachée.** `Sprite Call` (ogn-094-298, « *Play a ready 3 [M]
  * Sprite unit token with [Temporary].* ») joué depuis Hidden ne demande plus « Base ou lieu ».
  */

@@ -70,7 +70,7 @@ final class RiftboundConditionalAmountTest extends TestCase
     }
 
     /**
-     * **464.2.c.3 / 359.3.e.14 — « *Deal 2. If it's attacking, deal 4 instead.* »**
+     * **466.2.c.3 / 359.3.e.14 — « *Deal 2. If it's attacking, deal 4 instead.* »**
      * (`Sudden Storm`, sfd-017-221).
      *
      * Le « *it* » est la cible du pas lui-même (359.3.e.14), donc le sujet est le rang **0** — le
@@ -94,7 +94,7 @@ final class RiftboundConditionalAmountTest extends TestCase
     }
 
     /**
-     * **441.2 — « *Give a unit +2 [M] this turn. If it's [Empowered], give it +4 instead.* »**
+     * **442.2 — « *Give a unit +2 [M] this turn. If it's [Empowered], give it +4 instead.* »**
      * (`Guttural Roar`, ven-072-166) : la fusion vaut pour un MODIFICATEUR comme pour une Game
      * Action, le montant étant le même champ.
      */
@@ -143,7 +143,7 @@ final class RiftboundConditionalAmountTest extends TestCase
     }
 
     /**
-     * **429.1 / 429.2 — un `[Add]` sous le statut de sa SOURCE entre (task-196), tout autre garde son refus.**
+     * **430.1 / 430.2 — un `[Add]` sous le statut de sa SOURCE entre (task-196), tout autre garde son refus.**
      *
      * `Platewyrm Egg` (ven-075-166) écrit « *[Add] [1]. If this is [Empowered], [Add] [2] instead.* ». L'offre
      * relit la MÊME condition sur la même source au moment du geste ({@see

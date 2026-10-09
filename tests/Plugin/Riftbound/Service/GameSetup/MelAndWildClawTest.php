@@ -29,8 +29,8 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **Task-207 — `Mel, Newly Awakened` et `Wild Claw`** : les deux populations sous `[Empowered]` (425.1, 370.1.b),
- * et le Reflexive Trigger posé par un SORT (387.1, 388.1). Aucune liste ne joue les trois impressions au MainDeck :
+ * **Task-207 — `Mel, Newly Awakened` et `Wild Claw`** : les deux populations sous `[Empowered]` (426.1, 370.1.b),
+ * et le Reflexive Trigger posé par un SORT (388.1, 389.1). Aucune liste ne joue les trois impressions au MainDeck :
  * ces parties scénarisées tiennent lieu de mesure (`docs/tasks/task-207-*.md`).
  */
 final class MelAndWildClawTest extends KernelTestCase
@@ -72,7 +72,7 @@ final class MelAndWildClawTest extends KernelTestCase
     }
 
     /**
-     * 425.1 / 359.3.e.6 — sous un Mel Empowered, le contre d'un sort OU d'une capacité de son contrôleur ne fait
+     * 426.1 / 359.3.e.6 — sous un Mel Empowered, le contre d'un sort OU d'une capacité de son contrôleur ne fait
      * rien et l'item reste ; un item adverse se contre ; un Mel qui n'est pas Empowered ne protège rien.
      */
     public function test_a_counter_is_ignored_under_an_empowered_mel(): void
@@ -101,7 +101,7 @@ final class MelAndWildClawTest extends KernelTestCase
             );
         }
 
-        // 425.1.a — « *spells AND ABILITIES* » : une capacité du même contrôleur est protégée aussi.
+        // 426.1.a — « *spells AND ABILITIES* » : une capacité du même contrôleur est protégée aussi.
         $board = $this->board();
         $mel = new CardInstance('p0:mel', self::MEL, 0, 0, ZoneId::Base);
         $board->player(0)->base->add($mel);
@@ -157,7 +157,7 @@ final class MelAndWildClawTest extends KernelTestCase
     }
 
     /**
-     * 436.1 / 427 / 419.3 / 387.1 / 388.1 — « *Look at the top 5 … banish a unit or gear … play it, reducing its
+     * 437.1 / 428 / 420.3 / 388.1 / 389.1 — « *Look at the top 5 … banish a unit or gear … play it, reducing its
      * Energy cost by [5]. Recycle the rest. Then you may do this: Empower it.* » : le gear banni est joué pour rien,
      * le reste recyclé, la question posée ; oui → un item Pending (la branche du SORT) dont l'objet est le gear, qui
      * survit au sort parti au Trash et Empower le gear.

@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  *
  * Chaque test isole un mot de la phrase qu'il tient, la discipline de {@see CountMatchesTest} :
  * « *your hand* » (108.7), « *your other units* » (740.1.a), « *total Might* » (142.4.b), « *within
- * 3 points* » (469.1).
+ * 3 points* » (471.1).
  */
 final class StatComparisonPredicatesTest extends TestCase
 {
@@ -118,7 +118,7 @@ final class StatComparisonPredicatesTest extends TestCase
     }
 
     /**
-     * **469.1 — « *within 3 points of the Victory Score* »** : les deux nombres viennent du plateau,
+     * **471.1 — « *within 3 points of the Victory Score* »** : les deux nombres viennent du plateau,
      * la carte n'apporte que la distance ({@see OpponentIsNearVictory} `#une-distance-et-pas-un-seuil`).
      */
     public function test_an_opponent_near_the_victory_score(): void
@@ -128,7 +128,7 @@ final class StatComparisonPredicatesTest extends TestCase
 
         self::assertFalse($predicate->isSatisfiedBy($game, 0, null), 'personne n’a de point');
 
-        // Le Duel se gagne à 8 (485), donc « à 3 points » commence à 5.
+        // Le Duel se gagne à 8 (487), donc « à 3 points » commence à 5.
         $game->player(1)->addPoints($game->victoryScore - 4);
 
         self::assertFalse($predicate->isSatisfiedBy($game, 0, null));

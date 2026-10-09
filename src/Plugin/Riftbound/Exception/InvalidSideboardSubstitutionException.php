@@ -17,7 +17,7 @@ use RuntimeException;
  * whole point of the analysis is that its numbers can be trusted as stated.
  *
  * The legality of the *result* is deliberately not checked here (a substitution can push
- * a card past the 3 copies of rule 103.2.b, or change the deck size): the analyser does
+ * a card past the 3 copies of rule 103.3.b, or change the deck size): the analyser does
  * not enforce deck-construction rules anywhere, and starting with this one would make the
  * exception inconsistent with the rest.
  */

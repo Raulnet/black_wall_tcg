@@ -19,7 +19,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * <a id="plus-de-retenue"></a>
  * ## Il n'en retient plus AUCUNE depuis le 2026-08-25 (task-37)
  *
- * Le titre disait « *et laquelle il retient* ». `move_completed` (453) a son émetteur
+ * Le titre disait « *et laquelle il retient* ». `move_completed` (455) a son émetteur
  * (`GameEvent::MoveCompleted` `#le-cas-2`), donc le **cas 2** de `EventProducer` `#grain` n'a plus
  * d'exemple : `RiftboundMoveView` ne consulte plus le compilateur du tout, et
  * `RiftboundMoveAction::assertMovable()` a disparu avec `RefusalCode::ListenerEventUnemitted`.
@@ -60,7 +60,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class RiftboundMoveViewTest extends KernelTestCase
 {
     /**
-     * `Traveling Merchant` — sa capacité écoute `move_completed` (453), **que ce moteur crie depuis
+     * `Traveling Merchant` — sa capacité écoute `move_completed` (455), **que ce moteur crie depuis
      * le 2026-08-25**. Le nom de la constante est gardé pour ce qu'il raconte : c'est la carte dont
      * le Move était retenu, et c'est celle qui bouge maintenant.
      */
@@ -81,7 +81,7 @@ final class RiftboundMoveViewTest extends KernelTestCase
      * > retiendrait toutes les deux, et c'est exactement ce que la seconde unité empêche de croire.
      *
      * Le montage n'a pas bougé d'une ligne et l'assertion s'est **retournée** : `move_completed` est
-     * crié (453), donc rien ne retient plus rien. L'ordre de la liste est celui de la Base
+     * crié (455), donc rien ne retient plus rien. L'ordre de la liste est celui de la Base
      * (`RiftboundMoveView` `#unite-seulement`), donc le marchand vient en premier — c'est cet ordre
      * qui décide de « la première unité offerte » du côté des politiques CPU
      * (`FirstPlayThenFirstMovePolicy` `#aveu`), et le vérifier ici est ce qui rend cette phrase

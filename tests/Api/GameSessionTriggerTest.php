@@ -106,7 +106,7 @@ final class GameSessionTriggerTest extends WebTestCase
     private array $users = [];
 
     /**
-     * **469.2 / 359.3.f.1 — le Hold déclenche, et la capacité part SEULE.**
+     * **471.2 / 359.3.f.1 — le Hold déclenche, et la capacité part SEULE.**
      *
      * Le pas du Scoring Step n'a été demandé à personne : il émet un `held` par battlefield tenu, le
      * détecteur pose la capacité de `Grove of the God-Willow` sur la Chain, et la suite est de la
@@ -139,7 +139,7 @@ final class GameSessionTriggerTest extends WebTestCase
             'chain:resolve_ability',
         ], array_column($steps, 'actionId'), 'un pas par ligne, et rien entre eux');
 
-        // 469.2 — deux battlefields tenus, donc deux `held` émis ; une seule capacité part.
+        // 471.2 — deux battlefields tenus, donc deux `held` émis ; une seule capacité part.
         $hold = $steps[0];
         self::assertArrayHasKey('triggered', $hold['detail'], 'la narration du pas dit ce qui est parti');
         self::assertCount(1, $hold['detail']['triggered'], 'rule 359.3.f.1 : « here », donc une seule');
@@ -232,10 +232,10 @@ final class GameSessionTriggerTest extends WebTestCase
     }
 
     /**
-     * **808 / 323.4 — un Deathknell part de la carte qui vient de mourir, et il pioche.**
+     * **808 / 808.1.d.2 — un Deathknell part de la carte qui vient de mourir, et il pioche.**
      *
      * Le témoin de bout en bout de la task-05, et le seul endroit du dépôt où les trois couches se
-     * tiennent ensemble sur un **vrai artefact** : le Cleanup constate la mort (323.5), l'annonce
+     * tiennent ensemble sur un **vrai artefact** : le Cleanup constate la mort (323.4), l'annonce
      * avant de déplacer la carte (808.1.d.2), et le détecteur retrouve une source qui n'est déjà
      * plus dans une zone qui écoute (808.1.d.3, `RiftboundTriggerDetector` `#look-back`).
      *
@@ -268,7 +268,7 @@ final class GameSessionTriggerTest extends WebTestCase
         self::assertSame(['draw'], $resolve['detail']['steps'], '808.1.b.1 : l’effet du Deathknell');
 
         $after = $this->projection($client, $sessionId);
-        // 428.2 — la carte est au Trash de son propriétaire, et la main a gagné la carte piochée.
+        // 429.2 — la carte est au Trash de son propriétaire, et la main a gagné la carte piochée.
         self::assertSame(
             [self::SENTRY],
             array_column($this->seat($after, 0)['trash'], 'cardId'),
@@ -380,7 +380,7 @@ final class GameSessionTriggerTest extends WebTestCase
      * pas du moteur.
      *
      * <a id="drive"></a>
-     * **Elle boucle plutôt que de compter les pas d'avance**, et c'est un choix : un `pay` (444)
+     * **Elle boucle plutôt que de compter les pas d'avance**, et c'est un choix : un `pay` (445)
      * s'insère ou non selon le nombre de façons de payer, ce qui est une propriété du plateau et
      * non de ce qu'on mesure ici. Ce que le test asserte est la **suite des identifiants**, qui est
      * plus précise qu'un compte tout en restant lisible.
@@ -436,7 +436,7 @@ final class GameSessionTriggerTest extends WebTestCase
             }
 
             if ($projection['awaiting']['kind'] === AwaitingKind::Pay->value && $projection['viewerSeat'] !== null) {
-                // 444.2.c / 164.2.a — payer, c'est taper, et l'identifiant se compose depuis la
+                // 445.2.c / 164.2.a — payer, c'est taper, et l'identifiant se compose depuis la
                 // rune qu'on choisit : la première encore prête, comme `runes.js` le ferait au clic.
                 $this->act($client, $sessionId, 'add:exhaust:' . $this->firstReadyRune($projection));
 
@@ -548,8 +548,8 @@ final class GameSessionTriggerTest extends WebTestCase
         $grove = new Battlefield($this->instance(0, self::GROVE, ZoneId::Battlefield), controllerIndex: 0);
         $tomb = new Battlefield($this->instance(0, self::TOMB, ZoneId::Battlefield), controllerIndex: 0);
 
-        // **190.4.c / 323.6 — le contrôle a désormais besoin d'une occupation, et ce plateau n'en
-        // avait pas.** Tant que la 323.6 était vide, deux battlefields contrôlés par le siège 0 sans
+        // **190.4.c / 323.5 — le contrôle a désormais besoin d'une occupation, et ce plateau n'en
+        // avait pas.** Tant que la 323.5 était vide, deux battlefields contrôlés par le siège 0 sans
         // la moindre unité était un état que rien ne contredisait ; depuis la task-06 le premier
         // Cleanup en retire le contrôle — « *If a player has no Units at a Battlefield and the turn
         // is in an Open state, they lose Control … in the following cleanup* » — et le Hold ne
@@ -624,7 +624,7 @@ final class GameSessionTriggerTest extends WebTestCase
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-trigger-http', 'Seat zero', 'Seat one', rngSeed: 4242);
-        // 413.1.a — sans Main Deck, « draw 1 » ferait un Burn Out (413.4) et le test mesurerait
+        // 414.1.a — sans Main Deck, « draw 1 » ferait un Burn Out (414.4) et le test mesurerait
         // autre chose que ce qu'il annonce.
         for ($i = 0; $i < 8; $i++) {
             $board->player(0)->mainDeck->add($this->instance(0, self::SMALL_SPELL, ZoneId::MainDeck, 30 + $i));
@@ -644,12 +644,12 @@ final class GameSessionTriggerTest extends WebTestCase
     }
 
     /**
-     * **164.2.a / 444.2.c — le siège a DÉJÀ épuisé ses runes**, comme un joueur le fait avant de
+     * **164.2.a / 445.2.c — le siège a DÉJÀ épuisé ses runes**, comme un joueur le fait avant de
      * poser.
      *
      * <a id="deja-tape"></a>
      * Ce que la sous-tranche 5.1.3 de la task-19 rend nécessaire : une carte posée sur un Rune Pool
-     * qui ne couvre pas son coût reste **Pending** (444), alors que ces tests-ci mesurent les
+     * qui ne couvre pas son coût reste **Pending** (445), alors que ces tests-ci mesurent les
      * déclenchements de la 383 et pas le paiement. C'est le VRAI geste — `AddAbilities`, le service
      * que `POST /action` traverse —, jamais un pool posé à la main.
      *
@@ -658,7 +658,7 @@ final class GameSessionTriggerTest extends WebTestCase
      *
      * La première rune est **recyclée** (164.2.b) parce que `Progress Day` demande 1 Power Mind
      * (163.2.a) et qu'un épuisement ne rend que de l'Energy (164.2.a) ; elle quitte le plateau par
-     * la 416.1.b, ce que les onze autres compensent largement.
+     * la 417.1.b, ce que les onze autres compensent largement.
      */
     private function tapEverything(Boardgame $board): void
     {

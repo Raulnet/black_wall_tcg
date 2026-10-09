@@ -91,7 +91,7 @@ final class RiftboundSupplyKpi
         $byCard = [];
 
         // Les mêmes piles que son jumeau `runePotential`, et pour la même raison : le Chosen
-        // Champion est en Champion Zone dès la mise en place (103.2.a.1) et jouable de là
+        // Champion est en Champion Zone dès la mise en place (103.3.a.1) et jouable de là
         // (108.3.d), le Champion Legend ne quitte jamais la sienne (174.2). Une carte qui
         // pioche depuis l'une ou l'autre pioche pour de bon.
         //
@@ -158,7 +158,7 @@ final class RiftboundSupplyKpi
      *
      * - **`guaranteedPerTurn`** — the share **of the ceiling** coming from a source no draw has
      *   to find: the Champion Legend never leaves its zone (174.2) and the Chosen Champion
-     *   starts outside the deck (103.2.a.1). A restricted source is not counted here, because
+     *   starts outside the deck (103.3.a.1). A restricted source is not counted here, because
      *   it is not in the ceiling either — `Fire Below the Mountain` is both guaranteed *and*
      *   earmarked, and `byCard` is where that reads (`section: legend, restricted: true`).
      * - **`restrictedPerTurn`** — Ornn's rune carries a `useRestriction`: it pays for gear and
@@ -313,7 +313,7 @@ final class RiftboundSupplyKpi
      * `sourcedCards()` rend des sections parce que `runePotential` en a besoin — d'où vient une
      * ressource change ce qu'elle vaut. Ici la section n'apporte rien : une pioche est une
      * pioche. La copie de Champion Zone s'ajoute donc aux copies du main deck du même nom
-     * plutôt que de compter comme une carte de plus (103.2.a.1 autorise expressément les deux).
+     * plutôt que de compter comme une carte de plus (103.3.a.1 autorise expressément les deux).
      *
      * @return array<string, array{card: CardRiftbound, quantity: int}>
      */

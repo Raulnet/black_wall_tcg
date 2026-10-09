@@ -82,7 +82,7 @@ final class PlaysEverythingTest extends KernelTestCase
     /**
      * La copie paie un jeu de Main Phase comme le siège le paie — en tapant AVANT de jouer
      * (`RiftboundLookahead` `#taper-d-abord`). Sans ce pas, la graine 14 de cette paire s'arrêtait dans une
-     * copie sur « *Rule 444: seat 1 is a CPU seat and left a Pending Chain Item nothing can pay* ».
+     * copie sur « *Rule 445: seat 1 is a CPU seat and left a Pending Chain Item nothing can pay* ».
      */
     public function test_a_copy_pays_a_main_phase_play_the_way_the_seat_does(): void
     {

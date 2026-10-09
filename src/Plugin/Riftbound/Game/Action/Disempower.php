@@ -7,27 +7,27 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Game\CardInstance;
 
 /**
- * **442 — Disempower**, la Game Action qui RETIRE le statut Empowered d'un Game Object du Board.
+ * **443 — Disempower**, la Game Action qui RETIRE le statut Empowered d'un Game Object du Board.
  *
  * ```
- * 442.1.     Disempowering is the act of removing the Empowered status from one or more Game
+ * 443.1.     Disempowering is the act of removing the Empowered status from one or more Game
  *            Objects.
- * 442.1.a.   Disempowering affects only cards that are currently Empowered.
- * 442.1.a.1. Game effects that instruct a player to Disempower a card that is not currently
+ * 443.1.a.   Disempowering affects only cards that are currently Empowered.
+ * 443.1.a.1. Game effects that instruct a player to Disempower a card that is not currently
  *            Empowered will do nothing.
- * 442.2.     Disempowering is a Limited Action.
- * 442.2.a.   Players may only Disempower Game Objects when directed to by Game Effects.
+ * 443.2.     Disempowering is a Limited Action.
+ * 443.2.a.   Players may only Disempower Game Objects when directed to by Game Effects.
  * ```
  *
  * <a id="la-441-a-lenvers-sauf-sur-un-point"></a>
  * ## La jumelle d'`Empower`, à UNE différence près — et c'est la seule qui compte
  *
- * Tout se lit en miroir : la 442.1.a.1 est la 441.1.c (« *will do nothing* » contre « *nothing
- * additional happens* »), la 442.2.a est la 441.3.a mot pour mot, et le booléen rendu distingue ici
+ * Tout se lit en miroir : la 443.1.a.1 est la 442.1.c (« *will do nothing* » contre « *nothing
+ * additional happens* »), la 443.2.a est la 442.3.a mot pour mot, et le booléen rendu distingue ici
  * comme là **avoir été désigné** de **avoir changé d'état**.
  *
- * **Ce qui ne se lit PAS en miroir est l'ÉVÉNEMENT** : la 441.2.a nomme explicitement « *becomes
- * Empowered* » comme un fait que les capacités peuvent citer, et **la 442 n'en nomme aucun**.
+ * **Ce qui ne se lit PAS en miroir est l'ÉVÉNEMENT** : la 442.2.a nomme explicitement « *becomes
+ * Empowered* » comme un fait que les capacités peuvent citer, et **la 443 n'en nomme aucun**.
  * Vérifié au règlement — la section entière tient en cinq lignes, et pas une ne décrit un moment.
  * Cette classe ne crie donc rien, là où `Empower::perform()` émet `became_empowered` : un
  * `became_disempowered` serait un fait que ce moteur inventerait, et
@@ -42,11 +42,11 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * <a id="le-cout"></a>
  * ## Son premier appelant est un COÛT et non un effet
  *
- * `Empower` est arrivée par un `effectId: empower` (441.3.a) ; celle-ci arrive par la 357.2 —
+ * `Empower` est arrivée par un `effectId: empower` (442.3.a) ; celle-ci arrive par la 357.2 —
  * « *Disempower me, [1], exhaust: …* » —, donc par {@see ActivationCost::Disempower} et par le
  * chemin qui paie ({@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#payer-non-standard`). La
- * conséquence tient dans la garde de l'offre : la 442.1.a.1 ferait « *nothing* » sur une source non
- * Empowered, et un coût qui ne fait rien n'est pas payé (416.3 lu par analogie), donc la capacité
+ * conséquence tient dans la garde de l'offre : la 443.1.a.1 ferait « *nothing* » sur une source non
+ * Empowered, et un coût qui ne fait rien n'est pas payé (417.3 lu par analogie), donc la capacité
  * n'est **pas offerte** ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivations}
  * `#completable`). Le booléen rendu ici n'est donc jamais `false` sur ce chemin — il l'est pour
  * qui contournerait la liste, et pour l'`effectId` qu'aucune carte n'écrit encore.
@@ -57,10 +57,10 @@ use App\Plugin\Riftbound\Game\CardInstance;
 final readonly class Disempower
 {
     /**
-     * **442.1** — retirer le statut, et dire s'il y avait quelque chose à retirer.
+     * **443.1** — retirer le statut, et dire s'il y avait quelque chose à retirer.
      *
      * @return bool `true` si le statut a été retiré, `false` si l'objet ne le portait pas —
-     *              l'issue que la 442.1.a.1 décrit, et qui n'annonce rien
+     *              l'issue que la 443.1.a.1 décrit, et qui n'annonce rien
      */
     public function perform(CardInstance $object): bool
     {

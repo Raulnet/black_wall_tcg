@@ -14,7 +14,7 @@ namespace App\Plugin\Riftbound\Ast\Index;
  * `suppresses` n'est pas rendu par `produces()` et c'est le point : une carte qui contre ne
  * fournit pas `card_played`, elle l'empêche. Confondre les deux ferait d'un `Counter` un
  * fournisseur pour toutes les cartes qui se déclenchent sur un jeu de carte, soit l'inverse
- * exact de ce que la règle 425.1.b énonce.
+ * exact de ce que la règle 426.1.b énonce.
  */
 final readonly class EffectEventMap
 {

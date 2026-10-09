@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
 /**
- * **Exécuter une action discrétionnaire de Main Phase** (410.1) — la 305, l'une des deux capacités
+ * **Exécuter une action discrétionnaire de Main Phase** (411.1) — la 305, l'une des deux capacités
  * de la 164.2, la 353 ou la 144.
  *
  * <a id="un-seul-site"></a>
@@ -37,7 +37,7 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  *
  * `play:` est testé avant `move:` avant `add:` parce que ce sont **trois règles** et que le préfixe
  * le dit : la 353 fait entrer une carte de la main, la 144 déplace un objet déjà sur le plateau
- * (446.3.c, sans toucher la Chain), la 429.2 active une capacité d'une carte du plateau. Ce qui
+ * (448.3.c, sans toucher la Chain), la 430.2 active une capacité d'une carte du plateau. Ce qui
  * n'est aucun des trois est la 305, la seule action qui n'a pas de carte. `MainPhaseViewFactory`
  * classe dans **le même ordre** — deux ordres différents finiraient par classer une action d'un
  * côté et l'exécuter de l'autre.
@@ -117,16 +117,16 @@ final readonly class RiftboundDiscretionaryAction
     }
 
     /**
-     * **357.1.a / 444.2.c — la rune qu'il faut taper AVANT de poser cette carte**, ou `null` quand
+     * **357.1.a / 445.2.c — la rune qu'il faut taper AVANT de poser cette carte**, ou `null` quand
      * le Rune Pool couvre déjà son coût et qu'il n'y a plus qu'à la jouer.
      *
      * <a id="tape-puis-pose"></a>
      * ## Une machine paie comme un humain paiera, et c'est tout ce qui change
      *
-     * La 444.2.c décrit la séquence que les joueurs jouent vraiment : « *Players may activate
+     * La 445.2.c décrit la séquence que les joueurs jouent vraiment : « *Players may activate
      * abilities that Add resources … at any time that they are instructed to Pay* », donc on tape
      * ses runes puis on pose sa carte. Un siège CPU faisait l'inverse — il posait, l'item restait
-     * **Pending**, la 444 posait sa Decision Request, et `most_runes_ready` répondait par un rang
+     * **Pending**, la 445 posait sa Decision Request, et `most_runes_ready` répondait par un rang
      * (`pay:{n}`) que le serveur avait énuméré pour lui. C'est ce rang que la sous-tranche 5.1.1
      * retire du chemin d'une machine, sans toucher au reste : la politique **garde son nom et son
      * classement**, et c'est son APPLICATION qui change — elle nomme désormais des runes, que le
@@ -152,7 +152,7 @@ final readonly class RiftboundDiscretionaryAction
      * pas**, et c'est ce qui garantit que la politique de Main Phase redésigne la même carte au pas
      * suivant. Épuiser une rune déplace 1 Energy de la source vers le pool et lui laisse son Recycle
      * (164.2, `PaymentSource` `#deux-par-rune`) : la capacité totale est inchangée. Recycler la
-     * retire du plateau (416.1.b) : la capacité **diminue**. Dans les deux cas rien ne s'ouvre, donc
+     * retire du plateau (417.1.b) : la capacité **diminue**. Dans les deux cas rien ne s'ouvre, donc
      * aucune carte plus tôt dans la main ne peut passer devant. Et la carte visée, elle, reste
      * payable : les sources restantes de l'option retenue n'ont pas bougé.
      *
@@ -180,7 +180,7 @@ final readonly class RiftboundDiscretionaryAction
             }
 
             // 356 — les options de la forme DÉCLARÉE et non celles de l'imprimé : une pose
-            // accélérée coûte 1 Energy et 1 Power de plus (805.1.a), donc taper le total de
+            // accélérée coûte 1 Energy et 1 Power de plus (805.1.b), donc taper le total de
             // l'imprimé laisserait la carte impayable au pas suivant, indéfiniment.
             //
             // La forme déclarée vient de la MÊME offre, énumérée deux lignes plus haut par
@@ -284,7 +284,7 @@ final readonly class RiftboundDiscretionaryAction
             return $this->moveAction->perform($board, $seat, $move['instanceId'], $move['destination']);
         }
 
-        // 421 / 811.1.b — la CINQUIÈME forme de cette Main Phase, lue APRÈS l'appartenance comme le
+        // 422 / 811.1.b — la CINQUIÈME forme de cette Main Phase, lue APRÈS l'appartenance comme le
         // Move : `assertLegal()` a déjà refusé ce qui n'était pas offert, et la Game Action reposera
         // les cinq prérequis pour qui contournerait la liste ({@see \App\Plugin\Riftbound\Game\
         // Action\Hide}). Cacher n'est ni jouer ni activer (811.1.c.1) et n'ouvre aucune Chain
@@ -296,8 +296,8 @@ final readonly class RiftboundDiscretionaryAction
         }
 
         // 377 / 381 — la QUATRIÈME forme de cette Main Phase, et elle se teste ici plutôt qu'avec
-        // les `add:` pour une raison de règle : la 429.2 fait résoudre un `[Add]` hors de la Chain,
-        // celle-ci y pose un item (401.1). Ce sont deux gestes que rien ne rapproche à part le mot
+        // les `add:` pour une raison de règle : la 430.2 fait résoudre un `[Add]` hors de la Chain,
+        // celle-ci y pose un item (402.1). Ce sont deux gestes que rien ne rapproche à part le mot
         // « activer », et `RiftboundTurnActions` `#activate` dit pourquoi le préfixe diffère.
         $activate = RiftboundTurnActions::parseActivate($actionId);
 

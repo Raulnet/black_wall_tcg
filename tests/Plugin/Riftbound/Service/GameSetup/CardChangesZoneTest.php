@@ -96,7 +96,7 @@ final class CardChangesZoneTest extends KernelTestCase
      * modes.**
      *
      * `Altar of Memories` désigne dans sa propre MAIN (108.7, masquée) et `Keeper's Verdict` une
-     * unité ennemie du **Board** que son PROPRIÉTAIRE repose (127.1, 411.1) — deux populations
+     * unité ennemie du **Board** que son PROPRIÉTAIRE repose (127.1, 412.1) — deux populations
      * opposées pour une même question, ce qui est exactement ce qu'un mode tranche.
      */
     public function test_the_two_top_or_bottom_cards_compile_both_ends(): void
@@ -120,7 +120,7 @@ final class CardChangesZoneTest extends KernelTestCase
     }
 
     /**
-     * **127.1 / 411.1 — `Keeper's Verdict` fait poser la carte par son PROPRIÉTAIRE.**
+     * **127.1 / 412.1 — `Keeper's Verdict` fait poser la carte par son PROPRIÉTAIRE.**
      *
      * Le lecteur est celui de « *Its owner channels* » (task-107) : un RANG voyage, jamais un
      * siège, et c'est le pas `choose` du rang 0 qui l'a désigné.
@@ -136,7 +136,7 @@ final class CardChangesZoneTest extends KernelTestCase
     }
 
     /**
-     * **424.1.a.2 — les deux cartes qui REDISENT la carte révélée ne désignent rien.**
+     * **425.1.a.2 — les deux cartes qui REDISENT la carte révélée ne désignent rien.**
      *
      * `Pakaa Protector` l'envoie au Trash, `Ravenbloom Conservatory` en main ; les deux la relisent
      * au dessus du Main Deck, parce que le `reveal` du rang d'avant ne l'a pas déplacée.

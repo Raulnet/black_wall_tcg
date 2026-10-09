@@ -89,7 +89,7 @@ final class WeaponmasterEquipTest extends TestCase
      *
      * **`Last Rites` entre à la lecture et ressort au PAIEMENT** : son « *Recycle 2 from your
      * trash* » est un coût lisible depuis la task-102, mais la 821.1.c.6 ne l'active pas, donc il
-     * n'existe aucun item Pending sur lequel poser la question de la 416.6. C'est le PREMIER
+     * n'existe aucun item Pending sur lequel poser la question de la 417.6. C'est le PREMIER
      * occupant de la garde de `WeaponmasterEquip::costOf()`, qui n'en avait aucun.
      *
      * **`nonStandard` reste vide sur les 37 lisibles** : le seul coût non standard du corpus est

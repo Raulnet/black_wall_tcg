@@ -81,7 +81,7 @@ final class RiftboundNeverDrawnPilesTest extends TestCase
 {
     private const FIXTURES = '/tests/Plugin/Riftbound/Fixtures/CardAst';
 
-    /** Les deux piles dont aucune carte n'est jamais tirée — 174.2 et 103.2.a.1. */
+    /** Les deux piles dont aucune carte n'est jamais tirée — 174.2 et 103.3.a.1. */
     private const NEVER_DRAWN = ['legend', 'champion'];
 
     private RiftboundDeckAnalyse $analyser;

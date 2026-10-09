@@ -25,7 +25,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * - **`+0` est une valeur** (137.2) : `Eye of the Herald` compte trois exemplaires dans `copies`
  *   et rien dans `bonusTotal`, et il apparaît dans `byBonus` sous la clef `0`. Une facette qui le
  *   traiterait comme « pas d'Equipment » perdrait trois cartes du deck ;
- * - **elle ne s'additionne PAS au Might imprimé.** La 434.1.d module le Top-Most Card : un bonus
+ * - **elle ne s'additionne PAS au Might imprimé.** La 435.1.d module le Top-Most Card : un bonus
  *   se porte, il ne se pose pas. Ce deck-ci le montre à l'extrême — `unitCopies` **1** pour
  *   16 Equipment —, et un KPI qui aurait sommé aurait annoncé un Might que ce deck ne peut
  *   atteindre qu'en fabriquant des tokens. `printedMight` est donc vérifié inchangé dans le même

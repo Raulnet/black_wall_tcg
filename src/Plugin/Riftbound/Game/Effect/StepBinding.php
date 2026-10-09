@@ -14,12 +14,12 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
  * 355.10.c.  It is included only as part of a cost … (it is not a target).
  * 359.3.f.1. Some information used by abilities is referenced … from one or more targets of a spell or
  *            ability.
- * 387.1.     Reflexive Triggers can be recognized by the phrase "Do this:" …
+ * 388.1.     Reflexive Triggers can be recognized by the phrase "Do this:" …
  * ```
  *
  * Trois cartes d'UNL butaient sur le même manque : un pas qui lit ce qu'un pas antérieur a désigné ou
  * produit SANS que ce soit une cible figée à l'étape 2 (355.15) — l'unité épuisée pour PAYER
- * (`Forgotten Signpost`, 357.2), la carte RÉVÉLÉE par cette résolution (`Ivern, Nurturer`, 424.1), la
+ * (`Forgotten Signpost`, 357.2), la carte RÉVÉLÉE par cette résolution (`Ivern, Nurturer`, 425.1), la
  * Might du tué NOTÉE avant le Kill (`Death from Below`, 359.3.f.4). La liaison est toujours la même
  * paire — **le rang source** et **ce qu'on y lit** —, et les trois se lisent ici, et nulle part ailleurs.
  *
@@ -63,7 +63,7 @@ final class StepBinding
         return $item?->notedMight($rank);
     }
 
-    /** 424.1 / 387.1 — la carte que le rang `$rank` a révélée PAR CETTE résolution, ou `null`. */
+    /** 425.1 / 388.1 — la carte que le rang `$rank` a révélée PAR CETTE résolution, ou `null`. */
     public static function revealedCard(?ChainItem $item, int $rank): ?string
     {
         return $item?->revealedAt($rank);

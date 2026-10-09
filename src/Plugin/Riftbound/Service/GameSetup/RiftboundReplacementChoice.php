@@ -31,14 +31,14 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ```
  *
  * <a id="deux-verbes"></a>
- * ## Deux verbes, l'instance de l'objet qui allait mourir, et les taps de la 444.2.c
+ * ## Deux verbes, l'instance de l'objet qui allait mourir, et les taps de la 445.2.c
  *
  * `replace:accept:{instance}` et `replace:decline:{instance}` — la forme de `rescost:` (383.3.a.3),
  * sous un préfixe à lui parce que la question n'est posée par AUCUNE résolution : elle est posée
  * avant le pas rejoué ({@see \App\Plugin\Riftbound\Game\Replacement\ReplacementChoices}
  * `#rejouer-le-pas`). Le budget est le Rune Pool, jamais les sources : le contrôleur tape ses runes
- * pendant l'attente (444.2.c, les `add:` que la même offre porte), et `accept` n'est offert que quand
- * le pool couvre le coût ET que la source peut s'épuiser (414) — une offre doit être vraie.
+ * pendant l'attente (445.2.c, les `add:` que la même offre porte), et `accept` n'est offert que quand
+ * le pool couvre le coût ET que la source peut s'épuiser (415) — une offre doit être vraie.
  *
  * <a id="une-offre-doit-etre-vraie"></a>
  * ## Une question sans réponse possible ne se pose pas
@@ -58,7 +58,7 @@ final readonly class RiftboundReplacementChoice
         private RiftboundPaymentSources $sources,
         private PaymentSolver $solver,
         private RiftboundTurnActions $turnActions,
-        // 444.2.c — la base MARQUÉE (`undoable`), celle que l'attente de paiement lit aussi
+        // 445.2.c — la base MARQUÉE (`undoable`), celle que l'attente de paiement lit aussi
         // (`RiftboundSeatOffer` `#annulation-offerte`) : un seul écrivain des taps offerts.
         private RiftboundSeatOffer $seatOffer,
         // 372 (task-175) — les Replacements parmi lesquels on choisit se servent en CANDIDATES
@@ -73,7 +73,7 @@ final readonly class RiftboundReplacementChoice
      * question que la 371.2.a (`replacementChoices`, ⚖️ n°1 option A) avec N réponses au lieu de deux :
      * une candidate par Replacement (`choice:{rang}:{clef}`, le rang {@see self::ORDER_RANK}) — sa source
      * quand elle est sur le Board, l'entrée retardée sinon —, plus `decline` quand tous sont optionnels.
-     * Un optionnel n'est servi que quand le pool le couvre (les taps de la 444.2.c restent offerts), la
+     * Un optionnel n'est servi que quand le pool le couvre (les taps de la 445.2.c restent offerts), la
      * stance d'`accept`.
      */
     public const ORDER_RANK = 0;
@@ -155,7 +155,7 @@ final readonly class RiftboundReplacementChoice
     }
 
     /**
-     * **371.2.a / 444.2.c — les gestes offerts au siège attendu**, ou `null` quand aucune question
+     * **371.2.a / 445.2.c — les gestes offerts au siège attendu**, ou `null` quand aucune question
      * n'est ouverte : les taps de ses runes, `accept` si le pool couvre et que la source est prête,
      * `decline` toujours.
      *
@@ -241,7 +241,7 @@ final readonly class RiftboundReplacementChoice
 
     /**
      * La carte qu'une candidate montre : la source sur le Board, ou — pour une entrée retardée, qui n'en a
-     * aucune (392) — la carte qui l'a posée, sous la clef de l'entrée (le panneau la rend en face).
+     * aucune (393) — la carte qui l'a posée, sous la clef de l'entrée (le panneau la rend en face).
      */
     private function candidateOf(Boardgame $board, ApplicableDeathReplacement $applicable): CardInstance
     {
@@ -391,7 +391,7 @@ final readonly class RiftboundReplacementChoice
             && $this->honoured($board, $applicable, $question->seatIndex);
     }
 
-    /** 444.1 / 414 — le pool couvre-t-il MAINTENANT ce Replacement (vrai pour un obligatoire) ? */
+    /** 445.1 / 415 — le pool couvre-t-il MAINTENANT ce Replacement (vrai pour un obligatoire) ? */
     private function honoured(Boardgame $board, ApplicableDeathReplacement $applicable, int $seatIndex): bool
     {
         $cost = $applicable->replacement->optionalCost;

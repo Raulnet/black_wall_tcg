@@ -32,10 +32,10 @@ use Random\Randomizer;
  * principle 5's strict offline/runtime split - this class holds ONLY
  * in-progress match state, nothing precomputed or analytical.
  *
- * MVP scope: exactly 2 players, rule 485 (1v1 Duel) - Victory Score 8,
- * Battlefield Count 2 (rule 485.3/485.4). $mode is kept as an explicit field
+ * MVP scope: exactly 2 players, rule 487 (1v1 Duel) - Victory Score 8,
+ * Battlefield Count 2 (rule 487.3/487.4). $mode is kept as an explicit field
  * rather than hard-coding those two numbers, so a later Mode of Play (rule
- * 481, e.g. 1v1 Match's Bo3 or a future Team mode) only needs a new
+ * 483, e.g. 1v1 Match's Bo3 or a future Team mode) only needs a new
  * GameMode case, not a shape change here - PROJECT_GUIDELINES principle 4
  * (systematic versioning) extends to "the shape must survive its own
  * planned extensions", not just schemaVersion bumps for unplanned ones.
@@ -61,7 +61,7 @@ final class Boardgame implements \JsonSerializable
      * a snapshot written before this existed is one where nobody had
      * mulliganed, which is exactly what the default says.
      *
-     * 1.3 added `channelledSeats`, for rule 485.7's extra Rune. Additive
+     * 1.3 added `channelledSeats`, for rule 487.7's extra Rune. Additive
      * again, and the empty default reads correctly for the same kind of
      * reason: every stored 1.2 payload predates the turn engine, so it sits
      * at the Setup Process, where nobody has had a Channel Phase yet.
@@ -71,7 +71,7 @@ final class Boardgame implements \JsonSerializable
      * a rune before the tally existed and nothing does after it either.
      *
      * 1.5 keyed that tally BY DOMAIN, one count per domain instead of one per
-     * seat: rule 103.1.b.2 lets a Champion Legend carry more than one, so a
+     * seat: rule 103.2.b.2 lets a Champion Legend carry more than one, so a
      * single number answered "how many runes" where the question is "how many
      * of which". A shape change, hence a bump rather than a silent edit - and
      * a stored 1.4 tally is dropped rather than migrated, because no 1.4
@@ -98,7 +98,7 @@ final class Boardgame implements \JsonSerializable
      * have made a choice, and no Main Phase had a Rune Pool worth emptying before anything
      * could put resources into one.
      *
-     * 1.9 added `damage` on every `CardInstance` (417.1.b — see the property). Additive, and `0`
+     * 1.9 added `damage` on every `CardInstance` (418.1.b — see the property). Additive, and `0`
      * is the truthful reading of a stored 1.8 payload rather than a default standing in for an
      * unknown: nothing could deal damage before the Effect Executor existed, and rule 124.1 clears
      * marked damage the moment a card crosses into a Non-Board Zone anyway.
@@ -125,14 +125,14 @@ final class Boardgame implements \JsonSerializable
      * payload could carry a Unit at a Battlefield (no zone held one) nor a Contested status
      * (nothing applied it), so "empty" and "nobody" is what a 1.11 board actually said.
      *
-     * 1.13 added the other half of the same slice: `showdown` (rule 341/459 — the one Showdown or
+     * 1.13 added the other half of the same slice: `showdown` (rule 341/461 — the one Showdown or
      * Combat in progress, with its Step and its Attacker/Defender designations) and
-     * `scoredThisTurn` (rule 470's per-turn ledger). Both are read as absent-means-none from a 1.12
+     * `scoredThisTurn` (rule 472's per-turn ledger). Both are read as absent-means-none from a 1.12
      * payload, and again that is the exact reading: nothing could open a Showdown before this
      * slice, and nothing could Score a Battlefield twice in a turn — the Scoring Step was the only
      * scorer and it ran once.
      *
-     * 1.14 added `origin` on every Chain Item (rule 419.1.a — the zone the card was played FROM,
+     * 1.14 added `origin` on every Chain Item (rule 420.1.a — the zone the card was played FROM,
      * see `ChainItem` `#origin`), because `PlayCard::begin()` gained its second one: the Chosen
      * Champion, played straight out of the Champion Zone (108.3.d). Additive, and a stored 1.13
      * payload is read `hand` for a card and `null` for an ability — the EXACT reading rather than
@@ -140,7 +140,7 @@ final class Boardgame implements \JsonSerializable
      * leaves no zone at all. `sourceAbilityIndex` is what tells the two apart, and it is read
      * first for that reason.
      *
-     * 1.15 added `suspended` (rules 419.3 / 422.1.a — a resolution that stopped to ask its
+     * 1.15 added `suspended` (rules 420.3 / 423.1.a — a resolution that stopped to ask its
      * controller which cards to Discard, see `SuspendedResolution`), because `EffectExecutor`
      * gained the one thing rule 340.1 never forbade and this engine never did: stopping mid
      * resolution to put a question to the player who is executing it. Additive, and `null` is the
@@ -149,7 +149,7 @@ final class Boardgame implements \JsonSerializable
      * `discard` handler did not exist. A resolution that had started had, by construction, already
      * finished.
      *
-     * 1.16 a ajouté `activeEffects` — **les effets de jeu qui s'appliquent encore** (473-480, la
+     * 1.16 a ajouté `activeEffects` — **les effets de jeu qui s'appliquent encore** (475-482, la
      * liste que le `LayersResolver` relit à chaque lecture d'une Might). Elle est arrivée avec le
      * premier `modifier` à durée que ce moteur sache exécuter (« *A unit gets +2 [M] this turn* »,
      * task-23 tranche 2).
@@ -165,27 +165,27 @@ final class Boardgame implements \JsonSerializable
      * dérivent d'une désignation et ne posent rien ; aucun `modifier` ne compilait, donc aucun
      * plateau 1.15 ne pouvait porter un effet à appliquer.
      *
-     * **L'ORDRE de la liste est le timestamp** (480.1.a — « *Timestamps are not rote values* »),
+     * **L'ORDRE de la liste est le timestamp** (482.1.a — « *Timestamps are not rote values* »),
      * donc il est porté par le JSON lui-même et il n'y a aucun entier à relire. Une relecture qui
-     * réordonnerait la liste changerait l'ordre d'application de la 480.3 ; `fromArray()` la
+     * réordonnerait la liste changerait l'ordre d'application de la 482.3 ; `fromArray()` la
      * recopie dans l'ordre, ce qu'un test de sérialisation tient.
      *
-     * 1.17 a ajouté `buffed` sur chaque `CardInstance` — le **compteur de Buff** de la 426, que la
+     * 1.17 a ajouté `buffed` sur chaque `CardInstance` — le **compteur de Buff** de la 427, que la
      * 703 fait valoir +1 Might (task-23 tranche 3, voir `CardInstance::$buffed`). Additive, et
-     * `false` est la lecture **EXACTE** d'un payload 1.16 plutôt qu'un défaut : la 426.2.a fait du
+     * `false` est la lecture **EXACTE** d'un payload 1.16 plutôt qu'un défaut : la 427.2.a fait du
      * Buff une Limited Action réservée aux Game Effects, l'effet `buff` n'avait aucun handler, et
      * rien d'autre au règlement ne pose un compteur — aucun plateau 1.16 ne pouvait donc en porter
      * un.
      *
      * **Elle est stockée pour la raison de la 1.16 et par un autre chemin.** Un compteur ne se
      * redérive de rien (personne ne peut relire un plateau et savoir qu'une unité a été Buffée au
-     * tour 3), mais il ne va pas sur la liste des effets actifs : ce que la 426 pose est un **Game
+     * tour 3), mais il ne va pas sur la liste des effets actifs : ce que la 427 pose est un **Game
      * Object** attaché à l'unité (704) et non un effet à durée, donc il vit sur l'objet, la 705 le
      * retire quand l'unité quitte le jeu, et la 317.2.c ne le regarde pas. Deux natures, deux
      * emplacements, une seule règle de rangement — voir `CardInstance::$buffed` `#frontiere-7-3`.
      *
      * 1.18 a ajouté `keyword` sur chaque entrée d'`activeEffects` — le **mot-clef accordé** de la
-     * couche Ability (477.2, task-23 tranche 4, voir `ActiveEffect` `#deux-couches`). Elle est
+     * couche Ability (479.3, task-23 tranche 4, voir `ActiveEffect` `#deux-couches`). Elle est
      * arrivée avec « *give a unit [Assault 2] this turn* », le premier effet de ce moteur qui
      * modifie une caractéristique **sans** être un nombre.
      *
@@ -197,7 +197,7 @@ final class Boardgame implements \JsonSerializable
      * plateau 1.17 ne pouvait en avoir posé un.
      *
      * **Aucune seconde liste**, et c'est la décision de forme : `layer` distingue déjà les deux
-     * couches, et l'ORDRE d'une liste unique est le timestamp de la 480.3 pour **tous** les effets.
+     * couches, et l'ORDRE d'une liste unique est le timestamp de la 482.3 pour **tous** les effets.
      * Deux listes auraient demandé deux ordres d'arrivée à tenir d'accord l'un avec l'autre.
      * `ActiveEffect` `#coherence` refuse à la relecture une combinaison couche/opération/mot-clef
      * qui se contredirait, donc un payload à moitié juste lève au lieu de se lire à moitié.
@@ -249,13 +249,13 @@ final class Boardgame implements \JsonSerializable
      * 1.21 a ajouté `awaitsController` sur chaque `ChainItem` — *cet item a-t-il encore des étapes
      * de jeu pour son contrôleur ?* (337.1, task-29 tranche 1, voir `ChainItem`
      * `#capacite-attendue`). Elle est arrivée avec le second chemin d'une capacité vers la Chain :
-     * la 401.1 pose un item Pending « *representing the Ability that is either being **Activated**
+     * la 402.1 pose un item Pending « *representing the Ability that is either being **Activated**
      * or **Triggered*** », et une capacité **activée** doit être payée par celui qui l'a déclarée
-     * (404) là où une déclenchée sans coût est finalisée par le moteur (383.3).
+     * (405) là où une déclenchée sans coût est finalisée par le moteur (383.3).
      *
      * **Elle est stockée parce que rien ne la redérive, et c'est la 1.14 un cran plus loin.** Deux
      * items de capacité posés sur la Chain sont indiscernables une fois écrits — même `kind`
-     * (400), même `sourceAbilityIndex`, même `origin: null`, la source ne bougeant pas
+     * (401), même `sourceAbilityIndex`, même `origin: null`, la source ne bougeant pas
      * (377.3.a.1) —, donc *par quel chemin celui-ci est arrivé* n'est lisible nulle part ailleurs.
      * Une partie reprise sur une activation en attente de paiement aurait vu le moteur la finaliser
      * **gratuitement** : `RiftboundAdvanceSession::engineStepIsOutstanding()` sonde exactement
@@ -305,7 +305,7 @@ final class Boardgame implements \JsonSerializable
      * question a été posée** (task-39, voir {@see SuspensionStage} `#pourquoi-un-champ`). Elle est
      * arrivée avec le second arrêt que ce moteur sache produire : la 383.3.b fait du coût écrit en
      * tête d'une capacité déclenchée son **coût de base**, et la 383.3.b.1 exige qu'il soit payé
-     * *pour la finaliser* — donc un `discard 1` (422.1.a) qui pose sa question alors que l'item est
+     * *pour la finaliser* — donc un `discard 1` (423.1.a) qui pose sa question alors que l'item est
      * encore **Pending**, avant que quoi que ce soit ait résolu.
      *
      * **Elle est stockée parce que rien ne la redérive, et c'est la 1.21 relue mot pour mot.** Les
@@ -318,7 +318,7 @@ final class Boardgame implements \JsonSerializable
      *
      * Un payload 1.22 se lit `resolution`, et c'est la lecture **EXACTE** plutôt qu'un défaut :
      * l'unique producteur d'une suspension avant cette tranche était `PlayCard::executeFrom()`
-     * (419.3, task-19 tranche 7b), et le coût de base de la 383.3.b n'existait pas — toute capacité
+     * (420.3, task-19 tranche 7b), et le coût de base de la 383.3.b n'existait pas — toute capacité
      * déclenchée du corpus qui en portait un était refusée sous `unsupported_node: cost_gated`.
      * Tout arrêt d'un plateau 1.22 est donc, par construction, l'arrêt d'une résolution.
      *
@@ -375,42 +375,42 @@ final class Boardgame implements \JsonSerializable
      * reprendre une exécution que personne n'a commencée.
      *
      * La **1.26** (task-41, tranche 1, 2026-08-27) a ajouté `empowered` sur chaque `CardInstance` —
-     * le **statut Empowered** de la 441, que la 441.1.a déclare binaire et que la 441.2 borne au
-     * Board ({@see CardInstance::$empowered}). Elle est arrivée avec la Game Action 441 et son
+     * le **statut Empowered** de la 442, que la 442.1.a déclare binaire et que la 442.2 borne au
+     * Board ({@see CardInstance::$empowered}). Elle est arrivée avec la Game Action 442 et son
      * handler d'effet.
      *
      * **Elle est stockée parce que rien ne la redérive**, et c'est la 1.17 (`buffed`) mot pour
-     * mot : ce que la 441.1 pose n'est pas une caractéristique qu'on recalcule mais un **état**
-     * qu'un geste écrit, de la même nature que `damage` (417.1.b) et `exhausted` (414). Aucune
-     * lecture du plateau ne dit si un objet est Empowered — c'est la 441.2 qui le nomme comme
+     * mot : ce que la 442.1 pose n'est pas une caractéristique qu'on recalcule mais un **état**
+     * qu'un geste écrit, de la même nature que `damage` (418.1.b) et `exhausted` (415). Aucune
+     * lecture du plateau ne dit si un objet est Empowered — c'est la 442.2 qui le nomme comme
      * l'état « *that other game effects and abilities can reference* », donc il n'y a rien à
      * dériver, seulement à retenir.
      *
      * **Un booléen et non un compteur**, et ici la règle donne le type en toutes lettres :
-     * « *Empowered is a **binary state**. A Game Object is Empowered or it isn't.* » (441.1.a), que
-     * la 441.1.b redit du côté du geste. C'est le seul champ de ce payload dont le type soit écrit
+     * « *Empowered is a **binary state**. A Game Object is Empowered or it isn't.* » (442.1.a), que
+     * la 442.1.b redit du côté du geste. C'est le seul champ de ce payload dont le type soit écrit
      * par le règlement plutôt que déduit d'une borne — `buffed` l'était de la 702.3 (« *only one
-     * Buff at a time* »), un raisonnement d'un pas de plus. La 441.1.c.1 nomme l'exception
+     * Buff at a time* »), un raisonnement d'un pas de plus. La 442.1.c.1 nomme l'exception
      * (« *permission to be Empowered multiple times* ») et aucune carte du corpus ne l'accorde ;
      * le jour où l'une le fera, c'est ce champ qui deviendra un compteur — un élargissement, pas
      * une reprise.
      *
      * **Il vit sur l'objet et non dans `activeEffects`**, et c'est le ⚖️ n°1 de la task-41
-     * (option A) : un effet de la 473-480 expire à la 317.2.c, alors que rien dans la 441 ne borne
-     * l'état à un tour ; et une liste accepte deux entrées identiques là où la 441.1.a n'en connaît
+     * (option A) : un effet de la 475-482 expire à la 317.2.c, alors que rien dans la 442 ne borne
+     * l'état à un tour ; et une liste accepte deux entrées identiques là où la 442.1.a n'en connaît
      * qu'une. Il tombe en franchissant la ligne Board / Non-Board, comme `damage` et `buffed`, et
-     * c'est la 441.2 qui l'impose — « *a state for Game Objects **on the board*** »
+     * c'est la 442.2 qui l'impose — « *a state for Game Objects **on the board*** »
      * ({@see CardInstance::moveTo()} `#441-2-ici`).
      *
      * **Un payload 1.25 se lit « aucun objet n'est Empowered »**, et c'est la lecture **EXACTE**
-     * plutôt qu'un défaut : la 441.3.a réserve l'Empower aux Game Effects, l'effet `empower`
+     * plutôt qu'un défaut : la 442.3.a réserve l'Empower aux Game Effects, l'effet `empower`
      * n'avait aucun handler, et rien d'autre au règlement ne pose ce statut — aucun plateau 1.25
      * ne pouvait donc en porter un.
      *
      * La **1.27** (task-52, tranche 1, 2026-08-31) n'a ajouté **aucune clef** : elle a élargi le
      * **vocabulaire** de `suspended.stage`. La 383.3.a fait décider au contrôleur d'une capacité
      * déclenchée s'il paie le coût écrit derrière son « *you may* », donc ce champ peut porter
-     * `"optional_cost"` là où un payload 1.26 ne pouvait porter que `"resolution"` (419.3),
+     * `"optional_cost"` là où un payload 1.26 ne pouvait porter que `"resolution"` (420.3),
      * `"base_cost"` (383.3.b) ou `"target"` (355.5.b).
      *
      * **Une valeur de plus dans un champ existant est une montée de version comme une autre**, et
@@ -428,7 +428,7 @@ final class Boardgame implements \JsonSerializable
      * exécuterait un effet dont la carte fait dépendre l'existence d'un « you may ».
      *
      * **Elle n'ajoute AUCUN champ à `ChainItem`**, comme les 1.23, 1.24 et 1.25 et pour le même
-     * motif : `awaitsController` dit qu'un joueur a des **étapes de jeu** à accomplir (404) ;
+     * motif : `awaitsController` dit qu'un joueur a des **étapes de jeu** à accomplir (405) ;
      * personne n'a « joué » un déclenchement, donc il n'y a rien à défaire par la 358.5 — et ce que
      * la 383.3.a.2 fait d'un refus n'est pas une reprise mais un **retrait**
      * ({@see \App\Plugin\Riftbound\Game\Play\PlayCard::withdrawPendingAbility()} `#retiree`).
@@ -440,7 +440,7 @@ final class Boardgame implements \JsonSerializable
      * ---
      *
      * La **1.28** (task-55, 2026-09-01) ajoute **DEUX** choses pour un seul fait — un Game Object
-     * que rien n'avait jamais créé (439.1) :
+     * que rien n'avait jamais créé (440.1) :
      *
      * - **`CardInstance::$isToken`** — la catégorie intrinsèque de la **185.1**, « *in the same way
      *   "card" is* ». Elle est **stockée parce que rien ne la redérive** *dans `Game/`* : le corpus
@@ -496,7 +496,7 @@ final class Boardgame implements \JsonSerializable
      * de `suspended.stage` une troisième fois, après la 1.25 (`target`) et la 1.27
      * (`optional_cost`). La 355.3 fait choisir au contrôleur le **mode** d'un sort ou d'une
      * capacité à puces, donc ce champ peut porter `"mode"` là où un payload 1.29 ne pouvait porter
-     * que `"resolution"` (419.3), `"base_cost"` (383.3.b), `"target"` (355.5.b) ou
+     * que `"resolution"` (420.3), `"base_cost"` (383.3.b), `"target"` (355.5.b) ou
      * `"optional_cost"` (383.3.a).
      *
      * **Une valeur de plus dans un champ existant est une montée de version comme une autre**, et
@@ -525,7 +525,7 @@ final class Boardgame implements \JsonSerializable
      *
      * La **1.31** (task-61 T3, 2026-09-04) n'ajoute **aucune clef** non plus : elle élargit le
      * vocabulaire de `suspended.stage` une QUATRIÈME fois, après la 1.25, la 1.27 et la 1.30. La
-     * 436.1 fait regarder au contrôleur le dessus de son Main Deck et choisir ce qu'il y recycle,
+     * 437.1 fait regarder au contrôleur le dessus de son Main Deck et choisir ce qu'il y recycle,
      * donc ce champ peut porter `"predict"` là où un payload 1.30 ne pouvait porter que
      * `"resolution"`, `"base_cost"`, `"target"`, `"optional_cost"` ou `"mode"`.
      *
@@ -536,13 +536,13 @@ final class Boardgame implements \JsonSerializable
      *
      * **Il est stocké pour la raison des cinq autres, et pour une de plus** : les six arrêts
      * écrivent le même objet, donc *lequel est ouvert* n'est lisible nulle part ailleurs — et ici
-     * c'est ce qui décide **quel énumérateur** répond, la main (422.1.a) ou le dessus du deck
-     * (436.1). Un `Resolution` réutilisé aurait obligé à recompiler l'effet pour le savoir, c'est-
+     * c'est ce qui décide **quel énumérateur** répond, la main (423.1.a) ou le dessus du deck
+     * (437.1). Un `Resolution` réutilisé aurait obligé à recompiler l'effet pour le savoir, c'est-
      * à-dire à redériver un fait que le plateau porte déjà.
      *
      * **Les cartes regardées ne sont stockées NULLE PART** : ce sont les `remaining` premières du
      * Main Deck, recomputées depuis l'ordre du deck à chaque question. Recycler l'une d'elles
-     * l'envoie au fond (416), donc le dessus se referme tout seul — un `lookedAt[]` serait une
+     * l'envoie au fond (417), donc le dessus se referme tout seul — un `lookedAt[]` serait une
      * seconde vérité à tenir d'accord avec l'ordre du deck.
      *
      * La **1.32** (task-65 T1, 2026-09-04) ajoute une clef à `ChainItem` — `alternateCost`, le
@@ -563,15 +563,15 @@ final class Boardgame implements \JsonSerializable
      * (356.1, 356.5) ne doit pas se relire comme un Flow.
      *
      * La **1.33** (task-70 T1, 2026-09-05) ajoute une clef à `CardInstance` — `stunned`, l'état
-     * binaire que la 423.1.a nomme. Un payload 1.32 se lit donc « *aucune unité de ce plateau n'est
+     * binaire que la 424.1.a nomme. Un payload 1.32 se lit donc « *aucune unité de ce plateau n'est
      * Stunned* », ce qui est la lecture **EXACTE** : le compilateur refusait `stun` par son nom
      * (`unsupported_effect: stun`, 11 cartes), donc rien ne pouvait poser le statut.
      *
      * **Il est stocké parce que rien ne le redérive**, la stance d'`empowered` (1.26) mot pour
-     * mot : la 423.1.a en fait un « *binary state* » qu'un geste pose (423.1) et qu'une seule
-     * sous-étape retire (423.1.a.2), et aucune lecture du plateau ne le retrouve. **Ce n'est PAS
-     * une couche de la 477** — la 423.1.c garde la Might « *full* » pour mourir, donc le statut
-     * change ce que la 465.2.a/b **somme** et non ce que le résolveur rend
+     * mot : la 424.1.a en fait un « *binary state* » qu'un geste pose (424.1) et qu'une seule
+     * sous-étape retire (424.1.a.2), et aucune lecture du plateau ne le retrouve. **Ce n'est PAS
+     * une couche de la 479** — la 424.1.c garde la Might « *full* » pour mourir, donc le statut
+     * change ce que la 467.2.a/b **somme** et non ce que le résolveur rend
      * ({@see CardInstance} `#pourquoi-ici-aussi`).
      *
      * **La relecture ne LÈVE sur rien**, à la différence de la 1.30 et de la 1.32 : un booléen n'a
@@ -579,7 +579,7 @@ final class Boardgame implements \JsonSerializable
      * (`CardInstance::fromArray()`). C'est la stance d'`empowered`, de `buffed` et d'`isToken`.
      *
      * La **1.34** (task-73 T1, 2026-09-05) ajoute une **valeur** à `suspended.stage` — `"location"`,
-     * l'arrêt de la 449.1. Un payload 1.33 se lit donc « *tout arrêt de ce plateau est une
+     * l'arrêt de la 451.1. Un payload 1.33 se lit donc « *tout arrêt de ce plateau est une
      * résolution, un coût de base, une cible, un coût optionnel, un mode ou une prédiction* », ce
      * qui est la lecture **EXACTE** : le compilateur refusait par son nom tout `move` dont la
      * destination n'est pas écrite sur la carte (`unsupported_effect: move:to:none`, 5 cartes),
@@ -591,7 +591,7 @@ final class Boardgame implements \JsonSerializable
      * ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#location`).
      *
      * **Rien de la destination n'est stocké**, la stance de la 1.31 : les Locations légales se
-     * relisent du Board au moment où la question se pose (446.1), et la réponse **exécute** le Move
+     * relisent du Board au moment où la question se pose (448.1), et la réponse **exécute** le Move
      * plutôt que de se ranger — c'est `resumeResolution()` qui repart au rang suivant.
      *
      * **La relecture LÈVE sur une valeur inconnue** (`SuspensionStage::from()`), comme aux 1.30 et
@@ -621,13 +621,13 @@ final class Boardgame implements \JsonSerializable
      * **EXACTE** et non un défaut : le compilateur refusait
      * `modifier:operation:restrict_permission` par son nom, donc rien ne pouvait en poser une.
      *
-     * **C'est une TROISIÈME sorte d'effet actif**, à côté de l'arithmétique (477.3) et du mot-clef
-     * accordé (477.2), et la seule qui n'entre dans **aucune somme** : ni `signedAmount()` ni la
+     * **C'est une TROISIÈME sorte d'effet actif**, à côté de l'arithmétique (479.4) et du mot-clef
+     * accordé (479.3), et la seule qui n'entre dans **aucune somme** : ni `signedAmount()` ni la
      * 807.2 ne la lisent, son unique lecteur étant la liste du Standard Move
      * (`StandardMove` `#interdite-de-move`). Elle monte la version comme une clef de plus, ce
      * qu'une valeur de plus dans un champ existant fait déjà (ADR 0023, 0027, 0029, 0033).
      *
-     * **Elle expire à la 317.2.c et JAMAIS au 3d de la 423.1.a.2**, alors que la carte qui la pose
+     * **Elle expire à la 317.2.c et JAMAIS au 3d de la 424.1.a.2**, alors que la carte qui la pose
      * pose aussi un Stun : deux durées qui coïncident aujourd'hui et que deux règles distinctes
      * gouvernent. Les confondre ferait tomber l'une avec l'autre le jour où une carte n'écrirait
      * que l'une des deux — d'où un `ActiveEffect` à durée plutôt qu'un champ de `CardInstance`.
@@ -659,7 +659,7 @@ final class Boardgame implements \JsonSerializable
      * donc le confondre retirerait une capacité au lieu de sauter un pas.
      *
      * La **1.38** (task-86 T1, 2026-09-06) ajoute `delayedAbilities` — **les capacités RETARDÉES en
-     * attente** (390), avec leur compteur de pose. Un payload 1.37 se lit donc « *aucune capacité
+     * attente** (391), avec leur compteur de pose. Un payload 1.37 se lit donc « *aucune capacité
      * retardée n'est en attente* », ce qui est la lecture **EXACTE** et non un défaut : le
      * compilateur refusait `delayed` par son nom (12 cartes au premier obstacle du corpus), donc
      * rien ne pouvait en inscrire une.
@@ -670,7 +670,7 @@ final class Boardgame implements \JsonSerializable
      * fini de résoudre. Aucun balayage de plateau ne saurait dire qu'elle attend.
      *
      * **Ce n'est PAS une quatrième sorte d'`ActiveEffect`** (l'option B du ⚖️ n°1, refusée) : un
-     * effet actif est une **couche** (477) posée sur un objet et lue dans une somme, celle-ci n'est
+     * effet actif est une **couche** (479) posée sur un objet et lue dans une somme, celle-ci n'est
      * posée sur rien ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#pas-un-activeeffect`).
      *
      * **Rien de l'effet n'est stocké**, la stance des 1.31, 1.34 et 1.37 : ce que porte l'entrée est
@@ -689,7 +689,7 @@ final class Boardgame implements \JsonSerializable
      * plateau* », ce qui est la lecture **EXACTE** : le compilateur refusait `delayed:trigger:*`
      * par son nom, donc aucune capacité retardée ne pouvait partir.
      *
-     * **C'est la 392 qui l'impose, en toutes lettres** — « *Delayed Abilities are not associated
+     * **C'est la 393 qui l'impose, en toutes lettres** — « *Delayed Abilities are not associated
      * with Units or Gear … regardless of whether the source of the Delayed Ability is still on the
      * board or not* ». Le sort qui l'a créée a fini de résoudre et sa carte est au Trash : il n'y
      * a aucune instance à nommer, et un identifiant fabriqué aurait été une carte que rien ne
@@ -705,7 +705,7 @@ final class Boardgame implements \JsonSerializable
      * ne serait pas une capacité retardée. Un item muet sur la Chain gèlerait la partie à la
      * première résolution, ce qui est pire qu'un plantage.
      *
-     * **`DelayedWindow` gagne une valeur au même commit** — `until_next_main_phase` (390.2), la
+     * **`DelayedWindow` gagne une valeur au même commit** — `until_next_main_phase` (391.2), la
      * seule fenêtre du corpus qui traverse un tour —, et une valeur de plus dans un champ relu par
      * `from()` fait monter la version comme une clef de plus (ADR 0023, 0027, 0029, 0033).
      *
@@ -728,14 +728,14 @@ final class Boardgame implements \JsonSerializable
      * la relecture change de sens, là-bas un champ était posé sans écrivain.
      *
      * La **1.41** (task-94 T2, 2026-09-07) ajoute **une valeur** à `chain.items[].origin` :
-     * `banishment` (427). Un payload 1.40 se lit donc « *aucune carte n'a été jouée depuis le
+     * `banishment` (428). Un payload 1.40 se lit donc « *aucune carte n'a été jouée depuis le
      * Bannissement* », ce qui est la lecture **EXACTE** — le compilateur refusait tout `play` lié à
      * un `banish`, donc aucun item ne pouvait porter cette origine.
      *
      * C'est la stance de la 1.32 mot pour mot, quand `origin` avait gagné `trash` (829.1.b) : une
      * valeur de plus dans un champ relu par `ZoneId::from()`, qui **lève** sur un identifiant
-     * inconnu. Ce qui change du Trash est **qui l'ouvre** — la 419.1.a n'ouvre le Bannissement à
-     * personne (427.4.a), donc l'origine n'est atteignable que par le pas LIÉ d'un `banish` de la
+     * inconnu. Ce qui change du Trash est **qui l'ouvre** — la 420.1.a n'ouvre le Bannissement à
+     * personne (428.4.a), donc l'origine n'est atteignable que par le pas LIÉ d'un `banish` de la
      * même résolution ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#la-quatrieme-origine`).
      *
      * ⚠️ **AUCUN SNAPSHOT NE PEUT LA PORTER À UN INSTANT OBSERVABLE**, et c'est nommé plutôt que
@@ -754,9 +754,9 @@ final class Boardgame implements \JsonSerializable
      *
      * **Trois champs de plus la portent, et c'est le fait qu'ils ne sont PAS redérivables qui les
      * met là** : `PendingTrigger::$facts` et `ChainItem::$facts` (une condition d'effet se lit à la
-     * RÉSOLUTION, 359.3.e, quand le fait ne se relit plus), `ChainItem::$energyPaid` (356.7/444.1 —
+     * RÉSOLUTION, 359.3.e, quand le fait ne se relit plus), `ChainItem::$energyPaid` (356.7/445.1 —
      * la 358.2 fait bouger le prix, donc le recalculer répondrait autre chose) et
-     * `Showdown::$excessAssigned` (465.2.c.4 — deux pas de moteur séparent l'assignation du cri, et
+     * `Showdown::$excessAssigned` (467.2.c.4 — deux pas de moteur séparent l'assignation du cri, et
      * le Combat Cleanup a retiré les dégâts entre les deux). Un seul saut de version pour les
      * quatre : c'est **une** capacité de payload, écrite d'un bout à l'autre du chemin.
      *
@@ -766,7 +766,7 @@ final class Boardgame implements \JsonSerializable
      * que la carte remplit, sans erreur et sans trace.
      *
      * La **1.43** (task-100 T2, 2026-09-07) ajoute **deux valeurs** à `activeEffects[].permission` :
-     * `chosen_by_enemy_spells` (757, `Twilight Shroud`) et `be_countered` (425.1, `Decree of
+     * `chosen_by_enemy_spells` (757, `Twilight Shroud`) et `be_countered` (426.1, `Decree of
      * Rage`). Un payload 1.42 se lit donc « ***tout droit retiré par un effet est un Move*** », ce
      * qui est la lecture **EXACTE** et non un défaut : le compilateur refusait les six autres
      * `permissionId` par leur nom (`modifier:permission:{id}`), donc aucun plateau antérieur ne
@@ -787,7 +787,7 @@ final class Boardgame implements \JsonSerializable
      * comme aucun droit retiré.
      *
      * La **1.44** (task-102 T1, 2026-09-08) ajoute une **valeur** à `suspended.stage` :
-     * `activation_cost` (416.3), le NEUVIÈME arrêt et le second qui attend sur un item **Pending**
+     * `activation_cost` (417.3), le NEUVIÈME arrêt et le second qui attend sur un item **Pending**
      * sans rien reprendre. Un payload 1.43 se lit donc « ***tout arrêt qui attend sur un item
      * Pending demande une carte de la MAIN, un objet du Board, un coût ou un mode*** » — c'est-à-
      * dire qu'aucun coût d'activation ne faisait DÉSIGNER dans un Trash, ce qui est la lecture
@@ -801,17 +801,17 @@ final class Boardgame implements \JsonSerializable
      * partielle.
      *
      * **Rien du coût n'est stocké**, la stance des 1.31, 1.34 et 1.37 : ce que l'arrêt porte est le
-     * siège, le rang (0, la 403.1.a n'en décrivant qu'un) et combien de désignations restent dues.
+     * siège, le rang (0, la 404.1.a n'en décrivant qu'un) et combien de désignations restent dues.
      * La **population** du Trash se recompile de l'artefact à chaque question ({@see
      * \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice} `#la-contrainte-se-recompile`).
      *
      * **Aucune autre clef ne bouge, et c'est ce qui distingue cette montée des voisines** : les
-     * deux autres coûts non standard de la task-102 — le `disempower` (442) et le `[A]` d'un coût
+     * deux autres coûts non standard de la task-102 — le `disempower` (443) et le `[A]` d'un coût
      * d'activation (135.2.e.5) — ne posent aucune question et ne laissent aucune trace dans un
      * payload. Un coût qui DEMANDE est le seul des trois qu'un snapshot doive porter.
      *
      * La **1.45** (task-104 T2, 2026-09-12) ajoute une **clef** à chaque joueur : `pockets[]`, les
-     * parts du Rune Pool dont l'usage est BORNÉ (377.2.b, 429.1, 002). Un payload 1.44 se lit donc
+     * parts du Rune Pool dont l'usage est BORNÉ (377.2.b, 430.1, 002). Un payload 1.44 se lit donc
      * « ***tout ce que le pool porte est librement dépensable*** » — ce qui est la lecture **EXACTE**
      * et non un défaut : le compilateur refusait les deux grammaires de la borne par leur nom
      * (`activated:use_restriction:purposes`, `add_resource:spend_restriction`), donc aucun plateau
@@ -833,7 +833,7 @@ final class Boardgame implements \JsonSerializable
      *
      * - `turnLedger[].event` gagne **`card_finalized`** (329.3) — le fait que la 812.1.c compte,
      *   crié par le seul site du moteur où une carte cesse d'être Pending. Il ne pouvait pas être
-     *   `card_played`, qui part à la **RÉSOLUTION** (419.4.a) : un sort **contré** (425) est
+     *   `card_played`, qui part à la **RÉSOLUTION** (420.4.a) : un sort **contré** (426) est
      *   finalisé sans résoudre et compte pourtant ({@see \App\Plugin\Riftbound\Game\Trigger\GameEvent::CardFinalized}
      *   `#finalisee-nest-pas-resolue`) ;
      * - `chain.items[].sourceKeyword` et son jumeau `pendingTriggers[].keyword` gagnent **`legion`**
@@ -884,7 +884,7 @@ final class Boardgame implements \JsonSerializable
      * relit du pool à chaque paiement.
      *
      * La **1.48** (task-123 T1, 2026-09-15) ajoute une **clef** à une `CardInstance` : `declared`,
-     * les caractéristiques que la 439.2 fait porter à un objet CRÉÉ — « *Created objects have the
+     * les caractéristiques que la 440.2 fait porter à un objet CRÉÉ — « *Created objects have the
      * characteristics specified by the Game Effect that created them* ». Le corpus illustre
      * **quatorze** cartes token (187) et la 55 les appariait par leur nom ; cinq familles n'en ont
      * aucune — le Mech, le Sand Soldier, le Shadow Clone, la Tentacle, la Reflection —, donc leur
@@ -903,7 +903,7 @@ final class Boardgame implements \JsonSerializable
      * **La relecture LÈVE quand la clef manque sous un `cardId` synthétique**
      * ({@see CardInstance} `#un-token-muet-leve`) — la stance de `ResourcePurpose::fromArray()` : un
      * objet qu'un moteur plus récent sait décrire ne doit jamais se relire comme un objet sans
-     * Might, c'est-à-dire une unité que la 323.5 ne tuerait jamais et qu'une passive ne compterait
+     * Might, c'est-à-dire une unité que la 323.4 ne tuerait jamais et qu'une passive ne compterait
      * pas. Le constructeur refuse l'inverse — un `declared` sur une carte de corpus serait deux
      * sources pour une même caractéristique.
      *
@@ -919,7 +919,7 @@ final class Boardgame implements \JsonSerializable
      *
      * Un payload 1.48 se lit donc « ***une pile d'UNE frame*** », ce qui est la lecture **EXACTE**
      * et non un défaut : `suspendResolution()` refusait alors la seconde plutôt que de l'empiler
-     * (340.1, 321), et le seul chemin qui en demanderait deux — un SORT joué en résolution (419.3),
+     * (340.1, 321), et le seul chemin qui en demanderait deux — un SORT joué en résolution (420.3),
      * qui « *lingers* » (359.3) — était refusé à la compilation sous `play:spell`. Aucun plateau
      * antérieur ne peut donc porter plus d'une frame.
      *
@@ -932,7 +932,7 @@ final class Boardgame implements \JsonSerializable
      * `null` : une liste vide dit « rien ne s'est interrompu », qui est une réponse.
      *
      * La **1.50** (task-134 T1, 2026-09-16, [ADR 0071](../../../../docs/adr/0071-schema-1-50-le-tour-ou-une-carte-a-ete-cachee.md))
-     * ajoute une **clef** à une `CardInstance` : `hiddenAtTurn`, le numéro de tour où la 421.1 l'a
+     * ajoute une **clef** à une `CardInstance` : `hiddenAtTurn`, le numéro de tour où la 422.1 l'a
      * posée face cachée à un Battlefield. La 811.1.b ouvre le jeu « *beginning on the next turn* »,
      * c'est-à-dire une comparaison entre le tour courant et celui de l'arrivée — et ce second
      * nombre n'est écrit nulle part : le registre du tour (1.35) ne porte qu'UN tour et se vide à
@@ -941,7 +941,7 @@ final class Boardgame implements \JsonSerializable
      * Un payload 1.49 se lit donc « ***aucune carte n'est face cachée, et rien ne pouvait l'y
      * mettre*** », ce qui est la lecture **EXACTE** et non un défaut : `Battlefield::$facedownZone`
      * existait et se sérialisait depuis la task-06, mais le seul appelant de son `add()` était sa
-     * **propre relecture** — la Game Action Hide (421) n'était pas écrite.
+     * **propre relecture** — la Game Action Hide (422) n'était pas écrite.
      *
      * **La clef est ABSENTE** partout ailleurs, la stance de `declared` (1.48), des `facts` (1.42)
      * et des `pockets` (1.45) : un snapshot d'une partie où personne n'a caché reste byte pour byte
@@ -959,7 +959,7 @@ final class Boardgame implements \JsonSerializable
      * La **1.51** (task-135 T1, 2026-09-16, [ADR 0072](../../../../docs/adr/0072-schema-1-51-la-face-cachee-comme-origine.md))
      * ajoute une **valeur** à un champ existant : `chain.items[].origin` gagne `facedown_zone`
      * (811.1.b, « *you may play this, ignoring its base cost* »), CINQUIÈME origine après la main,
-     * la Champion Zone (419.1.a), le Trash (1.32) et le Bannissement (1.41).
+     * la Champion Zone (420.1.a), le Trash (1.32) et le Bannissement (1.41).
      *
      * Un payload 1.50 se lit donc « ***aucune carte n'a été jouée depuis la face cachée*** », ce
      * qui est la lecture **EXACTE** et non un défaut : la 134 a écrit le Hide et **rien** ne jouait
@@ -978,7 +978,7 @@ final class Boardgame implements \JsonSerializable
      *
      * La **1.52** (task-138 T1, 2026-09-16, [ADR 0073](../../../../docs/adr/0073-schema-1-52-lidentite-du-fait.md))
      * ajoute l'**IDENTITÉ** du fait qui a fait partir une capacité : `PendingTrigger` et
-     * `ChainItem` gagnent `eventSeat` (411.1 — le siège qui a accompli l'action) et
+     * `ChainItem` gagnent `eventSeat` (412.1 — le siège qui a accompli l'action) et
      * `eventInstanceId` (383.4.a — l'objet auquel elle est arrivée), `DelayedAbility` gagne
      * `targetInstanceId` (359.3.e.14 — l'objet que son effet VISE, distinct de ce que son
      * déclencheur SURVEILLE).
@@ -1052,14 +1052,14 @@ final class Boardgame implements \JsonSerializable
      *
      * La **1.56** (task-147, 2026-09-23, [ADR 0079](../../../../docs/adr/0079-schema-1-56-la-cible-dune-capacite-retardee.md))
      * rend `continuations[].instanceId` **nullable pour un seul arrêt** : la CIBLE (355.5.b) d'une
-     * capacité RETARDÉE, qui n'a aucune source sur le Board (392) et se retrouve par sa recette
+     * capacité RETARDÉE, qui n'a aucune source sur le Board (393) et se retrouve par sa recette
      * (schéma 1.39). Un payload 1.55 se lit donc « ***toute frame nomme son item*** », ce qui est la
      * lecture **EXACTE** : `openTriggeredTarget()` levait sur un item sans source, donc aucun
      * moteur 1.55 n'a écrit de frame sans instance. La relecture **LÈVE** sur un `null` posé sur un
      * autre arrêt, ou devant un item Pending qui a une source.
      *
      * La **1.57** (task-148, 2026-09-23, [ADR 0080](../../../../docs/adr/0080-schema-1-57-letat-lu-au-moment-du-fait.md))
-     * ajoute **`stunned`** au vocabulaire fermé de la charge utile (423.1.a, 359.3.e.13) : l'état
+     * ajoute **`stunned`** au vocabulaire fermé de la charge utile (424.1.a, 359.3.e.13) : l'état
      * Stunned d'un objet TUÉ, noté par le Kill AVANT que `moveTo()` ne le fasse tomber (124.1), et
      * relu par le look-back d'un « *When you kill a stunned enemy unit* » (`Solari Shrine`).
      *
@@ -1071,7 +1071,7 @@ final class Boardgame implements \JsonSerializable
      *
      * La **1.58** (task-148, 2026-09-23, [ADR 0081](../../../../docs/adr/0081-schema-1-58-plusieurs-buffs.md))
      * fait de la clef `buffed` (un booléen) la clef **`buffs`** (un entier) — la seconde ligne de
-     * cette table, après la 1.49, où une clef change de FORME plutôt que d'exister : la 426.1.b.2
+     * cette table, après la 1.49, où une clef change de FORME plutôt que d'exister : la 427.1.b.2
      * permet de porter plusieurs compteurs (`Lee Sin, Ascetic`, « *I can have any number of
      * buffs* »), et un booléen ne saurait pas en distinguer un de N.
      *
@@ -1081,8 +1081,8 @@ final class Boardgame implements \JsonSerializable
      * ({@see CardInstance} `#un-compteur`).
      *
      * La **1.59** (task-149, 2026-09-23, [ADR 0082](../../../../docs/adr/0082-schema-1-59-la-couche-trait.md))
-     * ajoute la couche **Trait** (477.1) aux effets actifs : `activeEffects[].layer` gagne `trait`
-     * et `.operation` gagne `set_trait` — une Might POSÉE à un nombre (477.1.a.1), appliquée avant
+     * ajoute la couche **Trait** (479.2) aux effets actifs : `activeEffects[].layer` gagne `trait`
+     * et `.operation` gagne `set_trait` — une Might POSÉE à un nombre (479.2.a), appliquée avant
      * les couches 2 et 3, la dernière posée gagnant (`LayersResolver` `#la-couche-trait`). C'est la
      * QUATRIÈME sorte d'`ActiveEffect` après l'arithmétique, le mot-clef accordé (1.18) et la
      * permission retirée (1.36).
@@ -1093,7 +1093,7 @@ final class Boardgame implements \JsonSerializable
      * `ModifierOperation::from()`).
      *
      * La **1.60** (task-149, 2026-09-23, [ADR 0083](../../../../docs/adr/0083-schema-1-60-les-capacites-empruntees.md))
-     * ajoute **`borrowedCardId`** aux items de la Chain (477.2) : la carte dont le TEXTE est joué
+     * ajoute **`borrowedCardId`** aux items de la Chain (479.3) : la carte dont le TEXTE est joué
      * quand la source l'EMPRUNTE — « *I have all [Exhaust] abilities of all friendly legends,
      * units, and gear* » (`Heimerdinger, Inventor`). L'item a Heimerdinger pour source (il
      * s'épuise, « *me* » le désigne) et l'autre carte pour texte ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem}
@@ -1115,7 +1115,7 @@ final class Boardgame implements \JsonSerializable
      * entrée qui n'est pas un siège de la partie.
      *
      * La **1.62** (task-151, 2026-09-24, [ADR 0093](../../../../docs/adr/0093-schema-1-62-le-prevent-value.md))
-     * ajoute la valeur **`prevent`** à `activeEffects[].operation` (437.2-437.3) : un Prevent Value
+     * ajoute la valeur **`prevent`** à `activeEffects[].operation` (438.2-437.3) : un Prevent Value
      * suivi sur une unité, décrémenté par les dégâts qu'il absorbe et retiré à zéro — « *Prevent the
      * next 7 damage that would be dealt to it this turn* » (`Ki Barrier`). Un payload 1.61 se lit
      * donc « ***aucun dégât n'est prévenu*** », ce qui est la lecture **EXACTE** : le compilateur
@@ -1123,10 +1123,10 @@ final class Boardgame implements \JsonSerializable
      * (`ModifierOperation::from()`).
      *
      * La **1.63** (task-154, 2026-09-24, [ADR 0094](../../../../docs/adr/0094-schema-1-63-dou-part-un-move-et-les-modes-deja-choisis.md))
-     * ajoute la clef **`moved_from`** aux `facts` d'un `move_completed` du registre du tour (420.1 :
+     * ajoute la clef **`moved_from`** aux `facts` d'un `move_completed` du registre du tour (421.1 :
      * la Location QUITTÉE, `EventFact` `#dou-part-le-move`), **`turnLedger.chosenModes`** (355.3 :
      * les modes qu'une capacité a déjà pris ce tour, `TurnLedger` `#les-modes-deja-choisis`) et la
-     * valeur **`each_seat_choice`** à `suspendedResolution.stage` (411.1 / 355.10.e : chaque siège
+     * valeur **`each_seat_choice`** à `suspendedResolution.stage` (412.1 / 355.10.e : chaque siège
      * désigne un objet qu'il contrôle, `SuspensionStage` `#chaque-siege-choisit`). Un payload 1.62
      * se lit donc « ***aucun Move ne dit d'où il part, aucun mode n'a été retenu, aucun siège ne
      * désigne pour tous*** », ce qui est la lecture **EXACTE** : le compilateur refusait
@@ -1142,7 +1142,7 @@ final class Boardgame implements \JsonSerializable
      * payer*** », ce qui est la lecture **EXACTE** : le compilateur refusait
      * `additional_cost:optional:kill:cost_modifier`. La relecture **LÈVE** sur une valeur qui ne nomme
      * pas une instance (`ChainItem::fromArray()`). Elle ajoute AUSSI la valeur **`trash_choice`** à
-     * `suspendedResolution.stage` (416.6 : « *recycle 3 from your trash* », le contrôleur désigne en
+     * `suspendedResolution.stage` (417.6 : « *recycle 3 from your trash* », le contrôleur désigne en
      * résolution, `SuspensionStage` `#dans-son-trash`) : un payload 1.63 se lit « ***aucun Trash
      * n'est demandé*** », lecture exacte — le compilateur refusait `recycle.fromZone`.
      *
@@ -1153,7 +1153,7 @@ final class Boardgame implements \JsonSerializable
      * ce qui est la lecture **EXACTE** : le compilateur refusait
      * `filter.namedConditions:is_buffed:looks_back`, donc rien ne lisait ni n'écrivait la clef. La
      * relecture **LÈVE** sur une valeur qui n'est pas un booléen (`EventFact::accepts()`). Elle
-     * ajoute AUSSI la valeur **`deal_damage`** à `turnLedger[].event` (417 : une unité subit des
+     * ajoute AUSSI la valeur **`deal_damage`** à `turnLedger[].event` (418 : une unité subit des
      * dégâts, `GameEvent` `#des-degats-infliges`) : un payload 1.64 se lit « ***aucune unité n'a
      * subi de dégâts ce tour*** » — lecture exacte au sens du registre, qu'aucun lecteur ne
      * consultait pour ce fait (`delayed:trigger:deal_damage` était refusé), et la relecture LÈVE sur
@@ -1161,8 +1161,8 @@ final class Boardgame implements \JsonSerializable
      *
      * La **1.66** (task-159, 2026-09-25, [ADR 0097](../../../../docs/adr/0097-schema-1-66-ce-combat-le-chosen-champion-et-le-lieu-dun-choix.md))
      * ajoute trois valeurs qu'un payload peut PORTER : la durée **`this_combat`** d'un `ActiveEffect`
-     * (466.7.c, `Fortified Position` — `EffectDuration` `#this-combat`, retirée à la fin du Combat),
-     * la clef **`chosenChampion`** d'une carte (103.2.a.3, `Hallowed Tomb` — `CardInstance`
+     * (468.7.c, `Fortified Position` — `EffectDuration` `#this-combat`, retirée à la fin du Combat),
+     * la clef **`chosenChampion`** d'une carte (103.3.a.3, `Hallowed Tomb` — `CardInstance`
      * `#chosen-champion`, posée au montage) et la clef **`chosen_at`** des `facts` d'un `chosen` du
      * registre du tour (355.8 / 383.1, `The Dreaming Tree` — `EventFact` `#le-lieu-du-choix`). Un
      * payload 1.65 se lit « ***aucun effet ne dure le temps d'un Combat, aucune carte n'est le
@@ -1187,12 +1187,12 @@ final class Boardgame implements \JsonSerializable
      * `would_instead:die:optional`. La relecture **LÈVE** sur une forme inconnue
      * (`ReplacementChoices::fromArray()`).
      *
-     * **1.68** (task-162, ADR 0099) — un item de la Chain gagne `reflexiveBranch` (387 / 388.1 : la
+     * **1.68** (task-162, ADR 0099) — un item de la Chain gagne `reflexiveBranch` (388 / 389.1 : la
      * BRANCHE d'un Reflexive Trigger qu'il exécute, `Twisted Fate, Gambler` — `ChainItem`
      * `#la-branche-reflexe`), ABSENTE sur tout autre item. Un payload 1.67 se lit « ***aucun item
      * n'est une branche réflexe*** », lecture **EXACTE** : le compilateur refusait
      * `reveal.target:zone:rune_deck`. La relecture **LÈVE** sur une valeur qui n'est pas un rang. Elle
-     * ajoute AUSSI `playedBy` (191.2 / 419.4.a : le siège qui a JOUÉ un sort dont le contrôle a changé,
+     * ajoute AUSSI `playedBy` (191.3 / 420.4.a : le siège qui a JOUÉ un sort dont le contrôle a changé,
      * `Mystic Reversal` — `ChainItem` `#le-controleur-change`) et la `stage` `new_choices` (751) ; un
      * payload 1.67 se lit « ***aucun sort n'a changé de contrôleur, aucune résolution n'attend de
      * nouveaux choix*** », lecture EXACTE : le compilateur refusait `gain_control:on_chain`.
@@ -1210,7 +1210,7 @@ final class Boardgame implements \JsonSerializable
      *
      * **1.70** (task-175, [ADR 0102](../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md)) —
      * ce que les règles partielles d'OGS et d'OGN font porter à un payload : deux `stage` de résolution,
-     * `subset` (355.11.b, le sous-ensemble d'un groupe qui ne tient plus) et `rune_order` (416.5.a) ; les
+     * `subset` (355.11.b, le sous-ensemble d'un groupe qui ne tient plus) et `rune_order` (417.5.a) ; les
      * clefs d'item `subset:{rang}` (les cibles d'origine), `rune_order:{rang}:{siège}` (les runes qui
      * attendent leur ordre) et `pool_rest:{rang}` (le reste d'un lot qui attend le sort joué) ; une
      * décision de `replacementChoices` qui est une CLEF de Replacement et non plus un booléen (372) ; le
@@ -1223,7 +1223,7 @@ final class Boardgame implements \JsonSerializable
      *
      * **1.71** (task-177, [ADR 0104](../../../../docs/adr/0104-schema-1-71-ce-que-le-pas-a-montre.md)) —
      * ce qu'un PAS a montré et que l'état d'après ne garde pas : `shownThisStep`, la liste des cartes
-     * révélées (424.1) et bannies (427, 108.6) pendant le pas qui a écrit ce payload
+     * révélées (425.1) et bannies (428, 108.6) pendant le pas qui a écrit ce payload
      * (`#ce-que-le-pas-a-montre`), ABSENTE quand il n'a rien montré ; et `additionalTurn`, le « * »
      * de la 738 sur le tour COURANT (`#le-tour-insere`), ABSENT sur un tour régulier. Un payload
      * 1.70 se lit « ***ce pas n'a rien montré, ce tour est régulier*** » : EXACT pour la première
@@ -1232,16 +1232,16 @@ final class Boardgame implements \JsonSerializable
      * **LÈVE** sur une sorte inconnue, un siège hors de la partie, une carte sans identifiant.
      *
      * **1.72** (task-168, [ADR 0106](../../../../docs/adr/0106-schema-1-72-le-power-depense-ce-tour.md)) —
-     * `powerSpentThisTurn` sur un joueur (444.1, `Player` `#le-power-depense`) : le Power qu'il a retiré
+     * `powerSpentThisTurn` sur un joueur (445.1, `Player` `#le-power-depense`) : le Power qu'il a retiré
      * de son Rune Pool depuis le début du tour, que « *If you've spent at least [A][A] this turn* »
      * (`Sivir, Mercenary`) lit ; ABSENT à zéro. Un payload 1.71 se lit « ***rien de dépensé ce tour*** »,
      * lecture EXACTE : le compilateur refusait `resource_spent:power`. La relecture **LÈVE** sur une
      * valeur qui n'est pas un entier positif.
      *
      * **1.73** (task-169, [ADR 0107](../../../../docs/adr/0107-schema-1-73-le-controle-borne-par-la-source-et-la-capacite-accordee.md)) —
-     * deux formes d'effet actif : `gain_control` / `while_source_on_board` (477.1.a, 390.5.b, `Akshan,
+     * deux formes d'effet actif : `gain_control` / `while_source_on_board` (479.2.a, 391.5.b, `Akshan,
      * Mischievous`), `amount` portant le siège qui contrôlait avant, rendu quand la source quitte le
-     * Board ; `grant_ability` (477.2.a, `Relentless Pursuit`), adressée par `grantedCardId` et
+     * Board ; `grant_ability` (479.3.a, `Relentless Pursuit`), adressée par `grantedCardId` et
      * `grantedIndex`, ABSENTES ailleurs. La section `granted` sur un item et un déclenchement en attente,
      * avec `borrowedCardId` sur ce dernier. Un payload 1.72 se lit « ***aucun contrôle borné, aucune
      * capacité accordée*** », lecture EXACTE : le compilateur refusait `move:to:base:owner:controller` et
@@ -1249,12 +1249,12 @@ final class Boardgame implements \JsonSerializable
      * inconnues.
      *
      * **1.74** (task-170, [ADR 0108](../../../../docs/adr/0108-schema-1-74-banni-avec-et-la-capacite-d-une-unite.md)) —
-     * `banishedBy` sur une carte du Bannissement (427.3 / 395 / 397, `CardInstance` `#banni-par` : l'objet
+     * `banishedBy` sur une carte du Bannissement (428.3 / 396 / 398, `CardInstance` `#banni-par` : l'objet
      * dont l'instruction l'a bannie, « *banished with this* », `The Zero Drive`), ABSENT sinon ; le fait
      * `cause_unit` d'un `chosen` (355.6, `EventFact` `#la-capacite-dune-unite` : la capacité qui a choisi
      * est celle d'une unité, `Prodigal Explorer`), ABSENT sinon ; les clefs d'item `created:{rang}:{n}`
-     * (439, les N objets qu'un rang a créés, `Arise!`), `banished_played:{rang}:{instance}` et
-     * `banished_playing:{rang}` (419.3, la carte bannie qu'un rang joue). Un payload 1.73 se lit
+     * (440, les N objets qu'un rang a créés, `Arise!`), `banished_played:{rang}:{instance}` et
+     * `banished_playing:{rang}` (420.3, la carte bannie qu'un rang joue). Un payload 1.73 se lit
      * « ***rien n'a été banni avec un objet, aucun choix par la capacité d'une unité, un objet créé par
      * rang*** », lecture EXACTE : le compilateur refusait `activated_cost:banish`,
      * `activated:use_restriction:event_occurred` et `repeat:times:for_each`. La relecture **LÈVE** sur
@@ -1263,15 +1263,15 @@ final class Boardgame implements \JsonSerializable
      * **1.75** (task-171, [ADR 0109](../../../../docs/adr/0109-schema-1-75-la-capacite-activee-utilisee-et-le-oui-de-chaque-siege.md)) —
      * `turnLedger[].event` gagne `ability_activated` (377.2.a, crié à la résolution d'une capacité
      * activée posée sur la Chain, `Prize of Progress`) avec le fait `of_gear` (sa source est un gear),
-     * ABSENT sinon ; les clefs d'item `eachseat:{rang}:{siège}` (383.3.a.3 / 411.1, le oui ou le non
+     * ABSENT sinon ; les clefs d'item `eachseat:{rang}:{siège}` (383.3.a.3 / 412.1, le oui ou le non
      * d'un siège, `Card Sharp`). Un payload 1.74 se lit « ***aucune capacité activée n'a résolu, aucun
      * siège n'a répondu*** », lecture EXACTE : le compilateur refusait `unemitted_event:ability_activated`
      * et `each_player_optional`. La relecture **LÈVE** sur un événement inconnu et sur un `of_gear` qui
      * n'est pas un booléen.
      *
      * **1.76** (task-179, [ADR 0110](../../../../docs/adr/0110-schema-1-76-replace-et-le-trash-ouvert-par-legion.md)) —
-     * `replacedBy` sur une carte du Bannissement (438.5.a, `CardInstance` `#remplace-par` : le jeton qui
-     * l'a remplacée, dont l'instance est celle du Game Object qu'elle était — 438.1.a, `Green Father`,
+     * `replacedBy` sur une carte du Bannissement (439.5.a, `CardInstance` `#remplace-par` : le jeton qui
+     * l'a remplacée, dont l'instance est celle du Game Object qu'elle était — 439.1.a, `Green Father`,
      * `Brush`), ABSENT sinon ; `chain.items[].alternateCost` gagne `legion` (366.1 / 812.1.c, une carte
      * jouée depuis le Trash pour le coût qu'une Legion Ability écrit, `Undying Legion`). Un payload 1.75
      * se lit « ***rien n'a été remplacé, aucune carte jouée pour un coût de Legion*** », lecture EXACTE :
@@ -1295,8 +1295,8 @@ final class Boardgame implements \JsonSerializable
      *
      * **1.79** (task-181, [ADR 0114](../../../../docs/adr/0114-schema-1-79-le-lieu-du-fait-la-carte-defaussee-et-la-copie.md)) —
      * le fait `at` (383.4.a, la Location de l'objet du fait au moment du fait, posé par le Stun : `Vex, Mocking`), les
-     * clefs d'item `discarded:{rang}:{instance}` (422.1.a / 387.1.b, la carte défaussée qui choisit la branche d'un
-     * Reflexive Trigger : `Hwei, Brooding Painter`) et la marque `copyOf` d'une instance (477.1.b, l'objet devenu la
+     * clefs d'item `discarded:{rang}:{instance}` (423.1.a / 388.1.b, la carte défaussée qui choisit la branche d'un
+     * Reflexive Trigger : `Hwei, Brooding Painter`) et la marque `copyOf` d'une instance (479.1, l'objet devenu la
      * copie d'un autre : `Keeper of Masks`). Un payload 1.78 se lit « ***aucun Stun n'a noté son lieu, aucune carte
      * défaussée n'a choisi de branche, aucun objet n'est une copie*** », lecture EXACTE : le compilateur refusait les
      * trois formes. La relecture **LÈVE** sur une valeur malformée.
@@ -1307,7 +1307,7 @@ final class Boardgame implements \JsonSerializable
      * **LÈVE** sur une valeur qui n'est pas un entier positif.
      *
      * **1.81** (task-184, [ADR 0116](../../../../docs/adr/0116-schema-1-81-un-battlefield-ajoute-en-partie.md)) —
-     * `battlefields[]` peut porter PLUS de lieux que le Mode n'en place (485.4) : un Battlefield-jeton AJOUTÉ en
+     * `battlefields[]` peut porter PLUS de lieux que le Mode n'en place (487.4) : un Battlefield-jeton AJOUTÉ en
      * partie (187.9, `Baron Nashor`, `#un-lieu-ajoute`), en queue de liste et pour le reste de la partie. Un
      * payload 1.80 se lit « ***aucun lieu n'a été ajouté*** », lecture EXACTE : le compilateur refusait
      * `create_token:battlefield`. La relecture **LÈVE** sur un lieu au-delà du compte du Mode qui n'est pas un
@@ -1318,10 +1318,10 @@ final class Boardgame implements \JsonSerializable
      * occupait à sa mort, `ChainItem` `#le-lieu-du-tue` : `Stalking Wolf`). Un payload 1.81 se lit « ***aucun
      * objet tué n'a laissé de Location*** », lecture EXACTE : le compilateur refusait
      * `additional_cost:mandatory:kill:action`. La relecture **LÈVE** sur une valeur qui n'est pas une chaîne.
-     * Et `gainedTags` d'une instance (477.1.a, les tags que l'objet a gagnés, `CardInstance` `#les-tags-gagnes` :
+     * Et `gainedTags` d'une instance (479.2.a, les tags que l'objet a gagnés, `CardInstance` `#les-tags-gagnes` :
      * `Ivern, Friend to All`). Un payload 1.81 se lit « ***aucun objet n'a gagné de tag*** », lecture EXACTE : le
      * compilateur refusait `choose_option:chosen_option:grant_tag`. La relecture **LÈVE** sur une valeur qui n'est
-     * pas une liste d'identifiants. Et la fenêtre `while_target_banished` d'une entrée retardée (390.5.c.1, une
+     * pas une liste d'identifiants. Et la fenêtre `while_target_banished` d'une entrée retardée (391.5.c.1, une
      * capacité LIÉE qui dure tant que son objet reste banni, `DelayedWindow` `#tant-quelle-reste-bannie` :
      * `Ashe, Focused`) — absente d'un payload 1.81, lecture EXACTE : le compilateur refusait `choose:filter:no_type`.
      *
@@ -1335,7 +1335,7 @@ final class Boardgame implements \JsonSerializable
      *
      * **1.84** (task-191, [ADR 0120](../../../../docs/adr/0120-schema-1-84-la-liaison-de-pas.md)) — les clefs
      * d'item `paid_designation` (357.2 / 355.10.c, l'objet qu'un coût a désigné en se payant, `ChainItem`
-     * `#lobjet-du-cout` : `Forgotten Signpost`, `Heedless Resurrection`) et `revealed:{rang}` (424.1, la carte
+     * `#lobjet-du-cout` : `Forgotten Signpost`, `Heedless Resurrection`) et `revealed:{rang}` (425.1, la carte
      * qu'un rang a révélée par cette résolution, `ChainItem` `#la-carte-revelee` : `Ivern, Nurturer`), lues par
      * la liaison de pas (`StepBinding`). Un payload 1.83 se lit « ***aucun coût n'a rien désigné, aucune carte
      * révélée notée*** », lecture EXACTE : le compilateur refusait les trois cartes. La relecture **LÈVE** sur une
@@ -1350,27 +1350,27 @@ final class Boardgame implements \JsonSerializable
      * provenance qui n'est pas une liste de sièges, et sur une opération inconnue (`ModifierOperation::from()`).
      *
      * **1.86** (task-195, [ADR 0123](../../../../docs/adr/0123-schema-1-86-la-remise-jusqua-son-usage.md)) — la
-     * fenêtre de capacité retardée `until_consumed` (390.4, une remise sans borne de temps, consommée par la carte
+     * fenêtre de capacité retardée `until_consumed` (391.4, une remise sans borne de temps, consommée par la carte
      * qu'elle remise, `DelayedWindow` `#jusqua-son-usage` : `Astral Heron`). Un payload 1.85 se lit « ***aucune
      * remise n'attend son usage*** », lecture EXACTE : le compilateur refusait la carte (`delayed:scope:none`). La
      * relecture **LÈVE** sur une fenêtre inconnue (`DelayedWindow::from()`).
      *
      * **1.87** (task-198, [ADR 0124](../../../../docs/adr/0124-schema-1-87-un-flow-accorde-au-trash.md)) — le mot-clef
-     * d'effet actif `flow` (829 / 477.2, un `[Flow]` accordé à une carte du Trash pour le tour,
+     * d'effet actif `flow` (829 / 479.3, un `[Flow]` accordé à une carte du Trash pour le tour,
      * `AlternateCostKeyword` `#la-septieme-famille` : `Kennen, Storm of Shuriken`) et la clef d'item `burned:{rang}`
-     * (440.1 / 387.1, les cartes brûlées par cette résolution, `ChainItem` `#les-cartes-brulees` : `Forgotten
+     * (441.1 / 388.1, les cartes brûlées par cette résolution, `ChainItem` `#les-cartes-brulees` : `Forgotten
      * Relic`). Un payload 1.86 se lit « ***aucun [Flow] accordé, aucune carte brûlée notée*** », lecture EXACTE : le
      * compilateur refusait les deux cartes. La relecture **LÈVE** sur un mot-clef inconnu (`GrantableKeywords::from()`)
      * et sur une note qui n'est pas une liste d'instances.
      *
      * **1.88** (task-200, [ADR 0126](../../../../docs/adr/0126-schema-1-88-plusieurs-empowerments.md)) — la clef
-     * d'instance `empowerments` (441.1.c.1, le compte d'Empower au-delà de un sous une permission, `Kayle, Justified` :
+     * d'instance `empowerments` (442.1.c.1, le compte d'Empower au-delà de un sous une permission, `Kayle, Justified` :
      * `CardInstance` `#un-compte-sous-permission`). Un payload 1.87 se lit « ***Empowered au plus une fois*** », lecture
      * EXACTE : rien n'accordait la permission. La relecture **LÈVE** sur un compte qui n'est pas un entier supérieur à
      * un porté par un objet Empowered.
      *
      * **1.89** (task-202, [ADR 0127](../../../../docs/adr/0127-schema-1-89-jouer-depuis-le-trash-au-cout-imprime.md)) —
-     * la valeur d'item `alternateCost: trash_permission` (419.1.a / 366.1, une carte jouée depuis le Trash pour son
+     * la valeur d'item `alternateCost: trash_permission` (420.1.a / 366.1, une carte jouée depuis le Trash pour son
      * coût IMPRIMÉ sous la permission d'un objet du Board, `AlternatePlayCost` `#le-trash-ouvert` : `Endless
      * Riches`). Un payload 1.88 se lit « ***aucune carte jouée depuis le Trash sous une permission*** », lecture
      * EXACTE : le compilateur refusait la carte. La relecture **LÈVE** sur une valeur inconnue
@@ -1380,7 +1380,7 @@ final class Boardgame implements \JsonSerializable
      * l'arrêt `suspended.stage: naming` (762 / 763, une résolution arrêtée pendant que son contrôleur nomme une
      * valeur dans un vocabulaire fermé, `SuspensionStage` `#nommer`), la clef d'instance `named` (ce que l'objet
      * a nommé, par capacité, `CardInstance` `#ce-qui-a-ete-nomme` : `Fallen Feline`, `The List`, `Shady
-     * Spectacles`) et la clef de copie `copyOf.whileAttachedBy` (477.1.b / 718.1, la copie que tient un attaché,
+     * Spectacles`) et la clef de copie `copyOf.whileAttachedBy` (479.1 / 718.1, la copie que tient un attaché,
      * `CopyOf` `#tant-que-attache`). Un payload 1.89 se lit « ***rien n'a été nommé, toute copie est
      * permanente*** », lecture EXACTE : le compilateur refusait `name_tag` et `static:choose`. La relecture
      * **LÈVE** sur un arrêt, un vocabulaire ou une clef de capacité inconnus.
@@ -1404,7 +1404,7 @@ final class Boardgame implements \JsonSerializable
      * provenance, un coût alternatif ou une liste d'instances illisibles.
      *
      * **1.93** (task-207, [ADR 0134](../../../../docs/adr/0134-schema-1-93-la-branche-reflexe-d-un-sort.md)) — un item
-     * `reflexiveBranch` SANS `sourceAbilityIndex` (387.1 / 388.1, la branche d'un Reflexive Trigger posé par un SORT,
+     * `reflexiveBranch` SANS `sourceAbilityIndex` (388.1 / 389.1, la branche d'un Reflexive Trigger posé par un SORT,
      * adressée par la carte du sort : `Wild Claw`, `ChainItem` `#la-branche-dun-sort`), son « *it* » porté par
      * `eventInstanceId`. Un payload 1.92 se lit « ***seule une capacité à un rang posait une branche réflexe*** »,
      * lecture EXACTE : la relecture levait sur cette forme et le compilateur refusait `reflexive:not_triggered`. La
@@ -1415,7 +1415,7 @@ final class Boardgame implements \JsonSerializable
      * la clef de question `site` (371.2.a, la SECONDE sorte de question de Replacement : la création d'un jeton,
      * clefée par l'identifiant qu'il recevra, `ReplacementSite` `#deux-sites`) et sa `sourceInstanceId` (374) :
      * `Zilean, Time Mage`, dont l'application s'inscrit au registre du tour comme un usage de capacité (371.1) ;
-     * la clef d'item et de déclenchement en attente `delayedId` (392, l'IDENTITÉ d'une capacité retardée, l'entrée
+     * la clef d'item et de déclenchement en attente `delayedId` (393, l'IDENTITÉ d'une capacité retardée, l'entrée
      * qui l'a fait partir, `ChainItem` `#lidentite-dun-retarde`) et la clef d'entrée retardée `notedLocation`
      * (359.3.f.3.b, le lieu que la capacité génératrice a noté, `DelayedAbility` `#le-lieu-note`) : `Iascylla`. Un
      * payload 1.93 se lit « ***toute question de Replacement portait sur une mort, et aucune capacité retardée ne
@@ -1424,27 +1424,27 @@ final class Boardgame implements \JsonSerializable
      * item qui n'est pas retardé.
      *
      * **1.95** (task-210, [ADR 0137](../../../../docs/adr/0137-schema-1-95-jouer-depuis-le-bannissement-et-la-question-a-l-entree.md)) —
-     * la clef de carte `playableFromBanishmentBy` (419.1.a / 317, le siège qu'un effet autorise à jouer cette carte
+     * la clef de carte `playableFromBanishmentBy` (420.1.a / 317, le siège qu'un effet autorise à jouer cette carte
      * depuis le Bannissement jusqu'à sa prochaine Ending Phase, `CardInstance` `#jouable-depuis-le-bannissement`) :
      * `Runeblade Anvil`, `Akali, Brash`. Un payload 1.94 se lit « ***aucune carte n'était jouable depuis le
      * Bannissement par l'offre*** », lecture EXACTE : le compilateur refusait `banish:no_target`. La relecture
      * **LÈVE** sur une valeur qui n'est pas un siège.
      *
      * **1.96** (task-211, [ADR 0138](../../../../docs/adr/0138-schema-1-96-l-epuisement-crie-et-la-retardee-a-n-occurrences.md)) —
-     * la valeur `unit_exhausted` d'un fait (414.1 / 414.2, le cri d'un objet du Board qui s'épuise, `Exhaust`
+     * la valeur `unit_exhausted` d'un fait (415.1 / 415.2, le cri d'un objet du Board qui s'épuise, `Exhaust`
      * `#le-jumeau-de-ready`), que le registre du tour et un déclenchement en attente peuvent désormais porter :
      * `Riven, Broken Blade`, `Resplendent Rostrum`, `Seraphine, Not Alone` ; et la clef d'entrée retardée
-     * `remaining` (390.2, les départs qui restent à un « *the next N times* », `DelayedAbility` `#n-fois`) :
+     * `remaining` (391.2, les départs qui restent à un « *the next N times* », `DelayedAbility` `#n-fois`) :
      * `Fanfare`. Un payload 1.95 se lit « ***rien ne criait un épuisement, et toute entrée `first` partait une
      * fois*** », lecture EXACTE : le compilateur refusait `trigger clause: unknown_verb` et `unresolved`. La relecture
      * **LÈVE** sur un fait inconnu, comme pour toute valeur de `GameEvent`.
      */
     public const SCHEMA_VERSION = '1.96';
 
-    /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
+    /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
 
-    /** @var list<Battlefield> shared Battlefield Zone (rule 172) - count dictated by $mode, 2 for rule 485's 1v1 Duel. */
+    /** @var list<Battlefield> shared Battlefield Zone (rule 172) - count dictated by $mode, 2 for rule 487's 1v1 Duel. */
     private array $battlefields;
 
     /**
@@ -1544,7 +1544,7 @@ final class Boardgame implements \JsonSerializable
      * Which seats have already had a Channel Phase, as seat indices.
      *
      * **It is stored for the same reason `mulliganedSeats` is, and against
-     * the same instinct.** Rule 485.7 gives the player going second an extra
+     * the same instinct.** Rule 487.7 gives the player going second an extra
      * Rune "during their first Channel Phase of the game", so the engine has
      * to know whether a seat has had one. That looks derivable — in a Duel
      * with strictly alternating turns, a seat's first Channel Phase is turn 1
@@ -1553,7 +1553,7 @@ final class Boardgame implements \JsonSerializable
      * turn order, and it would keep being right until the day it silently
      * was not. A first-turn adjustment is a fact about what happened.
      *
-     * The whole point of 485.7 is that it fires ONCE. A condition on
+     * The whole point of 487.7 is that it fires ONCE. A condition on
      * `turnNumber` fires whenever the number happens to match.
      *
      * @var list<int>
@@ -1561,12 +1561,12 @@ final class Boardgame implements \JsonSerializable
     private array $channelledSeats = [];
 
     /**
-     * How many runes each seat has Recycled (rule 416), by seat index **and
+     * How many runes each seat has Recycled (rule 417), by seat index **and
      * by domain**.
      *
      * **Two counts and not one, because a deck has up to two domains.** Rule
-     * 103.1.b.2 makes the deck's Domain Identity the domains of its Champion
-     * Legend, and 103.3.a.1 binds every card of the Rune Deck to it — so
+     * 103.2.b.2 makes the deck's Domain Identity the domains of its Champion
+     * Legend, and 103.4.a.1 binds every card of the Rune Deck to it — so
      * "three runes recycled" is an answer to a question nobody asks. Which
      * domain went back is what changes what the seat can pay for next.
      *
@@ -1583,13 +1583,13 @@ final class Boardgame implements \JsonSerializable
      * can count later.
      *
      * Nothing increments it yet, and the reason is written in `Recycle`:
-     * 416.5.a puts runes back "in the order of their owner's choosing", which
+     * 417.5.a puts runes back "in the order of their owner's choosing", which
      * is a player decision, so `Recycle::toRuneDeck()` is deliberately absent
      * rather than guessed. The corpus does recycle runes — 164.2.b's
      * `Recycle this: Add 1 Power` is on every rune in the game — but that is
      * a card effect, and `EffectExecutor` is not written. **The counter
      * therefore reads 0 for an entire game**, and says so honestly; what it
-     * gives is the place the count goes, so that the day 416.5.a has a
+     * gives is the place the count goes, so that the day 417.5.a has a
      * decision layer, nothing has to be back-filled from a history that was
      * never kept.
      *
@@ -1606,7 +1606,7 @@ final class Boardgame implements \JsonSerializable
      * appears nowhere in the Core Rules, and it is said here so that nobody
      * later mistakes it for one. It exists because the screen offers an UNDO
      * and not a game action: a rune recycled by 164.2.b went to the bottom of
-     * its Rune Deck (416.1.b), and taking it back undoes a click - something
+     * its Rune Deck (417.1.b), and taking it back undoes a click - something
      * the rules neither grant nor forbid, because they never had a click.
      *
      * Two consequences, and both are why this is stored rather than derived:
@@ -1657,11 +1657,11 @@ final class Boardgame implements \JsonSerializable
      */
     private ?int $mainPhaseOpenedTurn = null;
 
-    /** 341 / 459 — the one Showdown or Combat in progress. See `showdown()`. */
+    /** 341 / 461 — the one Showdown or Combat in progress. See `showdown()`. */
     private ?Showdown $showdown = null;
 
     /**
-     * 419.3 / 422.1.a — the one resolution that stopped to ask, or `null` almost always.
+     * 420.3 / 423.1.a — the one resolution that stopped to ask, or `null` almost always.
      *
      * **It is stored because nothing can derive it.** Rule 340.1 resolves an item's effects "in
      * their entirety", so a Chain Item that is still on the Chain says nothing about how far its
@@ -1671,7 +1671,7 @@ final class Boardgame implements \JsonSerializable
      * <a id="une-pile"></a>
      * **Une PILE depuis le schéma 1.49**, et plus un enregistrement plat ({@see Continuations},
      * ADR 0070). La tête est ce que `suspendedResolution()` rendait ; les frames dessous attendent.
-     * Ce qui a rendu la pile nécessaire est la 419.3 appliquée à un **sort** : il « *lingers on the
+     * Ce qui a rendu la pile nécessaire est la 420.3 appliquée à un **sort** : il « *lingers on the
      * Chain* » (359.3), la fenêtre de la 359.3.c s'ouvre à l'autre siège, et la résolution
      * extérieure reste ouverte pendant qu'une autre s'ouvre par-dessus.
      *
@@ -1701,10 +1701,10 @@ final class Boardgame implements \JsonSerializable
 
     /**
      * <a id="capacites-retardees"></a>
-     * **390 — les capacités RETARDÉES en attente**, dans l'ordre où elles ont été posées.
+     * **391 — les capacités RETARDÉES en attente**, dans l'ordre où elles ont été posées.
      *
      * ```
-     * 390.   Delayed Abilities are a type of Ability that specifies a window of applicability
+     * 391.   Delayed Abilities are a type of Ability that specifies a window of applicability
      *        during which they are active.
      * ```
      *
@@ -1729,15 +1729,15 @@ final class Boardgame implements \JsonSerializable
     private int $delayedAbilitiesPosted = 0;
 
     /**
-     * **473-480 — les effets de jeu qui s'appliquent encore**, du plus ancien au plus récent.
+     * **475-482 — les effets de jeu qui s'appliquent encore**, du plus ancien au plus récent.
      *
      * <a id="effets-actifs"></a>
      * **L'ordre EST le timestamp**, et c'est le ⚖️ n°1 de la task-23 (Raulnet, 2026-08-25) :
      *
      * ```
-     * 480.1.a. Timestamps are not rote values.
-     * 480.1.b. Timestamps are relative comparisons between effects and when they began applying.
-     * 480.3.   Effects are applied such that the earliest Timestamp within each Layer and Sublayer
+     * 482.1.a. Timestamps are not rote values.
+     * 482.1.b. Timestamps are relative comparisons between effects and when they began applying.
+     * 482.3.   Effects are applied such that the earliest Timestamp within each Layer and Sublayer
      *          applies first…
      * ```
      *
@@ -1753,7 +1753,7 @@ final class Boardgame implements \JsonSerializable
     private array $activeEffects = [];
 
     /**
-     * **119 / 439.1** — combien de tokens ce plateau a CRÉÉS depuis son montage.
+     * **119 / 440.1** — combien de tokens ce plateau a CRÉÉS depuis son montage.
      *
      * Voir `nextTokenOrdinal()` `#compteur-de-tokens` : ce qu'il garantit est qu'un identifiant
      * d'instance ne soit jamais donné deux fois, y compris après qu'un token a cessé d'exister
@@ -1762,7 +1762,7 @@ final class Boardgame implements \JsonSerializable
     private int $tokensCreated = 0;
 
     /**
-     * **470** — « *A player may only Score, from either method, once per Battlefield per turn.* »
+     * **472** — « *A player may only Score, from either method, once per Battlefield per turn.* »
      *
      * <a id="470"></a>
      * A set of `battlefieldIndex` that have already Scored **this turn**, whoever scored them, and
@@ -1772,8 +1772,8 @@ final class Boardgame implements \JsonSerializable
      *
      * **Keyed by Battlefield and not by player**, because that is how the rule is written — "once
      * per Battlefield per turn" — and the difference is observable: a Conquer that takes a
-     * Battlefield the *opponent* Held earlier in this turn is still barred by it. 469.1 says the
-     * same from its own end ("a Battlefield they did not yet Score this turn"), and 469.2 for the
+     * Battlefield the *opponent* Held earlier in this turn is still barred by it. 471.1 says the
+     * same from its own end ("a Battlefield they did not yet Score this turn"), and 471.2 for the
      * Hold.
      *
      * **It was structural until Conquer existed**: the Scoring Step ran once a turn and was the
@@ -1825,10 +1825,10 @@ final class Boardgame implements \JsonSerializable
 
     /**
      * <a id="ce-que-le-pas-a-montre"></a>
-     * **424.1 / 108.6.c — ce que le pas en cours a MONTRÉ** (schéma 1.71, task-177,
+     * **425.1 / 108.6.c — ce que le pas en cours a MONTRÉ** (schéma 1.71, task-177,
      * [ADR 0104](../../../../docs/adr/0104-schema-1-71-ce-que-le-pas-a-montre.md)).
      *
-     * Une révélation (424.1.a.3 la borne à la résolution) et un aller-retour par le Bannissement se
+     * Une révélation (425.1.a.3 la borne à la résolution) et un aller-retour par le Bannissement se
      * produisent ENTRE deux snapshots : l'état d'après ne les garde pas. Le pas les note donc, par
      * `emit()` — le seul site d'émission du moteur —, et le payload qu'il écrit les porte. **Deux
      * champs et non un** : `$shownRecorded` est ce que CE pas note et sérialise, `$shownLoaded` ce que
@@ -1866,7 +1866,7 @@ final class Boardgame implements \JsonSerializable
         private array $rngOperationCounts = [],
     ) {
         if (count($players) !== 2) {
-            // MVP constraint, not a rule constraint (rule 481's other modes permit up
+            // MVP constraint, not a rule constraint (rule 483's other modes permit up
             // to 4 in other modes) - enforced here because nothing past
             // this constructor (Player::index-based opponent/ally
             // resolution, GameMode::Duel1v1's own battlefieldCount/
@@ -1891,10 +1891,10 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * Convenience factory for the MVP's only supported shape: rule 485 (1v1
+     * Convenience factory for the MVP's only supported shape: rule 487 (1v1
      * Duel). Builds two empty Players and $mode->battlefieldCount() empty
      * Battlefield slots (callers still need to assign real CardInstances to
-     * them during setup - this only establishes the SHAPE rule 485.4
+     * them during setup - this only establishes the SHAPE rule 487.4
      * requires, not deck-building/Battlefield-selection itself, which
      * belongs to a setup routine outside this class).
      *
@@ -2099,7 +2099,7 @@ final class Boardgame implements \JsonSerializable
             $zones[] = $battlefield->facedownZone;
             // 141.1.a.1 / 107.2 — une Unit à un Battlefield est sur le Board, donc dans la même
             // recherche que celles de la Base : c'est ce qui la rend inventoriable par le Cleanup
-            // (323.3) et tuable par la 323.5 sans qu'aucun des deux ait à connaître les Battlefields.
+            // (323.3) et tuable par la 323.4 sans qu'aucun des deux ait à connaître les Battlefields.
             $zones[] = $battlefield->units;
         }
 
@@ -2107,7 +2107,7 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * **477.1.b — remplacer un objet par lui-même devenu copie** (task-181), à la même place de la même
+     * **479.1 — remplacer un objet par lui-même devenu copie** (task-181), à la même place de la même
      * zone : l'instance est la même (identifiant, états), seul son `cardId` a changé
      * ({@see CardInstance::becomingACopyOf()}). Un objet qu'aucune zone ne porte n'est pas remplacé —
      * la 359.3.e.6 fait ignorer l'instruction qui le visait.
@@ -2170,7 +2170,7 @@ final class Boardgame implements \JsonSerializable
      * **Le lien est porté par l'ATTACHÉ et pas par le porteur** (`CardInstance::attachTo()`), et la
      * 718.5.d est ce qui l'autorise : « *A card may be Attached only to a single Top-Most card at a
      * time.* » Un `?string` sur l'attaché exprime donc exactement la règle, là où une liste sur le
-     * porteur laisserait écrire une carte attachée deux fois. C'est aussi ce qui rend la 434.1.f
+     * porteur laisserait écrire une carte attachée deux fois. C'est aussi ce qui rend la 435.1.f
      * (« *Attaching a card to a new Top-Most Card will cause it to Detach from the current* »)
      * gratuite : réécrire le champ EST le détachement.
      *
@@ -2250,7 +2250,7 @@ final class Boardgame implements \JsonSerializable
     /**
      * Rule 115's draw — who goes first, for the whole match.
      *
-     * Public information at a table, which is why exposing it leaks nothing: 485.7 gives the
+     * Public information at a table, which is why exposing it leaks nothing: 487.7 gives the
      * seat going second an extra Rune, so both players know the answer before anyone acts. A
      * caller must not reach for `turnPlayerIndex()` instead — the two agree only until something
      * advances a turn, and leaning on that coincidence breaks the day something does.
@@ -2337,11 +2337,11 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * 341 / 459 — the Showdown or Combat in progress, or `null` when none is.
+     * 341 / 461 — the Showdown or Combat in progress, or `null` when none is.
      *
-     * **One at a time by construction**, and two rules ask for exactly that: 460 only opens a
+     * **One at a time by construction**, and two rules ask for exactly that: 462 only opens a
      * Combat when there is "no Showdown or Combat ongoing at any other Battlefield", and
-     * 323.12/323.13 have the Turn Player pick *one* Battlefield. Same shape as the Chain, and the
+     * 323.11/323.12 have the Turn Player pick *one* Battlefield. Same shape as the Chain, and the
      * same reasoning (330.1).
      */
     public function showdown(): ?Showdown
@@ -2350,10 +2350,10 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * 344 / 464.1 — a Showdown (or a Combat opening with one) begins at a Battlefield.
+     * 344 / 466.1 — a Showdown (or a Combat opening with one) begins at a Battlefield.
      *
      * It **refuses to replace one in progress** rather than overwriting it, for the reason above:
-     * a second Showdown is a rule violation (460), not a later state. A `LogicException` and not a
+     * a second Showdown is a rule violation (462), not a later state. A `LogicException` and not a
      * `RefusalCode`, same stance as `grantFocus()` — no player action can reach it, only engine
      * code that skipped a Cleanup.
      */
@@ -2384,14 +2384,14 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * 470 — has this Battlefield already Scored this turn? See the property `#470`.
+     * 472 — has this Battlefield already Scored this turn? See the property `#470`.
      */
     public function hasScoredThisTurn(int $battlefieldIndex): bool
     {
         return in_array($battlefieldIndex, $this->scoredThisTurn, true);
     }
 
-    /** 471 — a Score happened here; 470 bars any second one until the turn changes. */
+    /** 473 — a Score happened here; 472 bars any second one until the turn changes. */
     public function markScoredThisTurn(int $battlefieldIndex): void
     {
         if (!$this->hasScoredThisTurn($battlefieldIndex)) {
@@ -2399,7 +2399,7 @@ final class Boardgame implements \JsonSerializable
         }
     }
 
-    /** 348 / 466.7 — the Showdown closes, or the Combat ends. The turn returns to a Neutral State. */
+    /** 348 / 468.7 — the Showdown closes, or the Combat ends. The turn returns to a Neutral State. */
     public function endShowdown(): void
     {
         $this->showdown = null;
@@ -2411,10 +2411,10 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * **480.1 — un effet commence à s'appliquer**, et il prend le dernier rang de la liste.
+     * **482.1 — un effet commence à s'appliquer**, et il prend le dernier rang de la liste.
      *
-     * C'est là, et uniquement là, que le timestamp de la 480 se fabrique : « *When an effect begins
-     * applying, it establishes a time…* », et la 480.1.a en fait une comparaison relative. Ajouter
+     * C'est là, et uniquement là, que le timestamp de la 482 se fabrique : « *When an effect begins
+     * applying, it establishes a time…* », et la 482.1.a en fait une comparaison relative. Ajouter
      * à la fin d'une liste ordonnée **est** cette comparaison — voir la propriété
      * `#effets-actifs`.
      */
@@ -2424,8 +2424,8 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * **437.3 — remplacer un effet actif par sa valeur réduite, ou le retirer** (`null`, 437.3.a),
-     * à sa place dans la liste : l'ordre de pose est l'ordre de la 480, et un Prevent décrémenté ne
+     * **438.3 — remplacer un effet actif par sa valeur réduite, ou le retirer** (`null`, 438.3.a),
+     * à sa place dans la liste : l'ordre de pose est l'ordre de la 482, et un Prevent décrémenté ne
      * change pas de rang (`ModifierOperation` `#prevent`). Comparé par IDENTITÉ — deux effets de
      * même contenu posés par deux sorts sont deux effets.
      */
@@ -2470,7 +2470,7 @@ final class Boardgame implements \JsonSerializable
      * croiseraient au premier token que les deux créeraient (`Recruit` est dans onze listes du
      * corpus). Un compteur unique n'a pas cette question à se poser.
      */
-    /** 439.2 — combien de tokens la partie a créés, sans en consommer un ordinal. */
+    /** 440.2 — combien de tokens la partie a créés, sans en consommer un ordinal. */
     public function tokensCreated(): int
     {
         return $this->tokensCreated;
@@ -2482,7 +2482,7 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * Tous les effets qui s'appliquent encore, du plus ancien au plus récent (480.3).
+     * Tous les effets qui s'appliquent encore, du plus ancien au plus récent (482.3).
      *
      * @return list<ActiveEffect>
      */
@@ -2540,7 +2540,7 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * **390 — les capacités retardées qui attendent encore**, dans l'ordre de pose.
+     * **391 — les capacités retardées qui attendent encore**, dans l'ordre de pose.
      *
      * @return list<DelayedAbility>
      */
@@ -2550,7 +2550,7 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * **390.4 — inscrire une capacité retardée**, ce que le pas `delayed` d'une résolution fait et
+     * **391.4 — inscrire une capacité retardée**, ce que le pas `delayed` d'une résolution fait et
      * rien d'autre : « *The time that the Delayed Passive Ability applies will be recognized in the
      * effect that initiates it.* »
      *
@@ -2592,14 +2592,14 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * **390 — l'entrée a servi, et son quantificateur dit « une fois »** : elle quitte le plateau.
+     * **391 — l'entrée a servi, et son quantificateur dit « une fois »** : elle quitte le plateau.
      *
      * Retirer un identifiant absent est **silencieux et voulu** : deux lecteurs peuvent consommer
      * la même entrée dans le même pas (une carte qui entre prête *et* dont le coût était remisé),
      * et faire lever le second ferait d'un ordre d'appel une règle de jeu.
      */
     /**
-     * **390.2 — l'entrée « *the next N times* » est partie `$fired` fois** ({@see DelayedAbility} `#n-fois`) : son
+     * **391.2 — l'entrée « *the next N times* » est partie `$fired` fois** ({@see DelayedAbility} `#n-fois`) : son
      * compte décroît, et elle quitte le plateau à zéro. À sa place dans la liste, pour garder l'ordre de pose.
      */
     public function spendDelayedAbility(string $id, int $fired): void
@@ -2683,7 +2683,7 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * 419.3 / 422.1.a — the resolution that stopped to ask, or `null` when none has.
+     * 420.3 / 423.1.a — the resolution that stopped to ask, or `null` when none has.
      *
      * Read **first** by everything that asks "who is awaited": a suspended resolution is deeper
      * than a Pending item and than Priority, because 340.1 says nothing else happens inside a
@@ -2696,7 +2696,7 @@ final class Boardgame implements \JsonSerializable
 
     /**
      * <a id="une-question-ouverte"></a>
-     * **340.1 — une question est-elle OUVERTE en tête de pile ?** Une frame PARQUÉE (419.3 + 359.3,
+     * **340.1 — une question est-elle OUVERTE en tête de pile ?** Une frame PARQUÉE (420.3 + 359.3,
      * `SuspendedResolution` `#parquee`) n'en est pas une : elle laisse la Chain avoir le sol le temps
      * que le sort qu'elle a joué soit posé, résolu et sorti (task-161, `Kai'Sa`). Les gardes « une
      * autre question est ouverte » et « la Chain peut résoudre » lisent CE prédicat.
@@ -2785,7 +2785,7 @@ final class Boardgame implements \JsonSerializable
         // <a id="le-refus-a-retreci"></a>
         // **Le refus n'a pas disparu, il s'est resserré sur ce qu'il a toujours voulu dire.**
         // 340.1 et 321 rendent impossibles deux résolutions ouvertes *au même moment* ; ce qui
-        // n'est pas impossible depuis la 419.3 est qu'une résolution soit **parquée** pendant
+        // n'est pas impossible depuis la 420.3 est qu'une résolution soit **parquée** pendant
         // qu'un sort qu'elle a joué résout ({@see SuspendedResolution} `#parquee`). Une tête
         // parquée admet donc une frame de plus — c'est la pile —, et une tête qui pose ENCORE une
         // question n'en admet aucune : l'engin aurait perdu le fil, et c'est une `LogicException`
@@ -2802,7 +2802,7 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * **419.3 / 359.3 — la résolution PARQUE et laisse le sort qu'elle vient de jouer *linger*.**
+     * **420.3 / 359.3 — la résolution PARQUE et laisse le sort qu'elle vient de jouer *linger*.**
      *
      * La seule façon dont une frame s'empile sans qu'aucune question ne soit ouverte : ce que la
      * frame attend est la SORTIE de Chain d'un item, pas la réponse d'un siège (`#le-refus-a-retreci`).
@@ -2812,7 +2812,7 @@ final class Boardgame implements \JsonSerializable
         $this->continuations = $this->continuations->pushed($parked);
     }
 
-    /** 422.1.a — one designation answered; the resolution resumes when none is left. */
+    /** 423.1.a — one designation answered; the resolution resumes when none is left. */
     public function answerSuspendedResolution(): void
     {
         $head = $this->continuations->suspendedResolution();
@@ -2825,11 +2825,11 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * **436.1.a — « *any number of them* » : le contrôleur garde le reste et la question se referme.**
+     * **437.1.a — « *any number of them* » : le contrôleur garde le reste et la question se referme.**
      *
      * La seule façon de fermer un arrêt SANS l'avoir épuisé, et elle n'a qu'un occupant : la
      * prédiction est la seule question de ce moteur dont le règlement écrive que renoncer est une
-     * réponse (la 422.4 impose l'inverse pour une défausse). L'arrêt reste **posé** avec son rang —
+     * réponse (la 423.4 impose l'inverse pour une défausse). L'arrêt reste **posé** avec son rang —
      * c'est `resumeResolution()` qui l'efface, au pas suivant — sans quoi le moteur ne saurait plus
      * où reprendre.
      */
@@ -2937,7 +2937,7 @@ final class Boardgame implements \JsonSerializable
 
     /**
      * <a id="litem-qui-resout"></a>
-     * **340.1 / 388.1 / 401.2 — l'item qui RÉSOUT**, quand une branche réflexe Pending a été posée au-dessus de lui
+     * **340.1 / 389.1 / 402.2 — l'item qui RÉSOUT**, quand une branche réflexe Pending a été posée au-dessus de lui
      * pendant sa résolution (task-207) : le plus récent item FINALISÉ, le plus récent tout court sinon. Un Reflexive
      * Trigger posé derrière une question (« *Then you may do this* » : la réponse exécute le rang, la reprise finit
      * la résolution) se retrouve en tête AVANT la reprise — `topChainItem()` y aurait lu la branche, qui partage
@@ -2980,7 +2980,7 @@ final class Boardgame implements \JsonSerializable
      * 340.1's LIFO (`popChainItem()`) is the normal path and stays the normal path. This is the
      * exception the rule names in so many words: "If, after finalizing the Chain Item, **that
      * item** is a Unit, Gear, or an ability that Adds resources, **it** resolves immediately". A
-     * Triggered Ability detected while a card was still waiting to be paid for (444) sits ON TOP
+     * Triggered Ability detected while a card was still waiting to be paid for (445) sits ON TOP
      * of that card, so resolving the top would resolve the wrong item — see `PlayCard` `#337-2`.
      *
      * Priority is dropped with the last item for the same reason `popChainItem()` drops it (340.2).
@@ -3018,7 +3018,7 @@ final class Boardgame implements \JsonSerializable
     public function emit(EmittedEvent $event): void
     {
         $this->events[] = $event;
-        // 424.1 / 427 — `#ce-que-le-pas-a-montre`.
+        // 425.1 / 428 — `#ce-que-le-pas-a-montre`.
         $this->noteShown($event);
         // 383.1 — le registre du tour compte des FAITS, donc il se remplit ici et jamais au
         // placement du déclenchement (`TurnLedger` `#a-lemission`). C'est le seul site d'émission
@@ -3203,7 +3203,7 @@ final class Boardgame implements \JsonSerializable
      * as Priority and Focus are concerned?
      *
      * Focus alone never suffices (313.4), which is why this reads Priority and
-     * only Priority. Timing (309.1.a) and cost (444) are other refusals, in
+     * only Priority. Timing (309.1.a) and cost (445) are other refusals, in
      * other places.
      */
     public function mayTakeDiscretionaryActions(int $seatIndex): bool
@@ -3236,7 +3236,7 @@ final class Boardgame implements \JsonSerializable
             : array_shift($this->turnQueue);
         $this->turnNumber++;
         $this->setPhase(Phase::Awaken);
-        // 470 — « once per Battlefield **per turn** », donc l'ardoise se remet à zéro ici et
+        // 472 — « once per Battlefield **per turn** », donc l'ardoise se remet à zéro ici et
         // nulle part ailleurs. C'est le seul endroit du moteur qui sache qu'un tour vient de
         // finir, et l'oublier ferait qu'un battlefield scoré une fois ne le serait plus jamais.
         $this->scoredThisTurn = [];
@@ -3246,7 +3246,7 @@ final class Boardgame implements \JsonSerializable
         $this->turnLedger->clear();
 
         // <a id="le-power-depense"></a>
-        // 444.1 (schéma 1.72) — le Power dépensé « *this turn* » a le cycle de vie du registre
+        // 445.1 (schéma 1.72) — le Power dépensé « *this turn* » a le cycle de vie du registre
         // (`Player` `#le-power-depense`), et se vide au même endroit pour la même raison.
         foreach ($this->players as $player) {
             $player->forgetPowerSpent();
@@ -3258,7 +3258,7 @@ final class Boardgame implements \JsonSerializable
      *
      * Une file vide reçoit le tour inséré PUIS le tour régulier qu'il repousse (`#la-file-des-tours`) :
      * sans ce second, l'alternance repartirait du propriétaire du tour inséré. Une file non vide
-     * reçoit le tour EN TÊTE (738). La 485.7 ne se rejoue pas : la rune du second joueur est lue
+     * reçoit le tour EN TÊTE (738). La 487.7 ne se rejoue pas : la rune du second joueur est lue
      * par `hasChannelled()`, pas par le numéro de tour.
      */
     public function insertAdditionalTurn(int $seatIndex): void
@@ -3361,7 +3361,7 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * Rule 485.7 — how many Runes this seat channels in the Channel Phase it
+     * Rule 487.7 — how many Runes this seat channels in the Channel Phase it
      * is about to have: the Mode's 2, plus the extra one if this is its first
      * and it is not the First Player.
      *
@@ -3402,7 +3402,7 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * Rule 416 — how many runes this seat has Recycled **this turn**, by domain.
+     * Rule 417 — how many runes this seat has Recycled **this turn**, by domain.
      *
      * **"This turn", not "all game" — redefined on 2026-08-13 (Raulnet), and the whole-game
      * tally it replaces was measurably wrong twice over.** A recycled rune is a card back in
@@ -3415,7 +3415,7 @@ final class Boardgame implements \JsonSerializable
      *
      * A domain nobody has recycled has no entry rather than a zero: what belongs in the tally
      * is what happened. Which domains are worth *showing* is a different question, and the one
-     * the Domain Identity answers (103.1.b.2) — so it is answered where the Legend is readable,
+     * the Domain Identity answers (103.2.b.2) — so it is answered where the Legend is readable,
      * not here.
      *
      * @return array<string, int>
@@ -3439,7 +3439,7 @@ final class Boardgame implements \JsonSerializable
     /**
      * Records a Recycle of runes of one domain, without saying anything about where they went.
      *
-     * It takes a count rather than the cards because 416.5.a's *order* is the part this engine
+     * It takes a count rather than the cards because 417.5.a's *order* is the part this engine
      * cannot decide yet: the tally is true whatever the order turns out to be, so it can be
      * written now and the decision later.
      */
@@ -3577,12 +3577,12 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
-     * Rule 472: a cleanup check - Points >= victoryScore AND more Points
+     * Rule 474: a cleanup check - Points >= victoryScore AND more Points
      * than any opponent. Callers invoke this after any Point change
-     * (rule 471.1.b already triggers a check earlier, at 1-point-from
+     * (rule 473.1.b already triggers a check earlier, at 1-point-from
      * threshold, for early-out effects; that check belongs to
      * EffectExecutor, not here - this method only performs the actual
-     * cleanup-time win determination, rule 472 itself).
+     * cleanup-time win determination, rule 474 itself).
      */
     public function checkVictoryCondition(?int $victoryScore = null): void
     {
@@ -3612,7 +3612,7 @@ final class Boardgame implements \JsonSerializable
     /** Rule 649 (Conceding): removes a player and awards the win to whoever remains, per GameStructure.json's lossConditions. */
     /**
      * **195 — « *A player also wins the game if an effect instructs them to do so* »** (task-159,
-     * `The Grand Plaza`) : la fin de partie écrite par le même geste que la 472 et que la 195 d'un
+     * `The Grand Plaza`) : la fin de partie écrite par le même geste que la 474 et que la 195 d'un
      * abandon, et constatée ensuite par `conclude` (`ExecutableEffect` `#par-conclude`). Une partie
      * déjà finie ne change pas de gagnant.
      */
@@ -3724,9 +3724,9 @@ final class Boardgame implements \JsonSerializable
             // jamais numériques, donc PHP ne les recoerce pas en entiers et `fromArray()` peut
             // distinguer cette forme de la LISTE qu'un état 1.10 portait.
             'floatingRunes' => $this->floatingRunes,
-            // 341/459 — `null` la plupart du temps : un Showdown ne dure que le temps qu'il dure.
+            // 341/461 — `null` la plupart du temps : un Showdown ne dure que le temps qu'il dure.
             'showdown' => $this->showdown,
-            // 419.3 / 422.1.a — VIDE la quasi-totalité du temps : une résolution ne s'arrête que le
+            // 420.3 / 423.1.a — VIDE la quasi-totalité du temps : une résolution ne s'arrête que le
             // temps d'une question. C'est une PILE depuis le schéma 1.49 (`#une-pile`), et la clef
             // `suspended` d'un payload 1.48 s'y relit comme une frame unique.
             'continuations' => $this->continuations,
@@ -3734,14 +3734,14 @@ final class Boardgame implements \JsonSerializable
             // temps : elles n'attendent que le temps d'un choix d'ordre. Voir la propriété
             // `#triggers-en-attente-d-ordre`.
             'pendingTriggers' => $this->pendingTriggers,
-            // 470 — les Battlefields déjà scorés CE tour. Voir la propriété `#470`.
+            // 472 — les Battlefields déjà scorés CE tour. Voir la propriété `#470`.
             'scoredThisTurn' => $this->scoredThisTurn,
             // 735-738 — la file des tours à venir, VIDE la quasi-totalité du temps. Voir la
             // propriété `#la-file-des-tours`.
             'turnQueue' => $this->turnQueue,
             // 738 (schéma 1.71) — ABSENT sur un tour régulier (`#le-tour-insere`).
             ...($this->additionalTurn ? ['additionalTurn' => true] : []),
-            // 424.1 / 427 (schéma 1.71) — ABSENTE quand le pas n'a rien montré (`#ce-que-le-pas-a-montre`).
+            // 425.1 / 428 (schéma 1.71) — ABSENTE quand le pas n'a rien montré (`#ce-que-le-pas-a-montre`).
             ...($this->shownRecorded === [] ? [] : ['shownThisStep' => $this->shownRecorded]),
             // 371.2.a (schéma 1.67) — ABSENTE quand vide, c'est-à-dire presque toujours
             // (`#les-remplacements-optionnels`).
@@ -3749,13 +3749,13 @@ final class Boardgame implements \JsonSerializable
             // 383.1.b — les faits de CE tour, dans l'ordre. Voir la propriété
             // `#registre-du-tour` : la file d'événements, elle, n'est jamais sérialisée.
             'turnLedger' => $this->turnLedger,
-            // 473-480 — les effets qui s'appliquent encore, DANS L'ORDRE : c'est lui le timestamp
-            // de la 480.1.a. Voir la propriété `#effets-actifs`.
+            // 475-482 — les effets qui s'appliquent encore, DANS L'ORDRE : c'est lui le timestamp
+            // de la 482.1.a. Voir la propriété `#effets-actifs`.
             'activeEffects' => $this->activeEffects,
-            // 119 / 439.1 — combien de tokens ce plateau a créés, et jamais combien il en porte :
+            // 119 / 440.1 — combien de tokens ce plateau a créés, et jamais combien il en porte :
             // voir la propriété `#compteur-de-tokens`.
             'tokensCreated' => $this->tokensCreated,
-            // 390 — les capacités RETARDÉES en attente, VIDE la quasi-totalité du temps. Voir la
+            // 391 — les capacités RETARDÉES en attente, VIDE la quasi-totalité du temps. Voir la
             // propriété `#capacites-retardees` : ce qui est stocké est une recette, jamais un
             // effet compilé.
             'delayedAbilities' => $this->delayedAbilities,
@@ -3846,21 +3846,21 @@ final class Boardgame implements \JsonSerializable
         // Absent d'un état 1.15, et « aucun effet actif » en est la lecture EXACTE plutôt qu'un
         // défaut : aucun `modifier` ne compilait avant la tranche 2 de la task-23, et les deux
         // couches écrites avant elle (`[Assault]` 807, `[Shield]` 814) se DÉRIVENT d'une
-        // désignation sans rien poser. L'ordre est recopié tel quel — c'est le timestamp (480.1.a).
+        // désignation sans rien poser. L'ordre est recopié tel quel — c'est le timestamp (482.1.a).
         foreach ($data['activeEffects'] ?? [] as $effect) {
             if (is_array($effect)) {
                 $game->activeEffects[] = ActiveEffect::fromArray($effect);
             }
         }
         // Absent d'un état 1.14, et `null` en est la lecture EXACTE plutôt qu'un défaut : la seule
-        // instruction qui suspende une résolution est une défausse (422.1.a), et le handler
+        // instruction qui suspende une résolution est une défausse (423.1.a), et le handler
         // `discard` n'existait pas — une résolution commencée était donc, par construction, déjà
         // finie.
         // Schéma 1.49 — la PILE. Un payload 1.48 portait `suspended`, un enregistrement unique :
         // il se relit comme une pile d'UNE frame, et c'est la lecture EXACTE plutôt qu'un défaut —
         // `suspendResolution()` en refusait alors une seconde, donc il n'y en avait jamais qu'une.
         // Absent d'un état 1.14, et VIDE en est la lecture EXACTE : la seule instruction qui
-        // suspende une résolution est une défausse (422.1.a), et le handler `discard` n'existait
+        // suspende une résolution est une défausse (423.1.a), et le handler `discard` n'existait
         // pas — une résolution commencée était donc, par construction, déjà finie.
         if (isset($data['continuations']) && is_array($data['continuations'])) {
             /** @var list<array<string, mixed>> $frames */

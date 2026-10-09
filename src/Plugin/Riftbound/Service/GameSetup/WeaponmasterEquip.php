@@ -119,7 +119,7 @@ final readonly class WeaponmasterEquip
 
         $costs = $this->effects->equipCostOf($equipment->cardId);
 
-        // 821.1.c.6 / 416.6 / 422 — un coût à DÉSIGNATIONS est écarté ici comme un coût non
+        // 821.1.c.6 / 417.6 / 423 — un coût à DÉSIGNATIONS est écarté ici comme un coût non
         // standard, et pour une raison de plus : la 821 paie le coût « *as though that Equip
         // ability was being activated* » **sans activer la capacité**, donc il n'y a aucun item
         // Pending sur lequel ouvrir l'arrêt qui poserait la question. `Last Rites` (sfd-150-221)

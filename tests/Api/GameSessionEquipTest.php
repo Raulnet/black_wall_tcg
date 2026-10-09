@@ -22,7 +22,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **818 / 434 — `[Equip]` de bout en bout sur le chemin HTTP** : offrir, désigner, payer, résoudre,
+ * **818 / 435 — `[Equip]` de bout en bout sur le chemin HTTP** : offrir, désigner, payer, résoudre,
  * et lire l'attache dans la projection.
  *
  * ```
@@ -31,7 +31,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *            the cost is paid.
  * 818.1.b.1. Equip's choice is a Target.
  * 818.1.c.2. Equip is functionally short for "[Cost]: Attach this gear to a unit you control."
- * 434.4.     When a card Attaches to a card, its location becomes the same as the new Top-Most Card.
+ * 435.4.     When a card Attaches to a card, its location becomes the same as the new Top-Most Card.
  * 137.3.     A card's Might Bonus modulates the Might of the card to which it is Attached.
  * ```
  *
@@ -119,14 +119,14 @@ final class GameSessionEquipTest extends WebTestCase
     }
 
     /**
-     * **434 / 137.3 — le cycle complet, et la Might qui monte au bout.**
+     * **435 / 137.3 — le cycle complet, et la Might qui monte au bout.**
      *
      * C'est la première fois de ce dépôt qu'une carte du corpus attache quoi que ce soit, donc
      * l'assertion qui compte est la dernière : la `might` servie est celle que le `LayersResolver`
      * calcule (142.4.b), et elle vaut l'imprimée **plus** le Might Bonus du gear.
      *
      * Les quatre autres disent que rien n'a été sauté : le gear a quitté la liste plate de la Base
-     * (434.1.b), il est niché sous l'unité (719.3), la Chain est vide (406.5), et il n'est pas
+     * (435.1.b), il est niché sous l'unité (719.3), la Chain est vide (407.5), et il n'est pas
      * parti au Trash — une attache n'est pas un coût.
      */
     public function test_equipping_attaches_the_gear_and_raises_the_might(): void
@@ -146,7 +146,7 @@ final class GameSessionEquipTest extends WebTestCase
         $unit = $this->cardOnBase($projection, self::UNIT);
         self::assertNotNull($unit, '434.4 — l’unité n’a pas bougé, c’est le gear qui la rejoint');
 
-        // 434.1.b / 719.3 — le gear n'est plus une carte de la Base, il est SOUS l'unité.
+        // 435.1.b / 719.3 — le gear n'est plus une carte de la Base, il est SOUS l'unité.
         self::assertNull(
             $this->cardOnBase($projection, self::GEAR),
             '434.1.b — un attaché n’est pas une ligne de plus',
@@ -163,12 +163,12 @@ final class GameSessionEquipTest extends WebTestCase
     }
 
     /**
-     * **818.4 — une seconde activation reste possible, et la 434.1.g la rend inerte.**
+     * **818.4 — une seconde activation reste possible, et la 435.1.g la rend inerte.**
      *
      * ```
      * 818.4.   Multiple instances of Equip are equivalent to multiple Activated Abilities and can
      *          each be activated separately by paying the corresponding costs.
-     * 434.1.g. Attaching a card to its current Top-Most Card will not have any effect.
+     * 435.1.g. Attaching a card to its current Top-Most Card will not have any effect.
      * ```
      *
      * Rien n'interdit de ré-équiper la même unité : la capacité n'a pas de restriction d'usage
@@ -197,7 +197,7 @@ final class GameSessionEquipTest extends WebTestCase
     }
 
     /**
-     * **Servi IDENTIQUE aux deux sièges** — 107.1.d met le Board en zone publique, et la 434.1.b
+     * **Servi IDENTIQUE aux deux sièges** — 107.1.d met le Board en zone publique, et la 435.1.b
      * pose l'attache face visible (« *all Effect Texts and Might Bonuses are showing* »).
      *
      * Le même contrôle que `GameSessionBattlefieldsTest` fait pour la garnison, appliqué à la Base :
@@ -260,8 +260,8 @@ final class GameSessionEquipTest extends WebTestCase
      * Le cycle d'une activation d'`[Equip]`, du geste à la résolution.
      *
      * Cinq pas et pas un de moins, parce que c'est le Process of Play d'une capacité activée
-     * (376-377) : déclarer, désigner (818.1.b.1), payer (444), la fenêtre de Reactions (406.4), et
-     * la résolution que le moteur fait seul (406.5).
+     * (376-377) : déclarer, désigner (818.1.b.1), payer (445), la fenêtre de Reactions (407.4), et
+     * la résolution que le moteur fait seul (407.5).
      */
     /**
      * <a id="le-menu-loffre-sans-une-ligne-de-js"></a>
@@ -343,7 +343,7 @@ final class GameSessionEquipTest extends WebTestCase
         $this->answerTheTarget($client, $sessionId);
         $this->payTheEquip($client, $sessionId, $rune);
 
-        // 406.4 — les deux sièges passent, puis le moteur résout.
+        // 407.4 — les deux sièges passent, puis le moteur résout.
         $this->act($client, $sessionId, 'chain:pass_priority');
         $this->advanceUntilSettled($client, $sessionId);
     }
@@ -371,7 +371,7 @@ final class GameSessionEquipTest extends WebTestCase
     }
 
     /**
-     * **444.2.c / 164.2.b — une rune recyclée pour 1 Power de son domaine.**
+     * **445.2.c / 164.2.b — une rune recyclée pour 1 Power de son domaine.**
      *
      * Deux runes sont posées et une seule est consommée par équipement, ce qui laisse de quoi
      * équiper deux fois — c'est ce dont `test_equipping_the_same_unit_twice_changes_nothing()` a
@@ -564,7 +564,7 @@ final class GameSessionEquipTest extends WebTestCase
             $board->player(0)->base->add($this->instance(0, self::RUNE, ZoneId::Base, $copy));
         }
 
-        // 416.1.b — une rune recyclée retourne au fond du Rune Deck, qui doit donc exister.
+        // 417.1.b — une rune recyclée retourne au fond du Rune Deck, qui doit donc exister.
         for ($copy = 10; $copy < 13; ++$copy) {
             $board->player(0)->runeDeck->add($this->instance(0, self::RUNE, ZoneId::RuneDeck, $copy));
         }

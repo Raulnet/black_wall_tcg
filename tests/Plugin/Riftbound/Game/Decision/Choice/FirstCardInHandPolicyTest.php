@@ -10,7 +10,7 @@ use App\Plugin\Riftbound\Game\Decision\Choice\OfferedDiscard;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **422.1.a — ce qu'un siège CPU défausse**, et le nom qui l'avoue.
+ * **423.1.a — ce qu'un siège CPU défausse**, et le nom qui l'avoue.
  *
  * La moitié « répondeur » de l'attente `choice`, écrite dans le commit qui l'ouvre : une résolution
  * suspendue que personne ne saurait reprendre serait une Chain qui ne se vide jamais.
@@ -36,7 +36,7 @@ final class FirstCardInHandPolicyTest extends TestCase
     }
 
     /**
-     * **422.4 — une vue sans candidate est un défaut de moteur**, pas une question plus simple.
+     * **423.4 — une vue sans candidate est un défaut de moteur**, pas une question plus simple.
      *
      * La règle borne le nombre de désignations dues par la taille de la main **au moment où la
      * question se pose** (`PlayCard` `#quatre-vingt-deux-quatre`), donc une main vide ne suspend

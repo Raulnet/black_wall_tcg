@@ -20,7 +20,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-162, T1** — `Divine Judgment` (411.1 / 355.10.e / 416 : « *Each player chooses 2 units,
+ * **task-162, T1** — `Divine Judgment` (412.1 / 355.10.e / 417 : « *Each player chooses 2 units,
  * 2 gear, 2 runes, and 2 cards in their hands. Recycle the rest.* ») et `Cataclysmic Duel`
  * (« *Each player chooses a unit they control. Kill the rest.* »), la même forme à une population
  * (`EachSeatKeepsInstruction` `#garder-le-reste`).

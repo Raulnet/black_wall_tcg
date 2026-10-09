@@ -11,11 +11,11 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **« *If this kills it* »** — l'objet qu'un pas ANTÉRIEUR a frappé porte-t-il des Lethal Damage ?
- * (323.5, 359.3.e.14, task-144)
+ * (323.4, 359.3.e.14, task-144)
  *
  * ```
  * 321.        A cleanup cannot occur during a Resolution.
- * 323.5.      3b. All Units that have Lethal Damage marked on them are killed …
+ * 323.4.      3a. All Units that have Lethal Damage marked on them are killed …
  * 359.3.e.14. Some instructions may reference Game Objects affected by … other instructions …
  * ```
  *
@@ -45,7 +45,7 @@ final readonly class BoundObjectHasLethalDamage implements BoardPredicate
     {
     }
 
-    /** 323.5 — la sous-étape du Cleanup dont cette condition anticipe le verdict. */
+    /** 323.4 — la sous-étape du Cleanup dont cette condition anticipe le verdict. */
     public function rule(): string
     {
         return '323.5';

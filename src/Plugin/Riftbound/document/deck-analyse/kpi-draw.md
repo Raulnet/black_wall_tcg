@@ -96,8 +96,8 @@ Le paramètre `roles` (rôle ⇒ liste d'`originId`) remplace intégralement cet
 autres**. Il ne contient aucune probabilité.
 
 Les 11 autres tirent dans une population de `mainDeckSize` supposée exister encore. Dès que
-`cardsSeen` l'atteint, la pile est vide, la règle 431.2 y recycle le trash — population
-*différente et randomisée* — en donnant au passage un point à l'adversaire (431.2.c). Au-delà,
+`cardsSeen` l'atteint, la pile est vide, la règle 432.2 y recycle le trash — population
+*différente et randomisée* — en donnant au passage un point à l'adversaire (432.2.c). Au-delà,
 les autres KPI ne sont pas approximatifs : ils répondent sur une pile qui n'existe plus.
 
 **Et rien ne casse quand ça arrive, c'est bien le problème.** `Hypergeometric::clampDrawn()`
@@ -115,7 +115,7 @@ hypothèse d'appelant.
 <a id="kpi-12-horizons"></a>
 ### Deux horizons, pas un — et le plus proche est celui des runes
 
-Le main deck n'est pas la seule pile qui se vide. Le **Rune Deck** en compte 12 (103.3.a) et le
+Le main deck n'est pas la seule pile qui se vide. Le **Rune Deck** en compte 12 (103.4.a) et le
 channelling en sort 2 par tour (315.3.b) : il est donc épuisé au **tour 6**, quand le main deck en
 demanderait 35. `runeHorizonTurn` porte ce second horizon, et `validThroughTurn` est le **minimum
 des deux**.
@@ -124,7 +124,7 @@ des deux**.
 
 | Horizon | Ce qui se passe au-delà | Borne |
 |---|---|---|
-| main deck épuisé | les réponses sont **fausses** — 431.2 recycle le trash, la pile est une autre | `exhaustionTurn − 1` |
+| main deck épuisé | les réponses sont **fausses** — 432.2 recycle le trash, la pile est une autre | `exhaustionTurn − 1` |
 | **rune deck épuisé** | les réponses sont **vraies mais figées** — `runesChannelled` ne bouge plus | `runeHorizonTurn`, le tour même |
 
 L'horizon des runes borne **au tour même** parce qu'au tour 6 le channelling finit : les réponses

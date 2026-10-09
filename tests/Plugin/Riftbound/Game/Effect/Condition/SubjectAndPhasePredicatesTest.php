@@ -15,7 +15,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **Les deux prédicats de la task-116** : l'ÉTAT d'un objet (441.2, 323.2) et la PHASE (304, 315).
+ * **Les deux prédicats de la task-116** : l'ÉTAT d'un objet (442.2, 323.2) et la PHASE (304, 315).
  *
  * Ils entrent ensemble parce qu'ils répondent à la même question sous deux sujets — « qu'est-ce
  * qui choisit entre les deux nombres d'un « *… instead* » ? » — et qu'aucun des deux ne fait rien
@@ -25,7 +25,7 @@ use PHPUnit\Framework\TestCase;
 final class SubjectAndPhasePredicatesTest extends TestCase
 {
     /**
-     * **441.2 / 323.2 — le prédicat lit l'état du SUJET qu'on lui passe**, quel que soit lequel :
+     * **442.2 / 323.2 — le prédicat lit l'état du SUJET qu'on lui passe**, quel que soit lequel :
      * c'est ce qui permet à une seule classe de servir « *this* » et « *it* »
      * ({@see SubjectHasState} `#un-predicat-deux-sujets`).
      */

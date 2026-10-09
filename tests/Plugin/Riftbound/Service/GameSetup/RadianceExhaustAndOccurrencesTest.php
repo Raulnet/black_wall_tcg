@@ -25,10 +25,10 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-211, T1 — l'épuisement crié et la retardée à N occurrences** : `Riven, Broken Blade` (414.2 / 204.3.b /
+ * **task-211, T1 — l'épuisement crié et la retardée à N occurrences** : `Riven, Broken Blade` (415.2 / 204.3.a /
  * 702.2.b.1 : « *When I become exhausted, choose one that hasn't been chosen this turn — [Buff] me. / Spend my buff to
- * [Stun] an enemy unit. / Spend my buff to ready me.* »), `Resplendent Rostrum` (414.3.a : sa propre `[exhaust]` fait
- * partir « *When I become exhausted* ») et `Fanfare` (390.2 : « *The next three times you play a unit this turn, draw
+ * [Stun] an enemy unit. / Spend my buff to ready me.* »), `Resplendent Rostrum` (415.3.a : sa propre `[exhaust]` fait
+ * partir « *When I become exhausted* ») et `Fanfare` (391.2 : « *The next three times you play a unit this turn, draw
  * 1.* »).
  */
 final class RadianceExhaustAndOccurrencesTest extends KernelTestCase

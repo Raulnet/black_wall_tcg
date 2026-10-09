@@ -26,7 +26,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
  *
  * ```
  * kind    = activated          une capacité qu'on active, pas un déclenchement ni un statique
- * effect  = add_resource       429.1, mettre des ressources dans un Rune Pool
+ * effect  = add_resource       430.1, mettre des ressources dans un Rune Pool
  * costs   = [exhaust]          EXACTEMENT un coût, et c'est l'épuisement
  * amount  = constant           un nombre, pas une formule à évaluer
  * ```
@@ -113,7 +113,7 @@ final readonly class RiftboundActivatedAdds
 
     /**
      * <a id="un-add-au-lieu-de"></a>
-     * **429.2 / 359.3.f.4 / 828.1.c (task-196) — « *[E]: [Add] [1]. If this is [Empowered], [Add] [2]
+     * **430.2 / 359.3.f.4 / 828.1.c (task-196) — « *[E]: [Add] [1]. If this is [Empowered], [Add] [2]
      * instead.* »** (`Platewyrm Egg`) : UN `[Add]` dont le montant se lit sur le statut de la SOURCE au
      * moment du geste. La grammaire écrit l'`[Add]` puis un `conditional` à `replacesPrevious` qui le
      * redit — même ressource, même domaine, un autre nombre — sous la condition `is_empowered` de la
@@ -159,9 +159,9 @@ final readonly class RiftboundActivatedAdds
     }
 
     /**
-     * **429.2 / 429.5 — ce qu'une capacité ACTIVÉE ajoute**, ou `null` quand elle n'est pas un
+     * **430.2 / 430.5 — ce qu'une capacité ACTIVÉE ajoute**, ou `null` quand elle n'est pas un
      * `[Add]` que ce pipeline sert : la forme de `#thesis`, ou « *[Add] [N][X]* » écrit en DEUX pas
-     * (une Energy et un Power, 429.5 — « *"Add [1][G]." means "Add 1 Energy and 1 Power of the Calm
+     * (une Energy et un Power, 430.5 — « *"Add [1][G]." means "Add 1 Energy and 1 Power of the Calm
      * domain."* »), servi par un seul geste (`AddAbility` `#deux-ressources`).
      *
      * @param array<string, mixed> $ability
@@ -210,13 +210,13 @@ final readonly class RiftboundActivatedAdds
 
     /**
      * <a id="un-montant-choisi"></a>
-     * **204.3.b / 429.2 — « *[E]: Pay any amount of Energy to [Add] that much [A]* »** (`Ancient
+     * **204.3.a / 430.2 — « *[E]: Pay any amount of Energy to [Add] that much [A]* »** (`Ancient
      * Henge`, task-171) : ce que la capacité ajoute PAR Energy payée, ou `null`.
      *
      * Le montant est CHOISI au geste (`add:amount:{X}:{instance}`, `RiftboundTurnActions`
-     * `#un-add-a-montant`) : la 429.2 fait résoudre un `[Add]` dès qu'il est finalisé, hors Chain
-     * et sans Priority (429.2.a), donc le montant ne se demande pas en résolution comme celui de
-     * `Bullet Time` (204.3.b) — il fait partie du geste qui l'active. L'objet rendu porte le montant
+     * `#un-add-a-montant`) : la 430.2 fait résoudre un `[Add]` dès qu'il est finalisé, hors Chain
+     * et sans Priority (430.2.a), donc le montant ne se demande pas en résolution comme celui de
+     * `Bullet Time` (204.3.a) — il fait partie du geste qui l'active. L'objet rendu porte le montant
      * `1`, l'unité que le geste multiplie.
      */
     public function anyAmountForCard(string $cardId): ?AddAbility
@@ -327,7 +327,7 @@ final readonly class RiftboundActivatedAdds
      * La borne d'usage de cette capacité, ou `null` quand une de ses clauses sort du vocabulaire.
      *
      * **Un seul lecteur pour les deux chemins d'un `[Add]`** : celui-ci sert le geste `add:exhaust:`
-     * de la 444.2.c, et {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} sert
+     * de la 445.2.c, et {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} sert
      * la résolution d'une capacité activée — les deux lisent la **même** clef d'artefact et
      * construisent le **même** objet, donc une carte ne peut pas être bornée d'un côté et libre de
      * l'autre.

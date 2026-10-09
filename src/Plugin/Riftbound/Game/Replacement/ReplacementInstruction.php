@@ -17,7 +17,7 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  * Réutiliser la structure riche aurait demandé de répondre `null` à chacune de ces questions et de
  * laisser croire qu'un jour elles auraient une réponse.
  *
- * **Le seul paramètre est l'état d'arrivée d'un Recall** : « *recall it **exhausted*** » (414) est
+ * **Le seul paramètre est l'état d'arrivée d'un Recall** : « *recall it **exhausted*** » (415) est
  * écrit par cinq des sept Replacements de mort du corpus, et c'est un booléen sur le geste plutôt
  * qu'un second pas — la carte écrit une seule phrase, et l'exhaustion n'y est pas une instruction
  * qui pourrait échouer séparément.
@@ -27,7 +27,7 @@ final readonly class ReplacementInstruction
     public function __construct(
         public ReplacementVerb $verb,
         public ReplacementObject $on,
-        /** 414 — « *recall it exhausted* ». Faux pour tout autre verbe, que rien d'autre n'écrit. */
+        /** 415 — « *recall it exhausted* ». Faux pour tout autre verbe, que rien d'autre n'écrit. */
         public bool $exhausted = false,
     ) {
     }

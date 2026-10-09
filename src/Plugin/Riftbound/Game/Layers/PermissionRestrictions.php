@@ -108,7 +108,7 @@ final readonly class PermissionRestrictions
                     continue;
                 }
 
-                // 415 — `#un-readying-sans-effet` : une restriction de POPULATION n'est lue que
+                // 416 — `#un-readying-sans-effet` : une restriction de POPULATION n'est lue que
                 // quand l'appelant la demande ; ce qu'une carte dit d'ELLE-MÊME l'est toujours.
                 if ($onlyWhatItSaysOfItself && !$restriction->sourceOnly) {
                     continue;
@@ -175,7 +175,7 @@ final readonly class PermissionRestrictions
      * qui l'interdit ferait chercher la cause sur deux Boards.
      *
      * <a id="un-score-a-un-lieu"></a>
-     * **Un Score a un LIEU** (469, task-171) : quand l'appelant le nomme, la question du Score lit
+     * **Un Score a un LIEU** (471, task-171) : quand l'appelant le nomme, la question du Score lit
      * aussi les restrictions bornées à ce Battlefield ({@see PassivePermission} `#ne-pas-marquer-ici`)
      * — la source doit être à cette Location, et un joueur qui a commencé son tour N n'est plus visé
      * par un « *until their Nth turn* » (`PassiveRestriction` `#jusqua-son-tour`). Sans lieu, seules
@@ -242,7 +242,7 @@ final readonly class PermissionRestrictions
 
     /**
      * <a id="un-item-qui-ne-se-contre-pas"></a>
-     * **425.1 / 054.1 — une passive vivante interdit-elle de contrer CET item ?** (task-207, {@see PassivePermission}
+     * **426.1 / 054.1 — une passive vivante interdit-elle de contrer CET item ?** (task-207, {@see PassivePermission}
      * `#ne-pas-etre-contre`) — la source qui l'interdit, ou `null`.
      *
      * Le camp et la condition (« *[Empowered] >* », relue sur la source à chaque question) se lisent comme pour un
@@ -419,7 +419,7 @@ final readonly class PermissionRestrictions
             return false;
         }
 
-        // 141.1 / 415.1 — « *units and gear* » (`PassiveRestriction` `#des-types`), à la couche 0.
+        // 141.1 / 416.1 — « *units and gear* » (`PassiveRestriction` `#des-types`), à la couche 0.
         if ($restriction->cardTypes !== []
             && array_intersect($restriction->cardTypes, $this->printed->cardTypesOf($object)) === []
         ) {

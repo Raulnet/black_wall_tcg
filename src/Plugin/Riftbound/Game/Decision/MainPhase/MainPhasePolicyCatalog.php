@@ -8,7 +8,7 @@ namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
  * Ce qu'un nom de politique de Main Phase **veut dire** — et la seule classe qui le décide.
  *
  * Le pendant exact de {@see \App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganPolicyCatalog}
- * pour la 410.1, et il existe pour la même raison, écrite là-bas : *« une seule classe décide de
+ * pour la 411.1, et il existe pour la même raison, écrite là-bas : *« une seule classe décide de
  * ce qu'un nom veut dire — sans quoi une mesure stockée et une ligne de commande pourraient ne pas
  * s'accorder sur la même chaîne »*.
  *

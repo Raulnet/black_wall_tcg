@@ -27,7 +27,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *   une cible (355.10.e), une désignation PAR SIÈGE en résolution, dans l'ordre du tour, et les
  *   objets meurent ensemble (`PlayCard` `#chaque-siege-designe`) ;
  * - `Dazzling Aurora` — « *reveal cards from the top of your Main Deck until you reveal a unit. Play
- *   it, ignoring its cost, and recycle the rest* » : un lot dont la taille se lit au deck (431.1.c),
+ *   it, ignoring its cost, and recycle the rest* » : un lot dont la taille se lit au deck (432.1.c),
  *   sans question (`PlayCard` `#reveler-jusqua`).
  */
 final class EachPlayerKillsAndRevealUntilTest extends KernelTestCase
@@ -83,7 +83,7 @@ final class EachPlayerKillsAndRevealUntilTest extends KernelTestCase
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:g2'));
         self::assertNotNull($board->findCard('p0:g2'), 'rule 428 : rien ne meurt avant que tous aient désigné');
 
-        // Puis l'autre siège, qui n'a qu'une réponse — et elle est quand même la sienne (411.1).
+        // Puis l'autre siège, qui n'a qu'une réponse — et elle est quand même la sienne (412.1).
         self::assertSame(1, $this->awaitedSeat($board));
         self::assertSame([RiftboundChoiceActions::actionId(0, 'p1:g1')], array_column($this->action()->pendingChoices($board), 'id'));
         $this->action()->chooseDiscard($board, 1, RiftboundChoiceActions::actionId(0, 'p1:g1'));

@@ -13,13 +13,13 @@ use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 
 /**
- * **356.4.a / 402.2 / 403 — ce qu'une remise d'activation VAUT sur ce plateau**, chiffrée avant
+ * **356.4.a / 403.2 / 404 — ce qu'une remise d'activation VAUT sur ce plateau**, chiffrée avant
  * d'entrer dans le Total Cost.
  *
  * ```
- * 402.     2. Make relevant choices.
- * 403.     3. Determine Total Cost.
- * 402.3.   If legal options are not available for an Activated Ability, it is not legal to
+ * 403.     2. Make relevant choices.
+ * 404.     3. Determine Total Cost.
+ * 403.3.   If legal options are not available for an Activated Ability, it is not legal to
  *          activate it.
  * 355.15.  … the choices are locked in.
  * 710.     Units on the board are evaluated according to their CURRENT Might.
@@ -32,7 +32,7 @@ use App\Plugin\Riftbound\Game\Play\CostModifier;
  *
  * `RiftboundDeflectCost` lit une valeur **sur la cible** et la rend en nombre, parce que
  * {@see \App\Plugin\Riftbound\Game\Play\CostResolver} ne lit ni le corpus (§7.3) ni les couches de
- * la 476. Cette classe fait le geste symétrique pour une **remise** : la 809.1.c fait payer plus
+ * la 478. Cette classe fait le geste symétrique pour une **remise** : la 809.1.c fait payer plus
  * pour avoir choisi *celle-là*, la 356.4 fait payer moins — même moment, même frontière, même
  * forme de réponse.
  *
@@ -44,11 +44,11 @@ use App\Plugin\Riftbound\Game\Play\CostModifier;
  * BASSE parmi les candidates légales —, et jamais la plus haute.
  *
  * **⚠️ LE CADRAGE DISAIT « le plafond », ET LA MESURE L'A REFUSÉ** (⚖️ n°2 de la task-106,
- * décision Raulnet du 2026-09-12 ; remesuré le 2026-09-13). Un plafond répond bien à la 402.3 —
+ * décision Raulnet du 2026-09-12 ; remesuré le 2026-09-13). Un plafond répond bien à la 403.3 —
  * « *un jeu de choix légal existe* » — mais il rend une offre **fausse** : le contrôleur désigne
  * ensuite la première candidate légale (`first_legal_target`), pas la plus forte, et l'item reste
  * Pending à un prix que le pool ne couvre plus. Mesuré : 30 parties `Vi Champion Deck / Zed
- * Champion Deck` levaient sur `Rule 444: seat 0 … left a Pending Chain Item nothing can pay`.
+ * Champion Deck` levaient sur `Rule 445: seat 0 … left a Pending Chain Item nothing can pay`.
  *
  * C'est l'invariant que `RiftboundAdvanceSession` `#et-il-leve-encore` écrit depuis le ⚖️ n°2 de la
  * task-42 : « *une liste vide dit qu'aucune source ne peut plus payer, ce que l'offre de cibles
@@ -62,14 +62,14 @@ use App\Plugin\Riftbound\Game\Play\CostModifier;
  * le prix réellement payé est donc toujours le bon, et jamais celui de l'offre.
  *
  * <a id="aucune-candidate"></a>
- * **Aucune candidate rend une remise NULLE et jamais un refus** : la 402.3 écarte déjà la capacité
+ * **Aucune candidate rend une remise NULLE et jamais un refus** : la 403.3 écarte déjà la capacité
  * de l'offre quand rien ne peut être désigné ({@see RiftboundActivations} `#ciblable`), donc ce
  * chemin ne décide rien — il rend le prix imprimé, le côté sûr.
  */
 final readonly class RiftboundActivationDiscount
 {
     public function __construct(
-        // 355.8 / 402.3 — les candidates de la désignation, par le MÊME énumérateur que celui qui
+        // 355.8 / 403.3 — les candidates de la désignation, par le MÊME énumérateur que celui qui
         // les offrira une fois l'item posé (`#jamais-deux-listes`) : un plafond calculé sur une
         // seconde liste chiffrerait un prix qu'aucun choix ne pourrait atteindre.
         private RiftboundTargetView $targets,

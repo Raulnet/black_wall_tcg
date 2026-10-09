@@ -28,13 +28,13 @@ déclaration décide qui garde une carte partagée**. Un groupe qui se retrouve 
 tomber la combo entière plutôt que de répondre sur les groupes survivants.
 
 Un groupe contenant le Chosen Champion est marqué `guaranteed` : cette copie est en
-Champion Zone dès le début et jouable de là (108.3.d, 419.1.a), donc jamais tirée au sort.
+Champion Zone dès le début et jouable de là (108.3.d, 420.1.a), donc jamais tirée au sort.
 Ces groupes sortent de l'inclusion-exclusion (toujours satisfaits) au lieu de recevoir une
 probabilité de 1 — les fondre dans la somme gonflerait le nombre de copies de chaque
 sous-ensemble où ils apparaissent.
 
 Sans paramètre `combos`, la combo par défaut reste la paire champion × gear (l'association
-décrite en 103.2.a), le champion de zone inclus même sans copie supplémentaire en main
+décrite en 103.3.a), le champion de zone inclus même sans copie supplémentaire en main
 deck. La paire est le cas `|groupes| = 2` : rien n'a été remplacé en passant au cas
 général, et les mesures ci-dessous sont inchangées.
 
@@ -57,7 +57,7 @@ comptait ; ce n'est pas une correction marginale, c'est une autre réponse.
 
 À noter : `Cull the Weak`, la pièce que la boucle infinie complète utilise pour déclencher
 le Deathknell d'Ekko, est en **sideboard** dans les deux decks Lux. La configuration
-complète est donc un build post-sideboard (adaptation entre manches, 486), que l'analyse
+complète est donc un build post-sideboard (adaptation entre manches, 488), que l'analyse
 ne modélise pas encore — voir [`limits.md`](limits.md).
 
 Le coût est en `2^n` termes, `n` étant le nombre de groupes qu'un humain a déclarés pour
@@ -67,13 +67,13 @@ une combo : une poignée de termes, pas un coût.
 ## Quatre origines, et le champ qui les empêche d'être lues comme une seule
 
 Depuis l'[étape 3](roadmap.md#etape-3), les groupes ne sont plus seulement déclarés. Chaque
-entrée porte un `source`, et ce n'est pas décoratif : moyenner une paire générique de 103.2.a
+entrée porte un `source`, et ce n'est pas décoratif : moyenner une paire générique de 103.3.a
 avec un vrai assemblage de boucle produirait un nombre qui ne répond à rien.
 
 | `source` | D'où viennent les groupes | Corpus (22 listes) |
 |---|---|---|
 | `declared` | Le paramètre `combos`, écrit par l'appelant | — |
-| `default` | La paire champion × gear de 103.2.a, faute de mieux | 18 |
+| `default` | La paire champion × gear de 103.3.a, faute de mieux | 18 |
 | `recursion` | Une carte **contre celles qui la ramènent du trash** | **50** |
 | `tribal` | Un payoff **contre le sous-ensemble qu'il réclame** par tag ou mot-clé | **19** — 18 par tag, **2 par mot-clé** |
 
@@ -155,7 +155,7 @@ Le CardAst porte le tag du jeton dans son nœud `create_token`, donc la distinct
 Elle couvre 14 des 22 listes et la retirer les rendrait muettes — mais sa faiblesse est
 mesurable, et la voici : **Shen, Rumble et Lee Sin sortent tous exactement 0,4521 au T6**, et
 Vex, Lux Infinite Combo et Vi tous 0,7937. Trois decks qui ne se ressemblent en rien donnent
-le même nombre, parce que la paire champion × gear décrit l'association de **103.2.a** et non
+le même nombre, parce que la paire champion × gear décrit l'association de **103.3.a** et non
 la construction.
 
 C'est pourquoi elle porte `source: default` plutôt que de se faire passer pour une synergie du

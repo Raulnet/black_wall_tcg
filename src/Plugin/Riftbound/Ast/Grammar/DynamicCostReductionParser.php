@@ -168,7 +168,7 @@ final class DynamicCostReductionParser
                 // this class's own docblock long listed the card as "deliberately NOT handled":
                 // the words open like an object count ("for each card…") and TargetPhraseParser
                 // duly matched the bare `card`, then dropped the four words that made it an
-                // EVENT count. It counts Play events (rule 349/419, EventDictionary's
+                // EVENT count. It counts Play events (rule 349/420, EventDictionary's
                 // `card_played`), performed by the controller, this turn - not cards present
                 // anywhere. `of` is the ACTOR, as for `held`, since Play is a player action.
                 //

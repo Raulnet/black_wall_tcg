@@ -22,12 +22,12 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **425 — Counter**, la Game Action de la tranche 3 de la task-72 : un sort **finalisé** quitte la
+ * **426 — Counter**, la Game Action de la tranche 3 de la task-72 : un sort **finalisé** quitte la
  * Chain et sa carte va au Trash.
  *
  * ```
- * 425.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
- * 425.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
+ * 426.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
+ * 426.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
  * 337.1.      The oldest Pending Chain Item must be finished being played by its controller.
  * 829.1.b.1. If the spell would leave the Chain after becoming a finalized chain item, and
  *            leaving the chain wasn't instructed by its own execution, banish it instead.
@@ -38,14 +38,14 @@ use PHPUnit\Framework\TestCase;
  *
  * | Ce qui est vérifié | La règle |
  * |---|---|
- * | l'item part et sa carte est au Trash **du propriétaire** | 425.1.a, 425.1.a.1, 359.3.d |
+ * | l'item part et sa carte est au Trash **du propriétaire** | 426.1.a, 426.1.a.1, 359.3.d |
  * | un `[Flow]` contré est **banni** et non mis au Trash | 829.1.b.1 |
  * | un item **Pending** n'est pas contrable | 337.1 |
  * | une cible disparue rend `false` et n'est pas une erreur | 359.3.e.6 |
  */
 final class CounterTest extends TestCase
 {
-    /** **425.1.a / 425.1.a.1** — « *cleared from the chain* », puis « *placed in the trash* ». */
+    /** **426.1.a / 426.1.a.1** — « *cleared from the chain* », puis « *placed in the trash* ». */
     public function test_a_finalized_spell_leaves_the_chain_for_its_owners_trash(): void
     {
         $game = $this->board();
@@ -89,7 +89,7 @@ final class CounterTest extends TestCase
     }
 
     /**
-     * **054.1 / 425.1 — « *This can't be countered* » : l'item RESTE et le contre ne fait rien**
+     * **054.1 / 426.1 — « *This can't be countered* » : l'item RESTE et le contre ne fait rien**
      * (`Decree of Rage`, ven-015-166, schéma 1.43).
      *
      * Le refus sort par le **même** `false` qu'une cible disparue, et c'est exact des deux côtés :

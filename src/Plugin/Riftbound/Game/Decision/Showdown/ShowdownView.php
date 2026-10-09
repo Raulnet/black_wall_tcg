@@ -36,7 +36,7 @@ namespace App\Plugin\Riftbound\Game\Decision\Showdown;
  * nulle part. Une vue qui ne porterait que `seatIndex` et `actions` serait donc `ReactionView`
  * renommée, et le ⚖️ n°1 de la task-115 (« *`ReactionView` et `ShowdownView` restent deux vues* »)
  * n'aurait aucune substance. Ce qui est servi en plus est ce que la **fenêtre** est, et que l'offre
- * ne dit pas : le lieu (`battlefieldIndex`) et sa **garnison** de chaque côté (190.3.a.1, 465.2.a/b).
+ * ne dit pas : le lieu (`battlefieldIndex`) et sa **garnison** de chaque côté (190.3.a.1, 467.2.a/b).
  *
  * **Des COMPTES et non des unités décrites** : décrire un objet demande le corpus, que
  * `Game/Decision/` n'a pas et n'aura pas
@@ -66,12 +66,12 @@ final readonly class ShowdownView
      *                                                      dont l'ordre est lui-même un engagement
      *                                                      pour que deux journaux se comparent ligne
      *                                                      à ligne : la passe d'abord (347.2), puis
-     *                                                      les taps du plateau (429.3), puis les
+     *                                                      les taps du plateau (430.3), puis les
      *                                                      cartes, puis les capacités
      * @param int                         $battlefieldIndex 335 / 347 — le lieu où ce Showdown se tient
      * @param int                         $friendlyUnits    190.3.a.1 — la garnison de CE siège à ce lieu
      * @param int                         $enemyUnits       190.3.a.1 — celle des autres sièges, additionnée :
-     *                                                      la 485 ne met qu'un adversaire en face en Duel,
+     *                                                      la 487 ne met qu'un adversaire en face en Duel,
      *                                                      et une table par siège affirmerait un Mode que
      *                                                      ce moteur ne monte pas
      */
@@ -94,7 +94,7 @@ final readonly class ShowdownView
     public function firstAnswer(): ?string
     {
         foreach ($this->actions as $action) {
-            // 429.2.a — ni la passe, ni un tap ({@see ShowdownActionKind::Add}) : une réponse.
+            // 430.2.a — ni la passe, ni un tap ({@see ShowdownActionKind::Add}) : une réponse.
             if ($action->kind !== ShowdownActionKind::Pass && $action->kind !== ShowdownActionKind::Add) {
                 return $action->id;
             }

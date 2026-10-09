@@ -15,7 +15,7 @@ use App\Plugin\Riftbound\Game\Replacement\TokenCopyReplacement;
  * (`matches_filter` sur `event_param` : `cardTypeIds: [unit]`, `namedConditions: [is_token]`), éventuellement
  * conditionné par `is_at_battlefield` sur la source, remplacé (`optional`, 371.2) par la séquence « *play that
  * token* » puis « *create_token, copie de l'event_param* ». « *Jouer un jeton* » est, dans ce corpus, la
- * création de la 439.2.c (« *Play a 1 [M] Recruit token* ») : le site est `CreateToken`, pas `PlayCard`.
+ * création de la 440.2.c (« *Play a 1 [M] Recruit token* ») : le site est `CreateToken`, pas `PlayCard`.
  *
  * <a id="ce-qui-est-refuse"></a>
  * Tout autre écart garde un refus sous `replacement:card_played:{détail}` — un Replacement OBLIGATOIRE, un

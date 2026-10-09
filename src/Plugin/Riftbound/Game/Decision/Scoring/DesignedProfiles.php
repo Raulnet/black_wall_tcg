@@ -32,8 +32,8 @@ use App\Core\AI\WeightProvenance;
  *
  * | Valeur de `.agent/ai.md` | Lecture pondérée | Pourquoi celle-là |
  * |---|---|---|
- * | `attack_threshold` | `in_combat` (464.2.c) | le seuil au-delà duquel le profil engage, posé sur « cet objet est engagé » |
- * | `risk_tolerance` | `contested_battlefield` (190.3.a.1) | la tolérance au risque, posée sur le seul lieu où un coup puisse être puni (323.13, 464) |
+ * | `attack_threshold` | `in_combat` (466.2.c) | le seuil au-delà duquel le profil engage, posé sur « cet objet est engagé » |
+ * | `risk_tolerance` | `contested_battlefield` (190.3.a.1) | la tolérance au risque, posée sur le seul lieu où un coup puisse être puni (323.12, 466) |
  * | `preferred_phase` | **rien** | ce n'est pas un nombre, et en fabriquer un serait le seuil choisi que tout ce dépôt refuse |
  *
  * **Les CINQ autres lectures sont ABSENTES de ces profils**, et l'absence est la réponse : ces
@@ -126,10 +126,10 @@ final readonly class DesignedProfiles
             ),
             'provenance' => WeightProvenance::Design,
             'weights' => [
-                // 464.2.c — « à quel point ce profil engage », posé sur « cet objet est engagé ».
+                // 466.2.c — « à quel point ce profil engage », posé sur « cet objet est engagé ».
                 ActionFeature::InCombat->value => $attackThreshold,
-                // 190.3.a.1 — le seul lieu où un coup puisse être puni (323.13 ouvre un Showdown,
-                // 464 un Combat), donc le seul sur lequel une tolérance au risque ait un sens.
+                // 190.3.a.1 — le seul lieu où un coup puisse être puni (323.12 ouvre un Showdown,
+                // 466 un Combat), donc le seul sur lequel une tolérance au risque ait un sens.
                 ActionFeature::ContestedBattlefield->value => $riskTolerance,
             ],
         ];

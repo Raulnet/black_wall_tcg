@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game;
 
 /**
- * **439.2 — les caractéristiques qu'un EFFET écrit pour l'objet qu'il crée** (task-123).
+ * **440.2 — les caractéristiques qu'un EFFET écrit pour l'objet qu'il crée** (task-123).
  *
  * ```
  * 187.    (les tokens — des Game Objects sans carte imprimée)
- * 439.2.  Created objects have the characteristics specified by the Game Effect that created them.
+ * 440.2.  Created objects have the characteristics specified by the Game Effect that created them.
  * 185.2.b. (un token est *domainless*)
  * ```
  *
@@ -19,7 +19,7 @@ namespace App\Plugin\Riftbound\Game;
  * La task-55 a posé qu'un token prend son identité dans le **corpus** ({@see \App\Plugin\Riftbound\Game\Effect\CreatedToken}
  * `#lidentite-vient-du-corpus-les-stats-de-la-regle`), et c'est encore vrai des quatorze cartes
  * token que le corpus illustre. Il ne l'est plus des cinq familles qu'il n'illustre pas — le Mech,
- * le Sand Soldier, le Shadow Clone, la Tentacle, la Reflection — dont la 439.2 dit que les
+ * le Sand Soldier, le Shadow Clone, la Tentacle, la Reflection — dont la 440.2 dit que les
  * caractéristiques sont **dans l'effet**. Le ⚖️ n°1 de la task-123 en tire un `cardId` synthétique
  * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity} `#lidentite-synthetique`),
  * et ce `cardId` ne décrit **aucune ligne de corpus** : personne ne peut donc répondre « combien de
@@ -30,7 +30,7 @@ namespace App\Plugin\Riftbound\Game;
  * depuis ce point sans aucune autre donnée* ». Les reconstruire à la relecture depuis le nœud de la
  * carte créatrice aurait été une **seconde dérivation** — et un snapshot qui ne serait plus complet
  * par contrat, puisqu'il faudrait la carte qui a créé le token, laquelle est au Trash, peut-être
- * bannie, peut-être plus là du tout (392 lue pour un objet).
+ * bannie, peut-être plus là du tout (393 lue pour un objet).
  *
  * <a id="trois-et-pas-quatre"></a>
  * ## Trois champs, et le DOMAINE n'en est pas un — mesuré
@@ -46,7 +46,7 @@ namespace App\Plugin\Riftbound\Game;
  *
  * | Champ | Règle | Qui le lit |
  * |---|---|---|
- * | `might` | 142.4.b | la couche 0 du {@see \App\Plugin\Riftbound\Game\Layers\LayersResolver}, puis la 323.5 |
+ * | `might` | 142.4.b | la couche 0 du {@see \App\Plugin\Riftbound\Game\Layers\LayersResolver}, puis la 323.4 |
  * | `tags` | 150.2 | la passive de `Rumble, Scrapper` (« *Your **Mechs** have +1 [M]* »), les filtres de cible |
  * | `cardTypeIds` | 150 | la population d'un compte (708), les filtres de cible |
  *
@@ -97,7 +97,7 @@ final readonly class DeclaredTokenCharacteristics implements \JsonSerializable
         public array $tags = [],
     ) {
         if ($cardTypeIds === []) {
-            // 439.2 — « *the characteristics specified by the Game Effect* » : un objet sans
+            // 440.2 — « *the characteristics specified by the Game Effect* » : un objet sans
             // classification n'est décrit par rien, et le compilateur le refuse par son nom
             // (`create_token:undescribed_types:{nom}`) bien avant d'arriver ici.
             throw new \LogicException('Rule 439.2: a created object declares at least one card type.');

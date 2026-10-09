@@ -17,12 +17,12 @@ use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 
 /**
  * **Une source d'imprimés qui COMPTE ses passages** — le seul moyen d'observer le point fixe de la
- * 476 sans ouvrir le résolveur.
+ * 478 sans ouvrir le résolveur.
  *
  * Elle ne décide de rien et ne masque rien : elle délègue les deux questions de la couche 0 et
  * compte celle que `applyLayers()` pose **une fois par passage et par mot-clef**. Le nombre de
  * passages en est le quotient exact, et il monterait au premier effet dont la couche Ability
- * dépendrait de l'Arithmetic (476.3, l'exemple de Fiora).
+ * dépendrait de l'Arithmetic (478.4, l'exemple de Fiora).
  *
  * Un espion plutôt qu'une assertion sur la valeur, parce qu'une valeur juste est vraie d'un
  * passage comme de trois : ce qu'on veut prouver est qu'**il n'y en a pas eu un troisième**.
@@ -64,7 +64,7 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     }
 
     /**
-     * **Elle délègue et ne compte PAS** — le point fixe de la 476 est celui de la Might, et un
+     * **Elle délègue et ne compte PAS** — le point fixe de la 478 est celui de la Might, et un
      * mot-clef de permission (810, et depuis la task-54 815) n'y entre pas : `LayersResolver` ne
      * l'interroge jamais par `abilityLayer()`, donc un appel compté ici fausserait `passes()` sans
      * rien mesurer de plus.
@@ -80,12 +80,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
 
     /**
      * **Elle délègue et ne compte PAS non plus**, et la raison est arithmétique : `applyLayers()`
-     * lit le Might Bonus **deux fois par passage** — une fois par sous-couche de la 477.3.e
+     * lit le Might Bonus **deux fois par passage** — une fois par sous-couche de la 479.4.e
      * (`LayersResolver` `#bonus-signe`) — et une fois par carte attachée. Le quotient de
      * `passes()` cesserait donc d'être un entier dès qu'un plateau porte une attache.
      *
      * C'est la même propriété que `hasKeyword()` achète par l'autre bout : ce compteur mesure le
-     * nombre de tours de la 476, donc il ne doit compter qu'une question posée **exactement une
+     * nombre de tours de la 478, donc il ne doit compter qu'une question posée **exactement une
      * fois par tour**. `keywordValue()` est la seule.
      */
     public function mightBonusOf(CardInstance $card): ?int
@@ -96,7 +96,7 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     /**
      * **Elle délègue et ne compte PAS**, et c'est la propriété que la task-41 (tranche 3) achète :
      * un accord continu est lu **une fois par calcul** et non par passage
-     * (`LayersResolver` `#cinq-sources`), parce que ce que la 476 relance est l'application des
+     * (`LayersResolver` `#cinq-sources`), parce que ce que la 478 relance est l'application des
      * couches et jamais la lecture du corpus. Le compter ferait de `passes()` un quotient faux dès
      * qu'un objet est Empowered.
      *
@@ -111,7 +111,7 @@ final class RecordingCharacteristics implements PrintedCharacteristics
      * **Elle délègue et ne compte PAS**, pour la raison de sa voisine et une de plus : la task-43
      * (tranche 2) fait lire cette question **une fois par objet ami du Board** et par calcul
      * (`LayersResolver` `#chaque-ami`), donc son compte dépend de la taille du plateau et non du
-     * nombre de tours de la 476. Le compter rendrait `passes()` faux dès qu'un second objet est
+     * nombre de tours de la 478. Le compter rendrait `passes()` faux dès qu'un second objet est
      * posé.
      *
      * @return list<\App\Plugin\Riftbound\Game\Layers\FriendlyGrant>
@@ -165,8 +165,8 @@ final class RecordingCharacteristics implements PrintedCharacteristics
 
     /**
      * 370 — les Replacements de mort, DÉLÉGUÉS et non comptés, pour la raison qui vaut pour les
-     * deux familles de permissions : ils ne pèsent sur aucune couche de la 477 et ne relancent donc
-     * aucun passage du point fixe de la 476.
+     * deux familles de permissions : ils ne pèsent sur aucune couche de la 479 et ne relancent donc
+     * aucun passage du point fixe de la 478.
      */
     public function deathReplacements(string $cardId): array
     {
@@ -197,25 +197,25 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->looksBeforeRevealing($cardId);
     }
 
-    /** 142.4.c — délégué et non compté (task-193) : le létal ne pèse sur aucune lecture de la 476. */
+    /** 142.4.c — délégué et non compté (task-193) : le létal ne pèse sur aucune lecture de la 478. */
     public function killsEnemiesWithAnyDamage(string $cardId): bool
     {
         return $this->inner->killsEnemiesWithAnyDamage($cardId);
     }
 
-    /** 815.1.c — délégué et non compté (task-194) : l'ordre d'assignation ne pèse sur aucune lecture de la 476. */
+    /** 815.1.c — délégué et non compté (task-194) : l'ordre d'assignation ne pèse sur aucune lecture de la 478. */
     public function ignoredAssignmentKeywords(string $cardId): array
     {
         return $this->inner->ignoredAssignmentKeywords($cardId);
     }
 
-    /** 437.1.b — délégué et non compté (task-194). */
+    /** 438.1.b — délégué et non compté (task-194). */
     public function spellDamagePreventions(string $cardId): array
     {
         return $this->inner->spellDamagePreventions($cardId);
     }
 
-    /** 477.1.b — délégué et non compté (task-190) : la copie ne pèse sur aucune lecture de la 476. */
+    /** 479.1 — délégué et non compté (task-190) : la copie ne pèse sur aucune lecture de la 478. */
     public function copiesTheTopMostText(string $cardId): bool
     {
         return $this->inner->copiesTheTopMostText($cardId);
@@ -223,8 +223,8 @@ final class RecordingCharacteristics implements PrintedCharacteristics
 
     /**
      * 383.1 — les amplificateurs de déclenchement, DÉLÉGUÉS et non comptés, pour la raison qui vaut
-     * pour les deux familles de permissions : ils ne pèsent sur aucune couche de la 477 et ne
-     * relancent donc aucun passage du point fixe de la 476.
+     * pour les deux familles de permissions : ils ne pèsent sur aucune couche de la 479 et ne
+     * relancent donc aucun passage du point fixe de la 478.
      *
      * @return list<\App\Plugin\Riftbound\Game\Trigger\TriggerAmplifier>
      */
@@ -236,7 +236,7 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     /**
      * 824.1.b.1 — les accords de niveau, DÉLÉGUÉS et non comptés, pour la raison qui vaut pour les
      * deux autres familles d'accords continus : ce que cet espion mesure est le nombre de passages
-     * du point fixe de la 476, et un accord continu n'en relance aucun.
+     * du point fixe de la 478, et un accord continu n'en relance aucun.
      *
      * @return list<\App\Plugin\Riftbound\Game\Layers\LevelGrant>
      */
@@ -245,13 +245,13 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->levelGrants($card);
     }
 
-    /** 476 — un passage interroge chaque `MightKeyword` exactement une fois. */
+    /** 478 — un passage interroge chaque `MightKeyword` exactement une fois. */
     public function passes(): int
     {
         return intdiv($this->keywordCalls, count(MightKeyword::cases()));
     }
 
-    /** Elle délègue et ne compte PAS : un coût ne participe à aucun tour de la 476. */
+    /** Elle délègue et ne compte PAS : un coût ne participe à aucun tour de la 478. */
     public function costModifiers(CardInstance $card): array
     {
         return $this->inner->costModifiers($card);
@@ -280,7 +280,7 @@ final class RecordingCharacteristics implements PrintedCharacteristics
 
     /**
      * Elle délègue et ne compte PAS : un état d'entrée (359.2.c/d) est lu une fois, à l'entrée, et
-     * ne participe à aucun tour du point fixe de la 476.
+     * ne participe à aucun tour du point fixe de la 478.
      */
     public function entryStateOf(CardInstance $card): ?\App\Plugin\Riftbound\Game\Layers\EntryState
     {

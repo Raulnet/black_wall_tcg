@@ -11,7 +11,7 @@ use App\Plugin\Riftbound\Game\Decision\Choice\OfferedDiscard;
 use App\Plugin\Riftbound\Game\RefusalCode;
 
 /**
- * Les actions qu'une **résolution suspendue** ouvre (422.1.a) — la seconde Decision Request de ce
+ * Les actions qu'une **résolution suspendue** ouvre (423.1.a) — la seconde Decision Request de ce
  * moteur qui énumère, après celle de la 355.8.
  *
  * <a id="forme"></a>
@@ -28,7 +28,7 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  *
  * **Le verbe est `choice` et non `discard`**, et c'est un choix de vocabulaire assumé : il nomme
  * l'**attente** à laquelle il répond (`AwaitingKind::Choice`), comme `chain:pass_priority` nomme la
- * Chain plutôt que le geste. La défausse est ce que la 422.1 *fait* de la réponse ; le jour où une
+ * Chain plutôt que le geste. La défausse est ce que la 423.1 *fait* de la réponse ; le jour où une
  * seconde instruction fera choisir — les modes de la 355.3 —, elle empruntera le même verbe sans
  * qu'un second préfixe ait à être inventé.
  *
@@ -36,7 +36,7 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  * ## Ce que cette classe énumère est une zone PRIVÉE, et c'est unique
  *
  * Toutes les autres offres de ce moteur portent sur du public — le Board (107.1.d), la Chain (328),
- * les runes d'une Base. Celle-ci porte la **main** du choisissant (108.7, 128), ce que la 422.1.a
+ * les runes d'une Base. Celle-ci porte la **main** du choisissant (108.7, 128), ce que la 423.1.a
  * prévoit explicitement : « *may use **Private Information** to do so* ». La conséquence n'est pas
  * ici mais dans la projection, qui **omet** le `detail` pour l'autre siège
  * (`RiftboundSessionProjection` `#detail-de-defausse`) — l'offre, elle, reste une : `POST /action`
@@ -51,15 +51,15 @@ final readonly class RiftboundChoiceActions
 
     public const TYPE = AwaitingKind::Choice->value;
 
-    /** Le préfixe de « je désigne cette carte-ci pour cette instruction-là » (422.1.a). */
+    /** Le préfixe de « je désigne cette carte-ci pour cette instruction-là » (423.1.a). */
     public const CHOICE = 'choice';
 
     /**
      * <a id="keep"></a>
-     * **436.1.a — « je garde le reste »**, le préfixe de la SORTIE d'une prédiction.
+     * **437.1.a — « je garde le reste »**, le préfixe de la SORTIE d'une prédiction.
      *
      * ```
-     * 436.1.a. … the Predicting player looks at that many cards and Recycles ANY NUMBER of them
+     * 437.1.a. … the Predicting player looks at that many cards and Recycles ANY NUMBER of them
      *          before putting the rest back on top of their Main Deck in any order.
      * ```
      *
@@ -74,7 +74,7 @@ final readonly class RiftboundChoiceActions
      */
     public const KEEP = 'predict';
 
-    /** 436.1.a — la queue invariable de la sortie : elle ne nomme aucune carte. */
+    /** 437.1.a — la queue invariable de la sortie : elle ne nomme aucune carte. */
     public const KEEP_SUFFIX = 'keep';
 
     /**
@@ -147,7 +147,7 @@ final readonly class RiftboundChoiceActions
      *
      * **Appartenance et pas revalidation**, même stance que `RiftboundTargetActions::instanceFor()`
      * et que `RiftboundTurnActions::assertLegal()` : la main a été énumérée une fois, et la
-     * recontrôler ici produirait une seconde lecture de la 422.1 qui finirait par diverger. Le
+     * recontrôler ici produirait une seconde lecture de la 423.1 qui finirait par diverger. Le
      * moteur la revérifie tout de même à sa façon — `Discard::fromHand()` refuse une carte absente
      * de la main —, ce qui est la garde de règle et non celle de la liste.
      *
@@ -176,7 +176,7 @@ final readonly class RiftboundChoiceActions
      * actions (⚖️ n°1 de la tranche 7, appliqué tel quel par la 7b).
      *
      * Trois clefs et pas quatre : `location` tombe, là où une candidate de la 355.8 la porte. La
-     * raison est de règle plutôt que d'économie — la 422.1 ne défausse que **depuis la main**, donc
+     * raison est de règle plutôt que d'économie — la 423.1 ne défausse que **depuis la main**, donc
      * toutes les candidates y sont, et une clef qui répéterait « hand » sur chaque ligne serait une
      * seconde vérité à tenir d'accord pour aucune question de plus.
      *
@@ -193,7 +193,7 @@ final readonly class RiftboundChoiceActions
      */
     public function candidatesOf(array $actions): array
     {
-        // 436.1.a — le renoncement n'est PAS une candidate : il ne désigne aucune carte, donc
+        // 437.1.a — le renoncement n'est PAS une candidate : il ne désigne aucune carte, donc
         // l'écran n'a rien à en dessiner dans la liste (`#keep`). Il reste dans l'**offre**, où
         // `POST /action` le vérifie et où le journal le consigne.
         $named = array_values(array_filter(
@@ -212,7 +212,7 @@ final readonly class RiftboundChoiceActions
     }
 
     /**
-     * **436.1.a — l'entrée « je garde le reste »**, dans la forme de l'offre du moteur (`#keep`).
+     * **437.1.a — l'entrée « je garde le reste »**, dans la forme de l'offre du moteur (`#keep`).
      *
      * `instanceId`, `cardId` et `name` sont **vides** plutôt qu'absents : la forme de l'offre est
      * un contrat que trois lecteurs partagent (l'`unplayable`, la validation et les

@@ -22,7 +22,7 @@ namespace App\Plugin\Riftbound\Ast\Grammar;
  * ```
  * 377.2.b. If an Activated Ability has a condition on "using" or "playing" it, that condition
  *          must be true in order to activate the ability in question.
- * 429.1.   Adding is the action of putting resources into a player's Rune Pool.
+ * 430.1.   Adding is the action of putting resources into a player's Rune Pool.
  * 002.     Card text supersedes rules text.
  * ```
  *

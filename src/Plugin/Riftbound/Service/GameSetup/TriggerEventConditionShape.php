@@ -117,7 +117,7 @@ final class TriggerEventConditionShape
             return false;
         }
 
-        // 390.4 / 383.2.a.1 (task-195) — « *When you play your first card each turn, IF I'M AT A BATTLEFIELD,
+        // 391.4 / 383.2.a.1 (task-195) — « *When you play your first card each turn, IF I'M AT A BATTLEFIELD,
         // your next card costs [2][A][A] less* » (`Astral Heron`) : une capacité RETARDÉE ne vit pas dans une
         // branche (`conditional:then:delayed`) — elle s'inscrit à la résolution. Le second cas où la branche
         // refuse, donc le second relevé de la même borne.
@@ -133,7 +133,7 @@ final class TriggerEventConditionShape
 
     /**
      * <a id="lenergie-du-jeu"></a>
-     * **383.2.a.1 / 444.1 — « *When you play a spell, IF YOU SPENT [4] OR MORE, …* »** (`Forgotten
+     * **383.2.a.1 / 445.1 — « *When you play a spell, IF YOU SPENT [4] OR MORE, …* »** (`Forgotten
      * Library`, `Revna the Lorekeeper`, task-187) : la QUATRIÈME condition qui parle du FAIT — l'Energy
      * que le jeu a coûté, notée sur le cri `card_played` (`EventFact::EnergySpent`). Relevée, la capacité
      * ne part pas sous [4] (383.2.a.1) au lieu de partir et de ne rien faire, et l'effet cesse d'être
@@ -150,7 +150,7 @@ final class TriggerEventConditionShape
 
     /**
      * <a id="lexcedent-assigne"></a>
-     * **383.2.a.1 / 465.2.c.4 — « *When I conquer after an attack, IF YOU ASSIGNED 5 OR MORE EXCESS
+     * **383.2.a.1 / 467.2.c.4 — « *When I conquer after an attack, IF YOU ASSIGNED 5 OR MORE EXCESS
      * DAMAGE to enemy units, …* »** (`Sivir, Ambitious`, task-170) : la TROISIÈME condition qui parle du
      * FAIT — l'excédent que l'assignation a noté sur le Conquer (`EventFact::ExcessDamage`). Relevée,
      * elle laisse « *an enemy unit* » se choisir à la mise sur la Chain (355.8), comme `#le-cout-paye`.

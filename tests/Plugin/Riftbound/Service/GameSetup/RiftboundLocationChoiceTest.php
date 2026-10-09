@@ -35,7 +35,7 @@ use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **449.1 — ce qu'une DESTINATION demande, et à quoi on répond** (task-73 T1).
+ * **451.1 — ce qu'une DESTINATION demande, et à quoi on répond** (task-73 T1).
  *
  * Le quatrième énumérateur du genre `choice`, et ce fichier vérifie ce qui le **sépare** des trois
  * autres : ce qu'on désigne (une case, pas une carte), le préfixe qui le dit, et le fait qu'il ne
@@ -49,7 +49,7 @@ use PHPUnit\Framework\TestCase;
 final class RiftboundLocationChoiceTest extends TestCase
 {
     /**
-     * **449.1 / 446.1 — les cases offertes sont celles du Board moins l'origine**, et
+     * **451.1 / 448.1 — les cases offertes sont celles du Board moins l'origine**, et
      * l'identifiant les nomme en vocabulaire de `PlayLocation`.
      */
     public function test_the_question_offers_every_location_but_the_origin(): void
@@ -128,7 +128,7 @@ final class RiftboundLocationChoiceTest extends TestCase
     }
 
     /**
-     * **446.1 — une unité qui a quitté le Board n'offre aucune case**, ce que la 359.3.e.5 laisse
+     * **448.1 — une unité qui a quitté le Board n'offre aucune case**, ce que la 359.3.e.5 laisse
      * tomber plutôt que de refuser.
      */
     public function test_a_target_that_left_the_board_offers_nothing(): void
@@ -194,7 +194,7 @@ final class RiftboundLocationChoiceTest extends TestCase
         return new SuspendedResolution('p0:source', 0, $stepIndex, 1, SuspensionStage::Location);
     }
 
-    /** Un effet à un seul pas : « *Move a friendly unit* » (449.1, `toZone` absent). */
+    /** Un effet à un seul pas : « *Move a friendly unit* » (451.1, `toZone` absent). */
     private function moveEffect(): CompiledEffect
     {
         return new CompiledEffect([

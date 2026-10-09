@@ -182,7 +182,7 @@ final class TriggerSubjectTest extends TestCase
     /**
      * `Lady of Luminosity - Starter` (ogs-021-024) - "When you play a spell that costs [E]5 or
      * more, draw 1." The energy sibling of the Yordle Explorer shape, and the reason the two
-     * resources of rule 444 are read into two different stats rather than one.
+     * resources of rule 445 are read into two different stats rather than one.
      */
     public function test_an_energy_cost_threshold_names_the_card_type_as_well(): void
     {
@@ -223,7 +223,7 @@ final class TriggerSubjectTest extends TestCase
      * `TriggerVerbMap` now reads "leave the play area" as one verb and the subject is `self`. `Heart of the Tempest`
      * (ven-155-166) left at schema 2.156 - "from anywhere other than your hand" became an `origin`
      * restriction - and `Aphelios, Exalted` (sfd-049-221) left at 2.159: "attach an Equipment TO
-     * ME" is now a `participant` circumstance on a `self` subject (434.1.a.1). The docblock of
+     * ME" is now a `participant` circumstance on a `self` subject (435.1.a.1). The docblock of
      * this class promised exactly that: "a change that starts representing one of those clauses
      * should flip the value and break the corresponding assertion, which is a review prompt, not a
      * nuisance". It broke twice, and this is the second review.
@@ -352,7 +352,7 @@ final class TriggerSubjectTest extends TestCase
     /**
      * `Lillia, Fae Fawn` (unl-082-219) - "When I move FROM A LOCATION, play a 3 [M] Sprite
      * token there." Read since task-181: 197 makes a Base and a Battlefield both Locations, so the
-     * phrase restricts nothing - every Move leaves one (420.1). It is `any` with `from`, the
+     * phrase restricts nothing - every Move leaves one (421.1). It is `any` with `from`, the
      * direction kept so the effect's "there" (`event_param: from`) still names an origin.
      */
     public function test_from_a_location_is_any_location_left(): void
@@ -392,7 +392,7 @@ final class TriggerSubjectTest extends TestCase
 
     /**
      * FAMILY C, second half - an open window. `Draven, Audacious` (sfd-148-221) - "When I die IN
-     * COMBAT". 464's Combat, which is NOT 308.1's Showdown: a single value for both would make a
+     * COMBAT". 466's Combat, which is NOT 308.1's Showdown: a single value for both would make a
      * card watching one fire during the other.
      */
     public function test_a_window_is_recorded_and_combat_is_not_showdown(): void
@@ -428,7 +428,7 @@ final class TriggerSubjectTest extends TestCase
 
     /**
      * FAMILY E - how the unit was designated. `Mask of Foresight` (ogn-060-298) - "When a friendly
-     * unit attacks or defends ALONE". A count taken at the instant of the designation (464.2.c),
+     * unit attacks or defends ALONE". A count taken at the instant of the designation (466.2.c),
      * and not the same count as "one on one", which counts both sides.
      */
     public function test_a_designation_qualifier_is_recorded(): void
@@ -446,7 +446,7 @@ final class TriggerSubjectTest extends TestCase
     /**
      * FAMILY F - a parameter of the event itself. `Prize of Progress` (sfd-075-221) - "When you use
      * an activated ability OF A GEAR". The two halves are independent: the qualifier is recorded,
-     * and the OBJECT - "an activated ability", which 417.6.b.2.a keeps from being a card and no
+     * and the OBJECT - "an activated ability", which 418.6.b.2.a keeps from being a card and no
      * `TargetNode` can say - is the noun of `ability_activated` itself (377.2), so it restricts
      * nothing and reads `any` (task-171). Until then a circumstance read did not make the object
      * read, and the object stayed `unrecorded`.
@@ -482,7 +482,7 @@ final class TriggerSubjectTest extends TestCase
         self::assertSame([], $trigger['subject']['restrictions']);
 
         self::assertCount(1, $trigger['alternatives']);
-        // "I score" is a Conquer or a Hold (469.1/469.2), which is why the alternative carries
+        // "I score" is a Conquer or a Hold (471.1/471.2), which is why the alternative carries
         // TWO events under its own `or` - the head clause carries one.
         self::assertSame(['conquered', 'held'], $trigger['alternatives'][0]['events']);
         self::assertSame('or', $trigger['alternatives'][0]['logic']);

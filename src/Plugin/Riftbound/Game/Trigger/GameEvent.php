@@ -16,9 +16,9 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * ajouté `attach` sans relire la phrase. Le compte se fait en une ligne (`grep -c '^    case '`),
  * et personne ne l'avait faite — la même leçon que `#vacuite` demande pour les affirmations de
  * vacuité vaut donc aussi pour les dénombrements. Il a valu **onze** le 2026-08-26 (task-40,
- * tranche 1), les deux désignations de Combat de la 464.2.c.3 ayant rejoint la liste, **treize**
- * le même jour (tranche 2) avec `combat_won` (466.3) et `conquered` (469.1), et **quatorze** le
- * 2026-08-27 (task-41, tranche 1) avec `became_empowered` (441.2.a).
+ * tranche 1), les deux désignations de Combat de la 466.2.c.3 ayant rejoint la liste, **treize**
+ * le même jour (tranche 2) avec `combat_won` (468.3) et `conquered` (471.1), et **quatorze** le
+ * 2026-08-27 (task-41, tranche 1) avec `became_empowered` (442.2.a).
  *
  * **Et il avait DÉRIVÉ une seconde fois** — corrigé le 2026-09-05 (task-70) en refaisant la ligne
  * plutôt qu'en incrémentant : les tasks 53, 57, 60 et 64 avaient ajouté leurs `case` sans relire la
@@ -26,31 +26,31 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  *
  * **⚠️ ET LA CORRECTION ELLE-MÊME ÉTAIT FAUSSE D'UN**, ce que la task-72 a trouvé en refaisant la
  * ligne le lendemain : `grep -c '^    case '` rendait **vingt-trois** *après* `unit_stunned` et non
- * avant, donc le titre annonçait vingt-quatre émetteurs pour vingt-trois `case`. `reveal` (424,
+ * avant, donc le titre annonçait vingt-quatre émetteurs pour vingt-trois `case`. `reveal` (425,
  * `#reveal-releve`) fait le vingt-quatrième, et le titre redevient vrai par accident — ce qui est
  * exactement la façon dont un compte recopié se répare mal. La leçon se répète une troisième fois :
  * **le compte n'est pas une donnée à recopier, c'est une ligne à refaire.**
  *
- * **Refaite le 2026-09-06 (task-79)** : `grep -c '^    case '` rend **vingt-cinq**, `burn` (440,
+ * **Refaite le 2026-09-06 (task-79)** : `grep -c '^    case '` rend **vingt-cinq**, `burn` (441,
  * `#burn-releve`) étant le vingt-cinquième.
  *
  * Chaque valeur a un **producteur réel** — c'est la condition d'entrée dans cet enum, pas une
- * ambition : `PlayCard::begin()` émet `card_played` (353/419.1), `ScoreHolds` émet un `held` par
- * battlefield tenu (469.2), le `Cleanup` émet un `permanent_killed` par unité qui meurt (323.4,
- * 428), `Discard` émet un `card_discarded` par carte qui quitte une main (422.1), `Buff` émet un
- * `unit_buffed` par compteur **réellement posé** (426.1.b, `UnitBuffed` `#pas-si-deja`) **et un
+ * ambition : `PlayCard::begin()` émet `card_played` (353/420.1), `ScoreHolds` émet un `held` par
+ * battlefield tenu (471.2), le `Cleanup` émet un `permanent_killed` par unité qui meurt (808.1.d.2,
+ * 429), `Discard` émet un `card_discarded` par carte qui quitte une main (423.1), `Buff` émet un
+ * `unit_buffed` par compteur **réellement posé** (427.1.b, `UnitBuffed` `#pas-si-deja`) **et un
  * `buff_spent` par compteur réellement retiré** (702.2.b, `BuffSpent` `#pas-si-nu`), et le
  * `Cleanup` — une seconde fois, à sa dernière passe — émet un `became_mighty` par Might qui
  * franchit 5 vers le haut (709, `BecameMighty` `#premier-detecteur-de-transition`), `Attach` émet
- * un `attach` par carte réellement attachée (434, `Attached` `#pas-si-deja-attache`), et
- * `StandardMove` émet un `move_completed` par unité qui a fini de bouger (453, `MoveCompleted`
+ * un `attach` par carte réellement attachée (435, `Attached` `#pas-si-deja-attache`), et
+ * `StandardMove` émet un `move_completed` par unité qui a fini de bouger (455, `MoveCompleted`
  * `#avant-le-cleanup`), et le `Cleanup` — une **troisième** fois, à sa sous-étape 323.2 — émet un
  * `gains_attacker_designation` ou un `gains_defender_designation` par unité qui gagne un marqueur
- * qu'elle n'avait pas (464.2.c.3, `GainsAttackerDesignation`
+ * qu'elle n'avait pas (466.2.c.3, `GainsAttackerDesignation`
  * `#la-transition-est-la-premiere-fois`), et `CombatProcess` émet un `combat_won` par Combat qui a
- * un vainqueur (466.3, `CombatWon` `#la-466-3-a-se-calcule`) et un `conquered` par Battlefield
- * conquis (469.1, `Conquered` `#le-final-point-conquiert-quand-meme`), et `Empower` émet un
- * `became_empowered` par statut **réellement posé** (441.1.c, `BecameEmpowered`
+ * un vainqueur (468.3, `CombatWon` `#la-466-3-a-se-calcule`) et un `conquered` par Battlefield
+ * conquis (471.1, `Conquered` `#le-final-point-conquiert-quand-meme`), et `Empower` émet un
+ * `became_empowered` par statut **réellement posé** (442.1.c, `BecameEmpowered`
  * `#pas-si-deja-empowered`). Ils partent
  * dans la file transitoire de `Boardgame` (`#transitoire`), que `RiftboundTriggerDetector` draine à
  * la fin de chaque pas.
@@ -100,14 +100,14 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * `EventDictionary.json` en compte **48**, et les artefacts CardAst en emploient **34** sur 581
  * capacités déclenchées. Les quatorze ci-dessous sont celles dont le **fait** se produit déjà à un
  * endroit nommé du moteur : jouer une carte (`PlayCard::begin()`, 353), tenir un battlefield
- * (`ScoreHolds`, 469.2), mourir (`Cleanup`, 323.5), défausser (`Discard`, 422.1), Buffer et
- * dépenser un Buff (`Buff`, 426 / 702.2.b), franchir 5 de Might (`Cleanup::observeMight()`, 709),
- * attacher (`Attach`, 434), **finir un Move** (`StandardMove`, 453), **gagner une désignation de
- * Combat** (`Cleanup::assignCombatDesignations()`, 464.2.c.3), **gagner un Combat**
- * (`CombatProcess::resolveCombat()`, 466.3), **conquérir** (`CombatProcess::conquer()`, 469.1) et
- * **devenir Empowered** (`Empower::perform()`, 441.1). Les 20 autres attendent toutes quelque chose
+ * (`ScoreHolds`, 471.2), mourir (`Cleanup`, 323.4), défausser (`Discard`, 423.1), Buffer et
+ * dépenser un Buff (`Buff`, 427 / 702.2.b), franchir 5 de Might (`Cleanup::observeMight()`, 709),
+ * attacher (`Attach`, 435), **finir un Move** (`StandardMove`, 455), **gagner une désignation de
+ * Combat** (`Cleanup::assignCombatDesignations()`, 466.2.c.3), **gagner un Combat**
+ * (`CombatProcess::resolveCombat()`, 468.3), **conquérir** (`CombatProcess::conquer()`, 471.1) et
+ * **devenir Empowered** (`Empower::perform()`, 442.1). Les 20 autres attendent toutes quelque chose
  * de nommé — `might_changed` (710) attendrait un cri à chaque delta et non à un seuil,
- * `combat_ended` (466.7) et `combat_opened` (465) attendent leur premier auditeur exécutable.
+ * `combat_ended` (468.7) et `combat_opened` (467) attendent leur premier auditeur exécutable.
  *
  * **Le partage 14 / 20 se vérifie sur les artefacts** et non sur cette phrase :
  * `UnemittedEventTest` compte les identifiants que le corpus écoute et exige qu'ils se
@@ -124,14 +124,14 @@ namespace App\Plugin\Riftbound\Game\Trigger;
 enum GameEvent: string
 {
     /**
-     * 353 / 419 — un joueur **joue une carte**, c'est-à-dire la pose sur la Chain.
+     * 353 / 420 — un joueur **joue une carte**, c'est-à-dire la pose sur la Chain.
      *
      * L'événement le plus écouté du corpus (205 déclenchements sur 581), et celui dont le fait se
      * produit à chaque partie depuis la task-04 tranche 1.
      *
-     * **Le fait a lieu à la RÉSOLUTION, et non à la pose** (419.4.a, task-72) : « *the act of
-     * playing the card has been completed by the resolution of the card* », et la 419.4.a.1 le dit
-     * dans l'autre sens — un sort **contré** (425) ne crie jamais celui-ci. Un permanent résout dès
+     * **Le fait a lieu à la RÉSOLUTION, et non à la pose** (420.4.a, task-72) : « *the act of
+     * playing the card has been completed by the resolution of the card* », et la 420.4.a.1 le dit
+     * dans l'autre sens — un sort **contré** (426) ne crie jamais celui-ci. Un permanent résout dès
      * sa finalisation (337.2), donc pour lui le cri part à la pose et les deux moments coïncident
      * ({@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#419-4-a`).
      *
@@ -153,8 +153,8 @@ enum GameEvent: string
      * ```
      *
      * `[Legion]` (812) compte une carte **Finalized**, pas une carte résolue, et les deux divergent
-     * sur exactement un cas : un sort **contré** (425.1) est finalisé, quitte la Chain sans
-     * résoudre et ne crie **jamais** `card_played` (419.4.a.1) — il compte pourtant pour la 812.1.c.
+     * sur exactement un cas : un sort **contré** (426.1) est finalisé, quitte la Chain sans
+     * résoudre et ne crie **jamais** `card_played` (420.4.a.1) — il compte pourtant pour la 812.1.c.
      * Lire le registre du tour sur `card_played` aurait donc éteint une Legion que la règle
      * déclare Active, sans erreur et sans trace.
      *
@@ -163,7 +163,7 @@ enum GameEvent: string
      * aucun, et une carte à trois cibles en crierait trois.
      *
      * **Une CAPACITÉ n'en crie aucun** : la 812.1.c dit « *a card* », et un item `Ability` n'en est
-     * pas une (400) — la source ne quitte même pas sa zone (377.3.a.1).
+     * pas une (401) — la source ne quitte même pas sa zone (377.3.a.1).
      *
      * **Un SEUL site crie** : {@see \App\Plugin\Riftbound\Game\Chain\ChainProcess::finalize()},
      * le seul endroit du moteur où la 329.3 a lieu.
@@ -176,20 +176,20 @@ enum GameEvent: string
     case CardFinalized = 'card_finalized';
 
     /**
-     * 469.2 — un joueur **Hold** un battlefield qu'il contrôlait au début de son tour.
+     * 471.2 — un joueur **Hold** un battlefield qu'il contrôlait au début de son tour.
      *
-     * La seule des deux façons de Scorer que ce moteur atteigne (le Conquer de la 469.1 demande le
+     * La seule des deux façons de Scorer que ce moteur atteigne (le Conquer de la 471.1 demande le
      * combat), et elle a une propriété rare : elle se produit **toute seule, chaque tour**, sans
      * que personne joue quoi que ce soit.
      */
     case Held = 'held';
 
     /**
-     * 428 / 323.5 — un **permanent est tué** et part au Trash.
+     * 429 / 323.4 — un **permanent est tué** et part au Trash.
      *
      * Le troisième émetteur du moteur, et le premier qui ne soit ni un geste de joueur ni une tâche
      * du tour : c'est le **Cleanup** qui le produit (`Cleanup::deathTriggers()`), à sa sous-étape
-     * 323.4, et il le produit **avant** que la carte ne bouge — ce que la 808.1.d.2 exige mot pour
+     * 808.1.d.2, et il le produit **avant** que la carte ne bouge — ce que la 808.1.d.2 exige mot pour
      * mot (« *The trigger will be added to the chain as a Pending Item **before** the card … is
      * moved to the trash* »).
      *
@@ -203,17 +203,17 @@ enum GameEvent: string
     case PermanentKilled = 'permanent_killed';
 
     /**
-     * 422.1 — une carte passe **de la main directement au Trash**, « *without activating or
+     * 423.1 — une carte passe **de la main directement au Trash**, « *without activating or
      * executing its normal rules text* ».
      *
      * Le quatrième émetteur du moteur, et le premier dont la règle dit **explicitement quand
-     * annoncer** : 422.1.b — « *"When I am discarded" abilities or other Triggered Abilities that
+     * annoncer** : 423.1.b — « *"When I am discarded" abilities or other Triggered Abilities that
      * trigger on discarding are executed **after** discarding has occurred* ».
      *
      * <a id="apres-et-pas-avant"></a>
      * **C'est l'inverse exact du Kill**, et il faut le lire une fois pour ne pas uniformiser les
      * deux : la 808.1.d.2 fait annoncer une mort **avant** de déplacer la carte (`Kill`
-     * `#annoncer-avant`), la 422.1.b fait annoncer une défausse **après**. Deux règles, deux
+     * `#annoncer-avant`), la 423.1.b fait annoncer une défausse **après**. Deux règles, deux
      * moments, et `Discard::fromHand()` suit celle qui la concerne.
      *
      * **Il ne regarde donc PAS en arrière** (`looksBack()` rend `false`), et ce n'est pas une
@@ -225,13 +225,13 @@ enum GameEvent: string
     case CardDiscarded = 'card_discarded';
 
     /**
-     * 426 — un **compteur de Buff est posé** sur une Unit, et elle en devient Buffée (702.2.a).
+     * 427 — un **compteur de Buff est posé** sur une Unit, et elle en devient Buffée (702.2.a).
      *
      * Le cinquième émetteur du moteur, et le premier dont le fait **ne se produit pas à chaque
      * fois qu'on le demande** :
      *
      * ```
-     * 426.1.c. Units with Buff Counters can still be chosen for actions that Buff units, but will
+     * 427.1.c. Units with Buff Counters can still be chosen for actions that Buff units, but will
      *          not be Buffed as part of the execution. Example: A unit reads "When you buff me,
      *          ready me." If that unit is chosen for a game effect that would buff it and it is
      *          already buffed, its ability will not trigger.
@@ -241,7 +241,7 @@ enum GameEvent: string
      * **Il n'est donc PAS émis quand l'unité portait déjà un compteur**, et c'est la règle qui
      * l'écrit — pas une optimisation. `Buff::place()` rend un booléen exactement pour ça
      * (`Buff` `#rien-est-un-fait`) : le cri suit le geste, et un cri inconditionnel ferait partir
-     * la capacité que la 426.1.c donne en exemple pour dire qu'elle ne part pas.
+     * la capacité que la 427.1.c donne en exemple pour dire qu'elle ne part pas.
      *
      * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : l'unité est toujours sur le
      * Board, elle n'a pas bougé, et sa capacité y est active à l'instant du fait. La 808.1.d.3 ne
@@ -266,7 +266,7 @@ enum GameEvent: string
      *
      * > 702.2.b — un compteur de Buff est retiré en étant **dépensé**. Le motif a changé le
      * > 2026-08-25, et le verdict pas. Il disait « il n'y a pas de compteur à dépenser : rien n'en
-     * > pose » ; la tranche 3 de la task-23 pose des compteurs (426, `GameEvent::UnitBuffed`), donc
+     * > pose » ; la tranche 3 de la task-23 pose des compteurs (427, `GameEvent::UnitBuffed`), donc
      * > l'argument est mort et la ligne reste — ce qui manque désormais est le **geste** : aucun
      * > handler `spend_buff`, et la 702.2.b en fait un retrait que seul un Game Effect ordonne.
      *
@@ -308,7 +308,7 @@ enum GameEvent: string
      * `Cleanup::observeMight()` lit la Might courante de chaque Unit du Board et la confronte à
      * celle qu'il avait lue la fois d'avant (`CardInstance::$lastObservedMight`). C'est ce que la
      * 709 demande — « *at the moment its Might **changes*** » — et un moteur qui DÉRIVE la Might
-     * (473-480) n'a par construction rien d'autre à comparer.
+     * (475-482) n'a par construction rien d'autre à comparer.
      *
      * <a id="became-mighty-relu"></a>
      * ## Le refus qu'il lève, gardé avec sa date
@@ -319,8 +319,8 @@ enum GameEvent: string
      *
      * Le fait a acquis QUATRE producteurs le 2026-08-25, un par tranche de la task-23 — une
      * désignation posée par le Cleanup qui active un `[Assault X]` (323.2, 807.1.d.1), la
-     * résolution d'un `modifier` arithmétique (477.3, et la 710 en donne l'exemple mot pour mot),
-     * la pose d'un compteur de Buff (703) et un mot-clef accordé (477.2). Le refus a été reconduit
+     * résolution d'un `modifier` arithmétique (479.4, et la 710 en donne l'exemple mot pour mot),
+     * la pose d'un compteur de Buff (703) et un mot-clef accordé (479.3). Le refus a été reconduit
      * **trois fois** avec le même motif, qui était juste : « *un détecteur écrit dans le seul
      * handler de cette tranche crierait pour un sort et se tairait pour un `[Assault 2]`, ce qui
      * est pire qu'un silence* ». Sa condition de levée était écrite avec lui — « *il arrive avec
@@ -338,10 +338,10 @@ enum GameEvent: string
     case BecameMighty = 'became_mighty';
 
     /**
-     * 434 / 818.2 — une carte devient **Attachée** à un Top-Most Card.
+     * 435 / 818.2 — une carte devient **Attachée** à un Top-Most Card.
      *
      * ```
-     * 434.1.   Attaching is the act of linking two cards on the board together…
+     * 435.1.   Attaching is the act of linking two cards on the board together…
      * 818.2.   When the Attach action completes from this keyword, the Unit that was chosen is
      *          considered to have been Equipped by the Gear with this ability.
      * 818.2.a. This is an event other Game Effects and Triggered Abilities can reference.
@@ -352,7 +352,7 @@ enum GameEvent: string
      * déménagé ici plutôt qu'effacé** — précédent de `CardDiscarded`, `UnitBuffed`, `BuffSpent`.
      * Il disait ceci :
      *
-     * > 434 — deux cartes sont liées, l'une devenant Attached et l'autre Top-Most. 434.2.a :
+     * > 435 — deux cartes sont liées, l'une devenant Attached et l'autre Top-Most. 435.2.a :
      * > « *Players may only Attach cards when directed to by Game Effects.* » Aucun `effectId`
      * > d'attachement n'a de handler, et `CardInstance::attachTo()` n'a **aucun appelant** dans le
      * > moteur — la vacuité est vérifiable par un grep.
@@ -361,7 +361,7 @@ enum GameEvent: string
      * (`ExecutableEffect::Attach`) et `attachTo()` a un appelant (`Attach::perform()`).
      *
      * <a id="pas-si-deja-attache"></a>
-     * **Il n'est PAS émis quand la carte était déjà attachée à CE Top-Most** (434.1.g, 434.1.h), et
+     * **Il n'est PAS émis quand la carte était déjà attachée à CE Top-Most** (435.1.g, 435.1.i), et
      * c'est le troisième événement de ce moteur dont le fait ne se produit pas à chaque appel —
      * après `UnitBuffed` `#pas-si-deja` et `BuffSpent` `#pas-si-nu`. `Attach::perform()` rend un
      * booléen et le cri le suit ; un cri inconditionnel ferait partir un « *when you equip me* »
@@ -370,7 +370,7 @@ enum GameEvent: string
      * <a id="attach-et-pas-equipped"></a>
      * **Il s'appelle `attach` et non `equipped`, et les deux ne sont pas synonymes.** La 818.2 fait
      * de « *Equipped* » l'état d'un Top-Most attaché par une carte **Equipment** (818.3), donc un
-     * `equipped` serait un fait plus étroit : la 434 attache n'importe quelle carte, et huit cartes
+     * `equipped` serait un fait plus étroit : la 435 attache n'importe quelle carte, et huit cartes
      * du corpus l'ordonnent hors de tout `[Equip]`. Le corpus n'écoute d'ailleurs que `attach` —
      * `equipped` n'existe dans aucun `trigger.events`. Le jour où une carte l'écrira, ce sera un
      * **second** `case` fondé sur la 818.2.a et non un renommage.
@@ -380,17 +380,17 @@ enum GameEvent: string
      * attaché » a besoin de savoir lequel (383.4.a).
      *
      * **Il ne regarde pas en arrière** (`looksBack()` rend `false`), pour la raison d'`UnitBuffed` :
-     * la 434.4 le déplace **sur le Board** (« *its location becomes the same as the new Top-Most
+     * la 435.4 le déplace **sur le Board** (« *its location becomes the same as the new Top-Most
      * Card* »), donc sa capacité y est active à l'instant du fait. La 808.1.d.3 ne vise qu'un objet
      * qui **quitte** sa zone d'écoute.
      */
     case Attached = 'attach';
 
     /**
-     * 453 / 319.8 — une **action de Move est terminée**, et un Cleanup suit.
+     * 455 / 319.8 — une **action de Move est terminée**, et un Cleanup suit.
      *
      * ```
-     * 453.   When a Move action is complete, perform a Cleanup.
+     * 455.   When a Move action is complete, perform a Cleanup.
      * 319.8. After a Move is completed
      * 144.2. Exhausting the Unit is the Cost for this action.
      * ```
@@ -409,8 +409,8 @@ enum GameEvent: string
      * >   (144.2) — personne d'autre ne le déclenche ;
      * > - le handler d'effet `move` n'existe pas (`riftbound:effects:coverage`, motif
      * >   `unsupported_effect: move`), donc aucun sort ne déplace ;
-     * > - un **Recall** n'est pas un Move (456), ce que la règle prend soin d'écrire — les recalls
-     * >   du Cleanup (323.7) et du Combat (466.1.a.2) ne produisent donc pas ce fait ;
+     * > - un **Recall** n'est pas un Move (458), ce que la règle prend soin d'écrire — les recalls
+     * >   du Cleanup (323.6) et du Combat (468.1.a.2) ne produisent donc pas ce fait ;
      * > - le Move simultané de la 144.3 est écarté (`StandardMove` `#ecarte`), et resterait de
      * >   toute façon le Move de l'unité elle-même.
      *
@@ -424,11 +424,11 @@ enum GameEvent: string
      * <a id="avant-le-cleanup"></a>
      * ## Il part APRÈS le Move et AVANT le Cleanup, et l'ordre est celui de la règle
      *
-     * La 453 se lit dans l'ordre où elle est écrite : « *When a Move action **is complete**, perform
+     * La 455 se lit dans l'ordre où elle est écrite : « *When a Move action **is complete**, perform
      * a Cleanup* » — le Move s'achève, **puis** le Cleanup court. Le cri est donc posé après le
-     * déplacement (447) et après Contested (450), juste avant
+     * déplacement (449) et après Contested (452), juste avant
      * `Cleanup::becomesOutstanding()` ; il est ainsi le **premier** de la file, devant les
-     * `permanent_killed` (323.4) et le `became_mighty` (709) que ce Cleanup-là peut ajouter.
+     * `permanent_killed` (808.1.d.2) et le `became_mighty` (709) que ce Cleanup-là peut ajouter.
      *
      * **Ce n'est pas un détail d'écriture** : la file est drainée en fin de pas et son ordre est
      * celui dans lequel les capacités arrivent sur la Chain (383.3.d.1, `RiftboundTriggerDetector`
@@ -442,7 +442,7 @@ enum GameEvent: string
      *
      * **Un gear emporté par la 719.3.a ne le crie PAS**, et c'est déjà écrit là où ça se décide
      * (`StandardMove::perform()`) : la 718.5.c dit qu'il « *cannot be moved separately* » et la
-     * 434.4.a qu'un changement de location d'attache « *is not a Move* ». Le cri suit la liste des
+     * 435.4.a qu'un changement de location d'attache « *is not a Move* ». Le cri suit la liste des
      * unités qui ont bougé, qui ne le contient pas.
      *
      * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : une unité qui vient de bouger
@@ -453,14 +453,14 @@ enum GameEvent: string
     case MoveCompleted = 'move_completed';
 
     /**
-     * 464.2.c.3 / 383.4.e — une **Unit gagne la désignation d'Attacker**, pour la première fois de
+     * 466.2.c.3 / 383.4.e — une **Unit gagne la désignation d'Attacker**, pour la première fois de
      * ce Combat.
      *
      * ```
-     * 464.2.c.3.   The attacker and defender gain the Attacker or Defender designation now… Units
+     * 466.2.c.3.   The attacker and defender gain the Attacker or Defender designation now… Units
      *              at the Contested Battlefield controlled by the Attacker or Defender gain the
      *              Attacker or Defender designation now, as appropriate.
-     * 464.2.c.3.a. If a Unit … becomes present at this Battlefield after this moment, it will gain
+     * 466.2.c.3.a. If a Unit … becomes present at this Battlefield after this moment, it will gain
      *              the Attacker or Defender designation during the Cleanup phase following the
      *              action that caused it to become present.
      * 383.4.e.     Attack Triggers … trigger when a Unit or Player gains the Attacker designation
@@ -480,7 +480,7 @@ enum GameEvent: string
      * donc la première fois, et le point fixe de la 322 se tait tout seul à la seconde passe.
      *
      * Ce que ça suppose est vrai du règlement et vérifiable : pendant un Combat une unité ne peut
-     * pas quitter le Battlefield puis y revenir — la 144.1.c interdit le Move, un Recall (456) ne
+     * pas quitter le Battlefield puis y revenir — la 144.1.c interdit le Move, un Recall (458) ne
      * revient pas, un Kill non plus. Le seul cas que cette dérivation ne couvrirait pas est un
      * effet qui **retire** une désignation en plein Combat, et aucune carte du corpus n'en a le
      * producteur : la 323.2 est seule à écrire, et elle ne retire que ce qu'aucun Combat ne
@@ -488,7 +488,7 @@ enum GameEvent: string
      * du ⚖️, schéma 1.24), pas une retouche d'ici.
      *
      * <a id="le-joueur-ne-crie-pas"></a>
-     * ## Le fait du JOUEUR (464.2.c.1) n'est PAS crié, et c'est mesuré
+     * ## Le fait du JOUEUR (466.2.c.1) n'est PAS crié, et c'est mesuré
      *
      * La 383.4.e dit « *a Unit **or Player*** », et `CombatProcess::open()` désigne bien les deux
      * joueurs. Ce cri-là n'est pourtant pas écrit, pour deux raisons qui se additionnent :
@@ -522,7 +522,7 @@ enum GameEvent: string
      *   `unsupported_effect: reveal`), re-mesuré à la tranche 2. Le silence que ce cri lèverait
      *   n'existe donc **pas** : il n'y a personne pour ne pas l'entendre ;
      * - **la forme par lot ROUVRIRAIT la 383.4.e.2.a**, que la tranche 1 avait fermée par la
-     *   dérivation. Un renfort qui arrive après l'ouverture (464.2.c.3.a) est un **second** lot pour
+     *   dérivation. Un renfort qui arrive après l'ouverture (466.2.c.3.a) est un **second** lot pour
      *   le même siège, donc un `any/any` partirait **deux** fois dans un Combat là où la règle dit
      *   « *for the FIRST TIME* ». Le fermer demanderait une mémoire sur `Showdown` — l'option B du
      *   ⚖️ n°2, écartée nommément — pour un auditeur qui n'existe pas ;
@@ -540,7 +540,7 @@ enum GameEvent: string
     case GainsAttackerDesignation = 'gains_attacker_designation';
 
     /**
-     * 464.2.c.2 / 383.4.f — une **Unit gagne la désignation de Defender**.
+     * 466.2.c.2 / 383.4.f — une **Unit gagne la désignation de Defender**.
      *
      * Le jumeau exact du précédent : la 383.4.f est la 383.4.e mot pour mot, et la 323.2 les pose
      * du même geste (`Cleanup::assignCombatDesignations()`). Tout ce que
@@ -548,7 +548,7 @@ enum GameEvent: string
      * disent vaut ici sans une nuance.
      *
      * <a id="on-defend-parce-que-lautre-attaque"></a>
-     * **C'est le cas 3 canonique de `EventProducer` `#grain`, et il le reste** : la 464.2.c.1 fait
+     * **C'est le cas 3 canonique de `EventProducer` `#grain`, et il le reste** : la 466.2.c.1 fait
      * de l'Attacker celui qui a appliqué Contested, donc **on défend parce que l'adversaire
      * attaque**. Il n'y a aucune action du contrôleur à retenir — ce qui n'a jamais été un motif de
      * *silence*, seulement un motif de refuser la carte entière tant que rien ne criait. Le cri
@@ -562,54 +562,54 @@ enum GameEvent: string
     case GainsDefenderDesignation = 'gains_defender_designation';
 
     /**
-     * 466.3 / 466.3.a — un joueur **gagne un Combat** au Combat Result de la Resolution Step.
+     * 468.3 / 468.3.a — un joueur **gagne un Combat** au Combat Result de la Resolution Step.
      *
      * ```
-     * 466.3.a. A Player has won a combat if they received either the attacker or defender
+     * 468.3.a. A Player has won a combat if they received either the attacker or defender
      *          designation and are the only Player that has units remaining at this battlefield
      *          during this step.
-     * 466.3.c. Units at this battlefield inherit the same combat result as their controllers.
-     * 466.3.d. There is "No Result" if units were recalled during step 3d of the Combat Cleanup, if
+     * 468.3.c. Units at this battlefield inherit the same combat result as their controllers.
+     * 468.3.d. There is "No Result" if units were recalled during step 3d of the Combat Cleanup, if
      *          both Players have units present during this task, or if neither player has units
      *          present during this task.
      * ```
      *
      * <a id="la-466-3-a-se-calcule"></a>
-     * ## Les deux moitiés de la 466.3.a se lisent à deux endroits différents
+     * ## Les deux moitiés de la 468.3.a se lisent à deux endroits différents
      *
-     * `establishControl()` (466.5) ne lit que les **occupants**, ce qui suffit à savoir qui prend le
-     * Battlefield et **pas** à savoir qui a gagné le Combat : la 466.5.e dit en toutes lettres que
+     * `establishControl()` (468.5) ne lit que les **occupants**, ce qui suffit à savoir qui prend le
+     * Battlefield et **pas** à savoir qui a gagné le Combat : la 468.5.e dit en toutes lettres que
      * celui qui établit le contrôle « *does not have to be the player that applied Contested* ».
      * Gagner demande la **désignation**, et elle n'est plus lisible sur les unités du camp perdant —
      * il n'en reste aucune. Elle est donc lue sur le `Showdown`, qui la porte depuis
-     * `CombatProcess::open()` (464.2.c.1) et jusqu'à la 466.7.
+     * `CombatProcess::open()` (466.2.c.1) et jusqu'à la 468.7.
      *
      * <a id="trois-fois-no-result"></a>
      * ## « No Result » ne crie rien, et il a TROIS causes et non deux
      *
-     * La 466.3.d en nomme trois, et la première est celle qu'on oublie en lisant vite : **un Recall
+     * La 468.3.d en nomme trois, et la première est celle qu'on oublie en lisant vite : **un Recall
      * pendant l'étape 3d du Combat Cleanup** suffit à annuler le résultat, même si un seul camp
      * reste debout. Les deux autres sont les symétriques évidents — les deux camps présents, ou
      * aucun. Un cri dans l'un de ces trois cas ferait piocher `Glorious Executioner` sur un combat
      * que le règlement déclare sans vainqueur.
      *
-     * **Il est émis AVANT la 466.5**, donc avant le Conquer qui peut en découler, et c'est l'ordre
-     * du règlement (466.3 puis 466.5) et non une préférence : la 383.3.d.1 ordonne les capacités
+     * **Il est émis AVANT la 468.5**, donc avant le Conquer qui peut en découler, et c'est l'ordre
+     * du règlement (468.3 puis 468.5) et non une préférence : la 383.3.d.1 ordonne les capacités
      * qui **répondent**, pas les faits, donc l'ordre de la file est celui des faits eux-mêmes.
      *
      * **La source est le Battlefield et les participants sont les unités survivantes du vainqueur**
-     * (466.3.c, `EmittedEvent` `#participants`) — « *When **I** win a combat* » (6 capacités) et
+     * (468.3.c, `EmittedEvent` `#participants`) — « *When **I** win a combat* » (6 capacités) et
      * « *When **you** win a combat* » (5) entendent ainsi le même événement une seule fois chacune.
      */
     case CombatWon = 'combat_won';
 
     /**
-     * 469.1 — un joueur **Conquiert** : il gagne le contrôle d'un Battlefield qu'il n'a pas encore
+     * 471.1 — un joueur **Conquiert** : il gagne le contrôle d'un Battlefield qu'il n'a pas encore
      * scoré ce tour.
      *
      * ```
-     * 469.1.     Conquer: A player gains Control of a Battlefield they did not yet Score this turn.
-     * 466.5.d.   Establishing Control results in a Conquer if that player has not yet scored this
+     * 471.1.     Conquer: A player gains Control of a Battlefield they did not yet Score this turn.
+     * 468.5.d.   Establishing Control results in a Conquer if that player has not yet scored this
      *            Battlefield this turn.
      * 348.2.a.1. [le même Conquer à la fermeture d'un Non-Combat Showdown]
      * ```
@@ -621,18 +621,18 @@ enum GameEvent: string
      * qui permet de ne l'écrire qu'une fois.
      *
      * <a id="le-final-point-conquiert-quand-meme"></a>
-     * ## Un Conquer refusé au Final Point (471.1.b) CRIE, et c'est la règle qui le dit
+     * ## Un Conquer refusé au Final Point (473.1.b) CRIE, et c'est la règle qui le dit
      *
-     * La 471.1.b parle de « *tries to **Gain a Point** through a Conquer* » : elle borne le
+     * La 473.1.b parle de « *tries to **Gain a Point** through a Conquer* » : elle borne le
      * **point**, pas le Conquer, et le nomme même comme le véhicule d'un fait qui a eu lieu. La
-     * 469.1, elle, définit le Conquer comme « *gains **Control*** » — or le contrôle est déjà
+     * 471.1, elle, définit le Conquer comme « *gains **Control*** » — or le contrôle est déjà
      * établi quand cette méthode est appelée (`establishControl()` a posé le contrôleur). Une carte
      * qui dit « *When I conquer, draw 1* » pioche donc même quand le point est refusé, ce qui est
      * la lecture littérale des deux règles et la seule qui ne fasse pas dépendre un déclenchement
      * du score de son contrôleur.
      *
-     * **La garde de la 470 est l'inverse et se lit avant** : « *a Battlefield they did not yet
-     * Score this turn* » est dans la **définition** de la 469.1, donc reprendre un Battlefield déjà
+     * **La garde de la 472 est l'inverse et se lit avant** : « *a Battlefield they did not yet
+     * Score this turn* » est dans la **définition** de la 471.1, donc reprendre un Battlefield déjà
      * scoré ce tour n'est pas un Conquer du tout et ne crie rien. Le premier refus porte sur le
      * fait, le second seulement sur le point.
      *
@@ -643,10 +643,10 @@ enum GameEvent: string
     case Conquered = 'conquered';
 
     /**
-     * 441.2.a — un Game Object **devient Empowered** par l'action Empower (441.1).
+     * 442.2.a — un Game Object **devient Empowered** par l'action Empower (442.1).
      *
      * ```
-     * 441.2.a. When a Game Object becomes Empowered as a result of the Empower game action, that is
+     * 442.2.a. When a Game Object becomes Empowered as a result of the Empower game action, that is
      *          an event that can similarly be referenced by game effects and abilities.
      * 827.2.   When the Empower action completes from this keyword, the source permanent or legend
      *          becomes Empowered.
@@ -659,10 +659,10 @@ enum GameEvent: string
      * `BuffSpent`, de `BecameMighty`, d'`Attached`, de `MoveCompleted`, des deux désignations et de
      * `Conquered`. Il disait ceci :
      *
-     * > 441.2.a — le moment où un objet devient Empowered, que la règle nomme explicitement comme
+     * > 442.2.a — le moment où un objet devient Empowered, que la règle nomme explicitement comme
      * > un événement référençable.
      * >
-     * > 441.3.a : Limited Action réservée aux Game Effects, et aucun handler `empower` n'existe.
+     * > 442.3.a : Limited Action réservée aux Game Effects, et aucun handler `empower` n'existe.
      *
      * Le handler existe (`ExecutableEffect::Empower`) et le geste avec lui (`Empower::perform()`),
      * donc l'événement entre. **La seconde moitié du motif reste vraie et est nommée** : aucune
@@ -680,32 +680,32 @@ enum GameEvent: string
      * pourquoi le compte des déclencheurs neutralisés ne bouge pas d'un cran ici.
      *
      * <a id="pas-si-deja-empowered"></a>
-     * **Il n'est PAS émis quand l'objet portait déjà le statut** (441.1.c), et c'est la troisième
+     * **Il n'est PAS émis quand l'objet portait déjà le statut** (442.1.c), et c'est la troisième
      * fois que ce moteur écrit cette phrase après `UnitBuffed` `#pas-si-deja` et `BuffSpent`
-     * `#pas-si-nu`. `Empower::perform()` rend un booléen exactement pour ça : la 441.1.c dit
-     * « *nothing additional happens* » et la 441.2.a réserve l'événement à ce qui **devient**
+     * `#pas-si-nu`. `Empower::perform()` rend un booléen exactement pour ça : la 442.1.c dit
+     * « *nothing additional happens* » et la 442.2.a réserve l'événement à ce qui **devient**
      * Empowered — crier quand même dirait qu'un objet est devenu ce qu'il était.
      *
      * <a id="pas-le-symetrique"></a>
-     * **Il n'a PAS de symétrique, et c'est mesuré et non supposé** : la 442 (Disempower) retire le
-     * statut, et la 441.2.a ne nomme un événement que dans un sens. Aucun `became_disempowered`
+     * **Il n'a PAS de symétrique, et c'est mesuré et non supposé** : la 443 (Disempower) retire le
+     * statut, et la 442.2.a ne nomme un événement que dans un sens. Aucun `became_disempowered`
      * n'existe au dictionnaire — `EffectEventMap.json` l'écrit en toutes lettres — et l'inventer
      * par symétrie serait la supposition que ce dossier refuse partout.
      *
      * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : l'objet est toujours sur le
-     * Board — la 441.2 y borne l'état — et il n'a pas bougé, donc sa capacité y est active à
+     * Board — la 442.2 y borne l'état — et il n'a pas bougé, donc sa capacité y est active à
      * l'instant du fait. La 808.1.d.3 ne vise qu'un objet qui **quitte** sa zone d'écoute, ce qui
      * reste le seul cas de la mort.
      */
     case BecameEmpowered = 'became_empowered';
 
     /**
-     * **423 — une Unit du Board devient Stunned**, le geste que la 423.1 nomme.
+     * **424 — une Unit du Board devient Stunned**, le geste que la 424.1 nomme.
      *
      * ```
-     * 423.1.     Stunning is the act of selecting one or more Units on the Board and rendering them
+     * 424.1.     Stunning is the act of selecting one or more Units on the Board and rendering them
      *            Stunned.
-     * 423.1.a.1. A Stunned Unit can not be Stunned again. Example: Eclipse Herald has the ability
+     * 424.1.a.1. A Stunned Unit can not be Stunned again. Example: Eclipse Herald has the ability
      *            "When you stun an enemy unit, ready me and give me +1 [M] this turn." … They may
      *            choose a unit that's already stunned, but if they do, Eclipse Herald will not
      *            trigger.
@@ -717,9 +717,9 @@ enum GameEvent: string
      * `BuffSpent`, de `BecameMighty`, d'`Attached`, de `MoveCompleted`, des deux désignations, de
      * `Conquered`, de `BecameEmpowered` et de `Returned`. Il disait ceci :
      *
-     * > 423 — une unité est rendue Stunned.
+     * > 424 — une unité est rendue Stunned.
      * >
-     * > 423.2.a : Limited Action réservée aux Game Effects, et aucun handler `stun`.
+     * > 424.2.a : Limited Action réservée aux Game Effects, et aucun handler `stun`.
      *
      * Le handler existe (`ExecutableEffect::Stun`) et le geste avec lui (`Stun::perform()`), donc
      * l'événement entre.
@@ -733,33 +733,33 @@ enum GameEvent: string
      * tombant plus tôt.
      *
      * <a id="pas-si-deja-stunnee"></a>
-     * **Il n'est PAS émis quand l'unité portait déjà le statut** (423.1.a.1), et c'est la cinquième
+     * **Il n'est PAS émis quand l'unité portait déjà le statut** (424.1.a.1), et c'est la cinquième
      * fois que ce moteur écrit cette phrase après `UnitBuffed` `#pas-si-deja`, `BuffSpent`
      * `#pas-si-nu`, `BecameEmpowered` `#pas-si-deja-empowered` et `Returned`. La différence est que
-     * la règle **nomme la carte** que ça change : l'exemple de la 423.1.a.1 écrit qu'`Eclipse
+     * la règle **nomme la carte** que ça change : l'exemple de la 424.1.a.1 écrit qu'`Eclipse
      * Herald` « *will not trigger* » alors même que la désignation reste légale. `Stun::perform()`
      * rend un booléen exactement pour ça.
      *
      * <a id="pas-le-symetrique-non-plus"></a>
-     * **Il n'a PAS de symétrique**, comme `became_empowered` : la 423.1.a.2 retire le statut au 3d
+     * **Il n'a PAS de symétrique**, comme `became_empowered` : la 424.1.a.2 retire le statut au 3d
      * du ménage de fin de tour et ne nomme aucun événement pour ce retrait. Aucun `unit_unstunned`
      * n'existe au dictionnaire, et l'inventer par symétrie serait la supposition que ce dossier
      * refuse partout.
      *
      * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : l'unité est toujours sur le
-     * Board — la 423.1 y borne le geste — et elle n'a pas bougé, donc sa capacité y est active à
+     * Board — la 424.1 y borne le geste — et elle n'a pas bougé, donc sa capacité y est active à
      * l'instant du fait. La 808.1.d.3 ne vise qu'un objet qui **quitte** sa zone d'écoute.
      */
     case UnitStunned = 'unit_stunned';
 
     /**
-     * **424 — des cartes sont présentées à tous les joueurs depuis une zone privée** (task-72).
+     * **425 — des cartes sont présentées à tous les joueurs depuis une zone privée** (task-72).
      *
      * ```
-     * 424.1.   Revealing is the act of presenting a card to all players from a zone that one or
+     * 425.1.   Revealing is the act of presenting a card to all players from a zone that one or
      *          more players do not have access to the information of.
-     * 424.2.   Revealing is a Limited Action.
-     * 424.2.a. Players may only Reveal cards from Private or Secret zones when instructed to do
+     * 425.2.   Revealing is a Limited Action.
+     * 425.2.a. Players may only Reveal cards from Private or Secret zones when instructed to do
      *          so by Game Effects.
      * ```
      *
@@ -767,9 +767,9 @@ enum GameEvent: string
      * **Le verdict `NoProducer` a été LEVÉ le 2026-09-05 (task-72, tranche 2)**, le lendemain de
      * `unit_stunned`, et son docblock est déménagé ici plutôt qu'effacé. Il disait ceci :
      *
-     * > 424 — une carte est présentée à tous les joueurs depuis une zone privée.
+     * > 425 — une carte est présentée à tous les joueurs depuis une zone privée.
      * >
-     * > 424.2.a : Limited Action réservée aux Game Effects, et aucun handler `reveal`.
+     * > 425.2.a : Limited Action réservée aux Game Effects, et aucun handler `reveal`.
      *
      * Le handler existe (`ExecutableEffect::Reveal` `#reveal`), donc le fait a lieu.
      *
@@ -784,22 +784,22 @@ enum GameEvent: string
      * <a id="une-fois-pour-n-cartes"></a>
      * **UN seul événement pour les N cartes**, avec `sourceInstanceId: null` et les instances en
      * **participants** (`EmittedEvent` `#participants`). C'est la forme du Conquer, et pour la
-     * raison qui l'a tranchée : la 424.3 décrit **une** action qui présente N cartes, donc N
+     * raison qui l'a tranchée : la 425.3 décrit **une** action qui présente N cartes, donc N
      * événements feraient partir deux fois une écoutante qui ne compare aucun identifiant. La
      * source est `null` parce qu'un **deck** n'est pas un Game Object qu'un `here` puisse nommer.
      *
-     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : la 424.1.a.2 laisse les cartes
+     * **Il ne regarde pas en arrière** (`looksBack()` rend `false`) : la 425.1.a.2 laisse les cartes
      * dans leur zone, donc rien n'en quitte une — le cas de la 808.1.d.3 ne se pose pas.
      */
     case Reveal = 'reveal';
 
     /**
-     * **440 — les N cartes du dessus du Main Deck sont parties au Trash** (task-79).
+     * **441 — les N cartes du dessus du Main Deck sont parties au Trash** (task-79).
      *
      * ```
-     * 440.1.   Burning is the act of moving cards from the top of a player's Main Deck to their
+     * 441.1.   Burning is the act of moving cards from the top of a player's Main Deck to their
      *          trash.
-     * 440.1.a. "When you burn" abilities or other Triggered Abilities that trigger on burning are
+     * 441.1.a. "When you burn" abilities or other Triggered Abilities that trigger on burning are
      *          executed after burning has occurred.
      * ```
      *
@@ -808,9 +808,9 @@ enum GameEvent: string
      * déménagé ici plutôt qu'effacé — précédent de `Returned`, de `Reveal` et de `UnitStunned`. Il
      * disait ceci :
      *
-     * > 440 — les N cartes du dessus du Main Deck partent au trash, observé plutôt qu'exécuté.
+     * > 441 — les N cartes du dessus du Main Deck partent au trash, observé plutôt qu'exécuté.
      * >
-     * > Aucun handler `burn`. **À ne pas confondre avec le Burn Out** (431, deck vide), qui lui se
+     * > Aucun handler `burn`. **À ne pas confondre avec le Burn Out** (432, deck vide), qui lui se
      * > produit — le dictionnaire d'événements les sépare exprès, et `BurnOut` ne défausse rien du
      * > dessus du deck.
      *
@@ -821,13 +821,13 @@ enum GameEvent: string
      *
      * <a id="un-cri-par-acte"></a>
      * **UN seul événement pour les N cartes**, avec `sourceInstanceId: null` et les instances en
-     * **participants** — la forme du Reveal (`#une-fois-pour-n-cartes`) et du Conquer. La 440.2
+     * **participants** — la forme du Reveal (`#une-fois-pour-n-cartes`) et du Conquer. La 441.2
      * décrit **une** action qui déplace X cartes, donc X événements feraient partir X fois une
      * écoutante qui ne compare aucun identifiant ; et `Forgotten Relic` (ven-108-166) écrit « *when
      * you burn a unit **this way*** », c'est-à-dire une lecture des cartes **de cet acte**. La source
      * est `null` parce qu'un **deck** n'est pas un Game Object qu'un `here` puisse nommer.
      *
-     * **Un Burn Out au milieu ne coupe pas l'acte en deux** (440.4) : le règlement décrit un Burn
+     * **Un Burn Out au milieu ne coupe pas l'acte en deux** (441.4) : le règlement décrit un Burn
      * *interrompu* par un Burn Out, pas deux Burns, donc l'unique cri porte les cartes des deux
      * segments.
      *
@@ -848,7 +848,7 @@ enum GameEvent: string
      * d'`Attached`, de `MoveCompleted`, des deux désignations, de `Conquered` et de
      * `BecameEmpowered`. Il disait ceci :
      *
-     * > Une carte est renvoyée **en main** — distinct d'un Recall (454-458), qui va toujours à la
+     * > Une carte est renvoyée **en main** — distinct d'un Recall (456-460), qui va toujours à la
      * > Base.
      * >
      * > Aucun handler `return` (`unsupported_effect: return`, 17 cartes).
@@ -859,8 +859,8 @@ enum GameEvent: string
      * <a id="pas-de-numero"></a>
      * **C'est le SEUL événement de cette énumération dont la règle ne soit pas un numéro de Game
      * Action**, et l'aveu est le même que celui qu'`UnemittedEvent` portait : aucune règle ne nomme
-     * un « retour en main » — la 454-458 ne couvre que le **Recall**, qui va toujours à la Base et
-     * que la 456 déclare explicitement ne pas être un Move. Ce que ce moteur cite est donc la règle
+     * un « retour en main » — la 456-460 ne couvre que le **Recall**, qui va toujours à la Base et
+     * que la 458 déclare explicitement ne pas être un Move. Ce que ce moteur cite est donc la règle
      * du **fait** plutôt que celle du verbe : la **124.1**, qui décrit ce qui arrive à un Game
      * Object qui franchit la frontière du Board — et c'est exactement ce que le geste produit.
      *
@@ -892,7 +892,7 @@ enum GameEvent: string
      * ## Il ne nomme AUCUN objet, et c'est le premier de cet enum dans ce cas
      *
      * Les quinze précédents disent « *ceci est arrivé à cette carte* » : une carte jouée (353), un
-     * battlefield conquis (469.1), une unité qui devient Mighty (709). Celui-ci dit « *un moment du
+     * battlefield conquis (471.1), une unité qui devient Mighty (709). Celui-ci dit « *un moment du
      * tour a commencé* », donc son `EmittedEvent` porte un `sourceInstanceId` **`null`** et rien
      * d'autre que le siège. Ce n'est pas une information manquante : la 315.2 ne parle d'aucun
      * objet, et un `instanceId` fabriqué (« la Legend du joueur ») ferait satisfaire un sujet
@@ -983,29 +983,29 @@ enum GameEvent: string
     case MainPhaseStarted = 'main_phase_started';
 
     /**
-     * 415 — un Game Object est marqué **Ready**.
+     * 416 — un Game Object est marqué **Ready**.
      *
      * ```
-     * 415.1.   Readying is an action that marks a non-spell Game Object on the board as available.
-     * 415.3.a. A player Readies all non-spell Game Objects they Control.
+     * 416.1.   Readying is an action that marks a non-spell Game Object on the board as available.
+     * 416.3.a. A player Readies all non-spell Game Objects they Control.
      * ```
      *
      * <a id="un-seul-point-de-passage"></a>
      * ## DEUX producteurs, UN point de passage — la leçon de `became_mighty`
      *
      * Le fait a deux causes : l'Awakening Phase, qui redresse **tout** ce qu'un joueur contrôle
-     * (415.3.a, `Game/Action/ReadyAll`), et le handler d'effet `ready` (une instruction de carte).
+     * (416.3.a, `Game/Action/ReadyAll`), et le handler d'effet `ready` (une instruction de carte).
      * `GameEvent::BecameMighty` `#became-mighty-relu` a nommé la faute qu'un cri écrit dans un seul
      * des producteurs commet : il se tairait pour l'autre. Les deux passent donc par
      * `Game/Action/Ready`, le point de passage unique — le motif de `Game/Action/ZoneTransfer`,
      * adopté par Kill, Discard, Return et Recycle à la task-55.
      *
-     * **Il n'est crié que sur la TRANSITION** : la 415.1 marque « *as available* », donc redresser
+     * **Il n'est crié que sur la TRANSITION** : la 416.1 marque « *as available* », donc redresser
      * ce qui est déjà prêt ne change rien et ne crie rien. C'est la lecture de `ReadyAll`, qui
      * ignorait déjà une carte non épuisée.
      *
      * **La SOURCE est l'objet redressé, et le siège est SON contrôleur** — pas celui qui a joué
-     * l'effet : la 415.3.a fait redresser « *Game Objects **they Control*** ». C'est ce qui laisse
+     * l'effet : la 416.3.a fait redresser « *Game Objects **they Control*** ». C'est ce qui laisse
      * « *when I become ready* » (`subject.object: self`) et « *when you ready a friendly unit* »
      * (`filtered`) entendre le même cri, chacun par son bout.
      *
@@ -1017,20 +1017,20 @@ enum GameEvent: string
     case UnitReadied = 'unit_readied';
 
     /**
-     * 414 — un Game Object du Board est **épuisé** (task-211, schéma d'état 1.96).
+     * 415 — un Game Object du Board est **épuisé** (task-211, schéma d'état 1.96).
      *
      * ```
-     * 414.1. Exhausting is an action that marks a non-spell Game Object on the board as "spent."
-     * 414.2. "Exhausted" is a state for Game Objects on the board that other game effects and rules
+     * 415.1. Exhausting is an action that marks a non-spell Game Object on the board as "spent."
+     * 415.2. "Exhausted" is a state for Game Objects on the board that other game effects and rules
      *        can reference.
      * ```
      *
      * Le jumeau d'`unit_readied`, par le même point de passage
      * ({@see \App\Plugin\Riftbound\Game\Action\Exhaust} `#le-jumeau-de-ready`) : crié sur la seule
-     * transition (414.1.c), un cri par objet, la SOURCE est l'objet épuisé et le siège son contrôleur —
+     * transition (415.1.c), un cri par objet, la SOURCE est l'objet épuisé et le siège son contrôleur —
      * ce qui laisse « *when I become exhausted* » (`self`) et « *when another friendly unit becomes
      * exhausted* » (`filtered`) entendre le même cri, chacun par son bout. **Un `[Add]` ne le crie PAS**
-     * (`Exhaust` `#pas-un-add`) : son paiement peut être défait (444.2.a), la stance de `#pas-un-add`.
+     * (`Exhaust` `#pas-un-add`) : son paiement peut être défait (445.2.a), la stance de `#pas-un-add`.
      */
     case UnitExhausted = 'unit_exhausted';
 
@@ -1048,14 +1048,14 @@ enum GameEvent: string
      * ## Il est crié à la FINALISATION, et pas au moment où le joueur désigne (⚖️ n°1, task-87)
      *
      * **Aucune règle ne DATE ce fait** — « chosen » est le participe de la 355.7-355.10, pas une
-     * Game Action numérotée comme le Conquer (469.1) ou le Reveal (424) —, donc c'est le moteur qui
+     * Game Action numérotée comme le Conquer (471.1) ou le Reveal (425) —, donc c'est le moteur qui
      * le date, et la 809.1.c est ce qui tranche : « *each time they choose* » y est un **coût
      * additionnel**, payé à l'étape 3 (356.2). Un choix est donc un fait au moment où l'item est
      * finalisé, c'est-à-dire là où la 358.1 vérifie que « *all chosen targets are legal* ».
      *
      * L'autre site possible était `RiftboundTargetChoice::record()`, où le choix se **pose**. Il est
      * refusé pour une raison qui n'a rien d'esthétique : un item Pending peut être **repris**
-     * (444.2.a → 358.5, « *the actions taken in this process are undone* »), et le cri serait alors
+     * (445.2.a → 358.5, « *the actions taken in this process are undone* »), et le cri serait alors
      * parti pour un choix défait — or rien dans ce moteur ne sait décrier un événement. Poser tard
      * est ce qui rend l'annulation gratuite.
      *
@@ -1078,12 +1078,12 @@ enum GameEvent: string
     case Chosen = 'chosen';
 
     /**
-     * 416 — une ou plusieurs cartes vont au **fond** de leur deck.
+     * 417 — une ou plusieurs cartes vont au **fond** de leur deck.
      *
      * ```
-     * 416.1. Recycling cards is the action in which a player takes one or more cards from a
+     * 417.1. Recycling cards is the action in which a player takes one or more cards from a
      *        specific zone and then puts it on the bottom of the corresponding deck.
-     * 416.5. If 2 or more cards are Recycled to the Main Deck simultaneously, they are placed on
+     * 417.5. If 2 or more cards are Recycled to the Main Deck simultaneously, they are placed on
      *        the bottom of that deck in a random order.
      * ```
      *
@@ -1091,40 +1091,40 @@ enum GameEvent: string
      * ## UN cri par ACTE, jamais un par carte (⚖️ n°2, task-87)
      *
      * La forme de {@see self::Burn} `#un-cri-par-acte` au caractère près : `sourceInstanceId` vaut
-     * `null` et les cartes recyclées voyagent en **participants**. La 416.1 décrit **une** action
-     * qui déplace « *one or more cards* », et la 416.5 la traite comme simultanée — un cri par
+     * `null` et les cartes recyclées voyagent en **participants**. La 417.1 décrit **une** action
+     * qui déplace « *one or more cards* », et la 417.5 la traite comme simultanée — un cri par
      * carte ferait partir « *When you recycle one or more cards* » (`Karma, Channeler`) trois fois
      * sur un « *Recycle 3* », c'est-à-dire plus que la carte. Un filtre sur la sorte des cartes
      * (« *when you recycle a rune* », `Battle Mistress`) se lit sur les participants.
      *
-     * **QUATRE sites crient**, et c'est la liste entière : le point de passage de la 416.5
+     * **QUATRE sites crient**, et c'est la liste entière : le point de passage de la 417.5
      * ({@see \App\Plugin\Riftbound\Game\Action\Recycle::toMainDeck()}) en sert trois — la
-     * prédiction (436.1), le Mulligan (117.3) et le Burn Out (431.2.b, qui recycle le Trash entier
+     * prédiction (437.1), le Mulligan (117.3) et le Burn Out (432.2.b, qui recycle le Trash entier
      * en **un** acte) —, et la rune de la 164.2.b passe à côté
-     * ({@see \App\Plugin\Riftbound\Game\Action\AddAbilities::recycle()}, 416.1.b), sa destination
+     * ({@see \App\Plugin\Riftbound\Game\Action\AddAbilities::recycle()}, 417.1.b), sa destination
      * étant le Rune Deck que `toMainDeck()` ne sert pas.
      *
      * **Le Mulligan crie PENDANT le Setup**, où aucun détecteur ne tourne : un fait sans écoutante
      * reste un fait, et le taire ici aurait fait de la 117.3 un recyclage d'une autre nature que
      * les trois autres.
      *
-     * **Le SIÈGE est le PROPRIÉTAIRE** (416.1.c, « *each player recycles to their own decks* ») :
+     * **Le SIÈGE est le PROPRIÉTAIRE** (417.1.c, « *each player recycles to their own decks* ») :
      * les quatre sites recyclent aujourd'hui les cartes de celui qui agit, donc les deux lectures
      * coïncident — c'est la règle qui décide, pas la coïncidence.
      */
     case Recycle = 'recycle';
 
     /**
-     * 413 — un joueur prend une carte du dessus de son Main Deck et la met en main.
+     * 414 — un joueur prend une carte du dessus de son Main Deck et la met en main.
      *
      * ```
-     * 413.1. Drawing a card takes a single card from a zone and adds it to the player's Hand.
+     * 414.1. Drawing a card takes a single card from a zone and adds it to the player's Hand.
      * ```
      *
      * <a id="un-cri-par-carte"></a>
      * ## UN cri par CARTE, et c'est l'inverse du Recycle (⚖️ n°3, task-87)
      *
-     * La 413.1 écrit « *a single card* » : piocher trois cartes est trois pioches, et le corpus le
+     * La 414.1 écrit « *a single card* » : piocher trois cartes est trois pioches, et le corpus le
      * demande — `Frigid Jewel` (unl-074-219) écoute « *your **second** card each turn* », un rang
      * que le registre du tour (383.1, schéma 1.35) compte en **faits**. Un cri par acte ne saurait
      * pas dire laquelle est la seconde.
@@ -1133,7 +1133,7 @@ enum GameEvent: string
      * ({@see \App\Plugin\Riftbound\Game\Action\Draw::fromMainDeck()}) : la pioche de tour (315.4.b
      * par `TurnDraw`), un « *Draw N* » d'effet, et la repioche du Mulligan (117.2, qui appelle
      * l'action nue — « *a Mulligan must not burn out mid-Setup* »). Un Burn Out au milieu d'un
-     * « *Draw 3* » (413.4) ne coupe rien : les cris partent carte par carte autour de lui.
+     * « *Draw 3* » (414.4) ne coupe rien : les cris partent carte par carte autour de lui.
      *
      * **La carte piochée est de l'Information Privée** (108.7), donc elle voyage en participant
      * d'un événement **interne** que nulle projection ne sert — `EmittedEvent` ne quitte jamais le
@@ -1160,10 +1160,10 @@ enum GameEvent: string
     case ShowdownStarted = 'showdown_started';
 
     /**
-     * 464.1 — un **Combat** s'ouvre à un Battlefield contesté.
+     * 466.1 — un **Combat** s'ouvre à un Battlefield contesté.
      *
      * ```
-     * 464.1. Combat will open in one of two ways …
+     * 466.1. Combat will open in one of two ways …
      * ```
      *
      * **UN SEUL SITE, DEUX FAITS** : `CombatProcess::open()` crie celui-ci ou `showdown_started`
@@ -1176,11 +1176,11 @@ enum GameEvent: string
     case CombatOpened = 'combat_opened';
 
     /**
-     * 466.7 — le **Combat se termine**, à la fin de sa Resolution.
+     * 468.7 — le **Combat se termine**, à la fin de sa Resolution.
      *
      * ```
-     * 466.7.   1. Combat ends.
-     * 466.7.a. [les désignations tombent]
+     * 468.7.   1. Combat ends.
+     * 468.7.a. [les désignations tombent]
      * ```
      *
      * <a id="a-combat-i-was-in"></a>
@@ -1189,35 +1189,35 @@ enum GameEvent: string
      * Les deux écoutantes du corpus disent « *When a combat that I was in ends* »
      * (`subject.object: self`), donc l'unité doit se reconnaître dans le fait :
      * `participantInstanceIds` porte les unités des **deux** camps encore présentes, et la source
-     * reste le carton du Battlefield — la forme de `combat_won` (466.3.c, `EmittedEvent`
+     * reste le carton du Battlefield — la forme de `combat_won` (468.3.c, `EmittedEvent`
      * `#participants`), qui laisse un « here » et un « me » entendre le même cri.
      *
      * <a id="une-unite-morte-ny-est-plus"></a>
      * ## Une unité MORTE dans ce Combat n'y écoute plus, et ce n'est pas un oubli
      *
-     * Elle est au Trash quand la 466.7 arrive — le Combat Cleanup (466.1) l'y a envoyée —, donc sa
+     * Elle est au Trash quand la 468.7 arrive — le Combat Cleanup (468.1) l'y a envoyée —, donc sa
      * capacité n'est plus active sur le Board. Le *look-back* de la 808.1.d.3 est concédé au seul
      * `permanent_killed` (`looksBack()`), et l'ouvrir ici ferait écouter un objet qui n'existe plus
      * pour un fait qui ne le nomme pas. C'est le refus daté de `Mask Mother` (task-52) sous une
      * autre forme.
      *
-     * **Il est crié APRÈS `combat_won` (466.3) et APRÈS le contrôle (466.5)**, parce que la 466.7
+     * **Il est crié APRÈS `combat_won` (468.3) et APRÈS le contrôle (468.5)**, parce que la 468.7
      * est l'étape 7 et que le règlement l'ordonne ainsi.
      */
     case CombatEnded = 'combat_ended';
 
     /**
-     * 427 — une carte est placée en Banishment, depuis n'importe quelle zone.
+     * 428 — une carte est placée en Banishment, depuis n'importe quelle zone.
      *
      * ```
-     * 427.1.   Banishing is the action of placing a card from any other zone into Banishment.
-     * 427.2.a. Banish is not a subset of Kill.
-     * 427.2.b. Banish is not a subset of Discard.
+     * 428.1.   Banishing is the action of placing a card from any other zone into Banishment.
+     * 428.2.a. Banish is not a subset of Kill.
+     * 428.2.b. Banish is not a subset of Discard.
      * ```
      *
      * <a id="ni-mort-ni-defausse"></a>
      * **Il ne double AUCUN des deux voisins**, et les deux lignes ci-dessus sont la raison :
-     * `permanent_killed` (428) et `card_discarded` (422) ne partent pas quand une carte est bannie,
+     * `permanent_killed` (429) et `card_discarded` (423) ne partent pas quand une carte est bannie,
      * donc une écoutante de l'un des deux ne voit rien passer. C'est ce qui rend ce `case` nécessaire
      * plutôt que commode — sans lui, les deux écoutantes du corpus (`ven-143-166`, `ven-191-166`)
      * n'auraient aucun fait à entendre.
@@ -1230,37 +1230,37 @@ enum GameEvent: string
      *
      * **Un SEUL site crie** : {@see \App\Plugin\Riftbound\Game\Action\Banish::announce()}. La
      * sortie de Chain d'un `[Flow]` (829.1.b.1) n'en est pas un — c'est un **remplacement** de
-     * destination au sein de la 359.3.d, pas la Game Action de la 427 ({@see \App\Plugin\Riftbound\Game\Action\LeaveChain}
+     * destination au sein de la 359.3.d, pas la Game Action de la 428 ({@see \App\Plugin\Riftbound\Game\Action\LeaveChain}
      * `#la-sortie`), et lui donner ce cri ferait entendre un bannissement là où le règlement n'en
      * ordonne aucun.
      */
     case Banish = 'banish';
 
     /**
-     * **421 — une carte est posée FACE CACHÉE à un Battlefield qu'on contrôle** (la Game Action
-     * Hide, 421.1), et le vingt-septième émetteur de ce moteur.
+     * **422 — une carte est posée FACE CACHÉE à un Battlefield qu'on contrôle** (la Game Action
+     * Hide, 422.1), et le vingt-septième émetteur de ce moteur.
      *
      * ```
-     * 421.1.     Hiding a card is the act of placing a card facedown at a Battlefield you control.
-     * 421.2.     Hiding is a Discretionary Action.
+     * 422.1.     Hiding a card is the act of placing a card facedown at a Battlefield you control.
+     * 422.2.     Hiding is a Discretionary Action.
      * 811.1.c.1. Hide is not a subset of Play.
      * 811.1.c.2. Hiding a card does not open a chain.
      * ```
      *
      * <a id="ni-un-play-ni-une-defausse"></a>
      * **Il ne double AUCUN voisin**, et c'est la 811.1.c.1 qui le dit : cacher n'est pas jouer, donc
-     * `card_played` (419.4.a) ne part pas ; la carte quitte une main sans être défaussée, donc
-     * `card_discarded` (422) non plus. Le motif de `#ni-mort-ni-defausse` un cran plus haut,
+     * `card_played` (420.4.a) ne part pas ; la carte quitte une main sans être défaussée, donc
+     * `card_discarded` (423) non plus. Le motif de `#ni-mort-ni-defausse` un cran plus haut,
      * appliqué à un troisième geste — sans ce `case`, `Katarina, Reckless` (unl-023-219, « *When you
      * hide a card, ready me* ») n'aurait aucun fait à entendre, et c'est la **seule** écoutante du
      * corpus.
      *
      * <a id="un-cri-par-carte-cachee"></a>
      * **UN cri par CARTE**, la forme du Kill et de la défausse : la source est la carte cachée, et le
-     * siège est celui qui **accomplit** l'action (411.1), c'est-à-dire son contrôleur — la 107.3.c
+     * siège est celui qui **accomplit** l'action (412.1), c'est-à-dire son contrôleur — la 107.3.c
      * n'ouvre la zone qu'à lui.
      *
-     * Il est crié **APRÈS** le déplacement, la forme de la 422.1.b (« *executed after discarding has
+     * Il est crié **APRÈS** le déplacement, la forme de la 423.1.b (« *executed after discarding has
      * occurred* ») et non celle du Kill (808.1.d.2, qui annonce avant) : un déclenchement qui
      * regarderait le plateau à cet instant doit y voir la Facedown Zone occupée
      * ({@see \App\Plugin\Riftbound\Game\Action\Hide} `#le-cri`).
@@ -1301,18 +1301,18 @@ enum GameEvent: string
     /** Le numéro de règle qui fait arriver cet événement. */
     /**
      * <a id="des-degats-infliges"></a>
-     * **417 — une unité SUBIT des dégâts** (task-157, `Imperial Decree` : « *When any unit takes
+     * **418 — une unité SUBIT des dégâts** (task-157, `Imperial Decree` : « *When any unit takes
      * damage this turn, kill it* »).
      *
      * ```
-     * 417.1.e.1. Only Valid Damage is Dealt.
+     * 418.1.e.1. Only Valid Damage is Dealt.
      * ```
      *
      * Crié par les TROIS sites où un dégât se marque — un sort ou une capacité
      * (`EffectExecutor::dealDamage()`), une répartition (`dealSplit()`) et le Combat Damage Step
-     * (`CombatProcess`, 465.2.d) —, APRÈS le marquage et seulement pour un dégât non nul : un
-     * dégât entièrement prévenu n'est pas infligé (417.1.e.1, 437.4). L'objet du fait est l'unité
-     * blessée ; le siège est celui qui inflige (417.6.b.4). Il ne regarde pas en arrière : l'unité
+     * (`CombatProcess`, 467.2.d) —, APRÈS le marquage et seulement pour un dégât non nul : un
+     * dégât entièrement prévenu n'est pas infligé (418.1.e.1, 438.4). L'objet du fait est l'unité
+     * blessée ; le siège est celui qui inflige (418.6.b.4). Il ne regarde pas en arrière : l'unité
      * est encore sur le Board quand le détecteur la lit — la mort éventuelle vient au Cleanup.
      */
     case DamageDealt = 'deal_damage';
@@ -1325,18 +1325,18 @@ enum GameEvent: string
      * 377.2.   Card text will refer to activating Activated Abilities with the word "use" or "play."
      * 377.2.a. If "using" or "playing" an Activated Ability is part of a trigger condition, that
      *          condition is fulfilled when the Activated Ability resolves.
-     * 429.2.   Triggered and activated abilities that Add resources resolve as soon as they are
+     * 430.2.   Triggered and activated abilities that Add resources resolve as soon as they are
      *          finalized.
      * ```
      *
      * **Crié à la RÉSOLUTION**, par `PlayCard::resolveTopItem()`, le site unique où un item de la
      * Chain résout — la source en `sourceInstanceId`, et le fait `of_gear` quand elle est un gear
-     * ({@see EventFact::OfGear}). Seul un item que la 401.1 a posé (`ChainItem::isAnActivation()`)
+     * ({@see EventFact::OfGear}). Seul un item que la 402.1 a posé (`ChainItem::isAnActivation()`)
      * le crie : une déclenchée ne s'« utilise » pas.
      *
      * <a id="pas-un-add"></a>
-     * **Une capacité d'`[Add]` ne le crie PAS, et c'est nommé** : la 429.2 la fait résoudre hors de la
-     * Chain, dès la finalisation, et la 444.2.a laisse défaire un paiement — rune tapée comprise
+     * **Une capacité d'`[Add]` ne le crie PAS, et c'est nommé** : la 430.2 la fait résoudre hors de la
+     * Chain, dès la finalisation, et la 445.2.a laisse défaire un paiement — rune tapée comprise
      * (`AddAbilities` `#undo`) —, donc un Add défait n'a « pas été utilisé » et le crier
      * déclencherait une capacité sur un fait que la règle reprend. Le moteur ne le crie donc que pour
      * les capacités qui passent par la Chain ; une activée d'Add d'un gear (`Ancient Henge`) ne fait
@@ -1407,7 +1407,7 @@ enum GameEvent: string
     /**
      * <a id="arrive-au-trash"></a>
      * **Ce fait POSE-t-il son objet au Trash ?** (383.2.c.1, task-178) — `true` pour la seule
-     * défausse : la 422 envoie la carte de la main au Trash, et « *When you discard me* » se remplit
+     * défausse : la 423 envoie la carte de la main au Trash, et « *When you discard me* » se remplit
      * à l'instant où elle y entre. La mort n'en est pas, bien qu'elle finisse au Trash : la 808.1.d.2
      * pose sa capacité AVANT le déplacement, depuis le Board, et `looksBack()` la rattrape là.
      */

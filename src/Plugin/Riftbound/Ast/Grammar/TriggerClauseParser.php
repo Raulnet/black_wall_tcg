@@ -405,7 +405,7 @@ final class TriggerClauseParser
      * its own docblock), so this parser must recognize the leading "As"
      * (every other trigger clause this class handles starts "When"/
      * "Whenever") rather than assuming index 0 is always skippable as such.
-     * events=['reveal'] (rule 424.1.a.1's "the act of being Revealed" is
+     * events=['reveal'] (rule 425.1.a.1's "the act of being Revealed" is
      * itself referenceable), reference=self. "from your deck" is a location
      * qualifier consumed without its own TriggerNode field, the same
      * skip-without-representing convention already used for "here"/"at a
@@ -544,7 +544,7 @@ final class TriggerClauseParser
      * "that I was in" qualifies the event rather than the subject, so
      * TriggerSubjectParser has nothing to bind (it reported unknown_subject).
      *
-     * Rule 466.7 names the event outright ("1. Combat ends.") and 466.7.b
+     * Rule 468.7 names the event outright ("1. Combat ends.") and 468.7.b
      * confirms it is the moment abilities key off ("At the end of Combat or
      * Combat ends effects take place") - hence the new EventId
      * 'combat_ended' (schema 2.130), the natural sibling of the already
@@ -555,7 +555,7 @@ final class TriggerClauseParser
      * encode "When I win/lose a combat": the participation clause is what
      * ties the event to this card, which is precisely what a self reference
      * means on those siblings. Adding an is_in_combat filter on top would
-     * also be wrong at this instant - rule 466.7.a strips the attacker and
+     * also be wrong at this instant - rule 468.7.a strips the attacker and
      * defender designations as the combat ends, so the predicate rule 741.3
      * defines is already false by then.
      *

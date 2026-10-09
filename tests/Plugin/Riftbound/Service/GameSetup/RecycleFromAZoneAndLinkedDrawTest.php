@@ -22,7 +22,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **416 — recycler DEPUIS et VERS** (`Sigil of the Storm`, `Forge of the Future`, `Dr. Mundo,
+ * **417 — recycler DEPUIS et VERS** (`Sigil of the Storm`, `Forge of the Future`, `Dr. Mundo,
  * Expert`) et **359.3.e.14 — « *Its controller draws 2* »** (`Hidden Blade`) : task-156, T3.
  */
 final class RecycleFromAZoneAndLinkedDrawTest extends KernelTestCase

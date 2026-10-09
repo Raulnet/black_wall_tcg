@@ -13,7 +13,7 @@ namespace App\Plugin\Riftbound\Game\Decision\Reaction;
  * Elle prend le premier geste que l'offre énumère, dans l'ordre de
  * `RiftboundTurnActions::forReactionWindow()` — une carte avant une capacité —, **sans rien juger**.
  * C'est le jumeau exact de {@see \App\Plugin\Riftbound\Game\Decision\MainPhase\FirstPlayThenFirstMovePolicy}
- * `#aveu` pour la 410.1 et de {@see \App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy}
+ * `#aveu` pour la 411.1 et de {@see \App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy}
  * `#aveu` pour la 355.8 : un choix déterministe et arbitraire, nommé pour ce qu'il est.
  *
  * <a id="pourquoi-avant-le-score"></a>
@@ -29,7 +29,7 @@ namespace App\Plugin\Riftbound\Game\Decision\Reaction;
  * <a id="elle-ne-choisit-pas-sa-cible"></a>
  * **Elle ne choisit ni la cible, ni le paiement**, et c'est une propriété du moteur et non une
  * limite de cette classe : jouer une Reaction est le Process of Play (338.1.a.4, « *following the
- * steps of playing a card* »), donc la 355.8 et la 444 s'ouvrent **après**, comme des attentes à
+ * steps of playing a card* »), donc la 355.8 et la 445 s'ouvrent **après**, comme des attentes à
  * part, et la politique du profil y répond (`first_legal_target`, `most_runes_ready`). Un siège qui
  * joue `Discipline` sous cette politique vise donc la première unité légale, ce qui est un second
  * aveu et non celui-ci.

@@ -29,14 +29,14 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **425 — contrer un sort, de bout en bout, sur le chemin HTTP** (task-72, tranche 3).
+ * **426 — contrer un sort, de bout en bout, sur le chemin HTTP** (task-72, tranche 3).
  *
  * <a id="pourquoi-http"></a>
  * ## L'occupant du contre est le chemin HTTP, et il n'y en a pas d'autre
  *
  * `.agent/moteur.md` le dit d'avance : la politique CPU de la fenêtre de la 338.1 est
  * `pass_always` dans **tous** les profils, donc **aucun siège CPU ne contrera jamais**. Une mesure
- * CPU contre CPU ne verrait donc rien, et le seul endroit où la 425 se joue réellement est un
+ * CPU contre CPU ne verrait donc rien, et le seul endroit où la 426 se joue réellement est un
  * siège humain qui répond dans la fenêtre de la 359.3.c.
  *
  * Les deux sièges sont **humains** pour la raison qui les rend humains dans
@@ -57,7 +57,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * objet de la Chain de se viser lui-même, donc le contre n'est jamais sa propre cible. « *Une
  * question à réponse unique ne se pose pas* » (`.agent/moteur.md`) : `RiftboundTargetChoice::
  * resolveObviousChoices()` `#une-reponse` pose le choix **sans insérer de pas**, exactement comme
- * la 444 quand le pool couvre et comme la Location de la 355.2.
+ * la 445 quand le pool couvre et comme la Location de la 355.2.
  *
  * **La 355.10.d.2 n'y contredit rien** : ce qu'elle dit est que la cible RESTE une cible — « *"Kill
  * a unit at a battlefield" always targets a unit, even if that unit is the only unit currently at a
@@ -67,7 +67,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Ce que ce test ne montre donc pas est l'attente `target` elle-même, qui a ses occupants ailleurs
  * (`GameSessionPlaySpellTest`) : le plateau à deux candidates que la question exigerait ferait
  * résoudre un second sort à côté du contre, et « la main n'a pas grossi » cesserait de vouloir dire
- * ce que la 425.1.a lui fait dire.
+ * ce que la 426.1.a lui fait dire.
  */
 final class GameSessionCounterTest extends WebTestCase
 {
@@ -96,16 +96,16 @@ final class GameSessionCounterTest extends WebTestCase
      * **Le test de la tranche** — et il prouve DEUX règles d'un coup, ce qui est voulu.
      *
      * ```
-     * 425.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
-     * 425.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
-     * 425.1.b.   A card that is Countered is not considered to have been played for abilities that
+     * 426.1.a.   A card or ability that is Countered does nothing and is cleared from the chain.
+     * 426.1.a.1. Cards that are cleared from the chain in this way are placed in the trash.
+     * 426.1.b.   A card that is Countered is not considered to have been played for abilities that
      *            trigger on cards being played.
      * ```
      *
      * La première se lit sur le plateau — la main du siège 0 n'a pas grossi de deux cartes, et la
      * carte contrée est dans son Trash. La seconde se lit dans le **journal des décisions** : le
      * `card_played` du sort contré n'a jamais été crié, parce qu'il ne part plus qu'à la résolution
-     * (419.4.a) — c'est ce que `PlayCardTest` `#419-4-a` tient à part, et ce test-ci vérifie qu'un
+     * (420.4.a) — c'est ce que `PlayCardTest` `#419-4-a` tient à part, et ce test-ci vérifie qu'un
      * chemin réel n'en produit pas un.
      */
     public function test_a_reaction_counters_a_spell_which_never_resolves(): void
@@ -162,10 +162,10 @@ final class GameSessionCounterTest extends WebTestCase
     }
 
     /**
-     * **419.4.a — le sort contré n'a JAMAIS été joué pour les capacités qui l'écoutent.**
+     * **420.4.a — le sort contré n'a JAMAIS été joué pour les capacités qui l'écoutent.**
      *
      * ```
-     * 419.4.a.1. If a game effect prevents the resolution of the card—for example, because the card
+     * 420.4.a.1. If a game effect prevents the resolution of the card—for example, because the card
      *            was countered—abilities that trigger on playing cards will not trigger.
      * ```
      *
@@ -387,7 +387,7 @@ final class GameSessionCounterTest extends WebTestCase
      * 3 Energy (164.2.a).
      *
      * Les deux pools sont **déjà tapés**, par le vrai geste (`AddAbilities`) et jamais par un pool
-     * posé à la main : la 444 ne pose alors aucune question et ces tests mesurent le contre, pas le
+     * posé à la main : la 445 ne pose alors aucune question et ces tests mesurent le contre, pas le
      * paiement — la stance de `GameSessionPlaySpellTest` `#deja-tape`.
      */
     private function board(): Boardgame
@@ -399,7 +399,7 @@ final class GameSessionCounterTest extends WebTestCase
             $board->player(0)->base->add($this->instance(0, self::FURY_RUNE, ZoneId::Base, $i));
         }
 
-        // 413.1.a — de quoi piocher : sans cartes au deck, « Draw 2 » ferait un Burn Out (413.4) et
+        // 414.1.a — de quoi piocher : sans cartes au deck, « Draw 2 » ferait un Burn Out (414.4) et
         // « il n'a pas pioché » cesserait de vouloir dire ce que ce test lui fait dire.
         for ($i = 0; $i < 6; ++$i) {
             $board->player(0)->mainDeck->add($this->instance(0, self::SPELL, ZoneId::MainDeck, 10 + $i));

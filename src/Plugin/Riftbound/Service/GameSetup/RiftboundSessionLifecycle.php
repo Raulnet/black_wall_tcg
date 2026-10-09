@@ -70,7 +70,7 @@ final readonly class RiftboundSessionLifecycle implements GameSessionLifecycleIn
     /**
      * Rien ne peut conclure une partie aujourd'hui, et le refus est la réponse juste.
      *
-     * La règle 472 fait de la victoire un contrôle de nettoyage : `Boardgame::isGameOver()` ne
+     * La règle 474 fait de la victoire un contrôle de nettoyage : `Boardgame::isGameOver()` ne
      * devient vrai que si quelque chose a marqué des points ou concédé, ce qui demande le moteur
      * de tour. Répondre « oui » ici pour rendre la transition franchissable produirait des
      * parties finies que personne n'a jouées.

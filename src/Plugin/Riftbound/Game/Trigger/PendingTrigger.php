@@ -51,7 +51,7 @@ final readonly class PendingTrigger implements \JsonSerializable
 {
     /**
      * @param string         $instanceId l'objet dont la capacité est partie — c'est lui que le
-     *                                   `ChainItem` portera (400 : une capacité ne bouge pas sa
+     *                                   `ChainItem` portera (401 : une capacité ne bouge pas sa
      *                                   source)
      * @param int            $seatIndex  383 — le contrôleur de la capacité, celui que la 383.3.d
      *                                   interroge. Voir `#le-siege-est-ici`
@@ -80,7 +80,7 @@ final readonly class PendingTrigger implements \JsonSerializable
         public ?EffectAddress $delayedAddress = null,
         public ?int $delayedStepIndex = null,
         /**
-         * **L'IDENTITÉ du fait qui l'a fait partir** (411.1, 383.4.a — schéma 1.52).
+         * **L'IDENTITÉ du fait qui l'a fait partir** (412.1, 383.4.a — schéma 1.52).
          *
          * Elle voyage ici pour la raison qui y met déjà `$facts` : le fait ne se relit plus quand
          * la capacité résout, la file d'événements étant drainée à la détection. Ce qu'elle porte
@@ -94,13 +94,13 @@ final readonly class PendingTrigger implements \JsonSerializable
         public EventIdentity $identity = new EventIdentity(),
         /**
          * <a id="accordee"></a>
-         * **477.2.a — la carte dont le texte porte une capacité ACCORDÉE** (`AbilitySection`
+         * **479.3.a — la carte dont le texte porte une capacité ACCORDÉE** (`AbilitySection`
          * `#accordee`, task-169, schéma 1.73) : `$section` vaut alors `granted` et `$abilityIndex` le
          * rang du pas qui l'accorde. `null` partout ailleurs, ABSENTE du payload.
          */
         public ?string $borrowedCardId = null,
         /**
-         * 392 (task-209, schéma 1.94) — l'IDENTITÉ de la capacité retardée qui part : l'entrée qui l'a fait partir,
+         * 393 (task-209, schéma 1.94) — l'IDENTITÉ de la capacité retardée qui part : l'entrée qui l'a fait partir,
          * recopiée jusqu'à la pose ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#lidentite-dun-retarde`).
          * `null` partout ailleurs, ABSENTE du payload.
          */
@@ -111,7 +111,7 @@ final readonly class PendingTrigger implements \JsonSerializable
         }
 
         if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {
-            // 392 — une capacité SANS source est une retardée, et rien d'autre
+            // 393 — une capacité SANS source est une retardée, et rien d'autre
             // ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#sans-source`).
             throw new \LogicException('Rule 392: only a delayed ability is pending with no source.');
         }
@@ -136,7 +136,7 @@ final readonly class PendingTrigger implements \JsonSerializable
             // 816.1.b — voir `ChainItem` `#capacite-synthetisee`. `null` dit « cette capacité se
             // lit dans un artefact », ce qui est le cas de toutes sauf celles qu'un mot-clef ÉCRIT.
             'keyword' => $this->keyword?->value,
-            // 390.2 — la recette d'une capacité retardée, recopiée telle quelle jusqu'à la pose.
+            // 391.2 — la recette d'une capacité retardée, recopiée telle quelle jusqu'à la pose.
             'delayedCardId' => $this->delayedAddress?->cardId,
             'delayedSection' => $this->delayedAddress?->section->value,
             'delayedAbilityIndex' => $this->delayedAddress?->abilityIndex,
@@ -148,7 +148,7 @@ final readonly class PendingTrigger implements \JsonSerializable
             ...$this->identity->jsonSerialize(),
         ];
 
-        // 477.2.a (schéma 1.73) — `#accordee`, ABSENTE ailleurs.
+        // 479.3.a (schéma 1.73) — `#accordee`, ABSENTE ailleurs.
         if ($this->borrowedCardId !== null) {
             $payload['borrowedCardId'] = $this->borrowedCardId;
         }
@@ -166,7 +166,7 @@ final readonly class PendingTrigger implements \JsonSerializable
      */
     public static function fromArray(array $data): self
     {
-        // 390.2 — absente d'un état 1.38, `null` en est la lecture EXACTE : aucune capacité
+        // 391.2 — absente d'un état 1.38, `null` en est la lecture EXACTE : aucune capacité
         // retardée ne pouvait partir, le compilateur les refusant par leur nom.
         $delayedAddress = isset($data['delayedCardId']) && is_string($data['delayedCardId'])
             ? new EffectAddress(

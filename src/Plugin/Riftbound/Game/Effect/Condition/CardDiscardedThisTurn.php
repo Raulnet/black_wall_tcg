@@ -13,20 +13,20 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * `card_discarded` du siège au registre du tour (383.1.b, schéma 1.35).
  *
  * ```
- * 422.1.   Discarding is the act of a player sending one or more cards from their hand to their
+ * 423.1.   Discarding is the act of a player sending one or more cards from their hand to their
  *          Trash.
- * 422.1.b. [Discarding] is an event that can be referenced by other Game Effects.
+ * 423.1.b. [Discarding] is an event that can be referenced by other Game Effects.
  * ```
  *
  * <a id="toute-defausse"></a>
  * ## Une défausse de COÛT en est une (⚖️ n°2 de la task-144, option A)
  *
- * La 422 ne distingue pas la cause : une défausse d'INSTRUCTION (`Discard 1`), une défausse payée
+ * La 423 ne distingue pas la cause : une défausse d'INSTRUCTION (`Discard 1`), une défausse payée
  * en coût d'activation (357.2, task-114) et un coût additionnel de carte (356.2, task-143)
  * passent tous par `Discard::fromHand()`, qui crie le fait — donc le registre les porte tous les
  * trois et rien n'est écrit pour les confondre.
  *
- * **Elle ne lit aucune Might**, et c'est ce qui l'autorise sur une PASSIVE : la borne de la 476
+ * **Elle ne lit aucune Might**, et c'est ce qui l'autorise sur une PASSIVE : la borne de la 478
  * (`#compter-comparer-exister`) ne la concerne pas.
  */
 final readonly class CardDiscardedThisTurn implements BoardPredicate

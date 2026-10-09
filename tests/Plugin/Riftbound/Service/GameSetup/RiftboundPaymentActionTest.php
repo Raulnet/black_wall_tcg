@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **La reprise et ses runes** (444.2.a → 358.5, sous-tranche 5.1.5 de la task-19), éprouvée au
+ * **La reprise et ses runes** (445.2.a → 358.5, sous-tranche 5.1.5 de la task-19), éprouvée au
  * SEUIL — là où `GameSessionUnplayTest` la déroule sur une vraie partie.
  *
  * `PlayCardTest` tient ce que défait `PlayCard::withdraw()` : la carte, l'item, les choix. Ce
@@ -96,7 +96,7 @@ final class RiftboundPaymentActionTest extends KernelTestCase
         $this->pose($board);
         $this->act($board, 'add:exhaust:p0:rune:0');
         $this->act($board, 'add:exhaust:p0:rune:1');
-        // Une Energy part ailleurs — n'importe quel coût de la 444.1 aurait le même effet, et c'est
+        // Une Energy part ailleurs — n'importe quel coût de la 445.1 aurait le même effet, et c'est
         // le seul fait qui compte : ce que la rune avait produit n'est plus au pool.
         $board->player(0)->spendEnergy(1);
 
@@ -160,7 +160,7 @@ final class RiftboundPaymentActionTest extends KernelTestCase
     }
 
     /**
-     * 353 / 444 — la carte est posée et l'item reste **Pending**, faute d'un pool qui couvre.
+     * 353 / 445 — la carte est posée et l'item reste **Pending**, faute d'un pool qui couvre.
      *
      * Le vrai chemin (`#pool-vide`) : c'est ce que fait un joueur qui pose avant de taper, et c'est
      * l'unique état dans lequel la reprise a un sens.
@@ -206,7 +206,7 @@ final class RiftboundPaymentActionTest extends KernelTestCase
         $board->markMulliganed(0);
         $board->markMulliganed(1);
         $board->setPhase(Phase::Main);
-        // 316.3 — le pool part vide, ce qui est ce qui fait de la 444 une vraie question.
+        // 316.3 — le pool part vide, ce qui est ce qui fait de la 445 une vraie question.
         $board->openMainPhase();
 
         $board->player(0)->hand->add(

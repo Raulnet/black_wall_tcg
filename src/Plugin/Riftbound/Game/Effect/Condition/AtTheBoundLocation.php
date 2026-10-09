@@ -14,7 +14,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * ```
  * 359.3.e.14. Some instructions may reference Game Objects affected by … other instructions in a
  *             card. The referenced and referencing instructions are called "linked instructions."
- * 446.1.      A Location is a place on the Board that a Game Object can be.
+ * 448.1.      A Location is a place on the Board that a Game Object can be.
  * ```
  *
  * <a id="le-lieu-du-rang-lie"></a>

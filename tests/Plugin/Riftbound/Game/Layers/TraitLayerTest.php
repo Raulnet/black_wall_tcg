@@ -21,7 +21,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **477.1 — la couche Trait** (task-149, schéma 1.59, ADR 0082) : une Might POSÉE, appliquée avant
+ * **479.2 — la couche Trait** (task-149, schéma 1.59, ADR 0082) : une Might POSÉE, appliquée avant
  * les couches 2 et 3, la dernière posée gagnant.
  */
 final class TraitLayerTest extends KernelTestCase

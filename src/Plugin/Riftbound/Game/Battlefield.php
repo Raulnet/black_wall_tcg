@@ -6,7 +6,7 @@ namespace App\Plugin\Riftbound\Game;
 
 /**
  * A Battlefield in the shared Battlefield Zone (rule 172: their COUNT
- * is dictated by Mode of Play, e.g. rule 485.4's "2" for the 1v1 Duel MVP
+ * is dictated by Mode of Play, e.g. rule 487.4's "2" for the 1v1 Duel MVP
  * mode). Wraps a CardInstance (a Battlefield IS a card, per
  * GameStructure.json's cardTypes list) rather than duplicating identity/zone
  * tracking, adding only the battlefield-specific state rule 190 describes:
@@ -21,11 +21,11 @@ namespace App\Plugin\Riftbound\Game;
  *
  * La 141.1.a.1 est explicite : « *Units are at one of several **Locations** while on the Board: a
  * Battlefield or their Base.* » Une des deux moitiés existait (`Player::$base`), l'autre non — et
- * son absence était le blocage nommé de **cinq** sous-étapes du Cleanup (323.6, 323.8, 323.9,
- * 323.10, 323.11), du Standard Move (144) et du Combat tout entier. C'est un `Zone` et pas une
+ * son absence était le blocage nommé de **cinq** sous-étapes du Cleanup (323.5, 323.7, 323.8,
+ * 323.9, 323.10), du Standard Move (144) et du Combat tout entier. C'est un `Zone` et pas une
  * liste, parce que c'en est une : `ZoneId::Battlefield` existait déjà dans le vocabulaire fermé et
  * la 107.2 la met **sur le Board**, donc une unité qui s'y trouve est un Game Object comme un
- * autre — inventoriée par le Cleanup, trouvable par `Boardgame::findCard()`, tuable par la 323.5.
+ * autre — inventoriée par le Cleanup, trouvable par `Boardgame::findCard()`, tuable par la 323.4.
  *
  * <a id="contested"></a>
  * ## Contested porte QUI l'a appliqué, et ce n'est pas un confort
@@ -37,15 +37,15 @@ namespace App\Plugin\Riftbound\Game;
  * 190.3.a.1.  Units moving to or being played to a battlefield apply Contested status if that
  *             battlefield is not already Contested and that Unit's controller does not already
  *             control that battlefield.
- * 323.8.a.    The Showdown remains Staged … as long as it is Contested and has units present
+ * 323.7.a.    The Showdown remains Staged … as long as it is Contested and has units present
  *             controlled by the player that applied Contested.
- * 323.11.     Remove Contested status from each Battlefield without Units controlled by the player
+ * 323.10.     Remove Contested status from each Battlefield without Units controlled by the player
  *             who applied Contested to that Battlefield…
- * 464.2.c.1.  The Attacker is the player whose unit(s) applied the Contested status.
+ * 466.2.c.1.  The Attacker is the player whose unit(s) applied the Contested status.
  * ```
  *
  * La dernière est celle qui tranche le ⚖️ n°1 de la spec : **il n'y a pas de déclaration d'attaque
- * en Duel**. Un Combat est Staged par la simple co-présence (461) et les désignations se
+ * en Duel**. Un Combat est Staged par la simple co-présence (463) et les désignations se
  * *dérivent* de ce champ — donc un booléen aurait rendu Attacker et Defender indiscernables.
  *
  * `isContested()` en dérive plutôt que de vivre à côté : deux champs pourraient se contredire, une
@@ -59,7 +59,7 @@ final class Battlefield implements \JsonSerializable
      * 141.1.a.1 / 107.2 — les Units présentes **ici**. Voir `#units`.
      *
      * Non ordonnée : la 146.1 fait d'une Location une appartenance, pas un rang. Rien dans les
-     * règles du Combat ne lit un ordre de présence — la 465.2.c ordonne l'**assignation** de
+     * règles du Combat ne lit un ordre de présence — la 467.2.c ordonne l'**assignation** de
      * dégâts, ce qui est une décision du joueur qui assigne et non une propriété de la zone.
      */
     public readonly Zone $units;
@@ -91,7 +91,7 @@ final class Battlefield implements \JsonSerializable
     }
 
     /**
-     * 190.3.a.1 / 464.2.c.1 — le siège qui a appliqué Contested, `null` si le Battlefield ne l'est
+     * 190.3.a.1 / 466.2.c.1 — le siège qui a appliqué Contested, `null` si le Battlefield ne l'est
      * pas. Voir `#contested` : c'est ce champ qui décide de l'Attacker.
      */
     public function contestedBy(): ?int
@@ -117,7 +117,7 @@ final class Battlefield implements \JsonSerializable
         $this->contestedBy = $seatIndex;
     }
 
-    /** 323.11 / 466.5.a — le statut tombe. */
+    /** 323.10 / 468.5.a — le statut tombe. */
     public function clearContested(): void
     {
         $this->contestedBy = null;
@@ -151,19 +151,19 @@ final class Battlefield implements \JsonSerializable
     }
 
     /**
-     * **323.8 / 323.8.a** — un Showdown est-il **Staged** ici ?
+     * **323.7 / 323.7.a** — un Showdown est-il **Staged** ici ?
      *
      * ```
-     * 323.8.   Mark a Showdown as Staged at each Battlefield that Contested was applied to.
-     * 323.8.a. The Showdown remains Staged at that Battlefield as long as it is Contested and has
+     * 323.7.   Mark a Showdown as Staged at each Battlefield that Contested was applied to.
+     * 323.7.a. The Showdown remains Staged at that Battlefield as long as it is Contested and has
      *          units present controlled by the player that applied Contested.
      * ```
      *
      * <a id="derive"></a>
      * **Dérivé et jamais marqué, et c'est la doctrine de `TurnState` appliquée telle quelle.** La
-     * 323.8 dit « marquer » et la 323.8.a donne aussitôt la condition sous laquelle la marque
+     * 323.7 dit « marquer » et la 323.7.a donne aussitôt la condition sous laquelle la marque
      * *survit* — c'est-à-dire que la marque n'est que le nom de cette condition. Un champ stocké
-     * pourrait contredire les unités présentes ; une dérivation ne le peut pas, et la 461.2 (« *If
+     * pourrait contredire les unités présentes ; une dérivation ne le peut pas, et la 463.2 (« *If
      * Staged Combats stop being Staged before the Steps of Combat are initiated, they are not
      * resolved* ») tombe alors gratuitement au lieu d'être un effacement à ne pas oublier.
      */
@@ -173,20 +173,20 @@ final class Battlefield implements \JsonSerializable
     }
 
     /**
-     * **323.9 / 323.9.a / 461** — un Combat est-il **Staged** ici ?
+     * **323.8 / 323.9 / 463** — un Combat est-il **Staged** ici ?
      *
      * ```
-     * 323.9.   Mark a Combat as Staged at each Battlefield that Contested was applied to that have
-     *          Units present controlled by opposing players.
-     * 323.9.a. The Combat remains Staged … as long as there are Units present from two opposing
-     *          players there.
-     * 461.     Combat is considered Staged if there are units controlled by two opposing players at
+     * 323.8.   Mark a Combat as Staged at each Battlefield that Contested was applied to that have
+     *          Units present controlled by opposing players, and that has no ongoing Combat.
+     * 323.9.   7a. If Units of two opposing players are no longer present at a Battlefield that has a
+     *          Combat Staged before it has opened, …
+     * 463.     Combat is considered Staged if there are units controlled by two opposing players at
      *          a Battlefield but the Steps of Combat have not been initiated.
      * ```
      *
-     * **La 461 est ce qui tranche le ⚖️ n°1** : la co-présence suffit, il n'existe aucune
+     * **La 463 est ce qui tranche le ⚖️ n°1** : la co-présence suffit, il n'existe aucune
      * déclaration d'attaque distincte du Move. Dérivé pour la raison de `showdownIsStaged()`
-     * (`#derive`), ce qui rend la 323.10 (« cesse d'être Staged ») vraie sans une ligne.
+     * (`#derive`), ce qui rend la 323.9 (« cesse d'être Staged ») vraie sans une ligne.
      */
     public function combatIsStaged(): bool
     {
@@ -195,11 +195,11 @@ final class Battlefield implements \JsonSerializable
 
     /**
      * <a id="le-meme-objet"></a>
-     * **438.1.a — le même Battlefield, sous une autre carte** (task-179) : « *The replacing token is
+     * **439.1.a — le même Battlefield, sous une autre carte** (task-179) : « *The replacing token is
      * treated as the same Game Object as the card or token it replaced* ». Le contrôle, Contested,
      * les unités présentes et la Facedown Zone sont ceux du LIEU et voyagent tels quels ; seule la
      * carte change, et `{@see \App\Plugin\Riftbound\Game\Action\Replace}` lui garde l'identifiant
-     * d'instance — c'est ce qui fait hériter les effets et statuts posés sur elle (438.1, 438.7.b).
+     * d'instance — c'est ce qui fait hériter les effets et statuts posés sur elle (439.1, 439.7.b).
      */
     public function withCard(CardInstance $card): self
     {

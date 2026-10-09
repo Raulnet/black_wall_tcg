@@ -37,7 +37,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * rien n'est choisi pour lui* »).
  *
  * Le critère est désormais celui que `RiftboundPaymentAction` `#pool-seul` appliquait déjà au tap :
- * **le pool couvre** (444.1). Ce fichier tient les deux branches sur le MÊME plateau à une ligne
+ * **le pool couvre** (445.1). Ce fichier tient les deux branches sur le MÊME plateau à une ligne
  * près — l'Energy qu'on y met —, ce qui est la seule façon de montrer que c'est bien le pool et pas
  * la carte qui décide.
  *
@@ -205,12 +205,12 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
     }
 
     /**
-     * **340.1 / 419.1.a — le garde qui se taisait sur un Chosen Champion.**
+     * **340.1 / 420.1.a — le garde qui se taisait sur un Chosen Champion.**
      *
      * `assertExecutable()` ne lisait que la main, donc un champion que le moteur ne sait pas
      * exécuter passait ce contrôle **en silence** — le refus était pris plus loin ou pas du tout,
      * alors que ce garde existe précisément pour qui contourne la liste offerte. Il lit désormais
-     * les **deux** origines de la 419.1.a.
+     * les **deux** origines de la 420.1.a.
      *
      * La carte n'est pas en main, donc rien d'autre que la Champion Zone ne peut la trouver : c'est
      * ce qui fait de ce test la mesure du correctif et pas de son voisinage.
@@ -235,7 +235,7 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
 
     /**
      * Et il reste MUET sur une carte qu'aucune des deux origines ne porte : ce n'est pas sa
-     * question, et la 419.1.a y répond mieux depuis `PlayCard::fromOrigin()`.
+     * question, et la 420.1.a y répond mieux depuis `PlayCard::fromOrigin()`.
      *
      * Le constat est l'**absence de refus** — une classe qui refuserait ici deux choses à la fois
      * rendrait `RefusalCode::NotInHand` faux la moitié du temps — et le plateau doit ressortir
@@ -585,11 +585,11 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
 
     /**
      * <a id="brazen-paye"></a>
-     * **356.2.b.1 / 422 — la forme DÉCLARÉE s'annonce, DEMANDE, puis finalise à son prix réduit.**
+     * **356.2.b.1 / 423 — la forme DÉCLARÉE s'annonce, DEMANDE, puis finalise à son prix réduit.**
      *
      * Le parcours entier d'un coût additionnel qui DÉSIGNE, en trois pas et dans l'ordre du Process
      * of Play : l'étape 2 déclare (`play:…:additional`), l'étape 4 demande *quelle* carte défausser
-     * (422.1.a) par le MÊME arrêt qu'un coût de capacité activée (schéma 1.44), et le pas du moteur
+     * (423.1.a) par le MÊME arrêt qu'un coût de capacité activée (schéma 1.44), et le pas du moteur
      * qui referme achève la carte — dont le Total Cost vaut **4** et non 6, la 356.4.f ayant retiré
      * les deux Energy que payer déclenche.
      *

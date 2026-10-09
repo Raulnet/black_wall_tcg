@@ -59,7 +59,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * **Dragon*** » —, et par {@see BoardPopulation} plutôt qu'ici : c'est une lecture de la couche 0
  * ({@see \App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics} `tagsOf()`), donc du même
  * ordre que le mot-clef imprimé que ce balayage lisait déjà, et elle n'entre dans aucune couche de
- * la 476.
+ * la 478.
  *
  * <a id="ici"></a>
  * ## Le TROISIÈME, lui, est lu — et il a besoin d'un sujet
@@ -90,7 +90,7 @@ final readonly class UnitExists implements BoardPredicate
      * La règle est celle de l'ÉTAT cherché, jamais une règle d'existence.
      *
      * Il n'existe pas de « règle de l'existence » à citer : ce que la carte affirme est qu'une unité
-     * **Stunned** (423.1.a) ou **Exhausted** (414.1) se trouve quelque part, et c'est ce terme-là
+     * **Stunned** (424.1.a) ou **Exhausted** (415.1) se trouve quelque part, et c'est ce terme-là
      * qu'un lecteur de journal doit pouvoir remonter. Sans état nommé, la 355.9 reste ce que la
      * contrainte décrit.
      */

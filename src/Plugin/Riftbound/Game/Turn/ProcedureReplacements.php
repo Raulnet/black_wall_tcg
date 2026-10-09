@@ -31,8 +31,8 @@ final class ProcedureReplacements
      * <a id="channeler-moins"></a>
      * **315.3.b remplacée — combien de runes ce siège channele** à la place de `$perTurn`. Deux passives qui
      * remplacent la même tâche donnent le plus petit nombre (aucune carte n'en monte deux : la plus restrictive
-     * est le côté sûr). Le surplus de la 485.7 n'est pas ici : il s'ajoute APRÈS, au site (`Boardgame::
-     * runesToChannel()`), parce que la 485.7 nomme une rune « *extra* » et non la tâche.
+     * est le côté sûr). Le surplus de la 487.7 n'est pas ici : il s'ajoute APRÈS, au site (`Boardgame::
+     * runesToChannel()`), parce que la 487.7 nomme une rune « *extra* » et non la tâche.
      */
     public function channelCount(Boardgame $game, int $seatIndex, int $perTurn): int
     {
@@ -47,10 +47,10 @@ final class ProcedureReplacements
 
     /**
      * <a id="piocher-au-lieu-de-scorer"></a>
-     * **468.1 / 471.2 remplacé — « *If a player would score 1 point from conquering or holding …, they draw 1
-     * instead* »** : `true` quand le point de ce Score devient une pioche, que cette méthode ACCOMPLIT (413) ;
+     * **470.1 / 473.2 remplacé — « *If a player would score 1 point from conquering or holding …, they draw 1
+     * instead* »** : `true` quand le point de ce Score devient une pioche, que cette méthode ACCOMPLIT (414) ;
      * `false` quand rien ne le remplace et que l'appelant ajoute le point. L'appelant ne la pose qu'à un point
-     * qui serait réellement scoré — un Score interdit (054.1) ou un Final Point refusé (471.1.b) ne scorerait
+     * qui serait réellement scoré — un Score interdit (054.1) ou un Final Point refusé (473.1.b) ne scorerait
      * rien, donc rien ne se remplace.
      */
     public function drawsInsteadOfScoring(Boardgame $game, int $seatIndex): bool
@@ -72,8 +72,8 @@ final class ProcedureReplacements
 
     /**
      * <a id="sauter-la-pioche"></a>
-     * **315.4 / 443.2 remplacée — « *Skip your Draw Phase* »** (task-202) : `true` quand la Draw Phase de ce siège
-     * est remplacée par rien. L'appelant n'accomplit alors pas la tâche 315.4.b, et rien n'est crié (443.2.a).
+     * **315.4 / 444.2 remplacée — « *Skip your Draw Phase* »** (task-202) : `true` quand la Draw Phase de ce siège
+     * est remplacée par rien. L'appelant n'accomplit alors pas la tâche 315.4.b, et rien n'est crié (444.2.a).
      */
     public function skipsDrawPhase(Boardgame $game, int $seatIndex): bool
     {
@@ -95,7 +95,7 @@ final class ProcedureReplacements
                     continue;
                 }
 
-                // 443.1 (task-202) — « *YOUR Draw Phase* » : la procédure du seul contrôleur de la source.
+                // 444.1 (task-202) — « *YOUR Draw Phase* » : la procédure du seul contrôleur de la source.
                 if ($replacement->controllerOnly && $source->controllerIndex() !== $seatIndex) {
                     continue;
                 }

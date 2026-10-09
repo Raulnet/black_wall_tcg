@@ -24,7 +24,7 @@ namespace App\Plugin\Riftbound\Game;
  *
  * <a id="deux-valeurs"></a>
  * **Deux valeurs, et une troisième reste dehors par son nom** : `activate_this_ability` retire un
- * droit sur UNE capacité (399), donc un troisième porteur — ni l'objet, ni le joueur —, et il
+ * droit sur UNE capacité (400), donc un troisième porteur — ni l'objet, ni le joueur —, et il
  * garde son refus (`modifier:permission:activate_this_ability`).
  *
  * <a id="un-lecteur"></a>

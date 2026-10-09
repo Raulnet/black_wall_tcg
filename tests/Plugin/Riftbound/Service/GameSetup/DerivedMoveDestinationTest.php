@@ -7,7 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **359.3.f.1 / 464.2.c — ce qu'une destination DÉRIVÉE suppose du corpus, tenu SUR LES
+ * **359.3.f.1 / 466.2.c — ce qu'une destination DÉRIVÉE suppose du corpus, tenu SUR LES
  * ARTEFACTS** (task-125 T1, ⚖️ n°2 option A).
  *
  * Le compilateur lit trois formes de destination sur un `move` vers un `battlefield`
@@ -69,7 +69,7 @@ final class DerivedMoveDestinationTest extends TestCase
     /**
      * **`event_param: battlefield` n'est lu comme le Showdown courant que sous une DÉSIGNATION.**
      *
-     * « *there* » est le Battlefield où l'on défend (464.2.c), et ce qui le rend relisable sur le
+     * « *there* » est le Battlefield où l'on défend (466.2.c), et ce qui le rend relisable sur le
      * plateau est que le Showdown soit encore ouvert quand la déclenchée résout. Un autre fait
      * n'aurait pas cette propriété.
      */

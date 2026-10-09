@@ -106,7 +106,7 @@ final readonly class RiftboundOptionalBaseCost
     }
 
     /**
-     * **419.3 — la capacité de cet item JOUE-t-elle sa propre source ?** ({@see PendingOptionalCost}
+     * **420.3 — la capacité de cet item JOUE-t-elle sa propre source ?** ({@see PendingOptionalCost}
      * `#elle-joue-sa-source`) : un pas de Limited Play posé sur la source (« *play me* »).
      */
     private function playsItsSource(Boardgame $board, ChainItem $item): bool
@@ -165,7 +165,7 @@ final readonly class RiftboundOptionalBaseCost
         }
 
         return $this->effects->compileAbility(
-            // 477.2 (task-149) — le TEXTE d'une capacité empruntée (`ChainItem` `#la-capacite-empruntee`).
+            // 479.3 (task-149) — le TEXTE d'une capacité empruntée (`ChainItem` `#la-capacite-empruntee`).
             $item->borrowedCardId ?? $card->cardId,
             $item->sourceAbilityIndex,
             $item->sourceAbilitySection,
@@ -174,10 +174,10 @@ final readonly class RiftboundOptionalBaseCost
 
     /**
      * <a id="a-qui-la-question"></a>
-     * **411.1 — à QUEL siège la question du « *you may* » est posée** (383.3.a).
+     * **412.1 — à QUEL siège la question du « *you may* » est posée** (383.3.a).
      *
      * ```
-     * 411.1. Game Actions may be the responsibility of up to one player. The player that performs
+     * 412.1. Game Actions may be the responsibility of up to one player. The player that performs
      *        the Game Action is responsible for it.
      * ```
      *
@@ -188,7 +188,7 @@ final readonly class RiftboundOptionalBaseCost
      * pool et décider le mauvais joueur, silencieusement.
      *
      * **Ce qui décide est le pas que le coût DÉBLOQUE et jamais le coût lui-même** : la 383.3.a ne
-     * dit rien du responsable, c'est la 411.1 qui le nomme sur l'ACTION
+     * dit rien du responsable, c'est la 412.1 qui le nomme sur l'ACTION
      * ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#le-siege-du-fait-accomplit`). Un item
      * qu'aucun fait n'a fait partir retombe sur son contrôleur, la stance d'`actingSeat()`.
      */
@@ -205,7 +205,7 @@ final readonly class RiftboundOptionalBaseCost
         }
 
         $effect = $this->effects->compileAbility(
-            // 477.2 (task-149) — le TEXTE d'une capacité empruntée (`ChainItem` `#la-capacite-empruntee`).
+            // 479.3 (task-149) — le TEXTE d'une capacité empruntée (`ChainItem` `#la-capacite-empruntee`).
             $item->borrowedCardId ?? $card->cardId,
             $item->sourceAbilityIndex,
             $item->sourceAbilitySection,
@@ -260,15 +260,15 @@ final readonly class RiftboundOptionalBaseCost
             $item->sourceAbilitySection,
         )->baseCost;
 
-        // 440.3.a (task-197) — « *you may [Burn 1] to …* » ne défausse rien : un Burn se paie toujours
-        // (440.4, Burn Out compris), donc seule la défausse borne l'offre.
+        // 441.3.a (task-197) — « *you may [Burn 1] to …* » ne défausse rien : un Burn se paie toujours
+        // (441.4, Burn Out compris), donc seule la défausse borne l'offre.
         return $baseCost === null || $baseCost->steps[0]->effect !== ExecutableEffect::Discard
             ? 0
             : (int) $baseCost->steps[0]->amount;
     }
 
     /**
-     * **444.1** — le Rune Pool porte-t-il déjà ce que ce coût demande ?
+     * **445.1** — le Rune Pool porte-t-il déjà ce que ce coût demande ?
      */
     public function poolCovers(Boardgame $board, int $seatIndex, CardCost $cost): bool
     {
@@ -292,8 +292,8 @@ final readonly class RiftboundOptionalBaseCost
      *
      * Les mêmes trois questions que `RiftboundActivations` `#completable` pose avant d'offrir une
      * capacité activée, et que `PlayCard::assertNonStandardCostsPayable()` double à l'exécution :
-     * la 414.4 pour un épuisement, la 702.2.b.1 pour un compteur absent, et rien pour un `kill`
-     * qu'un objet du Board peut toujours subir (428.1.a.1).
+     * la 415.4 pour un épuisement, la 702.2.b.1 pour un compteur absent, et rien pour un `kill`
+     * qu'un objet du Board peut toujours subir (429.1.a.1).
      *
      * **Une source introuvable ne peut rien payer**, et c'est le seul cas que les deux autres
      * lecteurs n'ont pas : la 383.3 pose l'item toute seule, donc une source morte entre le
@@ -316,15 +316,15 @@ final readonly class RiftboundOptionalBaseCost
 
         foreach ($costs as $cost) {
             $payable = match ($cost) {
-                // 414.4 / 414.1.b — un objet déjà épuisé ne peut pas l'être une seconde fois.
+                // 415.4 / 415.1.b — un objet déjà épuisé ne peut pas l'être une seconde fois.
                 ActivationCost::Exhaust => !$source->isExhausted(),
                 // 702.2.b.1 — « *A buff cannot be spent from a Unit that does not have a buff.* »
                 ActivationCost::SpendBuff => $source->isBuffed(),
-                // 428.1.a.1 — rien n'empêche un objet du Board de mourir.
+                // 429.1.a.1 — rien n'empêche un objet du Board de mourir.
                 ActivationCost::Kill => true,
-                // 427.2 — rien n'empêche un objet du Board d'être banni.
+                // 428.2 — rien n'empêche un objet du Board d'être banni.
                 ActivationCost::Banish => true,
-                // 442.1.a.1 — « *will do nothing* » sur un objet qui n'est pas Empowered.
+                // 443.1.a.1 — « *will do nothing* » sur un objet qui n'est pas Empowered.
                 ActivationCost::Disempower => $source->isEmpowered(),
             };
 

@@ -38,8 +38,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * <a id="la-question-est-sous-pay"></a>
  * ## Aucun dixième `AwaitingKind`, et c'est le ⚖️ n°1 de la task
  *
- * Ce que le siège voit est l'attente **`pay`** qu'il connaît depuis la 444 : même genre, même
- * `detail` (`{energy, power}`), et les mêmes `add:` pour taper une rune (444.2.c). Ce que la
+ * Ce que le siège voit est l'attente **`pay`** qu'il connaît depuis la 445 : même genre, même
+ * `detail` (`{energy, power}`), et les mêmes `add:` pour taper une rune (445.2.c). Ce que la
  * tranche ajoute est **deux actions de plus dans la même offre** — `basecost:pay:{id}` et
  * `basecost:decline:{id}` —, donc un client qui imprime déjà une liste d'actions n'a **rien** à
  * distinguer. C'est le mouvement que la task-39 avait fait pour `choice` et la task-40 pour
@@ -59,12 +59,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * | # | Ce qui se produit | Règle |
  * |---|---|---|
- * | 1 | le Cleanup pose les désignations et crie `gains_attacker_designation` | 323.2, 464.2.c.3 |
+ * | 1 | le Cleanup pose les désignations et crie `gains_attacker_designation` | 323.2, 466.2.c.3 |
  * | 2 | la capacité part et la 383.3 pose son item **Pending** | 383.3 |
  * | 3 | le contrôleur désigne sa cible — l'étape **2** du Process of Play | 355.5.b, 355.8 |
  * | 4 | le moteur **ouvre** le coût optionnel — l'étape 3/4 | 383.3.a |
  * | 5 | le siège paie (`basecost:pay:`) ou décline (`basecost:decline:`) | 383.3.a, 383.3.a.2 |
- * | 6 | payé, la capacité se finalise, résout, et la Might baisse | 337.1, 340.1, 477.3 |
+ * | 6 | payé, la capacité se finalise, résout, et la Might baisse | 337.1, 340.1, 479.4 |
  *
  * <a id="non-executable"></a>
  * Ce fichier ne tourne **pas** sur l'hôte : il lui faut Postgres et le corpus en base
@@ -95,7 +95,7 @@ final class GameSessionOptionalCostTest extends WebTestCase
      * où un client le lirait.
      *
      * Trois assertions et trois choses distinctes : le genre n'est pas un dixième, le
-     * reste-à-payer est celui que la 444 sert déjà, et les deux actions sont **composables** —
+     * reste-à-payer est celui que la 445 sert déjà, et les deux actions sont **composables** —
      * aucune ne porte de clef que le navigateur n'aurait pas.
      */
     public function test_the_optional_cost_is_asked_under_the_pay_awaiting(): void
@@ -120,7 +120,7 @@ final class GameSessionOptionalCostTest extends WebTestCase
     /**
      * **383.3.a.2 — décliner RETIRE la capacité**, donc rien ne résout et la Might ne bouge pas.
      *
-     * C'est l'assertion qui distingue cette règle de la 444.2.a : renoncer à payer une **carte** la
+     * C'est l'assertion qui distingue cette règle de la 445.2.a : renoncer à payer une **carte** la
      * rend à sa main (358.5), renoncer ici fait que la capacité « *n'a pas déclenché* » — il n'y a
      * rien à rendre, personne ne l'ayant jouée.
      */
@@ -144,10 +144,10 @@ final class GameSessionOptionalCostTest extends WebTestCase
     }
 
     /**
-     * **383.3.a — payer finalise la capacité, qui résout et fait BAISSER la Might** (477.3.e.2).
+     * **383.3.a — payer finalise la capacité, qui résout et fait BAISSER la Might** (479.4.e.2).
      *
-     * Le siège tape sa rune **pendant** l'attente (444.2.c), ce qui est exactement le chemin que la
-     * sous-tranche 5.1.2 a ouvert pour la 444 : la question porte un reste-à-payer, jamais une
+     * Le siège tape sa rune **pendant** l'attente (445.2.c), ce qui est exactement le chemin que la
+     * sous-tranche 5.1.2 a ouvert pour la 445 : la question porte un reste-à-payer, jamais une
      * façon de le couvrir.
      */
     public function test_paying_finalises_the_ability_which_then_resolves(): void
@@ -157,7 +157,7 @@ final class GameSessionOptionalCostTest extends WebTestCase
         $item = $this->answerTheTarget($client, $sessionId);
         $mightBefore = $this->firstEnemyMight($client, $sessionId);
 
-        // 164.2.a — une rune épuisée donne 1 Energy, et l'offre le propose parce que la 444.2.c
+        // 164.2.a — une rune épuisée donne 1 Energy, et l'offre le propose parce que la 445.2.c
         // laisse taper « *at any time that they are instructed to Pay resources* ».
         $this->act($client, $sessionId, 'add:exhaust:p0:' . self::RUNE . ':0');
 
@@ -190,7 +190,7 @@ final class GameSessionOptionalCostTest extends WebTestCase
      * **Le plateau porte l'arrêt, et il dit LEQUEL des quatre** (schéma 1.27).
      *
      * `suspended.stage` est la seule chose qui distingue cet arrêt d'un coût de base (383.3.b) ou
-     * d'une résolution suspendue (419.3) : les quatre écrivent le **même** objet — même item, même
+     * d'une résolution suspendue (420.3) : les quatre écrivent le **même** objet — même item, même
      * siège, même compte dû. Une partie reprise ici sans ce champ verrait le moteur finaliser
      * **gratuitement** une capacité dont personne n'a dit s'il la payait.
      */
@@ -240,7 +240,7 @@ final class GameSessionOptionalCostTest extends WebTestCase
         // **L'offre est VRAIE des deux côtés**, et c'est ce que ces deux assertions mesurent
         // ensemble : `pay` n'y est PAS — le pool de ce siège est vide et rien ne l'a rempli
         // ({@see \App\Plugin\Riftbound\Service\GameSetup\PendingOptionalCost}
-        // `#couvert-nest-pas-paye`) —, mais **taper restait offert** (444.2.c). C'est pour ça que
+        // `#couvert-nest-pas-paye`) —, mais **taper restait offert** (445.2.c). C'est pour ça que
         // `decided_by` porte la politique et non `only_legal_action` : il restait un geste à faire,
         // et ce siège ne le fait pas parce que sa politique ne paie jamais.
         self::assertNotContains(
@@ -449,13 +449,13 @@ final class GameSessionOptionalCostTest extends WebTestCase
      * siège 1 tient avec deux Recruits, donc le Cleanup posera les désignations et criera.
      *
      * Les runes sont à la **Base** du siège 0 : c'est là que la 164.2 les prend, et l'offre de la
-     * 444.2.c les propose pendant l'attente.
+     * 445.2.c les propose pendant l'attente.
      */
     private function attackBoard(): Boardgame
     {
         $board = Boardgame::newDuel('m-optional-cost', 'Seat zero', 'Seat one', rngSeed: 4242);
 
-        // 413.1.a — sans Main Deck, la moindre pioche ferait un Burn Out (431) et le fichier
+        // 414.1.a — sans Main Deck, la moindre pioche ferait un Burn Out (432) et le fichier
         // mesurerait autre chose que ce qu'il annonce.
         for ($i = 0; $i < 8; $i++) {
             $board->player(0)->mainDeck->add($this->instance(0, self::SMALL_SPELL, ZoneId::MainDeck, 30 + $i));

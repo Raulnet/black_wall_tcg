@@ -28,10 +28,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *
  * | Paire | Graine | Ce qui se passait | Site |
  * |---|---|---|---|
- * | `Jinx Champion Deck Origin` / `Lee Sin Champion Deck` | 3 | `LogicException: Rule 392` | une capacité RETARDÉE qui CIBLE à son étape 2 (`Targon's Peak`) — `SuspendedResolution` `#sans-source` |
+ * | `Jinx Champion Deck Origin` / `Lee Sin Champion Deck` | 3 | `LogicException: Rule 393` | une capacité RETARDÉE qui CIBLE à son étape 2 (`Targon's Peak`) — `SuspendedResolution` `#sans-source` |
  * | `Renekton Draft` / `Zed Look At The Moves` | 17 | un GEL au tour 16 : un item finalisé sur la Chain, personne n'a Priority | un RETRAIT (383.3.b.1) qui laisse la Chain non vide — `ChainProcess` `#la-parole-apres-un-depart` |
  * | `Jinx Champion Deck Origin` / `Lee Sin Champion Deck` | 16 | le même GEL, une fois la graine 3 réparée : `Targon's Peak` finalisé sous un `[Deathknell]` retiré | le même site |
- * | `Lux Proving Grounds` / `Jinx Champion Deck Origin` | 18 | `LogicException: Rule 444` : `Brazen Buccaneer` Pending sur un pool qui le couvre, sa défausse payée redemandée à la relecture | `RiftboundPlayableCards::declaredOnlyTotal()` `#un-cout-deja-paye` (task-178, entrée 5) |
+ * | `Lux Proving Grounds` / `Jinx Champion Deck Origin` | 18 | `LogicException: Rule 445` : `Brazen Buccaneer` Pending sur un pool qui le couvre, sa défausse payée redemandée à la relecture | `RiftboundPlayableCards::declaredOnlyTotal()` `#un-cout-deja-paye` (task-178, entrée 5) |
  *
  * **Les decks sont importés depuis `Resources/Decks/` dans une transaction qu'on annule** : la base
  * de test ne porte aucune liste du corpus, et l'importeur est celui de `make db`, donc l'ordre des
@@ -73,7 +73,7 @@ final class MeasuredSeedReplayTest extends KernelTestCase
             $entityManager->clear();
         }
 
-        // 469 / 472 — la partie se CONCLUT : un gel rend `advance() === null` sur un plateau que
+        // 471 / 474 — la partie se CONCLUT : un gel rend `advance() === null` sur un plateau que
         // personne ne peut faire avancer, exactement comme une victoire, et seul ce drapeau les
         // sépare (`.agent/moteur/03-fenetres-continuations-et-regards.md#long-etait-vert-sur-un-gel`).
         self::assertTrue($match->finished, sprintf('graine %d : la partie doit se conclure', $seed));

@@ -72,7 +72,7 @@ final class RiftboundPassiveGrantTest extends TestCase
     /** « *I can be played to a battlefield where there are enemy units…* », citée par la 822.1.d. */
     private const RENGAR_TROPHY = 'unl-120-219';
 
-    /** « *Units can move here from anywhere.* » — un Battlefield token (485.4). */
+    /** « *Units can move here from anywhere.* » — un Battlefield token (487.4). */
     private const BARON_PIT = 'unl-t01';
 
     /**
@@ -134,7 +134,7 @@ final class RiftboundPassiveGrantTest extends TestCase
     }
 
     /**
-     * **Le dernier droit sans lecteur est lu depuis la task-200** — `be_empowered_again` (441.1.c.1,
+     * **Le dernier droit sans lecteur est lu depuis la task-200** — `be_empowered_again` (442.1.c.1,
      * `Kayle, Justified`) est servi par `PermissionGrants::empowermentBound()`, avec sa BORNE
      * (« *up to three times* », `PassiveGrant::$times`). Les tasks 148 et 159 avaient déjà retiré
      * `multiple_buffs`, `hide_additional_card_here` et la restriction rangée en accord ; la liste
@@ -180,7 +180,7 @@ final class RiftboundPassiveGrantTest extends TestCase
     }
 
     /**
-     * **464.2.c.1 — « *a battlefield you're attacking* »** : l'Attaquant est le joueur dont les
+     * **466.2.c.1 — « *a battlefield you're attacking* »** : l'Attaquant est le joueur dont les
      * unités ont appliqué Contested, ce que le plateau porte déjà.
      */
     public function test_an_attacking_battlefield_is_the_one_this_seat_contested(): void

@@ -23,7 +23,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  *
  * **Ce n'est PAS {@see \App\Plugin\Riftbound\Game\Effect\Condition\CountComparison}**, qui confronte
  * un COMPTE d'objets à un nombre imprimé : celle-ci confronte une **caractéristique** que les
- * couches de la 476 recalculent. Les deux enums porteraient les mêmes mots et ne liraient pas la
+ * couches de la 478 recalculent. Les deux enums porteraient les mêmes mots et ne liraient pas la
  * même chose ; les fusionner ferait croire qu'une borne de Might se lit comme un compte.
  */
 enum MightComparison: string

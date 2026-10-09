@@ -9,14 +9,14 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\ScoringPolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 
 /**
- * Choisir la carte à défausser (422.1.a) par un score — **et le genre où le score dit le moins**.
+ * Choisir la carte à défausser (423.1.a) par un score — **et le genre où le score dit le moins**.
  *
  * <a id="l-aveu-du-genre"></a>
  * ## L'aveu de ce genre-ci, dit plutôt que caché
  *
  * Les cinq lectures qui font tout le travail ailleurs sont des lectures du **Board** : la Might
  * courante (142.4.b), le contrôleur (355.9.b), le Battlefield contesté (190.3.a.1), l'épuisement
- * (414.1), la désignation de Combat (464.2.c). Or les candidates de la 422.1.a sont toutes dans la
+ * (415.1), la désignation de Combat (466.2.c). Or les candidates de la 423.1.a sont toutes dans la
  * **main** (108.7) — aucune n'est un Game Object sur le Board, donc **aucune de ces cinq lectures
  * ne s'applique**.
  *
@@ -39,7 +39,7 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
  * rien tranché.
  *
  * <a id="jamais-null"></a>
- * **Jamais `null`** : la 422.2.a impose de défausser quand on y est instruit, et `ChoiceView` refuse
+ * **Jamais `null`** : la 423.2.a impose de défausser quand on y est instruit, et `ChoiceView` refuse
  * de naître sur une main vide ({@see ChoicePolicy::choose()} `#pas-de-null`).
  */
 final readonly class BestScoreChoicePolicy implements ChoicePolicy, ScoringPolicy
@@ -57,7 +57,7 @@ final readonly class BestScoreChoicePolicy implements ChoicePolicy, ScoringPolic
 
     public function choose(ChoiceView $view): string
     {
-        // `ChoiceView` garantit au moins une carte (422.4), donc ce repli est un garde bruyant et
+        // `ChoiceView` garantit au moins une carte (423.4), donc ce repli est un garde bruyant et
         // non un choix par défaut.
         return $this->scoring->best($view->candidates())
             ?? throw new \LogicException('Rule 422.1.a: a discard decision was ranked with no candidate.');

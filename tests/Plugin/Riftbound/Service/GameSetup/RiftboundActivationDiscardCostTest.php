@@ -25,16 +25,16 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **357.2 / 422 — la DÉFAUSSE comme coût d'activation** (task-114), éprouvée sur des cartes RÉELLES
+ * **357.2 / 423 — la DÉFAUSSE comme coût d'activation** (task-114), éprouvée sur des cartes RÉELLES
  * du corpus et sur des plateaux montés à la main.
  *
  * ```
  * 357.2.   In addition, pay any non-standard Cost summed in step 3 in any order.
- * 402.3.   If legal options are not available for an Activated Ability, it is not legal to
+ * 403.3.   If legal options are not available for an Activated Ability, it is not legal to
  *          activate it.
- * 422.1.a. The player performing the discard chooses which card(s) are discarded, and may use
+ * 423.1.a. The player performing the discard chooses which card(s) are discarded, and may use
  *          Private Information to do so.
- * 422.5.   "Discard X" … X cards of that player's choice.
+ * 423.5.   "Discard X" … X cards of that player's choice.
  * 827.     [Empower] — the cost, then "Empower me".
  * ```
  *
@@ -94,7 +94,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
     private const A_UNIT = 'ogn-088-298';
 
     /**
-     * `Vi, Destructive` (ogn-036-298) — « *Recycle 1 from your trash: …* », la carte que la 416.3
+     * `Vi, Destructive` (ogn-036-298) — « *Recycle 1 from your trash: …* », la carte que la 417.3
      * cite mot pour mot. Elle est ici pour une seule assertion : le MÊME arrêt, l'autre zone, et un
      * masquage qui change avec elle.
      */
@@ -106,11 +106,11 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
     private const A_BATTLEFIELD = 'ogn-275-298';
 
     // -----------------------------------------------------------------------------------------
-    // 402.3 — la garde de l'offre, dans les deux sens
+    // 403.3 — la garde de l'offre, dans les deux sens
     // -----------------------------------------------------------------------------------------
 
     /**
-     * **402.3** — la main ne porte aucun Gear, donc le coût ne peut pas être complété et la
+     * **403.3** — la main ne porte aucun Gear, donc le coût ne peut pas être complété et la
      * capacité n'est **pas offerte**. Elle est ABSENTE et jamais grisée : ce n'est pas un verdict
      * d'`unplayable`, c'est un coup qui n'existe pas.
      */
@@ -127,7 +127,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
         );
     }
 
-    /** **402.3** — le miroir : un Gear est là, donc le coût est complétable et la capacité est offerte. */
+    /** **403.3** — le miroir : un Gear est là, donc le coût est complétable et la capacité est offerte. */
     public function test_the_same_ability_is_offered_once_the_hand_holds_one(): void
     {
         $board = $this->boardWith(self::COMPOSED_CARD, 'p0:cruiser:0');
@@ -143,8 +143,8 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
     }
 
     /**
-     * **422 — une main VIDE n'offre pas davantage un « *Discard 1* » nu**, et c'est la même garde :
-     * la 422.4 (« *as many as possible* ») borne une INSTRUCTION, jamais un coût
+     * **423 — une main VIDE n'offre pas davantage un « *Discard 1* » nu**, et c'est la même garde :
+     * la 423.4 (« *as many as possible* ») borne une INSTRUCTION, jamais un coût
      * ({@see ActivationDiscard} `#quatre-cent-deux-trois`).
      */
     public function test_a_bare_discard_cost_is_not_offered_on_an_empty_hand(): void
@@ -171,7 +171,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * **422.1.a — déclarer OUVRE la question, et la réponse défausse.**
+     * **423.1.a — déclarer OUVRE la question, et la réponse défausse.**
      *
      * Le parcours entier d'un coût COMPOSÉ : l'activation pose l'item, l'arrêt s'ouvre sur la
      * MAIN, la désignation envoie le Gear au Trash, et **le moteur** referme puis achève le
@@ -231,7 +231,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
     // -----------------------------------------------------------------------------------------
 
     /**
-     * **827 / 441** — payer la défausse EMPOWERE la source, et le « *When I become [Empowered]* »
+     * **827 / 442** — payer la défausse EMPOWERE la source, et le « *When I become [Empowered]* »
      * de la même carte part. Le coût d'un `[Empower]` passe par le même `ActivationCosts` que
      * n'importe quelle activée, ce que ce test vérifie de bout en bout.
      */
@@ -258,7 +258,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
 
         $this->paymentAction()->completeActivationCost($board);
 
-        // 400.2 / 337 — une capacité activée est un Chain Item, donc son effet s'exécute à la
+        // 401.2 / 337 — une capacité activée est un Chain Item, donc son effet s'exécute à la
         // RÉSOLUTION et pas au paiement. Le scénario la résout directement plutôt que de dérouler
         // `advance()` : ce qu'il mesure est ce que l'item EXÉCUTE (`RiftboundRepeatScenarioTest`,
         // même stance).
@@ -296,7 +296,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
     }
 
     /**
-     * **108.2.d** — le miroir, sur la carte que la 416.3 cite elle-même : le Trash est public, donc
+     * **108.2.d** — le miroir, sur la carte que la 417.3 cite elle-même : le Trash est public, donc
      * le `detail` de la MÊME attente voyage aux deux sièges. C'est ce couple d'assertions, et lui
      * seul, qui montre que le masquage n'est pas une propriété du `case`.
      */
@@ -316,11 +316,11 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
     }
 
     // -----------------------------------------------------------------------------------------
-    // 422.5 / 416.6 — DEUX composantes, DEUX questions, dans l'ordre
+    // 423.5 / 417.6 — DEUX composantes, DEUX questions, dans l'ordre
     // -----------------------------------------------------------------------------------------
 
     /**
-     * **422.5 / 416.6 — la dérivation de la composante due, éprouvée SANS plateau.**
+     * **423.5 / 417.6 — la dérivation de la composante due, éprouvée SANS plateau.**
      *
      * Elle est ici plutôt qu'à travers le moteur pour une raison **mesurée** : l'énumérateur
      * RECOMPILE le coût depuis l'artefact ({@see RiftboundActivationCostChoice}
@@ -505,7 +505,7 @@ final class RiftboundActivationDiscardCostTest extends KernelTestCase
         }
     }
 
-    /** 108.2.d — N cartes ordinaires au Trash, pour que la 416.3 ait de quoi. */
+    /** 108.2.d — N cartes ordinaires au Trash, pour que la 417.3 ait de quoi. */
     private function fillTrash(Boardgame $board, int $count): void
     {
         for ($i = 0; $i < $count; ++$i) {

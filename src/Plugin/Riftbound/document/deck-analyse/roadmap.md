@@ -52,7 +52,7 @@ Trois contrôles, aucune fonctionnalité. Tous protègent des chiffres déjà pu
 **Vérifié, et le défaut soupçonné n'était pas dans le code.** Le point unique existe :
 `RiftboundDeckComposition::$mainDeckSize`, alimenté par le compteur de la seule section
 `maindeck` du builder, puis porté par `RiftboundAnalysisWindow`. L'exclusion du Chosen
-Champion (103.2.a.1) y est **structurelle** — la carte est dans sa propre section de la deck
+Champion (103.3.a.1) y est **structurelle** — la carte est dans sa propre section de la deck
 list — et non soustraite quelque part, donc il n'y a pas de « moins un » à oublier. Les 20
 listes du corpus donnent bien 39.
 
@@ -116,21 +116,21 @@ Onze contraintes, chacune portant son numéro de règle, sur le modèle de `docs
 
 | Contrainte | Règle | `subject` |
 |---|---|---|
-| 1 Champion Legend | 103.1 | `legend` |
-| Main deck ≥ 40, **Chosen Champion compris** | 103.2 | `mainDeck` |
-| Rune deck = 12 | 103.3.a | `runeDeck` |
-| 3 Battlefields (mode Duel) | 485.4.a | `battlefields` |
-| Identité de domaine | 103.1.b | `domainIdentity` |
-| ≤ 3 exemplaires par **nom**, Chosen Champion inclus, **sauf dispense de la carte** | 103.2.b, 103.2.b.1, **002** | `copyLimit` |
-| ≤ 3 cartes Signature **au total** | 103.2.d | `signatureCards` |
+| 1 Champion Legend | 103.2 | `legend` |
+| Main deck ≥ 40, **Chosen Champion compris** | 103.3 | `mainDeck` |
+| Rune deck = 12 | 103.4.a | `runeDeck` |
+| 3 Battlefields (mode Duel) | 487.4.a | `battlefields` |
+| Identité de domaine | 103.2.b | `domainIdentity` |
+| ≤ 3 exemplaires par **nom**, Chosen Champion inclus, **sauf dispense de la carte** | 103.3.b, 103.3.b.1, **002** | `copyLimit` |
+| ≤ 3 cartes Signature **au total** | 103.3.d | `signatureCards` |
 | `Unique` : un seul exemplaire | 825 | `uniqueNames` |
-| Battlefields de noms distincts | 103.4.c | `battlefieldNames` |
-| Cartes interdites dans le format | 103.2.e | `bannedCards` |
+| Battlefields de noms distincts | 103.5.c | `battlefieldNames` |
+| Cartes interdites dans le format | 103.3.e | `bannedCards` |
 | Taille du sideboard | *aucune* | `sideboard` → **`open`** |
 
 **Trois numéros du prompt d'origine étaient faux et ont été corrigés contre le règlement** :
-les tailles ne sont pas en 101.2 / 101.4 — ces numéros n'existent pas — mais en **103.2** et
-**103.3.a**. Et 103.2.b.1 n'est pas une *exception* pour le Chosen Champion : il dit
+les tailles ne sont pas en 101.2 / 101.4 — ces numéros n'existent pas — mais en **103.3** et
+**103.4.a**. Et 103.3.b.1 n'est pas une *exception* pour le Chosen Champion : il dit
 l'inverse, que la copie mise de côté **compte** dans les trois (« a deck could include
 Volibear as its Chosen Champion and still include 2 more copies »).
 
@@ -163,7 +163,7 @@ n'est pas une checklist de plus — c'est **la suppression des secondes réponse
 ### `card_legality`, et la sortie du booléen
 
 Table Core `(game, card, format, banned, reason)`, migration écrite à la main, lue par
-`CardLegalityResolver`. 103.2.e est la règle qui la fonde : un deck est « subject to card
+`CardLegalityResolver`. 103.3.e est la règle qui la fonde : un deck est « subject to card
 legality of the **Format** being played ».
 
 Le repli sur `Card::$banned` porte sur **l'existence du format**, jamais sur un ensemble vide,
@@ -172,7 +172,7 @@ et c'est la seule décision difficile de la classe : « rien n'est interdit dans
 de l'autre. Clefer sur le vide ferait qu'une base fraîche certifierait tout.
 
 Seul l'état **banni** est modélisé. Une liste « restreinte » — une carte légale en moins
-d'exemplaires que 103.2.b n'autorise — demanderait une règle qui fixe le nombre, et le
+d'exemplaires que 103.3.b n'autorise — demanderait une règle qui fixe le nombre, et le
 règlement n'en définit aucune.
 
 La table est **saisie à la main et aucun importeur ne l'écrit**, comme `Card::$banned`. Un
@@ -200,19 +200,19 @@ banlist) est vérifié ailleurs, sur fixtures.
 
 **La checklist a déclaré illégale une liste légale en tournoi**, et c'est le mode d'échec le
 plus coûteux qu'elle puisse avoir : elle fait corriger ce qui était juste. `vex_spiderlings`
-joue **23 `Spiderling`** et sortait en violation de 103.2.b.
+joue **23 `Spiderling`** et sortait en violation de 103.3.b.
 
 La carte porte sa propre dispense : « Your deck can have any number of cards named
 Spiderling. » La règle qui l'autorise est la **002, la Golden Rule** — « Card text supersedes
 rules text. Whenever a card fundamentally contradicts the rules, the card's indication is what
-is true. » 103.2.b n'est donc **pas décidable depuis une liste seule** : il faut la carte.
+is true. » 103.3.b n'est donc **pas décidable depuis une liste seule** : il faut la carte.
 
 Les noms dispensés sont **retirés du compte**, pas comptés puis pardonnés — la limite ne
 s'applique pas à ce nom-là, elle n'est pas violée avec excuse. Et le libellé les nomme, parce
 qu'une ligne verte à côté de 23 exemplaires est incompréhensible sans son motif :
 
 ```
-✓ copyLimit  103.2.b  At most 3 copies per name — except Spiderling, unlimited by its own text (002)
+✓ copyLimit  103.3.b  At most 3 copies per name — except Spiderling, unlimited by its own text (002)
 ```
 
 **Deux lectures de la même chose coexistent, et c'est assumé sous condition.** Le CardAst
@@ -309,7 +309,7 @@ Le [KPI 6](kpi-combo.md#kpi-6) savait déjà répondre ; ce qui manquait était 
 vient maintenant de l'AST, par deux chemins, et chaque entrée porte un `source` — détail dans
 [`kpi-combo.md`](kpi-combo.md#sources).
 
-- `default` — la paire champion × gear de 103.2.a : **14** entrées ;
+- `default` — la paire champion × gear de 103.3.a : **14** entrées ;
 - `recursion` — une carte contre celles qui la ramènent du trash : **50** ;
 - `tribal` — un payoff contre le sous-ensemble qu'il réclame : **19**, dont 18 par tag et 2 par mot-clé.
 
@@ -673,7 +673,7 @@ Découvert en essayant de mesurer : l'élargissement était impossible depuis l'
 
 | Horizon | Atteint au tour | Ce qui se passe au-delà |
 |---|---|---|
-| main deck épuisé (39 cartes, `4 + T` vues) | **T35** | les réponses sont **fausses** — 431.2 recycle le trash |
+| main deck épuisé (39 cartes, `4 + T` vues) | **T35** | les réponses sont **fausses** — 432.2 recycle le trash |
 | **rune deck épuisé** (12 runes, `2 × T`) | **T6** | les réponses sont **vraies mais figées** |
 
 Mesuré : `exhaustionTurn` est **`null` sur les 34 decks** et `validThroughTurn` valait **6
@@ -724,10 +724,10 @@ plats pour la même raison que le KPI 5.
 
 Le cadrage citait trois choses qui butent sur la fenêtre. Une seule est traitée :
 
-- le **`recycle`** (416.1.a, 33 occurrences dans l'AST) remet des cartes en fond de deck, hors de
+- le **`recycle`** (417.1.a, 33 occurrences dans l'AST) remet des cartes en fond de deck, hors de
   portée sur 10 cartes vues. Élargir la fenêtre ne le résout pas — les cartes recyclées sont
   atteignables *en principe*, mais aucune probabilité ne les compte ;
-- le **burn out** (431.2) reste jamais atteint sur le corpus ;
+- le **burn out** (432.2) reste jamais atteint sur le corpus ;
 - le deck Zed reste la construction qui en approche le plus ([`usage-bound.md`](usage-bound.md#burn)).
 
 <a id="etape-6"></a>
@@ -748,7 +748,7 @@ nomment une par une : le plateau réel est un sous-ensemble choisi sous contrain
 des hypothèses d'appelant que les KPI refusent délibérément d'alimenter ; `maxUses` est
 optimiste et l'assume ; `payable` est une borne haute ([KPI 20](kpi-permission.md#kpi-20)) ; le
 mulligan repose sur une hypothèse — celle que **m est imposé de l'extérieur**, et non celle
-qu'on croyait ([KPI 11](kpi-resources.md#kpi-11)) ; le build post-sideboard (486) n'est pas
+qu'on croyait ([KPI 11](kpi-resources.md#kpi-11)) ; le build post-sideboard (488) n'est pas
 modélisé.
 
 **La simulation ne remplace aucun KPI** : elle prend les décisions que la couche statique
@@ -797,10 +797,10 @@ est unique et doit servir tous les critères à la fois.
 | 117 | le mulligan se fait **dans l'ordre du tour** | ce n'est pas simultané — mais l'ordre n'est observable que sous condition, voir plus bas |
 | 117.1 | jusqu'à **deux** cartes mises de côté | « jusqu'à » — 0, 1 ou 2, et ce choix **est** la décision |
 | 117.2 | on pioche autant qu'on a écarté | la main revient à 4, toujours. **Et on pioche avant de recycler** : 117.3 dit « Finally » |
-| 117.3 → 416.1 | les cartes écartées sont **Recycled** | **au fond du Main Deck**, pas mélangées, pas retirées |
-| 416.5 | deux cartes ou plus recyclées **ensemble** | y vont **dans un ordre aléatoire** — donc un flux nommé de plus |
+| 117.3 → 417.1 | les cartes écartées sont **Recycled** | **au fond du Main Deck**, pas mélangées, pas retirées |
+| 417.5 | deux cartes ou plus recyclées **ensemble** | y vont **dans un ordre aléatoire** — donc un flux nommé de plus |
 
-**416.1 n'est pas « le piège du périmètre », contrairement à ce qui était écrit ici.** Le fait
+**417.1 n'est pas « le piège du périmètre », contrairement à ce qui était écrit ici.** Le fait
 reste vrai — un mulligan n'est pas un reshuffle, la population reste à 39 — et la simulation
 doit le respecter puisqu'elle manipule un vrai deck, donc [l'interdit](#etape-6-interdits) reste.
 Mais la forme close **ne sollicite jamais le fond du deck** : elle traite le mulligan comme des
@@ -811,7 +811,7 @@ pas de contenu.
 de la 117 n'est **observable que si une politique lit le compte de mulligan de l'adversaire**.
 C'est une condition à remplir pour que l'ordre compte, pas une propriété du modèle.
 
-**416.5 manquait**, et c'est le genre d'oubli que cette étape ne peut pas se permettre : un
+**417.5 manquait**, et c'est le genre d'oubli que cette étape ne peut pas se permettre : un
 hasard non nommé ne se rejoue pas, donc un mulligan à deux cartes rendrait le snapshot
 irreproductible sans son propre flux (`recycle:mulligan:{siège}`). Inobservable dans une fenêtre
 de 4 cartes, ce qui est exactement pourquoi il serait passé inaperçu.
@@ -861,7 +861,7 @@ l'étape, qu'il a donc fallu invoquer **contre le cadrage lui-même**.
 
 Deux points de règle manquaient aussi, et l'un des deux comptait :
 
-- **416.5** — deux cartes recyclées ensemble y vont dans un **ordre aléatoire**, donc un flux nommé
+- **417.5** — deux cartes recyclées ensemble y vont dans un **ordre aléatoire**, donc un flux nommé
   de plus (`recycle:mulligan:{siège}`). Un hasard non nommé ne se rejoue pas : sans lui, un
   mulligan à deux cartes rendait le snapshot irreproductible. Inobservable dans une fenêtre de
   quatre cartes, ce qui est exactement pourquoi il serait passé inaperçu ;
@@ -897,7 +897,7 @@ premier test écrit prétendait vérifier l'ordre de la 117.2 → 117.3 et serai
 cas.
 
 L'ordre n'est observable que sur une pile **trop courte pour la repioche**. Le test utilise donc un
-main deck de 4 cartes que la main d'ouverture vide entièrement — illégal au sens de la 103.2, sans
+main deck de 4 cartes que la main d'ouverture vide entièrement — illégal au sens de la 103.3, sans
 importance ici puisque le setup *rapporte* au lieu d'imposer. Vérifié en inversant les deux
 appels : ce test échoue, et c'est le **seul** des treize.
 
@@ -910,7 +910,7 @@ randomiser — y inscrirait un recyclage aléatoire qui n'a pas eu lieu.
 
 Première mesure, avec `keep` — qui n'écarte rien, donc le mulligan n'explique aucune part de
 l'écart : les deux sièges affichaient +0,1223 et +0,0549 contre la forme close, stables à 20 000
-manches. **C'était la 485.7**, la rune du siège qui joue second, qu'un `onThePlay: true` ne peut
+manches. **C'était la 487.7**, la rune du siège qui joue second, qu'un `onThePlay: true` ne peut
 pas accorder aux deux.
 
 La première version rendait un bloc par siège, mélangeant ses manches sur le play et sur le draw.
@@ -1019,7 +1019,7 @@ donc un tableau promis en `float` recevait des entiers.
   ne facture jamais : les deux cartes envoyées au fond. Cette projection est bornée à
   la fenêtre d'analyse (T1–T6), se nomme « projection » et jamais « partie ». Franchir cette
   ligne — channeler, résoudre, décider quoi que ce soit après la 117 — reste interdit.
-- **Retirer les cartes écartées du deck.** 416.1 les met au fond ; les retirer changerait la
+- **Retirer les cartes écartées du deck.** 417.1 les met au fond ; les retirer changerait la
   population et fabriquerait un écart qui n'existe pas.
 - **Une politique anonyme.** Une valeur simulée sans le nom de la stratégie qui l'a produite
   n'est pas reproductible, et n'a donc pas sa place à côté d'un KPI.
@@ -1048,10 +1048,10 @@ Un deck a six piles, et elles ne répondent pas à la même question :
 | Pile | Tirée ? | Ce qu'elle peut apporter à un KPI |
 |---|---|---|
 | `main` | oui | tout |
-| `rune` | oui, séparément | les ressources (103.3) |
-| `champion` | **non** — en Champion Zone (103.2.a.1), jouable de là (108.3.d) | un corps, un effet, une capacité |
+| `rune` | oui, séparément | les ressources (103.4) |
+| `champion` | **non** — en Champion Zone (103.3.a.1), jouable de là (108.3.d) | un corps, un effet, une capacité |
 | `legend` | **non** — en zone Legend toute la partie (174.2) | une capacité **permanente** |
-| `battlefield` | non — 3 fournis, 1 tiré au sort (485.5) | des points, des surfaces |
+| `battlefield` | non — 3 fournis, 1 tiré au sort (487.5) | des points, des surfaces |
 | `sideboard` | non, sauf substitution déclarée | rien avant substitution |
 
 **Une carte jamais tirée ne doit jamais entrer dans une population hypergéométrique** — c'est
@@ -1093,7 +1093,7 @@ Legend est derrière une capacité activée à exhaust, donc *conditionnel*, alo
 lui-même ne se pioche jamais. Confondre les deux axes aurait fait passer un moteur permanent
 pour une certitude.
 
-Les sources sont **fusionnées par identifiant** : 103.2.a.1 autorise expressément un deck à
+Les sources sont **fusionnées par identifiant** : 103.3.a.1 autorise expressément un deck à
 tenir des copies supplémentaires de son Chosen Champion, et sa copie de Champion Zone est alors
 un exemplaire de plus, pas une carte de plus.
 
@@ -1172,7 +1172,7 @@ compte — elle annonçait un risque qui n'existe pas.
 cartes de type `spell` : **233 sur 233, et zéro sur les 1 178 autres artefacts** — ni unité, ni
 legend, ni gear, ni battlefield, ni rune.
 
-Un Chosen Champion est toujours une **unité** (103.2.a ; les 9 cartes à supertype `champion` qui ne
+Un Chosen Champion est toujours une **unité** (103.3.a ; les 9 cartes à supertype `champion` qui ne
 sont pas des unités sont des Champion **Legends**, et vont dans l'autre pile). Une unité ne résout
 pas en effet : ce qu'elle fait en arrivant est un **déclenchement**, que ce KPI exclut délibérément.
 Aucune extension ne peut donc démentir cette branche sans changer le type d'un Chosen Champion, ce
@@ -1411,7 +1411,7 @@ sièges × deux positions. La structure d'indexation existe donc avant l'étape.
 
 | Axe | État | Comment il entre |
 |---|---|---|
-| **position** (115, 485.7) | mesuré, et la mesure est déjà découpée dessus | le moteur la connaît |
+| **position** (115, 487.7) | mesuré, et la mesure est déjà découpée dessus | le moteur la connaît |
 | **archétype adverse** | hors de portée aujourd'hui | **entrée déclarée** de l'appelant, comme `extraDrawsByTurn` |
 
 Le matchup est la couche 4 « Matchup & meta » de `PROJECT_GUIDELINES.md`, qui n'existe pas. Cette
@@ -1502,7 +1502,7 @@ Trois retenues font que ces nombres veulent dire quelque chose :
   criterion »* plutôt que d'emprunter celle du voisin.
 
 Un piège a été évité au passage, et il avait déjà coûté un facteur 3 à 10 : **un groupe
-`guaranteed` est le Chosen Champion**, qui part de la Champion Zone (108.3.d, 419.1.a) et n'est
+`guaranteed` est le Chosen Champion**, qui part de la Champion Zone (108.3.d, 420.1.a) et n'est
 donc jamais pioché. Le chercher en main ferait répondre « combo non réunie » sur une main qui la
 réunit ([`verification.md`](verification.md#bugs-trouves)).
 
@@ -1635,7 +1635,7 @@ Les autres ont été vérifiés par mutation, dix en tout sur les trois séances
 
 - **Aucune combo du corpus n'est déclarée.** 124 combos, toutes dérivées — 80 `recursion`, 23
   `default`, 21 `tribal`. Celle mesurée sur `Lux Infinite Combo` est sa seule combo, et sa source
-  est `default` : la paire champion × gear que la règle 103.2.a décrit, le repli faute de mieux.
+  est `default` : la paire champion × gear que la règle 103.3.a décrit, le repli faute de mieux.
   Le 0,43 ci-dessus **valide donc le critère et ne décrit pas encore le plan du deck**.
 - **Un chiffre publié s'était périmé, et rien ne pouvait le dire.** `make deck-remeasure` annonce
   sa couverture ; `verification.md` publiait « 47 sur 61 », périmé de six colonnes. La ligne de
@@ -1936,12 +1936,12 @@ entière. Le correctif est dans `TargetPhraseParser`, donc partagé : `Shadow As
 **Ce champ ne peut pas se résoudre par un identifiant, et le corpus dit pourquoi** : 179 noms sont
 portés par plus d'un id, soit **424 cartes** — arts alternatifs et réimpressions. `Kai'Sa, Survivor`
 est `ogn-039-298`, `ogn-039a-298` et `ven-sp1-006` : mêmes règles, même nom, trois ids. Un lecteur
-qui clefferait par id en manquerait les deux tiers. C'est l'identité de la règle 103.2.b — « up to
+qui clefferait par id en manquerait les deux tiers. C'est l'identité de la règle 103.3.b — « up to
 3 copies of the same **named** card » — et elle a deux conséquences hors grammaire :
 
 - `RiftboundDeckLegality::copyLimit` **comptait déjà par nom**, avec son raisonnement écrit
   (« compter par id laisserait passer un deck illégal contenant six exemplaires du même sort en
-  deux éditions »), Chosen Champion inclus (103.2.b.1) et `Spiderling` exempté par la règle 002.
+  deux éditions »), Chosen Champion inclus (103.3.b.1) et `Spiderling` exempté par la règle 002.
   Rien à corriger ;
 - `RiftboundDeckCompositionBuilder` clefait la composition **par `originId`**. Un deck portant deux
   impressions d'un même nom aurait donc été tiré comme deux populations hypergéométriques —
@@ -2094,12 +2094,12 @@ playbook de l'[étape 10](#etape-10).
 | **zone d'accès** | `Death Mark` (Flow) | jouable depuis le trash, puis bannie (829.1.b) |
 | **carburant dépensable** | `Vi, Destructive` | *Recycle 1 from your trash : +1 Might ce tour* |
 
-Le troisième est l'exemple que le règlement lui-même donne pour la 416.3, et son coût **est**
+Le troisième est l'exemple que le règlement lui-même donne pour la 417.3, et son coût **est**
 modélisé — comme les 242 capacités activées du corpus, toutes pourvues de leurs `costs`
 (`resource` 211, `exhaust` 128, `recycle` 5, …).
 
 **Mais les usages 1 et 3 se disputent la même pile.** Chaque Recycle payé pour du Might renvoie une
-carte sous le main deck (416.1) et **renchérit Rhasa d'autant**. Aucun KPI n'exprime cela : le
+carte sous le main deck (417.1) et **renchérit Rhasa d'autant**. Aucun KPI n'exprime cela : le
 [KPI 6](kpi-combo.md) raisonne sur la **co-présence** de cartes, jamais sur la **concurrence** pour
 une ressource partagée. Une étape qui lirait les réductions de coût sans voir ce conflit
 publierait un coût de Rhasa que le deck ne paie jamais vraiment.
@@ -2272,15 +2272,15 @@ numéros déjà publiés étaient faux, dont quatre dans les dictionnaires :
 
 | Entrée | Citait | Dit en réalité |
 |---|---|---|
-| `move_completed`, description | 448 | **453** — « When a Move action is complete, perform a Cleanup » |
-| `move_completed`, condition | 441.2 | **446.2** — 441 est *Empower* |
-| `returned`, description | 449-453 | **454-458** — 449-453 sont les règles du **Move** |
-| `recall` (`EffectDictionary`) | 449–453 | **454–458**, dans l'entrée dont tout l'intérêt est qu'un Recall n'est *pas* un Move |
-| `recalled`, description | « to its owner's **hand** » | **455** : vers sa **Base**. La main, c'est `returned` |
+| `move_completed`, description | 450 | **455** — « When a Move action is complete, perform a Cleanup » |
+| `move_completed`, condition | 442.2 | **448.2** — 442 est *Empower* |
+| `returned`, description | 451-455 | **456-460** — 451-455 sont les règles du **Move** |
+| `recall` (`EffectDictionary`) | 451–455 | **456–460**, dans l'entrée dont tout l'intérêt est qu'un Recall n'est *pas* un Move |
+| `recalled`, description | « to its owner's **hand** » | **457** : vers sa **Base**. La main, c'est `returned` |
 | `control_changed`, description | 187 | **188** / **189**. 187 décrit les caractéristiques d'un token |
 
 **Le réflexe — un balayage vérifiant que chaque numéro cité existe — n'en aurait attrapé aucune.**
-448, 441.2, 449-453 et 187 existent tous ; ils parlent d'autre chose. Pire, `467` et `188` sont des
+450, 442.2, 451-455 et 187 existent tous ; ils parlent d'autre chose. Pire, `469` et `188` sont des
 **titres de section** et non des règles, donc un balayage naïf les aurait signalés à tort.
 
 Ce qui est automatisable est donc **l'identifiant** (`effectId` inconnu de l'`EffectDictionary`,
@@ -2432,8 +2432,8 @@ chantier nommé, une colonne absente un oubli invisible.
 | Terme | D'où il vient | Règle |
 |---|---|---|
 | `direct` | les nœuds de la carte qui produisent l'événement | `EffectEventMap` |
-| `inherent` | l'unité bougée avait déjà son Standard Move | 420.3, 144 |
-| `refunded` | un `ready` sur le binding bougé **rend** ce coût | 415.1 + 420.3.a |
+| `inherent` | l'unité bougée avait déjà son Standard Move | 421.3, 144 |
+| `refunded` | un `ready` sur le binding bougé **rend** ce coût | 416.1 + 421.3.a |
 
 `Ride the Wind` : 1 + 1 + 1 = **3**. Première version : `inherent` valait 1 dès qu'un mouvement
 existait — or le Standard Move d'une unité existe qu'une carte intervienne ou non, et l'attribuer à
@@ -2557,7 +2557,7 @@ La seconde se scinde, et la distinction décide de ce que l'étape peut promettr
 - **les producteurs délibérés sont indexables** — une carte qui `discard` ou qui `burn` remplit la
   trash, et c'est du *Cost-enabling* au sens de §5.2 ;
 - **le remplissage passif ne l'est pas** : la trash se remplit surtout par les règles — un sort qui
-  se résout y va (425.1.a.1), une unité qui meurt y va (428.1). Le producteur principal est *jouer
+  se résout y va (426.1.a.1), une unité qui meurt y va (429.1). Le producteur principal est *jouer
   la partie*, donc aucun index de cartes ne le verra. Il reste une hypothèse d'appelant, comme
   `burnByTurn` — que [les hypothèses inertes](limits.md#hypotheses-inertes) mesurent à `[]` sur
   `Zed Lex 1`, la seule liste du corpus qui fasse du burn un axe de construction.
@@ -2806,7 +2806,7 @@ plan affiche le niveau de **sa** chaîne, et le signale quand il est nominal.
 
 `Treasure Hunter` (« *When I move, play a Gold gear token exhausted* », relevé par Raulnet) :
 son effet **joue** une carte — le motif exact qui fait de `Fizz, Trickster` un fournisseur de
-`event:card_played` (419.4) — et il n'est pourtant crédité qu'écouteur de `move_completed`.
+`event:card_played` (420.4) — et il n'est pourtant crédité qu'écouteur de `move_completed`.
 Hypothèse à vérifier en ouvrant le chantier : l'extraction ne lit pas les effets nichés dans
 une capacité déclenchée. Et le produit du produit n'est pas modélisé non plus : le Gold token
 est une ressource différée — la chaîne à deux bonds `move → token → ressource → jouer plus`
@@ -2844,7 +2844,7 @@ précise qu'un token « *can be played … following all the applicable steps fo
 jamais en devenir une ; l'`EventDictionary` exige d'ailleurs un paramètre `card` pour `card_played`.
 Créditer `Treasure Hunter` de `card_played` ferait se déclencher « quand tu joues une carte » sur un
 geste qui n'en joue aucune — l'inverse exact de ce que 14.1 corrige au même moment. Le token entre
-sur le plateau (439.1, 351.1), donc il produit `entered_board`, ce que la table dit déjà de
+sur le plateau (440.1, 351.1), donc il produit `entered_board`, ce que la table dit déjà de
 `create_object`.
 
 **Zéro nouvel appariement de chaîne en découle, et c'est un résultat, pas un échec** : aucune carte
@@ -3047,7 +3047,7 @@ d'indexation du projet interdit l'espace énuméré — 0..12 runes × Seals × 
 Les **cycles qui réamorcent leurs propres ressources** (untap/ready, re-jeu — bilan ≥ 0 sur le
 cycle) se marquent **`infinite`** en bout de graphe : un fait dérivé du bilan, jamais un score.
 C'est la jonction avec l'entrée `card_combos` de `.agent/roadmap.md` (cycles orientés sous
-condition de bilan) et avec la 419.3 côté moteur (`Death from Below`, le rejeu en boucle) —
+condition de bilan) et avec la 420.3 côté moteur (`Death from Below`, le rejeu en boucle) —
 le graphe LES NOMME, le moteur saura un jour les JOUER, et les deux doivent se citer.
 
 Couches : 14.1/14.2 ici (arêtes justes), le graphe et ses coûts dans `CardKnowledge`
@@ -3198,7 +3198,7 @@ Né de la relecture du graphe de 14.4 : « *Fizz demande une rune Chaos et n'est
 Seal* ». Le rattachement est **réel** — la 164.2.b fait d'une rune de base une source de 1 Power
 de son domaine, et `Seal of Discord` en ajoute un de Chaos — et il n'apparaissait nulle part.
 
-**L'arbitrage : un agrégat, jamais une arête.** **485 des 967 cartes** du corpus impriment un
+**L'arbitrage : un agrégat, jamais une arête.** **487 des 967 cartes** du corpus impriment un
 Power. Relier chaque demandeur à chaque fournisseur ferait du nœud fournisseur une étoile de
 plusieurs centaines d'arêtes — un dessin qui ne dit rien. La question se répond par des
 **totaux**, et le panneau est cet agrégat.
@@ -3211,14 +3211,14 @@ Quatre entiers, **et aucun cinquième** :
 |---|---|---|
 | `demand.printed` | `costs.power` × copies, cartes **mono-domaine** | 444 cartes concernées |
 | `demand.text` | les nœuds de coût `kind: resource` de l'artefact × copies | 157 cartes, 201 nœuds |
-| `supply.runes` | la section Runes de la liste (164.2.b) | 12 par deck (103.3.a) |
+| `supply.runes` | la section Runes de la liste (164.2.b) | 12 par deck (103.4.a) |
 | `supply.providers` | les nœuds `add_resource` à `domain` écrit × copies | 12 nœuds, les **6 Seals** ×2 tirages |
 
 <a id="etape-14-6-recurrence"></a>
 **Aucun total, et la raison a été trouvée en écrivant l'écran.** Une première version sommait
 `imprimé + texte` et `runes + [Add]`. C'est faux des deux côtés : les quatre nombres n'ont pas la
 même **récurrence** — un coût imprimé se paie une fois par exemplaire, une rune recyclée quitte le
-jeu (416.1.b), une capacité se réactive à volonté. Sommer une capacité réutilisable et une
+jeu (417.1.b), une capacité se réactive à volonté. Sommer une capacité réutilisable et une
 ressource à usage unique fabriquerait le nombre que ce panneau existe pour ne pas produire.
 
 **Une même carte est souvent des deux côtés**, et c'est le montage du test qui l'a appris :

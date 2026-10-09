@@ -23,7 +23,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | Carte | Ce qui est éprouvé |
  * |---|---|
  * | `Herald of Scales` (ogn-140-298) | une remise filtrée par TAG (`Dragon`), amie seulement (740.1.a), plancher de la 356.4.e |
- * | `Spoils of War` (ogn-144-298) | une remise sur SOI sous un fait du tour : une unité ENNEMIE morte (428, 189), retrouvée au Trash |
+ * | `Spoils of War` (ogn-144-298) | une remise sur SOI sous un fait du tour : une unité ENNEMIE morte (429, 189), retrouvée au Trash |
  */
 final class HeraldAndSpoilsOfWarCostTest extends KernelTestCase
 {

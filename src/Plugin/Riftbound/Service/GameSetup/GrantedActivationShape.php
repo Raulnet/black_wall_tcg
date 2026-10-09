@@ -9,12 +9,12 @@ use App\Plugin\Riftbound\Game\Play\TargetController;
 
 /**
  * <a id="la-capacite-accordee"></a>
- * **477.2.a — une passive qui ACCORDE une capacité activée** (task-171) : « *While you control this
+ * **479.3.a — une passive qui ACCORDE une capacité activée** (task-171) : « *While you control this
  * battlefield, friendly legends have "[E]: Attach an Equipment you control to a unit you control"* »
  * (`Forge of the Fluft`).
  *
  * ```
- * 477.2.a. This layer deals with non-Copy effects that grant, remove, or replace the abilities or
+ * 479.3.a. This layer deals with non-Copy effects that grant, remove, or replace the abilities or
  *          rules text of Game Objects.
  * 174.8.   … a Legend … can have activated abilities.
  * ```

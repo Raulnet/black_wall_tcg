@@ -9,21 +9,21 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
- * **417.1 — « *if I haven't been dealt damage this turn* »** (`Affectionate Poro`, task-194) : la SOURCE a-t-elle
+ * **418.1 — « *if I haven't been dealt damage this turn* »** (`Affectionate Poro`, task-194) : la SOURCE a-t-elle
  * reçu des dégâts ce tour ?
  *
  * ```
- * 417.1.     Spells, Units, Abilities, and other game effects may Deal Damage to units.
- * 417.1.e.1. Only Valid Damage is Dealt.
- * 437.4.     Damage dealt to a Unit that has that all of that damage Prevented is not considered to have been
+ * 418.1.     Spells, Units, Abilities, and other game effects may Deal Damage to units.
+ * 418.1.e.1. Only Valid Damage is Dealt.
+ * 438.4.     Damage dealt to a Unit that has that all of that damage Prevented is not considered to have been
  *            dealt to it at all.
  * ```
  *
  * <a id="au-registre"></a>
- * **Lu au REGISTRE DU TOUR, jamais sur `CardInstance::damage()`** : un soin (le Combat Cleanup, 466.1.a.1) efface
+ * **Lu au REGISTRE DU TOUR, jamais sur `CardInstance::damage()`** : un soin (le Combat Cleanup, 468.1.a.1) efface
  * les dégâts marqués, pas le fait qu'ils l'ont été. Le cri `deal_damage` (`GameEvent::DamageDealt`) est posé par
  * les trois sites qui marquent — un Deal, un Split, le Combat — avec l'unité blessée en `sourceInstanceId`, et
- * seulement pour un dégât non nul après Prevent (417.1.e.1, 437.4). Rien n'est stocké : le registre existe déjà,
+ * seulement pour un dégât non nul après Prevent (418.1.e.1, 438.4). Rien n'est stocké : le registre existe déjà,
  * et il se vide au tour suivant. La forme jumelle de {@see SourceMovedThisTurn}.
  */
 final readonly class SourceDamagedThisTurn implements BoardPredicate

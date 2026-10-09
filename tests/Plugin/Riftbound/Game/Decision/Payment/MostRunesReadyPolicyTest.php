@@ -12,16 +12,16 @@ use App\Plugin\Riftbound\Game\Play\PaymentSource;
 use PHPUnit\Framework\TestCase;
 
 /**
- * La politique de paiement d'un siège CPU — **le répondeur nommé de la 444**.
+ * La politique de paiement d'un siège CPU — **le répondeur nommé de la 445**.
  *
  * Ce qu'elle promet est court et il faut qu'il le reste : un Recycle coûte la rune définitivement
- * (416.1.b), un épuisement se rattrape à l'Awaken Phase (315.1.b), donc à coût égal on épuise.
+ * (417.1.b), un épuisement se rattrape à l'Awaken Phase (315.1.b), donc à coût égal on épuise.
  * Le reste est un départage déterministe et **pas un jugement** : quel domaine il vaut mieux garder
  * prêt est une question de plan de deck, que la task-07 instruit.
  */
 final class MostRunesReadyPolicyTest extends TestCase
 {
-    /** 416.1.b vs 315.1.b — épuiser deux runes vaut mieux que d'en recycler une. */
+    /** 417.1.b vs 315.1.b — épuiser deux runes vaut mieux que d'en recycler une. */
     public function test_it_prefers_exhausting_over_recycling(): void
     {
         $exhausts = new PaymentOption([$this->exhaust('a'), $this->exhaust('b')]);

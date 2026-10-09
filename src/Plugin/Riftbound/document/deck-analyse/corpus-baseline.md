@@ -86,7 +86,7 @@ Rien n'a bougé au passage de 20 à 22 listes : les deux nouvelles répondent 3 
 autres, et `null` avant le T4.
 
 Le seuil de consistance de 0,5 n'est atteignable **par aucun nombre de copies avant le T4**, et
-à partir du T4 la réponse est le maximum légal de 3 (103.2.b) pour les vingt-deux decks. Le KPI 5 ne
+à partir du T4 la réponse est le maximum légal de 3 (103.3.b) pour les vingt-deux decks. Le KPI 5 ne
 sépare donc pas les decks : il décrit le jeu. C'est cohérent avec ce que
 [`limits.md`](limits.md#seuil-de-consistance) avait déjà établi en descendant le seuil de 0,85
 à 0,5 — sauf qu'ici c'est mesuré sur le corpus entier plutôt que raisonné sur un cas.

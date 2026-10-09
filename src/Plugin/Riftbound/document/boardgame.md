@@ -36,7 +36,7 @@ condition de fin de partie, elle n'appartient donc à personne.
 Trois précisions que le règlement impose et que le dessin doit supporter :
 
 - **La case vaut « ≥ Victory Score », pas « = 8 ».** Les points peuvent dépasser le seuil
-  (194.2 : `points greater than or equal to`, et 431.3.a décrit un joueur qu'on fait
+  (194.2 : `points greater than or equal to`, et 432.3.a décrit un joueur qu'on fait
   dépasser). La case est donc un plafond d'affichage, pas une valeur.
 - **Elle peut être atteinte par les deux joueurs à la fois.** 194.2 exige d'avoir le seuil
   **et plus de points que tout adversaire** ; 194.2.a prévoit nommément le cas où plusieurs
@@ -45,7 +45,7 @@ Trois précisions que le règlement impose et que le dessin doit supporter :
   ne gagnent donc ni l'un ni l'autre et la partie continue. Une case terminale qui ne saurait
   décrire qu'un vainqueur serait un contresens de règle.
 - **8 est un défaut, pas une constante.** 194.3 le pose, 194.3.a le laisse altérer, et
-  chaque mode le redéclare (485.3, 486.3, 487.3, 488.3 — tous à 8). La longueur de la piste
+  chaque mode le redéclare (487.3, 488.3, 489.3, 490.3 — tous à 8). La longueur de la piste
   est un paramètre du mode.
 
 **Écart avec le thème livré, à ne pas résoudre en silence.** `docs/getdesign.md` §12.9 et la
@@ -143,7 +143,7 @@ porte-carte 5/7 ne lui convient pas.
 Elle est dimensionnée par son **petit** côté à la largeur d'une carte portrait, ce qui met
 son grand côté à la hauteur d'une carte portrait : **135,5 × 96,8 contre 96,8 × 135,5** pour
 une carte ordinaire, mesuré. Une seule échelle de carte sur tout le plateau, quelle que soit
-l'orientation — c'est ce qui permet à une rune couchée (415.1.a) et à un Battlefield d'avoir
+l'orientation — c'est ce qui permet à une rune couchée (416.1.a) et à un Battlefield d'avoir
 exactement la même empreinte sans qu'on ait rien à accorder.
 
 Elle occupe le bout extérieur de sa moitié de plateau — **première carte pour
@@ -173,8 +173,8 @@ de la place.
 La réduire à une pastille de domaine était une invention de maquette : rien dans le jeu ne
 fait d'une rune un jeton. `RUNES` en tient donc **12**, au même pas de 108 que partout.
 
-Son état, lui, coûte de la place. Une rune peut arriver **exhausted** (430.2), et *ready* est
-défini comme « rotate the card 90 degrees opposite of Exhausting » (415.1.a) : une rune
+Son état, lui, coûte de la place. Une rune peut arriver **exhausted** (431.2), et *ready* est
+défini comme « rotate the card 90 degrees opposite of Exhausting » (416.1.a) : une rune
 épuisée est **couchée**, pas grisée. Elle occupe alors 140 de large au lieu de 100 — soit 40
 de plus, et une place perdue toutes les trois runes couchées. C'est la seule zone du plateau
 dont la capacité dépend de l'état de son contenu, et c'est une conséquence de règle, pas un

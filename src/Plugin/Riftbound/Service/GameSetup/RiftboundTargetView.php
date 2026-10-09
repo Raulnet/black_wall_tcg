@@ -83,7 +83,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * vraie (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`), donc elle pose la même question que le
  * paiement, par le même `PaymentSolver` (`DeflectBudget` `#pourquoi`). L'autre issue — l'offrir et
  * refuser ensuite — donnerait un `422` là où l'offre aurait dû se taire, et laisserait un joueur
- * reprendre (444.2.a) une carte qu'on l'a laissé poser.
+ * reprendre (445.2.a) une carte qu'on l'a laissé poser.
  *
  * **Ce n'est pas une restriction de la 355.9**, et c'est ce qui explique où le filtre est posé : la
  * validité d'une cible et la payabilité d'un coût sont deux questions (355.9 contre 358.2). Le
@@ -94,9 +94,9 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Sans budget, la cible est ÉCARTÉE — et c'est la borne de la tranche
  *
  * `$budget === null` veut dire « *aucun coût à renchérir n'est connu ici* », et la réponse reste
- * celle d'avant : la cible est écartée. C'est le chemin des **capacités** (399, 401-406), que cette
- * tranche laisse dehors — un surcoût sur une capacité déclenchée demanderait l'étape 4 de la 404 et
- * le renoncement de la 404.2, que ce moteur ne pose pour aucune capacité. Offrir *moins* que la
+ * celle d'avant : la cible est écartée. C'est le chemin des **capacités** (400, 402-407), que cette
+ * tranche laisse dehors — un surcoût sur une capacité déclenchée demanderait l'étape 4 de la 405 et
+ * le renoncement de la 405.2, que ce moteur ne pose pour aucune capacité. Offrir *moins* que la
  * règle est sûr ; faire résoudre une capacité qui n'a pas payé son surcoût ne l'est pas.
  *
  * **Il n'est écarté que pour un adversaire**, ce que la 809.1.c écrit : « *spells and abilities an
@@ -157,7 +157,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // unité » cohabiteraient dans le même moteur. Aucun cycle — le résolveur de couches ne
         // connaît ni cette vue ni les permissions.
         private UnitMight $might,
-        // 477.2.a / 816.3 (task-185) — « *without [Temporary]* » : un mot-clef imprimé OU accordé, lu
+        // 479.3.a / 816.3 (task-185) — « *without [Temporary]* » : un mot-clef imprimé OU accordé, lu
         // par le lecteur unique de la couche 2 (`TargetRequirement` `#sans-ce-mot-clef`).
         private KeywordsResolver $keywords,
     ) {
@@ -193,7 +193,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
      * instructions related to it will be ignored* ». Rendre la liste entière ferait viser n'importe
      * où une capacité qui dit « ici » ; rendre `[]` la fait refuser par la 355.8, ce qui est
      * exactement ce que la règle demande. Le cas est atteignable — la source d'une capacité peut
-     * mourir avant que son item ne soit finalisé (466.1) — et il n'est pas hypothétique.
+     * mourir avant que son item ne soit finalisé (468.1) — et il n'est pas hypothétique.
      *
      * @param int         $chooserIndex     le **contrôleur de l'item**, jamais le joueur du tour —
      *                                      voir `TargetController` `#relatif`
@@ -220,7 +220,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
      *                                           du groupe (`#le-groupe-dune-designation-multiple`) ;
      *                                           `[]` est le cas de toute clause à cible unique
      *
-     * @param list<string>|null  $eventLocations 420.1 — les Locations du fait (`#au-lieu-dun-designe`)
+     * @param list<string>|null  $eventLocations 421.1 — les Locations du fait (`#au-lieu-dun-designe`)
      *
      * @return list<array<string, mixed>> la carte décrite, avec son `instanceId` et son `location`
      */
@@ -234,7 +234,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         array $chosen = [],
         array $designated = [],
         ?string $boundLocation = null,
-        // 420.1 / 383.4.a — les Locations que le FAIT nomme, lues sur l'item par l'appelant
+        // 421.1 / 383.4.a — les Locations que le FAIT nomme, lues sur l'item par l'appelant
         // (`TargetRequirement` `#la-ou-le-fait-a-eu-lieu`) ; `null` partout où l'item n'en a pas.
         ?array $eventLocations = null,
         // `RiftboundDeflectCost` `#ignorer-en-payant` (task-196) — la carte EN MAIN dont on paie le coût,
@@ -375,7 +375,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
 
     /**
      * <a id="au-lieu-dun-designe"></a>
-     * **198.2 / 420.1 — les candidates bornées aux Locations que la clause NOMME par un autre objet**
+     * **198.2 / 421.1 — les candidates bornées aux Locations que la clause NOMME par un autre objet**
      * (task-157) : celle de l'objet désigné à un rang antérieur (`#au-lieu-dun-designe` de
      * {@see TargetRequirement}, 199.1 pour un Battlefield désigné), ou celles du fait qui a fait
      * partir la capacité (`#la-ou-le-fait-a-eu-lieu`).
@@ -434,7 +434,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
      *
      * **Trois `null` ENSEMBLE, et c'est un aveu et non un manque** : un joueur n'a ni carte, ni nom
      * de corpus, ni Location, donc `cardId`, `name` et `location` valent `null` tous les trois — la
-     * forme exacte que `chain.items[].source` sert déjà pour une capacité retardée (392). Y recopier
+     * forme exacte que `chain.items[].source` sert déjà pour une capacité retardée (393). Y recopier
      * « Joueur 2 » fabriquerait une étiquette que le moteur invente, ce que
      * `.agent/plateau.md` refuse pour la Base d'un `location:`.
      *
@@ -559,7 +559,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // ({@see TargetZone} `#pourquoi-ici`). La zone est celle du CHOISISSEUR (740.1.a), et
         // c'est la seule raison pour laquelle cette méthode reçoit son siège.
         if ($requirement->zone !== null) {
-            // 108.2 / 416.1.c (task-156) — « *from trashes* » : la zone de CHAQUE joueur
+            // 108.2 / 417.1.c (task-156) — « *from trashes* » : la zone de CHAQUE joueur
             // ({@see TargetRequirement} `#toutes-les-zones`), dans l'ordre des sièges.
             if ($requirement->everyOwner) {
                 return [
@@ -570,7 +570,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
 
             $inTheZone = $this->inTheZone($board, $requirement->zone, $chooserIndex, $requirement->zoneOwner);
 
-            // 427.3 (task-193) — « *a unit banished WITH THIS* » : la marque `banishedBy` de la source
+            // 428.3 (task-193) — « *a unit banished WITH THIS* » : la marque `banishedBy` de la source
             // ({@see TargetRequirement} `#bannie-par-la-source`).
             if ($requirement->banishedBySource) {
                 $inTheZone = array_values(array_filter(
@@ -721,7 +721,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
      * 811.1.d.2. If a hidden spell or a play effect of a hidden permanent chooses any targets,
      *            those targets must be chosen from among options at that battlefield, UNLESS the
      *            ability explicitly restricts targeting in a way that makes this impossible.
-     * 811.1.d.2.a. Each target is treated separately and individually when processing this rule.
+     * 811.1.d.4. Each target is treated separately and individually when processing this rule.
      * ```
      *
      * **C'est un filtre de LOCATION posé par l'ORIGINE, jamais un champ de la contrainte** : ce qui
@@ -736,7 +736,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
      * borner ne laisserait aucune candidate à des clauses que la règle ne veut pas fermer. Les
      * trois sont lues sur la contrainte elle-même plutôt que devinées d'un texte.
      *
-     * **La 811.1.d.2.a est vraie par construction** : chaque rang appelle `legalFor()` séparément,
+     * **La 811.1.d.4 est vraie par construction** : chaque rang appelle `legalFor()` séparément,
      * donc chaque cible est bornée pour son propre compte.
      *
      * @param list<array{0: CardInstance, 1: string}> $candidates
@@ -760,7 +760,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
 
     /**
      * <a id="dans-une-zone-du-controleur"></a>
-     * **355.9.a / 419.3 — les cartes d'une zone HORS Board que la clause peut viser.**
+     * **355.9.a / 420.3 — les cartes d'une zone HORS Board que la clause peut viser.**
      *
      * ```
      * 355.9.a.  … or a card in a zone other than the Board.
@@ -770,8 +770,8 @@ final readonly class RiftboundTargetView implements AffectedObjects
      *
      * Le pendant de `#sur-la-chain` pour la troisième famille de la 355.9.a, et il en partage la
      * forme : une liste `{instance, location}` que le filtre ordinaire traverse ensuite. Ce qui
-     * change est **seulement** où l'on regarde — la 419.1.a nomme les deux zones d'où une carte
-     * peut partir, et la 419.3.b ne change rien à ce que la 355.9 admet une fois la zone ouverte.
+     * change est **seulement** où l'on regarde — la 420.1.a nomme les deux zones d'où une carte
+     * peut partir, et la 420.3.b ne change rien à ce que la 355.9 admet une fois la zone ouverte.
      *
      * **La `location` est composée par le MÊME {@see RiftboundCardLocator} que partout ailleurs** :
      * `trash:{siège}` et `hand:{siège}`, deux valeurs du vocabulaire fermé de `ZoneId` que la
@@ -786,7 +786,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         int $chooserIndex,
         ?TargetController $owner = null,
     ): array {
-        // 424.3.a — À QUI est cette zone. Le choisisseur par défaut (740.1.a) ; le siège d'en face
+        // 425.3.a — À QUI est cette zone. Le choisisseur par défaut (740.1.a) ; le siège d'en face
         // quand une révélation vient de rendre sa main publique pour la durée de la résolution
         // ({@see TargetZone} `#le-controleur`). La résolution du siège est celle de
         // `TargetController` lu sur une candidate, à l'envers : ici c'est la ZONE qu'on situe.
@@ -971,9 +971,9 @@ final readonly class RiftboundTargetView implements AffectedObjects
      * <a id="une-relation-tient"></a>
      * **355.9.b (task-208) — une des relations de la clause tient-elle pour cette candidate ?** ({@see TargetRelation})
      *
-     * - **459 / 464.2.c.3 — « *in combat with* »** : la candidate est dans le Combat en cours (désignée Attacker ou
+     * - **461 / 466.2.c.3 — « *in combat with* »** : la candidate est dans le Combat en cours (désignée Attacker ou
      *   Defender au Battlefield du Combat, `TargetRequirement` `#en-combat`), et une unité de l'AUTRE désignation au
-     *   même Battlefield — le camp opposé, la 462 n'en admettant que deux — est décrite par la relation ;
+     *   même Battlefield — le camp opposé, la 464 n'en admettant que deux — est décrite par la relation ;
      * - **355.6 / 355.15 — « *being chosen by* »** : un sort sur la Chain, décrit par la relation, a la candidate parmi
      *   ses cibles figées (`ChainItem::chosenTargets()`).
      *
@@ -998,7 +998,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         return false;
     }
 
-    /** `#une-relation-tient` — 459 / 464.2.c.3 : une unité du camp opposé du Combat en cours, décrite par la relation. */
+    /** `#une-relation-tient` — 461 / 466.2.c.3 : une unité du camp opposé du Combat en cours, décrite par la relation. */
     private function inCombatWith(Boardgame $board, TargetRelation $relation, CardInstance $instance, int $chooserIndex): bool
     {
         $side = self::combatSide($board, $instance);
@@ -1021,7 +1021,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         return false;
     }
 
-    /** 464.2.c.3 — la désignation de Combat de cette unité, `null` hors du Combat en cours (`TargetRequirement` `#en-combat`). */
+    /** 466.2.c.3 — la désignation de Combat de cette unité, `null` hors du Combat en cours (`TargetRequirement` `#en-combat`). */
     private static function combatSide(Boardgame $board, CardInstance $unit): ?string
     {
         if (!(new TargetRequirement(['unit'], inCombat: true))->admitsCombat($board, $unit)) {
@@ -1415,7 +1415,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         }
 
         // <a id="letat-se-lit-maintenant"></a>
-        // 423.1.a / 414.1 — l'état binaire, quand la clause en nomme un (`TargetRequirement`
+        // 424.1.a / 415.1 — l'état binaire, quand la clause en nomme un (`TargetRequirement`
         // `#le-sixieme`). Il se lit sur l'INSTANCE et non sur la carte décrite, donc il n'a rien à
         // demander au corpus — c'est le seul des quatre critères de cette méthode qui interroge ce
         // que la PARTIE a écrit. Il vient en dernier pour la raison qui met le tag derrière son
@@ -1424,7 +1424,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
             return false;
         }
 
-        // 464.2.c.3 — « *in combat* » ({@see TargetRequirement} `#en-combat`), le même prédicat que
+        // 466.2.c.3 — « *in combat* » ({@see TargetRequirement} `#en-combat`), le même prédicat que
         // la condition de source `is_in_combat`, appliqué à la candidate.
         if (!$requirement->admitsCombat($board, $instance)) {
             return false;

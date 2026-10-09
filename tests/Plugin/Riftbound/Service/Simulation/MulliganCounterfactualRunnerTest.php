@@ -97,7 +97,7 @@ final class MulliganCounterfactualRunnerTest extends TestCase
         }
     }
 
-    /** Split by side, like every other measurement — 485.7 makes them two different problems. */
+    /** Split by side, like every other measurement — 487.7 makes them two different problems. */
     public function test_each_seat_is_reported_on_both_sides(): void
     {
         $results = $this->replay($this->keepBoth(), runs: 40, cheapCopies: 6);

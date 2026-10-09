@@ -55,7 +55,7 @@ interface RiftboundStateWriter
     public function write(GameSession $session, Boardgame $board): GameSnapshot;
 
     /**
-     * Rend l'écriture effective, **puis seulement** franchit ce que l'état permet (118, 472).
+     * Rend l'écriture effective, **puis seulement** franchit ce que l'état permet (118, 474).
      *
      * L'ordre est le sujet de cette méthode, pas une commodité — voir
      * {@see RiftboundSessionWriter::commit()}.

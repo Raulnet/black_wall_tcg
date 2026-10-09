@@ -84,7 +84,7 @@ final readonly class EntryState
         public bool $optional = false,
         /**
          * <a id="si-vous-le-faites"></a>
-         * **« *If you do, I can't move this turn* »** (420.1 / 445, task-210) : le droit que l'objet perd pour le
+         * **« *If you do, I can't move this turn* »** (421.1 / 447, task-210) : le droit que l'objet perd pour le
          * tour QUAND le Replacement optionnel s'applique — un effet actif `restrict_permission` posé à l'entrée
          * (317.2.c le retire). `null` partout ailleurs.
          */

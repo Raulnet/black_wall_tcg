@@ -19,10 +19,10 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-211, T2 — les montants dérivés et les couches** : `High Note` (414.2 : « *–[M] this turn equal to the
+ * **task-211, T2 — les montants dérivés et les couches** : `High Note` (415.2 : « *–[M] this turn equal to the
  * number of exhausted units you control* »), `Improvised Projectile` (206 : « *Deal damage equal to its Energy cost* »),
- * `Piltovan Guidebot` (477.1.a.1 / 206 : « *have my base Might become equal to that card's Energy cost this turn* »,
- * la forme de `Lulu`) et `K'Sante, Dauntless` (432.1 / 814.2 : « *double the [Shield] of a unit you control here* »).
+ * `Piltovan Guidebot` (479.2.a / 206 : « *have my base Might become equal to that card's Energy cost this turn* »,
+ * la forme de `Lulu`) et `K'Sante, Dauntless` (433.1 / 814.2 : « *double the [Shield] of a unit you control here* »).
  */
 final class RadianceDerivedAmountsTest extends KernelTestCase
 {

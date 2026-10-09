@@ -29,14 +29,14 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **164.2 / 429.3 / 338.1.a — le siège qui a la Priority tape ses runes dans la fenêtre de Reactions,
+ * **164.2 / 430.3 / 338.1.a — le siège qui a la Priority tape ses runes dans la fenêtre de Reactions,
  * PUIS joue sa Reaction** (task-178, entrée 4, `RiftboundTurnActions` `#les-taps-du-showdown`).
  *
  * ```
  * 164.2.a. [E]: [Reaction] — Add [1].
  * 338.1.a. Play a Card or Activated Ability that is legally timed.
- * 429.2.a. Priority and Focus will not pass from Add abilities being finalized or resolving, [...]
- * 429.3.   Activated abilities that Add resources and have the Reaction tag can be activated at any
+ * 430.2.a. Priority and Focus will not pass from Add abilities being finalized or resolving, [...]
+ * 430.3.   Activated abilities that Add resources and have the Reaction tag can be activated at any
  *          time that spells or abilities require resources be paid.
  * ```
  *
@@ -69,7 +69,7 @@ final class GameSessionReactionTapsTest extends WebTestCase
     private array $users = [];
 
     /**
-     * Deux taps, la Priority reste au siège (429.2.a), puis `Wind Wall` se joue sur le pool qu'ils ont
+     * Deux taps, la Priority reste au siège (430.2.a), puis `Wind Wall` se joue sur le pool qu'ils ont
      * rempli et contre le sort.
      */
     public function test_the_priority_taps_two_runes_then_plays_its_reaction(): void
@@ -308,7 +308,7 @@ final class GameSessionReactionTapsTest extends WebTestCase
             $board->player(0)->base->add($this->instance(0, self::FURY_RUNE, ZoneId::Base, $i));
         }
 
-        // 413.1.a — de quoi piocher : sans cartes au deck, « Draw 2 » ferait un Burn Out (413.4) et
+        // 414.1.a — de quoi piocher : sans cartes au deck, « Draw 2 » ferait un Burn Out (414.4) et
         // « il n'a pas pioché » cesserait de vouloir dire ce que ce test lui fait dire.
         for ($i = 0; $i < 6; ++$i) {
             $board->player(0)->mainDeck->add($this->instance(0, self::SPELL, ZoneId::MainDeck, 10 + $i));

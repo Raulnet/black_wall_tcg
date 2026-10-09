@@ -23,7 +23,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  *
  * | Lecteur | Ce qu'il en fait |
  * |---|---|
- * | `RiftboundEffectCompiler::abilityModifier()` | ce qu'un `grant_keyword` a le droit d'accorder (477.2) |
+ * | `RiftboundEffectCompiler::abilityModifier()` | ce qu'un `grant_keyword` a le droit d'accorder (479.3) |
  * | `RiftboundEffectCompiler::assertIgnorableKeyword()` | ce qu'une carte a le droit d'**imprimer** sans être refusée |
  * | `ActiveEffect::fromArray()` | ce qu'un snapshot a le droit de **porter** (schéma 1.20) |
  *
@@ -33,7 +33,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  *
  * **Une QUATRIÈME famille depuis la task-54 (2026-08-31)** : `AssignmentKeyword` (815, Tank),
  * qui ne pèse ni sur une caractéristique ni sur une permission de geste mais sur l'**ordre**
- * d'assignation des dégâts de Combat (465.2.c). Les trois lecteurs ci-dessus la reçoivent de la
+ * d'assignation des dégâts de Combat (467.2.c). Les trois lecteurs ci-dessus la reçoivent de la
  * même façon, sans qu'aucun n'ait eu à changer — c'est ce que le registre existe pour garantir.
  *
  * **Et une SIXIÈME depuis la task-91 (2026-09-07)** : `AdditionalCostKeyword` (809, Deflect), la
@@ -130,7 +130,7 @@ final class GrantableKeywords
      *
      * ⚠️ **Elle parle de ce qu'un ACCORD porte, jamais de ce qu'une carte IMPRIME.**
      * `TriggeredKeyword` `#le-x-de-la-famille` répond à l'autre question — `[Hunt 2]` et
-     * `[Vision 2]` impriment bien un X (823.1.c.1, 436.3.a) —, et les deux ne se rejoignent pas :
+     * `[Vision 2]` impriment bien un X (823.1.c.1, 437.3.a) —, et les deux ne se rejoignent pas :
      * aucun nœud du corpus n'**accorde** un `[Hunt X]` ni un `[Vision X]`, donc le côté accordé
      * garde son refus nommé (`grant_keyword:hunt:valued`) plutôt qu'un chemin qu'aucune carte
      * n'exerce.
@@ -156,11 +156,11 @@ final class GrantableKeywords
      *
      * | Route | Qui la lit |
      * |---|---|
-     * | un effet à durée (`activeEffects[]`, 477.2) | `LayersResolver::abilityLayer()` **et** `KeywordsResolver::has()` |
+     * | un effet à durée (`activeEffects[]`, 479.3) | `LayersResolver::abilityLayer()` **et** `KeywordsResolver::has()` |
      * | un `[Empowered] >` (828) ou un `[Level N]` (824) | les deux, `has()` par `grantedByAContinuousAbility()` |
      * | une passive AMIE (363, `friendlyGrants()`) | `LayersResolver` **seul** — `KeywordsResolver` `#pas-la-passive-amie` |
      *
-     * Les trois lecteurs continus du `LayersResolver` sont `abilityLayer()` (477.2, qui boucle sur
+     * Les trois lecteurs continus du `LayersResolver` sont `abilityLayer()` (479.3, qui boucle sur
      * `MightKeyword::cases()`), `hasTank()` (815.3) et `deflectValueOf()` (809.2). Tout le reste —
      * une permission de Move (810), de pose (822) ou une capacité synthétisée (816, 817, 819, 821,
      * 823) — passe par `KeywordsResolver::has()`, qui ne relit **pas** les accords amis.

@@ -72,11 +72,11 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
     /** `Shipyard Skulker` — une unité sans texte. */
     private const VANILLA = 'ogn-175-298';
 
-    /** Un sort, posé au Trash comme s'il venait de résoudre (419.4.a). */
+    /** Un sort, posé au Trash comme s'il venait de résoudre (420.4.a). */
     private const SPELL = 'ogn-114-298';
 
     /**
-     * 190.6.c / 419.4.a / 383.3.a — « *When a player plays a spell, they may give a unit they control here
+     * 190.6.c / 420.4.a / 383.3.a — « *When a player plays a spell, they may give a unit they control here
      * +1 [M] this turn* » : le joueur du sort contrôle la capacité, quel que soit le contrôleur du lieu.
      */
     public function test_abandoned_hall_is_controlled_by_the_player_who_played_the_spell(): void
@@ -120,7 +120,7 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
     }
 
     /**
-     * 190.6.c / 359.3.f.1 / 430 — « *When a unit here is returned to a player's hand, that player may pay
+     * 190.6.c / 359.3.f.1 / 431 — « *When a unit here is returned to a player's hand, that player may pay
      * [1] to channel 1 rune exhausted* » : le fait part d'ici (la Location quittée), et c'est le joueur
      * dans la main duquel l'unité revient qui contrôle, paie et channel.
      */
@@ -237,7 +237,7 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
     }
 
     /**
-     * 816.3 / 814 / 477.2.a — « *Units here with [Temporary] have [Shield]* » : imprimé ou accordé, des deux
+     * 816.3 / 814 / 479.3.a — « *Units here with [Temporary] have [Shield]* » : imprimé ou accordé, des deux
      * côtés, et seulement ici.
      */
     public function test_black_flame_altar_shields_the_temporary_units_here(): void
@@ -287,7 +287,7 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
     }
 
     /**
-     * 477.2.a / 730.1 — « *Units here have "[E]: Gain 1 XP."* » : chaque unité ici, des deux côtés, l’active
+     * 479.3.a / 730.1 — « *Units here have "[E]: Gain 1 XP."* » : chaque unité ici, des deux côtés, l’active
      * pour son contrôleur en s’épuisant.
      */
     public function test_gardens_of_becoming_lets_each_unit_here_exhaust_for_xp(): void
@@ -313,7 +313,7 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
     }
 
     /**
-     * 190.6.a / 383.2.a.1 / 436.1 — « *While you control this battlefield, when you play a spell, if you spent [4]
+     * 190.6.a / 383.2.a.1 / 437.1 — « *While you control this battlefield, when you play a spell, if you spent [4]
      * or more, [Predict]* » : la capacité ne part qu’au contrôleur, et sous [4] elle ne part pas.
      */
     public function test_forgotten_library_predicts_on_a_big_spell_of_its_controller(): void
@@ -353,7 +353,7 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
     }
 
     /**
-     * 190.6.c / 371.2.a / 740.2.c / 418.1 / 455 — « *If a unit here would die during combat, its controller may pay
+     * 190.6.c / 371.2.a / 740.2.c / 419.1 / 457 — « *If a unit here would die during combat, its controller may pay
      * [A][A][A] to heal it, exhaust it, and recall it instead* » : la question va au contrôleur de l’unité, qui paie.
      */
     public function test_altar_of_blood_lets_the_dying_units_controller_buy_it_back_during_combat(): void
@@ -390,7 +390,7 @@ final class UnleashedBattlefieldsTest extends KernelTestCase
         self::assertSame(0, $board->player(1)->powerAvailable('fury'), 'rule 444.1 : payé de son pool');
     }
 
-    /** 419.4.a — un permanent joué : le fait note la Location où il est joué (`PlayCard` `#la-ou-le-permanent-est-joue`). */
+    /** 420.4.a — un permanent joué : le fait note la Location où il est joué (`PlayCard` `#la-ou-le-permanent-est-joue`). */
     private function play(Boardgame $board, int $seat, string $instanceId, string $at): void
     {
         $board->emit(new EmittedEvent(GameEvent::CardPlayed, $seat, $instanceId, facts: EventFacts::none()->with(EventFact::At, $at)));

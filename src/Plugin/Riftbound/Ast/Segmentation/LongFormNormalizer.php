@@ -14,12 +14,12 @@ namespace App\Plugin\Riftbound\Ast\Segmentation;
  * d'interactions, les KPI — les voyait différentes.
  *
  * ```
- * 440.1. Burning is the act of moving cards from the top of a player's Main Deck to their trash.
- * 440.2. This action is formatted as "Burn X."
+ * 441.1. Burning is the act of moving cards from the top of a player's Main Deck to their trash.
+ * 441.2. This action is formatted as "Burn X."
  * ```
  *
- * La 440.1 définit l'**acte**, la 440.2 la **forme**. Lire la 440.2 comme une condition ferait de
- * `Minefield` un déplacement de cartes qui ne déclenche jamais « *when you burn* » ; lire la 440.1
+ * La 441.1 définit l'**acte**, la 441.2 la **forme**. Lire la 441.2 comme une condition ferait de
+ * `Minefield` un déplacement de cartes qui ne déclenche jamais « *when you burn* » ; lire la 441.1
  * en fait un Burn.
  *
  * ## Réécrire le TEXTE, et jamais fabriquer le nœud
@@ -53,7 +53,7 @@ namespace App\Plugin\Riftbound\Ast\Segmentation;
  * - **les 13 autres mots-clefs à rappel imprimé** (`[Accelerate]`, `[Deflect]`, `[Ganking]`,
  *   `[Temporary]`, `[Level]`, `[Flow]`, `[Stun]`, `[Empower]`, `[Hunt]`, `[Vision]`, `[Shield]`,
  *   `[Assault]`, `[Legion]`) — **0 forme longue chacun**, mesuré par le relevé ;
- * - **les actions des 407-445 sans mot-clef imprimé** (`Draw`, `Kill`, `Recycle`…) — un vocabulaire
+ * - **les actions des 408-447 sans mot-clef imprimé** (`Draw`, `Kill`, `Recycle`…) — un vocabulaire
  *   fermé les range déjà, et personne ne les a **rebaptisées** : ce n'est pas le même souci.
  */
 final class LongFormNormalizer
@@ -73,13 +73,13 @@ final class LongFormNormalizer
      * Les trois formes longues du corpus, chacune avec la règle qui la définit.
      *
      * **Le montant est OPTIONNEL et vaut 1 quand il manque** — « *the top card* » est un Burn 1 et
-     * un Predict 1 : la 440.2 écrit « *Burn X* », et un X omis vaut 1 (le même principe que la
+     * un Predict 1 : la 441.2 écrit « *Burn X* », et un X omis vaut 1 (le même principe que la
      * 807.1.b.3 pour `[Assault]`).
      *
      * @var array<string, array{pattern: string, keyword: string}>
      */
     private const LONG_FORMS = [
-        // 440.1 — « *moving cards from the top of a player's Main Deck to their trash* ».
+        // 441.1 — « *moving cards from the top of a player's Main Deck to their trash* ».
         // `Minefield` (sfd-212-221) l'écrit à la troisième personne du contrôleur, les rappels du
         // corpus à la sienne et à celle d'un autre joueur : les deux possessifs sont attestés.
         'burn' => [
@@ -87,10 +87,10 @@ final class LongFormNormalizer
                 . '(?:your|their) main deck into (?:your|their) trash\b\.?/iu',
             'keyword' => 'Burn',
         ],
-        // 436.1 — « *look at the top X cards of your Main Deck, recycle any number, put the rest
+        // 437.1 — « *look at the top X cards of your Main Deck, recycle any number, put the rest
         // back in any order* ». Les TROIS phrases sont exigées, et c'est ce qui sépare
         // `The Candlelit Sanctum` (ogn-291-298) des onze « *look at the top N* » qui **piochent** :
-        // la 436 ne pioche pas, et une carte qui pioche n'écrit jamais la troisième phrase.
+        // la 437 ne pioche pas, et une carte qui pioche n'écrit jamais la troisième phrase.
         'predict' => [
             'pattern' => '/\blook at the top (?:(?P<n>\d+|one|two|three|four|five) )?cards? of '
                 . 'your main deck\.\s*(?:you may )?recycle (?:any(?: number)?|one or both|it|them)'
@@ -99,7 +99,7 @@ final class LongFormNormalizer
         ],
         // 826.3 — « *It is functionally short for "I must be assigned lethal damage after any
         // other unit …"* ». Le règlement va plus loin que la définition : il nomme `Caitlyn,
-        // Patrolling` **comme portant Backline** dans ses propres exemples (465.2.c.8, 465.2.c.9),
+        // Patrolling` **comme portant Backline** dans ses propres exemples (467.2.c.8, 467.2.c.9),
         // ce qui rend la décision de la task-78 littérale sur cette carte-là.
         //
         // ANCRÉE sur la ligne entière, à la différence des deux autres : Backline n'est pas un

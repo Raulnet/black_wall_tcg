@@ -7,15 +7,15 @@ namespace App\Plugin\Riftbound\Game\Effect;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 
 /**
- * **424 / 436 / 355.3 — CHOISIR une carte dans un LOT que l'on vient de regarder**, puis faire du
+ * **425 / 437 / 355.3 — CHOISIR une carte dans un LOT que l'on vient de regarder**, puis faire du
  * reste ce que la carte dit (task-136).
  *
  * ```
- * 424.1.     Revealing is the act of presenting a card to all players from a zone that one or
+ * 425.1.     Revealing is the act of presenting a card to all players from a zone that one or
  *            more players do not have access to the information of.
- * 424.1.a.2. Cards remain in the zone they are being Revealed from.
- * 436.1.     … looks at that many cards from the top of their Main Deck …
- * 436.1.a.   … they may Recycle any number of them …
+ * 425.1.a.2. Cards remain in the zone they are being Revealed from.
+ * 437.1.     … looks at that many cards from the top of their Main Deck …
+ * 437.1.a.   … they may Recycle any number of them …
  * 108.2.a.   A player's Main Deck is Private Information.
  * ```
  *
@@ -24,7 +24,7 @@ use App\Plugin\Riftbound\Game\Play\MightBound;
  *
  * ⚖️ n°1 de la task-136, option A : les N cartes regardées **sont** les N premières du dessus, et
  * elles se relisent à chaque question ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPredictChoice}
- * `#rien-nest-stocke`). La 424.1.a.2 les laisse dans leur zone et la 340.1 interdit qu'autre chose
+ * `#rien-nest-stocke`). La 425.1.a.2 les laisse dans leur zone et la 340.1 interdit qu'autre chose
  * se produise pendant la résolution, donc rien ne peut les déplacer entre le regard et la réponse.
  *
  * **La conséquence qui rend « *the rest* » gratuit** : ce qui sort du lot en sort par le dessus,
@@ -44,30 +44,30 @@ use App\Plugin\Riftbound\Game\Play\MightBound;
  *
  * Deux arrêts se succèdent alors au même rang, ce que la task-88 a écrit pour un `play`
  * ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#deux-questions-un-rang`) et la task-99 pour
- * un regard : le oui/non, puis **laquelle** (436.1), puis — quand la carte jouée est une unité que
+ * un regard : le oui/non, puis **laquelle** (437.1), puis — quand la carte jouée est une unité que
  * plusieurs cases accueillent — **où** (355.2.a).
  *
  * <a id="le-masquage-suit-le-regard"></a>
  * ## Le masquage suit la FORME du regard, jamais l'arrêt
  *
- * `reveal` (424.1) présente « *to all players* », donc les candidates voyagent aux **deux** sièges —
- * la stance de la main révélée (424.3.a, task-99). `predict`/« *Look at* » (108.2.a) ne présente
+ * `reveal` (425.1) présente « *to all players* », donc les candidates voyagent aux **deux** sièges —
+ * la stance de la main révélée (425.3.a, task-99). `predict`/« *Look at* » (108.2.a) ne présente
  * rien, donc elles sont servies au **seul** siège attendu. C'est la discipline de la task-114 :
  * l'arrêt est le même, ce qui décide est ce que la carte a fait avant lui.
  */
 final readonly class PoolSelection
 {
     /**
-     * @param int      $size     combien de cartes du dessus le lot contient (424.3, 436.1)
-     * @param bool     $public   424.1 — le lot a été RÉVÉLÉ (donc les candidates sont publiques) ;
+     * @param int      $size     combien de cartes du dessus le lot contient (425.3, 437.1)
+     * @param bool     $public   425.1 — le lot a été RÉVÉLÉ (donc les candidates sont publiques) ;
      *                           `false` quand il a seulement été REGARDÉ (108.2.a)
      * @param bool     $optional 355.13 — « *You may play one* » : `predict:{rang}:keep` est offert,
-     *                           et zéro est une réponse (436.1.a lue pour ce geste). `false` quand
+     *                           et zéro est une réponse (437.1.a lue pour ce geste). `false` quand
      *                           la carte écrit « *Put 1 into your hand* » — il n'y a rien à décliner
      * @param PoolRest $rest     ce que la carte fait des cartes NON prises
      * @param list<string> $cardTypeIds 355.9 — les classifications que la prise admet, `[]` quand la
      *                                  carte n'en nomme aucune (`#une-prise-typee`)
-     * @param list<string> $untilCardTypeIds 431.1.c — les classifications qui ARRÊTENT la révélation
+     * @param list<string> $untilCardTypeIds 432.1.c — les classifications qui ARRÊTENT la révélation
      *                                       (`#jusqua-un-type`), `[]` pour un lot de taille imprimée
      */
     public function __construct(
@@ -85,7 +85,7 @@ final readonly class PoolSelection
         public array $cardTypeIds = [],
         /**
          * <a id="garder-pour-plus-tard"></a>
-         * **436.1 / 419.3 — « *chooses one, then recycles the rest* », joué PLUS TARD** (`Promising
+         * **437.1 / 420.3 — « *chooses one, then recycles the rest* », joué PLUS TARD** (`Promising
          * Future`, task-150, ⚖️ n°1 option A) : la carte désignée n'est ni jouée ni déplacée à ce
          * rang, elle RESTE au dessus du Main Deck — le reste parti au fond, c'est elle qui l'est — et
          * sa désignation est figée par siège dans les choix de l'item (`predict:{rang}:{siège}`,
@@ -94,10 +94,10 @@ final readonly class PoolSelection
         public bool $holdsForLater = false,
         /**
          * <a id="jusqua-un-type"></a>
-         * **431.1.c — « *reveal cards from the top … UNTIL you reveal a unit* »** (`Dazzling
+         * **432.1.c — « *reveal cards from the top … UNTIL you reveal a unit* »** (`Dazzling
          * Aurora`, task-154) : la taille du lot n'est pas imprimée, elle se LIT au deck à
          * l'exécution — jusqu'à la première carte de l'une de ces classifications comprise, tout le
-         * deck quand aucune ne l'est (431.1.c : « *as many as possible* », sans Burn Out). `$size`
+         * deck quand aucune ne l'est (432.1.c : « *as many as possible* », sans Burn Out). `$size`
          * n'est alors qu'un plancher, et le lecteur unique de la taille est
          * {@see PoolCandidates::sizeOf()}. `[]` partout ailleurs : un lot de taille imprimée.
          */
@@ -113,11 +113,11 @@ final readonly class PoolSelection
         public ?MightBound $mightBound = null,
         /**
          * <a id="le-lot-dun-autre"></a>
-         * **424.1 / 424.1.a.2 — « *Each OPPONENT reveals the top card of THEIR Main Deck* »** (`Blind
+         * **425.1 / 425.1.a.2 — « *Each OPPONENT reveals the top card of THEIR Main Deck* »** (`Blind
          * Fury`, task-161) : le lot est au dessus du deck de l'ADVERSAIRE, le choix au contrôleur. Le
          * moteur est un Duel (1v1), donc « *each opponent* » en nomme un. La carte prise quitte ce deck
-         * pour le Bannissement de SON propriétaire (427.1, 108.6.a), le reste retourne sous ce même
-         * deck (416.1.c). Lu par {@see self::deckOf()}, le lecteur unique du siège dont on regarde le
+         * pour le Bannissement de SON propriétaire (428.1, 108.6.a), le reste retourne sous ce même
+         * deck (417.1.c). Lu par {@see self::deckOf()}, le lecteur unique du siège dont on regarde le
          * deck. `false` partout ailleurs.
          */
         public bool $fromOpponent = false,
@@ -136,7 +136,7 @@ final readonly class PoolSelection
         return $this->fromOpponent ? $game->opponentOf($chooserIndex)->index : $chooserIndex;
     }
 
-    /** 431.1.c — la taille de ce lot se lit-elle au deck (`#jusqua-un-type`) ? */
+    /** 432.1.c — la taille de ce lot se lit-elle au deck (`#jusqua-un-type`) ? */
     public function revealsUntil(): bool
     {
         return $this->untilCardTypeIds !== [];
@@ -144,7 +144,7 @@ final readonly class PoolSelection
 
     /**
      * **355.15 — la clef sous laquelle un siège a désigné sa carte GARDÉE** (`#garder-pour-plus-tard`).
-     * Une chaîne vide dit « rien n'a pu être désigné » (419.3.c) : le siège a répondu, et il n'y a
+     * Une chaîne vide dit « rien n'a pu être désigné » (420.3.c) : le siège a répondu, et il n'y a
      * rien à jouer pour lui.
      */
     public static function heldKey(int $rank, int $seatIndex): string

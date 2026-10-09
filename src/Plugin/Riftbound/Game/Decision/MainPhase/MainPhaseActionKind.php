@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Decision\MainPhase;
 
 /**
- * Les **genres** d'action que la Main Phase ouvre (410.1) — le vocabulaire dans lequel une
+ * Les **genres** d'action que la Main Phase ouvre (411.1) — le vocabulaire dans lequel une
  * politique raisonne, et le seul.
  *
  * <a id="pourquoi-pas-le-prefixe"></a>
@@ -30,11 +30,11 @@ enum MainPhaseActionKind: string
     /** 305 — ne rien faire, et finir la phase. La seule qui n'ait pas de carte. */
     case Pass = 'pass';
 
-    /** 429.2 / 164.2 — activer une capacité `[Add]` d'une carte du plateau. */
+    /** 430.2 / 164.2 — activer une capacité `[Add]` d'une carte du plateau. */
     case Add = 'add';
 
     /**
-     * L'**ANNULATION** d'un `[Add]` que ce siège vient de faire — `add:ready:` (429.1) et
+     * L'**ANNULATION** d'un `[Add]` que ce siège vient de faire — `add:ready:` (430.1) et
      * `add:takeback:` (164.2.b).
      *
      * <a id="pourquoi-pas-add"></a>
@@ -42,7 +42,7 @@ enum MainPhaseActionKind: string
      *
      * Les deux ne sont pas le même geste vu dans deux sens : un `[Add]` **produit** une ressource,
      * une annulation **reprend** ce qu'on vient de produire, et elle n'est possible que tant que
-     * rien ne l'a dépensé — la 429.1 et la 164.2.b le refusent nommément sinon
+     * rien ne l'a dépensé — la 430.1 et la 164.2.b le refusent nommément sinon
      * (`AddAbilities::readyBack()`). Ce n'est donc pas une action de jeu mais une **correction de
      * geste**, l'affordance qu'un joueur qui a mal cliqué doit trouver.
      *
@@ -64,11 +64,11 @@ enum MainPhaseActionKind: string
     case Move = 'move';
 
     /**
-     * 377 / 381 — activer une capacité d'une carte du Board, qui pose son propre item (401.1).
+     * 377 / 381 — activer une capacité d'une carte du Board, qui pose son propre item (402.1).
      *
-     * **Distincte d'`Add`, et c'est une frontière de règle et non de vocabulaire** : la 429.2 fait
+     * **Distincte d'`Add`, et c'est une frontière de règle et non de vocabulaire** : la 430.2 fait
      * résoudre une capacité `[Add]` **hors** de la Chain et sans qu'aucune fenêtre ne s'ouvre,
-     * celle-ci y pose un Pending Item et ouvre la fenêtre de la 406.4. Une politique qui les
+     * celle-ci y pose un Pending Item et ouvre la fenêtre de la 407.4. Une politique qui les
      * confondrait prendrait pour un remplissage de Rune Pool un geste que l'adversaire peut
      * contrer.
      */
@@ -76,11 +76,11 @@ enum MainPhaseActionKind: string
 
     /**
      * <a id="hide"></a>
-     * 421 / 811.1.b — **cacher** une carte face cachée à un Battlefield qu'on contrôle.
+     * 422 / 811.1.b — **cacher** une carte face cachée à un Battlefield qu'on contrôle.
      *
      * **Distincte de `Play`, et c'est la règle qui le dit** : la 811.1.c.1 écrit « *Hide is not a
      * subset of Play* ». Aucun Chain Item n'est posé (811.1.c.2), aucun `card_played` n'est crié
-     * (419.4.a), donc une politique qui la confondrait avec un acte de jeu compterait un coup que
+     * (420.4.a), donc une politique qui la confondrait avec un acte de jeu compterait un coup que
      * l'adversaire ne peut pas contrer pour un coup qu'il peut contrer.
      *
      * <a id="aucune-politique-ne-la-nomme"></a>

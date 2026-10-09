@@ -14,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * ```
  * 355.3.  If the card being played has modes, make the appropriate choices.
  * 355.8.  Valid choices must be made for all targets.
- * 425.    Countering a spell targets a Chain Item.
+ * 426.    Countering a spell targets a Chain Item.
  * ```
  *
  * <a id="le-meme-defaut-que-la-402-3"></a>
@@ -28,7 +28,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * (`#par-mode`), ce qui est la 355.8 lue correctement : le contrôleur choisit son mode APRÈS avoir
  * annoncé. Ce qui manquait est la lecture symétrique — l'offre de modes doit alors ne porter que
  * **ces branches-là**. Sans elle, `first_mode` prenait la première et la partie gelait, puis
- * levait sur la 444 (« *left a Pending Chain Item nothing can pay* »).
+ * levait sur la 445 (« *left a Pending Chain Item nothing can pay* »).
  *
  * **Mesuré** : `Viktor Champion Deck` / `Best Of Ivern Rqutrecht`, graine 3. Le défaut est
  * ANTÉRIEUR à la task qui l'a atteint — aucune carte modale à branche ciblée ne compilait avant que
@@ -48,11 +48,11 @@ final class RiftboundModeNeedsATargetTest extends KernelTestCase
      * `Flurry of Feathers` (unl-044-219) — la carte que la remesure a trouvée en plantant.
      *
      * « *Choose one — Counter a spell. / Play four 1 [M] Bird unit tokens with [Deflect].* » : le
-     * mode **0** cible un Chain Item (425), le mode **1** ne cible rien (439).
+     * mode **0** cible un Chain Item (426), le mode **1** ne cible rien (440).
      */
     private const MODAL = 'unl-044-219';
 
-    /** 425 / 355.8 — une Chain vide n'offre aucun sort à contrer, donc ce mode n'est pas jouable. */
+    /** 426 / 355.8 — une Chain vide n'offre aucun sort à contrer, donc ce mode n'est pas jouable. */
     public function test_a_counter_mode_is_unplayable_when_the_chain_holds_nothing(): void
     {
         self::assertFalse(

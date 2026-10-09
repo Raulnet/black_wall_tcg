@@ -23,9 +23,9 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="pourquoi-une-classe"></a>
  * ## Le SECOND énumérateur de destinations, et il ne pouvait pas être le premier
  *
- * `EffectExecutor::destinationsForStep()` dérive ses cases d'un objet **du Board** (446.1, un Move)
+ * `EffectExecutor::destinationsForStep()` dérive ses cases d'un objet **du Board** (448.1, un Move)
  * — or une carte qu'on va jouer est au Trash ou en main, donc elle n'a aucune origine à quitter.
- * Ce sont deux questions et non une : la 446.1 demande « *d'où peut-elle aller où* », la 355.2.a
+ * Ce sont deux questions et non une : la 448.1 demande « *d'où peut-elle aller où* », la 355.2.a
  * « *où peut-elle entrer* ». Elles ne rendent d'ailleurs pas la même liste — un Move peut viser un
  * Battlefield que l'on ne contrôle pas, un Play non.
  *
@@ -41,7 +41,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * `RiftboundPlayableCards::locationsFor()` pose exactement la même question de l'autre côté — pour
  * une carte de la MAIN, avec l'offre et ses `[Ambush]` en plus (822.1.b). Les deux ne fusionnent
  * pas : celle-là construit une offre de Discretionary Action (353), celle-ci répond en pleine
- * résolution à une Limited Action (419.3.a), où aucun mot-clef permissif n'a de sens.
+ * résolution à une Limited Action (420.3.a), où aucun mot-clef permissif n'a de sens.
  */
 final readonly class PlayDestinations
 {
@@ -72,7 +72,7 @@ final readonly class PlayDestinations
      *
      * `[]` veut dire « cette carte n'entre nulle part » : un **sort** (359.3.d, il ne se pose pas
      * sur le Board) ou une carte que le corpus ne décrit pas. L'appelant en tire une inaction —
-     * la 419.3.c, « *nothing happens and resolution continues* ».
+     * la 420.3.c, « *nothing happens and resolution continues* ».
      *
      * **L'ordre des deux tests est celui du règlement** : `Patched Porobot` (ven-058-166) est
      * `unit` **et** `gear`, et la 359.2.c passe avant la 359.2.d ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCards}
@@ -108,7 +108,7 @@ final readonly class PlayDestinations
             return $this->allowed($game, $seatIndex, $card, false, $wantsBase ? [PlayLocation::base()] : []);
         }
 
-        // 446.1 — « *to the same location* » : une seule case, celle d'avant le Banish, et rien à
+        // 448.1 — « *to the same location* » : une seule case, celle d'avant le Banish, et rien à
         // demander (`#la-case-davant`). Elle est vérifiée contre la 355.2.a plutôt que servie
         // telle quelle — le moteur offre MOINS que la carte, jamais plus (`#loffre-est-bornee`).
         if ($play->destination === LimitedPlayDestination::BoundOrigin) {
@@ -118,7 +118,7 @@ final readonly class PlayDestinations
         // 359.3.f.1 — « *you may play it HERE* » (`Rek'Sai`) : la Location de la source, relue
         // maintenant. Une source qui n'est à aucun Battlefield n'ouvre AUCUNE case — « la Base »
         // sans dire de qui n'est pas ce que la carte a écrit (`EffectExecutor` `#ici-est-la-case`),
-        // et la 419.3.c fait alors continuer la résolution.
+        // et la 420.3.c fait alors continuer la résolution.
         if ($play->destination === LimitedPlayDestination::SourceLocation) {
             $here = $sourceInstanceId === null ? null : $game->locationOf($sourceInstanceId);
 
@@ -131,7 +131,7 @@ final readonly class PlayDestinations
 
         // 355.2.b (task-208) — « *to that battlefield* » : le Battlefield désigné, valide pour CE jeu même quand le
         // siège qui joue ne le contrôle pas (`LimitedPlayDestination` `#le-battlefield-designe`). Parti du Board
-        // entre la finalisation et ce rang, il n'ouvre aucune case (419.3.c).
+        // entre la finalisation et ce rang, il n'ouvre aucune case (420.3.c).
         if ($play->destination === LimitedPlayDestination::DesignatedBattlefield) {
             return $designatedBattlefield === null
                 ? []
@@ -168,9 +168,9 @@ final readonly class PlayDestinations
      *
      * `RiftboundPlayableCards::allowed()` pose ce filtre depuis la task-100 sur l'offre de la MAIN,
      * et `PlayCard::assertLocation()` pose le refus pour qui contournerait la liste. Cette
-     * énumération-ci — celle d'une carte que la 419.3 fait jouer, et de la carte qu'un `banish`
+     * énumération-ci — celle d'une carte que la 420.3 fait jouer, et de la carte qu'un `banish`
      * vient de rendre — ne le posait pas : elle offrait donc une case que l'exécution refusait, et
-     * la 419.3 n'a **aucun** chemin pour un refus (la 419.3.c dit « *nothing happens* », pas
+     * la 420.3 n'a **aucun** chemin pour un refus (la 420.3.c dit « *nothing happens* », pas
      * « *une exception* »).
      *
      * **Le défaut était LATENT et une mesure l'a levé** (task-132) : il fallait qu'une carte
@@ -179,7 +179,7 @@ final readonly class PlayDestinations
      * n'entrent. Mesuré sur `Kai Sa Daughter Of The Void By Prohell` / `Jayce Aurora Blue 1`,
      * 30 parties : le moteur LEVAIT.
      *
-     * **`forToken()` ne le lit PAS**, et c'est nommé plutôt qu'oublié : un token est **CRÉÉ** (439)
+     * **`forToken()` ne le lit PAS**, et c'est nommé plutôt qu'oublié : un token est **CRÉÉ** (440)
      * et non joué, donc il ne traverse jamais `assertLocation()` — il n'y a aucun désaccord à
      * empêcher. Le lire là changerait un comportement qu'aucune règle ne demande et qu'aucune carte
      * du corpus n'exerce.
@@ -209,14 +209,14 @@ final readonly class PlayDestinations
 
     /**
      * <a id="pour-un-token"></a>
-     * **439.2.b.1 — les Locations où un token CRÉÉ peut naître**, et c'est la liste de la 355.2.a.
+     * **440.2.b.1 — les Locations où un token CRÉÉ peut naître**, et c'est la liste de la 355.2.a.
      *
      * ```
-     * 439.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
+     * 440.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
      * 355.2.a.   Valid locations are the controller's base or a Battlefield the controller controls.
      * ```
      *
-     * Le TROISIÈME appelant de cet énumérateur, après la carte jouée par effet (419.3, task-88) et
+     * Le TROISIÈME appelant de cet énumérateur, après la carte jouée par effet (420.3, task-88) et
      * la carte rejouée d'où elle venait (task-94). La règle renvoie explicitement à « *any location
      * … they can be played to* », donc c'est la **même** liste et jamais une seconde : en écrire une
      * autre ferait deux définitions de « où une unité entre », que `#jamais-deux-listes` refuse.
@@ -242,7 +242,7 @@ final readonly class PlayDestinations
         $locations = [PlayLocation::base()];
 
         foreach ($game->battlefields() as $index => $battlefield) {
-            // 355.2.a — « *a Battlefield the controller CONTROLS* », lue à travers la 439.2.b.1.
+            // 355.2.a — « *a Battlefield the controller CONTROLS* », lue à travers la 440.2.b.1.
             if ($battlefield->controllerIndex() === $seatIndex) {
                 $locations[] = PlayLocation::battlefield($index);
             }
@@ -253,12 +253,12 @@ final readonly class PlayDestinations
 
     /**
      * <a id="loffre-est-bornee"></a>
-     * **446.1 / 355.2.a — la case d'avant, SI la 355.2.a la laisse entrer.**
+     * **448.1 / 355.2.a — la case d'avant, SI la 355.2.a la laisse entrer.**
      *
      * Le souvenir vient de {@see \App\Plugin\Riftbound\Game\Action\Banish} et dit où l'unité
      * était ; ce que la 355.2.a autorise dit où elle peut ENTRER, et les deux peuvent différer —
      * une unité bannie d'un Battlefield que son propriétaire ne contrôle pas n'y rentrerait pas.
-     * `[]` fait alors ce que la 419.3.c écrit, « *nothing happens and resolution continues* » : le
+     * `[]` fait alors ce que la 420.3.c écrit, « *nothing happens and resolution continues* » : le
      * moteur offre moins que la carte plutôt qu'une case que la règle refuse.
      *
      * **`null` est un aveu et non une Base par défaut** : la carte n'était sur aucune Location du
@@ -332,7 +332,7 @@ final readonly class PlayDestinations
      * **150.1 — les classifications IMPRIMÉES de cette carte**, un passe-plat de plus vers le seul
      * contrat qui interroge le corpus depuis `Game/` (§7.3).
      *
-     * Son unique appelant est le PAIEMENT d'une carte jouée par un effet (419.3) : une poche
+     * Son unique appelant est le PAIEMENT d'une carte jouée par un effet (420.3) : une poche
      * fléchée est bornée par un type (« *only to play spells* »), donc payer demande de savoir ce
      * qu'on joue ({@see Payable} `#ce-quon-paie`).
      *

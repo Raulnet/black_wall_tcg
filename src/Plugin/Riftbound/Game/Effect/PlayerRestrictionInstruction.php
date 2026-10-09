@@ -13,7 +13,7 @@ use App\Plugin\Riftbound\Game\PlayerRestriction;
  * (054.1, schéma 1.54, task-145).
  *
  * Ce n'est PAS un {@see ModifierInstruction} : un modificateur pose un effet de couche sur un
- * OBJET (473-480), ce que ce droit n'est pas ({@see PlayerRestriction} `#pourquoi`). Traité par son
+ * OBJET (475-482), ce que ce droit n'est pas ({@see PlayerRestriction} `#pourquoi`). Traité par son
  * TYPE dans `EffectExecutor::perform()`, comme une désignation ou une inscription.
  *
  * <a id="qui"></a>

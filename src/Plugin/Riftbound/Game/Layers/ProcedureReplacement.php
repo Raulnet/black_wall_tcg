@@ -14,8 +14,8 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
  * | Procédure | `$amount` | Occupant |
  * |---|---|---|
  * | `ChannelRunes` (315.3.b) | les runes channelées à la place de 2 | `Sandstone Chimera` — « *players only channel 1 rune at the start of their Channel Phase* » |
- * | `ScoreFromConquerOrHold` (468.1) | les cartes piochées à la place du point | `Otterpus` — « *they draw 1 instead* » |
- * | `DrawPhase` (315.4, 443.2) | 0 — remplacée par rien | `Endless Riches` — « *Skip your Draw Phase* » (task-202) |
+ * | `ScoreFromConquerOrHold` (470.1) | les cartes piochées à la place du point | `Otterpus` — « *they draw 1 instead* » |
+ * | `DrawPhase` (315.4, 444.2) | 0 — remplacée par rien | `Endless Riches` — « *Skip your Draw Phase* » (task-202) |
  *
  * **Elle vise CHAQUE joueur** — `Sandstone Chimera` et `Otterpus` écrivent « *players* » / « *a player* » : la
  * procédure est remplacée pour qui l'accomplit, quel que soit le contrôleur de la source — **sauf

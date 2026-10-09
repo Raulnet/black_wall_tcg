@@ -95,7 +95,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
-     * **419.1.a / 811 — « *when you play a card from face down* »** part quand le fait le dit, et
+     * **420.1.a / 811 — « *when you play a card from face down* »** part quand le fait le dit, et
      * jamais autrement ({@see \App\Plugin\Riftbound\Game\Trigger\TriggerOrigin}).
      *
      * Ce qui répond n'est ni le plateau ni le registre du tour mais l'ÉVÉNEMENT lui-même : l'item
@@ -150,8 +150,8 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
-     * **419.1.a — `not_hand` n'est PAS l'union des deux autres** : le Trash (829), la Champion Zone
-     * (108.3.d) et le Bannissement (427) y répondent aussi.
+     * **420.1.a — `not_hand` n'est PAS l'union des deux autres** : le Trash (829), la Champion Zone
+     * (108.3.d) et le Bannissement (428) y répondent aussi.
      */
     public function test_the_not_hand_restriction_admits_every_origin_but_the_hand(): void
     {
@@ -198,7 +198,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
      *
      * `Noxian Drummer` (« *When I move to a battlefield…* ») est la forme la plus fréquente de la
      * famille : 16 cartes. Le lieu se lit APRÈS COUP sur le plateau parce que `move_completed`
-     * (453) est crié une fois l'unité déplacée — il n'a fallu **aucun** champ de plus sur
+     * (455) est crié une fois l'unité déplacée — il n'a fallu **aucun** champ de plus sur
      * l'événement, seulement `Boardgame::locationOf()`, que le ciblage interroge déjà.
      *
      * Les deux moitiés sont asserties, et la seconde est celle qui compte : une unité qui bouge
@@ -228,7 +228,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
-     * **420.1 — « *When a unit moves FROM here* »** (task-154, `Back-Alley Bar` / `Stealthy
+     * **421.1 — « *When a unit moves FROM here* »** (task-154, `Back-Alley Bar` / `Stealthy
      * Pursuer`) : la Location QUITTÉE, portée par le cri (`EventFact` `#dou-part-le-move`), comparée
      * à celle de la source — et jamais à l'objet du fait, qui n'est plus là.
      */
@@ -293,7 +293,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
-     * **190.2.b / 740.1.a / 464.2.c.3 — « *When an enemy unit attacks a battlefield YOU CONTROL* »**
+     * **190.2.b / 740.1.a / 466.2.c.3 — « *When an enemy unit attacks a battlefield YOU CONTROL* »**
      * (`Nine-Tailed Fox`, task-160, CardAst 2.165 `controlled_battlefield`). Le contrôle du
      * Battlefield où l'unité gagne la désignation Attacker est comparé au contrôleur de la SOURCE :
      * contrôlé par lui, ça part ; par l'adversaire ou par personne, non.
@@ -433,9 +433,9 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
-     * **466.3.c — UN événement, DEUX lecteurs, et c'est tout le ⚖️ n°1 de la task-40.**
+     * **468.3.c — UN événement, DEUX lecteurs, et c'est tout le ⚖️ n°1 de la task-40.**
      *
-     * Un Conquer (469.1) est un fait de **joueur** que deux familles de cartes écoutent avec deux
+     * Un Conquer (471.1) est un fait de **joueur** que deux familles de cartes écoutent avec deux
      * « à quoi » différents : le Battlefield dit « *When you conquer **here*** » (`any/here`, il
      * compare la **source**) et l'unité qui y reste dit « *When **I** conquer* » (`self/any`, elle
      * compare un **participant**). Le même événement les sert toutes les deux, et c'est ce que
@@ -462,7 +462,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
         $board->setBattlefields([$battlefield]);
         $board->player(0)->base->add($this->instance('p0:siege', 'siege'));
 
-        // 469.1 — la localité en source, les unités qui héritent du fait à côté (466.3.c).
+        // 471.1 — la localité en source, les unités qui héritent du fait à côté (468.3.c).
         $board->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf:lieu', ['p0:unite']));
 
         // 383.3.d — les trois sont du MÊME siège, donc elles attendent leur ordre plutôt que
@@ -955,11 +955,11 @@ final class RiftboundTriggerDetectorTest extends TestCase
      *
      * ```
      * 329.3.    A Finalized Chain Item is one that has completed step 1 of the FEPR loop.
-     * 419.4.a.1 If a game effect prevents the resolution of the card … abilities that trigger on
+     * 420.4.a.1 If a game effect prevents the resolution of the card … abilities that trigger on
      *           playing cards will not trigger.
      * ```
      *
-     * C'est le cas qui a décidé du fait à lire : un sort contré (425.1) crie `card_finalized` et
+     * C'est le cas qui a décidé du fait à lire : un sort contré (426.1) crie `card_finalized` et
      * **jamais** `card_played`, donc lire le registre sur le second aurait éteint une Legion que la
      * 812.1.c déclare Active. **Aucun siège CPU n'y mène** — `pass_always` ne contre jamais —, donc
      * le plateau est monté à la main ici et nulle part ailleurs.
@@ -1121,7 +1121,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
      * ```
      * 823.1.b.   Hunt is both a Conquer and a Hold effect.
      * 823.1.c.1. "When I Conquer or Hold, my controller gains X XP."
-     * 466.3.c.   … les objets qui ont participé.
+     * 468.3.c.   … les objets qui ont participé.
      * ```
      *
      * `EmittedEvent::$sourceInstanceId` porte le **Battlefield** — la localité que le « *here* »
@@ -1397,7 +1397,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
 
     /**
      * **« *each turn* » veut dire que le tour suivant rouvre la question** (383.1) — le registre se
-     * vide là où `$scoredThisTurn` se vide (470).
+     * vide là où `$scoredThisTurn` se vide (472).
      */
     public function test_the_next_turn_reopens_the_first_time(): void
     {
@@ -1474,7 +1474,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
-     * **`Frigid Jewel` (unl-074-219) compte des PIOCHES, et la pioche de tour en est une** (413.1,
+     * **`Frigid Jewel` (unl-074-219) compte des PIOCHES, et la pioche de tour en est une** (414.1,
      * 315.3) : le fait est crié par CARTE depuis la task-87 — « *parce que `Frigid Jewel` compte* »
      * (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#trois-engine-facts-de-moins`) —, donc « *your second card each turn* » lu
      * sur `draw` se compte exactement comme sur `card_played`.
@@ -1570,7 +1570,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
      * satisfait le filtre** (⚖️ n°1 de la task-80, option A).
      *
      * Un Conquer porte sa localité en source et les unités qui en héritent en participants
-     * (466.3.c) : une capacité qui filtre sur `unit` doit partir **deux** fois quand deux unités
+     * (468.3.c) : une capacité qui filtre sur `unit` doit partir **deux** fois quand deux unités
      * ont conquis, et une seule quand une seule satisfait le filtre. Répondre par un booléen en
      * perdrait une, sans erreur et sans trace.
      *
@@ -1778,9 +1778,9 @@ final class RiftboundTriggerDetectorTest extends TestCase
      * fois plus.
      *
      * **L'exemple a CHANGÉ avec la task-135**, et c'est ce qu'un exemple mesuré doit faire : la
-     * seconde clause de Teemo portait un `origin` (419.1.a), que le moteur lit depuis la 1.51
+     * seconde clause de Teemo portait un `origin` (420.1.a), que le moteur lit depuis la 1.51
      * ({@see \App\Plugin\Riftbound\Game\Trigger\TriggerOrigin}). Ce qui reste illisible et que
-     * le corpus écrit sur une seconde clause est le `participant` de la 434.1.a.1 — « *When you
+     * le corpus écrit sur une seconde clause est le `participant` de la 435.1.a.1 — « *When you
      * attach an Equipment **to me*** » —, refusé parce qu'`Attach::perform()` ne crie aucun
      * participant.
      */
@@ -1946,7 +1946,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
             // `DeclaredCharacteristics` sans entrée n'imprime aucun mot-clef, donc aucun
             // `[Temporary]` n'est synthétisé et ces cas mesurent ce qu'ils mesuraient.
             new KeywordsResolver(new DeclaredCharacteristics(keywordsByCardId: $printed)),
-            // 390.2 — ce que le détecteur lit d'une capacité RETARDÉE dont le sujet est une
+            // 391.2 — ce que le détecteur lit d'une capacité RETARDÉE dont le sujet est une
             // population (355.9.b). Aucun cas de ce fichier n'en pose, donc il n'a rien à imprimer.
             new DeclaredCharacteristics(),
         );

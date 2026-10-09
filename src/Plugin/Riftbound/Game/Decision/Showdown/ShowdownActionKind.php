@@ -28,8 +28,8 @@ namespace App\Plugin\Riftbound\Game\Decision\Showdown;
  * fenêtre a autour d'elle ({@see ShowdownView} `#la-fenetre-est-un-lieu`).
  *
  * **Une quatrième valeur qui n'est pas un geste de la 347 : `Add`.** Les deux capacités d'une rune
- * sont `[Reaction]` (164.2.a, 164.2.b), donc la 347.1 les ouvre au Focus, et la 429.3 permet de les
- * activer avant d'annoncer une carte ; mais la 429.2 les résout hors de la Chain et la 429.2.a ne
+ * sont `[Reaction]` (164.2.a, 164.2.b), donc la 347.1 les ouvre au Focus, et la 430.3 permet de les
+ * activer avant d'annoncer une carte ; mais la 430.2 les résout hors de la Chain et la 430.2.a ne
  * fait pas passer le Focus. Le genre existe pour que la vue CLASSE ce que l'offre porte — une
  * politique ne le choisit jamais ({@see ShowdownView::firstAnswer()}), et les annulations `ready` /
  * `takeback` y tombent avec les deux activations, puisqu'elles partagent le préfixe.
@@ -49,8 +49,8 @@ enum ShowdownActionKind: string
     case Pass = 'pass';
 
     /**
-     * 164.2 / 429.3 — un `[Add]` du plateau, tapé avant d'annoncer une carte. **Ce n'est pas une
-     * réponse** (429.2.a : le Focus ne passe pas), donc {@see ShowdownView::firstAnswer()} ne le
+     * 164.2 / 430.3 — un `[Add]` du plateau, tapé avant d'annoncer une carte. **Ce n'est pas une
+     * réponse** (430.2.a : le Focus ne passe pas), donc {@see ShowdownView::firstAnswer()} ne le
      * rend jamais : une politique de Showdown ne tape pas d'avance, elle paie sous l'attente `pay`.
      */
     case Add = 'add';

@@ -155,7 +155,7 @@ final class RiftboundTokenIdentityTest extends TestCase
         . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json';
 
     /**
-     * **439.2 — ce que le corpus ne décrit pas reçoit une identité DÉRIVÉE du nœud** (task-123).
+     * **440.2 — ce que le corpus ne décrit pas reçoit une identité DÉRIVÉE du nœud** (task-123).
      *
      * Cinq familles n'ont **aucune** carte token, et la règle dit où sont leurs caractéristiques :
      * « *Created objects have the characteristics specified by the Game Effect that created them* ».
@@ -177,7 +177,7 @@ final class RiftboundTokenIdentityTest extends TestCase
     }
 
     /**
-     * **Deux cartes qui décrivent le MÊME token produisent le même identifiant** (439.2).
+     * **Deux cartes qui décrivent le MÊME token produisent le même identifiant** (440.2).
      *
      * C'est ce qui permet à « *Your Mechs have +1 [M]* » (`Rumble, Scrapper`) de compter le token
      * qu'`Assembly Rig` a posé : cinq cartes du corpus écrivent le même descripteur, donc un seul
@@ -204,7 +204,7 @@ final class RiftboundTokenIdentityTest extends TestCase
      * **Un nœud qui ne DÉCRIT pas l'objet n'obtient aucune identité** (`#ce-que-le-noeud-ne-decrit-pas`).
      *
      * La Reflection est le seul occupant du corpus : la 187.6 lui donne 0 Might, ses cinq nœuds
-     * écrivent `null`, et inventer le nombre poserait une unité que rien ne saurait tuer (323.5).
+     * écrivent `null`, et inventer le nombre poserait une unité que rien ne saurait tuer (323.4).
      */
     public function test_a_descriptor_that_describes_nothing_gets_no_identity(): void
     {

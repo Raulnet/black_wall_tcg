@@ -33,7 +33,7 @@ to be the same* ») sans une ligne dans `RiftboundTargetChoice`. Un compteur sur
 demandé de ranger deux jeux de choix sous une seule clef.
 
 **`[Repeat]` est le SECOND coût additionnel écrit, et l'écart avec `[Accelerate]` est QUI ÉCRIT LE
-MONTANT** : la 805.1.a écrit `[1][C]` dans la règle, la 820.1.c le laisse à la carte — donc il
+MONTANT** : la 805.1.b écrit `[1][C]` dans la règle, la 820.1.c le laisse à la carte — donc il
 traverse en **argument**, le chemin de la Deflect Value (`AdditionalCost` `#qui-ecrit-le-montant`).
 Deux bornes de la 805 sont devenues des règles du **coût** et non de la famille : la 820 ne réserve
 rien aux unités, donc `play:{instance}:repeat` existe **sans** Location.
@@ -62,7 +62,7 @@ déjà, et une carte à deux verbes aurait demandé deux clefs pour **un** choix
 au singulier par carte. Ce que la clef porte est lu **sur la carte à la compilation**
 ({@see CardAdditionalCost}), jamais dans l'identifiant.
 
-**Ce qu'on paie est un `ActivationCosts`**, et ce n'est pas un raccourci : la 356.7 et la 403.1.a
+**Ce qu'on paie est un `ActivationCosts`**, et ce n'est pas un raccourci : la 356.7 et la 404.1.a
 décrivent le **même** vocabulaire de coût, à un MOMENT près — l'étape 2 d'un Play au lieu d'une
 activation. Un second type aurait fait deux arithmétiques à tenir d'accord et deux `paidWith` à
 servir.
@@ -76,7 +76,7 @@ AJOUTÉES (356.2), la remise RETRANCHÉE avec les autres sous le plancher de la 
 **UN OBLIGATOIRE NE SE DÉCLARE PAS** (356.2.a.1, « *don't include the word "may"* ») : il entre
 dans le prix **offert** et n'est jamais repassé au paiement, là où un optionnel est une **seconde
 entrée d'offre** publiée seulement si le pool couvre son total, si le siège a l'XP (730.2) et si la
-main peut payer sa défausse (422.1). Une offre doit être vraie.
+main peut payer sa défausse (423.1). Une offre doit être vraie.
 
 **LE COÛT QUI DÉSIGNE PARTAGE L'ARRÊT DE LA 1.44** (`#deux-couts-qui-demandent`) : un item de
 **CARTE** ouvre `SuspensionStage::ActivationCost` comme un item de capacité, ce que
@@ -91,7 +91,7 @@ exact d'une activation, et **une fois** : c'est un pas du MOTEUR qui le referme 
 **« *IF YOU PAID* » EST UN FAIT, PAS UNE RELECTURE DE L'ITEM** (356.4.f.1, schéma 1.53,
 [ADR 0075](../../../../../docs/adr/0075-schema-1-53-le-cout-additionnel-declare.md)) : la déclaration vit dans
 `ChainItem::$choices` (355.15), or **une déclenchée de POSE ne peut plus la lire** — l'item a quitté
-la Chain quand elle résout (337.2, 419.4.a). `EventFacts` gagne donc `additional_cost_paid`, posé
+la Chain quand elle résout (337.2, 420.4.a). `EventFacts` gagne donc `additional_cost_paid`, posé
 par `PlayCard::begin()` sur l'item **et** sur le cri `card_played`, et lu par les deux endroits où
 le corpus écrit la phrase. **C'est un BOOLÉEN** — « *It doesn't matter how much the player actually
 paid* » —, **ABSENT** quand la carte n'écrit aucun coût optionnel et `false` quand il a été décliné.
@@ -111,10 +111,10 @@ une remise comptée autrement que par les morts ou les buffs du coût (`Atakhan`
 additionnel qu'une **passive CONDITIONNELLE** pose (`static:additional_cost`,
 `Crescent Guardian`).
 
-**⚠️ UNE CARTE JOUÉE PENDANT UNE RÉSOLUTION (419.3) NE PASSE PAS PAR CET ARRÊT**, et l'écart est
+**⚠️ UNE CARTE JOUÉE PENDANT UNE RÉSOLUTION (420.3) NE PASSE PAS PAR CET ARRÊT**, et l'écart est
 nommé plutôt que supposé impossible : `LimitedPlay` appelle `PlayCard::begin()`/`complete()` en
 direct, donc un coût additionnel à désignations n'y serait pas demandé. **Zéro occupant** — aucune
-des cartes que la 419.3 fait jouer n'écrit de coût additionnel lisible.
+des cartes que la 420.3 fait jouer n'écrit de coût additionnel lisible.
 
 **⚠️ ET UNE CARTE DONT LA FORME NUE EST IMPAYABLE N'EST PAS OFFERTE, même quand sa forme DÉCLARÉE
 l'est** : l'offre chiffre le prix nu d'abord et écarte la carte sur `CostNotPayable` avant d'énumérer
@@ -130,7 +130,7 @@ Somme close des 36, entrantes carte par carte, couverture par Set et remesures C
   se demande désormais (`#la-destination-dun-move`) ; ce qui reste dehors est une destination que le
   nœud **dérive**, et le refus dit lequel des quatre travaux il faudrait : `ref:location_of_binding`
   demande une table qui rende un **lieu** et non un rang de PAS, `ref:self_before_move` l'origine
-  d'un objet avant son propre Move (que rien ne stocke), et `:chosen` la question de la 449.1 avec
+  d'un objet avant son propre Move (que rien ne stocke), et `:chosen` la question de la 451.1 avec
   un **filtre de Location** que rien ne sait appliquer — la borne « *a different battlefield* » est
   lue depuis la task-125, celle d'`is_open` (170.11.c) non. Les deux premières n'ont **aucune carte
   au premier refus** — leurs porteuses butent plus haut —, donc les écrire n'ouvrirait personne
@@ -179,12 +179,12 @@ pas énumérée. « *Any number* » (355.13, `Kraken Hunter`) est `#des-buffs-de
 
 <a id="tuer-ou-epuiser"></a>
 **« *KILL A FRIENDLY UNIT* », « *EXHAUST A FRIENDLY UNIT* » : LE KILL ET L'ÉPUISEMENT QUI DÉSIGNENT**
-(356.2, 428.1.a, 414.4, task-156 — `Cruel Patron`, `Meditation`). Leur population est un FILTRE, lu par
+(356.2, 429.1.a, 415.4, task-156 — `Cruel Patron`, `Meditation`). Leur population est un FILTRE, lu par
 le lecteur de cibles du compilateur que le namer EMPRUNTE (`AdditionalCostReaders` `#pourquoi-emprunter`)
 : un namer, un lecteur. Le Kill réemploie `ActivationKill` et `PlayCard::killForCost()` (task-149) ;
-l'épuisement est `ActivationExhaust` (un objet ami PRÊT — l'exemple de la 414.4 est le texte de
+l'épuisement est `ActivationExhaust` (un objet ami PRÊT — l'exemple de la 415.4 est le texte de
 `Meditation`) et `PlayCard::exhaustForCost()`. **Un OBLIGATOIRE sans candidate rend la carte
-injouable** (204.2.a, 402.3 — `RiftboundTargetChoice` `#un-cout-qui-designe-a-de-quoi`), un optionnel
+injouable** (204.2.a, 403.3 — `RiftboundTargetChoice` `#un-cout-qui-designe-a-de-quoi`), un optionnel
 sans candidate n'offre pas sa forme déclarée. La 355.10.c dit qu'un coût ne cible pas : ni la 809 ni un
 « *can't be chosen* » ne s'y appliquent. Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
 
@@ -200,7 +200,7 @@ par `additional_cost_paid`. Mesure : [task-156](../../../../../docs/tasks/task-1
 **« *KILL ANY NUMBER OF FRIENDLY UNITS … REDUCE MY COST BY [ORDER] FOR EACH KILLED THIS WAY* »** (355.13,
 356.4.f, schéma 1.64, [ADR 0095](../../../../../docs/adr/0095-schema-1-64-les-objets-tues-pour-payer.md),
 task-156 — `Commander Ledros`). `ActivationKill::$anyNumber` : l'arrêt de la 1.44 s'ouvre sur une
-question par candidate et l'entrée `keep` de la 436.1.a (règle 355.13) arrête à tout moment, zéro
+question par candidate et l'entrée `keep` de la 437.1.a (règle 355.13) arrête à tout moment, zéro
 compris ; chaque mort est inscrite sur l'item (`ChainItem` `#tues-pour-payer`) et le site unique du Total
 Cost multiplie la remise (`CostResolver`, `CardAdditionalCost::$reducesPerKill`). **La forme déclarée se
 chiffre à l'offre au prix de la forme nue** — personne n'est encore mort —, donc une carte payable
@@ -214,7 +214,7 @@ lie « *for each buff you spend* » à la liaison du coût ; `ActivationSpendBuf
 [ADR 0098](../../../../../docs/adr/0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md)), comptée au site unique du Total Cost — le jumeau de `additional_kill:`. Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
 
 <a id="recycler-une-unite-en-cout"></a>
-**« *YOU MAY RECYCLE ANOTHER FRIENDLY UNIT TO …* » : LA QUATRIÈME FAMILLE DE COÛT QUI DÉSIGNE** (416.1.c, 383.3.b,
+**« *YOU MAY RECYCLE ANOTHER FRIENDLY UNIT TO …* » : LA QUATRIÈME FAMILLE DE COÛT QUI DÉSIGNE** (417.1.c, 383.3.b,
 task-164 — `Rumble, Hotheaded`). L'unité se désigne à l'étape 2 et se recycle au paiement, sous le Main Deck de son
 propriétaire (`EffectExecutor` `#recycler-du-board`), et sa Might est NOTÉE avant le départ sur l'item qui résout
 (808.1.d.3, `ChainItem` `#la-might-notee`, schéma 1.69) : la remise « *by the Might of the unit you recycled* » la
@@ -229,9 +229,9 @@ désigne, payée par `PlayCard::returnForCost()` au geste unique du *bounce* (`R
 ami, la carte n'est pas offerte. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="epuiser-sa-legende"></a>
-**« *YOU MAY EXHAUST YOUR LEGEND AS AN ADDITIONAL COST* » : LA légende, puisqu'un joueur n'en a qu'une** (103.1, 414.4,
+**« *YOU MAY EXHAUST YOUR LEGEND AS AN ADDITIONAL COST* » : LA légende, puisqu'un joueur n'en a qu'une** (103.2, 415.4,
 356.2.b.1, task-166 — `Bard, Mercurial`). La grammaire écrit `each` sur le possessif ; `additionalCostDesignation()` le
-lit `a` pour une légende amie, et l'épuisement désigne une légende prête (414.4). La carte descend sur la destination
+lit `a` pour une légende amie, et l'épuisement désigne une légende prête (415.4). La carte descend sur la destination
 de son Move, `move:to:battlefield:filter:is_open` (170.11.c) : « *any number of your units to an open battlefield* »
 est une population dans une branche `conditional` vers une case bornée, trois choses qu'une branche ne porte pas.
 Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).

@@ -26,8 +26,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * **Task-158, T3** — un lot regardé dont la prise est bornée par la Might d'un objet tué plus une
- * marge (`Baited Hook`, 427 / 431.1.c / 711 / 356.1.b.1), et « *Pay any amount of [A] to deal that
- * much* » (`Bullet Time`, 204.3.b / 444.2, ⚖️ n°1 en A).
+ * marge (`Baited Hook`, 428 / 432.1.c / 711 / 356.1.b.1), et « *Pay any amount of [A] to deal that
+ * much* » (`Bullet Time`, 204.3.a / 445.2, ⚖️ n°1 en A).
  */
 final class RelativeMightPoolAndChosenAmountTest extends KernelTestCase
 {
@@ -76,7 +76,7 @@ final class RelativeMightPoolAndChosenAmountTest extends KernelTestCase
         );
     }
 
-    /** 204.3.b — X choisi parmi ce que le pool couvre, payé, et « that much » à chaque ennemi LÀ. */
+    /** 204.3.a — X choisi parmi ce que le pool couvre, payé, et « that much » à chaque ennemi LÀ. */
     public function test_bullet_time_deals_the_amount_paid_to_every_enemy_at_the_chosen_battlefield(): void
     {
         $this->skipWithoutArtifacts();

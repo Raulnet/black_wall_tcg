@@ -32,7 +32,7 @@ use App\Plugin\Riftbound\Game\Replacement\ReplacementInstruction;
  * ## `event` décide, et cette tranche n'en lit qu'UN
  *
  * Le corpus écrit trois événements sous ce nœud — `die` (7 cartes), `be_dealt_damage` (la
- * prévention de la 437, `Counter Strike`) et les formes que la 116 a rangées ailleurs. Cette
+ * prévention de la 438, `Counter Strike`) et les formes que la 116 a rangées ailleurs. Cette
  * classe ne lit que **`die`** : chaque événement a son propre **site d'interception**, et écrire
  * les autres ici demanderait de les intercepter depuis un endroit qui n'existe pas. Ils gardent
  * donc leur refus, **sous le nom de l'événement** — la stance d'`EntryStateShape` `#le-nom`.
@@ -235,7 +235,7 @@ final class DeathReplacementShape
      */
     private static function population(array $subject): array
     {
-        // 355.9.a — une zone hors Board n'a pas de mort à remplacer (428.2.a) ; la lire ferait
+        // 355.9.a — une zone hors Board n'a pas de mort à remplacer (429.2.a) ; la lire ferait
         // porter la population sur des cartes que le registre ne balaie pas.
         if (($subject['zone'] ?? null) !== null) {
             throw self::refuse(self::DEATH.':subject:zone');
@@ -299,7 +299,7 @@ final class DeathReplacementShape
      * (`The Boss`, 704).
      *
      * Le vocabulaire est celui d'une **cible** ({@see TargetState}, task-76) et pas un second : ce
-     * sont les seuls prédicats nommés que le plateau STOCKE et qu'aucune couche de la 477 ne
+     * sont les seuls prédicats nommés que le plateau STOCKE et qu'aucune couche de la 479 ne
      * recalcule. Un `lacksNamedConditions` n'a aucun occupant et refuse par son nom, en tombant
      * dans le contrôle de `READ_FILTERS`.
      *
@@ -328,7 +328,7 @@ final class DeathReplacementShape
      * **370.1.b — ce qui arrive à la place**, dans l'ordre du texte (`#le-corps-continue-la-phrase`).
      *
      * La grammaire est lue par {@see ReplacementBodyShape} `#deux-appelants`, partagée avec le
-     * Replacement RETARDÉ de la 390.3 : la même phrase, deux façons de décider qu'elle s'applique.
+     * Replacement RETARDÉ de la 391.3 : la même phrase, deux façons de décider qu'elle s'applique.
      * Ce qui reste ici est le NOM du refus.
      *
      * @param array<string, mixed> $head      le nœud `would_instead`

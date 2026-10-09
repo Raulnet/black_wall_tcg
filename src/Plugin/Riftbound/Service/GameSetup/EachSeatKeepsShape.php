@@ -11,7 +11,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 
 /**
- * **411.1 / 355.10.e — « *Each player chooses 2 units, 2 gear, 2 runes, and 2 cards in their hands.
+ * **412.1 / 355.10.e — « *Each player chooses 2 units, 2 gear, 2 runes, and 2 cards in their hands.
  * Recycle the rest.* »** (`Divine Judgment`, task-162) — et « *Each player chooses a unit they
  * control. Kill the rest.* » (`Cataclysmic Duel`), la même forme à une population.
  *

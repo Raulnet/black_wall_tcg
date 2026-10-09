@@ -47,7 +47,7 @@ final class CleanupTest extends TestCase
     private const BIG = 'ogn-088-298';
 
     /**
-     * **323.1 / 472 — la victoire se constate dans un Cleanup, et c'est désormais ici.**
+     * **323.1 / 474 — la victoire se constate dans un Cleanup, et c'est désormais ici.**
      *
      * `ScoreHolds` ne la demande plus ; ce test est la moitié « elle est bien demandée ailleurs »
      * du déplacement, et `ScoreHoldsTest` garde l'autre.
@@ -65,7 +65,7 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * 472 — « *and if they have **more points than any opponent*** ». À égalité, personne ne gagne,
+     * 474 — « *and if they have **more points than any opponent*** ». À égalité, personne ne gagne,
      * et le Cleanup ne conclut donc rien.
      */
     public function test_a_tie_at_the_victory_score_concludes_nothing(): void
@@ -81,7 +81,7 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **323.5 (3b) / 142.4 / 428.2** — une unité à Lethal Damage part au Trash de son propriétaire.
+     * **323.4 (3a) / 142.4 / 429.2** — une unité à Lethal Damage part au Trash de son propriétaire.
      */
     public function test_a_unit_with_lethal_damage_is_killed_and_trashed(): void
     {
@@ -151,7 +151,7 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **323.4 (3a) avant 323.5 (3b) / 808.1.d.2** — la mort est annoncée **avant** que la carte ne
+     * **808.1.d.2 avant 323.4 (3a)** — la mort est annoncée **avant** que la carte ne
      * bouge, et l'annonce nomme l'objet mort (808.1.d.3).
      *
      * L'annonce est un événement et non un item de Chain, ce qui est la seule répartition possible
@@ -187,7 +187,7 @@ final class CleanupTest extends TestCase
      *
      * Ce n'est pas une vérification que la classe fait, c'est une propriété de sa forme : elle ne
      * connaît pas `ChainProcess`. Le test l'exerce là où la question se pose vraiment — un Cleanup
-     * qui court pendant qu'un item est Pending, ce que la 444 produit à chaque paiement.
+     * qui court pendant qu'un item est Pending, ce que la 445 produit à chaque paiement.
      */
     public function test_a_cleanup_leaves_the_chain_and_priority_alone(): void
     {
@@ -282,7 +282,7 @@ final class CleanupTest extends TestCase
      * dont le Cleanup annonce la mort à chaque tour sans pouvoir l'emporter.
      *
      * Un battlefield n'est dans aucune zone (`Battlefield::$card`), donc rien ne peut l'en retirer.
-     * Le prix comme une Unit à Lethal Damage, et la 323.4 le réannonce indéfiniment : c'est
+     * Le prix comme une Unit à Lethal Damage, et la 808.1.d.2 le réannonce indéfiniment : c'est
      * exactement la non-convergence que le plafond existe pour rendre bruyante plutôt que pour
      * geler la partie.
      */
@@ -302,12 +302,12 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **317.2.b (3c) après 317.2.d… non : après 3b** — soigner vient après le Kill, et l'ordre
+     * **317.2.b (3c) après 317.2.d… non : après 3a** — soigner vient après le Kill, et l'ordre
      * décide de qui survit à la fin d'un tour.
      *
      * C'est le seul endroit de la task-05 où la **numérotation** du règlement change un
      * comportement plutôt qu'une organisation : soigner d'abord sauverait exactement les unités que
-     * la 323.5 vient de condamner.
+     * la 323.4 vient de condamner.
      */
     public function test_the_end_of_turn_cleanup_kills_before_it_heals(): void
     {
@@ -317,7 +317,7 @@ final class CleanupTest extends TestCase
 
         $report = $this->cleanup()->invokeSpecial($game, SpecialCleanup::EndOfTurn);
 
-        self::assertSame([$doomed->instanceId], $report->killed, '3b');
+        self::assertSame([$doomed->instanceId], $report->killed, '3a');
         self::assertSame([$scratched->instanceId], $report->healed, '3c');
         self::assertSame(0, $scratched->damage(), 'rule 418.1');
         self::assertTrue($game->player(0)->trash->contains($doomed->instanceId));
@@ -372,11 +372,11 @@ final class CleanupTest extends TestCase
      *
      * | Sous-étape | Ce qu'elle voit | Effet |
      * |---|---|---|
-     * | 3b (323.5) | Might **5**, 4 dégâts | 4 < 5, la 142.4.b n'est pas atteinte |
-     * | 3c (317.2.b) | 4 dégâts | effacés (418.1) |
+     * | 3a (323.4) | Might **5**, 4 dégâts | 4 < 5, la 142.4.b n'est pas atteinte |
+     * | 3c (317.2.b) | 4 dégâts | effacés (419.1) |
      * | **3d** (317.2.c) | l'effet | il expire, la Might redescend à 3 |
      *
-     * Le seul ordre qui la tuerait est 3d avant 3b, que le règlement exclut ; et la 322 ne rattrape
+     * Le seul ordre qui la tuerait est 3d avant 3a, que le règlement exclut ; et la 322 ne rattrape
      * rien, le 3c ayant effacé les dégâts avant que l'effet ne tombe. C'est le pendant exact de
      * {@see self::test_the_end_of_turn_cleanup_kills_before_it_heals()}, une insertion plus loin.
      */
@@ -388,7 +388,7 @@ final class CleanupTest extends TestCase
 
         $report = $this->cleanup()->invokeSpecial($game, SpecialCleanup::EndOfTurn);
 
-        self::assertSame([], $report->killed, '3b — 4 dégâts contre 5 Might');
+        self::assertSame([], $report->killed, '3a — 4 dégâts contre 5 Might');
         self::assertSame([$unit->instanceId], $report->healed, '3c');
         self::assertSame(ZoneId::Base, $unit->zone());
         self::assertSame(0, $unit->damage());
@@ -396,10 +396,10 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **423.1.a.2 — le 3d retire AUSSI le statut Stunned**, et c'est la seconde règle du même pas.
+     * **424.1.a.2 — le 3d retire AUSSI le statut Stunned**, et c'est la seconde règle du même pas.
      *
      * ```
-     * 423.1.a.2. Stunned Units lose the Stunned status during step 3d of the end of turn cleanup.
+     * 424.1.a.2. Stunned Units lose the Stunned status during step 3d of the end of turn cleanup.
      * ```
      *
      * La règle **nomme le pas** de la 317.2.c, donc les deux gestes vivent dans la même méthode
@@ -419,12 +419,12 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **423.1.a.2 lue par son autre bout** — un ménage ORDINAIRE ne dé-stunne rien, donc une unité
+     * **424.1.a.2 lue par son autre bout** — un ménage ORDINAIRE ne dé-stunne rien, donc une unité
      * stunnée le reste pendant tout le tour, Showdown compris.
      *
      * Sans lui, « le 3d dé-stunne » se lirait « un Cleanup dé-stunne », et le statut disparaîtrait
      * au premier ménage — c'est-à-dire aussitôt, la 319 en rendant un Outstanding après chaque Move
-     * et chaque résolution. Le Stun ne durerait alors littéralement rien, et la 423.1.b n'aurait
+     * et chaque résolution. Le Stun ne durerait alors littéralement rien, et la 424.1.b n'aurait
      * jamais l'occasion de retirer une Might d'une somme de Combat.
      */
     public function test_an_ordinary_cleanup_leaves_a_stunned_unit_stunned(): void
@@ -439,11 +439,11 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **Et un COMBAT Cleanup n'en retire pas non plus** : la 466.1 a bien un 3d à lui — le rappel
-     * des Repelled Attackers (466.1.a.2) —, et la 423.1.a.2 écrit « *the **end of turn** cleanup* ».
+     * **Et un COMBAT Cleanup n'en retire pas non plus** : la 468.1 a bien un 3d à lui — le rappel
+     * des Repelled Attackers (468.1.a.2) —, et la 424.1.a.2 écrit « *the **end of turn** cleanup* ».
      *
      * La conséquence est jouable : une unité stunnée au premier Combat d'un tour l'est encore au
-     * second, donc elle n'ajoute rien aux deux sommes de la 465.2.
+     * second, donc elle n'ajoute rien aux deux sommes de la 467.2.
      */
     public function test_a_combat_cleanup_leaves_a_stunned_unit_stunned(): void
     {
@@ -523,11 +523,11 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **323.7 (5)** — « *all Permanents and Runes in Bases other than their controller's* » sont
+     * **323.6 (5)** — « *all Permanents and Runes in Bases other than their controller's* » sont
      * rappelés.
      *
      * Ne constate rien en partie réelle — rien ne change de contrôleur (189) — et s'écrit quand
-     * même, parce qu'ici la condition est **fausse** faute de producteur, là où la 323.6 serait
+     * même, parce qu'ici la condition est **fausse** faute de producteur, là où la 323.5 serait
      * **vraie** faute de donnée. La première se laisse écrire, la seconde non.
      */
     public function test_a_permanent_in_the_wrong_base_is_recalled(): void
@@ -545,7 +545,7 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **323.7 (5), sa PREMIÈRE moitié — écrite le 2026-08-26 (task-38, 149.3), et elle constate
+     * **323.6 (5), sa PREMIÈRE moitié — écrite le 2026-08-26 (task-38, 149.3), et elle constate
      * pour de bon.**
      *
      * ```
@@ -555,11 +555,11 @@ final class CleanupTest extends TestCase
      *
      * Le montage est le seul chemin qui produise cet état, et il tient en trois gestes : une unité
      * porte un gear (718, task-30), tous deux sont au Battlefield (719.3 — « *at the same
-     * location* »), et l'unité **meurt**. La 719.5 coupe le lien à la sous-étape 3, la 323.7 rappelle
+     * location* »), et l'unité **meurt**. La 719.5 coupe le lien à la sous-étape 3, la 323.6 rappelle
      * le gear à la 5, **dans la même passe**.
      *
      * **Trois assertions et chacune répond à une règle différente** : le gear est à la Base de son
-     * contrôleur (149.3), il est encore sur le Board (« *recalled* » n'est pas « *killed* » — 454,
+     * contrôleur (149.3), il est encore sur le Board (« *recalled* » n'est pas « *killed* » — 456,
      * donc pas de 124.1 sur ses dégâts), et l'unité morte est au Trash. La quatrième compte autant :
      * le Battlefield est **vide**, ce qui rend vraie la 190.4.c pour le Cleanup suivant — un gear
      * orphelin laissé là aurait tenu le lieu à la place d'une unité qui n'existe plus.
@@ -577,7 +577,7 @@ final class CleanupTest extends TestCase
         $battlefield->setController(0);
 
         $bearer = new CardInstance('p0:bearer:0', self::SENTRY, 0, 0, ZoneId::Battlefield);
-        $bearer->markDamage(1);   // 142.4.b — Might 1, donc la 323.5 l'emporte
+        $bearer->markDamage(1);   // 142.4.b — Might 1, donc la 323.4 l'emporte
         $gear = new CardInstance('p0:gear:0', 'a-gear', 0, 0, ZoneId::Battlefield);
         $gear->attachTo($bearer->instanceId);   // 718.5.d — un seul Top-Most
         $battlefield->units->add($bearer);
@@ -595,7 +595,7 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **La contrepartie : un gear ENCORE attaché ne bouge pas** — « *Unattached* », 323.7.
+     * **La contrepartie : un gear ENCORE attaché ne bouge pas** — « *Unattached* », 323.6.
      *
      * Sans elle, « le gear rentre à la Base » se lirait aussi bien « ce Cleanup renvoie tout gear
      * qu'il trouve », ce qui casserait la 719.3 à chaque Move : un porteur qui marche emmène son
@@ -622,7 +622,7 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **323.7 (5), sa DERNIÈRE moitié** — « *Remove all Hidden cards from all Battlefields that are
+     * **323.6 (5), sa DERNIÈRE moitié** — « *Remove all Hidden cards from all Battlefields that are
      * not controlled by the same player and place them in their owner's Trash.* »
      */
     public function test_a_hidden_card_at_someone_elses_battlefield_goes_to_its_owners_trash(): void
@@ -645,13 +645,13 @@ final class CleanupTest extends TestCase
     }
 
     /**
-     * **421.4 — « *If a facedown card would change zones … its owner reveals it* »**, et c'est le
+     * **422.4 — « *If a facedown card would change zones … its owner reveals it* »**, et c'est le
      * seul cri de cette routine qui ne dise pas une mort (task-134, {@see Cleanup} `#la-421-4`).
      *
      * Trois choses, et chacune est une phrase :
      *
-     * - le fait est **`reveal`** (424) et non un genre de plus : la 421.4 décrit une carte qui
-     *   devient temporairement connue, ce que la 424.1 nomme déjà ;
+     * - le fait est **`reveal`** (425) et non un genre de plus : la 422.4 décrit une carte qui
+     *   devient temporairement connue, ce que la 425.1 nomme déjà ;
      * - le siège est le **PROPRIÉTAIRE** (127.1, « *its owner* ») et non le contrôleur du lieu —
      *   ici le siège 1, alors que le siège 0 contrôle le Battlefield ;
      * - la carte voyage en **participant** et la source est `null`, la forme du Reveal

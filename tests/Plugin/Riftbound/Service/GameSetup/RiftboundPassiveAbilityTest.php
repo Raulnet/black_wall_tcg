@@ -35,7 +35,7 @@ use PHPUnit\Framework\TestCase;
  *
  * ```
  * 363.       Passive Abilities are Abilities that apply as long as their source is on the board.
- * 477.3.     Arithmetic … the mathematics of increasing and decreasing the numeric values.
+ * 479.4.     Arithmetic … the mathematics of increasing and decreasing the numeric values.
  * 740.1.a.   A "friendly" object is an object controlled by the same player.
  * 359.3.f.1. Some information used by abilities is referenced from the source of those abilities.
  * ```
@@ -66,7 +66,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
 
     /**
      * `Prepared Neophyte` (task-131) — « *If you've spent [4] or more to play a spell this turn, I
-     * have +4 [M]* » (444.1, une SOMME sur le registre du tour).
+     * have +4 [M]* » (445.1, une SOMME sur le registre du tour).
      */
     private const SPENT_THIS_TURN = 'unl-004-219';
 
@@ -286,7 +286,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
     }
 
     /**
-     * **477.2 — la couche ABILITY d'une passive amie, LEVÉE à la tranche 3.**
+     * **479.3 — la couche ABILITY d'une passive amie, LEVÉE à la tranche 3.**
      *
      * `Captain Farron` (« *Other friendly units have [Assault] here* ») rend UN accord Ability,
      * avec les mêmes trois prédicats qu'un accord Arithmetic (`#here-yields-one-bounded-grant`) —
@@ -477,7 +477,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * l'accord n'atteindrait personne. Le refus dit exactement ça.
      */
     /**
-     * **477.2 — un `[Vision]` accordé à une POPULATION a un lecteur depuis la task-149**
+     * **479.3 — un `[Vision]` accordé à une POPULATION a un lecteur depuis la task-149**
      * (`KeywordsResolver` `#une-passive-de-soi`) : `Forecaster` rend son accord au lieu de refuser.
      */
     public function test_a_keyword_granted_to_a_population_is_read_by_the_keywords_resolver(): void
@@ -495,7 +495,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * **Les trois familles que le `LayersResolver` lit en continu passent**, et le test les nomme
      * une par une plutôt que de se fier à celle qu'une carte du corpus porte.
      *
-     * `MightKeyword` est lu par `abilityLayer()` (477.2), `AssignmentKeyword` par `hasTank()`
+     * `MightKeyword` est lu par `abilityLayer()` (479.3), `AssignmentKeyword` par `hasTank()`
      * (815.3) et `AdditionalCostKeyword` par `deflectValueOf()` (809.2) — les trois depuis
      * `continuousGrants()`, qui inclut `friendlyGrants()`. Un quatrième qui entrerait dans le
      * registre sans lecteur ferait rougir ce test **et** son voisin ci-dessus.
@@ -555,7 +555,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
         // **56 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
         // **57 le 2026-10-07 : `rad-063-167` (Kai'Sa), révélée après la 188 et entrée par le runbook.**
         self::assertSame(57, $total, 'rule 477.2 : la population totale');
-        // **12 depuis la task-200 : « *While I'm [Empowered] three times* » (`Kayle` ×2) est un compte (441.1.c.1).**
+        // **12 depuis la task-200 : « *While I'm [Empowered] three times* » (`Kayle` ×2) est un compte (442.1.c.1).**
         self::assertSame(12, $dependent, 'rule 828 : routées vers `EmpoweredAbility`');
         // **14 le 2026-10-07 : la passive conditionnelle de `Kai'Sa, Rebel` (« While I'm in a showdown, your
         // spells have [Reaction] »), rad-063-167.**
@@ -626,12 +626,12 @@ final class RiftboundPassiveAbilityTest extends TestCase
 
     /**
      * <a id="les-deux-conditions-de-la-131"></a>
-     * **444.1 (task-131) — « *If you've spent [4] or more to play a spell this turn, I have +4
+     * **445.1 (task-131) — « *If you've spent [4] or more to play a spell this turn, I have +4
      * [M]* »** (`Prepared Neophyte`, unl-004-219).
      *
      * La condition est une COMPARAISON, que ce lecteur refusait en bloc jusqu'ici : ce qui l'ouvre
      * est une porte étroite ({@see ComparisonConditionShape} `#la-porte-etroite`) — une ressource
-     * dépensée ne lit aucune Might, donc elle ne relance pas le point fixe de la 476.
+     * dépensée ne lit aucune Might, donc elle ne relance pas le point fixe de la 478.
      */
     public function test_a_resource_spent_this_turn_conditions_a_self_scoped_passive(): void
     {
@@ -774,13 +774,13 @@ final class RiftboundPassiveAbilityTest extends TestCase
             'static:duration:until_turn',
         ];
 
-        // 477.3.a nomme trois attributs et ce résolveur n'en lit qu'un.
+        // 479.4.a nomme trois attributs et ce résolveur n'en lit qu'un.
         yield 'attribute' => [
             self::passive([], ['attribute' => 'bonus_damage']),
             'static:attribute:bonus_damage',
         ];
 
-        // 478-479 — un montant dérivé du plateau est la DÉPENDANCE, sans producteur.
+        // 480-481 — un montant dérivé du plateau est la DÉPENDANCE, sans producteur.
         yield 'amount:stat_ref' => [
             self::passive([], ['amount' => ['kind' => 'stat_ref']]),
             'static:amount:stat_ref',
@@ -911,7 +911,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
      *
      * **Un `cost_modifier` de niveau est écarté du « carries »**, et pas par commodité : c'est une
      * passive de COÛT (356.4), lue par `CostModifierShape` et appliquée par `CostResolver`, qui ne
-     * pèse sur aucune couche de la 477. `Concentrate` (unl-091-219) est exactement ce cas — elle
+     * pèse sur aucune couche de la 479. `Concentrate` (unl-091-219) est exactement ce cas — elle
      * compile, et `levelGrants()` rend `[]` **à raison**.
      */
     public function test_the_compiler_and_the_printed_source_agree_on_level_cards(): void
@@ -963,7 +963,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * **Et le MÊME balayage dans l'autre sens : les trois cartes de niveau que le corpus fait
      * réellement entrer**, nommées plutôt que comptées.
      *
-     * `Gustwalker` porte les DEUX couches de la 477 dans un seul nœud (« *+1 [M] and [Ganking]* »),
+     * `Gustwalker` porte les DEUX couches de la 479 dans un seul nœud (« *+1 [M] and [Ganking]* »),
      * ce qui est la forme la plus complète du corpus et la seule qui éprouve les deux résolveurs à
      * la fois.
      *

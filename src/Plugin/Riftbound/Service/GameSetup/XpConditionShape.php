@@ -35,7 +35,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\PlayerXpBelow;
  * | Qui | Ce qu'il en fait |
  * |---|---|
  * | `CostModifierShape::predicateFor()` | la condition d'une passive de **COÛT** (356.4, `Concentrate`) |
- * | `LevelAbility` | la condition d'un accord **CONTINU** (477, `Wuju Master`) |
+ * | `LevelAbility` | la condition d'un accord **CONTINU** (479, `Wuju Master`) |
  *
  * Les deux lisent le **même** nœud et doivent en tirer le **même** prédicat, sans quoi une carte
  * dont le niveau baisse le prix et monte la Might appliquerait ses deux moitiés à deux seuils
@@ -168,7 +168,7 @@ final class XpConditionShape
 
         // Un `right` DÉRIVÉ — l'XP comparé au Might d'une unité, au compte d'une zone — demanderait
         // au prédicat de lire ce que d'autres effets changent, c'est-à-dire la dépendance de la
-        // 478-479 que `LayersResolver` `#snapshotting` nomme comme sans producteur. **Mesuré** :
+        // 480-481 que `LayersResolver` `#snapshotting` nomme comme sans producteur. **Mesuré** :
         // aucun des 29 nœuds de Level du corpus n'en porte, les 29 comparent à une constante.
         if (!is_array($right) || ($right['kind'] ?? null) !== 'constant' || !is_int($right['amount'] ?? null)) {
             $kind = is_array($right) ? ($right['kind'] ?? null) : null;

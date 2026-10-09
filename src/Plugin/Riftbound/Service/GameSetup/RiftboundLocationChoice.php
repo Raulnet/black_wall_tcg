@@ -16,14 +16,14 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\RefusalCode;
 
 /**
- * **La question qu'une DESTINATION pose** (449.1) — quelles cases du Board sont désignables, et le
+ * **La question qu'une DESTINATION pose** (451.1) — quelles cases du Board sont désignables, et le
  * rang de l'instruction qui demande.
  *
- * Le quatrième énumérateur du genre `choice`, après {@see RiftboundDiscardChoice} (422.1.a),
- * {@see RiftboundModeChoice} (355.3) et {@see RiftboundPredictChoice} (436.1). La parenté va
+ * Le quatrième énumérateur du genre `choice`, après {@see RiftboundDiscardChoice} (423.1.a),
+ * {@see RiftboundModeChoice} (355.3) et {@see RiftboundPredictChoice} (437.1). La parenté va
  * jusque dans ce qui les sépare :
  *
- * | | 422.1.a / 436.1 | 355.3 | **449.1** |
+ * | | 423.1.a / 437.1 | 355.3 | **451.1** |
  * |---|---|---|---|
  * | **ce qu'on désigne** | une carte d'une zone privée | un rang imprimé | une **case** du Board |
  * | **masqué ?** | oui (108.7, 108.2.a) | non (328) | **non** (107.1.d) |
@@ -41,7 +41,7 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  * <a id="rien-nest-stocke"></a>
  * ## Les cases légales sont RECALCULÉES, jamais stockées
  *
- * Elles se relisent du Board à chaque question, depuis l'**origine courante** de l'unité (446.1) —
+ * Elles se relisent du Board à chaque question, depuis l'**origine courante** de l'unité (448.1) —
  * la stance de {@see RiftboundPredictChoice} `#rien-nest-stocke` et la raison pour laquelle le
  * schéma 1.34 n'ajoute qu'une valeur à `suspended.stage` et aucun champ. C'est exact et ne peut pas
  * vieillir : la 340.1 interdit que quoi que ce soit d'autre se produise pendant la résolution, donc
@@ -55,7 +55,7 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  */
 final readonly class RiftboundLocationChoice
 {
-    /** Le préfixe de « j'envoie l'unité de cette instruction-là sur cette case-ci » (449.1). */
+    /** Le préfixe de « j'envoie l'unité de cette instruction-là sur cette case-ci » (451.1). */
     public const LOCATION = 'location';
 
     public function __construct(
@@ -70,7 +70,7 @@ final readonly class RiftboundLocationChoice
     }
 
     /**
-     * **449.1** — les cases offertes au siège attendu, ou `null` quand aucune destination n'attend.
+     * **451.1** — les cases offertes au siège attendu, ou `null` quand aucune destination n'attend.
      *
      * L'effet est **passé** plutôt que recompilé ici, à la différence de `RiftboundModeChoice` : la
      * source qui résout est déjà ouverte par `RiftboundPlayCardAction::resolving()`, et une
@@ -101,7 +101,7 @@ final readonly class RiftboundLocationChoice
             $sourceInstanceId,
             // 355.2.a — le siège qui répond EST le contrôleur de l'item qui résout, et c'est le
             // seul dont une carte jouée par effet puisse occuper la Base ou un Battlefield. Le
-            // Move de la 446.1 ne le lit pas ; le Play, si.
+            // Move de la 448.1 ne le lit pas ; le Play, si.
             $suspended->seatIndex,
         );
 
@@ -172,7 +172,7 @@ final readonly class RiftboundLocationChoice
      * `{id, index, name}` par case, et **aucun identifiant d'action** : le navigateur compose
      * `location:{stepIndex}:{id}` comme il compose déjà `target:` et `mode:`, et `POST /action`
      * vérifie l'appartenance à l'offre. C'est la forme des `modes` (355.3) plutôt que celle des
-     * `candidates` (422.1.a), pour la raison qui a décidé de l'identifiant : on ne désigne pas un
+     * `candidates` (423.1.a), pour la raison qui a décidé de l'identifiant : on ne désigne pas un
      * objet, on nomme une case.
      *
      * @param list<array{id: string, type: string, rule: string, stepIndex: int, locationId: string, index: int|null, name: string|null}> $actions

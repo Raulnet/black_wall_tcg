@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 /**
- * **355.9.a / 419.3 — la ZONE où l'on cherche la carte que la 419.3 fait jouer.**
+ * **355.9.a / 420.3 — la ZONE où l'on cherche la carte que la 420.3 fait jouer.**
  *
  * ```
  * 355.9.a.   It is a permanent or rune on the board, a spell or ability on the Chain, a player or
  *            zone, or A CARD IN A ZONE OTHER THAN THE BOARD.
  * 355.9.a.1. "Unit," "gear," and "rune" refer to objects on the Board unless specified otherwise.
- * 419.1.a.   By default, a player can only Play cards from their hand or their Chosen Champion zone.
+ * 420.1.a.   By default, a player can only Play cards from their hand or their Chosen Champion zone.
  * ```
  *
  * <a id="pourquoi-ici"></a>
@@ -29,7 +29,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  *
  * Les deux valeurs sont lues relativement au contrôleur de l'item (740.1.a), comme
  * {@see TargetController} — sauf quand {@see TargetRequirement::$zoneOwner} nomme l'autre siège,
- * ce que la 424.3.a est seule à autoriser : « *reveal your hand. That player picks a card in your
+ * ce que la 425.3.a est seule à autoriser : « *reveal your hand. That player picks a card in your
  * hand* ». Sans cette révélation, la main d'en face reste de l'Information Privée (108.7) et une
  * clause qui y désignerait quoi que ce soit demanderait de voir ce qu'on n'a pas le droit de voir.
  *
@@ -38,7 +38,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  *
  * Le Trash est public (108.2.d) : ses candidates voyagent comme celles du Board. Une main ne l'est
  * pas (108.7), donc le `detail` de l'attente est **masqué** pour l'autre siège — la forme de la
- * 422.1.a mot pour mot (`.agent/routing.md`). C'est la seule conséquence que ce champ ait hors du
+ * 423.1.a mot pour mot (`.agent/routing.md`). C'est la seule conséquence que ce champ ait hors du
  * balayage.
  */
 enum TargetZone: string
@@ -57,7 +57,7 @@ enum TargetZone: string
 
     /**
      * 108.6.e — le Bannissement du contrôleur, une zone PUBLIQUE (task-193, `Cursed Sarcophagus` :
-     * « *Play a unit banished with this* », 427.3). La seule clause qui y désigne une carte la borne
+     * « *Play a unit banished with this* », 428.3). La seule clause qui y désigne une carte la borne
      * à ce que la SOURCE a banni ({@see TargetRequirement} `#bannie-par-la-source`).
      */
     case Banishment = 'banishment';

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 /**
- * **Une résolution qui s'est arrêtée pour demander** (419.3, 422.1.a) — l'état minimal que la
+ * **Une résolution qui s'est arrêtée pour demander** (420.3, 423.1.a) — l'état minimal que la
  * tranche 7b ajoute au plateau, et le premier de ce moteur.
  *
  * <a id="pourquoi"></a>
@@ -13,14 +13,14 @@ namespace App\Plugin\Riftbound\Game\Play;
  *
  * ```
  * 340.1.   The item resolves: execute its game effects in their entirety.
- * 419.3.   Game effects may result in cards being played as part of their resolution.
- * 422.1.a. The player who is performing the action chooses which cards to send to their Trash,
+ * 420.3.   Game effects may result in cards being played as part of their resolution.
+ * 423.1.a. The player who is performing the action chooses which cards to send to their Trash,
  *          and may use Private Information to do so.
  * ```
  *
  * La 340.1 interdit qu'**autre chose** se glisse dans une résolution — pas qu'une résolution pose
  * une question à celui qui l'exécute. Une défausse en est le premier cas réel de ce moteur : la
- * 422.1.a fait choisir *quelles* cartes, et personne d'autre que le contrôleur ne peut répondre.
+ * 423.1.a fait choisir *quelles* cartes, et personne d'autre que le contrôleur ne peut répondre.
  *
  * **Ce n'est donc PAS une fenêtre d'opportunité**, et la distinction décide de tout le reste :
  * personne ne reçoit Priority pendant qu'une résolution attend (312.1.b, la même lecture que
@@ -38,7 +38,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * et repart au rang suivant.
  *
  * Ce que cette classe n'est **pas**, et qui reste nommé dans `.agent/moteur.md` : la machinerie
- * générique de la 419.3. Le paiement en cours de résolution et le rejeu depuis une zone
+ * générique de la 420.3. Le paiement en cours de résolution et le rejeu depuis une zone
  * (`Death from Below`, unl-186-219) demanderaient une pile de continuations ; aucune carte
  * exécutable du corpus ne les consomme, et fabriquer cette généralité est ce que la task-04 a déjà
  * payé une fois en écrivant puis retirant une machinerie sans entrée.
@@ -46,9 +46,9 @@ namespace App\Plugin\Riftbound\Game\Play;
  * <a id="combien"></a>
  * ## `remaining` compte les désignations, pas les cartes déjà parties
  *
- * 422.5 formate l'action « *Discard X* », et la 422.1.a fait choisir carte par carte : « Discard 2 »
+ * 423.5 formate l'action « *Discard X* », et la 423.1.a fait choisir carte par carte : « Discard 2 »
  * est donc **deux** questions. Le compte descend à chaque réponse, et l'exécution reprend quand il
- * atteint zéro. Il descend aussi quand la main se vide, ce que la 422.4 impose — « *If instructed
+ * atteint zéro. Il descend aussi quand la main se vide, ce que la 423.4 impose — « *If instructed
  * to discard more cards than they have in their hand, further discard instructions are ignored* » —
  * et c'est le poseur de question qui le constate (`RiftboundDiscardChoice` `#main-vide`), jamais un
  * `if` de prudence ici.
@@ -66,10 +66,10 @@ namespace App\Plugin\Riftbound\Game\Play;
  * exactement ce que les neuf arrêts lisaient déjà.
  *
  * <a id="parquee"></a>
- * ## Un CINQUIÈME champ, et il PARQUE la frame (419.3 + 359.3)
+ * ## Un CINQUIÈME champ, et il PARQUE la frame (420.3 + 359.3)
  *
  * `awaitsChainItem` nomme le Chain Item dont cette résolution attend la SORTIE : un sort qu'elle
- * vient de jouer (419.3) et qui « *lingers on the Chain* » (359.3) le temps de la fenêtre de la
+ * vient de jouer (420.3) et qui « *lingers on the Chain* » (359.3) le temps de la fenêtre de la
  * 359.3.c. Une frame parquée **n'attend personne** — `awaitedSeat()` rend `null`, `isAnswered()`
  * reste vrai, et ce qui a le sol est la Chain, avec le sort dessus.
  *
@@ -91,15 +91,15 @@ final readonly class SuspendedResolution implements Continuation
      * @param string|null $instanceId l'item de Chain dont la résolution attend — une carte (328) ou
      *                           la source d'une capacité (`ChainItem` `#zone`) ; `null` pour la
      *                           CIBLE d'une capacité RETARDÉE et pour elle seule (`#sans-source`)
-     * @param int    $seatIndex  337.1 / 422.1.a — le contrôleur de l'item, c'est-à-dire « *the
+     * @param int    $seatIndex  337.1 / 423.1.a — le contrôleur de l'item, c'est-à-dire « *the
      *                           player who is performing the action* »
      * @param int    $stepIndex  le rang de l'instruction qui a posé la question ; tout ce qui
      *                           précède est **déjà exécuté** (`CompiledEffect` `#par-rang`)
      * @param int    $remaining  combien de désignations restent dues à ce rang (`#combien`)
-     * @param SuspensionStage $stage à quel MOMENT la question a été posée — la résolution (419.3)
+     * @param SuspensionStage $stage à quel MOMENT la question a été posée — la résolution (420.3)
      *                               ou le coût de base d'une déclenchée (383.3.b.1). Voir
      *                               {@see SuspensionStage} `#pourquoi-un-champ`
-     * @param string|null $awaitsChainItem 359.3 / 419.3 — l'item dont cette frame attend la sortie
+     * @param string|null $awaitsChainItem 359.3 / 420.3 — l'item dont cette frame attend la sortie
      *                                     de Chain, et `null` partout ailleurs (`#parquee`)
      */
     public function __construct(
@@ -111,7 +111,7 @@ final readonly class SuspendedResolution implements Continuation
         public ?string $awaitsChainItem = null,
     ) {
         // <a id="sans-source"></a>
-        // 392 / 355.5.b — une capacité RETARDÉE n'a aucune source sur le Board (`ChainItem`
+        // 393 / 355.5.b — une capacité RETARDÉE n'a aucune source sur le Board (`ChainItem`
         // `#sans-source`, schéma 1.39), et la SEULE question qu'elle puisse ouvrir est la cible de
         // son étape 2 : un arrêt de RÉSOLUTION lui reste refusé à la compilation
         // (`RiftboundEffectCompiler` `#une-retardee-ne-suspend-pas`), et elle n'a ni mode, ni coût
@@ -139,7 +139,7 @@ final readonly class SuspendedResolution implements Continuation
     }
 
     /**
-     * **419.3 / 359.3 — la frame PARQUÉE qu'un sort joué en résolution laisse derrière lui.**
+     * **420.3 / 359.3 — la frame PARQUÉE qu'un sort joué en résolution laisse derrière lui.**
      *
      * `remaining` y vaut **0** : rien n'est dû à personne. Ce qui la rouvrira n'est pas une réponse
      * mais la SORTIE de Chain du sort, que `PlayCard::resumableResolution()` constate.
@@ -159,7 +159,7 @@ final readonly class SuspendedResolution implements Continuation
         return $this->awaitsChainItem !== null;
     }
 
-    /** La même attente, une désignation de moins — 422.1.a répond carte par carte. */
+    /** La même attente, une désignation de moins — 423.1.a répond carte par carte. */
     public function answered(): self
     {
         return new self(
@@ -173,7 +173,7 @@ final readonly class SuspendedResolution implements Continuation
     }
 
     /**
-     * **436.1.a — toutes les désignations d'un coup, parce qu'il n'y en aura plus.**
+     * **437.1.a — toutes les désignations d'un coup, parce qu'il n'y en aura plus.**
      *
      * Le pendant d'`answered()` pour la seule question dont **zéro est une réponse** : « je garde
      * le reste » ne désigne rien et referme quand même. Le rang et le siège survivent — c'est la

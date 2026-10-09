@@ -31,7 +31,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  *   (`RiftboundEffectCompiler` `#la-premiere-de-la-partie`), et « *that player* » est le siège du fait ;
  * - `Kayn, Unleashed` — « *If I have moved twice this turn, I don't take damage* » : le compte au
  *   registre du tour (`SourceMovedThisTurn`), un Prevent « *All* » tenu par une passive
- *   (`DamagePrevention` `#ne-pas-subir`, 437.1.b.1.b) ;
+ *   (`DamagePrevention` `#ne-pas-subir`, 438.1.b.1.b) ;
  * - `Whirlwind` — « *Starting with the next player, each player MAY return a unit* » : la forme de
  *   `Cull the Weak`, dans l'ordre du joueur suivant, chaque siège pouvant décliner.
  */

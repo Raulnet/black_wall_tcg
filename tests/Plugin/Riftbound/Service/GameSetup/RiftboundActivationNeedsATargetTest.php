@@ -13,10 +13,10 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **402.3 — une capacité sans cible légale n'est pas activable** (task-44, tranche 1).
+ * **403.3 — une capacité sans cible légale n'est pas activable** (task-44, tranche 1).
  *
  * ```
- * 402.3.   If legal options are not available for an Activated Ability, it is not legal to
+ * 403.3.   If legal options are not available for an Activated Ability, it is not legal to
  *          activate it.
  * 818.1.b.1. [Equip] attaches the gear to a UNIT you control.
  * ```
@@ -32,7 +32,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * La task-44 fait NOTER les activations, donc un siège en prend enfin une — et le trou s'est
  * manifesté comme un **plantage** et non comme un silence. Mesuré sur `Fiora Champion Deck` /
  * `Garen Proving Grounds`, graine 1 : un `[Equip]` offert alors qu'aucune unité amie n'est sur le
- * Board pose son item, la 402.2 ouvre un rang de cible à **zéro candidate**, et plus rien ne peut
+ * Board pose son item, la 403.2 ouvre un rang de cible à **zéro candidate**, et plus rien ne peut
  * avancer.
  *
  * **Ce que le plantage a montré et qu'une lecture n'aurait pas montré** : deux lecteurs du même
@@ -45,7 +45,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * ## Il tient les DEUX sens, et c'est ce qui le rend utile
  *
  * Un test qui n'affirmerait que le refus resterait vert si l'offre cessait d'énumérer TOUTE
- * activation qui cible — c'est-à-dire si la 402.3 était appliquée trop large, ce qui retirerait au
+ * activation qui cible — c'est-à-dire si la 403.3 était appliquée trop large, ce qui retirerait au
  * moteur les `[Equip]` que la task-38 a mis quatre tranches à ouvrir. La moitié « une unité amie
  * arrive, la capacité redevient activable » est donc l'assertion qui borne le correctif.
  */
@@ -84,7 +84,7 @@ final class RiftboundActivationNeedsATargetTest extends KernelTestCase
     }
 
     /**
-     * **Le refus cite la 402.3 et rend le code fermé de la 355.8**, et les deux moitiés comptent :
+     * **Le refus cite la 403.3 et rend le code fermé de la 355.8**, et les deux moitiés comptent :
      * le `rule` dit QUI refuse — la règle des capacités, pas celle des cartes — et le `code` dit CE
      * QUI n'allait pas, qui est le même fait dans les deux cas (`RefusalCodeTest`, « *deux règles
      * derrière un même code* »).

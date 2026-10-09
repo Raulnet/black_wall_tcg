@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * ```
  *
  * L'XP marquée ne suffit pas : une dépense (730.2) dans le même tour la ferait redescendre sans
- * défaire le gain. **Elle ne lit aucune Might**, ce qui l'autorise sur une PASSIVE (476,
+ * défaire le gain. **Elle ne lit aucune Might**, ce qui l'autorise sur une PASSIVE (478,
  * `ResourceSpentThisTurn` `#elle-ne-relance-pas-la-476`).
  */
 final readonly class XpGainedThisTurn implements BoardPredicate

@@ -58,7 +58,7 @@ use PHPUnit\Framework\TestCase;
  * expected sequence from `TurnPosition::sequence()` — the very list the engine walks — would make
  * this test agree with itself, which is the trap `RiftboundTurnEngineTest` names. The two
  * Battlefield identifiers in each expectation are the one exception and they are *measured*: rule
- * 485.5 selects at random, so nothing can hand-derive them, and their job here is the job of
+ * 487.5 selects at random, so nothing can hand-derive them, and their job here is the job of
  * `resources/deck-baseline/` — to move visibly if the selection ever drifts.
  */
 final class ReplayableScenarioTest extends TestCase
@@ -87,7 +87,7 @@ final class ReplayableScenarioTest extends TestCase
      *
      * A scenario ends at the first question it does not answer, so a single `pass` reaches the
      * *second* turn's Main Phase — and that is the point: the handover, the change of Turn Player
-     * and 485.7's extra Rune for the seat going second are all inside the same run.
+     * and 487.7's extra Rune for the seat going second are all inside the same run.
      */
     private static function aFullFirstTurn(): GameScenario
     {
@@ -110,7 +110,7 @@ final class ReplayableScenarioTest extends TestCase
                 battlefields: ['field-0-2', 'field-1-1'],
                 seats: [
                     0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 2, channelled: true),
-                    // Rule 485.7: three runes, once, for the seat going second.
+                    // Rule 487.7: three runes, once, for the seat going second.
                     1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
                 ],
             ),
@@ -121,7 +121,7 @@ final class ReplayableScenarioTest extends TestCase
      * Rule 306 twice — the Turn Player changes at the end of a turn, and changes back.
      *
      * It is the scenario that would catch a handover which alternated once and then stuck, and the
-     * one that holds 485.7 to "their **first** Channel Phase": seat 0 channels two again on turn 3.
+     * one that holds 487.7 to "their **first** Channel Phase": seat 0 channels two again on turn 3.
      */
     private static function twoFullTurns(): GameScenario
     {
@@ -161,7 +161,7 @@ final class ReplayableScenarioTest extends TestCase
      * Rule 115 — turn order comes out of the seed, not out of the seat index.
      *
      * Seed 7 gives the first turn to seat 1, so every step of turn 1 names seat 1 and the extra
-     * Rune of 485.7 goes to seat 0. Nothing else about the scenario changes, which is what makes
+     * Rune of 487.7 goes to seat 0. Nothing else about the scenario changes, which is what makes
      * it worth its place: a run that quietly assumed "seat 0 opens" passes every other scenario
      * in this family.
      */
@@ -193,10 +193,10 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * Rule 117 into rule 416.5 — a two-card Mulligan consumes randomness of its own, and the turn
+     * Rule 117 into rule 417.5 — a two-card Mulligan consumes randomness of its own, and the turn
      * that follows must not notice.
      *
-     * The expectation is **the same final facts as `aFullFirstTurn`**, deliberately: 416.1 puts the
+     * The expectation is **the same final facts as `aFullFirstTurn`**, deliberately: 417.1 puts the
      * set-aside cards back at the bottom of the Main Deck and 117.2 draws back up to four, so no
      * count anywhere moves. What does move is the payload — the card order — which is exactly why
      * `ScenarioRun` carries both and why the determinism assertion cannot rest on the facts alone.
@@ -274,11 +274,11 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * **419.1.a / 108.3.d — le Chosen Champion se joue depuis SA zone**, et c'est le même
+     * **420.1.a / 108.3.d — le Chosen Champion se joue depuis SA zone**, et c'est le même
      * processus.
      *
      * ```
-     * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
+     * 420.1.a. By default, a player can only Play cards from their hand or their Chosen Champion
      *          zone.
      * ```
      *
@@ -330,10 +330,10 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * **444.2.a → 358.5 — une carte posée puis REPRISE, et la main comme si de rien n'était.**
+     * **445.2.a → 358.5 — une carte posée puis REPRISE, et la main comme si de rien n'était.**
      *
      * ```
-     * 444.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
+     * 445.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
      *          choosing not to pay those resources will cause the act of playing the card or
      *          ability to be undone.
      * ```
@@ -350,17 +350,17 @@ final class ReplayableScenarioTest extends TestCase
      * ajoute.
      */
     /**
-     * **377 / 401.1 → 406 — une capacité activée pose son item, ouvre la fenêtre, et NE DÉPLACE
+     * **377 / 402.1 → 407 — une capacité activée pose son item, ouvre la fenêtre, et NE DÉPLACE
      * RIEN.**
      *
      * <a id="scenario-activation"></a>
      * C'est le seul scénario de cette famille dont la carte du geste **ne bouge pas d'une zone**, et
      * c'est ce qu'il éprouve : l'unité posée au tour 3 est encore à la Base au tour 5, la Chain a
-     * porté un item de plus, et **rien n'est allé au Trash** (406.5, à l'inverse d'un sort que la
+     * porté un item de plus, et **rien n'est allé au Trash** (407.5, à l'inverse d'un sort que la
      * 359.3.d y envoie).
      *
      * **Il éprouve aussi ce que la Chain fait autour**, et c'est ce qu'un test unitaire ne voit pas :
-     * la 406.4 ouvre la même fenêtre qu'un sort, donc les **deux** sièges passent Priority avant que
+     * la 407.4 ouvre la même fenêtre qu'un sort, donc les **deux** sièges passent Priority avant que
      * l'item ne résolve, et la suite des pas le montre — trois pas là où une unité n'en demande
      * qu'un (337.2). Une activation traitée comme un permanent aurait sauté ces deux passes, et
      * seule une suite de pas déclarée le dit.
@@ -383,7 +383,7 @@ final class ReplayableScenarioTest extends TestCase
                 ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
                 // T5 — et elle active sa capacité #0, qui ne coûte rien de plus.
                 ['seat' => 0, 'action' => 'activate', 'instance' => 'p0:main-0:7', 'ability' => 0],
-                // 406.4 — la fenêtre s'ouvre comme celle d'un sort, et les deux sièges la ferment.
+                // 407.4 — la fenêtre s'ouvre comme celle d'un sort, et les deux sièges la ferment.
                 ['seat' => 0, 'action' => ChainProcess::PASS_PRIORITY],
                 ['seat' => 1, 'action' => ChainProcess::PASS_PRIORITY],
             ],
@@ -407,7 +407,7 @@ final class ReplayableScenarioTest extends TestCase
                 'T4 s1 [ending/expiration_step] ending:expiration',
                 ...self::forcedStepsOfATurn(5, 0),
                 'T5 s0 [main] activate:p0:main-0:7:0',
-                // 406.4 / 327 — la fenêtre, et ses deux passes. C'est ici qu'une activation se
+                // 407.4 / 327 — la fenêtre, et ses deux passes. C'est ici qu'une activation se
                 // distingue d'un permanent, qui n'en aurait ouvert aucune (337.2).
                 'T5 s0 [main] chain:pass_priority',
                 'T5 s1 [main] chain:pass_priority',
@@ -423,7 +423,7 @@ final class ReplayableScenarioTest extends TestCase
                     // c'est elle l'écart), et le Trash est VIDE : une capacité qui résout ne
                     // déplace aucune carte, à l'inverse d'un sort que la 359.3.d y envoie.
                     //
-                    // **Aucune carte épuisée**, et c'est la 415.3.a plutôt qu'un oubli : les trois
+                    // **Aucune carte épuisée**, et c'est la 416.3.a plutôt qu'un oubli : les trois
                     // runes qui ont payé au tour 3 et l'unité qui est entrée épuisée (359.2.c) se
                     // sont toutes redressées à l'Awakening du tour 5.
                     0 => self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 7, channelled: true),
@@ -434,16 +434,16 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * **357.2 / 414 — un coût `exhaust:self` est payé par la SOURCE, et il la borne au tour.**
+     * **357.2 / 415 — un coût `exhaust:self` est payé par la SOURCE, et il la borne au tour.**
      *
      * <a id="scenario-exhaust"></a>
      * Le jumeau du scénario ci-dessus, à un coût près, et c'est le coût qui est le sujet : l'unité
      * activée est **épuisée** à l'état final là où elle ne l'était pas sans lui. C'est ce que la
-     * 414.5 fait dire au symbole (« *Exhaust me* ») et ce que la 377 borne — « *repeatable effects
-     * **with a cost*** », le coût étant ce qui empêche de recommencer avant l'Awakening (415.1).
+     * 415.5 fait dire au symbole (« *Exhaust me* ») et ce que la 377 borne — « *repeatable effects
+     * **with a cost*** », le coût étant ce qui empêche de recommencer avant l'Awakening (416.1).
      *
      * **Ce qu'un test unitaire ne montre pas et qu'un scénario montre** : l'unité activée au tour 5
-     * est celle qui a été **jouée** au tour 3 et **redressée** au tour 5 par la 415.3.a. La suite
+     * est celle qui a été **jouée** au tour 3 et **redressée** au tour 5 par la 416.3.a. La suite
      * des pas porte donc les deux moitiés du cycle, ce qui est précisément ce que cette famille
      * existe pour attraper (`GameScenarioRunner` `#activation-declaree`).
      */
@@ -501,7 +501,7 @@ final class ReplayableScenarioTest extends TestCase
                 battlefields: ['field-0-2', 'field-1-1'],
                 seats: [
                     // **UNE carte épuisée**, et c'est tout l'écart avec le scénario voisin, qui en
-                    // compte zéro : la source a payé son propre coût (414.5). Tout le reste est
+                    // compte zéro : la source a payé son propre coût (415.5). Tout le reste est
                     // identique — même main, même Base, même Trash vide (377.3.a.1).
                     0 => self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 7, exhausted: 1, channelled: true),
                     1 => self::seat(hand: 6, mainDeck: 33, runeDeck: 7, base: 5, channelled: true),
@@ -553,7 +553,7 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * **419.1.a — une carte reprise revient DANS SA ZONE**, et pas dans la main.
+     * **420.1.a — une carte reprise revient DANS SA ZONE**, et pas dans la main.
      *
      * Le jumeau du scénario ci-dessus, avec l'origine déclarée à `champion_zone` : la Champion Zone
      * est de nouveau occupée et la main n'a pas gagné de carte. C'est ce que `ChainItem::$origin`
@@ -699,13 +699,13 @@ final class ReplayableScenarioTest extends TestCase
      * had not finished being dealt.
      */
     /**
-     * **428.1.a.1 — un sort ORDONNE une mort**, et la carte visée va directement au Trash.
+     * **429.1.a.1 — un sort ORDONNE une mort**, et la carte visée va directement au Trash.
      *
      * <a id="kill-actif"></a>
      * ## Le pendant du Kill passif, et ce qu'il ajoute
      *
-     * `aLethallyDamagedUnitDiesAtTheFirstCleanup` éprouve l'autre moitié de la 428.1.a : une unité
-     * à Lethal Damage que le ménage emporte (428.1.a.2). Celui-ci éprouve la première — une **Kill
+     * `aLethallyDamagedUnitDiesAtTheFirstCleanup` éprouve l'autre moitié de la 429.1.a : une unité
+     * à Lethal Damage que le ménage emporte (429.1.a.2). Celui-ci éprouve la première — une **Kill
      * Instruction** venue d'un texte de carte — et les deux passent désormais par le **même** objet
      * (`Kill` `#deux-appelants`), ce que ce scénario garde vrai : s'ils divergeaient, l'un des deux
      * cesserait de mettre la carte au Trash du propriétaire, ou d'annoncer la mort avant.
@@ -715,7 +715,7 @@ final class ReplayableScenarioTest extends TestCase
      * peut pas montrer — le Deathknell qui entend l'annonce — appartient à `GameSessionTargetTest`.
      *
      * **La victime est une unité de seat 1 posée à sa Base**, et le sort est joué par seat 0 sur
-     * son propre tour : c'est le montage le plus court qui rende la 428.2 (« *the trash of the
+     * son propre tour : c'est le montage le plus court qui rende la 429.2 (« *the trash of the
      * owning player* ») observable, puisque le Trash qui grandit n'est pas celui du lanceur.
      */
     private static function aSpellKillsAUnitOutright(): GameScenario
@@ -727,7 +727,7 @@ final class ReplayableScenarioTest extends TestCase
             intents: [
                 ['seat' => 0, 'action' => RiftboundTurnEngine::PASS],
                 ['seat' => 1, 'action' => RiftboundTurnEngine::PASS],
-                // 428.6 — « Kill [one or more permanents] » : la cible est déclarée ici parce que
+                // 429.6 — « Kill [one or more permanents] » : la cible est déclarée ici parce que
                 // l'artefact ne peut pas l'être (`#kill-actif`).
                 ['seat' => 0, 'action' => 'spell', 'energy' => 2, 'kills' => 'victim'],
                 ['seat' => 0, 'action' => ChainProcess::PASS_PRIORITY],
@@ -746,7 +746,7 @@ final class ReplayableScenarioTest extends TestCase
                 'T3 s0 [main] play:p0:main-0:7',
                 'T3 s0 [main] chain:pass_priority',
                 'T3 s1 [main] chain:pass_priority',
-                // 340.1 puis 428.1.a.1 : la résolution exécute la Kill Instruction.
+                // 340.1 puis 429.1.a.1 : la résolution exécute la Kill Instruction.
                 'T3 s0 [main] chain:resolve',
             ],
             expectedFacts: self::facts(
@@ -757,7 +757,7 @@ final class ReplayableScenarioTest extends TestCase
                 seats: [
                     // 359.3.d — le sort lui-même finit au Trash de son propriétaire.
                     0 => self::seat(hand: 5, mainDeck: 33, runeDeck: 8, base: 4, exhausted: 2, trash: 1, channelled: true),
-                    // 428.2 / 127.1 — et la victime au sien, en QUITTANT la Base : c'est la seule
+                    // 429.2 / 127.1 — et la victime au sien, en QUITTANT la Base : c'est la seule
                     // ligne qui distingue un Kill d'un effet qui n'aurait rien fait.
                     1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, exhausted: 0, trash: 1, channelled: true),
                 ],
@@ -874,7 +874,7 @@ final class ReplayableScenarioTest extends TestCase
                     ),
                     1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
                 ],
-                // 477.3 — un effet quand la condition est fausse, DEUX quand elle est vraie.
+                // 479.4 — un effet quand la condition est fausse, DEUX quand elle est vraie.
                 activeEffects: $alone ? 2 : 1,
                 // ⚠️ 709 — et le franchissement de 5 arrive AVEC la seconde branche, ce que ni le
                 // cadrage ni l'écriture n'avaient prévu : 3 + 1 + 1 = 5, donc la cible « *is
@@ -928,7 +928,7 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * **319.2 into 323.5 — le Cleanup tue au premier changement de Phase, à l'intérieur d'un vrai
+     * **319.2 into 323.4 — le Cleanup tue au premier changement de Phase, à l'intérieur d'un vrai
      * tour.**
      *
      * Le scénario de la task-05, et il porte ce qu'aucun test unitaire du Cleanup ne peut porter :
@@ -962,7 +962,7 @@ final class ReplayableScenarioTest extends TestCase
                 battlefields: ['field-0-2', 'field-1-1'],
                 seats: [
                     // La Base est celle d'`aFullFirstTurn` — deux runes channelées — et le Trash
-                    // porte l'unité que le Cleanup y a mise (428.2).
+                    // porte l'unité que le Cleanup y a mise (429.2).
                     0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 2, trash: 1, channelled: true),
                     1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
                 ],
@@ -1007,7 +1007,7 @@ final class ReplayableScenarioTest extends TestCase
                     0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 3, damage: 0, channelled: true),
                     1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
                 ],
-                // 473-480 — aucune couche ne s'applique ici : la Might courante est l'imprimée, et
+                // 475-482 — aucune couche ne s'applique ici : la Might courante est l'imprimée, et
                 // le fait est déclaré parce que l'unité survit à la Base (une morte n'y figure pas).
                 might: ['p0:wounded:0' => 3],
             ),
@@ -1035,8 +1035,8 @@ final class ReplayableScenarioTest extends TestCase
      *
      * | Sous-étape de l'Ending Special Cleanup | Ce qu'elle voit | Effet |
      * |---|---|---|
-     * | 3b (323.5) | Might **5**, 4 dégâts | 4 < 5 : la 142.4.b n'est pas atteinte, l'unité vit |
-     * | 3c (317.2.b) | 4 dégâts | effacés (418.1) |
+     * | 3b (323.4) | Might **5**, 4 dégâts | 4 < 5 : la 142.4.b n'est pas atteinte, l'unité vit |
+     * | 3c (317.2.b) | 4 dégâts | effacés (419.1) |
      * | **3d** (317.2.c) | l'effet | il expire, la Might redescend à **3** |
      *
      * **Sans la couche, cette unité serait morte** — 4 dégâts contre 3 Might imprimés est
@@ -1077,7 +1077,7 @@ final class ReplayableScenarioTest extends TestCase
                 ],
                 // 317.2.c — il était 1 au départ, et la 3d l'a vidé.
                 activeEffects: 0,
-                // 473-480 — la Might imprimée, retrouvée : la couche est tombée avec l'effet.
+                // 475-482 — la Might imprimée, retrouvée : la couche est tombée avec l'effet.
                 might: ['p0:wounded:0' => 3],
             ),
             might: [self::WOUNDED => 3],
@@ -1141,10 +1141,10 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * **477.2 / 317.2.c — un MOT-CLEF accordé « ce tour » tombe à la 3d comme un `+2`.**
+     * **479.3 / 317.2.c — un MOT-CLEF accordé « ce tour » tombe à la 3d comme un `+2`.**
      *
      * ```
-     * 477.2.b. Effects that use the words "give", "have", or "has" to describe keywords and
+     * 479.3.b. Effects that use the words "give", "have", or "has" to describe keywords and
      *          abilities are Ability-Altering Effects.
      * 317.2.c. Insert "3d. All "this turn" effects expire simultaneously."
      * ```
@@ -1208,10 +1208,10 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * **426 / 703 / 705 — un compteur de BUFF, posé une fois, qui ne tombe PAS à la fin du tour.**
+     * **427 / 703 / 705 — un compteur de BUFF, posé une fois, qui ne tombe PAS à la fin du tour.**
      *
      * ```
-     * 426.1.b.1. If the unit already has a Buff Counter on it, it does not get another one.
+     * 427.1.b.1. If the unit already has a Buff Counter on it, it does not get another one.
      * 703.       Each Buff individually contributes +1 Might to a Unit.
      * 705.       If a Unit leaves play, remove all Buffs from it.
      * 317.2.c.   Insert "3d. All "this turn" effects expire simultaneously."
@@ -1223,8 +1223,8 @@ final class ReplayableScenarioTest extends TestCase
      *
      * | Sous-étape de l'Ending Special Cleanup | Ce qu'elle voit | Effet |
      * |---|---|---|
-     * | 3b (323.5) | Might **4** (3 + le Buff), 3 dégâts | 3 < 4 : la 142.4.b n'est pas atteinte, l'unité vit |
-     * | 3c (317.2.b) | 3 dégâts | effacés (418.1) |
+     * | 3b (323.4) | Might **4** (3 + le Buff), 3 dégâts | 3 < 4 : la 142.4.b n'est pas atteinte, l'unité vit |
+     * | 3c (317.2.b) | 3 dégâts | effacés (419.1) |
      * | **3d** (317.2.c) | la liste des effets actifs | **elle est vide** : un compteur n'en est pas un |
      *
      * **La Might reste à 4 au tour suivant**, et c'est tout ce que ce scénario dit — mais aucun
@@ -1233,8 +1233,8 @@ final class ReplayableScenarioTest extends TestCase
      * plante. `activeEffects` vaut donc **0 au départ comme à l'arrivée**, là où le scénario voisin
      * en pose 1 pour le voir tomber.
      *
-     * **La seconde pose ne fait rien** (426.1.b.1) et le plateau le montre par ce qu'il ne montre
-     * pas : la Might est à 4, pas à 5. C'est la moitié « couche » de la 426.1.c ; l'autre — le
+     * **La seconde pose ne fait rien** (427.1.b.1) et le plateau le montre par ce qu'il ne montre
+     * pas : la Might est à 4, pas à 5. C'est la moitié « couche » de la 427.1.c ; l'autre — le
      * déclenchement qui ne part pas — est tenue par `BuffTest`.
      *
      * **Le compteur est posé par `board:` et non par un sort joué**, comme la blessure du scénario
@@ -1274,14 +1274,14 @@ final class ReplayableScenarioTest extends TestCase
                 $unit = $game->findCard('p0:wounded:0');
                 \assert($unit instanceof CardInstance);
                 (new Buff())->place($game, 0, $unit);
-                // 426.1.b.1 — la seconde ne pose rien, et la Might attendue le dit.
+                // 427.1.b.1 — la seconde ne pose rien, et la Might attendue le dit.
                 (new Buff())->place($game, 0, $unit);
             },
         );
     }
 
     /**
-     * **702.2.b / 703 / 323.5 — le compteur DÉPENSÉ, et l'unité que son absence tue.**
+     * **702.2.b / 703 / 323.4 — le compteur DÉPENSÉ, et l'unité que son absence tue.**
      *
      * ```
      * 702.2.b.   Spending a Buff removes a single Buff counter from a Unit.
@@ -1292,7 +1292,7 @@ final class ReplayableScenarioTest extends TestCase
      *
      * Le scénario de la task-26, et il est le **contraire exact** de son voisin
      * `aBuffCounterOutlivesTheTurn` **sur le même plateau, à un geste près** — 3 Might imprimés,
-     * 3 dégâts marqués, un compteur posé. Là-bas la 3b (323.5) voit une Might de 4 et l'unité
+     * 3 dégâts marqués, un compteur posé. Là-bas la 3b (323.4) voit une Might de 4 et l'unité
      * survit ; ici le compteur a été dépensé avant la marche, donc la 3b voit 3 contre 3 dégâts et
      * la 142.4.b est atteinte : l'unité **meurt**, et le Trash le dit.
      *
@@ -1333,7 +1333,7 @@ final class ReplayableScenarioTest extends TestCase
                 firstPlayer: 0,
                 battlefields: ['field-0-2', 'field-1-1'],
                 seats: [
-                    // 323.5 / 428.2 — la Base a perdu l'unité, et le Trash l'a reçue. Le montage
+                    // 323.4 / 429.2 — la Base a perdu l'unité, et le Trash l'a reçue. Le montage
                     // est celui du voisin buffé, qui garde ses trois cartes.
                     0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 2, trash: 1, channelled: true),
                     1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
@@ -1360,7 +1360,7 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * **144 / 450 / 348.2 / 469.1 — l'unité jouée marche sur un Battlefield, et le CONQUIERT.**
+     * **144 / 452 / 348.2 / 471.1 — l'unité jouée marche sur un Battlefield, et le CONQUIERT.**
      *
      * Le scénario de la task-06 de bout en bout, et il produit ce qu'aucun autre n'a jamais
      * produit : **un point qui ne vient pas d'un Burn Out**. La chaîne complète tient en cinq pas
@@ -1369,14 +1369,14 @@ final class ReplayableScenarioTest extends TestCase
      *
      * | Pas | Ce qui se passe | Règle |
      * |---|---|---|
-     * | `move:…` | l'unité change de Location, et conteste en arrivant | 144, 450 |
-     * | `combat:open` | le Cleanup a mis un Showdown en Staged, il s'ouvre | 323.8, 323.12 |
+     * | `move:…` | l'unité change de Location, et conteste en arrivant | 144, 452 |
+     * | `combat:open` | le Cleanup a mis un Showdown en Staged, il s'ouvre | 323.7, 323.11 |
      * | `showdown:pass_focus` ×2 | les deux sièges passent une fois de suite | 347.2 |
      * | `combat:close` | un seul camp reste : il établit le contrôle, donc il Conquiert | 348.2.a.1 |
      *
      * **Ce n'est PAS un Combat**, et c'est le point le plus instructif : le siège 1 n'a aucune unité
-     * là-bas, donc la 323.9 n'a que la moitié de sa condition et c'est un **Non-Combat Showdown**
-     * (344.2) qui s'ouvre. Un Combat suivrait les trois Steps de la 463 ; celui-ci se ferme par la
+     * là-bas, donc la 323.8 n'a que la moitié de sa condition et c'est un **Non-Combat Showdown**
+     * (344.2) qui s'ouvre. Un Combat suivrait les trois Steps de la 465 ; celui-ci se ferme par la
      * 348.2 et va droit au contrôle.
      *
      * **`combat:open` porte le Focus au contestataire** (345), donc c'est le siège 0 qui passe en
@@ -1386,17 +1386,17 @@ final class ReplayableScenarioTest extends TestCase
      * Le scénario de la task-06, et il commence là où le précédent s'arrête : une unité entre sur le
      * plateau **épuisée** (359.2.c), or épuiser est le coût du Standard Move (144.2). Elle ne peut
      * donc pas bouger le tour où on la joue, ni le suivant qui est celui d'en face — il faut
-     * attendre l'Awaken Phase du tour 5 (415.2) pour qu'elle soit prête. Ce délai n'est pas une
+     * attendre l'Awaken Phase du tour 5 (416.2) pour qu'elle soit prête. Ce délai n'est pas une
      * longueur du test, c'est la règle : **jouer et bouger sont deux tours**, et rien d'autre ne le
      * dit.
      *
      * Ce qu'il verrouille et qu'aucun test unitaire ne peut voir :
      *
-     * - **un Move est UN pas**, comme la 446.3 l'exige — aucune fenêtre entre le départ et
-     *   l'arrivée, et le Cleanup de la 453 est dedans plutôt qu'après ;
+     * - **un Move est UN pas**, comme la 448.3 l'exige — aucune fenêtre entre le départ et
+     *   l'arrivée, et le Cleanup de la 455 est dedans plutôt qu'après ;
      * - **le Cleanup du Move constate**, et les faits finaux le montrent sans qu'un pas le dise :
-     *   le Battlefield 0 porte une unité et il est `contestedBy: 0` (450). Aucun `combatStaged` :
-     *   le siège 1 n'a rien là-bas, donc la 323.9 n'a que la moitié de sa condition — c'est le
+     *   le Battlefield 0 porte une unité et il est `contestedBy: 0` (452). Aucun `combatStaged` :
+     *   le siège 1 n'a rien là-bas, donc la 323.8 n'a que la moitié de sa condition — c'est le
      *   Showdown de la 344.2 qui est en Staged, pas un Combat.
      */
     private static function aUnitWalksOntoABattlefield(): GameScenario
@@ -1416,7 +1416,7 @@ final class ReplayableScenarioTest extends TestCase
                 // ne dit qu'une carte de la Base est une unité, et le premier jet a fait marcher une
                 // rune (`GameScenarioRunner::standardMove()` `#unite-nommee`).
                 ['seat' => 0, 'action' => 'move', 'unit' => 'p0:main-0:7', 'location' => 'battlefield:0'],
-                // 347.2 — le Move a ouvert un Showdown tout seul (323.8 puis 323.12), et il faut
+                // 347.2 — le Move a ouvert un Showdown tout seul (323.7 puis 323.11), et il faut
                 // que les DEUX sièges passent une fois de suite pour qu'il se ferme (347.2.a).
                 ['seat' => 0, 'action' => RiftboundTurnActions::PASS_FOCUS],
                 ['seat' => 1, 'action' => RiftboundTurnActions::PASS_FOCUS],
@@ -1459,14 +1459,14 @@ final class ReplayableScenarioTest extends TestCase
                     // **`exhausted: 0` alors que le Move vient d'épuiser l'unité** (144.2), et ce
                     // n'est pas une contradiction : ce fait compte les cartes de la BASE, et
                     // l'unité épuisée n'y est plus. Les trois runes qui avaient payé au tour 3 ont
-                    // été redressées par l'Awaken du tour 5 (415.2).
+                    // été redressées par l'Awaken du tour 5 (416.2).
                     // **`points: 1` — le premier point de ce moteur qui ne vienne pas d'un Burn
-                    // Out.** 469.1, gagné en établissant le contrôle d'un Battlefield qu'une seule
+                    // Out.** 471.1, gagné en établissant le contrôle d'un Battlefield qu'une seule
                     // unité occupe. C'est la seconde source de points que la task-06 devait ouvrir.
                     0 => self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 6, points: 1, channelled: true),
                     1 => self::seat(hand: 6, mainDeck: 33, runeDeck: 7, base: 5, channelled: true),
                 ],
-                // 466.5.a — Contested est **retiré** en établissant le contrôle : le Showdown est
+                // 468.5.a — Contested est **retiré** en établissant le contrôle : le Showdown est
                 // allé jusqu'au bout, donc le statut temporaire a fini son office.
                 units: [0 => 1],
                 controlledBy: [0 => 0],
@@ -1577,9 +1577,9 @@ final class ReplayableScenarioTest extends TestCase
      * - **le mot-clef survit au tour**, parce qu'il est IMPRIMÉ : le Move a lieu au tour 7, deux
      *   tours après la pose, et la 317.2.c n'a rien à en retirer (une couche 0 n'expire pas) ;
      * - **le Cleanup du départ constate la perte de contrôle** : la 190.4.c retire au siège 0 le
-     *   Battlefield 0 qu'aucune unité n'occupe plus (323.6), et les faits finaux le montrent par
+     *   Battlefield 0 qu'aucune unité n'occupe plus (323.5), et les faits finaux le montrent par
      *   `controlledBy: [1 => 0]` — le contrôle a **changé de Battlefield**, il n'a pas disparu ;
-     * - **le point du tour 7 est un Hold et non un Conquer** : la 469.2 se paie au Beginning Phase,
+     * - **le point du tour 7 est un Hold et non un Conquer** : la 471.2 se paie au Beginning Phase,
      *   donc AVANT le Move de la Main Phase, sur un Battlefield encore tenu. Un moteur qui
      *   déplacerait d'abord ne le donnerait pas, et c'est l'ordre du tour qui décide.
      */
@@ -1598,7 +1598,7 @@ final class ReplayableScenarioTest extends TestCase
                 // 144.4.c.1 — la destination que Ganking ajoute, et la seule que ce scénario
                 // exerce : l'unité est AU Battlefield 0 depuis le tour 5.
                 ['seat' => 0, 'action' => 'move', 'unit' => 'p0:main-0:7', 'location' => 'battlefield:1'],
-                // 450 → 323.8 → 323.12 — l'arrivée conteste, donc un Showdown s'ouvre, comme au
+                // 452 → 323.7 → 323.11 — l'arrivée conteste, donc un Showdown s'ouvre, comme au
                 // tour 5. Rien de Ganking n'y change quoi que ce soit : la 810.1.c.1 n'ajoute
                 // qu'une Destination, jamais un régime de Move.
                 ['seat' => 0, 'action' => RiftboundTurnActions::PASS_FOCUS],
@@ -1646,7 +1646,7 @@ final class ReplayableScenarioTest extends TestCase
      * ## Il faut conquérir avant de pouvoir y jouer, et c'est le sujet
      *
      * La 355.2.a n'accorde un Battlefield comme Location que « *the controller **controls*** », et
-     * le contrôle ne s'obtient que par un Conquer (469.1) ou un Hold (469.2). Ce scénario reprend
+     * le contrôle ne s'obtient que par un Conquer (471.1) ou un Hold (471.2). Ce scénario reprend
      * donc `aUnitWalksOntoABattlefield` mot pour mot jusqu'au tour 5 — la marche, le Showdown, le
      * point — puis va deux tours plus loin pour faire ce que la marche vient de rendre possible.
      *
@@ -1693,8 +1693,8 @@ final class ReplayableScenarioTest extends TestCase
                 firstPlayer: 0,
                 battlefields: ['field-0-2', 'field-1-1'],
                 seats: [
-                    // **`points: 2` et non 1** : le Conquer du tour 5 (469.1), puis un **Hold** au
-                    // Beginning Phase du tour 7 (469.2) — le tour 6 étant celui d'en face, il n'y
+                    // **`points: 2` et non 1** : le Conquer du tour 5 (471.1), puis un **Hold** au
+                    // Beginning Phase du tour 7 (471.2) — le tour 6 étant celui d'en face, il n'y
                     // en a qu'un seul entre les deux. C'est ce qui rend le Conquer payant plutôt
                     // que ponctuel, et ce qui donne son sens à jouer une seconde unité ici.
                     //
@@ -1711,19 +1711,19 @@ final class ReplayableScenarioTest extends TestCase
     }
 
     /**
-     * **463-466 — le même Move, mais la place est DÉFENDUE : c'est un Combat.**
+     * **465-468 — le même Move, mais la place est DÉFENDUE : c'est un Combat.**
      *
      * <a id="pourquoi-un-combat"></a>
-     * ## Une unité de plus, et la 323.9 change tout
+     * ## Une unité de plus, et la 323.8 change tout
      *
      * `aUnitWalksOntoABattlefield` ouvre un **Non-Combat Showdown** (344.2) : le siège 1 n'a rien
-     * là-bas, donc la 323.9 n'a que la moitié de sa condition. Posez une unité adverse au même
+     * là-bas, donc la 323.8 n'a que la moitié de sa condition. Posez une unité adverse au même
      * Battlefield et la même intention produit une suite de pas complètement différente — les trois
-     * Steps de la 463, l'assignation des dégâts, les morts, puis le Conquer.
+     * Steps de la 465, l'assignation des dégâts, les morts, puis le Conquer.
      *
      * C'est ce que cette famille attrape et qu'aucun test unitaire ne voit : `CombatProcessTest`
      * prouve que chaque Step fait son travail, celui-ci prouve **où ils s'insèrent dans un tour**,
-     * et que le Cleanup d'un Move (453) suffit à les déclencher sans que personne ne les demande.
+     * et que le Cleanup d'un Move (455) suffit à les déclencher sans que personne ne les demande.
      *
      * <a id="unite-posee"></a>
      * **L'unité adverse est POSÉE et non jouée** (`GameScenario::$board`), pour la raison exacte qui
@@ -1733,7 +1733,7 @@ final class ReplayableScenarioTest extends TestCase
      *
      * **Les deux Might sont déclarés**, comme partout sur ce chemin (`GameScenarioRunner`
      * `#cout-declare`) : un Might vient du corpus, et ce chemin n'a pas de base de données. Ils sont
-     * **égaux** exprès — la 465.2.c.4 verse tout le reliquat sur la dernière cible, donc deux unités
+     * **égaux** exprès — la 467.2.c.4 verse tout le reliquat sur la dernière cible, donc deux unités
      * isolées s'entretuent quel que soit l'écart, et un écart laisserait croire qu'il décide.
      */
     private static function aDefendedBattlefieldIsFoughtOver(): GameScenario
@@ -1774,14 +1774,14 @@ final class ReplayableScenarioTest extends TestCase
                 'T4 s1 [ending/expiration_step] ending:expiration',
                 ...self::forcedStepsOfATurn(5, 0),
                 'T5 s0 [main] move:p0:main-0:7:battlefield:0',
-                // 323.9 puis 323.13 — deux camps présents, donc un **Combat** Staged et non un
+                // 323.8 puis 323.12 — deux camps présents, donc un **Combat** Staged et non un
                 // Showdown : c'est la seule ligne qui distingue cette suite de celle du scénario
                 // précédent, et tout ce qui suit en découle.
                 'T5 s0 [main] combat:open',
                 'T5 s0 [main] showdown:pass_focus',
                 'T5 s1 [main] showdown:pass_focus',
-                // 465 et 466 — les deux Steps que la 347.2.a débloque. Ce ne sont **pas** des
-                // fenêtres (465.1, 466.2 en font des Tasks), donc personne n'y est attendu et le
+                // 467 et 468 — les deux Steps que la 347.2.a débloque. Ce ne sont **pas** des
+                // fenêtres (467.1, 468.2 en font des Tasks), donc personne n'y est attendu et le
                 // scénario n'a rien à déclarer entre les deux.
                 'T5 s0 [main] combat:damage',
                 'T5 s0 [main] combat:resolve',
@@ -1821,7 +1821,7 @@ final class ReplayableScenarioTest extends TestCase
      * deux montent le même plateau, changent une seule déclaration, et obtiennent deux fins
      * opposées.
      *
-     * Le calcul, à la carte près (465.2, 142.4.b) :
+     * Le calcul, à la carte près (467.2, 142.4.b) :
      *
      * | | Might imprimée | courante | dégâts reçus | issue |
      * |---|---|---|---|---|
@@ -1835,7 +1835,7 @@ final class ReplayableScenarioTest extends TestCase
      *
      * **Il faut lire le bonus DEUX fois pour que ce soit juste**, et c'est ce qui rend le scénario
      * intéressant : une fois dans `totalMight()` (ce que l'attaquant inflige) et une fois dans
-     * `assign()` (ce qu'il faut pour le tuer, 465.2.c.3). Un résolveur branché d'un seul côté
+     * `assign()` (ce qu'il faut pour le tuer, 467.2.c.3). Un résolveur branché d'un seul côté
      * rendrait un attaquant qui frappe fort et meurt quand même.
      */
     private static function anAssaultingAttackerKillsWhatItCouldNot(): GameScenario
@@ -1844,9 +1844,9 @@ final class ReplayableScenarioTest extends TestCase
             defenderMight: 3,
             keywords: ['main-0' => ['assault' => 2]],
             survivors: 1,
-            // 466.5 — le siège 0 reste seul au Battlefield, donc il établit le contrôle et
-            // **Conquiert** (466.5.d) : un point, et la garnison qui le gardera au tour suivant. Les
-            // deux points du siège 1 sont ses Hold des tours 2 et 4 (469.2), acquis avant le Combat.
+            // 468.5 — le siège 0 reste seul au Battlefield, donc il établit le contrôle et
+            // **Conquiert** (468.5.d) : un point, et la garnison qui le gardera au tour suivant. Les
+            // deux points du siège 1 sont ses Hold des tours 2 et 4 (471.2), acquis avant le Combat.
             attackerSeat: self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 6, points: 1, channelled: true),
             defenderSeat: self::seat(
                 hand: 6,
@@ -1871,7 +1871,7 @@ final class ReplayableScenarioTest extends TestCase
      *
      * **Sans le mot-clef, les deux mourraient** — c'est `aDefendedBattlefieldIsFoughtOver` mot pour
      * mot, dont les deux Might égaux font que « deux unités isolées s'entretuent quel que soit
-     * l'écart » (465.2.c.4). Le Shield est ce qui casse cette symétrie, et le Battlefield reste au
+     * l'écart » (467.2.c.4). Le Shield est ce qui casse cette symétrie, et le Battlefield reste au
      * siège 1 : **aucun Conquer**, donc aucun point pour personne.
      */
     private static function aShieldedDefenderSurvivesTheSameCombat(): GameScenario
@@ -1882,7 +1882,7 @@ final class ReplayableScenarioTest extends TestCase
             survivors: 1,
             attackerSeat: self::seat(hand: 6, mainDeck: 32, runeDeck: 6, base: 6, trash: 1, channelled: true),
             defenderSeat: self::seat(hand: 6, mainDeck: 33, runeDeck: 7, base: 5, points: 2, channelled: true),
-            // 466.5 — le siège 1 est celui qui reste, et il contrôlait déjà : **aucun Conquer**,
+            // 468.5 — le siège 1 est celui qui reste, et il contrôlait déjà : **aucun Conquer**,
             // donc le siège 0 finit à zéro point là où l'Assault lui en donnait un.
             controlledBy: 1,
         );
@@ -1978,7 +1978,7 @@ final class ReplayableScenarioTest extends TestCase
                 channelled: true,
             ),
             controlledBy: 0,
-            // Une seule fois : la désignation tombe à la fin du Combat (466.7.a) et la Might
+            // Une seule fois : la désignation tombe à la fin du Combat (468.7.a) et la Might
             // redescend à 2, ce qu'aucun événement ne dit — la 709 ne parle que des montées.
             becameMighty: 1,
         );
@@ -1994,7 +1994,7 @@ final class ReplayableScenarioTest extends TestCase
      * **718 / 719 — une unité du siège 0 avec un Equipment ATTACHÉ, à sa Base.**
      *
      * Deux cartes inventées comme `wound()` en invente une, et pour la raison qu'elle donne : ce
-     * qu'un scénario d'attache éprouve est la 137/719, pas la résolution du corpus. La 434.2.a
+     * qu'un scénario d'attache éprouve est la 137/719, pas la résolution du corpus. La 435.2.a
      * réserve l'Attach aux Game Effects et le handler n'arrive qu'à la tranche 2 — ce plateau est
      * donc **le seul moyen** d'observer les conséquences de l'attache avant que le geste existe,
      * exactement ce que `GameScenario::$board` est fait pour porter.
@@ -2084,7 +2084,7 @@ final class ReplayableScenarioTest extends TestCase
                     0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 4, damage: 0, channelled: true),
                     1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
                 ],
-                // 473-480 — aucun effet stocké, et la Might monte quand même.
+                // 475-482 — aucun effet stocké, et la Might monte quand même.
                 activeEffects: 0,
                 might: ['p0:ally:0' => 5, 'p0:commander:0' => 3],
             ),
@@ -2117,7 +2117,7 @@ final class ReplayableScenarioTest extends TestCase
      *
      * Le premier passage tue le commandant (5 dégâts sur 3 imprimés) ; à ce moment l'alliée est
      * encore à 5 et survit à ses 4 dégâts. Le passage **suivant** la relit à 3 — la source a quitté
-     * le Board — et la 323.5 la tue à son tour. Les deux morts sont donc dans le même Cleanup, à
+     * le Board — et la 323.4 la tue à son tour. Les deux morts sont donc dans le même Cleanup, à
      * deux passes d'écart, et `trash: 2` est ce qui le dit.
      *
      * **Aucune ligne n'a été écrite pour ça**, et c'est ce que le scénario constate : la passive
@@ -2227,7 +2227,7 @@ final class ReplayableScenarioTest extends TestCase
                     0 => self::seat(hand: 5, mainDeck: 34, runeDeck: 10, base: 4, damage: 0, channelled: true),
                     1 => self::seat(hand: 5, mainDeck: 34, runeDeck: 9, base: 3, channelled: true),
                 ],
-                // 473-480 — aucun effet stocké, et la Might monte quand même : c'est exactement ce
+                // 475-482 — aucun effet stocké, et la Might monte quand même : c'est exactement ce
                 // que le ⚖️ n°1 achète (`LayersResolver` `#might-bonus`).
                 activeEffects: 0,
                 // 3 imprimés + 3 de Might Bonus. Le gear n'y figure pas : il n'a pas de Might
@@ -2287,7 +2287,7 @@ final class ReplayableScenarioTest extends TestCase
                 battlefields: ['field-0-2', 'field-1-1'],
                 seats: [
                     // `base: 3` — les deux runes et le GEAR, qui n'a pas bougé (719.5) ; `trash: 1`
-                    // — l'unité, tuée par la 323.5.
+                    // — l'unité, tuée par la 323.4.
                     0 => self::seat(
                         hand: 5,
                         mainDeck: 34,
@@ -2335,12 +2335,12 @@ final class ReplayableScenarioTest extends TestCase
      * **Le pas rendu ne nomme QUE l'unité** (`move:p0:equipped:0:battlefield:0`), et c'est écrit :
      * la 718.5.c dit qu'un attaché « *cannot be moved separately* », donc il n'a pas fait de Move —
      * il a changé de Location. L'inscrire dans le retour de `perform()` ferait crier
-     * `move_completed` pour lui (453) et déclencherait une capacité que personne n'a bougée
+     * `move_completed` pour lui (455) et déclencherait une capacité que personne n'a bougée
      * (`StandardMove::perform()`).
      *
-     * Le reste de la suite est celui d'`aUnitWalksOntoABattlefield` : le Move conteste (450), le
-     * Cleanup met un Showdown en Staged (323.8, 323.12), les deux sieges passent le Focus (347.2.a)
-     * et le contrôle s'établit — donc un point (348.2.a.1, 469.1). Il n'est pas rejoué pour
+     * Le reste de la suite est celui d'`aUnitWalksOntoABattlefield` : le Move conteste (452), le
+     * Cleanup met un Showdown en Staged (323.7, 323.11), les deux sieges passent le Focus (347.2.a)
+     * et le contrôle s'établit — donc un point (348.2.a.1, 471.1). Il n'est pas rejoué pour
      * lui-même, il est ce qui rend le Move réel plutôt que simulé.
      */
     private static function aMoveCarriesTheAttachedGear(): GameScenario
@@ -2351,7 +2351,7 @@ final class ReplayableScenarioTest extends TestCase
             mulligans: self::keepBoth(),
             intents: [
                 // L'unité est posée par le montage, donc elle est PRÊTE dès le premier tour — un
-                // Move n'a pas à attendre l'Awaken de la 415.2 comme dans
+                // Move n'a pas à attendre l'Awaken de la 416.2 comme dans
                 // `aUnitWalksOntoABattlefield`, où l'unité entre épuisée (359.2.c).
                 ['seat' => 0, 'action' => 'move', 'unit' => 'p0:equipped:0', 'location' => 'battlefield:0'],
                 ['seat' => 0, 'action' => RiftboundTurnActions::PASS_FOCUS],
@@ -2382,8 +2382,8 @@ final class ReplayableScenarioTest extends TestCase
                 battlefields: ['field-0-2', 'field-1-1'],
                 seats: [
                     // `points: 2` et non 1, et les deux points ne viennent pas de la même règle :
-                    // le Conquer du tour 1 (348.2.a.1, 469.1), puis le **Hold** du Scoring Step du
-                    // tour 3 (469.2) — le siège contrôle toujours le Battlefield, donc il marque
+                    // le Conquer du tour 1 (348.2.a.1, 471.1), puis le **Hold** du Scoring Step du
+                    // tour 3 (471.2) — le siège contrôle toujours le Battlefield, donc il marque
                     // de nouveau. `aUnitWalksOntoABattlefield` n'en montre qu'un parce qu'il
                     // s'arrête juste après `combat:close`, avant tout Scoring Step suivant.
                     //
@@ -2542,11 +2542,11 @@ final class ReplayableScenarioTest extends TestCase
     /**
      * @param list<string>                     $battlefields the selected Battlefield of seat 0, then of seat 1
      * @param array<int, array<string, mixed>> $seats
-     * @param array<int, int|null>             $contestedBy  450 — position du Battlefield => siège qui conteste
+     * @param array<int, int|null>             $contestedBy  452 — position du Battlefield => siège qui conteste
      * @param array<int, int>                  $units        141.1.a.1 — position => combien d'unités y sont
-     * @param array<int, bool>                 $combatStaged 461 — position => deux camps y sont-ils
+     * @param array<int, bool>                 $combatStaged 463 — position => deux camps y sont-ils
      * @param array<int, int|null>             $controlledBy 190.2 — position => siège qui contrôle
-     * @param array<string, int>               $might        473-480 — instance => Might courante
+     * @param array<string, int>               $might        475-482 — instance => Might courante
      *
      * @param array<int, string>          $battlefields
      * @param array<int, array<string, mixed>> $seats
@@ -2567,17 +2567,17 @@ final class ReplayableScenarioTest extends TestCase
         array $seats,
         string $phase = 'main',
         ?string $step = null,
-        // 450 / 461 — l'état de position d'un Battlefield, par position et dans l'ordre du
+        // 452 / 463 — l'état de position d'un Battlefield, par position et dans l'ordre du
         // plateau. `null` partout est ce que la 170.11.b donne à un plateau que personne n'a
         // encore approché, donc le défaut est aussi l'attente de tous les scénarios d'avant.
         array $contestedBy = [],
         array $units = [],
         array $combatStaged = [],
         // 190.2.b — `null` partout par défaut : un Battlefield n'appartient à personne tant qu'un
-        // Conquer (469.1) ou un Hold (469.2) ne l'a pas donné, et jusqu'à la task-06 aucun des deux
+        // Conquer (471.1) ou un Hold (471.2) ne l'a pas donné, et jusqu'à la task-06 aucun des deux
         // ne pouvait se produire.
         array $controlledBy = [],
-        // 473-480 — combien d'effets s'appliquent encore, et la Might courante des unités de Base.
+        // 475-482 — combien d'effets s'appliquent encore, et la Might courante des unités de Base.
         // Zéro et vide par défaut : rien n'en posait avant la tranche 2 de la task-23, et aucune
         // unité de Base n'a de Might déclaré dans les scénarios qui n'en parlent pas.
         int $activeEffects = 0,
@@ -2608,7 +2608,7 @@ final class ReplayableScenarioTest extends TestCase
             'gameOver' => false,
             'winner' => null,
             // Rule 170.11.b: a Battlefield belongs to nobody until it is Held or Conquered, and
-            // 469.2 grants a Hold only over a Battlefield the Turn Player already Controls.
+            // 471.2 grants a Hold only over a Battlefield the Turn Player already Controls.
             'battlefields' => array_map(
                 static fn (int $position, string $card): array => [
                     'card' => $card,
@@ -2658,7 +2658,7 @@ final class ReplayableScenarioTest extends TestCase
             'base' => $base,
             'exhausted' => $exhausted,
             'trash' => $trash,
-            // 417.1.b — les dégâts marqués sur la Base, sommés. Zéro partout sauf quand un
+            // 418.1.b — les dégâts marqués sur la Base, sommés. Zéro partout sauf quand un
             // scénario en pose (`GameScenario::$board`) : rien n'en inflige en partie réelle tant
             // que la 355.8 n'a pas de producteur.
             'damage' => $damage,

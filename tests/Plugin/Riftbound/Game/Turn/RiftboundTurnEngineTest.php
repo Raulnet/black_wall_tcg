@@ -126,7 +126,7 @@ final class RiftboundTurnEngineTest extends TestCase
         self::assertNull($game->currentStep());
     }
 
-    /** Rule 315.1.b via 415.1.c — readying what is already Ready does nothing, so nothing is reported. */
+    /** Rule 315.1.b via 416.1.c — readying what is already Ready does nothing, so nothing is reported. */
     public function test_awaken_readies_only_what_was_exhausted_and_only_for_the_turn_player(): void
     {
         $game = $this->board();
@@ -142,10 +142,10 @@ final class RiftboundTurnEngineTest extends TestCase
     }
 
     /**
-     * Rule 315.3.b and 430.2.a — two runes, onto the board, readied.
+     * Rule 315.3.b and 431.2.a — two runes, onto the board, readied.
      *
      * **Et c'est le garde de l'ADR 0008 depuis la task-107** : la tâche partage sa Game Action
-     * `Channel` avec le handler d'effet (430.2 laisse une carte stipuler « *exhausted* »), donc ce
+     * `Channel` avec le handler d'effet (431.2 laisse une carte stipuler « *exhausted* »), donc ce
      * test dit que la phase ne gagne AUCUN pas — un seul `perform()` rend les deux runes.
      */
     public function test_the_channel_phase_puts_two_readied_runes_on_the_board(): void
@@ -166,11 +166,11 @@ final class RiftboundTurnEngineTest extends TestCase
     }
 
     /**
-     * Rule 485.7 — the seat going second channels an **extra** Rune in its first Channel Phase.
+     * Rule 487.7 — the seat going second channels an **extra** Rune in its first Channel Phase.
      *
      * The rule the analysis layer already modelled (`RiftboundAnalysisWindow`) and the turn engine
      * did not: a measurement and a game answering the same question differently is precisely what
-     * the iso constraint forbids. Note what 485.7 does NOT say, and what 487.7/488.7/489.7 do: in
+     * the iso constraint forbids. Note what 487.7 does NOT say, and what 489.7/490.7/491.7 do: in
      * those Modes the player going first skips their first draw. The Duel has no such clause, so
      * both seats draw on turn 1.
      */
@@ -197,7 +197,7 @@ final class RiftboundTurnEngineTest extends TestCase
         $game->setPhase(Phase::Channel);
         self::assertCount(2, $engine->perform($game, TurnTaskId::ChannelRunes)->detail['channeled']);
 
-        // Tour 4 : le second n'y a plus droit — 485.7 dit « their FIRST Channel Phase ».
+        // Tour 4 : le second n'y a plus droit — 487.7 dit « their FIRST Channel Phase ».
         $game->advanceToNextTurn();
         $game->setPhase(Phase::Channel);
         $again = $engine->perform($game, TurnTaskId::ChannelRunes);
@@ -205,7 +205,7 @@ final class RiftboundTurnEngineTest extends TestCase
         self::assertFalse($again->detail['extra']);
     }
 
-    /** Rule 430.3 — a short Rune Deck channels as many as possible, which is not an error. */
+    /** Rule 431.3 — a short Rune Deck channels as many as possible, which is not an error. */
     public function test_a_rune_deck_of_one_channels_one(): void
     {
         $game = $this->board(runes: 1);
@@ -231,7 +231,7 @@ final class RiftboundTurnEngineTest extends TestCase
     }
 
     /**
-     * Rule 315.4.b.1 into 431.2, and 315.4.b.2 out of it: the Burn Out repairs the deck, hands a
+     * Rule 315.4.b.1 into 432.2, and 315.4.b.2 out of it: the Burn Out repairs the deck, hands a
      * point to an opponent, and the draw still happens.
      */
     public function test_an_empty_main_deck_burns_out_and_then_still_draws(): void
@@ -252,7 +252,7 @@ final class RiftboundTurnEngineTest extends TestCase
     }
 
     /**
-     * Rule 431.3.a — an empty deck AND an empty trash repeats, "until an opponent passes the
+     * Rule 432.3.a — an empty deck AND an empty trash repeats, "until an opponent passes the
      * Victory Score and wins the game". It is a loop by design and it must terminate.
      */
     public function test_burning_out_with_nothing_to_recycle_ends_the_game_by_points(): void
@@ -268,7 +268,7 @@ final class RiftboundTurnEngineTest extends TestCase
         self::assertSame(Phase::Draw, $game->currentPhase(), 'a finished game keeps the pointer where it ended');
     }
 
-    /** Rules 469.2 and 471.1 — a Held Battlefield is one Point, an uncontrolled one is none. */
+    /** Rules 471.2 and 473.1 — a Held Battlefield is one Point, an uncontrolled one is none. */
     public function test_the_scoring_step_holds_only_the_battlefields_the_turn_player_controls(): void
     {
         $game = $this->board();
@@ -368,13 +368,13 @@ final class RiftboundTurnEngineTest extends TestCase
      * `.agent/moteur.md` names the condition exactly: this rule's effect "*reste invisible tant
      * que rien ne peut ajouter de ressources entre la 317.2.d et elle*", and the day it stops
      * being invisible is "*la première capacité activable **hors** de la Main Phase*" — the
-     * generalised `[Add]` of an activated ability with `[Reaction]` (429.2, 813.1.b), resolving
+     * generalised `[Add]` of an activated ability with `[Reaction]` (430.2, 813.1.b), resolving
      * during a Chain that is open on someone else's turn rather than during its owner's own Main
      * Phase.
      *
      * This test doesn't reopen a whole activation to get there — `PlayCardTest` and
-     * `RiftboundActivateAction` already hold that path end to end. It goes straight to what 429.2
-     * makes those abilities resolve THROUGH — `AddAbilities::add()`, the one writer 429.1 has —
+     * `RiftboundActivateAction` already hold that path end to end. It goes straight to what 430.2
+     * makes those abilities resolve THROUGH — `AddAbilities::add()`, the one writer 430.1 has —
      * called on a board sitting in `Phase::Beginning`, standing in for any moment a Reaction
      * window can open before this seat's own Main Phase does. The resource is real, it floats
      * past that phase, and it is 316.3 — not this test — that makes it disappear the next time
@@ -386,7 +386,7 @@ final class RiftboundTurnEngineTest extends TestCase
         $game->setPhase(Phase::Beginning);
         $cleanup = new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer()));
 
-        // 429.2 — a genuine credit, not a hand-set pool value, landing while seat 1 is not even
+        // 430.2 — a genuine credit, not a hand-set pool value, landing while seat 1 is not even
         // the active player's own Main Phase.
         (new AddAbilities($cleanup))->add($game, 1, new AddAbility(AddAbility::POWER, 'chaos', 1));
 
@@ -462,7 +462,7 @@ final class RiftboundTurnEngineTest extends TestCase
      * question que personne ne lui a posée, indéfiniment, sans qu'une ligne ne plante.
      *
      * Le contraste tient dans la même méthode : le même item, sans son rang de capacité, **est**
-     * une carte, et sa Pending-ité est bien un devoir (444).
+     * une carte, et sa Pending-ité est bien un devoir (445).
      */
     public function test_a_pending_triggered_ability_awaits_the_engine_and_not_its_controller(): void
     {

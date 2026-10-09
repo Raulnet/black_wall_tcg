@@ -163,8 +163,8 @@ vocabulaire fermé ne sait pas dire n'est **pas** normalisé et garde son refus.
 sur 1 180**, `make ast-report` identique avant/après.
 
 **UNE FORME LONGUE EST LE MOT-CLEF, et la grammaire la normalise**
-([ADR 0047](adr/0047-la-definition-lemporte-sur-la-forme.md), décision Raulnet) : la 440.1 définit
-le Burn par l'**acte**, la 440.2 par la **forme**, et la définition l'emporte. Trois points à ne
+([ADR 0047](adr/0047-la-definition-lemporte-sur-la-forme.md), décision Raulnet) : la 441.1 définit
+le Burn par l'**acte**, la 441.2 par la **forme**, et la définition l'emporte. Trois points à ne
 pas reperdre en touchant à `Ast/Segmentation/LongFormNormalizer` :
 
 - **on réécrit le TEXTE, on ne fabrique aucun nœud.** La normalisation rend à la grammaire une
@@ -186,7 +186,7 @@ resterait faux sans qu'aucun des trois rapports ne le voie, exactement le piège
 sens**.
 
 **La portée du relevé est bornée et il le dit** : il ne voit que les mécaniques dont le corpus
-imprime un rappel, et publie à côté les **27** actions nommées des 407-445 que le corpus n'écrit
+imprime un rappel, et publie à côté les **27** actions nommées des 408-447 que le corpus n'écrit
 jamais entre crochets. Un « 0 » sur l'une d'elles dit « personne ne l'a cherchée », jamais
 « elle n'a pas de forme longue ».
 
@@ -435,7 +435,7 @@ avait nommées comme hors de sa portée** — schéma **2.159**,
   qui auraient déplacé le RANG de toute capacité suivante de la carte, adresse que les snapshots
   portent. Le split vit dans `TriggerClauseParser::splitAlternatives()`, jamais dans le
   classificateur : une phrase se coupe dans un parseur de phrase ;
-- **le PARTICIPANT (5 cartes)** — « *When you attach an Equipment TO ME* » (434.1.a.1) : le sujet
+- **le PARTICIPANT (5 cartes)** — « *When you attach an Equipment TO ME* » (435.1.a.1) : le sujet
   est `self`, l'Equipment est la septième sorte de `restrictions[]`, `participant`.
 
 **Ce qui reste est décomposé et non résiduel** : 7 cartes portent un lieu hors vocabulaire, 5 une

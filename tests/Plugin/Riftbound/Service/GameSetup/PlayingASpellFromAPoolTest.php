@@ -19,7 +19,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-175, T4 — 419.3 / 359.3 : un SORT pris dans un lot est JOUÉ**, et « *the rest* » attend sa
+ * **task-175, T4 — 420.3 / 359.3 : un SORT pris dans un lot est JOUÉ**, et « *the rest* » attend sa
  * sortie de Chain (`PlayCard` `#le-reste-attend-le-sort`). `Void Rush` (sfd-188-221, « *Reveal the top
  * 2 cards of your Main Deck. You may play one of them, reducing its cost by [2]. Draw any you did not
  * play this way.* ») révèle `Blast of Power` et une unité.

@@ -20,7 +20,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-161, T3** — `Kai'Sa, Evolutionary` (419.3 / 356.1.b.2 / 359.3 : « *When I conquer, you may
+ * **task-161, T3** — `Kai'Sa, Evolutionary` (420.3 / 356.1.b.2 / 359.3 : « *When I conquer, you may
  * play a spell from your trash with Energy cost less than your points without paying its Energy cost.
  * Then recycle it.* »). Le sort est posé, la résolution extérieure PARQUE (ADR 0070), le sort suit son
  * Process of Play — ses cibles, le Power dû — puis résout, et la résolution reprend : le sort est
@@ -89,7 +89,7 @@ final class KaisaPlaysASpellFromTheTrashTest extends KernelTestCase
         $this->action()->chooseTarget($board, 0, (string) $targets['p1:unit']['id'], $this->base($board));
 
         if ($this->stillPending($board)) {
-            // 444 — un pool qui couvre paie sans question ; sinon le siège paie ici.
+            // 445 — un pool qui couvre paie sans question ; sinon le siège paie ici.
             $this->action()->pay($board, 0, $this->base($board));
         }
 

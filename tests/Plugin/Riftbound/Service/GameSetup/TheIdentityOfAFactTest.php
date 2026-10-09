@@ -32,7 +32,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | `Abandoned Hall` (unl-205-219) | une population décrite relativement au siège du fait | **ENTRE** (task-187, 190.6.c) |
  * | `Star Spring` (unl-215-219) | idem, plus un `lacksNamedConditions` non lu | **ENTRE** (task-187, 190.6.c) |
  * | `The Dreaming Tree` (ogn-292-298) | un ordinal sur un sujet FILTRÉ (383.1, task-75) | refusée, par son nom |
- * | `Guards!` (sfd-154-221) | l'objet d'un pas antérieur qui le **CRÉE** (439.2 + 359.3.e.14) | refusée, par son nom |
+ * | `Guards!` (sfd-154-221) | l'objet d'un pas antérieur qui le **CRÉE** (440.2 + 359.3.e.14) | refusée, par son nom |
  *
  * **Les trois derniers refus ne sont PAS ceux de cette task**, et c'est ce qui les rend lisibles :
  * chacun nomme un chantier qui existait avant elle.
@@ -73,7 +73,7 @@ final class TheIdentityOfAFactTest extends KernelTestCase
 
     /**
      * **383.4.a — la TROISIÈME écriture, `event_param: object`** (task-151, ⚖️ n°2) : `Pirate's
-     * Haven` (« *When you ready a friendly unit, give **it** +1 [M] this turn* », 415) et `Blast
+     * Haven` (« *When you ready a friendly unit, give **it** +1 [M] this turn* », 416) et `Blast
      * Cone` (« *… stun **it*** », l'entrante que le cadrage n'annonçait pas) nomment l'objet du fait
      * par sa fonction, et produisent le même pas que les deux autres écritures.
      */
@@ -97,7 +97,7 @@ final class TheIdentityOfAFactTest extends KernelTestCase
     }
 
     /**
-     * **411.1 — « *When a player plays a unit here, **THEY** may pay [1] to [Buff] it* ».**
+     * **412.1 — « *When a player plays a unit here, **THEY** may pay [1] to [Buff] it* ».**
      *
      * Deux coordonnées d'un même fait sur un seul texte : le siège qui accomplit (sur la porte de
      * coût, donc la question et le paiement lui reviennent) et l'objet visé (sur le pas débloqué).
@@ -123,7 +123,7 @@ final class TheIdentityOfAFactTest extends KernelTestCase
     }
 
     /**
-     * **392 — la capacité RETARDÉE vise ce que le SORT a désigné**, et ce n'est pas ce qu'elle
+     * **393 — la capacité RETARDÉE vise ce que le SORT a désigné**, et ce n'est pas ce qu'elle
      * surveille.
      *
      * `Hostile Takeover` surveille `ending_step_started` — un fait de phase, qui ne concerne aucun
@@ -153,7 +153,7 @@ final class TheIdentityOfAFactTest extends KernelTestCase
         self::assertSame(0, $delayed->appliesToStep, '359.3.e.14 : elle VISE l’unité du rang 0');
 
         // Et ce que son effet exécute lit l'objet que l'item portera (383.4.a) : les deux pas
-        // — perdre le contrôle (189) puis rappeler (455) — désignent le même.
+        // — perdre le contrôle (189) puis rappeler (457) — désignent le même.
         self::assertNotNull($delayed->triggered);
         foreach ($delayed->triggered->steps as $step) {
             self::assertTrue($step->onEventObject, 'l’effet retardé vise ce que l’entrée porte');
@@ -184,7 +184,7 @@ final class TheIdentityOfAFactTest extends KernelTestCase
     }
 
     /**
-     * **411.1 — le siège du fait accomplit, et il REMPLACE le contrôleur**, jamais l'inverse.
+     * **412.1 — le siège du fait accomplit, et il REMPLACE le contrôleur**, jamais l'inverse.
      *
      * Un item qu'aucun fait n'a fait partir retombe sur son contrôleur, la stance d'`actingSeat()` :
      * un aveu, jamais une exception.
@@ -198,7 +198,7 @@ final class TheIdentityOfAFactTest extends KernelTestCase
     }
 
     /**
-     * **411.1 — « *up to ONE player* »** : les QUATRE façons de nommer un responsable sont
+     * **412.1 — « *up to ONE player* »** : les QUATRE façons de nommer un responsable sont
      * exclusives, et la quatrième est comptée avec les trois autres.
      */
     public function test_two_ways_of_naming_the_performer_raise(): void

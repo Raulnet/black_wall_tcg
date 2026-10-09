@@ -124,7 +124,7 @@ final class VendettaRanksTwoToTwentyNineTest extends KernelTestCase
     }
 
     /**
-     * 417.1.b / 417.1.c — « *When you play me, deal damage to a unit equal to the damage marked on it.* » : les
+     * 418.1.b / 418.1.c — « *When you play me, deal damage to a unit equal to the damage marked on it.* » : les
      * dégâts marqués sur la cible du Deal lui-même, lus à l'exécution.
      */
     public function test_morgana_deals_damage_equal_to_the_damage_marked_on_its_target(): void
@@ -148,7 +148,7 @@ final class VendettaRanksTwoToTwentyNineTest extends KernelTestCase
     }
 
     /**
-     * 466.7 / 417.1 — « *When a combat that I was in ends, if I haven't been dealt damage this turn, draw 1.* » :
+     * 468.7 / 418.1 — « *When a combat that I was in ends, if I haven't been dealt damage this turn, draw 1.* » :
      * la négation d'un fait du tour, lu au registre et non sur les dégâts marqués (un soin les efface).
      */
     public function test_affectionate_poro_reads_the_damage_it_was_dealt_this_turn(): void
@@ -201,7 +201,7 @@ final class VendettaRanksTwoToTwentyNineTest extends KernelTestCase
     }
 
     /**
-     * 164.1 / 425.1 — « *This can't be countered. Deal 4 to an enemy Calm unit.* » : la cible porte le domaine.
+     * 164.1 / 426.1 — « *This can't be countered. Deal 4 to an enemy Calm unit.* » : la cible porte le domaine.
      */
     public function test_decree_of_rage_targets_only_an_enemy_unit_of_its_domain(): void
     {
@@ -225,7 +225,7 @@ final class VendettaRanksTwoToTwentyNineTest extends KernelTestCase
     }
 
     /**
-     * 815.1.c / 465.2.c.6 — « *You ignore [Tank] while assigning combat damage here.* » : la contrainte tombe pour
+     * 815.1.c / 467.2.c.6 — « *You ignore [Tank] while assigning combat damage here.* » : la contrainte tombe pour
      * le contrôleur de la source, à son Battlefield seulement (CardAst 2.172 `locationScope`).
      */
     public function test_dune_surfer_ignores_tank_while_its_controller_assigns_here(): void
@@ -258,7 +258,7 @@ final class VendettaRanksTwoToTwentyNineTest extends KernelTestCase
     }
 
     /**
-     * 437.1.b / 364.3.a — « *While you control 7 or more runes, prevent all damage that enemy spells and abilities
+     * 438.1.b / 364.3.a — « *While you control 7 or more runes, prevent all damage that enemy spells and abilities
      * would deal to me.* » : relu à chaque dégât, jamais consommé ; le Combat n'est pas un sort.
      */
     public function test_esteemed_hierophant_prevents_enemy_spell_damage_while_its_controller_has_seven_runes(): void

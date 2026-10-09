@@ -55,9 +55,9 @@ final class TriggerAmplifierShape
     private const READ = [
         // 808.1.c/d — un `[Deathknell]`, c'est-à-dire une capacité dont le fait nomme la source.
         'permanent_killed' => GameEvent::PermanentKilled,
-        // 469.2 — le Hold, crié à un Battlefield NOMMÉ.
+        // 471.2 — le Hold, crié à un Battlefield NOMMÉ.
         'held' => GameEvent::Held,
-        // 469.1 — le Conquer, idem.
+        // 471.1 — le Conquer, idem.
         'conquered' => GameEvent::Conquered,
     ];
 

@@ -26,7 +26,7 @@ use App\Plugin\Riftbound\Game\Replacement\ReplacementVerb;
  * | Qui | Règle | Ce qui le porte |
  * |---|---|---|
  * | {@see DeathReplacementShape} | 370 | une **passive** du Board, relue à chaque mort (363) |
- * | {@see DelayedAbilityShape} | 390.3 | une **RECETTE** que le plateau porte (schéma 1.38) |
+ * | {@see DelayedAbilityShape} | 391.3 | une **RECETTE** que le plateau porte (schéma 1.38) |
  *
  * Les deux lisent la même phrase — « *recall it exhausted instead* », « *heal it, exhaust it, and
  * recall it instead* » — et ne diffèrent que par ce qui DÉCIDE de leur application. Deux lectures
@@ -133,7 +133,7 @@ final class ReplacementBodyShape
     }
 
     /**
-     * **444.1 / 414 — le coût d'un Replacement optionnel** : des ressources et, au plus,
+     * **445.1 / 415 — le coût d'un Replacement optionnel** : des ressources et, au plus,
      * l'épuisement de la source. Une autre composante n'a aucun occupant et refuse par son nom.
      *
      * @throws UnreadableReplacementBody
@@ -216,7 +216,7 @@ final class ReplacementBodyShape
         }
 
         // Un montant sur un de ces six verbes n'a aucun occupant, et le lire à moitié soignerait
-        // un nombre de dégâts au lieu de tous (418).
+        // un nombre de dégâts au lieu de tous (419).
         if (($node['amount'] ?? null) !== null) {
             throw new UnreadableReplacementBody($verb->value.':amount');
         }

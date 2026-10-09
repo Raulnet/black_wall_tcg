@@ -154,7 +154,7 @@ final class UnleashedRanksThirtyOneToFiftyOneTest extends KernelTestCase
         self::assertSame(ExecutableEffect::Draw, $draw->steps[0]->effect);
     }
 
-    /** 429.5 / 824.1.c — « *[Level 6] [E]: [Add] [1][A]* » : une Energy et un Power, un seul geste. */
+    /** 430.5 / 824.1.c — « *[Level 6] [E]: [Add] [1][A]* » : une Energy et un Power, un seul geste. */
     public function test_honeyfruit_adds_energy_alongside_its_power_from_six_xp(): void
     {
         $this->skipWithoutArtifacts();
@@ -212,7 +212,7 @@ final class UnleashedRanksThirtyOneToFiftyOneTest extends KernelTestCase
         self::assertNull(TurnLedger::fromArray([['event' => 'permanent_killed', 'seatIndex' => 0]])->phaseAt(0), '1.76 : non notée');
     }
 
-    /** 419.1.a / 811.3 — « *If you played this from your hand, draw 1* » : l'origine de l'item qui résout. */
+    /** 420.1.a / 811.3 — « *If you played this from your hand, draw 1* » : l'origine de l'item qui résout. */
     public function test_back_off_draws_only_when_played_from_the_hand(): void
     {
         $this->skipWithoutArtifacts();

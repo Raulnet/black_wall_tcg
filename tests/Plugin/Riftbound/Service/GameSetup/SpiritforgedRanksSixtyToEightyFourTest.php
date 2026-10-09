@@ -115,7 +115,7 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         self::assertTrue($golds[0]->isExhausted(), 'rule 184.1');
     }
 
-    /** 137.1 / 477.3.d — chaque Equipment attaché donne DEUX fois son Might Bonus imprimé. */
+    /** 137.1 / 479.4.d — chaque Equipment attaché donne DEUX fois son Might Bonus imprimé. */
     public function test_gearhead_doubles_the_might_bonus_of_each_attached_equipment(): void
     {
         $this->skipWithoutArtifacts();
@@ -142,7 +142,7 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         self::assertSame(3 + 1, $this->might()->of($board, $other), 'rule 718.4 : sans Gearhead, le bonus tel quel');
     }
 
-    /** 468 / 471.1 / 383.4.d.2.c — le Hold a lieu et crie, le point n'est pas gagné tant que Tianna est à un lieu. */
+    /** 470 / 473.1 / 383.4.d.2.c — le Hold a lieu et crie, le point n'est pas gagné tant que Tianna est à un lieu. */
     public function test_tianna_denies_the_point_of_a_score_but_not_the_score(): void
     {
         $this->skipWithoutArtifacts();
@@ -166,7 +166,7 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         self::assertSame(1, $board->player(0)->points(), 'rule 469.2');
     }
 
-    /** 355.5 / 419.3 / 808.1.d.3 — le Mech se désigne au rang d'avant la porte, puis se joue remisé de la Might notée. */
+    /** 355.5 / 420.3 / 808.1.d.3 — le Mech se désigne au rang d'avant la porte, puis se joue remisé de la Might notée. */
     public function test_rumble_designates_the_mech_before_its_gate_and_plays_it_reduced(): void
     {
         $this->skipWithoutArtifacts();
@@ -192,7 +192,7 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         self::assertSame(0, $board->player(0)->energy(), 'rule 356.4.a : [7] moins la Might notée (3)');
     }
 
-    /** 205 / 356.1.b.2 / 390.4 — « *If you do* », puis une permission du tour : l'Énergie ignorée, la Power due, une fois. */
+    /** 205 / 356.1.b.2 / 391.4 — « *If you do* », puis une permission du tour : l'Énergie ignorée, la Power due, une fois. */
     public function test_jayce_kills_a_friendly_gear_then_opens_an_energy_waiver_for_the_turn(): void
     {
         $this->skipWithoutArtifacts();
@@ -225,7 +225,7 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         self::assertCount(0, $board->delayedAbilities(), 'rule 390.4 : « a gear », une fois');
     }
 
-    /** 820.1.c / 206 / 390.4 — ⚖️ n°1 en A : le prochain sort reçoit un `[Repeat]` à son coût imprimé, une fois. */
+    /** 820.1.c / 206 / 391.4 — ⚖️ n°1 en A : le prochain sort reçoit un `[Repeat]` à son coût imprimé, une fois. */
     public function test_temporal_portal_gives_the_next_spell_a_repeat_equal_to_its_cost(): void
     {
         $this->skipWithoutArtifacts();
@@ -259,7 +259,7 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         self::assertSame([], $board->delayedAbilities(), 'rule 390.4 : « the next spell »');
     }
 
-    /** 103.1 / 414.4 — « *exhaust your legend* » se lit ; la destination « *an open battlefield* » aussi (task-169). */
+    /** 103.2 / 415.4 — « *exhaust your legend* » se lit ; la destination « *an open battlefield* » aussi (task-169). */
     public function test_bard_reads_its_legend_cost_and_its_open_destination(): void
     {
         $this->skipWithoutArtifacts();

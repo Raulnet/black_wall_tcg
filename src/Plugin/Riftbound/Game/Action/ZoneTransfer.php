@@ -48,8 +48,8 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Il ne retire PAS de la zone de départ, et c'est une borne
  *
  * Chaque appelant sait d'où sa carte part, et il ne le sait pas de la même façon : `Discard` la
- * tient déjà par la main du siège (422.1.a), `PlayCard` par la Zone de la Chain (330.1), `Kill` et
- * `ReturnToHand` par un balayage du plateau (428.2.a, « *any zone on the board* »). Un helper qui
+ * tient déjà par la main du siège (423.1.a), `PlayCard` par la Zone de la Chain (330.1), `Kill` et
+ * `ReturnToHand` par un balayage du plateau (429.2.a, « *any zone on the board* »). Un helper qui
  * chercherait la zone de départ à leur place ferait un balayage là où deux appelants sur quatre ont
  * la réponse sous la main, et il devrait rendre un aveu que personne n'attend.
  *
@@ -71,13 +71,13 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *        Modifications of all kinds cease to be tracked on it in all capacities.
  * ```
  *
- * Le Kill (428), le Bannissement (427), le retour en main (124.1), le Recall vers une zone hors
+ * Le Kill (429), le Bannissement (428), le retour en main (124.1), le Recall vers une zone hors
  * Board, le recyclage et le placement dans une zone passent tous par ce point : `left_board` y est
  * crié une fois, et aucune action n'a à s'en souvenir — la stance de la 186.1 ci-dessus. Il part
  * **APRÈS** le déplacement (le fait est la sortie accomplie) et il regarde en arrière
  * (`GameEvent::LeftBoard` `#quitter-regarde-en-arriere`), le siège étant le contrôleur d'AVANT.
  *
- * **Une carte FACE CACHÉE n'est pas un Game Object qui quitte le Board** (421.3 : ses propriétés
+ * **Une carte FACE CACHÉE n'est pas un Game Object qui quitte le Board** (422.3 : ses propriétés
  * sont celles que l'effet qui l'a posée définit, 107.3.e : une Facedown Zone n'est pas une
  * Location), donc la quitter ne crie rien. **Les deux chemins de rune** — le recyclage de la 164.2
  * et le Rune Deck de `AddAbilities` — ne passent pas ici et ne crient pas : l'unique écoutante du
@@ -94,14 +94,14 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *          with it leaving the zone that its Replacement Effect is active in.
  * ```
  *
- * Les sites qui posent une carte au Trash — `Discard` (422), `Kill` (428), `Burn` (440), `PlaceInZone`, la
- * sortie de la Chain (`LeaveChain`, 359.3.d / 425.1.a.1) et le retrait des cartes cachées (`Cleanup`, 466.5.c)
+ * Les sites qui posent une carte au Trash — `Discard` (423), `Kill` (429), `Burn` (441), `PlaceInZone`, la
+ * sortie de la Chain (`LeaveChain`, 359.3.d / 426.1.a.1) et le retrait des cartes cachées (`Cleanup`, 468.5.c)
  * — passent TOUS ici depuis la task-202 (relevé au `grep` du lancement). « *If a card would go to your trash
  * from anywhere other than your Main Deck, banish it instead* » (`Endless Riches`,
  * {@see \App\Plugin\Riftbound\Game\Layers\TrashReplacement} `#le-trash-remplace`) se lit donc en UN point,
  * avec l'origine (la zone d'avant `moveTo()`) et le propriétaire (127.1) : la carte part au Bannissement de
- * son propriétaire, le Bannissement est crié (427, la Game Action qui remplace, 370.1.b) et la carte notée
- * bannie par la source (427.3). `left_board` reste crié — la carte quitte bien le Board —, et rien n'est crié
+ * son propriétaire, le Bannissement est crié (428, la Game Action qui remplace, 370.1.b) et la carte notée
+ * bannie par la source (428.3). `left_board` reste crié — la carte quitte bien le Board —, et rien n'est crié
  * d'une entrée au Trash, qui n'a pas eu lieu.
  *
  * **Un site qui passerait une AUTRE zone que le Trash du propriétaire LÈVE** (127.1, 359.3.d : « *the Trash of
@@ -140,7 +140,7 @@ final readonly class ZoneTransfer
         }
 
         if ($by !== null) {
-            // 370.1.b / 427 — l'arrivée au Trash est remplacée par un Bannissement, crié avant le déplacement
+            // 370.1.b / 428 — l'arrivée au Trash est remplacée par un Bannissement, crié avant le déplacement
             // comme celui de `Banish::announce()`, au siège du joueur qui bannit (le contrôleur de la source).
             $game->emit(new EmittedEvent(GameEvent::Banish, $by->controllerIndex(), $card->instanceId));
             $to = ZoneId::Banishment;
@@ -152,7 +152,7 @@ final readonly class ZoneTransfer
         // ici, quand la ligne Board / Non-Board est franchie.
         $card->moveTo($to);
         $arrival->add($card);
-        // 427.3 — la carte est bannie PAR la source du Replacement (`CardInstance` `#banni-par`).
+        // 428.3 — la carte est bannie PAR la source du Replacement (`CardInstance` `#banni-par`).
         if ($by !== null) {
             $card->markBanishedBy($by->instanceId);
         }
@@ -201,7 +201,7 @@ final readonly class ZoneTransfer
     }
 
     /**
-     * **Le même geste, sous la pile** — 416.1.b / 185.2.e, le recyclage au fond du deck.
+     * **Le même geste, sous la pile** — 417.1.b / 185.2.e, le recyclage au fond du deck.
      *
      * La seule différence est l'insertion : `Recycle` remet au **fond** (`insertAt(0)`), et la
      * 185.2.e fait qu'un token y a une destination comme une carte (« *Token units, gear, and
@@ -232,7 +232,7 @@ final readonly class ZoneTransfer
 
     /**
      * 107 — les objets du Board que ce siège contrôle : sa Base, sa Legend Zone, et ses unités et gears aux
-     * Battlefields. Une carte face cachée n'a pas de texte (421.3), elle n'y est pas.
+     * Battlefields. Une carte face cachée n'a pas de texte (422.3), elle n'y est pas.
      *
      * @return list<CardInstance>
      */
@@ -268,7 +268,7 @@ final readonly class ZoneTransfer
      *
      * « *immediately after moving to its new zone* » : il est donc bel et bien **arrivé** avant de
      * disparaître, ce qui n'est pas une subtilité de rédaction — un `[Deathknell]` a été annoncé
-     * avant le déplacement (808.1.d.2) et un déclenchement sur la défausse crie après (422.1.b),
+     * avant le déplacement (808.1.d.2) et un déclenchement sur la défausse crie après (423.1.b),
      * donc les deux faits se produisent sur un objet qui a réellement changé de zone. C'est
      * seulement la **trace** qui ne reste pas, et l'écrire dans l'autre ordre — ne jamais insérer —
      * ferait mentir la 124 (« *becomes a new object* ») sur un objet qui n'aurait jamais bougé.

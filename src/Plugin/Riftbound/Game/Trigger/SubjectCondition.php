@@ -39,13 +39,13 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  */
 enum SubjectCondition: string
 {
-    /** 423.1.a — l'état binaire du Stun, lu par le prédicat d'une cible (`#pourquoi-pas-targetstate`). */
+    /** 424.1.a — l'état binaire du Stun, lu par le prédicat d'une cible (`#pourquoi-pas-targetstate`). */
     case Stunned = 'is_stunned';
 
-    /** 414.1 — l'autre binaire que le plateau stocke, zéro occupant au corpus sur ce lecteur. */
+    /** 415.1 — l'autre binaire que le plateau stocke, zéro occupant au corpus sur ce lecteur. */
     case Exhausted = 'is_exhausted';
 
-    /** 704 / 426 — un compteur de Buff est posé SUR la carte, et la 705 l'emporte avec la zone. */
+    /** 704 / 427 — un compteur de Buff est posé SUR la carte, et la 705 l'emporte avec la zone. */
     case Buffed = 'is_buffed';
 
     /** 179 / 185.1 — être un token est une catégorie intrinsèque, jamais un état (schéma 1.28). */
@@ -85,7 +85,7 @@ enum SubjectCondition: string
             self::Token => true,
             // 711 — hors du Board, « *Mighty* » se lit sur l'imprimée, que rien ne fait tomber.
             self::Mighty => true,
-            // 414.1 — `exhausted` n'est PAS remis à zéro par `moveTo()`, mais aucune carte du
+            // 415.1 — `exhausted` n'est PAS remis à zéro par `moveTo()`, mais aucune carte du
             // corpus ne l'écoute sur un fait de look-back : la réponse est écrite pour la règle.
             self::Exhausted => true,
             self::Stunned, self::Buffed => false,

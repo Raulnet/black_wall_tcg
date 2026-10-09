@@ -17,13 +17,13 @@ namespace App\Plugin\Riftbound\Ast\Index;
  * | Terme | D'où il vient | Règle |
  * |---|---|---|
  * | `direct` | les nœuds de la carte qui produisent l'événement | la table `EffectEventMap` |
- * | `inherent` | l'unité bougée avait déjà son **Standard Move** | 420.3 — coût : s'exhauster ; effet : bouger |
- * | `refunded` | un `ready` sur le binding bougé **rend** ce coût | 415.1, et 420.3.a pour ce qu'il rend |
+ * | `inherent` | l'unité bougée avait déjà son **Standard Move** | 421.3 — coût : s'exhauster ; effet : bouger |
+ * | `refunded` | un `ready` sur le binding bougé **rend** ce coût | 416.1, et 421.3.a pour ce qu'il rend |
  *
  * D'où 1 + 1 + 1 = **3 mouvements pour `Ride the Wind`**, le chiffre que le cadrage annonçait.
  *
  * **Pourquoi c'est un plafond et jamais une promesse.** Trois mouvements supposent qu'il y ait
- * où aller (447.2 interdit des destinations), que l'unité soit là, que le tour soit le bon, et
+ * où aller (449.2 interdit des destinations), que l'unité soit là, que le tour soit le bon, et
  * pour `Rogue Assassin` que la condition `[Empowered]` tienne. Rien de tout cela n'est
  * modélisé par la couche statique — c'est la même ligne que `payable` au KPI 20, `maxUses` et
  * le plancher de coût de l'étape 11. Un plafond publié sans être nommé comme tel se lirait
@@ -36,7 +36,7 @@ final readonly class ChainCeiling
      * L'événement dont un `ready` peut rembourser une occurrence.
      *
      * Un seul, et ce n'est pas un raccourci : le Standard Move est la seule action que la
-     * règle 420.3 fait payer par un `exhaust`, donc la seule qu'un `ready` rende. Redresser
+     * règle 421.3 fait payer par un `exhaust`, donc la seule qu'un `ready` rende. Redresser
      * une unité ne rend pas une pioche.
      */
     private const REFUNDABLE_EVENT = 'move_completed';
@@ -138,7 +138,7 @@ final readonly class ChainCeiling
             }
 
             // **`inherent` ne compte QUE s'il y a remboursement**, et la nuance est le cœur de
-            // ce terme. Le Standard Move d'une unité (420.3, 144) existe qu'une carte
+            // ce terme. Le Standard Move d'une unité (421.3, 144) existe qu'une carte
             // intervienne ou non : l'attribuer à toute carte qui bouge gonflerait le plafond de
             // chaque déplacement du corpus. C'est le `ready` qui le rattache à la chaîne, en
             // « transformant un coup unique en multiplicateur » — les mots du cadrage.

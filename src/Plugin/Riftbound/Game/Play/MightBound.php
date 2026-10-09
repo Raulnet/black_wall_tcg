@@ -26,7 +26,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  *
  * Les deux plafonnent un nombre lu sur la candidate. Celui-là lit un **coût imprimé** — du corpus,
  * donc lisible sur une carte au Trash et **immuable** —, celui-ci lit une **Might courante**, que la
- * 710 fait dépendre de toutes les couches de la 476 et qui bouge entre le choix (355.15) et la
+ * 710 fait dépendre de toutes les couches de la 478 et qui bouge entre le choix (355.15) et la
  * résolution. C'est pourquoi cette borne est la seule de la classe à être **relue à la résolution**
  * ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#la-borne-est-relue`), et la première à
  * donner un occupant à la 758.1 — que `RiftboundTargetView` `#untargetable` déclarait vide.

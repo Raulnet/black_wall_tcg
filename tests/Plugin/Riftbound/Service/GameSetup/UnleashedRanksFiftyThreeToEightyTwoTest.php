@@ -85,7 +85,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         }
     }
 
-    /** 423.1 / 383.4.a — le Stun NOTE où il est arrivé, et une Base aussi (la borne est sur l'écoute). */
+    /** 424.1 / 383.4.a — le Stun NOTE où il est arrivé, et une Base aussi (la borne est sur l'écoute). */
     public function test_a_stun_notes_the_location_it_happened_at(): void
     {
         $board = $this->board();
@@ -99,7 +99,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         self::assertSame('battlefield:1', EventFacts::fromArray($events[0]->facts->jsonSerialize())->at(), 'schéma 1.79 : relu');
     }
 
-    /** 420.2.a / 383.4.a — « *When you [Stun] an enemy unit AT A BATTLEFIELD* » : la Base n'entend pas. */
+    /** 421.2.a / 383.4.a — « *When you [Stun] an enemy unit AT A BATTLEFIELD* » : la Base n'entend pas. */
     public function test_vex_hears_a_stun_at_a_battlefield_only(): void
     {
         $this->skipWithoutArtifacts();
@@ -137,7 +137,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         self::assertSame('battlefield:1', $board->locationOf($vex->instanceId), 'rule 383.4.a');
     }
 
-    /** 197 / 420.1 — « *When I move from a location* » : tout Move, Base comprise. */
+    /** 197 / 421.1 — « *When I move from a location* » : tout Move, Base comprise. */
     public function test_lillia_hears_every_move_of_her_own(): void
     {
         $this->skipWithoutArtifacts();
@@ -156,7 +156,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         }
     }
 
-    /** 420.1 / 187.2 — « *play a 3 [M] Sprite … THERE* » : la Location quittée, Base comprise. */
+    /** 421.1 / 187.2 — « *play a 3 [M] Sprite … THERE* » : la Location quittée, Base comprise. */
     public function test_lillia_plays_a_sprite_where_she_moved_from(): void
     {
         $this->skipWithoutArtifacts();
@@ -234,7 +234,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         self::assertSame(ExecutableEffect::Recycle, $effect->steps[1]->effect, 'rule 416.5 : le reste');
     }
 
-    /** 355.9.a / 417 — « *Deal 4 to that unit and 1 to each other enemy unit there* ». */
+    /** 355.9.a / 418 — « *Deal 4 to that unit and 1 to each other enemy unit there* ». */
     public function test_crescent_strike_deals_four_then_one_to_each_other_enemy_there(): void
     {
         $this->skipWithoutArtifacts();
@@ -270,7 +270,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         self::assertSame(ExecutableEffect::CreateObject, $deathknell->steps[0]->effect);
     }
 
-    /** 387.1.b / 388.1 — la branche par le TYPE de la carte défaussée, et les deux pour une carte à deux types. */
+    /** 388.1.b / 389.1 — la branche par le TYPE de la carte défaussée, et les deux pour une carte à deux types. */
     public function test_hwei_branches_on_the_discarded_card_type(): void
     {
         $this->skipWithoutArtifacts();
@@ -307,7 +307,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         self::assertTrue($branch->isExecutable);
     }
 
-    /** 422.1.a (schéma 1.79) — la carte notée se relit, et une valeur qui ne la nomme pas fait lever. */
+    /** 423.1.a (schéma 1.79) — la carte notée se relit, et une valeur qui ne la nomme pas fait lever. */
     public function test_a_discarded_card_note_survives_a_reread(): void
     {
         $item = new ChainItem('p0:hwei', 0, ChainItemKind::Ability, sourceAbilityIndex: 0);
@@ -341,8 +341,8 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
     }
 
     /**
-     * 187.6 / 477.1.b — deux Reflection « *here* », devenues copies : le nom, les types, les tags et le
-     * texte de la source (son `[Temporary]` compris), leur Might à elles (0, 477.1.b.1.a), et aucune
+     * 187.6 / 479.1 — deux Reflection « *here* », devenues copies : le nom, les types, les tags et le
+     * texte de la source (son `[Temporary]` compris), leur Might à elles (0, 479.1.b.1), et aucune
      * Play Effect qui reparte (la copie n'est pas jouée).
      */
     public function test_keeper_of_masks_plays_two_reflections_that_become_copies(): void
@@ -388,7 +388,7 @@ final class UnleashedRanksFiftyThreeToEightyTwoTest extends KernelTestCase
         ), 'rule 383.4.a : une copie n’est pas jouée, sa Play Effect ne repart pas');
     }
 
-    /** 477.1.b.1.b — une copie de copie copie les traits REÇUS et garde ce que l'objet était. */
+    /** 479.1.c — une copie de copie copie les traits REÇUS et garde ce que l'objet était. */
     public function test_a_copy_remembers_what_it_was_and_survives_a_reread(): void
     {
         $token = new CardInstance('t1:token:reflection:unit:0', 'token:reflection:unit:0', 0, 0, ZoneId::Battlefield, isToken: true);

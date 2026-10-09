@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Game\Play\PaymentSource;
  *
  * Cette énumération vivait dans `RiftboundPlayableCards`, qui était son unique lecteur : « quelles
  * cartes de ma main puis-je payer ? ». La 377 lui en donne un second — « quelles **capacités** de
- * mon plateau puis-je payer ? » (403, 404) —, et les deux posent exactement la même question au
+ * mon plateau puis-je payer ? » (404, 405) —, et les deux posent exactement la même question au
  * même plateau. La recopier aurait produit deux listes qui doivent dire la même chose, c'est-à-dire
  * la forme de défaut que `RiftboundSessionProjection` `#jamais-deux-listes` a déjà payée deux fois
  * sur les sondes de pas.
@@ -29,7 +29,7 @@ use App\Plugin\Riftbound\Game\Play\PaymentSource;
  * rend du Power de son domaine (164.2.b), et rien n'interdit les deux à la suite
  * (`PaymentSource` `#deux-par-rune`). Une rune déjà épuisée ne garde que la seconde.
  *
- * Les runes **flottantes** n'y sont pas : elles sont au fond du Rune Deck (416.1.b) et ne sont plus
+ * Les runes **flottantes** n'y sont pas : elles sont au fond du Rune Deck (417.1.b) et ne sont plus
  * sur le plateau. Reprendre l'une d'elles est une annulation d'interface, pas une source.
  */
 final readonly class RiftboundPaymentSources
@@ -47,7 +47,7 @@ final readonly class RiftboundPaymentSources
     {
         $sources = [];
 
-        // 429.2 — tout ce qui donne quelque chose quand on l'épuise : une rune par la règle, un
+        // 430.2 — tout ce qui donne quelque chose quand on l'épuise : une rune par la règle, un
         // Gear par son texte. La vue a déjà résolu lequel, et on ne le refait pas.
         foreach ($base['adds'] as $card) {
             $adds = $this->addsOf($card);

@@ -22,17 +22,17 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **Un joueur se ravise** — la 444.2.a sur le chemin HTTP, sous-tranche 5.1.5 de la task-19.
+ * **Un joueur se ravise** — la 445.2.a sur le chemin HTTP, sous-tranche 5.1.5 de la task-19.
  *
  * ```
- * 444.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
+ * 445.2.a. If the instruction to Pay resources is part of paying costs for a card or ability,
  *          choosing not to pay those resources will cause the act of playing the card or ability
  *          to be undone.
  * 358.5.   ...the actions taken in this process are undone and the action is cancelled.
  * ```
  *
  * C'est la dernière porte de 5.1 : depuis 5.1.2, un joueur qui pose sans avoir tapé laisse sa carte
- * **Pending** et l'attente `pay` n'avait qu'une sortie — payer. La 444.2 en promettait une seconde
+ * **Pending** et l'attente `pay` n'avait qu'une sortie — payer. La 445.2 en promettait une seconde
  * en disant « *may* », et elle est ici.
  *
  * <a id="bout-en-bout"></a>
@@ -67,12 +67,12 @@ final class GameSessionUnplayTest extends WebTestCase
     private ?KernelBrowser $client = null;
 
     /**
-     * **(a) L'attente `pay` a DEUX sorties, et la seconde s'emprunte sans être servie** (444.2.a
-     * et 444.2.c).
+     * **(a) L'attente `pay` a DEUX sorties, et la seconde s'emprunte sans être servie** (445.2.a
+     * et 445.2.c).
      *
      * <a id="deux-sorties-composees"></a>
      * Ce test lisait l'entrée `unplay:` dans `legalActions` pour vérifier qu'elle porte sa
-     * **propre** règle — la 444.2.c autorise à taper, la 444.2.a à renoncer, et un écran qui
+     * **propre** règle — la 445.2.c autorise à taper, la 445.2.a à renoncer, et un écran qui
      * afficherait la même puce sur les deux dirait que renoncer est une façon de payer. La
      * sous-tranche 5.5 a retiré ce champ, et la vérification s'est séparée en deux moitiés qui
      * existaient déjà : la **forme** de l'entrée (son identifiant, sa règle, son type, son
@@ -400,7 +400,7 @@ final class GameSessionUnplayTest extends WebTestCase
 
     /**
      * L'unité en main, quatre runes Fury prêtes, et le **Rune Pool vide** : c'est ce qui fait de la
-     * 444 une vraie question, donc de la reprise une vraie réponse.
+     * 445 une vraie question, donc de la reprise une vraie réponse.
      */
     private function board(): Boardgame
     {

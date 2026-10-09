@@ -211,10 +211,10 @@ final readonly class RiftboundActionFeatures
         // clef est posée à `0.0` : c'est le contraire d'une absence (`#absente-jamais-zero`).
         $features[ActionFeature::EnemyControlled->value] = $card->controllerIndex() === $seatIndex ? 0.0 : 1.0;
 
-        // 414.1 — épuisé, une lecture directe de l'objet.
+        // 415.1 — épuisé, une lecture directe de l'objet.
         $features[ActionFeature::Exhausted->value] = $card->isExhausted() ? 1.0 : 0.0;
 
-        // 464.2.c — la désignation que le Cleanup pose (323.2) et que la 466.7.a retire. C'est ce
+        // 466.2.c — la désignation que le Cleanup pose (323.2) et que la 468.7.a retire. C'est ce
         // qui rend un `[Assault X]` actif (807.1.d.1).
         $markers = $card->statusMarkers();
         $designated = in_array(Showdown::ATTACKER, $markers, true)
@@ -235,7 +235,7 @@ final readonly class RiftboundActionFeatures
         // `play:` auraient alors porté le MÊME coût : le vecteur n'aurait pas pu préférer l'une à
         // l'autre, donc la seconde forme aurait été offerte et jamais notée.
         //
-        // **Le montant vient de l'enum et jamais d'un littéral ici** : c'est la 805.1.a qui écrit
+        // **Le montant vient de l'enum et jamais d'un littéral ici** : c'est la 805.1.b qui écrit
         // `[1][C]`, et une addition recopiée serait un second endroit à tenir d'accord avec elle.
         //
         // **Ce qu'elle ne compte toujours pas est le POWER**, et le nom de la lecture le dit : un

@@ -33,7 +33,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  *
  * La 383.3.d dit « *multiple Abilities* » : à une, il n'y a pas d'ordre à choisir. Le moteur place
  * donc sans demander, exactement comme la 355.10.d.2 pose une cible unique sans insérer de pas et
- * comme la 444 paie sans demander quand le pool couvre. C'est `RiftboundTriggerDetector::place()`
+ * comme la 445 paie sans demander quand le pool couvre. C'est `RiftboundTriggerDetector::place()`
  * qui l'applique, et ce fichier ne connaît que la question — `awaitedSeat()` rend `null` quand il
  * n'y en a pas.
  *

@@ -36,9 +36,9 @@ namespace App\Plugin\Riftbound\Game\Layers;
  *
  * C'est la borne de `GrantableKeyword` `#pas-de-predicat` recopiée : une permission listée ici
  * promet qu'un site du moteur la lit réellement — la task-100 en ajoute **quatre**, chacune avec
- * son lecteur : la somme de la 465.2 ({@see \App\Plugin\Riftbound\Game\Combat\CombatProcess}),
+ * son lecteur : la somme de la 467.2 ({@see \App\Plugin\Riftbound\Game\Combat\CombatProcess}),
  * l'offre de Locations (355.2.a, {@see \App\Plugin\Riftbound\Game\Play\PlayPermissions}) pour
- * les deux droits de jeu, et la Game Action de la 415
+ * les deux droits de jeu, et la Game Action de la 416
  * ({@see \App\Plugin\Riftbound\Game\Action\Ready}).
  *
  * Les **deux** autres `permissionId` que le corpus écrit sur une passive gardent leur refus nommé
@@ -62,8 +62,8 @@ enum PassivePermission: string
     case MoveFromHereToBase = 'move_from_here_to_base';
 
     /**
-     * 465.2.a/b — « *I don't deal combat damage* » (`Galio, Indefatigable`, unl-171-219) : la
-     * contribution à la somme du Damage Step, retirée exactement là où la 423.1.b retire celle
+     * 467.2.a/b — « *I don't deal combat damage* » (`Galio, Indefatigable`, unl-171-219) : la
+     * contribution à la somme du Damage Step, retirée exactement là où la 424.1.b retire celle
      * d'une unité Stunned.
      */
     case DealCombatDamage = 'deal_combat_damage';
@@ -75,16 +75,16 @@ enum PassivePermission: string
     case PlayedHere = 'played_here';
 
     /**
-     * 415 — « *I can't be readied* » (`Maduli the Gatekeeper`, unl-144-219), lu au point de
+     * 416 — « *I can't be readied* » (`Maduli the Gatekeeper`, unl-144-219), lu au point de
      * passage unique du Readying et **seulement sur sa propre source** (`#seulement-sur-soi`).
      */
     case BeReadied = 'be_readied';
 
     /**
      * <a id="pas-pendant-lawaken"></a>
-     * **315.1.b / 415.3.a — « *Units don't ready during the Awaken Phase* »** (`Firebrand Raider`, rad-019-167,
+     * **315.1.b / 416.3.a — « *Units don't ready during the Awaken Phase* »** (`Firebrand Raider`, rad-019-167,
      * task-210) : une POPULATION retirée de la tâche de l'Awaken Phase, et d'elle seule — un effet qui redresse
-     * (415.3.b) n'est pas concerné. Ni un Skip (443, qui remplacerait la tâche entière par rien) ni un droit
+     * (416.3.b) n'est pas concerné. Ni un Skip (444, qui remplacerait la tâche entière par rien) ni un droit
      * d'action de joueur : la tâche a lieu, et elle ne redresse pas ces objets. Lu au point de passage du Readying
      * quand il n'est PAS un effet ({@see \App\Plugin\Riftbound\Game\Action\Ready} `#pas-pendant-lawaken`).
      */
@@ -102,10 +102,10 @@ enum PassivePermission: string
      * **811.1.b — « *Your opponents' [Hidden] cards can't be revealed here* »** (`Noxus Saboteur`,
      * ogn-018-298, task-144).
      *
-     * La règle n'écrit « *reveal* » que pour la 421.4 (le changement de zone d'une carte cachée) ;
+     * La règle n'écrit « *reveal* » que pour la 422.4 (le changement de zone d'une carte cachée) ;
      * ce qu'un JOUEUR fait qui révèle une carte cachée à un lieu est la JOUER depuis sa Facedown
      * Zone (811.1.b, task-135). **⚖️ n°3 de la task-144, option A** : c'est ce geste-là, et lui
-     * seul, que la passive retire — la 421.4 reste obligatoire (le Cleanup révèle une carte dont
+     * seul, que la passive retire — la 422.4 reste obligatoire (le Cleanup révèle une carte dont
      * le lieu a changé de contrôle, 107.3.d), et l'interdire laisserait une carte cachée hors de
      * toute règle. Le « *here* » est dans l'identifiant, comme pour `played_here`.
      *
@@ -130,24 +130,24 @@ enum PassivePermission: string
 
     /**
      * <a id="ne-pas-subir-de-degats"></a>
-     * **437.1.b.1.b — « *I don't take damage* »** (`Kayn, Unleashed`, task-155) : un Prevent dont la
+     * **438.1.b.1.b — « *I don't take damage* »** (`Kayn, Unleashed`, task-155) : un Prevent dont la
      * valeur est « *All* » (« *an infinite amount of damage* »), tenu par une passive tant que sa
-     * condition l'est (363) — et non un `ActiveEffect` `prevent`, qui se CONSOMME (437.3) et se
+     * condition l'est (363) — et non un `ActiveEffect` `prevent`, qui se CONSOMME (438.3) et se
      * stocke. Son lecteur est {@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention}
-     * (`#ne-pas-subir`), le site de tout Deal (417) et de toute assignation de combat (437.5).
+     * (`#ne-pas-subir`), le site de tout Deal (418) et de toute assignation de combat (438.5).
      */
     case TakeDamage = 'take_damage';
 
     /**
      * <a id="ne-pas-marquer"></a>
-     * **468 / 469 / 471.1 — « *While I'm at a battlefield, opponents can't score points* »**
+     * **470 / 471 / 473.1 — « *While I'm at a battlefield, opponents can't score points* »**
      * (`Tianna Crownguard`, task-166) : un droit retiré à des JOUEURS, les adversaires du contrôleur
      * de la source (740.1.a), et non à un objet.
      *
-     * « *score* » est le mot de la 468 : un point gagné par Conquer ou par Hold (469), jamais un point
-     * gagné autrement — la 468.1 fait de tout Score un Gain, pas l'inverse, donc un `gain_point` de
-     * sort passe. Ce qui est retiré est le Gain de la 471.1 ; le Conquer ou le Hold, lui, a lieu
-     * (466.5), le Battlefield est scoré pour la 470, et ses capacités partent quand même
+     * « *score* » est le mot de la 470 : un point gagné par Conquer ou par Hold (471), jamais un point
+     * gagné autrement — la 470.1 fait de tout Score un Gain, pas l'inverse, donc un `gain_point` de
+     * sort passe. Ce qui est retiré est le Gain de la 473.1 ; le Conquer ou le Hold, lui, a lieu
+     * (468.5), le Battlefield est scoré pour la 472, et ses capacités partent quand même
      * (383.4.c.2.c, 383.4.d.2.c : « *If the act of gaining one point … is negated … the … Effect will
      * still trigger* »). Lu par {@see PermissionRestrictions::forbidsSeat()} aux deux sites du Score
      * ({@see \App\Plugin\Riftbound\Game\Action\ScoreHolds}, `CombatProcess::conquer()`).
@@ -156,12 +156,12 @@ enum PassivePermission: string
 
     /**
      * <a id="ne-pas-marquer-ici"></a>
-     * **468 / 469 / 470 — « *Players can't score HERE until their third turn* »** (`Forgotten
+     * **470 / 471 / 472 — « *Players can't score HERE until their third turn* »** (`Forgotten
      * Monument`, task-171) : le droit de {@see self::ScorePoints} borné à la Location de la source
      * (199.1, un Battlefield est sa propre Location) et retiré à CHAQUE joueur, aucun camp n'étant
      * nommé. Lu par {@see PermissionRestrictions::forbidsSeat()} quand le Score a un lieu — le
-     * Conquer et le Hold en ont toujours un. Le Conquer ou le Hold a lieu quand même (466.5), le
-     * lieu est scoré pour la 470 et ses capacités partent (383.4.c.2.c, 383.4.d.2.c), exactement
+     * Conquer et le Hold en ont toujours un. Le Conquer ou le Hold a lieu quand même (468.5), le
+     * lieu est scoré pour la 472 et ses capacités partent (383.4.c.2.c, 383.4.d.2.c), exactement
      * comme sous {@see self::ScorePoints}. Sa durée « *until their third turn* » est portée par
      * {@see PassiveRestriction::$untilOwnTurn}.
      */
@@ -189,7 +189,7 @@ enum PassivePermission: string
 
     /**
      * <a id="ne-pas-etre-contre"></a>
-     * **425.1 / 054.1 — « *Your spells and abilities can't be countered* »** (`Mel, Newly Awakened`, task-207) :
+     * **426.1 / 054.1 — « *Your spells and abilities can't be countered* »** (`Mel, Newly Awakened`, task-207) :
      * le droit d'être CONTRÉ, retiré aux items de la Chain que le contrôleur de la source contrôle (740.1.a), un
      * sort (`spell`) et — quand la carte le dit — une capacité ({@see PassiveRestriction::$includesAbilities}).
      * Le droit n'est porté par aucun objet du Board : la question se pose à l'ITEM, par
@@ -254,7 +254,7 @@ enum PassivePermission: string
      * distinction est la PORTÉE, et c'est ce que les deux cartes du corpus écrivent : une
      * restriction de SOURCE est lue à tout Readying, une POPULATION au seul Readying par un effet
      * ({@see \App\Plugin\Riftbound\Game\Action\Ready} `#un-readying-sans-effet`) — l'Awakening
-     * Phase (415.3.a) redresse toujours les unités d'en face. Le jour où une carte écrira une
+     * Phase (416.3.a) redresse toujours les unités d'en face. Le jour où une carte écrira une
      * population de `be_readied` SANS « *spells and abilities* », elle sera appliquée MOINS que
      * la carte (au seul effet), jamais plus.
      */

@@ -117,7 +117,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         // ABSENTE tant que rien n'y est caché, et personne ne peut l'être dans ce montage.
         self::assertSame(['count' => 0], $battlefields[0]['facedown']);
 
-        // 190.2.b / 190.3.a.1 — l'état du lieu, et QUI le conteste : la 464.2.c.1 en fait
+        // 190.2.b / 190.3.a.1 — l'état du lieu, et QUI le conteste : la 466.2.c.1 en fait
         // l'Attacker, donc l'index et pas un booléen.
         self::assertSame(0, $battlefields[0]['controller']);
         self::assertSame(1, $battlefields[0]['contestedBy']);
@@ -236,15 +236,15 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     }
 
     /**
-     * **441.1.a / 441.2 — le statut Empowered est servi, et ce n'est PAS le compteur de Buff.**
+     * **442.1.a / 442.2 — le statut Empowered est servi, et ce n'est PAS le compteur de Buff.**
      *
      * <a id="empowered-nest-pas-le-buff"></a>
-     * Le montage pose les deux marques sur des unités **différentes** exprès : la 441 rend un
-     * objet Empowered sans rien poser dessus, la 426 pose un Game Object (704) qui vaut +1 Might
+     * Le montage pose les deux marques sur des unités **différentes** exprès : la 442 rend un
+     * objet Empowered sans rien poser dessus, la 427 pose un Game Object (704) qui vaut +1 Might
      * (703). Servir les deux au même endroit rendrait le test vert quelle que soit celle qu'on
      * lit — et un écran qui les confondrait dessinerait un compteur là où il n'y en a pas.
      *
-     * **La clef est TOUJOURS présente**, `false` compris : la 441.1.a ne connaît que deux états,
+     * **La clef est TOUJOURS présente**, `false` compris : la 442.1.a ne connaît que deux états,
      * donc « il ne l'est pas » et « la question ne se pose pas » sont la même chose.
      */
     public function test_each_unit_carries_its_empowered_status_and_it_is_not_the_buff(): void
@@ -267,16 +267,16 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     }
 
     /**
-     * **423.1.a — le statut Stunned est servi, et la `might` à côté reste ENTIÈRE.**
+     * **424.1.a — le statut Stunned est servi, et la `might` à côté reste ENTIÈRE.**
      *
      * <a id="stunned-nest-pas-un-zero"></a>
      * Les deux moitiés de la règle sont dans le même test, parce que la seconde est le seul piège
-     * de ce champ : la 423.1.b retire une contribution à la **somme** de Combat (465.2.a/b), et la
-     * 423.1.c garde « *its full might value* » pour mourir. Un écran qui lirait `stunned` comme un
+     * de ce champ : la 424.1.b retire une contribution à la **somme** de Combat (467.2.a/b), et la
+     * 424.1.c garde « *its full might value* » pour mourir. Un écran qui lirait `stunned` comme un
      * « 0 » dessinerait une unité qu'un dégât tue, ce que le règlement interdit — d'où l'assertion
      * sur `might`, servie ici avec son compteur de Buff (703) comme si de rien n'était.
      *
-     * **La clef est TOUJOURS présente**, `false` compris : la 423.1.a ne connaît que deux états.
+     * **La clef est TOUJOURS présente**, `false` compris : la 424.1.a ne connaît que deux états.
      */
     public function test_each_unit_carries_its_stunned_status_and_its_might_stays_whole(): void
     {
@@ -299,7 +299,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     }
 
     /**
-     * **441.2 — le statut est servi à la BASE aussi**, parce que la règle le borne au *Board* et
+     * **442.2 — le statut est servi à la BASE aussi**, parce que la règle le borne au *Board* et
      * que la Base en fait partie (107).
      *
      * La 827.1.a met `[Empower]` « *on permanents and legends* », c'est-à-dire là où ils sont le
@@ -317,7 +317,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         foreach ($permanents as $card) {
             self::assertArrayHasKey('empowered', $card, '441.2 — la Base est sur le Board');
             self::assertTrue($card['empowered']);
-            // 423.1 — la Base est sur le Board, donc le statut Stunned y est servi aussi
+            // 424.1 — la Base est sur le Board, donc le statut Stunned y est servi aussi
             // (`RiftboundBaseView` `#stunned-a-la-base`). Le montage n'en stunne aucune, et c'est
             // le `false` servi qui compte : la clef est toujours là.
             self::assertArrayHasKey('stunned', $card, '423.1 — « *Units on the Board* »');
@@ -352,16 +352,16 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     }
 
     /**
-     * **434.1.b / 719.3 — un gear attaché n'est pas une TROISIÈME unité, il est NICHÉ.**
+     * **435.1.b / 719.3 — un gear attaché n'est pas une TROISIÈME unité, il est NICHÉ.**
      *
      * ```
      * 719.3.   A Top-Most Card and all cards Attached to it are at the same location.
-     * 434.1.b. …physically laying the Top-Most card on top of the other or others such that all
+     * 435.1.b. …physically laying the Top-Most card on top of the other or others such that all
      *          Effect Texts and Might Bonuses are showing, but nothing else.
      * ```
      *
      * Le montage pose **trois** cartes dans la zone du Battlefield et la projection en sert
-     * **deux** : c'est la 719.3 qui met le gear là et la 434.1.b qui interdit de le dessiner à
+     * **deux** : c'est la 719.3 qui met le gear là et la 435.1.b qui interdit de le dessiner à
      * côté. Sans ce démêlage, l'écran montrerait un gear posé en garnison comme une unité — avec un
      * `might: null` et un `damage: null` qu'aucun composant ne sait rendre.
      *
@@ -399,7 +399,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
      * (`RiftboundBattlefieldView` `#pas-de-might`). C'est le précédent de `buffed`, mot pour mot.
      *
      * La clef `might` n'est pas écrasée ici, à la différence de la carte du **lieu**
-     * (`#pas-une-unite`) : un lieu ne peut pas avoir de Might, un attaché le pourrait — la 434 ne
+     * (`#pas-une-unite`) : un lieu ne peut pas avoir de Might, un attaché le pourrait — la 435 ne
      * borne pas ce qu'on attache, et une carte à Might attachée garderait la sienne (718.5.a).
      *
      * **`controller` et `exhausted` sont les siens** (718.5.e, 719.4) : la 718.5.e autorise un
@@ -435,7 +435,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
      * **Servi IDENTIQUE aux deux sièges**, et sans une garde à écrire : 107.1.d met les
      * Battlefields sur le Board, zone publique, et la 141.1.a.1 y met les unités des deux joueurs.
      *
-     * C'est le contraire du `detail` de la 422.1.a, qui se **tait** devant un siège parce que ses
+     * C'est le contraire du `detail` de la 423.1.a, qui se **tait** devant un siège parce que ses
      * candidates sont une main (108.7). Un test qui compare les deux réponses est ce qui empêche
      * qu'une branche par siège s'y glisse plus tard « par prudence ».
      */
@@ -689,7 +689,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
     /**
      * **107.3 — un lieu que le siège 0 contrôle, avec UNE carte cachée dans sa Facedown Zone.**
      *
-     * Monté à la main pour la raison qui monte déjà le gear attaché : la Game Action Hide (421)
+     * Monté à la main pour la raison qui monte déjà le gear attaché : la Game Action Hide (422)
      * existe, mais l'atteindre depuis une session HTTP demanderait un `[Hidden]` en main, un Power
      * au pool et un tour joué — trois choses qui n'ont rien à voir avec ce que ce test mesure.
      *
@@ -754,7 +754,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
 
         $host = $this->instance(0, self::HOST_UNIT, ZoneId::Battlefield);
         $host->markDamage(self::MARKED_DAMAGE);
-        // 441.1.a — une seule des deux unités porte le statut, et ce n'est PAS celle qui porte le
+        // 442.1.a — une seule des deux unités porte le statut, et ce n'est PAS celle qui porte le
         // compteur : les deux clefs disent des choses différentes (`#empowered-nest-pas-le-buff`).
         $host->empower();
         $battlefield->units->add($host);
@@ -762,17 +762,17 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         // 718 / 719.3 — l'Equipment est ATTACHÉ à l'unité du siège 0, donc il est *à* la même
         // Location : il vit dans la même zone qu'elle. C'est ce que la projection doit démêler
         // (`RiftboundBattlefieldView` `#attachments`), et le monter à la main est le seul moyen —
-        // le handler `attach` (434) n'arrive qu'à la tranche 2.
+        // le handler `attach` (435) n'arrive qu'à la tranche 2.
         $gear = $this->instance(0, self::GEAR, ZoneId::Battlefield);
         $gear->attachTo($host->instanceId);
         $battlefield->units->add($gear);
 
         $guest = $this->instance(1, self::GUEST_UNIT, ZoneId::Battlefield);
         $guest->setExhausted(true);
-        // 426 / 703 — une seule des deux unités porte un compteur, pour que le test distingue
+        // 427 / 703 — une seule des deux unités porte un compteur, pour que le test distingue
         // « servi » de « servi à `true` partout ».
         $guest->placeBuff();
-        // 423.1.a — et une seule des deux porte le statut Stunned, pour la raison qui met déjà
+        // 424.1.a — et une seule des deux porte le statut Stunned, pour la raison qui met déjà
         // `empowered` et `buffed` sur des unités différentes (`#stunned-nest-pas-un-zero`).
         $guest->stun();
         $battlefield->units->add($guest);
@@ -780,7 +780,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         // 190.3.a.1 — l'unité d'en face applique Contested : le siège 1 ne contrôle pas le lieu.
         $battlefield->applyContested(1);
 
-        // 441.2 / 827.1.a — une unité Empowered **à sa Base**, la Location où un permanent est le
+        // 442.2 / 827.1.a — une unité Empowered **à sa Base**, la Location où un permanent est le
         // plus souvent posé (`RiftboundBaseView` `#empowered-a-la-base`).
         $atBase = $this->instance(0, self::HOST_UNIT, ZoneId::Base, copy: 1);
         $atBase->empower();

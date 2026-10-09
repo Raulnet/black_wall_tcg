@@ -112,7 +112,7 @@ final class OptionalPlayShape
             return [];
         }
 
-        // 419.1.a / 366.1 (task-202) — « *You may play cards from your trash* » : une ORIGINE ouverte à toutes
+        // 420.1.a / 366.1 (task-202) — « *You may play cards from your trash* » : une ORIGINE ouverte à toutes
         // les cartes du Trash du contrôleur, que l'offre du Trash relit (`#le-trash-ouvert`). Aucun droit de
         // Location, donc rien ici.
         if (self::opensTrashToPlay($ability)) {
@@ -129,7 +129,7 @@ final class OptionalPlayShape
         $from = is_array($effect['fromZone'] ?? null) ? ($effect['fromZone']['zoneId'] ?? null) : null;
 
         if ($from !== null) {
-            // 419.1.a — « *By default* » : une zone d'origine autre que la main est ouverte par
+            // 420.1.a — « *By default* » : une zone d'origine autre que la main est ouverte par
             // l'offre ou par une clause, jamais par une permission de Location
             // (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#la-troisieme-origine`).
             throw self::refuse('from:'.(is_string($from) ? $from : 'shape'));
@@ -257,14 +257,14 @@ final class OptionalPlayShape
 
     /**
      * <a id="le-trash-ouvert"></a>
-     * **419.1.a / 366.1 — « *You may play cards from your trash* »** (`Endless Riches`, task-202) : une permission
+     * **420.1.a / 366.1 — « *You may play cards from your trash* »** (`Endless Riches`, task-202) : une permission
      * de JOUEUR, portée par un objet du Board, qui ouvre le Trash de son contrôleur à TOUTES ses cartes, pour leur
      * coût imprimé. La forme est exacte : un « *you may* » statique, un `play` depuis le Trash du contrôleur, une
      * population `each` sans filtre ni référence, ni coût alternatif, ni destination, ni condition. Toute autre
      * forme rend `false` et garde sa route (un refus `static:optional:` sous son nom).
      *
      * ```
-     * 419.1.a. By default, a player can only Play cards from their hand or their Chosen Champion zone.
+     * 420.1.a. By default, a player can only Play cards from their hand or their Chosen Champion zone.
      * ```
      *
      * @param array<string, mixed> $ability

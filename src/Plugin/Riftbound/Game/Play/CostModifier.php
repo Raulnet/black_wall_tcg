@@ -23,7 +23,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * ## Rien n'est posé, tout est relu
  *
  * C'est le régime de `ContinuousGrant` `#derive-jamais-stocke` appliqué au coût plutôt qu'à la
- * Might : une remise n'est **pas** un `ActiveEffect` de la 473-480 — elle n'a aucune durée, elle
+ * Might : une remise n'est **pas** un `ActiveEffect` de la 475-482 — elle n'a aucune durée, elle
  * n'expire pas à la 317.2.c, et la 131.4 la fait réévaluer *à chaque fois qu'un coût est calculé*.
  * **Zéro schéma ne monte donc avec elle** : un plateau relu redonne les mêmes remises parce qu'il
  * porte les mêmes objets, et une source qui meurt entre l'offre et le paiement fait remonter le
@@ -77,7 +77,7 @@ final readonly class CostModifier
      * @param TargetRequirement|null $countedBy    ce qu'on compte pour multiplier le montant, ou
      *                                             `null` pour « une fois »
      * @param BoardPredicate|null   $condition     ce que la passive exige de sa SOURCE (131.4)
-     * @param PlayOriginRequirement|null $origin   419.1.a — la ZONE d'où la carte doit partir pour
+     * @param PlayOriginRequirement|null $origin   420.1.a — la ZONE d'où la carte doit partir pour
      *                                             que la remise s'applique ({@see PlayOriginRequirement}
      *                                             `#pas-un-boardpredicate`), `null` quand la carte
      *                                             n'en dit rien
@@ -97,7 +97,7 @@ final readonly class CostModifier
         public ?DerivedAmount $derivedEnergy = null,
         /**
          * <a id="un-compte-devenements"></a>
-         * **356.4 / 419.4.b — « *I cost [1] less for each card you've played this turn* »**
+         * **356.4 / 420.4.b — « *I cost [1] less for each card you've played this turn* »**
          * (`Battering Ram`, task-164) : le multiplicateur est un nombre de FAITS du tour du
          * contrôleur de la source, lu au registre ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger}
          * `#compter-un-fait`) à chaque calcul (358.2), et non une population du Board. Exclusif de
@@ -137,10 +137,10 @@ final readonly class CostModifier
         public ?AdditionalCost $onlyOnAdditionalCost = null,
         /**
          * <a id="le-premier-du-tour"></a>
-         * **419.4.b — « *the FIRST friendly non-token gear played each turn costs [1] less* »**
+         * **420.4.b — « *the FIRST friendly non-token gear played each turn costs [1] less* »**
          * (`Ornn's Forge`, task-171) : la remise ne vaut que si aucune AUTRE carte que `$appliesTo`
          * admet n'a été finalisée par ce siège ce tour (le registre, `TurnLedger`), relu à chaque
-         * calcul (358.2). Un sort contré a été finalisé, donc il a consommé le rang (419.4.b).
+         * calcul (358.2). Un sort contré a été finalisé, donc il a consommé le rang (420.4.b).
          */
         public bool $firstEachTurn = false,
         /** 185.1 — « *non-token* » : la carte jouée n'est pas un jeton (`CardInstance::$isToken`). */
@@ -157,7 +157,7 @@ final readonly class CostModifier
         public array $coveredTags = [],
         /**
          * <a id="le-cout-dune-activation"></a>
-         * **206.1 / 356.4 / 399 — la remise porte sur le coût d'une CAPACITÉ ACTIVÉE** (`Piltovan Forge`,
+         * **206.1 / 356.4 / 400 — la remise porte sur le coût d'une CAPACITÉ ACTIVÉE** (`Piltovan Forge`,
          * `Risen Altar`, task-201) et jamais sur celui d'une carte jouée : `$appliesTo` décrit alors la
          * SOURCE de la capacité (« *friendly gear* », « *your units here* »), et seul
          * {@see CostResolver::totalForAbility()} la balaie. Réciproquement, une remise de carte jouée ne

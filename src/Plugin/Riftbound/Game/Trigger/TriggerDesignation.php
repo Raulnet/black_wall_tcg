@@ -17,7 +17,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * ```
  * 740.2.a. A unit is alone when there are no other friendly units at the same location.
  * 740.2.b. A unit is one on one when it and the enemy unit at the same location are both alone.
- * 464.2.c. … gains the Attacker / Defender designation …
+ * 466.2.c. … gains the Attacker / Defender designation …
  * 323.2.   … combat designations are assigned during a Cleanup.
  * ```
  *

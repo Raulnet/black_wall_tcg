@@ -73,7 +73,7 @@ tours supposerait qu'on joue la carte dès qu'elle est payable, ce qui est une d
 | # | Méthode | Ce qu'il répond |
 |---|---|---|
 | 18 | `boardPressure` | Quel corps le deck peut poser, et ce qu'il coûte en runes |
-| 19 | `battlefieldSelection` | Avec quel battlefield on jouera (loterie à un tiers, 485.5), et combien de surfaces le deck peut mettre en jeu |
+| 19 | `battlefieldSelection` | Avec quel battlefield on jouera (loterie à un tiers, 487.5), et combien de surfaces le deck peut mettre en jeu |
 | 21 | `combatModifiers` | Le Might imprimé n'est pas celui qui se bat — de combien le 18 se trompe |
 | 23 | `removalDensity` | Ce que le deck retire du plateau d'en face |
 | 24 | `tokenPressure` | Les corps qui ne sont **jamais pioché**s — ce que le 18 ne voit pas |

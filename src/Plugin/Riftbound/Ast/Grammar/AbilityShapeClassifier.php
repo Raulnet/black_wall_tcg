@@ -142,15 +142,15 @@ final class AbilityShapeClassifier
     }
 
     // "Skip your Draw Phase." (Endless Riches, ven-022-166, the only
-    // corpus card with this shape) - rule 443.4 states outright that
-    // Skip IS a Replacement Effect, and rule 443.1.a uses THIS EXACT
+    // corpus card with this shape) - rule 444.4 states outright that
+    // Skip IS a Replacement Effect, and rule 444.1.a uses THIS EXACT
     // sentence as its own worked example ("This is a replacement effect
     // that replaces a player's Draw Phase with nothing"). Without this
     // entry the sentence falls through to the Static fallback, where the
     // subject grammar has nothing to bind "Skip" to. Keyed on the ACTION
     // token 'skip' in leading position only - "skip" never appears
     // mid-sentence anywhere in the corpus, and a leading imperative is
-    // the format rule 443.1.b prescribes ("Skip [event or procedure of
+    // the format rule 444.1.b prescribes ("Skip [event or procedure of
     // the turn]").
     /**
      * @param list<LexicalToken> $nonPunctuation the group's tokens with punctuation stripped
@@ -276,7 +276,7 @@ final class AbilityShapeClassifier
 
     // "As I'm revealed from your deck, [Add] Energy2." (Undertitan,
     // sfd-175-221, the only corpus card with this exact shape) - rule
-    // 424.1.a.1: "Other cards, including the card being revealed, can
+    // 425.1.a.1: "Other cards, including the card being revealed, can
     // reference the act of being Revealed" - a genuine discrete
     // TRIGGERED event (this card being Revealed by some OTHER effect,
     // e.g. Predict, while sitting in the Main Deck), not a continuous

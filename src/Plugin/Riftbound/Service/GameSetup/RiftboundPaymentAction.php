@@ -12,15 +12,15 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
 /**
- * **Répondre à la 444** — ce qu'un siège fait quand une carte qu'il joue attend son coût.
+ * **Répondre à la 445** — ce qu'un siège fait quand une carte qu'il joue attend son coût.
  *
  * <a id="deux-reponses"></a>
  * ## Deux réponses — une pour finir, une pour renoncer
  *
  * | Ce que le siège poste | Ce qui se passe | Règle |
  * |---|---|---|
- * | `add:exhaust:{rune}`, `add:recycle:{rune}` (et leurs annulations) | la capacité `[Add]` résout hors Chain, le Rune Pool grossit, et **le play s'achève dans le même pas** dès que le pool couvre | 444.2.c, 357.1.a, 164.2 |
- * | `unplay:{instance}` | le siège **renonce à payer** : la carte quitte la Chain et revient à sa zone d'origine, et les runes au produit intact reviennent avec elle | 444.2.a → 358.5 |
+ * | `add:exhaust:{rune}`, `add:recycle:{rune}` (et leurs annulations) | la capacité `[Add]` résout hors Chain, le Rune Pool grossit, et **le play s'achève dans le même pas** dès que le pool couvre | 445.2.c, 357.1.a, 164.2 |
+ * | `unplay:{instance}` | le siège **renonce à payer** : la carte quitte la Chain et revient à sa zone d'origine, et les runes au produit intact reviennent avec elle | 445.2.a → 358.5 |
  *
  * **Ces deux-là ne sont pas les deux d'avant.** La première ligne du tableau était accompagnée de
  * `pay:{n}`, un rang qui appliquait une combinaison de runes que le serveur avait énumérée ; il est
@@ -32,14 +32,14 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * poser et qu'un humain peut poser d'abord.
  *
  * La seconde ligne est arrivée en 5.1.5 et n'est pas une façon de payer : c'est la **sortie** que la
- * 444.2 réservait en disant « *may* ». Une machine ne l'emprunte jamais — elle tape avant de poser,
+ * 445.2 réservait en disant « *may* ». Une machine ne l'emprunte jamais — elle tape avant de poser,
  * donc rien ne l'amène devant une carte qu'elle ne veut plus.
  *
  * <a id="achevement"></a>
  * ## L'achèvement est automatique, et ce n'est pas une seconde décision
  *
- * La 444.2 dit « *may* », donc ne pas payer est un droit — mais ce droit a **sa propre porte** : la
- * 444.2.a fait de « choisir de ne pas payer » une **reprise** du jeu de la carte (« *will cause the
+ * La 445.2 dit « *may* », donc ne pas payer est un droit — mais ce droit a **sa propre porte** : la
+ * 445.2.a fait de « choisir de ne pas payer » une **reprise** du jeu de la carte (« *will cause the
  * act of playing the card … to be undone* », 358), écrite en sous-tranche 5.1.5 et servie par
  * `withdraw()` ci-dessous. Le joueur a déclaré en posant sa carte ; payer est l'achèvement de ce
  * qu'il a déclaré, pas un second choix. Demander une confirmation serait le clic de trop que la tranche 4 avait précisément
@@ -87,7 +87,7 @@ final readonly class RiftboundPaymentAction
      */
     public function perform(Boardgame $board, int $seat, string $actionId, array $base): TurnTaskOutcome
     {
-        // 444.2.a — la seconde réponse, et elle se lit en premier : `unplay:` et `add:` sont deux
+        // 445.2.a — la seconde réponse, et elle se lit en premier : `unplay:` et `add:` sont deux
         // préfixes disjoints, donc l'ordre n'arbitre rien, mais la reprise **sort** du processus
         // là où le tap le poursuit.
         $withdrawn = RiftboundTurnActions::parseUnplay($actionId);
@@ -194,7 +194,7 @@ final readonly class RiftboundPaymentAction
     }
 
     /**
-     * **444.2.a → 358.5** — la carte revient d'où elle vient, et les runes dont le produit est
+     * **445.2.a → 358.5** — la carte revient d'où elle vient, et les runes dont le produit est
      * encore intact reviennent avec elle.
      *
      * <a id="deux-temps"></a>
@@ -247,7 +247,7 @@ final readonly class RiftboundPaymentAction
             detail: [
                 'cardId' => $undone->card->cardId,
                 'instanceId' => $instanceId,
-                // 419.1.a — **où** elle est revenue, ce qu'aucune autre lecture ne dirait après coup.
+                // 420.1.a — **où** elle est revenue, ce qu'aucune autre lecture ne dirait après coup.
                 'origin' => $undone->origin->value,
                 'returned' => ['readied' => $readied, 'takenBack' => $takenBack],
                 // 358.5 — ce qui est parti AVEC elle (`PlayCard` `#au-dessus`), pour que le pas
@@ -293,7 +293,7 @@ final readonly class RiftboundPaymentAction
     }
 
     /**
-     * 164.2.a / 429.2 annulées — les cartes **épuisées** dont ce qu'elles ont ajouté est encore au
+     * 164.2.a / 430.2 annulées — les cartes **épuisées** dont ce qu'elles ont ajouté est encore au
      * pool. Voir `#runes` et `#deux-passes`.
      *
      * @return list<string> les instances rendues prêtes, dans l'ordre de la Base
@@ -346,10 +346,10 @@ final readonly class RiftboundPaymentAction
 
     /**
      * <a id="le-cout-designe-est-paye"></a>
-     * **416.3 / 404 — le coût de recyclage a été désigné en entier ; l'activation continue.**
+     * **417.3 / 405 — le coût de recyclage a été désigné en entier ; l'activation continue.**
      *
      * C'est un **pas du moteur** et jamais une décision (`.agent/moteur.md`, le critère de l'ADR
-     * 0008) : le contrôleur a répondu à toutes les questions que la 416.6 lui posait, donc ce qui
+     * 0008) : le contrôleur a répondu à toutes les questions que la 417.6 lui posait, donc ce qui
      * reste — refermer l'arrêt, puis finaliser si le pool couvre — ne demande plus rien à personne.
      * L'écrire dans le répondeur aurait fait qu'un seul `POST /action` exécute la suite d'un texte
      * de carte, ce que `RiftboundAdvanceSession` doit rythmer (`PlayCard` `#reprendre`, même
@@ -360,8 +360,8 @@ final readonly class RiftboundPaymentAction
      * ce que le pool couvre. Deux sites auraient divergé sur exactement cette question.
      *
      * **Deux issues, et la seconde n'est pas un échec** : le pool couvre et l'activation
-     * s'achève (406.2), ou il ne couvre pas et l'item reste Pending — le siège reçoit alors
-     * l'attente `pay` (444) et pourra taper ses runes (444.2.c) ou renoncer (444.2.a). Le coût
+     * s'achève (407.2), ou il ne couvre pas et l'item reste Pending — le siège reçoit alors
+     * l'attente `pay` (445) et pourra taper ses runes (445.2.c) ou renoncer (445.2.a). Le coût
      * non standard, lui, est payé dans les deux cas : la 357.2 ne le rend jamais.
      */
     public function completeActivationCost(Boardgame $board): TurnTaskOutcome
@@ -385,7 +385,7 @@ final readonly class RiftboundPaymentAction
         }
 
         if ($activation === null || !$activation->coveredByPool()) {
-            // 444 — le pool ne couvre pas encore. Le pas est quand même un pas : l'arrêt s'est
+            // 445 — le pool ne couvre pas encore. Le pas est quand même un pas : l'arrêt s'est
             // refermé, donc l'état a changé et le snapshot doit le porter.
             return new TurnTaskOutcome(
                 actionId: 'chain:activation_cost_paid',
@@ -401,7 +401,7 @@ final readonly class RiftboundPaymentAction
     }
 
     /**
-     * **444.2.c** — le siège active une capacité `[Add]` pour payer, et la carte finit si le pool
+     * **445.2.c** — le siège active une capacité `[Add]` pour payer, et la carte finit si le pool
      * couvre désormais son coût (`#achevement`).
      *
      * Le tap traverse **le chemin d'une Main Phase** — `RiftboundAddAbilityAction` puis
@@ -409,7 +409,7 @@ final readonly class RiftboundPaymentAction
      * pas dire par où une rune a été activée, et le Cleanup que les 319.6/319.7 imposent est posé
      * là où il l'est toujours (`AddAbilities` `#menage`).
      *
-     * **L'`actionId` rendu est celui du TAP**, et la règle citée celle du geste (429.2 / 164.2.b) :
+     * **L'`actionId` rendu est celui du TAP**, et la règle citée celle du geste (430.2 / 164.2.b) :
      * une décision nomme ce qui a été choisi, et le siège a cliqué une rune. Ce que le paiement a
      * produit se range à côté, dans `detail.played` — même forme et même argument que
      * `RiftboundPlayCardAction::chooseTarget()` `#quel-outcome`, dont le pas achève lui aussi une
@@ -427,11 +427,11 @@ final readonly class RiftboundPaymentAction
         $fresh = $this->baseView->of($board, $seat);
 
         // <a id="deux-choses-a-achever"></a>
-        // **404 / 444 — deux natures d'item Pending, un seul moment.** Depuis la task-29, ce que ce
-        // paiement achève est soit une CARTE (444, `RiftboundPlayCardAction::pay()`) soit une
-        // CAPACITÉ (404, `RiftboundActivateAction::pay()`), et c'est la seule branche que le ⚖️ n°1
+        // **405 / 445 — deux natures d'item Pending, un seul moment.** Depuis la task-29, ce que ce
+        // paiement achève est soit une CARTE (445, `RiftboundPlayCardAction::pay()`) soit une
+        // CAPACITÉ (405, `RiftboundActivateAction::pay()`), et c'est la seule branche que le ⚖️ n°1
         // ait coûtée sur ce chemin. Elle existe parce que les deux coûts ne se lisent pas au même
-        // endroit — les colonnes du corpus pour l'une, le texte pour l'autre (403.1.a) — et non
+        // endroit — les colonnes du corpus pour l'une, le texte pour l'autre (404.1.a) — et non
         // parce que le paiement diffère : il est le même retrait de Rune Pool des deux côtés.
         $activation = $this->activations->pendingOn($board, $seat, $fresh);
 

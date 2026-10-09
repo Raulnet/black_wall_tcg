@@ -10,7 +10,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * ```
  * 355.2.   If the card being played is a Unit, choose a Location for it.
  * 355.2.a. Valid locations are the controller's base or a Battlefield the controller controls.
- * 419.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
+ * 420.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
  *          Limited Play Effect.
  * ```
  *
@@ -47,7 +47,7 @@ enum LimitedPlayDestination: string
     case ControllerBase = 'controller_base';
 
     /**
-     * 446.1 — « *to the same location* » (`Temporal Breach`, ven-066-166) : la case que la carte
+     * 448.1 — « *to the same location* » (`Temporal Breach`, ven-066-166) : la case que la carte
      * occupait **avant** de partir au Bannissement.
      *
      * Elle se lit sur l'instance et jamais sur le Board — la 124 en a fait un nouvel objet, qui
@@ -62,7 +62,7 @@ enum LimitedPlayDestination: string
      * `#ici-est-la-case`).
      *
      * **Elle est vérifiée contre la 355.2.a comme les autres** : une source qui n'est à aucun
-     * Battlefield n'ouvre aucune case, et la 419.3.c fait alors continuer la résolution.
+     * Battlefield n'ouvre aucune case, et la 420.3.c fait alors continuer la résolution.
      */
     case SourceLocation = 'source_location';
     /**
