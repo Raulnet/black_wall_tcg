@@ -1,10 +1,8 @@
 # ADR — journal des décisions de conception
 
-> **Numéros de la révision 2026-07-16 du règlement.** La révision 2026-10-09 (RUP5) en renumérote 20 cités ici — table de correspondance : [task-216](../tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#correspondance). Le texte ci-dessous ne bouge pas.
-
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**140 ADR.**
+**141 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -148,3 +146,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0137](0137-schema-1-95-jouer-depuis-le-bannissement-et-la-question-a-l-entree.md) | 2026-10-09 | acceptée | Schéma 1.95 — jouer depuis le Bannissement, et la question à l'entrée |
 | [0138](0138-schema-1-96-l-epuisement-crie-et-la-retardee-a-n-occurrences.md) | 2026-10-09 | acceptée | Schéma 1.96 — l'épuisement crié, et la retardée à N occurrences |
 | [0139](0139-cardast-2-181-deux-faits-nommes-et-trois-lectures-du-cout-dans-l-instruction.md) | 2026-10-09 | acceptée | CardAst 2.181 — deux faits nommés, et trois lectures du coût dans l'instruction |
+| [0140](0140-la-revision-rup5-du-reglement-est-installee.md) | 2026-10-10 | acceptée | La révision RUP5 du règlement est installée : ses décalages, ses disparues, trois mots-clefs déclarés |

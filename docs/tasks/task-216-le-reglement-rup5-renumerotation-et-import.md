@@ -130,6 +130,254 @@ dictionnaire change de version : 1.2). Aucun schéma d'état. **Un ADR** (la ré
 quatre règles disparues deviennent — le prochain numéro au lancement). **Un ⚖️, tranché d'avance** : les trois mots-clefs
 sont *déclarés* ici et *interprétés* dans trois tasks à part (une par mot-clef), jamais dans celle-ci.
 
+## Livrée
+
+Sur `main` `ae634962`, dans l'ordre des tranches :
+
+| Tranche | Commit | Ce qu'elle fait |
+|---|---|---|
+| T1 | `2d9a2182`, `965e7df2` | **11 585 citations documentaires** renumérotées dans 835 fichiers, plus cinq commentaires de gabarit hors recensement ; les cinq disparues redirigées ; les étiquettes « 3a / 3b » du Cleanup suivent (le Kill est « 3a ») |
+| T3 (historique) | `3daa8e4d` | une **note datée** en tête de **192 dossiers de task et 99 ADR** — leur texte ne bouge pas |
+| T2 | `f250b7f4` · `1605cb82` · `5106d406` · `fd3e286f` · `81e783e8` · `c1d06531` · `8bd82ebd` · `1cdf7c30` | **2 162 citations structurelles** par famille (Game/Action et le noyau 36, Chain/Play/Effect/Trigger 301, Combat/Layers 47, Decision 7, Service/Command/Query 99, dictionnaires 338, tests 1 334), puis à la main : les bornes des Game Actions, cinq motifs d'exception, cinq étiquettes de gabarit |
+| T4 | `e2a7239c` | le document RUP5 installé, l'index, les 38 sections, le recensement ; `make db` / `db-test` / `db-e2e` ; `game.rules_version` = `2026-10-09` ; neuf identifiants des scénarios e2e (JSON) ; six tests qui comptaient le règlement |
+| T5 | `7c410135` | `deploy`, `disarm`, `show_off` déclarés (KeywordDictionary 1.2), `Bomb` au vocabulaire (TagDictionary 1.1), CardAst **2.182** ; trois tests de corpus suivent la mesure |
+| T6 | ce commit | la documentation, l'ADR 0140, le cadrage de la [task-217](task-217-accompagner-rup5.md), le recensement en dernier |
+
+**Comment la renumérotation a été appliquée** : ni par le `sed` de la section 1 (qui aurait renuméroté le diff
+lui-même, `docs/rules-diff-2026-10-09.md`, et ne voyait que 707 numéros en blocs), ni ligne à ligne à l'œil. Une
+table de correspondance **complète** (`#correspondance`) est appliquée **citation par citation, à la position exacte
+que le recensement lui donne** (`cite-rulebook.py` importé tel quel) — ce qui exclut d'office un identifiant de carte,
+une date, un code HTTP masqué, une version. Chaque citation structurelle a été listée avec sa ligne et relue avant
+d'être appliquée, famille par famille ; **639 citations « ambiguës »** (la seconde d'une suite « 427.3 / 395 », que la
+grammaire ne promeut pas) ont été relues une à une et appliquées, **150 laissées** (codes HTTP, comptes, graines, numéros
+de ligne, exemples hypothétiques du runbook, ancres `#470`). Trois faux positifs trouvés par la batterie et rendus :
+un `422` HTTP dans `.agent/routing.md`, un `403` dans `RiftboundCardGalleryTest`, des règlements synthétiques de
+test (`103.2.b`, `441. **Sunder**`) dont l'attente avait suivi la table.
+
+<a id="sept-sections"></a>
+## Les sept sections que le PDF ne titre plus
+
+Dans la révision 2026-07-16 suivie, 407 *Game Actions*, 445 *Movement*, 459 *Combat*, 463 *The Steps of Combat*, 467
+*Scoring*, 473 *Layers* et 481 *Modes of Play* étaient des titres `####`. Le PDF RUP5 les rend `NNN. (^) **Nom**`
+(408, 447, 461, 465, 469, 475, 483) : des règles, plus des titres. Conséquences **mesurées**, publiées et non réparées :
+
+- `document/sections/` : 45 → **38** fichiers ; `360-abilities.md` porte désormais 1 885 lignes (~40 000 tokens) ;
+- `RULES_INDEX.md` : 227 → **224** entrées, la table **Actions de jeu se vide** (34 → 0) et ses têtes passent en
+  « Concepts nommés » (102 → 138) ;
+- la base : 4 parties, **38 sections**, 2 452 règles — les règles des 400 se rangent sous la section 360.
+
+**Pourquoi rien n'est réparé ici** : rétablir un titre, c'est retoucher le texte du document (retirer « (^) » et le gras)
+ou apprendre au convertisseur à deviner un titre, ce que `tools/rules/riftbound/README.md` refuse par principe
+(« *un convertisseur ne touche jamais un caractère* »). C'est une décision à prendre, pas un geste à faire en passant :
+**⚖️ ouvert pour Raulnet** — retoucher le document (sept lignes, nommées) ou laisser la structure suivre le PDF.
+
+<a id="ecarts-216"></a>
+## Écarts au cadrage
+
+1. **Sept sections perdues au découpage** — `#sept-sections`. Le cadrage disait « *le compte peut changer* » ; il
+   change de 45 à 38 et vide la table des actions de l'index.
+2. **Une seconde retouche manuelle du candidat**, en plus de la ligne 3 : la **490.2** sortait en titre `#### 490.2.`,
+   invisible à tous les lecteurs (2 493 numéros au lieu de 2 494). Le `#### ` est retiré ; `make rules-diff` rejoué
+   avant la retouche rend **exactement** `docs/rules-diff-2026-10-09.md`, après elle un « ajouté » de plus (500).
+3. **La renumérotation n'est pas le `sed` de l'impact** : 818 numéros changent (et non 707), appliqués par position
+   (ci-dessus). Les comptes « 11 207 / 2 044 » du cadrage sont ceux des seuls blocs décalés ; les miens sont **11 585 /
+   2 162**, plus 639 ambiguës relues. Les **ADR ne sont pas renumérotés** : le cadrage les range à la fois parmi les
+   documentaires (étape 2) et parmi les historiques à note datée (étape 5) ; un ADR étant un corps « *mot pour mot* »
+   (`docs/adr/0000`), il reçoit la note et son texte ne bouge pas.
+4. **Cinq disparues, pas quatre** — `#les-disparues` : 413.4.b, 419.3.b et 419.4.b ne disparaissent pas ; 323.4,
+   464.2.d, 477.1.a.1 et 751.1 disparaissent en plus de la 323.9.a. La 415.2 « renommée » est un artefact du décalage.
+5. **Le renvoi cassé n'est pas seul** : outre 133.7.b → 103.2.d (le cassé attendu, 1 à l'import), le document officiel
+   écrit « *rule 103.2.a. Chosen Champion* » (devenue 103.3.a) et « *rule 103.3. Rune Deck* » (devenue 103.4) — deux
+   renvois qui **résolvent** vers la mauvaise règle, donc qu'aucun garde ne voit. Nommés, non corrigés : le document est
+   officiel. Et une coquille, 313.5 « *neutderal* ».
+6. **Les 38 impressions en attente ne passent pas toutes à un refus nommé par leur mot-clef** : 20 oui, 8 vers un autre
+   refus nommé que la déclaration ouvre, 10 inchangées (`#rup5-mots-clefs`). **Aucune n'entre**, ce qui est le critère.
+7. **Le JS et cinq assertions e2e** gardent des numéros de la révision 2026-07-16 — zéro ligne de JS dans cette
+   task, donc listés et non touchés : `#le-js-et-le-e2e`.
+8. **Le lien vers la source officielle** n'est ni dans le dossier ni dans le commit d'installation : à fournir par Fable.
+
+<a id="textes-changes"></a>
+## Les textes changés que le code cite — une ligne chacun
+
+100 règles citées de façon **structurelle** ont un texte différent dans RUP5 (relu sur la table de correspondance, pas
+sur le numéro). **32** ne changent que par leurs renvois internes renumérotés (« *see rule 338* » → « *339* ») ; les
+**68** autres sont ci-dessous. **20 changent un comportement** — chacune ouvre une ancre de la
+[task-217](task-217-accompagner-rup5.md), rien n'est écrit ici.
+
+| Ancien → nouveau | Citations structurelles | Comportement | Parce que | Tranche |
+|---|---|---|---|---|
+| 411.1 → 412.1 | 70 | ne change pas | l'exemple dit « *picks* » au lieu de « *chooses* » ; la responsabilité d'une action est la même | — |
+| 355.9.a → 355.9.a | 26 | **change** | seul un sort ou une capacité **finalisé** de la Chain se cible désormais, et un objet « *specified … in some other zone* » est un Game Object ; à relire contre `TargetRequirement` et le contre (426) | [217 `#cibler-un-item-finalise`](task-217-accompagner-rup5.md#cibler-un-item-finalise) |
+| 359.3.e.6 → 359.3.e.6 | 24 | **change** | « *ignored* » se scinde en **ignorée** (cible illégale, information indisponible) et **niée** (tout autre empêchement) ; la distinction pilote les instructions liées (359.3.e.14) | [217 `#ignoree-ou-niee`](task-217-accompagner-rup5.md#ignoree-ou-niee) |
+| 164.2.a → 164.2.a | 22 | ne change pas | la notation de la capacité de rune devient `[Reaction][>] [E]: Add [1]` ; la capacité est la même | — |
+| 355.10.d → 355.10.d | 20 | ne change pas | un exemple remplacé ; la règle est la même | — |
+| 429.2 → 430.2 | 19 | ne change pas | une capacité Add se finalise dès qu'elle est jouée, même pendant une tâche ou une résolution — ce que `AddAbilities` fait déjà (et que disait la 429.3.a, absorbée) | — |
+| 358.5 → 358.5 | 18 | ne change pas | les effets d'une action défaite sont réputés n'avoir jamais eu lieu ; le moteur n'offre que des gestes légaux et ne défait rien | — |
+| 206 → 206 | 17 | ne change pas | « *card or token* », « *printed — or if a copy effect is applied, copied* » : le moteur lit déjà le coût imprimé ou copié | — |
+| 164.2.b → 164.2.b | 16 | ne change pas | notation, comme la 164.2.a | — |
+| 355.11.b → 355.11.b | 16 | **change** | le contrôleur **doit** choisir un sous-ensemble **légal** (il « *pouvait* ») ; à relire avec `Fox-Fire` | [217 `#un-sous-ensemble-legal`](task-217-accompagner-rup5.md#un-sous-ensemble-legal) |
+| 328 → 328 | 15 | ne change pas | une capacité est « *played* » comme une carte ; vocabulaire | — |
+| 477.2.a → 479.3.a | 14 | ne change pas | « *effect text* » rejoint la liste de la couche Ability, que la 479.3.c écrivait déjà | — |
+| 355.9.a.2 → 355.9.a.2 | 12 | **change** | même lecture que la 355.9.a : « *spell* » et « *ability* » désignent des objets **finalisés** | [217 `#cibler-un-item-finalise`](task-217-accompagner-rup5.md#cibler-un-item-finalise) |
+| 477.3 → 479.4 | 11 | ne change pas | la couche devient la **quatrième** (« *Arithmetic Effects* ») ; son contenu ne bouge pas | — |
+| 381 → 381 | 11 | ne change pas | « *appropriate player* » au lieu de « *controlling player* » ; les permissions de temps (Reaction, Action) décident déjà | — |
+| 477.1.b → 479.1 | 9 | **change** | la **copie** devient une couche à part, la première (479.1), avant les traits | [217 `#la-couche-copie`](task-217-accompagner-rup5.md#la-couche-copie) |
+| 429.2.a → 430.2.a | 8 | ne change pas | une tâche ou un pas en cours est suspendu pendant l'Add ; l'Add du moteur est synchrone | — |
+| 441.1.c.1 → 442.1.c.1 | 7 | ne change pas | « *Empowered* » devient un statut qui s'empile pour ces objets ; le moteur le compte déjà (schéma 1.88) | — |
+| 323.5 → 323.4 | 7 | ne change pas | l'étiquette « 3b » devient « 3a » ; le Kill est le même | — |
+| 472 → 474 | 7 | ne change pas | « *more points than every opponent* » : en Duel, « *any* » et « *every* » désignent le même adversaire | — |
+| 753 → 753 | 7 | **change** | refaire de nouveaux choix, c'est **tous** les refaire (même identiques), là où la révision 2026-07-16 laissait choisir un sous-ensemble ; `Mystic Reversal` | [217 `#t4-nouveaux-choix`](task-217-accompagner-rup5.md#t4-nouveaux-choix) |
+| 419.4.b → 420.4.b | 6 | ne change pas | « *and conditional clauses* » : le moteur lit déjà les cartes finalisées pour une condition | — |
+| 359.3.e.11 → 359.3.e.11 | 6 | **change** | « *ignored* » → « *negated* » pour une instruction suivie en partie | [217 `#ignoree-ou-niee`](task-217-accompagner-rup5.md#ignoree-ou-niee) |
+| 422.4 → 423.4 | 5 | **change** | la défausse impossible est **niée** et non ignorée | [217 `#ignoree-ou-niee`](task-217-accompagner-rup5.md#ignoree-ou-niee) |
+| 477.1.a → 479.2.a | 5 | ne change pas | « *Base Might* » et « *Base Might Bonus* » rejoignent la couche Trait, où le moteur pose déjà la Might | — |
+| 476 → 478 | 4 | ne change pas | « *on an object* » ; la 478.1 (nouvelle) dit la dépendance au niveau de l'objet — règle nouvelle, voir la 217 | — |
+| 468.1 → 470.1 | 4 | **change** | le **Scoring** n'est plus un gain de points : il « *peut* » en produire ; à relire avec `ReplacedProcedure` | [217 `#scorer-nest-pas-gagner`](task-217-accompagner-rup5.md#scorer-nest-pas-gagner) |
+| 444.2 → 445.2 | 4 | **change** | refuser de payer **nie** l'instruction (elle était ignorée) | [217 `#ignoree-ou-niee`](task-217-accompagner-rup5.md#ignoree-ou-niee) |
+| 359.3.e.14.a → 359.3.e.14.a | 4 | **change** | une instruction liée s'exécute si la précédente a été exécutée **ou niée** ; une cible ignorée l'est pour les suivantes | [217 `#ignoree-ou-niee`](task-217-accompagner-rup5.md#ignoree-ou-niee) |
+| 313.5 → 313.5 | 3 | ne change pas | « *neutderal* » : une coquille du document officiel, nommée et non corrigée | — |
+| 477.1.a.1 → 479.2.a | 3 | ne change pas | disparue, redirigée vers la 479.2.a (`#les-disparues`) | — |
+| 811.1.d.2 → 811.1.d.2 | 3 | ne change pas | scindée en 811.1.d.2 (sort) et 811.1.d.3 (effet de pose) ; même contrainte de Battlefield | — |
+| 149.3 → 149.3 | 3 | ne change pas | un gear « *in another player's base* » est rappelé ; la 323.6 (ex-323.7) le disait déjà et le Cleanup le fait | — |
+| 323.7 → 323.6 | 3 | **change** | le rappel du Cleanup gagne « *unless an effect would indicate otherwise* » — la porte de `[Deploy]` (830.1.b.3) | [217 `#t1-deploy`](task-217-accompagner-rup5.md#t1-deploy) |
+| 330.2 → 330.2 | 3 | ne change pas | « *card, token, or ability* » ; vocabulaire | — |
+| 419.3.b → 420.3.b | 3 | ne change pas | « *instructing* » au lieu de « *creating* » | — |
+| 811.6 → 811.6 | 3 | **change** | une carte cachée ne gagne `[Reaction]` que **le tour suivant** celui où elle a été cachée | [217 `#reaction-le-tour-suivant`](task-217-accompagner-rup5.md#reaction-le-tour-suivant) |
+| 477.1.b.1.a → 479.1.b.1 | 3 | **change** | les traits copiables s'étendent (Effect Text, Might, Might Bonus, flavor, art) et ceux d'un jeton sont ceux de sa création | [217 `#la-couche-copie`](task-217-accompagner-rup5.md#la-couche-copie) |
+| 348 → 348 | 2 | ne change pas | « *playing a card* » au lieu de « *a spell* » ; vocabulaire | — |
+| 359.3.e.9.a → 359.3.e.9.a | 2 | ne change pas | le compte d'une cible mal visée se borne à la zone de l'instruction ; le moteur lit les cibles du Board | — |
+| 317.1.a → 317.1.a | 2 | ne change pas | « *at the end of this turn* » et « *at the end of turn* » ; même expiration | — |
+| 323.1 → 323.1 | 2 | ne change pas | « *every opponent* », comme la 474 | — |
+| 351.2 → 351.2 | 2 | ne change pas | le sort part au trash **après** sa résolution — ce que le moteur fait déjà | — |
+| 323.8 → 323.7 | 2 | ne change pas | « *and that has no ongoing Combat* » ; le moteur ne pose pas de second Showdown pendant un Combat | — |
+| 437.2 → 438.2 | 2 | ne change pas | « *the source of the damage* » ; même prévention | — |
+| 204.2.a → 204.2.a | 2 | ne change pas | « *card or ability* » ; vocabulaire | — |
+| 753.2 → 753.2 | 2 | **change** | faute de choix légaux, l'instruction est **niée** | [217 `#t4-nouveaux-choix`](task-217-accompagner-rup5.md#t4-nouveaux-choix) |
+| 359.3.e.14.b → 359.3.e.14.b | 2 | **change** | « *replaced* » → « *negated* » et la définition de « *negated* » | [217 `#ignoree-ou-niee`](task-217-accompagner-rup5.md#ignoree-ou-niee) |
+| 477.1.b.1.b → 479.1.c | 2 | **change** | les traits copiables sont distincts des traits réels, que les couches suivantes modifient | [217 `#la-couche-copie`](task-217-accompagner-rup5.md#la-couche-copie) |
+| 439.3 → 440.3 | 1 | ne change pas | le caret orphelin du document suivi disparaît (`tools/rules/riftbound/README.md#lellipse-et-le-caret`) | — |
+| 356.4.c.1 → 356.4.c.1 | 1 | ne change pas | une remise « *apply only to that component* » ; `CostResolver` l'applique déjà par composante | — |
+| 468 → 470 | 1 | ne change pas | le Scoring se définit par « *they have not yet Scored this turn* » ; le moteur l'interdit déjà (472, ex-470) | — |
+| 355.7 → 355.7 | 1 | **change** | les joueurs et les zones sont ciblés aussi, et ce qu'une carte « *picks* » n'est **pas** ciblé — le vocabulaire de `[Show Off]` | [217 `#t3-show-off`](task-217-accompagner-rup5.md#t3-show-off) |
+| 805.1 → 805.1.a | 1 | ne change pas | « *present on Units* » ; la 805.1 dit maintenant « *Optional Additional Cost keyword* » | — |
+| 323.9 → 323.8 | 1 | ne change pas | « *and that has no ongoing Combat* », comme la 323.7 | — |
+| 429.3.a → 430.2 | 1 | ne change pas | absorbée dans la 430.2 | — |
+| 323.4 → 808.1.d.2 | 1 | ne change pas | disparue, redirigée vers la 808.1.d.2 (`#les-disparues`) | — |
+| 464.2.d → 466.2.c.1.a | 1 | **change** | disparue : l'Attacker ne « *gagne* » plus le Focus à l'ouverture du Combat | [217 `#t3-focus`](task-217-accompagner-rup5.md#t3-focus) |
+| 347.2.b → 347.2.b | 1 | ne change pas | « *the next player gains Focus* » ; même passage | — |
+| 347.1.b → 347.1.b | 1 | ne change pas | idem | — |
+| 465.2.c.3 → 467.2.c.3 | 1 | ne change pas | un exemple reformulé | — |
+| 466.3.c → 468.3.c | 1 | ne change pas | un point final | — |
+| 763.1 → 763.1 | 1 | ne change pas | la liste des tags gagne `Bomb`, `Graves`, `Jarvan IV`, `K'Sante`… ; `TagDictionary.json` gagne `Bomb` (T5) | — |
+| 204.3.a → 204.1.c | 1 | ne change pas | déplacée en 204.1.c (le coût de base d'une déclenchée) | — |
+| 383.4.d.2.b → 383.4.d.2.b | 1 | **change** | une capacité de **Hold** se met en attente sur le Hold, sans « *gained 1 victory point* » | [217 `#scorer-nest-pas-gagner`](task-217-accompagner-rup5.md#scorer-nest-pas-gagner) |
+| 158.2 → 158.2 | 1 | ne change pas | « *ignored* » → « *negated* » dans un exemple ; la règle du Replacement tardif est la même | — |
+| 359.3.f.2 → 359.3.f.2 | 1 | ne change pas | « *unless specified otherwise by the effect* » et « *facedown* » ; vocabulaire | — |
+| 811.1.d.2.a → 811.1.d.4 | 1 | ne change pas | devenue 811.1.d.4, « *facedown* » au lieu de « *hidden* » | — |
+
+<a id="le-js-et-le-e2e"></a>
+## Ce que le JS et l'e2e citent encore à l'ancienne
+
+**Le JS ne se sert d'aucun numéro pour décider** (`rule` n'y est qu'une étiquette `.rb-ruleref`), donc rien ne casse
+au jeu ; mais ces étiquettes en dur montrent la révision 2026-07-16 : `public/js/session/chain.js` (`'419.3'` → 420.3,
+`'444'` → 445), `context-menu.js` (`'422.1.a'` → 423.1.a), `mulligan.js` (`'485.5'` → 487.5, `'416.5'` → 417.5),
+`reading.js` (`'423.1.b'` → 424.1.b, `'441.1.a'` → 442.1.a, `'437.3'` → 438.3). **Cinq assertions e2e** attendent un
+identifiant que le serveur sert désormais renuméroté et **rougiront** au prochain `make js-e2e` :
+`session-merchant.spec.js:91` (`423.1.a`), `session-runes.spec.js:188` (`430.2`), `session-chain.spec.js:227`
+(`445.2.a`), `session-reading.spec.js:87` (`425.1`), `session-turn.spec.js:49` (`411.1`). Les scénarios
+`tests/js/e2e/scenarios/*.json`, eux, sont des données et suivent la table (T4) — sans quoi `make db-e2e` refusait.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="rup5-renumerotation"></a>
+### La renumérotation — ce qui a été renuméroté, par qui, et ce qui est laissé
+
+| | Citations | Fichiers | Comment |
+|---|---|---|---|
+| documentaires | **11 585** (dont 639 ambiguës relues) | 835 | table appliquée par position (T1) |
+| structurelles | **2 162** | 366 | par famille, listées et relues (T2) |
+| à la main | 3 bornes, 5 motifs, 10 étiquettes de gabarit, 9 identifiants e2e, 6 comptes de tests | — | T2, T4 |
+| laissées | 150 ambiguës (non-citations), 4 261 historiques (`docs/tasks/`), 551 des ADR, 398 de `docs/rules-diff-2026-10-09.md` | 291 dossiers et ADR reçoivent une note | par construction |
+
+<a id="rup5-recensement"></a>
+### Le recensement — `docs/rules-citations.md`
+
+| | `ae634962` (révision 2026-07-16 suivie) | après la 216 (révision 2026-10-09) |
+|---|---|---|
+| citations retenues | 58 367 | voir le fichier régénéré en dernier |
+| règles distinctes citées | 2 276 | idem |
+| vers un numéro inexistant | **1 006** | **2 235** à l'installation (T4), dont **1 654 historiques** (`docs/tasks/`, notes datées), **258** dans `docs/rules-diff-2026-10-09.md` (l'ancien côté du diff), **214** dans les ADR (notes datées) et **109** ailleurs : 106 déjà inexistants avant la révision (les « citations fausses » que `tools/rules/riftbound/README.md` liste) et 3 dans l'index généré `.agent/mesures.md` |
+
+Les 1 006 de `ae634962` étaient surtout les numéros RUP5 que le diff et l'impact citaient déjà contre un document
+qui ne les portait pas. **Aucune citation documentaire ou structurelle hors historique ne pointe vers un numéro
+disparu** : les 109 qui restent sont celles d'avant.
+
+<a id="rup5-import"></a>
+### Le diff, l'index et l'import
+
+`make rules-diff` sur le candidat d'origine = `docs/rules-diff-2026-10-09.md` à l'octet près ; après la retouche de la
+490.2 : 2 494 numéros, 500 ajoutés, le bloc `487.7 → 488.2` à 4 numéros. `make rules-index GAME=riftbound` : **224
+entrées** (227), **38 sections** (45). `riftbound:rules:import` : **2 494 entrées** — 4 parties, 38 sections, 2 452
+règles —, **211 renvois résolus, 1 cassé** (133.7.b → 103.2.d), révision `2026-10-09` ; Magic inchangé (3 309, 1 033,
+0 cassé). `make db`, `make db-test`, `make db-e2e` verts.
+
+<a id="rup5-mots-clefs"></a>
+### Les trois mots-clefs déclarés — CardAst, couverture
+
+| | avant (T0) | après (T5) |
+|---|---|---|
+| `make keywords-discover` | 3 termes déclarés nulle part (Deploy, Disarm, Show Off) | **0** |
+| `make keywords-long-forms` | 3 mécaniques, 4 cartes, 6 artefacts | **identique** (le rappel de Disarm de `Clanging Sentry` porte le crochet, ce n'est pas une forme longue) ; la plage des actions va de 408 à 447 et compte la 446 *Copy* |
+| `make ast-report` unresolved / unparsed / cas | 74 / 11 / 91 | **51 / 10 / 67** |
+| artefacts qui changent (hors `bindingId`) | — | **31** (28 RAD + 3 sp) |
+| `make effects-coverage` | 255 / 1 036 / 76 | **255 / 1 036 / 76** |
+| par Set (`var/set-coverage.php`) | OGS 9·15·0, OGN 84·269·0, SFD 45·243·0, UNL 54·234·0, VEN 41·196·0, RAD 22·79·76 | **identique** |
+
+Les 38 impressions qui attendaient le règlement : **20** refusent par leur mot-clef (`unsupported_keyword:deploy` ×11 :
+Banner of Conquest, Blossoming Dreamroot, Concert Poster, Demacian Standard, Detonation Amplifier, Dockside Lock-Up,
+Gravity Field, Pillaged Armory, Portable Portal, The Ball, The Good Stuff ; `:disarm` ×8 : Ahri ×2, Evelynn, In
+Control ×3, Kai'Sa sp, Mysterious Chronomancer, Siren of the Shallows ; `:grant_keyword:disarm` : Clanging Sentry) ;
+**8** changent pour un autre refus nommé (Jarvan IV ×2 `grant_keyword:action`, Command: Attack
+`targeting_effect:move:filter:hasKeywordIds`, Exemplar of Demacia ×2 `unsupported_trigger:filter.hasKeywordIds`,
+Hexplosive Minefield `unparsed_context:kill`, Primordial Roar et Rousing Display `unsupported_ability:unresolved`) ;
+**10** ne bougent pas (Amateur Demolitionist, Satchel Charge, Ziggs ×2, Hexplosives Expert ×2 —
+`create_token:destination:battlefield:non_unit`, le jeton Bomb — ; The Empyrean, Kai'Sa rad-063, Disposal Expert,
+Overloaded Traveler). **Aucune n'entre.**
+
+<a id="rup5-lux-garen"></a>
+### Lux Proving Grounds / Garen Proving Grounds, `deck_plan`, 30 parties, graines 1..30
+
+| | avant (`ae634962`, mesuré dans ce worktree avant la première écriture) | après (`7c410135`) |
+|---|---|---|
+| victoires | 12 / 18 | **12 / 18** |
+| pas | 21 614 | **21 614** |
+| cartes jouées | 1 284 | **1 284** |
+| terminées / gel | 30 / 0 | **30 / 0** |
+| par graine | 21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23 | **identique** |
+
+Écart nul, graine par graine : aucune ligne de moteur n'a changé de comportement. Le « avant » est pris dans le worktree
+de la task, sur `ae634962` et avant toute écriture, plutôt que dans un worktree de base détaché : même commit, même
+pile, et un worktree de moins.
+
+<a id="rup5-batterie"></a>
+### La batterie
+
+`make test` **4 403** verts (4 403 à l'entrée) ; `make stan` 0 erreur ; `make cs` 0 fichier modifié ;
+`make test-suites-check`, `make docs-check`, `make check-anchors`, `make moteur-check GAME=riftbound`,
+`make rules-check` verts après le dernier commit.
+
+## Journal des .agent
+
+- `CLAUDE.md` (racine) — la ligne Riftbound du tableau des règlements (5 075 l., 38 f.) et le coût d'un `Read`.
+- `src/Plugin/Riftbound/CLAUDE.md` § « Chercher une règle » — 224 entrées, 38 sections, le plus gros fichier, l'import
+  (2 494 entrées, 211 renvois, 1 cassé).
+- `.agent/database.md` — le tableau des règlements chargés gagne la colonne « Révision » ; Riftbound 4 / 38 / 2 452 / 211.
+- `tools/rules/riftbound/README.md` — `#rup5` : ce qu'une reconversion de plus a coûté.
+- Les `.agent/` du plugin ne reçoivent que la renumérotation (T1) : aucune doctrine n'y change.
+- [ADR 0140](../adr/0140-la-revision-rup5-du-reglement-est-installee.md) ; `docs/adr/README.md`, `MOTEUR_INDEX.md`,
+  `.agent/mesures.md` et `docs/rules-citations.md` régénérés.
+
 <a id="correspondance"></a>
 ## Table de correspondance — révision 2026-07-16 → 2026-10-09
 

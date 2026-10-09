@@ -44,11 +44,12 @@ pour la couche générique du Core.
 
 ## Chercher une règle
 
-`document/RiftboundCoreRules_en_EN.md` fait 2 484 lignes et **n'est pas auto-chargé** (seuls
+`document/RiftboundCoreRules_en_EN.md` (révision 2026-10-09) fait 5 075 lignes et **n'est pas auto-chargé** (seuls
 les douze `.agent/*.md` le sont) : le lire en entier n'a aucune raison d'être.
-`document/RULES_INDEX.md` en donne les **227 entrées** en cinq tables — 34 actions de jeu,
-25 mots-clés (800–829), 21 sous-titres sans gras, 102 concepts nommés et 45 sections —, chacune
-avec son **numéro** et une phrase du document plutôt qu'un numéro de ligne.
+`document/RULES_INDEX.md` en donne les **224 entrées** en cinq tables — 28 mots-clés (800–832), 20 sous-titres sans
+gras, 138 concepts nommés et 38 sections ; la table des actions de jeu est **vide** depuis que les sept sous-sections
+des 400 ne sont plus des titres ([task-216 `#sept-sections`](../../../docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#sept-sections)) —,
+chacune avec son **numéro** et une phrase du document plutôt qu'un numéro de ligne.
 
 Deux accès finissent sur le même `grep`, et **c'est le chemin normal** :
 
@@ -58,10 +59,10 @@ Deux accès finissent sur le même `grep`, et **c'est le chemin normal** :
   qui rend la règle **et toutes ses sous-règles**.
 
 **Un TROISIÈME accès depuis le 2026-08-29 (task-45, ⚖️ n°1 rouvert) — `Read` d'un CHAPITRE.**
-`document/sections/` porte les **45 sections**, une par fichier, nommées `{numéro}-{titre}.md` :
+`document/sections/` porte les **38 sections**, une par fichier, nommées `{numéro}-{titre}.md` :
 
 ```
-Read document/sections/407-game-actions.md      # tout le bloc des Game Actions
+Read document/sections/701-buffs.md             # un chapitre court, d'un coup
 Read document/sections/800-keywords.md          # les 25 mots-clés, d'un coup
 ls   document/sections/                         # la table des matières, gratuite
 ```
@@ -71,9 +72,10 @@ premier accès parce qu'il rend **une** règle. Ce troisième sert deux cas que 
 couvrent pas — on connaît le **chapitre** sans connaître le numéro, ou on veut lire une famille
 entière plutôt qu'une ligne.
 
-**Sa vraie raison est un COÛT, et il est mesuré** : le règlement entier vaut **~87 000 tokens**
-(348 067 octets), un fichier de section **~760 en médiane** — 26 des 45 tiennent sous 1 000, et
-le plus gros (`407-game-actions.md`, 409 lignes) plafonne à ~14 000. Un `Read` accidentel du
+**Sa vraie raison est un COÛT, et il est mesuré** : le règlement entier vaut **~98 500 tokens**
+(394 291 octets), un fichier de section **~750 en médiane** — 24 des 38 tiennent sous 1 000, et
+le plus gros (`360-abilities.md`, 1 885 lignes, qui porte aussi les Game Actions, le Movement, le Combat, le Scoring,
+les Layers et les Modes of Play) plafonne à ~40 000. Un `Read` accidentel du
 document est donc **borné par la structure** au lieu de l'être par une consigne, ce qu'aucun
 `grep` ne sait faire.
 
@@ -168,8 +170,8 @@ antérieure que les docblocks de `Ast/Grammar/` ont gardée. Détail et grammair
 `tools/rules/riftbound/README.md#qui-cite-quoi`.
 
 Un troisième accès existe désormais, mais **pas pour cette session de travail** : le même
-document est chargé en base par `riftbound:rules:import` (2 381 entrées, 201 renvois résolus
-dans les deux sens) et servi par `/rules` et `/api/rules/riftbound/{index}`. C'est l'accès
+document est chargé en base par `riftbound:rules:import` (2 494 entrées, 211 renvois résolus
+dans les deux sens, 1 cassé : 133.7.b cite 103.2.d, un défaut du document officiel) et servi par `/rules` et `/api/rules/riftbound/{index}`. C'est l'accès
 de l'application et de son lecteur, pas le tien : `grep` sur le fichier reste plus rapide
 qu'une requête, et surtout le document reste la source — la base en est une projection,
 reconstruite à chaque import. Ne jamais corriger une règle en base ; corriger le document.
