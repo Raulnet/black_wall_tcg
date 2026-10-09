@@ -18,7 +18,7 @@
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 24 Ko | ~6024 | 21 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 28 Ko | ~7067 | 28 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 9 Ko | ~2130 | 6 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 42 Ko | ~10480 | 41 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 44 Ko | ~11068 | 43 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 19 Ko | ~4857 | 14 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 43 Ko | ~10762 | 53 |
@@ -183,6 +183,8 @@
 | `#une-population-sous-lenveloppe` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-population-sous-lenveloppe) | « *[EMPOWERED][>] YOUR UNITS THAT ARE [EMPOWERED] HAVE +2 [M]* » EST UNE PASSIVE AMIE SOUS L'ENVELOPPE | 828.1.b |
 | `#une-activee-sous-lenveloppe` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-activee-sous-lenveloppe) | « *[EMPOWERED][>] [1], [E]: READY 2 GEAR* » EST UNE ACTIVÉE QUI N'EXISTE QUE SOUS L'ENVELOPPE | 828.1.b, 828.1 |
 | `#deux-populations-sous-lenveloppe` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#deux-populations-sous-lenveloppe) | — | 370.1, 355, 828.1.b, 372 |
+| `#la-creation-dun-jeton-remplacee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#la-creation-dun-jeton-remplacee) | — | 370.1, 371, 371.2, 371.1, 371.2.b, 370.2 |
+| `#le-retarde-qui-sarrete` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-retarde-qui-sarrete) | UNE CAPACITÉ RETARDÉE A UNE IDENTITÉ, ET ELLE S'ARRÊTE SUR SON « *YOU MAY* » | 390, 383.3.a, 359.3.f.3 |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 421, 811.1.c.1, 811.1.c.2, 429.2, 107.3.a, 811.1.b, 402.3, 310, 421.2.a, 107.3.c, 107.3.b, 811.5 (+12) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.2.a, 355.15, 355.9.a.2, 355.9.a |

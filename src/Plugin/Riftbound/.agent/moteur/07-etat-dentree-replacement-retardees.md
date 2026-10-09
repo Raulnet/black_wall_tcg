@@ -475,3 +475,27 @@ modificateur de Might négatif posé sur une unité que l'item a choisie (`Effec
 chaque source Empowered que le contrôleur de l'item contrôle — deux `Mel` font -2 → -4, et l'ordre de la 372 ne change
 pas une somme (`MightReductionAmplification` `#deux-sources-deux-remplacements`). L'interdiction de contre est
 `#ne-pas-etre-contre` (13). Mesure : [task-207](../../../../../docs/tasks/task-207-mel-et-wild-claw-les-populations-sous-empowered-et-le-reflexive-d-un-sort.md#mesures).
+
+<a id="la-creation-dun-jeton-remplacee"></a>
+**« *ONCE EACH TURN, IF YOU WOULD PLAY A TOKEN UNIT WHILE I'M AT A BATTLEFIELD, YOU MAY PLAY THAT TOKEN AND AN ADDITIONAL
+COPY OF IT INSTEAD* » EST LA SECONDE SORTE DE QUESTION DE REPLACEMENT** (370.1.c, 371.1, 371.2.a, 371.2.b, 374, task-209
+— `Zilean, Time Mage`). Le site est la création d'un jeton par un effet (`CreateToken::create()`
+`#le-site-de-creation`) : la décision est lue AVANT l'événement sous l'identifiant que le jeton recevra, et sans
+décision le pas s'arrête et sera rejoué (`ReplacementChoices` `#rejouer-le-pas`) — la mécanique de la mort, avec
+`ReplacementSite::TokenCreation` (`#deux-sites`, schéma 1.94, ADR 0136). Appliquer pose le jeton et ses copies à la même
+case et s'inscrit au registre du tour (371.1) ; décliner n'use pas la limite (371.2.b). La question ne sert aucun coût
+(`RiftboundReplacementChoice` `#la-creation-dun-jeton`), et la politique CPU est `applies_token_copies`
+(`Game/Decision/Replacement/`, un aveu). Une seule source s'applique par création (370.2).
+Mesure : [task-209](../../../../../docs/tasks/task-209-zilean-et-iascylla-la-question-au-site-de-creation-et-l-identite-d-un-retarde.md#mesures).
+
+<a id="le-retarde-qui-sarrete"></a>
+**UNE CAPACITÉ RETARDÉE A UNE IDENTITÉ, ET ELLE S'ARRÊTE SUR SON « *YOU MAY* »** (390.2, 392, 383.3.a.3, 359.3.f.3.a,
+359.3.f.3.b, task-209 — `Iascylla` : « *When I hold, at the start of your next Main Phase, you may move an enemy unit to
+this battlefield* »). L'entrée qui la fait partir la nomme (`ChainItem` `#lidentite-dun-retarde`, schéma 1.94), donc sa
+cible à l'étape 2 et son « *you may* » en résolution sont deux arrêts qui nomment le même item
+(`ChainItem::waitingKey()`). Le lieu que l'effet nommera est NOTÉ à l'inscription (`DelayedAbility` `#le-lieu-note`) :
+celui du fait générateur — le Hold porte son lieu (`EventFact::At`) — ou celui de la source à la création, et
+`EffectExecutor` `#le-lieu-dun-retarde` le lit quand la source manque. Un « *you may* » NU et une porte de coût passent ;
+les autres arrêts (une main, le dessus du deck, une case, un jeu) restent refusés par leur nom
+(`RiftboundEffectCompiler` `#une-retardee-ne-suspend-pas`), sans occupant.
+Mesure : [task-209](../../../../../docs/tasks/task-209-zilean-et-iascylla-la-question-au-site-de-creation-et-l-identite-d-un-retarde.md#mesures).

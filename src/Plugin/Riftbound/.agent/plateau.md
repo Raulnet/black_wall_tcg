@@ -843,6 +843,15 @@ pas que la carte vient de la main adverse ni qui l'a choisie ; la main révélé
 comme une population à désigner ([task-208](../../../../docs/tasks/task-208-bone-skewer-decree-of-focus-et-deceiver-le-jeu-par-l-autre-et-les-couts-composes.md#ecarts-208)).
 Remontée consignée, zéro ligne de JS.
 
+<a id="la-question-dune-creation-a-lecran"></a>
+**La question de Replacement d'une CRÉATION de jeton n'a pas de rendu à elle** (371.2.a — `Zilean, Time Mage`) : servie
+sous `choice` avec `replacement.site: token_creation`, l'instance d'un jeton qui n'existe pas encore et la source ; le
+panneau de la question de mort (`replace:accept`/`decline`) la rend sans dire qu'elle ajoute une copie. Et le « *you may*
+» d'une capacité RETARDÉE (`Iascylla`) sert son identité `d:{n}` sous `sourceInstanceId`, la clef que `answers.js`
+compose (`rescost:accept:d:{n}`) : aucune carte à montrer comme source
+([task-209](../../../../docs/tasks/task-209-zilean-et-iascylla-la-question-au-site-de-creation-et-l-identite-d-un-retarde.md#ecarts-209)).
+Remontée consignée, zéro ligne de JS.
+
 <a id="un-cout-a-formes-a-lecran"></a>
 **Un coût d'activation à formes n'affiche que sa première** (827.1.c.3 — `Legion Marauder`, « *[Empower] — [1] or
 [Body]* ») : l'offre et le journal portent `cost` = la première forme, alors que le paiement retient la forme que le pool
