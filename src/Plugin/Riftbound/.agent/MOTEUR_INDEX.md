@@ -15,19 +15,19 @@
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 19 Ko | ~4844 | 15 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 35 Ko | ~8780 | 31 |
-| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 24 Ko | ~6024 | 21 |
+| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 25 Ko | ~6177 | 22 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 28 Ko | ~7067 | 28 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 9 Ko | ~2130 | 6 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 46 Ko | ~11499 | 46 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 47 Ko | ~11654 | 47 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
-| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 21 Ko | ~5258 | 16 |
+| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 22 Ko | ~5397 | 17 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 44 Ko | ~11011 | 55 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 29 Ko | ~7293 | 31 |
-| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 24 Ko | ~5960 | 25 |
-| [`13-permissions.md`](moteur/13-permissions.md) | 31 Ko | ~7666 | 25 |
+| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 26 Ko | ~6426 | 28 |
+| [`13-permissions.md`](moteur/13-permissions.md) | 31 Ko | ~7791 | 26 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
-| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 29 Ko | ~7242 | 30 |
-| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 29 Ko | ~7357 | 27 |
+| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 30 Ko | ~7423 | 31 |
+| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 30 Ko | ~7562 | 28 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 29 Ko | ~7207 | 27 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5268 | 11 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 17 Ko | ~4255 | 13 |
@@ -108,6 +108,7 @@
 | `#le-cout-impose-qui-designe` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#le-cout-impose-qui-designe) | UN COÛT OBLIGATOIRE QUI DÉSIGNE UNE CARTE D'UN TRASH SE PAIE SANS QUESTION | 383.3, 355.10, 427, 359.3.e.6, 383.3.b.1 |
 | `#une-porte-gardee` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#une-porte-gardee) | « *IF YOU CONTROL 4 OR FEWER RUNES, YOU MAY PAY [1] TO DRAW 1* » EST UNE PORTE GARDÉE | 359.3, 383.3.a, 383.4 |
 | `#sinon` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#sinon) | « *YOU MAY PAY [A]. IF YOU DO, … OTHERWISE, COUNTER IT* » : DÉCLINER EXÉCUTE LA BRANCHE | 383.3.a |
+| `#ma-propre-amelioration` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#ma-propre-amelioration) | « *SPEND MY BUFF TO [STUN] AN ENEMY UNIT* » EST UNE PORTE IMPOSÉE SUR LA SOURCE | 204.3, 702.2, 702.2.b |
 | `#la-destination-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-dun-move) | Ce que la 449.1 ajoute au genre `choice` | 449.1, 446.1, 107.1.d, 144.4, 420.2, 448, 810.1.c.1, 144, 355.10.d.2, 450, 451, 452 (+1) |
 | `#la-destination-derivee-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-derivee-dun-move) | ET LA DESTINATION SE DÉRIVE AUSSI SOUVENT QU'ELLE SE DEMANDE | 359.3.f.1, 464.2.c, 355.10.b, 446.1 |
 | `#la-destination-dun-token` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-dun-token) | LA 439.2.b.1 EST LE TROISIÈME APPELANT DU MÊME ARRÊT | 439.2.b.1, 449.1, 419.3, 355.2.a, 439.2.c, 439, 359.3.f, 359.3.e.6, 355.10.d.2, 190.3.a, 190.3.a.1, 185.2.a (+2) |
@@ -189,6 +190,7 @@
 | `#la-question-a-lentree` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#la-question-a-lentree) | — | 369, 371 |
 | `#tout-controleur` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#tout-controleur) | « *OTHER UNITS ENTER READY* » PARLE DES DEUX SIÈGES | 369 |
 | `#un-modificateur-a-la-place` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-modificateur-a-la-place) | — | 426.1.b |
+| `#n-fois` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#n-fois) | « *THE NEXT THREE TIMES YOU PLAY A UNIT THIS TURN, DRAW 1* » PART N FOIS | 390, 317.2.c |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 421, 811.1.c.1, 811.1.c.2, 429.2, 107.3.a, 811.1.b, 402.3, 310, 421.2.a, 107.3.c, 107.3.b, 811.5 (+12) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.2.a, 355.15, 355.9.a.2, 355.9.a |
@@ -213,6 +215,7 @@
 | `#les-cartes-brulees` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#les-cartes-brulees) | LES CARTES QU'UN BURN A BRÛLÉES SONT NOTÉES SUR L'ITEM | 440, 387, 711 |
 | `#bannir-le-dessus-du-deck` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#bannir-le-dessus-du-deck) | — | 427, 419.1, 108.2.a |
 | `#recycler-ses-runes` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#recycler-ses-runes) | « *RECYCLE ALL YOUR RUNES* » EST UN ENSEMBLE | 416.1, 355.10, 204 |
+| `#jouer-la-bannie` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#jouer-la-bannie) | — | 427, 419.1, 383.3.a, 356.1.b |
 | `#choisir-un-joueur` | [`10-ciblage.md`](moteur/10-ciblage.md#choisir-un-joueur) | UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION | 355.9, 411, 740.2.a, 355.10.d, 355.15, 422, 440, 194.1.c, 439, 413.1, 426, 420.2.a (+4) |
 | `#jusqu-a-n-objets` — ### « *Up to N* » est une réponse de plus dans la même offre (355.13, 355.11) | [`10-ciblage.md`](moteur/10-ciblage.md#jusqu-a-n-objets) | LA 355.8 NE S'APPLIQUE PAS À CETTE CLAUSE | 355.13, 422.5, 355.8, 355.10.d.2, 809.1.c, 355 |
 | `#nimporte-quel-nombre` | [`10-ciblage.md`](moteur/10-ciblage.md#nimporte-quel-nombre) | « *ANY NUMBER* » (355.13) VAUT `TargetRequirement::ANY_NUMBER` | 355.13, 710, 355.11, 355.16, 355.11.b, 359.3.f.4 |
@@ -324,6 +327,9 @@
 | `#les-degats-marques-dune-cible` | [`12-montants-derives.md`](moteur/12-montants-derives.md#les-degats-marques-dune-cible) | « *DEAL DAMAGE TO A UNIT EQUAL TO THE DAMAGE MARKED ON IT* » LIT SA PROPRE CIBLE | 417.1, 355, 359.3.f.2.a |
 | `#le-bonus-du-sort` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-bonus-du-sort) | « *THIS DEALS 1 BONUS DAMAGE FOR EACH CARD WITH THIS NAME IN YOUR TRASH* » EST LE BONUS DU DEAL D'AVANT | 715, 437.1.a |
 | `#lautre-du-meme-nom` | [`12-montants-derives.md`](moteur/12-montants-derives.md#lautre-du-meme-nom) | « *+1 [M] FOR EACH OTHER UNIT YOU CONTROL HERE WITH MY NAME* » COMPTE DEUX RELATIONS À LA SOURCE | 740.1, 132, 359.3.f |
+| `#un-compte-nu` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-nu) | « *–[M] THIS TURN EQUAL TO THE NUMBER OF EXHAUSTED UNITS YOU CONTROL* » EST UN COMPTE NU | 414, 355.10, 206 |
+| `#la-valeur-doublee` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-valeur-doublee) | « *DOUBLE THE [SHIELD] OF A UNIT YOU CONTROL HERE THIS TURN* » DOUBLE UNE VALEUR DE MOT-CLEF | 432, 432.1, 814 |
+| `#le-cout-de-la-carte-jouee` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-cout-de-la-carte-jouee) | « *HAVE MY BASE MIGHT BECOME EQUAL TO THAT CARD'S ENERGY COST THIS TURN* » POSE LE COÛT DE LA CARTE JOUÉE | 477.1.a, 383.4 |
 | `#la-permission-retiree` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-retiree) | UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect` | 477.3, 477.2, 810.1.c.1, 144, 449, 420.2.a, 317.2.c, 423.1.a.2, 810.2, 425.1, 377.2, 359.3.d (+2) |
 | `#une-passive-qui-interdit` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-qui-interdit) | ET UNE PASSIVE AUSSI, sans rien stocker | 054, 757, 758, 144.4, 359.3.e.6, 363, 317.2.c |
 | `#le-here-dun-lieu-cible-aussi` | [`13-permissions.md`](moteur/13-permissions.md#le-here-dun-lieu-cible-aussi) | ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118 | 118, 359.3.f.1, 355, 383.3.a.2, 420.2.a, 359.3.e.6, 465.2.a, 355.2.a, 054.2, 415, 824.1.c, 355.2 (+1) |
@@ -349,6 +355,7 @@
 | `#plusieurs-empowerments` | [`13-permissions.md`](moteur/13-permissions.md#plusieurs-empowerments) | « *I CAN BE [EMPOWERED] UP TO THREE TIMES* » EST UNE PERMISSION BORNÉE | 441.1.c, 827.1.c.1, 441.1.a |
 | `#ne-pas-etre-contre` | [`13-permissions.md`](moteur/13-permissions.md#ne-pas-etre-contre) | « *YOUR SPELLS AND ABILITIES CAN'T BE COUNTERED* » EST UNE PASSIVE LUE À LA RÉSOLUTION DU CONTRE | 425, 054, 359.3.e |
 | `#pas-pendant-lawaken` | [`13-permissions.md`](moteur/13-permissions.md#pas-pendant-lawaken) | « *UNITS DON'T READY DURING THE AWAKEN PHASE* » RETIRE UNE POPULATION DE LA TÂCHE DE LA 315.1.b | 315.1.b, 415.3, 443, 420 |
+| `#les-gear-dune-population` | [`13-permissions.md`](moteur/13-permissions.md#les-gear-dune-population) | « *YOUR GEAR HAVE [DEFLECT]* » BORNE LA POPULATION AUX GEAR | 133.4.a, 809, 809.2 |
 | `#la-seule-unite-gear` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#la-seule-unite-gear) | UNE carte du corpus est `unit` ET `gear` | 166, 359.2.d, 149.3 |
 | `#executer-n-fois` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#executer-n-fois) | EXÉCUTER N FOIS SE DÉROULE À LA COMPILATION, et l'exécuteur ne gagne aucune boucle | 135.2.b, 820.1.d, 820.1.c.1, 820.2.a, 805.1.a, 820.1.c, 805, 820, 357.2 |
 | `#le-cout-additionnel-dune-carte` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#le-cout-additionnel-dune-carte) | UN COÛT ADDITIONNEL PEUT ÊTRE ÉCRIT PAR LA CARTE, ET IL A DEUX MOITIÉS | 356, 357.2, 356.4.f.1, 805, 820, 355.1.a, 356.7, 403.1.a, 356.2, 356.1, 356.6, 356.4 (+3) |
@@ -398,6 +405,7 @@
 | `#ignorer-deflect-ici` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#ignorer-deflect-ici) | « *PLAYERS IGNORE [DEFLECT] WHILE PAYING FOR SPELLS AND ABILITIES CHOOSING SOMETHING HERE* » EST UN FAIT DU L… | 809.1, 356.2.a, 190 |
 | `#chacun-ajoute` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#chacun-ajoute) | « *THE ATTACKER AND DEFENDER EACH [ADD] [1]* » EST UN [ADD] PAR SIÈGE | 429, 464, 190.6 |
 | `#ignorer-deflect-en-payant` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#ignorer-deflect-en-payant) | « *IGNORE [DEFLECT] WHILE PAYING THIS SPELL'S COST* » EST UN FAIT DU COÛT | 809.1, 356.2.a |
+| `#une-remise-offerte` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#une-remise-offerte) | « *ONCE EACH TURN, WHILE I'M AT A BATTLEFIELD, YOU MAY PAY [1][C] LESS TO PLAY A GEAR* » GARDE UN REFUS NOMMÉ | 356.4, 383.3 |
 | `#grain-action` — ### Le grain d'un refus est l'ACTION, jamais la carte | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#grain-action) | « Jamais silencieusement faux » est le principe | 351.1 |
 | `#trois-engine-facts-de-moins` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#trois-engine-facts-de-moins) | IL RESTE DEUX `EngineFact`, et la task-87 en a retiré TROIS le même jour | 355.8, 416, 413, 809.1.c, 356.2 |
 | `#une-activee-a-resolu` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#une-activee-a-resolu) | Il n'en reste aucun : `ability_activated` est crié à la RÉSOLUTION d'une capacité activée posée sur la Chain | 377.2, 429.2, 444.2.a, 319.6, 124.1, 421, 107.3.e, 424, 440, 108, 166, 423 |
@@ -426,6 +434,7 @@
 | `#pendant-ta-phase` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#pendant-ta-phase) | « *THE FIRST TIME … DURING YOUR BEGINNING PHASE EACH TURN* » BORNE LE RANG À UNE PHASE | 383 |
 | `#pendant-un-paiement` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#pendant-un-paiement) | CE QUI PART PENDANT QU'UNE CARTE EST JOUÉE ATTEND SA FINALISATION | 383, 383.3.d |
 | `#deux-conditions-dusage` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#deux-conditions-dusage) | « *USE ONLY IF YOU'VE CHOSEN AN ENEMY UNIT THIS TURN AND ONLY ONCE EACH TURN* » SONT DEUX CONDITIONS D'USAGE | 377.2, 383.3 |
+| `#lepuisement-crie` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#lepuisement-crie) | « *WHEN I BECOME EXHAUSTED* » ÉCOUTE UN FAIT CRIÉ PAR UN SEUL POINT DE PASSAGE | 414, 414.3, 414.1.c, 444.2 |
 | `#le-sujet-est-un-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet) | LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI | 740.1.a, 705, 124.1, 189, 709 |
 | `#un-etat-note-par-le-fait` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-etat-note-par-le-fait) | UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT | 423.1, 359.3.e, 124.1, 428.1.a |
 | `#un-fait-de-nimporte-quel-siege` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege) | `role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT | 383, 411, 411.1, 190.2, 383.3.d, 383.4.a, 359.3.e.6, 383.3.a, 383.1 |

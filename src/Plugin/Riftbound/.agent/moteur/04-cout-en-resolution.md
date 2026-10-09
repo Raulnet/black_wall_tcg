@@ -279,3 +279,9 @@ la porte : fausse, aucune question. Mesure : [task-201](../../../../../docs/task
 `Rebuttal`). `CostGatedInstruction::$otherwise`, exécutée par `EffectExecutor::performDeclinedGate()` quand le
 contrôleur décline la porte ; une porte qui désigne garde son refus avec un « sinon » (`cost_gated:resolution:designates:
 else`), une suite obligatoire aussi (`cost_gated:sequence:else`). Mesure : [task-200](../../../../../docs/tasks/task-200-ven-rangs-134-a-156-de-kayle-a-lightning-rush.md#mesures).
+
+<a id="ma-propre-amelioration"></a>
+**« *SPEND MY BUFF TO [STUN] AN ENEMY UNIT* » EST UNE PORTE IMPOSÉE SUR LA SOURCE** (204.3.b, 702.2.b, 702.2.b.1,
+task-211 — `Riven, Broken Blade`) : le coût d'une instruction se paie à la résolution pour obtenir l'effet, sans
+question ; une suite plate étourdirait même sans buff. Sans buff à dépenser, rien n'est payé et le mode est inerte
+(`CostGatedInstruction` `#ma-propre-amelioration`, `RiftboundEffectCompiler` `#ma-propre-amelioration`). Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).

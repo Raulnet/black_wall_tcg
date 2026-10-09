@@ -262,3 +262,9 @@ me* » joue la SOURCE depuis le Bannissement (`PlayEffectShape` `#la-source-bann
 contrôleur contrôle retourne au fond de son Rune Deck, une à une (`RiftboundEffectCompiler` `#recycler-ses-runes`) ; « *X,
 then Y* » sur un groupe est une suite d'instructions et non une porte de coût (204.3, `EffectWrapperParser`
 `#un-groupe-nest-pas-un-cout`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
+
+<a id="jouer-la-bannie"></a>
+**« *BANISH THE TOP CARD OF YOUR MAIN DECK. YOU MAY PLAY IT, IGNORING ITS ENERGY COST* » JOUE LA CARTE QUE LE PAS VIENT DE
+BANNIR** (427.1, 419.1.a, 383.3.a.3, 356.1.b.2, task-211 — `Clocktower Guardian`) : le rang du Banish RETIENT la carte
+sur l'item qui résout (`EffectExecutor` `#le-rang-retient-la-bannie`), et le `play` optionnel lié la joue depuis le
+Bannissement, l'Energy seule ignorée. Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).

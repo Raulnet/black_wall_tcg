@@ -356,3 +356,11 @@ soit fini. Mesure : [task-185](../../../../../docs/tasks/task-185-unl-rangs-164-
 383.3.e, task-199 — `Hungry Wolf`). La fréquence est la restriction de la capacité (`#une-fois-par-tour`), le fait du tour
 voyage à côté comme prédicat (`RiftboundActivation` `#deux-conditions`) ; le motif grisé nomme celle qui manque. Mesure :
 [task-199](../../../../../docs/tasks/task-199-ven-rangs-114-a-132-de-kharox-a-fallen-feline.md#mesures).
+
+<a id="lepuisement-crie"></a>
+**« *WHEN I BECOME EXHAUSTED* » ÉCOUTE UN FAIT CRIÉ PAR UN SEUL POINT DE PASSAGE** (414.1, 414.2, 414.3.a, task-211 —
+`Riven, Broken Blade`, `Resplendent Rostrum`, `Seraphine, Not Alone`) : `unit_exhausted` part de `Game/Action/Exhaust`
+(`#le-jumeau-de-ready`) sur la seule transition (414.1.c), depuis chaque site qui épuise un objet du Board — un coût
+d'activée (la `[exhaust]` du Rostrum fait partir sa propre capacité), le Standard Move, un coût désigné, un Replacement,
+l'instruction `exhaust`. Une carte qui entre épuisée ne crie rien, et un `[Add]` non plus : son paiement peut être défait
+(444.2.a, `Exhaust` `#pas-un-add`). Schéma 1.96, ADR 0138. Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).

@@ -363,3 +363,10 @@ Combat en Duel, dans l'ordre du tour. Mesure : [task-201](../../../../../docs/ta
 of Insight`). Le compilateur retire la phrase de l'effet ; `RiftboundDeflectCost` `#ignorer-en-payant` la relit pour la
 carte dont on paie le coût (nommée par l'offre, ou la carte de l'item), au seul site qui chiffre le surcoût. Mesure :
 [task-196](../../../../../docs/tasks/task-196-ven-rangs-59-a-80-de-shock-blast-a-noxian-demolitionist.md#mesures).
+
+<a id="une-remise-offerte"></a>
+**« *ONCE EACH TURN, WHILE I'M AT A BATTLEFIELD, YOU MAY PAY [1][C] LESS TO PLAY A GEAR* » GARDE UN REFUS NOMMÉ** (356.4.a,
+383.3.e, task-211 — `Orianna, Mechanical Marvel`) : la grammaire écrit la remise offerte et bornée au tour
+(`useRestriction`, `optional`, CardAst 2.180), et `CostModifierShape` `#une-remise-offerte` la refuse
+(`static:cost_modifier:optional`) plutôt que de l'appliquer à chaque gear et sans choix. Ce qui la rouvrirait : une
+seconde forme de l'offre au prix remisé, l'usage noté au registre du tour, un aveu CPU qui choisisse la forme. Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).

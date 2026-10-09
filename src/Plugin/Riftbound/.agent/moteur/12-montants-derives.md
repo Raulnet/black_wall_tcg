@@ -282,3 +282,22 @@ l'instruction (359.3.f.2.a). Mesure : [task-194](../../../../../docs/tasks/task-
 359.3.f.1, task-197 — `Spiderling`). Un compte de Board porte l'exclusion de la source (`TargetExclusion::source()`) et
 le nom de la source (`sharesNameWithSource`), lus par `BoardPopulation` (`#deux-relations`) ; l'exclusion d'une cible
 désignée lève. Mesure : [task-197](../../../../../docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md#mesures).
+
+<a id="un-compte-nu"></a>
+**« *–[M] THIS TURN EQUAL TO THE NUMBER OF EXHAUSTED UNITS YOU CONTROL* » EST UN COMPTE NU** (414.2, 355.10.d, task-211 —
+`High Note`) : le facteur un d'un « *for each* », lu par le même lecteur, une fois, à l'application
+(`RiftboundEffectCompiler` `#un-compte-nu`). Le tiret demi-cadratin imprimé est le signe moins (`Lexer`, CardAst 2.180).
+« *Deal damage equal to ITS Energy cost* » (`Improvised Projectile`, 206) lit le coût IMPRIMÉ du gear désigné par le
+lecteur de `#le-cout-de-la-defaussee`. Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).
+
+<a id="la-valeur-doublee"></a>
+**« *DOUBLE THE [SHIELD] OF A UNIT YOU CONTROL HERE THIS TURN* » DOUBLE UNE VALEUR DE MOT-CLEF** (432.1, 432.1.a, 814.2,
+task-211 — `K'Sante, Dauntless`) : la valeur SOMMÉE du mot-clef de la cible, lue par cible à l'application, posée comme
+un mot-clef accordé de ce montant pour la durée dite (`DerivedAmount` `#la-valeur-doublee`, `RiftboundEffectCompiler`
+`#doubler-un-mot-clef`). Écrit pour Assault, Shield, Deflect ; la valeur d'un `[Hunt]` garde son refus. Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).
+
+<a id="le-cout-de-la-carte-jouee"></a>
+**« *HAVE MY BASE MIGHT BECOME EQUAL TO THAT CARD'S ENERGY COST THIS TURN* » POSE LE COÛT DE LA CARTE JOUÉE** (477.1.a.1,
+206, 383.4.a, task-211 — `Piltovan Guidebot`, et `Lulu, Whimsical` pour la forme) : un `set_trait` dont le montant est le
+coût imprimé de l'objet du fait, relu à l'exécution sur l'identité de l'item (`DerivedAmount` `#lobjet-du-fait`,
+`RiftboundEffectCompiler` `#le-cout-de-la-carte-jouee`). Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).

@@ -517,3 +517,9 @@ son balayage du seul siège de l'entrant. Mesure : [task-210](../../../../../doc
 **« *[BUFF] A UNIT. IF IT'S ALREADY BUFFED, GIVE IT +2 [M] THIS TURN INSTEAD* » CHOISIT ENTRE DEUX INSTRUCTIONS PAR L'ÉTAT DE
 LA CIBLE** (426.1.b.1, task-210 — `Iridescent Avian`) : la réécriture d'`Existential Dread` (`InsteadOnTheTargetStateShape`)
 admet une branche MODIFICATEUR ; « *already* » se lit avant le Buff qu'il remplace. Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
+
+<a id="n-fois"></a>
+**« *THE NEXT THREE TIMES YOU PLAY A UNIT THIS TURN, DRAW 1* » PART N FOIS** (390.2, task-211 — `Fanfare`) : le `times` de
+l'artefact (CardAst 2.180) devient `DelayedInstruction::$times`, recopié à l'inscription en compte restant sur l'entrée
+(`DelayedAbility` `#n-fois`, schéma 1.96) ; le détecteur ne la fait pas partir plus de fois qu'il ne reste, la décrémente
+(`Boardgame::spendDelayedAbility()`) et la retire à zéro — la fenêtre du tour la retire sinon (317.2.c). Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).

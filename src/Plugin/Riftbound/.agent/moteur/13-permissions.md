@@ -374,3 +374,8 @@ joue et se résout, son instruction est ignorée (`Counter` `#une-passive-qui-pr
 `Firebrand Raider`) : ni un Skip (443) ni un droit de joueur — la tâche a lieu et ne redresse pas ces objets ; un effet qui
 redresse n'est pas concerné (`PassivePermission` `#pas-pendant-lawaken`, `Ready` `#pas-pendant-lawaken`). « *It / I can't
 move this turn* » est le `restrict_permission` `move` de l'objet sujet (420.1, `Hunker Down`, `Entrenched Boar`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
+
+<a id="les-gear-dune-population"></a>
+**« *YOUR GEAR HAVE [DEFLECT]* » BORNE LA POPULATION AUX GEAR** (133.4.a.2, 809.2, 809.3, task-211 — `Watchful Curator`) :
+`FriendlyGrant::$gearOnly` (`#les-gear`), lu sur le type imprimé dans la collecte du résolveur ; seul un mot-clef
+s'accorde à cette population (un gear n'a pas de Might), et deux sources se somment (809.2). Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).
