@@ -2072,6 +2072,38 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="epuiser-la-source"></a>
+     * **204.3.a / 383.3.b.1 — le coût de base « *exhaust me to …* »**, payé sans rien demander (task-212, `Titanic
+     * Shrine`).
+     *
+     * ```
+     * 204.3.a.   When Costs within Instructions appear as the first part of the effect in triggered abilities, the
+     *            cost is taken to be the base cost of the triggered ability. It must be paid to finalize the triggered
+     *            ability.
+     * 414.1.c.   If a Game Object that is already exhausted is instructed to exhaust, nothing additional happens.
+     * ```
+     *
+     * La désignation est triviale — « *me* » est la source —, donc aucune question ne s'ouvre, la stance de
+     * `#recycler-la-source`. Une source déjà épuisée ne PAIE rien (414.1.c : rien ne se produit, donc le coût n'est pas
+     * accompli), une source qui a quitté le Board non plus : la capacité est RETIRÉE (`#impayable`). Payé, l'épuisement
+     * passe par le point unique (`Exhaust` `#le-jumeau-de-ready`), qui crie `unit_exhausted`.
+     *
+     * @return bool `true` quand le coût est payé et que la capacité peut être finalisée
+     */
+    public function payExhaustedSourceBaseCost(Boardgame $game, ChainItem $item): bool
+    {
+        $card = $game->findCard($item->sourceInstanceId());
+
+        if ($card !== null && $card->zone()->isOnBoard() && Exhaust::apply($game, $card)) {
+            return true;
+        }
+
+        $this->withdrawPendingAbility($game, $item);
+
+        return false;
+    }
+
+    /**
      * <a id="recycler-la-source"></a>
      * **383.3.b.1 / 416.3 — le coût de base « *Recycle me* »**, payé sans rien demander (task-149).
      *

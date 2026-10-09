@@ -928,15 +928,23 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
         'rad-071-167', // task-188 : entrée avec le Set
+        'rad-074-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-075-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-076-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-081-167', // task-188 : entrée avec le Set
         'rad-083-167', // task-188 : entrée avec le Set
         'rad-086-167', // task-188 : entrée avec le Set
         'rad-086a-167', // task-188 : entrée avec le Set
+        'rad-089-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-095-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-099-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-100-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-105-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-107-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-110-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-118-167', // task-188 : entrée avec le Set
         'rad-119-167', // task-188 : entrée avec le Set
+        'rad-120-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-126-167', // task-188 : entrée avec le Set
         'rad-128-167', // task-188 : entrée avec le Set
         'rad-178-167', // task-188 : entrée avec le Set
@@ -1659,16 +1667,25 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-058-167', // task-188 : entrée avec le Set
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
+        'rad-070-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-071-167', // task-188 : entrée avec le Set
+        'rad-074-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-075-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-076-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-081-167', // task-188 : entrée avec le Set
         'rad-083-167', // task-188 : entrée avec le Set
         'rad-086-167', // task-188 : entrée avec le Set
         'rad-086a-167', // task-188 : entrée avec le Set
+        'rad-089-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-095-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-099-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-100-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-105-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-107-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-110-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-118-167', // task-188 : entrée avec le Set
         'rad-119-167', // task-188 : entrée avec le Set
+        'rad-120-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-126-167', // task-188 : entrée avec le Set
         'rad-128-167', // task-188 : entrée avec le Set
         'rad-178-167', // task-188 : entrée avec le Set
@@ -2174,6 +2191,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-051-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188 — un coût additionnel qui exhauste / rend une unité amie
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
+        'rad-070-167', // task-212 — `Hold 'Em` : « *Give a unit +3 [M] this turn* », sa cible (355.8)
         'sfd-001-221',
         'sfd-003-221',   // Blood Rush — `grant_keyword` [Assault]
         // **359.3.e / 359.3.f.4 (task-116)** — les TROIS sorts dont le « *… instead* » est

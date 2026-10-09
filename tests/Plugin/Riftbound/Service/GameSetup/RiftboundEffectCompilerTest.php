@@ -5196,19 +5196,26 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **Une RESSOURCE ne devient PAS une instruction**, et c'est le seul refus de cette relecture.
+     * **Une RESSOURCE ne devient PAS une instruction — elle devient une QUESTION** (task-212, 444.2).
      *
-     * Payer de l'Energy n'est pas une Game Action (408-444), aucun `effectId` ne la nomme, et une
-     * instruction « dépense 1 » n'existe pas. Les trois cartes du corpus dans ce cas écrivent
-     * « *Pay ANY amount* » (`chosen_amount`), que la task-81 nomme hors périmètre.
+     * Payer de l'Energy n'est pas une Game Action (408-444), aucun `effectId` ne la nomme. Mais la 444.2 dit
+     * « *that player MAY remove that resource … If they choose not to, the instruction is ignored* » : un coût de
+     * ressource dans l'instruction n'est jamais imposé, et la porte est celle d'un « *you may pay X to* »
+     * (`RiftboundEffectCompiler` `#payer-est-deja-un-choix`, `Reckless Innovator`).
      */
-    public function test_a_nested_mandatory_resource_cost_is_refused_by_its_own_name(): void
+    public function test_a_nested_mandatory_resource_cost_is_a_question(): void
     {
         $this->artifact('henge', [$this->spellEffect($this->steps([
             $this->costGated($this->resourceCost('energy', 1), $this->action('draw', 1), optional: false),
         ]))]);
 
-        $this->assertRefused('henge', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:sequence:resource');
+        $compilation = $this->compiler()->compile('henge');
+        self::assertTrue($compilation->isExecutable, (string) $compilation->detail);
+        self::assertNotNull($compilation->effect);
+        $gate = $compilation->effect->steps[0]->effect;
+        self::assertInstanceOf(CostGatedInstruction::class, $gate);
+        self::assertFalse($gate->mandatory, 'rule 444.2 : payer est un choix');
+        self::assertSame(1, $gate->cost?->resources->energy);
     }
 
     /**

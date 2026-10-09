@@ -51,6 +51,8 @@ final class EventOccurredConditionShape
     /** 185.1 — l'identifiant de l'état « jeton » du vocabulaire fermé de `namedConditions`. */
     private const TOKEN = 'is_token';
 
+    private const AT_A_BATTLEFIELD = 'is_at_battlefield';
+
     /** `#non-jeton` — le filtre nie-t-il le jeton ? */
     private static function excludesTokens(mixed $filter): bool
     {
@@ -106,7 +108,15 @@ final class EventOccurredConditionShape
         $count = self::countOf($condition['count'] ?? null, $event);
         $causes = self::causesOf($condition['sourceCardTypeIds'] ?? null, $event);
         $excludesSubject = self::excludesTheDesignated($condition['filter'] ?? null, $bindsTheExcluded);
-        $filter = self::filterOf($condition['filter'] ?? null, $excludesSubject);
+        // <a id="pose-a-un-battlefield"></a>
+        // 355.2 / 383.1.b (task-212) — « *you've played a unit or gear TO A BATTLEFIELD this turn* » (`Hold 'Em`) :
+        // OÙ la carte a été posée est le lieu que le fait `card_played` d'un permanent note à la pose
+        // (`PlayCard` `#la-ou-le-permanent-est-joue`), relu dans le registre — jamais le plateau, où l'objet a pu
+        // bouger depuis. C'est donc ce fait-là qui se lit, pas la finalisation (419.4.a : un permanent résout à sa
+        // finalisation, les deux cris ont lieu au même passage).
+        $atABattlefield = $event === GameEvent::CardPlayed && self::namesABattlefield($condition['filter'] ?? null);
+        $read = $atABattlefield ? GameEvent::CardPlayed : $read;
+        $filter = self::filterOf($condition['filter'] ?? null, $excludesSubject, $atABattlefield);
 
         return new EventOccurredThisTurn(
             $read,
@@ -121,7 +131,14 @@ final class EventOccurredConditionShape
             self::excludesTokens($condition['filter'] ?? null),
             $excludesSubject,
             $byOpponent,
+            $atABattlefield,
         );
+    }
+
+    /** `#pose-a-un-battlefield` — le filtre du fait porte-t-il `is_at_battlefield`, et lui seul ? */
+    private static function namesABattlefield(mixed $filter): bool
+    {
+        return is_array($filter) && ($filter['namedConditions'] ?? null) === [self::AT_A_BATTLEFIELD];
     }
 
     /**
@@ -180,13 +197,18 @@ final class EventOccurredConditionShape
     /**
      * @throws UnreadableExistence
      */
-    private static function filterOf(mixed $filter, bool $excludesTheDesignated = false): TargetRequirement
+    private static function filterOf(mixed $filter, bool $excludesTheDesignated = false, bool $atABattlefield = false): TargetRequirement
     {
         if (!is_array($filter)) {
             throw new UnreadableExistence('event_occurred:filter:none');
         }
 
         foreach ($filter as $field => $value) {
+            // `#pose-a-un-battlefield` (task-212) — le lieu de pose, déjà lu.
+            if ($field === 'namedConditions' && $atABattlefield) {
+                continue;
+            }
+
             // 185.1 (task-196) — « *non-token* » : l'identité de jeton survit (`EventOccurredThisTurn`
             // `#non-jeton`), et c'est le seul état nié qu'un fait passé sache relire.
             if ($field === 'lacksNamedConditions' && $value === [self::TOKEN]) {

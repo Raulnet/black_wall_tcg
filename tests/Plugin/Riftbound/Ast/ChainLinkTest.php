@@ -77,8 +77,8 @@ final class ChainLinkTest extends TestCase
      * **`unrecorded` reste `unrecorded`** — et c'est ce qui empêche 14.1 de refaire, une couche
      * plus haut, l'erreur qu'elle corrige.
      *
-     * `rad-089-167` (`Titanic Shrine` ; `Seraphine, Not Alone` rad-138-167 jusqu'à la task-211, dont le
-     * « *when I become exhausted* » se lit désormais) écoute un `card_played` dont la grammaire n'a pas su écrire l'objet
+     * `rad-155-167` (`Titanic Shrine` rad-089-167 jusqu'à la task-212, dont « *a unit with Might greater than each
+     * other unit on the board* » se lit désormais ; `Seraphine, Not Alone` rad-138-167 jusqu'à la task-211) écoute un `card_played` dont la grammaire n'a pas su écrire l'objet
      * (`object: unrecorded`). Le compter comme `any` rendrait « pratique » un lien que le corpus ne
      * sait pas juger ; le compter comme `nominal` affirmerait une réfutation qu'on n'a pas.
      */
@@ -86,7 +86,7 @@ final class ChainLinkTest extends TestCase
     {
         self::assertSame(
             ChainLink::INDETERMINATE,
-            $this->between('sfd-140-221', 'rad-089-167', 'card_played'),
+            $this->between('sfd-140-221', 'rad-155-167', 'card_played'),
         );
     }
 

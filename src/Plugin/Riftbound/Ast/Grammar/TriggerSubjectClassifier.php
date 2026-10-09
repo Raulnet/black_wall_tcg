@@ -427,6 +427,11 @@ final class TriggerSubjectClassifier
         } elseif (array_slice($canon, 2, 3) === ['with', 'power', 'cost']) {
             $stat = 'power_cost';
             $symbolsFrom = 5;
+        } elseif (array_slice($canon, 2, 3) === ['with', 'energy', 'cost']) {
+            // "When you play a card WITH ENERGY COST [7] OR MORE" (Meticulous Restorationist
+            // rad-120-167) - the Energy sibling of the Power form just above.
+            $stat = 'energy_cost';
+            $symbolsFrom = 5;
         } else {
             return null;
         }
@@ -454,6 +459,61 @@ final class TriggerSubjectClassifier
                 'aggregation' => null,
             ],
             'right' => ['kind' => 'constant', 'amount' => $amount],
+        ];
+
+        return $target;
+    }
+
+    /**
+     * "When you play a unit WITH MIGHT GREATER THAN EACH OTHER UNIT ON THE BOARD" (Titanic Shrine
+     * rad-089-167) - a stat of the event's object compared with a POPULATION rather than with a
+     * printed number: greater than each other unit is greater than the highest among them (rule
+     * 710, the current Might). Written as the same `statComparisons` entry the cost threshold above
+     * writes, its right side a `stat_ref` with `aggregation: highest` over every other unit - the
+     * shape Sky Splitter's "the highest Might among units you control" already gives an amount.
+     * "other" is the event's object itself (`excludes: filtered_object`); "on the board" is the
+     * population's default place and adds nothing to the node.
+     *
+     * @param list<string> $canon
+     * @return array<string, mixed>|null a TargetNode-shaped array
+     */
+    private function statAgainstOthersObject(array $canon): ?array
+    {
+        $with = array_search('with', $canon, true);
+        $operators = ['greater than' => 'greater_than', 'less than' => 'less_than'];
+        if (!is_int($with) || $with < 1 || ($canon[$with + 1] ?? null) !== 'might'
+            || !isset($operators[$canon[$with + 2] ?? ''])
+            || array_slice($canon, $with + 3, 2) !== ['each', 'other']
+        ) {
+            return null;
+        }
+
+        $population = array_slice($canon, $with + 5);
+        if (array_slice($population, -3) === ['on', 'the', 'play area']) {
+            $population = array_slice($population, 0, -3);
+        }
+
+        $head = $this->targetParser->parse(array_slice($canon, 0, $with));
+        $others = $this->targetParser->parse(['each', ...$population]);
+        if ($head === null || $head['consumed'] !== $with || !is_array($head['target']['filter'] ?? null)
+            || $others === null || $others['consumed'] !== count($population) + 1
+            || !is_array($others['target']['filter'] ?? null)
+        ) {
+            return null;
+        }
+
+        $of = $others['target'];
+        $of['filter']['excludes'] = ['role' => 'filtered_object'];
+        $target = $head['target'];
+        $target['filter']['statComparisons'][] = [
+            'kind' => 'comparison',
+            'operator' => $operators[$canon[$with + 2]],
+            'left' => [
+                'kind' => 'stat_ref', 'stat' => 'might',
+                'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                'aggregation' => null,
+            ],
+            'right' => ['kind' => 'stat_ref', 'stat' => 'might', 'of' => $of, 'aggregation' => 'highest'],
         ];
 
         return $target;
@@ -568,7 +628,7 @@ final class TriggerSubjectClassifier
             return TriggerSubject::filtered($match['target'], $location, $direction, $restrictions);
         }
 
-        $costRestricted = $this->costRestrictedObject($words, $raw);
+        $costRestricted = $this->costRestrictedObject($words, $raw) ?? $this->statAgainstOthersObject($words);
 
         return $costRestricted !== null
             ? TriggerSubject::filtered($costRestricted, $location, $direction, $restrictions)

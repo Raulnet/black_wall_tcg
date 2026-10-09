@@ -1834,6 +1834,15 @@ final readonly class RiftboundTriggerDetector
         }
 
         foreach ($listener->statFloors as $stat => $floor) {
+            // `TriggerListener` `#au-dessus-de-chaque-autre` (task-212) — une marge de Might, pas un coût.
+            if ($stat === TriggerListener::MIGHT_MARGIN) {
+                if ($this->mightMargin($board, $instance) < $floor) {
+                    return false;
+                }
+
+                continue;
+            }
+
             if ($this->costOf($described, $stat, $event, $facts) < $floor) {
                 return false;
             }
@@ -1859,6 +1868,36 @@ final readonly class RiftboundTriggerDetector
                 $listener->readsAMight() ? $this->layers->of($board, $instance) : null,
             )
             && $listener->admitsObject($source['selfInstanceId'], $instanceId);
+    }
+
+    /**
+     * <a id="la-marge"></a>
+     * **710 (task-212) — de combien la Might courante de cet objet dépasse la plus haute des AUTRES unités du Board**
+     * (`TriggerListener` `#au-dessus-de-chaque-autre`). Un objet qui n'est pas une unité n'en a aucune : la marge est
+     * minimale. Sans autre unité, elle est maximale — « *greater than each other unit* » ne demande rien à personne.
+     */
+    private function mightMargin(Boardgame $board, CardInstance $instance): int
+    {
+        $might = $this->layers->of($board, $instance);
+
+        if ($might === null) {
+            return PHP_INT_MIN;
+        }
+
+        $highest = null;
+
+        foreach ($board->allZones() as $zone) {
+            foreach ($zone->cards() as $other) {
+                if ($other->instanceId === $instance->instanceId || !$other->zone()->isOnBoard()) {
+                    continue;
+                }
+
+                $theirs = $this->layers->of($board, $other);
+                $highest = $theirs === null ? $highest : max($highest ?? $theirs, $theirs);
+            }
+        }
+
+        return $highest === null ? PHP_INT_MAX : $might - $highest;
     }
 
     /**

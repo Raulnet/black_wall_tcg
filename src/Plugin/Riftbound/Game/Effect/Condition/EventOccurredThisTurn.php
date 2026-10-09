@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **« *If an enemy unit has died this turn* »** (`Spoils of War`, task-151, ⚖️ n°3) — l'EXISTENCE, au
@@ -98,6 +99,13 @@ final readonly class EventOccurredThisTurn implements BoardPredicate
         private bool $excludesSubject = false,
         /** `#un-autre-que-le-designe` — le fait est celui d'un siège adverse. */
         private bool $byOpponent = false,
+        /**
+         * <a id="pose-a-un-battlefield"></a>
+         * **355.2 (task-212) — le permanent a été posé à un BATTLEFIELD** (`Hold 'Em`) : le lieu que le fait
+         * `card_played` note à la pose (`EventFact::At`, `battlefield:{rang}`), jamais celui où l'objet se trouve
+         * ensuite. Une entrée qui ne porte aucun lieu (un sort) ne le satisfait pas.
+         */
+        private bool $atABattlefield = false,
     ) {
         if ($bySeat && $byOpponent) {
             throw new \LogicException('Rule 740.1.a: a fact is either the asking seat\'s or an opponent\'s.');
@@ -137,6 +145,7 @@ final readonly class EventOccurredThisTurn implements BoardPredicate
                 || ($this->byOpponent && $entry->seatIndex === $seatIndex)
                 || ($this->excludesSubject && $entry->sourceInstanceId === $subject)
                 || !$this->causedAsWritten($entry->facts)
+                || ($this->atABattlefield && !str_starts_with($entry->facts->at() ?? '', ZoneId::Battlefield->value . ':'))
             ) {
                 continue;
             }

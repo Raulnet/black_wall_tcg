@@ -30,6 +30,9 @@ use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
  */
 final class TargetPhraseParser
 {
+    /** 420.1 (task-212) — « *an enemy unit that moved this turn* », a fact of the turn about the candidate. */
+    private const MOVED_THIS_TURN = 'has_moved_this_turn';
+
     /** "the killed unit" - a marker the sequence resolves to the previous kill step's binding. */
     public const KILLED_UNIT = '__killed_unit';
 
@@ -898,6 +901,8 @@ final class TargetPhraseParser
         }
 
         $namedConditions = $prenominalConditions;
+        /** @var list<string> $historyConditions */
+        $historyConditions = [];
         $domainIds = [];
         $includesAbilities = false;
         $bareTokenAsNoun = false;
@@ -1495,6 +1500,19 @@ final class TargetPhraseParser
             $pos++;
         }
 
+        // "Move an enemy unit THAT MOVED THIS TURN." (Siren's Song rad-098-167) - a relative clause
+        // naming a fact of the turn about the CANDIDATE itself (rule 420's Move, recorded per object),
+        // the filter-side counterpart of "if I moved this turn" on the source. "moved" canonicalises
+        // to the Action `move`, so the clause is matched on canonicals.
+        // Kept apart from `$namedConditions` until the node is built: a fact of the TURN is not one of the states the
+        // checks below compare.
+        if (($canonicalWords[$pos] ?? null) === 'that' && ($canonicalWords[$pos + 1] ?? null) === 'move'
+            && ($canonicalWords[$pos + 2] ?? null) === 'this turn'
+        ) {
+            $historyConditions[] = self::MOVED_THIS_TURN;
+            $pos += 3;
+        }
+
         // "here" - the ability source's own location (rule 462.2.b treats a
         // reference to "here" as the place the object actually ended up), so
         // it narrows WHICH candidates qualify: "an enemy unit here" is not
@@ -1659,7 +1677,12 @@ final class TargetPhraseParser
             $zone ??= ['zoneId' => $zoneByWord[$canonicalWords[$pos + 2]], 'owner' => null, 'location' => null];
             $pos += 3;
         } elseif ($pos + 1 < $count && in_array($canonicalWords[$pos], ['at', 'in'], true)
-            && in_array($canonicalWords[$pos + 1], ['battlefield', 'bases'], true)
+            && (in_array($canonicalWords[$pos + 1], ['battlefield', 'bases'], true)
+                // "Deal 3 to all units IN BASES." (Avalanche rad-079-167) - the plural lexes as the
+                // ZONE canonical `base`, the singular's own token, so it is recognised by having NO
+                // determiner: the corpus never writes a bare "in base". Rule 107.1: each player's
+                // Base, i.e. every Base at once - the same `allLocations` reading as "at battlefields".
+                || ($canonicalWords[$pos] === 'in' && $canonicalWords[$pos + 1] === 'base'))
         ) {
             // Bare plural: "all units AT BATTLEFIELDS", "a unit IN BASES".
             //
@@ -2284,7 +2307,7 @@ final class TargetPhraseParser
             'tags' => $tags,
             'lacksTags' => $lacksTags,
             'controller' => $controller,
-            'namedConditions' => $namedConditions,
+            'namedConditions' => [...$namedConditions, ...$historyConditions],
             'lacksNamedConditions' => $lacksNamedConditions,
             'hasKeywordIds' => $hasKeywordIds,
             'excludes' => $excludesSelf ? ['role' => 'self'] : $excludesRef,

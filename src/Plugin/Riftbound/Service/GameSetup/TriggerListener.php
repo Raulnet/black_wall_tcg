@@ -58,6 +58,16 @@ use App\Plugin\Riftbound\Game\ZoneId;
 final readonly class TriggerListener
 {
     /**
+     * <a id="au-dessus-de-chaque-autre"></a>
+     * **710 / 383.2.c (task-212) — « *a unit with Might greater than each other unit on the board* »** (`Titanic
+     * Shrine`) : la clef de `$statFloors` qui ne nomme pas un coût imprimé mais la MARGE de la Might courante de
+     * l'objet du fait sur la plus haute des autres unités du Board, lue à la détection (383.2.c : après que le fait
+     * a été traité, donc l'unité jouée est sur le Board). « *greater than* » est une marge d'au moins 1 ; sans autre
+     * unité, la comparaison à « *chaque* autre » est vraie. Lue par `RiftboundTriggerDetector` `#la-marge`.
+     */
+    public const MIGHT_MARGIN = 'might_over_each_other_unit';
+
+    /**
      * @param int                 $abilityIndex le rang de la capacité dans `abilities[]` de l'artefact — ce que `ChainItem::$sourceAbilityIndex` porte
      * @param list<GameEvent>     $events       les événements écoutés (383.2.a) — jamais vide en pratique, un déclenchement qui n'en nomme aucun étant refusé à la compilation
      * @param string              $role         `reference.role` — `controller` (« c'est arrivé à toi ») ou `self` (« c'est arrivé à moi »), les deux que ce moteur sache comparer et qui se comparent pareil (`RiftboundEffectCompiler` `#role-self`)

@@ -98,7 +98,13 @@ final class AstAssembler
     // porte `useRestriction` et `optional` (« *Once each turn, … you may pay [1][C] less* », `Orianna`). Le tiret
     // demi-cadratin est le signe moins (`High Note`), « *Energy cost* » se replie en `energy_cost` derrière « *equal
     // to its* », et « *have <X>'s base Might become …* » est le `set_trait` de `Dragon Form` (`Piltovan Guidebot`).
-    private const SCHEMA_VERSION = '2.180';
+    // 2.181 (task-212, ADR 0139) — deux `NamedConditionId` : `was_played_from_facedown` (« *you played this from face
+    // down* », 811, `The Waters' Wage`) et `has_moved_this_turn` (« *an enemy unit that moved this turn* », 420,
+    // `Siren's Song`). Sans nouveau champ : « *you've played a unit or gear to a battlefield this turn* » est un
+    // `event_occurred` dont l'objet porte `is_at_battlefield` ; « *in bases* » est le `allLocations` de « *at
+    // battlefields* » ; « *it's not your turn* » un `not` ; « *with Might greater than each other unit* » une comparaison à
+    // un `stat_ref` `highest` ; « *You and that player each* » deux pas, l'acteur du second lié au joueur choisi.
+    private const SCHEMA_VERSION = '2.181';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

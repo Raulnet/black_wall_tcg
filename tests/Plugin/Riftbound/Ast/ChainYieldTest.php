@@ -203,8 +203,8 @@ final class ChainYieldTest extends TestCase
         // Phase, you may play that card* », CardAst 2.179).
         // **task-211** — quatre : `Piltovan Guidebot` et `Lulu, Whimsical` sont lus (« *have <X>'s base Might become
         // …* », CardAst 2.180).
+        // **task-212** — trois : `Suave Negotiator` est lu (« *You and that player each draw 1* », CardAst 2.181).
         self::assertSame(['node:unresolved' => [
-            'rad-099-167',
             'rad-145-167', 'rad-162-167', 'rad-171-167',
         ]], $unnamed, 'Un genre de nœud non traité disparaît du rendement.');
     }

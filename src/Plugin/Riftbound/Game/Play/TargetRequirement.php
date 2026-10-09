@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown;
+use App\Plugin\Riftbound\Game\Effect\Condition\SourceMovedThisTurn;
 use App\Plugin\Riftbound\Game\Effect\LocationFilter;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
@@ -614,6 +615,14 @@ final readonly class TargetRequirement
          * @var list<TargetRelation>
          */
         public array $anyOfRelations = [],
+        /**
+         * <a id="qui-a-bouge-ce-tour"></a>
+         * **420.1 (task-212) — « *an enemy unit THAT MOVED THIS TURN* »** (`Siren's Song`) : la candidate a accompli au
+         * moins un Move ce tour, lu au registre du tour par le prédicat de source « *if I moved this turn* »
+         * ({@see \App\Plugin\Riftbound\Game\Effect\Condition\SourceMovedThisTurn}) appliqué à chaque candidate —
+         * la stance de `#en-showdown`. Un fait de la PARTIE, jamais du corpus.
+         */
+        public bool $movedThisTurn = false,
     ) {
         if ($onePerLocation && $maximum === null) {
             throw new \LogicException('Rule 355.13: one object per Location is a designation of several objects.');
@@ -929,6 +938,13 @@ final readonly class TargetRequirement
      */
     public function admitsCombat(Boardgame $game, CardInstance $instance): bool
     {
+        // 420.1 (task-212) — `#qui-a-bouge-ce-tour`.
+        if ($this->movedThisTurn
+            && !(new SourceMovedThisTurn(1))->isSatisfiedBy($game, $instance->controllerIndex(), $instance->instanceId)
+        ) {
+            return false;
+        }
+
         // 308.1 / 344.1 (task-200) — `#en-showdown`.
         if ($this->inShowdown
             && !(new SourceIsInShowdown())->isSatisfiedBy($game, $instance->controllerIndex(), $instance->instanceId)
@@ -1164,7 +1180,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int, equipped?: true, lacksTags?: list<string>, inShowdown?: true, anyOfRelations?: list<string>}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int, equipped?: true, lacksTags?: list<string>, inShowdown?: true, anyOfRelations?: list<string>, movedThisTurn?: true}
      */
     public function describe(): array
     {
@@ -1237,6 +1253,11 @@ final readonly class TargetRequirement
         // 308.1 (task-200) — absente sauf posée.
         if ($this->inShowdown) {
             $shape['inShowdown'] = true;
+        }
+
+        // 420.1 (task-212) — absente sauf posée.
+        if ($this->movedThisTurn) {
+            $shape['movedThisTurn'] = true;
         }
 
         // 359.3.f.1 (task-183) — absente sauf posée.

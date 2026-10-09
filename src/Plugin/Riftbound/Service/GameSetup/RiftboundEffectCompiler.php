@@ -32,12 +32,14 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\ItemWasPlayedFromFacedown;
 use App\Plugin\Riftbound\Game\Effect\Condition\ItIsYourTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
 use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
+use App\Plugin\Riftbound\Game\Effect\Condition\SubjectIsMighty;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectMightIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectNotedMightIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
@@ -669,6 +671,12 @@ final readonly class RiftboundEffectCompiler
 
     /** 308.1 / 344.1 (task-200) — « *a friendly unit in a showdown* » (`TargetRequirement` `#en-showdown`). */
     private const TARGET_IN_SHOWDOWN = 'is_in_showdown';
+
+    /** 811 (task-212) — `ItemWasPlayedFromFacedown` `#joue-depuis-la-face-cachee`. */
+    private const PLAYED_FROM_FACEDOWN = 'was_played_from_facedown';
+
+    /** 420.1 (task-212) — `TargetRequirement` `#qui-a-bouge-ce-tour`. */
+    private const TARGET_MOVED_THIS_TURN = 'has_moved_this_turn';
 
     /** 477.2.a (task-167) — « *give … my keywords* » (`#mes-mots-clefs`). */
     private const GRANT_KEYWORDS_OF = 'grant_keywords_of';
@@ -4197,6 +4205,16 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:composite');
         }
 
+        // <a id="exhaust-me"></a>
+        // 204.3.a / 383.3.b / 383.3.b.1 (task-212) — « *When you play a unit …, EXHAUST ME TO draw 1* » (`Titanic
+        // Shrine`) : un coût dans l'instruction, en TÊTE de l'effet d'une déclenchée, est son coût de BASE, payé pour la
+        // finaliser. La désignation est triviale (la source), donc rien n'est demandé : payé dans le pas de
+        // finalisation (`PlayCard` `#epuiser-la-source`), impayable — la source est déjà épuisée (414.1.c) ou a quitté
+        // le Board —, la capacité est retirée comme un « *Recycle me* » impayable.
+        if ($cost['kind'] === ExecutableEffect::Exhaust->value && self::namesTheSource($cost['target'] ?? null)) {
+            return [new CompiledEffect([new EffectStep(ExecutableEffect::Exhaust, onSource: true)]), null, $node['then'] ?? null];
+        }
+
         if ($cost['kind'] === ExecutableEffect::Recycle->value) {
             // <a id="recycle-me"></a>
             // 383.3.b / 416.3 — « *[Deathknell] — Recycle me to ready your runes* » (`Ekko,
@@ -6873,6 +6891,14 @@ final readonly class RiftboundEffectCompiler
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'comparison:malformed');
             }
 
+            // `TriggerListener` `#au-dessus-de-chaque-autre` (task-212) — la Might de l'objet contre la plus haute des
+            // AUTRES unités du Board : une marge d'au moins 1.
+            if ($this->mightAboveEachOther($comparison)) {
+                $floors[TriggerListener::MIGHT_MARGIN] = 1;
+
+                continue;
+            }
+
             $operator = $comparison['operator'] ?? null;
             if ($operator !== self::SUPPORTED_OPERATOR) {
                 throw new EffectNotCompilable(
@@ -6907,6 +6933,38 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $floors;
+    }
+
+    /**
+     * **710 / 383.2.c (task-212) — « *a unit with Might greater than each other unit on the board* »** (`Titanic
+     * Shrine`) : `might` de l'objet du fait `greater_than` le `stat_ref` `might` `highest` de toutes les AUTRES unités
+     * (`excludes: filtered_object`), sans autre restriction — la forme exacte que la grammaire écrit
+     * (`TriggerSubjectClassifier::statAgainstOthersObject()`). Toute autre population garde le refus `operator:*`.
+     *
+     * @param array<string, mixed> $comparison
+     */
+    private function mightAboveEachOther(array $comparison): bool
+    {
+        $left = is_array($comparison['left'] ?? null) ? $comparison['left'] : [];
+        $right = is_array($comparison['right'] ?? null) ? $comparison['right'] : [];
+        $of = is_array($right['of'] ?? null) ? $right['of'] : [];
+        $filter = is_array($of['filter'] ?? null) ? $of['filter'] : [];
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'excludes'], true) && $value !== null && $value !== []) {
+                return false;
+            }
+        }
+
+        return ($comparison['operator'] ?? null) === 'greater_than'
+            && ($left['kind'] ?? null) === 'stat_ref' && ($left['stat'] ?? null) === 'might'
+            && ($left['aggregation'] ?? null) === null
+            && ($left['of']['reference']['role'] ?? null) === self::FILTERED_OBJECT_ROLE
+            && ($right['kind'] ?? null) === 'stat_ref' && ($right['stat'] ?? null) === 'might'
+            && ($right['aggregation'] ?? null) === 'highest'
+            && ($of['determiner'] ?? null) === 'each' && ($of['zone'] ?? null) === null
+            && ($filter['cardTypeIds'] ?? null) === ['unit']
+            && ($filter['excludes']['role'] ?? null) === self::FILTERED_OBJECT_ROLE;
     }
 
     /**
@@ -10295,6 +10353,9 @@ final readonly class RiftboundEffectCompiler
             // 355.9.b (task-205) — « *Counter a spell if an opponent has played ANOTHER spell* »
             // (`#la-designation-de-lexclu`).
             $node = $this->hoistTheExcludedDesignation($node, $steps, $bindings) ?? $node;
+            // 355.5 / 383.3.a.3 (task-212) — « *If there are 4 or more units there, you may return AN ENEMY UNIT there* »
+            // (`Bedeviling Stranger`, `#la-designation-dun-you-may-garde`).
+            $node = $this->hoistTheOptionalBranchDesignation($node, $steps, $bindings) ?? $node;
 
             $steps[] = $this->conditionalStep($node, $bindings, $steps, $looksBack);
 
@@ -13903,6 +13964,16 @@ final readonly class RiftboundEffectCompiler
             throw $this->replacementRefusal('else');
         }
 
+        // `#une-branche-a-la-place` (task-212) — une condition que la résolution ne peut pas changer garde les deux
+        // branches, quelles qu'elles soient.
+        $stable = $this->resolutionFact($node['condition'] ?? null);
+
+        if ($stable !== null) {
+            $this->swapUnderAResolutionFact($node, $stable, $steps, $bindings, $looksBack);
+
+            return;
+        }
+
         [$predicate, $subjectStep, $readsSource] = $this->replacementCondition($node, $bindings, $looksBack);
 
         // <a id="le-nombre-seul"></a>
@@ -13954,6 +14025,103 @@ final readonly class RiftboundEffectCompiler
         // reconstruite parce que c'en est une : `$steps` est indexé par le RANG, que trois tables du
         // moteur clefent ({@see \App\Plugin\Riftbound\Game\Effect\CompiledEffect} `#par-rang`).
         $steps = array_values(array_replace($steps, [$rank => $fused]));
+    }
+
+    /**
+     * <a id="une-branche-a-la-place"></a>
+     * **359.3.e / 304 / 811 (task-212) — « *Play a Gold gear token exhausted. If it's your turn and you played this
+     * from face down, play three ready Gold gear tokens INSTEAD.* »** (`The Waters' Wage`)
+     *
+     * La fusion de `#fusionner` exige que la branche REDISE le pas à un nombre près ; celle-ci fait autre chose (trois
+     * jetons prêts au lieu d'un épuisé). Quand la condition ne lit qu'un fait que AUCUNE instruction de la résolution
+     * ne peut changer — le Turn Player (304 ; il ne change pas pendant une résolution, 306) et l'origine de l'item qui
+     * résout (419.1.a, {@see ItemWasPlayedFromFacedown}) —, « *X. If C, Y instead* » est exactement « *si C, Y ; sinon
+     * X* » : le pas d'avant est gardé par la négation, chaque pas de la branche par la condition
+     * (`EffectStep` `#garde-par-un-seuil`). Toute autre condition — qu'un pas de la résolution pourrait rendre vraie
+     * ou fausse entre les deux — garde la fusion et ses refus nommés.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @param-out list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function swapUnderAResolutionFact(
+        array $node,
+        BoardPredicate $condition,
+        array &$steps,
+        array $bindings,
+        bool $looksBack,
+    ): void {
+        $rank = count($steps) - 1;
+        $previous = $steps[$rank];
+        $notCondition = new Not($condition);
+        $steps = array_values(array_replace($steps, [$rank => $previous->withActiveWhile(
+            $previous->activeWhile === null ? $notCondition : new AllOf([$previous->activeWhile, $notCondition]),
+        )]));
+        $before = count($steps);
+        $this->flattenInto($node['then'] ?? null, $steps, $bindings, $looksBack);
+
+        $steps = array_map(
+            static fn (EffectStep $step, int $at): EffectStep => $at < $before ? $step : $step->withActiveWhile(
+                $step->activeWhile === null ? $condition : new AllOf([$step->activeWhile, $condition]),
+            ),
+            $steps,
+            array_keys($steps),
+        );
+    }
+
+    /**
+     * `#une-branche-a-la-place` — la condition, quand elle ne lit QUE des faits qu'aucune instruction ne change
+     * pendant la résolution ; `null` pour toute autre forme.
+     */
+    private function resolutionFact(mixed $condition): ?BoardPredicate
+    {
+        if (!is_array($condition)) {
+            return null;
+        }
+
+        if ($this->readsOnlyTheTurn($condition)) {
+            return new ItIsYourTurn();
+        }
+
+        if (($condition['kind'] ?? null) === 'named' && ($condition['conditionId'] ?? null) === self::PLAYED_FROM_FACEDOWN
+            && ($condition['of']['reference']['role'] ?? null) === self::SELF_ROLE
+        ) {
+            return new ItemWasPlayedFromFacedown();
+        }
+
+        if (($condition['kind'] ?? null) !== 'logical' || !is_array($condition['conditions'] ?? null)
+            || $condition['conditions'] === []
+        ) {
+            return null;
+        }
+
+        $members = [];
+
+        foreach ($condition['conditions'] as $member) {
+            $members[] = $this->resolutionFact($member) ?? null;
+
+            if (end($members) === null) {
+                return null;
+            }
+        }
+
+        /** @var non-empty-list<BoardPredicate> $members */
+        return match ($condition['op'] ?? null) {
+            'and' => new AllOf($members),
+            'not' => count($members) === 1 ? new Not($members[0]) : null,
+            default => null,
+        };
+    }
+
+    /** `#exhaust-me` — la cible du coût est-elle « *me* », la source ? */
+    private static function namesTheSource(mixed $target): bool
+    {
+        return is_array($target) && ($target['determiner'] ?? null) === self::SELF_DETERMINER
+            && ((is_array($target['reference'] ?? null) ? $target['reference'] : [])['role'] ?? null) === self::SELF_ROLE;
     }
 
     /**
@@ -14718,6 +14886,20 @@ final readonly class RiftboundEffectCompiler
         // se paie sans question, au rang de la porte ; tout autre coût obligatoire est une suite.
         // `#ma-propre-amelioration` (task-211) — « *Spend my buff to X* » : le coût d'une instruction (204.3.b) se
         // paie aussi sans question, et le `then` ne suit que s'il a été payé (702.2.b.1).
+        // <a id="payer-est-deja-un-choix"></a>
+        // 444.2 / 204.3.b (task-212) — « *Pay [Chaos] to draw 1* » (`Reckless Innovator`) : « *When a player is
+        // instructed to Pay a resource, that player MAY remove that resource … If they choose not to, the instruction
+        // is ignored* ». Un coût de RESSOURCE dans l'instruction n'est donc jamais imposé : la porte est celle d'un
+        // « *you may pay X to* » (383.3.a.3), le oui/non posé en résolution, et le `then` ne suit que s'il est payé.
+        $paysAResource = !$optional && ($node['cost']['kind'] ?? null) === 'resource'
+            && ($node['cost']['amount']['kind'] ?? null) !== 'chosen_amount' && ($node['else'] ?? null) === null;
+
+        if ($paysAResource) {
+            $steps[] = $this->costGatedStep($node, $bindings, $looksBack, count($steps), $steps);
+
+            return;
+        }
+
         if (!$optional && !$this->designatesACardInAZone($node['cost'] ?? null)
             && !$this->spendsTheSourceBuff($node['cost'] ?? null)
         ) {
@@ -14792,6 +14974,68 @@ final readonly class RiftboundEffectCompiler
             new TargetRequirement($types, costBound: $this->targetCostBound($target, ExecutableEffect::Play->value)),
             waivesEnergyCost: true,
         );
+    }
+
+    /**
+     * <a id="la-designation-dun-you-may-garde"></a>
+     * **355.5 / 383.3.a.3 / 359.3.e.6 (task-212) — « *choose a battlefield. If there are 4 or more units there, YOU MAY
+     * RETURN AN ENEMY UNIT THERE to its owner's hand* »** (`Bedeviling Stranger`).
+     *
+     * Une branche qui n'est qu'UN « *you may* » pose sa question au rang du `conditional` (`#le-you-may-dune-branche`),
+     * mais l'action qu'elle garde DÉSIGNE, et un pas de branche ne porte pas de cible (`#les-rangs-dune-branche`). La
+     * cible est donc désignée à l'étape 2 avec les autres choix de l'item (355.5), au rang d'avant le `conditional` —
+     * la stance de `#la-seconde-designation`, dont c'est le même hissage —, et l'action la relit par sa liaison
+     * (359.3.e.14). La condition se lit à la résolution ; fausse, la branche est ignorée, et le « *you may* » ne se pose
+     * pas. Un objet qui a quitté sa zone d'ici là rend l'instruction ignorée (359.3.e.6). Seule la forme du corpus est
+     * lue — aucun `else`, un `optional` sur une seule action à cible décrite ; toute autre garde son refus.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @return array<string, mixed>|null
+     *
+     * @throws EffectNotCompilable
+     */
+    private function hoistTheOptionalBranchDesignation(array $node, array &$steps, array &$bindings): ?array
+    {
+        $then = $node['then'] ?? null;
+
+        if (($node['else'] ?? null) !== null || !is_array($then) || ($then['kind'] ?? null) !== 'optional'
+            || !is_array($then['effect'] ?? null) || ($then['effect']['kind'] ?? null) !== 'action'
+        ) {
+            return null;
+        }
+
+        $target = is_array($then['effect']['target'] ?? null) ? $then['effect']['target'] : null;
+
+        if ($target === null || ($target['reference'] ?? null) !== null || ($target['determiner'] ?? null) !== 'a'
+            || ($target['quantity'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        // La liaison que la grammaire a posée (« *return_target_1* », que `toZone.owner` relit) est GARDÉE : c'est elle
+        // que la désignation hissée pose, et tout ce qui la citait la retrouve. Sans liaison, le littéral fixe.
+        $binding = is_string($target['bindingId'] ?? null) ? $target['bindingId'] : self::BRANCH_DESIGNATION;
+        $designated = ['bindingId' => $binding] + $target;
+        $this->push(
+            $steps,
+            $bindings,
+            $this->designationStep(['kind' => 'choose', 'target' => $designated], $bindings, $steps),
+            ['target' => $designated],
+        );
+
+        $node['then']['effect']['target'] = [
+            'bindingId' => null,
+            'determiner' => self::SELF_DETERMINER,
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => $binding],
+        ];
+
+        return $node;
     }
 
     /**
@@ -15514,6 +15758,26 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **708 (task-212) — « *If it's [Mighty]* » lu sur un rang désigné** ({@see SubjectIsMighty}), ou `null`.
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, int>   $bindings
+     *
+     * @return array{BoardPredicate, int}|null
+     */
+    private function boundMightyPredicate(array $condition, array $bindings): ?array
+    {
+        if (($condition['kind'] ?? null) !== 'named' || ($condition['conditionId'] ?? null) !== MightBoundShape::MIGHTY) {
+            return null;
+        }
+
+        $binding = $this->referencedBinding($condition['of']['reference'] ?? null, self::TARGET_BINDING_ROLE);
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        return $rank === null ? null : [new SubjectIsMighty($this->might), $rank];
+    }
+
+    /**
      * **818.3 (task-165) — « *If it's equipped* » lu sur un rang désigné** ({@see BoundObjectIsEquipped}),
      * ou `null`.
      *
@@ -15607,7 +15871,10 @@ final readonly class RiftboundEffectCompiler
         $boundState = $this->boundStatePredicate($condition, $bindings) ?? $this->boundEquippedPredicate($condition, $bindings)
             // 710 / 359.3.e.14 (task-198) — « *If it has 3 [M] or less, banish it. Otherwise, …* » : la Might
             // COURANTE de l'objet désigné, comparée à la résolution ({@see SubjectMightIs}).
-            ?? $this->boundMightPredicate($condition, $bindings);
+            ?? $this->boundMightPredicate($condition, $bindings)
+            // 707 / 708 / 711 (task-212) — « *If it's [Mighty]* » sur un objet désigné, Board ou non
+            // ({@see SubjectIsMighty} `#mighty-ou-quil-soit`) : la carte révélée du dessus du deck (`Raving Witness`).
+            ?? $this->boundMightyPredicate($condition, $bindings);
 
         if ($boundState !== null) {
             return $boundState;
@@ -18547,6 +18814,16 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            // 411.1 (task-212) — « *YOU and that player each draw 1* » (`Suave Negotiator`) : `source: {role: controller}`
+            // nomme le siège qui accomplit déjà une action de joueur quand rien d'autre n'est nommé — le contrôleur
+            // de la résolution. Lu pour les seuls effets qu'un siège ACCOMPLIT (`ExecutableEffect` `#par-un-autre-siege`),
+            // jamais pour un effet dont `source` dirait un auteur (417, une source de dégâts).
+            if ($field === 'source' && $effect->performedByChosenSeat()
+                && ($node['source']['role'] ?? null) === self::CONTROLLER_ROLE
+            ) {
+                continue;
+            }
+
             // 189 / 740.1.a (task-169) — « *YOU control it* » : `source: {role: controller}` nomme le
             // siège que `setController()` reçoit déjà (`#tant-que-la-source`), tout autre rôle refuse.
             if ($field === 'source' && $effect === ExecutableEffect::GainControl
@@ -21470,6 +21747,12 @@ final readonly class RiftboundEffectCompiler
             banishedBySource: $this->targetBanishedBySource($target, $zone, $effectId),
             // 355.13 / 141.1.a.1 (task-193) — `TargetRequirement` `#un-par-lieu`.
             onePerLocation: $onePerLocation,
+            // 420.1 (task-212) — « *that moved this turn* » (`TargetRequirement` `#qui-a-bouge-ce-tour`).
+            movedThisTurn: in_array(
+                self::TARGET_MOVED_THIS_TURN,
+                is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
+                true,
+            ),
         );
     }
 
@@ -22440,7 +22723,7 @@ final readonly class RiftboundEffectCompiler
                 || $condition === self::DIFFERENT_LOCATION
                 || $condition === self::TARGET_SAME_CONTROLLER
                 || $condition === self::TARGET_IN_COMBAT || $condition === self::TARGET_EQUIPPED
-                || $condition === self::TARGET_IN_SHOWDOWN
+                || $condition === self::TARGET_IN_SHOWDOWN || $condition === self::TARGET_MOVED_THIS_TURN
                 // 427.3 (task-193) — lu par `requirement()` dans le seul Bannissement (`#bannie-par-la-source`).
                 || $condition === self::BANISHED_WITH_ME
             ) {

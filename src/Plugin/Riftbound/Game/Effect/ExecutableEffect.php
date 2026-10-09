@@ -1272,6 +1272,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // mesure.
             || $this === self::Ready
             || $this === self::Buff
+            // 204.3.a / 355.10.d (task-212) — « *EXHAUST ME to draw 1* » (`Titanic Shrine`) : le coût de base d'une
+            // déclenchée nomme sa source, sans aucun choix possible (`RiftboundEffectCompiler` `#exhaust-me`).
+            || $this === self::Exhaust
             // <a id="frapper-sa-propre-source"></a>
             // 355.10.d — **ce jour est arrivé pour `deal_damage` (task-121)**, et le paragraphe
             // ci-dessus décrit exactement la façon dont il entre. « *We deal damage equal to our

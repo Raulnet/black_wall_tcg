@@ -231,6 +231,23 @@ final class SequenceEffectParser
                 continue;
             }
 
+            // "When you play me, choose an opponent. YOU AND THAT PLAYER EACH DRAW 1." (Suave
+            // Negotiator rad-099-167) - Party Favors' compound subject outside its for-each: "that
+            // player" is the player an earlier Choose of THIS sequence picked (355.9.a), so the second
+            // step's actor is that binding, the reference "They reveal their hand" already gets.
+            if ($playerChooseBindingIds !== []) {
+                $compound = $this->parseChosenPlayerCompoundAction(
+                    $sentence,
+                    $playerChooseBindingIds[count($playerChooseBindingIds) - 1],
+                    'target_binding',
+                );
+                if ($compound !== null) {
+                    $steps = [...$steps, ...$compound['steps']];
+                    $i++;
+                    continue;
+                }
+            }
+
             $scoreIfTags = $this->tryParseScorePointIfCollectiveTagsPresent($sentence);
             if ($scoreIfTags !== null) {
                 $steps[] = $scoreIfTags;
@@ -7026,7 +7043,7 @@ final class SequenceEffectParser
      *
      * @param list<LexicalToken> $sentence
      */
-    private function parseChosenPlayerCompoundAction(array $sentence, string $choiceBindingId): ?array
+    private function parseChosenPlayerCompoundAction(array $sentence, string $choiceBindingId, string $role = 'chosen_player'): ?array
     {
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
@@ -7040,7 +7057,7 @@ final class SequenceEffectParser
         $controllerAction = $action;
         $controllerAction['source'] = ['role' => 'controller'];
         $chosenAction = $action;
-        $chosenAction['source'] = ['role' => 'chosen_player', 'targetBindingId' => $choiceBindingId];
+        $chosenAction['source'] = ['role' => $role, 'targetBindingId' => $choiceBindingId];
 
         return ['kind' => 'sequence', 'steps' => [$controllerAction, $chosenAction]];
     }

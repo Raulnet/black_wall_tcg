@@ -72,6 +72,11 @@ final class InEffectConditionParser
         // token (verified against real tokenizer output), so the lower-cased
         // raw word IS the key here.
         'empowered' => 'is_empowered',
+        // "Reveal the top card of your Main Deck. IF IT'S [MIGHTY], draw it." (Raving Witness
+        // rad-074-167) - rule 707's DESCRIPTION of a unit with 5+ Might, read on a BOUND reference
+        // the way "If I was [Mighty]" (Unsung Hero) already reads it on self. "[Mighty]" has no
+        // Lexicon entry and arrives as the bare word (verified against real tokenizer output).
+        'mighty' => 'is_mighty',
     ];
 
     /**
@@ -140,6 +145,7 @@ final class InEffectConditionParser
             ?? $this->tryParseYouHaveExactCount($canon)
             ?? $this->tryParseRevealedObject($canon, $words)
             ?? $this->tryParsePlayedCardThisTurn($canon, $words)
+            ?? $this->tryParsePlayedToABattlefieldThisTurn($canon)
             ?? $this->tryParseDiscardedThisTurn($canon, $words)
             ?? $this->tryParseGainedResourceThisTurn($canon, $words)
             ?? $this->tryParsePlayedSpellThisTurn($canon, $words)
@@ -161,7 +167,8 @@ final class InEffectConditionParser
             ?? $this->tryParseAssignedDamageThisTurn($canon, $words)
             ?? $this->tryParseSubjectAdjectiveState($canon, $words)
             ?? $this->tryParseControlCountComparison($canon)
-            ?? $this->tryParseSubjectExistenceOrEvent($canon, $words);
+            ?? $this->tryParseSubjectExistenceOrEvent($canon, $words)
+            ?? $this->tryParseConjunction($canon, $words);
 
         if ($matched !== null) {
             return $matched;
@@ -189,6 +196,13 @@ final class InEffectConditionParser
      */
     private function tryParsePlayedThisFromHand(array $canon, array $words): ?array
     {
+        // "...and YOU PLAYED THIS FROM FACE DOWN" (The Waters' Wage rad-100-167) - rule 811's origin
+        // of the play, the positive sibling of was_played_from_hand: the item that resolves was
+        // played from a Facedown Zone (419.1.a, 811.1.d).
+        if (array_slice($canon, 0, 5) === ['you', 'play', 'this', 'from', 'facedown zone'] && !isset($canon[5])) {
+            return ['kind' => 'named', 'conditionId' => 'was_played_from_facedown', 'of' => $this->asTargetNode(['role' => 'self'])];
+        }
+
         if (($canon[0] ?? null) === 'you' && ($canon[1] ?? null) === 'play' && ($canon[2] ?? null) === 'this'
             && ($canon[3] ?? null) === 'from' && ($canon[4] ?? null) === 'your' && ($canon[5] ?? null) === 'hand'
             && !isset($canon[6])
@@ -470,11 +484,86 @@ final class InEffectConditionParser
 
     private function tryParseIsYourTurn(array $canon): ?array
     {
+        // "When you play me, IF IT'S NOT YOUR TURN, give me [Temporary]." (Momentary Companion
+        // rad-095-167) - the negation of the same Turn Player check (rule 304), written the way the
+        // Empower use restriction already negates is_empowered: a `not` LogicalConditionNode.
+        if ($canon === ["it's", 'not', 'your', 'turn']) {
+            return [
+                'kind' => 'logical', 'op' => 'not',
+                'conditions' => [['kind' => 'named', 'conditionId' => 'is_your_turn', 'of' => $this->asTargetNode(['role' => 'controller'])]],
+            ];
+        }
+
         if ($canon !== ["it's", 'your', 'turn']) {
             return null;
         }
 
         return ['kind' => 'named', 'conditionId' => 'is_your_turn', 'of' => $this->asTargetNode(['role' => 'controller'])];
+    }
+
+    /**
+     * "This costs [2] less IF YOU'VE PLAYED A UNIT OR GEAR TO A BATTLEFIELD THIS TURN." (Hold 'Em
+     * rad-070-167) - the event_occurred check "you've played a spell this turn" already builds, with
+     * WHERE the card was played as a predicate on the played object: is_at_battlefield, the reading
+     * "If you play me to a battlefield" (Shadow) already gives the same words. Written for any object
+     * phrase the target parser reads whole, never for "a unit or gear" alone.
+     *
+     * @param list<string> $canon
+     * @return array<string, mixed>|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParsePlayedToABattlefieldThisTurn(array $canon): ?array
+    {
+        $count = count($canon);
+        if (($canon[0] ?? null) !== "you've" || ($canon[1] ?? null) !== 'play' || $count < 7
+            || array_slice($canon, $count - 4) !== ['to', 'a', 'battlefield zone', 'this turn']
+        ) {
+            return null;
+        }
+
+        $object = array_slice($canon, 2, $count - 6);
+        $match = $this->targetParser->parse($object);
+        if ($match === null || $match['consumed'] !== count($object) || !is_array($match['target']['filter'] ?? null)
+            || ($match['target']['filter']['cardTypeIds'] ?? []) === []
+        ) {
+            return null;
+        }
+
+        $filter = $match['target']['filter'];
+        $filter['controller'] = 'friendly';
+        $filter['namedConditions'] = [...($filter['namedConditions'] ?? []), 'is_at_battlefield'];
+
+        return [
+            'kind' => 'event_occurred', 'eventId' => 'card_played', 'scope' => 'this_turn',
+            'filter' => $filter, 'count' => null, 'sourceCardTypeIds' => null, 'phase' => null,
+        ];
+    }
+
+    /**
+     * "If it's your turn AND you played this from face down, play three ready Gold gear tokens
+     * instead." (The Waters' Wage rad-100-167) - TWO conditions joined by "and", each a shape this
+     * parser already reads on its own. Tried LAST, and only on a condition no other shape took
+     * whole, so it can only rescue an otherwise-unresolved condition: every half must resolve, and
+     * the first "and" whose two halves both resolve is the split (rule 740: an "and" of conditions).
+     *
+     * @param list<string>       $canon
+     * @param list<LexicalToken> $words
+     * @return array<string, mixed>|null a LogicalConditionNode-shaped array, or null
+     */
+    private function tryParseConjunction(array $canon, array $words): ?array
+    {
+        foreach ($canon as $at => $word) {
+            if ($word !== 'and' || $at === 0 || $at === count($canon) - 1) {
+                continue;
+            }
+
+            $left = $this->parse(array_slice($words, 0, $at));
+            $right = $this->parse(array_slice($words, $at + 1));
+            if (($left['kind'] ?? null) !== 'unresolved' && ($right['kind'] ?? null) !== 'unresolved') {
+                return ['kind' => 'logical', 'op' => 'and', 'conditions' => [$left, $right]];
+            }
+        }
+
+        return null;
     }
 
     /**
