@@ -145,6 +145,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->trashReplacements($cardId);
     }
 
+    /** 370.1.b (task-209) — les créations de jeton remplacées, DÉLÉGUÉES et non comptées. */
+    public function tokenCopyReplacements(string $cardId): array
+    {
+        return $this->inner->tokenCopyReplacements($cardId);
+    }
+
     /** 369.1 — les procédures remplacées, DÉLÉGUÉES et non comptées. */
     public function procedureReplacements(string $cardId): array
     {

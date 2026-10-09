@@ -130,6 +130,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, list<\App\Plugin\Riftbound\Game\Layers\TrashReplacement>> 369.1 — le Trash remplacé */
     private array $trashCache = [];
 
+    /** @var array<string, list<\App\Plugin\Riftbound\Game\Replacement\TokenCopyReplacement>> 370.1.b — la création remplacée */
+    private array $tokenCopyCache = [];
+
     /** @var array<string, list<\App\Plugin\Riftbound\Game\Layers\ChosenReplacement>> 370.1.b — les instructions remplacées */
     private array $chosenCache = [];
 
@@ -535,6 +538,36 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         }
 
         return $this->trashCache[$cardId] = $replacements;
+    }
+
+    /**
+     * 370.1.b / 371 (task-209) — {@see TokenCopyReplacementShape}, le lecteur du compilateur ; `[]` pour une forme
+     * qu'il refuse (la carte n'est alors pas jouable). Le rang est celui du Rules Text, la clef du registre du tour.
+     */
+    public function tokenCopyReplacements(string $cardId): array
+    {
+        if (isset($this->tokenCopyCache[$cardId])) {
+            return $this->tokenCopyCache[$cardId];
+        }
+
+        $artifact = $this->cardAst->read($cardId);
+        $replacements = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $index => $ability) {
+            if (!is_array($ability) || !TokenCopyReplacementShape::reads($ability)) {
+                continue;
+            }
+
+            try {
+                $replacements[] = TokenCopyReplacementShape::read($ability, (int) $index);
+            } catch (EffectNotCompilable) {
+                $replacements = [];
+
+                break;
+            }
+        }
+
+        return $this->tokenCopyCache[$cardId] = $replacements;
     }
 
     public function procedureReplacements(string $cardId): array

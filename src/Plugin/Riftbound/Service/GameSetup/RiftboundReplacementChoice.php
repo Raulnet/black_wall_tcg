@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Replacement\DeathReplacements;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementCost;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementQuestion;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementSite;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -116,6 +117,8 @@ final readonly class RiftboundReplacementChoice
             $required->seatIndex,
             $replayActionId,
             $replaySeat,
+            $required->site,
+            $required->site === ReplacementSite::TokenCreation ? $required->sourceInstanceId : null,
         ));
 
         return true;
@@ -129,6 +132,11 @@ final readonly class RiftboundReplacementChoice
      */
     public function decisionWithoutQuestion(Boardgame $board, ReplacementChoiceRequired $required): bool|string|null
     {
+        // `#la-creation-dun-jeton` (task-209) — rien à payer : appliquer est toujours possible, donc on demande.
+        if ($required->site === ReplacementSite::TokenCreation) {
+            return null;
+        }
+
         if ($required->options === []) {
             return $this->couldPay($board, $required) ? null : false;
         }
@@ -159,6 +167,17 @@ final readonly class RiftboundReplacementChoice
 
         if ($question === null) {
             return null;
+        }
+
+        // <a id="la-creation-dun-jeton"></a>
+        // 371.2.a (task-209) — la SECONDE sorte de question (`ReplacementSite` `#deux-sites`) : un jeton qui allait
+        // naître, et un Replacement sans coût (`Zilean, Time Mage`). Rien à payer, donc aucun tap offert, et les
+        // deux réponses le sont toujours — une offre vraie dans les deux sens.
+        if ($question->site === ReplacementSite::TokenCreation) {
+            return ['question' => $question, 'actions' => [
+                $this->action(self::acceptActionId($question->instanceId), '371.2.a'),
+                $this->action(self::declineActionId($question->instanceId), '371.2.b'),
+            ]];
         }
 
         $base = $this->seatOffer->of($board, $question->seatIndex)['base'];
@@ -313,6 +332,16 @@ final readonly class RiftboundReplacementChoice
                     $candidates,
                 ),
             ];
+        }
+
+        // `#la-creation-dun-jeton` — le jeton qui allait naître, la source qui le copie, et aucun coût.
+        if ($question !== null && $question->site === ReplacementSite::TokenCreation) {
+            return ['replacement' => [
+                'instanceId' => $question->instanceId,
+                'sourceInstanceId' => $question->sourceInstanceId,
+                'cost' => null,
+                'site' => $question->site->value,
+            ]];
         }
 
         $applicable = $question === null ? null : $this->applicable($board, $question->instanceId);

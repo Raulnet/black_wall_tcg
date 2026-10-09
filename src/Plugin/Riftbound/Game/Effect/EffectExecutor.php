@@ -4094,7 +4094,11 @@ final readonly class EffectExecutor
         $created = [];
 
         for ($i = 0; $i < ($step->amount ?? 1); ++$i) {
-            $created[] = $this->createToken->forSeat($game, $seatIndex, $this->describedToken($step), $location)->instanceId;
+            // 370.1.c (task-209) — chaque création peut être remplacée par elle-même plus ses copies
+            // (`CreateToken` `#le-site-de-creation`) : toutes sont rendues, dans l'ordre.
+            foreach ($this->createToken->create($game, $seatIndex, $this->describedToken($step), $location) as $card) {
+                $created[] = $card->instanceId;
+            }
         }
 
         return $created;

@@ -187,8 +187,7 @@ final class UnleashedRemainderPlayAndDamageTest extends KernelTestCase
             // `Jhin, Meticulous Killer` ×2 est sortie de cette liste par la task-206 (356.1.a, la seconde forme du
             // geste de jeu) : `CostsOfferedElsewhereTest`.
             // `Bone Skewer` est sortie de cette liste par la task-208 (411.1 / 419.3 / 390.5) : `BoneSkewerDecreeAndDeceiverTest`.
-            // 371.1 / 371.2.b — un Replacement optionnel au site de création d'un token.
-            'unl-086-219' => 'replacement:card_played',
+            // `Zilean, Time Mage` est sortie de cette liste par la task-209 (370.1.c, 371.2.a) : `ZileanAndIascyllaTest`.
             // `Death from Below` et `Dancing Grenade` sont sorties de cette liste par la task-203 (lecture A,
             // ADR 0129) : `ReplayOnTheChainLiteralReadingTest`.
             // `Undying Loyalty` est sortie de cette liste par la task-205 : `TurnFactsTheGrammarLostTest`.

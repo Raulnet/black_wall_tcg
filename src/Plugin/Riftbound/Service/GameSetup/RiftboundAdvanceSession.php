@@ -22,11 +22,14 @@ use App\Plugin\Riftbound\Game\Decision\Mode\ModeView;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferedOrder;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersView;
+use App\Plugin\Riftbound\Game\Decision\Replacement\AppliesTokenCopiesPolicy;
+use App\Plugin\Riftbound\Game\Decision\Replacement\TokenCopiesView;
 use App\Plugin\Riftbound\Game\Decision\Scoring\BestAfterStatePolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ScoringPolicy;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementSite;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
@@ -254,6 +257,13 @@ final readonly class RiftboundAdvanceSession
         $outstanding = $this->replacementChoice->outstanding($board)
             ?? throw new \LogicException('Rule 371.2.a: a replacement step was entered with nothing to decide.');
         $question = $outstanding['question'];
+
+        // `RiftboundReplacementChoice` `#la-creation-dun-jeton` (task-209) — la seconde sorte de question n'a rien à
+        // payer : elle n'est pas « veux-tu payer celui-ci ? », donc pas la politique du coût optionnel, mais celle
+        // de `Game/Decision/Replacement/` (`TokenCopiesPolicy` `#hors-policyfor`), un aveu nommé.
+        if ($question->site === ReplacementSite::TokenCreation) {
+            return $this->decideTokenCopies($session, $board, $seat, $outstanding);
+        }
         $acceptId = RiftboundReplacementChoice::acceptActionId($question->instanceId);
         $offered = in_array($acceptId, array_column($outstanding['actions'], 'id'), true);
         $policy = $profile->optionalCost;
@@ -304,6 +314,50 @@ final readonly class RiftboundAdvanceSession
             rule: $outcome->rule,
             seatIndex: $seat,
             decidedBy: $decidedBy,
+            detail: $outcome->detail,
+        );
+    }
+
+    /**
+     * **371.2.a — un siège CPU répond à la question de la création d'un jeton** (task-209,
+     * `AppliesTokenCopiesPolicy` `#laveu`) : la vue, la politique, la ligne de journal.
+     *
+     * @param array{question: \App\Plugin\Riftbound\Game\Replacement\ReplacementQuestion, actions: list<array<string, mixed>>} $outstanding
+     */
+    private function decideTokenCopies(GameSession $session, Boardgame $board, int $seat, array $outstanding): AdvancedStep
+    {
+        $question = $outstanding['question'];
+        $policy = new AppliesTokenCopiesPolicy();
+        $actionId = $policy->choose(new TokenCopiesView(
+            $seat,
+            $question->instanceId,
+            $question->sourceInstanceId,
+            RiftboundReplacementChoice::acceptActionId($question->instanceId),
+            RiftboundReplacementChoice::declineActionId($question->instanceId),
+        ));
+
+        $outcome = $this->replacementChoice->answer($board, $seat, $actionId);
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $policy->name(),
+            alternatives: $outstanding['actions'],
+            detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $policy->name(),
             detail: $outcome->detail,
         );
     }

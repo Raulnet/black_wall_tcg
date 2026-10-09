@@ -275,6 +275,16 @@ interface PrintedCharacteristics
     public function trashReplacements(string $cardId): array;
 
     /**
+     * **370.1.b / 371 — ce que cette carte fait de la création d'un jeton unit de son contrôleur** (task-209,
+     * {@see \App\Plugin\Riftbound\Game\Replacement\TokenCopyReplacement} `#le-jeton-et-sa-copie`), `[]` pour une
+     * carte qui n'en remplace aucune ou dont la forme ne se lit pas — le côté sûr, la carte étant refusée par ailleurs.
+     * Lue par {@see \App\Plugin\Riftbound\Game\Action\CreateToken} `#le-site-de-creation`.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Replacement\TokenCopyReplacement>
+     */
+    public function tokenCopyReplacements(string $cardId): array;
+
+    /**
      * **369.1 / 370.1.b / 355.9 — les instructions qu'un item qui CHOISIT cette carte voit remplacées** (task-197,
      * {@see ChosenReplacement} `#remplacer-ce-qui-me-choisit`), `[]` pour une carte qui n'en porte aucune ou dont la
      * forme ne se lit pas — ne rien remplacer est le côté sûr, la carte étant refusée par ailleurs.

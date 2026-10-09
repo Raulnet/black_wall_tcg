@@ -11,7 +11,8 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  * « oui » à la place du joueur (371.2.a : le contrôleur choisit au moment de l'événement), donc le
  * pas en cours est abandonné — son plateau n'est jamais écrit — et la session repart de l'état
  * d'avant le pas avec la question posée ({@see ReplacementChoices} `#rejouer-le-pas`). Levée par
- * {@see \App\Plugin\Riftbound\Game\Action\Kill::isReplaced()} et attrapée aux deux seuls points
+ * {@see \App\Plugin\Riftbound\Game\Action\Kill::isReplaced()} — et, depuis la task-209, par
+ * {@see \App\Plugin\Riftbound\Game\Action\CreateToken} `#le-site-de-creation` — et attrapée aux deux seuls points
  * d'entrée d'un pas : `RiftboundAdvanceSession::advance()` et `RiftboundApplySessionAction::apply()`.
  */
 final class ReplacementChoiceRequired extends \RuntimeException
@@ -30,11 +31,15 @@ final class ReplacementChoiceRequired extends \RuntimeException
          * @var list<string>
          */
         public readonly array $options = [],
+        /** 371.2.a (task-209) — l'événement qui attend sa décision ({@see ReplacementSite} `#deux-sites`). */
+        public readonly ReplacementSite $site = ReplacementSite::Death,
     ) {
         parent::__construct(sprintf(
-            $options === []
+            $site === ReplacementSite::TokenCreation
+                ? 'Rule 371.2.a: seat %d decides whether a replacement applies to the creation of "%s".'
+                : ($options === []
                 ? 'Rule 371.2.a: seat %d decides whether a replacement applies to the death of "%s".'
-                : 'Rule 372: seat %d decides which replacement applies to the death of "%s".',
+                : 'Rule 372: seat %d decides which replacement applies to the death of "%s".'),
             $seatIndex,
             $instanceId,
         ));

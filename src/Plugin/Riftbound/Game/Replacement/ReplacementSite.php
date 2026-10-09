@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Replacement;
+
+/**
+ * <a id="deux-sites"></a>
+ * **371.2.a — OÙ la question d'un Replacement optionnel s'est posée** (task-209, schéma 1.94, ADR 0136).
+ *
+ * La question de la task-160 ne connaissait qu'un événement : une MORT, clefée par l'instance de l'objet qui
+ * allait mourir. La seconde sorte est la CRÉATION d'un jeton (439, `Zilean, Time Mage`), clefée par
+ * l'identifiant que le jeton recevra (`CreateToken::instanceIdFor()`) — un objet qui n'existe pas encore, donc
+ * que rien ne retrouverait sur le plateau. Le site décide de ce que l'offre sert (un coût et une source à
+ * épuiser, ou rien à payer) et de la politique qui répond ; la mécanique — l'arrêt du pas, la question, le pas
+ * rejoué (`ReplacementChoices` `#rejouer-le-pas`) — est la même.
+ *
+ * **`from()` LÈVE sur une valeur inconnue** : un site qu'un moteur plus récent sait poser ne se relit pas
+ * comme une mort.
+ */
+enum ReplacementSite: string
+{
+    /** 370.1.a — « *If a unit would die …* » (task-160, task-175). */
+    case Death = 'death';
+
+    /** 439 / 370.1.b — « *if you would play a token unit …* » (task-209). */
+    case TokenCreation = 'token_creation';
+}

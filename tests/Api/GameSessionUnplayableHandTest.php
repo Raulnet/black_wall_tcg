@@ -107,8 +107,12 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      *
      * **La DIXIÈME depuis la task-207** : `Mel` ENTRE (`EmpoweredAbility` `#deux-populations-sous-lenveloppe`).
      * `Zilean, Time Mage` (unl-086-219) tient le rôle, par un Replacement du jeu d'un jeton : `replacement:card_played`.
+     *
+     * **La ONZIÈME depuis la task-209** : `Zilean` ENTRE (`CreateToken` `#le-site-de-creation`), et plus aucune unité
+     * des cinq Sets publiés n'est refusée. `K'Sante, Dauntless` (Radiance, rad-045-167) tient le rôle, par un
+     * « *double* » dont la grammaire ne dit pas l'attribut : `double:attribute:none`.
      */
-    private const REFUSED_UNIT = 'unl-086-219';
+    private const REFUSED_UNIT = 'rad-045-167';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';
@@ -144,9 +148,9 @@ final class GameSessionUnplayableHandTest extends WebTestCase
 
         self::assertSame([
             'layer' => 'not_executable',
-            'reason' => 'unsupported_ability',
+            'reason' => 'unsupported_effect',
             'rule' => '340.1',
-            'detail' => 'replacement:card_played',
+            'detail' => 'double:attribute:none',
         ], $card['unplayable']);
     }
 

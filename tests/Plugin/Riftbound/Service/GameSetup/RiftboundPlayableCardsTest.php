@@ -1125,6 +1125,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-082a-219', // task-181
         'unl-084-219',
         'unl-085-219',
+        'unl-086-219',
         'unl-087-219',
         'unl-087a-219',
         'unl-088-219', // task-182
@@ -1856,6 +1857,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-082a-219', // task-181
         'unl-084-219',
         'unl-085-219',
+        'unl-086-219',
         'unl-087-219',
         'unl-087a-219',
         'unl-088-219', // task-182
@@ -2470,8 +2472,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * Le contre-témoin de la précédente, et il compte autant : la Champion Zone entre dans le
      * balayage, donc rien ne garantirait sans lui que la cascade d'`among()` s'y applique
      * réellement plutôt que d'offrir tout ce qui s'y trouve.
+     *
+     * **`Zilean, Time Mage` jusqu'à la task-209**, dont le Replacement au site de création d'un jeton se lit
+     * désormais : `K'Sante, Dauntless` (Radiance, `double:attribute:none`) tient le rôle — plus aucun champion des
+     * cinq Sets publiés n'est refusé.
      */
-    private const UNEXECUTABLE_CHAMPION = 'unl-086-219';
+    private const UNEXECUTABLE_CHAMPION = 'rad-045-167';
 
     /** Le Recycle d'une rune ne donne du Power que de sa couleur (164.2.b) — voir `boardHolding()`. */
     private const FURY_RUNE = 'ogn-007-298';

@@ -398,6 +398,12 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return [];
     }
 
+    /** 370.1.b (task-209) — un scénario déclaré ne remplace aucune création de jeton. */
+    public function tokenCopyReplacements(string $cardId): array
+    {
+        return [];
+    }
+
     /** 369.1 — un scénario déclaré ne remplace aucune procédure (`PrintedCharacteristics::procedureReplacements()`). */
     public function procedureReplacements(string $cardId): array
     {

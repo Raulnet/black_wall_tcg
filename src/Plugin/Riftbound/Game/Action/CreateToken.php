@@ -11,8 +11,12 @@ use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementSite;
+use App\Plugin\Riftbound\Game\Replacement\TokenCopyReplacement;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -75,8 +79,148 @@ final readonly class CreateToken
      * Injecté plutôt qu'optionnel : un `null` ferait entrer un token sous le défaut de la 184.1 en
      * taisant une passive que le plateau porte, c'est-à-dire silencieusement faux.
      */
-    public function __construct(private EntryStateResolver $entryStates)
+    public function __construct(
+        private EntryStateResolver $entryStates,
+        // 363 / 370.1.b (task-209) — de quoi dire si une source remplace la création d'un jeton
+        // (`#le-site-de-creation`). `null` est le régime d'un plateau monté à la main, la stance de
+        // `ZoneTransfer` : rien n'y remplace une création.
+        private ?PrintedCharacteristics $printed = null,
+    ) {
+    }
+
+    /**
+     * <a id="le-site-de-creation"></a>
+     * **439 / 370.1.c / 371 — créer, après avoir demandé si un Replacement remplace la création** (task-209,
+     * `Zilean, Time Mage` : « *Once each turn, if you would play a token unit while I'm at a battlefield, you may
+     * play that token and an additional copy of it instead* »).
+     *
+     * ```
+     * 370.1.c. Replacement Effects are applied before any qualifying event has actually occurred.
+     * 371.2.a. When an event the Replacement Effect could apply to occurs, the player who controls the
+     *          Replacement Effect may choose to apply it to the event.
+     * 371.2.b. If they do not, it has not been applied this turn.
+     * ```
+     *
+     * Le SECOND site d'un Replacement optionnel après la mort (`Kill` `#le-replacement-optionnel`), et le même
+     * geste : la décision est lue AVANT l'événement (370.1.c), sous la clef de l'objet qu'il concerne — ici
+     * l'identifiant que le jeton recevra, déterministe puisque son rang vient du plateau (`#identifiants`) ; sans
+     * décision, le pas S'ARRÊTE ({@see ReplacementChoiceRequired}, `ReplacementSite::TokenCreation`) et sera
+     * rejoué une fois la question tranchée (`ReplacementChoices` `#rejouer-le-pas`). Appliquer pose le jeton et
+     * ses copies à la MÊME case et note l'application au registre du tour (371.1) ; décliner pose le jeton seul
+     * et n'use pas la limite (371.2.b) — la création suivante du tour redemande.
+     *
+     * **Une source à la fois** (370.2) : deux sources applicables remplacent la création par la première, et la
+     * seconde n'aurait plus que l'événement de remplacement — dont les copies ne sont pas des créations
+     * nouvelles demandées par un jeu. Zéro occupant au corpus (une seule carte, `Zilean`, en un exemplaire par
+     * liste), nommé dans le dossier de la task-209.
+     *
+     * @return list<CardInstance> le jeton, puis ses copies — dans l'ordre de création
+     */
+    public function create(Boardgame $game, int $seatIndex, CreatedToken $token, PlayLocation $location): array
     {
+        $applicable = $this->copyReplacementFor($game, $seatIndex, $token);
+        $copies = 0;
+
+        if ($applicable !== null) {
+            [$source, $replacement] = $applicable;
+            $key = self::instanceIdFor($game->nextTokenOrdinal(), $token->cardId);
+            $decision = $game->replacementChoices()->consume($key);
+
+            if ($decision === null) {
+                throw new ReplacementChoiceRequired(
+                    $key,
+                    // 374 — le contrôleur de la SOURCE décide, qui est aussi celui du jeton (« *if YOU would* »).
+                    $source->controllerIndex(),
+                    null,
+                    $source->instanceId,
+                    site: ReplacementSite::TokenCreation,
+                );
+            }
+
+            if ($decision === true) {
+                $game->turnLedger()->recordAbilityUse($source->instanceId, $replacement->abilityIndex);
+                $copies = $replacement->additionalCopies;
+            }
+        }
+
+        $created = [];
+
+        for ($i = 0; $i <= $copies; ++$i) {
+            $created[] = $this->forSeat($game, $seatIndex, $token, $location);
+        }
+
+        return $created;
+    }
+
+    /**
+     * **La source dont un Replacement s'applique à cette création, ou `null`** — un jeton UNIT (« *token unit* »),
+     * une source du siège qui crée (« *if YOU would* », 374), à un Battlefield quand le texte l'exige, et dont la
+     * limite du tour (371.1) n'est pas atteinte. Lu au moment de la création (370.1.c), jamais stocké (363).
+     *
+     * @return array{0: CardInstance, 1: TokenCopyReplacement}|null
+     */
+    private function copyReplacementFor(Boardgame $game, int $seatIndex, CreatedToken $token): ?array
+    {
+        if ($this->printed === null || !$this->isAUnit($game, $seatIndex, $token)) {
+            return null;
+        }
+
+        foreach ($this->boardObjectsOf($game, $seatIndex) as $source) {
+            foreach ($this->printed->tokenCopyReplacements($source->cardId) as $replacement) {
+                $location = $game->locationOf($source->instanceId);
+
+                if ($replacement->requiresSourceAtBattlefield
+                    && ($location === null || !str_starts_with($location, ZoneId::Battlefield->value . ':'))
+                ) {
+                    continue;
+                }
+
+                if ($game->turnLedger()->abilityUses($source->instanceId, $replacement->abilityIndex) >= $replacement->usesPerTurn) {
+                    continue;
+                }
+
+                return [$source, $replacement];
+            }
+        }
+
+        return null;
+    }
+
+    /** 185.2.d — le type du jeton : celui que l'effet déclare, ou celui que sa carte imprime. */
+    private function isAUnit(Boardgame $game, int $seatIndex, CreatedToken $token): bool
+    {
+        $probe = new CardInstance(
+            instanceId: self::instanceIdFor($game->nextTokenOrdinal(), $token->cardId),
+            cardId: $token->cardId,
+            ownerIndex: $seatIndex,
+            controllerIndex: $seatIndex,
+            zone: ZoneId::Base,
+            isToken: true,
+            declared: $token->declared,
+        );
+
+        return in_array('unit', $this->printed?->cardTypesOf($probe) ?? [], true);
+    }
+
+    /**
+     * Les objets du Board que ce siège contrôle — sa Base, sa Legend Zone et les garnisons (740.1.a).
+     *
+     * @return list<CardInstance>
+     */
+    private function boardObjectsOf(Boardgame $game, int $seatIndex): array
+    {
+        $player = $game->player($seatIndex);
+        $objects = [...$player->base->cards(), ...$player->legendZone->cards()];
+
+        foreach ($game->battlefields() as $battlefield) {
+            foreach ($battlefield->units->cards() as $unit) {
+                if ($unit->controllerIndex() === $seatIndex) {
+                    $objects[] = $unit;
+                }
+            }
+        }
+
+        return $objects;
     }
 
     /**

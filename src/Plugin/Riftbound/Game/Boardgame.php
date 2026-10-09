@@ -1410,8 +1410,15 @@ final class Boardgame implements \JsonSerializable
      * lecture EXACTE : la relecture levait sur cette forme et le compilateur refusait `reflexive:not_triggered`. La
      * relecture **LÈVE** toujours sur une branche portée par un item qui n'est pas une capacité, ou par un mot-clef
      * synthétisé.
+     *
+     * **1.94** (task-209, [ADR 0136](../../../../docs/adr/0136-schema-1-94-la-creation-remplacee-et-l-identite-d-un-retarde.md)) —
+     * la clef de question `site` (371.2.a, la SECONDE sorte de question de Replacement : la création d'un jeton,
+     * clefée par l'identifiant qu'il recevra, `ReplacementSite` `#deux-sites`) et sa `sourceInstanceId` (374) :
+     * `Zilean, Time Mage`, dont l'application s'inscrit au registre du tour comme un usage de capacité (371.1).
+     * Un payload 1.93 se lit « ***toute question de Replacement portait sur une mort*** », lecture EXACTE : le
+     * compilateur refusait `replacement:card_played`. La relecture **LÈVE** sur un site inconnu.
      */
-    public const SCHEMA_VERSION = '1.93';
+    public const SCHEMA_VERSION = '1.94';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

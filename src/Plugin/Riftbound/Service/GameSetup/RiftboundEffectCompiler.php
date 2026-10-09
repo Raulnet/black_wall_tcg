@@ -2764,6 +2764,15 @@ final readonly class RiftboundEffectCompiler
                 return [];
             }
 
+            // 370.1.b / 371 (task-209) — « *if you would play a token unit …, you may play that token and an additional
+            // copy of it instead* » : relu au site de création d'un jeton ({@see TokenCopyReplacementShape},
+            // `CreateToken` `#le-site-de-creation`). Le rang n'y sert qu'au registre du tour, d'où le 0 ici.
+            if (TokenCopyReplacementShape::reads($ability)) {
+                TokenCopyReplacementShape::read($ability, 0);
+
+                return [];
+            }
+
             if (!EntryStateShape::reads($ability)) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedAbility,
