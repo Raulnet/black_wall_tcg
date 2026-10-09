@@ -108,7 +108,7 @@
                     "seats.0.hand.0.instanceId": "p0:ogn-094-298:2",
                     "seats.0.hand.0.name": "Sprite Call",
                     "seats.0.hand.0.gestures.1.kind": "hide",
-                    "seats.0.hand.0.gestures.1.rule": "421",
+                    "seats.0.hand.0.gestures.1.rule": "422",
                     "seats.0.hand.0.gestures.1.unavailable": null,
                     "seats.0.hand.0.gestures.1.destination": "battlefield:0",
                     "seats.0.hand.1.instanceId": "p0:ven-066-166:1",

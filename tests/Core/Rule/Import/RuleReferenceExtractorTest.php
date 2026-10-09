@@ -106,9 +106,9 @@ final class RuleReferenceExtractorTest extends TestCase
             $total += count($this->extractor->extract($entry->text));
         }
 
-        // 201, the count `docs/getdesign.md` §12.5 sized the "See also" block against. A
-        // revision that changes how the rulebook cites itself fails here, not in a page
-        // nobody scrolls to.
-        self::assertSame(201, $total);
+        // 212 since the 2026-10-09 revision (201 before it, the count `docs/getdesign.md` §12.5
+        // sized the "See also" block against). A revision that changes how the rulebook cites
+        // itself fails here, not in a page nobody scrolls to.
+        self::assertSame(212, $total);
     }
 }

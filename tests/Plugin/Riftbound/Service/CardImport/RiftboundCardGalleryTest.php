@@ -74,7 +74,7 @@ final class RiftboundCardGalleryTest extends TestCase
         $client = new MockHttpClient(new MockResponse('', ['http_code' => 403]));
 
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('404');
+        $this->expectExceptionMessage('403');
 
         (new RiftboundCardGallery($client))->fetch();
     }

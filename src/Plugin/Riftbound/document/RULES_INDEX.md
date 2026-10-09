@@ -1,6 +1,6 @@
 # Index du règlement Riftbound
 
-> **Généré — ne pas éditer à la main.** Source : `RiftboundCoreRules_en_EN.md`, `Last Updated: 2026-07-16`.
+> **Généré — ne pas éditer à la main.** Source : `RiftboundCoreRules_en_EN.md`, `Last Updated: 2026-10-09`.
 > Régénérer : `python3 tools/rules/riftbound/index-rulebook.py src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md --output src/Plugin/Riftbound/document/RULES_INDEX.md --title "Index du règlement Riftbound" --write`. Vérifier : la même commande avec `--check`.
 
 ## Comment chercher
@@ -12,46 +12,12 @@
 
 | Règle | Action | Description |
 |---|---|---|
-| 408 | Game Actions | Game Actions are actions players may perform at any given time during the game. |
-| 411 | Responsibility | Game Actions may be the responsibility of up to one player. The player that performs the Game Action is… |
-| 413 | Draw | Drawing a card takes a single card from a zone and adds it to the player's Hand. |
-| 414 | Exhaust | Exhausting is an action that marks a non-spell Game Object on the board as "spent." |
-| 415 | Ready | Readying is an action that marks a non-spell Game Object on the board as available for action. |
-| 416 | Recycle | Recycling cards is the action in which a player takes one or more cards from a specific zone and then puts it… |
-| 417 | Deal | Spells, Units, Abilities, and other game effects may Deal Damage to units. |
-| 418 | Heal | Damage being cleared from Units is Healing. |
-| 419 | Play | A player Plays cards by placing them on the chain and queuing them to be finalized. See rule 349. Playing… |
-| 420 | Move | Moving is the act of a Game Object moving between two Locations on The Board. See rule 445. Movement for more… |
-| 421 | Hide | Hiding a card is the act of placing a card facedown at a Battlefield you control. |
-| 422 | Discard | Discarding a card is moving it from a player's hand directly into their trash without activating or executing… |
-| 423 | Stun | Stunning is the act of selecting one or more Units on the Board and rendering them Stunned. |
-| 424 | Reveal | Revealing is the act of presenting a card to all players from a zone that one or more players do not have… |
-| 425 | Counter | Countering is the act of negating the execution, activation, or otherwise playing of a card or ability by a… |
-| 426 | Buff | Buffing is the action of placing a Buff counter on a Unit. See rule 701. Buffs for more information. |
-| 427 | Banish | Banishing is the action of placing a card from any other zone into Banishment. See 108.6. Banishment for more… |
-| 428 | Kill | Killing is the action of a Permanent going to the trash from the board. |
-| 429 | Add | Adding is the action of putting resources into a player's Rune Pool. |
-| 430 | Channel | Channeling is the action of taking one or more Runes from the top of a player's Rune Deck and putting them on… |
-| 431 | Burn Out | Burning Out is an action a player must perform if they attempt to move one or more cards from their Main Deck… |
-| 432 | Double | Doubling is the act of increasing a numeric attribute by an amount equal to that attribute’s current value. |
-| 433 | Swap | Swapping is the act of increasing one numeric value and decreasing another numeric value on some number of… |
-| 434 | Attach | Attaching is the act of linking two cards on the board together to combine their effects in some way. This… |
-| 435 | Detach | Detaching is the act of unlinking two cards that are currently linked through the act of Attaching. This… |
-| 436 | Predict | Predicting a card is the act of looking at a single card from the top of the Main Deck and choosing whether… |
-| 437 | Prevent | Preventing damage is the act of reducing the Damage a set of game objects would take. |
-| 438 | Replace | Replacing is the act of Creating a token in the place of another card or token without playing it while… |
-| 439 | Create | Creating is the act of producing a Game Object that previously did not exist in the game. |
-| 440 | Burn | Burning is the act of moving cards from the top of a player’s Main Deck to their trash. |
-| 441 | Empower | Empowering is the act of rendering one or more Game Objects Empowered. |
-| 442 | Disempower | Disempowering is the act of removing the Empowered status from one or more Game Objects. |
-| 443 | Skip | Skipping an event is the act of replacing that event with nothing. |
-| 444 | Pay | Paying a resource is the act of removing that resource from your Rune Pool. |
 
 ## Mots-clés
 
 | Règle | Mot-clé | Description |
 |---|---|---|
-| 805 | Accelerate | Accelerate is a Unit ability. |
+| 805 | Accelerate | Accelerate is an Optional Additional Cost keyword. |
 | 806 | Action | Action is a Permissive keyword. |
 | 807 | Assault | Assault is a Passive Ability keyword. |
 | 808 | Deathknell | Deathknell is a Triggered Ability keyword. |
@@ -75,14 +41,16 @@
 | 826 | Backline | Backline is a Passive Ability keyword. |
 | 827 | Empower | Empower is an Activated Ability keyword. |
 | 828 | Empowered | Empowered is a Dependent Keyword. |
-| 829 | Flow | Flow is a passive ability keyword. |
+| 829 | Flow | Flow is a Passive Ability keyword. |
+| 830 | Deploy | Deploy is a Passive Ability and a Triggered Ability keyword. |
+| 831 | Disarm | Disarm is a Triggered Ability keyword. |
+| 832 | Show Off | Show Off is a Passive Ability keyword. |
 
 ## Sous-titres sans gras
 
 | Règle | Sous-titre | Section | Description |
 |---|---|---|---|
 | 105 | Spaces | Setup | The Play Area is a collection of logical Zones that are defined by their behaviors and relationships to… |
-| 110 | Setup Process | Setup | Each player separates their Champion Legend and places it in the Legend Zone. |
 | 165 | Rune Pools | Runes | The Rune Pool is a conceptual collection of a player's available Energy and Power available to pay Costs. |
 | 307 | States of the Turn | The Turn | At any given time, the turn is in either a Neutral State or a Showdown State. |
 | 311 | Priority and Focus | The Turn | At any given time, up to one player has Priority. |
@@ -92,16 +60,16 @@
 | 367 | Replacement Effects | Abilities | An ability that alters the application of another game effect or game rule. |
 | 376 | Activated Abilities | Abilities | Activated Abilities are repeatable effects with a cost. They follow a process of going onto the chain and… |
 | 382 | Triggered Abilities | Abilities | Triggered Abilities are repeatable effects that happen when a Condition is met. |
-| 386 | Reflexive Triggers | Abilities | Reflexive Triggers are a type of Triggered Ability that create one or more Chain Items when their condition… |
-| 389 | Delayed Abilities | Abilities | Delayed Abilities are a type of Ability that specifies a window of applicability during which they are active. |
-| 393 | Linked Abilities | Abilities | Linked Abilities are a set of Abilities with one or more of the component Abilities referencing the other… |
-| 398 | Playing or Activating Abilities | Abilities | Playing or activating Abilities follows the same steps of playing cards. |
-| 412 | Types of Actions | Game Actions | Drawing a card takes a single card from a zone and adds it to the player's Hand. |
-| 454 | Recalls | Movement | A Recall is when a Permanent is relocated from anywhere to its Base without it being a Move. |
-| 484 | Sanctioned Modes | Modes of Play | 1v1 (Duel) |
-| 487 | FFA3 (Skirmish) | Modes of Play | 3 Players |
-| 488 | FFA4 (War) | Modes of Play | 4 Players |
-| 804 | Keyword Glossary | Keywords | Accelerate is a Unit ability. |
+| 387 | Reflexive Triggers | Abilities | Reflexive Triggers are a type of Triggered Ability that create one or more Chain Items when their condition… |
+| 390 | Delayed Abilities | Abilities | Delayed Abilities are a type of Ability that specifies a window of applicability during which they are active. |
+| 394 | Linked Abilities | Abilities | Linked Abilities are a set of Abilities with one or more of the component Abilities referencing the other… |
+| 399 | Playing or Activating Abilities | Abilities | Playing or activating Abilities follows the same steps of playing cards. |
+| 413 | Types of Actions (A Non-Exhaustive List) | Abilities | Drawing a card takes a single card from a zone and adds it to the player's Hand. |
+| 456 | Recalls | Abilities | A Recall is when a Permanent is relocated from anywhere to its Base without it being a Move. |
+| 486 | Sanctioned Modes | Abilities | 1v1 (Duel) |
+| 489 | FFA3 (Skirmish) | Abilities | 3 Players |
+| 490 | FFA4 (War) | Abilities | 4 Players |
+| 804 | Keyword Glossary | Keywords | Accelerate is an Optional Additional Cost keyword. |
 
 ## Concepts nommés
 
@@ -110,6 +78,7 @@
 | 052 | Card | Silver Rule | Card, when written in card effects, is shorthand for " Main Deck card." Runes, legends, and battlefields are… |
 | 107 | The Board | Setup | Each player has their own Base. |
 | 108 | Non-Board Zones | Setup | Cards and abilities are placed here as part of the process of being played. See rule 327. Chains for more… |
+| 110 | Setup Process | Setup | Each player separates their Champion Legend and places it in the Legend Zone. |
 | 123 | Game Objects | Game Objects | Game Objects include, but are not limited to, the following: Main Deck cards in any zone Runes in any zone… |
 | 127 | Ownership | Cards | For gameplay purposes, a card's Owner is the player who brought it into the game, either as their Champion… |
 | 128 | Privacy | Cards | A card will always exist in one of the many Zones described during Setup. |
@@ -148,16 +117,16 @@
 | 180 | Tokens | Tokens | Tokens are Game Objects created by spells and abilities during play. |
 | 189 | Control | Control | Control is the concept of a player having influence of a Game Object and applies differently to different… |
 | 190 | Battlefields | Control | Control is established over Battlefields through the course of play. |
-| 191 | Everything Else | Control | When a player Plays, Hides, or Creates a Card or other Game Object , they are established as that Game… |
+| 191 | Everything Else | Control | Players control their own Champion Legend. |
 | 198 | Locations | Locations | Locations are the Game Objects and Zones where permanents and runes may be located. |
-| 200 | Locations | Locations | Locations can be Destinations and Origins for movement. See rule 445. Movement for more information. |
+| 200 | Locations | Locations | Locations can be Destinations and Origins for movement. See rule 447. Movement for more information. |
 | 203 | Costs | Costs | Costs must be paid in order to get their linked Effect. |
 | 204 | Costs | Costs | Costs paid in this way might be: |
 | 315 | Start of Turn | The Turn | Awaken Phase |
 | 316 | Main Phase | The Turn | When all steps of the Start of Turn have been completed, the Main Phase begins. |
 | 317 | Ending Phase | The Turn | Ending Step |
 | 324 | Special Cleanups | Cleanups | Special Cleanups are Cleanup steps invoked at specific times that have additional steps not present in a… |
-| 327 | Chains | Chains and Showdowns | The Chain is a Non-Board Zone that temporarily exists whenever a card is played or an ability is activated. |
+| 327 | Chains | Chains and Showdowns | The Chain is a Non-Board Zone that temporarily exists whenever a card or ability is played. |
 | 337 | Step 1: Finalize | Chains and Showdowns | If there is at least one Chain Item Pending , the controller of the oldest Pending Chain Item must complete… |
 | 338 | Step 2: Execute | Chains and Showdowns | The player with Priority may do any the following: |
 | 339 | Step 3: Pass | Chains and Showdowns | If all players have passed Priority in sequence without adding any items to the Chain , proceed to Step 4… |
@@ -167,26 +136,61 @@
 | 369 | Replacement Effects | Abilities | Replacement Effects intercede during the execution of a Game Effect and alter its execution. |
 | 377 | Activated Abilities | Abilities | Activated Abilities are repeatable effects with a cost. They follow a process of going onto the chain and… |
 | 383 | Triggered Abilities | Abilities | Triggered Abilities are repeatable effects that happen when a Condition is met. |
-| 387 | Reflexive Triggers | Abilities | Reflexive Triggers are a type of Triggered Ability that create one or more Chain Items when their condition… |
-| 388 | Reflexive Triggers | Abilities | Reflexive Triggers use the Chain. |
-| 390 | Delayed Abilities | Abilities | Delayed Abilities are a type of Ability that specifies a window of applicability during which they are active. |
-| 391 | Delayed Abilities | Abilities | Delayed Abilities will resolve or be active just like the ability they augment, but only during the specified… |
-| 392 | Delayed Abilities | Abilities | Delayed Abilities are not associated with Units or Gear; they are created by other Abilities or Spells. As… |
-| 394 | Linked Abilities | Abilities | Linked Abilities are a set of Abilities with one or more of the component Abilities referencing the other… |
-| 396 | Linked Abilities | Abilities | Linked Abilities can contain component Abilities of any type. |
-| 400 | Abilities | Abilities | Abilities when added to the Chain become Pending Items until they complete the steps of Playing. |
-| 446 | Moving | Movement | Moving is a Limited Action. |
-| 447 | Moving | Movement | Moving is defined by the Origin and Destination of the Permanent that is changing locations. |
-| 449 | Spells | Movement | Spells , Abilities , or other effects may cause a Move to occur. |
-| 451 | Units | Movement | Units may cause a Non-Combat Showdown when they Move. See rule 341. Showdowns for more information. |
-| 452 | Units | Movement | Units may cause Combat when they Move. See rule 459. Combat for more information. |
-| 456 | Recalls | Movement | Recalls are not Moves. |
-| 461 | Combat | Combat | Combat is considered Staged if there are units controlled by two opposing players at a Battlefield but the… |
-| 462 | Combat | Combat | Combat can only occur between Units controlled by exactly two players. |
-| 464 | Step 1: The Combat Showdown Step | The Steps of Combat | Combat will open in one of two ways: when a Combat and Showdown are staged at the same Battlefield and the… |
-| 465 | Step 2: The Combat Damage Step | The Steps of Combat | If both Attacking and Defending units remain at this battlefield, the following Tasks become Outstanding , in… |
-| 466 | Step 3: The Resolution Step | The Steps of Combat | 1. Perform a Combat Cleanup. |
-| 468 | Scoring | Scoring | Scoring is the act of a Player gaining a point through the process of seizing or maintaining control over… |
+| 388 | Reflexive Triggers | Abilities | Reflexive Triggers are a type of Triggered Ability that create one or more Chain Items when their condition… |
+| 389 | Reflexive Triggers | Abilities | Reflexive Triggers use the Chain. |
+| 391 | Delayed Abilities | Abilities | Delayed Abilities are a type of Ability that specifies a window of applicability during which they are active. |
+| 392 | Delayed Abilities | Abilities | Delayed Abilities will resolve or be active just like the ability they augment, but only during the specified… |
+| 393 | Delayed Abilities | Abilities | Delayed Abilities are not associated with Units or Gear; they are created by other Abilities or Spells. As… |
+| 395 | Linked Abilities | Abilities | Linked Abilities are a set of Abilities with one or more of the component Abilities referencing the other… |
+| 397 | Linked Abilities | Abilities | Linked Abilities can contain component Abilities of any type. |
+| 401 | Abilities | Abilities | Abilities when added to the Chain become Pending Items until they complete the steps of Playing. |
+| 409 | Game Actions | Abilities | Game Actions are actions players may perform at any given time during the game. |
+| 412 | Responsibility | Abilities | Game Actions may be the responsibility of up to one player. The player that performs the Game Action is… |
+| 414 | Draw | Abilities | Drawing a card takes a single card from a zone and adds it to the player's Hand. |
+| 415 | Exhaust | Abilities | Exhausting is an action that marks a non-spell Game Object on the board as "spent." |
+| 416 | Ready | Abilities | Readying is an action that marks a non-spell Game Object on the board as available for action. |
+| 417 | Recycle | Abilities | Recycling cards is the action in which a player takes one or more cards from a specific zone and then puts it… |
+| 418 | Deal | Abilities | Spells, Units, Abilities, and other game effects may Deal Damage to units. |
+| 419 | Heal | Abilities | Damage being cleared from Units is Healing. |
+| 420 | Play | Abilities | A player Plays cards by placing them on the chain and queuing them to be finalized. See rule 349. Playing… |
+| 421 | Move | Abilities | Moving is the act of a Game Object moving between two Locations on The Board. See rule 447. Movement for more… |
+| 422 | Hide | Abilities | Hiding a card is the act of placing a card facedown at a Battlefield you control. |
+| 423 | Discard | Abilities | Discarding a card is moving it from a player's hand directly into their trash without activating or executing… |
+| 424 | Stun | Abilities | Stunning is the act of selecting one or more Units on the Board and rendering them Stunned. |
+| 425 | Reveal | Abilities | Revealing is the act of presenting a card to all players from a zone that one or more players do not have… |
+| 426 | Counter | Abilities | Countering is the act of negating the execution, activation, or otherwise playing of a card or ability by a… |
+| 427 | Buff | Abilities | Buffing is the action of placing a Buff counter on a Unit. See rule 701. Buffs for more information. |
+| 428 | Banish | Abilities | Banishing is the action of placing a card from any other zone into Banishment. See 108.6. Banishment for more… |
+| 429 | Kill | Abilities | Killing is the action of a Permanent going to the trash from the board. |
+| 430 | Add | Abilities | Adding is the action of putting resources into a player's Rune Pool. |
+| 431 | Channel | Abilities | Channeling is the action of taking one or more Runes from the top of a player's Rune Deck and putting them on… |
+| 432 | Burn Out | Abilities | Burning Out is an action a player must perform if they attempt to move one or more cards from their Main Deck… |
+| 433 | Double | Abilities | Doubling is the act of increasing a numeric attribute by an amount equal to that attribute’s current value. |
+| 434 | Swap | Abilities | Swapping is the act of increasing one numeric value and decreasing another numeric value on some number of… |
+| 435 | Attach | Abilities | Attaching is the act of linking two cards on the board together to combine their effects in some way. This… |
+| 436 | Detach | Abilities | Detaching is the act of unlinking two cards that are currently linked through the act of Attaching. This… |
+| 437 | Predict | Abilities | Predicting a card is the act of looking at a single card from the top of the Main Deck and choosing whether… |
+| 438 | Prevent | Abilities | Preventing damage is the act of reducing the Damage a set of game objects would take. |
+| 439 | Replace | Abilities | Replacing is the act of Creating a token in the place of another card or token without playing it while… |
+| 440 | Create | Abilities | Creating is the act of producing a Game Object that previously did not exist in the game. |
+| 441 | Burn | Abilities | Burning is the act of moving cards from the top of a player’s Main Deck to their trash. |
+| 442 | Empower | Abilities | Empowering is the act of rendering one or more Game Objects Empowered. |
+| 443 | Disempower | Abilities | Disempowering is the act of removing the Empowered status from one or more Game Objects. |
+| 444 | Skip | Abilities | Skipping an event is the act of replacing that event with nothing. |
+| 445 | Pay | Abilities | Paying a resource is the act of removing that resource from your Rune Pool. |
+| 446 | Copy | Abilities | Copying a Game Object is the act of adding or replacing some or all of the copyable traits of another Game… |
+| 448 | Moving | Abilities | Moving is a Limited Action. |
+| 449 | Moving | Abilities | Moving is defined by the Origin and Destination of the Permanent that is changing locations. |
+| 451 | Spells | Abilities | Spells , Abilities , or other effects may cause a Move to occur. |
+| 453 | Units | Abilities | Units may cause a Non-Combat Showdown when they Move. See rule 341. Showdowns for more information. |
+| 454 | Units | Abilities | Units may cause Combat when they Move. See rule 461. Combat for more information. |
+| 458 | Recalls | Abilities | Recalls are not Moves. |
+| 463 | Combat | Abilities | Combat is considered Staged if there are units controlled by two opposing players at a Battlefield but the… |
+| 464 | Combat | Abilities | Combat can only occur between Units controlled by exactly two players. |
+| 466 | Step 1: The Combat Showdown Step | Abilities | Combat will open in one of two ways: when a Combat and Showdown are staged at the same Battlefield and the… |
+| 467 | Step 2: The Combat Damage Step | Abilities | If both Attacking and Defending units remain at this battlefield, the following Tasks become Outstanding , in… |
+| 468 | Step 3: The Resolution Step | Abilities | 1. Perform a Combat Cleanup. |
+| 470 | Scoring | Abilities | Scoring is the act of a Player seizing or maintaining control over Battlefields they have not yet Scored this… |
 | 702 | Buffs | Buffs | Buffs are counters placed on Units. |
 | 704 | Buffs | Buffs | Buffs are Game Objects and may be referenced, counted, or affected by other effects as specified. |
 | 707 | Mighty | Mighty | Mighty is a description that applies to some units. Other game effects can check whether a unit is Mighty. |
@@ -236,13 +240,6 @@
 | 325 | Chains and Showdowns | Playing the Game | Players can act during the following Windows of Opportunity that occur during the course of regular play: |
 | 349 | Playing Cards | Playing the Game | Playing a card is the act of a player utilizing their cards. |
 | 360 | Abilities | Playing the Game | An Ability is the structured rules and capabilities of Game Objects or Spells. |
-| 407 | Game Actions | Playing the Game | Game Actions are actions players may perform at any given time during the game. |
-| 445 | Movement | Playing the Game | Moving is a Limited Action. |
-| 459 | Combat | Playing the Game | A Combat occurs when a Cleanup occurs, there are no items on the Chain , there is a staged Combat at a… |
-| 463 | The Steps of Combat | Playing the Game | Combat will open in one of two ways: when a Combat and Showdown are staged at the same Battlefield and the… |
-| 467 | Scoring | Playing the Game | Scoring is the act of a Player gaining a point through the process of seizing or maintaining control over… |
-| 473 | Layers | Playing the Game | Layers are the mechanism in which Game Effects alter the Traits, Intrinsic Abilities, or other properties of… |
-| 481 | Modes of Play | Playing the Game | There are multiple methods of playing Riftbound. |
 | 649 | Conceding | Playing the Game | A player may concede at any time. |
 | 701 | Buffs | Additional Rules | Buffs are counters placed on Units. |
 | 706 | Mighty | Additional Rules | Mighty is a description that applies to some units. Other game effects can check whether a unit is Mighty. |

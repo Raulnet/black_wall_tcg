@@ -140,7 +140,7 @@ final class GameSessionLifecycleTest extends KernelTestCase
 
         $blockers = $lifecycle->blockers($session, GameSessionLifecycle::CONCLUDE);
         self::assertNotSame([], $blockers);
-        self::assertStringContainsString('472', implode(' ', $blockers));
+        self::assertStringContainsString('474', implode(' ', $blockers));
     }
 
     private function boardWithNobodyDecided(): Boardgame

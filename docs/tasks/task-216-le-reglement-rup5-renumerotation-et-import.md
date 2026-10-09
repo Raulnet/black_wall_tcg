@@ -129,3 +129,151 @@ nouveaux numéros, `game.rules_version` à `2026-10-09`, `keywords-discover` à 
 dictionnaire change de version : 1.2). Aucun schéma d'état. **Un ADR** (la révision installée, ses décalages, ce que les
 quatre règles disparues deviennent — le prochain numéro au lancement). **Un ⚖️, tranché d'avance** : les trois mots-clefs
 sont *déclarés* ici et *interprétés* dans trois tasks à part (une par mot-clef), jamais dans celle-ci.
+
+<a id="correspondance"></a>
+## Table de correspondance — révision 2026-07-16 → 2026-10-09
+
+**818 numéros** de la révision 2026-07-16 changent de numéro ; tout autre numéro est inchangé. Une ligne `NNN.*` dit
+que la règle de tête ET toutes ses sous-règles suivent (`422.1.a` → `423.1.a`) ; la dernière colonne porte les seules
+exceptions. Elle est **alignée par le texte** (`difflib` sur les deux documents, puis vingt appariements relus à la main)
+et non sur les seuls blocs décalés du diff : `422.1.a` (473 citations) est « retirée » pour `make rules-diff` parce que
+sa voisine a changé, et elle est simplement devenue `423.1.a`. Les **cinq disparues** sont redirigées vers la règle qui
+porte aujourd'hui ce qu'elles disaient — voir [`#les-disparues`](#les-disparues).
+
+| Ancien | Nouveau | Exceptions |
+|---|---|---|
+| 103 | — | 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 → 103.2.b.1, 103.1.b.2 → 103.2.b.2, 103.1.b.3 → 103.2.b.3, 103.1.b.4 → 103.2.b.4, 103.1.b.5 → 103.2.b.6, 103.2 → 103.3, 103.2.a → 103.3.a, 103.2.a.1 → 103.3.a.1, 103.2.a.2 → 103.3.a.2, 103.2.a.3 → 103.3.a.3, 103.2.b → 103.3.b, 103.2.b.1 → 103.3.b.1, 103.2.b.2 → 103.3.b.2, 103.2.c → 103.3.c, 103.2.d → 103.3.d, 103.2.d.1 → 103.3.d.1, 103.2.d.2 → 103.3.d.2, 103.2.d.3 → 103.3.d.3, 103.2.e → 103.3.e, 103.3 → 103.4, 103.3.a → 103.4.a, 103.3.a.1 → 103.4.a.1, 103.3.b → 103.4.b, 103.4 → 103.5, 103.4.a → 103.5.a, 103.4.b → 103.5.b, 103.4.c → 103.5.c |
+| 108 | — | 108.4.d → 108.4.e |
+| 143 | — | 143.2.a → 143.2.b, 143.2.b → 143.2.c, 143.2.b.1 → 143.2.c.1 |
+| 191 | — | 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b → 191.3.b, 191.2.c → 191.3.c, 191.3 → 191.4, 191.3.a → 191.4.a, 191.3.b → 191.4.b, 191.3.c → 191.4.c, 191.3.d → 191.4.d, 191.4 → 191.5, 191.4.a → 191.5.a, 191.4.a.1 → 191.5.a.1, 191.4.b → 191.5.b, 191.4.c → 191.5.c, 191.4.d → 191.5.d, 191.4.e → 191.5.e |
+| 204 | — | 204.3.a → 204.1.c, 204.3.b → 204.3.a |
+| 323 | — | 323.4 → 808.1.d.2 *(disparue)*, 323.5 → 323.4, 323.6 → 323.5, 323.7 → 323.6, 323.8 → 323.7, 323.8.a → 323.7.a, 323.9 → 323.8, 323.9.a → 323.9 *(disparue)*, 323.10 → 323.9, 323.11 → 323.10, 323.11.a → 323.10.a, 323.12 → 323.11, 323.13 → 323.12, 323.14 → 323.13 |
+| 355 | — | 355.17 → 355.18 |
+| 386.* | 387.* | — |
+| 387.* | 388.* | — |
+| 388.* | 389.* | — |
+| 389.* | 390.* | — |
+| 390.* | 391.* | — |
+| 391.* | 392.* | — |
+| 392.* | 393.* | — |
+| 393.* | 394.* | — |
+| 394.* | 395.* | — |
+| 395.* | 396.* | — |
+| 396.* | 397.* | — |
+| 397.* | 398.* | — |
+| 398.* | 399.* | — |
+| 399.* | 400.* | — |
+| 400.* | 401.* | — |
+| 401.* | 402.* | — |
+| 402.* | 403.* | — |
+| 403.* | 404.* | — |
+| 404.* | 405.* | — |
+| 405.* | 406.* | — |
+| 406.* | 407.* | — |
+| 407.* | 408.* | — |
+| 408.* | 409.* | — |
+| 409.* | 410.* | — |
+| 410.* | 411.* | — |
+| 411.* | 412.* | — |
+| 412.* | 413.* | — |
+| 413.* | 414.* | — |
+| 414.* | 415.* | — |
+| 415.* | 416.* | — |
+| 416.* | 417.* | — |
+| 417.* | 418.* | — |
+| 418.* | 419.* | — |
+| 419.* | 420.* | — |
+| 420.* | 421.* | — |
+| 421.* | 422.* | — |
+| 422.* | 423.* | — |
+| 423.* | 424.* | — |
+| 424.* | 425.* | — |
+| 425.* | 426.* | — |
+| 426.* | 427.* | — |
+| 427.* | 428.* | — |
+| 428.* | 429.* | — |
+| 429.* | 430.* | 429.3.a → 430.2 |
+| 430.* | 431.* | — |
+| 431.* | 432.* | — |
+| 432.* | 433.* | — |
+| 433.* | 434.* | — |
+| 434.* | 435.* | 434.1.h → 435.1.i |
+| 435.* | 436.* | — |
+| 436.* | 437.* | — |
+| 437.* | 438.* | — |
+| 438.* | 439.* | — |
+| 439.* | 440.* | — |
+| 440.* | 441.* | — |
+| 441.* | 442.* | — |
+| 442.* | 443.* | — |
+| 443.* | 444.* | — |
+| 444.* | 445.* | — |
+| 445.* | 447.* | — |
+| 446.* | 448.* | — |
+| 447.* | 449.* | — |
+| 448.* | 450.* | — |
+| 449.* | 451.* | — |
+| 450.* | 452.* | — |
+| 451.* | 453.* | — |
+| 452.* | 454.* | — |
+| 453.* | 455.* | — |
+| 454.* | 456.* | — |
+| 455.* | 457.* | — |
+| 456.* | 458.* | — |
+| 457.* | 459.* | — |
+| 458.* | 460.* | — |
+| 459.* | 461.* | — |
+| 460.* | 462.* | — |
+| 461.* | 463.* | — |
+| 462.* | 464.* | — |
+| 463.* | 465.* | — |
+| 464.* | 466.* | 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d, 464.2.e.1 → 466.2.d.1, 464.2.f → 466.2.e, 464.2.f.1 → 466.2.e.1, 464.2.g → 466.2.f |
+| 465.* | 467.* | — |
+| 466.* | 468.* | — |
+| 467.* | 469.* | — |
+| 468.* | 470.* | — |
+| 469.* | 471.* | — |
+| 470.* | 472.* | — |
+| 471.* | 473.* | — |
+| 472.* | 474.* | — |
+| 473.* | 475.* | — |
+| 474.* | 476.* | — |
+| 475.* | 477.* | — |
+| 476.* | 478.* | 476.1 → 478.2, 476.2 → 478.3, 476.3 → 478.4 |
+| 477.* | 479.* | 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a *(disparue)*, 477.1.b → 479.1, 477.1.b.1 → 479.1.b, 477.1.b.1.a → 479.1.b.1, 477.1.b.1.b → 479.1.c, 477.1.b.2 → 479.1.b, 477.1.c → 479.2.b, 477.2 → 479.3, 477.2.a → 479.3.a, 477.2.b → 479.3.b, 477.2.c → 479.3.c, 477.3 → 479.4, 477.3.a → 479.4.a, 477.3.b → 479.4.b, 477.3.c → 479.4.c, 477.3.d → 479.4.d, 477.3.e → 479.4.e, 477.3.e.1 → 479.4.e.1, 477.3.e.1.a → 479.4.e.1.a, 477.3.e.1.b → 479.4.e.1.b, 477.3.e.2 → 479.4.e.2, 477.3.e.2.a → 479.4.e.2.a, 477.3.e.2.b → 479.4.e.2.b |
+| 478.* | 480.* | — |
+| 479.* | 481.* | — |
+| 480.* | 482.* | — |
+| 481.* | 483.* | — |
+| 482.* | 484.* | — |
+| 483.* | 485.* | — |
+| 484.* | 486.* | — |
+| 485.* | 487.* | — |
+| 486.* | 488.* | — |
+| 487.* | 489.* | — |
+| 488.* | 490.* | — |
+| 489.* | 491.* | 489.8.b → 491.8.b.1 |
+| 751 | — | 751.1 → 753 *(disparue)* |
+| 805 | — | 805.1 → 805.1.a, 805.1.a → 805.1.b, 805.1.a.1 → 805.1.b.1, 805.1.a.2 → 805.1.b.2 |
+| 811 | — | 811.1.d.2.a → 811.1.d.4, 811.1.d.3 → 811.1.d.5 |
+
+<a id="les-disparues"></a>
+## Les règles qui disparaissent — cinq, et non les quatre du diff
+
+`make rules-diff` en nommait quatre (323.9.a, 413.4.b, 419.3.b, 419.4.b) parce qu'il apparie par numéro puis par texte
+identique. L'alignement par texte en trouve **cinq autres** pour trois des siennes : 413.4.b, 419.3.b et 419.4.b ne
+disparaissent pas, elles sont **414.4.b, 420.3.b et 420.4.b** à un mot près (« *creating* » → « *instructing* », « *and
+conditional clauses* », le renvoi 431 → 432). Les vraies disparues, et ce que le code en faisait :
+
+| Ancien | Ce qu'il disait | Ce que la révision met à la place | Le code | Redirigé vers |
+|---|---|---|---|---|
+| 323.4 | « *3a. All Units that have Lethal Damage … and that have Deathknell … will trigger such abilities now* » | l'étape disparaît de la 323 ; le Kill devient « 3a » (323.4) et la 808.1.d.2 (inchangée) dit toujours que le déclenchement part **avant** que la carte ne bouge | `Cleanup::deathTriggers()` reste, son fondement est la 808.1.d.2 — **comportement inchangé** | 808.1.d.2 |
+| 323.9.a | « *The Combat remains Staged … as long as there are Units present from two opposing players* » | la 323.8 gagne « *and that has no ongoing Combat* », la 323.9 (7a) dit quand le Staged tombe | `Battlefield::combatStaged()` dérive déjà le Staged de la présence — **inchangé** | 323.9 |
+| 464.2.d | « *3. The Attacker gains Focus.* » | l'étape disparaît ; la 466.2.c.1.a (« *If a showdown opens as part of combat, this player gains Focus* ») et la 466.2.c.1.b (« *If a showdown was already ongoing … the player who has Focus maintains their Focus* ») restent | `CombatProcess` donne le Focus à l'Attacker à l'ouverture — **à relire** : la 466.2.c.1.b le refuse si un Showdown était en cours, tranche [217 n°3](task-217-accompagner-rup5.md#t3-focus) | 466.2.c.1.a |
+| 477.1.a.1 | « *Assignment of Might is dealt with in this layer* » (couche Trait) | la 479.2.a énumère « *Base Might, Base Might Bonus* » parmi les traits de la couche Trait | `ModifierOperation::SetTrait` — **inchangé** | 479.2.a |
+| 751.1 | « *Making new choices … requires a player to choose … that were previously not being chosen* » | la 753 dit le **contraire** : « *a player must choose to remake all choices … even if they choose to make the same* » | aucune citation structurelle ; tranche [217 n°4](task-217-accompagner-rup5.md#t4-nouveaux-choix) | 753 |
+
+La **415.2 « renommée »** (« *Ready* » → « *Exhausted* ») est un **artefact du décalage**, pas un renommage : le numéro
+415.2 portait l'état « *Ready* » (aujourd'hui 416.2) et porte désormais l'état « *Exhausted* » (anciennement 414.2),
+chacun sous sa section d'action — `Exhaust` (415, la 211) et `Ready` (416). Aucun nom de règle ne change ;
+`TargetState` cite `415.1` pour Exhausted et `416.2` pour Ready, les deux justes dans la révision.

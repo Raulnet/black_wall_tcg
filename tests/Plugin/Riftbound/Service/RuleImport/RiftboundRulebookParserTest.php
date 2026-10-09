@@ -47,9 +47,10 @@ final class RiftboundRulebookParserTest extends TestCase
             ++$kinds[$entry->kind->value];
         }
 
-        // 4 parts, 45 sections, 2 332 rules — the same counts `docs/getdesign.md` §12.5
-        // designed the browser against.
-        self::assertSame(['part' => 4, 'section' => 45, 'rule' => 2332], $kinds);
+        // 4 parts, 38 sections, 2 452 rules since the 2026-10-09 revision (45 and 2 332 before it,
+        // the counts `docs/getdesign.md` §12.5 designed the browser against): seven sub-sections
+        // of the 400s are no longer headings in the converted PDF (task-216).
+        self::assertSame(['part' => 4, 'section' => 38, 'rule' => 2452], $kinds);
         self::assertSame([], $result->unrecognised);
     }
 
@@ -222,11 +223,11 @@ final class RiftboundRulebookParserTest extends TestCase
             "#### 101. Deck Construction\n103.2.b. Your **Main Deck** can include up to 3 copies.\n",
         );
 
-        $rule = $this->entry($result->rules, '103.3.b');
+        $rule = $this->entry($result->rules, '103.2.b');
 
         self::assertSame('Your **Main Deck** can include up to 3 copies.', $rule->text);
         self::assertSame(3, $rule->depth);
-        self::assertSame('103.3', $rule->parentIndex);
+        self::assertSame('103.2', $rule->parentIndex);
         self::assertNull($rule->title);
     }
 
@@ -281,7 +282,7 @@ final class RiftboundRulebookParserTest extends TestCase
      */
     public function test_it_reads_the_revision_each_document_declares_about_itself(): void
     {
-        self::assertSame('2026-07-16', $this->parser->parse($this->document())->version);
+        self::assertSame('2026-10-09', $this->parser->parse($this->document())->version);
     }
 
     /**

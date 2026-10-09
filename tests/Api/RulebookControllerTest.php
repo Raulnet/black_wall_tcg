@@ -37,7 +37,7 @@ final class RulebookControllerTest extends WebTestCase
         // La date que le document déclare, RECOPIÉE et jamais reformatée — voir
         // `RulebookParseResult::$version` pour pourquoi les trois documents chargés en écrivent
         // trois formats différents et pourquoi aucun n'est converti.
-        self::assertSame('2026-07-16', $body['data']['rulesVersion']);
+        self::assertSame('2026-10-09', $body['data']['rulesVersion']);
     }
 
     /**
@@ -77,7 +77,7 @@ final class RulebookControllerTest extends WebTestCase
         $client->request('GET', '/api/rules/riftbound/103.2.b');
         $body = $this->successBody($client);
 
-        self::assertSame('103.3.b', $body['data']['index']);
+        self::assertSame('103.2.b', $body['data']['index']);
         self::assertNotNull($body['data']['text']);
     }
 
