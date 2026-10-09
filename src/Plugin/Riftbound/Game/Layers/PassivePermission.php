@@ -81,6 +81,16 @@ enum PassivePermission: string
     case BeReadied = 'be_readied';
 
     /**
+     * <a id="pas-pendant-lawaken"></a>
+     * **315.1.b / 415.3.a — « *Units don't ready during the Awaken Phase* »** (`Firebrand Raider`, rad-019-167,
+     * task-210) : une POPULATION retirée de la tâche de l'Awaken Phase, et d'elle seule — un effet qui redresse
+     * (415.3.b) n'est pas concerné. Ni un Skip (443, qui remplacerait la tâche entière par rien) ni un droit
+     * d'action de joueur : la tâche a lieu, et elle ne redresse pas ces objets. Lu au point de passage du Readying
+     * quand il n'est PAS un effet ({@see \App\Plugin\Riftbound\Game\Action\Ready} `#pas-pendant-lawaken`).
+     */
+    case ReadyDuringAwakenPhase = 'ready_during_awaken_phase';
+
+    /**
      * 054.2 — « *Play me only to a battlefield you conquered this turn* » (`Perched Grimwyrm`,
      * sfd-015-221). Le seul droit de cette énumération qui se lise sur une carte **encore en
      * main** (`#lue-depuis-la-main`), et le seul dont le « *only* » retire la Base.
@@ -198,6 +208,7 @@ enum PassivePermission: string
             self::DealCombatDamage => '465.2.a',
             self::PlayedHere => '355.2.a',
             self::BeReadied => '415.1',
+            self::ReadyDuringAwakenPhase => '315.1.b',
             self::PlayToBattlefieldNotConqueredThisTurn => '054.2',
             self::RevealedHere => '811.1.b',
             self::PlayUnitsOnlyToBase => '054.2',

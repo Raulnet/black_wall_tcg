@@ -55,6 +55,10 @@ final class PermissionModifierParser
         // canonicalizes to 'battlefield zone' (not only after "at a"),
         // "you're" stays ONE token (not split), "readied"->"ready".
         ['words' => ['be', 'ready'], 'permissionId' => 'be_readied'],
+        // "Units don't ready during the Awaken Phase." (Firebrand Raider rad-019-167, task-210) - rule
+        // 315.1.b: the Awaken Phase's own Readying task, not readying in general (415.3.b keeps effects free
+        // to ready them). Verified against the tokenizer: "Awaken Phase" is ONE Phase token.
+        ['words' => ['ready', 'during', 'the', 'awaken phase'], 'permissionId' => 'ready_during_awaken_phase'],
         // "Your spells and abilities can't be countered." (Mel, Newly Awakened
         // ven-069-166/ven-069a-166) and "This can't be countered." (Decree of
         // Rage ven-015-166) - "countered" canonicalizes to the ACTION token

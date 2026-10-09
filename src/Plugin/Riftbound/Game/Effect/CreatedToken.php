@@ -178,8 +178,16 @@ final readonly class CreatedToken
          * fait ignorer l'instruction (359.3.e.6). Exclusif des autres lectures de la 439.2.
          */
         public bool $atTheEventBattlefield = false,
+        /**
+         * <a id="au-battlefield-designe"></a>
+         * **355.5 / 439.2.c (task-210) — « *Choose an occupied enemy battlefield. Play three 1 [M] Recruit unit tokens
+         * THERE.* »** (`Rally for War`) : la case est le Battlefield qu'un rang ANTÉRIEUR a désigné, lu dans la table
+         * figée (355.15) à ce rang. Parti du Board : l'instruction est ignorée (359.3.e.6). `null` partout ailleurs, et
+         * exclusif des autres lectures de la 439.2.
+         */
+        public ?int $atTheDesignatedBattlefieldOfStep = null,
     ) {
-        if ($atTheMoveOrigin && $atTheEventBattlefield) {
+        if (($atTheMoveOrigin ? 1 : 0) + ($atTheEventBattlefield ? 1 : 0) + ($atTheDesignatedBattlefieldOfStep === null ? 0 : 1) > 1) {
             throw new \LogicException('Rule 439.2: a created object is created at one location.');
         }
     }

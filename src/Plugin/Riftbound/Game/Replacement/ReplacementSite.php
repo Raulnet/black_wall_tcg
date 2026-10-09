@@ -25,4 +25,17 @@ enum ReplacementSite: string
 
     /** 439 / 370.1.b — « *if you would play a token unit …* » (task-209). */
     case TokenCreation = 'token_creation';
+
+    /**
+     * <a id="le-site-dentree"></a>
+     * **369.3 / 371.2 — « *You may have me enter ready* »** (task-210, schéma 1.95, `Entrenched Boar`) : l'ENTRÉE
+     * d'un objet sur le Board (359.2), clefée par l'instance qui entre. Le troisième site, sans coût comme le second.
+     */
+    case BoardEntry = 'board_entry';
+
+    /** `#deux-sites` — la question ne sert aucun coût : appliquer est toujours possible, et les deux réponses offertes. */
+    public function servesNoCost(): bool
+    {
+        return $this !== self::Death;
+    }
 }

@@ -1651,7 +1651,9 @@ final readonly class EffectStep
         // 416.1 / 355.9.a (task-156) — un recyclage qui DÉSIGNE (« *recycle one of your runes* ») :
         // une vraie cible de la 355.9.a, portée par sa contrainte.
         $namesAnAntecedent = $namesAnAntecedent
-            || ($this->effect === ExecutableEffect::Recycle && $named === 1 && $this->requirement !== null);
+            || ($this->effect === ExecutableEffect::Recycle && $named === 1 && $this->requirement !== null)
+            // 416.1.b / 355.10.d (task-210) — « *recycle all your runes* » : un ENSEMBLE décrit, rien de désigné.
+            || ($this->effect === ExecutableEffect::Recycle && $named === 1 && $this->eachRequirement !== null);
 
         if (!$this->effect->needsTarget() && $named !== 0 && !$namesAnAntecedent) {
             throw new \LogicException(sprintf(

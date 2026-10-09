@@ -9,8 +9,15 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\EntryState;
 use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementSite;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
@@ -109,6 +116,43 @@ final readonly class EntryStateResolver
             return null;
         }
 
+        return $written->optional ? $this->optionalEntryState($game, $seatIndex, $card, $written) : $written->entersReady;
+    }
+
+    /**
+     * <a id="la-question-a-lentree"></a>
+     * **369.3 / 371.2 / 374 — « *You may have me enter ready. If you do, I can't move this turn.* »** (`Entrenched
+     * Boar`, task-210) : le Replacement d'entrée OPTIONNEL est une question à son contrôleur, au site même de
+     * l'entrée (`ReplacementSite::BoardEntry`). La décision est lue AVANT l'événement (370.1.c), clefée par
+     * l'instance qui entre ; sans décision, l'acte S'ARRÊTE et sera rejoué une fois répondu
+     * ({@see ReplacementChoiceRequired}, `ReplacementChoices` `#rejouer-le-pas`) — la mécanique de la mort et de la
+     * création d'un jeton. Décliner rend `null` : le défaut de la 359.2.c. Appliquer pose aussi, quand la carte
+     * l'écrit, la perte d'un droit pour le tour (`EntryState` `#si-vous-le-faites`, 317.2.c la retire).
+     */
+    private function optionalEntryState(Boardgame $game, int $seatIndex, CardInstance $card, EntryState $written): ?bool
+    {
+        $decision = $game->replacementChoices()->consume($card->instanceId);
+
+        if ($decision === null) {
+            throw new ReplacementChoiceRequired($card->instanceId, $seatIndex, null, $card->instanceId, site: ReplacementSite::BoardEntry);
+        }
+
+        if ($decision !== true) {
+            return null;
+        }
+
+        if ($written->thenRestrictsThisTurn !== null) {
+            $game->addActiveEffect(new ActiveEffect(
+                $card->instanceId,
+                $card->instanceId,
+                EffectLayer::Ability,
+                ModifierOperation::RestrictPermission,
+                0,
+                EffectDuration::ThisTurn,
+                permission: $written->thenRestrictsThisTurn,
+            ));
+        }
+
         return $written->entersReady;
     }
 
@@ -116,9 +160,9 @@ final readonly class EntryStateResolver
      * <a id="la-passive-amie"></a>
      * **363 / 740.1.a — ce qu'une passive AMIE dit de l'entrée de CET objet**, ou `null`.
      *
-     * **Le balayage EST la 740.1.a**, et c'est ce qui évite un prédicat « ami » qu'un appelant
-     * pourrait oublier d'interroger : on ne visite que les objets du contrôleur de l'objet qui
-     * entre, donc une passive d'en face ne peut pas atteindre cette boucle. C'est
+     * **Le balayage EST la 740.1.a** : seuls les objets du contrôleur de l'objet qui entre sont lus, donc une
+     * passive d'en face n'atteint pas cette boucle — sauf celle qui ne nomme AUCUN contrôleur (« *Other units
+     * enter ready* », `FriendlyEntryState` `#tout-controleur`, task-210), dont le texte parle des deux. C'est
      * `LayersResolver::friendlyGrants()` `#chaque-ami` posé sur une entrée plutôt que sur une Might.
      *
      * L'objet qui entre n'est **pas encore** dans les zones balayées — ni `enterTheBoard()` ni
@@ -129,8 +173,14 @@ final readonly class EntryStateResolver
     {
         $granted = null;
 
-        foreach ($this->friendlyObjects($game, $seatIndex) as $source) {
+        foreach ($this->boardObjects($game) as $source) {
             foreach ($this->printed->entryStateGrants($source) as $grant) {
+                // 740.1.a — une passive d'EN FACE n'atteint l'entrée que si elle ne nomme aucun contrôleur
+                // (`FriendlyEntryState` `#tout-controleur`, task-210).
+                if ($source->controllerIndex() !== $seatIndex && !$grant->anyController) {
+                    continue;
+                }
+
                 if (!$this->reaches($game, $grant, $source, $card, $isToken)) {
                     continue;
                 }
@@ -273,7 +323,8 @@ final readonly class EntryStateResolver
     }
 
     /**
-     * **Les objets du Board de ce siège** (107.1.c, 141.1.a.1, 107.4) — la Base, les garnisons et
+     * **Les objets du Board, des deux sièges** (107.1.c, 141.1.a.1, 107.4) — l'appelant trie par contrôleur
+     * (740.1.a), sauf pour une passive qui n'en nomme aucun (`FriendlyEntryState` `#tout-controleur`, task-210) — la Base, les garnisons et
      * la Legend Zone, les trois zones où une passive est active (363).
      *
      * La Champion Zone est dehors, la 108.3 en faisant une zone **hors** du Board : la même liste
@@ -286,23 +337,19 @@ final readonly class EntryStateResolver
      *
      * @return list<CardInstance>
      */
-    private function friendlyObjects(Boardgame $game, int $seatIndex): array
+    private function boardObjects(Boardgame $game): array
     {
         $objects = [];
 
         foreach ($game->players() as $player) {
             foreach ([...$player->base->cards(), ...$player->legendZone->cards()] as $object) {
-                if ($object->controllerIndex() === $seatIndex) {
-                    $objects[] = $object;
-                }
+                $objects[] = $object;
             }
         }
 
         foreach ($game->battlefields() as $battlefield) {
             foreach ($battlefield->units->cards() as $unit) {
-                if ($unit->controllerIndex() === $seatIndex) {
-                    $objects[] = $unit;
-                }
+                $objects[] = $unit;
             }
         }
 

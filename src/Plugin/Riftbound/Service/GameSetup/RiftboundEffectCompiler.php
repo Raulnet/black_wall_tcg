@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
 use App\Plugin\Riftbound\Game\Effect\ActivatedTriggersInstruction;
+use App\Plugin\Riftbound\Game\Effect\BanishFromDeckTopInstruction;
 use App\Plugin\Riftbound\Game\Effect\CardPlacement;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
@@ -10116,6 +10117,19 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 416.1.b / 355.10.d (task-210) — « *recycle all your runes* » (`Coalesced Energy`) : un ENSEMBLE de runes du
+        // Board (`#recycler-ses-runes`).
+        if ($this->recyclesEveryOwnRune($node)) {
+            $this->push($steps, $bindings, new EffectStep(
+                ExecutableEffect::Recycle,
+                // 416.1 — une carte par membre : l'instruction s'applique à CHACUN (355.10.d).
+                amount: 1,
+                eachRequirement: $this->requirement($node, 'target', ExecutableEffect::Recycle->value, true, bindings: $bindings),
+            ), $node);
+
+            return;
+        }
+
         // 713 / 715.1 (task-194) — « *This deals 1 Bonus Damage for each card with this name in your trash* » :
         // pas un pas de plus, le Bonus du Deal d'avant (`EffectStep` `#son-bonus-de-degats`).
         if ($kind === 'modifier' && ($node['attribute'] ?? null) === self::BONUS_DAMAGE_ATTRIBUTE) {
@@ -10186,6 +10200,9 @@ final readonly class RiftboundEffectCompiler
                 // 411.1 / 355.10.e / 420.1 — « *Then, choose an opponent. They move a unit they control to
                 // the same battlefield* » (`Call to Battle`, task-192, `#ladversaire-deplace-le-sien`).
                 $read = $read > 0 ? $read : $this->chosenOpponentMovesInto($siblings, $taken, $steps, $bindings, $looksBack);
+                // 427.1 / 419.1.a — « *banish the top card of your Main Deck. Until your next Ending Phase, you may
+                // play that card* » (`Runeblade Anvil`, task-210, `#bannir-le-dessus-du-deck`) : deux nœuds, un pas.
+                $read = $read > 0 ? $read : $this->banishedFromDeckTopInto($siblings, $taken, $steps, $bindings);
 
                 if ($read > 0) {
                     $taken += $read;
@@ -10355,7 +10372,7 @@ final readonly class RiftboundEffectCompiler
         // `action` : la grammaire lui donne sa propre sorte parce qu'il porte un DESCRIPTEUR
         // (439.3) là où une action porte une cible, donc il a sa porte comme le `modifier`.
         if ($kind === 'create_token') {
-            $this->push($steps, $bindings, $this->createTokenStep($node), $node);
+            $this->push($steps, $bindings, $this->createTokenStep($node, $bindings, $steps), $node);
 
             // <a id="le-token-cite"></a>
             // 359.3.e.14 (task-168) — « *Play a … token. You may pay [Y] to ready **it*** » (`Guards!`) :
@@ -11602,8 +11619,11 @@ final readonly class RiftboundEffectCompiler
      * @param array<string, mixed> $node
      *
      * @throws EffectNotCompilable
+     * @param array<string, int> $bindings `#au-battlefield-designe` (task-210)
+     * @param list<EffectStep>   $steps
+     *
      */
-    private function createTokenStep(array $node): EffectStep
+    private function createTokenStep(array $node, array $bindings = [], array $steps = []): EffectStep
     {
         // 185.3.a.2 — une COPIE prend les caractéristiques d'un autre objet, donc rien de ce que la
         // 187 écrit ne la décrit. C'est aussi le seul nœud du corpus dont le descripteur est nul.
@@ -11697,7 +11717,9 @@ final readonly class RiftboundEffectCompiler
         $atTheMoveOrigin = $isUnit && self::namesTheMoveOrigin($node['destination'] ?? null);
         // 383.4.c / 383.4.d (task-208) — `CreatedToken` `#la-ou-le-fait-a-eu-lieu`.
         $atTheEventBattlefield = $isUnit && self::namesTheEventBattlefield($node['destination'] ?? null);
-        [$choosesLocation, $fromSource] = $atTheMoveOrigin || $atTheEventBattlefield
+        // 355.5 / 439.2.c (task-210) — `CreatedToken` `#au-battlefield-designe`.
+        $atTheDesignated = $isUnit ? $this->designatedBattlefieldRank($node['destination'] ?? null, $bindings, $steps) : null;
+        [$choosesLocation, $fromSource] = $atTheMoveOrigin || $atTheEventBattlefield || $atTheDesignated !== null
             ? [false, false]
             : $this->tokenDestination($node, $isUnit);
 
@@ -11719,6 +11741,7 @@ final readonly class RiftboundEffectCompiler
                 cited: is_string($node['bindingId'] ?? null),
                 atTheMoveOrigin: $atTheMoveOrigin,
                 atTheEventBattlefield: $atTheEventBattlefield,
+                atTheDesignatedBattlefieldOfStep: $atTheDesignated,
             ),
             // 439.2.b.1 — la case est une QUESTION (`#ou-le-token-arrive`), et l'arrêt qui la pose
             // est celui de la 449.1 réemployé : même `stage`, même identifiant, aucun schéma.
@@ -11935,6 +11958,31 @@ final readonly class RiftboundEffectCompiler
             && ($location['bindingId'] ?? null) === null
             && ($location['filter'] ?? []) === []
             && ($location['zone'] ?? null) === null;
+    }
+
+    /**
+     * `CreatedToken` `#au-battlefield-designe` (task-210) — « *THERE* » renvoie à la liaison d'un rang qui a DÉSIGNÉ
+     * un Battlefield (`choose` d'un `battlefield`), et ce rang est rendu ; toute autre forme rend `null` et garde la
+     * lecture de `tokenDestination()`.
+     *
+     * @param array<string, int> $bindings
+     * @param list<EffectStep>   $steps
+     */
+    private function designatedBattlefieldRank(mixed $destination, array $bindings, array $steps): ?int
+    {
+        $location = is_array($destination) && is_array($destination['location'] ?? null) ? $destination['location'] : [];
+        $binding = $this->referencedBinding($location['reference'] ?? null, self::TARGET_BINDING_ROLE);
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+        $designated = $rank === null ? null : ($steps[$rank] ?? null);
+
+        if (($destination['zoneId'] ?? null) !== 'battlefield' || ($location['determiner'] ?? null) !== 'self'
+            || $designated === null || !$designated->effect instanceof DesignationInstruction
+            || $designated->requirement === null || $designated->requirement->cardTypeIds !== ['battlefield']
+        ) {
+            return null;
+        }
+
+        return $rank;
     }
 
     private function assertTokenIsCreatedHere(mixed $destination, bool $isUnit): void
@@ -12311,8 +12359,8 @@ final readonly class RiftboundEffectCompiler
         // `PoolSelection` `#le-lot-dun-autre` (task-161) — le deck d'en face n'est lu que si « *their* »
         // désigne exactement la carte prise, et que la prise la BANNIT d'abord : c'est du Bannissement
         // de son propriétaire que le contrôleur la joue (427.1). Toute autre forme garde son refus.
-        if ($look['ownerBinding'] !== null
-            && ($take['binding'] !== $look['ownerBinding'] || !$take['banishes'])
+        if ($look['fromOpponent']
+            && (($look['ownerBinding'] !== null && $take['binding'] !== $look['ownerBinding']) || !$take['banishes'])
         ) {
             return 0;
         }
@@ -12332,7 +12380,7 @@ final readonly class RiftboundEffectCompiler
             $rest,
             $take['types'],
             mightBound: $take['mightBound'] ?? null,
-            fromOpponent: $look['ownerBinding'] !== null,
+            fromOpponent: $look['fromOpponent'],
         );
         // 383.3.a.3 — « *YOU MAY reveal the top 2* » (`Rek'Sai`) : la porte de tête est un oui/non
         // SANS coût, donc c'est le drapeau du pas et non une {@see CostGatedInstruction}. Décliner
@@ -12966,7 +13014,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @param array<string, mixed> $node
      *
-     * @return array{binding: string, size: int, public: bool, optional: bool, cost: mixed, ownerBinding: string|null}|null
+     * @return array{binding: string, size: int, public: bool, optional: bool, cost: mixed, ownerBinding: string|null, fromOpponent: bool}|null
      */
     private function poolLookAt(array $node): ?array
     {
@@ -13011,6 +13059,11 @@ final readonly class RiftboundEffectCompiler
         $fromOpponent = ($inner['source']['role'] ?? null) === 'all_opponents'
             && ($zone['owner']['role'] ?? null) === self::TARGET_BINDING_ROLE
             && is_string($zone['owner']['targetBindingId'] ?? null);
+        // 424.1 / 108.4 (task-210) — « *reveal the top card of EACH OPPONENT'S Main Deck* » (`Drakehound
+        // Packmaster`) : le CONTRÔLEUR révèle (aucun `source`), et le propriétaire du deck est écrit dans la
+        // phrase même — le rôle, sans liaison à vérifier. Le même lot que `Blind Fury` (`#le-lot-dun-autre`).
+        $ofEachOpponent = ($inner['source'] ?? null) === null
+            && ($zone['owner']['role'] ?? null) === 'all_opponents';
 
         if (!is_string($binding)
             || !is_int($amount)
@@ -13018,7 +13071,7 @@ final readonly class RiftboundEffectCompiler
             || ($target['determiner'] ?? null) !== 'exactly'
             || ($target['filter']['cardTypeIds'] ?? []) !== []
             || ($zone['zoneId'] ?? null) !== ZoneId::MainDeck->value
-            || (($zone['owner']['role'] ?? null) !== self::CONTROLLER_ROLE && !$fromOpponent)
+            || (($zone['owner']['role'] ?? null) !== self::CONTROLLER_ROLE && !$fromOpponent && !$ofEachOpponent)
             || ($zone['position'] ?? null) !== 'top'
         ) {
             return null;
@@ -13034,6 +13087,7 @@ final readonly class RiftboundEffectCompiler
             'public' => $effectId === ExecutableEffect::Reveal->value,
             'cost' => $cost,
             'ownerBinding' => $fromOpponent ? $zone['owner']['targetBindingId'] : null,
+            'fromOpponent' => $fromOpponent || $ofEachOpponent,
         ];
     }
 
@@ -13530,6 +13584,98 @@ final readonly class RiftboundEffectCompiler
         }
 
         return [TargetZone::Hand, TargetController::Enemy];
+    }
+
+    /**
+     * <a id="bannir-le-dessus-du-deck"></a>
+     * **427.1 / 419.1.a / 317 — « *banish the top card of your Main Deck. Until your next Ending Phase, you may play
+     * that card. (You still pay its costs.)* »** (`Runeblade Anvil`, `Akali, Brash`, task-210) : le Banish d'une carte
+     * qu'aucune étape 2 ne désigne (le dessus du deck est secret, 108.2.a), et la permission que la phrase suivante pose
+     * sur ELLE ({@see BanishFromDeckTopInstruction} `#pourquoi`). Les deux nœuds deviennent UN pas, parce que la carte
+     * n'est connue qu'à l'exécution du premier et qu'aucune table figée (355.15) ne la porterait au second.
+     *
+     * **Lu** : un `banish` sur `the top N card(s)` du Main Deck du CONTRÔLEUR, sans filtre ; puis, s'il suit, un
+     * `grant_permission` `be_played` qui renvoie à sa liaison, à durée `until_next_ending_phase`. Un Banish du dessus
+     * seul compile seul. Toute autre forme rend zéro et garde son chemin et ses refus (`banish:no_target`).
+     *
+     * @param list<mixed>        $siblings
+     * @param list<EffectStep>   $steps
+     * @param array<string, int> $bindings
+     *
+     * @param-out list<EffectStep> $steps
+     */
+    private function banishedFromDeckTopInto(array $siblings, int $at, array &$steps, array &$bindings): int
+    {
+        $node = $siblings[$at] ?? null;
+        $target = is_array($node) && is_array($node['target'] ?? null) ? $node['target'] : [];
+        $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
+        $count = $target['quantity']['amount'] ?? null;
+
+        if (!is_array($node) || ($node['kind'] ?? null) !== 'action'
+            || ($node['effectId'] ?? null) !== ExecutableEffect::Banish->value
+            || ($target['determiner'] ?? null) !== 'exactly' || !is_int($count) || $count < 1
+            || ($target['reference'] ?? null) !== null || array_filter((array) ($target['filter'] ?? [])) !== []
+            || ($zone['zoneId'] ?? null) !== ZoneId::MainDeck->value
+            || ($zone['owner']['role'] ?? null) !== self::CONTROLLER_ROLE || ($zone['position'] ?? null) !== 'top'
+            || !is_string($target['bindingId'] ?? null)
+        ) {
+            return 0;
+        }
+
+        $next = $siblings[$at + 1] ?? null;
+        $permits = is_array($next) && ($next['kind'] ?? null) === 'modifier'
+            && ($next['operation'] ?? null) === 'grant_permission' && ($next['permissionId'] ?? null) === 'be_played'
+            && ($next['duration']['kind'] ?? null) === 'until_next_ending_phase'
+            && $this->referencedBinding($next['target']['reference'] ?? null, self::TARGET_BINDING_ROLE) === $target['bindingId'];
+
+        $this->push($steps, $bindings, new EffectStep(new BanishFromDeckTopInstruction($count, $permits)), $node);
+
+        return $permits ? 2 : 1;
+    }
+
+    /**
+     * `PlayEffectShape` `#la-source-bannie` — le `play` nomme-t-il la SOURCE, juste après un pas qui l'a bannie ?
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     */
+    private function sourceJustBanished(array $node, array $steps): bool
+    {
+        $previous = $steps === [] ? null : $steps[count($steps) - 1];
+
+        return ($node['target']['reference']['role'] ?? null) === self::SELF_ROLE
+            && $previous !== null && $previous->effect === ExecutableEffect::Banish && $previous->onSource;
+    }
+
+    /**
+     * <a id="recycler-ses-runes"></a>
+     * **416.1.b / 355.10.d — « *recycle all your runes* »** (`Coalesced Energy`, task-210) : un `recycle` qui ne désigne
+     * rien et décrit un ENSEMBLE — chaque rune que le contrôleur contrôle, qui retourne au fond de SON Rune Deck
+     * (416.1.b, 416.1.c). Le recyclage d'UNE rune désignée (`#recycler-depuis-une-zone`, « *recycle one of your
+     * runes* ») reste celui de `recycledTargets()`. Toute autre population rend `false` et garde son chemin.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function recyclesEveryOwnRune(array $node): bool
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        if (($node['kind'] ?? null) !== 'action' || ($node['effectId'] ?? null) !== ExecutableEffect::Recycle->value
+            || ($target['determiner'] ?? null) !== self::EACH_DETERMINER || ($target['reference'] ?? null) !== null
+            || ($target['zone'] ?? null) !== null || ($node['fromZone'] ?? null) !== null
+            || ($filter['cardTypeIds'] ?? null) !== ['rune'] || ($filter['controller'] ?? null) !== 'friendly'
+        ) {
+            return false;
+        }
+
+        foreach ($node as $field => $value) {
+            if (!in_array($field, ['kind', 'effectId', 'target', '_unparsedContext'], true) && $value !== null && $value !== []) {
+                return false;
+            }
+        }
+
+        return ($node['_unparsedContext'] ?? []) === [];
     }
 
     /**
@@ -17934,6 +18080,9 @@ final readonly class RiftboundEffectCompiler
                 // 419.3 (task-166) — la carte qu'une DÉSIGNATION a nommée dans la zone d'où elle part
                 // (`#la-seconde-designation`).
                 $this->boundDesignationZone($node['target'] ?? null, $bindings, $steps) === PlayEffectShape::zoneOf($node),
+                // 427.1 / 419.1.a (task-210) — « *Banish me, then play me* » (`Ekko, Revolutionary`,
+                // `PlayEffectShape` `#la-source-bannie`).
+                $this->sourceJustBanished($node, $steps),
             )
             : null;
 

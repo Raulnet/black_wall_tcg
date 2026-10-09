@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.178"
+                "2.179"
             ]
         },
         "cardId": {
@@ -2196,6 +2196,7 @@
                         "this_turn",
                         "this_combat",
                         "until_next_ending_step",
+                        "until_next_ending_phase",
                         "while_condition",
                         "while_attached",
                         "while_source_on_board",
@@ -3471,7 +3472,8 @@
                                 "any_number_of_copies_in_deck",
                                 "be_empowered_again",
                                 "hide_additional_card_here",
-                                "play_to_battlefield_not_conquered_this_turn"
+                                "play_to_battlefield_not_conquered_this_turn",
+                                "ready_during_awaken_phase"
                             ]
                         },
                         {

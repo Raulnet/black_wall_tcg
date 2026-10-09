@@ -6271,7 +6271,8 @@ final readonly class PlayCard
             // 427 / 419.1.a — la QUATRIÈME origine, et la plus conditionnelle des deux qui le
             // soient : le Bannissement n'est une origine pour PERSONNE (427.4.a), et ce qui
             // l'ouvre est le `banish` que le pas précédent vient d'exécuter sur cette carte
-            // ({@see LimitedPlay} `#la-quatrieme-origine`). Aucune offre ne la porte.
+            // ({@see LimitedPlay} `#la-quatrieme-origine`) — ou, depuis la task-210, la permission qu'un effet a
+            // posée sur la carte bannie et que l'OFFRE a lue (`CardInstance` `#jouable-depuis-le-bannissement`).
             // 427.1 / 108.6.a (task-161) — la carte est au Bannissement de son PROPRIÉTAIRE, qui
             // n'est pas toujours le siège qui joue (`Blind Fury` joue la carte d'en face,
             // `PoolSelection` `#le-lot-dun-autre`) : chaque Bannissement est lu, le sien d'abord.

@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Layers\EntryState;
 use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 
 /**
  * **La forme d'un ÉTAT D'ENTRÉE dans l'artefact** (359.2.c/d), lue une seule fois pour les deux
@@ -171,8 +172,25 @@ final class EntryStateShape
             throw self::refuse('use_restriction');
         }
 
+        $replacement = $ability['replacement'] ?? null;
+
+        // <a id="optionnel"></a>
+        // 371.2 (task-210) — « *You may have me enter ready. If you do, I can't move this turn.* » (`Entrenched
+        // Boar`) : le Replacement d'entrée enveloppé d'un `optional`, dont le corps est l'état, puis — au plus — la
+        // perte du droit de bouger pour le tour, sur soi (« *If you do* » : ce pas n'a lieu qu'avec l'état).
+        if (is_array($replacement) && ($replacement['kind'] ?? null) === 'optional') {
+            [$state, $restriction] = self::optionalBodyIn($replacement['effect'] ?? null);
+
+            return new EntryState(
+                self::entersReadyIn($state, 'self'),
+                self::conditionIn($watched, $printed),
+                optional: true,
+                thenRestrictsThisTurn: $restriction,
+            );
+        }
+
         return new EntryState(
-            self::entersReadyIn($ability['replacement'] ?? null, 'self'),
+            self::entersReadyIn($replacement, 'self'),
             self::conditionIn($watched, $printed),
         );
     }
@@ -237,6 +255,7 @@ final class EntryStateShape
             $grant->tokensOnly,
             $grant->excludesSource,
             $level,
+            $grant->anyController,
         );
     }
 
@@ -263,11 +282,14 @@ final class EntryStateShape
 
         $filter = is_array($node['filter'] ?? null) ? $node['filter'] : [];
 
-        // 740.1.a — « *friendly* » est la seule portée que le balayage sache tenir : il ne visite
-        // que le Board du contrôleur de la carte qui entre ({@see FriendlyEntryState} `#option-a`).
-        if (($filter['controller'] ?? null) !== self::FRIENDLY) {
-            throw self::refuse('filter:controller:'
-                .(is_string($filter['controller'] ?? null) ? $filter['controller'] : 'any'));
+        // 740.1.a — « *friendly* » : le Board du contrôleur de la carte qui entre ({@see FriendlyEntryState}
+        // `#option-a`). 369.3 / 363 (task-210) — « *Other units enter ready* » (`Firebrand Raider`) : AUCUN
+        // contrôleur écrit, donc toute unité, amie ou ennemie (`FriendlyEntryState` `#tout-controleur`). « *enemy* »
+        // garde son refus : aucune carte ne l'écrit.
+        $controller = $filter['controller'] ?? null;
+
+        if ($controller !== self::FRIENDLY && $controller !== null) {
+            throw self::refuse('filter:controller:'.(is_string($controller) ? $controller : 'malformed'));
         }
 
         return new FriendlyEntryState(
@@ -275,6 +297,7 @@ final class EntryStateShape
             self::unitsOnlyIn($filter),
             self::tokensOnlyIn($filter),
             self::excludesSourceIn($filter),
+            anyController: $controller === null,
         );
     }
 
@@ -494,6 +517,39 @@ final class EntryStateShape
         $first = $events[0] ?? null;
 
         return is_string($first) ? $first : 'none';
+    }
+
+    /**
+     * `#optionnel` — le corps d'un Replacement d'entrée optionnel : l'état, puis au plus UNE restriction du tour
+     * sur soi (`restrict_permission`, durée `this_turn`, un droit de {@see RestrictedPermission}).
+     *
+     * @return array{mixed, RestrictedPermission|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function optionalBodyIn(mixed $body): array
+    {
+        $node = is_array($body) ? $body : [];
+
+        if (($node['kind'] ?? null) !== 'sequence') {
+            return [$node, null];
+        }
+
+        $steps = is_array($node['steps'] ?? null) ? array_values($node['steps']) : [];
+        $then = $steps[1] ?? null;
+
+        if (count($steps) !== 2 || !is_array($then) || ($then['kind'] ?? null) !== 'modifier'
+            || ($then['operation'] ?? null) !== 'restrict_permission'
+            || ($then['duration']['kind'] ?? null) !== 'this_turn'
+        ) {
+            throw self::refuse('effect:optional:then');
+        }
+
+        self::assertTargetsItself(is_array($then['target'] ?? null) ? $then['target'] : [], 'self');
+        $permission = RestrictedPermission::tryFrom(is_string($then['permissionId'] ?? null) ? $then['permissionId'] : '')
+            ?? throw self::refuse('effect:optional:then:'.(is_string($then['permissionId'] ?? null) ? $then['permissionId'] : 'none'));
+
+        return [$steps[0], $permission];
     }
 
     /**

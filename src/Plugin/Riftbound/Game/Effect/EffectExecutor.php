@@ -853,6 +853,14 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 427.1 / 419.1.a (task-210) — le dessus du Main Deck banni, et la permission de le jouer depuis le
+        // Bannissement ({@see BanishFromDeckTopInstruction} `#pourquoi`).
+        if ($step->effect instanceof BanishFromDeckTopInstruction) {
+            $this->banishFromDeckTop($game, $seatIndex, $step->effect, $sourceInstanceId);
+
+            return;
+        }
+
         // 054.1 — un droit retiré à un JOUEUR (schéma 1.54) : traité par son TYPE, comme la
         // désignation au-dessus ({@see PlayerRestrictionInstruction} `#pourquoi`).
         if ($step->effect instanceof PlayerRestrictionInstruction) {
@@ -1082,6 +1090,18 @@ final readonly class EffectExecutor
         // du fait (`CreatedToken` `#la-ou-le-fait-a-eu-lieu`). Parti du Board : l'instruction est ignorée (359.3.e.6).
         if ($step->token?->atTheEventBattlefield === true) {
             $there = self::battlefieldIndexOfInstance($game, $identity->instanceId);
+
+            if ($there !== null) {
+                $this->createTokens($game, $seatIndex, $step, PlayLocation::battlefield($there));
+            }
+
+            return;
+        }
+
+        // 355.5 / 439.2.c (task-210) — « *Play three … tokens THERE* » : le Battlefield qu'un rang antérieur a désigné
+        // (`CreatedToken` `#au-battlefield-designe`). Parti du Board : l'instruction est ignorée (359.3.e.6).
+        if ($step->token?->atTheDesignatedBattlefieldOfStep !== null) {
+            $there = self::battlefieldIndexOfInstance($game, $targets[$step->token->atTheDesignatedBattlefieldOfStep] ?? null);
 
             if ($there !== null) {
                 $this->createTokens($game, $seatIndex, $step, PlayLocation::battlefield($there));
@@ -1713,6 +1733,9 @@ final readonly class EffectExecutor
                 $step->boundToStep !== null => $this->recycleDesignated($game, $chosen),
                 // 416.1 (task-156) — une carte DÉSIGNÉE à l'étape 2 (`#recycler-une-cible`).
                 $step->requirement !== null => $this->recycleTarget($game, $chosen),
+                // 416.1.b / 355.10.d (task-210) — un membre d'un ENSEMBLE de runes (« *recycle all your runes* »,
+                // `RiftboundEffectCompiler` `#recycler-ses-runes`), recyclé comme une rune désignée.
+                $step->eachRequirement !== null => $this->recycleTarget($game, $chosen),
                 default => $this->recycleTheRest($game, $seatIndex, $step, $chosen, $index),
             },
 
@@ -4795,6 +4818,29 @@ final readonly class EffectExecutor
 
         if ($controller !== null) {
             $game->player($controller)->restrict($instruction->restriction);
+        }
+    }
+
+    /**
+     * **427.1 / 419.1.a — bannir le dessus du Main Deck du siège qui résout**, puis l'autoriser à jouer chaque carte
+     * bannie depuis le Bannissement ({@see BanishFromDeckTopInstruction} `#pourquoi`). Un deck vide ne bannit rien
+     * (427.5 : rien à placer), et ce n'est pas un Burn Out — la 431 ne le nomme que pour une pioche ou un Burn.
+     */
+    private function banishFromDeckTop(
+        Boardgame $game,
+        int $seatIndex,
+        BanishFromDeckTopInstruction $instruction,
+        ?string $sourceInstanceId,
+    ): void {
+        $top = array_slice(array_reverse($game->player($seatIndex)->mainDeck->cards()), 0, $instruction->count);
+
+        foreach ($top as $card) {
+            $this->banish->byInstruction($game, $card, $sourceInstanceId);
+
+            if ($instruction->permitsPlayUntilEndingPhase) {
+                // `moveTo()` vient d'effacer le champ : il s'écrit APRÈS le passage au Bannissement.
+                $card->permitPlayFromBanishment($seatIndex);
+            }
         }
     }
 

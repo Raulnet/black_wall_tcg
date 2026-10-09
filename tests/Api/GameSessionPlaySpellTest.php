@@ -85,6 +85,12 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * recycle that card* » est accompli par le joueur désigné (411.1), donc Decree of Strength compile ; Wild Claw
      * garde son refus (le « *do this* » d'un sort) et ne cible rien.
      *
+     * <a id="elle-a-change-210"></a>
+     * **`Primordial Roar` (rad-082-167) a remplacé `Hunker Down` le 2026-10-09** (task-210) : « *It can't move this turn* »
+     * est le `restrict_permission` de l'objet sujet (CardAst 2.179), donc Hunker Down compile. Le témoin attend le
+     * règlement de Radiance : il porte `[Show Off]`, que la grammaire ne lit pas (`unsupported_node: unresolved`) et ne
+     * lira pas avant ce règlement (dossier 210 `#attend-le-reglement`). Même couche `not_executable`.
+     *
      * <a id="elle-a-change-208"></a>
      * **`Hunker Down` (rad-034-167) a remplacé `Decree of Focus` le 2026-10-09** (task-208) : la disjonction de ses deux
      * relations est écrite (CardAst 2.178), donc Decree of Focus compile — et plus aucun sort des cinq Sets publiés n'est
@@ -118,7 +124,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * Celle-ci ne CIBLE rien, donc elle ne peut jamais glisser vers `no_legal_choice` : le seul
      * chemin par lequel elle changerait de couche est un exécuteur pour `shortfall`.
      */
-    private const UNPLAYABLE_SPELL = 'rad-034-167';
+    private const UNPLAYABLE_SPELL = 'rad-082-167';
 
     /**
      * `Progress Day` — 6 Energy + 1 Power Mind, « Draw 4 », et **aucun mot-clef**.

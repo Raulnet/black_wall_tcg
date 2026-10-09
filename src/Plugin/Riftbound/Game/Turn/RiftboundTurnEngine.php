@@ -492,10 +492,24 @@ final readonly class RiftboundTurnEngine
      * **It cries for the TURN PLAYER and no one else**, and **names no object**: both are
      * `beginningEffects()`'s reasoning, applied at the other end of the turn.
      *
+     * <a id="la-fenetre-se-ferme"></a>
+     * **317 / 419.1.a — and the turn player's "*until your next Ending Phase*" windows close here** (task-210,
+     * `Runeblade Anvil`, `Akali, Brash`): a card banished with the permission to be played from Banishment loses it
+     * as that seat's Ending Phase begins (`CardInstance` `#jouable-depuis-le-bannissement`). A permission another
+     * seat holds is untouched — its own next Ending Phase is still to come.
+     *
      * @return array{seatIndex: int}
      */
     private function endingEffects(Boardgame $game, int $turnPlayer): array
     {
+        foreach ($game->players() as $owner) {
+            foreach ($owner->banishment->cards() as $card) {
+                if ($card->playableFromBanishmentBy() === $turnPlayer) {
+                    $card->permitPlayFromBanishment(null);
+                }
+            }
+        }
+
         $game->emit(new EmittedEvent(GameEvent::EndingStepStarted, $turnPlayer));
 
         return ['seatIndex' => $turnPlayer];

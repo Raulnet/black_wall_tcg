@@ -396,7 +396,7 @@ final class ActionEffectParser
         // generic target parser has no notion of - and lost the whole phrase for want of
         // being on this list. The destination trailer that follows is read separately, by the
         // place_in_zone preposition branch further down.
-        if (in_array($effectId, ['reveal', 'predict', 'place_in_zone'], true)) {
+        if (in_array($effectId, ['reveal', 'predict', 'place_in_zone', 'banish'], true)) {
             // "Reveal the TOP rune of your rune deck..." (ogn-200-298) /
             // "...the top 5 cards of your Main Deck." (ogn-121-298) /
             // "LOOK at the top 3 cards of your Main Deck..." (Ivern,
@@ -424,6 +424,14 @@ final class ActionEffectParser
             if ($revealMatch !== null) {
                 $target = $revealMatch['target'];
                 $pos = $revealMatch['pos'];
+                // "banish THE TOP CARD of your Main Deck" (Runeblade Anvil rad-012-167, Akali, Brash
+                // rad-015-167, task-210) - rule 427.1: a card banished from a hidden zone, the same
+                // positional slice "reveal the top card" names. Its own fixed binding id (never the
+                // shared counter, docs/CARDAST.md#discipline-schema): "that card" in the next sentence
+                // names the banished card, not a revealed one.
+                if ($effectId === 'banish') {
+                    $target['bindingId'] = 'banish_target_1';
+                }
             }
         }
         // "They reveal THEIR HAND." (Scuttle Crab unl-053-219, Mindsplitter
@@ -518,7 +526,24 @@ final class ActionEffectParser
             $target = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]);
             $pos += 2;
         }
-        $targetMatch = $target === null ? $this->targetParser->parse($remaining) : null;
+        // "Deal 5 damage split among units AT A SINGLE BATTLEFIELD." (Scorched Earth rad-006-167, task-210) - rule
+        // 355.14.a/c: "split among some number of Units" designates any number of targets (up to the amount), and
+        // "at a single battlefield" is a constraint the GROUP must fulfil together (355.11.b uses these very words),
+        // not a place named elsewhere: the `is_at_same_location` the group form "at the same battlefield" already
+        // writes, with the location left open. Only read after a split, and only when the suffix ends the phrase.
+        $singleBattlefield = $distribution === 'split' && $target === null
+            && array_slice($remaining, -4) === ['at', 'a', 'single', 'battlefield zone'];
+        $targetMatch = $target === null
+            ? $this->targetParser->parse($singleBattlefield ? array_slice($remaining, 0, -4) : $remaining)
+            : null;
+        if ($targetMatch !== null && $singleBattlefield) {
+            $targetMatch['target']['determiner'] = 'any';
+            $filter = (array) ($targetMatch['target']['filter'] ?? []);
+            $filter['namedConditions'] = [...($filter['namedConditions'] ?? []), 'is_at_same_location'];
+            $targetMatch['target']['filter'] = $filter;
+            $targetMatch['target']['zone'] = ['zoneId' => 'battlefield', 'owner' => null, 'location' => null];
+            $targetMatch['consumed'] += 4;
+        }
         if ($targetMatch !== null) {
             $target = $targetMatch['target'];
             $pos += $targetMatch['consumed'];
@@ -1188,7 +1213,7 @@ final class ActionEffectParser
             if (in_array($canonicalWords[$ignoringPos] ?? null, ['ignoring', 'paying'], true)) {
                 $pos = $ignoringPos;
                 $ignorePos = $pos + 1;
-                if (in_array($canonicalWords[$ignorePos] ?? null, ['its', 'their'], true)) {
+                if (in_array($canonicalWords[$ignorePos] ?? null, ['its', 'their', 'my'], true)) {
                     $ignorePos++;
                 } elseif (array_slice($canonicalWords, $ignorePos, 3) === ['any', 'and', 'all']) {
                     $ignorePos += 3;
@@ -2197,13 +2222,22 @@ final class ActionEffectParser
         // player meant is whoever the sentence's own subject named ("each opponent"), which
         // the antecedent pass resolves and this leaf parser cannot see.
         $possessive = $canonicalWords[$p + 1] ?? null;
-        if (($canonicalWords[$p] ?? null) !== 'of' || !in_array($possessive, ['your', 'their'], true)) {
+        // "of EACH OPPONENT'S Main Deck" (Drakehound Packmaster rad-018-167, task-210) - rule 424.1:
+        // the controller reveals, and the deck is the opponents' own. Unlike "their", the owner is
+        // written in the phrase itself, so it is the role TargetPhraseParser already gives a zone
+        // "each opponent's" names (`all_opponents`) and never a dangling binding.
+        if ($possessive === 'each' && ($canonicalWords[$p + 2] ?? null) === "opponent's") {
+            $possessive = 'each_opponent';
+        }
+        if (($canonicalWords[$p] ?? null) !== 'of' || !in_array($possessive, ['your', 'their', 'each_opponent'], true)) {
             return null;
         }
-        $p += 2;
-        $deckOwner = $possessive === 'your'
-            ? ['role' => 'controller']
-            : ['role' => 'target_binding', 'targetBindingId' => null];
+        $p += $possessive === 'each_opponent' ? 3 : 2;
+        $deckOwner = match ($possessive) {
+            'your' => ['role' => 'controller'],
+            'each_opponent' => ['role' => 'all_opponents'],
+            default => ['role' => 'target_binding', 'targetBindingId' => null],
+        };
 
         $zoneWord = $canonicalWords[$p] ?? null;
         if (!in_array($zoneWord, ['main deck', 'rune deck'], true)) {

@@ -63,6 +63,11 @@ final class ReplacementAbilityParser
 
     public function parse(array $tokens): array
     {
+        $mayEnter = $this->tryParseMayHaveSelfEnterReady($tokens);
+        if ($mayEnter !== null) {
+            return $mayEnter;
+        }
+
         $wouldDieSwap = $this->tryParseBuffedWouldDieCostGatedRecall($tokens);
         if ($wouldDieSwap !== null) {
             return $wouldDieSwap;
@@ -884,6 +889,63 @@ final class ReplacementAbilityParser
             ],
             'replacement' => ['kind' => 'optional', 'effect' => ['kind' => 'sequence', 'steps' => [$playOriginal, $playCopy]]],
             'useRestriction' => ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn', 'condition' => null],
+        ];
+    }
+
+    /**
+     * "You may have me enter ready. If you do, I can't move this turn." (Entrenched Boar rad-026-167,
+     * task-210) - rules 369.3 / 371.2: the "I enter ready" replacement of 359.2.c, OPTIONAL ("you may"), so a
+     * choice of its controller as the unit enters - the same `optional` wrapper `Zilean, Time Mage` puts around
+     * its own replacement. "If you do" reads that choice, so its consequence is the next step of the same
+     * optional body: it happens exactly when the replacement is applied. The consequence is read for the one
+     * evidenced form only - "I can't move this turn" (420.1 / 445, the restriction on the object itself,
+     * permissionId 'move') -; any other tail returns null and keeps the unresolved verdict.
+     *
+     * @param array<LexicalToken> $tokens
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseMayHaveSelfEnterReady(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if ($canon !== ['you', 'may', 'have', 'me', 'entered_board', 'ready', 'if', 'you', 'do', 'i', "can't", 'move', 'this turn']) {
+            return null;
+        }
+
+        $self = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null, 'reference' => ['role' => 'self']];
+
+        return [
+            'kind' => 'replacement',
+            'watchedEvent' => [
+                'events' => ['entered_board'],
+                'logic' => null,
+                'reference' => ['role' => 'self'],
+                'subject' => TriggerSubject::fromReference(['role' => 'self']),
+                'filters' => [],
+            ],
+            'replacement' => [
+                'kind' => 'optional',
+                'effect' => [
+                    'kind' => 'sequence',
+                    'steps' => [
+                        [
+                            'kind' => 'action', 'effectId' => 'ready', 'target' => $self,
+                            'amount' => null, 'source' => null, 'fromZone' => null, 'toZone' => null,
+                            'resource' => null, 'domain' => null, 'attribute' => null, 'attributeB' => null,
+                            'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+                        ],
+                        [
+                            'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
+                            'target' => $self,
+                            'attribute' => null, 'amount' => null, 'grantedKeywordId' => null, 'permissionId' => 'move',
+                            'duration' => ['kind' => 'this_turn', 'condition' => null],
+                        ],
+                    ],
+                ],
+            ],
+            'useRestriction' => null,
         ];
     }
 }

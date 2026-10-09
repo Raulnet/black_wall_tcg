@@ -118,7 +118,7 @@ final readonly class RiftboundReplacementChoice
             $replayActionId,
             $replaySeat,
             $required->site,
-            $required->site === ReplacementSite::TokenCreation ? $required->sourceInstanceId : null,
+            $required->site->servesNoCost() ? $required->sourceInstanceId : null,
         ));
 
         return true;
@@ -133,7 +133,7 @@ final readonly class RiftboundReplacementChoice
     public function decisionWithoutQuestion(Boardgame $board, ReplacementChoiceRequired $required): bool|string|null
     {
         // `#la-creation-dun-jeton` (task-209) — rien à payer : appliquer est toujours possible, donc on demande.
-        if ($required->site === ReplacementSite::TokenCreation) {
+        if ($required->site->servesNoCost()) {
             return null;
         }
 
@@ -173,7 +173,7 @@ final readonly class RiftboundReplacementChoice
         // 371.2.a (task-209) — la SECONDE sorte de question (`ReplacementSite` `#deux-sites`) : un jeton qui allait
         // naître, et un Replacement sans coût (`Zilean, Time Mage`). Rien à payer, donc aucun tap offert, et les
         // deux réponses le sont toujours — une offre vraie dans les deux sens.
-        if ($question->site === ReplacementSite::TokenCreation) {
+        if ($question->site->servesNoCost()) {
             return ['question' => $question, 'actions' => [
                 $this->action(self::acceptActionId($question->instanceId), '371.2.a'),
                 $this->action(self::declineActionId($question->instanceId), '371.2.b'),
@@ -335,7 +335,7 @@ final readonly class RiftboundReplacementChoice
         }
 
         // `#la-creation-dun-jeton` — le jeton qui allait naître, la source qui le copie, et aucun coût.
-        if ($question !== null && $question->site === ReplacementSite::TokenCreation) {
+        if ($question !== null && $question->site->servesNoCost()) {
             return ['replacement' => [
                 'instanceId' => $question->instanceId,
                 'sourceInstanceId' => $question->sourceInstanceId,

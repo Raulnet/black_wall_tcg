@@ -232,6 +232,8 @@ final readonly class RiftboundPlayableCards
                 ...$verdicts['plays'],
                 ...$this->fromTrash($board, $seatIndex, $base),
                 ...$this->fromFacedown($board, $seatIndex, $base),
+                // 419.1.a / 317 (task-210) — le Bannissement, EN DERNIER pour la raison du Trash (`#le-bannissement-ouvert`).
+                ...$this->fromBanishment($board, $seatIndex, $base),
                 // `#une-forme-ouverte-par-le-tour` — EN DERNIER, pour la raison qui y met déjà le Trash : la liste
                 // d'avant reste un préfixe de celle-ci.
                 ...$opened,
@@ -509,6 +511,41 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
+     * <a id="le-bannissement-ouvert"></a>
+     * **419.1.a / 317 — les cartes du Bannissement que ce siège peut jouer** (task-210 — « *banish the top card of
+     * your Main Deck. Until your next Ending Phase, you may play that card. (You still pay its costs.)* »,
+     * `Runeblade Anvil`, `Akali, Brash`).
+     *
+     * La 427.4.a ne fait du Bannissement l'origine de personne ; ce qui l'ouvre ici est la permission qu'un effet a
+     * posée sur UNE carte, pour UN siège ({@see CardInstance} `#jouable-depuis-le-bannissement`), et qui tombe au
+     * début de l'Ending Phase de ce siège (`RiftboundTurnEngine` `#la-fenetre-se-ferme`). Le coût est l'imprimé — la
+     * cascade d'`among()` s'y applique comme depuis la main (356) —, et une carte sans permission n'est pas un
+     * verdict : c'est l'absence de question (`#pas-de-verdict-au-trash`). Tous les Bannissements sont lus, parce que
+     * la carte est dans celui de son PROPRIÉTAIRE (427.1, 108.6.a) et la permission nomme celui qui joue.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @return list<RiftboundPlayableCard>
+     */
+    private function fromBanishment(Boardgame $board, int $seatIndex, array $base): array
+    {
+        [$cards, $banished] = [[], []];
+
+        foreach ($board->players() as $owner) {
+            foreach ($owner->banishment->cards() as $card) {
+                if ($card->playableFromBanishmentBy() === $seatIndex) {
+                    $cards[] = $card;
+                    $banished[$card->instanceId] = true;
+                }
+            }
+        }
+
+        return $cards === []
+            ? []
+            : $this->among($board, $seatIndex, $base, $cards, banished: $banished)['plays'];
+    }
+
+    /**
      * `pending()` lu pour le CONTRÔLEUR de l'item, avec SA Base — ce qu'un appelant qui répond pour
      * un autre siège n'a pas sous la main (`RiftboundPlayCardAction` `#un-mode-a-un-autre-siege`).
      */
@@ -656,6 +693,8 @@ final readonly class RiftboundPlayableCards
      *                                                alternatif est offert quand l'appelant le sait déjà
      * @param array<string, FormProvenance> $provenances 356.1.a (task-206) — par instance, la provenance de la
      *                                                forme (`RiftboundPlayableCard` `#la-provenance`)
+     * @param array<string, true> $banished 419.1.a (task-210) — les instances offertes depuis le Bannissement
+     *                                                (`#le-bannissement-ouvert`) ; vide pour toute autre origine
      *
      * @return array{plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>}
      */
@@ -669,6 +708,7 @@ final readonly class RiftboundPlayableCards
         array $limitedCosts = [],
         array $alternateKinds = [],
         array $provenances = [],
+        array $banished = [],
     ): array {
         $player = $board->player($seatIndex);
         $sources = $this->sourcesOn($base);
@@ -993,6 +1033,7 @@ final readonly class RiftboundPlayableCards
                 // 811.1.b / 419.1.a — D'OÙ cette carte est offerte, et c'est ce champ seul que
                 // `PlayCard::begin()` lira pour ouvrir la CINQUIÈME zone (`#cinquieme-origine`).
                 fromFacedown: $hiddenAt !== null,
+                fromBanishment: isset($banished[$instanceId]),
                 // 356 — l'ENTRÉE du calcul, que `PlayCard::complete()` rechiffrera au site unique
                 // ({@see RiftboundPlayableCard} `#lentree-du-calcul`).
                 baseCost: $this->baseCostOf($card, $alternateCosts[$instanceId] ?? null),

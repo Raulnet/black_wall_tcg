@@ -446,6 +446,25 @@ final class EffectWrapperParser
             $costResult = $this->costParser->parseSegment($beforeTokens);
             $costIsResolved = $costResult !== [] && $costResult[0]['kind'] !== 'unresolved';
 
+            // "recycle ALL YOUR RUNES, then channel 4 runes exhausted." (Coalesced Energy rad-016-167,
+            // task-210) - rule 204.3 writes a cost as "[do X] TO [do Y]"; a "then" separates two
+            // INSTRUCTIONS (359.2.b), and the reading of "then" as a cost/effect boundary above only holds
+            // for a "then" that sits on a cost the card's own play designates (Portal Rescue's "Banish A
+            // friendly unit, then play it"). A first half on a whole GROUP ("all your runes", determiner
+            // 'each') designates nothing and pays nothing: it is the first step of a sequence.
+            if ($costIsResolved && $separatorIndex === $thenIndex && $this->costActsOnAWholeGroup($costResult)) {
+                $first = $this->parse($beforeTokens);
+                $second = $this->parse(array_slice($words, $separatorIndex + 1));
+
+                if (($first['kind'] ?? null) === 'action' && ($first['_unparsedContext'] ?? []) === []
+                    && ($second['kind'] ?? null) !== 'unresolved'
+                ) {
+                    $sequence = ['kind' => 'sequence', 'steps' => [$first, $second]];
+
+                    return $isOptional ? ['kind' => 'optional', 'effect' => $sequence] : $sequence;
+                }
+            }
+
             if ($costIsResolved) {
                 $afterTokens = array_slice($words, $separatorIndex + 1);
 
@@ -2602,5 +2621,23 @@ final class EffectWrapperParser
             'condition' => null,
             'effect' => $this->parse($result['remainderTokens']),
         ];
+    }
+
+    /**
+     * <a id="un-groupe-nest-pas-un-cout"></a>
+     * (task-210) - does every component of a parsed cost act on a whole
+     * group ("all your runes", determiner 'each') rather than on an object it designates?
+     *
+     * @param list<array<string, mixed>> $costResult
+     */
+    private function costActsOnAWholeGroup(array $costResult): bool
+    {
+        foreach ($costResult as $component) {
+            if (($component['target']['determiner'] ?? null) !== 'each' || ($component['target']['reference'] ?? null) !== null) {
+                return false;
+            }
+        }
+
+        return $costResult !== [];
     }
 }

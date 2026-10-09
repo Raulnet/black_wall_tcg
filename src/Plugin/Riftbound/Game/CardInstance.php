@@ -408,6 +408,21 @@ final class CardInstance implements \JsonSerializable
         $this->replacedBy = $tokenInstanceId;
     }
 
+    /** `#jouable-depuis-le-bannissement` — le siège autorisé à la jouer depuis le Bannissement, ou `null`. */
+    public function playableFromBanishmentBy(): ?int
+    {
+        return $this->playableFromBanishmentBy;
+    }
+
+    /**
+     * `#jouable-depuis-le-bannissement` — appelée par le seul `BanishFromDeckTopInstruction`, sur une carte DÉJÀ
+     * au Bannissement (`moveTo()` efface le champ), et par la fermeture de la fenêtre (`null`).
+     */
+    public function permitPlayFromBanishment(?int $seatIndex): void
+    {
+        $this->playableFromBanishmentBy = $seatIndex;
+    }
+
     /** `#banni-par` — l'objet qui a banni cette carte, ou `null`. */
     public function banishedBy(): ?string
     {
@@ -450,6 +465,21 @@ final class CardInstance implements \JsonSerializable
      * le fait d'être *là*. Une carte révélée puis jouée (421.4) n'est plus cachée nulle part.
      */
     private ?int $hiddenAtTurn = null;
+
+    /**
+     * <a id="jouable-depuis-le-bannissement"></a>
+     * **419.1.a / 317 — le siège qu'un effet autorise à JOUER cette carte depuis le Bannissement, jusqu'à sa
+     * prochaine Ending Phase** (task-210, schéma 1.95 — « *banish the top card of your Main Deck. Until your next
+     * Ending Phase, you may play that card. (You still pay its costs.)* », `Runeblade Anvil`, `Akali, Brash`).
+     * `null` partout ailleurs.
+     *
+     * La 419.1.a n'ouvre que la main et la Champion Zone « *by default* » ; cette permission ouvre UNE carte, et
+     * rien sur le plateau ne la redérive : la capacité qui l'a posée a résolu, sa source a pu partir. D'où un
+     * champ STOCKÉ, la stance de `$hiddenAtTurn` (le fait d'être *là* sous une condition). Il tombe à tout
+     * changement de zone (`moveTo()`, 124 : un nouvel objet), et au début de l'Ending Phase du siège qu'il nomme
+     * (`RiftboundTurnEngine` `#la-fenetre-se-ferme`).
+     */
+    private ?int $playableFromBanishmentBy = null;
 
     public function __construct(
         public readonly string $instanceId,
@@ -650,6 +680,8 @@ final class CardInstance implements \JsonSerializable
     {
         // 124 / 427.3 — `#banni-par` : une carte qui change de zone est un nouvel objet.
         $this->banishedBy = null;
+        // 124 / 419.1.a — `#jouable-depuis-le-bannissement`, pour la même raison.
+        $this->playableFromBanishmentBy = null;
         // 124 / 438.5.a — `#remplace-par`, pour la même raison.
         $this->replacedBy = null;
 
@@ -1173,6 +1205,8 @@ final class CardInstance implements \JsonSerializable
             ...($this->isChosenChampion ? ['chosenChampion' => true] : []),
             // 427.3 (schéma 1.74) — ABSENT quand `null` (`#banni-par`).
             ...($this->banishedBy === null ? [] : ['banishedBy' => $this->banishedBy]),
+            // 419.1.a (schéma 1.95) — ABSENT quand `null` (`#jouable-depuis-le-bannissement`).
+            ...($this->playableFromBanishmentBy === null ? [] : ['playableFromBanishmentBy' => $this->playableFromBanishmentBy]),
             // 438.5.a (schéma 1.76) — ABSENT quand `null` (`#remplace-par`).
             ...($this->replacedBy === null ? [] : ['replacedBy' => $this->replacedBy]),
             // 477.1.b (schéma 1.79) — ABSENTE quand l'objet n'est la copie de rien (`#une-copie`).
@@ -1338,6 +1372,15 @@ final class CardInstance implements \JsonSerializable
             throw new \InvalidArgumentException('Schema 1.74: "banishedBy" is an instance identifier.');
         }
         $instance->banishedBy = $banishedBy;
+
+        // 419.1.a (schéma 1.95) — un payload 1.94 n'a pas la clef et se lit « aucun effet n'autorise à jouer cette
+        // carte depuis le Bannissement », la lecture EXACTE : rien ne l'écrivait. Une valeur qui n'est pas un siège
+        // LÈVE (`#jouable-depuis-le-bannissement`).
+        $playableBy = $data['playableFromBanishmentBy'] ?? null;
+        if ($playableBy !== null && !is_int($playableBy)) {
+            throw new \InvalidArgumentException('Schema 1.95: "playableFromBanishmentBy" is a seat index.');
+        }
+        $instance->playableFromBanishmentBy = $playableBy;
 
         // 438.5.a (schéma 1.76) — un payload 1.75 n'a pas la clef et se lit « rien n'a été
         // remplacé », la lecture EXACTE : aucun moteur antérieur ne remplaçait. Une valeur qui n'est

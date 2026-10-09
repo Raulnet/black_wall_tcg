@@ -4379,6 +4379,11 @@ final class SequenceEffectParser
             }
         }
 
+        $objectRestriction = $this->tryParseObjectCantMove($sentence) ?? $this->tryParseWindowedPlayPermission($sentence);
+        if ($objectRestriction !== null) {
+            return $objectRestriction;
+        }
+
         $subjectMatch = $this->subjectParser->parse($sentence);
         if ($subjectMatch === null) {
             return $this->wrapperParser->parse($sentence);
@@ -7909,5 +7914,76 @@ final class SequenceEffectParser
         }
 
         return false;
+    }
+
+    /**
+     * "It can't move this turn." (Hunker Down rad-034-167) / "I can't move this turn." (Entrenched Boar
+     * rad-026-167, task-210) - rules 420.1 / 445: the restriction sits on the OBJECT that would move, with the
+     * object as the sentence's own subject. The same node "They can't move IT this turn" (Vex, Apathetic)
+     * already writes - permissionId 'move' on the object, the "Units can't move to base" convention - so a
+     * subject pronoun and an object pronoun read the same restriction. "It" is left a DANGLING target_binding
+     * for the antecedent pass; "I" is the source itself. Only a bare "this turn" duration is read, and
+     * nothing may follow it: any other tail returns null and the sentence keeps its previous path.
+     *
+     * @param list<LexicalToken> $sentence
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseObjectCantMove(array $sentence): ?array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (count($canon) !== 4 || !in_array($canon[0], ['it', 'i'], true) || !in_array($canon[1], ["can't", 'cannot'], true)
+            || $canon[2] !== 'move' || $words[3]->type !== LexicalTokenType::Duration || $canon[3] !== 'this turn'
+        ) {
+            return null;
+        }
+
+        $reference = $canon[0] === 'i'
+            ? ['role' => 'self']
+            : ['role' => 'target_binding', 'targetBindingId' => null];
+
+        return [
+            'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'restrict_permission',
+            'target' => TargetNodeFactory::forReference($reference),
+            'attribute' => null, 'amount' => null, 'grantedKeywordId' => null, 'permissionId' => 'move',
+            'duration' => ['kind' => 'this_turn', 'condition' => null],
+        ];
+    }
+
+    /**
+     * "Until your next Ending Phase, you may play that card." (Runeblade Anvil rad-012-167, Akali, Brash
+     * rad-015-167, task-210) - rule 419.1.a: a player plays from their hand by default, and this sentence
+     * PERMITS the play of one named card from wherever it is (the Banishment a "banish the top card" just put
+     * it in, 427.1), for a window that spans turns (317: the window closes as that player's next Ending
+     * Phase begins). The permission sits on the CARD - permissionId 'be_played', the right "Ol' Poro"
+     * restricts - granted rather than restricted, with the window as its duration
+     * ('until_next_ending_phase', schema 2.179). "that card"/"it" is left a DANGLING target_binding for the
+     * antecedent pass. The reminder "(You still pay its costs.)" is the absence of any waiver: none is read.
+     *
+     * @param list<LexicalToken> $sentence
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseWindowedPlayPermission(array $sentence): ?array
+    {
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        $windows = ['ending phase' => 'until_next_ending_phase'];
+
+        if (array_slice($canon, 0, 3) !== ['until', 'your', 'next'] || !isset($windows[$canon[3] ?? ''])
+            || array_slice($canon, 4, 3) !== ['you', 'may', 'play']
+            || !in_array(array_slice($canon, 7), [['that', 'card'], ['it']], true)
+        ) {
+            return null;
+        }
+
+        return [
+            'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'grant_permission',
+            'target' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]),
+            'attribute' => null, 'amount' => null, 'grantedKeywordId' => null, 'permissionId' => 'be_played',
+            'duration' => ['kind' => $windows[$canon[3]], 'condition' => null],
+        ];
     }
 }

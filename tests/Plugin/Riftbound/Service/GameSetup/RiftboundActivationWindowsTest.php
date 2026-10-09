@@ -390,6 +390,8 @@ final class RiftboundActivationWindowsTest extends TestCase
         self::assertSame(
             [
                 // 377.2.b (task-165) — `Azir, Ascendant` ×2, `[Action]` et un échange : une fenêtre ouverte.
+                'rad-021-167', // task-210 — Ekko, Revolutionary : « [Action][>] … Banish me, then play me to your base »
+                'rad-021a-167', // task-210 — sa réimpression
                 'rad-180-167', // task-188 — Ezreal, Dashing (Radiance), réimpression qui atteint les fenêtres
                 'sfd-050-221',
                 'sfd-050a-221',

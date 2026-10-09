@@ -84,10 +84,16 @@ final class PlayEffectShape
         ?ExecutableEffect $boundEffect = null,
         array $bindings = [],
         bool $boundToADesignation = false,
+        // <a id="la-source-bannie"></a>
+        // 427.1 / 419.1.a (task-210) — « *Banish me, then play me to your base, ignoring my cost* » (`Ekko,
+        // Revolutionary`) : la SOURCE, que le pas d'avant vient de bannir, se joue depuis le Bannissement — la
+        // quatrième origine ouverte par le pas qui la précède, comme pour une liaison (`#la-quatrieme-origine`).
+        bool $sourceJustBanished = false,
     ): LimitedPlay {
         // 427.3 / 108.6 (task-193) — une carte DÉSIGNÉE au Bannissement (`#bannie-avec-la-source`).
         $fromBanishment = self::assertPlayableCard($node, $boundEffect, $boundToADesignation)
-            || self::zoneOf($node) === TargetZone::Banishment;
+            || self::zoneOf($node) === TargetZone::Banishment
+            || $sourceJustBanished;
         self::assertOrigin($node, $fromBanishment);
         $notedAt = self::notedReductionRank($node, $bindings);
         $destination = self::destinationOf($node);

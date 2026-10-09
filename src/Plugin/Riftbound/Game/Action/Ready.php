@@ -101,6 +101,14 @@ final class Ready
             return false;
         }
 
+        // <a id="pas-pendant-lawaken"></a>
+        // 315.1.b (task-210) — « *Units don't ready during the Awaken Phase* » : seul le Readying SANS effet est
+        // celui de l'Awaken Phase (415.3.a, {@see ReadyAll}), donc c'est lui, et lui seul, que la population quitte
+        // ({@see PassivePermission} `#pas-pendant-lawaken`).
+        if (!$byAnEffect && $this->restrictions->forbid($game, $card, PassivePermission::ReadyDuringAwakenPhase)) {
+            return false;
+        }
+
         $card->setExhausted(false);
 
         $game->emit(new EmittedEvent(GameEvent::UnitReadied, $controllerIndex, $card->instanceId));

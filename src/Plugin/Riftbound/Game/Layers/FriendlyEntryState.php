@@ -77,6 +77,14 @@ final readonly class FriendlyEntryState
          * n'est stocké, comme pour la passive elle-même (`#option-a`).
          */
         public ?BoardPredicate $condition = null,
+        /**
+         * <a id="tout-controleur"></a>
+         * **369.3 / 363 — « *Other units enter ready* »** (`Firebrand Raider`, task-210) : le filtre n'écrit aucun
+         * contrôleur, donc la passive parle de l'entrée de TOUTE unité, amie ou ennemie. Le balayage visite alors
+         * le Board des deux sièges pour cette passive-là ({@see \App\Plugin\Riftbound\Game\Play\EntryStateResolver}
+         * `#la-passive-amie`). `false` partout ailleurs : « *friendly* », la lecture de `#option-a`.
+         */
+        public bool $anyController = false,
     ) {
     }
 }

@@ -87,7 +87,12 @@ final class AstAssembler
     // `triggered` écoute `card_played` et est `linkedTo` la carte jouée (390.5), et non plus en pas ordinaire du sort ;
     // `SelectorFilterNode` gagne `anyOfFilters`, `inCombatWith` et `chosenBy` (`Decree of Focus`, 355.9.b) ; « *you may
     // <coût> and <coût> to …* » est un `cost_gated` au coût composé (`Deceiver`, 383.3.b).
-    private const SCHEMA_VERSION = '2.178';
+    // 2.179 (task-210, ADR 0137) — « *Until your next Ending Phase, you may play that card* » (`Runeblade Anvil`,
+    // `Akali, Brash`) : un `grant_permission` `be_played` sur la carte que « *banish the top card of your Main Deck* »
+    // vient de poser (liaison fixe `banish_target_1`), à durée `until_next_ending_phase` (317, une fenêtre qui
+    // traverse les tours) ; « *It / I can't move this turn* » est le `restrict_permission` `move` de l'objet sujet ;
+    // « *You may have me enter ready. If you do, …* » est un Replacement d'entrée `optional` (371.2).
+    private const SCHEMA_VERSION = '2.179';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

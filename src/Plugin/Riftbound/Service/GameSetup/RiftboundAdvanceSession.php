@@ -22,7 +22,9 @@ use App\Plugin\Riftbound\Game\Decision\Mode\ModeView;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferedOrder;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersView;
+use App\Plugin\Riftbound\Game\Decision\Replacement\AppliesOptionalEntryStatePolicy;
 use App\Plugin\Riftbound\Game\Decision\Replacement\AppliesTokenCopiesPolicy;
+use App\Plugin\Riftbound\Game\Decision\Replacement\EntryStateView;
 use App\Plugin\Riftbound\Game\Decision\Replacement\TokenCopiesView;
 use App\Plugin\Riftbound\Game\Decision\Scoring\BestAfterStatePolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ScoringPolicy;
@@ -261,7 +263,7 @@ final readonly class RiftboundAdvanceSession
         // `RiftboundReplacementChoice` `#la-creation-dun-jeton` (task-209) — la seconde sorte de question n'a rien à
         // payer : elle n'est pas « veux-tu payer celui-ci ? », donc pas la politique du coût optionnel, mais celle
         // de `Game/Decision/Replacement/` (`TokenCopiesPolicy` `#hors-policyfor`), un aveu nommé.
-        if ($question->site === ReplacementSite::TokenCreation) {
+        if ($question->site->servesNoCost()) {
             return $this->decideTokenCopies($session, $board, $seat, $outstanding);
         }
         $acceptId = RiftboundReplacementChoice::acceptActionId($question->instanceId);
@@ -327,14 +329,18 @@ final readonly class RiftboundAdvanceSession
     private function decideTokenCopies(GameSession $session, Boardgame $board, int $seat, array $outstanding): AdvancedStep
     {
         $question = $outstanding['question'];
-        $policy = new AppliesTokenCopiesPolicy();
-        $actionId = $policy->choose(new TokenCopiesView(
-            $seat,
-            $question->instanceId,
-            $question->sourceInstanceId,
-            RiftboundReplacementChoice::acceptActionId($question->instanceId),
-            RiftboundReplacementChoice::declineActionId($question->instanceId),
-        ));
+        $accept = RiftboundReplacementChoice::acceptActionId($question->instanceId);
+        $decline = RiftboundReplacementChoice::declineActionId($question->instanceId);
+
+        // `ReplacementSite` `#le-site-dentree` (task-210) — la troisième sorte, sa politique à elle
+        // (`AppliesOptionalEntryStatePolicy` `#laveu`).
+        if ($question->site === ReplacementSite::BoardEntry) {
+            $policy = new AppliesOptionalEntryStatePolicy();
+            $actionId = $policy->choose(new EntryStateView($seat, $question->instanceId, $accept, $decline));
+        } else {
+            $policy = new AppliesTokenCopiesPolicy();
+            $actionId = $policy->choose(new TokenCopiesView($seat, $question->instanceId, $question->sourceInstanceId, $accept, $decline));
+        }
 
         $outcome = $this->replacementChoice->answer($board, $seat, $actionId);
         $snapshot = $this->writer->write($session, $board);

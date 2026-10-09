@@ -161,6 +161,36 @@ final class TargetPhraseParser
             return null;
         }
 
+        // "recycle ALL YOUR runes" (Coalesced Energy rad-016-167, task-210) - "all" in front of the
+        // possessive restates the group "your runes" already names: the same determiner 'each'
+        // ("ready your runes", Ekko, Recurrent). Read as that phrase, one word later.
+        if ($canonicalWords[0] === 'all' && ($canonicalWords[1] ?? null) === 'your') {
+            $rest = $this->parse(array_slice($canonicalWords, 1));
+
+            if ($rest !== null && ($rest['target']['determiner'] ?? null) === 'each') {
+                return ['target' => $rest['target'], 'consumed' => $rest['consumed'] + 1];
+            }
+
+            return null;
+        }
+
+        // "Choose an OCCUPIED enemy battlefield." (Rally for War rad-007-167, task-210) - rule 170.11.a: "occupied"
+        // says a Unit is present, whoever controls it - the `containsFilter` ActionEffectParser::OCCUPANT_UNIT already
+        // writes for "to an occupied enemy battlefield" (Maduli). Read here for a battlefield SELECTED rather than a
+        // destination: the word is lifted out, the rest parses as before, and the filter gains what occupies it.
+        $occupied = array_search('occupied', array_slice($canonicalWords, 0, 3), true);
+        if ($occupied !== false && in_array('battlefield zone', array_slice($canonicalWords, $occupied + 1, 2), true)) {
+            $rest = $this->parse([...array_slice($canonicalWords, 0, $occupied), ...array_slice($canonicalWords, $occupied + 1)]);
+
+            if ($rest === null || ($rest['target']['filter']['cardTypeIds'] ?? null) !== ['battlefield']) {
+                return null;
+            }
+
+            $rest['target']['filter']['containsFilter'] = ActionEffectParser::OCCUPANT_UNIT;
+
+            return ['target' => $rest['target'], 'consumed' => $rest['consumed'] + 1];
+        }
+
         // "Players can't score here until their third turn." (Forgotten
         // Monument, sfd-209-221, the only corpus card with this bare-plural
         // player subject) - a Static ability's subject naming EVERY player

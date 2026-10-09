@@ -1422,8 +1422,15 @@ final class Boardgame implements \JsonSerializable
      * s'arrêtait en résolution*** », lecture EXACTE : le compilateur refusait `replacement:card_played` et
      * `delayed:applied:suspends:move`. La relecture **LÈVE** sur un site inconnu, et sur une identité portée par un
      * item qui n'est pas retardé.
+     *
+     * **1.95** (task-210, [ADR 0137](../../../../docs/adr/0137-schema-1-95-jouer-depuis-le-bannissement-et-la-question-a-l-entree.md)) —
+     * la clef de carte `playableFromBanishmentBy` (419.1.a / 317, le siège qu'un effet autorise à jouer cette carte
+     * depuis le Bannissement jusqu'à sa prochaine Ending Phase, `CardInstance` `#jouable-depuis-le-bannissement`) :
+     * `Runeblade Anvil`, `Akali, Brash`. Un payload 1.94 se lit « ***aucune carte n'était jouable depuis le
+     * Bannissement par l'offre*** », lecture EXACTE : le compilateur refusait `banish:no_target`. La relecture
+     * **LÈVE** sur une valeur qui n'est pas un siège.
      */
-    public const SCHEMA_VERSION = '1.94';
+    public const SCHEMA_VERSION = '1.95';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

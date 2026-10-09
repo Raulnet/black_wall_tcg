@@ -123,6 +123,11 @@ final readonly class RiftboundPlayableCard
         // l'origine au site unique du Total Cost ({@see \App\Plugin\Riftbound\Game\Play\CostResolver}
         // `#le-cout-dune-cachee`), donc rien n'est recopié.
         public bool $fromFacedown = false,
+        // 419.1.a / 317 (task-210) — cette carte est jouée depuis le BANNISSEMENT, sous la permission qu'un effet
+        // y a posée jusqu'à la prochaine Ending Phase de ce siège ({@see \App\Plugin\Riftbound\Game\CardInstance}
+        // `#jouable-depuis-le-bannissement`). Portée ici comme `fromFacedown`, et pour la même raison : D'OÙ, ce
+        // que `PlayCard::begin()` ouvre (`#la-quatrieme`) ; le coût reste l'imprimé (« *You still pay its costs* »).
+        public bool $fromBanishment = false,
         // <a id="lentree-du-calcul"></a>
         // 356 — l'ENTRÉE du Total Cost : l'imprimé, ou le coût alternatif qui le REMPLACE
         // (829.1.c.1), avant la 356.2, la 356.3, la 356.4 et la 356.6. `cost` porte la SORTIE, et
@@ -326,6 +331,7 @@ final readonly class RiftboundPlayableCard
             cardAdditional: $this->cardAdditional,
             alternateCost: $this->alternateCost,
             fromFacedown: $this->fromFacedown,
+            fromBanishment: $this->fromBanishment,
             baseCost: $this->baseCost,
             limitedCost: $this->limitedCost,
             provenance: $this->provenance,
@@ -482,6 +488,7 @@ final readonly class RiftboundPlayableCard
             cardAdditional: $this->cardAdditional,
             alternateCost: $this->alternateCost,
             fromFacedown: $this->fromFacedown,
+            fromBanishment: $this->fromBanishment,
             baseCost: $this->baseCost,
             limitedCost: $this->limitedCost,
             provenance: $this->provenance,

@@ -32,6 +32,11 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  * reste choisie à l'étape 2, 355.5), puis un `conditional` dont l'`else` est l'instruction d'origine
  * redite sur la liaison. Seule cette forme est réécrite — un état de la 423 / 414 lu sur la liaison
  * de l'instruction d'avant, et une branche qui la redit ; tout autre « *instead* » garde son chemin.
+ *
+ * <a id="un-modificateur-a-la-place"></a>
+ * **La branche peut être un modificateur** (task-210, `Iridescent Avian` : « *[Buff] a unit. If it's already buffed,
+ * give it +2 [M] this turn instead* », 426.1.b.1) : « *already buffed* » est lu AVANT le Buff — c'est lui qu'il remplace
+ * (426.1.c écrit la forme inverse, « *if it was buffed this way* », lue après).
  */
 final class InsteadOnTheTargetStateShape
 {
@@ -76,6 +81,7 @@ final class InsteadOnTheTargetStateShape
         $binding = $node['target']['bindingId'] ?? null;
         $condition = is_array($next['condition'] ?? null) ? $next['condition'] : [];
         $then = is_array($next['then'] ?? null) ? $next['then'] : [];
+        $thenKind = $then['kind'] ?? null;
 
         return ($node['kind'] ?? null) === 'action' && is_string($binding)
             && ($node['target']['reference'] ?? null) === null
@@ -85,7 +91,11 @@ final class InsteadOnTheTargetStateShape
             && is_string($condition['conditionId'] ?? null) && TargetState::tryFrom($condition['conditionId']) !== null
             && ($condition['of']['reference']['role'] ?? null) === 'target_binding'
             && ($condition['of']['reference']['targetBindingId'] ?? null) === $binding
-            && ($then['kind'] ?? null) === 'action' && ($then['effectId'] ?? null) !== ($node['effectId'] ?? null)
+            // 426.1.b.1 (task-210) — « *[Buff] a unit. If it's already buffed, give it +2 [M] this turn instead* »
+            // (`Iridescent Avian`) : la branche peut être un MODIFICATEUR, une autre sorte d'instruction redite sur la
+            // même liaison (`#un-modificateur-a-la-place`).
+            && in_array($thenKind, ['action', 'modifier'], true)
+            && ($thenKind === 'modifier' || ($then['effectId'] ?? null) !== ($node['effectId'] ?? null))
             && ($then['target']['reference']['targetBindingId'] ?? null) === $binding;
     }
 }

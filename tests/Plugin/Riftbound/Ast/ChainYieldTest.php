@@ -199,9 +199,11 @@ final class ChainYieldTest extends TestCase
         // **task-188** — neuf cartes de Radiance (Set partiel, sans règlement publié) portent une
         // déclenchée dont l'effet est `unresolved` : la grammaire ne les lit pas encore, et elles sont
         // NOMMÉES ici plutôt qu'écartées — une dixième, ou un autre genre de nœud, rougit toujours.
+        // **task-210** — six : `Runeblade Anvil` et les deux `Akali, Brash` sont lues (« *Until your next Ending
+        // Phase, you may play that card* », CardAst 2.179).
         self::assertSame(['node:unresolved' => [
-            'rad-012-167', 'rad-015-167', 'rad-057-167', 'rad-099-167', 'rad-110-167',
-            'rad-145-167', 'rad-162-167', 'rad-171-167', 'rad-sp2-005',
+            'rad-057-167', 'rad-099-167', 'rad-110-167',
+            'rad-145-167', 'rad-162-167', 'rad-171-167',
         ]], $unnamed, 'Un genre de nœud non traité disparaît du rendement.');
     }
 

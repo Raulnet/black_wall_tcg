@@ -75,6 +75,20 @@ final readonly class EntryState
          * donc « ce que le Board sait trancher » est la MÊME liste ici et pour une passive.
          */
         public ?BoardPredicate $condition = null,
+        /**
+         * <a id="optionnel"></a>
+         * **371.2 — « *You MAY have me enter ready* »** (`Entrenched Boar`, task-210) : le Replacement d'entrée est
+         * un CHOIX de son contrôleur, posé au site d'entrée (`ReplacementSite::BoardEntry`, schéma 1.95). `false`
+         * partout ailleurs : l'état s'applique sans question.
+         */
+        public bool $optional = false,
+        /**
+         * <a id="si-vous-le-faites"></a>
+         * **« *If you do, I can't move this turn* »** (420.1 / 445, task-210) : le droit que l'objet perd pour le
+         * tour QUAND le Replacement optionnel s'applique — un effet actif `restrict_permission` posé à l'entrée
+         * (317.2.c le retire). `null` partout ailleurs.
+         */
+        public ?RestrictedPermission $thenRestrictsThisTurn = null,
     ) {
     }
 }
