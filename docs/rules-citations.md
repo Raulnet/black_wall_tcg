@@ -14,8 +14,8 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | — historiques | 13 522 |
 | Règles distinctes citées | 1 928 |
 | Fichiers citants | 1 420 |
-| Citations vers un numéro **inexistant** | 2 355 |
-| Candidats que la grammaire ne classe pas | 10 243 |
+| Citations vers un numéro **inexistant** | 2 356 |
+| Candidats que la grammaire ne classe pas | 10 244 |
 
 ## Par racine
 
@@ -34,10 +34,10 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 24 869 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 24 870 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 747 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 3 628 | une date `AAAA-MM-JJ` |
-| millier | 3 085 | un séparateur de milliers (« 1 072 cartes ») |
+| date | 3 629 | une date `AAAA-MM-JJ` |
+| millier | 3 088 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 2 932 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 60 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -3564,112 +3564,113 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 103.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 83 | 103.2.d sera le **1 cassé** attendu, à nommer, pas à corriger dans le… |
 | 217 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 122 | - **T6** — la batterie, Lux / Garen identique, la documentation, le cadrage de… |
 | 212 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 126 | Aucune carte n'entre ; RAD reste à son compte de refusées (18 · 72 · 87 au… |
-| 413.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 187 | 4. **Cinq disparues, pas quatre** — `#les-disparues` : 413.4.b, 419.3.b et… |
-| 419.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 187 | 4. **Cinq disparues, pas quatre** — `#les-disparues` : 413.4.b, 419.3.b et… |
-| 419.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 187 | 4. **Cinq disparues, pas quatre** — `#les-disparues` : 413.4.b, 419.3.b et… |
-| 464.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 188 | 464.2.d, 477.1.a.1 et 751.1 disparaissent en plus de la 323.9.a. La 415.2 «… |
-| 477.1.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 188 | 464.2.d, 477.1.a.1 et 751.1 disparaissent en plus de la 323.9.a. La 415.2 «… |
-| 751.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 188 | 464.2.d, 477.1.a.1 et 751.1 disparaissent en plus de la 323.9.a. La 415.2 «… |
-| 323.9.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 188 | 464.2.d, 477.1.a.1 et 751.1 disparaissent en plus de la 323.9.a. La 415.2 «… |
-| 103.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 189 | 5. **Le renvoi cassé n'est pas seul** : outre 133.7.b → 103.2.d (le cassé… |
-| 477.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 220 | \| 477.2.a → 479.3.a \| 14 \| ne change pas \| « *effect text* » rejoint la… |
-| 477.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 222 | \| 477.3 → 479.4 \| 11 \| ne change pas \| la couche devient la **quatrième**… |
-| 477.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 224 | \| 477.1.b → 479.1 \| 9 \| **change** \| la **copie** devient une couche à… |
-| 441.1.c.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 226 | \| 441.1.c.1 → 442.1.c.1 \| 7 \| ne change pas \| « *Empowered* » devient un… |
-| 419.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 230 | \| 419.4.b → 420.4.b \| 6 \| ne change pas \| « *and conditional clauses* » :… |
-| 477.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 233 | \| 477.1.a → 479.2.a \| 5 \| ne change pas \| « *Base Might* » et « *Base Might… |
-| 217 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 234 | \| 476 → 478 \| 4 \| ne change pas \| « *on an object* » ; la 478.1 (nouvelle)… |
-| 477.1.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 239 | \| 477.1.a.1 → 479.2.a \| 3 \| ne change pas \| disparue, redirigée vers la… |
-| 419.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 244 | \| 419.3.b → 420.3.b \| 3 \| ne change pas \| « *instructing* » au lieu de «… |
-| 477.1.b.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 246 | \| 477.1.b.1.a → 479.1.b.1 \| 3 \| **change** \| les traits copiables… |
-| 477.1.b.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 257 | \| 477.1.b.1.b → 479.1.c \| 2 \| **change** \| les traits copiables sont… |
-| 464.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 266 | \| 464.2.d → 466.2.c.1.a \| 1 \| **change** \| disparue : l'Attacker ne «… |
-| 465.2.c.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 269 | \| 465.2.c.3 → 467.2.c.3 \| 1 \| ne change pas \| un exemple reformulé \| — \| |
-| 466.3.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 270 | \| 466.3.c → 468.3.c \| 1 \| ne change pas \| un point final \| — \| |
-| 811.1.d.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 276 | \| 811.1.d.2.a → 811.1.d.4 \| 1 \| ne change pas \| devenue 811.1.d.4, «… |
-| 422.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 283 | `'444'` → 445), `context-menu.js` (`'422.1.a'` → 423.1.a), `mulligan.js`… |
-| 416.5 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 283 | `'444'` → 445), `context-menu.js` (`'422.1.a'` → 423.1.a), `mulligan.js`… |
-| 216 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 306 | \| \| `ae634962` (révision 2026-07-16 suivie) \| après la 216 (révision… |
-| 103.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 322 | règles —, **211 renvois résolus, 1 cassé** (133.7.b → 103.2.d), révision… |
-| 422.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 385 | que la règle de tête ET toutes ses sous-règles suivent (`422.1.a` → `423.1.a`)… |
-| 422.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 387 | et non sur les seuls blocs décalés du diff : `422.1.a` (473 citations) est «… |
-| 103.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.1.b.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.1.b.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.1.b.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.1.b.4 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.1.b.5 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.2.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.2.a.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.2.a.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.2.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.2.d.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.2.d.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.2.d.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.2.e | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 103.4.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 393 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
-| 143.2.b.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 395 | \| 143 \| — \| 143.2.a → 143.2.b, 143.2.b → 143.2.c, 143.2.b.1 → 143.2.c.1 \| |
-| 191.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 396 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
-| 191.2.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 396 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
-| 191.2.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 396 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
-| 191.3.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 396 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
-| 191.4.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 396 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
-| 191.4.e | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 396 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
-| 204.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 397 | \| 204 \| — \| 204.3.a → 204.1.c, 204.3.b → 204.3.a \| |
-| 323.8.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 398 | \| 323 \| — \| 323.4 → 808.1.d.2 *(disparue)*, 323.5 → 323.4, 323.6 → 323.5,… |
-| 323.9.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 398 | \| 323 \| — \| 323.4 → 808.1.d.2 *(disparue)*, 323.5 → 323.4, 323.6 → 323.5,… |
-| 323.11.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 398 | \| 323 \| — \| 323.4 → 808.1.d.2 *(disparue)*, 323.5 → 323.4, 323.6 → 323.5,… |
-| 323.14 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 398 | \| 323 \| — \| 323.4 → 808.1.d.2 *(disparue)*, 323.5 → 323.4, 323.6 → 323.5,… |
-| 434.1.h | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 448 | \| 434.* \| 435.* \| 434.1.h → 435.1.i \| |
-| 464.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 478 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
-| 464.2.e | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 478 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
-| 464.2.e.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 478 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
-| 464.2.f | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 478 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
-| 464.2.f.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 478 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
-| 464.2.g | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 478 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
-| 477.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.1.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.1.b.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.1.b.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.1.b.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.1.b.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.1.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.2.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.2.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3.e | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3.e.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3.e.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3.e.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3.e.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3.e.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 477.3.e.2.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 491 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
-| 489.8.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 503 | \| 489.* \| 491.* \| 489.8.b → 491.8.b.1 \| |
-| 751.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 504 | \| 751 \| — \| 751.1 → 753 *(disparue)* \| |
-| 805.1.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 505 | \| 805 \| — \| 805.1 → 805.1.a, 805.1.a → 805.1.b, 805.1.a.1 → 805.1.b.1,… |
-| 805.1.a.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 505 | \| 805 \| — \| 805.1 → 805.1.a, 805.1.a → 805.1.b, 805.1.a.1 → 805.1.b.1,… |
-| 811.1.d.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 506 | \| 811 \| — \| 811.1.d.2.a → 811.1.d.4, 811.1.d.3 → 811.1.d.5 \| |
-| 323.9.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 511 | `make rules-diff` en nommait quatre (323.9.a, 413.4.b, 419.3.b, 419.4.b) parce… |
-| 413.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 511 | `make rules-diff` en nommait quatre (323.9.a, 413.4.b, 419.3.b, 419.4.b) parce… |
-| 419.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 511 | `make rules-diff` en nommait quatre (323.9.a, 413.4.b, 419.3.b, 419.4.b) parce… |
-| 419.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 511 | `make rules-diff` en nommait quatre (323.9.a, 413.4.b, 419.3.b, 419.4.b) parce… |
-| 413.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 512 | identique. L'alignement par texte en trouve **cinq autres** pour trois des… |
-| 419.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 512 | identique. L'alignement par texte en trouve **cinq autres** pour trois des… |
-| 419.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 512 | identique. L'alignement par texte en trouve **cinq autres** pour trois des… |
-| 323.9.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 519 | \| 323.9.a \| « *The Combat remains Staged … as long as there are Units present… |
-| 464.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 520 | \| 464.2.d \| « *3. The Attacker gains Focus.* » \| l'étape disparaît ; la… |
-| 477.1.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 521 | \| 477.1.a.1 \| « *Assignment of Might is dealt with in this layer* » (couche… |
-| 751.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 522 | \| 751.1 \| « *Making new choices … requires a player to choose … that were… |
-| 211 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 526 | chacun sous sa section d'action — `Exhaust` (415, la 211) et `Ready` (416).… |
+| 413.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 188 | 4. **Cinq disparues, pas quatre** — `#les-disparues` : 413.4.b, 419.3.b et… |
+| 419.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 188 | 4. **Cinq disparues, pas quatre** — `#les-disparues` : 413.4.b, 419.3.b et… |
+| 419.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 188 | 4. **Cinq disparues, pas quatre** — `#les-disparues` : 413.4.b, 419.3.b et… |
+| 464.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 189 | 464.2.d, 477.1.a.1 et 751.1 disparaissent en plus de la 323.9.a. La 415.2 «… |
+| 477.1.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 189 | 464.2.d, 477.1.a.1 et 751.1 disparaissent en plus de la 323.9.a. La 415.2 «… |
+| 751.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 189 | 464.2.d, 477.1.a.1 et 751.1 disparaissent en plus de la 323.9.a. La 415.2 «… |
+| 323.9.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 189 | 464.2.d, 477.1.a.1 et 751.1 disparaissent en plus de la 323.9.a. La 415.2 «… |
+| 103.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 190 | 5. **Le renvoi cassé n'est pas seul** : outre 133.7.b → 103.2.d (le cassé… |
+| 477.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 221 | \| 477.2.a → 479.3.a \| 14 \| ne change pas \| « *effect text* » rejoint la… |
+| 477.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 223 | \| 477.3 → 479.4 \| 11 \| ne change pas \| la couche devient la **quatrième**… |
+| 477.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 225 | \| 477.1.b → 479.1 \| 9 \| **change** \| la **copie** devient une couche à… |
+| 441.1.c.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 227 | \| 441.1.c.1 → 442.1.c.1 \| 7 \| ne change pas \| « *Empowered* » devient un… |
+| 419.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 231 | \| 419.4.b → 420.4.b \| 6 \| ne change pas \| « *and conditional clauses* » :… |
+| 477.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 234 | \| 477.1.a → 479.2.a \| 5 \| ne change pas \| « *Base Might* » et « *Base Might… |
+| 217 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 235 | \| 476 → 478 \| 4 \| ne change pas \| « *on an object* » ; la 478.1 (nouvelle)… |
+| 477.1.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 240 | \| 477.1.a.1 → 479.2.a \| 3 \| ne change pas \| disparue, redirigée vers la… |
+| 419.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 245 | \| 419.3.b → 420.3.b \| 3 \| ne change pas \| « *instructing* » au lieu de «… |
+| 477.1.b.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 247 | \| 477.1.b.1.a → 479.1.b.1 \| 3 \| **change** \| les traits copiables… |
+| 477.1.b.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 258 | \| 477.1.b.1.b → 479.1.c \| 2 \| **change** \| les traits copiables sont… |
+| 464.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 267 | \| 464.2.d → 466.2.c.1.a \| 1 \| **change** \| disparue : l'Attacker ne «… |
+| 465.2.c.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 270 | \| 465.2.c.3 → 467.2.c.3 \| 1 \| ne change pas \| un exemple reformulé \| — \| |
+| 466.3.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 271 | \| 466.3.c → 468.3.c \| 1 \| ne change pas \| un point final \| — \| |
+| 811.1.d.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 277 | \| 811.1.d.2.a → 811.1.d.4 \| 1 \| ne change pas \| devenue 811.1.d.4, «… |
+| 422.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 284 | `'444'` → 445), `context-menu.js` (`'422.1.a'` → 423.1.a), `mulligan.js`… |
+| 416.5 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 284 | `'444'` → 445), `context-menu.js` (`'422.1.a'` → 423.1.a), `mulligan.js`… |
+| 216 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 307 | \| \| `ae634962` (révision 2026-07-16 suivie) \| après la 216 (révision… |
+| 217 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 311 | \| vers un numéro inexistant \| **1 006** \| **2 356** : **1 768 historiques**… |
+| 103.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 323 | règles —, **211 renvois résolus, 1 cassé** (133.7.b → 103.2.d), révision… |
+| 422.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 386 | que la règle de tête ET toutes ses sous-règles suivent (`422.1.a` → `423.1.a`)… |
+| 422.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 388 | et non sur les seuls blocs décalés du diff : `422.1.a` (473 citations) est «… |
+| 103.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.1.b.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.1.b.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.1.b.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.1.b.4 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.1.b.5 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.2.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.2.a.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.2.a.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.2.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.2.d.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.2.d.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.2.d.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.2.e | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 103.4.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 394 | \| 103 \| — \| 103.1 → 103.2, 103.1.a → 103.2.a, 103.1.b → 103.2.b, 103.1.b.1 →… |
+| 143.2.b.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 396 | \| 143 \| — \| 143.2.a → 143.2.b, 143.2.b → 143.2.c, 143.2.b.1 → 143.2.c.1 \| |
+| 191.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 397 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
+| 191.2.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 397 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
+| 191.2.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 397 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
+| 191.3.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 397 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
+| 191.4.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 397 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
+| 191.4.e | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 397 | \| 191 \| — \| 191.1 → 191.2, 191.2 → 191.3, 191.2.a → 191.3.a, 191.2.b →… |
+| 204.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 398 | \| 204 \| — \| 204.3.a → 204.1.c, 204.3.b → 204.3.a \| |
+| 323.8.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 399 | \| 323 \| — \| 323.4 → 808.1.d.2 *(disparue)*, 323.5 → 323.4, 323.6 → 323.5,… |
+| 323.9.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 399 | \| 323 \| — \| 323.4 → 808.1.d.2 *(disparue)*, 323.5 → 323.4, 323.6 → 323.5,… |
+| 323.11.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 399 | \| 323 \| — \| 323.4 → 808.1.d.2 *(disparue)*, 323.5 → 323.4, 323.6 → 323.5,… |
+| 323.14 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 399 | \| 323 \| — \| 323.4 → 808.1.d.2 *(disparue)*, 323.5 → 323.4, 323.6 → 323.5,… |
+| 434.1.h | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 449 | \| 434.* \| 435.* \| 434.1.h → 435.1.i \| |
+| 464.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 479 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
+| 464.2.e | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 479 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
+| 464.2.e.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 479 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
+| 464.2.f | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 479 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
+| 464.2.f.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 479 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
+| 464.2.g | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 479 | \| 464.* \| 466.* \| 464.2.d → 466.2.c.1.a *(disparue)*, 464.2.e → 466.2.d,… |
+| 477.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.1.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.1.b.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.1.b.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.1.b.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.1.b.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.1.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.2.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.2.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3.c | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3.e | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3.e.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3.e.1.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3.e.1.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3.e.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3.e.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 477.3.e.2.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 492 | \| 477.* \| 479.* \| 477.1 → 479.2, 477.1.a → 479.2.a, 477.1.a.1 → 479.2.a… |
+| 489.8.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 504 | \| 489.* \| 491.* \| 489.8.b → 491.8.b.1 \| |
+| 751.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 505 | \| 751 \| — \| 751.1 → 753 *(disparue)* \| |
+| 805.1.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 506 | \| 805 \| — \| 805.1 → 805.1.a, 805.1.a → 805.1.b, 805.1.a.1 → 805.1.b.1,… |
+| 805.1.a.2 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 506 | \| 805 \| — \| 805.1 → 805.1.a, 805.1.a → 805.1.b, 805.1.a.1 → 805.1.b.1,… |
+| 811.1.d.2.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 507 | \| 811 \| — \| 811.1.d.2.a → 811.1.d.4, 811.1.d.3 → 811.1.d.5 \| |
+| 323.9.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 512 | `make rules-diff` en nommait quatre (323.9.a, 413.4.b, 419.3.b, 419.4.b) parce… |
+| 413.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 512 | `make rules-diff` en nommait quatre (323.9.a, 413.4.b, 419.3.b, 419.4.b) parce… |
+| 419.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 512 | `make rules-diff` en nommait quatre (323.9.a, 413.4.b, 419.3.b, 419.4.b) parce… |
+| 419.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 512 | `make rules-diff` en nommait quatre (323.9.a, 413.4.b, 419.3.b, 419.4.b) parce… |
+| 413.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 513 | identique. L'alignement par texte en trouve **cinq autres** pour trois des… |
+| 419.3.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 513 | identique. L'alignement par texte en trouve **cinq autres** pour trois des… |
+| 419.4.b | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 513 | identique. L'alignement par texte en trouve **cinq autres** pour trois des… |
+| 323.9.a | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 520 | \| 323.9.a \| « *The Combat remains Staged … as long as there are Units present… |
+| 464.2.d | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 521 | \| 464.2.d \| « *3. The Attacker gains Focus.* » \| l'étape disparaît ; la… |
+| 477.1.a.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 522 | \| 477.1.a.1 \| « *Assignment of Might is dealt with in this layer* » (couche… |
+| 751.1 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 523 | \| 751.1 \| « *Making new choices … requires a player to choose … that were… |
+| 211 | historique | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` | 527 | chacun sous sa section d'action — `Exhaust` (415, la 211) et `Ready` (416).… |
 | 216 | historique | `docs/tasks/task-217-accompagner-rup5.md` | 6 | [`docs/rules-impact-2026-10-09.md`](../rules-impact-2026-10-09.md), relu sur la… |
 | 216 | historique | `docs/tasks/task-217-accompagner-rup5.md` | 17 | ## Le fait (main après la 216) |
 | 216 | historique | `docs/tasks/task-217-accompagner-rup5.md` | 25 | `Disposal Expert`, `Overloaded Traveler`) — relevé complet au dossier de la 216… |

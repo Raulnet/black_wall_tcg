@@ -306,9 +306,9 @@ identifiant que le serveur sert désormais renuméroté et **rougiront** au proc
 
 | | `ae634962` (révision 2026-07-16 suivie) | après la 216 (révision 2026-10-09) |
 |---|---|---|
-| citations retenues | 58 367 | voir le fichier régénéré en dernier |
-| règles distinctes citées | 2 276 | idem |
-| vers un numéro inexistant | **1 006** | **2 235** à l'installation (T4), dont **1 654 historiques** (`docs/tasks/`, notes datées), **258** dans `docs/rules-diff-2026-10-09.md` (l'ancien côté du diff), **214** dans les ADR (notes datées) et **109** ailleurs : 106 déjà inexistants avant la révision (les « citations fausses » que `tools/rules/riftbound/README.md` liste) et 3 dans l'index généré `.agent/mesures.md` |
+| citations retenues | 58 367 | **55 313** |
+| règles distinctes citées | 2 276 | **1 928** |
+| vers un numéro inexistant | **1 006** | **2 356** : **1 768 historiques** (`docs/tasks/` sous note datée, dont 128 dans ce dossier et 7 dans le cadrage de la 217, qui citent l'ancien côté de la table), **258** dans `docs/rules-diff-2026-10-09.md` (l'ancien côté du diff), **220** dans les ADR (notes datées ; l'ADR 0140 nomme les disparues) et **110** ailleurs : 106 déjà inexistants avant la révision (les citations fausses que `tools/rules/riftbound/README.md` liste), 3 dans l'index généré `.agent/mesures.md`, 1 dans `src/Plugin/Riftbound/CLAUDE.md`, qui nomme le renvoi cassé du document officiel |
 
 Les 1 006 de `ae634962` étaient surtout les numéros RUP5 que le diff et l'impact citaient déjà contre un document
 qui ne les portait pas. **Aucune citation documentaire ou structurelle hors historique ne pointe vers un numéro
