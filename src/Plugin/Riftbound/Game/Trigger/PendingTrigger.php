@@ -107,13 +107,13 @@ final readonly class PendingTrigger implements \JsonSerializable
         public ?string $delayedId = null,
     ) {
         if ($this->delayedId !== null && $this->delayedAddress === null) {
-            throw new \LogicException('Rule 392: only a delayed ability carries the identity of its entry.');
+            throw new \LogicException('Rule 393: only a delayed ability carries the identity of its entry.');
         }
 
         if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {
             // 393 — une capacité SANS source est une retardée, et rien d'autre
             // ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#sans-source`).
-            throw new \LogicException('Rule 392: only a delayed ability is pending with no source.');
+            throw new \LogicException('Rule 393: only a delayed ability is pending with no source.');
         }
     }
 

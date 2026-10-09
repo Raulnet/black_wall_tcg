@@ -670,7 +670,7 @@ final readonly class EffectStep
         $this->assertCoherent();
 
         if (($onlyOpponentsDesignate || $controllerExemptWhen !== null) && $eachSeatDesignates === null) {
-            throw new \LogicException('Rule 411.1: only a step each player designates says which players designate.');
+            throw new \LogicException('Rule 412.1: only a step each player designates says which players designate.');
         }
 
         if ($atMostOfBound !== null && ($boundToStep === null || $atMostOfBound < 1)) {
@@ -680,7 +680,7 @@ final readonly class EffectStep
         if ($movesToLocationOfStep !== null && ($effect !== ExecutableEffect::Move || $choosesLocation
             || $derivesLocationFromSource || $movesToDefendedBattlefield || $movesWithEventObject)
         ) {
-            throw new \LogicException('Rule 449.1: a Move says where it goes in exactly one way.');
+            throw new \LogicException('Rule 451.1: a Move says where it goes in exactly one way.');
         }
 
         // 421.1 (task-192) — un Move qu'un autre siège accomplit va là où est l'objet d'un rang
@@ -696,21 +696,21 @@ final readonly class EffectStep
         }
 
         if ($exchangesWithSource && ($effect !== ExecutableEffect::Move || $requirement === null)) {
-            throw new \LogicException('Rule 420.1: only a Move that designates an object exchanges it with its source.');
+            throw new \LogicException('Rule 421.1: only a Move that designates an object exchanges it with its source.');
         }
 
         if ($othersChooseForTheController && $eachSeatDesignates === null) {
-            throw new \LogicException('Rule 411.1: only a step each player designates lets the other players choose.');
+            throw new \LogicException('Rule 412.1: only a step each player designates lets the other players choose.');
         }
 
         if ($eachSeatMay && $eachSeatDesignates === null) {
-            throw new \LogicException('Rule 411.1: only a step each player designates lets each player decline.');
+            throw new \LogicException('Rule 412.1: only a step each player designates lets each player decline.');
         }
 
         if ($movesWithEventObject && ($effect !== ExecutableEffect::Move || $choosesLocation
             || $derivesLocationFromSource || $movesToDefendedBattlefield)
         ) {
-            throw new \LogicException('Rule 449.1: a Move says where it goes in exactly one way.');
+            throw new \LogicException('Rule 451.1: a Move says where it goes in exactly one way.');
         }
 
         if ($startsWithNextPlayer && !$byEachSeat && $eachSeatDesignates === null) {
@@ -1047,7 +1047,7 @@ final readonly class EffectStep
     public function withDestinationGate(MightAgainstDestination $gate): self
     {
         if (!$this->choosesLocation) {
-            throw new \LogicException('Rule 449.1: only a Move whose destination is named reads that destination.');
+            throw new \LogicException('Rule 451.1: only a Move whose destination is named reads that destination.');
         }
 
         return new self(...array_merge(get_object_vars($this), ['destinationGate' => $gate]));
@@ -1480,7 +1480,7 @@ final readonly class EffectStep
 
         if ($responsible > 1) {
             throw new \LogicException(
-                'Rule 411.1: a Game Action is the responsibility of up to one player.',
+                'Rule 412.1: a Game Action is the responsibility of up to one player.',
             );
         }
 
@@ -1505,7 +1505,7 @@ final readonly class EffectStep
         // d'aucune autre : la poser ailleurs décrirait un état d'entrée que personne ne lirait.
         if ($this->entersExhausted && $this->effect !== ExecutableEffect::Channel) {
             throw new \LogicException(sprintf(
-                'Rule 430.2: effect "%s" does not channel, so it stipulates no entry state.',
+                'Rule 431.2: effect "%s" does not channel, so it stipulates no entry state.',
                 $this->effect->label(),
             ));
         }
@@ -1514,7 +1514,7 @@ final readonly class EffectStep
             && !in_array($this->effect, [ExecutableEffect::Attach, ExecutableEffect::Detach], true)
         ) {
             throw new \LogicException(sprintf(
-                'Rule 434.1: effect "%s" is not an attachment, so it has no polarity to invert.',
+                'Rule 435.1: effect "%s" is not an attachment, so it has no polarity to invert.',
                 $this->effect->label(),
             ));
         }
@@ -1556,7 +1556,7 @@ final readonly class EffectStep
             && $this->eachRequirement?->atBattlefield !== true
         ) {
             throw new \LogicException(sprintf(
-                'Rule 449.1: effect "%s" neither Moves nor Creates nor describes a set at one battlefield.',
+                'Rule 451.1: effect "%s" neither Moves nor Creates nor describes a set at one battlefield.',
                 $this->effect->label(),
             ));
         }
@@ -1576,7 +1576,7 @@ final readonly class EffectStep
         // dont la réponse serait déjà écrite.
         if ($this->choosesLocation && $this->derivesLocationFromSource) {
             throw new \LogicException(sprintf(
-                'Rule 439.2.b: effect "%s" cannot both derive its Location and ask for it.',
+                'Rule 440.2.b: effect "%s" cannot both derive its Location and ask for it.',
                 $this->effect->label(),
             ));
         }
@@ -1591,7 +1591,7 @@ final readonly class EffectStep
             && $this->effect !== ExecutableEffect::Draw
         ) {
             throw new \LogicException(sprintf(
-                'Rule 436.1: effect "%s" cannot take a card out of a looked-at pool.',
+                'Rule 437.1: effect "%s" cannot take a card out of a looked-at pool.',
                 $this->effect->label(),
             ));
         }

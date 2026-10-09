@@ -32,7 +32,7 @@ final readonly class LimitedPlayWasMade implements BoardPredicate
 
     public function rule(): string
     {
-        return '390.3.a';
+        return '391.3.a';
     }
 
     public function label(): string

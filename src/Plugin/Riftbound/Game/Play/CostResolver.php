@@ -338,7 +338,7 @@ final readonly class CostResolver
 
     /**
      * <a id="le-cout-dun-hide"></a>
-     * **421.2.a / 811.1.b — le coût d'un HIDE, et le TROISIÈME appelant du site unique.**
+     * **422.2.a / 811.1.b — le coût d'un HIDE, et le TROISIÈME appelant du site unique.**
      *
      * ```
      * 811.1.b.   … you may pay [A] to hide this facedown at a battlefield you control …
@@ -848,7 +848,7 @@ final readonly class CostResolver
 
     /**
      * <a id="consommer-une-fenetre"></a>
-     * **390 — la fenêtre a servi, et son quantificateur dit « une fois »** : elle quitte le plateau.
+     * **391 — la fenêtre a servi, et son quantificateur dit « une fois »** : elle quitte le plateau.
      *
      * Appelée par le seul chemin qui PAIE réellement ({@see PlayCard}`::complete()`), jamais par
      * l'offre : « *the **next** spell you play this turn* » se dépense en jouant une carte, pas en
@@ -980,7 +980,7 @@ final readonly class CostResolver
             return null;
         }
 
-        // 419.4.b — « *the first … played each turn* » (`CostModifier` `#le-premier-du-tour`).
+        // 420.4.b — « *the first … played each turn* » (`CostModifier` `#le-premier-du-tour`).
         if ($modifier->firstEachTurn && ($modifier->onActivationCost
             ? $this->anotherAdmittedActivated($game, $modifier, $controller)
             : $this->anotherAdmittedFinalized($game, $modifier, $controller, $played))

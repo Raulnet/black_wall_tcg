@@ -40,7 +40,7 @@ final readonly class BanishedWithTheSource implements BoardPredicate
 
     public function rule(): string
     {
-        return '427.3';
+        return '428.3';
     }
 
     public function label(): string

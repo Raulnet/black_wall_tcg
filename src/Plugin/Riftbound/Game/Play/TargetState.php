@@ -194,15 +194,15 @@ enum TargetState: string
     public function rule(): string
     {
         return match ($this) {
-            self::Stunned => '423.1.a',
-            self::Exhausted => '414.1',
-            self::Ready => '415.2',
+            self::Stunned => '424.1.a',
+            self::Exhausted => '415.1',
+            self::Ready => '416.2',
             self::Buffed => '704',
-            self::Empowered => '441.2',
-            self::Attacker, self::Defender => '464.2.c.3',
+            self::Empowered => '442.2',
+            self::Attacker, self::Defender => '466.2.c.3',
             self::Token => '185.1',
             self::Damaged => '142.2',
-            self::ChosenChampion => '103.2.a.3',
+            self::ChosenChampion => '103.3.a.3',
             self::Attached, self::Detached => '718.1',
         };
     }

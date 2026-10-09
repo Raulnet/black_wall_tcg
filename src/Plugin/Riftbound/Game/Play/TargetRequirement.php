@@ -629,7 +629,7 @@ final readonly class TargetRequirement
         }
 
         if ($banishedBySource && $zone !== TargetZone::Banishment) {
-            throw new \LogicException('Rule 427.3: only a card in Banishment was banished by an object.');
+            throw new \LogicException('Rule 428.3: only a card in Banishment was banished by an object.');
         }
 
         if ($choosesOnlyStep !== null && $chooses === null) {

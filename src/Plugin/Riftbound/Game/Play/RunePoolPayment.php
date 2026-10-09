@@ -60,7 +60,7 @@ final readonly class RunePoolPayment
         if (!$player->spendEnergyFor($cost->energy, $for) || !$this->spendColored($player, $cost, $for)) {
             // Interdit d'arriver ici : l'appelant a posé la même question une ligne plus haut
             // (`#elle-ne-verifie-rien`).
-            throw new \LogicException('Rule 444.1: the Rune Pool did not hold what the payment promised.');
+            throw new \LogicException('Rule 445.1: the Rune Pool did not hold what the payment promised.');
         }
 
         $this->spendAnyPower($player, $cost->anyPower, $for);
@@ -151,7 +151,7 @@ final readonly class RunePoolPayment
 
             $take = min($amount, $held);
             if ($take > 0 && !$player->spendPowerFor((string) $each, $take, $for)) {
-                throw new \LogicException('Rule 444.1: the Rune Pool did not hold what the payment promised.');
+                throw new \LogicException('Rule 445.1: the Rune Pool did not hold what the payment promised.');
             }
 
             $amount -= $take;

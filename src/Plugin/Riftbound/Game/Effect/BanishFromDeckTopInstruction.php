@@ -36,13 +36,13 @@ final readonly class BanishFromDeckTopInstruction implements CompiledInstruction
         public bool $permitsPlayUntilEndingPhase = false,
     ) {
         if ($count < 1) {
-            throw new \LogicException('Rule 427.5: a banish names at least one card.');
+            throw new \LogicException('Rule 428.5: a banish names at least one card.');
         }
     }
 
     public function rule(): string
     {
-        return '427.1';
+        return '428.1';
     }
 
     public function label(): string

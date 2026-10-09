@@ -30,7 +30,7 @@ final readonly class SourceDamagedThisTurn implements BoardPredicate
 {
     public function rule(): string
     {
-        return '417.1';
+        return '418.1';
     }
 
     public function label(): string

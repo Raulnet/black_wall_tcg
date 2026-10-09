@@ -890,57 +890,57 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function rule(): string
     {
         return match ($this) {
-            self::Draw => '413',
-            self::Channel => '430',
-            self::Burn => '440',
-            self::Exhaust => '414',
-            self::Ready => '415',
-            self::DealDamage => '417',
-            self::Heal => '418',
-            self::Kill => '428',
-            self::Discard => '422',
-            self::Buff => '426',
-            self::Attach => '434',
-            self::Detach => '435',
-            self::Empower => '441',
-            self::Disempower => '442',
-            self::Stun => '423',
-            self::AddResource => '429',
+            self::Draw => '414',
+            self::Channel => '431',
+            self::Burn => '441',
+            self::Exhaust => '415',
+            self::Ready => '416',
+            self::DealDamage => '418',
+            self::Heal => '419',
+            self::Kill => '429',
+            self::Discard => '423',
+            self::Buff => '427',
+            self::Attach => '435',
+            self::Detach => '436',
+            self::Empower => '442',
+            self::Disempower => '443',
+            self::Stun => '424',
+            self::AddResource => '430',
             // 421.2.a — « *only move Game Objects when instructed to do so by Game Effects* ».
-            self::Move => '420',
+            self::Move => '421',
             // Aucune Game Action ne nomme le *bounce* — voir `#sans-game-action`.
             self::Return => '124.1',
             // 124 — « *A Game Object that changes zones … becomes a new object* » : aucune Game
             // Action ne nomme ce geste non plus (`#place-in-zone`).
             self::PlaceInZone => '124',
             // 440.1 — « *the act of producing a Game Object that previously did not exist* ».
-            self::CreateObject => '439',
+            self::CreateObject => '440',
             self::GainXp => '730.1',
-            self::Predict => '436.1',
+            self::Predict => '437.1',
             // 194.1.c — le point se gagne dans les Game Concepts, hors du bloc 4xx (`#gain-point`).
             self::GainPoint => '194.1.c',
             // 195 — gagner par une instruction, hors du bloc 4xx comme le point (`#win-game`).
             self::WinGame => '195',
             self::TakeAdditionalTurn => '735',
             // 425 — la Game Action que ce handler effectue, et son seul geste est un cri.
-            self::Reveal => '424',
-            self::Counter => '425',
+            self::Reveal => '425',
+            self::Counter => '426',
             // 420.3 — une Discretionary Action empruntée par une résolution (`#play`).
-            self::Play => '419.3',
+            self::Play => '420.3',
             // 428.1 — « *placing a card from any other zone into Banishment* ».
-            self::Banish => '427',
-            self::Replace => '438',
+            self::Banish => '428',
+            self::Replace => '439',
             // 417.1 — « *placing a card on the bottom of its owner's Main Deck* ».
-            self::Recycle => '416',
+            self::Recycle => '417',
             // 189 — le contrôle est décrit dans les Game Concepts, hors du bloc 4xx : ce n'est pas
             // une Game Action nommée mais une ASSOCIATION que la règle laisse changer.
             self::GainControl, self::LoseControl => '189',
             // 457 — « *relocated from anywhere to its Base without it being a Move* ».
-            self::Recall => '454',
+            self::Recall => '456',
             // 702.2.b — un concept (les buffs), hors du bloc 4xx (`#spend-buff`).
             self::SpendBuff => '702.2.b',
             // 438.1 — « *Preventing damage is the act of reducing the Damage … * ».
-            self::PreventDamage => '437',
+            self::PreventDamage => '438',
         };
     }
 

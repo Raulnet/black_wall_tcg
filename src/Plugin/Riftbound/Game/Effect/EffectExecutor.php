@@ -546,7 +546,7 @@ final readonly class EffectExecutor
             // `#un-manque-est-deux-pas`), donc une reprise ne peut pas tomber entre eux.
             if ($step->effect instanceof ShortfallInstruction) {
                 $placed = $channeled[$step->effect->ofStep] ?? throw new \LogicException(
-                    'Rule 430.5: a shortfall reads a Channel this resolution has not performed.',
+                    'Rule 431.5: a shortfall reads a Channel this resolution has not performed.',
                 );
 
                 if ($step->effect->isShort($placed)) {
@@ -801,7 +801,7 @@ final readonly class EffectExecutor
 
         if ($step->effect instanceof ShortfallInstruction) {
             // 431.5 — un manque ne se lit que dans la boucle d'`execute()` (`#le-manque-est-transitoire`).
-            throw new \LogicException('Rule 430.5: a shortfall is read by the resolution loop only.');
+            throw new \LogicException('Rule 431.5: a shortfall is read by the resolution loop only.');
         }
 
         // 420.3.c / 359.3.e.6 (task-203, lecture A) — une instruction INERTE ne fait rien, et c'est tout ce
@@ -1379,7 +1379,7 @@ final readonly class EffectExecutor
             : ($targets[$instruction->appliesToStep] ?? null);
 
         $address ??= throw new \LogicException(
-            'Rule 390.4: a delayed ability cannot be inscribed without the address of the effect that initiates it.',
+            'Rule 391.4: a delayed ability cannot be inscribed without the address of the effect that initiates it.',
         );
 
         if ($instruction->bound && $boundTo === null) {
@@ -1604,7 +1604,7 @@ final readonly class EffectExecutor
             // chooseDiscard()`, un Recycle par carte désignée). Le `case` existe pour que le
             // `match` reste exhaustif : l'y omettre rendrait la prochaine addition muette.
             ExecutableEffect::Predict => throw new \LogicException(
-                'Rule 436.1: predict suspends the resolution, it is never performed by the loop.',
+                'Rule 437.1: predict suspends the resolution, it is never performed by the loop.',
             ),
 
             ExecutableEffect::Exhaust => $this->setExhausted($game, $step, $chosen, true),
@@ -1647,7 +1647,7 @@ final readonly class EffectExecutor
                 // 451.1 (task-169) — « *to YOUR base* » (`EffectStep` `#vers-ta-base`).
                 $step->movesToControllersBase => $this->moveToBase($game, $step, $chosen, $sourceInstanceId, $seatIndex),
                 $step->choosesLocation => throw new \LogicException(
-                    'Rule 449.1: a Move with no written Destination suspends, it is never performed by the loop.',
+                    'Rule 451.1: a Move with no written Destination suspends, it is never performed by the loop.',
                 ),
                 // 359.3.f.1 — « *to here* » : la seconde destination DÉRIVÉE, relue sur la source
                 // au moment de l'exécution (`#ici-est-la-destination`).
@@ -1678,7 +1678,7 @@ final readonly class EffectExecutor
                 // c'est `createTokenAtChosenLocation()` que la réponse appelle. Bruyant plutôt que
                 // muet, la stance du `Predict` et du `Move` ci-dessus.
                 $step->choosesLocation => throw new \LogicException(
-                    'Rule 439.2.b.1: a Create with no written Location suspends, it is never performed by the loop.',
+                    'Rule 440.2.b.1: a Create with no written Location suspends, it is never performed by the loop.',
                 ),
                 // 359.3.f.1 — « *here* » : la Location de la SOURCE, relue à l'exécution
                 // (`#ici-est-la-case`).
@@ -1728,7 +1728,7 @@ final readonly class EffectExecutor
             // le geste est fait par `PlayCard`. Le `case` existe pour que le `match` reste
             // exhaustif.
             ExecutableEffect::Play => throw new \LogicException(
-                'Rule 419.3: playing a card is a Process of Play, it is never performed by the loop.',
+                'Rule 420.3: playing a card is a Process of Play, it is never performed by the loop.',
             ),
 
             // 417 — « *Then recycle the rest* » : ce qui reste des N cartes regardées
@@ -2224,7 +2224,7 @@ final readonly class EffectExecutor
         array $targets = [],
     ): void {
         $origin = $game->topChainItem()
-            ?? throw new \LogicException('Rule 388.1: a reflexive trigger is created by a resolving ability.');
+            ?? throw new \LogicException('Rule 389.1: a reflexive trigger is created by a resolving ability.');
 
         // `ReflexiveTriggerInstruction` `#sans-condition` (task-199) — 388.2 : la branche est toujours posée.
         if ($reflexive->always) {
@@ -2668,7 +2668,7 @@ final readonly class EffectExecutor
             // et le rang de ce pas ({@see \App\Plugin\Riftbound\Game\Chain\AbilitySection}
             // `#accordee`) ; seul l'effet d'une carte en porte, le compilateur refusant les autres.
             if ($address === null || $address->abilityIndex !== null) {
-                throw new \LogicException('Rule 477.2.a: a granted ability is addressed by the step of a card effect.');
+                throw new \LogicException('Rule 479.3.a: a granted ability is addressed by the step of a card effect.');
             }
 
             $game->addActiveEffect(new ActiveEffect(
@@ -3916,7 +3916,7 @@ final readonly class EffectExecutor
 
         if ($playStep !== null) {
             $card = $this->cardToPlay($game, $playStep, $stepIndex, $targets, $sourceInstanceId);
-            $play = $playStep->play ?? throw new \LogicException('Rule 419.3: a play step carries its terms.');
+            $play = $playStep->play ?? throw new \LogicException('Rule 420.3: a play step carries its terms.');
 
             // 412.1 — les cases se lisent pour le siège qui JOUE, et « *its owner plays it* » en
             // fait le propriétaire de la carte : la 355.2.a nomme « *the CONTROLLER's base or a
@@ -4101,7 +4101,7 @@ final readonly class EffectExecutor
         PlayLocation $destination,
     ): void {
         $step = $effect->steps[$stepIndex] ?? throw new \LogicException(sprintf(
-            'Rule 439.2.b.1: step %d does not exist, so no object is created there.',
+            'Rule 440.2.b.1: step %d does not exist, so no object is created there.',
             $stepIndex,
         ));
 
@@ -4190,7 +4190,7 @@ final readonly class EffectExecutor
     private function describedToken(EffectStep $step): CreatedToken
     {
         return $step->token ?? throw new \LogicException(
-            'Rule 439.3: a Create instruction reached execution without a described object.',
+            'Rule 440.3: a Create instruction reached execution without a described object.',
         );
     }
 
@@ -4450,7 +4450,7 @@ final readonly class EffectExecutor
         $step = $effect->steps[$stepIndex] ?? null;
 
         if ($step === null || !$step->effect instanceof CostGatedInstruction || !$step->effect->chosenAmount) {
-            throw new \LogicException(sprintf('Rule 204.3.b: step %d does not buy with a chosen amount.', $stepIndex));
+            throw new \LogicException(sprintf('Rule 204.3.a: step %d does not buy with a chosen amount.', $stepIndex));
         }
 
         foreach ($step->effect->then as $paid) {

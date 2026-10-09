@@ -188,7 +188,7 @@ final readonly class CreatedToken
         public ?int $atTheDesignatedBattlefieldOfStep = null,
     ) {
         if (($atTheMoveOrigin ? 1 : 0) + ($atTheEventBattlefield ? 1 : 0) + ($atTheDesignatedBattlefieldOfStep === null ? 0 : 1) > 1) {
-            throw new \LogicException('Rule 439.2: a created object is created at one location.');
+            throw new \LogicException('Rule 440.2: a created object is created at one location.');
         }
     }
 }

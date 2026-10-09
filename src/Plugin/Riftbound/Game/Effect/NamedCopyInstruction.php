@@ -21,13 +21,13 @@ final readonly class NamedCopyInstruction implements CompiledInstruction
         public string $namedBy,
     ) {
         if (!NamedChoice::isAKey($namedBy)) {
-            throw new \LogicException(sprintf('Rule 477.1.b: "%s" is not an ability key.', $namedBy));
+            throw new \LogicException(sprintf('Rule 479.1: "%s" is not an ability key.', $namedBy));
         }
     }
 
     public function rule(): string
     {
-        return '477.1.b';
+        return '479.1';
     }
 
     public function label(): string

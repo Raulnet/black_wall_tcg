@@ -44,16 +44,16 @@ final readonly class EachSeatKeepsInstruction implements CompiledInstruction
         public ExecutableEffect $rest,
     ) {
         if ($populations === []) {
-            throw new \LogicException('Rule 411.1: each player keeps at least one population.');
+            throw new \LogicException('Rule 412.1: each player keeps at least one population.');
         }
 
         if (!in_array($rest, [ExecutableEffect::Kill, ExecutableEffect::Recycle], true)) {
-            throw new \LogicException('Rule 411.1: only a kill or a recycle falls on the rest.');
+            throw new \LogicException('Rule 412.1: only a kill or a recycle falls on the rest.');
         }
 
         foreach ($populations as $population) {
             if ($population['count'] < 1) {
-                throw new \LogicException('Rule 411.1: a player keeps at least one object of a population.');
+                throw new \LogicException('Rule 412.1: a player keeps at least one object of a population.');
             }
         }
     }
@@ -84,7 +84,7 @@ final readonly class EachSeatKeepsInstruction implements CompiledInstruction
 
     public function rule(): string
     {
-        return '411.1';
+        return '412.1';
     }
 
     public function label(): string

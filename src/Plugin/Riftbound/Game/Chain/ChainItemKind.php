@@ -76,7 +76,7 @@ enum ChainItemKind: string
         return match ($this) {
             self::Spell => '328',
             self::Permanent => '351.1',
-            self::Ability => '400',
+            self::Ability => '401',
         };
     }
 

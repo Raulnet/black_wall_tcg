@@ -72,14 +72,14 @@ final readonly class ActivationRecycle
         public TargetRequirement $requirement,
     ) {
         if ($amount < 1) {
-            throw new \LogicException('Rule 416.6: a recycle cost recycles at least one card.');
+            throw new \LogicException('Rule 417.6: a recycle cost recycles at least one card.');
         }
 
         if ($requirement->zone !== TargetZone::Trash) {
             // 417.6 — « *from [Zone]* ». Le corpus n'écrit que le Trash, et une autre zone n'aurait
             // pas la même garde : le Trash est public (108.2.d), donc ses candidates voyagent sans
             // masquage. Une main demanderait le contraire, et le silence serait pire qu'un refus.
-            throw new \LogicException('Rule 416.6: this engine only pays a recycle cost from a trash.');
+            throw new \LogicException('Rule 417.6: this engine only pays a recycle cost from a trash.');
         }
     }
 

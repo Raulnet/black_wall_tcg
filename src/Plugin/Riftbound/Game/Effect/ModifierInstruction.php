@@ -122,15 +122,15 @@ final readonly class ModifierInstruction implements CompiledInstruction
         public ?array $grantedAbility = null,
     ) {
         if (($operation === ModifierOperation::GrantAbility) !== ($grantedAbility !== null)) {
-            throw new \LogicException('Rule 477.2.a: a granted ability is the payload of grant_ability alone.');
+            throw new \LogicException('Rule 479.3.a: a granted ability is the payload of grant_ability alone.');
         }
 
         if ($swapsTheTwo && ($layer !== EffectLayer::Arithmetic || $operation !== ModifierOperation::Increase)) {
-            throw new \LogicException('Rule 433.1.a: a swap is two arithmetic effects.');
+            throw new \LogicException('Rule 434.1.a: a swap is two arithmetic effects.');
         }
 
         if ($keywordsOfSource && ($operation !== ModifierOperation::GrantKeyword || $keyword !== null)) {
-            throw new \LogicException('Rule 477.2.a: the keywords of the source are granted, never a named one.');
+            throw new \LogicException('Rule 479.3.a: the keywords of the source are granted, never a named one.');
         }
     }
 

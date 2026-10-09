@@ -30,7 +30,7 @@ final readonly class SourceWasPlayedFromHand implements BoardPredicate
 {
     public function rule(): string
     {
-        return '419.1.a';
+        return '420.1.a';
     }
 
     public function label(): string

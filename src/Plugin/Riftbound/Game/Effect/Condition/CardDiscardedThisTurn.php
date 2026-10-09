@@ -33,7 +33,7 @@ final readonly class CardDiscardedThisTurn implements BoardPredicate
 {
     public function rule(): string
     {
-        return '422.1.b';
+        return '423.1.b';
     }
 
     public function label(): string

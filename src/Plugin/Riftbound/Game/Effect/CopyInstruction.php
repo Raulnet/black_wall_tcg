@@ -39,13 +39,13 @@ final readonly class CopyInstruction implements CompiledInstruction
         public ?int $sourceStep = null,
     ) {
         if ($ofSteps === []) {
-            throw new \LogicException('Rule 477.1.b: a copy effect names the objects that become copies.');
+            throw new \LogicException('Rule 479.1: a copy effect names the objects that become copies.');
         }
     }
 
     public function rule(): string
     {
-        return '477.1.b';
+        return '479.1';
     }
 
     public function label(): string

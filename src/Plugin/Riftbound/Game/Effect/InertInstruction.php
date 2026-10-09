@@ -44,7 +44,7 @@ final readonly class InertInstruction implements CompiledInstruction
      */
     public function __construct(
         public string $instruction,
-        public string $rule = '419.3.c',
+        public string $rule = '420.3.c',
     ) {
     }
 

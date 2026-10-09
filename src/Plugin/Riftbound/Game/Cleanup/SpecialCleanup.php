@@ -75,7 +75,7 @@ enum SpecialCleanup: string
     {
         return match ($this) {
             self::EndOfTurn => '317.2.a',
-            self::Combat => '466.1.a',
+            self::Combat => '468.1.a',
         };
     }
 }

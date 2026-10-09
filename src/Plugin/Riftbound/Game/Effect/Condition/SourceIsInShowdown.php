@@ -37,7 +37,7 @@ final readonly class SourceIsInShowdown implements BoardPredicate
 
     public function rule(): string
     {
-        return $this->combatOnly ? '464.1' : '343.1';
+        return $this->combatOnly ? '466.1' : '343.1';
     }
 
     public function label(): string

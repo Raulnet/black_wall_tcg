@@ -54,7 +54,7 @@ final readonly class EffectAddress
         public ?int $reflexiveBranch = null,
     ) {
         if ($reflexiveBranch !== null && $reflexiveBranch < 0) {
-            throw new \LogicException('Rule 388.1: a reflexive branch is designated by its rank.');
+            throw new \LogicException('Rule 389.1: a reflexive branch is designated by its rank.');
         }
     }
 }

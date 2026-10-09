@@ -46,11 +46,11 @@ final readonly class ShortfallInstruction implements CompiledInstruction
         public array $then,
     ) {
         if ($then === []) {
-            throw new \LogicException('Rule 430.5: a shortfall with nothing to do is not an instruction.');
+            throw new \LogicException('Rule 431.5: a shortfall with nothing to do is not an instruction.');
         }
 
         if ($requested < 1) {
-            throw new \LogicException('Rule 430.3: a shortfall compares a Channel that asked for at least one rune.');
+            throw new \LogicException('Rule 431.3: a shortfall compares a Channel that asked for at least one rune.');
         }
     }
 
@@ -62,7 +62,7 @@ final readonly class ShortfallInstruction implements CompiledInstruction
 
     public function rule(): string
     {
-        return '430.5';
+        return '431.5';
     }
 
     public function label(): string

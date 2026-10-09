@@ -123,7 +123,7 @@ final readonly class PoolSelection
         public bool $fromOpponent = false,
     ) {
         if ($size < 1) {
-            throw new \InvalidArgumentException('Rule 436.1: a looked-at pool holds at least one card.');
+            throw new \InvalidArgumentException('Rule 437.1: a looked-at pool holds at least one card.');
         }
     }
 

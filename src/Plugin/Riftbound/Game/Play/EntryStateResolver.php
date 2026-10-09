@@ -86,7 +86,7 @@ final readonly class EntryStateResolver
         if ($written !== null && $granted !== null && $written !== $granted) {
             throw new \LogicException(sprintf(
                 'Rule 370.2: card "%s" writes its own entry state while a friendly passive writes '
-                .'the opposite; the 476 order has no producer.',
+                .'the opposite; the 478 order has no producer.',
                 $card->cardId,
             ));
         }

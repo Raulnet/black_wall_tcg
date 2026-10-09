@@ -326,7 +326,7 @@ enum SuspensionStage: string
      * le coût ; ce qui reste ici est `paysAnActivationCost()`, et ce qui protège une réponse mal
      * aiguillée est le **retrait** lui-même — une carte du Trash n'est pas dans la main, donc
      * `PlayCard::discardForCost()` la refuse par sa zone (423.1) et `recycleForCost()` refuse
-     * l'inverse (416.6). Une garde de zone dans `Game/` aurait demandé le corpus (§7.3).
+     * l'inverse (417.6). Une garde de zone dans `Game/` aurait demandé le corpus (§7.3).
      */
     case ActivationCost = 'activation_cost';
 
@@ -371,7 +371,7 @@ enum SuspensionStage: string
      * contrôleur désigne en RÉSOLUTION les cartes de son Trash qu'il recycle, une à une, et ce ne
      * sont pas des cibles (« *does not target the recycled cards* »). La zone est PUBLIQUE (108.2.d),
      * à la différence de la main de la 423.1.a ; l'arrêt ne s'ouvre que quand le Trash en porte plus
-     * que le nombre (416.4, `EffectStep` `#recycler-depuis-le-trash`).
+     * que le nombre (417.4, `EffectStep` `#recycler-depuis-le-trash`).
      */
     case TrashChoice = 'trash_choice';
 
@@ -416,21 +416,21 @@ enum SuspensionStage: string
     public function rule(): string
     {
         return match ($this) {
-            self::Resolution => '419.3',
+            self::Resolution => '420.3',
             self::BaseCost => '383.3.b.1',
             self::Target => '355.5.b',
             self::OptionalCost => '383.3.a',
             self::Mode => '355.3',
-            self::Predict => '436.1',
-            self::Location => '449.1',
+            self::Predict => '437.1',
+            self::Location => '451.1',
             self::ResolutionCost => '383.3.a.3',
-            self::ActivationCost => '416.3',
+            self::ActivationCost => '417.3',
             self::Split => '355.14.e',
-            self::EachSeatChoice => '411.1',
-            self::TrashChoice => '416.6',
+            self::EachSeatChoice => '412.1',
+            self::TrashChoice => '417.6',
             self::NewChoices => '751',
             self::Subset => '355.11.b',
-            self::RuneOrder => '416.5.a',
+            self::RuneOrder => '417.5.a',
             self::Naming => '762',
         };
     }
@@ -461,7 +461,7 @@ enum SuspensionStage: string
             // 417.6 — « *As that ability resolves* » : une RÉSOLUTION arrêtée.
             // 751 — l'item dont on refait les cibles est FINALISÉ, et c'est une résolution qui demande.
             self::TrashChoice, self::NewChoices => false,
-            // 355.11.b / 416.5.a — une résolution arrêtée, qui reprend (task-175).
+            // 355.11.b / 417.5.a — une résolution arrêtée, qui reprend (task-175).
             self::Subset, self::RuneOrder => false,
             // 762 / 763 (task-204) — une résolution arrêtée, qui reprend au rang suivant.
             self::Naming => false,
@@ -473,7 +473,7 @@ enum SuspensionStage: string
     }
 
     /**
-     * **422.1.a** — la réponse attendue est-elle une carte de la **main** du siège ?
+     * **423.1.a** — la réponse attendue est-elle une carte de la **main** du siège ?
      *
      * Les deux arrêts de défausse la posent (`#deux-axes`) ; celui de la 355.5.b demande un objet
      * du **Board** (355.9.a.1), donc un énumérateur différent et une action différente
@@ -504,7 +504,7 @@ enum SuspensionStage: string
             // 417.6 — et le TRASH, jamais une main (`#dans-son-trash`).
             // 751 — les cibles d'un item finalisé, jamais une main.
             self::EachSeatChoice, self::TrashChoice, self::NewChoices => false,
-            // 355.11.b — des cibles du Board ; 416.5.a — des runes de la Base.
+            // 355.11.b — des cibles du Board ; 417.5.a — des runes de la Base.
             self::Subset, self::RuneOrder => false,
             // 762 / 763 — une valeur d'un vocabulaire, jamais une carte d'une main.
             self::Naming => false,
@@ -513,7 +513,7 @@ enum SuspensionStage: string
 
     /**
      * <a id="paie-un-cout-dactivation"></a>
-     * **416.3 / 422 — cet arrêt PAIE-T-IL un coût d'activation ?**
+     * **417.3 / 423 — cet arrêt PAIE-T-IL un coût d'activation ?**
      *
      * Le seul prédicat de cette classe qui ne nomme **aucune zone**, et c'est le ⚖️ n°1 de la
      * task-114 (option A, Raulnet 2026-09-14) : deux composantes d'un même coût désignent dans deux
@@ -534,7 +534,7 @@ enum SuspensionStage: string
     }
 
     /**
-     * **436.1 — la réponse attendue est-elle une carte du DESSUS du Main Deck ?**
+     * **437.1 — la réponse attendue est-elle une carte du DESSUS du Main Deck ?**
      *
      * Le pendant exact d'`asksForACardInHand()`, et les deux sont **mutuellement exclusifs** : une
      * question porte sur une zone privée et une seule. C'est ce prédicat que
@@ -547,7 +547,7 @@ enum SuspensionStage: string
     }
 
     /**
-     * **449.1 — la réponse attendue est-elle une LOCATION du Board ?**
+     * **451.1 — la réponse attendue est-elle une LOCATION du Board ?**
      *
      * Le troisième prédicat de zone, et le seul dont la réponse ne soit pas une carte : les deux
      * autres nomment une zone **privée** dont on désigne un occupant (108.7, 108.2.a), celui-ci
@@ -575,14 +575,14 @@ enum SuspensionStage: string
         return $this === self::ResolutionCost;
     }
 
-    /** 411.1 — chaque siège désigne un objet qu'il contrôle, en résolution (`#chaque-siege-choisit`). */
+    /** 412.1 — chaque siège désigne un objet qu'il contrôle, en résolution (`#chaque-siege-choisit`). */
     public function asksEachSeatToChoose(): bool
     {
         return $this === self::EachSeatChoice;
     }
 
     /** 355.14.e — la question est une RÉPARTITION de dégâts entre des cibles figées (`#split`). */
-    /** 416.6 — `#dans-son-trash`. */
+    /** 417.6 — `#dans-son-trash`. */
     public function asksForACardInTrash(): bool
     {
         return $this === self::TrashChoice;
@@ -605,7 +605,7 @@ enum SuspensionStage: string
         return $this === self::Subset;
     }
 
-    /** 416.5.a — le propriétaire ordonne ses runes recyclées (`#lordre-des-runes`). */
+    /** 417.5.a — le propriétaire ordonne ses runes recyclées (`#lordre-des-runes`). */
     public function asksForARuneOrder(): bool
     {
         return $this === self::RuneOrder;

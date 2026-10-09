@@ -74,7 +74,7 @@ final readonly class PoolCandidates
         $pool = $step->fromPool;
 
         if ($pool === null) {
-            throw new \LogicException('Rule 436.1: this step does not select a card from a looked-at pool.');
+            throw new \LogicException('Rule 437.1: this step does not select a card from a looked-at pool.');
         }
 
         // `PoolSelection` `#le-lot-dun-autre` — le deck regardé peut être celui d'en face.

@@ -109,27 +109,27 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
         if (($revealsTopOf !== null) + ($discardedAtStep !== null) + ($revealedAtStep !== null) + ($burnedAtStep !== null)
             + ($always ? 1 : 0) + ($playedAtStep !== null) !== 1
         ) {
-            throw new \LogicException('Rule 387.1.b: a reflexive branch is selected by exactly one thing.');
+            throw new \LogicException('Rule 388.1.b: a reflexive branch is selected by exactly one thing.');
         }
 
         if ($revealsTopOf !== null && $revealsTopOf !== ZoneId::RuneDeck) {
-            throw new \LogicException('Rule 424: only the top of a Rune Deck selects a reflexive branch here.');
+            throw new \LogicException('Rule 425: only the top of a Rune Deck selects a reflexive branch here.');
         }
 
         if ($branches === []) {
-            throw new \LogicException('Rule 387.1.b: a reflexive trigger has at least one branch.');
+            throw new \LogicException('Rule 388.1.b: a reflexive trigger has at least one branch.');
         }
 
         if ($playedAtStep !== null && (count($branches) !== 1 || $carriesStep === null)) {
-            throw new \LogicException('Rule 390.5.a: a trigger linked to a play creates one ability about the played object.');
+            throw new \LogicException('Rule 391.5.a: a trigger linked to a play creates one ability about the played object.');
         }
         if ($always && count($branches) !== 1) {
-            throw new \LogicException('Rule 387.2: a reflexive trigger without a condition creates one ability.');
+            throw new \LogicException('Rule 388.2: a reflexive trigger without a condition creates one ability.');
         }
 
         foreach ($branches as $branch) {
             if ($branch['steps'] === []) {
-                throw new \LogicException('Rule 388.1: a reflexive branch creates an ability that does something.');
+                throw new \LogicException('Rule 389.1: a reflexive branch creates an ability that does something.');
             }
         }
     }
@@ -188,7 +188,7 @@ final readonly class ReflexiveTriggerInstruction implements CompiledInstruction
 
     public function rule(): string
     {
-        return '387';
+        return '388';
     }
 
     public function label(): string

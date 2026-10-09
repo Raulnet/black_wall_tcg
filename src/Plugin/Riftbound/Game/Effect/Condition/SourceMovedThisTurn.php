@@ -36,13 +36,13 @@ final readonly class SourceMovedThisTurn implements BoardPredicate
         public int $atLeast,
     ) {
         if ($atLeast < 1) {
-            throw new \LogicException('Rule 420.1: a Move count condition asks for at least one Move.');
+            throw new \LogicException('Rule 421.1: a Move count condition asks for at least one Move.');
         }
     }
 
     public function rule(): string
     {
-        return '420.1';
+        return '421.1';
     }
 
     public function label(): string

@@ -48,7 +48,7 @@ final readonly class BoundObjectHasLethalDamage implements BoardPredicate
     /** 323.4 — la sous-étape du Cleanup dont cette condition anticipe le verdict. */
     public function rule(): string
     {
-        return '323.5';
+        return '323.4';
     }
 
     public function label(): string

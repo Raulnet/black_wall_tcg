@@ -34,7 +34,7 @@ final readonly class ActivationExhaust
         public TargetRequirement $requirement,
     ) {
         if ($requirement->zone !== null || $requirement->state !== TargetState::Ready) {
-            throw new \LogicException('Rule 414.4: an Exhaust cost designates a ready object on the board.');
+            throw new \LogicException('Rule 415.4: an Exhaust cost designates a ready object on the board.');
         }
     }
 

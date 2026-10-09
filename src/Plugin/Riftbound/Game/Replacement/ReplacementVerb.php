@@ -68,12 +68,12 @@ enum ReplacementVerb: string
     public function rule(): string
     {
         return match ($this) {
-            self::Kill => '428',
-            self::Recall => '454',
-            self::Heal => '418',
-            self::Exhaust => '414',
+            self::Kill => '429',
+            self::Recall => '456',
+            self::Heal => '419',
+            self::Exhaust => '415',
             self::SpendBuff => '702.2.b',
-            self::Banish => '427',
+            self::Banish => '428',
         };
     }
 }

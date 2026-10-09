@@ -53,7 +53,7 @@ enum EventQualifier: string
     {
         return match ($this) {
             self::WithSpell => '355.9.a.2',
-            self::AfterAttack => '464.2.c',
+            self::AfterAttack => '466.2.c',
             self::OpenBattlefield => '170.11.c',
             self::WithMightyUnits => '708',
             self::OfGear => '377.2.a',

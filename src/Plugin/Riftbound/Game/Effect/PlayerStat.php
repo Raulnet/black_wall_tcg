@@ -65,7 +65,7 @@ enum PlayerStat: string
         return match ($this) {
             self::Points => '194',
             self::OtherBattlefieldsControlled, self::BattlefieldsControlled => '190.2',
-            self::Empowerments => '441.1.c.1',
+            self::Empowerments => '442.1.c.1',
         };
     }
 

@@ -119,7 +119,7 @@ final readonly class SuspendedResolution implements Continuation
         // qui a perdu l'item, et la construction LÈVE plutôt que de l'écrire (schéma 1.56).
         if ($this->instanceId === null && $this->stage !== SuspensionStage::Target) {
             throw new \LogicException(sprintf(
-                'Rule 392: only the target of a delayed ability suspends with no source (stage "%s").',
+                'Rule 393: only the target of a delayed ability suspends with no source (stage "%s").',
                 $this->stage->value,
             ));
         }
@@ -134,7 +134,7 @@ final readonly class SuspendedResolution implements Continuation
     public function sourceInstanceId(): string
     {
         return $this->instanceId ?? throw new \LogicException(
-            'Rule 392: a delayed ability has no source instance on the board.',
+            'Rule 393: a delayed ability has no source instance on the board.',
         );
     }
 

@@ -86,7 +86,7 @@ final readonly class ActivationDiscard
         public TargetRequirement $requirement,
     ) {
         if ($amount < 1) {
-            throw new \LogicException('Rule 422.5: a discard cost discards at least one card.');
+            throw new \LogicException('Rule 423.5: a discard cost discards at least one card.');
         }
 
         if ($requirement->zone !== TargetZone::Hand) {
@@ -94,7 +94,7 @@ final readonly class ActivationDiscard
             // zone n'aurait pas le même masquage : la main est de l'Information Privée (108.7),
             // donc son `detail` se tait devant l'autre siège. Le Trash demanderait le contraire,
             // et le silence serait pire qu'un refus.
-            throw new \LogicException('Rule 422.1: this engine only pays a discard cost from a hand.');
+            throw new \LogicException('Rule 423.1: this engine only pays a discard cost from a hand.');
         }
     }
 

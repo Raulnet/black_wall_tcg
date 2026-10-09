@@ -56,7 +56,7 @@ enum DerivedStat: string
         return match ($this) {
             self::Might => '710',
             self::EnergyCost => '359.3.e.13',
-            self::MarkedDamage => '417.1.b',
+            self::MarkedDamage => '418.1.b',
         };
     }
 }

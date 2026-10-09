@@ -49,7 +49,7 @@ final readonly class ActivationKill
         public bool $anyNumber = false,
     ) {
         if ($requirement->zone !== null) {
-            throw new \LogicException('Rule 428.2.a: a Kill cost designates a Game Object on the board.');
+            throw new \LogicException('Rule 429.2.a: a Kill cost designates a Game Object on the board.');
         }
     }
 

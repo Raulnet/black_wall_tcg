@@ -843,7 +843,7 @@ final readonly class PlayCard
 
             if ($suspendedAt !== null) {
                 throw new \LogicException(
-                    'Rule 429.1: an AddResource-only ability cannot suspend its own resolution.',
+                    'Rule 430.1: an AddResource-only ability cannot suspend its own resolution.',
                 );
             }
 
@@ -917,7 +917,7 @@ final readonly class PlayCard
         $above = $this->abilitiesAbove($game, $item);
         $isActivation = $item->kind === ChainItemKind::Ability;
         $origin = $isActivation ? null : ($item->origin ?? throw new \LogicException(sprintf(
-            'Rule 419.1.a: chain item "%s" is a card and must name the zone it came from.',
+            'Rule 420.1.a: chain item "%s" is a card and must name the zone it came from.',
             $instanceId,
         )));
         $zone = $origin === null ? null : $this->originZone($game, $seatIndex, $origin, $item);
@@ -1509,8 +1509,8 @@ final readonly class PlayCard
 
         if (!$gate instanceof CostGatedInstruction || !$gate->chosenAmount || $amount < 1) {
             throw new TurnRuleViolationException(
-                'Rule 204.3.b: this instruction does not ask for an amount.',
-                '204.3.b',
+                'Rule 204.3.a: this instruction does not ask for an amount.',
+                '204.3.a',
                 RefusalCode::ActionNotOffered,
             );
         }
@@ -1521,8 +1521,8 @@ final readonly class PlayCard
 
         if (!$cost->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))) {
             throw new TurnRuleViolationException(
-                'Rule 444.1: the Rune Pool does not hold this amount.',
-                '444.1',
+                'Rule 445.1: the Rune Pool does not hold this amount.',
+                '445.1',
                 RefusalCode::CostNotPayable,
             );
         }
@@ -1766,8 +1766,8 @@ final readonly class PlayCard
             // L'offre ne porte `rescost:accept:` que si le coût est payable, donc y arriver quand même
             // est un contournement de la liste — le refus est posé par la RÈGLE, comme partout.
             throw new TurnRuleViolationException(
-                'Rule 444.1: the Rune Pool does not hold this cost.',
-                '444.1',
+                'Rule 445.1: the Rune Pool does not hold this cost.',
+                '445.1',
                 RefusalCode::CostNotPayable,
             );
         }
@@ -1933,8 +1933,8 @@ final readonly class PlayCard
 
             if (!$gate->cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))) {
                 throw new TurnRuleViolationException(
-                    'Rule 444.1: the Rune Pool does not hold this cost.',
-                    '444.1',
+                    'Rule 445.1: the Rune Pool does not hold this cost.',
+                    '445.1',
                     RefusalCode::CostNotPayable,
                 );
             }
@@ -2248,8 +2248,8 @@ final readonly class PlayCard
             // `#trois-colonnes-un-booleen`), donc y arriver quand même est un contournement de la
             // liste — le refus est posé par la RÈGLE, comme partout où une liste peut être évitée.
             throw new TurnRuleViolationException(
-                'Rule 444.1: the Rune Pool does not hold this optional cost.',
-                '444.1',
+                'Rule 445.1: the Rune Pool does not hold this optional cost.',
+                '445.1',
                 RefusalCode::CostNotPayable,
             );
         }
@@ -2584,8 +2584,8 @@ final readonly class PlayCard
 
         if ($suspended === null || $suspended->isAnswered()) {
             throw new TurnRuleViolationException(
-                'Rule 422.1.a: no resolution is waiting for a card to be discarded.',
-                '422.1.a',
+                'Rule 423.1.a: no resolution is waiting for a card to be discarded.',
+                '423.1.a',
                 RefusalCode::NobodyIsAwaited,
             );
         }
@@ -2596,10 +2596,10 @@ final readonly class PlayCard
             // 423.1.a nomme « *the player who is performing the action* », et c'est le contrôleur
             // de l'item qui résout (337.1).
             throw new TurnRuleViolationException(sprintf(
-                'Rule 422.1.a: seat %d is resolving this effect, not seat %d.',
+                'Rule 423.1.a: seat %d is resolving this effect, not seat %d.',
                 $suspended->seatIndex,
                 $seatIndex,
-            ), '422.1.a', RefusalCode::NotYourSeat);
+            ), '423.1.a', RefusalCode::NotYourSeat);
         }
 
         $card = $this->discardAction->fromHand($game, $seatIndex, $instanceId);
@@ -2647,8 +2647,8 @@ final readonly class PlayCard
 
         $card = $player->mainDeck->remove($instanceId)
             ?? throw new TurnRuleViolationException(
-                sprintf('Rule 436.1: "%s" is not on top of the Main Deck.', $instanceId),
-                '436.1',
+                sprintf('Rule 437.1: "%s" is not on top of the Main Deck.', $instanceId),
+                '437.1',
                 RefusalCode::ActionNotOffered,
             );
 
@@ -2696,7 +2696,7 @@ final readonly class PlayCard
     {
         if ($game->hasOpenQuestion()) {
             throw new \LogicException(sprintf(
-                'Rule 416.3: chain item "%s" cannot open its cost while another question is open.',
+                'Rule 417.3: chain item "%s" cannot open its cost while another question is open.',
                 $item->instanceId,
             ));
         }
@@ -2708,7 +2708,7 @@ final readonly class PlayCard
 
         if ($questions < 1) {
             throw new \LogicException(sprintf(
-                'Rule 416.3: chain item "%s" has no cost designation to ask for.',
+                'Rule 417.3: chain item "%s" has no cost designation to ask for.',
                 $item->instanceId,
             ));
         }
@@ -2753,8 +2753,8 @@ final readonly class PlayCard
 
         $card = $player->trash->remove($instanceId)
             ?? throw new TurnRuleViolationException(
-                sprintf('Rule 416.6: "%s" is not in this seat\'s trash.', $instanceId),
-                '416.6',
+                sprintf('Rule 417.6: "%s" is not in this seat\'s trash.', $instanceId),
+                '417.6',
                 RefusalCode::ActionNotOffered,
             );
 
@@ -2837,8 +2837,8 @@ final readonly class PlayCard
             || $card->controllerIndex() !== $suspended->seatIndex
         ) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 428.1.a: "%s" is not a friendly object on the board.', $instanceId),
-                '428.1.a',
+                sprintf('Rule 429.1.a: "%s" is not a friendly object on the board.', $instanceId),
+                '429.1.a',
                 RefusalCode::ActionNotOffered,
             );
         }
@@ -2930,8 +2930,8 @@ final readonly class PlayCard
             || $card->isExhausted()
         ) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 414.4: "%s" is not a ready friendly object on the board.', $instanceId),
-                '414.4',
+                sprintf('Rule 415.4: "%s" is not a ready friendly object on the board.', $instanceId),
+                '415.4',
                 RefusalCode::ActionNotOffered,
             );
         }
@@ -2997,16 +2997,16 @@ final readonly class PlayCard
 
         if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForACardInTrash()) {
             throw new TurnRuleViolationException(
-                'Rule 416.6: no resolution is waiting for a card of a trash to be recycled.',
-                '416.6',
+                'Rule 417.6: no resolution is waiting for a card of a trash to be recycled.',
+                '417.6',
                 RefusalCode::NobodyIsAwaited,
             );
         }
 
         if ($suspended->seatIndex !== $seatIndex) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 416.6: seat %d is not the one recycling from its trash.', $seatIndex),
-                '416.6',
+                sprintf('Rule 417.6: seat %d is not the one recycling from its trash.', $seatIndex),
+                '417.6',
                 RefusalCode::NotYourSeat,
             );
         }
@@ -3014,8 +3014,8 @@ final readonly class PlayCard
         $player = $game->player($seatIndex);
         $card = $player->trash->remove($instanceId)
             ?? throw new TurnRuleViolationException(
-                sprintf('Rule 416.6: "%s" is not in the trash of seat %d.', $instanceId, $seatIndex),
-                '416.6',
+                sprintf('Rule 417.6: "%s" is not in the trash of seat %d.', $instanceId, $seatIndex),
+                '417.6',
                 RefusalCode::ActionNotOffered,
             );
 
@@ -3074,18 +3074,18 @@ final readonly class PlayCard
             || !$suspended->stage->paysAnActivationCost()
         ) {
             throw new TurnRuleViolationException(
-                'Rule 416.3: no ability is waiting for a card to pay its cost.',
-                '416.3',
+                'Rule 417.3: no ability is waiting for a card to pay its cost.',
+                '417.3',
                 RefusalCode::NobodyIsAwaited,
             );
         }
 
         if ($suspended->seatIndex !== $seatIndex) {
             throw new TurnRuleViolationException(sprintf(
-                'Rule 416.3: seat %d is activating this ability, not seat %d.',
+                'Rule 417.3: seat %d is activating this ability, not seat %d.',
                 $suspended->seatIndex,
                 $seatIndex,
-            ), '416.3', RefusalCode::NotYourSeat);
+            ), '417.3', RefusalCode::NotYourSeat);
         }
 
         return $suspended;
@@ -3109,10 +3109,10 @@ final readonly class PlayCard
         }
 
         throw new TurnRuleViolationException(sprintf(
-            'Rule 416.3: this trash holds %d of the %d cards this cost recycles.',
+            'Rule 417.3: this trash holds %d of the %d cards this cost recycles.',
             count($eligible),
             $recycle->amount,
-        ), '416.3', RefusalCode::CostNotPayable);
+        ), '417.3', RefusalCode::CostNotPayable);
     }
 
     /**
@@ -3135,10 +3135,10 @@ final readonly class PlayCard
         }
 
         throw new TurnRuleViolationException(sprintf(
-            'Rule 402.3: this hand holds %d of the %d cards this cost discards.',
+            'Rule 403.3: this hand holds %d of the %d cards this cost discards.',
             count($eligible),
             $discard->amount,
-        ), '402.3', RefusalCode::CostNotPayable);
+        ), '403.3', RefusalCode::CostNotPayable);
     }
 
     /**
@@ -3167,8 +3167,8 @@ final readonly class PlayCard
 
         $looked = $player->mainDeck->find($instanceId)
             ?? throw new TurnRuleViolationException(
-                sprintf('Rule 424.4.a: "%s" is not among the cards being looked at.', $instanceId),
-                '424.4.a',
+                sprintf('Rule 425.4.a: "%s" is not among the cards being looked at.', $instanceId),
+                '425.4.a',
                 RefusalCode::ActionNotOffered,
             );
 
@@ -3180,7 +3180,7 @@ final readonly class PlayCard
         $game->topChainItem()?->recordRevealed($suspended->stepIndex, $instanceId);
 
         $card = $this->drawAction->named($game, $player, $instanceId)
-            ?? throw new \LogicException('Rule 413.1: the card was on top a line ago.');
+            ?? throw new \LogicException('Rule 414.1: the card was on top a line ago.');
 
         $game->answerSuspendedResolution();
 
@@ -3331,7 +3331,7 @@ final readonly class PlayCard
         bool $replacesTheOpenQuestion = false,
     ): bool {
         $pool = $step->fromPool ?? throw new \LogicException(
-            'Rule 436.1: this step does not select a card from a looked-at pool.',
+            'Rule 437.1: this step does not select a card from a looked-at pool.',
         );
 
         if ($pool->holdsForLater) {
@@ -3450,8 +3450,8 @@ final readonly class PlayCard
             // « *chooses one* » n'est pas un « you may » : l'offre ne porte aucun `keep`, et la
             // garde double la liste.
             throw new TurnRuleViolationException(
-                'Rule 436.1: this instruction is not optional, so a card must be chosen.',
-                '436.1',
+                'Rule 437.1: this instruction is not optional, so a card must be chosen.',
+                '437.1',
                 RefusalCode::ActionNotOffered,
             );
         }
@@ -3463,8 +3463,8 @@ final readonly class PlayCard
 
         if (!in_array($instanceId, $admitted, true)) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 436.1: "%s" is not among the cards being looked at.', $instanceId),
-                '436.1',
+                sprintf('Rule 437.1: "%s" is not among the cards being looked at.', $instanceId),
+                '437.1',
                 RefusalCode::ActionNotOffered,
             );
         }
@@ -3736,9 +3736,9 @@ final readonly class PlayCard
         }
 
         $requirement = $step->eachSeatDesignates
-            ?? throw new \LogicException('Rule 411.1: this step is not designated by each player.');
+            ?? throw new \LogicException('Rule 412.1: this step is not designated by each player.');
         $eachSeat = $this->eachSeat
-            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+            ?? throw new \LogicException('Rule 412.1: no reader of what each player may designate.');
         $order = $this->seatsInTurnOrder($game, $this->firstOfEachSeat($game, $item, $step));
 
         // `EffectStep` `#les-autres-choisissent` (task-161) — « *each OTHER player* » : le contrôleur
@@ -3839,7 +3839,7 @@ final readonly class PlayCard
         bool $replacesTheOpenQuestion,
     ): bool {
         $eachSeat = $this->eachSeat
-            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+            ?? throw new \LogicException('Rule 412.1: no reader of what each player may designate.');
         $question = $eachSeat->keepingQuestion($game, $item, $keeps, $stepIndex);
 
         if ($question !== null) {
@@ -3883,7 +3883,7 @@ final readonly class PlayCard
     private function performOnTheRest(Boardgame $game, ChainItem $item, int $stepIndex, ExecutableEffect $action, array $rest): void
     {
         $eachSeat = $this->eachSeat
-            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+            ?? throw new \LogicException('Rule 412.1: no reader of what each player may designate.');
 
         if ($action === ExecutableEffect::Kill) {
             foreach ($rest as $card) {
@@ -3953,7 +3953,7 @@ final readonly class PlayCard
     private function openRuneOrder(Boardgame $game, ChainItem $item, int $stepIndex, bool $replacesTheOpenQuestion): bool
     {
         $eachSeat = $this->eachSeat
-            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+            ?? throw new \LogicException('Rule 412.1: no reader of what each player may designate.');
 
         foreach ($game->players() as $ownerIndex => $player) {
             $waiting = self::runesWaiting($game, $item, $stepIndex, $ownerIndex);
@@ -3999,11 +3999,11 @@ final readonly class PlayCard
         $item = $game->topChainItem();
 
         if ($suspended === null || $item === null || $suspended->isAnswered() || !$suspended->stage->asksForARuneOrder()) {
-            throw new TurnRuleViolationException('Rule 416.5.a: no recycled runes are waiting for their order.', '416.5.a', RefusalCode::NobodyIsAwaited);
+            throw new TurnRuleViolationException('Rule 417.5.a: no recycled runes are waiting for their order.', '417.5.a', RefusalCode::NobodyIsAwaited);
         }
 
         if ($suspended->seatIndex !== $seatIndex) {
-            throw new TurnRuleViolationException(sprintf('Rule 416.5.a: seat %d does not own these runes.', $seatIndex), '416.5.a', RefusalCode::NotYourSeat);
+            throw new TurnRuleViolationException(sprintf('Rule 417.5.a: seat %d does not own these runes.', $seatIndex), '417.5.a', RefusalCode::NotYourSeat);
         }
 
         $waiting = self::runesWaiting($game, $item, $suspended->stepIndex, $seatIndex);
@@ -4014,7 +4014,7 @@ final readonly class PlayCard
         }
 
         if ($rune === null) {
-            throw new TurnRuleViolationException(sprintf('Rule 416.5.a: "%s" is not a rune waiting to be recycled.', $instanceId), '416.5.a', RefusalCode::ActionNotOffered);
+            throw new TurnRuleViolationException(sprintf('Rule 417.5.a: "%s" is not a rune waiting to be recycled.', $instanceId), '417.5.a', RefusalCode::ActionNotOffered);
         }
 
         $this->recycleRunes($game, [$rune]);
@@ -4140,18 +4140,18 @@ final readonly class PlayCard
 
         if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksEachSeatToChoose()) {
             throw new TurnRuleViolationException(
-                'Rule 411.1: no resolution is waiting for each player to designate.',
-                '411.1',
+                'Rule 412.1: no resolution is waiting for each player to designate.',
+                '412.1',
                 RefusalCode::NobodyIsAwaited,
             );
         }
 
         if ($suspended->seatIndex !== $seatIndex) {
             throw new TurnRuleViolationException(sprintf(
-                'Rule 411.1: seat %d is designating, not seat %d.',
+                'Rule 412.1: seat %d is designating, not seat %d.',
                 $suspended->seatIndex,
                 $seatIndex,
-            ), '411.1', RefusalCode::NotYourSeat);
+            ), '412.1', RefusalCode::NotYourSeat);
         }
 
         // `#chaque-siege-garde` (task-162) — la réponse d'un siège qui GARDE.
@@ -4160,9 +4160,9 @@ final readonly class PlayCard
         }
 
         $requirement = $step->eachSeatDesignates
-            ?? throw new \LogicException('Rule 411.1: this step is not designated by each player.');
+            ?? throw new \LogicException('Rule 412.1: this step is not designated by each player.');
         $eachSeat = $this->eachSeat
-            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+            ?? throw new \LogicException('Rule 412.1: no reader of what each player may designate.');
         $item = $game->topChainItem()
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
         $admitted = array_map(
@@ -4183,8 +4183,8 @@ final readonly class PlayCard
 
         if (!in_array($instanceId, $admitted, true)) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 411.1: "%s" is not an object this player controls and may designate.', $instanceId),
-                '411.1',
+                sprintf('Rule 412.1: "%s" is not an object this player controls and may designate.', $instanceId),
+                '412.1',
                 RefusalCode::ActionNotOffered,
             );
         }
@@ -4353,7 +4353,7 @@ final readonly class PlayCard
         string $instanceId,
     ): bool {
         $eachSeat = $this->eachSeat
-            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+            ?? throw new \LogicException('Rule 412.1: no reader of what each player may designate.');
         $item = $game->topChainItem()
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
         $question = $eachSeat->keepingQuestion($game, $item, $keeps, $stepIndex);
@@ -4364,8 +4364,8 @@ final readonly class PlayCard
 
         if ($question === null || $question['seatIndex'] !== $seatIndex || !in_array($instanceId, $admitted, true)) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 411.1: "%s" is not an object this player may keep here.', $instanceId),
-                '411.1',
+                sprintf('Rule 412.1: "%s" is not an object this player may keep here.', $instanceId),
+                '412.1',
                 RefusalCode::ActionNotOffered,
             );
         }
@@ -4408,7 +4408,7 @@ final readonly class PlayCard
         array $targets,
     ): bool {
         $step = $effect->steps[$stepIndex];
-        $pool = $step->fromPool ?? throw new \LogicException('Rule 431.1.c: this step reveals no pool.');
+        $pool = $step->fromPool ?? throw new \LogicException('Rule 432.1.c: this step reveals no pool.');
         $seatIndex = $item->controllerIndex;
 
         // 370.1.c (task-189) — « *reveal until* » est UN événement (`LookBeforeReveal` `#les-marques`) :
@@ -4532,8 +4532,8 @@ final readonly class PlayCard
     ): bool {
         $suspended = $this->assertPredicting($game, $seatIndex);
         $step = ($effect->steps[$suspended->stepIndex] ?? null)?->poolSelectionStep()
-            ?? throw new \LogicException('Rule 436.1: no step of this effect selects a card from a pool.');
-        $pool = $step->fromPool ?? throw new \LogicException('Rule 436.1: a pool step carries its terms.');
+            ?? throw new \LogicException('Rule 437.1: no step of this effect selects a card from a pool.');
+        $pool = $step->fromPool ?? throw new \LogicException('Rule 437.1: a pool step carries its terms.');
 
         if ($pool->holdsForLater) {
             return $this->holdFromPool($game, $seatIndex, $item, $step, $pool, $suspended->stepIndex, $instanceId);
@@ -4545,8 +4545,8 @@ final readonly class PlayCard
             // La garde de ZONE, la stance de `takeRevealed()` : une liste peut être contournée,
             // une règle non.
             throw new TurnRuleViolationException(
-                sprintf('Rule 436.1: "%s" is not among the cards being looked at.', $instanceId),
-                '436.1',
+                sprintf('Rule 437.1: "%s" is not among the cards being looked at.', $instanceId),
+                '437.1',
                 RefusalCode::ActionNotOffered,
             );
         }
@@ -4736,18 +4736,18 @@ final readonly class PlayCard
             || !$suspended->stage->asksForACardOnTopOfTheDeck()
         ) {
             throw new TurnRuleViolationException(
-                'Rule 436.1: no resolution is waiting for a card to be predicted.',
-                '436.1',
+                'Rule 437.1: no resolution is waiting for a card to be predicted.',
+                '437.1',
                 RefusalCode::NobodyIsAwaited,
             );
         }
 
         if ($suspended->seatIndex !== $seatIndex) {
             throw new TurnRuleViolationException(sprintf(
-                'Rule 436.1: seat %d is resolving this effect, not seat %d.',
+                'Rule 437.1: seat %d is resolving this effect, not seat %d.',
                 $suspended->seatIndex,
                 $seatIndex,
-            ), '436.1', RefusalCode::NotYourSeat);
+            ), '437.1', RefusalCode::NotYourSeat);
         }
 
         return $suspended;
@@ -4875,9 +4875,9 @@ final readonly class PlayCard
 
         if (!in_array($destination->id(), $legal, true)) {
             throw new TurnRuleViolationException(sprintf(
-                'Rule 446.1: "%s" is not a Location this Move may reach.',
+                'Rule 448.1: "%s" is not a Location this Move may reach.',
                 $destination->id(),
-            ), '446.1', RefusalCode::ActionNotOffered);
+            ), '448.1', RefusalCode::ActionNotOffered);
         }
 
         // <a id="deux-gestes-une-case"></a>
@@ -4982,18 +4982,18 @@ final readonly class PlayCard
 
         if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForALocation()) {
             throw new TurnRuleViolationException(
-                'Rule 449.1: no resolution is waiting for a Destination to be named.',
-                '449.1',
+                'Rule 451.1: no resolution is waiting for a Destination to be named.',
+                '451.1',
                 RefusalCode::NobodyIsAwaited,
             );
         }
 
         if ($suspended->seatIndex !== $seatIndex) {
             throw new TurnRuleViolationException(sprintf(
-                'Rule 449.1: seat %d is resolving this effect, not seat %d.',
+                'Rule 451.1: seat %d is resolving this effect, not seat %d.',
                 $suspended->seatIndex,
                 $seatIndex,
-            ), '449.1', RefusalCode::NotYourSeat);
+            ), '451.1', RefusalCode::NotYourSeat);
         }
 
         return $suspended;
@@ -5024,7 +5024,7 @@ final readonly class PlayCard
         array $targets,
     ): bool {
         $step = $effect->steps[$stepIndex];
-        $held = $step->boundToStep ?? throw new \LogicException('Rule 419.3: each player plays the card THEY kept.');
+        $held = $step->boundToStep ?? throw new \LogicException('Rule 420.3: each player plays the card THEY kept.');
         $first = $step->startsWithNextPlayer ? $item->controllerIndex + 1 : $game->turnPlayerIndex();
 
         foreach ($this->seatsInTurnOrder($game, $first % count($game->players())) as $seatIndex) {
@@ -5296,7 +5296,7 @@ final readonly class PlayCard
         CardInstance $card,
         ?int $seat = null,
     ): bool {
-        $play = $step->play ?? throw new \LogicException('Rule 419.3: this step does not play a card.');
+        $play = $step->play ?? throw new \LogicException('Rule 420.3: this step does not play a card.');
         $seatIndex = $seat ?? ($play->byOwner ? $card->ownerIndex() : $item->controllerIndex);
         // 420.1.a / 425 (task-175) — la sixième origine d'un sort : le dessus du Main Deck, que le lot
         // a regardé (`#la-sixieme`) ; le Bannissement quand la carte y a été bannie d'abord.
@@ -5490,12 +5490,12 @@ final readonly class PlayCard
         PlayLocation $destination,
     ): void {
         $step = ($effect->steps[$stepIndex] ?? null)?->limitedPlayStep() ?? throw new \LogicException(sprintf(
-            'Rule 419.3: chain item "%s" has no step %d that plays a card.',
+            'Rule 420.3: chain item "%s" has no step %d that plays a card.',
             $item->instanceId,
             $stepIndex,
         ));
         $play = $step->play ?? throw new \LogicException(
-            'Rule 419.3: this step does not play a card.',
+            'Rule 420.3: this step does not play a card.',
         );
 
         $card = $this->effects->cardToPlay($game, $step, $stepIndex, $targets, $item->instanceId);
@@ -5610,7 +5610,7 @@ final readonly class PlayCard
 
         if (!$suspended->isAnswered()) {
             throw new \LogicException(sprintf(
-                'Rule 422.1.a: chain item "%s" still owes %d discard(s) before its resolution can resume.',
+                'Rule 423.1.a: chain item "%s" still owes %d discard(s) before its resolution can resume.',
                 $suspended->instanceId,
                 $suspended->remaining,
             ));
@@ -5835,7 +5835,7 @@ final readonly class PlayCard
             // troisième origine y aurait rendu une carte à une zone d'où elle n'était pas partie :
             // une carte de plus en main, sans une erreur.
             default => throw new \LogicException(sprintf(
-                'Rule 419.1.a: zone "%s" is not an origin a play can be undone to.',
+                'Rule 420.1.a: zone "%s" is not an origin a play can be undone to.',
                 $origin->value,
             )),
         };
@@ -6146,7 +6146,7 @@ final readonly class PlayCard
         if ($declaredReady && !$written) {
             throw new \LogicException(sprintf(
                 'Rule 370.2: card "%s" was played for a declared cost that makes it enter ready '
-                .'while its own text makes it enter exhausted; the 476 order has no producer.',
+                .'while its own text makes it enter exhausted; the 478 order has no producer.',
                 $card->cardId,
             ));
         }
@@ -6329,19 +6329,19 @@ final readonly class PlayCard
 
         if ($player->trash->find($instanceId) !== null) {
             throw new TurnRuleViolationException(
-                sprintf('Rule 419.1.a: seat %d may not play "%s" from their Trash.', $seatIndex, $instanceId),
-                '419.1.a',
+                sprintf('Rule 420.1.a: seat %d may not play "%s" from their Trash.', $seatIndex, $instanceId),
+                '420.1.a',
                 RefusalCode::NotPlayableFromTrash,
             );
         }
 
         throw new TurnRuleViolationException(
             sprintf(
-                'Rule 419.1.a: seat %d holds no card "%s" in hand or Champion Zone to play.',
+                'Rule 420.1.a: seat %d holds no card "%s" in hand or Champion Zone to play.',
                 $seatIndex,
                 $instanceId,
             ),
-            '419.1.a',
+            '420.1.a',
             RefusalCode::NotInHand,
         );
     }

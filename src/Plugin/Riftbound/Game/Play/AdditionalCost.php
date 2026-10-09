@@ -244,7 +244,7 @@ enum AdditionalCost: string
     public function rule(): string
     {
         return match ($this) {
-            self::Accelerate => '805.1.a',
+            self::Accelerate => '805.1.b',
             self::Repeat => '820.1.c.1',
             self::Card, self::Offered => '356.2.b.1',
         };

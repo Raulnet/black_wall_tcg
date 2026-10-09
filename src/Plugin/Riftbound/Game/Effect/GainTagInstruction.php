@@ -30,13 +30,13 @@ final readonly class GainTagInstruction implements CompiledInstruction
         public string $tag,
     ) {
         if ($tag === '') {
-            throw new \LogicException('Rule 477.1.a: a gained tag names a tag.');
+            throw new \LogicException('Rule 479.2.a: a gained tag names a tag.');
         }
     }
 
     public function rule(): string
     {
-        return '477.1.a';
+        return '479.2.a';
     }
 
     public function label(): string

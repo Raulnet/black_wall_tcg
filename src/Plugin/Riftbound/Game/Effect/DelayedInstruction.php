@@ -280,13 +280,13 @@ final readonly class DelayedInstruction implements CompiledInstruction
         if ($payloads !== 1) {
             // Du code moteur qui s'est trompé, jamais un joueur : le compilateur ne construit ce
             // pas qu'après avoir reconnu l'une des trois formes, et refusé toutes les autres.
-            throw new \LogicException('Rule 390: a delayed ability carries exactly one payload.');
+            throw new \LogicException('Rule 391: a delayed ability carries exactly one payload.');
         }
 
         if (($event === null) !== ($triggered === null)) {
             // 391.2 — un déclencheur sans son fait, ou un fait sans son effet : les deux moitiés
             // arrivent ensemble ou la capacité ne partirait jamais / partirait à vide.
-            throw new \LogicException('Rule 390.2: a delayed trigger carries both its event and its effect.');
+            throw new \LogicException('Rule 391.2: a delayed trigger carries both its event and its effect.');
         }
 
         if ($triggered === null && $replacement === [] && !$hidesIgnoringCosts && $preventsNextDamage === null
@@ -296,12 +296,12 @@ final readonly class DelayedInstruction implements CompiledInstruction
             // elle, ses deux lecteurs ne sauraient de quel objet ils parlent. **Un Replacement
             // retardé fait exception** : la 391.3 NOMME son objet (359.3.e.14), et le décrire
             // remplacerait la mort de n'importe quelle unité amie.
-            throw new \LogicException('Rule 390.4: a delayed passive ability describes what it applies to.');
+            throw new \LogicException('Rule 391.4: a delayed passive ability describes what it applies to.');
         }
 
         if ($times !== null && ($triggered === null || $quantifier !== DelayedQuantifier::First || $times < 2)) {
             // `#n-fois` — un compte de faits se pose sur un déclencheur « *the next* », et compte au moins deux.
-            throw new \LogicException('Rule 390.2: only a "next N times" delayed trigger counts its occurrences.');
+            throw new \LogicException('Rule 391.2: only a "next N times" delayed trigger counts its occurrences.');
         }
 
         if ($bound && $applies !== null) {
@@ -315,7 +315,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
 
     public function rule(): string
     {
-        return '390';
+        return '391';
     }
 
     /**

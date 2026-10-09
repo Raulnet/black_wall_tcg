@@ -75,7 +75,7 @@ final readonly class ResourceSpentThisTurn implements BoardPredicate
 
     public function rule(): string
     {
-        return '444.1';
+        return '445.1';
     }
 
     public function label(): string

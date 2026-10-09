@@ -57,7 +57,7 @@ final readonly class OpponentIsNearVictory implements BoardPredicate
     /** 471.1 — le Victory Score, le nombre contre lequel la distance se lit. */
     public function rule(): string
     {
-        return '469.1';
+        return '471.1';
     }
 
     public function label(): string

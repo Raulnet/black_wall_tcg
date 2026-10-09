@@ -431,19 +431,19 @@ final class ChainItem implements \JsonSerializable
         public readonly ?string $delayedId = null,
     ) {
         if ($this->delayedId !== null && $this->delayedAddress === null) {
-            throw new \LogicException('Rule 392: only a delayed ability carries the identity of its entry.');
+            throw new \LogicException('Rule 393: only a delayed ability carries the identity of its entry.');
         }
 
         if (($this->delayedAddress === null) !== ($this->delayedStepIndex === null)) {
             // Une recette à moitié écrite ne se relit pas : les deux moitiés arrivent ensemble ou
             // l'item n'a pas d'effet du tout (`DelayedAbility` `#la-recette`).
-            throw new \LogicException('Rule 390.2: a delayed chain item carries both halves of its recipe.');
+            throw new \LogicException('Rule 391.2: a delayed chain item carries both halves of its recipe.');
         }
 
         if ($this->borrowedCardId !== null && ($this->kind !== ChainItemKind::Ability || $this->sourceAbilityIndex === null)) {
             // 479.3 — un texte emprunté est celui d'une CAPACITÉ, à un rang : un item-carte n'en a
             // aucun (`#la-capacite-empruntee`).
-            throw new \LogicException('Rule 477.2: only an activated ability item borrows the text of another card.');
+            throw new \LogicException('Rule 479.3: only an activated ability item borrows the text of another card.');
         }
 
         if ($this->reflexiveBranch !== null
@@ -451,13 +451,13 @@ final class ChainItem implements \JsonSerializable
         ) {
             // 389.1 — une branche réflexe est une CAPACITÉ (`#la-branche-reflexe`) : celle d'une source à un rang, ou —
             // sans rang (schéma 1.93, task-207) — celle d'un SORT, que la carte adresse seule.
-            throw new \LogicException('Rule 388.1: only an ability item is a reflexive branch.');
+            throw new \LogicException('Rule 389.1: only an ability item is a reflexive branch.');
         }
 
         if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {
             // 393 — un item SANS source est une capacité retardée, et rien d'autre. La relecture
             // LÈVE ici plutôt que de laisser un item muet sur la Chain (`#sans-source`).
-            throw new \LogicException('Rule 392: only a delayed ability has a chain item with no source.');
+            throw new \LogicException('Rule 393: only a delayed ability has a chain item with no source.');
         }
     }
 
@@ -484,7 +484,7 @@ final class ChainItem implements \JsonSerializable
     public function sourceInstanceId(): string
     {
         return $this->instanceId ?? throw new \LogicException(
-            'Rule 392: a delayed ability has no source instance on the board.',
+            'Rule 393: a delayed ability has no source instance on the board.',
         );
     }
 
@@ -504,7 +504,7 @@ final class ChainItem implements \JsonSerializable
     public function waitingKey(): string
     {
         return $this->identityKey() ?? throw new \LogicException(
-            'Rule 392: a delayed ability with no identity cannot suspend its resolution.',
+            'Rule 393: a delayed ability with no identity cannot suspend its resolution.',
         );
     }
 
@@ -834,7 +834,7 @@ final class ChainItem implements \JsonSerializable
     public function transferControl(int $seatIndex): void
     {
         if ($this->kind !== ChainItemKind::Spell) {
-            throw new \LogicException('Rule 191.2: only a spell on the Chain changes controller here.');
+            throw new \LogicException('Rule 191.3: only a spell on the Chain changes controller here.');
         }
 
         $this->playedBy ??= $this->controllerIndex;
@@ -1294,7 +1294,7 @@ final class ChainItem implements \JsonSerializable
                 || str_starts_with((string) $key, 'pool_rest:'))
                 && (!is_array($value) || array_filter($value, static fn (mixed $id): bool => !is_string($id)) !== [])
             ) {
-                throw new \UnexpectedValueException(sprintf('Rule 355.11.b / 416.5.a: "%s" does not list instances.', $key));
+                throw new \UnexpectedValueException(sprintf('Rule 355.11.b / 417.5.a: "%s" does not list instances.', $key));
             }
 
             // 441.1 (schéma 1.87, task-198) — `#les-cartes-brulees`. Absente d'un état 1.86, et « aucune carte
@@ -1302,7 +1302,7 @@ final class ChainItem implements \JsonSerializable
             if (str_starts_with((string) $key, self::BURNED_PREFIX . ':')
                 && (!is_array($value) || array_filter($value, static fn (mixed $id): bool => !is_string($id)) !== [])
             ) {
-                throw new \UnexpectedValueException(sprintf('Rule 440.1: "%s" does not list burned cards.', $key));
+                throw new \UnexpectedValueException(sprintf('Rule 441.1: "%s" does not list burned cards.', $key));
             }
 
             // 820.1.c.2 (schéma 1.92, task-206) — `#les-instances-de-repeat`. Absente d'un état 1.91, et « un seul
@@ -1317,7 +1317,7 @@ final class ChainItem implements \JsonSerializable
             // 423.1.a (schéma 1.79) — `#la-carte-defaussee`. Absente d'un état 1.78, et « aucune carte
             // défaussée n'a choisi de branche » en est la lecture EXACTE : le compilateur refusait `type_branch`.
             if (str_starts_with((string) $key, self::DISCARDED_PREFIX . ':') && !is_string($value)) {
-                throw new \UnexpectedValueException(sprintf('Rule 422.1.a: "%s" does not name a discarded card.', $key));
+                throw new \UnexpectedValueException(sprintf('Rule 423.1.a: "%s" does not name a discarded card.', $key));
             }
 
             // 370.1.b / 370.2 (schéma 1.78) — `LookBeforeReveal` `#les-marques` : un regard avant une
@@ -1438,7 +1438,7 @@ final class ChainItem implements \JsonSerializable
         // EXACTE : le compilateur refusait `gain_control:on_chain`. LÈVE sur ce qui n'est pas un siège.
         if (array_key_exists('playedBy', $data)) {
             if (!is_int($data['playedBy']) || $data['playedBy'] < 0) {
-                throw new \UnexpectedValueException('Rule 419.4.a: "playedBy" must name a seat.');
+                throw new \UnexpectedValueException('Rule 420.4.a: "playedBy" must name a seat.');
             }
 
             $item->playedBy = $data['playedBy'];
@@ -1461,7 +1461,7 @@ final class ChainItem implements \JsonSerializable
         $branch = $data['reflexiveBranch'];
 
         if (!is_int($branch) || $branch < 0) {
-            throw new \UnexpectedValueException('Rule 388.1: "reflexiveBranch" must be the rank of a branch.');
+            throw new \UnexpectedValueException('Rule 389.1: "reflexiveBranch" must be the rank of a branch.');
         }
 
         return $branch;
@@ -1484,7 +1484,7 @@ final class ChainItem implements \JsonSerializable
         $cardId = $data['borrowedCardId'];
 
         if (!is_string($cardId) || $cardId === '') {
-            throw new \UnexpectedValueException('Rule 477.2: "borrowedCardId" must name a card.');
+            throw new \UnexpectedValueException('Rule 479.3: "borrowedCardId" must name a card.');
         }
 
         return $cardId;

@@ -256,7 +256,7 @@ final readonly class DerivedAmount
         }
 
         if (($lotSize === null) !== ($lotKeyword === null)) {
-            throw new \LogicException('Rule 424: a counted lot names its size and the keyword it counts, together.');
+            throw new \LogicException('Rule 425: a counted lot names its size and the keyword it counts, together.');
         }
 
         if ($aggregatesHighest) {
@@ -318,11 +318,11 @@ final readonly class DerivedAmount
         if ($readsModifiedObject && $stat === null && $keywordValue === null) {
             // 433.1 — « *that attribute's current value* » : le drapeau n'a de sens que sur la
             // forme qui LIT une caractéristique, et le poser ailleurs ne désignerait rien.
-            throw new \LogicException('Rule 432.1: only a stat read can be read on the modified object.');
+            throw new \LogicException('Rule 433.1: only a stat read can be read on the modified object.');
         }
 
         if ($readsModifiedObject && ($subjectStep !== null || $readsSource)) {
-            throw new \LogicException('Rule 432.1: the doubled attribute is read on the modified object alone.');
+            throw new \LogicException('Rule 433.1: the doubled attribute is read on the modified object alone.');
         }
 
         if ($subjectStep !== null && $readsSource) {
@@ -436,7 +436,7 @@ final readonly class DerivedAmount
     public static function ofRevealedCount(int $factor, int $lotSize, PrintedOnlyKeyword $keyword): self
     {
         if ($lotSize < 1) {
-            throw new \LogicException('Rule 424: a revealed lot holds at least one card.');
+            throw new \LogicException('Rule 425: a revealed lot holds at least one card.');
         }
 
         return new self(null, $factor, null, lotSize: $lotSize, lotKeyword: $keyword);

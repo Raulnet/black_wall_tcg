@@ -106,12 +106,12 @@ enum ActivationCost: string
     public function rule(): string
     {
         return match ($this) {
-            self::Exhaust => '414.4',
-            self::Kill => '428.1.a.1',
+            self::Exhaust => '415.4',
+            self::Kill => '429.1.a.1',
             self::SpendBuff => '702.2.b.1',
             // 443.1.a.1 — « *will do nothing* », donc le coût ne serait pas payé.
-            self::Disempower => '442.1.a.1',
-            self::Banish => '427.2',
+            self::Disempower => '443.1.a.1',
+            self::Banish => '428.2',
         };
     }
 }

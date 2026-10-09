@@ -151,7 +151,7 @@ final readonly class Continuations implements \JsonSerializable, \Countable
                 // `#une-seule-est-ecrite` — aucun producteur, donc aucune relecture non plus : un
                 // payload qui en porterait une viendrait d'un moteur que ce dépôt n'a pas écrit.
                 ContinuationKind::CombatCleanup => throw new \ValueError(sprintf(
-                    'Rule 466.1: continuation kind "%s" has no reader in this engine.',
+                    'Rule 468.1: continuation kind "%s" has no reader in this engine.',
                     $kind->value,
                 )),
             };

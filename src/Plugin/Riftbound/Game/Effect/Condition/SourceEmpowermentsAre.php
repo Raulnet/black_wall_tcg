@@ -33,7 +33,7 @@ final readonly class SourceEmpowermentsAre implements BoardPredicate
 
     public function rule(): string
     {
-        return '441.1.c.1';
+        return '442.1.c.1';
     }
 
     public function label(): string
