@@ -614,6 +614,9 @@ final readonly class PlayCard
         // 206.1 (task-205) — l'Energy du coût de BASE de la capacité (`EventFact::BaseEnergyCost`) : une
         // valeur, comme la restriction (§7.3) ; `null` n'en pose aucune.
         ?int $baseEnergyCost = null,
+        // 818.1.c.3 (task-219) — la forme du coût déclarée (`ChainItem` `#la-forme-du-cout`), `null` pour un coût à
+        // une forme.
+        ?int $costForm = null,
     ): ChainItem {
         $source = $this->sourceOnBoard($game, $seatIndex, $instanceId);
         $this->assertBattlefieldAbilityControl($game, $seatIndex, $source, $restriction);
@@ -639,6 +642,12 @@ final readonly class PlayCard
             sourceAbilitySection: $section,
             facts: $baseEnergyCost === null ? new EventFacts() : (new EventFacts())->with(EventFact::BaseEnergyCost, $baseEnergyCost),
         );
+
+        // 818.1.c.3 / 355.15 (task-219) — la forme du coût, un choix de la déclaration (`ChainItem` `#la-forme-du-cout`).
+        if ($costForm !== null) {
+            $item->choose(ChainItem::COST_FORM, $costForm);
+        }
+
         $game->pushChainItem($item);
 
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::PendingItemAdded);
@@ -797,6 +806,9 @@ final readonly class PlayCard
             $game->chain()->zone->find($item->sourceInstanceId()),
             $item->origin,
         );
+        // 383.3.e / 420.4.b (task-219) — la remise OFFERTE que l'étape 2 a déclarée a servi : son usage du tour est noté
+        // ici, au chemin qui paie (`CostResolver` `#la-remise-declaree`).
+        $this->costs->recordDeclaredDiscount($game, $item);
         // 713 / 391.4 — et la fenêtre qui accorde du BONUS DAMAGE a servi elle aussi, au même
         // endroit et pour la même raison : « *the **next spell you play** this turn* » se dépense
         // en jouant une carte, pas en regardant un prix ni en blessant quelqu'un

@@ -144,6 +144,7 @@ final class InEffectConditionParser
             ?? $this->tryParseYouChooseObject($canon)
             ?? $this->tryParseThereIsObject($canon)
             ?? $this->tryParseYouHaveExactCount($canon)
+            ?? $this->tryParseRevealedLowestCost($canon)
             ?? $this->tryParseRevealedObject($canon, $words)
             ?? $this->tryParsePlayedCardThisTurn($canon, $words)
             ?? $this->tryParsePlayedToABattlefieldThisTurn($canon)
@@ -820,6 +821,46 @@ final class InEffectConditionParser
     // word (no leftover) so a differently-shaped "you revealed..."
     // sentence not evidenced in the corpus falls through to Unresolved
     // instead of a silently-partial match.
+    /**
+     * "If you revealed a card with the lowest Energy cost, draw it." (Mechanical Bandit rad-111-167, task-219) -
+     * rule 425.1 / 206: a comparison INSIDE the pool every player just revealed ("each player reveals the top card
+     * of their Main Deck"), read on the printed cost (206). "A card with the lowest" is true of every card that ties,
+     * so the clause is: the lowest Energy cost among the cards YOU revealed is at most the lowest among all of them.
+     * Written with the existing nodes - a comparison of two stat_ref aggregates over the pool, which the reveal binds
+     * under its fixed literal id (reveal_target_1) - so no schema field is added.
+     *
+     * @param list<string> $canon lower-cased canonical form of the condition words
+     * @return array<string, mixed>|null a ConditionNode-shaped array, or null if this shape did not match
+     */
+    private function tryParseRevealedLowestCost(array $canon): ?array
+    {
+        $extremes = ['lowest' => 'lowest', 'highest' => 'highest'];
+        $stats = ['energy' => 'energy_cost', 'power' => 'power_cost'];
+
+        if (count($canon) !== 9 || array_slice($canon, 0, 6) !== ['you', 'reveal', 'a', 'card', 'with', 'the']
+            || !isset($extremes[$canon[6]]) || !isset($stats[$canon[7]]) || $canon[8] !== 'cost'
+        ) {
+            return null;
+        }
+
+        $pool = $this->targetParser->parse(['each', 'card']);
+        if ($pool === null || !is_array($pool['target']['filter'] ?? null)) {
+            return null;
+        }
+
+        $all = $pool['target'];
+        $all['fromAmong'] = ['role' => 'target_binding', 'targetBindingId' => 'reveal_target_1'];
+        $yours = $all;
+        $yours['filter']['controller'] = 'friendly';
+
+        return [
+            'kind' => 'comparison',
+            'operator' => $canon[6] === 'lowest' ? 'less_than_or_equal' : 'greater_than_or_equal',
+            'left' => ['kind' => 'stat_ref', 'stat' => $stats[$canon[7]], 'of' => $yours, 'aggregation' => $extremes[$canon[6]]],
+            'right' => ['kind' => 'stat_ref', 'stat' => $stats[$canon[7]], 'of' => $all, 'aggregation' => $extremes[$canon[6]]],
+        ];
+    }
+
     /**
      * @param list<string> $canon lower-cased canonical form of $words, same positions
      * @param list<LexicalToken> $words the condition's tokens, punctuation stripped

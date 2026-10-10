@@ -68,11 +68,11 @@ final class HeimerdingerBorrowedAbilitiesTest extends KernelTestCase
 
         self::assertSame('activate:p0:base-1:0:borrowed:ogn-078-298:1', $id);
         self::assertSame(
-            ['instanceId' => 'p0:base-1:0', 'abilityIndex' => 1, 'borrowedCardId' => self::LEE_SIN],
+            ['instanceId' => 'p0:base-1:0', 'abilityIndex' => 1, 'borrowedCardId' => self::LEE_SIN, 'form' => null],
             RiftboundTurnActions::parseActivate($id),
         );
         self::assertSame(
-            ['instanceId' => 'p0:base-1:0', 'abilityIndex' => 1, 'borrowedCardId' => null],
+            ['instanceId' => 'p0:base-1:0', 'abilityIndex' => 1, 'borrowedCardId' => null, 'form' => null],
             RiftboundTurnActions::parseActivate('activate:p0:base-1:0:1'),
         );
     }

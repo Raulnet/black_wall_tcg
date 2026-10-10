@@ -927,6 +927,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-049-167', // task-188 : entrée avec le Set
         'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
+        'rad-068-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
+        'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)
         'rad-071-167', // task-188 : entrée avec le Set
         'rad-074-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
@@ -1673,6 +1675,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-058-167', // task-188 : entrée avec le Set
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
+        'rad-068-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
+        'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)
         'rad-070-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-071-167', // task-188 : entrée avec le Set

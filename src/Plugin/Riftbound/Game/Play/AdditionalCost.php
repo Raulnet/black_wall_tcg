@@ -200,6 +200,23 @@ enum AdditionalCost: string
      */
     case Offered = 'offered';
 
+    /**
+     * <a id="la-remise-declaree"></a>
+     * **356.4.a « *by any other card* » — la remise qu'un AUTRE objet du Board OFFRE et que le joueur DÉCLARE**
+     * (task-219, `Orianna, Mechanical Marvel` : « *Once each turn, while I'm at a battlefield, you may pay [1][A]
+     * less to play a gear* »). Ce n'est pas un coût qui s'ajoute (356.2) mais une remise (356.4) qui ne s'applique
+     * que si le joueur l'a choisie à l'étape 2 : la déclaration est la même que celle d'un coût optionnel — un
+     * choix de l'étape 2 que la 355.15 fige — et c'est pourquoi elle est une valeur de cette enum. Sa provenance
+     * (la source) voyage dans l'identifiant et sur l'item ({@see FormProvenance}) ; son montant est relu sur la
+     * source par {@see CostResolver} `#la-remise-declaree`, qui la range avec les autres remises (356.4) sous le
+     * plancher de la 356.6 — jamais par `appliedTo()`.
+     *
+     * **Au plus un coût déclaré par pose** ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCard}
+     * `#au-plus-un`) s'applique à elle comme aux autres : une remise déclarée ne se combine pas avec un
+     * `[Accelerate]` ni avec un coût de carte — moins que la carte, borne nommée (task-219).
+     */
+    case Discount = 'discount';
+
     /** 820.1.c.2 (task-206) — le préfixe de la clef d'une COMBINAISON d'instances de `[Repeat]`. */
     private const REPEAT_FORM = 'repeat.';
 
@@ -247,6 +264,7 @@ enum AdditionalCost: string
             self::Accelerate => '805.1.b',
             self::Repeat => '820.1.c.1',
             self::Card, self::Offered => '356.2.b.1',
+            self::Discount => '356.4.a',
         };
     }
 
@@ -266,6 +284,8 @@ enum AdditionalCost: string
             // 356.2.b.1 — « *you may discard 1 as an additional cost* » : c'est la CARTE qui dit
             // quoi payer, comme la 820.1.c le laisse à la carte pour `[Repeat]` (`#card`).
             self::Repeat, self::Card, self::Offered => true,
+            // 356.4.a (task-219) — le montant est écrit sur la SOURCE, relu par `CostResolver` et jamais passé.
+            self::Discount => false,
         };
     }
 
@@ -288,6 +308,9 @@ enum AdditionalCost: string
             // 355.2.b — « *they play it to this battlefield* » : la forme n'existe qu'avec la Location qu'elle
             // impose, donc son identifiant en porte toujours une.
             self::Offered => true,
+            // 356.4.a (task-219) — « *to play a gear* » : la population est celle de la remise, et un sort n'a pas de
+            // Location — l'identifiant existe sans elle.
+            self::Discount => false,
         };
     }
 
@@ -317,6 +340,8 @@ enum AdditionalCost: string
             self::Card => true,
             // 356.2.b.1 — « *Any player MAY pay* ».
             self::Offered => true,
+            // 356.4.a (task-219) — « *you MAY pay … less* ».
+            self::Discount => true,
         };
     }
 
@@ -350,7 +375,7 @@ enum AdditionalCost: string
             // instruction, un coût de base écrasé), jamais un état d'entrée : les 36 nœuds du
             // corpus sont mesurés, aucun n'écrit « *I enter ready* ». L'état d'entrée, lui, a ses
             // quatre sources nommées ({@see PlayCard} `#trois-lectures`).
-            self::Card, self::Offered => false,
+            self::Card, self::Offered, self::Discount => false,
         };
     }
 
@@ -406,6 +431,10 @@ enum AdditionalCost: string
             self::Offered => $printed->plus($written ?? throw new \LogicException(
                 'Rule 356.2.b.1: the offered cost is written on the Board object that offers it and must be passed in.',
             )),
+            // 356.4.a (task-219) — une REMISE, rangée avec les autres par la 356.4 (`#la-remise-declaree`).
+            self::Discount => throw new \LogicException(
+                'Rule 356.4.a: a declared discount is applied by CostResolver, never by appliedTo().',
+            ),
         };
     }
 
@@ -449,7 +478,7 @@ enum AdditionalCost: string
             // 356.2.b.1 — le coût qu'une CARTE écrit est appliqué par `CostResolver::totalFor()`,
             // qui tient ses trois parts et le plancher de la 356.6 ({@see self::Card}). L'y
             // additionner ici le compterait **deux fois**.
-            if ($cost === self::Card) {
+            if ($cost === self::Card || $cost === self::Discount) {
                 continue;
             }
 

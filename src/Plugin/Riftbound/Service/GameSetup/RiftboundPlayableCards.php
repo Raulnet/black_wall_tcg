@@ -808,6 +808,19 @@ final readonly class RiftboundPlayableCards
             $declaredOnly = $options === []
                 ? $this->declaredOnlyTotal($board, $seatIndex, $card, $cardAdditional, $alternateCosts[$instanceId] ?? null, $payable, $sources)
                 : null;
+            // 356.4.a (task-219) — la remise qu'un objet du Board OFFRE à cette carte (`#une-remise-offerte`) : une
+            // forme déclarée de plus, qui peut être la seule payable.
+            $discount = $this->offeredDiscount(
+                $board,
+                $seatIndex,
+                $card,
+                $alternateCosts[$instanceId] ?? null,
+                $limitedCosts[$instanceId] ?? null,
+                $sources,
+                $player->spendableEnergy($payable),
+                $player->spendablePower($payable),
+            );
+            $declaredOnly ??= $options === [] ? $discount['total'] ?? null : null;
 
             if ($declaredOnly !== null) {
                 $budgetCost = $declaredOnly;
@@ -1005,18 +1018,28 @@ final readonly class RiftboundPlayableCards
                 isNonUnitGear: $this->isNonUnitGear($card),
                 // 356.2.b / 805.2 — les coûts additionnels OPTIONNELS déclarables ici et maintenant
                 // (`#accelerate`), et les façons de payer chaque total.
-                additionalCosts: array_values(array_unique(
-                    array_map(static fn (string|int $form): AdditionalCost => AdditionalCost::ofForm((string) $form) ?? AdditionalCost::from((string) $form), array_keys($additional['options'])),
-                    SORT_REGULAR,
-                )),
-                additionalOptions: $offered === null ? $additional['options'] : [...$additional['options'], AdditionalCost::Offered->value => $offered['options']],
+                additionalCosts: [
+                    ...array_values(array_unique(
+                        array_map(static fn (string|int $form): AdditionalCost => AdditionalCost::ofForm((string) $form) ?? AdditionalCost::from((string) $form), array_keys($additional['options'])),
+                        SORT_REGULAR,
+                    )),
+                    // 356.4.a (task-219) — `#une-remise-offerte`, déclarable à toute Location.
+                    ...($discount === null ? [] : [AdditionalCost::Discount]),
+                ],
+                additionalOptions: [
+                    ...($offered === null ? $additional['options'] : [...$additional['options'], AdditionalCost::Offered->value => $offered['options']]),
+                    ...($discount === null ? [] : [AdditionalCost::Discount->value => $discount['options']]),
+                ],
                 // 820.1.c — le montant que la CARTE écrit, porté ici comme `cost` et `isReaction`
                 // le sont : `PlayCard` est une fonction pure d'un plateau et ne lit aucun corpus,
                 // donc ce que la carte dit lui arrive en argument.
                 additionalWritten: $offered === null ? $additional['written'] : [...$additional['written'], AdditionalCost::Offered->value => $offered['written']],
                 // 356.2 — le total chiffré par le site unique pour chaque forme déclarable
                 // ({@see RiftboundPlayableCard} `#au-plus-un`).
-                additionalTotals: $offered === null ? $additional['totals'] : [...$additional['totals'], AdditionalCost::Offered->value => $offered['total']],
+                additionalTotals: [
+                    ...($offered === null ? $additional['totals'] : [...$additional['totals'], AdditionalCost::Offered->value => $offered['total']]),
+                    ...($discount === null ? [] : [AdditionalCost::Discount->value => $discount['total']]),
+                ],
                 // 356.2 — le coût additionnel COMPILÉ de cette carte, porté ici comme `cost` et
                 // `isReaction` le sont : `PlayCard` est une fonction pure d'un plateau et ne lit
                 // aucun corpus (§7.3), donc ce que la carte écrit lui arrive en argument.
@@ -1049,7 +1072,11 @@ final readonly class RiftboundPlayableCards
                 // 356.2.b.1 / 355.2.b (task-206) — `#le-cout-dun-lieu`.
                 offeredAt: $offered['at'] ?? [],
                 // 820.1.c.2 / 366.2.a (task-206) — la provenance d'une instance qu'un objet du Board accorde.
-                declaredProvenances: $repeats['provenances'] ?? [],
+                declaredProvenances: [
+                    ...($repeats['provenances'] ?? []),
+                    // 356.4.a (task-219) — la source qui offre la remise (`#une-remise-offerte`).
+                    ...($discount === null ? [] : [AdditionalCost::Discount->value => [$discount['provenance']]]),
+                ],
             );
         }
 
@@ -1473,6 +1500,55 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
+     * <a id="une-remise-offerte"></a>
+     * **356.4.a « *by any other card* » — la remise qu'un objet du Board OFFRE à cette carte, chiffrée comme une
+     * SECONDE forme du geste** (task-219, `Orianna, Mechanical Marvel` : « *Once each turn, while I'm at a
+     * battlefield, you may pay [1][A] less to play a gear* »), ou `null`.
+     *
+     * La forme est `AdditionalCost::Discount`, sa provenance la source ({@see FormProvenance} `#trois-provenances`) :
+     * `play:{id}:discount@{source}`. Son total est celui du site unique, remise COMPRISE
+     * ({@see \App\Plugin\Riftbound\Game\Play\CostResolver} `#la-remise-declaree`), et une forme que le pool ne
+     * couvre pas n'est pas offerte. **Une source par forme** : deux sources qui offriraient une remise à la même
+     * carte ne tiennent pas sous une clef, et la première du balayage est retenue — aucun corpus ne les réunit
+     * (deux impressions d'`Orianna` ne se jouent pas ensemble sous la limite de copies d'une même carte), borne
+     * nommée.
+     *
+     * @param array<string, mixed> $card
+     * @param list<PaymentSource>  $sources
+     * @param array<string, int>   $poolPower
+     *
+     * @return array{options: non-empty-list<PaymentOption>, total: CardCost, provenance: FormProvenance}|null
+     */
+    private function offeredDiscount(
+        Boardgame $board,
+        int $seatIndex,
+        array $card,
+        ?CardCost $alternate,
+        ?\App\Plugin\Riftbound\Game\Play\LimitedPlayCost $limited,
+        array $sources,
+        int $poolEnergy,
+        array $poolPower,
+    ): ?array {
+        $instanceId = (string) $card['instanceId'];
+        $instance = $board->findCard($instanceId);
+        $from = $instance === null ? [] : $this->costs->offeredDiscountSources(
+            $board,
+            $seatIndex,
+            $instance,
+            self::originOf($board, $seatIndex, $instanceId) ?? self::pendingFromFacedown($board, $instanceId),
+        );
+
+        if ($from === []) {
+            return null;
+        }
+
+        $total = $this->costOf($board, $seatIndex, $card, alternate: $alternate, limited: $limited, discountFrom: $from[0]);
+        $options = $this->solver->options($total, $sources, $poolEnergy, $poolPower);
+
+        return $options === [] ? null : ['options' => $options, 'total' => $total, 'provenance' => FormProvenance::board($from[0])];
+    }
+
+    /**
      * <a id="le-cout-dun-lieu"></a>
      * **356.2.b.1 « *or another card* » / 355.2.b — le coût optionnel qu'un BATTLEFIELD offre à cette carte, et la
      * Location qu'il impose** (task-206, `Dragon Roost` : « *Any player may pay [A][A] as an additional cost to play
@@ -1627,6 +1703,8 @@ final readonly class RiftboundPlayableCards
                 // 356.2.b.1 (task-206) — offert par un LIEU et à ce lieu seulement (`#le-cout-dun-lieu`) : il n'est
                 // pas une forme de toutes les Locations, donc pas de cette liste.
                 AdditionalCost::Offered => null,
+                // 356.4.a (task-219) — offerte par un objet du Board et chiffrée par `#une-remise-offerte`.
+                AdditionalCost::Discount => null,
             };
 
             // 356.2.a.1 — un coût additionnel OBLIGATOIRE ne se déclare pas, il s'applique : il n'a
@@ -1914,6 +1992,9 @@ final readonly class RiftboundPlayableCards
                     continue;
                 }
 
+                // 818.1.c.3 (task-219) — la forme que l'item a déclarée (`RiftboundActivation` `#la-forme-retenue`).
+                $activation = $activation->forItem($item);
+
                 // 356.4.a — le reste-à-payer servi est celui que le paiement repaiera, donc la
                 // remise imprimée passe par le MÊME site que partout ailleurs ({@see CostResolver}
                 // `#la-remise-imprimee`). Sans elle, l'attente `pay` d'une capacité à remise
@@ -2145,6 +2226,7 @@ final readonly class RiftboundPlayableCards
 
         foreach ($this->effects->addressedActivations($item->borrowedCardId ?? $source->cardId, $item->sourceInstanceId()) as $activation) {
             if ($activation->abilityIndex === $item->sourceAbilityIndex) {
+                $activation = $activation->forItem($item);
                 $paid = array_map(
                     static fn (ActivationCost $cost): string => $cost->value,
                     $activation->nonStandardCosts(),
@@ -2263,6 +2345,8 @@ final readonly class RiftboundPlayableCards
         ?CardCost $alternate = null,
         bool $declaresAdditional = false,
         ?\App\Plugin\Riftbound\Game\Play\LimitedPlayCost $limited = null,
+        // 356.4.a (task-219) — la source dont l'offre chiffre la remise déclarable (`#une-remise-offerte`).
+        ?string $discountFrom = null,
     ): CardCost {
         // 829.1.c.1 — « *an alternative cost, **replacing** the base cost of the card* ». L'entrée
         // du calcul change, la suite ne bouge pas d'une ligne : la 356.3, la 356.4 et le plancher
@@ -2298,6 +2382,7 @@ final readonly class RiftboundPlayableCards
             // la 356.2.a.1 le rend obligatoire, et l'item dit s'il a été déclaré (355.15).
             cardAdditional: $this->appliedAdditionalCost((string) $card['cardId'], $item, $declaresAdditional),
             limited: $limited,
+            discountFrom: $discountFrom,
         );
     }
 

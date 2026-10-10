@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseActionKind;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\OfferedAction;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 
 /**
  * Ce qu'une politique de Main Phase a le droit de lire, construit depuis l'offre du siège —
@@ -50,7 +51,7 @@ final readonly class MainPhaseViewFactory
     }
 
     /**
-     * @param list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string}> $actions
+     * @param list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string, discount?: bool}> $actions
      *        ce que `RiftboundSeatOffer::legalActions()` a énuméré, dans son ordre
      * <a id="scored-on"></a>
      * **`$scoredOn` dit s'il faut LIRE le plateau, et son absence est le cas normal.** Les six
@@ -73,6 +74,9 @@ final readonly class MainPhaseViewFactory
                 $action['rule'],
                 $features[$action['id']] ?? [],
                 is_string($action['instanceId'] ?? null) ? $action['instanceId'] : null,
+                is_string($action['destination'] ?? null) ? $action['destination'] : null,
+                // 356.4.a (task-219) — la clef que `RiftboundTurnActions::playActions()` pose pour la forme remisée.
+                ($action[AdditionalCost::Discount->value] ?? false) === true,
             );
         }
 

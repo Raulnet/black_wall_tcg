@@ -862,6 +862,14 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 425.1 / 206 / 417.1.c (task-219) — un lot par joueur, comparé entre les joueurs
+        // ({@see EachPlayerRevealsInstruction} `#pourquoi`).
+        if ($step->effect instanceof EachPlayerRevealsInstruction) {
+            $this->eachPlayerReveals($game, $seatIndex, $step->effect, $index);
+
+            return;
+        }
+
         // 054.1 — un droit retiré à un JOUEUR (schéma 1.54) : traité par son TYPE, comme la
         // désignation au-dessus ({@see PlayerRestrictionInstruction} `#pourquoi`).
         if ($step->effect instanceof PlayerRestrictionInstruction) {
@@ -4907,6 +4915,50 @@ final readonly class EffectExecutor
 
         if (count($top) === 1 && $item !== null && $item->choice($key) === null) {
             $item->choose($key, $top[0]->instanceId);
+        }
+    }
+
+    /**
+     * **425.1 / 206 / 414.1.a / 417.1.c — chaque joueur révèle le dessus de SON Main Deck**, dans l'ordre du tour
+     * (412.1 : chacun accomplit sa révélation), puis le contrôleur pioche la sienne si elle porte le coût imprimé
+     * extrême du lot (une égalité compte), et chaque autre carte est recyclée par son propriétaire
+     * ({@see EachPlayerRevealsInstruction} `#pourquoi`). Un deck vide ne révèle rien ; un contrôleur qui n'a rien
+     * révélé ne pioche rien. Sans lecteur de caractéristiques (un plateau monté à la main), rien ne se compare, donc
+     * rien ne se pioche — moins que la carte, jamais plus.
+     */
+    private function eachPlayerReveals(Boardgame $game, int $seatIndex, EachPlayerRevealsInstruction $instruction, int $index): void
+    {
+        $revealed = [];
+        $count = count($game->players());
+
+        for ($offset = 0; $offset < $count; ++$offset) {
+            $seat = ($game->turnPlayerIndex() + $offset) % $count;
+            $top = array_slice(array_reverse($game->player($seat)->mainDeck->cards()), 0, $instruction->count);
+            $this->revealFromDeck->reveal($game, $seat, $top, $index);
+
+            foreach ($top as $card) {
+                $revealed[$seat] = $card;
+            }
+        }
+
+        $costs = array_map(function (CardInstance $card) use ($instruction): ?int {
+            $cost = $this->printed?->printedCostOf($card);
+
+            return $cost === null ? null : ($instruction->energy ? $cost->energy : $cost->power + $cost->anyPower);
+        }, $revealed);
+        $known = array_filter($costs, static fn (?int $cost): bool => $cost !== null);
+        $extreme = $known === [] ? null : ($instruction->lowest ? min($known) : max($known));
+
+        if (isset($revealed[$seatIndex]) && $extreme !== null && $costs[$seatIndex] === $extreme) {
+            // 414.1.a — la carte révélée est restée au dessus (425.1.a.2) : la pioche la prend.
+            $this->draw->forSeat($game, $seatIndex, 1);
+            unset($revealed[$seatIndex]);
+        }
+
+        foreach ($revealed as $seat => $card) {
+            // 417.1.c — la carte quitte le dessus de son deck pour en rejoindre le dessous, chez son propriétaire.
+            $game->player($seat)->mainDeck->remove($card->instanceId);
+            $this->recycle->toMainDeck($game, $game->player($card->ownerIndex()), [$card], 'reveal');
         }
     }
 

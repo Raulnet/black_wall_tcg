@@ -1402,7 +1402,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
 
         $modifiers = [];
-        foreach ($abilities as $ability) {
+        foreach ($abilities as $index => $ability) {
             // 356.4.a — « *the card being played* » écrit dans le TEXTE d'un sort (task-140,
             // {@see CostModifierShape} `#la-carte-jouee`) : le même lecteur que le compilateur, qui
             // retire ce pas de ce qui résout — donc les deux ne peuvent pas diverger.
@@ -1429,7 +1429,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 // pose la condition de la 828.1.c sur la remise ({@see EmpoweredAbility} `#lenveloppe`).
                 $modifiers = [...$modifiers, ...(EmpoweredAbility::isDependentAbility($ability)
                     ? EmpoweredAbility::costModifiersIn($ability, $this)
-                    : CostModifierShape::modifiersIn($ability, $this))];
+                    : CostModifierShape::modifiersIn($ability, $this, is_int($index) ? $index : null))];
             } catch (EffectNotCompilable) {
                 return [];
             }

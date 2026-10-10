@@ -120,6 +120,9 @@ final readonly class CostResolver
         ?LimitedPlayCost $limited = null,
         ?ZoneId $playedFrom = null,
         ?CardAdditionalCost $cardAdditional = null,
+        // 356.4.a (task-219) — la source dont l'OFFRE chiffre la remise déclarable (`#la-remise-declaree`) ; un item
+        // qui l'a déclarée la porte lui-même dans ses provenances.
+        ?string $discountFrom = null,
     ): CardCost {
         // <a id="la-356-1"></a>
         // 356.1.b — **la première étape de la chaîne**, et la seule qui ÉCRASE une composante au
@@ -188,7 +191,7 @@ final readonly class CostResolver
         // 356.4.c (task-168) — les remises de COMPOSANTE d'abord (`#les-couts-optionnels`).
         $total = $this->optionalCostDiscounts($game, $seatIndex, $total, $base, $item, $writtenAdditional, $cardAdditional);
 
-        $modifiers = $played === null ? [] : $this->modifiersReaching($game, $seatIndex, $played, $playedFrom, $item);
+        $modifiers = $played === null ? [] : $this->modifiersReaching($game, $seatIndex, $played, $playedFrom, $item, discountFrom: $discountFrom);
 
         if ($discount !== null) {
             $modifiers[] = [$discount, 1];
@@ -765,6 +768,7 @@ final readonly class CostResolver
         ?ChainItem $item = null,
         bool $activation = false,
         bool $empower = false,
+        ?string $discountFrom = null,
     ): array {
         $reaching = [];
 
@@ -811,6 +815,10 @@ final readonly class CostResolver
                     // `#les-remises-dactivation` — une remise d'activation n'atteint qu'une capacité, et
                     // réciproquement.
                     || $modifier->onActivationCost !== $activation
+                    // `#la-remise-declaree` (task-219) — une remise OFFERTE n'atteint que la carte qui l'a déclarée
+                    // depuis cette source, tant que son usage du tour n'est pas noté.
+                    || ($modifier->offered && (!$this->declaresDiscountFrom($source, $item, $discountFrom)
+                        || $this->discountUsed($game, $source, $modifier)))
                 ) {
                     continue;
                 }
@@ -870,6 +878,99 @@ final readonly class CostResolver
         }
 
         return $found;
+    }
+
+    /**
+     * <a id="la-remise-declaree"></a>
+     * **356.4.a « *by any other card* » — les sources du Board qui OFFRENT une remise à la carte jouée**, dans
+     * l'ordre du balayage (task-219, `Orianna, Mechanical Marvel` : « *Once each turn, while I'm at a battlefield,
+     * you may pay [1][A] less to play a gear* »).
+     *
+     * Une remise offerte ({@see CostModifier} `#une-remise-offerte`) n'atteint aucun Total Cost par elle-même : le
+     * joueur la DÉCLARE à l'étape 2 (`AdditionalCost::Discount`, provenance la source), et elle s'applique ensuite
+     * au site unique avec les autres remises (356.4) sous le plancher de la 356.6. Ce balayage répond à l'offre :
+     * la source est sur le Board, sa condition est vraie (131.4 — « *while I'm at a battlefield* »), la carte
+     * jouée est de la population (« *a gear* », « *you* »), et son usage du tour n'est pas noté (383.3.e).
+     *
+     * @return list<string> les instances des sources, une par source même si elle offre deux remises
+     */
+    public function offeredDiscountSources(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $played,
+        ?ZoneId $playedFrom = null,
+    ): array {
+        $sources = [];
+
+        foreach ($this->boardObjects($game) as $source) {
+            foreach ($this->printed->costModifiers($source) as $modifier) {
+                if (!$modifier->offered || $source->instanceId === $played->instanceId
+                    || $this->discountUsed($game, $source, $modifier)
+                    || $this->reaches($game, $modifier, $source, $played, $seatIndex, $playedFrom) === null
+                ) {
+                    continue;
+                }
+
+                $sources[] = $source->instanceId;
+
+                break;
+            }
+        }
+
+        return $sources;
+    }
+
+    /**
+     * 383.3.e / 420.4.b (task-219) — la remise que cet item a DÉCLARÉE a servi : son usage du tour est noté au
+     * registre (`TurnLedger` `#les-capacites-utilisees`) à la FINALISATION, jamais à la déclaration ni à l'offre —
+     * une pose reprise (358.5) ne dépense rien. Appelée par le seul chemin qui paie.
+     */
+    public function recordDeclaredDiscount(Boardgame $game, ChainItem $item): void
+    {
+        if (!in_array(AdditionalCost::Discount, AdditionalCost::declaredOn($item), true)) {
+            return;
+        }
+
+        foreach ($item->provenances as $provenance) {
+            $source = $provenance->sourceInstanceId === null ? null : $game->findCard($provenance->sourceInstanceId);
+
+            if ($source === null) {
+                continue;
+            }
+
+            foreach ($this->printed->costModifiers($source) as $modifier) {
+                if ($modifier->offered && $modifier->oncePerTurn && $modifier->abilityIndex !== null) {
+                    $game->turnLedger()->recordAbilityUse($source->instanceId, $modifier->abilityIndex);
+                }
+            }
+        }
+    }
+
+    /** `#la-remise-declaree` — la remise offerte de cette source est-elle celle que l'offre chiffre ou que l'item a déclarée ? */
+    private function declaresDiscountFrom(CardInstance $source, ?ChainItem $item, ?string $discountFrom): bool
+    {
+        if ($discountFrom !== null) {
+            return $discountFrom === $source->instanceId;
+        }
+
+        if ($item === null || !in_array(AdditionalCost::Discount, AdditionalCost::declaredOn($item), true)) {
+            return false;
+        }
+
+        foreach ($item->provenances as $provenance) {
+            if ($provenance->sourceInstanceId === $source->instanceId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** 383.3.e (task-219) — « *Once each turn* » : l'usage de cette remise est-il déjà noté ce tour-ci ? */
+    private function discountUsed(Boardgame $game, CardInstance $source, CostModifier $modifier): bool
+    {
+        return $modifier->oncePerTurn && $modifier->abilityIndex !== null
+            && $game->turnLedger()->abilityUsed($source->instanceId, $modifier->abilityIndex);
     }
 
     /**

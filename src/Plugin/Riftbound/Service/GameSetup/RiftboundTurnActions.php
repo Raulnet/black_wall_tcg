@@ -376,6 +376,7 @@ final readonly class RiftboundTurnActions
                     $activation->instanceId,
                     $activation->abilityIndex,
                     $activation->borrowed ? $activation->cardId : null,
+                    $activation->form,
                 ),
                 'type' => $type,
                 // La règle du GESTE : la 377 le définit, le moment dit quand. C'est la règle de la
@@ -1181,11 +1182,22 @@ final readonly class RiftboundTurnActions
      * du TEXTE ({@see RiftboundActivation} `#empruntee`). Un identifiant composé de plus, jamais
      * servi tout fait.
      */
-    public static function activateActionId(string $instanceId, int $abilityIndex, ?string $borrowedCardId = null): string
-    {
-        return $borrowedCardId === null
+    public static function activateActionId(
+        string $instanceId,
+        int $abilityIndex,
+        ?string $borrowedCardId = null,
+        // 818.1.c.3 (task-219) — `#la-forme-dun-cout`.
+        ?int $form = null,
+    ): string {
+        $id = $borrowedCardId === null
             ? sprintf('%s:%s:%d', self::ACTIVATE, $instanceId, $abilityIndex)
             : sprintf('%s:%s:%s:%s:%d', self::ACTIVATE, $instanceId, self::BORROWED, $borrowedCardId, $abilityIndex);
+
+        // <a id="la-forme-dun-cout"></a>
+        // 818.1.c.3 (task-219) — la FORME d'un coût à alternatives (`RiftboundActivation` `#deux-formes`), en queue
+        // derrière le séparateur de la provenance d'un `play:` : `activate:{instance}:{index}@{forme}`. Un coût à une
+        // forme n'en écrit aucune, donc tout identifiant d'avant reste identique.
+        return $form === null ? $id : $id . self::PROVENANCE_SEPARATOR . $form;
     }
 
     /**
@@ -1205,7 +1217,7 @@ final readonly class RiftboundTurnActions
      * 0 ». Rendre le rang obligatoire est ce qui rend la question sans objet — il n'y a pas de
      * capacité sans rang, la 377.1 en numérotant autant qu'il y a de « : ».
      *
-     * @return array{instanceId: string, abilityIndex: int, borrowedCardId: string|null}|null
+     * @return array{instanceId: string, abilityIndex: int, borrowedCardId: string|null, form: int|null}|null
      */
     public static function parseActivate(string $actionId): ?array
     {
@@ -1214,7 +1226,21 @@ final readonly class RiftboundTurnActions
             return null;
         }
 
-        $segments = explode(':', substr($actionId, strlen($prefix)));
+        // `#la-forme-dun-cout` (task-219) — la forme en queue, détachée avant la découpe par la droite.
+        $body = substr($actionId, strlen($prefix));
+        $form = null;
+        $at = strrpos($body, self::PROVENANCE_SEPARATOR);
+
+        if ($at !== false) {
+            if (!ctype_digit(substr($body, $at + 1))) {
+                return null;
+            }
+
+            $form = (int) substr($body, $at + 1);
+            $body = substr($body, 0, $at);
+        }
+
+        $segments = explode(':', $body);
         // `explode` rend toujours au moins un élément, donc `array_pop` ne peut pas rendre `null`.
         $index = (string) array_pop($segments);
 
@@ -1237,6 +1263,7 @@ final readonly class RiftboundTurnActions
             'instanceId' => implode(':', $segments),
             'abilityIndex' => (int) $index,
             'borrowedCardId' => $borrowedCardId,
+            'form' => $form,
         ];
     }
 

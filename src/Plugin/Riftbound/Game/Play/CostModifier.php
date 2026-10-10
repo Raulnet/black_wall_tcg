@@ -203,7 +203,28 @@ final readonly class CostModifier
          * non contrôlé la garde (190.6.b ne s'applique pas : la capacité indique un joueur).
          */
         public bool $forEachPlayer = false,
+        /**
+         * <a id="une-remise-offerte"></a>
+         * **356.4.a / 383.3.e — « *Once each turn, while I'm at a battlefield, you MAY pay [1][A] less to play a
+         * gear* »** (`Orianna, Mechanical Marvel`, task-219) : une remise que le joueur CHOISIT, jamais imposée.
+         * Elle n'atteint aucun calcul par elle-même ; elle ouvre une seconde forme du geste de jeu
+         * (`AdditionalCost::Discount`, provenance la source), et s'applique au Total Cost de la seule carte dont
+         * l'étape 2 l'a déclarée depuis CETTE source ({@see CostResolver} `#la-remise-declaree`).
+         */
+        public bool $offered = false,
+        /**
+         * 383.3.e (task-219) — « *Once each turn* » sur une remise offerte : l'usage est noté au registre du tour
+         * (`TurnLedger` `#les-capacites-utilisees`, clefé par la source et `$abilityIndex`) à la FINALISATION
+         * (420.4.b), et la forme cesse d'être offerte. Sans « *once* », elle reste offerte à chaque carte.
+         */
+        public bool $oncePerTurn = false,
+        /** 383.3.e (task-219) — le rang de la passive dans le texte de sa source, la clef du registre. */
+        public ?int $abilityIndex = null,
     ) {
+        if ($oncePerTurn && (!$offered || $abilityIndex === null)) {
+            throw new \LogicException('Rule 383.3.e: a once-per-turn discount is an offered discount keyed by its ability.');
+        }
+
         if ($onlyOnEmpower && !$onActivationCost) {
             throw new \LogicException('Rule 827.1.c.3: an Empower cost discount is an activation cost discount.');
         }

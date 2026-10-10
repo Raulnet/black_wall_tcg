@@ -252,7 +252,11 @@ final readonly class RiftboundActivations
         $restricted = [];
 
         foreach ($this->sourcesOnBoard($board, $seatIndex) as $card) {
-            foreach ($this->activationsOf($board, $seatIndex, $card) as $activation) {
+            // 818.1.c.3 (task-219) — une activation par FORME d'un coût à alternatives (`RiftboundActivation` `#deux-formes`).
+            foreach (array_merge(...array_map(
+                static fn (RiftboundActivation $activation): array => $activation->offeredForms(),
+                $this->activationsOf($board, $seatIndex, $card),
+            )) as $activation) {
                 if (!$this->usableBy($board, $seatIndex, $card, $activation)) {
                     continue;
                 }
@@ -376,6 +380,9 @@ final readonly class RiftboundActivations
             if ($activation->abilityIndex !== $item->sourceAbilityIndex) {
                 continue;
             }
+
+            // 818.1.c.3 (task-219) — la forme que l'item a déclarée (`RiftboundActivation` `#la-forme-retenue`).
+            $activation = $activation->forItem($item);
 
             if ($item->borrowedCardId !== null) {
                 $activation = $activation->borrowedBy($item->sourceInstanceId());

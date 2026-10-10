@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\TakesOfferedDiscount;
 use App\Plugin\Riftbound\Game\Decision\Mode\ModeView;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferedOrder;
@@ -1825,6 +1826,10 @@ final readonly class RiftboundAdvanceSession
             ? null
             : $this->lookAhead($session, $board, $seat, $profile, self::formsOf($alternatives, $chosen));
         $chosen = $ahead['id'] ?? $chosen;
+        // 356.4.a (task-219) — la forme remisée du même geste, quand l'offre en porte une : un aveu nommé
+        // ({@see TakesOfferedDiscount} `#aveu`), que le journal dit.
+        $discounted = $chosen === null || $ahead !== null ? null : TakesOfferedDiscount::formOf($view, $chosen);
+        $chosen = $discounted ?? $chosen;
 
         // 357.1.a / 445.2.c (`RiftboundDiscretionaryAction` `#tape-puis-pose`) — quand le Rune
         // Pool ne couvre pas encore la carte retenue, le pas de ce siège est le **tap** que la
@@ -1851,7 +1856,7 @@ final readonly class RiftboundAdvanceSession
 
         $decidedBy = count($alternatives) === 1
             ? RiftboundTurnActions::FORCED
-            : ($ahead['by'] ?? $profile->mainPhase->name());
+            : ($ahead['by'] ?? $profile->mainPhase->name() . ($discounted === null ? '' : '+' . TakesOfferedDiscount::NAME));
 
         // `null` veut dire « finir la phase » et jamais « rien à faire » : la politique le distingue
         // à dessein (`MainPhasePolicy::choose()` `#null`), et c'est ici que la 305 reprend son nom.

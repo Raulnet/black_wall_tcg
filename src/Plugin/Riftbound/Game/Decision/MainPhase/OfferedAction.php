@@ -56,6 +56,15 @@ final readonly class OfferedAction
          * n'offre (task-176, {@see HidesWhatItCannotPlayPolicy}).
          */
         public ?string $instanceId = null,
+        /**
+         * 355.2 (task-219) — la Location qu'un `play:` nomme, servie à côté de l'identifiant pour la raison
+         * d'`$instanceId` : reconnaître deux formes du MÊME geste ({@see TakesOfferedDiscount}). `null` ailleurs.
+         */
+        public ?string $destination = null,
+        /**
+         * 356.4.a (task-219) — cette forme déclare la remise qu'un objet du Board offre (`AdditionalCost::Discount`).
+         */
+        public bool $discounted = false,
     ) {
     }
 }

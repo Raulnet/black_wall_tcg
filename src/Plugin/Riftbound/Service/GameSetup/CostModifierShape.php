@@ -60,10 +60,13 @@ final class CostModifierShape
 
     private const KIND = 'cost_modifier';
 
+    /** 356.4.a — la portée qui désigne une AUTRE carte jouée (« *any other card* »). */
+    private const MATCHING_SCOPE = 'matching_play_cost';
+
     /** 356.4.a — les deux moitiés que ce moteur sait lire (`CostModifier` `#deux-sources`). */
     private const READ_SCOPES = [
         'own_play_cost',
-        'matching_play_cost',
+        self::MATCHING_SCOPE,
         self::OPTIONAL_COSTS_SCOPE,
         self::KEYWORD_COST_SCOPE,
         self::ACTIVATION_SCOPE,
@@ -135,7 +138,7 @@ final class CostModifierShape
      *
      * @throws EffectNotCompilable
      */
-    public static function modifiersIn(array $ability, PrintedCharacteristics $printed): array
+    public static function modifiersIn(array $ability, PrintedCharacteristics $printed, ?int $abilityIndex = null): array
     {
         $condition = self::predicateFor($ability['condition'] ?? null, $printed);
         $modifiers = [];
@@ -180,7 +183,14 @@ final class CostModifierShape
             }
 
             // 190.6.c (task-215) — « *For each player, …* » (`CostModifier` `#pour-chaque-joueur`).
-            $modifiers[] = self::modifierOf($step, $own ?? $condition, $origin, eachPlayer: ($ability['forEachPlayer'] ?? false) === true);
+            $modifiers[] = self::modifierOf(
+                $step,
+                $own ?? $condition,
+                $origin,
+                eachPlayer: ($ability['forEachPlayer'] ?? false) === true,
+                // 383.3.e (task-219) — le rang de la passive, la clef d'une remise offerte une fois par tour.
+                abilityIndex: $abilityIndex,
+            );
         }
 
         return $modifiers;
@@ -488,6 +498,7 @@ final class CostModifierShape
         // `#la-condition-liee-en-avant` (task-205).
         ?StepDesignation $designated = null,
         bool $eachPlayer = false,
+        ?int $abilityIndex = null,
     ): CostModifier {
         $scope = $step['appliesTo'] ?? null;
 
@@ -499,18 +510,25 @@ final class CostModifierShape
         }
 
         // <a id="une-remise-offerte"></a>
-        // 356.4.a / 383.3.e (task-211, CardAst 2.180) — « *Once each turn, while I'm at a battlefield, you MAY pay
-        // [1][C] less to play a gear* » (`Orianna, Mechanical Marvel`) : une remise OFFERTE et non imposée, bornée
-        // à un usage par tour. La lire comme une remise ordinaire l'appliquerait à CHAQUE gear et sans que le
-        // joueur la choisisse — plus que la carte. Ce qu'elle demande est une seconde forme de l'offre dont le
-        // prix porte la remise (`AlternatePlayCost`, le geste de `#une-forme-ouverte-par-le-tour`), l'usage noté au
-        // registre du tour à la finalisation (`TurnLedger` `#les-capacites-utilisees`) et un aveu CPU qui choisisse
-        // la forme ; elle garde son refus sous ces deux noms tant qu'aucun de ces trois morceaux n'est écrit.
-        if (($step['optional'] ?? null) === true) {
+        // 356.4.a / 383.3.e (task-211, lue par la task-219) — « *Once each turn, while I'm at a battlefield, you MAY
+        // pay [1][A] less to play a gear* » (`Orianna, Mechanical Marvel`) : une remise OFFERTE et non imposée.
+        // La lire comme une remise ordinaire l'appliquerait à CHAQUE gear et sans que le joueur la choisisse — plus
+        // que la carte. Elle se lit donc `offered` (`CostModifier` `#une-remise-offerte`) : elle ouvre une seconde
+        // forme du geste de jeu (`AdditionalCost::Discount`) et ne s'applique qu'à la carte qui l'a déclarée. Une
+        // remise offerte n'existe que sur le coût d'une AUTRE carte jouée, lue sur une passive dont on connaît le
+        // rang (la clef du registre) ; « *once each turn* » est la seule borne d'usage lue — toute autre garde son
+        // refus.
+        $offered = ($step['optional'] ?? null) === true;
+
+        if ($offered && ($scope !== self::MATCHING_SCOPE || $abilityIndex === null)) {
             throw self::refuse('optional');
         }
 
-        if (($step['useRestriction'] ?? null) !== null) {
+        $restriction = $step['useRestriction'] ?? null;
+        $once = $offered && is_array($restriction) && ($restriction['frequency'] ?? null) === 'once_per_turn'
+            && ($restriction['purposes'] ?? null) === null && ($restriction['condition'] ?? null) === null;
+
+        if ($restriction !== null && !$once) {
             throw self::refuse('use_restriction');
         }
 
@@ -568,6 +586,12 @@ final class CostModifierShape
 
         if ($direction === null) {
             throw self::refuse('direction:'.(is_string($step['direction'] ?? null) ? $step['direction'] : 'none'));
+        }
+
+        // `#une-remise-offerte` — « *you may pay … LESS* » : seule une remise s'offre ; une surtaxe que le joueur
+        // choisirait n'a aucun occupant.
+        if ($offered && $direction !== CostDirection::Decrease) {
+            throw self::refuse('optional:increase');
         }
 
         [$energy, $power, $domain, $derived] = self::amountOf($step['reductionPerMatch'] ?? null);
@@ -642,6 +666,9 @@ final class CostModifierShape
             choosesOneOf: $chooses,
             designatedAtStep: $designated,
             forEachPlayer: $eachPlayer,
+            offered: $offered,
+            oncePerTurn: $once,
+            abilityIndex: $offered ? $abilityIndex : null,
         );
     }
 

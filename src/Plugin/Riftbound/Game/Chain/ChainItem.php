@@ -212,6 +212,15 @@ final class ChainItem implements \JsonSerializable
     public const PAID_DESIGNATION = 'paid_designation';
 
     /**
+     * <a id="la-forme-du-cout"></a>
+     * **818.1.c.3 (task-219) — la FORME du coût qu'une activation a déclarée** quand ce coût en a deux
+     * (« *[A] or exhaust a friendly unit* », `Blade of the Exile`) : son rang, choisi à la déclaration (402.1) et
+     * figé par la 355.15. Une clef de `choices`, donc AUCUN schéma ne monte — la stance des `target:{n}`
+     * (`AdditionalCost` `#declare-jamais-derive`) ; un item d'avant n'a pas la clef, et son coût n'avait qu'une forme.
+     */
+    public const COST_FORM = 'cost_form';
+
+    /**
      * <a id="la-carte-revelee"></a>
      * **425.1 / 388.1 — la carte qu'un rang a RÉVÉLÉE par cette résolution** (task-191, schéma 1.84,
      * `Ivern, Nurturer` : « *Then if you revealed a Bird, Cat, Dog, or Poro, do this:* »). Une clef par

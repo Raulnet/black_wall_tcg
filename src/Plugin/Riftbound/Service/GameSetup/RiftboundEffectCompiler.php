@@ -55,6 +55,7 @@ use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Effect\DerivedStat;
 use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
+use App\Plugin\Riftbound\Game\Effect\EachPlayerRevealsInstruction;
 use App\Plugin\Riftbound\Game\Effect\EachSeatMayInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
@@ -3000,7 +3001,7 @@ final readonly class RiftboundEffectCompiler
                 // passives : `CostResolver` relit l'artefact à chaque calcul de coût (131.4,
                 // {@see CostModifier} `#derive-jamais-stocke`), et garder le résultat en ferait
                 // une seconde source à tenir d'accord.
-                CostModifierShape::modifiersIn($ability, $this->printed);
+                CostModifierShape::modifiersIn($ability, $this->printed, $abilityIndex);
 
                 return null;
             }
@@ -7460,7 +7461,9 @@ final readonly class RiftboundEffectCompiler
             $restriction ??= $cardWide;
             // 377.2.b — la BORNE d'usage de ce que la capacité AJOUTE (`#la-poche-dune-activee`).
             $purpose = $this->activationPurpose($ability);
-            $costs = $this->activationCost($ability);
+            // 818.1.c.3 (task-219) — un coût « *[A] or exhaust a friendly unit* » a DEUX formes (`#deux-formes`).
+            $forms = $this->activationCostForms($ability);
+            $costs = $forms === [] ? $this->activationCost($ability) : $forms[0];
             // 356.4.a — la remise que la capacité écrit sur SON PROPRE coût, lue ici parce que
             // c'est un fait de la CARTE comme le coût lui-même (`RiftboundActivation`
             // `#deux-temps`) ; le nombre, lui, se calcule sur le plateau
@@ -7470,6 +7473,7 @@ final readonly class RiftboundEffectCompiler
                 $this->withoutUseRestrictionStep($ability['effect'] ?? null),
                 paidBindings: self::paidBindingsOf($ability),
             );
+            $forms = array_map(static fn (ActivationCosts $form): ActivationCosts => self::boundByThePaidDesignation($form, $steps)[0], $forms);
             [$costs, $steps] = self::boundByThePaidDesignation($costs, $steps);
         } catch (EffectNotCompilable) {
             return null;
@@ -7497,6 +7501,7 @@ final readonly class RiftboundEffectCompiler
             condition: in_array($restriction, [ActivationRestriction::TurnHistory, ActivationRestriction::OncePerTurn], true)
                 ? $this->activationCondition($ability)
                 : null,
+            forms: $forms,
         );
     }
 
@@ -7549,7 +7554,12 @@ final readonly class RiftboundEffectCompiler
         }
 
         $this->activationRestriction($ability);
-        $this->activationCost($ability);
+
+        // 818.1.c.3 (task-219) — un coût à DEUX formes se lit forme par forme (`#deux-formes`).
+        if ($this->activationCostForms($ability) === []) {
+            $this->activationCost($ability);
+        }
+
         // 356.4.a — une remise que ce moteur ne sait pas chiffrer rend la capacité **injouable**
         // plutôt que jouable à son prix imprimé : offrir un `[12]` là où la carte demande un `[4]`
         // serait le silencieusement-faux que `#grain-action` interdit.
@@ -8719,6 +8729,68 @@ final readonly class RiftboundEffectCompiler
         }
 
         return null;
+    }
+
+    /**
+     * <a id="deux-formes"></a>
+     * **818.1.c.3 — « *[Equip] — [A] or exhaust a friendly unit* »** (`Blade of the Exile`, task-219) : un coût à
+     * alternatives dont une forme au moins demande autre chose que le Rune Pool. La 818.1.c.3 dit qu'un coût d'Equip
+     * peut mêler les deux familles, et « *or* » laisse le contrôleur choisir laquelle il paie : chaque forme est un
+     * `ActivationCosts` complet (l'alternative, plus les autres coûts de la capacité), et l'offre en sert UNE
+     * activation par forme ({@see RiftboundActivation} `#deux-formes`). `[]` quand le coût n'a pas d'alternative, ou
+     * qu'elles ne demandent toutes que des ressources — le « *pay either cost* » de la 827.1.c.3, que le paiement
+     * tranche (`#costChoiceForms`).
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<ActivationCosts>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function activationCostForms(array $ability): array
+    {
+        $costs = array_values(is_array($ability['costs'] ?? null) ? $ability['costs'] : []);
+
+        foreach ($costs as $rank => $cost) {
+            $options = is_array($cost) && ($cost['kind'] ?? null) === 'cost_choice' && is_array($cost['options'] ?? null)
+                ? array_values($cost['options'])
+                : null;
+
+            if ($options === null || $this->resourcesOnly($options)) {
+                continue;
+            }
+
+            if (count($options) < 2 || ($ability['costModifiers'] ?? []) !== []) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:cost_choice:forms');
+            }
+
+            $others = array_values(array_filter($costs, static fn (int $other): bool => $other !== $rank, ARRAY_FILTER_USE_KEY));
+
+            return array_map(
+                fn (mixed $option): ActivationCosts => $this->activationCost(['costs' => [...$others, ...(is_array($option) ? $option : [])]]),
+                $options,
+            );
+        }
+
+        return [];
+    }
+
+    /**
+     * `#deux-formes` — chaque alternative n'est-elle qu'un coût de ressources ?
+     *
+     * @param list<mixed> $options
+     */
+    private function resourcesOnly(array $options): bool
+    {
+        foreach ($options as $option) {
+            foreach (is_array($option) ? $option : [] as $node) {
+                if (!is_array($node) || ($node['kind'] ?? null) !== 'resource') {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -10469,6 +10541,10 @@ final readonly class RiftboundEffectCompiler
                 // those cards* » (`Promising Future`, task-150) : lu avant le lot d'un seul siège,
                 // qui refuserait sa zone d'un AUTRE propriétaire que le contrôleur.
                 $read = $this->eachPlayerPoolInto($siblings, $taken, $steps);
+                // 425.1 / 206 / 417.1.c — « *each player reveals the top card of their Main Deck. If you revealed a
+                // card with the lowest Energy cost, draw it. Recycle the rest.* » (`Mechanical Bandit`, task-219,
+                // `#un-lot-par-joueur`) : trois nœuds, un pas.
+                $read = $read > 0 ? $read : $this->eachPlayerRevealsInto($siblings, $taken, $steps, $bindings);
                 // 432.1.c / 425 — « *reveal … UNTIL you reveal a unit. Play it … and recycle the
                 // rest* » (`Dazzling Aurora`, task-154) : un lot dont la TAILLE se lit au deck.
                 $read = $read > 0 ? $read : $this->revealUntilInto($siblings, $taken, $steps);
@@ -13944,6 +14020,95 @@ final readonly class RiftboundEffectCompiler
         }
 
         return [TargetZone::Hand, TargetController::Enemy];
+    }
+
+    /**
+     * <a id="un-lot-par-joueur"></a>
+     * **425.1 / 206 / 414.1 / 417.1.c — « *each player reveals the top card of their Main Deck. If you revealed a card
+     * with the lowest Energy cost, draw it. Recycle the rest.* »** (`Mechanical Bandit`, task-219) : trois nœuds, UN
+     * pas ({@see EachPlayerRevealsInstruction} `#pourquoi`), ou zéro.
+     *
+     * **Lu** : un `reveal` d'UNE carte du dessus du Main Deck dont le `source` est « *each player* » et dont la zone
+     * nomme le deck de chacun (« *their* », écrit par la grammaire vers la liaison du lot — la lecture de `Blind Fury`,
+     * `#le-lot-dun-autre`) ; un `conditional` sans `else` dont la condition compare le plus bas (ou le plus haut) coût
+     * imprimé des cartes que le CONTRÔLEUR a révélées à celui de tout le lot (`InEffectConditionParser`), et dont la
+     * branche pioche la carte liée ; un `recycle` de « *the rest* » du lot. Toute autre forme rend zéro et garde ses
+     * refus (`reveal.target:zone:owner:target_binding`).
+     *
+     * @param list<mixed>        $siblings
+     * @param list<EffectStep>   $steps
+     * @param array<string, int> $bindings
+     *
+     * @param-out list<EffectStep> $steps
+     */
+    private function eachPlayerRevealsInto(array $siblings, int $at, array &$steps, array &$bindings): int
+    {
+        [$reveal, $gate, $rest] = [$siblings[$at] ?? null, $siblings[$at + 1] ?? null, $siblings[$at + 2] ?? null];
+        $target = is_array($reveal) && is_array($reveal['target'] ?? null) ? $reveal['target'] : [];
+        $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
+        $binding = $target['bindingId'] ?? null;
+
+        if (!is_array($reveal) || !is_array($gate) || !is_array($rest) || !is_string($binding)
+            || ($reveal['effectId'] ?? null) !== ExecutableEffect::Reveal->value
+            || ($reveal['source']['role'] ?? null) !== self::EACH_PLAYER_ROLE
+            || ($target['determiner'] ?? null) !== 'exactly' || ($target['quantity']['amount'] ?? null) !== 1
+            || array_filter((array) ($target['filter'] ?? [])) !== [] || ($zone['zoneId'] ?? null) !== ZoneId::MainDeck->value
+            || ($zone['position'] ?? null) !== 'top'
+            || $this->referencedBinding($zone['owner'] ?? null, self::TARGET_BINDING_ROLE) !== $binding
+        ) {
+            return 0;
+        }
+
+        $compared = $this->comparedInTheLot($gate, $binding);
+        $draws = is_array($gate['then'] ?? null) && ($gate['then']['effectId'] ?? null) === ExecutableEffect::Draw->value
+            && $this->referencedBinding($gate['then']['target']['reference'] ?? null, self::TARGET_BINDING_ROLE) === $binding;
+        $recycles = ($rest['effectId'] ?? null) === ExecutableEffect::Recycle->value
+            && ($rest['target']['determiner'] ?? null) === 'each'
+            && $this->referencedBinding($rest['target']['fromAmong'] ?? null, self::TARGET_BINDING_ROLE) === $binding;
+
+        if ($compared === null || !$draws || !$recycles || ($gate['else'] ?? null) !== null) {
+            return 0;
+        }
+
+        $this->push($steps, $bindings, new EffectStep(new EachPlayerRevealsInstruction(1, $compared[0], $compared[1])), $reveal);
+
+        return 3;
+    }
+
+    /**
+     * `#un-lot-par-joueur` — la condition « *you revealed a card with the lowest Energy cost* » : `[plus bas ?, Energy ?]`,
+     * ou `null` quand elle ne compare pas le coût de ce que le CONTRÔLEUR a révélé à celui de tout le lot.
+     *
+     * @param array<mixed> $gate
+     *
+     * @return array{0: bool, 1: bool}|null
+     */
+    private function comparedInTheLot(array $gate, string $binding): ?array
+    {
+        $condition = is_array($gate['condition'] ?? null) ? $gate['condition'] : [];
+        [$left, $right] = [$condition['left'] ?? null, $condition['right'] ?? null];
+        $operators = ['less_than_or_equal' => 'lowest', 'greater_than_or_equal' => 'highest'];
+        $operator = $condition['operator'] ?? null;
+
+        if (($gate['kind'] ?? null) !== 'conditional' || ($condition['kind'] ?? null) !== 'comparison'
+            || !is_string($operator) || !isset($operators[$operator]) || !is_array($left) || !is_array($right)
+        ) {
+            return null;
+        }
+
+        foreach ([[$left, 'friendly'], [$right, null]] as [$side, $controller]) {
+            if (($side['kind'] ?? null) !== 'stat_ref' || ($side['aggregation'] ?? null) !== $operators[$operator]
+                || ($side['stat'] ?? null) !== ($left['stat'] ?? null)
+                || ($side['of']['filter']['controller'] ?? null) !== $controller
+                || $this->referencedBinding($side['of']['fromAmong'] ?? null, self::TARGET_BINDING_ROLE) !== $binding
+            ) {
+                return null;
+            }
+        }
+
+        return in_array($left['stat'] ?? null, ['energy_cost', 'power_cost'], true)
+            ? [$operator === 'less_than_or_equal', $left['stat'] === 'energy_cost']
+            : null;
     }
 
     /**

@@ -17,7 +17,6 @@ use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
@@ -98,14 +97,12 @@ final class RadianceGrantsAndPricesTest extends KernelTestCase
         self::assertSame(3, $board->player(0)->energy(), 'rule 356.1.b.2 : l’Energy est ignorée, rien n’est payé');
     }
 
-    public function test_orianna_keeps_a_named_refusal(): void
+    public function test_orianna_enters_by_the_declared_discount(): void
     {
         $this->skipWithoutArtifacts();
 
-        $compiled = $this->compiler()->compile(self::ORIANNA);
-        self::assertFalse($compiled->isExecutable);
-        self::assertSame(EffectCompilationRefusal::UnsupportedAbility, $compiled->refusal);
-        self::assertSame('static:cost_modifier:optional', $compiled->detail, '`#une-remise-offerte` : une remise offerte, une fois par tour');
+        // task-219 — `#une-remise-offerte` : la forme remisée que le joueur déclare (`RadianceRemainderOfferedFormsTest`).
+        self::assertTrue($this->compiler()->compile(self::ORIANNA)->isExecutable);
     }
 
     private function resolveAccepting(Boardgame $board): void

@@ -41,11 +41,12 @@ final class RadianceRanks111To144Test extends KernelTestCase
     private const ENTERED = [
         'rad-081-167', 'rad-114-167', 'rad-114a-167', 'rad-129-167', 'rad-130-167', 'rad-132-167',
         'rad-143-167', 'rad-170-167', 'rad-144-167',
+        // task-219 — `Mechanical Bandit` : un lot par joueur (`RadianceRemainderEachPlayerLotTest`).
+        'rad-111-167',
     ];
 
     /** Les quatre textes qui n'entrent pas, chacun sous le refus qui nomme ce qui manque. */
     private const REFUSED = [
-        'rad-111-167' => 'reveal.target:zone:owner:target_binding',
         'rad-140-167' => 'unresolved',
     ];
 

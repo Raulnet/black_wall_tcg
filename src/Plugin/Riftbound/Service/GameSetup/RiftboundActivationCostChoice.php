@@ -314,7 +314,8 @@ final readonly class RiftboundActivationCostChoice
 
         foreach ($this->effects->addressedActivations($item->borrowedCardId ?? $source->cardId, $source->instanceId) as $activation) {
             if ($activation->abilityIndex === $item->sourceAbilityIndex) {
-                return $activation->costs;
+                // 818.1.c.3 (task-219) — la forme que l'item a déclarée (`RiftboundActivation` `#la-forme-retenue`).
+                return $activation->forItem($item)->costs;
             }
         }
 

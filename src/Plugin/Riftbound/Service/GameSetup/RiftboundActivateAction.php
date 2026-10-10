@@ -91,6 +91,7 @@ final readonly class RiftboundActivateAction
             $activate['abilityIndex'],
             $activations,
             $activate['borrowedCardId'],
+            $activate['form'],
         );
     }
 
@@ -108,8 +109,10 @@ final readonly class RiftboundActivateAction
         // 479.3 (task-149) — la carte du TEXTE quand la source l'emprunte (`RiftboundTurnActions`
         // `#emprunte`), `null` pour une capacité de la source.
         ?string $borrowedCardId = null,
+        // 818.1.c.3 (task-219) — la forme du coût que l'identifiant déclare (`RiftboundActivation` `#la-forme-retenue`).
+        ?int $form = null,
     ): TurnTaskOutcome {
-        $activation = $this->among($activations, $instanceId, $abilityIndex, $borrowedCardId);
+        $activation = $this->among($activations, $instanceId, $abilityIndex, $borrowedCardId, $form);
 
         // 403.3 — AVANT de poser l'item, et c'est ce qui distingue ce refus du précédent : `among()`
         // dit que l'offre ne portait pas ce geste, celui-ci dit que la RÈGLE ne l'autorise pas.
@@ -147,6 +150,8 @@ final readonly class RiftboundActivateAction
             $activation->section,
             // 206.1 (task-205) — `RiftboundActivation` `#le-cout-de-base`.
             $activation->baseEnergy(),
+            // 818.1.c.3 (task-219) — `ChainItem` `#la-forme-du-cout`.
+            $activation->form,
         );
 
         // 403.2 — les choix de l'étape 2, et la 355.10.d.2 pour celles qui n'ont qu'une candidate :
@@ -267,10 +272,13 @@ final readonly class RiftboundActivateAction
         string $instanceId,
         int $abilityIndex,
         ?string $borrowedCardId = null,
+        ?int $form = null,
     ): RiftboundActivation {
         foreach ($activations as $activation) {
             if ($activation->instanceId === $instanceId
                 && $activation->abilityIndex === $abilityIndex
+                // 818.1.c.3 (task-219) — une forme ne répond qu'à SON identifiant (`#la-forme-retenue`).
+                && $activation->form === $form
                 // 479.3 — une capacité empruntée ne répond qu'à SON identifiant, et une capacité de
                 // la source qu'au sien : deux rangs égaux sur deux cartes sont deux capacités.
                 && ($activation->borrowed ? $activation->cardId : null) === $borrowedCardId
@@ -321,6 +329,7 @@ final readonly class RiftboundActivateAction
                 $activation->instanceId,
                 $activation->abilityIndex,
                 $activation->borrowed ? $activation->cardId : null,
+                $activation->form,
             ),
             rule: $rule,
             seatIndex: $seatIndex,

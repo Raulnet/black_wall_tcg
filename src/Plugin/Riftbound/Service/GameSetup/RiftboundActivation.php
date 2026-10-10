@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
@@ -129,7 +130,53 @@ final readonly class RiftboundActivation
          * Il voyage jusqu'au fait `ability_activated` (`EventFact::BaseEnergyCost`).
          */
         public ?int $baseEnergy = null,
+        /**
+         * <a id="deux-formes"></a>
+         * **818.1.c.3 — les FORMES du coût quand il s'écrit « *[A] or exhaust a friendly unit* »** (task-219,
+         * `Blade of the Exile`) : une forme par alternative, chacune un `ActivationCosts` complet. Vide pour toute
+         * capacité à un seul coût — et pour un « *pay either cost* » de ressources seules, que le paiement tranche
+         * (`CardCost` `#lune-ou-lautre-forme`). L'offre sert UNE activation par forme (`#la-forme-retenue`).
+         *
+         * @var list<ActivationCosts>
+         */
+        public array $forms = [],
+        /**
+         * <a id="la-forme-retenue"></a>
+         * **818.1.c.3 — la forme que CETTE offre paie** (task-219), son rang dans `$forms`, `null` quand il n'y en a
+         * pas. Elle voyage dans l'identifiant (`activate:{instance}:{index}@{forme}`, `RiftboundTurnActions`
+         * `#la-forme-dun-cout`) et sur l'item (`ChainItem::COST_FORM`), et tout lecteur d'un item la relit par
+         * `forItem()` — la recompilation rend les deux formes, l'item dit laquelle a été déclarée (355.15).
+         */
+        public ?int $form = null,
     ) {
+    }
+
+    /**
+     * `#deux-formes` — les activations que l'offre sert : une par forme, ou celle-ci quand le coût n'en a qu'une.
+     *
+     * @return non-empty-list<self>
+     */
+    public function offeredForms(): array
+    {
+        if ($this->forms === []) {
+            return [$this];
+        }
+
+        return array_map(fn (int $rank): self => $this->withForm($rank), array_keys($this->forms));
+    }
+
+    /** `#la-forme-retenue` — cette activation, sous la forme que l'item a déclarée (`null` : la seule). */
+    public function forItem(ChainItem $item): self
+    {
+        $form = $item->choice(ChainItem::COST_FORM);
+
+        return $this->forms === [] || !is_int($form) || !isset($this->forms[$form]) ? $this : $this->withForm($form);
+    }
+
+    /** `#la-forme-retenue` — cette activation, payée sous la forme de ce rang. */
+    private function withForm(int $rank): self
+    {
+        return new self(...array_merge(get_object_vars($this), ['costs' => $this->forms[$rank], 'form' => $rank]));
     }
 
     /** `#le-cout-de-base` — 206.1 : jamais le prix remisé que `withCost()` a posé. */
@@ -158,6 +205,8 @@ final readonly class RiftboundActivation
             $this->empowerBound,
             $section,
             $this->baseEnergy,
+            forms: $this->forms,
+            form: $this->form,
         );
     }
 
@@ -181,6 +230,8 @@ final readonly class RiftboundActivation
             $this->empowerBound,
             $this->section,
             $this->baseEnergy,
+            forms: $this->forms,
+            form: $this->form,
         );
     }
 
@@ -231,6 +282,8 @@ final readonly class RiftboundActivation
             $this->empowerBound,
             $this->section,
             $this->baseEnergy(),
+            forms: $this->forms,
+            form: $this->form,
         );
     }
 
@@ -301,6 +354,8 @@ final readonly class RiftboundActivation
             $this->empowerBound,
             $this->section,
             $this->baseEnergy,
+            forms: $this->forms,
+            form: $this->form,
         );
     }
 
@@ -340,6 +395,8 @@ final readonly class RiftboundActivation
             $this->empowerBound,
             $this->section,
             $this->baseEnergy,
+            forms: $this->forms,
+            form: $this->form,
         );
     }
 
@@ -363,6 +420,8 @@ final readonly class RiftboundActivation
             $empowerBound,
             $this->section,
             $this->baseEnergy,
+            forms: $this->forms,
+            form: $this->form,
         );
     }
 
@@ -386,6 +445,8 @@ final readonly class RiftboundActivation
             $this->empowerBound,
             $this->section,
             $this->baseEnergy,
+            forms: $this->forms,
+            form: $this->form,
         );
     }
 

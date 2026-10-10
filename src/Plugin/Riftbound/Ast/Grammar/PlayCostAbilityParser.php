@@ -200,6 +200,19 @@ final class PlayCostAbilityParser
             ];
         }
 
+        // "As an additional cost to play A SPELL, you may exhaust me and three friendly units to reduce the cost
+        // of that spell by [2]." (Starry-Eyed Songstress rad-151-167 / rad-174-167, task-219) - rule 204.2 /
+        // 356.2.b.1 "or another card": an OPTIONAL additional cost a passive offers to OTHER cards (the taxed
+        // card is the appliesTo trailer, Dragon Roost's field), whose consequence is a DISCOUNT of that card
+        // (356.4.f / 356.4.a) written in the same sentence after "to". Written with existing nodes only.
+        $offered = $this->parseOfferedReducingCost($first, $canon);
+        if ($offered !== null) {
+            return [
+                'ability' => $offered,
+                'remainder' => $this->remainderAfterSentences($tokens, 1),
+            ];
+        }
+
         // "As you play me, you may discard 1 as an additional cost. If you
         // do, reduce my cost by [1]." (Brazen Buccaneer, Clockwork Keeper,
         // Commander Ledros) - a THIRD leading phrase for the same "you may
@@ -335,6 +348,98 @@ final class PlayCostAbilityParser
     }
 
     /**
+     * "As an additional cost to play a spell, you may <cost> to reduce the cost of that spell by <amount>."
+     * (Starry-Eyed Songstress, task-219) - see the call site. Null when the sentence is not exactly this shape.
+     *
+     * @param list<LexicalToken> $first the sentence, punctuation stripped
+     * @param list<string> $canon its lower-cased canonical words
+     * @return array<string, mixed>|null an AdditionalCostAbilityNode-shaped array
+     */
+    private function parseOfferedReducingCost(array $first, array $canon): ?array
+    {
+        if (array_slice($canon, 0, 6) !== ['as', 'a', 'additional', 'cost', 'to', 'play']
+            || in_array($canon[6] ?? null, ['me', 'this', null], true)
+        ) {
+            return null;
+        }
+
+        $may = null;
+        $reduce = null;
+        foreach ($canon as $i => $word) {
+            if ($may === null && $word === 'you' && ($canon[$i + 1] ?? null) === 'may') {
+                $may = $i;
+            } elseif ($may !== null && $word === 'to' && ($canon[$i + 1] ?? null) === 'reduce') {
+                $reduce = $i;
+                break;
+            }
+        }
+
+        if ($may === null || $reduce === null
+            || array_slice($canon, $reduce + 2, 5) !== ['the', 'cost', 'of', 'that', $canon[6 + 1] ?? '']
+            || ($canon[$reduce + 7] ?? null) !== 'by' || count($canon) !== $reduce + 9
+            || $first[$reduce + 8]->type !== LexicalTokenType::Symbol
+            || !str_starts_with($first[$reduce + 8]->raw, ':rb_energy_')
+        ) {
+            return null;
+        }
+
+        $appliesTo = $this->parseAppliesToTrailer(array_slice($first, 4, $may - 4), bind: false);
+        $costs = $this->parseCostAnd(array_slice($first, $may + 2, $reduce - $may - 2));
+        if ($appliesTo === null || $costs === null) {
+            return null;
+        }
+
+        return [
+            'kind' => 'additional_cost',
+            'optional' => true,
+            'keywordId' => null,
+            'costChoices' => [count($costs) === 1 ? $costs[0] : $costs],
+            'consequence' => [
+                'kind' => 'cost_modifier',
+                'appliesTo' => 'matching_play_cost',
+                'appliesToFilter' => $appliesTo['filter'],
+                'reductionPerMatch' => [
+                    'kind' => 'resource', 'resource' => 'energy',
+                    'amount' => $first[$reduce + 8]->numericValue ?? 1, 'domain' => null,
+                ],
+                'reductionIsChoice' => null,
+                'countedBy' => null,
+                'minimumCost' => null,
+                'linkedCostBinding' => null,
+                'direction' => 'decrease',
+            ],
+            'appliesTo' => $appliesTo,
+        ];
+    }
+
+    /**
+     * "exhaust me AND three friendly units" - two costs of the same verb joined by "and" (rule 356.7: a compound
+     * cost is the sum of its parts), each read by the shared cost parser. Null unless both halves resolve.
+     *
+     * @param list<LexicalToken> $tokens
+     * @return list<array<string, mixed>>|null
+     */
+    private function parseCostAnd(array $tokens): ?array
+    {
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $tokens);
+        $and = array_search('and', $canon, true);
+        $parts = is_int($and) && $and > 0
+            ? [array_slice($tokens, 0, $and), [$tokens[0], ...array_slice($tokens, $and + 1)]]
+            : [$tokens];
+        $costs = [];
+
+        foreach ($parts as $part) {
+            $parsed = $this->costParser->parseSegment($part);
+            if (count($parsed) !== 1 || ($parsed[0]['kind'] ?? null) === 'unresolved') {
+                return null;
+            }
+            $costs[] = $parsed[0];
+        }
+
+        return $costs;
+    }
+
+    /**
      * "...as an additional cost TO PLAY A DRAGON." -> the TargetNode for the
      * card being taxed. Returns null both when the trailer is absent and when
      * it names the ability's own source ("to play me"/"to play this"), which
@@ -343,7 +448,7 @@ final class PlayCostAbilityParser
      *
      * @param list<LexicalToken> $afterMarker tokens following "as an additional cost"
      */
-    private function parseAppliesToTrailer(array $afterMarker): ?array
+    private function parseAppliesToTrailer(array $afterMarker, bool $bind = true): ?array
     {
         $words = array_values(array_filter($afterMarker, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
@@ -358,7 +463,11 @@ final class PlayCostAbilityParser
         }
 
         $target = $match['target'];
-        $target['bindingId'] ??= 'additional_cost_card_' . $this->nextAppliesToBindingId++;
+        // Not minted when nothing refers back to the taxed card (task-219, Starry-Eyed Songstress): the counter is
+        // shared by the whole run, and an id drawn for nothing would renumber every later card (docs/CARDAST.md §4).
+        if ($bind) {
+            $target['bindingId'] ??= 'additional_cost_card_' . $this->nextAppliesToBindingId++;
+        }
 
         return $target;
     }
