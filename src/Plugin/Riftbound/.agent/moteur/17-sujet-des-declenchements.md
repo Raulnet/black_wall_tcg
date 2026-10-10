@@ -353,3 +353,8 @@ jamais le total payé (356.4). La base voyage de l'activation au fait (`EventFac
 task-212 — `Titanic Shrine`) : la Might courante de l'unité jouée contre la plus haute des autres unités du Board, à la
 détection (`TriggerListener` `#au-dessus-de-chaque-autre`, `RiftboundTriggerDetector` `#la-marge`). « *a card with
 Energy cost [7] or more* » (`Meticulous Restorationist`) est le seuil de coût imprimé que le filtre lisait déjà. Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
+
+<a id="un-objet-a-un-battlefield"></a>
+**« *WHEN A FRIENDLY GEAR AT A BATTLEFIELD DIES* » SE LIT SUR LE LIEU NOTÉ PAR LE FAIT** (141.1.a.1, 808.1.d.3, task-213 —
+`Battlefield Armorer`) : le lieu que la grammaire pose sur l'objet devient `location: battlefield`
+(`RiftboundEffectCompiler` `#un-objet-a-un-battlefield`), relu sur `EventFact::At` quand l'objet a quitté le Board. Mesure : [task-213](../../../../../docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md#mesures).

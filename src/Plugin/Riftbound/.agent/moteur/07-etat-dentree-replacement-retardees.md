@@ -523,3 +523,11 @@ admet une branche MODIFICATEUR ; « *already* » se lit avant le Buff qu'il remp
 l'artefact (CardAst 2.180) devient `DelayedInstruction::$times`, recopié à l'inscription en compte restant sur l'entrée
 (`DelayedAbility` `#n-fois`, schéma 1.96) ; le détecteur ne la fait pas partir plus de fois qu'il ne reste, la décrémente
 (`Boardgame::spendDelayedAbility()`) et la retire à zéro — la fenêtre du tour la retire sinon (317.2.c). Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).
+
+<a id="un-jeton-nomme-a-la-place"></a>
+**« *IF YOU WOULD PLAY A UNIT TOKEN …, YOU MAY PLAY A 3 [M] MECH UNIT TOKEN TO THAT SAME LOCATION INSTEAD* » REMPLACE UN JETON
+PAR UN AUTRE** (369.1, 370.1.b, 370.2, 371.2, task-213 — `Heimerdinger, Academy Instructor`) : le site de création de
+`Zilean` (`CreateToken` `#le-site-de-creation`) sert une seconde forme, `TokenCopyReplacement` `#un-autre-jeton` — le
+jeton imprimé, résolu en identité par `RiftboundTokenIdentity` `#un-jeton-a-poser`, naît seul à la case de l'événement
+remplacé ; sans limite écrite il s'applique à chaque création (371.1). La politique CPU reste l'aveu
+`applies_token_copies`. Mesure : [task-213](../../../../../docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md#mesures).

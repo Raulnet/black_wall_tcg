@@ -243,3 +243,9 @@ queue de l'identifiant (`play:…@{instance}`, `@turn`), se stocke sur l'item (`
 schéma 1.92, ADR 0132) et `PlayCard::begin()` la vérifie à l'étape 2 (`#la-provenance`) : déclarée = offerte, objet
 encore sur le Board. Plusieurs instances de `[Repeat]` s'offrent en combinaisons (820.1.c.2, `repeat.{rangs}`), une
 exécution répétée choisit SON mode (820.2). Mesure : [task-206](../../../../../docs/tasks/task-206-les-couts-offerts-hors-de-la-carte-jouee.md#mesures).
+
+<a id="bannir-pour-payer"></a>
+**« *BANISH A UNIT OR GEAR FROM YOUR TRASH* » EST UN COÛT QUI DÉSIGNE** (357.2, 428, task-213 — `Iron Revenant`) : le jumeau
+du recyclage listé comme coût, `ActivationBanish` `#bannir-pour-payer` — une carte du Trash du contrôleur, demandée à
+l'arrêt du coût (`ActivationCostComponent::Banish`, dérivée du `remaining`, aucun schéma) et payée par
+`PlayCard::banishForCost()`. Mesure : [task-213](../../../../../docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md#mesures).

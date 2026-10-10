@@ -166,3 +166,8 @@ passive vivante qui accorde `hide_additional_card_here` depuis ce Battlefield co
 La 107.3.b.2 (une occupation qui redescend sous le nombre de cartes) n'a **aucun producteur** : aucun
 Battlefield ne quitte le Board dans ce moteur, et une perte de contrôle met déjà toute la zone au Trash.
 Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
+
+<a id="la-declenchee-de-pose"></a>
+**« *… IF I WAS PLAYED FROM FACE DOWN* » SE LIT AUSSI DANS LA DÉCLENCHÉE DE POSE** (811, 811.1.d.2, task-213 — `Elnuk Herd`) :
+`ItemWasPlayedFromFacedown` `#la-declenchee-de-pose` répond par le `hidden_at` que le fait `card_played` porte quand
+l'item qui résout est une capacité. Mesure : [task-213](../../../../../docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md#mesures).

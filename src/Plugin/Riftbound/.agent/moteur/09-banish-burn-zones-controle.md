@@ -268,3 +268,8 @@ then Y* » sur un groupe est une suite d'instructions et non une porte de coût 
 BANNIR** (428.1, 420.1.a, 383.3.a.3, 356.1.b.2, task-211 — `Clocktower Guardian`) : le rang du Banish RETIENT la carte
 sur l'item qui résout (`EffectExecutor` `#le-rang-retient-la-bannie`), et le `play` optionnel lié la joue depuis le
 Bannissement, l'Energy seule ignorée. Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).
+
+<a id="recycler-la-source"></a>
+**« *RECYCLE ME* » RECYCLE LA SOURCE DU BOARD** (417.1.a, 355.10.d, task-213 — `Elnuk Herd`) : `Recycle` nomme sa source
+(`ExecutableEffect::mayNameItsSource()`), et `EffectExecutor` `#recycler-la-source` la recycle comme un objet désigné ;
+partie du Board, rien. Mesure : [task-213](../../../../../docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md#mesures).
