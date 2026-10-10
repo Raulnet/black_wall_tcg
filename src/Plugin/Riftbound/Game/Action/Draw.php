@@ -8,6 +8,8 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -54,8 +56,21 @@ final class Draw
             $player->mainDeck->remove($top->instanceId);
             $top->moveTo(ZoneId::Hand);
             $player->hand->add($top);
-            $game->emit(new EmittedEvent(GameEvent::Draw, $player->index, null, [$top->instanceId]));
             $drawn[] = $top;
+        }
+
+        // <a id="la-taille-de-lacte"></a>
+        // 414.1 (task-218) — les cris partent une fois l'ACTE fini, un par carte et dans l'ordre pioché ; le dernier
+        // porte la taille de l'acte (`EventFact::ActSize`), ce que « *When you draw 1 or more cards* » écoute.
+        // Chaque carte est en main quand son cri part, comme avant : rien ne détecte entre deux cris d'un acte.
+        foreach ($drawn as $rank => $card) {
+            $game->emit(new EmittedEvent(
+                GameEvent::Draw,
+                $player->index,
+                null,
+                [$card->instanceId],
+                $rank === count($drawn) - 1 ? EventFacts::none()->with(EventFact::ActSize, count($drawn)) : new EventFacts(),
+            ));
         }
 
         return $drawn;
@@ -90,7 +105,14 @@ final class Draw
 
         $card->moveTo(ZoneId::Hand);
         $player->hand->add($card);
-        $game->emit(new EmittedEvent(GameEvent::Draw, $player->index, null, [$card->instanceId]));
+        // 414.1 (task-218) — un acte d'une carte (`#la-taille-de-lacte`).
+        $game->emit(new EmittedEvent(
+            GameEvent::Draw,
+            $player->index,
+            null,
+            [$card->instanceId],
+            EventFacts::none()->with(EventFact::ActSize, 1),
+        ));
 
         return $card;
     }

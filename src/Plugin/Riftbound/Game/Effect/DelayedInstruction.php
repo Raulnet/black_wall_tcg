@@ -45,6 +45,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * | « *you may play a gear … from hand this turn, ignoring its Energy cost* » | `$waivesEnergyCost` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (356.1.b.2) |
  * | « *Give the next spell you play this turn [Repeat] equal to its cost* » | `$grantsRepeatAtItsCost` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (820.1.c, 206) |
  * | « *the next unit you play this turn has [Accelerate]* » | `$grantsAccelerate` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (805.1.b) |
+ * | « *the next unit you play this turn can be played to any battlefield* » | `$grantsPermission` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\PlayPermissions} (355.2.b) |
  *
  * Les deux premières sont des **passives retardées** (391.4) ; la troisième est le **déclencheur**
  * retardé de la 391.2, écrit par la task-90 ; la quatrième est le **Replacement** retardé de la
@@ -272,6 +273,22 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * unit* »). Recompilée, jamais stockée.
          */
         public bool $grantsAccelerate = false,
+        /**
+         * <a id="une-permission-a-la-prochaine"></a>
+         * **355.2.b / 391.4 — « *The next unit you play this turn (even from face down) can be played to any
+         * battlefield* »** (`Last Caress`, task-218) : la TREIZIÈME charge utile, un droit de Location accordé à la
+         * PROCHAINE unité que `$applies` admet. La même lecture « *la prochaine carte jouée* » que
+         * `$grantsAccelerate` et `$grantsRepeatAtItsCost` ({@see \App\Plugin\Riftbound\Game\Delayed\NextPlayedCard}),
+         * lue par {@see \App\Plugin\Riftbound\Game\Play\PlayPermissions} `#trois-origines` et consommée au jeu de
+         * l'unité admise. Recompilée, jamais stockée.
+         */
+        public ?\App\Plugin\Riftbound\Game\Layers\GrantedPermission $grantsPermission = null,
+        /**
+         * **811.1.d.1 levée — « *(even from face down)* »** (`Last Caress`) : le droit de `$grantsPermission` vaut
+         * aussi pour une carte jouée depuis une Facedown Zone, dont la Location est sinon FORCÉE au lieu où elle était
+         * cachée. Posé seulement avec `$grantsPermission`.
+         */
+        public bool $evenFromFacedown = false,
     ) {
         if ($waivesEnergyCost && $applies === null) {
             // `#jouer-sans-lenergie` — la permission décrit la carte qu'elle laisse jouer (355.9.b).
@@ -287,7 +304,13 @@ final readonly class DelayedInstruction implements CompiledInstruction
             + ($triggered === null ? 0 : 1) + ($bonusDamage === null ? 0 : 1)
             + ($replacement === [] ? 0 : 1) + ($preventsSpellAndAbilityDamage ? 1 : 0)
             + ($hidesIgnoringCosts ? 1 : 0) + ($waivesEnergyCost ? 1 : 0) + ($grantsRepeatAtItsCost ? 1 : 0)
-            + ($preventsNextDamage === null ? 0 : 1) + ($looksAtFacedownCards ? 1 : 0) + ($grantsAccelerate ? 1 : 0);
+            + ($preventsNextDamage === null ? 0 : 1) + ($looksAtFacedownCards ? 1 : 0) + ($grantsAccelerate ? 1 : 0)
+            + ($grantsPermission === null ? 0 : 1);
+
+        if ($evenFromFacedown && $grantsPermission === null) {
+            // `#une-permission-a-la-prochaine` — « *even from face down* » qualifie un droit de Location, rien d'autre.
+            throw new \LogicException('Rule 811.1.d.1: only a delayed play permission reaches a facedown card.');
+        }
 
         if ($payloads !== 1) {
             // Du code moteur qui s'est trompé, jamais un joueur : le compilateur ne construit ce
@@ -368,6 +391,8 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->byAnOpponent,
             $this->times,
             $this->grantsAccelerate,
+            $this->grantsPermission,
+            $this->evenFromFacedown,
         );
     }
 
@@ -406,6 +431,8 @@ final readonly class DelayedInstruction implements CompiledInstruction
             byAnOpponent: $this->byAnOpponent,
             times: $this->times,
             grantsAccelerate: $this->grantsAccelerate,
+            grantsPermission: $this->grantsPermission,
+            evenFromFacedown: $this->evenFromFacedown,
         );
     }
 
@@ -440,6 +467,8 @@ final readonly class DelayedInstruction implements CompiledInstruction
             byAnOpponent: $this->byAnOpponent,
             times: $this->times,
             grantsAccelerate: $this->grantsAccelerate,
+            grantsPermission: $this->grantsPermission,
+            evenFromFacedown: $this->evenFromFacedown,
         );
     }
 

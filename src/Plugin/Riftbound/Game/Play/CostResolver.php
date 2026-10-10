@@ -11,7 +11,9 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
+use App\Plugin\Riftbound\Game\Delayed\NextPlayedCard;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
+use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
@@ -431,18 +433,13 @@ final readonly class CostResolver
      */
     private function accelerateGrants(Boardgame $game, int $seatIndex, CardInstance $played): array
     {
-        $found = [];
-
-        foreach ($game->delayedAbilities() as $entry) {
-            $instruction = $entry->controllerIndex === $seatIndex ? $this->delayed->read($entry) : null;
-            $applies = $instruction?->grantsAccelerate === true ? $instruction->applies : null;
-
-            if ($applies !== null && $applies->admitsTypes($this->printed->cardTypesOf($played))) {
-                $found[] = $entry;
-            }
-        }
-
-        return $found;
+        return array_column(NextPlayedCard::windows(
+            $game,
+            $this->delayed,
+            $seatIndex,
+            $this->printed->cardTypesOf($played),
+            static fn (DelayedInstruction $instruction): bool => $instruction->grantsAccelerate,
+        ), 0);
     }
 
     /**
@@ -452,18 +449,13 @@ final readonly class CostResolver
      */
     private function repeatGrants(Boardgame $game, int $seatIndex, CardInstance $played): array
     {
-        $found = [];
-
-        foreach ($game->delayedAbilities() as $entry) {
-            $instruction = $entry->controllerIndex === $seatIndex ? $this->delayed->read($entry) : null;
-            $applies = $instruction?->grantsRepeatAtItsCost === true ? $instruction->applies : null;
-
-            if ($applies !== null && $applies->admitsTypes($this->printed->cardTypesOf($played))) {
-                $found[] = $entry;
-            }
-        }
-
-        return $found;
+        return array_column(NextPlayedCard::windows(
+            $game,
+            $this->delayed,
+            $seatIndex,
+            $this->printed->cardTypesOf($played),
+            static fn (DelayedInstruction $instruction): bool => $instruction->grantsRepeatAtItsCost,
+        ), 0);
     }
 
     /**
@@ -910,6 +902,20 @@ final readonly class CostResolver
         // `#un-accelerate-accorde` — « *the next unit you play* » : jouer l'unité admise consomme l'entrée, que
         // l'accélération ait été déclarée ou non.
         foreach ($this->accelerateGrants($game, $seatIndex, $played) as $entry) {
+            if ($entry->quantifier === DelayedQuantifier::First) {
+                $game->removeDelayedAbility($entry->id);
+            }
+        }
+
+        // `DelayedInstruction` `#une-permission-a-la-prochaine` (task-218) — « *the next unit you play* » : jouer l'unité
+        // admise consomme le droit de Location, qu'elle soit allée là où il l'ouvrait ou non.
+        foreach (NextPlayedCard::windows(
+            $game,
+            $this->delayed,
+            $seatIndex,
+            $this->printed->cardTypesOf($played),
+            static fn (DelayedInstruction $instruction): bool => $instruction->grantsPermission !== null,
+        ) as [$entry]) {
             if ($entry->quantifier === DelayedQuantifier::First) {
                 $game->removeDelayedAbility($entry->id);
             }

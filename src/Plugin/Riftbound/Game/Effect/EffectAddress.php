@@ -52,6 +52,13 @@ final readonly class EffectAddress
          * branche est celle d'un SORT (task-207, schéma 1.93) : c'est l'effet de la carte qui l'a posée.
          */
         public ?int $reflexiveBranch = null,
+        /**
+         * **391.2 — le rang de l'inscription dont CET effet est l'effet retardé** (task-218), `null` partout ailleurs.
+         * Posé par le compilateur sur l'effet qu'une capacité retardée résout, il est ce qui ADRESSE une capacité
+         * qu'un de ses pas accorde ({@see GrantedAbilityIndex} `#deux-adresses`). Jamais stocké : l'item porte déjà
+         * le rang de son inscription.
+         */
+        public ?int $delayedStep = null,
     ) {
         if ($reflexiveBranch !== null && $reflexiveBranch < 0) {
             throw new \LogicException('Rule 389.1: a reflexive branch is designated by its rank.');

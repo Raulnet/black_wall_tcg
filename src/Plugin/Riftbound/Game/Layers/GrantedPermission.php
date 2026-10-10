@@ -110,6 +110,16 @@ enum GrantedPermission: string
     case PlayToOpenBattlefield = 'play_to_open_battlefield';
 
     /**
+     * <a id="a-nimporte-quel-battlefield"></a>
+     * 355.2.b / 391.4 — « *The next unit you play this turn (even from face down) can be played to ANY
+     * battlefield* » (`Last Caress`, rad-154-167, task-218) : chaque Battlefield devient une Location
+     * valide pour l'unité jouée. Accordé par une FENÊTRE (une passive retardée,
+     * {@see \App\Plugin\Riftbound\Game\Effect\DelayedInstruction} `#une-permission-a-la-prochaine`) et lu par
+     * {@see \App\Plugin\Riftbound\Game\Play\PlayPermissions} `#trois-origines`, consommé au jeu de l'unité.
+     */
+    case PlayToAnyBattlefield = 'play_to_any_battlefield';
+
+    /**
      * 144.4 — « *Units can move here from anywhere* » (`Baron Pit`, unl-t01). Le « *here* » est
      * dans l'identifiant plutôt que dans le filtre, la convention de
      * {@see PassivePermission::impliesSourceLocation()}.
@@ -169,7 +179,7 @@ enum GrantedPermission: string
         return match ($this) {
             self::PlayToOccupiedBattlefield, self::PlayToAttackingBattlefield,
             self::PlayToBattlefieldWithEnemies, self::PlayToOccupiedEnemyBattlefield,
-            self::PlayToOpenBattlefield => '355.2.b',
+            self::PlayToOpenBattlefield, self::PlayToAnyBattlefield => '355.2.b',
             self::MoveHereFromAnywhere => '144.4',
             self::MultipleBuffs => '427.1.b.2',
             self::MultipleEmpowerments => '442.1.c.1',
@@ -192,7 +202,7 @@ enum GrantedPermission: string
     }
 
     /**
-     * **355.2.b** — les CINQ droits qui ajoutent une Location de jeu, dans l'ordre du corpus.
+     * **355.2.b** — les SIX droits qui ajoutent une Location de jeu, dans l'ordre du corpus.
      *
      * @return list<self>
      */
@@ -204,6 +214,7 @@ enum GrantedPermission: string
             self::PlayToBattlefieldWithEnemies,
             self::PlayToOccupiedEnemyBattlefield,
             self::PlayToOpenBattlefield,
+            self::PlayToAnyBattlefield,
         ];
     }
 }

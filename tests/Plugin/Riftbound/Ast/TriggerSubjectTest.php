@@ -230,7 +230,9 @@ final class TriggerSubjectTest extends TestCase
      */
     public function test_a_restriction_this_grammar_cannot_read_says_so(): void
     {
-        self::assertSame('unrecorded', $this->subjectOf('rad-069-167', 'draw')['object']);
+        // `Zero Point Inflection` stood here until task-218: « *1 or more cards* » is the `act` restriction (414.1) and
+        // « *with 9 or more other cards in your hand* » a trigger filter (383.2.a.1). Asserted from the other side.
+        self::assertSame([['kind' => 'act', 'atLeast' => 1]], $this->subjectOf('rad-069-167', 'draw')['restrictions']);
         self::assertSame('filtered', $this->subjectOf('unl-214-219')['object'], '« to a player’s hand » ne restreint rien (108.7)');
         self::assertSame('any', $this->subjectOf('sfd-075-221')['object'], '« an activated ability » est le nom de l’événement (377.2)');
         self::assertSame('self', $this->subjectOf('ogn-186-298')['object'], '« leave the board » est un verbe (319.6)');
@@ -627,6 +629,7 @@ final class TriggerSubjectTest extends TestCase
             'designation' => ['kind', 'designation'],
             'event_qualifier' => ['kind', 'qualifier'],
             'participant' => ['kind', 'filter'],
+            'act' => ['atLeast', 'kind'],
         ];
 
         $seen = [];

@@ -39,8 +39,15 @@ namespace App\Plugin\Riftbound\Game\Play;
  * | `$constant` | « *a unit with 3 [M] or less* » | le nombre imprimé |
  * | `$ofSource` | « *a unit with less Might than me* » (359.3.f.1) | la Might COURANTE de la source de la capacité |
  * | `$ofStep` | « *…with less Might than it* » (359.3.e.14) | la Might courante de l'objet désigné à un rang ANTÉRIEUR |
+ * | `$ofNotedStep` | « *a unit with less Might than that unit HAD* » (711) | la Might NOTÉE de cet objet avant son départ (`#la-might-notee`) |
  *
- * **Exactement une des trois est posée**, ce que le constructeur vérifie : deux bornes sur une même
+ * <a id="la-might-notee"></a>
+ * **La quatrième forme (task-218, `Transpositionist`)** : la candidate est une carte en ZONE — sa Might imprimée (711)
+ * — et le référent a quitté le Board au rang qui l'a désigné. Sa Might courante n'existe plus ; ce que la carte écrit
+ * (« *had* ») est celle qu'il avait, NOTÉE sur l'item avant le départ (`ChainItem` `#la-might-notee`, la note de
+ * `Death from Below`).
+ *
+ * **Exactement une des quatre est posée**, ce que le constructeur vérifie : deux bornes sur une même
  * comparaison décriraient un « et » que le corpus n'écrit nulle part, et zéro ne décrirait rien.
  *
  * <a id="un-referent-absent"></a>
@@ -67,8 +74,11 @@ final readonly class MightBound
          * écrit déjà en chiffres.
          */
         public int $offset = 0,
+        /** 711 / 808.1.d.3 — « *than that unit had* » : la Might NOTÉE au départ de l'objet de ce rang. */
+        public ?int $ofNotedStep = null,
     ) {
-        $posed = ($constant !== null ? 1 : 0) + ($ofSource ? 1 : 0) + ($ofStep !== null ? 1 : 0);
+        $posed = ($constant !== null ? 1 : 0) + ($ofSource ? 1 : 0) + ($ofStep !== null ? 1 : 0)
+            + ($ofNotedStep !== null ? 1 : 0);
 
         if ($posed !== 1) {
             throw new \LogicException(sprintf(
@@ -115,6 +125,7 @@ final readonly class MightBound
         $bound = match (true) {
             $this->constant !== null => (string) $this->constant,
             $this->ofSource => 'source',
+            $this->ofNotedStep !== null => 'noted:' . $this->ofNotedStep,
             default => 'step:' . $this->ofStep,
         } . ($this->offset === 0 ? '' : '+' . $this->offset);
 

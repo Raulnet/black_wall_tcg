@@ -31,7 +31,9 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectIsEquipped;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountComparison;
+use App\Plugin\Riftbound\Game\Effect\Condition\DrawActOfAtLeast;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\HandSizeIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\ItemWasPlayedFromFacedown;
 use App\Plugin\Riftbound\Game\Effect\Condition\ItIsYourTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade;
@@ -59,6 +61,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
 use App\Plugin\Riftbound\Game\Effect\GainTagInstruction;
+use App\Plugin\Riftbound\Game\Effect\GrantedAbilityIndex;
 use App\Plugin\Riftbound\Game\Effect\InertInstruction;
 use App\Plugin\Riftbound\Game\Effect\LocationFilter;
 use App\Plugin\Riftbound\Game\Effect\MightAgainstDestination;
@@ -1499,9 +1502,17 @@ final readonly class RiftboundEffectCompiler
             $delayed = $this->delayedAt($address, $delayedStepIndex);
             $triggered = $delayed?->triggered;
 
+            // 391.2 / 479.3.a (task-218) — l'effet retardé porte l'adresse de SON inscription : c'est elle qui adresse
+            // une capacité qu'il accorde (`GrantedAbilityIndex` `#deux-adresses`).
             return $triggered === null
                 ? EffectCompilation::refused(EffectCompilationRefusal::NoArtifact, 'delayed:' . $address->cardId)
-                : EffectCompilation::executable($triggered);
+                : EffectCompilation::executable(new CompiledEffect($triggered->steps, new EffectAddress(
+                    $address->cardId,
+                    $address->section,
+                    $address->abilityIndex,
+                    $address->choices,
+                    delayedStep: $delayedStepIndex,
+                ), $triggered->purpose));
         }
 
         if ($address->reflexiveBranch !== null) {
@@ -3399,6 +3410,9 @@ final readonly class RiftboundEffectCompiler
     private function assertTriggerable(array $ability, int $abilityIndex): TriggerListener|InertTrigger
     {
         $trigger = is_array($ability['trigger'] ?? null) ? $ability['trigger'] : [];
+        // 414.1 / 383.2.a.1 (task-218) — `#lacte-de-pioche` : l'acte et la main comptée hors de lui, lus ICI et posés
+        // sur l'oreille comme une condition, avant que les deux lecteurs génériques ne les refusent.
+        [$trigger, $actCondition] = $this->drawActOf($trigger);
 
         // 383 — un filtre sur ce qui a déclenché est une restriction que rien n'appliquerait, à
         // UNE famille près depuis la task-75 : l'ordinal de la 383.1, que le registre du tour
@@ -3444,6 +3458,10 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        if ($actCondition !== null) {
+            $condition = $condition === null ? $actCondition : new AllOf([$condition, $actCondition]);
+        }
+
         if (($ability['permissiveKeywordIds'] ?? []) !== []) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'permissive');
         }
@@ -3479,7 +3497,11 @@ final readonly class RiftboundEffectCompiler
         // (`GameEvent::BeginningPhaseStarted` `#le-siege-est-celui-du-TOUR`) — la réponse
         // d'`any_player`. Bornée à ce seul événement : ailleurs, `each_player` demanderait un lot par
         // siège que rien ne produit (`#role-any-player`).
-        if ($role === self::EACH_PLAYER_ROLE && $listened === [GameEvent::BeginningPhaseStarted]) {
+        // 317.1 (task-218) — la MÊME lecture pour « *Kill me at end of turn* » (`Boy Who Shattered Time`, une
+        // capacité accordée) : aucun propriétaire écrit, la fin de CHAQUE tour, et un seul Ending Step commence.
+        if ($role === self::EACH_PLAYER_ROLE
+            && ($listened === [GameEvent::BeginningPhaseStarted] || $listened === [GameEvent::EndingStepStarted])
+        ) {
             $role = self::ANY_PLAYER_ROLE;
         }
 
@@ -3672,6 +3694,74 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $listeners;
+    }
+
+    /**
+     * <a id="lacte-de-pioche"></a>
+     * **414.1 / 383.2.a.1 — « *When you draw 1 OR MORE cards with 9 or more OTHER cards in your hand* »** (`Zero Point
+     * Inflection`, task-218) : la restriction `act` du sujet devient {@see DrawActOfAtLeast} — le dernier cri d'un acte
+     * de pioche, une fois par acte — et la comparaison de main qui ne compte pas les cartes de l'acte
+     * (`excludes: event_cards`) devient {@see HandSizeIs} `#hors-de-lacte`. Les deux sont RETIRÉES du déclencheur, et
+     * rendues comme une condition de l'oreille (383.2.a.1 : la clause fait partie de la Trigger Condition). Seul
+     * l'événement `draw` porte un acte ; toute autre forme refuse par son nom.
+     *
+     * @param array<string, mixed> $trigger
+     *
+     * @return array{0: array<string, mixed>, 1: BoardPredicate|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function drawActOf(array $trigger): array
+    {
+        $predicates = [];
+        $restrictions = is_array($trigger['subject']['restrictions'] ?? null) ? $trigger['subject']['restrictions'] : [];
+
+        foreach ($restrictions as $at => $restriction) {
+            if (!is_array($restriction) || ($restriction['kind'] ?? null) !== 'act') {
+                continue;
+            }
+
+            if (($trigger['events'] ?? null) !== ['draw'] || !is_int($restriction['atLeast'] ?? null)) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTriggerRestriction, 'act');
+            }
+
+            $predicates[] = new DrawActOfAtLeast($restriction['atLeast']);
+            unset($trigger['subject']['restrictions'][$at]);
+        }
+
+        foreach (is_array($trigger['filters'] ?? null) ? $trigger['filters'] : [] as $at => $filter) {
+            $left = is_array($filter) && is_array($filter['left'] ?? null) ? $filter['left'] : [];
+
+            if (($left['excludes'] ?? null) !== 'event_cards') {
+                continue;
+            }
+
+            $operator = StatComparison::tryFrom(is_string($filter['operator'] ?? null) ? $filter['operator'] : '');
+
+            if ($predicates === [] || ($left['stat'] ?? null) !== 'hand_size' || $operator === null
+                || ($left['of']['reference']['role'] ?? null) !== 'controller'
+                || ($filter['right']['kind'] ?? null) !== 'constant' || !is_int($filter['right']['amount'] ?? null)
+            ) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'filters:hand_size:event_cards');
+            }
+
+            $predicates[] = new HandSizeIs($operator, $filter['right']['amount'], besidesTheAct: true);
+            unset($trigger['filters'][$at]);
+        }
+
+        if (isset($trigger['subject']['restrictions'])) {
+            $trigger['subject']['restrictions'] = array_values($trigger['subject']['restrictions']);
+        }
+
+        if (isset($trigger['filters'])) {
+            $trigger['filters'] = array_values($trigger['filters']);
+        }
+
+        return [$trigger, match (count($predicates)) {
+            0 => null,
+            1 => $predicates[0],
+            default => new AllOf($predicates),
+        }];
     }
 
     /**
@@ -18092,6 +18182,28 @@ final readonly class RiftboundEffectCompiler
             }
         }
 
+        // 391.2 (task-218) — et celles qu'accorde l'effet d'une capacité RETARDÉE, inscrite par l'effet de la carte
+        // ou par l'une de ses capacités (`GrantedAbilityIndex` `#deux-adresses`).
+        $abilities = $this->abilitiesOf($this->artifact($cardId), AbilitySection::RulesText, $cardId) ?? [];
+        $origins = [[null, $this->compile($cardId)]];
+
+        foreach (array_keys($abilities) as $abilityIndex) {
+            $origins[] = [(int) $abilityIndex, $this->compileAbility($cardId, (int) $abilityIndex, AbilitySection::RulesText)];
+        }
+
+        foreach ($origins as [$abilityIndex, $compilation]) {
+            foreach ($compilation->effect->steps ?? [] as $delayedStep => $step) {
+                $inscribed = $step->effect instanceof DelayedInstruction ? $step->effect->triggered : null;
+
+                foreach ($inscribed->steps ?? [] as $rank => $inner) {
+                    if ($inner->effect instanceof ModifierInstruction && $inner->effect->grantedAbility !== null) {
+                        $key = GrantedAbilityIndex::ofDelayedStep($abilityIndex, $delayedStep, $rank);
+                        $granted[$key] = $inner->effect->grantedAbility;
+                    }
+                }
+            }
+        }
+
         return $granted;
     }
 
@@ -21806,6 +21918,21 @@ final readonly class RiftboundEffectCompiler
 
         $mightBound = $boundsItsPrintedCost ? null : $this->targetMightBound($target, $effectId, $bindings);
 
+        // <a id="la-might-notee-dun-designe"></a>
+        // 711 / 808.1.d.3 (task-218) — « *You may play a unit with less Might than THAT UNIT HAD* » (`Transpositionist`) :
+        // une carte en ZONE, comparée par sa Might imprimée (711) à la Might NOTÉE d'un objet qu'un rang antérieur a
+        // désigné et fait partir (`MightBound` `#la-might-notee`). Consommée ici, avant que `targetCostBound()` ne la
+        // refuse comme un coût.
+        if ($boundsItsPrintedCost && $zone !== null && $this->comparesMightToADesignated($target)) {
+            $mightBound = $this->targetMightBound($target, $effectId, $bindings);
+            $mightBound = $mightBound?->ofStep === null ? $mightBound : new MightBound(
+                $mightBound->operator,
+                offset: $mightBound->offset,
+                ofNotedStep: $mightBound->ofStep,
+            );
+            unset($target['filter']['statComparisons']);
+        }
+
         // 708 (task-185) — « *Mighty* » est CONSOMMÉ par la borne (`#une-cible-mighty`) : `targetTypes()`
         // ne le refuse donc plus, la discipline de `statComparisons` juste au-dessus.
         if ($mightBound !== null && is_array($target['filter']['namedConditions'] ?? null)) {
@@ -22785,6 +22912,28 @@ final readonly class RiftboundEffectCompiler
                 $effectId . ':filter:' . $refusal->detail,
             );
         }
+    }
+
+    /**
+     * `#la-might-notee-dun-designe` — toutes les comparaisons du filtre portent-elles sur la Might de la candidate contre
+     * celle d'un objet DÉSIGNÉ (« *than it* », « *than that unit had* ») ?
+     *
+     * @param array<string, mixed> $target
+     */
+    private function comparesMightToADesignated(array $target): bool
+    {
+        $comparisons = is_array($target['filter']['statComparisons'] ?? null) ? $target['filter']['statComparisons'] : [];
+
+        foreach ($comparisons as $comparison) {
+            if (!is_array($comparison) || ($comparison['left']['stat'] ?? null) !== 'might'
+                || ($comparison['right']['stat'] ?? null) !== 'might'
+                || ($comparison['right']['of']['reference']['role'] ?? null) !== self::TARGET_BINDING_ROLE
+            ) {
+                return false;
+            }
+        }
+
+        return $comparisons !== [];
     }
 
     /**

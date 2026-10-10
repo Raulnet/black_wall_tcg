@@ -7,6 +7,10 @@ namespace App\Plugin\Riftbound\Game\Play;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
+use App\Plugin\Riftbound\Game\Delayed\NextPlayedCard;
+use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
+use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Layers\GrantedPermission;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
@@ -111,6 +115,9 @@ final readonly class PlayPermissions
         // 054.1 — « *Can't beats Can* » : le MÊME balayage des deux Boards que la restriction de
         // Move et de ciblage interroge, jamais un second (`PermissionRestrictions` `#les-deux-boards`).
         private PermissionRestrictions $restrictions,
+        // 391.4 (task-218) — la TROISIÈME origine d'un droit de Location : une FENÊTRE du siège qui joue
+        // (`#trois-origines`). Sans lecteur, aucune fenêtre ne dit rien — la stance de `NoDelayedAbilities`.
+        private DelayedAbilityReader $delayed = new NoDelayedAbilities(),
     ) {
     }
 
@@ -123,9 +130,9 @@ final readonly class PlayPermissions
      *
      * @return list<PlayLocation>
      */
-    public function locationsFor(Boardgame $game, int $seatIndex, string $cardId): array
+    public function locationsFor(Boardgame $game, int $seatIndex, string $cardId, ?CardInstance $card = null): array
     {
-        $permissions = $this->permissionsFor($game, $seatIndex, $cardId);
+        $permissions = $this->permissionsFor($game, $seatIndex, $cardId, $card);
 
         if ($permissions === []) {
             return [];
@@ -149,8 +156,13 @@ final readonly class PlayPermissions
      * même chemin que la 822.3 emprunte pour Ambush — une passive peut cesser d'accorder entre
      * l'annonce et le paiement.
      */
-    public function grants(Boardgame $game, int $seatIndex, string $cardId, PlayLocation $location): bool
-    {
+    public function grants(
+        Boardgame $game,
+        int $seatIndex,
+        string $cardId,
+        PlayLocation $location,
+        ?CardInstance $card = null,
+    ): bool {
         if ($location->battlefieldIndex === null) {
             return false;
         }
@@ -158,7 +170,7 @@ final readonly class PlayPermissions
         $battlefield = $game->battlefields()[$location->battlefieldIndex] ?? null;
 
         return $battlefield !== null
-            && $this->opens($game, $seatIndex, $battlefield, $this->permissionsFor($game, $seatIndex, $cardId));
+            && $this->opens($game, $seatIndex, $battlefield, $this->permissionsFor($game, $seatIndex, $cardId, $card));
     }
 
     /**
@@ -327,9 +339,21 @@ final readonly class PlayPermissions
      *
      * @return list<GrantedPermission>
      */
-    private function permissionsFor(Boardgame $game, int $seatIndex, string $cardId): array
+    private function permissionsFor(Boardgame $game, int $seatIndex, string $cardId, ?CardInstance $card = null): array
     {
         $held = [];
+
+        // <a id="trois-origines"></a>
+        // 391.4 / 355.2.b (task-218) — la TROISIÈME origine : une fenêtre de CE siège qui décrit la carte qu'il joue
+        // (« *The next unit you play this turn … can be played to any battlefield* », `Last Caress`), lue par la
+        // même lecture que l'`[Accelerate]` et le `[Repeat]` accordés à la prochaine carte (`NextPlayedCard`).
+        foreach ($this->delayedPermissions($game, $seatIndex, $card) as $instruction) {
+            $granted = $instruction->grantsPermission;
+
+            if ($granted !== null) {
+                $held[$granted->value] = $granted;
+            }
+        }
 
         // 002 — la carte jouée parle d'elle-même, depuis la main (`#deux-origines`).
         foreach ($this->printed->permissionGrants($cardId) as $grant) {
@@ -349,6 +373,42 @@ final readonly class PlayPermissions
     }
 
     /**
+     * **811.1.d.1 levée — une fenêtre « *(even from face down)* » atteint-elle CETTE carte cachée ?** (`Last Caress`,
+     * task-218, `DelayedInstruction` `#une-permission-a-la-prochaine`). Vrai : sa Location n'est plus forcée au lieu
+     * où elle était cachée, et l'offre comme le jeu la traitent comme une carte jouée depuis la main.
+     */
+    public function liftsFacedownLocation(Boardgame $game, int $seatIndex, CardInstance $card): bool
+    {
+        foreach ($this->delayedPermissions($game, $seatIndex, $card) as $instruction) {
+            if ($instruction->evenFromFacedown) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * `#trois-origines` — les fenêtres de ce siège qui accordent un droit de Location à cette carte.
+     *
+     * @return list<DelayedInstruction>
+     */
+    private function delayedPermissions(Boardgame $game, int $seatIndex, ?CardInstance $card): array
+    {
+        if ($card === null) {
+            return [];
+        }
+
+        return array_column(NextPlayedCard::windows(
+            $game,
+            $this->delayed,
+            $seatIndex,
+            $this->printed->cardTypesOf($card),
+            static fn (DelayedInstruction $instruction): bool => $instruction->grantsPermission !== null,
+        ), 1);
+    }
+
+    /**
      * **L'un de ces droits ouvre-t-il ce Battlefield ?** — un `match` qui LÈVE plutôt qu'un
      * `default` permissif : une valeur de {@see GrantedPermission} ajoutée sans prédicat doit
      * planter, jamais ouvrir une case en silence.
@@ -364,6 +424,8 @@ final readonly class PlayPermissions
                 GrantedPermission::PlayToBattlefieldWithEnemies => $this->holdsEnemyUnits($battlefield, $seatIndex),
                 GrantedPermission::PlayToOccupiedEnemyBattlefield => $this->isAnOccupiedEnemyBattlefield($battlefield, $seatIndex),
                 GrantedPermission::PlayToOpenBattlefield => $this->isOpen($battlefield),
+                // 355.2.b (task-218) — « *any battlefield* » : chacun, sans autre condition.
+                GrantedPermission::PlayToAnyBattlefield => true,
                 GrantedPermission::MoveHereFromAnywhere, GrantedPermission::MultipleBuffs,
                 GrantedPermission::MultipleEmpowerments,
                 GrantedPermission::HideAdditionalCardHere, GrantedPermission::AccelerateOutsideTheHand,

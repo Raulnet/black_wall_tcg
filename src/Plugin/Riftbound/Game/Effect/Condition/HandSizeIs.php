@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
@@ -40,6 +41,13 @@ final readonly class HandSizeIs implements BoardPredicate
         private StatComparison $comparison,
         /** Le nombre que la carte imprime — une constante, jamais dérivée. */
         private int $quantity,
+        /**
+         * <a id="hors-de-lacte"></a>
+         * **383.2.a.1 / 414.1 — « *with 9 or more OTHER cards in your hand* »** (`Zero Point Inflection`, task-218) : la
+         * main comptée hors des cartes de l'acte de pioche que le fait porte (`EventFact::ActSize`). Un fait qui ne porte
+         * pas d'acte ne répond pas : la clause ne parle de rien.
+         */
+        private bool $besidesTheAct = false,
     ) {
     }
 
@@ -51,14 +59,16 @@ final readonly class HandSizeIs implements BoardPredicate
 
     public function label(): string
     {
-        return 'hand_size:' . $this->comparison->value . ':' . $this->quantity;
+        return 'hand_size:' . ($this->besidesTheAct ? 'other:' : '') . $this->comparison->value . ':' . $this->quantity;
     }
 
     /** Le sujet n'est jamais lu : une main appartient à un JOUEUR et non à un objet. */
     public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
-        return $this->comparison->satisfiedBy(
-            count($game->player($seatIndex)->hand->cards()),
+        $act = $this->besidesTheAct ? $facts->count(EventFact::ActSize) : 0;
+
+        return $act !== null && $this->comparison->satisfiedBy(
+            count($game->player($seatIndex)->hand->cards()) - $act,
             $this->quantity,
         );
     }

@@ -46,9 +46,6 @@ final class RadianceRanks111To144Test extends KernelTestCase
     /** Les quatre textes qui n'entrent pas, chacun sous le refus qui nomme ce qui manque. */
     private const REFUSED = [
         'rad-111-167' => 'reveal.target:zone:owner:target_binding',
-        'rad-115-167' => 'optional:play',
-        'rad-139-167' => 'delayed:applied:unresolved',
-        'rad-168-167' => 'delayed:applied:unresolved',
         'rad-140-167' => 'unresolved',
     ];
 

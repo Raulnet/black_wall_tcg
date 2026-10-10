@@ -860,7 +860,10 @@ final readonly class RiftboundPlayableCards
             // 811.1.d.1 / 811.1.d.1.a — la destination d'une carte jouée depuis la face cachée est
             // FORCÉE au lieu où elle était cachée, et `locationsFor()` n'est pas appelée du tout
             // (`#la-destination-est-forcee`). La 054.1 reste lue : `allowed()` filtre en sortie.
+            // 811.1.d.1 levée (task-218) — « *(even from face down)* » (`PlayPermissions::liftsFacedownLocation()`).
+            $instance = $board->findCard($instanceId);
             $locations = $hiddenAt === null
+                || ($instance !== null && $this->playPermissions->liftsFacedownLocation($board, $seatIndex, $instance))
                 ? $this->locationsFor($board, $seatIndex, $card)
                 : $this->allowed(
                     $board,
@@ -1176,7 +1179,9 @@ final readonly class RiftboundPlayableCards
         // 054.1 — « *Can't beats Can* » : l'ordre est accord PUIS restriction, et la restriction
         // est le FILTRE que `allowed()` applique en sortie (`PlayPermissions` `#la-054`) — elle
         // retire aussi bien une case accordée ici que la Base de la 355.2.a.
-        foreach ($this->playPermissions->locationsFor($board, $seatIndex, $cardId) as $location) {
+        $instance = is_string($card['instanceId'] ?? null) ? $board->findCard($card['instanceId']) : null;
+
+        foreach ($this->playPermissions->locationsFor($board, $seatIndex, $cardId, $instance) as $location) {
             $granted[] = $location;
         }
 

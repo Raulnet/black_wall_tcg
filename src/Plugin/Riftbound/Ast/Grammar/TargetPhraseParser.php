@@ -2126,6 +2126,15 @@ final class TargetPhraseParser
                 } elseif (array_slice($canonicalWords, $pos + 4, 3) === ['the', 'chosen', 'unit']) {
                     $comparedTo = ['role' => 'target_binding', 'targetBindingId' => null];
                     $consumed = 7;
+                } elseif (array_slice($canonicalWords, $pos + 4, 3) === ['that', 'unit', 'had']) {
+                    // "You may play a unit WITH LESS MIGHT THAN THAT UNIT HAD" (Transpositionist rad-115-167,
+                    // task-218) - the same dangling target_binding as "than it", the antecedent being the unit
+                    // an earlier step of the sequence moved off the board. "had" is the past of that object's
+                    // Might, which the engine reads as NOTED before its departure (rule 711 would otherwise
+                    // give its printed Might in hand) - the reading Death from Below's "if it had 3 [M] or
+                    // less" already gets, with no field of its own.
+                    $comparedTo = ['role' => 'target_binding', 'targetBindingId' => null];
+                    $consumed = 7;
                 }
                 if ($comparedTo !== null) {
                     $statComparisons[] = [

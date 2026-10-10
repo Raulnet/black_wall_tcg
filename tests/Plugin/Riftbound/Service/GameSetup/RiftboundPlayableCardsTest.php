@@ -927,6 +927,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-049-167', // task-188 : entrée avec le Set
         'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
+        'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)
         'rad-071-167', // task-188 : entrée avec le Set
         'rad-074-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-075-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
@@ -942,6 +943,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-105-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-107-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-110-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
+        'rad-115-167', // task-218 : le reliquat de RAD (1/3), la Might notée (711)
         'rad-118-167', // task-188 : entrée avec le Set
         'rad-119-167', // task-188 : entrée avec le Set
         'rad-120-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
@@ -950,6 +952,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-129-167', // task-213 : « reveal from among them » et les deux plafonds de coût
         'rad-130-167', // task-213 : le gear mort à un Battlefield, rendu depuis le Trash
         'rad-152-167', // task-214 : « Choose two », les paires de modes (355.3)
+        'rad-154-167', // task-218 : le reliquat de RAD (1/3), un droit de Location retardé (355.2.b)
         'rad-178-167', // task-188 : entrée avec le Set
         'rad-180-167', // task-188 : entrée avec le Set
         'sfd-007-221',
@@ -1670,6 +1673,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-058-167', // task-188 : entrée avec le Set
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
+        'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)
         'rad-070-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-071-167', // task-188 : entrée avec le Set
         'rad-074-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
@@ -1686,6 +1690,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-105-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-107-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-110-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
+        'rad-115-167', // task-218 : le reliquat de RAD (1/3), la Might notée (711)
         'rad-118-167', // task-188 : entrée avec le Set
         'rad-119-167', // task-188 : entrée avec le Set
         'rad-120-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
@@ -1694,6 +1699,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-129-167', // task-213 : « reveal from among them » et les deux plafonds de coût
         'rad-130-167', // task-213 : le gear mort à un Battlefield, rendu depuis le Trash
         'rad-152-167', // task-214 : « Choose two », les paires de modes (355.3)
+        'rad-154-167', // task-218 : le reliquat de RAD (1/3), un droit de Location retardé (355.2.b)
         'rad-178-167', // task-188 : entrée avec le Set
         'rad-180-167', // task-188 : entrée avec le Set
         'sfd-001-221',
@@ -3331,7 +3337,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // et ce qu'il contient est `detach` (436), un effet sans handler.
             // **−1 le 2026-09-29 (task-164)** : `Veiled Temple` ENTRE — le `detach` a son handler.
             // **task-188** — une carte de Radiance (Set partiel) dont le « you may » laisse du texte non lu.
-            'unparsed_context:optional:play' => 1,
             // **task-210 → task-211** — la ligne `unsupported_effect:optional:play:from:unrecorded` de `Clocktower Guardian`
             // disparaît : le rang du Banish retient la carte (`EffectExecutor` `#le-rang-retient-la-bannie`), et la carte ENTRE.
             // **task-188** — une carte de Radiance : un `reveal` dont un champ n'est pas lu. La ligne disparaît le
@@ -3489,7 +3494,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **6 → 7 le 2026-10-09 (task-210)** : `Clocktower Guardian` (task-211) descend dans l'enveloppe — son Banish du
         // dessus du deck se lit, et le « *You may play it* » qui suit bute sur une origine non désignée.
         // **3 → 1 le 2026-10-10 (task-215)** : `Ruined Monastery` et `Black Market` ENTRENT.
-        self::assertSame(1, $counted, 'la somme est CLOSE : 1 depuis que Ruined Monastery et Black Market entrent (task-215, −2), 3 depuis que Trifarian Captain entre (task-213, −1), 4 depuis que Clocktower Guardian, Piltovan Guidebot et Lulu entrent (task-211, −3), 7 depuis que Clocktower Guardian descend dans l\'enveloppe (task-210, +1), 6 depuis que Deceiver entre (task-208, −3), 9 depuis que Lightning Rush entre (task-200, −1), 10 depuis qu\'Ocean Drake et Kharox entrent et que Wild Claw quitte l\'enveloppe (task-199, −3), 13 depuis que Tornado Warrior entre (task-198, −1), 14 depuis que Noxian Demolitionist entre (task-196, −1), 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
+        self::assertSame(0, $counted, 'la somme est CLOSE : 0 depuis que Transpositionist entre (task-218, −1), 1 depuis que Ruined Monastery et Black Market entrent (task-215, −2), 3 depuis que Trifarian Captain entre (task-213, −1), 4 depuis que Clocktower Guardian, Piltovan Guidebot et Lulu entrent (task-211, −3), 7 depuis que Clocktower Guardian descend dans l\'enveloppe (task-210, +1), 6 depuis que Deceiver entre (task-208, −3), 9 depuis que Lightning Rush entre (task-200, −1), 10 depuis qu\'Ocean Drake et Kharox entrent et que Wild Claw quitte l\'enveloppe (task-199, −3), 13 depuis que Tornado Warrior entre (task-198, −1), 14 depuis que Noxian Demolitionist entre (task-196, −1), 15 depuis qu\'Abandoned Hall entre (task-187, −1), 16 depuis qu\'Evelynn entre (task-183, −1), 17 depuis que Vex écoute le lieu de son Stun (task-181, −2), 19 depuis que Radiance entre (task-188, +6) : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169), 14 depuis que Blade Dancer et Sivir entrent (task-170), 13 depuis que Brush se rend à la carte qu\'il a remplacée (task-179) — 19 depuis Radiance');
     }
 
     /**

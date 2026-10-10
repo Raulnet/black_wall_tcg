@@ -372,7 +372,11 @@ final readonly class PlayCard
         }
         // 811.1.d.1 — le Battlefield où la carte était cachée, lu AVANT qu'elle ne quitte sa zone :
         // c'est lui que la Location doit nommer, gear compris (811.1.d.1.a). `null` partout ailleurs.
-        $facedownAt = $fromFacedown ? $this->facedownBattlefieldOf($game, $instanceId) : null;
+        // 811.1.d.1 levée (task-218) — « *(even from face down)* » : une fenêtre de ce siège rend à la carte cachée
+        // les Locations d'une carte jouée depuis la main (`PlayPermissions::liftsFacedownLocation()`).
+        $facedownAt = $fromFacedown && !$this->playPermissions->liftsFacedownLocation($game, $seatIndex, $card)
+            ? $this->facedownBattlefieldOf($game, $instanceId)
+            : null;
         $this->assertLocation(
             $game,
             $seatIndex,
@@ -385,6 +389,7 @@ final readonly class PlayCard
             // 355.2.b (task-208) — ou le Battlefield qu'un effet DÉSIGNE pour ce jeu (`LimitedPlayDestination`
             // `#le-battlefield-designe`).
             $imposesTheSourceLocation ? $this->imposedBattlefield($game, $instanceId, $provenances) : $imposedBattlefield,
+            $card,
         );
         $this->assertDeclaredCosts($instanceId, $declaredCosts, $offeredCosts);
         // 356.2.b.1 / 356.1.a (task-206) — la provenance de la forme, vérifiée à l'étape 2 (`#la-provenance`).
@@ -6917,6 +6922,9 @@ final readonly class PlayCard
         string $cardId,
         ?int $facedownAt = null,
         ?int $imposedAt = null,
+        // 391.4 (task-218) — la carte jouée, que les fenêtres « *the next unit you play* » décrivent
+        // (`PlayPermissions` `#trois-origines`).
+        ?CardInstance $played = null,
     ): void {
         // 054.1 / 054.2 — « *Can't beats Can* », et c'est le SEUL refus de cette méthode qui se
         // pose avant la Base : le « *only* » de `Perched Grimwyrm` retire ce que la 355.2.a donnait
@@ -7008,7 +7016,7 @@ final readonly class PlayCard
         // occupied battlefield…* » (`Arachnoid Horror`). Elle est demandée APRÈS la 355.2.a et
         // après Ambush, et jamais à leur place : la 822.1.d dit « *expands the normal
         // permissions* », donc les trois s'ajoutent.
-        if ($this->playPermissions->grants($game, $seatIndex, $cardId, $location)) {
+        if ($this->playPermissions->grants($game, $seatIndex, $cardId, $location, $played)) {
             return;
         }
 

@@ -112,7 +112,7 @@ final class AstAssembler
     // champ : « *I have [Assault] equal to my [Shield]* » est un `grant_keyword` dont le montant est le `keyword_value`
     // de sa propre cible ; « *[C] or exhaust a friendly unit* » un `cost_choice` ; « *draw 1 and recycle the other* »
     // une sélection du lot.
-    private const SCHEMA_VERSION = '2.184';
+    private const SCHEMA_VERSION = '2.185';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.
@@ -1366,7 +1366,13 @@ final class AstAssembler
                 'logic' => $result['triggerNode']['logic'],
                 'reference' => $triggerReference,
                 'subject' => $result['triggerNode']['subject'],
-                'filters' => array_values(array_filter([$eventParamFilter, $ordinalFilter])),
+                // 383.2.a.1 (task-218) — and the conditional statement the clause itself already read
+                // (`TriggerClauseParser::drawAct()`), under its own key.
+                'filters' => array_values(array_filter([
+                    $eventParamFilter,
+                    $ordinalFilter,
+                    ...($result['triggerNode']['_actFilters'] ?? []),
+                ])),
             ], $result),
             'condition' => $condition,
             'effect' => $effect,

@@ -207,6 +207,21 @@ enum EventFact: string
      */
     case BaseEnergyCost = 'base_energy_cost';
 
+    /**
+     * <a id="la-taille-de-lacte"></a>
+     * **414.1 — le nombre de cartes de l'ACTE de pioche, posé sur son DERNIER cri** (schéma 1.98, task-218).
+     *
+     * ```
+     * 414.1. Drawing a card takes a single card from a zone and adds it to the player's Hand.
+     * ```
+     *
+     * La pioche crie par carte (`GameEvent::Draw` `#un-cri-par-carte`) ; « *When you draw 1 or more cards* »
+     * (`Zero Point Inflection`) compte l'ACTE — un « *Draw 2* » est un acte de deux cartes. Le dernier cri de
+     * l'acte porte sa taille, et lui seul : une écoute par acte part sur ce cri-là, une fois, et « *9 or more
+     * OTHER cards* » se compte hors de ces cartes-là (383.2.a.1). ABSENTE sur tout autre cri et tout autre fait.
+     */
+    case ActSize = 'act_size';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -230,6 +245,7 @@ enum EventFact: string
             self::OfGear => '377.2.a',
             self::At => '383.4.a',
             self::BaseEnergyCost => '206.1',
+            self::ActSize => '414.1',
         };
     }
 
@@ -246,6 +262,7 @@ enum EventFact: string
             self::CauseKind => is_string($value) && ChainItemKind::tryFrom($value) !== null,
             self::EnergySpent, self::ExcessDamage, self::MightyParticipants, self::BaseEnergyCost => is_int($value) && $value >= 0,
             self::Might => is_int($value),
+            self::ActSize => is_int($value) && $value >= 1,
             self::AfterAttack, self::OpenBattlefield, self::WasUncontrolled, self::AdditionalCostPaid, self::Stunned, self::Buffed,
             self::Alone, self::CauseUnit, self::OfGear => is_bool($value),
             // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.

@@ -1326,6 +1326,12 @@ final readonly class RiftboundTargetView implements AffectedObjects
             return null;
         }
 
+        // 711 / 808.1.d.3 (task-218) — `MightBound` `#la-might-notee` : la Might que l'objet avait, notée sur l'item
+        // qui résout avant son départ.
+        if ($bound->ofNotedStep !== null) {
+            return $board->topChainItem()?->notedMight($bound->ofNotedStep);
+        }
+
         $referent = $bound->ofSource ? $sourceInstanceId : ($chosen[$bound->ofStep] ?? null);
         $card = $referent === null ? null : $board->findCard($referent);
 

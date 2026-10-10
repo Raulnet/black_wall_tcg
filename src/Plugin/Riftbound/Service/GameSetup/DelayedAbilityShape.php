@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
+use App\Plugin\Riftbound\Game\Layers\GrantedPermission;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementObject;
@@ -199,6 +200,24 @@ final class DelayedAbilityShape
                 return new DelayedInstruction($window, $quantifier, $applies, grantsAccelerate: true);
             }
 
+            // 355.2.b / 391.4 (task-218) — `DelayedInstruction` `#une-permission-a-la-prochaine`, sur une UNITÉ
+            // seulement (355.2 : seule une unité choisit une Location).
+            $permission = $kind === 'modifier' ? self::grantedPlayPermission($applied) : null;
+
+            if ($permission !== null) {
+                if (($filter['cardTypeIds'] ?? null) !== ['unit']) {
+                    throw self::refuse('grant_permission:not_a_unit');
+                }
+
+                return new DelayedInstruction(
+                    $window,
+                    $quantifier,
+                    $applies,
+                    grantsPermission: $permission,
+                    evenFromFacedown: ($applied['evenFromFacedown'] ?? false) === true,
+                );
+            }
+
             if ($kind === 'modifier') {
                 return new DelayedInstruction(
                     $window,
@@ -241,7 +260,7 @@ final class DelayedAbilityShape
         // et reste un déclencheur retardé.
         if ($kind === 'modifier' && is_array($applied)) {
             return ($applied['attribute'] ?? null) === self::BONUS_DAMAGE || self::grantsRepeat($applied)
-                || self::grantsAccelerate($applied);
+                || self::grantsAccelerate($applied) || self::grantedPlayPermission($applied) !== null;
         }
 
         if ($kind !== 'action' || !is_array($applied)) {
@@ -686,6 +705,27 @@ final class DelayedAbilityShape
             && ($applied['grantedKeywordId'] ?? null) === 'accelerate'
             && ($applied['target']['reference']['role'] ?? null) === 'event_param'
             && ($duration['kind'] ?? null) === 'permanent' && ($duration['condition'] ?? null) === null;
+    }
+
+    /**
+     * 355.2.b / 391.4 (task-218) — « *the next unit you play this turn (even from face down) can be played to any
+     * battlefield* » (`Last Caress`) : un droit de Location accordé à la carte jouée, durée permanente — une charge
+     * utile qui se LIT à l'offre ({@see DelayedInstruction} `#une-permission-a-la-prochaine`). Seuls les droits de
+     * JEU (`GrantedPermission::playPermissions()`) se lisent ainsi ; tout autre reste un déclencheur, refusé par son nom.
+     *
+     * @param array<string, mixed> $applied
+     */
+    private static function grantedPlayPermission(array $applied): ?GrantedPermission
+    {
+        $duration = is_array($applied['duration'] ?? null) ? $applied['duration'] : [];
+        $permission = is_string($applied['permissionId'] ?? null) ? GrantedPermission::tryFrom($applied['permissionId']) : null;
+
+        return ($applied['operation'] ?? null) === 'grant_permission'
+            && in_array($permission, GrantedPermission::playPermissions(), true)
+            && ($applied['target']['reference']['role'] ?? null) === 'event_param'
+            && ($duration['kind'] ?? null) === 'permanent' && ($duration['condition'] ?? null) === null
+            ? $permission
+            : null;
     }
 
     /**

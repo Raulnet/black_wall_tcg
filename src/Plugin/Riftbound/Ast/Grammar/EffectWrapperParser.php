@@ -1906,6 +1906,19 @@ final class EffectWrapperParser
             }
         }
 
+        // "REDUCE THE COST OF the next unit you play this turn BY [2][A] ..." (Boy Who Shattered Time
+        // rad-139-167 / rad-168-167, task-218) - the imperative spelling of Raging Firebrand's "the next
+        // spell you play this turn costs [5] LESS" (rule 356.4): the same Delayed Passive Ability
+        // (391.4), the verb in front instead of behind. The four leading words are dropped here and
+        // the reduction is read at "by" below, through the SAME DynamicCostReductionParser the
+        // "costs X less" spelling reaches - one reading for both phrasings.
+        $reducesTheCostOf = array_slice($canon, 0, 4) === ['reduce', 'the', 'cost', 'of'];
+        if ($reducesTheCostOf) {
+            $words = array_slice($words, 4);
+            $canon = array_slice($canon, 4);
+            $tokens = self::withoutLeadingWords($tokens, 4);
+        }
+
         if (($canon[0] ?? null) === 'when') {
             $whenBoundDies = $this->parseWhenBoundDiesDelayedEffect($tokens, $canon);
             if ($whenBoundDies !== null) {
@@ -2057,7 +2070,59 @@ final class EffectWrapperParser
 
         $eventParamRef = ['role' => 'event_param'];
         $appliedEffect = null;
-        if (($appliedCanon[0] ?? null) === 'deal' && ($appliedCanon[2] ?? null) === 'bonus' && ctype_digit($appliedCanon[1] ?? '')) {
+        $grantTail = null;
+        $evenFromFacedown = false;
+        if ($reducesTheCostOf) {
+            // "... BY [2][A] AND GIVE IT "Kill me at end of turn."" (task-218) - the reduction is the
+            // symbol run after "by", rebuilt as the "costs X less" body the cost-reduction parser
+            // reads; what follows "and give it" is a SECOND delayed instruction on the same object.
+            if (($appliedCanon[0] ?? null) !== 'by') {
+                return null;
+            }
+            $giveAt = null;
+            foreach ($appliedCanon as $ci => $word) {
+                if ($word === 'and' && ($appliedCanon[$ci + 1] ?? null) === 'give' && ($appliedCanon[$ci + 2] ?? null) === 'it') {
+                    $giveAt = $ci;
+                    break;
+                }
+            }
+            $reductionWords = array_slice($appliedWords, 1, $giveAt === null ? null : $giveAt - 1);
+            $grantTail = $giveAt === null ? null : array_slice($appliedWords, $giveAt + 3);
+            $appliedWords = [
+                new LexicalToken('costs', LexicalTokenType::Word),
+                ...$reductionWords,
+                new LexicalToken('less', LexicalTokenType::Word),
+            ];
+            $appliedCanon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $appliedWords);
+        } elseif (array_slice($appliedCanon, 0, 3) === ['even', 'from', 'facedown zone']) {
+            // "The next unit you play this turn (EVEN FROM FACE DOWN) can be played to any
+            // battlefield." (Last Caress rad-154-167, task-218) - the parenthetical says the
+            // permission reaches a card played from a Facedown Zone too, whose Location rule
+            // 811.1.d.1 otherwise forces. Recorded on the permission (`evenFromFacedown`) rather
+            // than dropped: without it the same permission would leave 811.1.d.1 standing.
+            $evenFromFacedown = true;
+            $appliedWords = array_slice($appliedWords, 3);
+            $appliedCanon = array_slice($appliedCanon, 3);
+        }
+
+        if ($appliedCanon === ['can', 'be', 'play', 'to', 'any', 'battlefield zone']) {
+            // "... can be played to any battlefield." (Last Caress, task-218) - rule 355.2.b: a game
+            // effect granting permission to play a unit to a location that is not normally valid,
+            // here every Battlefield. A grant_permission on the played card (event_param), read
+            // where the unit's Location is chosen.
+            $appliedEffect = [
+                'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'grant_permission',
+                'target' => TargetNodeFactory::forReference($eventParamRef),
+                'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
+                'permissionId' => 'play_to_any_battlefield',
+                'duration' => ['kind' => 'permanent', 'condition' => null],
+            ];
+            if ($evenFromFacedown) {
+                $appliedEffect['evenFromFacedown'] = true;
+            }
+        } elseif ($evenFromFacedown) {
+            return null;
+        } elseif (($appliedCanon[0] ?? null) === 'deal' && ($appliedCanon[2] ?? null) === 'bonus' && ctype_digit($appliedCanon[1] ?? '')) {
             $appliedEffect = [
                 'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'increase',
                 'target' => TargetNodeFactory::forReference($eventParamRef),
@@ -2138,7 +2203,94 @@ final class EffectWrapperParser
             $delayed['times'] = $times;
         }
 
-        return $delayed;
+        if ($grantTail === null) {
+            return $delayed;
+        }
+
+        // "... and give it "Kill me at end of turn."" (Boy Who Shattered Time, task-218) - rule 391.2:
+        // the object exists only once it is played, so the grant is itself delayed - a Delayed
+        // Triggered Ability on the SAME "the next unit you play this turn" (quantifier first), whose
+        // effect gives the played card (event_param) the quoted triggered ability (479.3.a).
+        $granted = $this->tryParseGrantedEndOfTurnAbility($grantTail);
+        if ($granted === null) {
+            return null;
+        }
+
+        return ['kind' => 'sequence', 'steps' => [$delayed, [
+            'kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'first',
+            'eventId' => 'card_played', 'replacesEvent' => false,
+            'appliedEffect' => [
+                'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'grant_ability',
+                'target' => TargetNodeFactory::forReference($eventParamRef),
+                'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
+                'grantedAbility' => $granted, 'grantedAbilityPool' => null,
+                'duration' => ['kind' => 'permanent', 'condition' => null],
+            ],
+        ]]];
+    }
+
+    /**
+     * "Kill me at end of turn." - a quoted granted ability whose trigger TRAILS its effect (task-218,
+     * Boy Who Shattered Time). Rule 317.1 makes "at (the) end of turn" the start of the Ending Step,
+     * the event PhaseTriggerParser maps the leading "At the end of each player's turn" to; with no
+     * owner named it is EVERY turn's, hence `each_player`. The quote marks carry no token, so the
+     * phrase is recognised by its sentence-final position, as SequenceEffectParser's trailer is.
+     *
+     * @param list<LexicalToken> $words non-punctuation tokens of the quoted text
+     *
+     * @return array<string, mixed>|null a TriggeredAbilityNode, or null if this is not that shape
+     */
+    private function tryParseGrantedEndOfTurnAbility(array $words): ?array
+    {
+        $count = count($words);
+        if ($count < 3 || $words[$count - 2]->type !== LexicalTokenType::Duration
+            || $words[$count - 2]->canonical !== 'at the end of'
+            || mb_strtolower($words[$count - 1]->raw) !== 'turn'
+        ) {
+            return null;
+        }
+
+        $effect = $this->actionParser->parse(array_slice($words, 0, $count - 2));
+        if (($effect['kind'] ?? null) !== 'action') {
+            return null;
+        }
+
+        return [
+            'kind' => 'triggered',
+            'permissiveKeywordIds' => [],
+            'trigger' => [
+                'events' => ['ending_step_started'],
+                'logic' => null,
+                'reference' => ['role' => 'each_player'],
+                'subject' => TriggerSubject::any(),
+                'filters' => [],
+            ],
+            'condition' => null,
+            'effect' => $effect,
+        ];
+    }
+
+    /**
+     * The token list without its first N words (punctuation before them dropped with them).
+     *
+     * @param array<int, LexicalToken> $tokens
+     *
+     * @return list<LexicalToken>
+     */
+    private static function withoutLeadingWords(array $tokens, int $count): array
+    {
+        $seen = 0;
+        foreach ($tokens as $ti => $t) {
+            if ($t->type === LexicalTokenType::Punctuation) {
+                continue;
+            }
+            if ($seen === $count) {
+                return array_slice($tokens, $ti);
+            }
+            $seen++;
+        }
+
+        return [];
     }
 
     /**

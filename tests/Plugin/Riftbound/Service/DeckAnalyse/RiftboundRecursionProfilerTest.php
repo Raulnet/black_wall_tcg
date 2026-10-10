@@ -374,9 +374,9 @@ final class RiftboundRecursionProfilerTest extends TestCase
             'ogn-205-298' => [1, 1],      // Yasuo — the third time I move in a turn
             'ogn-205a-298' => [1, 1],
             'ogn-290-298' => [0, 0],      // The Arena's Greatest — every player scores
-            // task-188 — Radiance (Set partiel) : Evelynn, In Control ×3 et Cosmic Vista, à la tenue ;
-            // Zero Point Inflection donne le point à un adversaire.
-            'rad-069-167' => [0, 0],      // Zero Point Inflection — the OPPONENT scores
+            // task-188 — Radiance (Set partiel) : Evelynn, In Control ×3 et Cosmic Vista, à la tenue. Zero Point
+            // Inflection est sortie de la liste à la task-218 : son point va à l'adversaire CHOISI (194.1.c,
+            // `source: target_binding`), le cas de Draven — et non plus au joueur du fait, lu `symmetric`.
             'rad-109-167' => [1, 0],      // Evelynn, In Control — when I hold
             'rad-109a-167' => [1, 0],
             'rad-160-167' => [1, 0],      // Cosmic Vista — when you hold here

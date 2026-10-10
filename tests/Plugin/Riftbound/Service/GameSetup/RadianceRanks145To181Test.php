@@ -52,7 +52,6 @@ final class RadianceRanks145To181Test extends KernelTestCase
         'rad-150-167' => 'activated_cost:cost_choice:not_resources',
         'rad-151-167' => 'unresolved',
         'rad-174-167' => 'unresolved',
-        'rad-154-167' => 'unresolved',
         'rad-167-167' => 'static:condition:unresolved',
     ];
 

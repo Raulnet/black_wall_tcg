@@ -2086,6 +2086,11 @@ final readonly class EffectExecutor
             if ($step->effect instanceof ConditionalInstruction && $step->effect->condition instanceof SubjectNotedMightIs) {
                 $ranks[] = $step->effect->condition->rank;
             }
+
+            // 711 (task-218) — « *a unit with less Might than that unit HAD* » (`MightBound` `#la-might-notee`).
+            if ($step->requirement?->mightBound?->ofNotedStep !== null) {
+                $ranks[] = $step->requirement->mightBound->ofNotedStep;
+            }
         }
 
         return $ranks;
@@ -2685,7 +2690,9 @@ final readonly class EffectExecutor
             // 479.3.a (task-169) — la capacité accordée est ADRESSÉE par la carte dont l'effet résout
             // et le rang de ce pas ({@see \App\Plugin\Riftbound\Game\Chain\AbilitySection}
             // `#accordee`) ; seul l'effet d'une carte en porte, le compilateur refusant les autres.
-            if ($address === null || $address->abilityIndex !== null) {
+            // 391.2 (task-218) — ou par le rang de l'effet RETARDÉ qui l'accorde, et celui de son inscription dans
+            // l'effet de la carte ou d'une capacité (`GrantedAbilityIndex` `#deux-adresses`).
+            if ($address === null || ($address->abilityIndex !== null && $address->delayedStep === null)) {
                 throw new \LogicException('Rule 479.3.a: a granted ability is addressed by the step of a card effect.');
             }
 
@@ -2697,7 +2704,9 @@ final readonly class EffectExecutor
                 0,
                 $instruction->duration,
                 grantedCardId: $address->cardId,
-                grantedIndex: $index,
+                grantedIndex: $address->delayedStep === null
+                    ? $index
+                    : GrantedAbilityIndex::ofDelayedStep($address->abilityIndex, $address->delayedStep, $index),
             ));
 
             return;

@@ -226,6 +226,13 @@ final class TriggerClauseParser
             $subject,
         );
 
+        // "When you draw 1 OR MORE CARDS with 9 or more OTHER cards in your hand" (Zero Point Inflection
+        // rad-069-167, task-218) - see `drawAct()`.
+        $act = $alternatives === [] && $eventIds === ['draw'] ? self::drawAct($unparsedCanonical) : null;
+        if ($act !== null) {
+            [$unparsedCanonical, $unparsedWords] = [[], []];
+        }
+
         $triggerNode = [
             'events' => $eventIds,
             'logic' => count($eventIds) > 1 ? 'or' : null,
@@ -234,6 +241,7 @@ final class TriggerClauseParser
                 $subject,
                 $unparsedCanonical,
                 $unparsedWords,
+                $act === null ? [] : [$act['restriction']],
             ),
             'filters' => [],
             // Extra context words not yet consumed (e.g. "here", "with a spell")
@@ -249,6 +257,12 @@ final class TriggerClauseParser
             $triggerNode['alternatives'] = $alternatives;
         }
 
+        // `drawAct()` — the conditional statement read with the clause, handed to the assembler under its own key: the
+        // assembler rebuilds `filters` from what it derives itself and does not read this node's `filters`.
+        if ($act !== null && $act['filters'] !== []) {
+            $triggerNode['_actFilters'] = $act['filters'];
+        }
+
         return [
             'triggerNode' => $triggerNode,
             'remainderTokens' => $remainderTokens,
@@ -256,6 +270,52 @@ final class TriggerClauseParser
             'eventActorParam' => $this->eventParameters?->sharedActorParameter($eventIds),
             'eventLocationParam' => $this->eventParameters?->sharedLocationParameter($eventIds),
         ];
+    }
+
+    /**
+     * **414.1 / 383.2.a.1 - "1 or more cards [with N or more other cards in your hand]"** after "you draw" (task-218).
+     *
+     * Rule 414.1 makes a draw "a single card", so "draw 2" is two draws and the event is cried per card; "When you
+     * draw 1 OR MORE cards" counts the ACT instead - it fires once however many cards that act took. Recorded as the
+     * restriction `act` (with its minimum, "1 or more"), the eighth kind of TriggerSubjectNode.restrictions. What
+     * follows ("with 9 or more OTHER cards in your hand") is the conditional statement 383.2.a.1 makes part of the
+     * Trigger Condition, so it goes in TriggerNode.filters - a hand-size comparison that does not count the cards
+     * of the act itself (`excludes: event_cards`, StatRefValueNode, schema 2.185).
+     *
+     * @param list<string> $words the canonical leftover after the verb
+     *
+     * @return array{restriction: array<string, mixed>, filters: list<array<string, mixed>>}|null
+     */
+    private static function drawAct(array $words): ?array
+    {
+        if (!ctype_digit($words[0]) || array_slice($words, 1, 3) !== ['or', 'more', 'card']) {
+            return null;
+        }
+
+        $restriction = ['kind' => 'act', 'atLeast' => (int) $words[0]];
+        $rest = array_slice($words, 4);
+
+        if ($rest === []) {
+            return ['restriction' => $restriction, 'filters' => []];
+        }
+
+        if ($rest[0] !== 'with' || !ctype_digit($rest[1] ?? '')
+            || array_slice($rest, 2) !== ['or', 'more', 'other', 'card', 'in', 'your', 'hand']
+        ) {
+            return null;
+        }
+
+        return ['restriction' => $restriction, 'filters' => [[
+            'kind' => 'comparison',
+            'operator' => 'greater_than_or_equal',
+            'left' => [
+                'kind' => 'stat_ref', 'stat' => 'hand_size',
+                'of' => TargetNodeFactory::forReference(['role' => 'controller']),
+                'aggregation' => null,
+                'excludes' => 'event_cards',
+            ],
+            'right' => ['kind' => 'constant', 'amount' => (int) $rest[1]],
+        ]]];
     }
 
     /**

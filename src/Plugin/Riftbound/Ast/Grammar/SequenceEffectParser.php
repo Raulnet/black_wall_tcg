@@ -211,6 +211,13 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $whenYouPlayIt = $this->tryParseWhenYouPlayIt($sentence, $steps);
+            if ($whenYouPlayIt !== null) {
+                $steps[] = $whenYouPlayIt;
+                $i++;
+                continue;
+            }
+
             $multiChoose = $this->tryParseEachPlayerCategoryChoose($sentence);
             if ($multiChoose !== null) {
                 $steps[] = $multiChoose;
@@ -1659,7 +1666,7 @@ final class SequenceEffectParser
     {
         $expanded = [];
         foreach ($sentences as $sentence) {
-            $grantThen = $this->splitGrantThenInstruction($sentence);
+            $grantThen = $this->splitGrantThenInstruction($sentence) ?? $this->splitTrailingChoose($sentence);
             if ($grantThen !== null) {
                 array_push($expanded, ...$grantThen);
 
@@ -1723,6 +1730,53 @@ final class SequenceEffectParser
                 && $verb !== null && $verb->type === LexicalTokenType::Action
             ) {
                 return [array_slice($sentence, 0, $index), array_slice($sentence, $index + 2)];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * <a id="un-choose-en-fin-de-liste"></a>
+     * « *discard your hand, kill this, AND CHOOSE AN OPPONENT. They score 1 point.* » (`Zero Point Inflection`
+     * rad-069-167, task-218) — the last item of an imperative list is a CHOOSE (355.5), which the Lexer reads as a
+     * Target and not as an Action: the list machinery left it trailing in the previous action's
+     * `_unparsedContext`, and « *They* » of the next sentence lost its antecedent. The same SENTENCE-LEVEL
+     * normalisation as above — the choose becomes the sentence the card could have printed (« *Choose an
+     * opponent.* »), read by the loop's `isChoose()` branch like any other — and only on the unambiguous tell: a
+     * comma, an optional « *and* », then the choose token.
+     *
+     * @param list<LexicalToken> $sentence
+     *
+     * @return list<list<LexicalToken>>|null
+     */
+    private function splitTrailingChoose(array $sentence): ?array
+    {
+        foreach ($sentence as $index => $token) {
+            if ($index === 0 || $token->type !== LexicalTokenType::Punctuation || $token->raw !== ',') {
+                continue;
+            }
+
+            $next = $sentence[$index + 1] ?? null;
+            $at = $next !== null && mb_strtolower($next->canonical ?? $next->raw) === 'and' ? $index + 2 : $index + 1;
+            $choose = $sentence[$at] ?? null;
+
+            $determiner = $sentence[$at + 1] ?? null;
+            $player = $sentence[$at + 2] ?? null;
+            $listed = array_filter(
+                array_slice($sentence, 0, $index),
+                static fn (LexicalToken $t): bool => $t->type === LexicalTokenType::Action,
+            );
+
+            // Only a PLAYER chosen at the end of a list of ACTIONS (355.9.a): an object chosen there is the target of
+            // the list's own verbs, and a « *Then, choose …* » opens its sentence rather than closing a list.
+            if ($choose !== null && $choose->type === LexicalTokenType::Target && $choose->canonical === 'chosen'
+                && $determiner?->type === LexicalTokenType::Determiner && $player?->type === LexicalTokenType::Player
+                && in_array(mb_strtolower($player->raw), ['opponent', 'player'], true)
+                && (($sentence[$at + 3] ?? null) === null || $sentence[$at + 3]->type === LexicalTokenType::Punctuation)
+                && $listed !== []
+            ) {
+                return [array_slice($sentence, 0, $index), array_slice($sentence, $at)];
             }
         }
 
@@ -3628,6 +3682,71 @@ final class SequenceEffectParser
     }
 
     /**
+     * "The next unit you play this turn ... can be played to any battlefield. WHEN YOU PLAY IT,
+     * [BUFF] IT." (Last Caress rad-154-167, task-218) - "it" is the object the PREVIOUS step's
+     * "the next unit you play this turn" names, which does not exist yet when the spell resolves.
+     * Rule 391.2: a Delayed Triggered Ability on that same object - the previous delayed node's
+     * filter, window and "first" quantifier, watching the same card_played event - whose effect acts
+     * on the played card (event_param), the shape Nami, Headstrong's "the next time you play a unit
+     * this turn, ready it and [Buff] it" already produces.
+     *
+     * @param list<LexicalToken>         $sentence
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseWhenYouPlayIt(array $sentence, array $steps): ?array
+    {
+        $previous = $steps === [] ? null : $steps[count($steps) - 1];
+        if (($previous['kind'] ?? null) !== 'delayed' || ($previous['quantifier'] ?? null) !== 'first'
+            || ($previous['eventId'] ?? null) !== 'card_played' || ($previous['boundTo'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        if (array_slice($canon, 0, 4) !== ['when', 'you', 'play', 'it'] || count($words) < 6) {
+            return null;
+        }
+
+        $action = $this->wrapperParser->parse(array_slice($words, 4));
+        if (($action['kind'] ?? null) !== 'action' || ($canon[count($canon) - 1] ?? null) !== 'it') {
+            return null;
+        }
+        $action['target'] = TargetNodeFactory::forReference(['role' => 'event_param']);
+
+        return [...$previous, 'appliedEffect' => $action];
+    }
+
+    /**
+     * Whether the sentence GIVES an object a quoted ability ("... and give it "Kill me at end of
+     * turn."", Boy Who Shattered Time rad-139-167, task-218). The Lexer drops quote marks, so a
+     * trailing "at end of turn" inside the quotation looks like the postponing trailer above - but
+     * it is the granted ability's own trigger, not a delay on the sentence. "give" followed by an
+     * object pronoun is the only corpus spelling of such a grant.
+     *
+     * @param list<LexicalToken> $sentence
+     */
+    private function grantsAQuotedAbility(array $sentence): bool
+    {
+        $canon = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation)),
+        );
+
+        foreach ($canon as $i => $word) {
+            if ($word === 'give' && in_array($canon[$i + 1] ?? null, ['it', 'them'], true)
+                && ($canon[$i + 2] ?? null) !== null && ($canon[$i + 3] ?? null) === 'me'
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The sentence without its trailing "at (the) end of (this) turn", or null if it has none.
      *
      * Two surface forms, both verified at the tokenizer: "at end of" and "at the end of" fold
@@ -4447,7 +4566,7 @@ final class SequenceEffectParser
         // form ("At the start of your next Main Phase, …", Iascylla unl-050-219) over the
         // SAME ending_step_started trigger PhaseTriggerParser maps "at the end of … turn" to
         // (rule 317.1). Only the position in the sentence differs, so only the stripping is new.
-        $delayed = $this->stripEndOfTurnTrailer($sentence);
+        $delayed = $this->grantsAQuotedAbility($sentence) ? null : $this->stripEndOfTurnTrailer($sentence);
         if ($delayed !== null) {
             return $this->delayedUntilEndingStep($this->parseWithPossiblePronounSubject($delayed));
         }

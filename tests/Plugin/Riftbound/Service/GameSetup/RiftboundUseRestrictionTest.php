@@ -202,6 +202,10 @@ final class RiftboundUseRestrictionTest extends TestCase
         // formes (827.1.c.3, `CardCost` `#lune-ou-lautre-forme`). Il n'en reste plus qu'UNE dehors par son coût.
         self::assertSame(54, $offerable, 'rule 827.1.c.2 : les deux autres sont refusées par leur coût');
         self::assertSame([
+            // 391.2 / 479.3.a (task-218) — `Boy Who Shattered Time` ×2 : sa seconde activée (« *Disempower me* ») pose la
+            // remise retardée et l'accord d'une déclenchée à la prochaine unité, et la carte compile.
+            'rad-139-167',
+            'rad-168-167',
             // 356.4.a (task-106) — les TROIS entrantes de cette task, et elles entrent par leur
             // COÛT : « *cette capacité coûte [N] de moins …* » est une remise imprimée sur une
             // activation, refusée en bloc jusque-là et lue depuis.

@@ -1446,8 +1446,14 @@ final class Boardgame implements \JsonSerializable
      * Un payload 1.96 se lit « ***aucun X n'était lu sur un autre mot-clef, et aucun Conquer ne notait son contrôle
      * d'avant*** », lecture EXACTE : la grammaire n'écrivait ni l'un ni l'autre. La relecture **LÈVE** sur une valeur
      * inconnue.
+     *
+     * **1.98** (task-218, [ADR 0143](../../../../docs/adr/0143-schema-1-98-et-cardast-2-185-ce-qu-un-pas-note-pour-plus-tard.md)) —
+     * la clef de fait `act_size` (414.1, la taille de l'ACTE de pioche, posée sur son dernier cri, `EventFact`
+     * `#la-taille-de-lacte`) : `Zero Point Inflection`. Un payload 1.97 se lit « ***aucun cri de pioche ne disait son
+     * acte*** », lecture EXACTE : le compilateur refusait `trigger_subject_unknown`. La relecture **LÈVE** sur une
+     * valeur qui n'est pas un entier positif.
      */
-    public const SCHEMA_VERSION = '1.97';
+    public const SCHEMA_VERSION = '1.98';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
