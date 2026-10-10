@@ -31,7 +31,7 @@ test('le bouton de fin de tour est offert en Main Phase, l’envoie, et le tour 
 
     await openAndKeep(page, sessionId);
 
-    /* ---- (a) il devient offert quand la 410.1 attend ce siège -------------------------------- */
+    /* ---- (a) il devient offert quand la 411.1 attend ce siège -------------------------------- */
 
     const endTurn = page.locator('[data-end-turn]');
 

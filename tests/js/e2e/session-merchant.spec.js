@@ -86,7 +86,7 @@ test('453 → 383.3.b — le Move du marchand OUVRE une défausse', async ({ pag
     await awaitTheQuestion(page, sessionId);
 
     const after = await projectionOf(page, sessionId);
-    expect(after.awaiting.kind, '422.1.a — le coût de base demande').toBe('choice');
+    expect(after.awaiting.kind, '423.1.a — le coût de base demande').toBe('choice');
     expect(after.awaiting.seat).toBe(after.viewerSeat);
     expect(after.awaiting.rule).toBe('423.1.a');
     expect(after.awaiting.detail.remaining).toBe(1);
@@ -126,7 +126,7 @@ test('383.3.b.1 — payé par le GLISSÉ, la capacité résout et le marchand PI
 
     // 340.1 / 413 — la capacité a résolu : une carte défaussée, une piochée, donc la main revient à
     // sa taille. C'est le `then` de la 383.3.b, et il ne s'exécute qu'après la fenêtre (359.3.c).
-    expect(after.seats[after.viewerSeat].hand.length, '422 puis 413').toBe(handBefore);
+    expect(after.seats[after.viewerSeat].hand.length, '423 puis 414').toBe(handBefore);
     expect(after.chain.items, '340.2 — la Chain est vide').toHaveLength(0);
     expect(after.awaiting.kind).not.toBe('choice');
     await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
@@ -141,7 +141,7 @@ test('383.3.b.1 — payé par le GLISSÉ, la capacité résout et le marchand PI
  * producteur d'`AwaitingKind::Choice`. L'assertion qui compte est la même — le même identifiant —
  * et ce qu'elle ajoute est que le menu ne dépend pas de *ce qui* a posé la question.
  */
-test('422.1.a — le MENU répond aussi, et écrit le même identifiant', async ({ page }) => {
+test('423.1.a — le MENU répond aussi, et écrit le même identifiant', async ({ page }) => {
     const { sessionId } = await resumeStaged(page, MERCHANT_STATE);
 
     await moveTheMerchant(page, sessionId);

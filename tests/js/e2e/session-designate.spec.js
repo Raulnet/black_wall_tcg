@@ -52,7 +52,7 @@ test('un sort qui fait tuer — une unité du Board se désigne au clic sous `ch
         const card = at(page, '#board', candidate.instanceId);
         await expect(card).toHaveClass(/fx-target/);
         await expect(card).toHaveAttribute('role', 'button');
-        await expect(card).toHaveAttribute('title', /^Désigner .* \(422\.1\.a\)$/);
+        await expect(card).toHaveAttribute('title', /^Désigner .* \(423\.1\.a\)$/);
         // La question ouverte gagne le nœud : la porte du Move est retirée.
         await expect(card).not.toHaveAttribute('data-move-gesture', /.*/);
     }

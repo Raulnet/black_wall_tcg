@@ -68,7 +68,7 @@ test('149.1 / 359.2.d — un Gear lâché à la Base entre PRÊT', async ({ page
     const { sessionId } = await resumeStaged(page, EQUIP_STATE);
 
     const before = await projectionOf(page, sessionId);
-    expect(before.awaiting.kind, '410.1 — la Main Phase du siège tenu').toBe('discretionary');
+    expect(before.awaiting.kind, '411.1 — la Main Phase du siège tenu').toBe('discretionary');
 
     // Le gear est en main, offert, et le serveur nomme déjà sa destination (149.2).
     const sword = handOffer(before, SWORD);

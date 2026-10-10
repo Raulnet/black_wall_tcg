@@ -1,5 +1,5 @@
 /*
- * DÉFAUSSER UNE CARTE (422.1.a) — le geste de la tranche 7b, dans un vrai navigateur pour la
+ * DÉFAUSSER UNE CARTE (423.1.a) — le geste de la tranche 7b, dans un vrai navigateur pour la
  * PREMIÈRE fois.
  *
  * <a id="personne-ne-lavait-vu"></a>
@@ -47,7 +47,7 @@ import { ERROR_TOAST, journalOf, projectionOf, resumeStaged, settle } from './_g
 /** L'état que `tests/js/e2e/scenarios/defausse-attendue.json` nomme. */
 const DISCARD_STATE = 'defausse-attendue';
 
-test('422.1.a — la MAIN servie est marquée, et la case Trash reçoit', async ({ page }) => {
+test('423.1.a — la MAIN servie est marquée, et la case Trash reçoit', async ({ page }) => {
     const { sessionId } = await resumeStaged(page, DISCARD_STATE);
     const detail = await discardDetail(page, sessionId);
 
@@ -59,7 +59,7 @@ test('422.1.a — la MAIN servie est marquée, et la case Trash reçoit', async 
         const card = handCard(page, candidate.instanceId);
         await expect(card).toHaveClass(/fx-target/);
         await expect(card).toHaveAttribute('role', 'button');
-        await expect(card).toHaveAttribute('title', /422\.1\.a/);
+        await expect(card).toHaveAttribute('title', /423\.1\.a/);
         // `#deux-gestes-une-carte` — la porte du PLAY a été retirée sur ce que la défausse claime.
         await expect(card).not.toHaveAttribute('data-play-gesture', /.*/);
     }
@@ -71,14 +71,14 @@ test('422.1.a — la MAIN servie est marquée, et la case Trash reçoit', async 
     await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 });
 
-test('422.5 — la ligne d’attente dit QUI demande, et combien il en reste', async ({ page }) => {
+test('423.5 — la ligne d’attente dit QUI demande, et combien il en reste', async ({ page }) => {
     const { sessionId } = await resumeStaged(page, DISCARD_STATE);
     const detail = await discardDetail(page, sessionId);
 
     const line = page.locator('[data-awaiting]');
     // Le vocabulaire du moteur est imprimé, jamais traduit (`translate.js`).
     await expect(line).toContainText('choice');
-    await expect(line).toContainText('422.1.a');
+    await expect(line).toContainText('423.1.a');
 
     // `[data-discarding]` et non `[data-targeting]` : deux attentes, deux lignes, deux hôtes
     // (`chrome.js`) — les confondre ferait lire une désignation de cible comme une défausse.
@@ -88,7 +88,7 @@ test('422.5 — la ligne d’attente dit QUI demande, et combien il en reste', a
     await expect(asking).toContainText(String(detail.remaining));
 });
 
-test('422.1.a — le glissé main → Trash DÉFAUSSE, et le journal le prouve', async ({ page }) => {
+test('423.1.a — le glissé main → Trash DÉFAUSSE, et le journal le prouve', async ({ page }) => {
     const { sessionId } = await resumeStaged(page, DISCARD_STATE);
     const detail = await discardDetail(page, sessionId);
 
@@ -129,7 +129,7 @@ test('422.1.a — le glissé main → Trash DÉFAUSSE, et le journal le prouve',
     await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 });
 
-test('422.1.a — le chemin sans souris : Entrée sur une candidate suffit', async ({ page }) => {
+test('423.1.a — le chemin sans souris : Entrée sur une candidate suffit', async ({ page }) => {
     const { sessionId } = await resumeStaged(page, DISCARD_STATE);
     const detail = await discardDetail(page, sessionId);
 
@@ -138,7 +138,7 @@ test('422.1.a — le chemin sans souris : Entrée sur une candidate suffit', asy
 
     await card.focus();
     await expect(card).toBeFocused();
-    // Pas d'ARMEMENT, à la différence du Move : la défausse est la seule destination (422.1), donc
+    // Pas d'ARMEMENT, à la différence du Move : la défausse est la seule destination (423.1), donc
     // il n'y a pas de seconde question à poser une fois la carte désignée.
     await card.press('Enter');
     await settle(page);
@@ -165,9 +165,9 @@ test('422.1.a — le chemin sans souris : Entrée sur une candidate suffit', asy
  * seul, et une mesure qui compte les défausses les compterait deux fois sans le dire.
  *
  * Les deux moitiés sont jouées sur DEUX reprises du même plateau pré-monté, et pas l'une après
- * l'autre : une défausse close la question (422.1), donc la seconde n'aurait plus de candidate.
+ * l'autre : une défausse close la question (423.1), donc la seconde n'aurait plus de candidate.
  */
-test('422.1.a — le glissé et le MENU écrivent la même ligne de journal', async ({ page }) => {
+test('423.1.a — le glissé et le MENU écrivent la même ligne de journal', async ({ page }) => {
     // Première porte : le glissé de la 7b, inchangé.
     const dragged = await resumeStaged(page, DISCARD_STATE);
     const draggedDetail = await discardDetail(page, dragged.sessionId);

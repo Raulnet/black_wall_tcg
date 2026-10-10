@@ -66,7 +66,7 @@ test.describe.configure({ mode: 'serial' });
 /** Où les captures sont déposées — le même dossier que celles des sous-tranches précédentes. */
 const SHOTS = 'test-results';
 
-test.describe('354.2 + 444.2.a — la carte Pending, et sa reprise', () => {
+test.describe('354.2 + 445.2.a — la carte Pending, et sa reprise', () => {
     /** @type {import('@playwright/test').Page} */
     let page;
     /** L'identifiant de partie, pour relire la projection SERVIE (jamais pour fabriquer un état). */
@@ -184,7 +184,7 @@ test.describe('354.2 + 444.2.a — la carte Pending, et sa reprise', () => {
         await expect(menu).toBeVisible();
         // 444.2.a — l'entrée porte son nom et sa règle, là où l'armement ne portait qu'une marque.
         await expect(menu.locator('[data-menu-kind="unplay"]')).toHaveText('Reprendre la carte');
-        await expect(menu.locator('[data-menu-kind="unplay"]')).toHaveAttribute('title', 'Règle 444.2.a');
+        await expect(menu.locator('[data-menu-kind="unplay"]')).toHaveAttribute('title', 'Règle 445.2.a');
 
         // Un clic gauche N'IMPORTE OÙ referme — ici sur le bandeau, hors du plateau, ce qui éprouve
         // au passage que l'écoute est bien posée sur `document` et pas sur `#board`.
@@ -217,7 +217,7 @@ test.describe('354.2 + 444.2.a — la carte Pending, et sa reprise', () => {
         await expect(page.locator(`[data-hand="p1"] [data-instance-id="${offered.instanceId}"]`)).toHaveCount(1);
 
         const projection = await projectionOf(page, sessionId);
-        expect(projection.awaiting.kind, 'la Main Phase devrait avoir repris (410.1)').toBe('discretionary');
+        expect(projection.awaiting.kind, 'la Main Phase devrait avoir repris (411.1)').toBe('discretionary');
 
         const row = (await unplays(page, sessionId)).at(-1);
         expect(row, 'aucune reprise dans le journal').toBeTruthy();

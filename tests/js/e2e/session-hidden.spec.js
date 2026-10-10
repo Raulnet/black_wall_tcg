@@ -74,14 +74,14 @@ async function hideByMenu(page, instanceId) {
     await page.keyboard.press('Shift+F10');
     const entry = page.locator('[data-context-menu] [data-menu-kind="hide"]');
     await expect(entry).toHaveText('Cacher vers Bandle Tree (Battlefield 1)');
-    await expect(entry).toHaveAttribute('title', 'Règle 421');
+    await expect(entry).toHaveAttribute('title', 'Règle 422');
     await entry.focus();
     await page.keyboard.press('Enter');
 }
 
 test.describe.configure({ mode: 'serial' });
 
-test('421 — cacher au GLISSÉ vers la case, et au MENU : un dos officiel par carte', async ({ page }) => {
+test('422 — cacher au GLISSÉ vers la case, et au MENU : un dos officiel par carte', async ({ page }) => {
     const { sessionId, since } = await resume(page, 'cacher-offert');
 
     await expect(page.locator(`${ZONE} .rb-bd__face`)).toHaveCount(0);
