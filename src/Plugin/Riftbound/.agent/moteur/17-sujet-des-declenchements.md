@@ -388,3 +388,15 @@ une par permanent (830.2), son item porte `sourceKeyword: deploy` (schéma 1.100
 **« *FRIENDLY [DEATHKNELL] EFFECTS HERE TRIGGER AN ADDITIONAL TIME* » LIT LE LIEU NOTÉ DE LA MORT** (808.2, 808.1.d.3,
 task-222 — `Detonation Amplifier`) : le lieu d'un `permanent_killed` est sa clef `at` (`battlefieldOfEvent()`), comparé à
 celui de l'amplificateur. Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).
+
+<a id="disarm-a-l-attaque"></a>
+**« *WHEN I ATTACK, GIVE AN ENEMY UNIT HERE -X [M] THIS TURN* » EST SYNTHÉTISÉE, UNE FOIS PAR UNITÉ** (831.1.d, 831.1.d.1,
+383.4.e, task-223) : sur le `gains_attacker_designation` de l'unité qui porte `[Disarm]` (`RiftboundTriggerDetector`
+`#disarm-synthetise`), son item porte `sourceKeyword: disarm` (schéma 1.101) ; le X est la Disarm Value TOTALE relue à
+l'exécution (359.3.f.2, `LayersResolver::disarmValueOf()`). Mesure : [task-223](../../../../../docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md#mesures).
+
+<a id="une-might-reduite-ici"></a>
+**« *WHEN YOU REDUCE THE MIGHT OF AN ENEMY UNIT HERE BY 1 OR MORE* » ÉCOUTE LE FAIT `might_reduced`** (479.4, task-223 —
+`Ahri, Confident`) : crié par `EffectExecutor::modify()` pour une baisse d'au moins 1 posée par un effet (`GameEvent`
+`#une-might-reduite`), « *here* » comparé à la Location notée (`TriggerListener::hearsAPlayHere()`), « *by N or more* » la
+restriction `reduced_by` devenue `ReducedByAtLeast` sur l'oreille. Mesure : [task-223](../../../../../docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md#mesures).

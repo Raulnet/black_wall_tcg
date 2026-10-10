@@ -180,3 +180,205 @@ synthétisée), **ADR 0146**, CardAst **2.187** si un champ naît (la condition 
 sinon « *reste 2.186* », un écart nommé). Aucun ⚖️ ouvert : les deux défauts du corpus sont tranchés ci-dessus. Une carte
 dont un second texte coûte plus que la task reste refusée nommément, avec son coût, pour une task de suite — jamais entrée
 à moitié.
+
+## Livrée
+
+**Livrée le 2026-10-11, les 11 impressions entrent** (8 noms sur 8), aucune ne garde de refus. **Schéma d'état 1.101**
+(`sourceKeyword: disarm`, le fait `might_reduced` et sa clef `reduced_by`), **CardAst 2.187** (la restriction de
+déclencheur `reduced_by`), [ADR 0146](../adr/0146-schema-1-101-et-cardast-2-187-disarm-et-la-might-reduite.md). Le
+prochain ADR est **0147**, le prochain schéma d'état **1.102**, le prochain CardAst **2.188**. Aucun ⚖️. Zéro ligne de JS,
+aucune ligne dans `Game/Decision/`. Numérotation RUP5 partout.
+
+- **T0 — le relevé** ([`#releve-dentree-223`](#releve-dentree-223)) : les 11 impressions avaient le refus que le tableau du
+  fait leur donne ; `Siren of the Shallows` est déjà une `unit` dans `cards.normalized.json` (le normaliseur la couvre,
+  `#un-type-que-la-carte-dement`) ; aucune liste de `Resources/Decks/*.txt` ni scénario e2e ne porte l'une d'elles ; une
+  capacité synthétisée portait déjà une cible (`[Quick-Draw]`, `[Weaponmaster]`) ; le texte de règle « *give an enemy unit
+  here -2 [M] this turn* » est celui d'`Ahri, Inquisitive` (×5), dont la forme compilée est celle que la synthèse réemploie.
+- **T1 — le mot-clef, écrit une fois** (831.1.b, 831.1.d, 831.1.d.1, 831.3). `TriggeredKeyword::Disarm` (`#disarm`) :
+  « *When I attack* » est le `gains_attacker_designation` de l'unité (`RiftboundTriggerDetector` `#disarm-synthetise`), UNE
+  capacité par unité ; `compileKeywordAbility()` (`#disarm-la-capacite`) écrit le modificateur arithmétique négatif de ce
+  tour sur une unité ennemie « *here* », sans plancher, dont le X est un `DerivedAmount::ofKeywordValue(Disarm)` — la
+  Disarm Value TOTALE relue à l'exécution par `LayersResolver::disarmValueOf()` (`#disarm-value`, la lecture de
+  `deflectValueOf()`), X omis = 1 ([écart n°1](#ecarts-223)). Sans unité ennemie ici, l'instruction est ignorée
+  (359.3.e.6). La caractéristique (831.3) se lit par `KeywordsResolver::has()` comme tout `TriggeredKeyword` (830.3).
+  `Evelynn` ×3 demandait « *a facedown card HERE* » (`ControlsAFacedownCard` `#ici`, [écart n°4](#ecarts-223)).
+- **T2 — l'accord sommé** (831.2) : `TriggeredKeyword::sumsItsGrants()` (`#les-accords-sommes`), lu par
+  `GrantableKeywords::carriesAValue()` et `KeywordsResolver::grantableKeywordsOf()` ([écart n°2](#ecarts-223)) ; le test de
+  la règle — deux `Clanging Sentry`, un Mech à Disarm 2, un seul déclenchement — avec un `Mega-Mech`
+  ([écart n°3](#ecarts-223)).
+- **T3 — `Kai'Sa` ×2 et `Disposal Expert`** : `ReactionGrantShape` (`#une-reaction-conditionnee`, 813.4) sur la population
+  d'`ActionGrantShape` (`timingGrantsIn()`), la condition de source `SourceIsInShowdown` relue à chaque offre
+  (`PermissionGrants::grantsReaction()`, `GrantedPermission::ReactionInHand`) ; le rappel fermé par « ). » lu comme « .) »
+  après un `[Mot-clef]` seul (`AbilitySegmenter` `#le-rappel-ferme-par-un-point`, rad-063 seule au diff) ; « *if you
+  control no other units* » écrit `at_most 0` d'unités amies, `excludes: self` (`InEffectConditionParser`
+  `#you-control-no`), lu par `CountMatches` à l'entrée.
+- **T4 — `Ahri, Confident` ×2** (479.4) : `GameEvent::MightReduced` (`#une-might-reduite`), crié par
+  `EffectExecutor::modify()` pour une baisse arithmétique d'au moins 1 posée par un effet sur une unité du Board (siège :
+  le contrôleur de l'effet ; la Location notée ; le montant `EventFact::ReducedBy`) ; la grammaire lit « *reduce the Might
+  of* » (`TriggerVerbMap`) et « *by N or more* » (`TriggerClauseParser::reducedBy()`, restriction `reduced_by` →
+  `ReducedByAtLeast`) ; « *here* » se compare à la Location notée (`TriggerListener::hearsAPlayHere()`).
+  `EventDictionary.json` gagne ses paramètres, et le docblock nomme les deux lectures de l'identifiant
+  (`#deux-lectures-dun-identifiant`).
+- **T5 — la mesure** ([`#mesures`](#mesures)) et **T6 — la documentation** (ce dossier, ADR 0146, six ancres moteur,
+  `plateau.md` `#un-disarm-a-lecran`, la ligne 1.101 de `database.md`, [le relevé d'entrée de Show Off](#releve-show-off)).
+
+Les parties scénarisées : `RadianceDisarmKeywordTest` (6 — les cartes compilent et la capacité synthétisée ; un
+déclenchement par unité à la désignation d'Attacker et le schéma 1.101 ; la valeur totale donnée à une ennemie ici ; sans
+cible, ignorée ; deux `Clanging Sentry`, Disarm 2 ; `Evelynn` ne marque qu'avec une carte cachée ici),
+`RadianceDisarmSecondTextsTest` (4 — les deux `Kai'Sa` et le rappel « ). » ; `[Reaction]` accordé en main seulement dans un
+Showdown, à ses sorts ; `Disposal Expert` ; `Ahri` entend son propre `[Disarm]`, ni ailleurs ni par l'adversaire).
+
+<a id="ecarts-223"></a>
+### Écarts au cadrage, nommés
+
+1. **Le X n'est PAS lu au déclenchement ni écrit dans l'item** : la 359.3.f.2 (« *Information referenced … will be checked
+   on execution of the instruction* », l'exemple de `Yasuo, Remorseful` sur « *my Might* ») tranche contre le cadrage. La
+   capacité porte un `DerivedAmount` de mot-clef relu sur la source à l'exécution — le chemin de « *equal to my [Assault]* »
+   (task-164) — et une source partie du Board ne rend rien (359.3.f.2.a). Rien n'est stocké : la 1.101 ne porte pas
+   d'amount de capacité synthétisée.
+2. **Le prédicat de l'accord n'est pas `carriesAmount()`** : il répond `true` pour `[Hunt]` et `[Vision]`, que le cadrage
+   demandait de ne pas toucher. `TriggeredKeyword::sumsItsGrants()` répond pour la seule 831.2 ; `grant_keyword:hunt:valued`
+   garde son refus.
+3. **`Clanging Sentry` n'est pas taguée `Mech` au corpus** (aucun tag sur rad-055-167) alors que l'exemple de la 831.2 la
+   fait se donner `[Disarm]` (« *both of them will have Disarm 2* »). Un troisième défaut du corpus, NOMMÉ et non corrigé
+   (aucune règle du normaliseur ne pose un tag manquant ; `cards.json` ne s'édite pas à la main) : elle accorde `[Disarm]`
+   à ses Mechs et pas à elle-même. Le test de la règle est écrit avec un `Mega-Mech`.
+4. **`Evelynn` ×3 n'entrait pas par effet de bord** : « *if you control a facedown card HERE* » refusait
+   (`conditional:existence:facedown:filter`) — `ControlsAFacedownCard` ne lisait que « *at a battlefield* ». Le « *here* »
+   (359.3.f.1) est écrit, sans champ neuf.
+5. **Après T1 seul, `Clanging Sentry` entrait aussi** — `has()` lisait déjà l'accord ami d'un `TriggeredKeyword`
+   (task-149) — mais sa valeur aurait été **0** jusqu'à T2 (l'accord d'un déclenché portait un 0). C'est T2 qui la rend
+   juste ; la mesure de T1 seul la compte.
+6. **La mesure CPU « après T1 » a tourné sur T1 + T2 + le « *here* » d'Evelynn** (T3 s'écrivait pendant la partie), et
+   **« après T4 » est la mesure du code commité** (`37791f79`) : la documentation ne touche aucun code, donc les deux derniers
+   points du cadrage n'en font qu'un. Les trois rendent la référence graine par graine.
+7. **Deux défauts du corpus tranchés d'avance, mesurés** : rad-097 était déjà couvert par le normaliseur (aucun code) ;
+   rad-063 change seule au diff de la tolérance. Le diff de corpus de toute la task est **quatre artefacts** : rad-063,
+   rad-093 (`Disposal Expert`), rad-038 et rad-sp1-005 (`Ahri`).
+8. **CardAst 2.187 est consommé par `Ahri` et non par `Disposal Expert`** : « *no other units* » s'écrit avec ce que le
+   schéma sait dire (`at_most 0`) ; la restriction `reduced_by` est le seul champ neuf. Le schéma d'état 1.101 porte aussi
+   `might_reduced` et `reduced_by`, que le cadrage ne prévoyait pas.
+9. **Une baisse d'une PASSIVE ne crie pas `might_reduced`** : ce n'est pas un effet qui réduit à un instant (363) ; et un
+   effet posé à 0 par le plancher de la 479.4.b ne crie pas non plus. Les deux sont nommés au docblock de l'événement.
+10. **Trois tests témoins ont changé de carte refusée** : le Chosen Champion que le moteur ne sait pas exécuter
+    (`RiftboundPlayCardActionTest`, `RiftboundPlayableCardsTest`) et la main injouable de l'API
+    (`GameSessionUnplayableHandTest`) tenaient `Kai'Sa, Rebel` rad-063 ; `Ziggs, Short-Fused` (rad-023-167, `unresolved`) la
+    remplace.
+11. **Numéros relus** (RUP5) : 107.3.c, 323, 343.1, 344.1, 355.2.b, 359.3.e.6, 359.3.f.1-4, 369.3, 383.2, 383.4.e,
+    383.4.e.2.a, 384, 479.4.a-f, 478.4, 740.2.a, 740.2.c, 809.2, 813.1.c.1, 813.4, 831, 832.
+12. **L'écran** ne montre ni d'où vient le `-X [M]` d'un `[Disarm]`, ni le `[Reaction]` accordé à un sort en main, ni la
+    réduction qu'`Ahri` entend : remontée consignée, `plateau.md` `#un-disarm-a-lecran`.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-dentree-223"></a>
+### Le relevé d'entrée (main `9c51fad5`)
+
+Couverture 260 / 1 086 / 21 ; RAD 27 · 129 · 21 ; cinq Sets à zéro refusée ; `make ast-report` 22 diagnostics / 4
+`_unparsedContext` ; `report-gaps` 30 cas. Les 11 impressions avaient le refus que le tableau du fait leur donne, mot pour
+mot. Aucune liste de `Resources/Decks/*.txt` ni scénario de `tests/js/e2e/` ne porte l'une d'elles.
+
+<a id="t1-seul"></a>
+### Après T1 seul — le mot-clef, sans carte spéciale
+
+| | avant | après T1 |
+|---|---|---|
+| Global (avec effet / sans effet / refusées) | 260 / 1 086 / 21 | **260 / 1 089 / 18** |
+| RAD | 27 · 129 · 21 | **27 · 132 · 18** |
+| Entrées | — | `Mysterious Chronomancer`, `Siren of the Shallows`, `Clanging Sentry` ([écart n°5](#ecarts-223)) |
+
+`Evelynn` ×3 passait de `disarm` à `conditional:existence:facedown:filter`, `Ahri` ×2 à `unresolved`, `Kai'Sa` rad-sp4 à
+`grant_keyword:reaction`.
+
+<a id="couverture-223"></a>
+### La couverture — `riftbound:effects:coverage` et `var/set-coverage.php`
+
+| | avant | après T1 | après T3 | après (code commité `37791f79`) |
+|---|---|---|---|---|
+| Global (avec effet / sans effet / refusées) | 260 / 1 086 / 21 | 260 / 1 089 / 18 | 260 / 1 095 / 12 | **260 / 1 097 / 10** |
+| RAD | 27 · 129 · 21 | 27 · 132 · 18 | 27 · 138 · 12 | **27 · 140 · 10** |
+| OGN · OGS · SFD · UNL · VEN | 0 refusée | 0 refusée | 0 refusée | **0 refusée** (inchangés : 84·269, 9·15, 45·243, 54·234, 41·196) |
+
+Les onze entrent **sans effet** (des unités dont les capacités sont déclenchées ou passives). Les refus de RAD par motif,
+après : `unsupported_ability` 7 (`unresolved` ×6 — Show Off ×3, `Gravity Field`, `Ziggs` ×2 —, `Neeko`
+`static:condition:unresolved`), `targeting_effect` 1, `unparsed_context` 1, `unsupported_node` 1. Les déclencheurs
+neutralisés restent 4 (`might_changed` ×3, `card_seen_while_looking`).
+
+<a id="ast-223"></a>
+### La grammaire — `make ast-report` et le diff de corpus
+
+`report-unresolved` **22 → 18** diagnostics, `report-unparsed` **4 → 4** nœuds, `report-gaps` **30 → 26** cas. Le diff de
+corpus (identifiants de liaison canonisés, schéma ignoré) est **quatre artefacts** : rad-063 (le rappel « ). »), rad-093
+(« *no other units* »), rad-038 et rad-sp1-005 (« *reduce the Might of … by 1 or more* »).
+
+<a id="cpu-223"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+| Paire | avant (V / D, pas, cartes jouées) | après T1 | après (code commité `37791f79`) | Graines déplacées |
+|---|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | **12-18, 21 614, 1 284** | aucune — `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23` |
+
+**L'écart est nul aux points mesurés** : la sortie entière est identique ligne à ligne hors durée (402,1 s avant, 408,3 s
+après T1, 374,4 s après). **0 gel sur 90 parties** (« Terminées 30/30 », « sans gagnant : 0 » à chaque passage). Le
+« avant » est pris dans le worktree sur `9c51fad5`, avant toute écriture, et égale la référence de la 222 graine par
+graine. Le cri `might_reduced` (64 « *modifier:might:decrease:this_turn* » résolus) n'a aucune oreille dans ces deux listes,
+et la mesure le confirme. `riftbound:playbook:derive` : 37 decks, 0 écrit, 25 inchangés, 12 sans chaîne, 0 refusé.
+
+<a id="gardes-223"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **4 480 tests, OK** sur le code commité ; 3 notices PHPUnit, les mêmes qu'à la base — +10 tests (6 + 4), et sept témoins mis à jour : `RiftboundPlayableCardsTest` (deux listes : +6 chacune, et le champion refusé), `RiftboundPlayCardActionTest` et `GameSessionUnplayableHandTest` (la carte refusée, [écart n°10](#ecarts-223)), `RiftboundPassiveAbilityTest` (`ReactionGrantShape`), `TriggerSubjectTest` (`reduced_by`), `RiftboundRecursionProfilerTest` (107 → 109 `role: self`, les deux `Ahri`), `RadianceBombAndDeployReadersTest` (la version lue sur la constante) |
+| `make stan` / `make cs` | verts ; `phpstan-baseline.neon` inchangé |
+| `make test-suites-check` | vert (4 480 = somme des suites) |
+| `make db-e2e` | vert, 22 scénarios montés (`js-e2e` laissé au merge) |
+| `make keywords-discover` | 35 termes entre crochets, tous déclarés — 0 inconnu |
+| `make docs-check` / `make moteur-check GAME=riftbound` / `make check-anchors` | verts |
+| `make rules-check` | vert APRÈS le dernier commit (recensement des citations régénéré en dernier) |
+
+<a id="releve-show-off"></a>
+## Le relevé d'entrée de la task Show Off (832)
+
+Fait sur l'arbre de cette task, après la mesure. **3 impressions, 3 noms**, toutes refusées `unsupported_ability` ·
+`unresolved` : la grammaire ne sait pas lire « *[Show Off] [Object]* » (« *keyword 'show_off' with trailer has no
+KeywordAbilityResolver mapping* ») ni la condition liée « *if you showed off …* ». La règle, relue :
+
+```
+832.1.     Show Off is a Passive Ability keyword.
+832.1.b.   Show Off is formatted as "[Show Off] [Object]."
+832.1.c.   Show Off is functionally short for "As you play [me/this], you may reveal [Object] from your hand and/or pick
+           [Object] from among friendly game objects on the board."
+832.1.c.2. The decision of whether or not to Show Off is made by the controller of the chain item with Show Off during
+           the process of finalizing it.
+832.1.d.1. The information referenced in this way is checked when the card/s in question are shown off during
+           finalization. Any later changes to the shown off objects will not be considered.
+832.2.     Multiple instances of Show Off are treated separately.
+```
+
+| Carte | Impression | Type | L'« *[Object]* » (832.1.b.1) | Ce que la carte porte EN PLUS |
+|---|---|---|---|---|
+| `Primordial Roar` | rad-082-167 | spell | « *a unit* » | « *If you showed off a unit, deal damage equal to that unit's Might to a unit* » — la Might NOTÉE de l'objet montré (832.1.d.1, l'exemple même de la règle) |
+| `Rousing Display` | rad-127-167 | spell | « *a card with Energy cost [7] or more* » | « *Play two 1 [M] Recruit unit tokens to your base. If you showed off, play four to your base instead* » ; le corpus finit le texte par « *instead.disa* » — une coquille qui fait un pas `unrecognized leaf effect` |
+| `The Empyrean` | rad-060-167 | unit (Dragon) | « *a card* » (« *pick another friendly one* ») | « *When you play me, if you showed off a card, [Predict] equal to its Power cost, then draw 2* » — le coût de Power NOTÉ de la carte montrée |
+
+**Ce que la task Show Off écrit une fois** : un choix optionnel de finalisation (355, 832.1.c.2) — révéler une carte de la
+main et/ou désigner un objet ami du Board répondant à l'« *[Object]* » —, la NOTE de l'objet montré et de ses
+caractéristiques à l'instant de la finalisation (832.1.d.1, comme la Might notée de la 808.1.d.3), et la condition liée
+« *if you showed off [a X]* » que la grammaire ne classe pas. Le second défaut à tarifer : la coquille « *.disa* » de
+rad-127. Il resterait ensuite `Neeko` ([221](task-221-neeko-blending-in-trois-legendes-declarees-a-la-construction.md)) et
+les six refus nommés de la [222](task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#refusees-222).
+
+<a id="journal-des-agent"></a>
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md` — `#disarm-a-l-attaque`, `#une-might-reduite-ici`.
+- `src/Plugin/Riftbound/.agent/moteur/13-permissions.md` — `#reaction-accordee-en-main`.
+- `src/Plugin/Riftbound/.agent/moteur/12-montants-derives.md` — `#la-disarm-value`.
+- `src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md` — `#une-carte-cachee-ici`, `#aucune-autre-unite`.
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#un-disarm-a-lecran` (le `-X [M]` d'un `[Disarm]`, un `[Reaction]` accordé en
+  main, la réduction qu'Ahri entend : remontée d'écran).
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.101** de la table des versions.
+- [ADR 0146](../adr/0146-schema-1-101-et-cardast-2-187-disarm-et-la-might-reduite.md) ; `docs/adr/README.md`,
+  `MOTEUR_INDEX.md`, `.agent/mesures.md` et `docs/rules-citations.md` régénérés.

@@ -360,3 +360,12 @@ que l'objet du rang avait, notée avant son départ (`EffectExecutor` `#la-might
 **« *HERE* » SOUS UN `[DEATHKNELL]` EST LA LOCATION NOTÉE** (808.1.d.3, task-222 — le `Bomb`) : la désignation
 (`RiftboundTargetView` `#ici-apres-la-mort`, lue sur l'item) et l'ensemble (`EffectExecutor::eachOf()`) lisent la clef
 `at` du fait quand la source n'est plus au Board. Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).
+
+<a id="une-carte-cachee-ici"></a>
+**« *IF YOU CONTROL A FACEDOWN CARD HERE* » NE LIT QUE LA FACEDOWN ZONE DU BATTLEFIELD DE LA SOURCE** (107.3.c, 359.3.f.1,
+task-223 — `Evelynn, In Control`) : `ControlsAFacedownCard` `#ici`, le sujet que le `conditional` lui nomme.
+
+<a id="aucune-autre-unite"></a>
+**« *IF YOU CONTROL NO OTHER UNITS* » EST UN COMPTE À ZÉRO SUR TOUT LE BOARD DU CONTRÔLEUR** (369.3, task-223 — `Disposal
+Expert`) : la grammaire l'écrit `at_most 0` d'unités amies, `excludes: self`, sans lieu (≠ le « *alone* » de la 740.2.a, par
+Location), lu par `CountMatches` à l'instant de l'entrée (`EntryStateResolver`). Mesure : [task-223](../../../../../docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md#mesures).

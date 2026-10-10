@@ -402,3 +402,9 @@ d'exécution (`PlayCard` `#le-gear-deploye`, refus `830.1.b` à la Base) ; la 05
 `ActionGrantShape` (`#un-timing-lu-en-main`) rend un `PassiveGrant` `ActionInHand` dont la `population` (types, mot-clef)
 borne les cartes, relu par `PermissionGrants::grantsAction()` (`#action-en-main`) dans l'`isAction` de l'offre — la forme
 de `#quick-draw-en-main`. Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).
+
+<a id="reaction-accordee-en-main"></a>
+**« *WHILE I'M IN A SHOWDOWN, YOUR SPELLS HAVE [REACTION]* » EST UN TIMING ACCORDÉ EN MAIN SOUS CONDITION** (813.4, task-223 —
+`Kai'Sa, Rebel`) : `ReactionGrantShape` (`#une-reaction-conditionnee`) rend un `PassiveGrant` `ReactionInHand` dont la
+condition de source (`SourceIsInShowdown`) est relue à chaque offre par `PermissionGrants::grantsReaction()`
+(`#reaction-en-main`), dans l'`isReaction` de l'offre — la forme de `#action-accordee-en-main`. Mesure : [task-223](../../../../../docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md#mesures).

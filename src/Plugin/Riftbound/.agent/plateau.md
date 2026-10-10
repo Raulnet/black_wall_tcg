@@ -853,6 +853,14 @@ pas le glissé main → Battlefield pour un gear, ne distingue pas un gear d'une
 synthétique par son identité (`token:bomb:gear:none`) faute de carte ([task-222](../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#ecarts-222)).
 Remontée consignée, zéro ligne de JS.
 
+<a id="un-disarm-a-lecran"></a>
+**Le `-X [M]` d'un `[Disarm]` et un `[Reaction]` accordé en main** (831.1.d, 813.4 — task-223) : la capacité synthétisée
+d'un `[Disarm]` demande une cible ennemie « *here* » sans texte imprimé à montrer (l'item porte `sourceKeyword: disarm`,
+le X n'y est pas : il se relit à l'exécution) ; un sort que `Kai'Sa, Rebel` rend jouable en `[Reaction]` pendant un
+Showdown ne porte aucune marque qui dise d'où vient ce timing ; `Ahri, Confident` se donne +1 [M] sur une réduction
+qu'aucune animation ne nomme (`might_reduced`) ([task-223](../../../../docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md#ecarts-223)).
+Remontée consignée, zéro ligne de JS.
+
 <a id="le-jeu-par-lautre-siege-a-lecran"></a>
 **Une carte peut entrer sous le contrôle de l'AUTRE siège, depuis sa main, pendant la résolution d'un sort qui n'est pas
 le sien** (420.3, 412.1, 355.2.b — `Bone Skewer`) : la main d'en face est révélée, le lanceur y désigne une unité, et son

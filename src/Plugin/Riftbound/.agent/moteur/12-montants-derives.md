@@ -311,3 +311,9 @@ précédent compris (`DerivedAmount` `#la-valeur-dune-liaison`). Mesure : [task-
 **« *I HAVE [ASSAULT] EQUAL TO MY [SHIELD]* » EST UN ACCORD DONT LE X SE RELIT** (479.3.b, 814.2, task-214 — `Pride of
 Nazumah`) : l'effet actif porte `valueOf` (schéma 1.97) et `LayersResolver` `#un-x-lu-sur-un-autre` ajoute la valeur de
 l'autre mot-clef après la couche, un cran seulement. Mesure : [task-214](../../../../../docs/tasks/task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#mesures).
+
+<a id="la-disarm-value"></a>
+**LE « *-X* » D'UN `[DISARM]` EST LA DISARM VALUE TOTALE DE LA SOURCE, RELUE À L'EXÉCUTION** (831.1.d.1, 831.2, 359.3.f.2,
+task-223) : `DerivedAmount::ofKeywordValue(Disarm)`, sommé par `LayersResolver::disarmValueOf()` comme la 809.2 de
+`[Deflect]` — imprimé (X omis = 1), effets à durée, accords continus dont la passive AMIE de `Clanging Sentry` ; l'accord
+se somme par le mot-clef (`TriggeredKeyword::sumsItsGrants()`, `GrantableKeywords::carriesAValue()`). Mesure : [task-223](../../../../../docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md#mesures).
