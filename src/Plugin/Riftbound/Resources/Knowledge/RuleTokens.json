@@ -1,0 +1,13 @@
+{
+    "version": "1.0",
+    "description": "The tokens the RULEBOOK writes and no card of the corpus prints (task-222). Rule 187 describes each named token; when a token carries ABILITIES (not only types, Might and tags, which travel on the created object as DeclaredTokenCharacteristics), those abilities are rules text that only the grammar may read. Each entry is therefore compiled ONCE by `riftbound:ast:generate`, after the corpus loop (the shared binding counter of the run is never drawn before a corpus card), into `Resources/Knowledge/CardAst/rule-tokens/{id}.json`, where `id` is the synthetic identity RiftboundTokenIdentity::syntheticIdFor() derives from the name, the types and the Might — the identity the created object carries. `text` is the rule's own quotation, verbatim, without reminder text. The subdirectory keeps these artifacts out of every corpus scan (`CardAst/*.json`): a token is not a card of the corpus and counts in no coverage.",
+    "tokens": [
+        {
+            "rule": "187.12",
+            "name": "Bomb",
+            "cardTypeIds": ["gear"],
+            "might": null,
+            "text": "[Deploy]\n[Deathknell][>] Deal 2 to an enemy unit here and kill all other Bombs you control here."
+        }
+    ]
+}

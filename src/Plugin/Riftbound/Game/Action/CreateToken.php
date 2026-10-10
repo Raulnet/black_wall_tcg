@@ -363,6 +363,13 @@ final readonly class CreateToken
 
         $battlefield = $game->battlefieldAt($location->battlefieldIndex);
         $battlefield->units->add($card);
-        $battlefield->applyContested($seatIndex);
+
+        // 190.3.a — « *when a Unit … becomes present there* » : un token gear `[Deploy]` (830.1.b, task-222) ne
+        // conteste rien (`Battlefield` `#un-gear-n-occupe-rien`). Sans lecteur, la lecture d'avant.
+        $types = $this->printed?->cardTypesOf($card) ?? [];
+
+        if (!in_array('gear', $types, true) || in_array('unit', $types, true)) {
+            $battlefield->applyContested($seatIndex);
+        }
     }
 }

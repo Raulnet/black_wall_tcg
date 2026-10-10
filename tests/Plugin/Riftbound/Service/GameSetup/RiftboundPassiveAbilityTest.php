@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\AccelerateGrantShape;
+use App\Plugin\Riftbound\Service\GameSetup\ActionGrantShape;
 use App\Plugin\Riftbound\Service\GameSetup\ComparisonConditionShape;
 use App\Plugin\Riftbound\Service\GameSetup\CostModifierShape;
 use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
@@ -886,6 +887,8 @@ final class RiftboundPassiveAbilityTest extends TestCase
                         && !AccelerateGrantShape::isAccelerateGrant($ability)
                         // 819 (task-165) — `[Quick-Draw]` accordé en main, la même stance.
                         && !QuickDrawGrantShape::isQuickDrawGrant($ability)
+                        // 806.4 (task-222) — `[Action]` accordé en main, la même stance (`ActionGrantShape`).
+                        && !ActionGrantShape::isActionGrant($ability)
                         // 820.1.c / 366.2.a (task-206) — `[Repeat]` accordé à des sorts en main, la même stance : l'offre le
                         // lit (`RiftboundEffectCompiler` `#un-repeat-accorde-par-une-passive`).
                         && !RiftboundEffectCompiler::isGrantedRepeat($ability));

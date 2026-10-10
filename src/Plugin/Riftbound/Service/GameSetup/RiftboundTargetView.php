@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\PlayerTarget;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -240,6 +241,8 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // `RiftboundDeflectCost` `#ignorer-en-payant` (task-196) — la carte EN MAIN dont on paie le coût,
         // quand aucune source n'est encore passée.
         ?string $payingCardId = null,
+        // 808.1.d.3 (task-222) — `#ici-apres-la-mort` : la Location que la mort de la source a NOTÉE, lue sur l'item.
+        ?string $notedSourceLocation = null,
     ): array {
         // 355.9.a — une cible de JOUEUR n'a aucune candidate du Board : ce que la contrainte
         // remplace n'est pas un filtre mais la population entière (`#les-sieges`).
@@ -250,7 +253,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         $legal = $this->admitted(
             $this->boundedToTheirLocations(
                 $this->boundedToOneLocation(
-                    $this->collect($board, $requirement, $sourceInstanceId, $chooserIndex, $chosen),
+                    $this->collect($board, $requirement, $sourceInstanceId, $chooserIndex, $chosen, $notedSourceLocation),
                     $requirement,
                     $boundLocation,
                 ),
@@ -543,6 +546,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         ?string $sourceInstanceId,
         int $chooserIndex = 0,
         array $chosen = [],
+        ?string $notedSourceLocation = null,
     ): array {
         $candidates = [];
 
@@ -696,7 +700,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
         }
 
         if ($requirement->atSourceLocation) {
-            $here = $this->locationOf($board, $sourceInstanceId);
+            // <a id="ici-apres-la-mort"></a>
+            // 808.1.d.3 (task-222) — « *Before the card is moved to the Trash, note its location … to process the
+            // trigger* » : une source qui a quitté le Board (le `[Deathknell]` du Bomb, 187.12) a pour « *here* » la
+            // Location que sa mort a notée (la clef `at` du fait), et jamais aucune — ce que `locationOf()` rendrait.
+            $here = $this->locationOf($board, $sourceInstanceId) ?? $notedSourceLocation;
 
             $candidates = $here === null
                 ? []
@@ -1447,7 +1455,10 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // raison qui met déjà le tag derrière le sien : la lecture coûte, et aucune contrainte de
         // cible du corpus n'en demande — la seule population qui le fasse est un COMPTE.
         if ($requirement->keyword !== null
-            && !$requirement->admitsKeyword($this->printed->hasKeyword($instance, $requirement->keyword))
+            && !$requirement->admitsKeyword($requirement->keyword instanceof TriggeredKeyword
+                // 830.3 (task-222) — une caractéristique du Board, à travers les couches (`BoardPopulation`).
+                ? $this->keywords->has($board, $instance, $requirement->keyword)
+                : $this->printed->hasKeyword($instance, $requirement->keyword))
         ) {
             return false;
         }

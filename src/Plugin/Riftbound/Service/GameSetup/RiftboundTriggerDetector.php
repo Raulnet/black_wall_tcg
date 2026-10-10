@@ -748,6 +748,73 @@ final readonly class RiftboundTriggerDetector
             $triggered[] = $trigger;
         }
 
+        foreach ($this->deployed($board, $events) as $trigger) {
+            $triggered[] = $trigger;
+        }
+
+        return $triggered;
+    }
+
+    /**
+     * <a id="deploy-synthetise"></a>
+     * **830.1.b — « *When an opponent holds here, kill this* »**, la moitié déclenchée de `[Deploy]` (task-222).
+     *
+     * ```
+     * 471.2.     Hold: A player maintains Control of a Battlefield they did not yet Score this turn during their
+     *            Beginning Phase.
+     * 383.4.d.2. … Abilities that reference the player that performed the Hold action.
+     * 359.3.f.1  "here" refers to the location of the source.
+     * ```
+     *
+     * Le fait est le `held` que `ScoreHolds` crie, un par Battlefield tenu, et son LIEU est la clef `at` : « *here* »
+     * est la Location du gear, donc ses écoutants sont les objets de CE Battlefield. « *An opponent* » se lit sur le
+     * contrôleur du GEAR (740.1.a) et le siège du fait est celui qui tient — un gear de celui qui tient ne part pas.
+     * **UNE par permanent** (830.2 : redondant) ; le contrôleur de l'item est celui du gear (383.4.d.2.b, « *the player
+     * that controls the triggering source* »). C'est une capacité de Hold (383.4.d) : l'amplificateur de Hold du
+     * contrôleur la compte, la stance de `hunted()`.
+     *
+     * @param list<EmittedEvent> $events
+     *
+     * @return list<PendingTrigger>
+     */
+    private function deployed(Boardgame $board, array $events): array
+    {
+        $triggered = [];
+
+        foreach ($events as $event) {
+            $at = $event->event === GameEvent::Held ? $event->facts->at() : null;
+            $prefix = ZoneId::Battlefield->value . ':';
+
+            if ($at === null || !str_starts_with($at, $prefix)) {
+                continue;
+            }
+
+            $battlefield = $board->battlefields()[(int) substr($at, strlen($prefix))] ?? null;
+
+            foreach ($battlefield === null ? [] : $battlefield->units->cards() as $permanent) {
+                if ($permanent->controllerIndex() === $event->seatIndex
+                    || !$this->keywords->has($board, $permanent, TriggeredKeyword::Deploy)
+                ) {
+                    continue;
+                }
+
+                $trigger = new PendingTrigger(
+                    instanceId: $permanent->instanceId,
+                    seatIndex: $permanent->controllerIndex(),
+                    abilityIndex: null,
+                    section: AbilitySection::RulesText,
+                    event: $event->event->value,
+                    keyword: TriggeredKeyword::Deploy,
+                );
+
+                $triggered[] = $trigger;
+
+                for ($copy = $this->amplifications($board, $trigger, $event); $copy > 0; --$copy) {
+                    $triggered[] = $trigger;
+                }
+            }
+        }
+
         return $triggered;
     }
 
@@ -1121,7 +1188,11 @@ final readonly class RiftboundTriggerDetector
             }
         }
 
-        return null;
+        // 808.1.d.3 (task-222) — une MORT n'a pas de Battlefield pour source : son lieu est celui que `Kill` a noté
+        // (la clef `at`), ce que « *Friendly [Deathknell] effects HERE* » compare (`Detonation Amplifier`).
+        $at = $event->event === GameEvent::PermanentKilled ? $event->facts->at() : null;
+
+        return $at !== null && str_starts_with($at, ZoneId::Battlefield->value.':') ? $at : null;
     }
 
     /**
@@ -1861,6 +1932,12 @@ final readonly class RiftboundTriggerDetector
             return false;
         }
 
+        // 830.3 (task-222) — « *a gear with [Deploy]* » (`TriggerListener` `#avec-ce-mot-clef`) : une caractéristique de
+        // l'objet du fait, à travers les couches.
+        if ($listener->keyword !== null && !$this->keywords->has($board, $instance, $listener->keyword)) {
+            return false;
+        }
+
         // 127.1 (task-200) — « *a card you own* » (`TriggerListener` `#que-tu-possedes`).
         return $listener->admitsController($source['controllerIndex'], $instance->controllerIndex())
             && $listener->admitsOwner($source['controllerIndex'], $instance->ownerIndex())
@@ -2078,6 +2155,8 @@ final readonly class RiftboundTriggerDetector
                 continue;
             }
 
+            // 186.1 / 808.1.d.3 (task-222) — un token qui a cessé d'exister au Trash reste trouvable le temps que sa
+            // mort se traite (`Boardgame` `#les-tokens-qui-ont-cesse`).
             $card = $board->findCard($instanceId);
             if ($card === null) {
                 continue;

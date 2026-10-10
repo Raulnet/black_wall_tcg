@@ -141,6 +141,28 @@ enum TriggeredKeyword: string implements GrantableKeyword
      */
     case Legion = 'legion';
 
+    /**
+     * <a id="deploy"></a>
+     * 830 — le SEPTIÈME de la famille, et le premier qui soit AUSSI une permission (task-222).
+     *
+     * ```
+     * 830.1.   Deploy is a Passive Ability and a Triggered Ability keyword.
+     * 830.1.b. Deploy is short for "This may be played or created to any battlefield," "Play or create this only
+     *          to a battlefield," "If this is not a unit, it is not recalled in cleanups," and "When an opponent
+     *          holds here, kill this."
+     * 830.2.   Multiple instances of Deploy are redundant.
+     * 830.3.   Deploy, and whether or not a card has Deploy, is a characteristic of the card …
+     * ```
+     *
+     * **La famille est celle de sa moitié DÉCLENCHÉE** : « *When an opponent holds here, kill this* » est une
+     * capacité que la règle dicte mot pour mot, donc `compileKeywordAbility()` la fabrique comme le « *kill this* »
+     * de `[Temporary]` (`RiftboundTriggerDetector` `#deploy-synthetise`). Sa moitié PASSIVE n'est lue par aucune
+     * couche : elle est trois questions posées au même `KeywordsResolver::has()` — la pose (`PlayCard`
+     * `#le-gear-deploye`, `RiftboundPlayableCards`, `PlayDestinations`), le Cleanup (`Cleanup` `#deploy-reste`) et la
+     * présence à un Battlefield qui n'occupe rien (`Battlefield` `#un-gear-n-occupe-rien`). 830.2 : redondant, sans X.
+     */
+    case Deploy = 'deploy';
+
     public function rule(): string
     {
         return match ($this) {
@@ -150,6 +172,7 @@ enum TriggeredKeyword: string implements GrantableKeyword
             self::Vision => '817',
             self::Weaponmaster => '821',
             self::Legion => '812',
+            self::Deploy => '830',
         };
     }
 
@@ -172,7 +195,7 @@ enum TriggeredKeyword: string implements GrantableKeyword
     public function synthesizesItsAbility(): bool
     {
         return match ($this) {
-            self::Temporary, self::Hunt, self::QuickDraw, self::Vision, self::Weaponmaster => true,
+            self::Temporary, self::Hunt, self::QuickDraw, self::Vision, self::Weaponmaster, self::Deploy => true,
             // 812.1.b.1 — le `[Text]` est celui de la carte, donc il se lit dans l'artefact.
             self::Legion => false,
         };
@@ -216,6 +239,8 @@ enum TriggeredKeyword: string implements GrantableKeyword
             // 812.2 — « *All instances … are satisfied by … a single card* » : redondant, donc
             // sans X. Le mot-clef n'écrit aucun nombre, il rend un texte Actif.
             self::Legion => false,
+            // 830.2 — « *Multiple instances of Deploy are redundant* ».
+            self::Deploy => false,
         };
     }
 }

@@ -2186,6 +2186,21 @@ final class TargetPhraseParser
             if ($this->keywordLookup->isKnownKeywordId($keywordWord)) {
                 $hasKeywordIds[] = $keywordWord;
                 $pos += 2;
+
+                // "a friendly gear with [Deploy] HERE" (Jarvan IV, Martial Paragon, rad-091-167) and "... with [Deploy]
+                // AT MY BATTLEFIELD" (Overloaded Traveler, rad-072-167) - task-222: the location qualifier FOLLOWS the
+                // keyword, so the two branches above that read it (the bare 'here' and "at my battlefield") had
+                // already passed, and the phrase stopped one word short, failing the whole existence condition. Same
+                // reading as those two branches, rule 359.3.f.1: the source's own location.
+                if ($pos < $count && $canonicalWords[$pos] === 'here') {
+                    $namedConditions[] = 'is_at_my_battlefield';
+                    ++$pos;
+                } elseif ($pos + 2 < $count && $canonicalWords[$pos] === 'at' && $canonicalWords[$pos + 1] === 'my'
+                    && $canonicalWords[$pos + 2] === 'battlefield zone'
+                ) {
+                    $namedConditions[] = 'is_at_my_battlefield';
+                    $pos += 3;
+                }
             }
         }
 

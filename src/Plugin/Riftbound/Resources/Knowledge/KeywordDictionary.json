@@ -714,7 +714,7 @@
         "zone_permission",
         "survivability"
       ],
-      "description": "Passive and Triggered Ability keyword on Gear (rule 830). Short for 'This may be played or created to any battlefield', 'Play or create this only to a battlefield', 'If this is not a unit, it is not recalled in cleanups' and 'When an opponent holds here, kill this'. Redundant (830.2). DECLARED by task-216 with its number and its form only: no mechanic reads it yet, a card carrying it is refused with unsupported_keyword:deploy until its own task interprets it.",
+      "description": "Passive and Triggered Ability keyword on Gear (rule 830). Short for 'This may be played or created to any battlefield', 'Play or create this only to a battlefield', 'If this is not a unit, it is not recalled in cleanups' and 'When an opponent holds here, kill this'. Redundant (830.2). DECLARED by task-216 with its number and its form; INTERPRETED by task-222 (TriggeredKeyword::Deploy: the play to any battlefield and never the base, no recall in cleanups, the synthesized 'kill this' on an opponent's hold, and the characteristic read by filters).",
       "printedReminder": "Play this only to a battlefield. When an opponent holds here, kill this.",
       "reminderVariants": 1,
       "rules": {

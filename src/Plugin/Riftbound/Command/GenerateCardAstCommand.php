@@ -10,6 +10,8 @@ use App\Plugin\Riftbound\Ast\Grammar\AbilityShapeClassifier;
 use App\Plugin\Riftbound\Ast\Grammar\AstAssembler;
 use App\Plugin\Riftbound\Ast\Lexing\Lexer;
 use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -307,6 +309,8 @@ final class GenerateCardAstCommand extends Command
 
         $partial = $onlyCardId !== null || $limit > 0;
         $purged = $partial ? [] : $this->purgeStaleArtifacts($outputDir, $cards);
+        // 187 (task-222) — AFTER the corpus loop, so the shared binding counter is never drawn before a corpus card.
+        $ruleTokens = $partial ? 0 : $this->generateRuleTokens($assembler, $dictionariesDir, $outputDir);
 
         $processed = count($cards) - $skipped;
 
@@ -321,6 +325,7 @@ final class GenerateCardAstCommand extends Command
             ['… whose Effect Text yielded no ability', (string) count($cardsWithEmptyEffectTextAbilities)],
             ['Diagnostics in the Effect Text section', (string) $diagnosticsBySection[AstAssembler::SECTION_EFFECT_TEXT]],
             ['Stale artifacts purged (id no longer in the corpus)', (string) count($purged)],
+            ['Rule tokens compiled (187, `RuleTokens.json`)', (string) $ruleTokens],
         ]);
 
         if ($diagnosticReasonCounts !== []) {
@@ -445,6 +450,51 @@ final class GenerateCardAstCommand extends Command
         sort($purged);
 
         return $purged;
+    }
+
+    /**
+     * <a id="les-jetons-du-reglement"></a>
+     * **187 — the tokens the rulebook writes, compiled once** (task-222, the Bomb of 187.12): `RuleTokens.json` gives
+     * each one's rule quotation, and its artifact is written under `rule-tokens/`, named by the synthetic identity the
+     * created object carries ({@see RiftboundTokenIdentity::syntheticIdFor()}). The subdirectory is what keeps a token
+     * out of every `CardAst/*.json` scan, so it counts in no corpus report. The whole subdirectory is rewritten.
+     */
+    private function generateRuleTokens(AstAssembler $assembler, string $dictionariesDir, string $outputDir): int
+    {
+        $payload = json_decode((string) @file_get_contents($dictionariesDir . '/RuleTokens.json'), true);
+        $tokens = is_array($payload) && is_array($payload['tokens'] ?? null) ? $payload['tokens'] : [];
+        $directory = $outputDir . '/' . RiftboundCardAstReader::RULE_TOKENS;
+
+        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+            return 0;
+        }
+
+        foreach (glob($directory . '/*.json') ?: [] as $stale) {
+            @unlink($stale);
+        }
+
+        $identity = new RiftboundTokenIdentity('');
+        $written = 0;
+
+        foreach ($tokens as $token) {
+            $types = is_array($token['cardTypeIds'] ?? null) ? array_values(array_filter($token['cardTypeIds'], 'is_string')) : [];
+            $id = is_string($token['name'] ?? null) && is_string($token['text'] ?? null)
+                ? $identity->syntheticIdFor($token['name'], $types, is_int($token['might'] ?? null) ? $token['might'] : null)
+                : null;
+
+            if ($id === null) {
+                continue;
+            }
+
+            $ast = $assembler->assemble($id, (string) $token['text'], in_array('spell', $types, true), null);
+            file_put_contents(
+                $directory . '/' . $id . '.json',
+                json_encode($ast, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n",
+            );
+            ++$written;
+        }
+
+        return $written;
     }
 
     private function percentRow(int $count, int $total): string

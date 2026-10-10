@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
  * **Les deux moitiés de la 822.1.b, lues au même endroit** — « *un Battlefield où vous contrôlez des
@@ -62,6 +63,13 @@ use App\Plugin\Riftbound\Game\Boardgame;
  */
 final readonly class AmbushPermission
 {
+    public function __construct(
+        // 822.1.b / 170.11.a (task-222) — « *where you have units* » : un gear `[Deploy]` n'en est pas une
+        // ({@see \App\Plugin\Riftbound\Game\Battlefield} `#un-gear-n-occupe-rien`). `null` : rien n'est filtré.
+        private ?PrintedCharacteristics $printed = null,
+    ) {
+    }
+
     /**
      * **822.1.b** — les Battlefields où ce siège contrôle au moins une unité, dans l'ordre du
      * plateau.
@@ -76,7 +84,7 @@ final readonly class AmbushPermission
         $locations = [];
 
         foreach ($game->battlefields() as $index => $battlefield) {
-            if ($battlefield->unitsOf($seatIndex) !== []) {
+            if ($battlefield->unitsOf($seatIndex, $this->printed) !== []) {
                 $locations[] = PlayLocation::battlefield($index);
             }
         }
@@ -99,6 +107,6 @@ final readonly class AmbushPermission
 
         $battlefield = $game->battlefields()[$location->battlefieldIndex] ?? null;
 
-        return $battlefield !== null && $battlefield->unitsOf($seatIndex) !== [];
+        return $battlefield !== null && $battlefield->unitsOf($seatIndex, $this->printed) !== [];
     }
 }

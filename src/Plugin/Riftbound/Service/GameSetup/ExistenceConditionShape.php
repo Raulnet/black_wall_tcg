@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\CountMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentControlsABattlefield;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetState;
@@ -248,6 +249,7 @@ final class ExistenceConditionShape
             atBattlefield: $atBattlefields,
             atBase: $base !== null,
             baseOwner: $base === null ? null : $base[0],
+            keyword: self::keywordIn($filter),
         );
 
         $excludes = self::excludesSubjectIn($filter);
@@ -641,6 +643,31 @@ final class ExistenceConditionShape
     }
 
     /**
+     * <a id="un-mot-clef-de-la-population"></a>
+     * **830.3 — « *a friendly gear WITH [DEPLOY]* »** (task-222, `Overloaded Traveler`, `Jarvan IV`) : UN mot-clef de la
+     * famille déclenchée, une caractéristique que `BoardPopulation` relit à travers les couches (`KeywordsResolver`).
+     * Plusieurs, ou un mot-clef d'une autre famille, refusent par leur nom (`filter:hasKeywordIds`).
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws UnreadableExistence
+     */
+    private static function keywordIn(array $filter): ?TriggeredKeyword
+    {
+        $ids = $filter['hasKeywordIds'] ?? null;
+
+        if ($ids === null || $ids === []) {
+            return null;
+        }
+
+        $keyword = is_array($ids) && count($ids) === 1 && is_string($ids[array_key_first($ids)] ?? null)
+            ? TriggeredKeyword::tryFrom($ids[array_key_first($ids)])
+            : null;
+
+        return $keyword ?? throw new UnreadableExistence('filter:hasKeywordIds');
+    }
+
+    /**
      * **359.3.f.1** — la population est-elle bornée à la Location de la source (`#deux-facons-de-dire-ici`) ?
      *
      * @param array<string, mixed> $target
@@ -672,13 +699,16 @@ final class ExistenceConditionShape
         // `tags` a quitté cette liste avec la task-122 : {@see BoardPopulation} les lit désormais
         // (150.2). Les cinq autres décrivent une population que rien ne sait balayer, et
         // `sharesNameWithSource` compare deux NOMS de carte, ce qu'aucun champ ne porte.
-        foreach (['lacksTags', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons', 'sharesNameWithSource'] as $f) {
+        foreach (['lacksTags', 'lacksNamedConditions', 'statComparisons', 'sharesNameWithSource'] as $f) {
             $value = $filter[$f] ?? null;
 
             if ($value !== null && $value !== [] && $value !== false) {
                 throw new UnreadableExistence('filter:' . $f);
             }
         }
+
+        // 830.3 (task-222) — `#un-mot-clef-de-la-population` : lu par `keywordIn()`, qui refuse ce qu'il ne sait pas lire.
+        self::keywordIn($filter);
 
         return $zoneSaysHere || $here;
     }

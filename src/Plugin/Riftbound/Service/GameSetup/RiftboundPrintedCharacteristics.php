@@ -1001,8 +1001,10 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             $accelerates = AccelerateGrantShape::isAccelerateGrant($ability);
             // 819 (task-165) — la QUATRIÈME ({@see QuickDrawGrantShape}).
             $quickDraws = QuickDrawGrantShape::isQuickDrawGrant($ability);
+            // 806.4 (task-222) — la CINQUIÈME ({@see ActionGrantShape}).
+            $actions = ActionGrantShape::isActionGrant($ability);
 
-            if (!$isNamed && !$accelerates && !$quickDraws && !OptionalPlayShape::isOptionalPlay($ability)) {
+            if (!$isNamed && !$accelerates && !$quickDraws && !$actions && !OptionalPlayShape::isOptionalPlay($ability)) {
                 continue;
             }
 
@@ -1011,6 +1013,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                     $isNamed => PassiveAbility::permissionGrantsIn($ability, $this),
                     $accelerates => AccelerateGrantShape::permissionGrantsIn($ability),
                     $quickDraws => QuickDrawGrantShape::permissionGrantsIn($ability),
+                    $actions => ActionGrantShape::permissionGrantsIn($ability),
                     default => OptionalPlayShape::permissionGrantsIn($ability),
                 }];
             } catch (EffectNotCompilable) {

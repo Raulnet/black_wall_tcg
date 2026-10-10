@@ -6999,6 +6999,23 @@ final readonly class PlayCard
             ), '811.1.d.1', RefusalCode::IllegalLocation);
         }
 
+        // <a id="le-gear-deploye"></a>
+        // 830.1.b / 830.1.b.1 (task-222) — « *This may be played … to any battlefield* », « *including enemy occupied
+        // and open battlefields* », ET « *Play … this only to a battlefield* » : la Base est refusée, chaque Battlefield
+        // du Board est valide sans condition de contrôle. C'est l'« *unless an effect specifies otherwise* » de la
+        // 149.2, lu sur le mot-clef de la carte jouée ; la 054.1 au-dessus s'applique toujours. Le troisième garde de
+        // l'offre (`RiftboundPlayableCards`), atteignable seulement par qui contourne la liste.
+        if ($isNonUnitGear && $played !== null && $this->playDestinations->carriesDeploy($played)) {
+            if ($location->battlefieldIndex !== null && isset($game->battlefields()[$location->battlefieldIndex])) {
+                return;
+            }
+
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 830.1.b: a gear with [Deploy] can only be played to a battlefield, not to "%s".',
+                $location->id(),
+            ), '830.1.b', RefusalCode::IllegalLocation);
+        }
+
         if ($location->isBase()) {
             return;
         }

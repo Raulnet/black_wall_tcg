@@ -134,6 +134,41 @@ final readonly class PermissionGrants
     }
 
     /**
+     * <a id="action-en-main"></a>
+     * **806.4 — une passive vivante accorde-t-elle `[Action]` à cette carte de la MAIN ?** (task-222, `Jarvan IV`) :
+     * la forme de `grantsToPlayedUnit()`, et la carte doit être dans la population de l'accord — ses types et son
+     * mot-clef (830.3 : `[Deploy]` est une caractéristique de la carte), lus à l'imprimé puisqu'une carte en main n'est
+     * pas un objet qu'un accord viserait (401). 806.4.a/b : la condition ne dépend que de ce que la carte imprime,
+     * donc elle ne peut pas cesser d'être vraie entre le jeu et l'étape 5 tant que la source reste au Board.
+     */
+    public function grantsAction(Boardgame $game, int $seatIndex, CardInstance $card): bool
+    {
+        foreach ($this->sources($game) as [$source]) {
+            foreach ($this->printed->permissionGrants($source->cardId) as $grant) {
+                if ($grant->permission !== GrantedPermission::ActionInHand
+                    || ($grant->friendlyOnly !== null && ($source->controllerIndex() === $seatIndex) !== $grant->friendlyOnly)
+                ) {
+                    continue;
+                }
+
+                $population = $grant->population;
+                $types = $this->printed->cardTypesOf($card);
+
+                if ($population !== null
+                    && ($population->cardTypeIds !== [] && array_intersect($population->cardTypeIds, $types) === []
+                        || ($population->keyword !== null && !$this->printed->hasKeyword($card, $population->keyword)))
+                ) {
+                    continue;
+                }
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * **355.2.b — une passive vivante accorde-t-elle ce droit à une UNITÉ que ce siège joue ?**
      *
      * Trois clauses de `PassiveGrant` ne se posent pas ici, et chacune pour une raison de règle :

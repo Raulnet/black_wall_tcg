@@ -1021,7 +1021,9 @@ final readonly class EffectExecutor
         // 355.10.d — l'instruction décrit un ENSEMBLE, donc elle s'applique à chacun de ses membres
         // (`#chacun`). Le reste du chemin est celui d'un pas ordinaire, une fois par objet.
         if ($step->eachRequirement !== null) {
-            $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose, atLocation: $eachLocation, chosen: $targets);
+            // 808.1.d.3 (task-222) — la Location notée voyage seule (`#ici-apres-la-mort`), jamais le fait entier : les
+            // lecteurs de faits par membre gardent la lecture d'avant.
+            $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose, atLocation: $eachLocation, chosen: $targets, notedSourceLocation: $facts->at());
 
             return;
         }
@@ -1450,7 +1452,21 @@ final readonly class EffectExecutor
         ?string $atLocation = null,
         // 355.15 (task-157) — la table figée, pour une borne qui compare à un objet désigné.
         array $chosen = [],
+        ?string $notedSourceLocation = null,
     ): void {
+        // 808.1.d.3 (task-222) — « *kill all other Bombs you control HERE* » sous un `[Deathknell]` : la source est au
+        // Trash, donc « *here* » est la Location que sa mort a notée (`RiftboundTargetView` `#ici-apres-la-mort`) —
+        // la population se balaie aux Battlefields et se borne à ce lieu-là, la forme de `#lensemble-dun-lieu`.
+        $noted = $notedSourceLocation ?? $facts->at();
+
+        if ($requirement->atSourceLocation && $atLocation === null && $sourceInstanceId !== null
+            && $game->locationOfDesignated($sourceInstanceId) === null
+            && $noted !== null && str_starts_with($noted, ZoneId::Battlefield->value . ':')
+        ) {
+            $requirement = $requirement->atANotedLocation();
+            $atLocation = $noted;
+        }
+
         $affected = $this->affected->matching($game, $seatIndex, $requirement, $sourceInstanceId, $chosen);
 
         // 355.10.b — l'ensemble est borné au Battlefield que le contrôleur vient de nommer
@@ -4028,7 +4044,12 @@ final readonly class EffectExecutor
         // change est qu'aucun objet n'existe encore, donc rien à typer et rien à chercher
         // ({@see \App\Plugin\Riftbound\Game\Play\PlayDestinations} `#aucune-instance-nexiste-encore`).
         if ($step?->effect === ExecutableEffect::CreateObject && $step->choosesLocation) {
-            return $this->playDestinations->forToken($game, $seatIndex);
+            // 830.1.b (task-222) — un token `[Deploy]` (le Bomb, 187.12) : chaque Battlefield, jamais la Base.
+            return $this->playDestinations->forToken(
+                $game,
+                $seatIndex,
+                $step->token !== null && $this->playDestinations->tokenDeploys($step->token, $seatIndex),
+            );
         }
 
         // <a id="la-quatrieme-question"></a>

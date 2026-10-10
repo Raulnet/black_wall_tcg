@@ -157,7 +157,7 @@ final readonly class ZoneTransfer
             $card->markBanishedBy($by->instanceId);
         }
 
-        $this->applyTokenCessation($card, $to, $arrival);
+        $this->applyTokenCessation($game, $card, $to, $arrival);
         $this->announceDeparture($game, $card, $seat);
     }
 
@@ -214,7 +214,7 @@ final readonly class ZoneTransfer
         $card->moveTo($to);
         $arrival->insertAt(0, $card);
 
-        $this->applyTokenCessation($card, $to, $arrival);
+        $this->applyTokenCessation($game, $card, $to, $arrival);
         $this->announceDeparture($game, $card, $seat);
     }
 
@@ -273,12 +273,18 @@ final readonly class ZoneTransfer
      * seulement la **trace** qui ne reste pas, et l'écrire dans l'autre ordre — ne jamais insérer —
      * ferait mentir la 124 (« *becomes a new object* ») sur un objet qui n'aurait jamais bougé.
      */
-    private function applyTokenCessation(CardInstance $card, ZoneId $to, Zone $arrival): void
+    private function applyTokenCessation(Boardgame $game, CardInstance $card, ZoneId $to, Zone $arrival): void
     {
         if (!$card->isToken || $to->isOnBoard() || $to === ZoneId::Chain) {
             return;
         }
 
         $arrival->remove($card->instanceId);
+
+        // 808.1.d.3 (task-222) — un token TUÉ a été « *killed and sent to the Trash* » (808.1.d) : sa mort se traite
+        // encore, donc l'objet reste trouvable le temps qu'elle se traite (`Boardgame` `#les-tokens-qui-ont-cesse`).
+        if ($to === ZoneId::Trash) {
+            $game->noteCeasedToken($card);
+        }
     }
 }

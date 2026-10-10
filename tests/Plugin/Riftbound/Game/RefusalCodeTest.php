@@ -310,6 +310,9 @@ final class RefusalCodeTest extends TestCase
             // **écarte** (« *overrides the normal restriction that gear have* »), donc il doit
             // rendre avant que ce refus-là ne soit lu.
             'IllegalLocation',        // 811.1.d.1
+            // 830.1.b (task-222) — « *Play … this only to a battlefield* » : un gear `[Deploy]` refusé à la Base, posé
+            // AVANT la 149.2 que son mot-clef écarte (`PlayCard` `#le-gear-deploye`).
+            'IllegalLocation',        // 830.1.b
             'IllegalLocation',        // 149.2
             'IllegalLocation',        // 355.2.a
             // 822.3 — la Location d'Ambush relue à la finalisation. **Le même code que la 355.2.a

@@ -77,6 +77,8 @@ final class TextCopies
         'Service/GameSetup/RiftboundTargetChoice.php' => 'multiplied',
         'Game/Play/ActivationRestriction.php' => 'multiplied',
         'Game/Layers/KeywordsResolver.php' => 'redundant',
+        // 830.2 (task-222) — « *Multiple instances of Deploy are redundant* » : la pose d'un gear `[Deploy]`.
+        'Game/Play/PlayDestinations.php' => 'redundant',
         // 370.2 / 371.1 (task-209) — un Replacement au site de création, que le premier exemplaire épuise.
         'Game/Action/CreateToken.php' => 'redundant',
         'Game/Layers/PermissionGrants.php' => 'redundant',

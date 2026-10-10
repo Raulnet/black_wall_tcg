@@ -1633,7 +1633,10 @@ final class StaticAbilityParser
     // deathknell->permanent_killed) - no new dictionary needed.
     private function tryParseEffectCategoryTriggerModifier(array $words, array $canonicalWords, ?array $condition): ?array
     {
-        if (($canonicalWords[0] ?? null) === 'your' && ($canonicalWords[2] ?? null) === 'effects') {
+        // "FRIENDLY [Deathknell] effects HERE trigger an additional time." (Detonation Amplifier, rad-017-167,
+        // task-222) - rule 740.1.a makes "friendly" the same side as "your" (the lexer canonicalises it to 'you'),
+        // and a bare 'here' right after "effects" is the same location scope as the "for X-ing here" trailers.
+        if (in_array($canonicalWords[0] ?? null, ['your', 'you'], true) && ($canonicalWords[2] ?? null) === 'effects') {
             // 'temporary' added for "Your [Temporary] effects at my
             // battlefield don't trigger." (LeBlanc, Everywhere at Once -
             // unl-090-219/unl-090a-219) - same category-by-EventId
@@ -1648,6 +1651,9 @@ final class StaticAbilityParser
                 if (array_slice($canonicalWords, 3, 3) === ['for', $category === 'hold' ? 'holding' : 'conquering', 'here']) {
                     $locationScope = 'here';
                     $pos = 6;
+                } elseif (($canonicalWords[3] ?? null) === 'here') {
+                    $locationScope = 'here';
+                    $pos = 4;
                 } elseif (array_slice($canonicalWords, 3, 3) === ['at', 'my', 'battlefield zone']) {
                     // "at my battlefield" (LeBlanc) - a differently-worded
                     // trailer for the SAME "tied to this ability's own

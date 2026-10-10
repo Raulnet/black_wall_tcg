@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -32,6 +33,9 @@ final readonly class RiftboundHandView
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        // 187 (task-222) — `#un-jeton-du-reglement` : les jetons que le règlement écrit, compilés sous
+        // `CardAst/rule-tokens/`. `null` : aucun n'est décrit par ses caractéristiques déclarées.
+        private ?\App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader $cardAst = null,
     ) {
     }
 
@@ -57,15 +61,28 @@ final readonly class RiftboundHandView
                 'power' => $card?->getPower(),
                 // 479.2.a (task-220) — un objet dont un effet a POSÉ les types et la Base Might est décrit avec eux
                 // (`BecameType` `#sur-lobjet`) : l'offre du Move (144) et la désignation (355.9) lisent ces types-ci.
-                'might' => $instance->becameType()->baseMight ?? $card?->getMight(),
+                // <a id="un-jeton-du-reglement"></a>
+                // 187.12 / 440.2 (task-222) — un jeton que le RÈGLEMENT écrit (le Bomb) n'a aucune ligne de corpus : ses
+                // types et sa Might voyagent sur l'objet (`DeclaredTokenCharacteristics`, schéma 1.48), et la désignation
+                // les lit. Borné aux jetons compilés depuis `RuleTokens.json` : les autres jetons synthétiques (Mech, Sand
+                // Soldier, Shadow Clone, Tentacle) gardent la lecture d'avant — aucune classification —, un défaut latent
+                // nommé et laissé hors périmètre (task-222, écart n°5).
+                'might' => $instance->becameType()->baseMight ?? $card?->getMight() ?? $this->ruleTokenOf($instance)?->might,
                 'convertedCost' => $card?->getConvertedCost(),
                 'domains' => $card === null ? [] : $this->domainIds($card),
-                'types' => $instance->becameType()->cardTypeIds ?? ($card === null ? [] : $this->typeIds($card)),
+                'types' => $instance->becameType()->cardTypeIds
+                    ?? ($card === null ? ($this->ruleTokenOf($instance)->cardTypeIds ?? []) : $this->typeIds($card)),
                 'imgUrl' => $card?->getImgUrl(),
             ];
         }
 
         return $described;
+    }
+
+    /** `#un-jeton-du-reglement` — les caractéristiques déclarées d'un jeton que le règlement écrit, ou `null`. */
+    private function ruleTokenOf(CardInstance $instance): ?DeclaredTokenCharacteristics
+    {
+        return $instance->declared !== null && $this->cardAst?->read($instance->cardId) !== null ? $instance->declared : null;
     }
 
     /**

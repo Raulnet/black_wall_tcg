@@ -7,7 +7,9 @@ namespace App\Plugin\Riftbound\Game\Effect\Condition;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 
@@ -314,8 +316,12 @@ final readonly class BoardPopulation
         // Le mot-clef IMPRIMÉ, lu sur la couche 0 ({@see TargetRequirement} `#le-dixieme`) : c'est
         // la seule lecture de ce balayage qui vienne du CORPUS, et elle n'entre dans aucune couche
         // de la 478.
+        // 830.3 (task-222) — un mot-clef de la famille déclenchée est une caractéristique du Board, relue à travers les
+        // couches (479.3) ; un `PrintedOnlyKeyword` reste lu à l'imprimé.
         if ($requirement->keyword !== null
-            && !$requirement->admitsKeyword($this->printed->hasKeyword($candidate, $requirement->keyword))
+            && !$requirement->admitsKeyword($requirement->keyword instanceof TriggeredKeyword
+                ? (new KeywordsResolver($this->printed))->has($game, $candidate, $requirement->keyword)
+                : $this->printed->hasKeyword($candidate, $requirement->keyword))
         ) {
             return false;
         }

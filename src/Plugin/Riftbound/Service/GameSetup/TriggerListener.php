@@ -268,6 +268,12 @@ final readonly class TriggerListener
          * change jamais (127.1), donc elle se relit au look-back sur un objet déjà banni.
          */
         public bool $ownedByController = false,
+        /**
+         * <a id="avec-ce-mot-clef"></a>
+         * **830.3 — « *When you play a gear WITH [DEPLOY]* »** (`Exemplar of Demacia`, task-222) : le mot-clef que
+         * l'objet du fait doit porter, une caractéristique (830.3) relue sur lui par `KeywordsResolver::has()`.
+         */
+        public ?\App\Plugin\Riftbound\Game\Layers\TriggeredKeyword $keyword = null,
     ) {
     }
 
@@ -324,6 +330,7 @@ final readonly class TriggerListener
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
+            keyword: $this->keyword,
         );
     }
 
@@ -430,6 +437,7 @@ final readonly class TriggerListener
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
+            keyword: $this->keyword,
         );
     }
 
@@ -478,6 +486,7 @@ final readonly class TriggerListener
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
+            keyword: $this->keyword,
         );
     }
 
@@ -703,6 +712,7 @@ final readonly class TriggerListener
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
+            keyword: $this->keyword,
         );
     }
 
@@ -776,6 +786,7 @@ final readonly class TriggerListener
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
+            keyword: $this->keyword,
         );
     }
 
@@ -834,6 +845,7 @@ final readonly class TriggerListener
             controlledByPlayerOfEvent: $this->controlledByPlayerOfEvent,
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
+            keyword: $this->keyword,
         );
     }
 

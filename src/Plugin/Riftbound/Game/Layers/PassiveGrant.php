@@ -78,6 +78,9 @@ final readonly class PassiveGrant
         // 442.1.c.1 (task-200) — « *up to three times* » : la borne d'un droit qui se COMPTE
         // (`GrantedPermission` `#plusieurs-empowerments`), `null` quand l'accord n'en porte pas.
         public ?int $times = null,
+        // 806.4 (task-222) — « *Your GEAR WITH [DEPLOY] have [Action]* » : la population que la carte accordée doit
+        // satisfaire (types et mot-clef), `null` quand l'accord ne la borne pas autrement que par ses champs ci-dessus.
+        public ?\App\Plugin\Riftbound\Game\Play\TargetRequirement $population = null,
     ) {
     }
 }

@@ -507,6 +507,8 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                         self::facedownBound($item),
                         // 421.1 — les Locations du fait (`#la-ou-le-fait-a-eu-lieu`).
                         self::eventLocations($board, $item),
+                        // 808.1.d.3 (task-222) — `RiftboundTargetView` `#ici-apres-la-mort`.
+                        notedSourceLocation: self::notedSourceLocation($board, $item),
                     ),
                     // 355.13 — « *including zero* » : la réponse « je m'arrête » est une entrée de
                     // la MÊME offre, en QUEUE pour que `first_legal_target` ne renonce pas par
@@ -681,6 +683,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                 // cible légale » sur un objet que la règle exclut.
                 boundLocation: self::facedownBound($item),
                 eventLocations: self::eventLocations($board, $item),
+                notedSourceLocation: self::notedSourceLocation($board, $item),
             );
 
             // 355.13 / 355.10.d.2 — une clause « *up to N* » dont AUCUNE candidate n'est légale
@@ -1215,6 +1218,21 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         $to = $object === null ? null : $board->locationOf($object);
 
         return array_values(array_unique(array_filter([$from, $to], static fn (?string $l): bool => $l !== null)));
+    }
+
+    /**
+     * 808.1.d.3 (task-222) — la Location que la mort de la source a NOTÉE (la clef `at` du fait), quand la source n'est
+     * plus au Board ; `null` sinon (`RiftboundTargetView` `#ici-apres-la-mort`).
+     */
+    private static function notedSourceLocation(Boardgame $board, ChainItem $item): ?string
+    {
+        if ($item->instanceId === null || $board->locationOfDesignated($item->instanceId) !== null) {
+            return null;
+        }
+
+        $at = $item->facts->at();
+
+        return $at !== null && str_starts_with($at, ZoneId::Battlefield->value . ':') ? $at : null;
     }
 
     private static function facedownBound(ChainItem $item): ?string

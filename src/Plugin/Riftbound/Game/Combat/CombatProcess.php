@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
@@ -95,6 +96,9 @@ final class CombatProcess
         // 369.1 / 470.1 (task-195) — le point d'un Conquer remplacé par une pioche ({@see ProcedureReplacements}
         // `#piocher-au-lieu-de-scorer`). `null` : rien ne le remplace.
         private readonly ?ProcedureReplacements $procedures = null,
+        // 170.11.a / 190.4 (task-222) — un gear `[Deploy]` à ce Battlefield n'est ni un participant ni un occupant
+        // ({@see Battlefield} `#un-gear-n-occupe-rien`). `null` : rien n'est filtré, un plateau monté à la main.
+        private readonly ?PrintedCharacteristics $printed = null,
     ) {
     }
 
@@ -143,7 +147,7 @@ final class CombatProcess
         $index = $this->stagedBattlefields($game)[0]
             ?? throw new \LogicException('Rule 323.12: nothing is Staged.');
 
-        $asCombat = $game->battlefieldAt($index)->combatIsStaged();
+        $asCombat = $game->battlefieldAt($index)->combatIsStaged($this->printed);
         $showdown = $this->open($game, $index, $asCombat);
 
         return [
@@ -367,7 +371,7 @@ final class CombatProcess
         $staged = [];
 
         foreach ($game->battlefields() as $index => $battlefield) {
-            if ($battlefield->showdownIsStaged()) {
+            if ($battlefield->showdownIsStaged($this->printed)) {
                 $staged[] = $index;
             }
         }
@@ -437,8 +441,8 @@ final class CombatProcess
         $showdown = $game->showdown() ?? throw new \LogicException('Rule 467: no Combat is in progress.');
         $battlefield = $game->battlefieldAt($showdown->battlefieldIndex);
 
-        $attackers = $showdown->attackerIndex() === null ? [] : $battlefield->unitsOf($showdown->attackerIndex());
-        $defenders = $showdown->defenderIndex() === null ? [] : $battlefield->unitsOf($showdown->defenderIndex());
+        $attackers = $showdown->attackerIndex() === null ? [] : $battlefield->unitsOf($showdown->attackerIndex(), $this->printed);
+        $defenders = $showdown->defenderIndex() === null ? [] : $battlefield->unitsOf($showdown->defenderIndex(), $this->printed);
 
         // 467.1 — « *If both … remain* ». Sinon aucun dégât, et on passe directement au Step 3.
         if ($attackers !== [] && $defenders !== []) {
@@ -588,7 +592,7 @@ final class CombatProcess
         }
 
         $battlefield = $game->battlefieldAt($showdown->battlefieldIndex);
-        $occupants = $battlefield->occupyingSeats();
+        $occupants = $battlefield->occupyingSeats($this->printed);
 
         // 468.3.d — les deux autres : les deux camps présents, ou aucun.
         if (count($occupants) !== 1) {
@@ -606,7 +610,7 @@ final class CombatProcess
             GameEvent::CombatWon,
             $winner,
             $battlefield->card->instanceId,
-            $this->instanceIdsOf($battlefield->unitsOf($winner)),
+            $this->instanceIdsOf($battlefield->unitsOf($winner, $this->printed)),
             // task-98 — « *you assigned* » compare au siège du fait, et c'est lui qui a gagné
             // (`#lexcedent-est-rendu`).
             $this->excessFacts($showdown, $winner),
@@ -647,12 +651,12 @@ final class CombatProcess
     {
         $battlefield = $game->battlefieldAt($battlefieldIndex);
 
-        foreach ($battlefield->occupyingSeats() as $seatIndex) {
+        foreach ($battlefield->occupyingSeats($this->printed) as $seatIndex) {
             $game->emit(new EmittedEvent(
                 GameEvent::CombatEnded,
                 $seatIndex,
                 $battlefield->card->instanceId,
-                $this->instanceIdsOf($battlefield->unitsOf($seatIndex)),
+                $this->instanceIdsOf($battlefield->unitsOf($seatIndex, $this->printed)),
             ));
         }
     }
@@ -678,7 +682,7 @@ final class CombatProcess
     private function establishControl(Boardgame $game, int $battlefieldIndex): array
     {
         $battlefield = $game->battlefieldAt($battlefieldIndex);
-        $occupants = $battlefield->occupyingSeats();
+        $occupants = $battlefield->occupyingSeats($this->printed);
 
         // 468.5.a — le statut tombe dans tous les cas.
         $battlefield->clearContested();
@@ -786,7 +790,7 @@ final class CombatProcess
             GameEvent::Conquered,
             $seatIndex,
             $battlefield->card->instanceId,
-            $this->instanceIdsOf($battlefield->unitsOf($seatIndex)),
+            $this->instanceIdsOf($battlefield->unitsOf($seatIndex, $this->printed)),
             $this->conquerFacts($game, $battlefield, $seatIndex, $priorController),
         ));
 
@@ -860,7 +864,7 @@ final class CombatProcess
         $facts = $facts->with(EventFact::WasUncontrolled, $priorController === null);
 
         $mighty = 0;
-        foreach ($battlefield->unitsOf($seatIndex) as $unit) {
+        foreach ($battlefield->unitsOf($seatIndex, $this->printed) as $unit) {
             // 708 — « *as long as its Might is 5 or greater* ».
             if (($this->might->of($game, $unit) ?? 0) >= self::MIGHTY) {
                 ++$mighty;
@@ -923,7 +927,7 @@ final class CombatProcess
     /** 464 — « *Combat can only occur between Units controlled by exactly two players.* » */
     private function opposingSeat(Battlefield $battlefield, int $contester): ?int
     {
-        foreach ($battlefield->occupyingSeats() as $seat) {
+        foreach ($battlefield->occupyingSeats($this->printed) as $seat) {
             if ($seat !== $contester) {
                 return $seat;
             }

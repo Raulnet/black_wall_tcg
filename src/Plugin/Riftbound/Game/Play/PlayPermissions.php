@@ -189,6 +189,17 @@ final readonly class PlayPermissions
         return $card !== null && $this->grants->grantsQuickDraw($game, $seatIndex, $card, ZoneId::Hand);
     }
 
+    /**
+     * **806.4 — une passive amie accorde-t-elle `[Action]` à cette carte de la MAIN ?** (task-222, `Jarvan IV`) —
+     * `PermissionGrants::grantsAction()`, la stance de `grantsQuickDraw()`.
+     */
+    public function grantsAction(Boardgame $game, int $seatIndex, string $instanceId): bool
+    {
+        $card = $game->player($seatIndex)->hand->find($instanceId);
+
+        return $card !== null && $this->grants->grantsAction($game, $seatIndex, $card);
+    }
+
     public function grantsAccelerate(Boardgame $game, int $seatIndex, ?ZoneId $origin): bool
     {
         return $origin !== null && $origin !== ZoneId::Hand
@@ -429,7 +440,7 @@ final readonly class PlayPermissions
                 GrantedPermission::MoveHereFromAnywhere, GrantedPermission::MultipleBuffs,
                 GrantedPermission::MultipleEmpowerments,
                 GrantedPermission::HideAdditionalCardHere, GrantedPermission::AccelerateOutsideTheHand,
-                GrantedPermission::QuickDrawInHand => throw new \LogicException(sprintf(
+                GrantedPermission::QuickDrawInHand, GrantedPermission::ActionInHand => throw new \LogicException(sprintf(
                     'Rule %s: "%s" is not a play permission and is not read by the play offer.',
                     $permission->rule(),
                     $permission->value,
@@ -455,8 +466,8 @@ final readonly class PlayPermissions
      */
     private function anEnemyIsAlone(Battlefield $battlefield, int $seatIndex): bool
     {
-        foreach ($battlefield->occupyingSeats() as $occupant) {
-            if ($occupant !== $seatIndex && count($battlefield->unitsOf($occupant)) === 1) {
+        foreach ($battlefield->occupyingSeats($this->printed) as $occupant) {
+            if ($occupant !== $seatIndex && count($battlefield->unitsOf($occupant, $this->printed)) === 1) {
                 return true;
             }
         }
@@ -482,7 +493,7 @@ final readonly class PlayPermissions
     {
         $controller = $battlefield->controllerIndex();
 
-        return $controller !== null && $controller !== $seatIndex && $battlefield->occupyingSeats() !== [];
+        return $controller !== null && $controller !== $seatIndex && $battlefield->occupyingSeats($this->printed) !== [];
     }
 
     /**
@@ -495,7 +506,7 @@ final readonly class PlayPermissions
      */
     private function isOpen(Battlefield $battlefield): bool
     {
-        return $battlefield->controllerIndex() === null && $battlefield->occupyingSeats() === [];
+        return $battlefield->controllerIndex() === null && $battlefield->occupyingSeats($this->printed) === [];
     }
 
     /**
@@ -506,7 +517,7 @@ final readonly class PlayPermissions
      */
     private function holdsEnemyUnits(Battlefield $battlefield, int $seatIndex): bool
     {
-        foreach ($battlefield->occupyingSeats() as $occupant) {
+        foreach ($battlefield->occupyingSeats($this->printed) as $occupant) {
             if ($occupant !== $seatIndex) {
                 return true;
             }

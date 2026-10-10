@@ -1023,7 +1023,9 @@ final readonly class RiftboundPlayableCards
                 // `[Reaction]`, un Closed State la seconde seule.
                 // 308.1.a / 813.1 — la 811.6 donne `[Reaction]`, et la 813.1 l'emboîte dans
                 // `[Action]` : une carte jouable en Closed State l'est dans un Showdown.
-                isAction: $hiddenAt !== null || $this->effects->isAction((string) $card['cardId']),
+                isAction: $hiddenAt !== null || $this->effects->isAction((string) $card['cardId'])
+                    // 806.4 (task-222) — `[Action]` accordé en main par une passive amie (`ActionGrantShape`).
+                    || $this->playPermissions->grantsAction($board, $seatIndex, $instanceId),
                 // 355.2 — porté par la carte offerte comme le coût, et pour la même raison :
                 // l'énumération, le Process of Play et le journal posent tous les trois la question
                 // (`RiftboundPlayableCard` `#locations`).
@@ -1192,6 +1194,17 @@ final readonly class RiftboundPlayableCards
         $cardId = (string) $card['cardId'];
 
         if (!in_array(self::UNIT_TYPE, $types, true)) {
+            // 830.1.b.1 (task-222) — « *This may be played … to any battlefield* » et « *Play … this only to a
+            // battlefield* » : un gear `[Deploy]` n'a QUE les Battlefields, « *including enemy occupied and open* »
+            // (`PlayCard` `#le-gear-deploye`). L'exception que la 149.2 écrit (« *unless an effect specifies
+            // otherwise* »), lue sur le mot-clef imprimé.
+            if (in_array(self::GEAR_TYPE, $types, true) && $this->effects->carriesDeploy($cardId)) {
+                return $this->allowed($board, $seatIndex, $cardId, false, array_map(
+                    static fn (int $index): PlayLocation => PlayLocation::battlefield($index),
+                    array_keys($board->battlefields()),
+                ));
+            }
+
             // 359.2.d / 149.2 — un Gear non-Unit entre à la Base et nulle part ailleurs. Un sort,
             // lui, n'entre nulle part : la liste vide reste sa réponse (`#le-gear-a-change-de-cote`).
             return $this->allowed($board, $seatIndex, $cardId, false, in_array(self::GEAR_TYPE, $types, true)

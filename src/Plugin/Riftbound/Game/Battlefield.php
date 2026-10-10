@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game;
 
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+
 /**
  * A Battlefield in the shared Battlefield Zone (rule 172: their COUNT
  * is dictated by Mode of Play, e.g. rule 487.4's "2" for the 1v1 Duel MVP
@@ -128,11 +130,15 @@ final class Battlefield implements \JsonSerializable
      *
      * @return list<int>
      */
-    public function occupyingSeats(): array
+    public function occupyingSeats(?PrintedCharacteristics $printed = null): array
     {
         $seats = [];
 
         foreach ($this->units->cards() as $unit) {
+            if (self::standsAlone($unit, $printed)) {
+                continue;
+            }
+
             $seats[$unit->controllerIndex()] = true;
         }
 
@@ -141,13 +147,47 @@ final class Battlefield implements \JsonSerializable
         return array_map(intval(...), array_keys($seats));
     }
 
-    /** @return list<CardInstance> */
-    public function unitsOf(int $seatIndex): array
+    /**
+     * Les Units de ce siège **ici** ; avec un lecteur de caractéristiques, sans les gears non-unité non attachés
+     * (`#un-gear-n-occupe-rien`).
+     *
+     * @return list<CardInstance>
+     */
+    public function unitsOf(int $seatIndex, ?PrintedCharacteristics $printed = null): array
     {
         return array_values(array_filter(
             $this->units->cards(),
-            static fn (CardInstance $unit): bool => $unit->controllerIndex() === $seatIndex,
+            static fn (CardInstance $unit): bool => $unit->controllerIndex() === $seatIndex
+                && !self::standsAlone($unit, $printed),
         ));
+    }
+
+    /**
+     * <a id="un-gear-n-occupe-rien"></a>
+     * **170.11.a / 190.4 — un gear non-unité NON ATTACHÉ est à ce Battlefield sans l'occuper** (task-222).
+     *
+     * ```
+     * 170.11.a. Battlefields can be "occupied." This means they have a Unit present.
+     * 190.4.a.  If a player controls Units at a Battlefield, outside of Combat, they maintain Control …
+     * 152.1.    A Gear's Location is the Base or Battlefield it currently occupies.
+     * ```
+     *
+     * La zone `units` porte tout ce qui est À ce Battlefield (152.1, comme la Base porte unités et gears), donc les
+     * questions qui ne parlent que d'UNITÉS — occupation, contrôle, Contested, Showdown, Combat, ses participants —
+     * filtrent le gear `[Deploy]` posé là (830.1.b.1), le seul producteur durable d'un gear non-unité non attaché à un
+     * Battlefield. **Un gear ATTACHÉ garde la lecture d'avant** : il voyage avec son porteur (719.3.a) et ne change
+     * jamais l'ensemble des sièges présents. **Sans lecteur** (`null`, un plateau monté à la main), rien n'est filtré :
+     * la Might nulle d'un identifiant que le corpus ne décrit pas n'est pas un type (`Cleanup` `#pas-la-might`).
+     */
+    private static function standsAlone(CardInstance $card, ?PrintedCharacteristics $printed): bool
+    {
+        if ($printed === null || $card->attachedToInstanceId() !== null) {
+            return false;
+        }
+
+        $types = $printed->cardTypesOf($card);
+
+        return in_array('gear', $types, true) && !in_array('unit', $types, true);
     }
 
     /**
@@ -167,9 +207,9 @@ final class Battlefield implements \JsonSerializable
      * Staged Combats stop being Staged before the Steps of Combat are initiated, they are not
      * resolved* ») tombe alors gratuitement au lieu d'être un effacement à ne pas oublier.
      */
-    public function showdownIsStaged(): bool
+    public function showdownIsStaged(?PrintedCharacteristics $printed = null): bool
     {
-        return $this->contestedBy !== null && $this->unitsOf($this->contestedBy) !== [];
+        return $this->contestedBy !== null && $this->unitsOf($this->contestedBy, $printed) !== [];
     }
 
     /**
@@ -188,9 +228,9 @@ final class Battlefield implements \JsonSerializable
      * déclaration d'attaque distincte du Move. Dérivé pour la raison de `showdownIsStaged()`
      * (`#derive`), ce qui rend la 323.9 (« cesse d'être Staged ») vraie sans une ligne.
      */
-    public function combatIsStaged(): bool
+    public function combatIsStaged(?PrintedCharacteristics $printed = null): bool
     {
-        return $this->contestedBy !== null && count($this->occupyingSeats()) >= 2;
+        return $this->contestedBy !== null && count($this->occupyingSeats($printed)) >= 2;
     }
 
     /**

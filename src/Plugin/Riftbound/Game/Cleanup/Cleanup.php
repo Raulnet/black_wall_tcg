@@ -11,8 +11,10 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Layers\VictoryScore;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -154,6 +156,9 @@ final class Cleanup
      */
     private bool $running = false;
 
+    /** 830.3 (task-222) — construit au premier besoin, depuis `$printed` (`#deploy-reste`). */
+    private ?KeywordsResolver $keywords = null;
+
     public function __construct(
         private readonly UnitMight $might,
         private readonly Kill $kill,
@@ -197,6 +202,10 @@ final class Cleanup
      */
     private function perform(Boardgame $game, CleanupTrigger|SpecialCleanup $invokedBy): CleanupReport
     {
+        // 186.1 (task-222) — un token qui a cessé d'exister n'est plus gardé une fois que rien ne le nomme
+        // (`Boardgame` `#les-tokens-qui-ont-cesse`).
+        $game->forgetCeasedTokens();
+
         if ($this->running) {
             return new CleanupReport($invokedBy, iterations: 0);
         }
@@ -1053,7 +1062,7 @@ final class Cleanup
         }
 
         $battlefield = $game->battlefieldAt($showdown->battlefieldIndex);
-        if ($battlefield->unitsOf($defender) === []) {
+        if ($battlefield->unitsOf($defender, $this->printed) === []) {
             return [];
         }
 
@@ -1066,7 +1075,7 @@ final class Cleanup
 
         $recalled = [];
         foreach ($recalledSeats as $seat) {
-            foreach ($battlefield->unitsOf($seat) as $unit) {
+            foreach ($battlefield->unitsOf($seat, $this->printed) as $unit) {
                 $battlefield->units->remove($unit->instanceId);
                 $unit->moveTo(ZoneId::Base);
                 $game->player($seat)->base->add($unit);
@@ -1135,7 +1144,7 @@ final class Cleanup
         foreach ($game->battlefields() as $battlefield) {
             $controller = $battlefield->controllerIndex();
 
-            if ($controller === null || $battlefield->unitsOf($controller) !== []) {
+            if ($controller === null || $battlefield->unitsOf($controller, $this->printed) !== []) {
                 continue;
             }
 
@@ -1162,6 +1171,28 @@ final class Cleanup
         $types = $this->printed->cardTypesOf($card);
 
         return in_array('gear', $types, true) && !in_array('unit', $types, true);
+    }
+
+    /**
+     * <a id="deploy-reste"></a>
+     * **830.1.b.3 / 459.1 — « *Non-Unit Gear with Deploy are not recalled from Battlefields in step 5 of a Cleanup* »**
+     * (task-222) : l'« *unless an effect would indicate otherwise* » de la 323.6, que la 459.1 écrit dans sa population
+     * même (« *non-Unit Gear **without deploy*** »). C'est l'exception à l'élargissement de la task-220
+     * (`#le-gear-qui-cesse-detre-une-unite`) et à la 719.5 (un Equipment `[Deploy]` détaché reste aussi).
+     *
+     * Le mot-clef COURANT (830.3 : une caractéristique) par `KeywordsResolver::has()`, donc à travers les couches : un gear
+     * qui gagnerait Deploy par un accord y échapperait aussi. Sans lecteur de caractéristiques (un montage de test à la
+     * main), rien n'y échappe.
+     */
+    private function deploys(Boardgame $game, CardInstance $card): bool
+    {
+        if ($this->printed === null) {
+            return false;
+        }
+
+        $this->keywords ??= new KeywordsResolver($this->printed);
+
+        return $this->keywords->has($game, $card, TriggeredKeyword::Deploy);
     }
 
     /**
@@ -1285,6 +1316,11 @@ final class Cleanup
             // celle que la 719.5 vient de détacher, et jamais un balayage de la garnison.
             foreach ($battlefield->units->cards() as $card) {
                 if (!in_array($card->instanceId, $orphaned, true) && !$this->ceasedToBeAUnit($card)) {
+                    continue;
+                }
+
+                // 830.1.b.3 / 459.1 (task-222) — `#deploy-reste`.
+                if ($this->deploys($game, $card)) {
                     continue;
                 }
 
@@ -1417,7 +1453,7 @@ final class Cleanup
         foreach ($game->battlefields() as $battlefield) {
             $contester = $battlefield->contestedBy();
 
-            if ($contester === null || $battlefield->unitsOf($contester) !== []) {
+            if ($contester === null || $battlefield->unitsOf($contester, $this->printed) !== []) {
                 continue;
             }
 
@@ -1431,7 +1467,7 @@ final class Cleanup
                 continue;
             }
 
-            foreach ($battlefield->occupyingSeats() as $seatIndex) {
+            foreach ($battlefield->occupyingSeats($this->printed) as $seatIndex) {
                 if ($battlefield->controllerIndex() === $seatIndex) {
                     continue;
                 }
@@ -1520,7 +1556,7 @@ final class Cleanup
             return;
         }
 
-        if ($game->battlefieldAt($showdown->battlefieldIndex)->combatIsStaged()) {
+        if ($game->battlefieldAt($showdown->battlefieldIndex)->combatIsStaged($this->printed)) {
             $showdown->becomesCombat();
         }
     }

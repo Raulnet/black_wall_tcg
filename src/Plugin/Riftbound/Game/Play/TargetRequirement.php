@@ -1118,6 +1118,16 @@ final readonly class TargetRequirement
             ?? $this->printedCostAtLeastOfStep ?? $excluded;
     }
 
+    /**
+     * 808.1.d.3 (task-222) — la même clause, son « *here* » lu à une Location NOTÉE plutôt qu'à celle de la source
+     * (partie du Board) : elle balaie les Battlefields, et l'appelant la borne au lieu noté
+     * (`EffectExecutor::eachOf()`).
+     */
+    public function atANotedLocation(): self
+    {
+        return new self(...array_merge(get_object_vars($this), ['atSourceLocation' => false, 'atBattlefield' => true]));
+    }
+
     /** `#au-plus-sa-might` — la même clause, bornée par la Might de ce rang. */
     public function withAtMostMightOf(int $step): self
     {

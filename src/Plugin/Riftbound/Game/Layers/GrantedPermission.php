@@ -173,6 +173,14 @@ enum GrantedPermission: string
      */
     case QuickDrawInHand = 'quick_draw_in_hand';
 
+    /**
+     * 806.4 — « *Your gear with [Deploy] have [Action]* » (`Jarvan IV, Martial Paragon`, rad-091-167, task-222) : le
+     * timing de la 806.1 accordé à une carte amie EN MAIN que la population de l'accord décrit
+     * ({@see PassiveGrant::$population}), lu par {@see PermissionGrants::grantsAction()} (`ActionGrantShape`
+     * `#un-timing-lu-en-main`).
+     */
+    case ActionInHand = 'action_in_hand';
+
     /** La règle dont le droit est accordé — celle qu'une offre ou un refus cite. */
     public function rule(): string
     {
@@ -186,6 +194,7 @@ enum GrantedPermission: string
             self::HideAdditionalCardHere => '107.3.b.1',
             self::AccelerateOutsideTheHand => '805',
             self::QuickDrawInHand => '819',
+            self::ActionInHand => '806.4',
         };
     }
 

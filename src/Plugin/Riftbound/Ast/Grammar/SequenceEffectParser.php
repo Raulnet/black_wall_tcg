@@ -3806,6 +3806,47 @@ final class SequenceEffectParser
      *
      * @param list<LexicalToken> $sentence
      */
+    /**
+     * How many sentences from `$from` on read the look-pool of the option before them (`readsThePool()`).
+     *
+     * @param list<list<LexicalToken>> $sentences
+     */
+    private function poolContinuations(array $sentences, int $from): int
+    {
+        $count = 0;
+
+        while (isset($sentences[$from + $count]) && $this->readsThePool($sentences[$from + $count])) {
+            ++$count;
+        }
+
+        return $count;
+    }
+
+    /**
+     * Whether this sentence reads a look-pool named by the sentence before it: "... FROM AMONG THEM ..." or
+     * "Recycle THE REST." (task-222, see the option loop that calls it).
+     *
+     * @param list<LexicalToken> $sentence
+     */
+    private function readsThePool(array $sentence): bool
+    {
+        $raw = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->raw),
+            array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation)),
+        );
+
+        for ($k = 0; $k + 1 < count($raw); $k++) {
+            if (($raw[$k] === 'among' && $raw[$k + 1] === 'them') || ($raw[$k] === 'the' && $raw[$k + 1] === 'rest')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param list<LexicalToken> $sentence
+     */
     private function continuesPreviousOption(array $sentence): bool
     {
         $words = array_values(array_filter(
@@ -4594,6 +4635,25 @@ final class SequenceEffectParser
                 $modes[] = $this->parse($merged);
                 $consumed += 2;
                 $j++;
+                continue;
+            }
+            // "Choose one - ... / LOOK AT THE TOP 5 CARDS of your Main Deck. You may reveal a gear FROM AMONG THEM
+            // and draw it. Recycle THE REST." (Command: Attack, rad-033-167, task-222) - a bulleted option whose
+            // look-pool (425) is read by the sentences after it: "from among them" and "the rest" name the pool, so
+            // they cannot open an option of their own (the same self-contained-bullet signal as the pronoun rule
+            // above). Left alone, the three sentences were three modes - a four-way choice where the card offers
+            // two. The merged option re-enters parse(), which reads the look/reveal/draw/recycle gesture exactly as
+            // it does at top level (Double Trouble, unl-032-219).
+            $pooled = $this->poolContinuations($sentences, $j + 1);
+            if (!$this->isChoose($modeSentence) && $pooled > 0) {
+                $period = new LexicalToken('.', LexicalTokenType::Punctuation);
+                $merged = $modeSentence;
+                for ($k = 1; $k <= $pooled; $k++) {
+                    $merged = array_merge($merged, [$period], $sentences[$j + $k]);
+                }
+                $modes[] = $this->parse(array_merge($merged, [$period]));
+                $consumed += 1 + $pooled;
+                $j += $pooled;
                 continue;
             }
             $modes[] = $this->parseWithPossiblePronounSubject($modeSentence);

@@ -911,6 +911,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogs-011-024',
         'ogs-014-024',
         'ogs-015-024',
+        'rad-001-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-003-167', // task-188 : entrée avec le Set
         'rad-005-167', // task-188 : entrée avec le Set
         'rad-008-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
@@ -931,6 +932,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)
         'rad-071-167', // task-188 : entrée avec le Set
+        'rad-072-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-074-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-075-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-076-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
@@ -1652,12 +1654,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // CIBLENT l'unité qu'elles protègent (355.8), donc elles n'entrent que dans cette liste.
         'ogs-020-024',
         'ogs-022-024',
+        'rad-001-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-003-167', // task-188 : entrée avec le Set
         'rad-005-167', // task-188 : entrée avec le Set
         'rad-008-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-012-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-014-167', // task-188 : entrée avec le Set
         'rad-016-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
+        'rad-024-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-025-167', // task-188 : entrée avec le Set
         'rad-026-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
         'rad-027-167', // task-210 : Radiance au vocabulaire connu, rangs 6-34
@@ -1681,6 +1685,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)
         'rad-070-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-071-167', // task-188 : entrée avec le Set
+        'rad-072-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
+        'rad-073-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-074-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-075-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
         'rad-076-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
@@ -1688,6 +1694,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-083-167', // task-188 : entrée avec le Set
         'rad-086-167', // task-188 : entrée avec le Set
         'rad-086a-167', // task-188 : entrée avec le Set
+        'rad-087-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-089-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-095-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-099-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
@@ -1696,6 +1703,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-107-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-110-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-115-167', // task-218 : le reliquat de RAD (1/3), la Might notée (711)
+        'rad-116-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-118-167', // task-188 : entrée avec le Set
         'rad-119-167', // task-188 : entrée avec le Set
         'rad-120-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
@@ -1704,6 +1712,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-129-167', // task-213 : « reveal from among them » et les deux plafonds de coût
         'rad-130-167', // task-213 : le gear mort à un Battlefield, rendu depuis le Trash
         'rad-140-167', // task-220 : le reliquat de RAD (3/3), un montant choisi à l'étape 2 (204.2)
+        'rad-146-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-152-167', // task-214 : « Choose two », les paires de modes (355.3)
         'rad-154-167', // task-218 : le reliquat de RAD (1/3), un droit de Location retardé (355.2.b)
         'rad-178-167', // task-188 : entrée avec le Set
@@ -2164,6 +2173,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * C'est la limite que `#faux-balayage` décrit sous un autre angle : une main entière et un
      * plateau donné ne mesurent que ce que ce plateau-là permet.
      */
+    /** task-222 — les gears `[Deploy]` jouables : ils n'entrent qu'à un Battlefield (830.1.b), donc au seul second plateau. */
+    private const DEPLOY_GEARS = ['rad-024-167', 'rad-073-167', 'rad-087-167', 'rad-116-167', 'rad-146-167'];
+
     private const TARGETED_SPELLS = [
         'ogn-004-298',   // Cleave — `grant_keyword` [Assault 3], task-23 tranche 4
         'ogn-005-298',   // Disintegrate — `deal_damage` puis « *If this kills it* » (323.4), task-144
@@ -2830,10 +2842,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'la liste jouable avec une cible a bougé — mesurez-la',
         );
 
-        // La différence EST la mesure : ce que le producteur de la 355.8 a ouvert, et rien d'autre.
+        // La différence EST la mesure : ce que le producteur de la 355.8 a ouvert, et rien d'autre — hors les gears
+        // `[Deploy]`, que CE plateau rend jouables par son Battlefield (830.1.b) et non par une cible (task-222).
         self::assertSame(
             self::TARGETED_SPELLS,
-            array_values(array_diff(self::PLAYABLE_WITH_A_UNIT_ON_THE_BOARD, self::PLAYABLE)),
+            array_values(array_diff(self::PLAYABLE_WITH_A_UNIT_ON_THE_BOARD, self::PLAYABLE, self::DEPLOY_GEARS)),
             '355.8 — les sorts que la présence d’une unité rend jouables',
         );
     }

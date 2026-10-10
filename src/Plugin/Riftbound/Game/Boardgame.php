@@ -1458,8 +1458,16 @@ final class Boardgame implements \JsonSerializable
      * les a posés, `CardInstance` `#le-type-pose`) : `Lady of Clockwork`. Un payload 1.98 se lit « ***aucun objet
      * n'avait de type posé*** », lecture EXACTE : le compilateur refusait `modifier:duration:until_source_chooses_again`.
      * La relecture **LÈVE** sur une valeur malformée.
+     *
+     * **1.100** (task-222, [ADR 0145](../../../../docs/adr/0145-schema-1-100-deploy-et-le-jeton-bomb.md)) —
+     * `chain.items[].sourceKeyword` et son jumeau `pendingTriggers[].keyword` gagnent **`deploy`** (830.1.b, « *When an
+     * opponent holds here, kill this* ») ; et la clef de plateau `ceasedTokens` (186.1 / 808.1.d.3, les tokens que la
+     * mort a fait cesser d'exister, gardés le temps que leur mort se traite, `#les-tokens-qui-ont-cesse`) : le jeton
+     * `Bomb` (187.12). Un payload 1.99 se lit « ***aucun gear n'avait `[Deploy]`, et aucun token mort n'avait de
+     * capacité à traiter*** », lecture EXACTE : le compilateur refusait `deploy` et `create_token:destination:
+     * battlefield:non_unit`. La relecture **LÈVE** sur une valeur inconnue ou malformée.
      */
-    public const SCHEMA_VERSION = '1.99';
+    public const SCHEMA_VERSION = '1.100';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1718,6 +1726,29 @@ final class Boardgame implements \JsonSerializable
      * @var PendingTriggers
      */
     private PendingTriggers $pendingTriggers;
+
+    /**
+     * <a id="les-tokens-qui-ont-cesse"></a>
+     * **186.1 / 808.1.d.3 — les tokens que leur mort a fait cesser d'exister, le temps que cette mort se traite**
+     * (task-222, schéma 1.100), clefés par instance, VIDE la quasi-totalité du temps.
+     *
+     * ```
+     * 186.1.     If a token is put into any Non-Board Zone besides the chain, it ceases to exist immediately after
+     *            moving to its new zone.
+     * 808.1.d.3. Before the card is moved to the Trash, note its location, its attributes, and any other details
+     *            related to the effect of its triggered ability to process the trigger after it has been Finalized.
+     * ```
+     *
+     * Un token tué est bel et bien « *killed and sent to the Trash* » (808.1.d), donc son `[Deathknell]` part (le
+     * Bomb de la 187.12) ; mais la 186.1 le retire du Trash aussitôt, et la capacité n'aurait plus de source à
+     * relire — la résolution LÈVE sur une source introuvable. La note de la 808.1.d.3 est donc l'objet lui-même,
+     * hors de toute zone : `findCard()` le rend, `locationOf()` ne le trouve nulle part (il n'est à aucune
+     * Location). Il est oublié par le Cleanup dès que plus rien ne le nomme — ni un fait pas encore lu, ni une
+     * capacité en attente d'ordre, ni un item de la Chain (`forgetCeasedTokens()`).
+     *
+     * @var array<string, CardInstance>
+     */
+    private array $ceasedTokens = [];
 
     /**
      * <a id="capacites-retardees"></a>
@@ -2165,7 +2196,41 @@ final class Boardgame implements \JsonSerializable
             }
         }
 
-        return null;
+        // 186.1 / 808.1.d.3 (task-222) — `#les-tokens-qui-ont-cesse`.
+        return $this->ceasedTokens[$instanceId] ?? null;
+    }
+
+    /** 186.1 / 808.1.d.3 (task-222) — noter un token qui vient de cesser d'exister (`#les-tokens-qui-ont-cesse`). */
+    public function noteCeasedToken(CardInstance $token): void
+    {
+        $this->ceasedTokens[$token->instanceId] = $token;
+    }
+
+    /**
+     * 186.1 (task-222) — oublier les tokens que plus rien ne nomme : ni un fait pas encore lu, ni une capacité en
+     * attente d'ordre, ni un item de la Chain (`#les-tokens-qui-ont-cesse`).
+     */
+    public function forgetCeasedTokens(): void
+    {
+        if ($this->ceasedTokens === []) {
+            return;
+        }
+
+        $named = [];
+        foreach ($this->events as $event) {
+            $named[(string) $event->sourceInstanceId] = true;
+        }
+        foreach ($this->chain->items() as $item) {
+            $named[(string) $item->instanceId] = true;
+        }
+        foreach ($this->pendingTriggers->jsonSerialize() as $trigger) {
+            $named[(string) ($trigger['instanceId'] ?? '')] = true;
+        }
+
+        $this->ceasedTokens = array_filter(
+            $this->ceasedTokens,
+            static fn (CardInstance $token): bool => isset($named[$token->instanceId]),
+        );
     }
 
     /**
@@ -3780,6 +3845,9 @@ final class Boardgame implements \JsonSerializable
             // effet compilé.
             'delayedAbilities' => $this->delayedAbilities,
             'delayedAbilitiesPosted' => $this->delayedAbilitiesPosted,
+            // 186.1 / 808.1.d.3 (schéma 1.100) — ABSENTE quand vide, c'est-à-dire presque toujours
+            // (`#les-tokens-qui-ont-cesse`).
+            ...($this->ceasedTokens === [] ? [] : ['ceasedTokens' => array_values($this->ceasedTokens)]),
             'rngSeed' => $this->rngSeed,
             'rngOperationCounts' => $this->rngOperationCounts,
         ];
@@ -3856,6 +3924,20 @@ final class Boardgame implements \JsonSerializable
             $data['replacementChoices'] ?? null,
             count($game->players),
         );
+
+        // 186.1 / 808.1.d.3 (schéma 1.100) — `#les-tokens-qui-ont-cesse` : ABSENTE avant la 1.100, lue `[]`. LÈVE sur
+        // une valeur qui n'est pas une liste d'objets.
+        $ceased = $data['ceasedTokens'] ?? [];
+        if (!is_array($ceased) || !array_is_list($ceased)) {
+            throw new \InvalidArgumentException('Rule 186.1: "ceasedTokens" must be a list of objects.');
+        }
+        foreach ($ceased as $row) {
+            if (!is_array($row)) {
+                throw new \InvalidArgumentException('Rule 186.1: a ceased token must be an object.');
+            }
+            $token = CardInstance::fromArray($row);
+            $game->ceasedTokens[$token->instanceId] = $token;
+        }
         // Absent d'un état 1.34, et « aucun événement ce tour » en est la lecture EXACTE plutôt
         // qu'un défaut : rien ne comptait avant cette tranche, donc aucun plateau antérieur ne
         // pouvait porter un ordinal. La relecture LÈVE sur un événement inconnu

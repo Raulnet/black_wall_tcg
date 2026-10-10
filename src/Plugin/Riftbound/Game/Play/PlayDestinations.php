@@ -6,7 +6,9 @@ namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -103,6 +105,12 @@ final readonly class PlayDestinations
             // le cas mesurable plutôt que silencieux.
             if (!in_array(self::GEAR, $types, true)) {
                 return [];
+            }
+
+            // 830.1.b (task-222) — un gear `[Deploy]` joué par un effet n'entre qu'à un Battlefield, n'importe lequel
+            // (`PlayCard` `#le-gear-deploye`) : la destination que l'instruction écrit ne lui ouvre pas la Base.
+            if ($this->carriesDeploy($card)) {
+                return $this->allowed($game, $seatIndex, $card, false, $this->everyBattlefield($game));
             }
 
             return $this->allowed($game, $seatIndex, $card, false, $wantsBase ? [PlayLocation::base()] : []);
@@ -249,8 +257,15 @@ final readonly class PlayDestinations
      *
      * @return list<PlayLocation>
      */
-    public function forToken(Boardgame $game, int $seatIndex): array
+    public function forToken(Boardgame $game, int $seatIndex, bool $deploys = false): array
     {
+        // 830.1.b / 440.2.b.1 (task-222) — « *may be … created to any battlefield* », « *create this only to a
+        // battlefield* » : un token gear `[Deploy]` (le Bomb de la 187.12) naît à n'importe quel Battlefield, jamais à
+        // la Base.
+        if ($deploys) {
+            return $this->everyBattlefield($game);
+        }
+
         $locations = [PlayLocation::base()];
 
         foreach ($game->battlefields() as $index => $battlefield) {
@@ -261,6 +276,19 @@ final readonly class PlayDestinations
         }
 
         return $locations;
+    }
+
+    /**
+     * 830.1.b.1 — chaque Battlefield du Board, dans l'ordre du plateau.
+     *
+     * @return list<PlayLocation>
+     */
+    private function everyBattlefield(Boardgame $game): array
+    {
+        return array_map(
+            static fn (int $index): PlayLocation => PlayLocation::battlefield($index),
+            array_keys($game->battlefields()),
+        );
     }
 
     /**
@@ -324,6 +352,39 @@ final readonly class PlayDestinations
         $types = $this->printed->cardTypesOf($card);
 
         return in_array(self::UNIT, $types, true) || in_array(self::GEAR, $types, true);
+    }
+
+    /**
+     * **830.1.a / 830.3 — cette carte porte-t-elle `[Deploy]` ?** (task-222) — lu à l'imprimé par la seule porte de
+     * `Game/` vers le corpus (§7.3) : une carte qu'on joue n'est pas encore un objet du Board qu'un accord viserait, et
+     * aucun nœud du corpus n'accorde `[Deploy]`.
+     */
+    public function carriesDeploy(CardInstance $card): bool
+    {
+        return $this->printed->hasKeyword($card, TriggeredKeyword::Deploy);
+    }
+
+    /**
+     * **830.1.b / 187.12 — le token que ce pas va créer porte-t-il `[Deploy]` ?** (task-222) — sur une sonde, la stance
+     * de `CreateToken::isAUnit()` : l'objet n'existe pas encore, et son identité (synthétique pour le Bomb) suffit à
+     * relire ce que son artefact imprime (`RiftboundCardAstReader::RULE_TOKENS`) ; un mot-clef que le pas lui
+     * ACCORDE compte aussi.
+     */
+    public function tokenDeploys(CreatedToken $token, int $seatIndex): bool
+    {
+        if (in_array(TriggeredKeyword::Deploy, $token->grantedKeywords, true)) {
+            return true;
+        }
+
+        return $this->carriesDeploy(new CardInstance(
+            instanceId: 'probe:' . $token->cardId,
+            cardId: $token->cardId,
+            ownerIndex: $seatIndex,
+            controllerIndex: $seatIndex,
+            zone: ZoneId::Base,
+            isToken: true,
+            declared: $token->declared,
+        ));
     }
 
     /** 359.2.d — cette carte est-elle un Gear qui n'est PAS une unité ? (l'ordre de `forCard()`) */

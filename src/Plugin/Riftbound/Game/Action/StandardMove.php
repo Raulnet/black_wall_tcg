@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -131,6 +132,9 @@ final class StandardMove
         // 810.1.c.1 donne d'une permission de mot-clef — accords et restrictions parlent de la
         // liste de la 144.4, donc ils se lisent au même endroit.
         private readonly PermissionGrants $grants,
+        // 452 / 830.1.b.2 (task-222) — un gear `[Deploy]` déplacé par un effet ne conteste rien : la 452 parle « *of the
+        // Unit or Units that moved* ». `null` : la lecture d'avant, un plateau monté à la main.
+        private readonly ?PrintedCharacteristics $printed = null,
     ) {
     }
 
@@ -546,7 +550,9 @@ final class StandardMove
         // 452 — « *The Destination becomes Contested if it is an Uncontested Battlefield not
         // controlled by the controller of the Unit or Units that moved.* » La 190.3.a.1 ajoute la
         // garde « pas déjà Contested », et les deux vivent dans `Battlefield::applyContested()`.
-        if ($destination->battlefieldIndex !== null) {
+        $types = $this->printed?->cardTypesOf($unit) ?? [];
+
+        if ($destination->battlefieldIndex !== null && (!in_array('gear', $types, true) || in_array('unit', $types, true))) {
             $game->battlefieldAt($destination->battlefieldIndex)->applyContested($seatIndex);
         }
 

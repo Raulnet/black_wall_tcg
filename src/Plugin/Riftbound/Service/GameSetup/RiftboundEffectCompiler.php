@@ -724,6 +724,8 @@ final readonly class RiftboundEffectCompiler
         'lacksNamedConditions',
         // 127.1 (task-200) — « *a card YOU OWN* » (`TriggerListener` `#que-tu-possedes`).
         'ownedBy',
+        // 830.3 (task-222) — « *a gear WITH [DEPLOY]* » (`TriggerListener` `#avec-ce-mot-clef`), lu par `subjectKeyword()`.
+        'hasKeywordIds',
     ];
 
     /**
@@ -1257,6 +1259,13 @@ final readonly class RiftboundEffectCompiler
                 // lecteurs de `sourceKeyword` demandent `synthesizesItsAbility()` avant d'appeler —
                 // et écrite quand même : un appelant qui contournerait la question doit obtenir une
                 // erreur bruyante plutôt qu'un effet fabriqué que la carte n'a pas écrit.
+                // 830.1.b (task-222) — « *When an opponent holds here, kill this* » : le « *kill this* » de
+                // `[Temporary]` mot pour mot, sur un autre fait (`RiftboundTriggerDetector` `#deploy-synthetise`).
+                // Le Kill de la source fait crier son `[Deathknell]` (808.1.d) : celui du jeton Bomb (187.12).
+                TriggeredKeyword::Deploy => new EffectStep(
+                    effect: ExecutableEffect::Kill,
+                    onSource: true,
+                ),
                 TriggeredKeyword::Legion => throw new \LogicException(sprintf(
                     'Rule 812.1.b.1: the [Text] of a Legion ability is written on "%s" itself, '
                     .'so it is compiled from its ability index and never from the keyword.',
@@ -1998,6 +2007,15 @@ final readonly class RiftboundEffectCompiler
     public function carriesAmbush(string $cardId): bool
     {
         return $this->carriesKeyword($cardId, PlayKeyword::Ambush->value);
+    }
+
+    /**
+     * **830.1.a / 830.3 — cette carte IMPRIME-t-elle `[Deploy]` ?** (task-222) — la question de l'offre de la
+     * MAIN, la stance de `carriesAmbush()` : une carte en main n'est pas un Game Object qu'un accord viserait.
+     */
+    public function carriesDeploy(string $cardId): bool
+    {
+        return $this->carriesKeyword($cardId, TriggeredKeyword::Deploy->value);
     }
 
     /**
@@ -3265,6 +3283,14 @@ final readonly class RiftboundEffectCompiler
             // mot-clef du même site ({@see QuickDrawGrantShape} `#un-mot-clef-lu-en-main`).
             if (QuickDrawGrantShape::isQuickDrawGrant($ability)) {
                 QuickDrawGrantShape::permissionGrantsIn($ability);
+
+                return null;
+            }
+
+            // 806.4 (task-222) — `[Action]` accordé aux cartes amies en main d'une population
+            // ({@see ActionGrantShape} `#un-timing-lu-en-main`), le troisième mot-clef du même site.
+            if (ActionGrantShape::isActionGrant($ability)) {
+                ActionGrantShape::permissionGrantsIn($ability);
 
                 return null;
             }
@@ -6067,7 +6093,7 @@ final readonly class RiftboundEffectCompiler
 
         $filterNode = $this->reconcileSubjectFilter($subject['filter'] ?? null, $matchesFilter);
         [$filterNode, $location, $departsFromHere] = self::hereWrittenAsAPredicate($filterNode, $events, $location, $departsFromHere);
-        [$cardTypeIds, $statFloors, $controller, $conditions, $excludesSelf, $lacksTags, $tags, $lacksConditions, $ownedByController]
+        [$cardTypeIds, $statFloors, $controller, $conditions, $excludesSelf, $lacksTags, $tags, $lacksConditions, $ownedByController, $keyword]
             = $this->filter($filterNode, $events);
 
         // <a id="ordinal-et-filtre"></a>
@@ -6143,6 +6169,7 @@ final readonly class RiftboundEffectCompiler
             tags: $tags,
             lacksConditions: $lacksConditions,
             ownedByController: $ownedByController,
+            keyword: $keyword,
         );
     }
 
@@ -6760,7 +6787,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @param list<GameEvent> $events les faits écoutés — lus pour le seul refus de `#un-etat-qui-tombe`
      *
-     * @return array{list<string>, array<string, int>, TargetController|null, list<SubjectCondition>, bool, list<string>, list<string>, list<SubjectCondition>, bool}
+     * @return array{list<string>, array<string, int>, TargetController|null, list<SubjectCondition>, bool, list<string>, list<string>, list<SubjectCondition>, bool, TriggeredKeyword|null}
      *
      * @throws EffectNotCompilable
      */
@@ -6819,7 +6846,28 @@ final readonly class RiftboundEffectCompiler
             $this->lackedTags($inner['tags'] ?? null, 'tags'),
             $this->lackedConditions($inner['lacksNamedConditions'] ?? null),
             self::ownedByController($inner['ownedBy'] ?? null),
+            self::subjectKeyword($inner['hasKeywordIds'] ?? null),
         ];
+    }
+
+    /**
+     * `filter.hasKeywordIds` (task-222) — UN mot-clef de la famille déclenchée (830.3 : une caractéristique), ou un
+     * refus nommé (`filter.hasKeywordIds:{id}`).
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function subjectKeyword(mixed $ids): ?TriggeredKeyword
+    {
+        if ($ids === null || $ids === []) {
+            return null;
+        }
+
+        $id = is_array($ids) && count($ids) === 1 && is_string($ids[array_key_first($ids)] ?? null) ? $ids[array_key_first($ids)] : null;
+
+        return ($id === null ? null : TriggeredKeyword::tryFrom($id)) ?? throw new EffectNotCompilable(
+            EffectCompilationRefusal::UnsupportedTrigger,
+            'filter.hasKeywordIds' . ($id === null ? '' : ':' . $id),
+        );
     }
 
     /**
@@ -12247,7 +12295,9 @@ final readonly class RiftboundEffectCompiler
         $atTheDesignated = $isUnit ? $this->designatedBattlefieldRank($node['destination'] ?? null, $bindings, $steps) : null;
         [$choosesLocation, $fromSource] = $atTheMoveOrigin || $atTheEventBattlefield || $atTheDesignated !== null
             ? [false, false]
-            : $this->tokenDestination($node, $isUnit);
+            // 830.1.b / 440.2.b.1 (task-222) — un token gear `[Deploy]` (le Bomb de la 187.12, que son artefact de
+            // règle imprime) se crée « *to any battlefield* » et « *only to a battlefield* » : la case se CHOISIT.
+            : $this->tokenDestination($node, $isUnit, !$isUnit && $this->carriesDeploy($cardId));
 
         // 184.1 — l'état d'entrée est CELUI QUE L'EFFET ÉCRIT, et le descripteur le porte
         // (`CreatedToken` `#le-descripteur-ecrit-letat`). Mesuré : les 32 nœuds Gold disent
@@ -12401,18 +12451,27 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function tokenDestination(array $node, bool $isUnit): array
+    private function tokenDestination(array $node, bool $isUnit, bool $deploys = false): array
     {
         $destination = $node['destination'] ?? null;
 
         if ($destination === null) {
-            // 440.2.b.1 contre 359.2.d — la même absence dit deux choses selon le type.
-            return [$isUnit, false];
+            // 440.2.b.1 contre 359.2.d — la même absence dit deux choses selon le type ; un gear `[Deploy]` choisit
+            // son Battlefield (830.1.b).
+            return [$isUnit || $deploys, false];
         }
 
         $zoneId = is_array($destination) && is_string($destination['zoneId'] ?? null)
             ? $destination['zoneId']
             : 'malformed';
+
+        // 830.1.b / 440.2.b.1 (task-222) — « *play a Bomb gear token to a battlefield* » : aucun lieu nommé, donc la
+        // question des Battlefields que `PlayDestinations::forToken()` pose pour un token `[Deploy]`.
+        if ($zoneId === 'battlefield' && $deploys && ($destination['location'] ?? null) === null
+            && ($destination['owner'] ?? null) === null
+        ) {
+            return [true, false];
+        }
 
         if ($zoneId === 'battlefield') {
             $this->assertTokenIsCreatedHere($destination, $isUnit);
@@ -22295,6 +22354,15 @@ final readonly class RiftboundEffectCompiler
             unset($target['filter']['hasKeywordIds']);
         }
 
+        // 830.3 (task-222) — « *a friendly gear WITH [DEPLOY]* » (`Command: Attack`) : sur le Board, UN mot-clef de la
+        // famille déclenchée, une caractéristique que `RiftboundTargetView` relit à travers les couches (479.3) — ce que
+        // la couche 0 de `targetPrintedKeyword()` ne suffit pas à dire. Tout autre mot-clef garde le refus nommé.
+        $boardKeyword = $printedKeyword === null ? $this->targetBoardKeyword($target, $zone) : null;
+
+        if ($boardKeyword !== null) {
+            unset($target['filter']['hasKeywordIds']);
+        }
+
         // <a id="ou-une-carte-cachee"></a>
         // 811.5 / 107.3 (CardAst 2.164) — « *gear, unit, OR [Hidden] card* » (`Pack of Wonders`,
         // task-155) : une population en UNION, lue AVANT `targetTypes()` qui la refuserait sans
@@ -22405,7 +22473,7 @@ final readonly class RiftboundEffectCompiler
             $atBattlefield,
             $this->targetIsHere($target),
             onChain: $onChain,
-            keyword: $printedKeyword,
+            keyword: $printedKeyword ?? $boardKeyword,
             state: $this->targetState($target, $effectId),
             zone: $zone,
             costBound: $boundsItsPrintedCost ? $this->targetCostBound($target, $effectId, $bindings) : null,
@@ -22953,6 +23021,23 @@ final readonly class RiftboundEffectCompiler
         }
 
         return PrintedOnlyKeyword::tryFrom($ids[0]);
+    }
+
+    /**
+     * **830.3 — le mot-clef d'une population du BOARD**, ou `null` (task-222) : UN identifiant de la famille déclenchée
+     * ({@see TriggeredKeyword}), lu par `KeywordsResolver::has()` à la désignation. `null` hors Board ou sinon.
+     *
+     * @param array<string, mixed> $target
+     */
+    private function targetBoardKeyword(array $target, ?TargetZone $zone): ?TriggeredKeyword
+    {
+        $ids = $target['filter']['hasKeywordIds'] ?? null;
+
+        if ($zone !== null || !is_array($ids) || count($ids) !== 1 || !is_string($ids[array_key_first($ids)] ?? null)) {
+            return null;
+        }
+
+        return TriggeredKeyword::tryFrom($ids[array_key_first($ids)]);
     }
 
     /**
