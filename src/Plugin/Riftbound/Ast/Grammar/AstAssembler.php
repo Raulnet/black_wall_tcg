@@ -112,7 +112,11 @@ final class AstAssembler
     // champ : « *I have [Assault] equal to my [Shield]* » est un `grant_keyword` dont le montant est le `keyword_value`
     // de sa propre cible ; « *[C] or exhaust a friendly unit* » un `cost_choice` ; « *draw 1 and recycle the other* »
     // une sélection du lot.
-    private const SCHEMA_VERSION = '2.186';
+    // 2.187 (task-223, ADR 0146) — la restriction de déclencheur `reduced_by` (« *When you reduce the Might of an enemy
+    // unit here BY 1 OR MORE* », 479.4, `Ahri, Confident`) et l'`EventId` `might_reduced` lu comme VERBE de déclencheur
+    // (« *reduce the Might of* »). Sans nouveau champ : « *you control no other units* » est un compte `at_most 0`,
+    // « *a facedown card here* » le `is_at_my_battlefield` d'une existence, le rappel fermé par « ). » un rappel.
+    private const SCHEMA_VERSION = '2.187';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

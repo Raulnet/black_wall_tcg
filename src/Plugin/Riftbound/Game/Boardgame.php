@@ -1466,8 +1466,16 @@ final class Boardgame implements \JsonSerializable
      * `Bomb` (187.12). Un payload 1.99 se lit « ***aucun gear n'avait `[Deploy]`, et aucun token mort n'avait de
      * capacité à traiter*** », lecture EXACTE : le compilateur refusait `deploy` et `create_token:destination:
      * battlefield:non_unit`. La relecture **LÈVE** sur une valeur inconnue ou malformée.
+     *
+     * **1.101** (task-223, [ADR 0146](../../../../docs/adr/0146-schema-1-101-et-cardast-2-187-disarm-et-la-might-reduite.md)) —
+     * `chain.items[].sourceKeyword` et `pendingTriggers[].keyword` gagnent **`disarm`** (831.1.d, « *When I attack, give
+     * an enemy unit here -X [M] this turn* ») ; le fait **`might_reduced`** (479.4, un effet a réduit la Might d'une
+     * unité, `GameEvent` `#une-might-reduite`) et sa clef **`reduced_by`** (le montant, `EventFact`
+     * `#le-montant-de-la-reduction`) : `Ahri, Confident`. Un payload 1.100 se lit « ***aucune unité n'avait
+     * `[Disarm]`, et aucune réduction de Might n'était criée*** », lecture EXACTE : le compilateur refusait `disarm` et
+     * `unresolved`. La relecture **LÈVE** sur une valeur inconnue ou malformée.
      */
-    public const SCHEMA_VERSION = '1.100';
+    public const SCHEMA_VERSION = '1.101';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

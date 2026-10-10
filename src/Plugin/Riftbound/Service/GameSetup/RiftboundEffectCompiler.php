@@ -40,6 +40,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
 use App\Plugin\Riftbound\Game\Effect\Condition\OwnZoneIsEmpty;
+use App\Plugin\Riftbound\Game\Effect\Condition\ReducedByAtLeast;
 use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectIsMighty;
@@ -3772,6 +3773,19 @@ final readonly class RiftboundEffectCompiler
         $restrictions = is_array($trigger['subject']['restrictions'] ?? null) ? $trigger['subject']['restrictions'] : [];
 
         foreach ($restrictions as $at => $restriction) {
+            // 479.4 (task-223) — « *by 1 or more* » (`Ahri, Confident`) : le montant que le fait `might_reduced` porte
+            // ({@see ReducedByAtLeast}), retiré du sujet et rendu comme une condition de l'oreille, la stance de l'acte.
+            if (is_array($restriction) && ($restriction['kind'] ?? null) === 'reduced_by') {
+                if (($trigger['events'] ?? null) !== ['might_reduced'] || !is_int($restriction['atLeast'] ?? null)) {
+                    throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTriggerRestriction, 'reduced_by');
+                }
+
+                $predicates[] = new ReducedByAtLeast($restriction['atLeast']);
+                unset($trigger['subject']['restrictions'][$at]);
+
+                continue;
+            }
+
             if (!is_array($restriction) || ($restriction['kind'] ?? null) !== 'act') {
                 continue;
             }

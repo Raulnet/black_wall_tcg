@@ -1344,6 +1344,32 @@ enum GameEvent: string
      */
     case AbilityActivated = 'ability_activated';
 
+    /**
+     * <a id="une-might-reduite"></a>
+     * **479.4 — un effet RÉDUIT la Might d'une unité** (task-223, `Ahri, Confident` : « *When you reduce the Might of
+     * an enemy unit here by 1 or more, give me +1 [M] this turn* »).
+     *
+     * ```
+     * 479.4.a.   This layer deals with the mathematics of increasing and decreasing the numeric values of the traits
+     *            of Game Objects.
+     * 479.4.e.2. 2. Decreases
+     * ```
+     *
+     * Crié par le site unique où un effet pose un modificateur arithmétique NÉGATIF sur une unité
+     * (`EffectExecutor::modify()`), APRÈS la pose et seulement pour un montant d'au moins 1 : un effet posé à `0`
+     * (le plancher de la 479.4.b, `#snapshot`) ne réduit rien. L'objet du fait est l'unité ; le siège est le contrôleur
+     * de l'effet qui réduit (« *you* ») ; le fait porte le montant (`EventFact::ReducedBy`) et la Location de l'unité
+     * (`EventFact::At`, « *here* »). Une baisse continue d'une passive (363) n'est pas un effet qui « réduit » à un
+     * instant : elle ne crie pas. Il ne regarde pas en arrière : l'unité est sur le Board quand le détecteur la lit.
+     *
+     * <a id="deux-lectures-dun-identifiant"></a>
+     * ⚠️ **Le même identifiant a DEUX lectures, et aucune ne lit l'autre** : `ChosenInstruction::MightReduced` (370.1,
+     * task-197) est l'INSTRUCTION « *give me -[M]* » qu'un Replacement « *that chooses me* » remplace (`Gangplank,
+     * Naval`) — remplacée, elle ne pose rien et ce fait n'est pas crié ; celui-ci est le FAIT qu'un effet a réduit.
+     * `EventDictionary.json` le disait `triggerable` sans émetteur : corrigé avec lui, ses paramètres posés.
+     */
+    case MightReduced = 'might_reduced';
+
     public function rule(): string
     {
         return match ($this) {
@@ -1385,6 +1411,7 @@ enum GameEvent: string
             self::LeftBoard => '319.6',
             self::DamageDealt => '418',
             self::AbilityActivated => '377.2.a',
+            self::MightReduced => '479.4',
         };
     }
 

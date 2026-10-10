@@ -8,12 +8,18 @@ use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\PlayPermissions;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -29,6 +35,9 @@ final class RadianceDisarmSecondTextsTest extends KernelTestCase
     private const KAISA_TYPO = 'rad-063-167';
 
     private const DISPOSAL = 'rad-093-167';
+
+    /** `Ahri, Confident` — `[Disarm]` + « *When you reduce the Might of an enemy unit here by 1 or more, give me +1 [M] this turn* ». */
+    private const AHRI = 'rad-038-167';
 
     /** `Progress Day` — « *Draw 4.* », un sort sans `[Reaction]`. */
     private const SPELL = 'ogn-114-298';
@@ -94,6 +103,47 @@ final class RadianceDisarmSecondTextsTest extends KernelTestCase
 
         $board->battlefieldAt(1)->units->add(new CardInstance('p0:far', self::VANILLA, 0, 0, ZoneId::Battlefield));
         self::assertNull($resolver->writtenFor($board, 0, $expert, false), 'une unité amie ailleurs suffit : pas de lieu écrit (≠ 740.2.a)');
+    }
+
+    /** 479.4 — Ahri se donne +1 quand SON `[Disarm]` réduit une ennemie ici ; ni ailleurs, ni par l'adversaire. */
+    public function test_ahri_hears_her_own_disarm_reduce_an_enemy_unit_here(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        foreach ([self::AHRI, 'rad-sp1-005'] as $cardId) {
+            self::assertTrue($this->service(RiftboundEffectCompiler::class)->compile($cardId)->isExecutable, $cardId);
+        }
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:ahri', self::AHRI, 0, 0, ZoneId::Battlefield));
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:enemy', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $board->battlefieldAt(1)->units->add(new CardInstance('p1:far', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $disarm = $this->service(RiftboundEffectCompiler::class)->compileKeywordAbility(TriggeredKeyword::Disarm, self::AHRI)->effect;
+        self::assertNotNull($disarm);
+
+        $this->service(EffectExecutor::class)->execute($board, 0, $disarm, [0 => 'p1:enemy'], sourceInstanceId: 'p0:ahri');
+        $cries = array_values(array_filter($board->pendingEvents(), static fn (EmittedEvent $e): bool => $e->event === GameEvent::MightReduced));
+        self::assertCount(1, $cries, 'rule 479.4 : un effet a réduit une Might');
+        self::assertSame(0, $cries[0]->seatIndex, '« YOU reduce »');
+        self::assertSame(1, $cries[0]->facts->count(EventFact::ReducedBy));
+
+        $placed = $this->service(RiftboundTriggerDetector::class)->detect($board);
+        self::assertSame(['p0:ahri'], array_column($placed, 'instanceId'), 'rule 479.4 : « an enemy unit here by 1 or more »');
+        self::assertSame(1, $placed[0]['abilityIndex']);
+
+        $elsewhere = $this->board();
+        $elsewhere->battlefieldAt(0)->units->add(new CardInstance('p0:ahri', self::AHRI, 0, 0, ZoneId::Battlefield));
+        $elsewhere->battlefieldAt(1)->units->add(new CardInstance('p1:far', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $elsewhere->battlefieldAt(0)->units->add(new CardInstance('p1:enemy', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $this->service(EffectExecutor::class)->execute($elsewhere, 0, $disarm, [0 => 'p1:far'], sourceInstanceId: 'p0:ahri');
+        self::assertSame([], $this->service(RiftboundTriggerDetector::class)->detect($elsewhere), '« HERE » : une ennemie d’ailleurs');
+
+        $theirs = $this->board();
+        $theirs->battlefieldAt(0)->units->add(new CardInstance('p0:ahri', self::AHRI, 0, 0, ZoneId::Battlefield));
+        $theirs->battlefieldAt(0)->units->add(new CardInstance('p1:enemy', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $theirs->battlefieldAt(0)->units->add(new CardInstance('p1:other', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $this->service(EffectExecutor::class)->execute($theirs, 1, $disarm, [0 => 'p1:other'], sourceInstanceId: 'p1:enemy');
+        self::assertSame([], $this->service(RiftboundTriggerDetector::class)->detect($theirs), '« YOU reduce » : pas l’adversaire');
     }
 
     private function board(): Boardgame

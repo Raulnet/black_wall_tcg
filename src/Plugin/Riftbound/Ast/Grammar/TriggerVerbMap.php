@@ -75,6 +75,9 @@ final class TriggerVerbMap
         // "this" names the source. The object of "leave" is the Board itself (rule 319.6), never
         // a restriction on what left.
         'become empowered' => ['became_empowered'],
+        // 479.4 (task-223) - "When you REDUCE THE MIGHT OF an enemy unit here by 1 or more" (Ahri, Confident): the
+        // four-word phrase is the event, its object follows "of".
+        'reduce the might of' => ['might_reduced'],
         // ^ "When I become [Empowered], ..." - 13 Vendetta cards. Rule
         // 442.2.a states outright that this transition IS a referenceable
         // event ("When a Game Object becomes Empowered as a result of the
@@ -149,7 +152,7 @@ final class TriggerVerbMap
      */
     public function match(array $canonicalWords, int $start): ?array
     {
-        for ($window = 3; $window >= 2; $window--) {
+        for ($window = 4; $window >= 2; $window--) {
             if ($start + $window <= count($canonicalWords)) {
                 $phrase = implode(' ', array_slice($canonicalWords, $start, $window));
                 if (isset(self::PHRASES[$phrase])) {

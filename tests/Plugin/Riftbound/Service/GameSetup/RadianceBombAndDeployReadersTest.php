@@ -179,7 +179,7 @@ final class RadianceBombAndDeployReadersTest extends KernelTestCase
         $board->noteCeasedToken($this->bomb('p0:bomb1'));
 
         $payload = json_decode((string) json_encode($board), true);
-        self::assertSame('1.100', $payload['schemaVersion']);
+        self::assertSame(Boardgame::SCHEMA_VERSION, $payload['schemaVersion']);
         self::assertSame('p0:bomb1', $payload['ceasedTokens'][0]['instanceId'], 'schéma 1.100 : `ceasedTokens`');
         self::assertNotNull(Boardgame::fromArray($payload)->findCard('p0:bomb1'));
 

@@ -233,6 +233,14 @@ final class TriggerClauseParser
             [$unparsedCanonical, $unparsedWords] = [[], []];
         }
 
+        // "When you reduce the Might of an enemy unit here BY 1 OR MORE" (Ahri, Confident rad-038-167, task-223) - see
+        // `reducedBy()`.
+        $reducedBy = $alternatives === [] && $eventIds === ['might_reduced'] ? self::reducedBy($unparsedCanonical) : null;
+        if ($reducedBy !== null) {
+            $unparsedCanonical = array_slice($unparsedCanonical, 0, -4);
+            $unparsedWords = array_slice($unparsedWords, 0, -4);
+        }
+
         $triggerNode = [
             'events' => $eventIds,
             'logic' => count($eventIds) > 1 ? 'or' : null,
@@ -241,7 +249,7 @@ final class TriggerClauseParser
                 $subject,
                 $unparsedCanonical,
                 $unparsedWords,
-                $act === null ? [] : [$act['restriction']],
+                $act === null ? ($reducedBy === null ? [] : [$reducedBy]) : [$act['restriction']],
             ),
             'filters' => [],
             // Extra context words not yet consumed (e.g. "here", "with a spell")
@@ -270,6 +278,31 @@ final class TriggerClauseParser
             'eventActorParam' => $this->eventParameters?->sharedActorParameter($eventIds),
             'eventLocationParam' => $this->eventParameters?->sharedLocationParameter($eventIds),
         ];
+    }
+
+    /**
+     * **479.4 - "by N or more"** closing "you reduce the Might of <object>" (Ahri, Confident, task-223).
+     *
+     * The size of the reduction is the event's own number - an arithmetic decrease is applied for an AMOUNT (479.4.a,
+     * 479.4.e.2) - so the clause restricts which occurrence counts, the role TriggerSubjectNode.restrictions has: the
+     * restriction `reduced_by` with its minimum (schema 2.187). Null when the leftover does not END in exactly
+     * "by N or more", and nothing is consumed then.
+     *
+     * @param list<string> $words the canonical leftover after the verb
+     *
+     * @return array{kind: string, atLeast: int}|null
+     */
+    private static function reducedBy(array $words): ?array
+    {
+        $tail = array_slice($words, -4);
+
+        if (count($tail) !== 4 || $tail[0] !== 'by' || !ctype_digit($tail[1]) || (int) $tail[1] < 1
+            || array_slice($tail, 2) !== ['or', 'more']
+        ) {
+            return null;
+        }
+
+        return ['kind' => 'reduced_by', 'atLeast' => (int) $tail[1]];
     }
 
     /**

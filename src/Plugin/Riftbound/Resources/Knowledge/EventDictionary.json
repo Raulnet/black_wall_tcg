@@ -1136,12 +1136,26 @@
             "type": "OBJECT",
             "rawType": null,
             "aliases": [
-                "give me -Might"
+                "give me -Might",
+                "reduce the Might of"
             ],
             "triggerable": true,
-            "parameters": [],
-            "conditions": [],
-            "description": "Un modificateur négatif de Might est appliqué (couche arithmétique, règle 474). Aucune règle numérotée ne nomme cette transition — dérivée du texte de Gangplank, Naval (ven-086-166). Nommée d'après la statistique : une carte réduisant une autre stat doit étendre le vocabulaire délibérément."
+            "parameters": [
+                {
+                    "name": "unit",
+                    "type": "card",
+                    "required": true
+                },
+                {
+                    "name": "source",
+                    "type": "game_object",
+                    "required": false
+                }
+            ],
+            "conditions": [
+                "only fires for a decrease of at least 1 posed by an effect (a decrease snapshotted to 0 by rule 479.4.b reduces nothing)"
+            ],
+            "description": "Un effet pose un modificateur négatif de Might sur une unité (couche arithmétique, règle 479.4.a / 479.4.e.2). Crié par EffectExecutor::modify() depuis la task-223 (Ahri, Confident : « When you reduce the Might of an enemy unit here by 1 or more »), avec le montant (fait reduced_by) et la Location. Le même identifiant est aussi l'INSTRUCTION « give me -Might » qu'un Replacement « that chooses me » remplace (Gangplank, Naval ven-086-166, ChosenInstruction) : deux lectures, aucune ne lit l'autre. Nommée d'après la statistique : une carte réduisant une autre stat doit étendre le vocabulaire délibérément."
         },
         {
             "id": "might_changed",

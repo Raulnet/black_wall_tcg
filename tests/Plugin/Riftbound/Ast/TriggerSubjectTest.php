@@ -630,6 +630,8 @@ final class TriggerSubjectTest extends TestCase
             'event_qualifier' => ['kind', 'qualifier'],
             'participant' => ['kind', 'filter'],
             'act' => ['atLeast', 'kind'],
+            // CardAst 2.187 (task-223) — « *by 1 or more* » après « *reduce the Might of* » (`Ahri, Confident`).
+            'reduced_by' => ['atLeast', 'kind'],
         ];
 
         $seen = [];

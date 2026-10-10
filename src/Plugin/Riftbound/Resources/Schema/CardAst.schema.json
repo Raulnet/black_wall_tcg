@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.186"
+                "2.187"
             ]
         },
         "cardId": {
@@ -4766,6 +4766,16 @@
         },
         "TriggerRestrictionNode": {
             "oneOf": [
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["kind", "atLeast"],
+                    "properties": {
+                        "kind": {"const": "reduced_by"},
+                        "atLeast": {"type": "integer", "minimum": 1}
+                    },
+                    "$comment": "Schema 2.187 (task-223). 'When you reduce the Might of an enemy unit here BY 1 OR MORE' (Ahri, Confident rad-038-167): an arithmetic decrease is applied for an amount (rule 479.4.a), and this restriction counts only the occurrences of `might_reduced` whose amount is at least `atLeast`."
+                },
                 {
                     "type": "object",
                     "additionalProperties": false,

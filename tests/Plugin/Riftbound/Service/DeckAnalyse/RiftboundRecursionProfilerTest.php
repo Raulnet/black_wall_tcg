@@ -642,7 +642,9 @@ final class RiftboundRecursionProfilerTest extends TestCase
         // **105 depuis la task-188 : Radiance (RAD, Set partiel) et les dix cartes VEN/SFD entrées le 2026-10-06.**
         // **107 depuis la task-211 : les deux `Riven, Deserter` (« *When another friendly unit becomes exhausted, give me
         // +1 [M] this turn* ») se lisent.**
-        self::assertCount(107, $bearers['self'], 'Les vrais `role: self` — inchangés par la task-34.');
+        // **109 depuis la task-223 : les deux `Ahri, Confident` (« *When you reduce the Might of an enemy unit here by 1
+        // or more, give me +1 [M] this turn* ») se lisent.**
+        self::assertCount(109, $bearers['self'], 'Les vrais `role: self` — inchangés par la task-34.');
         self::assertCount(
             15,
             array_intersect($references, $bearers['target']),

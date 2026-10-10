@@ -1557,7 +1557,7 @@ final readonly class EffectExecutor
         // (`#modifier`). Le `instanceof` plutôt qu'un `case` de plus : les deux natures
         // d'instruction sont deux types, et un `match` sur l'une ne peut pas voir l'autre.
         if ($step->effect instanceof ModifierInstruction) {
-            $this->modify($game, $step, $step->effect, $chosen, $sourceInstanceId, $address, $index);
+            $this->modify($game, $step, $step->effect, $chosen, $sourceInstanceId, $address, $index, $seatIndex);
 
             return;
         }
@@ -2685,6 +2685,8 @@ final readonly class EffectExecutor
         // 479.3.a (task-169) — l'adresse d'une capacité ACCORDÉE (`#accordee`).
         ?EffectAddress $address = null,
         int $index = 0,
+        // 479.4 (task-223) — le siège dont l'effet réduit, celui que « *When YOU reduce the Might…* » écoute.
+        ?int $seatIndex = null,
     ): void {
         // <a id="une-passive-sur-soi"></a>
         // 355.10.d — « *I get +2 [M] this turn* » ne désigne PERSONNE : son objet est la SOURCE
@@ -2743,6 +2745,8 @@ final readonly class EffectExecutor
             return;
         }
 
+        $amount = $this->amountFor($game, $step, $instruction, $target);
+
         $game->addActiveEffect(new ActiveEffect(
             $sourceInstanceId,
             $target->instanceId,
@@ -2753,7 +2757,7 @@ final readonly class EffectExecutor
             // 433.1 — et la Might COURANTE de la cible quand c'est un DOUBLE (`#le-double`), lue au
             // MÊME instant et par le même résolveur : la 433.1.a et la 479.4.b décrivent toutes
             // deux un montant arrêté « *at the time of its application* ».
-            $this->amountFor($game, $step, $instruction, $target),
+            $amount,
             $instruction->duration,
             // 479.3 — le mot-clef accordé, `null` sur la couche Arithmetic. Rien n'est décidé ici :
             // l'effet est recopié tel que le compilateur l'a lu, et `ActiveEffect` `#coherence`
@@ -2764,6 +2768,38 @@ final readonly class EffectExecutor
             $instruction->permission,
             // 479.3.b (task-214) — un X relu sur un autre mot-clef de la cible (`ActiveEffect` `#la-valeur-dun-autre-mot-clef`).
             valueOf: $instruction->valueOf,
+        ));
+
+        $this->criesTheReduction($game, $instruction, $target, $amount, $seatIndex);
+    }
+
+    /**
+     * **479.4 — un effet a RÉDUIT la Might d'une unité** (task-223) : `GameEvent::MightReduced` `#une-might-reduite`,
+     * crié pour une baisse arithmétique d'au moins 1 sur une unité du Board, avec son montant et sa Location. Un effet
+     * posé à `0` (le plancher de la 479.4.b) ne réduit rien ; un siège inconnu (aucun effet n'en a sans contrôleur) ne
+     * crie rien.
+     */
+    private function criesTheReduction(
+        Boardgame $game,
+        ModifierInstruction $instruction,
+        CardInstance $target,
+        int $amount,
+        ?int $seatIndex,
+    ): void {
+        if ($seatIndex === null || $amount < 1 || $instruction->layer !== EffectLayer::Arithmetic
+            || $instruction->operation !== ModifierOperation::Decrease || !$target->zone()->isOnBoard()
+        ) {
+            return;
+        }
+
+        $facts = EventFacts::none()->with(EventFact::ReducedBy, $amount);
+        $where = $game->locationOf($target->instanceId);
+
+        $game->emit(new EmittedEvent(
+            GameEvent::MightReduced,
+            $seatIndex,
+            $target->instanceId,
+            facts: $where === null ? $facts : $facts->with(EventFact::At, $where),
         ));
     }
 

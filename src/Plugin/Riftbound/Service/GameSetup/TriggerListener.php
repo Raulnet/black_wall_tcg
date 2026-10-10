@@ -901,13 +901,16 @@ final readonly class TriggerListener
      * le fait concerne le carton du lieu et ne partait donc jamais. Vrai pour un sujet qui n'est pas
      * « *me* » et qui n'écoute QUE `card_played`. **Une mort ICI se lit de même** (task-196, « *when an
      * enemy unit here dies* ») : `Kill::announce()` note la Location de l'objet avant de le déplacer
-     * (808.1.d.3), et c'est elle qui se compare à celle de la source.
+     * (808.1.d.3), et c'est elle qui se compare à celle de la source. **Une Might réduite ICI aussi** (task-223,
+     * « *reduce the Might of an enemy unit here* », `Ahri, Confident`) : le cri note la Location de l'unité réduite
+     * (`GameEvent::MightReduced` `#une-might-reduite`).
      */
     public function hearsAPlayHere(): bool
     {
         return $this->location === TriggerSubject::LOCATION_HERE
             && $this->object !== TriggerSubject::OBJECT_SELF
-            && ($this->events === [GameEvent::CardPlayed] || $this->events === [GameEvent::PermanentKilled]);
+            && ($this->events === [GameEvent::CardPlayed] || $this->events === [GameEvent::PermanentKilled]
+                || $this->events === [GameEvent::MightReduced]);
     }
 
     /**

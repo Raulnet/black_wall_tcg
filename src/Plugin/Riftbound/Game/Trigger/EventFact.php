@@ -222,6 +222,14 @@ enum EventFact: string
      */
     case ActSize = 'act_size';
 
+    /**
+     * <a id="le-montant-de-la-reduction"></a>
+     * **479.4 — de combien un effet a réduit la Might de l'unité** (schéma 1.101, task-223) : le montant de l'effet
+     * arithmétique négatif posé (`GameEvent::MightReduced` `#une-might-reduite`), au moins 1. « *by 1 or more* »
+     * (`Ahri, Confident`) le compare. ABSENTE sur tout autre fait.
+     */
+    case ReducedBy = 'reduced_by';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -246,6 +254,7 @@ enum EventFact: string
             self::At => '383.4.a',
             self::BaseEnergyCost => '206.1',
             self::ActSize => '414.1',
+            self::ReducedBy => '479.4',
         };
     }
 
@@ -262,7 +271,7 @@ enum EventFact: string
             self::CauseKind => is_string($value) && ChainItemKind::tryFrom($value) !== null,
             self::EnergySpent, self::ExcessDamage, self::MightyParticipants, self::BaseEnergyCost => is_int($value) && $value >= 0,
             self::Might => is_int($value),
-            self::ActSize => is_int($value) && $value >= 1,
+            self::ActSize, self::ReducedBy => is_int($value) && $value >= 1,
             self::AfterAttack, self::OpenBattlefield, self::WasUncontrolled, self::AdditionalCostPaid, self::Stunned, self::Buffed,
             self::Alone, self::CauseUnit, self::OfGear => is_bool($value),
             // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.
