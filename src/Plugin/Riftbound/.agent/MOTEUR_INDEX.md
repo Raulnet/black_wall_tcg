@@ -16,19 +16,19 @@
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 20 Ko | ~4978 | 16 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 35 Ko | ~8780 | 31 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 26 Ko | ~6436 | 24 |
-| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 28 Ko | ~7067 | 28 |
+| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 29 Ko | ~7165 | 29 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 9 Ko | ~2257 | 7 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 47 Ko | ~11849 | 48 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3366 | 9 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 22 Ko | ~5503 | 18 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 45 Ko | ~11354 | 58 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 30 Ko | ~7592 | 33 |
-| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 26 Ko | ~6426 | 28 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 31 Ko | ~7707 | 34 |
+| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 27 Ko | ~6650 | 30 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 31 Ko | ~7790 | 26 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 30 Ko | ~7557 | 32 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 30 Ko | ~7559 | 28 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 30 Ko | ~7491 | 29 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 30 Ko | ~7594 | 30 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5268 | 11 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 17 Ko | ~4255 | 13 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2873 | 1 |
@@ -140,6 +140,7 @@
 | `#la-ou-le-fait-a-eu-lieu` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-ou-le-fait-a-eu-lieu) | « *PLAY A READY REFLECTION UNIT TOKEN THERE. IT BECOMES A COPY OF ANOTHER UNIT THERE* » : LE BATTLEFIELD DU F… | 383.4, 440, 479, 355 |
 | `#le-tag-choisi` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-tag-choisi) | « *CHOOSE BIRD, CAT, DOG, OR PORO. I GAIN THAT TAG* » EST UN MODE PAR OPTION | 355, 479.2 |
 | `#nommer-en-resolution` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#nommer-en-resolution) | « *NAME A SPELL* », « *NAME A TAG* », « *CHOOSE ANOTHER FRIENDLY UNIT* » SONT UN SEUL ARRÊT | 355 |
+| `#plusieurs-modes` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#plusieurs-modes) | « *CHOOSE TWO —* » EST UNE QUESTION DE LA 355.3 DONT LES RÉPONSES SONT LES PAIRES | 355.3 |
 | `#un-siege-qui-joue-dans-un-showdown` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-joue-dans-un-showdown) | ET IL JOUE DANS UN SHOWDOWN, PAR LE MÊME CHEMIN | 338.1, 347.2, 347.1.a, 355, 355.8, 445, 347 |
 | `#un-siege-qui-repond` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-repond) | UN SIÈGE CPU RÉPOND DANS LA FENÊTRE, ET IL JOUE PAR LE CHEMIN DE L'HUMAIN. | 338.1.a.4, 355.8, 445, 813.1.c.1, 336, 310.2, 426, 355.9.a, 355.9.c, 330.1 |
 | ### Ce que l'OFFRE porte, et ce qu'elle refuse | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | exécuter | 353, 340 |
@@ -314,6 +315,7 @@
 | `#un-autre-que-le-designe` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#un-autre-que-le-designe) | « *COUNTER A SPELL IF AN OPPONENT HAS PLAYED ANOTHER SPELL THIS TURN* » N'EST PAS VRAI DU SEUL SORT CONTRÉ | 420.4, 355.9, 740.1 |
 | `#mighty-ou-quil-soit` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#mighty-ou-quil-soit) | « *REVEAL THE TOP CARD … IF IT'S [MIGHTY], DRAW IT. OTHERWISE, RECYCLE IT* » LIT MIGHTY HORS DU BOARD | 425.1.a |
 | `#une-branche-a-la-place` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-branche-a-la-place) | — | 359.3, 420.1 |
+| `#une-instruction-qui-sarrete-sous-le-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-instruction-qui-sarrete-sous-le-tour) | UNE INSTRUCTION QUI S'ARRÊTE SOUS « *IF IT'S (NOT) YOUR TURN* » EST UN PAS GARDÉ | 423.1 |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 479.4.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 417, 108.2, 417.6, 478 |
 | `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 425.1.a.2, 417 |
@@ -342,6 +344,8 @@
 | `#un-compte-nu` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-nu) | « *–[M] THIS TURN EQUAL TO THE NUMBER OF EXHAUSTED UNITS YOU CONTROL* » EST UN COMPTE NU | 415, 355.10, 206 |
 | `#la-valeur-doublee` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-valeur-doublee) | « *DOUBLE THE [SHIELD] OF A UNIT YOU CONTROL HERE THIS TURN* » DOUBLE UNE VALEUR DE MOT-CLEF | 433, 433.1, 814 |
 | `#le-cout-de-la-carte-jouee` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-cout-de-la-carte-jouee) | « *HAVE MY BASE MIGHT BECOME EQUAL TO THAT CARD'S ENERGY COST THIS TURN* » POSE LE COÛT DE LA CARTE JOUÉE | 479.2, 383.4 |
+| `#la-valeur-dune-liaison` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-valeur-dune-liaison) | « *DEAL DAMAGE EQUAL TO ITS [SHIELD]* » LIT LA VALEUR SOMMÉE SUR LE DÉSIGNÉ | 814.1.b, 814, 355 |
+| `#un-x-lu-sur-un-autre` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-x-lu-sur-un-autre) | « *I HAVE [ASSAULT] EQUAL TO MY [SHIELD]* » EST UN ACCORD DONT LE X SE RELIT | 479.3, 814 |
 | `#la-permission-retiree` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-retiree) | UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect` | 479.4, 479.3, 810.1.c.1, 144, 451, 421.2.a, 317.2.c, 424.1.a.2, 810.2, 426.1, 377.2, 359.3.d (+2) |
 | `#une-passive-qui-interdit` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-qui-interdit) | ET UNE PASSIVE AUSSI, sans rien stocker | 054, 757, 758, 144.4, 359.3.e.6, 363, 317.2.c |
 | `#le-here-dun-lieu-cible-aussi` | [`13-permissions.md`](moteur/13-permissions.md#le-here-dun-lieu-cible-aussi) | ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118 | 118, 359.3.f.1, 355, 383.3.a.2, 421.2.a, 359.3.e.6, 467.2.a, 355.2.a, 054.2, 416, 824.1.c, 355.2 (+1) |
@@ -477,6 +481,7 @@
 | `#le-cout-de-base-dune-capacite` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-cout-de-base-dune-capacite) | « *WHEN YOU PLAY A UNIT, GEAR, OR ACTIVATED ABILITY WITH ENERGY COST [7] OR MORE* » EST UNE CONDITION À DEUX… | 206, 377.2, 383.2, 206.1, 356.4 |
 | `#au-dessus-de-chaque-autre` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#au-dessus-de-chaque-autre) | « *WHEN YOU PLAY A UNIT WITH MIGHT GREATER THAN EACH OTHER UNIT ON THE BOARD* » LIT UNE MARGE DE MIGHT | 383.2 |
 | `#un-objet-a-un-battlefield` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-objet-a-un-battlefield) | « *WHEN A FRIENDLY GEAR AT A BATTLEFIELD DIES* » SE LIT SUR LE LIEU NOTÉ PAR LE FAIT | 141.1.a, 808.1.d |
+| `#le-controle-davant` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-controle-davant) | « *A BATTLEFIELD THAT WAS UNCONTROLLED* » EST UNE CIRCONSTANCE DU CONQUER | 170.11, 181, 167 |
 | `#la-charge-utile-dun-fait` — ### Un fait porte une CHARGE UTILE (`EmittedEvent.facts`, schéma 1.42) | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-charge-utile-dun-fait) | Six clefs, un vocabulaire FERMÉ, et une clef ABSENTE dit « non mesuré » | 357.2, 471.1, 355.9.a.2, 340.1, 355.8, 356.7, 445.1, 467.2.c.4, 466.2, 170.11, 708, 740.2.a (+3) |
 | `#une-branche-ne-suspend-pas` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#une-branche-ne-suspend-pas) | UN PAS DE BRANCHE QUI CHOISIRAIT UNE CASE EST REFUSÉ | 440.2.b.1, 451.1 |
 | `#direction-from` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#direction-from) | `direction: from` SE LIT SUR LA LOCATION QUITTÉE | 421 |

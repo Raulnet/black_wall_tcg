@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**141 ADR.**
+**142 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -147,3 +147,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0138](0138-schema-1-96-l-epuisement-crie-et-la-retardee-a-n-occurrences.md) | 2026-10-09 | acceptée | Schéma 1.96 — l'épuisement crié, et la retardée à N occurrences |
 | [0139](0139-cardast-2-181-deux-faits-nommes-et-trois-lectures-du-cout-dans-l-instruction.md) | 2026-10-09 | acceptée | CardAst 2.181 — deux faits nommés, et trois lectures du coût dans l'instruction |
 | [0140](0140-la-revision-rup5-du-reglement-est-installee.md) | 2026-10-10 | acceptée | La révision RUP5 du règlement est installée : ses décalages, ses disparues, trois mots-clefs déclarés |
+| [0141](0141-schema-1-97-et-cardast-2-183-un-x-lu-sur-un-autre-mot-clef-et-le-controle-d-avant.md) | 2026-10-10 | acceptée | Schéma 1.97 et CardAst 2.183 — un X lu sur un autre mot-clef, et le contrôle d'avant un Conquer |

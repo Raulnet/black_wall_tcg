@@ -301,3 +301,13 @@ un mot-clef accordé de ce montant pour la durée dite (`DerivedAmount` `#la-val
 206, 383.4.a, task-211 — `Piltovan Guidebot`, et `Lulu, Whimsical` pour la forme) : un `set_trait` dont le montant est le
 coût imprimé de l'objet du fait, relu à l'exécution sur l'identité de l'item (`DerivedAmount` `#lobjet-du-fait`,
 `RiftboundEffectCompiler` `#le-cout-de-la-carte-jouee`). Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).
+
+<a id="la-valeur-dune-liaison"></a>
+**« *DEAL DAMAGE EQUAL TO ITS [SHIELD]* » LIT LA VALEUR SOMMÉE SUR LE DÉSIGNÉ** (814.1.b.2, 814.2, 355.15, task-214 —
+`Ntofo Strikes`) : `DerivedAmount::ofBoundKeywordValue()` relit le mot-clef du rang lié à l'exécution, l'accord du pas
+précédent compris (`DerivedAmount` `#la-valeur-dune-liaison`). Mesure : [task-214](../../../../../docs/tasks/task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#mesures).
+
+<a id="un-x-lu-sur-un-autre"></a>
+**« *I HAVE [ASSAULT] EQUAL TO MY [SHIELD]* » EST UN ACCORD DONT LE X SE RELIT** (479.3.b, 814.2, task-214 — `Pride of
+Nazumah`) : l'effet actif porte `valueOf` (schéma 1.97) et `LayersResolver` `#un-x-lu-sur-un-autre` ajoute la valeur de
+l'autre mot-clef après la couche, un cran seulement. Mesure : [task-214](../../../../../docs/tasks/task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#mesures).

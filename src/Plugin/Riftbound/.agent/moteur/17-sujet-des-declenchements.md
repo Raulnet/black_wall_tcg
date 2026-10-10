@@ -358,3 +358,8 @@ Energy cost [7] or more* » (`Meticulous Restorationist`) est le seuil de coût 
 **« *WHEN A FRIENDLY GEAR AT A BATTLEFIELD DIES* » SE LIT SUR LE LIEU NOTÉ PAR LE FAIT** (141.1.a.1, 808.1.d.3, task-213 —
 `Battlefield Armorer`) : le lieu que la grammaire pose sur l'objet devient `location: battlefield`
 (`RiftboundEffectCompiler` `#un-objet-a-un-battlefield`), relu sur `EventFact::At` quand l'objet a quitté le Board. Mesure : [task-213](../../../../../docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md#mesures).
+
+<a id="le-controle-davant"></a>
+**« *A BATTLEFIELD THAT WAS UNCONTROLLED* » EST UNE CIRCONSTANCE DU CONQUER** (170.11.b, task-214 — `Yone, Blademaster`
+rad-181-167) : le fait `was_uncontrolled` (schéma 1.97) est posé au cri depuis le contrôleur d'avant et lu par
+`EventQualifier::WasUncontrolled`. Mesure : [task-214](../../../../../docs/tasks/task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#mesures).

@@ -329,3 +329,8 @@ qui nomme (`CardInstance` `#ce-qui-a-ete-nomme`), et relue par trois lecteurs : 
 la copie tenue par un attaché (`CopyOf` `#tant-que-attache`, rendue par le Cleanup). Le moment est celui de l'item qui
 résout — la déclenchée de pose, ou l'`[Equip]` de la carte pour « *As this is attached* » (`AttachedChoiceShape`). La
 politique CPU `most_read_name` lit une vue publique et avoue `first_offered_name`. Mesure : [task-204](../../../../../docs/tasks/task-204-nommer-ou-choisir-en-resolution-memorise-sur-l-instance.md#mesures).
+
+<a id="plusieurs-modes"></a>
+**« *CHOOSE TWO —* » EST UNE QUESTION DE LA 355.3 DONT LES RÉPONSES SONT LES PAIRES** (task-214 — `Encore`) : chaque paire
+est la suite de ses deux modes dans l'ordre imprimé (`RiftboundEffectCompiler` `#plusieurs-modes`, CardAst 2.183
+`count`). Mesure : [task-214](../../../../../docs/tasks/task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#mesures).

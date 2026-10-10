@@ -335,3 +335,8 @@ BRANCHES** (359.3.e, 304, 811, 420.1.a, task-212 — `The Waters' Wage`) : une c
 l'origine de l'item qui résout (`ItemWasPlayedFromFacedown` `#joue-depuis-la-face-cachee`) ne change pas pendant la
 résolution, donc le pas d'avant est gardé par sa négation et la branche par elle (`RiftboundEffectCompiler`
 `#une-branche-a-la-place`). « *if it's not your turn* » est un `not` (`Momentary Companion`). Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
+
+<a id="une-instruction-qui-sarrete-sous-le-tour"></a>
+**UNE INSTRUCTION QUI S'ARRÊTE SOUS « *IF IT'S (NOT) YOUR TURN* » EST UN PAS GARDÉ** (304, 306, 423.1.a, task-214 —
+`Agony's Embrace`) : le refus `conditional:then:{effet}` d'une branche est repris par `activeWhile`
+(`RiftboundEffectCompiler` `#une-instruction-qui-sarrete-sous-le-tour`). Mesure : [task-214](../../../../../docs/tasks/task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#mesures).
