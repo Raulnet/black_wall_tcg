@@ -143,7 +143,8 @@ Sur `main` `ae634962`, dans l'ordre des tranches :
 | T2 | `f250b7f4` · `1605cb82` · `5106d406` · `fd3e286f` · `81e783e8` · `c1d06531` · `8bd82ebd` · `1cdf7c30` | **2 162 citations structurelles** par famille (Game/Action et le noyau 36, Chain/Play/Effect/Trigger 301, Combat/Layers 47, Decision 7, Service/Command/Query 99, dictionnaires 338, tests 1 334), puis à la main : les bornes des Game Actions, cinq motifs d'exception, cinq étiquettes de gabarit |
 | T4 | `e2a7239c` | le document RUP5 installé, l'index, les sections (38, puis 45 après la retouche des sept titres), le recensement ; `make db` / `db-test` / `db-e2e` ; `game.rules_version` = `2026-10-09` ; neuf identifiants des scénarios e2e (JSON) ; six tests qui comptaient le règlement |
 | T5 | `7c410135` | `deploy`, `disarm`, `show_off` déclarés (KeywordDictionary 1.2), `Bomb` au vocabulaire (TagDictionary 1.1), CardAst **2.182** ; trois tests de corpus suivent la mesure |
-| T6 | ce commit | la documentation, l'ADR 0140, le cadrage de la [task-217](task-217-accompagner-rup5.md), le recensement en dernier |
+| T6 | `48f33fd4` · `96acd37b` · (suivant) | les sept titres rétablis (décision Raulnet), les cinq assertions e2e, le PDF RUP5 qui **remplace** le PDF suivi et la révision 2026-07-16 (`.pdf` + `.md`) dans `document/history/` |
+| T6 | `095c4c2b` | la documentation, l'ADR 0140, le cadrage de la [task-217](task-217-accompagner-rup5.md), le recensement en dernier |
 | T6 | (suivant) | les tests Python de l'outillage (`tools/rules/riftbound/test_*.py`) qui lisaient le document suivi : révision, renvoi cassé, 45 sections, 2 445 règles, le bloc décalé du rejeu à blanc, et la fixture d'équivalence de l'index **regelée** sur RUP5 (la preuve de la task-45 portait sur 2026-07-16 ; elle reste dans l'historique git) |
 
 **Comment la renumérotation a été appliquée** : ni par le `sed` de la section 1 (qui aurait renuméroté le diff
@@ -200,6 +201,11 @@ toujours 211 renvois résolus et 1 cassé.
    (remontée d'écran), les cinq assertions sont corrigées — `#le-js-et-le-e2e`.
 8. **La source officielle** n'était pas dans le commit d'installation (`e2a7239c`) ; elle est donnée par Raulnet le
    2026-10-10 et portée par le commit de la retouche des sept titres et la section Livrée.
+9. **Le PDF RUP5 était déjà suivi, à tort** : `d7013a8a` (le cadrage) l'avait fait entrer dans
+   `document/tmp/` — stagé dans l'index alors que le répertoire est ignoré — et la règle « *le PDF n'entre pas dans
+   git* » du runbook n'a jamais décrit l'état réel (le PDF 2026-07-16 est suivi depuis `11da7309`). Régularisé (décision
+   Raulnet, 2026-10-10) : le PDF RUP5 remplace le PDF suivi, la révision précédente va dans `document/history/`, et
+   l'étape 1 du runbook le dit.
 
 <a id="textes-changes"></a>
 ## Les textes changés que le code cite — une ligne chacun

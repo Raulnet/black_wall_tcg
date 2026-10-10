@@ -226,7 +226,7 @@ deux, et `make rules-convert` refuse d'écrire dans `document/` pour cette raiso
 
 | # | Étape | Commande | Vert quand |
 |---|---|---|---|
-| 1 | **Déposer** | *(à la main)* le `.md` viendra en 6 ; le **PDF n'entre pas dans git** — noter le lien vers la source officielle dans le message de commit | le lien est écrit |
+| 1 | **Déposer** | *(à la main)* le PDF dans `document/tmp/` (ignoré par git) ; à l'installation (6), il **remplace** `document/RiftboundCoreRules_en_EN.pdf` et la révision précédente part dans `document/history/{nom}_{révision}.{pdf,md}` ; le lien de la source officielle va dans le message de commit | le lien est écrit |
 | 2 | **Convertir** | `make rules-convert PDF=chemin/vers.pdf` | « Forme OK » — les 5 sous-étapes sont passées |
 | 3 | **Contrôles de forme** | **rien à taper** — l'étape 2 les a faits (voir ci-dessous) | « Forme OK » |
 | 4 | **Diff** | `make rules-diff NEW=var/rules-convert/candidate.md > docs/rules-diff-AAAA-MM-JJ.md` | **lu**, pas vert : `added`/`removed`/**décalés** sont le résultat |

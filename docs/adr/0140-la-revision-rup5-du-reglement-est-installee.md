@@ -46,6 +46,8 @@ citation fausse sans qu'une ligne ne plante.
 - Sept sous-sections des 400 ne sont plus des titres dans le PDF converti ; Raulnet a tranché (2026-10-10) de les
   rétablir à la main dans la forme de la révision précédente — 45 sections, 35 actions à l'index (task-216,
   `#sept-sections`).
-- Les étiquettes de règle écrites en dur dans le JS gardent l'ancienne numérotation, et cinq assertions e2e attendent
-  l'ancien identifiant servi : une remontée d'écran, nommée au dossier.
+- Les étiquettes de règle écrites en dur dans le JS gardent l'ancienne numérotation : une remontée d'écran
+  (`plateau.md#les-etiquettes-de-regle-en-dur`) ; les cinq assertions e2e qui attendaient l'ancien identifiant servi
+  sont corrigées.
+- Le PDF suivi est celui de RUP5 ; la révision 2026-07-16 (`.pdf` et `.md`) est gardée dans `document/history/`.
 - Une prochaine révision se traite de la même façon : l'alignement par texte est ce qui rend la table complète.

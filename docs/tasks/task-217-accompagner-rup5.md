@@ -61,8 +61,8 @@ fait entrer Radiance — puis le reste.
 
 ## Ce qui reste du côté de l'écran (remontée, jamais dans une task de moteur)
 
-Les étiquettes de règle que le JS écrit en dur gardent la révision 2026-07-16, et quatre assertions e2e attendent un
-identifiant que le serveur sert renuméroté — liste exacte au dossier de la 216 (`#le-js-et-le-e2e`).
+Les étiquettes de règle que le JS écrit en dur gardent la révision 2026-07-16 — remontée consignée dans
+`src/Plugin/Riftbound/.agent/plateau.md#les-etiquettes-de-regle-en-dur` ; les cinq assertions e2e ont été corrigées par la 216.
 
 ## Sortie attendue
 

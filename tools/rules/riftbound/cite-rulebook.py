@@ -138,7 +138,9 @@ IMPACT_PREFIX = 'docs/rules-impact-'
 # Un PRÉFIXE et non une liste de fichiers : le répertoire gagne un fichier à chaque section
 # qu'un Set ajoutera, et une liste nommée fichier par fichier se périmerait ce jour-là en
 # silence — exactement ce que le recensement existe pour empêcher ailleurs.
-SOURCE_DIRS = ('src/Plugin/Riftbound/document/sections/',)
+# `document/history/` porte les révisions REMPLACÉES, recopiées telles quelles (task-216) : elles sont l'`OLD=` d'un
+# futur `make rules-diff`, jamais une citation — les compter ferait citer deux mille règles par un document mort.
+SOURCE_DIRS = ('src/Plugin/Riftbound/document/sections/', 'src/Plugin/Riftbound/document/history/')
 
 RULEBOOK = 'src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md'
 OUTPUT = 'docs/rules-citations.md'

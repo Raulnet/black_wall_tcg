@@ -33,9 +33,16 @@ grammaire des citations refuse de lire**, mesuré.
 
 ---
 
-## D'où vient `RiftboundCoreRules_en_EN.md` — l'historique, dit par Raulnet le 2026-08-26
+## D'où vient `RiftboundCoreRules_en_EN.md`
 
-Le `.md` suivi **n'a pas été produit par ce dépôt**. Il vient de l'outil **EN LIGNE**
+Le `.md` suivi est la révision **2026-10-09** (RUP5), produite par `make rules-convert` depuis le PDF suivi à côté de lui
+(source officielle : <https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/bb7eef6a1a8819fc72d77b94c9ef270e970852a0.pdf>) avec trois retouches manuelles nommées (`#rup5`) ; la révision précédente, `.pdf` et `.md`,
+est dans `document/history/`, sous `{nom}_{révision}`.
+
+### La révision 2026-07-16 — l'historique, dit par Raulnet le 2026-08-26
+
+Le `.md` de cette révision (aujourd'hui `document/history/RiftboundCoreRules_en_EN_2026-07-16.md`) **n'a pas été
+produit par ce dépôt**. Il vient de l'outil **EN LIGNE**
 <https://pdf2md.morethan.io/> (code : <https://github.com/jzillmann/pdf-to-markdown>), suivi de
 **plusieurs retouches manuelles**, « *surtout des retours à la ligne mal placés* ».
 
@@ -448,6 +455,9 @@ transformation se réapplique au document du jour. Ce que la fixture porte est l
 
 <a id="rup5"></a>
 ## Une reconversion de plus : RUP5 (2026-10-09), ce qu'elle a coûté
+
+Le PDF RUP5 **remplace** le PDF suivi, et la révision 2026-07-16 (`.pdf` et `.md` tels quels) part dans
+`document/history/` — l'`OLD=` d'un prochain `make rules-diff` ; `cite-rulebook.py` ne lit pas ce répertoire.
 
 Le premier PDF **nouveau** passé par ce chemin (task-216). Trois retouches manuelles au total. `make rules-convert` rend « *Forme OK* » : 130 séparateurs de
 page retirés, 3 continuations recollées, 2 451 règles sur une ligne, l'index dérivé à 224 entrées. **Trois défauts
