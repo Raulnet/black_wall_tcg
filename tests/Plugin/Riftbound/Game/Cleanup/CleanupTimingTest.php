@@ -140,6 +140,9 @@ final class CleanupTimingTest extends TestCase
             // zone et rien n'entre sur le plateau.
             'PendingItemAdded',   // 319.3 — l'item de la capacité arrive sur la Chain (402.1)
             'StateChanged',       // 319.1 — et l'état se ferme (377.3.a.1)
+            // 415.4 (task-219) — la source qu'une remise déclarée fait payer s'épuise à la finalisation (`complete()`,
+            // `CostModifier` `#une-remise-qui-se-paie`) : un statut a changé.
+            'StatusChanged',
             'ItemFinalized',      // 319.4 — 359.1 / 329.3
             'StateChanged',       // 319.1 — un sort *lingers*, la fenêtre s'ouvre (359.3.c)
             'ItemRemoved',        // 319.5 — 337.2, l'unité quitte la Chain

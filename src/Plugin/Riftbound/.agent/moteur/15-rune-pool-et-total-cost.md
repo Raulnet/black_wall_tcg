@@ -382,3 +382,14 @@ le plateau, où l'objet a pu bouger. Mesure : [task-212](../../../../../docs/tas
 (190.6.c, 356.4.a, 304, task-215 — `Hunters' Circle`) : `CostModifier::$forEachPlayer` relit la condition et le premier
 jeu du tour à la Location de la source sur ce siège (`CostResolver` `#le-premier-ici`), la carte en cours de jeu étant à
 la Location que son item a choisie — sans item, l'offre ne remise rien. Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).
+
+<a id="une-remise-declaree"></a>
+**« *YOU MAY PAY [1][A] LESS* » EST UNE REMISE QUE LE JOUEUR DÉCLARE** (356.4.a, 383.3.e, 420.4.b, 204.2, 356.2.b.1, task-219 —
+`Orianna, Mechanical Marvel`, `Starry-Eyed Songstress`) : une remise OFFERTE (`CostModifier` `#une-remise-offerte`)
+n'atteint aucun Total Cost par elle-même ; elle ouvre une seconde forme du geste (`AdditionalCost::Discount`,
+`play:{id}:discount@{source}`) et s'applique avec les autres remises à la seule carte qui l'a déclarée depuis cette source
+(`CostResolver` `#la-remise-declaree`). « *Once each turn* » se note au registre du tour à la finalisation (`TurnLedger`
+`#les-capacites-utilisees`). Une remise qu'un coût additionnel offert déclenche se PAIE (`#une-remise-qui-se-paie`) : la
+source s'épuise à la finalisation, les N unités amies prêtes se désignent à l'arrêt de coût (`ActivationExhaust::$amount`).
+Le CPU prend la forme remisée du geste choisi (`TakesOfferedDiscount` `#aveu`, `decided_by` suffixé). Au plus un coût
+déclaré par pose. Mesure : [task-219](../../../../../docs/tasks/task-219-le-reliquat-de-rad-2-l-offre-a-prix-choisi-et-le-lot-par-joueur.md#mesures).

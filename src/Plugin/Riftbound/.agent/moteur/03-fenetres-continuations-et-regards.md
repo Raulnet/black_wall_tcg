@@ -410,3 +410,10 @@ sort comme la branche de `#un-reflexe-pose-par-un-sort`. Rien de joué, rien de 
 356.1.b.1, task-210 — `Drakehound Packmaster`) : le propriétaire du deck est écrit dans la phrase (`all_opponents`, aucune
 liaison), et le lot, la prise bannie puis jouée sans coût et le reste recyclé sont ceux de `#le-lot-dun-autre`
 (`PoolSelection::$fromOpponent`). Mesure : [task-210](../../../../../docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md#mesures).
+
+<a id="un-lot-par-joueur"></a>
+**« *EACH PLAYER REVEALS THE TOP CARD OF THEIR MAIN DECK* » EST UN LOT PAR JOUEUR, COMPARÉ ENTRE JOUEURS** (425.1, 206, 414.1.a,
+417.1.c, task-219 — `Mechanical Bandit`) : trois nœuds (le Reveal de chacun, la comparaison du coût IMPRIMÉ dans le lot, le
+Recycle du reste) font un pas sans désignation, `EachPlayerRevealsInstruction` (`RiftboundEffectCompiler`
+`#un-lot-par-joueur`). Chaque joueur révèle dans l'ordre du tour ; le contrôleur pioche sa carte si elle porte le coût extrême
+(une égalité compte) ; chaque autre carte est recyclée par son propriétaire. Rien n'est stocké. Mesure : [task-219](../../../../../docs/tasks/task-219-le-reliquat-de-rad-2-l-offre-a-prix-choisi-et-le-lot-par-joueur.md#mesures).

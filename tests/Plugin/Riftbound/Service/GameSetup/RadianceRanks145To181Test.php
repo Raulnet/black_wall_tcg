@@ -43,15 +43,14 @@ final class RadianceRanks145To181Test extends KernelTestCase
 
     private const ENTERED = [
         'rad-147-167', 'rad-172-167', 'rad-148-167', 'rad-152-167', 'rad-153-167', 'rad-175-167', 'rad-181-167',
+        // task-219 — `Blade of the Exile` (deux formes) et `Starry-Eyed Songstress` ×2 (la remise qui se paie).
+        'rad-150-167', 'rad-151-167', 'rad-174-167',
     ];
 
     /** Les textes qui n'entrent pas, chacun sous le refus qui nomme ce qui manque. */
     private const REFUSED = [
         'rad-145-167' => 'unresolved',
         'rad-171-167' => 'unresolved',
-        'rad-150-167' => 'activated_cost:cost_choice:not_resources',
-        'rad-151-167' => 'unresolved',
-        'rad-174-167' => 'unresolved',
         'rad-167-167' => 'static:condition:unresolved',
     ];
 

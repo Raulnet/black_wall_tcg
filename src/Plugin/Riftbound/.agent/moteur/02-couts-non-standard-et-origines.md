@@ -249,3 +249,12 @@ exécution répétée choisit SON mode (820.2). Mesure : [task-206](../../../../
 du recyclage listé comme coût, `ActivationBanish` `#bannir-pour-payer` — une carte du Trash du contrôleur, demandée à
 l'arrêt du coût (`ActivationCostComponent::Banish`, dérivée du `remaining`, aucun schéma) et payée par
 `PlayCard::banishForCost()`. Mesure : [task-213](../../../../../docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md#mesures).
+
+<a id="un-cout-a-deux-formes"></a>
+**« *[A] OR EXHAUST A FRIENDLY UNIT* » EST UN COÛT D'ACTIVATION À DEUX FORMES** (818.1.c.3, 355.15, task-219 — `Blade of the
+Exile`) : une alternative dont une forme demande autre chose que le Rune Pool se compile en une `ActivationCosts` par
+forme (`RiftboundEffectCompiler` `#deux-formes`) ; l'offre sert une activation par forme (`activate:{id}:{rang}@{forme}`,
+`RiftboundTurnActions` `#la-forme-dun-cout`), l'item garde la forme déclarée (`ChainItem::COST_FORM`, une clef de
+`choices`, aucun schéma) et tout lecteur d'un item la relit par `RiftboundActivation::forItem()`. Un « *pay either cost* »
+de ressources seules reste tranché par le paiement. L'`[Equip]` de Blade n'est pas offert tant que son Effect Text
+(`[Ganking]` accordé au porteur) n'est pas honoré (`#effect-text-honore`). Mesure : [task-219](../../../../../docs/tasks/task-219-le-reliquat-de-rad-2-l-offre-a-prix-choisi-et-le-lot-par-joueur.md#mesures).

@@ -832,8 +832,12 @@ la composer ni la nommer. Trois autres formes du même geste attendent l'écran 
 servi seulement à la Location qu'il impose (`play:{id}:battlefield:{n}:offered@{lieu}`, `Dragon Roost`), les
 combinaisons d'instances de `[Repeat]` (`play:{id}:repeat.0.2`, `repeatInstances` — jusqu'à 15 entrées pour `Curtain Call`
 sous `Syndra`) et le `[Repeat]` qu'une passive du Board accorde (`play:{id}:repeat@{source}`)
-([task-206](../../../../docs/tasks/task-206-les-couts-offerts-hors-de-la-carte-jouee.md#ecarts-206)). Remontée consignée,
-zéro ligne de JS.
+([task-206](../../../../docs/tasks/task-206-les-couts-offerts-hors-de-la-carte-jouee.md#ecarts-206)). S'y ajoutent la forme
+REMISÉE qu'un objet du Board offre (`play:{id}:base:discount@{source}`, `discount: true` — `Orianna`, `Starry-Eyed
+Songstress`, dont la forme fait ensuite désigner trois unités à épuiser) et les deux formes d'un coût d'activation
+(`activate:{id}:{rang}@{forme}` — `Blade of the Exile`), que l'écran ne nomme pas
+([task-219](../../../../docs/tasks/task-219-le-reliquat-de-rad-2-l-offre-a-prix-choisi-et-le-lot-par-joueur.md#ecarts-219)).
+Remontée consignée, zéro ligne de JS.
 
 <a id="le-jeu-par-lautre-siege-a-lecran"></a>
 **Une carte peut entrer sous le contrôle de l'AUTRE siège, depuis sa main, pendant la résolution d'un sort qui n'est pas

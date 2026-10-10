@@ -13,8 +13,8 @@
 | Fichier | Taille | Tokens | Ancres |
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
-| [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 20 Ko | ~4978 | 16 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 35 Ko | ~8780 | 31 |
+| [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 21 Ko | ~5218 | 17 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 36 Ko | ~8966 | 32 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 26 Ko | ~6576 | 25 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 29 Ko | ~7165 | 29 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
@@ -26,7 +26,7 @@
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 27 Ko | ~6650 | 30 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 32 Ko | ~8015 | 28 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
-| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 31 Ko | ~7712 | 33 |
+| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 32 Ko | ~7998 | 34 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 30 Ko | ~7559 | 28 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 32 Ko | ~7873 | 32 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5268 | 11 |
@@ -57,6 +57,7 @@
 | `#disempower-en-effet` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#disempower-en-effet) | DISEMPOWER EST AUSSI UN EFFET | 443, 443.1.a, 391 |
 | `#la-provenance-dune-forme` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#la-provenance-dune-forme) | UNE FORME DU GESTE DE JEU A UNE PROVENANCE | 356.2.b, 356.1, 366.2, 355.2.b, 820.1.c, 820.2 |
 | `#bannir-pour-payer` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#bannir-pour-payer) | « *BANISH A UNIT OR GEAR FROM YOUR TRASH* » EST UN COÛT QUI DÉSIGNE | 357 |
+| `#un-cout-a-deux-formes` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#un-cout-a-deux-formes) | « *[A] OR EXHAUST A FRIENDLY UNIT* » EST UN COÛT D'ACTIVATION À DEUX FORMES | 818.1.c, 355 |
 | `#le-smart-pass` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-smart-pass) | LE SMART PASS | 338.1, 347, 354.1, 337.1, 312.1.b, 420.3, 338.1.a, 347.1, 430.2, 338.1.b, 347.2, 310 (+4) |
 | `#les-taps-du-showdown` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#les-taps-du-showdown) | LE SIÈGE QUI TIENT LA FENÊTRE TAPE SES RUNES — LE FOCUS D'UN SHOWDOWN COMME LA PRIORITY D'UNE CHAIN | 164, 347, 338.1, 430.3, 347.1, 338.1.a, 430.2, 430.2.a, 347.2.a, 339.1 |
 | `#un-lot-nest-pas-un-pas` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-lot-nest-pas-un-pas) | UN LOT DE DÉCLENCHEMENTS QUI ATTEND SON ORDRE N'EST PAS UN PAS DU MOTEUR | 383.3.d, 315, 317 |
@@ -88,6 +89,7 @@
 | `#quand-ils-le-font` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#quand-ils-le-font) | « *WHEN THEY DO, [STUN] IT* » EST UNE DÉCLENCHÉE ENGENDRÉE PAR LE JEU QUE L'EFFET PROVOQUE | 391, 391.5, 389 |
 | `#le-reste-au-trash` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-reste-au-trash) | « *YOU MAY CHOOSE A CARD FROM AMONG THEM AND DRAW IT. PUT THE REST INTO YOUR TRASH* » | 414 |
 | `#le-deck-de-chaque-adversaire` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-deck-de-chaque-adversaire) | « *REVEAL THE TOP CARD OF EACH OPPONENT'S MAIN DECK* » EST LE LOT DE `Blind Fury`, RÉVÉLÉ PAR LE CONTRÔLEUR | 425, 428, 356.1.b |
+| `#un-lot-par-joueur` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-lot-par-joueur) | « *EACH PLAYER REVEALS THE TOP CARD OF THEIR MAIN DECK* » EST UN LOT PAR JOUEUR, COMPARÉ ENTRE JOUEURS | 425, 414.1, 417.1 |
 | `#le-cout-en-resolution` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#le-cout-en-resolution) | Ce que la 383.3.a.3 ajoute au genre `choice` | 383.3.a.3, 359.3.e.6 |
 | `#un-unless` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-unless) | « *… UNLESS ITS CONTROLLER …* » EST UNE PORTE INVERSÉE, POSÉE À L'AUTRE SIÈGE | 383.3.a, 189, 445.1 |
 | `#un-cout-composite` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-cout-composite) | UN COÛT OPTIONNEL EST UN `ActivationCosts` ENTIER, ET SES PARTS S'ADDITIONNENT | 356, 357, 135.2.e, 357.2, 355.12, 112, 102, 117, 445.1, 457, 415.4, 730.2 (+12) |
@@ -433,6 +435,7 @@
 | `#une-remise-offerte` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#une-remise-offerte) | « *ONCE EACH TURN, WHILE I'M AT A BATTLEFIELD, YOU MAY PAY [1][C] LESS TO PLAY A GEAR* » GARDE UN REFUS NOMMÉ | 356.4, 383.3 |
 | `#pose-a-un-battlefield` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#pose-a-un-battlefield) | « *THIS COSTS [2] LESS IF YOU'VE PLAYED A UNIT OR GEAR TO A BATTLEFIELD THIS TURN* » LIT LE LIEU DE POSE AU R… | 356.4, 355, 383.1 |
 | `#la-remise-de-chaque-joueur` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#la-remise-de-chaque-joueur) | « *FOR EACH PLAYER, THE FIRST UNIT OR GEAR THEY PLAY HERE ON THEIR TURN COSTS [1] LESS* » SE LIT SUR LE SIÈGE… | 190.6, 356.4 |
+| `#une-remise-declaree` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#une-remise-declaree) | « *YOU MAY PAY [1][A] LESS* » EST UNE REMISE QUE LE JOUEUR DÉCLARE | 356.4, 383.3, 420.4, 204, 356.2.b |
 | `#grain-action` — ### Le grain d'un refus est l'ACTION, jamais la carte | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#grain-action) | « Jamais silencieusement faux » est le principe | 351.1 |
 | `#trois-engine-facts-de-moins` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#trois-engine-facts-de-moins) | IL RESTE DEUX `EngineFact`, et la task-87 en a retiré TROIS le même jour | 355.8, 417, 414, 809.1.c, 356.2 |
 | `#une-activee-a-resolu` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#une-activee-a-resolu) | Il n'en reste aucun : `ability_activated` est crié à la RÉSOLUTION d'une capacité activée posée sur la Chain | 377.2, 430.2, 445.2.a, 319.6, 124.1, 422, 107.3.e, 425, 441, 108, 166, 424 |
