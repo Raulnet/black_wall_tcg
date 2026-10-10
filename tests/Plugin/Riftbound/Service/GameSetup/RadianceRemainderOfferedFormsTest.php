@@ -10,10 +10,13 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivation;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundPaymentAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
@@ -30,6 +33,13 @@ final class RadianceRemainderOfferedFormsTest extends KernelTestCase
     private const ORIANNA_ALT = 'rad-068a-167';
 
     private const BLADE = 'rad-150-167';
+
+    private const SONGSTRESS = 'rad-151-167';
+
+    private const SONGSTRESS_ALT = 'rad-174-167';
+
+    /** `Dredge Up` — un sort à [2] : « *Draw 1.* » */
+    private const SPELL = 'ven-049-166';
 
     /** `Mask of Foresight` — un gear à [2], sans Power. */
     private const GEAR = 'ogn-060-298';
@@ -153,6 +163,70 @@ final class RadianceRemainderOfferedFormsTest extends KernelTestCase
         self::assertSame([], $this->activateIds($this->bladeBoard(), 'p0:blade'));
     }
 
+    public function test_songstress_offers_a_paid_discount_to_a_spell(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        foreach ([self::SONGSTRESS, self::SONGSTRESS_ALT] as $card) {
+            $compilation = $this->service(RiftboundEffectCompiler::class)->compile($card);
+            self::assertTrue($compilation->isExecutable, $card . ' : ' . $compilation->detail);
+        }
+
+        $ids = $this->playIds($this->songstressBoard(3), 'p0:spell');
+        self::assertContains('play:p0:spell', $ids);
+        self::assertContains('play:p0:spell:discount@p0:song', $ids, 'rule 356.2.b.1 : « or another card »');
+
+        self::assertSame([], $this->discounted($this->playIds($this->songstressBoard(2), 'p0:spell')), 'rule 415.4 : trois unités prêtes');
+        $board = $this->songstressBoard(3);
+        $board->player(0)->legendZone->find('p0:song')?->setExhausted(true);
+        self::assertSame([], $this->discounted($this->playIds($board, 'p0:spell')), 'rule 415.1.b : « exhaust me »');
+        self::assertSame([], $this->discounted($this->playIds($this->songstressBoard(3), 'p0:gear')), 'rule 204.2 : « to play a spell »');
+    }
+
+    public function test_the_declared_songstress_discount_exhausts_its_source_and_three_designated_units(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->songstressBoard(3);
+        $energy = $board->player(0)->energy();
+        $offer = $this->service(RiftboundSeatOffer::class)->of($board, 0);
+        $this->service(RiftboundPlayCardAction::class)->play($board, 0, 'p0:spell', $offer['base'], null, 'discount', ['p0:song']);
+
+        $offered = $this->service(RiftboundActivationCostChoice::class)->outstanding($board);
+        self::assertNotNull($offered, 'rule 357.2 : les unités se désignent');
+
+        foreach (['p0:u0', 'p0:u1', 'p0:u2'] as $unit) {
+            $this->service(PlayCard::class)->exhaustForCost($board, 0, $unit);
+        }
+
+        $this->service(RiftboundPaymentAction::class)->completeActivationCost($board);
+
+        self::assertTrue($board->findCard('p0:song')?->isExhausted() ?? false, 'rule 415.4 : « exhaust me »');
+        foreach (['p0:u0', 'p0:u1', 'p0:u2'] as $unit) {
+            self::assertTrue($board->findCard($unit)?->isExhausted() ?? false, $unit);
+        }
+        self::assertSame($energy, $board->player(0)->energy(), 'rule 356.4.f : [2] moins [2]');
+        self::assertTrue($board->chain()->oldestPending() === null, 'rule 359 : le sort est finalisé');
+    }
+
+    private function songstressBoard(int $readyUnits): Boardgame
+    {
+        $board = $this->freshBoard();
+        $board->player(0)->hand->add(new CardInstance('p0:gear', self::GEAR, 0, 0, ZoneId::Hand));
+        $song = new CardInstance('p0:song', self::SONGSTRESS, 0, 0, ZoneId::LegendZone);
+        $song->setExhausted(false);
+        $board->player(0)->legendZone->add($song);
+        $board->player(0)->hand->add(new CardInstance('p0:spell', self::SPELL, 0, 0, ZoneId::Hand));
+
+        for ($i = 0; $i < $readyUnits; ++$i) {
+            $unit = new CardInstance('p0:u' . $i, self::UNIT, 0, 0, ZoneId::Base);
+            $unit->setExhausted(false);
+            $board->player(0)->base->add($unit);
+        }
+
+        return $board;
+    }
+
     private function bladeBoard(): Boardgame
     {
         $board = $this->oriannaBoard(atABattlefield: false);
@@ -174,7 +248,7 @@ final class RadianceRemainderOfferedFormsTest extends KernelTestCase
         return array_values(array_filter($ids, static fn (string $id): bool => str_starts_with($id, 'activate:' . $instanceId . ':')));
     }
 
-    private function oriannaBoard(bool $atABattlefield): Boardgame
+    private function freshBoard(): Boardgame
     {
         $board = Boardgame::newDuel('m-219', 'Alice', 'Bo', rngSeed: 219, firstPlayerIndex: 0);
         $board->markMulliganed(0);
@@ -182,6 +256,14 @@ final class RadianceRemainderOfferedFormsTest extends KernelTestCase
         $board->setPhase(Phase::Main);
         $board->openMainPhase();
         $board->setBattlefields([new Battlefield(new CardInstance('bf:a', self::BATTLEFIELD, 0, 0, ZoneId::BattlefieldZone))]);
+        $board->player(0)->setEnergy(12);
+
+        return $board;
+    }
+
+    private function oriannaBoard(bool $atABattlefield): Boardgame
+    {
+        $board = $this->freshBoard();
 
         if ($atABattlefield) {
             $board->battlefieldAt(0)->units->add(new CardInstance('p0:ori', self::ORIANNA, 0, 0, ZoneId::Battlefield));

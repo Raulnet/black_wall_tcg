@@ -906,6 +906,9 @@ final readonly class CostResolver
             foreach ($this->printed->costModifiers($source) as $modifier) {
                 if (!$modifier->offered || $source->instanceId === $played->instanceId
                     || $this->discountUsed($game, $source, $modifier)
+                    // 415.4 / 403.3 (task-219) — une remise qui se PAIE n'est offerte que payable
+                    // (`CostModifier` `#une-remise-qui-se-paie`).
+                    || !$this->discountPayable($game, $source, $modifier)
                     || $this->reaches($game, $modifier, $source, $played, $seatIndex, $playedFrom) === null
                 ) {
                     continue;
@@ -923,13 +926,18 @@ final readonly class CostResolver
     /**
      * 383.3.e / 420.4.b (task-219) — la remise que cet item a DÉCLARÉE a servi : son usage du tour est noté au
      * registre (`TurnLedger` `#les-capacites-utilisees`) à la FINALISATION, jamais à la déclaration ni à l'offre —
-     * une pose reprise (358.5) ne dépense rien. Appelée par le seul chemin qui paie.
+     * une pose reprise (358.5) ne dépense rien. Appelée par le seul chemin qui paie, qui épuise ensuite les sources
+     * que la remise fait payer d'elles-mêmes (`CostModifier` `#une-remise-qui-se-paie`) : elles sont RENDUES.
+     *
+     * @return list<CardInstance>
      */
-    public function recordDeclaredDiscount(Boardgame $game, ChainItem $item): void
+    public function recordDeclaredDiscount(Boardgame $game, ChainItem $item): array
     {
         if (!in_array(AdditionalCost::Discount, AdditionalCost::declaredOn($item), true)) {
-            return;
+            return [];
         }
+
+        $exhausted = [];
 
         foreach ($item->provenances as $provenance) {
             $source = $provenance->sourceInstanceId === null ? null : $game->findCard($provenance->sourceInstanceId);
@@ -942,8 +950,38 @@ final readonly class CostResolver
                 if ($modifier->offered && $modifier->oncePerTurn && $modifier->abilityIndex !== null) {
                     $game->turnLedger()->recordAbilityUse($source->instanceId, $modifier->abilityIndex);
                 }
+
+                if ($modifier->offered && $modifier->exhaustsItsSource && !in_array($source, $exhausted, true)) {
+                    $exhausted[] = $source;
+                }
             }
         }
+
+        return $exhausted;
+    }
+
+    /**
+     * 415.4 / 403.3 (task-219) — ce que la déclaration de cette remise fait payer est-il payable : la source prête
+     * quand elle s'épuise, et assez d'unités amies prêtes à désigner (`CostModifier` `#une-remise-qui-se-paie`).
+     */
+    private function discountPayable(Boardgame $game, CardInstance $source, CostModifier $modifier): bool
+    {
+        if ($modifier->exhaustsItsSource && $source->isExhausted()) {
+            return false;
+        }
+
+        if ($modifier->paidByExhausting === 0) {
+            return true;
+        }
+
+        $controller = $this->controllerOf($game, $source);
+        $ready = array_filter(
+            $this->boardObjects($game),
+            fn (CardInstance $object): bool => $object->controllerIndex() === $controller && !$object->isExhausted()
+                && $object->instanceId !== $source->instanceId && in_array('unit', $this->printed->cardTypesOf($object), true),
+        );
+
+        return count($ready) >= $modifier->paidByExhausting;
     }
 
     /** `#la-remise-declaree` — la remise offerte de cette source est-elle celle que l'offre chiffre ou que l'item a déclarée ? */

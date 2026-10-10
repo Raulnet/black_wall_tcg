@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationSpendBuff;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\OfferedAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -135,7 +136,10 @@ final class AdditionalCostShape
         // 356.2.b.1 « *or another card* » (task-206) — un coût qu'un objet impose aux AUTRES n'est jamais le coût
         // de cette carte : lisible, il n'a rien à rendre ici, et l'offre le lit par `offeredOf()`.
         if (($node['appliesTo'] ?? null) !== null || ($node['payer'] ?? null) !== null) {
-            return [null, self::offeredOf($node) === null ? self::PREFIX . ':applies_to_other' : null];
+            // 356.4.f (task-219) — ou la REMISE qu'il déclenche sur la carte taxée (`#une-remise-qui-se-paie`).
+            return [null, self::offeredOf($node) === null && self::offeredDiscountOf($node, 0) === null
+                ? self::PREFIX . ':applies_to_other'
+                : null];
         }
 
         $refusal = self::refusalOf($node, $readers);
@@ -229,6 +233,108 @@ final class AdditionalCostShape
             array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [])),
             $toItsBattlefield,
         );
+    }
+
+    /**
+     * <a id="une-remise-qui-se-paie"></a>
+     * **204.2 / 356.2.b.1 / 356.4.f — « *As an additional cost to play a spell, you may exhaust me and three
+     * friendly units to reduce the cost of that spell by [2]* »** (`Starry-Eyed Songstress`, task-219) : un coût
+     * additionnel OPTIONNEL qu'une passive offre aux AUTRES cartes de son contrôleur (aucun payeur écrit : « *you* »),
+     * et dont la conséquence est une remise de la carte taxée. Il se lit comme une remise OFFERTE
+     * ({@see CostModifierShape} `#une-remise-qui-se-paie`) : le joueur la déclare à l'étape 2
+     * (`AdditionalCost::Discount`, provenance la source), et la déclarer fait payer ce coût. `null` hors de cette
+     * forme : une population décrite par ses seuls types, une remise en Energy, et un coût qui ÉPUISE — la source
+     * (« *me* »), et/ou N objets amis prêts désignés.
+     *
+     * @param array<string, mixed> $node
+     */
+    public static function offeredDiscountOf(array $node, int $abilityIndex): ?CostModifier
+    {
+        $target = $node['appliesTo'] ?? null;
+        $filter = is_array($target) && is_array($target['filter'] ?? null) ? $target['filter'] : null;
+        $consequence = $node['consequence'] ?? null;
+        $paid = self::exhaustsOf($node);
+
+        if (($node['payer'] ?? null) !== null || ($node['optional'] ?? null) !== true || ($node['keywordId'] ?? null) !== null
+            || $filter === null || ($target['zone'] ?? null) !== null || ($target['reference'] ?? null) !== null
+            || !is_array($consequence) || ($consequence['kind'] ?? null) !== 'cost_modifier' || $paid === null
+        ) {
+            return null;
+        }
+
+        foreach ($filter as $field => $value) {
+            if ($field !== 'cardTypeIds' && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        try {
+            return CostModifierShape::offeredDiscountOf($consequence, ['cardTypeIds' => $filter['cardTypeIds'] ?? []], $abilityIndex, $paid[1], $paid[0]);
+        } catch (EffectNotCompilable) {
+            return null;
+        }
+    }
+
+    /**
+     * `#une-remise-qui-se-paie` — ce que la déclaration fait DÉSIGNER : les N objets amis prêts à épuiser (357.2,
+     * l'arrêt de l'`ActivationExhaust`), ou `null` quand elle ne désigne rien. La source, elle, ne se désigne pas.
+     *
+     * @param array<string, mixed> $node
+     */
+    public static function offeredDiscountCostsOf(array $node, AdditionalCostReaders $readers): ?ActivationCosts
+    {
+        foreach (self::partsOf($node) as $part) {
+            $amount = $part['target']['quantity']['amount'] ?? null;
+
+            if (($part['kind'] ?? null) !== 'exhaust' || !is_int($amount)) {
+                continue;
+            }
+
+            // 415.4 — la population d'UN objet ; le nombre est celui des questions de l'arrêt.
+            $part['target']['determiner'] = 'a';
+            $part['target']['quantity'] = null;
+            $requirement = ($readers->designation)($part, 'exhaust');
+
+            return $requirement === null
+                ? null
+                : new ActivationCosts(new CardCost(0, 0), exhaust: new ActivationExhaust($requirement, $amount));
+        }
+
+        return null;
+    }
+
+    /**
+     * `#une-remise-qui-se-paie` — `[la source s'épuise ?, combien d'objets désignés]`, ou `null` quand le coût
+     * demande autre chose qu'épuiser.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array{0: bool, 1: int}|null
+     */
+    private static function exhaustsOf(array $node): ?array
+    {
+        [$source, $designated] = [false, 0];
+
+        foreach (self::partsOf($node) as $part) {
+            $target = is_array($part['target'] ?? null) ? $part['target'] : [];
+
+            if (($part['kind'] ?? null) !== 'exhaust') {
+                return null;
+            }
+
+            if (($target['reference']['role'] ?? null) === 'self' && ($target['determiner'] ?? null) === 'self' && !$source) {
+                $source = true;
+            } elseif (($target['determiner'] ?? null) === 'exactly' && is_int($target['quantity']['amount'] ?? null)
+                && $target['quantity']['amount'] > 0 && $designated === 0
+                && ($target['filter']['controller'] ?? null) === 'friendly'
+            ) {
+                $designated = $target['quantity']['amount'];
+            } else {
+                return null;
+            }
+        }
+
+        return $source || $designated > 0 ? [$source, $designated] : null;
     }
 
     /**

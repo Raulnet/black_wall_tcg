@@ -32,7 +32,16 @@ final readonly class ActivationExhaust
 {
     public function __construct(
         public TargetRequirement $requirement,
+        /**
+         * 357.2 (task-219) — combien d'objets la composante fait désigner : « *exhaust me and THREE friendly
+         * units* » (`Starry-Eyed Songstress`). Une question par objet, sur le même arrêt.
+         */
+        public int $amount = 1,
     ) {
+        if ($amount < 1) {
+            throw new \LogicException('Rule 415.4: an Exhaust cost designates at least one object.');
+        }
+
         if ($requirement->zone !== null || $requirement->state !== TargetState::Ready) {
             throw new \LogicException('Rule 415.4: an Exhaust cost designates a ready object on the board.');
         }
@@ -46,6 +55,6 @@ final readonly class ActivationExhaust
      */
     public function payableWith(array $eligible): bool
     {
-        return $eligible !== [];
+        return count($eligible) >= $this->amount;
     }
 }

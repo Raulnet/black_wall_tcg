@@ -180,7 +180,7 @@ final readonly class ActivationCosts
         return ($this->discard === null ? 0 : $this->discard->amount)
             + ($this->kill === null ? 0 : 1)
             + ($this->spendBuff === null ? 0 : 1)
-            + ($this->exhaust === null ? 0 : 1)
+            + ($this->exhaust === null ? 0 : $this->exhaust->amount)
             + ($this->returned === null ? 0 : 1)
             + ($this->banished === null ? 0 : 1)
             + ($this->recycle === null ? 0 : $this->recycle->amount);
@@ -236,7 +236,7 @@ final readonly class ActivationCosts
         $spent = $this->spendBuff === null ? 0 : 1;
         // 415.4 (task-156) — l'objet épuisé se range après le buff et avant le recyclage : la même
         // convention nommée, et aucune carte n'écrit les deux.
-        $exhausted = $this->exhaust === null ? 0 : 1;
+        $exhausted = $this->exhaust === null ? 0 : $this->exhaust->amount;
         // 124 (task-165) — l'objet rendu se range après l'épuisement et avant le recyclage : la même
         // convention nommée, et aucune carte n'écrit les deux.
         $returned = $this->returned === null ? 0 : 1;
@@ -355,7 +355,7 @@ final readonly class ActivationCosts
         if ($this->exhaust !== null) {
             // 415.4 (task-156) — un objet DÉSIGNÉ et épuisé, jamais la source (`exhaust`, sans
             // montant, est « *[Exhaust]:* ») : la forme de `kill:1`.
-            $identifiers[] = 'exhaust:1';
+            $identifiers[] = 'exhaust:' . $this->exhaust->amount;
         }
 
         if ($this->returned !== null) {

@@ -1531,12 +1531,19 @@ final readonly class RiftboundPlayableCards
     ): ?array {
         $instanceId = (string) $card['instanceId'];
         $instance = $board->findCard($instanceId);
-        $from = $instance === null ? [] : $this->costs->offeredDiscountSources(
+        // 355.15 / 357.2 (task-219) — une carte déjà sur la Chain a DÉCLARÉ sa remise et en a payé les désignations :
+        // la source se relit sur l'item, sans reposer la question de ce qui reste payable.
+        $item = $board->chain()->oldestPending();
+        $declared = $item !== null && $item->instanceId === $instanceId
+            && $item->choice(AdditionalCost::Discount->value) === true
+            ? array_values(array_filter(array_map(static fn (FormProvenance $provenance): ?string => $provenance->sourceInstanceId, $item->provenances)))
+            : null;
+        $from = $declared ?? ($instance === null ? [] : $this->costs->offeredDiscountSources(
             $board,
             $seatIndex,
             $instance,
             self::originOf($board, $seatIndex, $instanceId) ?? self::pendingFromFacedown($board, $instanceId),
-        );
+        ));
 
         if ($from === []) {
             return null;

@@ -1416,6 +1416,18 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 continue;
             }
 
+            // 204.2 / 356.4.f (task-219) — la remise qu'un coût additionnel OFFERT à d'autres cartes déclenche
+            // (`AdditionalCostShape` `#une-remise-qui-se-paie`).
+            $offered = is_array($ability) && ($ability['kind'] ?? null) === 'additional_cost' && is_int($index)
+                ? AdditionalCostShape::offeredDiscountOf($ability, $index)
+                : null;
+
+            if ($offered !== null) {
+                $modifiers[] = $offered;
+
+                continue;
+            }
+
             if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
                 continue;
             }

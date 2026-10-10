@@ -220,7 +220,21 @@ final readonly class CostModifier
         public bool $oncePerTurn = false,
         /** 383.3.e (task-219) — le rang de la passive dans le texte de sa source, la clef du registre. */
         public ?int $abilityIndex = null,
+        /**
+         * <a id="une-remise-qui-se-paie"></a>
+         * **204.2 / 356.2.b.1 — « *As an additional cost to play a spell, you may exhaust me and three friendly units
+         * to reduce the cost of that spell by [2]* »** (`Starry-Eyed Songstress`, task-219) : une remise offerte dont
+         * la déclaration se PAIE — combien d'unités amies prêtes le joueur désigne et épuise (357.2, l'arrêt de
+         * l'`ActivationExhaust`), et si la source s'épuise elle-même (415.4). `0` / `false` pour une remise gratuite
+         * (`Orianna`).
+         */
+        public int $paidByExhausting = 0,
+        public bool $exhaustsItsSource = false,
     ) {
+        if (($paidByExhausting > 0 || $exhaustsItsSource) && !$offered) {
+            throw new \LogicException('Rule 356.2.b.1: only an offered discount is paid for as an additional cost.');
+        }
+
         if ($oncePerTurn && (!$offered || $abilityIndex === null)) {
             throw new \LogicException('Rule 383.3.e: a once-per-turn discount is an offered discount keyed by its ability.');
         }

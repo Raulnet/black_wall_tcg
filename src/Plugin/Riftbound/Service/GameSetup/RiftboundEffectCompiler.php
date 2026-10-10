@@ -8147,6 +8147,23 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * `AdditionalCostShape` `#une-remise-qui-se-paie` (task-219) — ce que la déclaration de la remise que cette carte
+     * OFFRE fait désigner (« *three friendly units* »), ou `null` quand elle ne désigne rien.
+     */
+    public function offeredDiscountCostsOf(string $cardId): ?ActivationCosts
+    {
+        foreach ($this->artifact($cardId)['abilities'] ?? [] as $index => $ability) {
+            if (is_array($ability) && ($ability['kind'] ?? null) === 'additional_cost' && is_int($index)
+                && AdditionalCostShape::offeredDiscountOf($ability, $index) !== null
+            ) {
+                return AdditionalCostShape::offeredDiscountCostsOf($ability, $this->additionalCostReaders());
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * **356.1.a / 366.2.a — le coût imprimé qu'un fait du tour OUVRE à la place du coût de base** (task-206,
      * `Jhin, Meticulous Killer`), ou `null` — par le lecteur de la compilation (`#un-cout-ouvert-par-le-tour`).
      */

@@ -1425,8 +1425,13 @@ final readonly class RiftboundPlayCardAction
         $cost = $playable->declaredAdditionalCost() ?? ($playable->cardAdditional?->optional === false
             ? $playable->cardAdditional
             : null);
+        // 204.2 / 357.2 (task-219) — ou ce que la remise DÉCLARÉE fait désigner (`AdditionalCostShape`
+        // `#une-remise-qui-se-paie`), lu sur la source que la forme nomme.
+        $costs = $cost !== null ? $cost->costs : ($playable->declared === AdditionalCost::Discount
+            ? $this->discountCostsOf($board, $playable->provenancesFor(AdditionalCost::Discount->value))
+            : null);
 
-        if ($cost === null || $cost->questionCount() < 1 || $board->hasOpenQuestion()) {
+        if ($costs === null || $costs->questionCount() < 1 || $board->hasOpenQuestion()) {
             return false;
         }
 
@@ -1438,15 +1443,34 @@ final readonly class RiftboundPlayCardAction
 
         // 355.13 (task-156) — un Kill « *any number* » pose une question par candidate du moment ;
         // sans candidate, il n'y a rien à demander et le coût est payé à zéro mort.
-        $questions = $this->activationCostChoice->openingQuestions($board, $item->controllerIndex, $cost->costs, $item->sourceInstanceId());
+        $questions = $this->activationCostChoice->openingQuestions($board, $item->controllerIndex, $costs, $item->sourceInstanceId());
 
         if ($questions === 0) {
             return false;
         }
 
-        $this->playCard->openActivationCost($board, $item, $cost->costs, $questions);
+        $this->playCard->openActivationCost($board, $item, $costs, $questions);
 
         return true;
+    }
+
+    /**
+     * `AdditionalCostShape` `#une-remise-qui-se-paie` (task-219) — ce que la remise déclarée fait désigner, lu sur la
+     * source que la forme nomme, ou `null`.
+     *
+     * @param list<FormProvenance> $provenances
+     */
+    private function discountCostsOf(Boardgame $board, array $provenances): ?ActivationCosts
+    {
+        foreach ($provenances as $provenance) {
+            $source = $provenance->sourceInstanceId === null ? null : $board->findCard($provenance->sourceInstanceId);
+
+            if ($source !== null) {
+                return $this->effects->offeredDiscountCostsOf($source->cardId);
+            }
+        }
+
+        return null;
     }
 
     /**

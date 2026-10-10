@@ -197,6 +197,30 @@ final class CostModifierShape
     }
 
     /**
+     * <a id="une-remise-qui-se-paie"></a>
+     * **204.2 / 356.2.b.1 / 356.4.f — la remise qu'un coût additionnel OFFERT à d'autres cartes déclenche**
+     * (task-219, `Starry-Eyed Songstress` : « *As an additional cost to play a spell, you may exhaust me and three
+     * friendly units to reduce the cost of that spell by [2]* »), lue comme une remise OFFERTE
+     * (`#une-remise-offerte`) que sa déclaration fait payer ({@see CostModifier} `#une-remise-qui-se-paie`). « *you
+     * may* » nomme le contrôleur de la source : la carte taxée est AMIE.
+     *
+     * @param array<string, mixed> $consequence le `cost_modifier` de la conséquence
+     * @param array<string, mixed> $filter      le filtre de la carte taxée
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function offeredDiscountOf(array $consequence, array $filter, int $abilityIndex, int $exhausting, bool $exhaustsSource): CostModifier
+    {
+        return self::modifierOf(
+            [...$consequence, 'appliesToFilter' => [...$filter, 'controller' => 'friendly'], 'optional' => true],
+            null,
+            abilityIndex: $abilityIndex,
+            exhausting: $exhausting,
+            exhaustsSource: $exhaustsSource,
+        );
+    }
+
+    /**
      * <a id="la-carte-jouee"></a>
      * **356.4.a — « *the card being played* » écrit dans le TEXTE d'un sort** (task-140).
      *
@@ -499,6 +523,8 @@ final class CostModifierShape
         ?StepDesignation $designated = null,
         bool $eachPlayer = false,
         ?int $abilityIndex = null,
+        int $exhausting = 0,
+        bool $exhaustsSource = false,
     ): CostModifier {
         $scope = $step['appliesTo'] ?? null;
 
@@ -669,6 +695,8 @@ final class CostModifierShape
             offered: $offered,
             oncePerTurn: $once,
             abilityIndex: $offered ? $abilityIndex : null,
+            paidByExhausting: $exhausting,
+            exhaustsItsSource: $exhaustsSource,
         );
     }
 

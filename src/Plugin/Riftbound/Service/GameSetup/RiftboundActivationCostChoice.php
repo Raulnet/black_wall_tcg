@@ -299,6 +299,18 @@ final readonly class RiftboundActivationCostChoice
         // question au même moment, donc le même arrêt les sert — ce qui change est où le coût se
         // lit ({@see \App\Plugin\Riftbound\Game\Play\CardAdditionalCost}).
         if ($item->sourceAbilityIndex === null) {
+            // 204.2 / 357.2 (task-219) — la remise DÉCLARÉE fait désigner ce que sa source demande
+            // (`AdditionalCostShape` `#une-remise-qui-se-paie`).
+            if ($item->choice(AdditionalCost::Discount->value) === true) {
+                foreach ($item->provenances as $provenance) {
+                    $offering = $provenance->sourceInstanceId === null ? null : $board->findCard($provenance->sourceInstanceId);
+
+                    if ($offering !== null) {
+                        return $this->effects->offeredDiscountCostsOf($offering->cardId);
+                    }
+                }
+            }
+
             $cost = $this->effects->cardAdditionalCostOf($source->cardId);
 
             if ($cost === null) {

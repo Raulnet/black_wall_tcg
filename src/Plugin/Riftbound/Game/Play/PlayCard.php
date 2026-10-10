@@ -808,7 +808,12 @@ final readonly class PlayCard
         );
         // 383.3.e / 420.4.b (task-219) — la remise OFFERTE que l'étape 2 a déclarée a servi : son usage du tour est noté
         // ici, au chemin qui paie (`CostResolver` `#la-remise-declaree`).
-        $this->costs->recordDeclaredDiscount($game, $item);
+        // 415.4 (task-219) — et la source que la remise fait payer d'elle-même s'épuise (`CostModifier`
+        // `#une-remise-qui-se-paie`), criée par le point de passage (`Exhaust`).
+        foreach ($this->costs->recordDeclaredDiscount($game, $item) as $source) {
+            Exhaust::apply($game, $source);
+            $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
+        }
         // 713 / 391.4 — et la fenêtre qui accorde du BONUS DAMAGE a servi elle aussi, au même
         // endroit et pour la même raison : « *the **next spell you play** this turn* » se dépense
         // en jouant une carte, pas en regardant un prix ni en blessant quelqu'un
