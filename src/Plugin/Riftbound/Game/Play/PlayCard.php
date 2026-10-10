@@ -324,6 +324,8 @@ final readonly class PlayCard
         bool $imposesTheSourceLocation = false,
         ?array $repeatInstances = null,
         ?int $imposedBattlefield = null,
+        // 204.2 (task-220) — le X d'un « *pay any amount* » que la forme déclare (`AdditionalCost` `#un-montant-choisi`).
+        ?int $chosenAmount = null,
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin(
             $game,
@@ -464,6 +466,12 @@ final readonly class PlayCard
         // (`ChainItem` `#les-instances-de-repeat`) : la résolution exécute une fois de plus par instance.
         if ($repeatInstances !== null && in_array(AdditionalCost::Repeat, $declaredCosts, true)) {
             $item->choose(ChainItem::REPEAT_INSTANCES, $repeatInstances);
+        }
+
+        // 204.2 / 355.15 (task-220) — le X déclaré, figé avec la forme (`ChainItem` `#le-montant-choisi`) : le
+        // compilateur en tire les désignations de « *that many* », le Total Cost son `[A]` × X.
+        if ($chosenAmount !== null && in_array(AdditionalCost::Amount, $declaredCosts, true)) {
+            $item->choose(ChainItem::CHOSEN_AMOUNT, $chosenAmount);
         }
 
         $game->pushChainItem($item);

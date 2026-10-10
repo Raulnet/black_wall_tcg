@@ -128,7 +128,23 @@ final readonly class ModifierInstruction implements CompiledInstruction
          * `#la-valeur-dun-autre-mot-clef`) ; `null` partout ailleurs.
          */
         public MightKeyword|AdditionalCostKeyword|null $valueOf = null,
+        /**
+         * <a id="un-type-pose"></a>
+         * **479.2.a / 148 — « *It becomes a unit gear with Might equal to its Energy cost* »** (task-220, `Lady of
+         * Clockwork`) : les types que la pose REMPLACE, `[]` partout ailleurs. Seule une `set_trait` en porte ; le
+         * nombre du pas est alors la Base Might, et l'effet ne va pas dans la liste des effets actifs mais sur
+         * l'objet ({@see \App\Plugin\Riftbound\Game\Layers\BecameType} `#sur-lobjet`). `$duration` y vaut
+         * `Permanent` : rien ne l'expire à la 3d, ce qui le termine est la pose suivante de la même source
+         * (`#la-pose-suivante`) ou la 124.1.
+         *
+         * @var list<string>
+         */
+        public array $cardTypes = [],
     ) {
+        if ($cardTypes !== [] && $operation !== ModifierOperation::SetTrait) {
+            throw new \LogicException('Rule 479.2.a: posed card types are the payload of set_trait alone.');
+        }
+
         if (($operation === ModifierOperation::GrantAbility) !== ($grantedAbility !== null)) {
             throw new \LogicException('Rule 479.3.a: a granted ability is the payload of grant_ability alone.');
         }
@@ -168,6 +184,7 @@ final readonly class ModifierInstruction implements CompiledInstruction
             'modifier:%s:%s',
             match (true) {
                 $this->keywordsOfSource => $this->operation->value . ':of_source',
+                $this->cardTypes !== [] => 'type:' . implode('+', $this->cardTypes),
                 $this->swapsTheTwo => 'might:swap',
                 $this->grantedAbility !== null => $this->operation->value,
                 $this->keyword === null => 'might:' . $this->operation->value,

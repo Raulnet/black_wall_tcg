@@ -1130,6 +1130,15 @@ final readonly class TargetRequirement
         return new self(...array_merge(get_object_vars($this), ['maximum' => max(0, $maximum)]));
     }
 
+    /**
+     * `#le-quinzieme` (task-220) — la même clause, faite de N désignations distinctes et obligatoires : « *Banish THAT
+     * MANY units you control* » quand l'étape 2 a déclaré X = N (`ChosenAmountShape`). N = 1 est la clause d'une cible.
+     */
+    public function withExactly(int $count): self
+    {
+        return $count < 2 ? $this : new self(...array_merge(get_object_vars($this), ['maximum' => $count, 'minimum' => $count]));
+    }
+
     /** `TargetExclusion` `#lobjet-du-fait` — la même clause, son exclusion liée à l'objet du fait. */
     public function withExclusion(TargetExclusion $excludes): self
     {

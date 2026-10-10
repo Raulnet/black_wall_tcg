@@ -329,6 +329,30 @@ final class CardInstance implements \JsonSerializable
         return $this->gainedTags;
     }
 
+    /**
+     * <a id="le-type-pose"></a>
+     * **479.2.a — les types et la Base Might qu'un effet a POSÉS sur cet objet** (schéma 1.99, task-220, `Lady of
+     * Clockwork`), ou `null`. Une modification temporaire (124.1) comme les tags gagnés : un objet qui franchit la
+     * ligne Board / hors Board la perd (`moveTo()`). Sérialisé, ABSENT quand `null` ; lu par le lecteur unique des
+     * types et de la Might de base ({@see \App\Plugin\Riftbound\Game\Layers\BecameType} `#sur-lobjet`).
+     */
+    private ?\App\Plugin\Riftbound\Game\Layers\BecameType $becameType = null;
+
+    /** `#le-type-pose`. */
+    public function becameType(): ?\App\Plugin\Riftbound\Game\Layers\BecameType
+    {
+        return $this->becameType;
+    }
+
+    /**
+     * `#le-type-pose` — posé par le seul `EffectExecutor` `#un-type-pose`, `null` le retire (la pose suivante de la
+     * même source, `BecameType` `#la-pose-suivante`).
+     */
+    public function becomeType(?\App\Plugin\Riftbound\Game\Layers\BecameType $type): void
+    {
+        $this->becameType = $type;
+    }
+
     /** `#les-tags-gagnes` — appelée par la seule `GainTagInstruction`. Redondant, un tag déjà gagné ne s'ajoute pas. */
     public function gainTag(string $tag): void
     {
@@ -700,6 +724,8 @@ final class CardInstance implements \JsonSerializable
             $this->attachedToInstanceId = null;
             // 124.1 / 479.2.a — `#les-tags-gagnes` : un nouvel objet n'a rien gagné.
             $this->gainedTags = [];
+            // 124.1 / 479.2.a (task-220) — `#le-type-pose` : un nouvel objet n'a aucun type posé.
+            $this->becameType = null;
             // 124.1 / 762 (task-204) — `#ce-qui-a-ete-nomme` : un nouvel objet n'a rien nommé.
             $this->named = [];
         }
@@ -1213,6 +1239,8 @@ final class CardInstance implements \JsonSerializable
             ...($this->copyOf === null ? [] : ['copyOf' => $this->copyOf->jsonSerialize()]),
             // 479.2.a (schéma 1.82) — ABSENTE quand l'objet n'a rien gagné (`#les-tags-gagnes`).
             ...($this->gainedTags === [] ? [] : ['gainedTags' => $this->gainedTags]),
+            // 479.2.a (schéma 1.99) — ABSENTE quand aucun effet n'a posé de type (`#le-type-pose`).
+            ...($this->becameType === null ? [] : ['becameType' => $this->becameType->jsonSerialize()]),
             // 762 / 763 (schéma 1.90) — ABSENTE quand l'objet n'a rien nommé (`#ce-qui-a-ete-nomme`).
             ...($this->named === [] ? [] : ['named' => array_map(
                 static fn (\App\Plugin\Riftbound\Game\Effect\NamedChoice $choice): array => $choice->jsonSerialize(),
@@ -1401,6 +1429,12 @@ final class CardInstance implements \JsonSerializable
             throw new \InvalidArgumentException('Schema 1.82: "gainedTags" lists tag identifiers.');
         }
         $instance->gainedTags = $gained;
+        // 479.2.a (schéma 1.99) — un payload 1.98 n'a pas la clef et se lit « aucun objet n'a de type posé », la
+        // lecture EXACTE : le compilateur refusait `modifier:duration:until_source_chooses_again`. Une valeur
+        // malformée LÈVE (`BecameType::fromArray()`).
+        $instance->becameType = isset($data['becameType'])
+            ? \App\Plugin\Riftbound\Game\Layers\BecameType::fromArray($data['becameType'])
+            : null;
         $instance->named = self::namedIn($data);
 
         return $instance;

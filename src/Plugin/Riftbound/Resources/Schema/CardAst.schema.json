@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.185"
+                "2.186"
             ]
         },
         "cardId": {
@@ -794,7 +794,7 @@
                             "type": "null"
                         }
                     ],
-                    "$comment": "Null for determiners that don't need one (each/all/self). Required (a ConstantValueNode or CountValueNode) for 'up_to N'."
+                    "$comment": "Null for determiners that don't need one (each/all/self). Required (a ConstantValueNode or CountValueNode) for 'up_to N'. A ChosenAmountValueNode (schema 2.186, task-220) is the X of the item's own 'pay any amount' additional cost: 'Banish THAT MANY units you control' (Chronobreak rad-140-167) designates a group of exactly X targets (355.5)."
                 },
                 "filter": {
                     "$ref": "#/$defs/SelectorFilterNode"
@@ -2238,9 +2238,10 @@
                         "while_source_on_board",
                         "while_paying",
                         "until_turn",
+                        "until_source_chooses_again",
                         "permanent"
                     ],
-                    "$comment": "'while_source_on_board' added (schema 2.135) for Akshan, Mischievous (sfd-109-221): 'move an enemy gear to your base. You control it UNTIL I LEAVE THE BOARD.' Rule 359.3.e.16 uses this very card as its worked example of a Delayed Passive Ability and turns on exactly this window ('If Akshan leaves the board in reaction to his play effect... You will not gain control of the targeted gear even for a moment'). Sibling to 'while_attached': both are windows scoped to the ability's own SOURCE rather than to game time, which is why neither takes a condition. Without it the gain_control node read as permanent and the clause sat in _unparsedContext - a stolen gear that never came back. 'while_paying' added (schema 2.130) for Decree of Insight (ven-061-166): 'Ignore [Deflect] WHILE PAYING THIS SPELL'S COST.' - the window during which the source card's own cost is being paid (rule 356's payment step), which ends before the card resolves. Distinct from every other kind here: those all measure a span of GAME TIME (a turn, a combat, until a step), while this one is scoped to a single payment of a single card. The card being paid for is always the ability's own source, so no companion field names it. Deliberately narrow: the sibling 'ignore [Keyword] while ...' cards (Dune Surfer ven-004-166, Heisho ven-158-166) keep duration='permanent' and drop their own trailing clause, because there the clause only restates the domain rules 809/815 already give the keyword rather than narrowing it to one payment."
+                    "$comment": "'until_source_chooses_again' added (schema 2.186, task-220) for Lady of Clockwork (rad-145-167/rad-171-167): 'It becomes a unit gear with Might equal to its Energy cost UNTIL YOU CHOOSE ANOTHER GEAR WITH ME.' - a window scoped to the ability's own SOURCE like 'while_source_on_board', but ended by a FACT of that source (its next resolution choosing another object) rather than by its leaving the board. No rule names this 'until' (359.3.e.16 is a delayed ability's), so the engine reads it as the source's next application replacing its previous one. 'while_source_on_board' added (schema 2.135) for Akshan, Mischievous (sfd-109-221): 'move an enemy gear to your base. You control it UNTIL I LEAVE THE BOARD.' Rule 359.3.e.16 uses this very card as its worked example of a Delayed Passive Ability and turns on exactly this window ('If Akshan leaves the board in reaction to his play effect... You will not gain control of the targeted gear even for a moment'). Sibling to 'while_attached': both are windows scoped to the ability's own SOURCE rather than to game time, which is why neither takes a condition. Without it the gain_control node read as permanent and the clause sat in _unparsedContext - a stolen gear that never came back. 'while_paying' added (schema 2.130) for Decree of Insight (ven-061-166): 'Ignore [Deflect] WHILE PAYING THIS SPELL'S COST.' - the window during which the source card's own cost is being paid (rule 356's payment step), which ends before the card resolves. Distinct from every other kind here: those all measure a span of GAME TIME (a turn, a combat, until a step), while this one is scoped to a single payment of a single card. The card being paid for is always the ability's own source, so no companion field names it. Deliberately narrow: the sibling 'ignore [Keyword] while ...' cards (Dune Surfer ven-004-166, Heisho ven-158-166) keep duration='permanent' and drop their own trailing clause, because there the clause only restates the domain rules 809/815 already give the keyword rather than narrowing it to one payment."
                 },
                 "condition": {
                     "anyOf": [
@@ -2783,6 +2784,10 @@
                             "type": "null"
                         }
                     ]
+                },
+                "alternativeToZone": {
+                    "$ref": "#/$defs/ZoneRefNode",
+                    "$comment": "OPTIONAL (schema 2.186, task-220), emitted only when the instruction names a SECOND destination, so every other action node stays byte-for-byte unchanged. 'its owner plays that unit back to the same location OR TO THEIR BASE' (Chronobreak rad-140-167): toZone is the first destination (the Location the unit left, location_of_binding), this one the alternative (its owner's Base, rule 141.1); the player who plays chooses between them (355.2)."
                 },
                 "toZone": {
                     "anyOf": [
@@ -3444,6 +3449,18 @@
                         }
                     ],
                     "$comment": "Required (non-null) only when operation is grant_ability_pool. Unlike grantedAbility (ONE fixed, printed ability - a static, known-at-parse-time quote), this grants a DYNAMIC, evolving set: every qualifying Activated Ability currently printed on every object matching a filter, re-evaluated as the board changes - 'I have all [Exhaust] abilities of all friendly legends, units, and gear.' (Heimerdinger, Inventor, rule 477.2.a: 'grant, remove, or replace the abilities or rules text of Game Objects'). The only corpus card with this shape; still grounded in a cited rule rather than left as a guess, unlike a purely hypothetical extension."
+                },
+                "cardTypeIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "unit",
+                            "gear"
+                        ]
+                    },
+                    "$comment": "OPTIONAL (schema 2.186, task-220), emitted only by a set_trait that POSES card types, so every other modifier node stays byte-for-byte unchanged. 'It becomes a unit gear with Might equal to its Energy cost until you choose another gear with me.' (Lady of Clockwork rad-145-167/rad-171-167): rule 479.2.a lists Type among the inherent traits the Trait-Altering layer replaces, and 148 makes a 'Unit Gear' both - the list REPLACES the object's types, while attribute/amount pose its Base Might in the same effect."
                 },
                 "grantedTag": {
                     "anyOf": [

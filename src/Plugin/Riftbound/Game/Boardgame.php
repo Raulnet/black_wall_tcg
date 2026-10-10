@@ -1452,8 +1452,14 @@ final class Boardgame implements \JsonSerializable
      * `#la-taille-de-lacte`) : `Zero Point Inflection`. Un payload 1.97 se lit « ***aucun cri de pioche ne disait son
      * acte*** », lecture EXACTE : le compilateur refusait `trigger_subject_unknown`. La relecture **LÈVE** sur une
      * valeur qui n'est pas un entier positif.
+     *
+     * **1.99** (task-220, [ADR 0144](../../../../docs/adr/0144-schema-1-99-et-cardast-2-186-un-type-pose-par-un-effet.md)) —
+     * la clef d'objet `becameType` (479.2.a / 148, les types et la Base Might qu'un effet a POSÉS, avec la source qui
+     * les a posés, `CardInstance` `#le-type-pose`) : `Lady of Clockwork`. Un payload 1.98 se lit « ***aucun objet
+     * n'avait de type posé*** », lecture EXACTE : le compilateur refusait `modifier:duration:until_source_chooses_again`.
+     * La relecture **LÈVE** sur une valeur malformée.
      */
-    public const SCHEMA_VERSION = '1.98';
+    public const SCHEMA_VERSION = '1.99';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

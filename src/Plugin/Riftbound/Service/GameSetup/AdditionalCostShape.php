@@ -405,6 +405,12 @@ final class AdditionalCostShape
      */
     private static function compile(array $node, ?AdditionalCostReaders $readers): ?CardAdditionalCost
     {
+        // 204.2 (task-220) — « *pay ANY AMOUNT of Power* » : un montant que l'étape 2 choisit
+        // ({@see CardAdditionalCost} `#un-montant-choisi`).
+        if (self::isAChosenAmountOfPower($node)) {
+            return new CardAdditionalCost(false, new ActivationCosts(new CardCost(0, 0)), chosenAmount: true);
+        }
+
         $costs = self::componentsOf($node, $readers);
 
         if ($costs === null) {
@@ -458,6 +464,23 @@ final class AdditionalCostShape
             },
             default => null,
         };
+    }
+
+    /**
+     * 204.2 (task-220) — l'obligatoire dont la seule part est « *any amount of Power* », sans domaine et sans
+     * conséquence : le seul que le corpus écrive (`Chronobreak`). Un optionnel, un domaine ou une conséquence gardent
+     * leur refus.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function isAChosenAmountOfPower(array $node): bool
+    {
+        $parts = self::partsOf($node);
+
+        return ($node['optional'] ?? true) === false && ($node['consequence'] ?? null) === null
+            && ($node['keywordId'] ?? null) === null && count($parts) === 1
+            && ($parts[0]['kind'] ?? null) === 'resource' && ($parts[0]['resource'] ?? null) === 'power'
+            && ($parts[0]['amount'] ?? null) === ['kind' => 'chosen_amount'] && ($parts[0]['domain'] ?? null) === null;
     }
 
     /**

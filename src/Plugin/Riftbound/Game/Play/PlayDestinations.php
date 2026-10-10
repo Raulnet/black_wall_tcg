@@ -115,6 +115,18 @@ final readonly class PlayDestinations
             return $this->allowed($game, $seatIndex, $card, true, $this->sameLocationAsBefore($game, $seatIndex, $card));
         }
 
+        // 448.1 / 141.1 (task-220) — « *to the same location or to their base* » (`LimitedPlayDestination`
+        // `#la-meme-case-ou-la-base`) : les deux cases, la Base une seule fois.
+        if ($play->destination === LimitedPlayDestination::BoundOriginOrBase) {
+            $cells = [];
+
+            foreach ([...$this->sameLocationAsBefore($game, $seatIndex, $card), PlayLocation::base()] as $cell) {
+                $cells[$cell->id()] = $cell;
+            }
+
+            return $this->allowed($game, $seatIndex, $card, true, array_values($cells));
+        }
+
         // 359.3.f.1 — « *you may play it HERE* » (`Rek'Sai`) : la Location de la source, relue
         // maintenant. Une source qui n'est à aucun Battlefield n'ouvre AUCUNE case — « la Base »
         // sans dire de qui n'est pas ce que la carte a écrit (`EffectExecutor` `#ici-est-la-case`),

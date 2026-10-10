@@ -35,6 +35,12 @@ trait ReadsDeclaredCharacteristics
 {
     public function mightOf(CardInstance $card): ?int
     {
+        // 479.2.a (task-220) — une Base Might POSÉE par un effet remplace l'imprimée (`BecameType` `#sur-lobjet`) : la
+        // couche 2 vient après la copie (479.1), donc elle l'emporte aussi sur la Might d'une copie.
+        if ($card->becameType() !== null) {
+            return $card->becameType()->baseMight;
+        }
+
         // 479.1.b.1 (task-181) — la Might n'est pas un trait copiable : une copie garde la sienne
         // (`CopyOf` `#la-copie-est-une-caracteristique-derivee`). Tout le reste se lit sur le `cardId`
         // de ce qu'elle copie, par le chemin ordinaire.
@@ -54,6 +60,11 @@ trait ReadsDeclaredCharacteristics
      */
     public function cardTypesOf(CardInstance $card): array
     {
+        // 479.2.a / 148 (task-220) — des types POSÉS par un effet remplacent ceux de l'objet (`BecameType`).
+        if ($card->becameType() !== null) {
+            return $card->becameType()->cardTypeIds;
+        }
+
         $declared = $card->declared;
 
         return $declared === null ? $this->printedCardTypesOf($card) : $declared->cardTypeIds;

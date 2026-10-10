@@ -128,6 +128,15 @@ final class CostClauseParser
                     'domain' => null,
                 ]];
             }
+            // "As an additional cost to play this, pay any amount of POWER." (Chronobreak rad-140-167, task-220, rule
+            // 204.2) - Power as the plain word, the sibling of "Energy" above: any domain, so no domain is recorded.
+            if (mb_strtolower($payee->canonical ?? $payee->raw) === 'power') {
+                return [[
+                    'kind' => 'resource', 'resource' => 'power',
+                    'amount' => ['kind' => 'chosen_amount'],
+                    'domain' => null,
+                ]];
+            }
         }
 
         // "pay 2 XP to choose a card from their hand." (Insightful

@@ -55,10 +55,12 @@ final readonly class RiftboundHandView
                 'name' => $card?->getName() ?? $instance->cardId,
                 'energy' => $card?->getEnergy(),
                 'power' => $card?->getPower(),
-                'might' => $card?->getMight(),
+                // 479.2.a (task-220) — un objet dont un effet a POSÉ les types et la Base Might est décrit avec eux
+                // (`BecameType` `#sur-lobjet`) : l'offre du Move (144) et la désignation (355.9) lisent ces types-ci.
+                'might' => $instance->becameType()->baseMight ?? $card?->getMight(),
                 'convertedCost' => $card?->getConvertedCost(),
                 'domains' => $card === null ? [] : $this->domainIds($card),
-                'types' => $card === null ? [] : $this->typeIds($card),
+                'types' => $instance->becameType()->cardTypeIds ?? ($card === null ? [] : $this->typeIds($card)),
                 'imgUrl' => $card?->getImgUrl(),
             ];
         }

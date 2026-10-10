@@ -56,6 +56,13 @@ enum LimitedPlayDestination: string
     case BoundOrigin = 'bound_origin';
 
     /**
+     * <a id="la-meme-case-ou-la-base"></a>
+     * 448.1 / 141.1 / 355.2 — « *to the same location OR TO THEIR BASE* » (`Chronobreak`, task-220) : la case d'avant
+     * le Banish ET la Base de qui joue, donc une question dès que la première n'est pas déjà la Base.
+     */
+    case BoundOriginOrBase = 'bound_origin_or_base';
+
+    /**
      * 359.3.f.1 — « *you may play it **here*** » (`Rek'Sai, Swarm Queen`, sfd-170-221) : la Location
      * de la SOURCE de la capacité, relue à l'exécution comme celle d'un `move` « *to here* » ou
      * d'un token créé « *here* » ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor}

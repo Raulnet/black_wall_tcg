@@ -283,6 +283,12 @@ final readonly class RiftboundSeatGestures
             $gesture['repeatInstances'] = $action['repeatInstances'];
         }
 
+        // 204.2 (task-220) — le X d'une forme à montant choisi (`amount.3`), pour composer. Aucun écran ne le lit encore
+        // (remontée `plateau.md` `#un-montant-choisi-au-geste-de-jeu`).
+        if (is_int($action['chosenAmount'] ?? null)) {
+            $gesture['chosenAmount'] = $action['chosenAmount'];
+        }
+
         if (is_int($action['abilityIndex'] ?? null)) {
             $gesture['abilityIndex'] = $action['abilityIndex'];
         }

@@ -42,6 +42,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectNotedMightIs;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
+use App\Plugin\Riftbound\Game\Layers\BecameType;
 use App\Plugin\Riftbound\Game\Layers\ChosenInstruction;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -2687,6 +2688,12 @@ final readonly class EffectExecutor
             return;
         }
 
+        if ($instruction->cardTypes !== []) {
+            $this->poseTheType($game, $step, $instruction, $target, $sourceInstanceId);
+
+            return;
+        }
+
         if ($instruction->keywordsOfSource) {
             $this->grantTheSourceKeywords($game, $instruction, $target, $sourceInstanceId);
 
@@ -2934,6 +2941,41 @@ final readonly class EffectExecutor
         }
 
         return $object === null ? null : $this->might->of($game, $object);
+    }
+
+    /**
+     * <a id="un-type-pose"></a>
+     * **479.2.a / 148 — « *It becomes a unit gear with Might equal to its Energy cost until you choose another gear
+     * with me* »** (task-220, `Lady of Clockwork`) : les types et la Base Might posés sur l'objet
+     * ({@see BecameType} `#sur-lobjet`), la Base Might arrêtée ici (206 : le coût IMPRIMÉ, lu par le pas).
+     *
+     * **La pose précédente de la MÊME source tombe d'abord** (`BecameType` `#la-pose-suivante`) : un objet qu'elle
+     * avait fait unité redevient ce qu'il imprime, et s'il est alors un gear non-unité à un Battlefield, le ménage
+     * qui suit le rappelle (149.3, `#le-gear-qui-cesse-detre-une-unite`). Une pose sans source connue ne
+     * retire rien.
+     */
+    private function poseTheType(
+        Boardgame $game,
+        EffectStep $step,
+        ModifierInstruction $instruction,
+        CardInstance $target,
+        ?string $sourceInstanceId,
+    ): void {
+        if ($sourceInstanceId !== null) {
+            foreach ($game->allZones() as $zone) {
+                foreach ($zone->cards() as $card) {
+                    if ($card->becameType()?->sourceInstanceId === $sourceInstanceId) {
+                        $card->becomeType(null);
+                    }
+                }
+            }
+        }
+
+        $target->becomeType(new BecameType(
+            $instruction->cardTypes,
+            $this->amountFor($game, $step, $instruction, $target),
+            $sourceInstanceId,
+        ));
     }
 
     /**

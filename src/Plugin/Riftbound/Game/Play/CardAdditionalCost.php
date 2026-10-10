@@ -136,6 +136,14 @@ final readonly class CardAdditionalCost
          * permission sans Ambush serait offerte moins que son texte, jamais plus.
          */
         public bool $permitsTheKilledLocation = false,
+        /**
+         * <a id="un-montant-choisi"></a>
+         * **204.2 — « *As an additional cost to play this, pay ANY AMOUNT of Power* »** (task-220, `Chronobreak`) : le
+         * coût est OBLIGATOIRE mais son montant est un choix de l'étape 2, donc `$costs` n'en porte rien — la forme
+         * nue vaut X = 0, et chaque X ≥ 1 est une forme que l'offre énumère et chiffre
+         * ({@see AdditionalCost} `#un-montant-choisi`).
+         */
+        public bool $chosenAmount = false,
     ) {
     }
 

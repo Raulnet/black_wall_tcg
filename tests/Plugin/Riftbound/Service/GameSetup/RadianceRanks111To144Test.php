@@ -43,11 +43,8 @@ final class RadianceRanks111To144Test extends KernelTestCase
         'rad-143-167', 'rad-170-167', 'rad-144-167',
         // task-219 — `Mechanical Bandit` : un lot par joueur (`RadianceRemainderEachPlayerLotTest`).
         'rad-111-167',
-    ];
-
-    /** Les quatre textes qui n'entrent pas, chacun sous le refus qui nomme ce qui manque. */
-    private const REFUSED = [
-        'rad-140-167' => 'unresolved',
+        // task-220 — `Chronobreak` : le X déclaré à l'étape 2 (`RadianceRemainderChronobreakTest`).
+        'rad-140-167',
     ];
 
     public function test_the_entered_texts_compile_and_the_others_keep_a_named_refusal(): void
@@ -59,11 +56,7 @@ final class RadianceRanks111To144Test extends KernelTestCase
             self::assertTrue($compiled->isExecutable, $cardId . ' : ' . $compiled->detail);
         }
 
-        foreach (self::REFUSED as $cardId => $detail) {
-            $compiled = $this->compiler()->compile($cardId);
-            self::assertFalse($compiled->isExecutable, $cardId);
-            self::assertSame($detail, (string) $compiled->detail, $cardId);
-        }
+        // task-220 — le dernier refus de ces rangs (`Chronobreak`) est entré : il n'en reste aucun.
     }
 
     /** 417.1.a / 811 — « *then recycle me if I was played from face down* » n'est plus jeté. */

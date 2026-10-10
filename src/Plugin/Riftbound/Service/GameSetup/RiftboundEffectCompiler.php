@@ -108,6 +108,7 @@ use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\LimitedPlay;
 use App\Plugin\Riftbound\Game\Play\LimitedPlayCost;
+use App\Plugin\Riftbound\Game\Play\LimitedPlayDestination;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\OfferedAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -1110,10 +1111,10 @@ final readonly class RiftboundEffectCompiler
         // 812.1.b.1 (task-158) — un `[Legion] — … instead` de sort est le `[Text]` de l'effet du sort
         // ({@see LegionAbility} `#kill-it-now-instead`) : son verdict est celui de l'effet qu'il
         // rejoint.
-        $rewritten = PaidCostChoiceShape::rewrite(
+        $rewritten = ChosenAmountShape::rewrite(PaidCostChoiceShape::rewrite(
             LevelAbility::instructionsOnASpell(LegionAbility::insteadOnASpell($abilities)),
             [],
-        );
+        ), []);
         if (!array_key_exists($abilityIndex, $rewritten)) {
             $abilityIndex = (int) array_search('spell_effect', array_map(
                 static fn (mixed $ability): mixed => is_array($ability) ? ($ability['kind'] ?? null) : null,
@@ -2365,6 +2366,8 @@ final readonly class RiftboundEffectCompiler
         // 355.1.a / 356.4.f.1 (task-183) — « *If you paid the additional cost, choose … instead* » : la
         // désignation que la décision de l'étape 2 remplace ({@see PaidCostChoiceShape}).
         $abilities = PaidCostChoiceShape::rewrite($abilities, $choices);
+        // 204.2 / 355.15 (task-220) — « *Banish THAT MANY units you control* » : le X déclaré ({@see ChosenAmountShape}).
+        $abilities = ChosenAmountShape::rewrite($abilities, $choices);
 
         foreach ($abilities as $index => $ability) {
             $steps = [...$steps, ...$this->assertOneAbility($ability, (int) $index, $choices, $mode, $inert)];
@@ -2541,7 +2544,7 @@ final readonly class RiftboundEffectCompiler
             }
 
             // `$abilities` est déjà réécrit par `fromAbilities()` ; seule la réécriture qui lit les choix se rejoue.
-            foreach (PaidCostChoiceShape::rewrite($abilities, $again) as $index => $ability) {
+            foreach (ChosenAmountShape::rewrite(PaidCostChoiceShape::rewrite($abilities, $again), $again) as $index => $ability) {
                 $added = [...$added, ...$this->assertOneAbility($ability, (int) $index, $again, $question, $inert)];
             }
 
@@ -10603,6 +10606,9 @@ final readonly class RiftboundEffectCompiler
                 // 428.1 / 420.1.a — « *banish the top card of your Main Deck. Until your next Ending Phase, you may
                 // play that card* » (`Runeblade Anvil`, task-210, `#bannir-le-dessus-du-deck`) : deux nœuds, un pas.
                 $read = $read > 0 ? $read : $this->banishedFromDeckTopInto($siblings, $taken, $steps, $bindings);
+                // 204.2 / 428 / 420.3 — « *Banish that many units you control, then for each, its owner plays that unit
+                // back to the same location or to their base* » (`Chronobreak`, task-220, `#joues-de-retour`).
+                $read = $read > 0 ? $read : $this->banishedPlayedBackInto($siblings, $taken, $steps, $bindings, $looksBack);
 
                 if ($read > 0) {
                     $taken += $read;
@@ -11505,6 +11511,73 @@ final readonly class RiftboundEffectCompiler
             ExecutableEffect::Play,
             play: new LimitedPlay(new LimitedPlayCost(BaseCostWaiver::All), fromBanishment: true, eachBanishedWithTheSource: true),
         );
+    }
+
+    /**
+     * <a id="joues-de-retour"></a>
+     * **204.2 / 428 / 420.3 / 412.1 — « *Banish THAT MANY units you control, then for each, its owner plays that unit back
+     * to the same location or to their base, ignoring its cost.* »** (`Chronobreak`, task-220) : deux nœuds, deux pas.
+     *
+     * - le Banish désigne un GROUPE de X unités que le contrôleur contrôle (355.5, 355.10), X étant le montant figé à
+     *   l'étape 2 et réécrit en quantité constante par {@see ChosenAmountShape} — N désignations distinctes et
+     *   obligatoires (`TargetRequirement::withExactly()`) ; la quantité encore `chosen_amount` (aucune réécriture) refuse
+     *   par son nom ;
+     * - « *for each, its owner plays that unit back* » est le jeu de CHAQUE carte que la source a bannie
+     *   (`LimitedPlay` `#chaque-carte-bannie-avec`), par son PROPRIÉTAIRE (412.1, `#qui-joue`), sans coût (356.1.b), vers
+     *   la case d'avant le Banish ou sa Base (`LimitedPlayDestination` `#la-meme-case-ou-la-base`) — une question de
+     *   case par carte, dans l'ordre où le groupe a été désigné : « *(You choose the order.)* », un rappel que le
+     *   segmenteur retire, est lu ainsi.
+     *
+     * Toute autre forme rend 0 et garde son chemin.
+     *
+     * @param list<mixed>        $siblings
+     * @param list<EffectStep>   $steps
+     * @param array<string, int> $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function banishedPlayedBackInto(array $siblings, int $at, array &$steps, array &$bindings, bool $looksBack): int
+    {
+        $banish = $siblings[$at] ?? null;
+        $each = $siblings[$at + 1] ?? null;
+        $binding = is_array($banish) ? ($banish['target']['bindingId'] ?? null) : null;
+        $play = is_array($each) && is_array($each['effect'] ?? null) ? $each['effect'] : [];
+        $member = is_array($each) ? ($each['each']['bindingId'] ?? null) : null;
+
+        if (!is_array($banish) || !is_string($binding) || ($banish['effectId'] ?? null) !== ExecutableEffect::Banish->value
+            || ($each['kind'] ?? null) !== 'for_each' || ($each['each']['reference']['targetBindingId'] ?? null) !== $binding
+            || ($play['effectId'] ?? null) !== ExecutableEffect::Play->value || !is_string($member)
+            || ($play['source'] ?? null) !== ['role' => 'owner_of_binding', 'targetBindingId' => $member]
+            || ($play['toZone']['location']['reference'] ?? null) !== ['role' => 'location_of_binding', 'targetBindingId' => $member]
+            || ($play['alternativeToZone']['zoneId'] ?? null) !== ZoneId::Base->value
+            || ($play['ignoresCost'] ?? null) !== BaseCostWaiver::All->value
+        ) {
+            return 0;
+        }
+
+        $quantity = $banish['target']['quantity'] ?? null;
+        $count = is_array($quantity) && ($quantity['kind'] ?? null) === 'constant' && is_int($quantity['amount'] ?? null)
+            ? $quantity['amount']
+            : throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'banish:quantity:chosen_amount');
+
+        $banish['target']['quantity'] = null;
+        $this->flattenInto($banish, $steps, $bindings, $looksBack);
+        $last = array_key_last($steps);
+        $requirement = $steps[$last]->requirement
+            ?? throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, 'banish:that_many:requirement');
+        $steps[$last] = $steps[$last]->withRequirement($requirement->withExactly($count));
+        $steps[] = new EffectStep(
+            ExecutableEffect::Play,
+            play: new LimitedPlay(
+                new LimitedPlayCost(BaseCostWaiver::All),
+                LimitedPlayDestination::BoundOriginOrBase,
+                fromBanishment: true,
+                byOwner: true,
+                eachBanishedWithTheSource: true,
+            ),
+        );
+
+        return 2;
     }
 
     /**
@@ -17721,6 +17794,11 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        // 479.2.a / 148 (task-220) — « *It becomes a unit gear with Might equal to its Energy cost until …* ».
+        if (($node['cardTypeIds'] ?? []) !== [] && ($node['operation'] ?? null) === ModifierOperation::SetTrait->value) {
+            return $this->posedTypeStep($node, $bindings);
+        }
+
         if (($node['operation'] ?? null) !== ModifierOperation::SetTrait->value) {
             // 479.1 — `become_copy_of` : une copie de caractéristiques entières, sans lecteur.
             throw new EffectNotCompilable(
@@ -17738,6 +17816,54 @@ final readonly class RiftboundEffectCompiler
         $this->assertModifierIsRepresentable($node, self::ARITHMETIC_UNREPRESENTED_FIELDS);
 
         $amount = is_array($node['amount'] ?? null) ? $node['amount'] : [];
+
+        if (($amount['kind'] ?? null) !== 'stat_ref') {
+            return $this->modifierOn($node, $bindings, $instruction, $this->modifierAmount($node), 'modifier');
+        }
+
+        return $this->modifierOn($node, $bindings, $instruction, null, 'modifier', $this->traitReferent($amount, $bindings));
+    }
+
+    /**
+     * <a id="un-type-pose"></a>
+     * **479.2.a / 148 / 206 — « *It becomes a unit gear with Might equal to its Energy cost until you choose another
+     * gear with me* »** (task-220, `Lady of Clockwork`) : une `set_trait` qui pose DEUX traits, les types qu'elle
+     * nomme et la Base Might (`ModifierInstruction` `#un-type-pose`), sur l'objet qu'un pas antérieur a désigné.
+     *
+     * La durée lue est `until_source_chooses_again` — la pose suivante de la même source retire celle-ci
+     * (`BecameType` `#la-pose-suivante`) — ou `permanent` ; toute autre, un type hors des permanents, une cible qui
+     * n'est pas liée ou un montant qui n'est pas lu refusent par leur nom (`modifier:trait:card_types:…`).
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function posedTypeStep(array $node, array $bindings): EffectStep
+    {
+        $types = is_array($node['cardTypeIds'] ?? null) ? array_values(array_map(strval(...), $node['cardTypeIds'])) : [];
+
+        if (array_diff($types, ['unit', 'gear']) !== [] || ($node['attribute'] ?? null) !== self::MIGHT_ATTRIBUTE) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:card_types:types');
+        }
+
+        $duration = is_string($node['duration']['kind'] ?? null) ? $node['duration']['kind'] : 'malformed';
+
+        if (!in_array($duration, ['until_source_chooses_again', 'permanent'], true)
+            || ($node['duration']['condition'] ?? null) !== null
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:card_types:duration:' . $duration);
+        }
+
+        $this->assertModifierIsRepresentable($node, self::ARITHMETIC_UNREPRESENTED_FIELDS);
+
+        $amount = is_array($node['amount'] ?? null) ? $node['amount'] : [];
+        $instruction = new ModifierInstruction(
+            EffectLayer::Trait,
+            ModifierOperation::SetTrait,
+            EffectDuration::Permanent,
+            cardTypes: $types,
+        );
 
         if (($amount['kind'] ?? null) !== 'stat_ref') {
             return $this->modifierOn($node, $bindings, $instruction, $this->modifierAmount($node), 'modifier');
@@ -17801,7 +17927,14 @@ final readonly class RiftboundEffectCompiler
             return DerivedAmount::ofEventObjectStat(DerivedStat::EnergyCost);
         }
 
-        if (($amount['stat'] ?? null) !== DerivedStat::Might->value || ($amount['aggregation'] ?? null) !== null) {
+        // 479.2.a / 206 (task-220) — « *with Might equal to ITS Energy cost* » (`Lady of Clockwork`) : le coût IMPRIMÉ
+        // de l'objet qu'un pas antérieur a désigné, lu à l'exécution (`EffectExecutor` `#le-cout-de-la-defaussee`).
+        $stat = ($amount['stat'] ?? null) === DerivedStat::EnergyCost->value ? DerivedStat::EnergyCost : DerivedStat::Might;
+
+        if ((($amount['stat'] ?? null) !== DerivedStat::Might->value && $stat !== DerivedStat::EnergyCost)
+            || ($amount['aggregation'] ?? null) !== null
+            || ($stat === DerivedStat::EnergyCost && ($reference['role'] ?? null) !== self::TARGET_BINDING_ROLE)
+        ) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:amount:stat');
         }
 
@@ -17816,7 +17949,7 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:amount:unbound');
         }
 
-        return DerivedAmount::ofBoundStat($rank, DerivedStat::Might);
+        return DerivedAmount::ofBoundStat($rank, $stat);
     }
 
     /**

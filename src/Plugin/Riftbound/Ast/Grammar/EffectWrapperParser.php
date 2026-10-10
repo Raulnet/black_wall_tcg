@@ -867,6 +867,13 @@ final class EffectWrapperParser
             }
         }
 
+        // "It BECOMES A UNIT GEAR WITH MIGHT EQUAL TO ITS ENERGY COST until you choose another gear with
+        // me." (Lady of Clockwork rad-145-167 / rad-171-167, task-220, schema 2.186).
+        $becomesType = $this->tryParseBecomesType($words);
+        if ($becomesType !== null) {
+            return $isOptional ? ['kind' => 'optional', 'effect' => $becomesType] : $becomesType;
+        }
+
         // "If <condition>, this costs [Energy]2 less." (Find Your Center) -
         // the SAME "I/This cost(s) X less" grammar DynamicCostReductionParser
         // already handles for a Static ability's OWN declarative body, just
@@ -2670,6 +2677,92 @@ final class EffectWrapperParser
             'permissionId' => null,
             'duration' => $duration,
         ];
+    }
+
+    /**
+     * "becomes a unit gear with Might equal to its Energy cost until you choose another gear with me" (Lady of
+     * Clockwork rad-145-167 / rad-171-167, task-220) - the pronoun subject ("It") already stripped by the caller, which
+     * fills the placeholder target the way it does for "becomes a copy of".
+     *
+     * Rule 479.2.a lists Type and Base Might among the traits the Trait-Altering layer grants, removes or replaces,
+     * and 479.2.b recognises that layer by "become(s)": the node is the `set_trait` Dragon Form writes, posing TWO
+     * traits - the card types it names (`cardTypeIds`, 148: a "Unit Gear" is both) and the Base Might, an "equal to"
+     * amount the possessor reads (206: a card's PRINTED cost). Its duration ends on a fact of the source and not of
+     * game time: "until you choose another gear with me" is `until_source_chooses_again`.
+     *
+     * Read for X: any card types the lexicon classifies as Objects, either duration ("until you choose another
+     * <type> with me", or none at all = permanent); anything else returns null and stays unresolved.
+     *
+     * @param list<LexicalToken> $words
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseBecomesType(array $words): ?array
+    {
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        if (($canon[0] ?? null) !== 'become' || !in_array($canon[1] ?? null, ['a', 'an'], true)) {
+            return null;
+        }
+
+        $types = [];
+        $at = 2;
+        while (($words[$at] ?? null)?->type === LexicalTokenType::Object && in_array($canon[$at], self::BECOMABLE_TYPES, true)) {
+            $types[] = $canon[$at];
+            ++$at;
+        }
+
+        $until = array_search('until', $canon, true);
+        $end = is_int($until) ? $until : count($canon);
+
+        if ($types === [] || array_slice($canon, $at, 2) !== ['with', 'might']) {
+            return null;
+        }
+
+        $amount = $this->possessedStatAmount(array_slice($canon, $at + 2, $end - $at - 2));
+        $duration = $this->sourceChoosesAgainDuration(is_int($until) ? array_slice($canon, $until) : []);
+
+        if ($amount === null || $duration === null) {
+            return null;
+        }
+
+        return [
+            'kind' => 'modifier',
+            'layer' => 'trait',
+            'operation' => 'set_trait',
+            'target' => TargetNodeFactory::forReference(['role' => 'self']),
+            'attribute' => 'might',
+            'amount' => $amount,
+            'grantedKeywordId' => null,
+            'grantedAbility' => null,
+            'copySource' => null,
+            'permissionId' => null,
+            'cardTypeIds' => $types,
+            'duration' => $duration,
+        ];
+    }
+
+    /** The card types a "becomes a <type>" may pose (148, 143) - the permanents' classifications. */
+    private const BECOMABLE_TYPES = ['unit', 'gear'];
+
+    /**
+     * "until you choose another <type> with me" - the window ends when the SOURCE ("with me") makes the same choice
+     * again; no clause at all is the permanent window. Anything else is not this duration.
+     *
+     * @param list<string> $canon
+     *
+     * @return array{kind: string, condition: null}|null
+     */
+    private function sourceChoosesAgainDuration(array $canon): ?array
+    {
+        if ($canon === []) {
+            return ['kind' => 'permanent', 'condition' => null];
+        }
+
+        $shape = array_slice($canon, 0, 4) === ['until', 'you', 'chosen', 'another'] && array_slice($canon, -2) === ['with', 'me']
+            && count($canon) === 7 && in_array($canon[4], self::BECOMABLE_TYPES, true);
+
+        return $shape ? ['kind' => 'until_source_chooses_again', 'condition' => null] : null;
     }
 
     /**

@@ -1144,6 +1144,27 @@ final class Cleanup
     }
 
     /**
+     * <a id="le-gear-qui-cesse-detre-une-unite"></a>
+     * **149.3 / 152.2 — le SECOND producteur d'un gear non-unité à un Battlefield** (task-220, `Lady of Clockwork`) :
+     * un gear devenu unité par un effet (479.2.a, `BecameType`) a pu marcher à un Battlefield (152.2 : « *A Gear that is
+     * a Unit can move to a Battlefield* ») ; quand la pose suivante de la même source le rend à ses types imprimés, il
+     * est un « *unattached non-Unit Gear … at a Battlefield* » et la 149.3 le rappelle. Le critère est le TYPE COURANT,
+     * lu par le lecteur unique (`PrintedCharacteristics::cardTypesOf()`), et jamais un balayage de ce que la garnison
+     * imprime : un gear attaché reste la population de la 719.5 (`#ce-que-la-719-5-vient-de-detacher`). Sans lecteur de
+     * caractéristiques (un montage de test à la main), rien n'est rappelé à ce titre.
+     */
+    private function ceasedToBeAUnit(CardInstance $card): bool
+    {
+        if ($this->printed === null || $card->attachedToInstanceId() !== null) {
+            return false;
+        }
+
+        $types = $this->printed->cardTypesOf($card);
+
+        return in_array('gear', $types, true) && !in_array('unit', $types, true);
+    }
+
+    /**
      * **323.6 (5)** — rappeler ce qui est mal placé, et retirer les cartes **Hidden** des
      * Battlefields qu'un autre contrôle.
      *
@@ -1263,7 +1284,7 @@ final class Cleanup
             // recalled to its controller's Base* ». Voir `#le-gear-orphelin` : la population est
             // celle que la 719.5 vient de détacher, et jamais un balayage de la garnison.
             foreach ($battlefield->units->cards() as $card) {
-                if (!in_array($card->instanceId, $orphaned, true)) {
+                if (!in_array($card->instanceId, $orphaned, true) && !$this->ceasedToBeAUnit($card)) {
                     continue;
                 }
 

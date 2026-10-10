@@ -659,11 +659,21 @@ final readonly class RiftboundPlayCardAction
             return null;
         }
 
+        $targets = $this->targets->chosenOn($item);
+        $played = $compilation->effect->steps[$suspended->stepIndex] ?? null;
+
+        // `PlayCard` `#chaque-carte-bannie` (task-220) — la carte dont la case est demandée est celle que le rang joue,
+        // la lecture que `PlayCard` fait déjà pour vérifier la réponse : sans elle, la question n'avait aucune case à
+        // servir dès qu'une carte bannie en offrait plusieurs (`Chronobreak`, « *the same location or their base* »).
+        if ($played?->play?->eachBanishedWithTheSource === true) {
+            $targets[$suspended->stepIndex] = (string) $item->choice(PlayCard::banishedPlayingKey($suspended->stepIndex));
+        }
+
         return $this->locations->outstanding(
             $board,
             $compilation->effect,
             $item->sourceInstanceId(),
-            $this->targets->chosenOn($item),
+            $targets,
         );
     }
 
@@ -923,6 +933,8 @@ final readonly class RiftboundPlayCardAction
             imposesTheSourceLocation: $declared === AdditionalCost::Offered,
             // 820.1.c.2 / 820.3 (task-206) — les instances de `[Repeat]` que la forme déclare (`#les-combinaisons`).
             repeatInstances: $additionalCost === null ? null : AdditionalCost::instancesOfForm($additionalCost),
+            // 204.2 (task-220) — le X que la forme déclare (`AdditionalCost` `#un-montant-par-forme`).
+            chosenAmount: $additionalCost === null ? null : AdditionalCost::amountOfForm($additionalCost),
         );
 
         // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de

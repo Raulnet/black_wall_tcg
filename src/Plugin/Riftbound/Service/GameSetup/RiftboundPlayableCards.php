@@ -620,11 +620,17 @@ final readonly class RiftboundPlayableCards
         // ({@see AdditionalCost} `#declare-jamais-derive`).
         $declared = AdditionalCost::declaredOn($item)[0] ?? null;
         $instances = $item->choice(ChainItem::REPEAT_INSTANCES);
+        $amount = $item->choice(ChainItem::CHOSEN_AMOUNT);
 
         // 820.1.c.2 (task-206) — une combinaison d'instances se relit par sa clef (`#les-combinaisons-de-repeat`).
+        // 204.2 (task-220) — un montant déclaré aussi (`#un-montant-par-forme`).
         return $playable?->withDeclared(
             $declared,
-            $declared === AdditionalCost::Repeat && is_array($instances) && $instances !== [] ? AdditionalCost::repeatForm(array_values(array_map(intval(...), $instances))) : null,
+            match (true) {
+                $declared === AdditionalCost::Repeat && is_array($instances) && $instances !== [] => AdditionalCost::repeatForm(array_values(array_map(intval(...), $instances))),
+                $declared === AdditionalCost::Amount && is_int($amount) => AdditionalCost::amountForm($amount),
+                default => null,
+            },
         );
     }
 
@@ -954,6 +960,25 @@ final readonly class RiftboundPlayableCards
                     'options' => [...array_diff_key($additional['options'], [AdditionalCost::Repeat->value => true]), ...$repeats['options']],
                     'written' => [...array_diff_key($additional['written'], [AdditionalCost::Repeat->value => true]), ...$repeats['written']],
                     'totals' => [...array_diff_key($additional['totals'], [AdditionalCost::Repeat->value => true]), ...$repeats['totals']],
+                ];
+            }
+
+            // 204.2 / 355.16 (task-220) — « *pay any amount of Power* » : une forme par X payable (`#un-montant-choisi`).
+            $amounts = $this->chosenAmounts(
+                $board,
+                $seatIndex,
+                $cardAdditional,
+                $cost,
+                $sources,
+                $player->spendableEnergy($payable),
+                $player->spendablePower($payable),
+            );
+
+            if ($amounts !== null) {
+                $additional = [
+                    'options' => [...$additional['options'], ...$amounts['options']],
+                    'written' => [...$additional['written'], ...$amounts['written']],
+                    'totals' => [...$additional['totals'], ...$amounts['totals']],
                 ];
             }
 
@@ -1712,6 +1737,8 @@ final readonly class RiftboundPlayableCards
                 AdditionalCost::Offered => null,
                 // 356.4.a (task-219) — offerte par un objet du Board et chiffrée par `#une-remise-offerte`.
                 AdditionalCost::Discount => null,
+                // 204.2 (task-220) — un montant par forme, énuméré par `#un-montant-choisi`.
+                AdditionalCost::Amount => null,
             };
 
             // 356.2.a.1 — un coût additionnel OBLIGATOIRE ne se déclare pas, il s'applique : il n'a
@@ -1837,6 +1864,82 @@ final readonly class RiftboundPlayableCards
      * **702.2.b — les unités amies qui portent un buff**, sur le Board (la Base et les Battlefields,
      * 107.1.d) : ce qu'un coût additionnel « *spend a buff* » peut désigner (task-151).
      */
+    /**
+     * <a id="un-montant-choisi"></a>
+     * **204.2 / 355.16 — « *As an additional cost to play this, pay ANY AMOUNT of Power* » : une forme par X**
+     * (task-220, `Chronobreak`, {@see AdditionalCost} `#un-montant-choisi`). X = 0 est la forme nue ; chaque X ≥ 1 est
+     * la forme `amount.{X}`, chiffrée `[A]` × X de plus que la nue, et offerte tant que le pool la couvre. La 355.16
+     * (« *may not make choices … that will deterministically result in illegal choices … later* ») la borne aussi par
+     * ce que « *that many units you control* » pourra désigner : pas plus de X que d'unités que ce siège contrôle.
+     * `null` pour toute carte qui n'écrit pas ce coût.
+     *
+     * @param list<PaymentSource> $sources
+     * @param array<string, int>  $poolPower
+     *
+     * @return array{options: array<string, mixed>, written: array<string, CardCost>, totals: array<string, CardCost>}|null
+     */
+    private function chosenAmounts(
+        Boardgame $board,
+        int $seatIndex,
+        ?CardAdditionalCost $cardAdditional,
+        CardCost $bare,
+        array $sources,
+        int $poolEnergy,
+        array $poolPower,
+    ): ?array {
+        if ($cardAdditional?->chosenAmount !== true) {
+            return null;
+        }
+
+        $forms = ['options' => [], 'written' => [], 'totals' => []];
+        $bound = $this->unitsControlledBy($board, $seatIndex);
+
+        for ($amount = 1; $amount <= $bound; ++$amount) {
+            $key = AdditionalCost::amountForm($amount);
+            $written = new CardCost(0, 0, [], anyPower: $amount);
+            $total = AdditionalCost::Amount->appliedTo($bare, $written);
+            $options = $this->solver->options($total, $sources, $poolEnergy, $poolPower);
+
+            if ($options === []) {
+                break;
+            }
+
+            $forms['options'][$key] = $options;
+            $forms['written'][$key] = $written;
+            $forms['totals'][$key] = $total;
+        }
+
+        return $forms;
+    }
+
+    /** `#un-montant-choisi` — le `[A]` × X qu'un item a DÉCLARÉ (355.15), ou `null` sans item ni montant. */
+    private function declaredAmountOf(?ChainItem $item): ?CardCost
+    {
+        $amount = $item !== null && $item->choice(AdditionalCost::Amount->value) === true ? $item->choice(ChainItem::CHOSEN_AMOUNT) : null;
+
+        return is_int($amount) ? new CardCost(0, 0, [], anyPower: $amount) : null;
+    }
+
+    /** 355.16 (task-220) — combien d'unités ce siège contrôle sur le Board, lues par leurs types COURANTS. */
+    private function unitsControlledBy(Boardgame $board, int $seatIndex): int
+    {
+        $objects = $board->player($seatIndex)->base->cards();
+
+        foreach ($board->battlefields() as $battlefield) {
+            $objects = [...$objects, ...$battlefield->unitsOf($seatIndex)];
+        }
+
+        $objects = array_values(array_filter(
+            $objects,
+            static fn (CardInstance $object): bool => $object->controllerIndex() === $seatIndex,
+        ));
+
+        return count(array_filter(
+            $this->hands->describe($objects),
+            static fn (array $object): bool => in_array(self::UNIT_TYPE, $object['types'] ?? [], true),
+        ));
+    }
+
     private function buffedUnitsOf(Boardgame $board, int $seatIndex): int
     {
         $units = $board->player($seatIndex)->base->cards();
@@ -2375,7 +2478,8 @@ final readonly class RiftboundPlayableCards
             // chiffrable, et `totalOn()` ne le lit que si l'item en a déclaré un.
             // 820.1.c.2 (task-206) — la somme des instances DÉCLARÉES, imprimées ou accordées
             // (`#les-combinaisons-de-repeat`).
-            writtenAdditional: $this->declaredRepeatOf($board, $seatIndex, $card, $item),
+            // 204.2 (task-220) — ou le X qu'un item a DÉCLARÉ, `[A]` × X (`#un-montant-choisi`).
+            writtenAdditional: $this->declaredAmountOf($item) ?? $this->declaredRepeatOf($board, $seatIndex, $card, $item),
             // 420.1.a — d'OÙ cette carte partirait, pour que l'offre chiffre exactement ce que
             // `PlayCard::complete()` repaiera ({@see PlayOriginRequirement}). Elle est DÉRIVÉE de
             // la zone qui tient l'instance, et jamais supposée : l'offre traverse la main, la

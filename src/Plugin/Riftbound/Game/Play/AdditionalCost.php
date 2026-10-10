@@ -217,6 +217,40 @@ enum AdditionalCost: string
      */
     case Discount = 'discount';
 
+    /**
+     * <a id="un-montant-choisi"></a>
+     * **204.2 / 356.2.a.1 — « *As an additional cost to play this, pay ANY AMOUNT of Power* »** (task-220,
+     * `Chronobreak`) : un coût OBLIGATOIRE dont le MONTANT est un choix de l'étape 2. Zéro est un montant, et c'est la
+     * forme nue ; chaque X ≥ 1 est une forme déclarée (`amount.{X}`, `#un-montant-par-forme`) dont le montant arrive
+     * en argument comme celui d'un `[Repeat]` (`[A]` × X, 163.2). Le X déclaré est figé sur l'item
+     * (`ChainItem::CHOSEN_AMOUNT`, 355.15) et relu par le compilateur, qui en tire le nombre de désignations de « *that
+     * many* » (`ChosenAmountShape`). La 355.16 le borne par ce que la carte pourra désigner, l'offre par le pool.
+     */
+    case Amount = 'amount';
+
+    /** 204.2 (task-220) — le préfixe de la clef d'une forme à montant choisi (`#un-montant-par-forme`). */
+    private const AMOUNT_FORM = 'amount.';
+
+    /**
+     * <a id="un-montant-par-forme"></a>
+     * **204.2 (task-220) — la clef d'une forme qui déclare le montant X** : `amount.3`. X = 0 n'a pas de clef, c'est
+     * la forme nue (`#un-montant-choisi`).
+     */
+    public static function amountForm(int $amount): string
+    {
+        if ($amount < 1) {
+            throw new \LogicException('Rule 204.2: a declared amount form names an amount of 1 or more.');
+        }
+
+        return self::AMOUNT_FORM . $amount;
+    }
+
+    /** `#un-montant-par-forme` — le X qu'une clef de forme déclare, ou `null` quand ce n'en est pas une. */
+    public static function amountOfForm(string $form): ?int
+    {
+        return preg_match('/^amount\.([1-9]\d*)$/', $form, $match) === 1 ? (int) $match[1] : null;
+    }
+
     /** 820.1.c.2 (task-206) — le préfixe de la clef d'une COMBINAISON d'instances de `[Repeat]`. */
     private const REPEAT_FORM = 'repeat.';
 
@@ -238,7 +272,8 @@ enum AdditionalCost: string
      */
     public static function ofForm(string $form): ?self
     {
-        return self::tryFrom($form) ?? (self::instancesOfForm($form) === null ? null : self::Repeat);
+        return self::tryFrom($form)
+            ?? (self::instancesOfForm($form) !== null ? self::Repeat : (self::amountOfForm($form) === null ? null : self::Amount));
     }
 
     /**
@@ -265,6 +300,7 @@ enum AdditionalCost: string
             self::Repeat => '820.1.c.1',
             self::Card, self::Offered => '356.2.b.1',
             self::Discount => '356.4.a',
+            self::Amount => '204.2',
         };
     }
 
@@ -283,7 +319,8 @@ enum AdditionalCost: string
             self::Accelerate => false,
             // 356.2.b.1 — « *you may discard 1 as an additional cost* » : c'est la CARTE qui dit
             // quoi payer, comme la 820.1.c le laisse à la carte pour `[Repeat]` (`#card`).
-            self::Repeat, self::Card, self::Offered => true,
+            // 204.2 (task-220) — le X que l'étape 2 a choisi, en `[A]` (`#un-montant-choisi`).
+            self::Repeat, self::Card, self::Offered, self::Amount => true,
             // 356.4.a (task-219) — le montant est écrit sur la SOURCE, relu par `CostResolver` et jamais passé.
             self::Discount => false,
         };
@@ -305,6 +342,8 @@ enum AdditionalCost: string
             // 356.2 ne réserve rien : les 36 nœuds sans mot-clef du corpus sont sur des unités
             // comme sur des sorts, donc `play:{id}:additional` existe **sans** Location.
             self::Repeat, self::Card => false,
+            // 204.2 (task-220) — un sort (`Chronobreak`) : aucune Location.
+            self::Amount => false,
             // 355.2.b — « *they play it to this battlefield* » : la forme n'existe qu'avec la Location qu'elle
             // impose, donc son identifiant en porte toujours une.
             self::Offered => true,
@@ -342,6 +381,10 @@ enum AdditionalCost: string
             self::Offered => true,
             // 356.4.a (task-219) — « *you MAY pay … less* ».
             self::Discount => true,
+            // 204.2 / 356.2.a.1 (task-220) — le coût est OBLIGATOIRE, mais son montant se DÉCLARE : X = 0 est la forme
+            // nue, et seul un X ≥ 1 se déclare. La question que ce prédicat pose — « y a-t-il une forme à déclarer ? » —
+            // a donc la réponse d'un optionnel (`#un-montant-choisi`).
+            self::Amount => true,
         };
     }
 
@@ -375,7 +418,7 @@ enum AdditionalCost: string
             // instruction, un coût de base écrasé), jamais un état d'entrée : les 36 nœuds du
             // corpus sont mesurés, aucun n'écrit « *I enter ready* ». L'état d'entrée, lui, a ses
             // quatre sources nommées ({@see PlayCard} `#trois-lectures`).
-            self::Card, self::Offered, self::Discount => false,
+            self::Card, self::Offered, self::Discount, self::Amount => false,
         };
     }
 
@@ -430,6 +473,10 @@ enum AdditionalCost: string
             // 356.2.b.1 (task-206) — le montant est écrit sur l'objet qui OFFRE (`#offert`), et il arrive.
             self::Offered => $printed->plus($written ?? throw new \LogicException(
                 'Rule 356.2.b.1: the offered cost is written on the Board object that offers it and must be passed in.',
+            )),
+            // 204.2 (task-220) — X `[A]`, que l'offre a chiffré et qui arrive (`#un-montant-choisi`).
+            self::Amount => self::plus($printed, $written ?? throw new \LogicException(
+                'Rule 204.2: the chosen amount is declared at step 2 and must be passed in.',
             )),
             // 356.4.a (task-219) — une REMISE, rangée avec les autres par la 356.4 (`#la-remise-declaree`).
             self::Discount => throw new \LogicException(

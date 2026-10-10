@@ -1038,6 +1038,14 @@ final readonly class RiftboundTurnActions
                         $action['repeatInstances'] = $ranks;
                     }
 
+                    // 204.2 (task-220) — le X qu'une forme à montant choisi déclare, servi pour composer (`AdditionalCost`
+                    // `#un-montant-par-forme`).
+                    $amount = $form === null ? null : AdditionalCost::amountOfForm($form);
+
+                    if ($amount !== null) {
+                        $action['chosenAmount'] = $amount;
+                    }
+
                     if ($provenances !== []) {
                         // `#la-provenance` — servie à côté de l'identifiant, pour la raison qui y sert déjà
                         // `destination` : le navigateur compose, il ne découpe pas.

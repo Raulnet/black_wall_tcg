@@ -249,6 +249,14 @@ final class ChainItem implements \JsonSerializable
     public const REPEAT_INSTANCES = 'repeat_instances';
 
     /**
+     * <a id="le-montant-choisi"></a>
+     * **204.2 / 355.15 — le X d'un « *pay any amount* » que l'étape 2 a déclaré** (task-220, schéma 1.99,
+     * `Chronobreak`), un entier ≥ 1 posé avec la clef `amount` ; absente, le X vaut zéro (la forme nue,
+     * {@see \App\Plugin\Riftbound\Game\Play\AdditionalCost} `#un-montant-choisi`).
+     */
+    public const CHOSEN_AMOUNT = 'chosen_amount';
+
+    /**
      * `#les-cartes-brulees` — les cartes brûlées au rang `$rank`.
      *
      * @param list<string> $instanceIds
@@ -1321,6 +1329,12 @@ final class ChainItem implements \JsonSerializable
                     || array_filter($value, static fn (mixed $rank): bool => !is_int($rank) || $rank < 0) !== [])
             ) {
                 throw new \UnexpectedValueException('Rule 820.1.c.2: "repeat_instances" must list instance ranks.');
+            }
+
+            // 204.2 (schéma 1.99, task-220) — `#le-montant-choisi`. Absente d'un état 1.98, et « aucun montant n'a été
+            // déclaré » en est la lecture EXACTE : le compilateur refusait `additional_cost:mandatory:resource`.
+            if ($key === self::CHOSEN_AMOUNT && (!is_int($value) || $value < 1)) {
+                throw new \UnexpectedValueException('Rule 204.2: "chosen_amount" must be an amount of 1 or more.');
             }
 
             // 423.1.a (schéma 1.79) — `#la-carte-defaussee`. Absente d'un état 1.78, et « aucune carte

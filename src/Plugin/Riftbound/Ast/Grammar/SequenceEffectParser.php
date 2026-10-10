@@ -199,6 +199,12 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $banishedPlayedBackConsumed = $this->tryParseBanishThatManyThenEachPlaysBack($sentences, $i, $steps);
+            if ($banishedPlayedBackConsumed > 0) {
+                $i += $banishedPlayedBackConsumed;
+                continue;
+            }
+
             $tokensBecomeCopiesConsumed = $this->tryParseTokensBecomeCopiesOf($sentences, $i, $steps);
             if ($tokensBecomeCopiesConsumed > 0) {
                 $i += $tokensBecomeCopiesConsumed;
@@ -4213,6 +4219,101 @@ final class SequenceEffectParser
         }
 
         return ['cardTypeId' => $cardTypeId, 'effect' => $this->wrapperParser->parse($rest)];
+    }
+
+    /**
+     * "Banish THAT MANY units you control, then FOR EACH, ITS OWNER PLAYS THAT UNIT BACK TO THE SAME LOCATION OR TO
+     * THEIR BASE, ignoring its cost." (Chronobreak rad-140-167, task-220, schema 2.186) - three forms in one sentence:
+     *
+     * - "that many" is the X of the spell's additional cost ("pay any amount of Power", rule 204.2): the banished
+     *   units are a group of exactly X targets (355.5, 355.10 - "units you control" is chosen), written as the
+     *   TargetNode `quantity` the cost already names, `chosen_amount`;
+     * - "then for each, its owner plays that unit back" is a `for_each` over that group (`each_item`), whose body is
+     *   Temporal Breach's play by the OWNER (412.1, `owner_of_binding`) ignoring its cost (`ignoresCost: all`);
+     * - "to the same location or to their base" is TWO destinations: `toZone` the Location the unit left (448.1,
+     *   `location_of_binding`), `alternativeToZone` its owner's Base (141.1) - the player who plays chooses (355.2).
+     *
+     * The trailing "(You choose the order.)" is reminder text the segmenter strips (AbilitySegmenter): the order is
+     * the one the controller designated the group in. The binding ids are fixed literals, never the shared counter
+     * (docs/CARDAST.md#discipline-schema). Returns 0 unless the sentence is exactly this shape.
+     *
+     * @param list<list<LexicalToken>> $sentences
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return int number of sentences consumed (0 = no match)
+     */
+    private function tryParseBanishThatManyThenEachPlaysBack(array $sentences, int $i, array &$steps): int
+    {
+        $words = array_values(array_filter(
+            $this->stripLeadingThen($sentences[$i]),
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+        $shape = ['banish', 'that', 'many', 'unit', 'you', 'control', 'then', 'for', 'each', 'its', 'owner', 'play', 'that',
+            'unit', 'back', 'to', 'the', 'same', 'location', 'or', 'to', 'their', 'base', 'ignoring', 'its', 'cost'];
+
+        if ($canon !== $shape) {
+            return 0;
+        }
+
+        $group = $this->targetParser->parse(['unit', 'you', 'control']);
+        if ($group === null) {
+            return 0;
+        }
+
+        $banished = 'banished_that_many_1';
+        $item = 'each_item';
+        $target = $group['target'];
+        $target['bindingId'] = $banished;
+        $target['determiner'] = 'a';
+        $target['quantity'] = ['kind' => 'chosen_amount'];
+        $steps[] = self::plainAction('banish', ['target' => $target]);
+        $steps[] = [
+            'kind' => 'for_each',
+            'each' => [
+                'bindingId' => $item, 'determiner' => 'each', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+                'reference' => ['role' => 'target_binding', 'targetBindingId' => $banished],
+            ],
+            'effect' => self::plainAction('play', [
+                'target' => self::memberReference('target_binding', $item),
+                'source' => ['role' => 'owner_of_binding', 'targetBindingId' => $item],
+                'toZone' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => self::memberReference('location_of_binding', $item)],
+                'alternativeToZone' => ['zoneId' => 'base', 'owner' => ['role' => 'owner_of_binding', 'targetBindingId' => $item]],
+                'ignoresCost' => 'all',
+            ]),
+        ];
+
+        return 1;
+    }
+
+    /**
+     * An ActionEffectNode with every field null but the ones given (`tryParseBanishThatManyThenEachPlaysBack()`).
+     *
+     * @param array<string, mixed> $fields
+     *
+     * @return array<string, mixed>
+     */
+    private static function plainAction(string $effectId, array $fields): array
+    {
+        return [
+            'kind' => 'action', 'effectId' => $effectId, 'amount' => null, 'target' => null, 'source' => null,
+            'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null, 'attribute' => null,
+            'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
+            ...$fields, '_unparsedContext' => [],
+        ];
+    }
+
+    /**
+     * A self TargetNode naming a for_each member through `$role` (`tryParseBanishThatManyThenEachPlaysBack()`).
+     *
+     * @return array<string, mixed>
+     */
+    private static function memberReference(string $role, string $member): array
+    {
+        return [
+            'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+            'reference' => ['role' => $role, 'targetBindingId' => $member],
+        ];
     }
 
     /**
