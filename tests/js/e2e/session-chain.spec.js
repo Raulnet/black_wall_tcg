@@ -224,7 +224,7 @@ test.describe('354.2 + 444.2.a — la carte Pending, et sa reprise', () => {
         // `kind: pay` parce que c'est une réponse de plus à la MÊME attente, et `rule: 444.2.a`
         // parce que c'est la règle du GESTE : la 444.2.a autorise à renoncer, la 444.2.c à taper.
         expect(row.kind).toBe('pay');
-        expect(row.rule).toBe('444.2.a');
+        expect(row.rule).toBe('445.2.a');
         // Un humain a décidé lui-même : l'absence de stratégie n'est pas une stratégie manquante.
         expect(row.decidedBy).toBeNull();
         // 5.1.4 — la zone d'où la carte était partie, et où le moteur vient de la rendre.

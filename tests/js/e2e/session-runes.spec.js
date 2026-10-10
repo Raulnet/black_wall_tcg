@@ -185,7 +185,7 @@ test('les deux capacités de la 164.2 se jouent au pointeur, et leurs deux annul
 
     // La règle citée n'est pas la même des deux côtés, et c'est le serveur qui la nomme : la 429.2
     // pour l'épuisement d'une capacité `[Add]`, la 164.2.b pour le Recycle.
-    expect(rows.find((row) => row.actionId.startsWith('add:exhaust:')).rule).toBe('429.2');
+    expect(rows.find((row) => row.actionId.startsWith('add:exhaust:')).rule).toBe('430.2');
     expect(rows.find((row) => row.actionId.startsWith('add:recycle:')).rule).toBe('164.2.b');
 
     // Un refus est une ligne comme une autre : le journal raconte ce qui a échoué, pas seulement ce

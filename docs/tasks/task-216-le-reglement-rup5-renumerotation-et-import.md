@@ -196,8 +196,8 @@ toujours 211 renvois résolus et 1 cassé.
    officiel. Et une coquille, 313.5 « *neutderal* ».
 6. **Les 38 impressions en attente ne passent pas toutes à un refus nommé par leur mot-clef** : 20 oui, 8 vers un autre
    refus nommé que la déclaration ouvre, 10 inchangées (`#rup5-mots-clefs`). **Aucune n'entre**, ce qui est le critère.
-7. **Le JS et cinq assertions e2e** gardent des numéros de la révision 2026-07-16 — zéro ligne de JS dans cette
-   task, donc listés et non touchés : `#le-js-et-le-e2e`.
+7. **Le JS et cinq assertions e2e** gardaient des numéros de la révision 2026-07-16 : les étiquettes JS restent
+   (remontée d'écran), les cinq assertions sont corrigées — `#le-js-et-le-e2e`.
 8. **La source officielle** n'était pas dans le commit d'installation (`e2a7239c`) ; elle est donnée par Raulnet le
    2026-10-10 et portée par le commit de la retouche des sept titres et la section Livrée.
 
@@ -286,10 +286,12 @@ sur le numéro). **32** ne changent que par leurs renvois internes renumérotés
 **Le JS ne se sert d'aucun numéro pour décider** (`rule` n'y est qu'une étiquette `.rb-ruleref`), donc rien ne casse
 au jeu ; mais ces étiquettes en dur montrent la révision 2026-07-16 : `public/js/session/chain.js` (`'419.3'` → 420.3,
 `'444'` → 445), `context-menu.js` (`'422.1.a'` → 423.1.a), `mulligan.js` (`'485.5'` → 487.5, `'416.5'` → 417.5),
-`reading.js` (`'423.1.b'` → 424.1.b, `'441.1.a'` → 442.1.a, `'437.3'` → 438.3). **Cinq assertions e2e** attendent un
-identifiant que le serveur sert désormais renuméroté et **rougiront** au prochain `make js-e2e` :
-`session-merchant.spec.js:91` (`423.1.a`), `session-runes.spec.js:188` (`430.2`), `session-chain.spec.js:227`
-(`445.2.a`), `session-reading.spec.js:87` (`425.1`), `session-turn.spec.js:49` (`411.1`). Les scénarios
+`reading.js` (`'423.1.b'` → 424.1.b, `'441.1.a'` → 442.1.a, `'437.3'` → 438.3). Elles sont consignées comme remontée d'écran (`src/Plugin/Riftbound/.agent/plateau.md#les-etiquettes-de-regle-en-dur`).
+**Cinq assertions e2e** attendaient un identifiant que le serveur sert désormais renuméroté ; ce sont des tests et non du
+JS de plateau, donc corrigées (décision Raulnet, 2026-10-10) : `session-merchant.spec.js:91` `422.1.a` → `423.1.a`,
+`session-runes.spec.js:188` `429.2` → `430.2`, `session-chain.spec.js:227` `444.2.a` → `445.2.a`,
+`session-reading.spec.js:87` `424.1` → `425.1`, `session-turn.spec.js:49` `410.1` → `411.1` — non jouées ici.
+Les scénarios
 `tests/js/e2e/scenarios/*.json`, eux, sont des données et suivent la table (T4) — sans quoi `make db-e2e` refusait.
 
 <a id="mesures"></a>

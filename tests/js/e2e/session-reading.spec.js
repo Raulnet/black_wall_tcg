@@ -84,7 +84,7 @@ test('ce que le pas a révélé se montre en surimpression, puis se ferme (424.1
     const overlay = page.locator('[data-shown]');
     await expect(overlay).toBeVisible();
     await expect(overlay.locator('[data-shown-kind="reveal"] .rb-bd__face')).toHaveCount(shown[0].cards.length);
-    await expect(overlay.locator('.rb-ruleref').first()).toHaveText('424.1');
+    await expect(overlay.locator('.rb-ruleref').first()).toHaveText('425.1');
 
     await overlay.locator('[data-shown-close]').click();
     await expect(overlay).toBeHidden();

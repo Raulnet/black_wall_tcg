@@ -46,7 +46,7 @@ test('le bouton de fin de tour est offert en Main Phase, l’envoie, et le tour 
     // l'autre sous la forme d'une affordance. C'est le contrat de la tranche : le bouton REND
     // `awaiting`, il ne calcule rien.
     await expect(page.locator('[data-awaiting]')).toContainText('discretionary');
-    await expect(page.locator('[data-awaiting] .rb-ruleref')).toHaveText('410.1');
+    await expect(page.locator('[data-awaiting] .rb-ruleref')).toHaveText('411.1');
     await expect(endTurn).toBeEnabled();
     // Offert, il cite sa règle au survol et non dans une puce : le libellé ferme la question du
     // moment, et un `§305` accolé n'ajouterait qu'un chiffre à écarter du regard.

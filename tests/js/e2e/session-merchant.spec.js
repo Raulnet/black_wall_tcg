@@ -88,7 +88,7 @@ test('453 → 383.3.b — le Move du marchand OUVRE une défausse', async ({ pag
     const after = await projectionOf(page, sessionId);
     expect(after.awaiting.kind, '422.1.a — le coût de base demande').toBe('choice');
     expect(after.awaiting.seat).toBe(after.viewerSeat);
-    expect(after.awaiting.rule).toBe('422.1.a');
+    expect(after.awaiting.rule).toBe('423.1.a');
     expect(after.awaiting.detail.remaining).toBe(1);
     expect(after.chain.items).toHaveLength(1);
     // 383.3.b.1 — elle n'est PAS finalisée tant que le coût n'est pas payé.

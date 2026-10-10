@@ -899,3 +899,11 @@ qu'une rangée de boutons, et la valeur nommée devrait se lire sur la carte qui
 ([task-204](../../../../docs/tasks/task-204-nommer-ou-choisir-en-resolution-memorise-sur-l-instance.md#ecarts-204)).
 Remontée consignée, zéro ligne de JS.
 
+
+<a id="les-etiquettes-de-regle-en-dur"></a>
+**Des étiquettes de règle écrites en dur dans le JS citent la révision 2026-07-16 du règlement** (affichage seul, aucune
+décision ne les lit) : `public/js/session/chain.js` (`'419.3'` → 420.3, `'444'` → 445), `context-menu.js` (`'422.1.a'`
+→ 423.1.a), `mulligan.js` (`'485.5'` → 487.5, `'416.5'` → 417.5), `reading.js` (`'423.1.b'` → 424.1.b, `'441.1.a'` →
+442.1.a, `'437.3'` → 438.3) ; le serveur, lui, sert la révision 2026-10-09
+([task-216](../../../../docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#le-js-et-le-e2e)).
+Remontée consignée, zéro ligne de JS.
