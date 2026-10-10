@@ -1089,6 +1089,16 @@ final class SequenceEffectParser
                 fn (array $step): array => $this->expandBareOneSelection($step, $poolAntecedentBindingId),
                 $steps,
             );
+            // "Look at the top 2 cards of your Main Deck, DRAW 1 and recycle THE OTHER." (Encore rad-152-167,
+            // task-214) - Called Shot's "draw one" with a digit: the count is lexed as an AMOUNT, so the draw read
+            // as "draw the top card" while the recycle took the pool. Only when a later step recycles the rest
+            // of that same pool is the draw a selection from it - "[Predict 5]. Draw 2." (Clairvoyance) stays.
+            if ($this->recyclesFromPool($steps, $poolAntecedentBindingId)) {
+                $steps = array_map(
+                    fn (array $step): array => $this->drawnFromPool($step, $poolAntecedentBindingId),
+                    $steps,
+                );
+            }
         }
 
         // The condition used to also require the object antecedent to BE the pool, on the
@@ -3010,6 +3020,97 @@ final class SequenceEffectParser
     }
 
     /**
+     * A sequence whose steps are themselves sequences, as one list of siblings (Encore, task-214).
+     *
+     * @param array<mixed> $node
+     *
+     * @return array<mixed>
+     */
+    private function flattenedSequence(array $node): array
+    {
+        if (($node['kind'] ?? null) !== 'sequence' || !is_array($node['steps'] ?? null)) {
+            return $node;
+        }
+
+        $flat = [];
+        foreach ($node['steps'] as $step) {
+            $step = is_array($step) ? $this->flattenedSequence($step) : $step;
+            if (is_array($step) && ($step['kind'] ?? null) === 'sequence' && is_array($step['steps'] ?? null)) {
+                array_push($flat, ...$step['steps']);
+                continue;
+            }
+            $flat[] = $step;
+        }
+        $node['steps'] = $flat;
+
+        return $node;
+    }
+
+    /**
+     * Does a step - at any depth - recycle "each" card drawn from among the pool? (Encore, task-214)
+     *
+     * @param array<mixed> $steps
+     */
+    private function recyclesFromPool(array $steps, string $poolBindingId): bool
+    {
+        foreach ($steps as $step) {
+            if (!is_array($step)) {
+                continue;
+            }
+            if (($step['kind'] ?? null) === 'action' && ($step['effectId'] ?? null) === 'recycle'
+                && ($step['target']['determiner'] ?? null) === 'each'
+                && is_array($step['target']['fromAmong'] ?? null)
+                // null: "the other" whose pool the antecedent pass has not filled yet (a choice mode).
+                && in_array($step['target']['fromAmong']['targetBindingId'] ?? null, [null, $poolBindingId], true)
+            ) {
+                return true;
+            }
+            if ($this->recyclesFromPool($step, $poolBindingId)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * "draw 1" with no target, in a sequence that recycles the rest of a pool, is "draw ONE from among them"
+     * (rule 425 / 414: the drawn card is chosen among those looked at). Recurses like expandBareOneSelection().
+     *
+     * @param array<string, mixed> $step
+     *
+     * @return array<string, mixed>
+     */
+    private function drawnFromPool(array $step, string $poolBindingId): array
+    {
+        if (($step['kind'] ?? null) === 'action' && ($step['effectId'] ?? null) === 'draw'
+            && ($step['target'] ?? null) === null && ($step['amount']['kind'] ?? null) === 'constant'
+            && is_int($step['amount']['amount'] ?? null)
+        ) {
+            $step['target'] = [
+                'bindingId' => null,
+                'determiner' => 'up_to',
+                'quantity' => ['kind' => 'constant', 'amount' => $step['amount']['amount']],
+                'filter' => (object) [],
+                'zone' => null,
+                'reference' => null,
+                'fromAmong' => ['role' => 'target_binding', 'targetBindingId' => $poolBindingId],
+            ];
+            $step['amount'] = null;
+
+            return $step;
+        }
+
+        foreach ($step as $key => $value) {
+            if (is_array($value)) {
+                $step[$key] = $this->drawnFromPool($value, $poolBindingId);
+            }
+        }
+
+        return $step;
+    }
+
+    /**
      * Turns a target-less action whose only leftover word is "one" into a selection of one
      * card from the pool.
      *
@@ -4160,7 +4261,10 @@ final class SequenceEffectParser
         $sentence = $this->stripLeadingThen($sentences[$i]);
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
-        if (($canon[0] ?? null) !== 'chosen' || ($canon[1] ?? null) !== 'one') {
+        // 355.3 (task-214) - "Choose TWO —" (Encore rad-152-167): the number of modes is printed in the same
+        // slot as "one", and the choice takes that many DIFFERENT modes. Only the corpus's two numbers are read.
+        $modeCount = ['one' => 1, 'two' => 2][$canon[1] ?? ''] ?? null;
+        if (($canon[0] ?? null) !== 'chosen' || $modeCount === null) {
             return 0;
         }
 
@@ -4280,7 +4384,23 @@ final class SequenceEffectParser
             return 0;
         }
 
+        // A mode built by the comma path never crosses parse()'s pool passes (Encore's fourth mode, task-214):
+        // the same "draw N, recycle the rest of the pool" reading is applied to it here.
+        foreach ($modes as $m => $mode) {
+            $pool = $this->findPoolBindingId($mode);
+            if ($pool !== null && $this->recyclesFromPool([$mode], $pool)) {
+                // The look, the draw and the recycle are ONE gesture (425, 414, 417) and read as three
+                // siblings, as Called Shot's: the comma path nests the first two in a sequence of their own.
+                $modes[$m] = $this->flattenedSequence($this->drawnFromPool($mode, $pool));
+            }
+        }
+
         $choice = ['kind' => 'choice', 'modes' => $modes];
+        if ($modeCount > 1) {
+            // Schema 2.183: emitted only when the card takes more than one mode - every earlier choice node
+            // reads as one, which is what they print.
+            $choice['count'] = $modeCount;
+        }
         if ($restrictionWords !== [] && $this->restrictsToModesNotChosenThisTurn($restrictionWords)) {
             // Schema 2.163: the TURN idiom is recorded, and it is the one both of its wordings
             // share - "one you've NOT chosen THIS TURN" (Udyr, ogn-157-298) and "one that HASN'T

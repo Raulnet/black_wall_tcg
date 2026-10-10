@@ -42,6 +42,12 @@ enum EventQualifier: string
     /** 170.11.c — « *When I conquer **an open battlefield*** » (`Yone, Blademaster`). */
     case OpenBattlefield = 'open_battlefield';
 
+    /**
+     * 170.11.b (task-214) — « *When I conquer **a battlefield that was uncontrolled*** » (`Yone, Blademaster`
+     * rad-181-167) : le contrôle d'AVANT le Conquer (348.2.a le change), occupé ou non — la moitié de l'« open ».
+     */
+    case WasUncontrolled = 'was_uncontrolled';
+
     /** 708 — « *When you conquer here **with one or more [Mighty] units*** » (`Sunken Temple`). */
     case WithMightyUnits = 'with_mighty_units';
 
@@ -55,6 +61,7 @@ enum EventQualifier: string
             self::WithSpell => '355.9.a.2',
             self::AfterAttack => '466.2.c',
             self::OpenBattlefield => '170.11.c',
+            self::WasUncontrolled => '170.11.b',
             self::WithMightyUnits => '708',
             self::OfGear => '377.2.a',
         };
@@ -72,6 +79,7 @@ enum EventQualifier: string
             self::WithSpell => $facts->causeKind() === ChainItemKind::Spell,
             self::AfterAttack => $facts->flag(EventFact::AfterAttack) === true,
             self::OpenBattlefield => $facts->flag(EventFact::OpenBattlefield) === true,
+            self::WasUncontrolled => $facts->flag(EventFact::WasUncontrolled) === true,
             // « *one or more* » — un COMPTE lu par `>= 1`, ce qui laisse une carte qui dirait
             // « *two or more* » se lire sans un mot de plus au vocabulaire.
             self::WithMightyUnits => ($facts->count(EventFact::MightyParticipants) ?? 0) >= 1,

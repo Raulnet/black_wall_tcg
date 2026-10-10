@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.182"
+                "2.183"
             ]
         },
         "cardId": {
@@ -3031,6 +3031,11 @@
                         "$ref": "#/$defs/EffectNode"
                     }
                 },
+                "count": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "$comment": "Schema 2.183 (task-214). How many DIFFERENT modes the card takes - 'Choose two -' (Encore, rad-152-167), rule 355.3. Key omitted when the card takes one, which is every other choice node of the corpus."
+                },
                 "modeRestriction": {
                     "enum": [
                         "unrecorded",
@@ -4836,11 +4841,12 @@
                                 "with_spell",
                                 "of_gear",
                                 "with_mighty_units",
-                                "open_battlefield"
+                                "open_battlefield",
+                                "was_uncontrolled"
                             ]
                         }
                     },
-                    "$comment": "A parameter of the EVENT itself, which is what distinguishes this kind from the four above: each entry names something the emitted event would have to carry. 'When I conquer AFTER AN ATTACK' (Tryndamere ogn-034-298) asks how the conquer came about; 'When you kill a unit WITH A SPELL' (Immortal Phoenix ogn-037-298) and 'When you choose me WITH A SPELL' (sfd-142-221) ask what caused it; 'an activated ability OF A GEAR' (sfd-075-221) asks what the ability belonged to; 'When you conquer here WITH ONE OR MORE [Mighty] UNITS' (sfd-218-221) and 'When I conquer AN OPEN BATTLEFIELD' (Yone sfd-116-221) ask about the state of the place and the units at it. They are one kind because they close by one piece of work - an event payload richer than `EmittedEvent`'s seat, object and participants - and not by five."
+                    "$comment": "A parameter of the EVENT itself, which is what distinguishes this kind from the four above: each entry names something the emitted event would have to carry. 'When I conquer AFTER AN ATTACK' (Tryndamere ogn-034-298) asks how the conquer came about; 'When you kill a unit WITH A SPELL' (Immortal Phoenix ogn-037-298) and 'When you choose me WITH A SPELL' (sfd-142-221) ask what caused it; 'an activated ability OF A GEAR' (sfd-075-221) asks what the ability belonged to; 'When you conquer here WITH ONE OR MORE [Mighty] UNITS' (sfd-218-221) and 'When I conquer AN OPEN BATTLEFIELD' (Yone sfd-116-221) ask about the state of the place and the units at it; 'When I conquer a battlefield THAT WAS UNCONTROLLED' (Yone rad-181-167, schema 2.183, rule 170.11.b) asks about its control BEFORE the conquer. They are one kind because they close by one piece of work - an event payload richer than `EmittedEvent`'s seat, object and participants - and not by five."
                 },
                 {
                     "type": "object",

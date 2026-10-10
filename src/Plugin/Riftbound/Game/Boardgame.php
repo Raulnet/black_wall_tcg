@@ -1438,8 +1438,16 @@ final class Boardgame implements \JsonSerializable
      * `Fanfare`. Un payload 1.95 se lit « ***rien ne criait un épuisement, et toute entrée `first` partait une
      * fois*** », lecture EXACTE : le compilateur refusait `trigger clause: unknown_verb` et `unresolved`. La relecture
      * **LÈVE** sur un fait inconnu, comme pour toute valeur de `GameEvent`.
+     *
+     * **1.97** (task-214, [ADR 0141](../../../../docs/adr/0141-schema-1-97-et-cardast-2-183-un-x-lu-sur-un-autre-mot-clef-et-le-controle-d-avant.md)) —
+     * la clef d'effet actif `valueOf` (479.3.b / 814.2, un X d'accord lu sur un AUTRE mot-clef de la cible à chaque
+     * lecture, `ActiveEffect` `#la-valeur-dun-autre-mot-clef`) : `Pride of Nazumah` ; et la clef de fait
+     * `was_uncontrolled` (170.11.b, le contrôle d'avant un Conquer, `EventFact`) : `Yone, Blademaster` (rad-181-167).
+     * Un payload 1.96 se lit « ***aucun X n'était lu sur un autre mot-clef, et aucun Conquer ne notait son contrôle
+     * d'avant*** », lecture EXACTE : la grammaire n'écrivait ni l'un ni l'autre. La relecture **LÈVE** sur une valeur
+     * inconnue.
      */
-    public const SCHEMA_VERSION = '1.96';
+    public const SCHEMA_VERSION = '1.97';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

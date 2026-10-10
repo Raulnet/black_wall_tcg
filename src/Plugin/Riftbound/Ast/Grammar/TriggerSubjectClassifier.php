@@ -185,6 +185,10 @@ final class TriggerSubjectClassifier
         [['with', 'one', 'or', 'more', 'mighty', 'unit'],
             ['kind' => 'event_qualifier', 'qualifier' => 'with_mighty_units']],
         [['a', 'open', 'battlefield zone'], ['kind' => 'event_qualifier', 'qualifier' => 'open_battlefield']],
+        // 170.11.b - "a battlefield THAT WAS UNCONTROLLED" (Yone, Blademaster rad-181-167, task-214): the state of the
+        // place BEFORE the conquer, which control changes (348.2.a) - only the event can carry it.
+        [['a', 'battlefield zone', 'that', 'was', 'uncontrolled'],
+            ['kind' => 'event_qualifier', 'qualifier' => 'was_uncontrolled']],
         // B - an ordinal, in the one shape that trails the whole clause.
         [['for', 'the', 'first', 'time', 'each', 'turn'], ['kind' => 'ordinal', 'n' => 1, 'scope' => 'turn']],
     ];

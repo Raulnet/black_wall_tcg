@@ -552,8 +552,12 @@ final readonly class LayersResolver implements UnitMight
      * effets à durée, accords continus —, mais un CONSTAT et non une Might : elle ne relance pas le
      * point fixe de la 478 (`#pas-une-might`).
      */
-    public function keywordValueOf(Boardgame $game, CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): int
-    {
+    public function keywordValueOf(
+        Boardgame $game,
+        CardInstance $card,
+        MightKeyword|AdditionalCostKeyword $keyword,
+        bool $readsAnother = true,
+    ): int {
         // 809.1.b.3 — l'implicite est résolu à la couche 0, comme celui d'`[Assault]`
         // (`PrintedCharacteristics` `#mots-clefs`) : `null` veut dire « la carte ne le porte pas »,
         // et c'est le neutre de la somme de la 809.2.
@@ -573,7 +577,10 @@ final readonly class LayersResolver implements UnitMight
         // `#un-seul-lecteur` refuse.
         foreach ($game->activeEffectsOn($card->instanceId) as $effect) {
             if ($effect->layer === EffectLayer::Ability && $effect->keyword === $keyword) {
-                $total += $effect->amount;
+                // 479.3.b (task-214) — un X lu sur un autre mot-clef, relu ici (`#un-x-lu-sur-un-autre`) ; la lecture
+                // imbriquée ignore les X de cette sorte, ce qui borne la récursion à un cran.
+                $total += $effect->valueOf === null ? $effect->amount
+                    : ($readsAnother ? $this->keywordValueOf($game, $card, $effect->valueOf, false) : 0);
             }
         }
 
@@ -610,6 +617,8 @@ final readonly class LayersResolver implements UnitMight
 
         // 479.3
         $keywords = $this->abilityLayer($card, $effects, $grants, TextCopies::of($game, $card, $this->printed));
+        // 479.3.b (task-214) — un X lu sur un AUTRE mot-clef de la cible, ajouté une fois la couche lue (`#un-x-lu-sur-un-autre`).
+        $keywords = $this->valuesReadOnAnother($game, $card, $effects, $keywords);
 
         // 479.4.e — les hausses en entier, puis les baisses. Le calcul n'est PAS borné entre les
         // deux : c'est la 143.2.c.1, et le bornage a lieu une seule fois, à la sortie
@@ -1528,7 +1537,8 @@ final readonly class LayersResolver implements UnitMight
                 // le jour où `EffectLayer` gagne un troisième `case`, c'est ici que l'analyse
                 // statique le dira (`#arithmetique` tient la même discipline).
                 $applies = match ($effect->layer) {
-                    EffectLayer::Ability => $effect->keyword === $keyword,
+                    // 479.3.b (task-214) — un X lu sur un autre mot-clef s'ajoute après la couche (`#un-x-lu-sur-un-autre`).
+                    EffectLayer::Ability => $effect->keyword === $keyword && $effect->valueOf === null,
                     EffectLayer::Arithmetic, EffectLayer::Trait => false,
                 };
 
@@ -1542,6 +1552,44 @@ final readonly class LayersResolver implements UnitMight
             }
 
             $keywords[$keyword->value] = ($printed ?? 0) + ($granted ?? 0);
+        }
+
+        return $keywords;
+    }
+
+    /**
+     * <a id="un-x-lu-sur-un-autre"></a>
+     * **479.3.b / 807.1.b.2 / 814.1.b.2 — « *I have [Assault] equal to my [Shield]* »** (`Pride of Nazumah`,
+     * task-214) : l'accord est un mot-clef dont le X est la valeur SOMMÉE (814.2) d'un autre mot-clef de la même
+     * cible, relue à chaque calcul comme le reste du texte que l'unité porte. Il s'ajoute APRÈS la couche, la
+     * valeur lue étant celle qu'elle vient de sommer — un X lu sur un X lu ne compte pas (une dépendance de la
+     * 480 sans occupant), ce qui ferme le point fixe. Une famille hors des Mights (`[Deflect]`) se lit par
+     * `keywordValueOf()`. La clef ajoutée existe même à `0` : l'unité A le mot-clef (479.3.b, « *have* »).
+     *
+     * @param list<ActiveEffect>  $effects
+     * @param array<string, int>  $keywords
+     *
+     * @return array<string, int>
+     */
+    private function valuesReadOnAnother(Boardgame $game, CardInstance $card, array $effects, array $keywords): array
+    {
+        $added = [];
+
+        foreach ($effects as $effect) {
+            if ($effect->layer !== EffectLayer::Ability || $effect->valueOf === null
+                || !$effect->keyword instanceof MightKeyword
+            ) {
+                continue;
+            }
+
+            $value = $effect->valueOf instanceof MightKeyword
+                ? ($keywords[$effect->valueOf->value] ?? 0)
+                : $this->keywordValueOf($game, $card, $effect->valueOf, false);
+            $added[$effect->keyword->value] = ($added[$effect->keyword->value] ?? 0) + $value;
+        }
+
+        foreach ($added as $keyword => $value) {
+            $keywords[$keyword] = ($keywords[$keyword] ?? 0) + $value;
         }
 
         return $keywords;

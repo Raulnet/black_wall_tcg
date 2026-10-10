@@ -856,6 +856,8 @@ final class CombatProcess
             EventFact::OpenBattlefield,
             $priorController === null && $showdown?->isCombat() !== true,
         );
+        // 170.11.b (task-214) — « *that was uncontrolled* » : le contrôleur d'avant, lu une ligne avant qu'il change.
+        $facts = $facts->with(EventFact::WasUncontrolled, $priorController === null);
 
         $mighty = 0;
         foreach ($battlefield->unitsOf($seatIndex) as $unit) {

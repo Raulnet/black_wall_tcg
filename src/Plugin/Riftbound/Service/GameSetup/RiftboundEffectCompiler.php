@@ -10156,6 +10156,8 @@ final readonly class RiftboundEffectCompiler
         }
 
         $modes = is_array($node['modes'] ?? null) ? array_values($node['modes']) : [];
+        // 355.3 (task-214) — « *Choose two —* » (`Encore`) : `#plusieurs-modes`.
+        $modes = $this->modeCombinations($node, $modes);
 
         // CardAst 2.153 — l'AVEU de la T1 : la carte restreint QUEL mode peut être pris (« *choose
         // one you've not chosen this turn* ») et la grammaire ne l'a pas enregistré. Offrir les
@@ -10211,6 +10213,44 @@ final readonly class RiftboundEffectCompiler
         );
 
         return null;
+    }
+
+    /**
+     * <a id="plusieurs-modes"></a>
+     * **355.3 — « *Choose two —* »** (`Encore`, task-214, CardAst 2.183 `count`) : la carte prend DEUX modes
+     * DIFFÉRENTS parmi ceux qu'elle imprime, et chacun s'exécute dans l'ordre de l'impression. La question
+     * reste UNE question de la 355.3 — ses réponses sont les paires, chacune la séquence de ses deux modes —,
+     * si bien que l'offre, la réponse figée (`mode:0`) et la recompilation d'une branche retenue ne changent
+     * pas. Une restriction de mode sous un compte n'a aucun occupant et garde son refus.
+     *
+     * @param array<string, mixed> $node
+     * @param list<mixed>          $modes
+     *
+     * @return list<mixed>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function modeCombinations(array $node, array $modes): array
+    {
+        $count = $node['count'] ?? 1;
+
+        if ($count === 1) {
+            return $modes;
+        }
+
+        if (!is_int($count) || $count !== 2 || count($modes) <= $count || ($node['modeRestriction'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'choice:count:' . (is_int($count) ? $count : 'malformed'));
+        }
+
+        $pairs = [];
+
+        foreach ($modes as $first => $one) {
+            foreach (array_slice($modes, $first + 1) as $other) {
+                $pairs[] = ['kind' => 'sequence', 'steps' => [$one, $other]];
+            }
+        }
+
+        return $pairs;
     }
 
     /**
@@ -10434,7 +10474,14 @@ final readonly class RiftboundEffectCompiler
             // (`Bedeviling Stranger`, `#la-designation-dun-you-may-garde`).
             $node = $this->hoistTheOptionalBranchDesignation($node, $steps, $bindings) ?? $node;
 
-            $steps[] = $this->conditionalStep($node, $bindings, $steps, $looksBack);
+            try {
+                $steps[] = $this->conditionalStep($node, $bindings, $steps, $looksBack);
+            } catch (EffectNotCompilable $refusal) {
+                // `#une-instruction-qui-sarrete-sous-le-tour` (task-214).
+                if (!$this->stoppingStepUnderTheTurn($node, $steps, $bindings, $looksBack, $refusal)) {
+                    throw $refusal;
+                }
+            }
 
             return;
         }
@@ -14326,6 +14373,54 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="une-instruction-qui-sarrete-sous-le-tour"></a>
+     * **304 / 306 / 423.1.a — « *Then, if it's NOT your turn, discard 1* »** (`Agony's Embrace`, task-214) : une
+     * instruction qui S'ARRÊTE (la défausse se choisit en résolution, 423.1.a) ne vit pas dans une branche — `branch()`
+     * ne s'arrête devant rien (`conditional:then:{effet}`). Quand la condition ne lit QUE le Turn Player, ou sa
+     * négation, le pas est GARDÉ par elle (`EffectStep` `#garde-par-un-seuil`) : le Turn Player ne change pas
+     * pendant une résolution (306), donc le relire au pas est le lire une fois. Seul le refus d'une branche qui
+     * s'arrête est repris ; tout autre refus, toute autre condition et un `else` gardent leur nom.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @param-out list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function stoppingStepUnderTheTurn(
+        array $node,
+        array &$steps,
+        array &$bindings,
+        bool $looksBack,
+        EffectNotCompilable $refusal,
+    ): bool {
+        $condition = $node['condition'] ?? null;
+        $negated = is_array($condition) && ($condition['kind'] ?? null) === 'logical' && ($condition['op'] ?? null) === 'not'
+            && count((array) ($condition['conditions'] ?? [])) === 1;
+
+        if ($refusal->refusal !== EffectCompilationRefusal::UnsupportedNode || !str_starts_with($refusal->detail, 'conditional:then:')
+            || ($node['else'] ?? null) !== null
+            || !$this->readsOnlyTheTurn($negated ? $condition['conditions'][0] : $condition)
+        ) {
+            return false;
+        }
+
+        [$gate] = $this->predicate($condition, $bindings, $looksBack);
+        $before = count($steps);
+        $this->flattenInto($node['then'] ?? null, $steps, $bindings, $looksBack);
+
+        foreach ($steps as $rank => $step) {
+            if ($rank >= $before) {
+                $steps[$rank] = $step->withActiveWhile($gate);
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * **`#le-nombre-seul` — le nombre IMPRIMÉ d'une branche qui ne redit que lui**, ou `null`.
      *
      * Une action du MÊME effet, un montant constant, et aucun autre champ posé — ni cible, ni
@@ -18044,11 +18139,13 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        $valueOf = $this->keywordValueOfTheGranted($node, $keyword);
         $instruction = new ModifierInstruction(
             EffectLayer::Ability,
             $operation,
             $this->modifierDuration($node),
             $keyword,
+            valueOf: $valueOf,
         );
 
         $this->assertModifierIsRepresentable($node, self::MODIFIER_UNREPRESENTED_FIELDS);
@@ -18057,9 +18154,45 @@ final readonly class RiftboundEffectCompiler
             $node,
             $bindings,
             $instruction,
-            $this->grantedKeywordValue($node, $keyword),
+            $valueOf === null ? $this->grantedKeywordValue($node, $keyword) : 0,
             'grant_keyword',
         );
+    }
+
+    /**
+     * <a id="un-x-lu-sur-un-autre"></a>
+     * **479.3.b / 814.1.b.2 — « *Give a friendly unit "I have [Assault] equal to my [Shield]" this turn* »**
+     * (`Pride of Nazumah`, task-214) : le X de l'accord est la valeur d'un AUTRE mot-clef de la cible elle-même —
+     * le « *my* » du texte accordé est l'unité qui le reçoit —, relue à chaque lecture
+     * ({@see \App\Plugin\Riftbound\Game\Layers\ActiveEffect} `#la-valeur-dun-autre-mot-clef`). `null` pour tout
+     * autre montant ; un mot-clef lu sur un autre objet, ou d'une famille qu'aucune règle ne somme, refuse par
+     * son nom.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function keywordValueOfTheGranted(array $node, GrantableKeyword $keyword): MightKeyword|AdditionalCostKeyword|null
+    {
+        $amount = is_array($node['amount'] ?? null) ? $node['amount'] : [];
+
+        if (($amount['kind'] ?? null) !== 'keyword_value') {
+            return null;
+        }
+
+        $written = is_string($amount['keywordId'] ?? null) ? $amount['keywordId'] : 'malformed';
+        $read = MightKeyword::tryFrom($written) ?? AdditionalCostKeyword::tryFrom($written);
+        $reference = is_array($amount['of']['reference'] ?? null) ? $amount['of']['reference'] : [];
+        $ownTarget = $node['target']['bindingId'] ?? null;
+
+        if ($read === null || $read === $keyword || !GrantableKeywords::carriesAValue($keyword)
+            || ($reference['role'] ?? null) !== 'target_binding' || $ownTarget === null
+            || ($reference['targetBindingId'] ?? null) !== $ownTarget
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'grant_keyword:amount:keyword_value:' . $written);
+        }
+
+        return $read;
     }
 
     /**

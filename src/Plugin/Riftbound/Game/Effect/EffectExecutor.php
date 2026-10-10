@@ -2722,6 +2722,8 @@ final readonly class EffectExecutor
             // 144 — la troisième sorte, recopiée comme les deux autres : l'exécuteur ne décide
             // rien, et `ActiveEffect` `#coherence` refuse une combinaison illisible.
             $instruction->permission,
+            // 479.3.b (task-214) — un X relu sur un autre mot-clef de la cible (`ActiveEffect` `#la-valeur-dun-autre-mot-clef`).
+            valueOf: $instruction->valueOf,
         ));
     }
 
@@ -2838,7 +2840,9 @@ final readonly class EffectExecutor
         if ($derived->keywordValue !== null) {
             // 807.1.b.2 — la valeur sommée du mot-clef de la SOURCE, relue ici (359.3.f.4) ; une
             // source qui a quitté le Board ne rend rien (359.3.f.2.a), l'instruction est ignorée.
-            $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+            // 355.15 (task-214) — ou celle du DÉSIGNÉ d'un pas antérieur (`DerivedAmount` `#la-valeur-dune-liaison`).
+            $holder = $derived->subjectStep !== null ? $subject : $sourceInstanceId;
+            $source = $holder === null ? null : $game->findCard($holder);
 
             return $source === null || !$source->zone()->isOnBoard()
                 ? null

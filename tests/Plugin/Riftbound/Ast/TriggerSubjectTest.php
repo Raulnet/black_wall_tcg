@@ -603,7 +603,9 @@ final class TriggerSubjectTest extends TestCase
         }
 
         self::assertSame(
-            ['any', 'battlefield', 'controlled_battlefield', 'here', 'other_battlefield', 'unrecorded'],
+            // task-214 — `unrecorded` n'a plus d'occupant : « *a battlefield that was uncontrolled* » (`Yone`,
+            // rad-181-167) est une circonstance du Conquer (170.11.b), et non un lieu.
+            ['any', 'battlefield', 'controlled_battlefield', 'here', 'other_battlefield'],
             $this->sortedUnique($places),
         );
         self::assertSame(['from', 'to'], $this->sortedUnique(array_filter($senses)));

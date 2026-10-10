@@ -156,6 +156,11 @@ final class ModifierGrantParser
             return $keywordsCopyGrant;
         }
 
+        $keywordFromKeyword = $this->tryParseKeywordEqualToMyKeyword($tokens, $target, $duration['duration']);
+        if ($keywordFromKeyword !== null) {
+            return $keywordFromKeyword;
+        }
+
         // "I have +2 Might and [Ganking]." (Sivir, Mercenary sfd-143-221/
         // sfd-143a-221; Level-dependent unl-075-219/unl-047-219; unl-108-219
         // - 5 corpus cards, 3 of them already counted "resolved" before this
@@ -604,6 +609,48 @@ final class ModifierGrantParser
                 'duration' => $duration,
             ],
         ];
+    }
+
+    /**
+     * <a id="un-mot-clef-egal-a-un-autre"></a>
+     * « *Give a friendly unit "I have [Assault] equal to my [Shield]" this turn.* » (`Pride of Nazumah`, task-214) —
+     * rule 479.3.b: "have" a keyword is an Ability-Altering Effect, and 807.1.b / 814.1.b.2 name the X of each
+     * keyword its Value. The granted text's "my" is the unit that RECEIVES it, so the amount reads the second
+     * keyword's value on the modifier's own target, through a literal binding (docs/CARDAST.md#discipline-schema).
+     * Written for X: any "I have [Kw] equal to my [Kw2]" with two different keywords.
+     *
+     * @param list<LexicalToken>   $tokens
+     * @param array<string, mixed> $target
+     * @param array<string, mixed> $duration
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function tryParseKeywordEqualToMyKeyword(array $tokens, array $target, array $duration): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $raw = array_map(static fn (LexicalToken $t): string => mb_strtolower(str_replace('-', '_', $t->raw)), $words);
+
+        if (count($raw) !== 7 || $raw[0] !== 'i' || $raw[1] !== 'have' || array_slice($raw, 3, 3) !== ['equal', 'to', 'my']
+            || !$this->keywordLookup->isKnownKeywordId($raw[2]) || !$this->keywordLookup->isKnownKeywordId($raw[6])
+            || $raw[2] === $raw[6]
+        ) {
+            return null;
+        }
+
+        $chosen = $target;
+        $chosen['bindingId'] ??= self::GRANTED_UNIT_BINDING;
+
+        return [[
+            'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'grant_keyword',
+            'target' => $chosen, 'attribute' => null,
+            'amount' => [
+                'kind' => 'keyword_value',
+                'keywordId' => $raw[6],
+                'of' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $chosen['bindingId']]),
+            ],
+            'grantedKeywordId' => $raw[2],
+            'duration' => $duration,
+        ]];
     }
 
     /**

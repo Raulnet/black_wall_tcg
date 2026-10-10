@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 
@@ -120,6 +122,12 @@ final readonly class ModifierInstruction implements CompiledInstruction
          * @var array<string, mixed>|null
          */
         public ?array $grantedAbility = null,
+        /**
+         * **479.3.b — « *I have [Assault] equal to my [Shield]* »** (task-214) : le X de l'accord est la valeur
+         * de CE mot-clef sur la cible, relue à chaque lecture ({@see \App\Plugin\Riftbound\Game\Layers\ActiveEffect}
+         * `#la-valeur-dun-autre-mot-clef`) ; `null` partout ailleurs.
+         */
+        public MightKeyword|AdditionalCostKeyword|null $valueOf = null,
     ) {
         if (($operation === ModifierOperation::GrantAbility) !== ($grantedAbility !== null)) {
             throw new \LogicException('Rule 479.3.a: a granted ability is the payload of grant_ability alone.');
@@ -163,6 +171,7 @@ final readonly class ModifierInstruction implements CompiledInstruction
                 $this->swapsTheTwo => 'might:swap',
                 $this->grantedAbility !== null => $this->operation->value,
                 $this->keyword === null => 'might:' . $this->operation->value,
+                $this->valueOf !== null => $this->operation->value . ':' . $this->keyword->value . ':of:' . $this->valueOf->value,
                 default => $this->operation->value . ':' . $this->keyword->value,
             },
             $this->duration->value,

@@ -949,6 +949,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-128-167', // task-188 : entrée avec le Set
         'rad-129-167', // task-213 : « reveal from among them » et les deux plafonds de coût
         'rad-130-167', // task-213 : le gear mort à un Battlefield, rendu depuis le Trash
+        'rad-152-167', // task-214 : « Choose two », les paires de modes (355.3)
         'rad-178-167', // task-188 : entrée avec le Set
         'rad-180-167', // task-188 : entrée avec le Set
         'sfd-007-221',
@@ -1692,6 +1693,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-128-167', // task-188 : entrée avec le Set
         'rad-129-167', // task-213 : « reveal from among them » et les deux plafonds de coût
         'rad-130-167', // task-213 : le gear mort à un Battlefield, rendu depuis le Trash
+        'rad-152-167', // task-214 : « Choose two », les paires de modes (355.3)
         'rad-178-167', // task-188 : entrée avec le Set
         'rad-180-167', // task-188 : entrée avec le Set
         'sfd-001-221',

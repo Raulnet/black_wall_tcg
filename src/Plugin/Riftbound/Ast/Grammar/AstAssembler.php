@@ -107,7 +107,12 @@ final class AstAssembler
     // 2.182 (task-216, ADR 0140) — trois `KeywordId` : `deploy` (830), `disarm` (831) et `show_off` (832), que la
     // révision RUP5 du règlement (2026-10-09) définit et que Radiance imprime. DÉCLARÉS avec leur numéro et leur forme ;
     // aucune mécanique ne les lit, et le compilateur les refuse nommément (`unsupported_keyword:{id}`).
-    private const SCHEMA_VERSION = '2.182';
+    // 2.183 (task-214, ADR 0141) — `ChoiceEffectNode.count` (« *Choose two —* », 355.3, `Encore`) et le qualifier
+    // `was_uncontrolled` (« *a battlefield that was uncontrolled* », 170.11.b, `Yone, Blademaster`). Sans nouveau
+    // champ : « *I have [Assault] equal to my [Shield]* » est un `grant_keyword` dont le montant est le `keyword_value`
+    // de sa propre cible ; « *[C] or exhaust a friendly unit* » un `cost_choice` ; « *draw 1 and recycle the other* »
+    // une sélection du lot.
+    private const SCHEMA_VERSION = '2.183';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

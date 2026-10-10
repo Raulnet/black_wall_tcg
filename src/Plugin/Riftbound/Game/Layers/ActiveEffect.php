@@ -152,6 +152,15 @@ final readonly class ActiveEffect implements \JsonSerializable
          */
         public ?string $grantedCardId = null,
         public ?int $grantedIndex = null,
+        /**
+         * <a id="la-valeur-dun-autre-mot-clef"></a>
+         * **479.3.b / 807.1.b.2 / 814.1.b.2 — un X qui n'est pas un nombre mais la valeur SOMMÉE d'un AUTRE
+         * mot-clef de la cible** (`Pride of Nazumah`, task-214, schéma 1.97) : « *I have [Assault] equal to my
+         * [Shield]* » accorde un texte que l'unité porte tant qu'il dure, donc le X se RELIT à chaque lecture
+         * (`LayersResolver` `#un-x-lu-sur-un-autre`) — l'inverse du Double, arrêté à l'application (433.1.a).
+         * `amount` vaut alors `0` ; `null` partout ailleurs, et la clef est ABSENTE du payload.
+         */
+        public MightKeyword|AdditionalCostKeyword|null $valueOf = null,
     ) {
         $this->assertCoherent();
 
@@ -235,6 +244,15 @@ final readonly class ActiveEffect implements \JsonSerializable
             ));
         }
 
+        // 479.3.b (task-214) — un X lu sur un autre mot-clef de la cible : un accord à X, d'une famille sommée, qui
+        // ne se lit pas sur lui-même (le point fixe de la 478 ne s'y refermerait pas), et sans nombre posé.
+        if ($this->valueOf !== null && ($this->operation !== ModifierOperation::GrantKeyword
+            || !$this->keyword instanceof GrantableKeyword || !GrantableKeywords::carriesAValue($this->keyword)
+            || $this->keyword === $this->valueOf || $this->amount !== 0)
+        ) {
+            throw new \LogicException('Rule 479.3.b: a keyword value read on another keyword is a valued grant of 0.');
+        }
+
         if (($this->operation === ModifierOperation::GrantKeyword) !== ($this->keyword instanceof GrantableKeyword)) {
             throw new \LogicException(sprintf(
                 'Rule 479.3: operation "%s" and keyword "%s" do not describe the same effect.',
@@ -297,6 +315,8 @@ final readonly class ActiveEffect implements \JsonSerializable
                 'grantedCardId' => $this->grantedCardId,
                 'grantedIndex' => $this->grantedIndex,
             ]),
+            // 479.3.b (schéma 1.97) — ABSENTE hors d'un X lu sur un autre mot-clef (`#la-valeur-dun-autre-mot-clef`).
+            ...($this->valueOf === null ? [] : ['valueOf' => $this->valueOf->value]),
         ];
     }
 
@@ -325,6 +345,15 @@ final readonly class ActiveEffect implements \JsonSerializable
             // refusant `modifier:operation:grant_ability`. La lecture est EXACTE.
             isset($data['grantedCardId']) ? (string) $data['grantedCardId'] : null,
             isset($data['grantedIndex']) ? (int) $data['grantedIndex'] : null,
+            // Un payload 1.96 n'a pas cette clef : aucun X n'était lu sur un autre mot-clef, la grammaire n'en
+            // écrivant aucun (`grant did not match`). La lecture est EXACTE, et une valeur inconnue LÈVE.
+            isset($data['valueOf']) ? self::valuedKeyword((string) $data['valueOf']) : null,
         );
+    }
+
+    /** 807.2 / 809.2 / 814.2 — une famille dont la règle SOMME les valeurs, ou une levée. */
+    private static function valuedKeyword(string $written): MightKeyword|AdditionalCostKeyword
+    {
+        return MightKeyword::tryFrom($written) ?? AdditionalCostKeyword::from($written);
     }
 }

@@ -296,9 +296,12 @@ final readonly class DerivedAmount
             throw new \LogicException('Rule 355.9: a counted population reads no designated object.');
         }
 
-        if ($keywordValue !== null && ($subjectStep !== null || $readsSource || $readsEventObject)) {
+        if ($keywordValue !== null && ($readsSource || $readsEventObject
+            || ($subjectStep !== null && $readsModifiedObject))
+        ) {
             // 359.3.f.1 — « *my [Assault]* » : la source ; 433.1 (task-211) — ou l'objet DOUBLÉ
-            // (`#la-valeur-doublee`), et rien d'autre n'a d'occupant.
+            // (`#la-valeur-doublee`) ; 355.15 (task-214) — ou l'objet qu'un pas a désigné
+            // (`#la-valeur-dune-liaison`), et rien d'autre n'a d'occupant.
             throw new \LogicException('Rule 807.1.b.2: a keyword value is read on the source of the ability.');
         }
 
@@ -408,6 +411,19 @@ final readonly class DerivedAmount
     public static function ofKeywordValue(MightKeyword|AdditionalCostKeyword $keyword): self
     {
         return new self(null, null, null, keywordValue: $keyword);
+    }
+
+    /**
+     * <a id="la-valeur-dune-liaison"></a>
+     * **814.1.b.2 / 814.2 / 355.15 — « *deal damage equal to ITS [Shield]* »** (`Ntofo Strikes`, task-214) : la
+     * valeur SOMMÉE du mot-clef de l'objet qu'un pas antérieur a désigné, relue à l'exécution — l'accord du pas
+     * précédent compris. Un désigné qui a quitté le Board ne rend rien, et l'instruction est ignorée.
+     *
+     * @param int $step le rang du pas dont la cible est cet objet
+     */
+    public static function ofBoundKeywordValue(int $step, MightKeyword|AdditionalCostKeyword $keyword): self
+    {
+        return new self(null, null, null, subjectStep: $step, keywordValue: $keyword);
     }
 
     /** 355.9 — « *for each …* », multiplié par ce que la carte imprime. */
@@ -549,7 +565,11 @@ final readonly class DerivedAmount
         }
 
         if ($this->keywordValue !== null) {
-            return 'keyword_value:' . $this->keywordValue->value . ($this->readsModifiedObject ? ':modified' : '');
+            return 'keyword_value:' . $this->keywordValue->value . match (true) {
+                $this->readsModifiedObject => ':modified',
+                $this->subjectStep !== null => ':bound:' . $this->subjectStep,
+                default => '',
+            };
         }
 
         if ($this->condition !== null) {

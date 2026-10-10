@@ -149,7 +149,7 @@ final class DerivedAmountShape
         }
 
         if ($kind === 'keyword_value' && is_array($amount)) {
-            return self::keywordValueAmount($amount);
+            return self::keywordValueAmount($amount, $bindings);
         }
 
         if ($kind === 'stat_ref' && is_array($amount) && PlayerStat::tryFrom((string) ($amount['stat'] ?? '')) !== null) {
@@ -241,16 +241,30 @@ final class DerivedAmountShape
      * `#la-valeur-dun-mot-clef`). Un mot-clef redondant (810.2 …) n'a pas de valeur, un autre
      * référent que la source n'a aucun occupant : les deux gardent un refus par leur nom.
      *
+     * **355.15 / 814.2 — ou sur l'objet qu'un pas antérieur a DÉSIGNÉ** (task-214, `Ntofo Strikes` : « *give a
+     * friendly unit [Shield 2] this turn, then deal damage equal to ITS [Shield]* ») : la liaison se lit dans la
+     * table figée (`DerivedAmount` `#la-valeur-dune-liaison`) ; une liaison qu'aucun rang ne résout garde son refus.
+     *
      * @param array<string, mixed> $amount
+     * @param array<string, int>   $bindings
      *
      * @throws UnreadableDerivedAmount
      */
-    private static function keywordValueAmount(array $amount): DerivedAmount
+    private static function keywordValueAmount(array $amount, array $bindings = []): DerivedAmount
     {
         $written = is_string($amount['keywordId'] ?? null) ? $amount['keywordId'] : 'malformed';
         $keyword = MightKeyword::tryFrom($written) ?? AdditionalCostKeyword::tryFrom($written)
             ?? throw new UnreadableDerivedAmount('keyword_value:' . $written);
         $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
+
+        if (($of['reference']['role'] ?? null) === 'target_binding') {
+            $binding = is_string($of['reference']['targetBindingId'] ?? null) ? $of['reference']['targetBindingId'] : null;
+            $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+            return $rank === null
+                ? throw new UnreadableDerivedAmount('keyword_value:' . $written . ':unbound')
+                : DerivedAmount::ofBoundKeywordValue($rank, $keyword);
+        }
 
         if (($of['reference']['role'] ?? null) !== 'self' || ($of['bindingId'] ?? null) !== null) {
             throw new UnreadableDerivedAmount('keyword_value:' . $written . ':not_self');

@@ -58,6 +58,9 @@ enum EventFact: string
     /** 170.11.c — « *unoccupied and uncontrolled* ». */
     case OpenBattlefield = 'open_battlefield';
 
+    /** 170.11.b / 190.2.b (task-214) — « *uncontrolled* » : personne ne contrôlait le lieu avant le Conquer. */
+    case WasUncontrolled = 'was_uncontrolled';
+
     /** 708 — « *A Unit "is Mighty" as long as its Might is 5 or greater* ». */
     case MightyParticipants = 'mighty_participants';
 
@@ -213,6 +216,7 @@ enum EventFact: string
             self::ExcessDamage => '467.2.c.4',
             self::AfterAttack => '466.2.c',
             self::OpenBattlefield => '170.11.c',
+            self::WasUncontrolled => '170.11.b',
             self::MightyParticipants => '708',
             self::AdditionalCostPaid => '356.4.f.1',
             self::Stunned => '424.1.a',
@@ -242,7 +246,7 @@ enum EventFact: string
             self::CauseKind => is_string($value) && ChainItemKind::tryFrom($value) !== null,
             self::EnergySpent, self::ExcessDamage, self::MightyParticipants, self::BaseEnergyCost => is_int($value) && $value >= 0,
             self::Might => is_int($value),
-            self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned, self::Buffed,
+            self::AfterAttack, self::OpenBattlefield, self::WasUncontrolled, self::AdditionalCostPaid, self::Stunned, self::Buffed,
             self::Alone, self::CauseUnit, self::OfGear => is_bool($value),
             // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.
             self::MovedFrom, self::ChosenAt, self::At => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,

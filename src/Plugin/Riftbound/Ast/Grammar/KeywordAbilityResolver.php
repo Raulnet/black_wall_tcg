@@ -897,7 +897,11 @@ final class KeywordAbilityResolver
         // The trailer for Equip IS the cost (rule 818.1.c.2: "[Cost]: Attach this
         // gear to a unit you control.") - reuse CostClauseParser's own segment
         // classification rather than a third copy of it.
-        $costs = $this->costParser->parse($costTokens);
+        // "[Equip] — [C] OR exhaust a friendly unit." (Blade of the Exile rad-150-167, task-214) - the same
+        // "pay either cost" split as [Empower]'s (rule 818.1.c.2 makes the trailer the cost), so the "or" is a
+        // CostChoiceNode and no longer a token interrupting a symbol run.
+        $alternatives = $this->tryParseAlternativeCosts(array_values($costTokens));
+        $costs = $alternatives !== null ? [$alternatives] : $this->costParser->parse($costTokens);
 
         $targetBindingId = null;
 
