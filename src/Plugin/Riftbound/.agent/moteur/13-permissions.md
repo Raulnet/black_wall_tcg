@@ -379,3 +379,8 @@ move this turn* » est le `restrict_permission` `move` de l'objet sujet (421.1, 
 **« *YOUR GEAR HAVE [DEFLECT]* » BORNE LA POPULATION AUX GEAR** (133.4.a.2, 809.2, 809.3, task-211 — `Watchful Curator`) :
 `FriendlyGrant::$gearOnly` (`#les-gear`), lu sur le type imprimé dans la collecte du résolveur ; seul un mot-clef
 s'accorde à cette population (un gear n'a pas de Might), et deux sources se somment (809.2). Mesure : [task-211](../../../../../docs/tasks/task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#mesures).
+
+<a id="le-supertype-dune-population"></a>
+**« *CHAMPION UNITS HERE HAVE +1 [M]* » BORNE LA POPULATION PAR SUPERTYPE** (133.7.a, task-215 — `Packed Amphitheater`) :
+`FriendlyGrant::$superTypes` (`#un-supertype`), lu sur les classifications imprimées (CardAst 2.184 `superTypeIds`).
+Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).

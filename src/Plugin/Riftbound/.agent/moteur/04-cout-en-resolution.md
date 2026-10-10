@@ -296,3 +296,9 @@ rien — la capacité est retirée (`chain:base_cost_unpaid`). Mesure : [task-21
 **« *PAY [CHAOS] TO DRAW 1* » EST UNE QUESTION, JAMAIS UN COÛT IMPOSÉ** (445.2, 204.3.a, 383.3.a.3, task-212 — `Reckless
 Innovator`) : la 445.2 laisse le joueur ne pas payer, l'instruction étant alors ignorée ; la porte est celle d'un
 « *you may pay X to* » (`RiftboundEffectCompiler` `#payer-est-deja-un-choix`). Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
+
+<a id="un-may-sur-deux-instructions"></a>
+**« *YOU MAY DISCARD 1 AND CHANNEL 1 RUNE EXHAUSTED* » EST UN OUI À LA FINALISATION PUIS LA DÉFAUSSE** (383.3.a, 423.1.a,
+task-215 — `Ruined Monastery`) : la grammaire met les deux instructions sous le « *may* », le compilateur les relit en
+coût de base optionnel qui défausse (`RiftboundEffectCompiler` `#discard-puis-la-suite`) — main vide, rien n'est
+channelé, un écart nommé. Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).

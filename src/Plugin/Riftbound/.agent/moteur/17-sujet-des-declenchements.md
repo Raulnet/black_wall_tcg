@@ -363,3 +363,9 @@ Energy cost [7] or more* » (`Meticulous Restorationist`) est le seuil de coût 
 **« *A BATTLEFIELD THAT WAS UNCONTROLLED* » EST UNE CIRCONSTANCE DU CONQUER** (170.11.b, task-214 — `Yone, Blademaster`
 rad-181-167) : le fait `was_uncontrolled` (schéma 1.97) est posé au cri depuis le contrôleur d'avant et lu par
 `EventQualifier::WasUncontrolled`. Mesure : [task-214](../../../../../docs/tasks/task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#mesures).
+
+<a id="chaque-joueur-sa-premiere-fois"></a>
+**« *FOR EACH PLAYER, THE FIRST TIME … EACH TURN, THEY …* » EST UN DÉCLENCHEUR PAR JOUEUR** (190.6.c, 383.1, task-215 —
+`Rakelstake`, `Black Rose Sanctum`) : la grammaire le normalise en déclencheur `any_player` marqué `forEachPlayer`
+(CardAst 2.184), le joueur du fait le contrôle (`ChooserControlsShape` `#pour-chaque-joueur`) et le rang se compte par
+son siège, une mort ici comprise (`Kill::announce()` note la Location). Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).

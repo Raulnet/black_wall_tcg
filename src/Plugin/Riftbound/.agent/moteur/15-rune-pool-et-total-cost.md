@@ -376,3 +376,9 @@ seconde forme de l'offre au prix remisé, l'usage noté au registre du tour, un 
 (356.4.a, 355.2, 383.1.b, task-212 — `Hold 'Em`) : le `card_played` d'un permanent note où il a été posé
 (`EventFact::At`), et la remise de la carte le relit (`EventOccurredConditionShape` `#pose-a-un-battlefield`) — jamais
 le plateau, où l'objet a pu bouger. Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
+
+<a id="la-remise-de-chaque-joueur"></a>
+**« *FOR EACH PLAYER, THE FIRST UNIT OR GEAR THEY PLAY HERE ON THEIR TURN COSTS [1] LESS* » SE LIT SUR LE SIÈGE QUI PAIE**
+(190.6.c, 356.4.a, 304, task-215 — `Hunters' Circle`) : `CostModifier::$forEachPlayer` relit la condition et le premier
+jeu du tour à la Location de la source sur ce siège (`CostResolver` `#le-premier-ici`), la carte en cours de jeu étant à
+la Location que son item a choisie — sans item, l'offre ne remise rien. Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).

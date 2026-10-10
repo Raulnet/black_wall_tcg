@@ -340,3 +340,8 @@ résolution, donc le pas d'avant est gardé par sa négation et la branche par e
 **UNE INSTRUCTION QUI S'ARRÊTE SOUS « *IF IT'S (NOT) YOUR TURN* » EST UN PAS GARDÉ** (304, 306, 423.1.a, task-214 —
 `Agony's Embrace`) : le refus `conditional:then:{effet}` d'une branche est repris par `activeWhile`
 (`RiftboundEffectCompiler` `#une-instruction-qui-sarrete-sous-le-tour`). Mesure : [task-214](../../../../../docs/tasks/task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#mesures).
+
+<a id="une-zone-du-joueur-vide"></a>
+**« *IF YOUR RUNE DECK IS EMPTY* » EST UNE EXISTENCE NIÉE SUR UNE ZONE DU JOUEUR** (108.5, task-215 — `Cosmic Vista`) :
+`OwnZoneIsEmpty` (`#une-zone-vide`), le jumeau de `ChampionZoneIsEmpty` pour le Trash, le Main Deck, le Rune Deck et la
+main. Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).

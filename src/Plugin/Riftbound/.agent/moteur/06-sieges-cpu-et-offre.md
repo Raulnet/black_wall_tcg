@@ -112,3 +112,9 @@ Swiftfoot`). L'arrêt de « *Each player kills one of their units* » posé sur 
 414, 355.9.a, task-212 — `Suave Negotiator`) : la grammaire écrit deux `draw`, l'acteur du second lié au `choose` de
 joueur de la séquence (CardAst 2.181) ; `source: {role: controller}` est lu pour tout effet qu'un siège accomplit.
 Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
+
+<a id="une-activee-de-chaque-joueur"></a>
+**« *EACH PLAYER MAY USE THIS ABILITY ONCE ON THEIR TURN* » EST OFFERTE AU JOUEUR DU TOUR, QUEL QUE SOIT LE CONTRÔLEUR DU
+LIEU** (190.6.c, 377.2.b, task-215 — `Black Market`) : le carton d'un Battlefield est une source d'activation
+(`RiftboundActivations` `#chaque-joueur-a-son-tour`), sa capacité à son contrôleur ou, sous
+`ActivationRestriction::OncePerOwnTurn`, au joueur du tour, une fois. Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).

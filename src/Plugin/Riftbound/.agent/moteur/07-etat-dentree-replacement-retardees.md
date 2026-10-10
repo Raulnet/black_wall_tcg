@@ -531,3 +531,8 @@ PAR UN AUTRE** (369.1, 370.1.b, 370.2, 371.2, task-213 — `Heimerdinger, Academ
 jeton imprimé, résolu en identité par `RiftboundTokenIdentity` `#un-jeton-a-poser`, naît seul à la case de l'événement
 remplacé ; sans limite écrite il s'applique à chaque création (371.1). La politique CPU reste l'aveu
 `applies_token_copies`. Mesure : [task-213](../../../../../docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md#mesures).
+
+<a id="un-accelerate-retarde"></a>
+**« *THE NEXT UNIT YOU PLAY THIS TURN HAS [ACCELERATE]* » EST UNE PASSIVE RETARDÉE LUE À L'OFFRE** (805, 391.4, task-215 —
+`Firelights' Hideout`) : `DelayedInstruction::$grantsAccelerate` ouvre le coût additionnel de la 805.1.b à la prochaine
+unité (`CostResolver` `#un-accelerate-accorde`), consommée par la première unité jouée. Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).
