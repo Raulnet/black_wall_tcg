@@ -369,3 +369,8 @@ rad-181-167) : le fait `was_uncontrolled` (schéma 1.97) est posé au cri depuis
 `Rakelstake`, `Black Rose Sanctum`) : la grammaire le normalise en déclencheur `any_player` marqué `forEachPlayer`
 (CardAst 2.184), le joueur du fait le contrôle (`ChooserControlsShape` `#pour-chaque-joueur`) et le rang se compte par
 son siège, une mort ici comprise (`Kill::announce()` note la Location). Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).
+
+<a id="lacte-de-pioche"></a>
+**« *WHEN YOU DRAW 1 OR MORE CARDS* » ÉCOUTE L'ACTE, PAS LA CARTE** (414.1, 383.2.a.1, task-218 — `Zero Point Inflection`) : le
+dernier cri d'un acte porte sa taille (`EventFact::ActSize`, schéma 1.98), la restriction `act` devient `DrawActOfAtLeast` et
+« *9 or more OTHER cards* » une `HandSizeIs` comptée hors de l'acte, toutes deux sur l'oreille. Mesure : [task-218](../../../../../docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md#mesures).

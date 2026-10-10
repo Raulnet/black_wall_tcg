@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**143 ADR.**
+**144 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -149,3 +149,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0140](0140-la-revision-rup5-du-reglement-est-installee.md) | 2026-10-10 | acceptée | La révision RUP5 du règlement est installée : ses décalages, ses disparues, trois mots-clefs déclarés |
 | [0141](0141-schema-1-97-et-cardast-2-183-un-x-lu-sur-un-autre-mot-clef-et-le-controle-d-avant.md) | 2026-10-10 | acceptée | Schéma 1.97 et CardAst 2.183 — un X lu sur un autre mot-clef, et le contrôle d'avant un Conquer |
 | [0142](0142-cardast-2-184-chaque-joueur-nomme-par-un-battlefield-et-le-supertype.md) | 2026-10-10 | acceptée | CardAst 2.184 — chaque joueur nommé par un battlefield, et le supertype d'une population |
+| [0143](0143-schema-1-98-et-cardast-2-185-ce-qu-un-pas-note-pour-plus-tard.md) | 2026-10-10 | acceptée | Schéma 1.98 et CardAst 2.185 — ce qu'un pas note pour plus tard |

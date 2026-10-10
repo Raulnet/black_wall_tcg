@@ -140,3 +140,157 @@ Transpositionist sont des sorts ou activées « avec effet » ; Boy ×2 et ZPI o
 d'un coût libre sur l'item ; la taille d'un acte de pioche sur le fait, si persistée) — un ADR (**0143**) ; CardAst
 **2.185** si la grammaire gagne une forme (courant 2.184). Aucun ⚖️ : chaque carte suit une règle lue. Une carte dont un
 morceau coûte plus que la task reste au reliquat avec son refus nommé et son coût relu pour la 219 ou la 220.
+
+<a id="livree-218"></a>
+## Livrée (2026-10-10)
+
+**Quatre textes sur cinq entrent — cinq impressions sur six** : RAD **24 · 100 · 53 → 25 · 104 · 48**, couverture globale
+257 / 1 057 / 53 → **258 / 1 061 / 48**, les cinq autres Sets toujours à 0 refusée. `Chronobreak` garde son refus nommé
+([écart n°1](#ecarts-218)). **Schéma d'état 1.98** (la clef de fait `act_size`), **CardAst 2.185**,
+[ADR 0143](../adr/0143-schema-1-98-et-cardast-2-185-ce-qu-un-pas-note-pour-plus-tard.md). Zéro ligne de JS.
+
+| Carte | Ce qui l'a fait entrer |
+|---|---|
+| `Last Caress` rad-154-167 | `GrantedPermission::PlayToAnyBattlefield` porté par une entrée retardée (`DelayedInstruction::$grantsPermission`, 355.2.b / 391.4), lu par `PlayPermissions` `#trois-origines` et consommé au jeu ; `$evenFromFacedown` lève la Location forcée de la 811.1.d.1 (`liftsFacedownLocation()`, lu par l'offre et par `PlayCard`) ; « *When you play it, [Buff] it* » est une seconde retardée `first` sur la même population, la forme de `Nami, Headstrong` |
+| `Boy Who Shattered Time` rad-139-167, rad-168-167 | « *Reduce the cost of the next unit … by [2][A]* » est la remise retardée de `Raging Firebrand` (356.4) ; « *and give it "Kill me at end of turn."* » une retardée `first` qui ACCORDE la déclenchée (479.3.a) — l'effet retardé porte le rang de son inscription (`EffectAddress::$delayedStep`) et l'accord s'adresse par un entier (`GrantedAbilityIndex` `#deux-adresses`) ; « *at end of turn* » sans propriétaire est la fin de chaque tour (317.1, `each_player` lu `any_player` comme pour la Beginning Phase) |
+| `Transpositionist` rad-115-167 | « *with less Might than that unit had* » est la comparaison de `Public Execution` ; sur une carte en ZONE elle devient la quatrième forme de `MightBound` (`$ofNotedStep`, `#la-might-notee`) : la Might imprimée de la candidate (711) contre celle que l'objet rendu avait, notée avant son départ (`EffectExecutor` `#la-might-notee-avant-le-depart`) |
+| `Zero Point Inflection` rad-069-167 | la pioche crie toujours par carte, et le DERNIER cri d'un acte porte sa taille (`EventFact::ActSize`, 414.1, schéma 1.98) ; la restriction de sujet `act` devient `DrawActOfAtLeast`, « *9 or more OTHER cards* » une `HandSizeIs` comptée hors de l'acte (383.2.a.1), toutes deux sur l'oreille ; « *, and choose an opponent* » redevient la phrase que la carte aurait pu imprimer (`splitTrailingChoose()`), donc « *They score 1 point* » vise l'adversaire choisi (194.1.c) |
+
+**La lecture « *la prochaine carte jouée* » est UNE** (`Game/Delayed/NextPlayedCard`) : `CostResolver` y lit l'`[Accelerate]`
+et le `[Repeat]` accordés, `PlayPermissions` le droit de Location, et la consommation au jeu les retire par le même balayage.
+
+<a id="ecarts-218"></a>
+### Écarts au cadrage, nommés
+
+1. **`Chronobreak` n'entre pas** — refus inchangé `unsupported_node` · `unresolved` (« *pay any amount of Power* » n'est
+   pas lu comme un coût additionnel). Son coût, relu : (a) un coût additionnel à montant LIBRE (204.2) décidé à l'étape 2 et
+   payé à l'étape 4, porté par l'item — la porte « *pay any amount* » n'existe qu'en RÉSOLUTION (`RiftboundEffectCompiler`
+   `#pay-any-amount`, `CostGatedInstruction::$chosenAmount`), et la payer là ferait d'un sort contré un sort gratuit ;
+   (b) « *Banish that many units you control* » : une désignation dont le compte EST ce X (355.16 borne le X par ce qui
+   est bannissable) ; (c) un `ForEachInstruction` ORDONNÉ par le contrôleur ; (d) un jeu par le PROPRIÉTAIRE (412.1,
+   `LimitedPlay::$byOwner`) vers DEUX destinations au choix — `LimitedPlayDestination::BoundOrigin` (« *the same
+   location* ») ou sa Base. Quatre morceaux dont deux écrivent l'état, et un aveu CPU pour X. **Au reliquat, pour la 219**
+   — son X est une forme de l'OFFRE, le thème de cette task-là.
+2. **Le schéma 1.98 ne porte que `act_size`** (le cadrage annonçait aussi le X de Chronobreak, qui n'entre pas). La
+   permission retardée se recompile depuis l'adresse de l'entrée ; l'accord depuis une retardée tient dans un ENTIER
+   (`GrantedAbilityIndex`), si bien qu'`ActiveEffect` et l'adresse d'un item gardent leur forme.
+3. **« *When you play it, [Buff] it* » n'est pas lié à l'unité qui a consommé le droit** : c'est une seconde retardée `first`
+   sur la même population, qui part au premier `card_played` d'une unité amie. Les deux désignent la même unité tant
+   qu'elle est JOUÉE par `PlayCard` (le droit se consomme au paiement) ; une unité « *played* » sans paiement (un jeton créé
+   par effet) ferait partir le Buff en laissant le droit. Aucune carte du corpus ne joue un jeton entre les deux.
+4. **« *Kill me at end of turn* » est accordée sans durée** (le texte n'en écrit pas) et part à l'Ending Step de CHAQUE tour
+   (317.1) : une unité qui survivrait à la première mourrait à la suivante. L'accord est porté comme celui de `Relentless
+   Pursuit`, relu par le détecteur ; la retardée qui l'accorde est consommée par la première unité amie jouée.
+5. **La main de `Zero Point Inflection` se compte à la DÉTECTION** et non à l'instant du dernier cri (383.2.a.1) : une carte
+   défaussée ou jouée entre la fin de l'acte et la détection change le compte. Les cris d'un acte partent désormais une fois
+   l'acte fini — rien ne détecte entre deux cris, donc aucun écouteur ne lit autre chose.
+6. **`Zero Point Inflection` sort de la liste des cartes qui marquent** (`RiftboundRecursionProfilerTest`, KPI 26) : son
+   point allait au joueur du fait (`event_param`), lu `symmetric` ; il va désormais à l'adversaire CHOISI
+   (`target_binding`), le cas de `Draven, Audacious` — une correction de signe, pas une perte. `kpi-board.md` ne la citait
+   pas.
+7. **Une perte TROUVÉE et non réparée** : `AstAssembler` reconstruit les `filters` d'un déclencheur sans lire ceux que
+   `TriggerClauseParser` a posés, donc « *When my Might becomes 10 or more* » (`Renekton, Brute` ven-092-166, ven-092a-166,
+   ven-177-166) perd son seuil dans l'artefact. Le rendre fait refuser les trois (`unsupported_trigger` ·
+   `filters:comparison`) : hors périmètre, nommé pour une task VEN. Les filtres de l'acte voyagent sous leur propre clef
+   (`_actFilters`), si bien que le diff de corpus est les cinq artefacts visés, rien d'autre.
+8. **« *had* » n'a pas de champ** : la note est lue pour toute carte en ZONE comparée à un objet désigné (`$ofNotedStep`),
+   la stance de `Death from Below` (le « *had* » implicite de la 186). La note est prise avant le pas, qu'il fasse partir
+   l'objet ou non.
+9. **Trois numéros du cadrage sont relus autrement.** « *391.2* » pour « *Kill me at end of turn* » : la capacité accordée
+   n'est pas retardée — c'est une déclenchée de l'unité (479.3.a) dont le moment est la 317.1 ; la retardée de la 391.2 est
+   l'ACCORD. « *366.2* » pour la remise de Boy : c'est la 356.4 (366.2 dit qu'une passive PEUT altérer un coût).
+   « *355.16* » et « *204.2.a* » ne sont pas exercés (Chronobreak). Relus : 194.1.c, 204.2, 317.1, 355.2.b, 355.9.a, 356.4,
+   383.2.a.1, 391.2, 391.4, 412.1, 414.1, 420, 427, 429, 479.3.a, 711, 808.1.d.3, 811.1.d.1.
+10. **Le « avant » CPU est mesuré sur le worktree à `43f8cda0`**, avant tout changement de code, et non sur un worktree de
+    base détaché : le même code, une copie de moins.
+11. **Les témoins changent** : `RiftboundPlayableCardsTest` (+3 aux deux listes ; la somme du « *you may* » nu 1 → 0),
+    `RiftboundUseRestrictionTest` (+`Boy` ×2), `RadianceRanks111To144Test` et `RadianceRanks145To181Test` (les quatre
+    sortent des refus attendus), `TriggerSubjectTest` (la restriction `act` au vocabulaire ; ZPI n'est plus `unrecorded`),
+    `RiftboundRecursionProfilerTest` (n°6).
+12. **Aucune liste de référence ni aucun plateau pré-monté ne joue l'une des six impressions** (`grep` vide sur
+    `Resources/Decks/*.txt` et `tests/js/e2e/scenarios/`) : Lux / Garen identique graine par graine.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-dentree-218"></a>
+### Le relevé d'entrée (main `43f8cda0`)
+
+Couverture 257 / 1 057 / 53 ; RAD 24 · 100 · 53 ; cinq Sets à zéro refusée ; `make ast-report` 36 diagnostics / 7
+`_unparsedContext` ; `report-gaps` 49 cas. Les six impressions avaient le refus que le tableau du fait leur donne, mot pour
+mot.
+
+<a id="couverture-218"></a>
+### La couverture — `riftbound:effects:coverage` et `var/set-coverage.php`
+
+| | avant | après |
+|---|---|---|
+| Global (avec effet / sans effet / refusées) | 257 / 1 057 / 53 | **258 / 1 061 / 48** |
+| RAD | 24 · 100 · 53 | **25 · 104 · 48** |
+| OGN · OGS · SFD · UNL · VEN | 0 refusée | **0 refusée** (inchangés : 84·269, 9·15, 45·243, 54·234, 41·196) |
+
+| Carte | avant | après |
+|---|---|---|
+| `Zero Point Inflection` rad-069-167 | refusée — `trigger_subject_unknown` · `unrecorded/any` | sans effet (une capacité) |
+| `Transpositionist` rad-115-167 | refusée — `unparsed_context` · `optional:play` | sans effet (une activée) |
+| `Boy Who Shattered Time` rad-139-167, rad-168-167 | refusées — `unsupported_node` · `delayed:applied:unresolved` | sans effet (une légende) |
+| `Last Caress` rad-154-167 | refusée — `unsupported_node` · `unresolved` | **avec effet** |
+| `Chronobreak` rad-140-167 | refusée — `unsupported_node` · `unresolved` | inchangée |
+
+Rien d'autre ne bouge. Les motifs : `trigger_subject_unknown` 1 → 0, `unparsed_context` 2 → 1, `unsupported_node` 13 → 10.
+
+<a id="ast-218"></a>
+### La grammaire — `make ast-report` et le diff de corpus
+
+`report-unresolved` **36 → 32** diagnostics, `report-unparsed` **7 → 5** nœuds, `report-gaps` **49 → 42** cas. Le diff de
+corpus (identifiants de liaison canonisés) est **cinq artefacts**, exactement les visés (rad-069, rad-115, rad-139, rad-154,
+rad-168) ; deux passes intermédiaires en avaient touché six de plus (`splitTrailingChoose()` trop large, les `filters` de
+Renekton), bornées avant le commit ([écart n°7](#ecarts-218)).
+
+<a id="cpu-218"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+| Paire | avant (V / D, pas, cartes jouées) | après | Graines déplacées |
+|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | aucune — `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23` |
+
+**L'écart est nul** : taps, choix de cible, choix 423.1.a et résolutions identiques (5 441 / 506 / 0 / 1 037), table des
+effets résolus identique ligne pour ligne. **0 gel sur 60 parties** (« Terminées 30/30 », « sans gagnant : 0 »).
+`riftbound:playbook:derive` : 37 decks, 0 écrit, 25 inchangés, 12 sans chaîne, 0 refusé.
+
+<a id="gardes-218"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **4 429 tests, OK** (3 notices PHPUnit, les mêmes qu'à la base) — +6 (`RadianceRemainderDelayedTest`) |
+| `make stan` / `make cs` | verts ; `phpstan-baseline.neon` inchangé |
+| `make test-suites-check` | vert (4 429 = somme des suites) |
+| `make db-e2e` | vert (`js-e2e` laissé au merge) |
+| `make docs-check` / `make moteur-check GAME=riftbound` / `make check-anchors` | verts |
+| `make rules-check` | vert APRÈS le dernier commit (recensement des citations régénéré en dernier) |
+
+<a id="reliquat-218"></a>
+## Le reliquat à jour — 7 noms, 10 impressions
+
+| Carte(s) | Refus | Coût (où il est écrit) | Task |
+|---|---|---|---|
+| `Orianna, Mechanical Marvel` rad-068, rad-068a | `static:cost_modifier:optional` | une forme remisée de l'offre, l'usage au registre du tour, un aveu CPU ([211, écart n°1](task-211-rad-rangs-37-a-69-de-watchful-curator-a-zero-point-inflection.md#ecarts-211)) | 219 |
+| `Starry-Eyed Songstress` rad-151, rad-174 | `unresolved` | un coût additionnel optionnel sur d'autres cartes ([214, écart n°3](task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#ecarts-214)) | 219 |
+| `Blade of the Exile` rad-150 | `activated_cost:cost_choice:not_resources` | une activée à deux formes ([214, écart n°2](task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#ecarts-214)) | 219 |
+| `Mechanical Bandit` rad-111 | `reveal.target:zone:owner:target_binding` | un Reveal par joueur, la comparaison dans le lot ([213, écart n°4](task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md#ecarts-213)) | 219 |
+| `Chronobreak` rad-140 | `unresolved` | un coût additionnel à montant libre porté par l'item, un Banish de X, un `ForEach` ordonné, deux destinations ([écart n°1](#ecarts-218)) | 219 |
+| `Lady of Clockwork` rad-145, rad-171 | `unresolved` | « *becomes a unit gear* », un type posé, une durée liée au choix suivant ([214, écart n°1](task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#ecarts-214)) | 220 |
+| `Neeko, Blending In` rad-167 | `static:condition:unresolved` | trois légendes déclarées à la construction — le format de liste ([214, écart n°5](task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#ecarts-214)) | 220, sous son ⚖️ |
+
+Les 38 autres refus de RAD sont les 30 noms à mot-clef neuf de la 217.
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md` — `#une-permission-retardee`,
+  `#une-capacite-accordee-par-une-retardee`.
+- `src/Plugin/Riftbound/.agent/moteur/13-permissions.md` — `#un-droit-de-location-retarde`.
+- `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md` — `#lacte-de-pioche`.
+- `src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md` — `#une-borne-sur-la-might-notee`.
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne 1.98.
+- `MOTEUR_INDEX.md`, `.agent/mesures.md`, `docs/adr/README.md` et `docs/rules-citations.md` régénérés.

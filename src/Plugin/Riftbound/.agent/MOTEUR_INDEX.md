@@ -18,17 +18,17 @@
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 26 Ko | ~6576 | 25 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 29 Ko | ~7165 | 29 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 48 Ko | ~11976 | 49 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 49 Ko | ~12277 | 51 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3366 | 9 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 22 Ko | ~5503 | 18 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 45 Ko | ~11354 | 58 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 31 Ko | ~7814 | 35 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 32 Ko | ~7943 | 36 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 27 Ko | ~6650 | 30 |
-| [`13-permissions.md`](moteur/13-permissions.md) | 32 Ko | ~7896 | 27 |
+| [`13-permissions.md`](moteur/13-permissions.md) | 32 Ko | ~8015 | 28 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 31 Ko | ~7712 | 33 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 30 Ko | ~7559 | 28 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 31 Ko | ~7748 | 31 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 32 Ko | ~7873 | 32 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5268 | 11 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 17 Ko | ~4255 | 13 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2873 | 1 |
@@ -200,6 +200,8 @@
 | `#n-fois` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#n-fois) | « *THE NEXT THREE TIMES YOU PLAY A UNIT THIS TURN, DRAW 1* » PART N FOIS | 391, 317.2.c |
 | `#un-jeton-nomme-a-la-place` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-jeton-nomme-a-la-place) | — | 369, 370.1, 370, 371, 371.1 |
 | `#un-accelerate-retarde` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-accelerate-retarde) | « *THE NEXT UNIT YOU PLAY THIS TURN HAS [ACCELERATE]* » EST UNE PASSIVE RETARDÉE LUE À L'OFFRE | 391, 805.1.b |
+| `#une-permission-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-permission-retardee) | — | 355.2, 391, 811.1.d |
+| `#une-capacite-accordee-par-une-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-capacite-accordee-par-une-retardee) | UNE CAPACITÉ ACCORDÉE PAR L'EFFET D'UNE RETARDÉE A UNE ADRESSE | 479.3, 391 |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (422) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 422, 811.1.c.1, 811.1.c.2, 430.2, 107.3.a, 811.1.b, 403.3, 310, 422.2.a, 107.3.c, 107.3.b, 811.5 (+11) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 420.1.a, 356.1, 420.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.4, 355.15, 355.9.a.2, 355.9.a |
@@ -320,6 +322,7 @@
 | `#une-branche-a-la-place` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-branche-a-la-place) | — | 359.3, 420.1 |
 | `#une-instruction-qui-sarrete-sous-le-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-instruction-qui-sarrete-sous-le-tour) | UNE INSTRUCTION QUI S'ARRÊTE SOUS « *IF IT'S (NOT) YOUR TURN* » EST UN PAS GARDÉ | 423.1 |
 | `#une-zone-du-joueur-vide` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-zone-du-joueur-vide) | « *IF YOUR RUNE DECK IS EMPTY* » EST UNE EXISTENCE NIÉE SUR UNE ZONE DU JOUEUR | 108 |
+| `#une-borne-sur-la-might-notee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-borne-sur-la-might-notee) | « *A UNIT WITH LESS MIGHT THAN THAT UNIT HAD* » BORNE UNE CARTE EN ZONE PAR LA MIGHT NOTÉE | 808.1.d |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 479.4.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 417, 108.2, 417.6, 478 |
 | `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 425.1.a.2, 417 |
@@ -377,6 +380,7 @@
 | `#pas-pendant-lawaken` | [`13-permissions.md`](moteur/13-permissions.md#pas-pendant-lawaken) | « *UNITS DON'T READY DURING THE AWAKEN PHASE* » RETIRE UNE POPULATION DE LA TÂCHE DE LA 315.1.b | 315.1.b, 416.3, 444, 421 |
 | `#les-gear-dune-population` | [`13-permissions.md`](moteur/13-permissions.md#les-gear-dune-population) | « *YOUR GEAR HAVE [DEFLECT]* » BORNE LA POPULATION AUX GEAR | 133.4.a, 809, 809.2 |
 | `#le-supertype-dune-population` | [`13-permissions.md`](moteur/13-permissions.md#le-supertype-dune-population) | « *CHAMPION UNITS HERE HAVE +1 [M]* » BORNE LA POPULATION PAR SUPERTYPE | 133.7 |
+| `#un-droit-de-location-retarde` | [`13-permissions.md`](moteur/13-permissions.md#un-droit-de-location-retarde) | UN DROIT DE LOCATION VIENT AUSSI D'UNE FENÊTRE DU SIÈGE | 355.2, 391 |
 | `#la-seule-unite-gear` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#la-seule-unite-gear) | UNE carte du corpus est `unit` ET `gear` | 166, 359.2.d, 149.3 |
 | `#executer-n-fois` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#executer-n-fois) | EXÉCUTER N FOIS SE DÉROULE À LA COMPILATION, et l'exécuteur ne gagne aucune boucle | 135.2.b, 820.1.d, 820.1.c.1, 820.2.a, 805.1.b, 820.1.c, 805, 820, 357.2 |
 | `#le-cout-additionnel-dune-carte` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#le-cout-additionnel-dune-carte) | UN COÛT ADDITIONNEL PEUT ÊTRE ÉCRIT PAR LA CARTE, ET IL A DEUX MOITIÉS | 356, 357.2, 356.4.f.1, 805, 820, 355.1.a, 356.7, 404.1.a, 356.2, 356.1, 356.6, 356.4 (+3) |
@@ -489,6 +493,7 @@
 | `#un-objet-a-un-battlefield` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-objet-a-un-battlefield) | « *WHEN A FRIENDLY GEAR AT A BATTLEFIELD DIES* » SE LIT SUR LE LIEU NOTÉ PAR LE FAIT | 141.1.a, 808.1.d |
 | `#le-controle-davant` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-controle-davant) | « *A BATTLEFIELD THAT WAS UNCONTROLLED* » EST UNE CIRCONSTANCE DU CONQUER | 170.11, 181, 167 |
 | `#chaque-joueur-sa-premiere-fois` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#chaque-joueur-sa-premiere-fois) | « *FOR EACH PLAYER, THE FIRST TIME … EACH TURN, THEY …* » EST UN DÉCLENCHEUR PAR JOUEUR | 190.6, 383 |
+| `#lacte-de-pioche` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#lacte-de-pioche) | « *WHEN YOU DRAW 1 OR MORE CARDS* » ÉCOUTE L'ACTE, PAS LA CARTE | 414, 383.2.a |
 | `#la-charge-utile-dun-fait` — ### Un fait porte une CHARGE UTILE (`EmittedEvent.facts`, schéma 1.42) | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-charge-utile-dun-fait) | Six clefs, un vocabulaire FERMÉ, et une clef ABSENTE dit « non mesuré » | 357.2, 471.1, 355.9.a.2, 340.1, 355.8, 356.7, 445.1, 467.2.c.4, 466.2, 170.11, 708, 740.2.a (+3) |
 | `#une-branche-ne-suspend-pas` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#une-branche-ne-suspend-pas) | UN PAS DE BRANCHE QUI CHOISIRAIT UNE CASE EST REFUSÉ | 440.2.b.1, 451.1 |
 | `#direction-from` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#direction-from) | `direction: from` SE LIT SUR LA LOCATION QUITTÉE | 421 |

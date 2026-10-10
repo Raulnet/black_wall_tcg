@@ -536,3 +536,15 @@ remplacé ; sans limite écrite il s'applique à chaque création (371.1). La po
 **« *THE NEXT UNIT YOU PLAY THIS TURN HAS [ACCELERATE]* » EST UNE PASSIVE RETARDÉE LUE À L'OFFRE** (805, 391.4, task-215 —
 `Firelights' Hideout`) : `DelayedInstruction::$grantsAccelerate` ouvre le coût additionnel de la 805.1.b à la prochaine
 unité (`CostResolver` `#un-accelerate-accorde`), consommée par la première unité jouée. Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).
+
+<a id="une-permission-retardee"></a>
+**« *THE NEXT UNIT YOU PLAY THIS TURN (EVEN FROM FACE DOWN) CAN BE PLAYED TO ANY BATTLEFIELD* » EST UNE PASSIVE RETARDÉE LUE À
+L'OFFRE** (355.2.b, 391.4, 811.1.d.1, task-218 — `Last Caress`) : `DelayedInstruction::$grantsPermission`
+(`GrantedPermission::PlayToAnyBattlefield`) est lue par `PlayPermissions` `#trois-origines` et consommée au jeu de l'unité ;
+`$evenFromFacedown` lève la Location forcée d'une carte cachée. La lecture « *la prochaine carte jouée* » est UNE
+(`NextPlayedCard`), pour le droit, l'`[Accelerate]` et le `[Repeat]`. Mesure : [task-218](../../../../../docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md#mesures).
+
+<a id="une-capacite-accordee-par-une-retardee"></a>
+**UNE CAPACITÉ ACCORDÉE PAR L'EFFET D'UNE RETARDÉE A UNE ADRESSE** (479.3.a, 391.2, task-218 — `Boy Who Shattered Time`) :
+l'effet retardé porte le rang de son inscription (`EffectAddress::$delayedStep`), et l'accord s'adresse par un entier
+(`GrantedAbilityIndex` `#deux-adresses`) que le détecteur relit comme celui d'un sort. Mesure : [task-218](../../../../../docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md#mesures).

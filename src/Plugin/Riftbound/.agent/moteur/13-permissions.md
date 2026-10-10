@@ -384,3 +384,8 @@ s'accorde à cette population (un gear n'a pas de Might), et deux sources se som
 **« *CHAMPION UNITS HERE HAVE +1 [M]* » BORNE LA POPULATION PAR SUPERTYPE** (133.7.a, task-215 — `Packed Amphitheater`) :
 `FriendlyGrant::$superTypes` (`#un-supertype`), lu sur les classifications imprimées (CardAst 2.184 `superTypeIds`).
 Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).
+
+<a id="un-droit-de-location-retarde"></a>
+**UN DROIT DE LOCATION VIENT AUSSI D'UNE FENÊTRE DU SIÈGE** (355.2.b, 391.4, task-218 — `Last Caress`) : la troisième origine de
+`PlayPermissions::permissionsFor()`, après la carte jouée et les passives du Board ; `liftsFacedownLocation()` rend à une carte
+cachée les Locations d'une carte jouée depuis la main. Mesure : [task-218](../../../../../docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md#mesures).

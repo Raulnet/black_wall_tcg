@@ -345,3 +345,8 @@ résolution, donc le pas d'avant est gardé par sa négation et la branche par e
 **« *IF YOUR RUNE DECK IS EMPTY* » EST UNE EXISTENCE NIÉE SUR UNE ZONE DU JOUEUR** (108.5, task-215 — `Cosmic Vista`) :
 `OwnZoneIsEmpty` (`#une-zone-vide`), le jumeau de `ChampionZoneIsEmpty` pour le Trash, le Main Deck, le Rune Deck et la
 main. Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).
+
+<a id="une-borne-sur-la-might-notee"></a>
+**« *A UNIT WITH LESS MIGHT THAN THAT UNIT HAD* » BORNE UNE CARTE EN ZONE PAR LA MIGHT NOTÉE** (711, 808.1.d.3, task-218 —
+`Transpositionist`) : la quatrième forme de `MightBound` (`#la-might-notee`), la Might imprimée de la candidate contre celle
+que l'objet du rang avait, notée avant son départ (`EffectExecutor` `#la-might-notee-avant-le-depart`). Mesure : [task-218](../../../../../docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md#mesures).
