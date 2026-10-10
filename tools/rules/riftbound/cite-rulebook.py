@@ -140,7 +140,14 @@ IMPACT_PREFIX = 'docs/rules-impact-'
 # silence — exactement ce que le recensement existe pour empêcher ailleurs.
 # `document/history/` porte les révisions REMPLACÉES, recopiées telles quelles (task-216) : elles sont l'`OLD=` d'un
 # futur `make rules-diff`, jamais une citation — les compter ferait citer deux mille règles par un document mort.
-SOURCE_DIRS = ('src/Plugin/Riftbound/document/sections/', 'src/Plugin/Riftbound/document/history/')
+# `document/tmp/` est le dépôt d'un candidat NON SUIVI (`.gitignore`, task-216) : un arbre qui le porte citerait
+# 2 449 règles de plus qu'un arbre propre, et `make rules-check` rougirait selon la présence d'un fichier que git
+# ne voit pas (mesuré 2026-10-10 : 56 101 citations sur l'arbre propre, 58 410 avec le candidat).
+SOURCE_DIRS = (
+    'src/Plugin/Riftbound/document/sections/',
+    'src/Plugin/Riftbound/document/history/',
+    'src/Plugin/Riftbound/document/tmp/',
+)
 
 RULEBOOK = 'src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md'
 OUTPUT = 'docs/rules-citations.md'
