@@ -181,6 +181,13 @@ enum GrantedPermission: string
      */
     case ActionInHand = 'action_in_hand';
 
+    /**
+     * 813.4 — « *While I'm in a showdown, your spells have [Reaction]* » (`Kai'Sa, Rebel`, task-223) : le timing de la
+     * 813.1.c.1 accordé à une carte amie EN MAIN, sous une condition de source relue à chaque offre, lu par
+     * {@see PermissionGrants::grantsReaction()} (`ReactionGrantShape` `#une-reaction-conditionnee`).
+     */
+    case ReactionInHand = 'reaction_in_hand';
+
     /** La règle dont le droit est accordé — celle qu'une offre ou un refus cite. */
     public function rule(): string
     {
@@ -195,6 +202,7 @@ enum GrantedPermission: string
             self::AccelerateOutsideTheHand => '805',
             self::QuickDrawInHand => '819',
             self::ActionInHand => '806.4',
+            self::ReactionInHand => '813.4',
         };
     }
 

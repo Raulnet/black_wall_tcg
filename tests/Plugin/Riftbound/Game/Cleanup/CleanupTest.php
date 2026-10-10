@@ -23,6 +23,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -247,7 +248,7 @@ final class CleanupTest extends TestCase
             }
 
             // 807.2, idem (task-164).
-            public function keywordValueOf(Boardgame $game, CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): int
+            public function keywordValueOf(Boardgame $game, CardInstance $card, MightKeyword|AdditionalCostKeyword|TriggeredKeyword $keyword): int
             {
                 return 0;
             }

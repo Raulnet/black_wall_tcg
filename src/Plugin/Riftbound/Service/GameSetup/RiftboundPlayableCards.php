@@ -1018,7 +1018,9 @@ final readonly class RiftboundPlayableCards
                     null,
                     fromFacedown: $hiddenAt !== null,
                     quickDrawnInHand: $this->playPermissions->grantsQuickDraw($board, $seatIndex, $instanceId),
-                ),
+                )
+                    // 813.4 (task-223) — `[Reaction]` accordé en main sous une condition de source (`ReactionGrantShape`).
+                    || $this->playPermissions->grantsReaction($board, $seatIndex, $instanceId),
                 // 308.1.a — la même logique, pour l'autre état : un Showdown ouvre `[Action]` et
                 // `[Reaction]`, un Closed State la seconde seule.
                 // 308.1.a / 813.1 — la 811.6 donne `[Reaction]`, et la 813.1 l'emboîte dans

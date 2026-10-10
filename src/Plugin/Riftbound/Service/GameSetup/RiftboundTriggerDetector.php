@@ -752,6 +752,65 @@ final readonly class RiftboundTriggerDetector
             $triggered[] = $trigger;
         }
 
+        foreach ($this->disarmed($board, $events) as $trigger) {
+            $triggered[] = $trigger;
+        }
+
+        return $triggered;
+    }
+
+    /**
+     * <a id="disarm-synthetise"></a>
+     * **831.1.d — « *When I attack, give an enemy unit here -X [M] this turn* »**, la capacité que `[Disarm]` écrit
+     * (task-223).
+     *
+     * ```
+     * 831.1.b.   Disarm is an Attack Trigger.
+     * 383.4.e.   Attack Triggers are Triggered Abilities that trigger when a Unit or Player gains the Attacker
+     *            designation for the first time during a combat.
+     * 831.1.d.1. Regardless of how many instances of the Disarm keyword a unit has, it will only trigger once using
+     *            the total Disarm Value.
+     * ```
+     *
+     * Le fait est `GainsAttackerDesignation`, qui ne crie que la TRANSITION (`Cleanup` `#elle-crie-la-transition`,
+     * 383.4.e.2.a) et dont la source est l'unité elle-même : « *I* » est le sujet du fait, jamais un participant.
+     * **UNE capacité par UNITÉ** (831.1.d.1), la stance de `[Temporary]` et de `[Hunt]` (`#une-par-permanent`) — et
+     * c'est ici la règle qui la dicte, plus seulement le booléen de `has()`. Le contrôleur de l'item est celui de
+     * l'unité (383.4.d.2.b). La valeur n'est pas lue ici (`RiftboundEffectCompiler` `#disarm-la-capacite`).
+     *
+     * @param list<EmittedEvent> $events
+     *
+     * @return list<PendingTrigger>
+     */
+    private function disarmed(Boardgame $board, array $events): array
+    {
+        $triggered = [];
+
+        foreach ($events as $event) {
+            $attacker = $event->event === GameEvent::GainsAttackerDesignation && $event->sourceInstanceId !== null
+                ? $board->findCard($event->sourceInstanceId)
+                : null;
+
+            if ($attacker === null || !$this->keywords->has($board, $attacker, TriggeredKeyword::Disarm)) {
+                continue;
+            }
+
+            $trigger = new PendingTrigger(
+                instanceId: $attacker->instanceId,
+                seatIndex: $attacker->controllerIndex(),
+                abilityIndex: null,
+                section: AbilitySection::RulesText,
+                event: $event->event->value,
+                keyword: TriggeredKeyword::Disarm,
+            );
+
+            $triggered[] = $trigger;
+
+            for ($copy = $this->amplifications($board, $trigger, $event); $copy > 0; --$copy) {
+                $triggered[] = $trigger;
+            }
+        }
+
         return $triggered;
     }
 

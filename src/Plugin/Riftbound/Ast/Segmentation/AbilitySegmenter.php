@@ -36,6 +36,16 @@ final class AbilitySegmenter
     private const REMINDER_PATTERN =
         '/^(?P<head>.*?)\s*\((?P<reminder>[^()]*)\)\s*$/u';
 
+    /**
+     * <a id="le-rappel-ferme-par-un-point"></a>
+     * A reminder closed by ")." instead of ".)" - a source-data typo (task-223, `Kai'Sa, Rebel` rad-063-167:
+     * "[Disarm] (When I attack, give an enemy unit here -1 :rb_might: this turn)."). BOUNDED to a parenthesis that
+     * immediately follows a lone "[Keyword]": the reminder is the keyword's definition and is removed anyway, while the
+     * seven other corpus lines ending in ")." are ordinary sentences ("… (even if I…).") that this cannot reach.
+     */
+    private const KEYWORD_REMINDER_CLOSED_BY_A_PERIOD_PATTERN =
+        '/^(?P<head>\[[^\]]+\])\s*\((?P<reminder>[^()]*[^().\s])\)\.\s*$/u';
+
     /** A line that, once the reminder is stripped, is ONLY one or more
      *  comma-separated bracketed terms (optionally followed by a trailing period). */
     private const STANDALONE_LIST_PATTERN =
@@ -201,6 +211,11 @@ final class AbilitySegmenter
      */
     private function stripReminder(string $line): array
     {
+        // `#le-rappel-ferme-par-un-point` — read ")." as ".)" in that single case, and only there.
+        if (preg_match(self::KEYWORD_REMINDER_CLOSED_BY_A_PERIOD_PATTERN, $line, $m) === 1) {
+            return [trim($m['head']), trim($m['reminder']) . '.'];
+        }
+
         if (preg_match(self::REMINDER_PATTERN, $line, $m) === 1) {
             return [trim($m['head']), trim($m['reminder']) ?: null];
         }

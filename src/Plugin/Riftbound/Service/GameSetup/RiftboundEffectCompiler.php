@@ -1266,6 +1266,23 @@ final readonly class RiftboundEffectCompiler
                     effect: ExecutableEffect::Kill,
                     onSource: true,
                 ),
+                // <a id="disarm-la-capacite"></a>
+                // 831.1.d (task-223) — « *give an enemy unit here -X [M] this turn* » : la forme exacte du « *give an
+                // enemy unit here -2 [M] this turn* » imprimé d'`Ahri, Inquisitive` (un modificateur arithmétique
+                // NÉGATIF de ce tour, 479.4.a / 478.4, sur une unité ennemie désignée à la Location de la source,
+                // 355.5.b / 359.3.f.1), sans plancher : la 831 n'écrit aucune limitation, donc rien n'est snapshotté
+                // (479.4.b). **Le X est la Disarm Value TOTALE de la source** (831.1.d.1 / 831.2), relue à l'exécution
+                // comme toute information de la source (359.3.f.2) — `LayersResolver::disarmValueOf()` par
+                // `DerivedAmount::ofKeywordValue()`. Sans unité ennemie ici, l'instruction est ignorée (359.3.e.6).
+                TriggeredKeyword::Disarm => new EffectStep(
+                    effect: new ModifierInstruction(
+                        EffectLayer::Arithmetic,
+                        ModifierOperation::Decrease,
+                        EffectDuration::ThisTurn,
+                    ),
+                    requirement: new TargetRequirement(['unit'], TargetController::Enemy, atSourceLocation: true),
+                    derivedAmount: DerivedAmount::ofKeywordValue(TriggeredKeyword::Disarm),
+                ),
                 TriggeredKeyword::Legion => throw new \LogicException(sprintf(
                     'Rule 812.1.b.1: the [Text] of a Legion ability is written on "%s" itself, '
                     .'so it is compiled from its ability index and never from the keyword.',
@@ -3291,6 +3308,14 @@ final readonly class RiftboundEffectCompiler
             // ({@see ActionGrantShape} `#un-timing-lu-en-main`), le troisième mot-clef du même site.
             if (ActionGrantShape::isActionGrant($ability)) {
                 ActionGrantShape::permissionGrantsIn($ability);
+
+                return null;
+            }
+
+            // 813.4 (task-223) — `[Reaction]` accordé aux cartes amies en main sous une condition de source
+            // ({@see ReactionGrantShape} `#une-reaction-conditionnee`), le quatrième mot-clef du même site.
+            if (ReactionGrantShape::isReactionGrant($ability)) {
+                ReactionGrantShape::permissionGrantsIn($ability);
 
                 return null;
             }

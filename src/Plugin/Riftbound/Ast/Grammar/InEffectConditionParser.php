@@ -169,6 +169,7 @@ final class InEffectConditionParser
             ?? $this->tryParseAssignedDamageThisTurn($canon, $words)
             ?? $this->tryParseSubjectAdjectiveState($canon, $words)
             ?? $this->tryParseControlCountComparison($canon)
+            ?? $this->tryParseYouControlNone($canon)
             ?? $this->tryParseSubjectExistenceOrEvent($canon, $words)
             ?? $this->tryParseConjunction($canon, $words);
 
@@ -1916,6 +1917,42 @@ final class InEffectConditionParser
             'left' => $countOf($objectMatch['target'], 'friendly'),
             'right' => $countOf($objectMatch['target'], 'enemy'),
         ];
+    }
+
+    /**
+     * <a id="you-control-no"></a>
+     * "I enter ready if YOU CONTROL NO OTHER UNITS." (Disposal Expert, rad-093-167, task-223 - the only corpus card) -
+     * an ABSENCE over the controller's whole Board, no location written: neither "here" nor the "alone" of rule
+     * 740.2.a, which is per location. Written as the count the engine already reads (`at_most 0`, the
+     * `CountMatches` of ExistenceConditionShape), the "other" staying on the filter as `excludes: self`, the way
+     * "you have exactly N other units" is written above. Without the leading "you control no" this returns null.
+     *
+     * @param list<string> $canon
+     * @return array<string, mixed>|null a ConditionNode-shaped array, or null
+     */
+    private function tryParseYouControlNone(array $canon): ?array
+    {
+        if (($canon[0] ?? null) !== 'you' || !in_array($canon[1] ?? null, ['control', 'controller'], true)
+            || ($canon[2] ?? null) !== 'no'
+        ) {
+            return null;
+        }
+
+        $rest = array_slice($canon, 3);
+        $match = $rest === [] ? null : $this->targetParser->parse($rest);
+        if ($match === null || $match['consumed'] !== count($rest)
+            || !is_array($match['target']['filter'] ?? null)
+            || ($match['target']['filter']['cardTypeIds'] ?? []) === []
+        ) {
+            return null;
+        }
+
+        $target = $match['target'];
+        $target['determiner'] = 'at_most';
+        $target['quantity'] = ['kind' => 'constant', 'amount' => 0];
+        $target['filter']['controller'] ??= 'friendly';
+
+        return ['kind' => 'existence', 'negated' => false, 'target' => $target];
     }
 
     // "you control/have X", "an opponent controls X", "a player has X" -

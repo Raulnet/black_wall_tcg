@@ -275,7 +275,10 @@ final readonly class KeywordsResolver
         $held = [];
 
         foreach (GrantableKeywords::all() as $keyword) {
-            if ($keyword instanceof MightKeyword || $keyword instanceof AdditionalCostKeyword) {
+            // 831.2 (task-223) — `[Disarm]` est la troisième famille à valeur sommée : sa valeur est transmise, pas un 0.
+            if ($keyword instanceof MightKeyword || $keyword instanceof AdditionalCostKeyword
+                || ($keyword instanceof TriggeredKeyword && $keyword->sumsItsGrants())
+            ) {
                 $value = $this->layers->keywordValueOf($game, $card, $keyword);
 
                 if ($value > 0) {

@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 
 /**
  * **Combien de Might a cet objet** — la seule chose que la 142.4.b demande et que le plateau ne
@@ -143,7 +144,7 @@ interface UnitMight
      * 807.2 / 809.2 / 814.2 — la VALEUR de ce mot-clef sur cet objet, toutes instances sommées, `0`
      * quand il ne le porte pas (task-164, `LayersResolver` `#la-valeur-dun-mot-clef`).
      */
-    public function keywordValueOf(Boardgame $game, CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): int;
+    public function keywordValueOf(Boardgame $game, CardInstance $card, MightKeyword|AdditionalCostKeyword|TriggeredKeyword $keyword): int;
 
     /**
      * <a id="tout-degat-suffit"></a>

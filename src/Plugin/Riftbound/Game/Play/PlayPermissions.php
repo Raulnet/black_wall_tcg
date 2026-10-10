@@ -200,6 +200,14 @@ final readonly class PlayPermissions
         return $card !== null && $this->grants->grantsAction($game, $seatIndex, $card);
     }
 
+    /** **813.4 — une passive amie accorde-t-elle `[Reaction]` à cette carte de la MAIN ?** (task-223, `Kai'Sa, Rebel`). */
+    public function grantsReaction(Boardgame $game, int $seatIndex, string $instanceId): bool
+    {
+        $card = $game->player($seatIndex)->hand->find($instanceId);
+
+        return $card !== null && $this->grants->grantsReaction($game, $seatIndex, $card);
+    }
+
     public function grantsAccelerate(Boardgame $game, int $seatIndex, ?ZoneId $origin): bool
     {
         return $origin !== null && $origin !== ZoneId::Hand
@@ -440,7 +448,8 @@ final readonly class PlayPermissions
                 GrantedPermission::MoveHereFromAnywhere, GrantedPermission::MultipleBuffs,
                 GrantedPermission::MultipleEmpowerments,
                 GrantedPermission::HideAdditionalCardHere, GrantedPermission::AccelerateOutsideTheHand,
-                GrantedPermission::QuickDrawInHand, GrantedPermission::ActionInHand => throw new \LogicException(sprintf(
+                GrantedPermission::QuickDrawInHand, GrantedPermission::ActionInHand,
+                GrantedPermission::ReactionInHand => throw new \LogicException(sprintf(
                     'Rule %s: "%s" is not a play permission and is not read by the play offer.',
                     $permission->rule(),
                     $permission->value,

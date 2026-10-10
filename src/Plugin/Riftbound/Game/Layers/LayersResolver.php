@@ -545,6 +545,28 @@ final readonly class LayersResolver implements UnitMight
     }
 
     /**
+     * <a id="disarm-value"></a>
+     * **831.1.c.2 / 831.2 — la Disarm Value COURANTE de cette unité** (task-223), `0` quand rien ne la lui donne.
+     *
+     * ```
+     * 831.1.c.3. If X is omitted, it is presumed to be 1.
+     * 831.1.d.1. Regardless of how many instances of the Disarm keyword a unit has, it will only trigger once using
+     *            the total Disarm Value.
+     * 831.2.     If a Unit has Disarm, or has been granted Disarm, and is granted Disarm by an additional source, the
+     *            Disarm Value of all granted Disarm keywords is summed.
+     * ```
+     *
+     * La 831.2 est la 809.2 mot pour mot, donc la lecture est celle de `deflectValueOf()` (`#huit-sources`) : l'imprimé
+     * (831.1.c.3 : un X omis vaut 1), les effets à durée de la couche Ability et les accords continus — dont la passive
+     * AMIE de `Clanging Sentry` (« *Your Mechs have [Disarm]* », 363). Un constat de caractéristique (831.3), jamais une
+     * Might (`#pas-une-might`) ; hors du Board, seule la couche 0 répond (`#hors-board`).
+     */
+    public function disarmValueOf(Boardgame $game, CardInstance $card): int
+    {
+        return $this->keywordValueOf($game, $card, TriggeredKeyword::Disarm);
+    }
+
+    /**
      * <a id="la-valeur-dun-mot-clef"></a>
      * **807.2 / 809.2 / 814.2 — la valeur SOMMÉE d'un mot-clef qui en porte une** (task-164) : la
      * lecture de `#deflect` écrite pour X, que « *deal damage equal to my [Assault]* » (`Lucian,
@@ -555,7 +577,7 @@ final readonly class LayersResolver implements UnitMight
     public function keywordValueOf(
         Boardgame $game,
         CardInstance $card,
-        MightKeyword|AdditionalCostKeyword $keyword,
+        MightKeyword|AdditionalCostKeyword|TriggeredKeyword $keyword,
         bool $readsAnother = true,
     ): int {
         // 809.1.b.3 — l'implicite est résolu à la couche 0, comme celui d'`[Assault]`

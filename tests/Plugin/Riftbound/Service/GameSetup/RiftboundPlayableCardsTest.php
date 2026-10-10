@@ -926,8 +926,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-043a-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-047-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-049-167', // task-188 : entrée avec le Set
+        'rad-050-167', // task-223 : [Disarm]
+        'rad-055-167', // task-223 : [Disarm]
         'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
+        'rad-063-167', // task-223 : [Disarm]
         'rad-068-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)
@@ -941,7 +944,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-086-167', // task-188 : entrée avec le Set
         'rad-086a-167', // task-188 : entrée avec le Set
         'rad-089-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-093-167', // task-223 : [Disarm]
         'rad-095-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-097-167', // task-223 : [Disarm]
         'rad-099-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-100-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-105-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
@@ -960,6 +965,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-154-167', // task-218 : le reliquat de RAD (1/3), un droit de Location retardé (355.2.b)
         'rad-178-167', // task-188 : entrée avec le Set
         'rad-180-167', // task-188 : entrée avec le Set
+        'rad-sp4-005', // task-223 : [Disarm]
         'sfd-007-221',
         'sfd-008-221',
         'sfd-009-221',
@@ -1675,11 +1681,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-047-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-048-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-049-167', // task-188 : entrée avec le Set
+        'rad-050-167', // task-223 : [Disarm]
         'rad-051-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
+        'rad-055-167', // task-223 : [Disarm]
         'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
+        'rad-063-167', // task-223 : [Disarm]
         'rad-068-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)
@@ -1696,7 +1705,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-086a-167', // task-188 : entrée avec le Set
         'rad-087-167', // task-222 : `[Deploy]` (830) et le jeton Bomb (187.12)
         'rad-089-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-093-167', // task-223 : [Disarm]
         'rad-095-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-097-167', // task-223 : [Disarm]
         'rad-099-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-100-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-105-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
@@ -1717,6 +1728,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-154-167', // task-218 : le reliquat de RAD (1/3), un droit de Location retardé (355.2.b)
         'rad-178-167', // task-188 : entrée avec le Set
         'rad-180-167', // task-188 : entrée avec le Set
+        'rad-sp4-005', // task-223 : [Disarm]
         'sfd-001-221',
         'sfd-003-221',
         'sfd-007-221',
@@ -2553,9 +2565,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **`Zilean, Time Mage` jusqu'à la task-209**, dont le Replacement au site de création d'un jeton se lit
      * désormais : `K'Sante, Dauntless` (Radiance, `double:attribute:none`) a tenu le rôle jusqu'à la task-211, dont le
      * Double d'un mot-clef à valeur se lit (433.1) ; `Kai'Sa, Rebel` (rad-063-167, `[Disarm]`, qui attend le règlement
-     * de Radiance) le tient — plus aucun champion des cinq Sets publiés n'est refusé.
+     * de Radiance) l'a tenu jusqu'à la task-223 ; `Ziggs, Short-Fused` (rad-023-167, `unresolved`) le tient — plus aucun
+     * champion des cinq Sets publiés n'est refusé.
      */
-    private const UNEXECUTABLE_CHAMPION = 'rad-063-167';
+    private const UNEXECUTABLE_CHAMPION = 'rad-023-167';
 
     /** Le Recycle d'une rune ne donne du Power que de sa couleur (164.2.b) — voir `boardHolding()`. */
     private const FURY_RUNE = 'ogn-007-298';

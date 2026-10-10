@@ -90,7 +90,7 @@ interface PrintedCharacteristics
      * `[Assault 2]`, lue à la même couche 0 et par la même boucle. La signature dit lesquelles :
      * les quatre familles redondantes (810.2, 815.2, 816.2, 822.2) passent par `hasKeyword()`.
      */
-    public function keywordValue(CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): ?int;
+    public function keywordValue(CardInstance $card, MightKeyword|AdditionalCostKeyword|TriggeredKeyword $keyword): ?int;
 
     /**
      * **Ce mot-clef est-il imprimé sur cette carte ?** — la troisième question, et la première dont

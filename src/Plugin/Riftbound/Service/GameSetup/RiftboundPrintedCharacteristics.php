@@ -267,7 +267,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         return $this->mightBonusCache[$card->cardId];
     }
 
-    public function keywordValue(CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): ?int
+    public function keywordValue(CardInstance $card, MightKeyword|AdditionalCostKeyword|TriggeredKeyword $keyword): ?int
     {
         return ($this->keywordCache[$card->cardId] ??= $this->readKeywords($card->cardId))[$keyword->value]
             ?? null;
@@ -1003,8 +1003,10 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             $quickDraws = QuickDrawGrantShape::isQuickDrawGrant($ability);
             // 806.4 (task-222) — la CINQUIÈME ({@see ActionGrantShape}).
             $actions = ActionGrantShape::isActionGrant($ability);
+            // 813.4 (task-223) — la SIXIÈME ({@see ReactionGrantShape}).
+            $reactions = ReactionGrantShape::isReactionGrant($ability);
 
-            if (!$isNamed && !$accelerates && !$quickDraws && !$actions && !OptionalPlayShape::isOptionalPlay($ability)) {
+            if (!$isNamed && !$accelerates && !$quickDraws && !$actions && !$reactions && !OptionalPlayShape::isOptionalPlay($ability)) {
                 continue;
             }
 
@@ -1014,6 +1016,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                     $accelerates => AccelerateGrantShape::permissionGrantsIn($ability),
                     $quickDraws => QuickDrawGrantShape::permissionGrantsIn($ability),
                     $actions => ActionGrantShape::permissionGrantsIn($ability),
+                    $reactions => ReactionGrantShape::permissionGrantsIn($ability),
                     default => OptionalPlayShape::permissionGrantsIn($ability),
                 }];
             } catch (EffectNotCompilable) {

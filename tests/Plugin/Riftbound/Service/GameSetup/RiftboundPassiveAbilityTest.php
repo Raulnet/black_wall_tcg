@@ -24,6 +24,7 @@ use App\Plugin\Riftbound\Service\GameSetup\EmpoweredAbility;
 use App\Plugin\Riftbound\Service\GameSetup\LevelAbility;
 use App\Plugin\Riftbound\Service\GameSetup\PassiveAbility;
 use App\Plugin\Riftbound\Service\GameSetup\QuickDrawGrantShape;
+use App\Plugin\Riftbound\Service\GameSetup\ReactionGrantShape;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
@@ -889,6 +890,8 @@ final class RiftboundPassiveAbilityTest extends TestCase
                         && !QuickDrawGrantShape::isQuickDrawGrant($ability)
                         // 806.4 (task-222) — `[Action]` accordé en main, la même stance (`ActionGrantShape`).
                         && !ActionGrantShape::isActionGrant($ability)
+                        // 813.4 (task-223) — `[Reaction]` accordé en main sous condition, la même stance (`ReactionGrantShape`).
+                        && !ReactionGrantShape::isReactionGrant($ability)
                         // 820.1.c / 366.2.a (task-206) — `[Repeat]` accordé à des sorts en main, la même stance : l'offre le
                         // lit (`RiftboundEffectCompiler` `#un-repeat-accorde-par-une-passive`).
                         && !RiftboundEffectCompiler::isGrantedRepeat($ability));

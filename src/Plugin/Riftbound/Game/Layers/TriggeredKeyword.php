@@ -163,6 +163,27 @@ enum TriggeredKeyword: string implements GrantableKeyword
      */
     case Deploy = 'deploy';
 
+    /**
+     * <a id="disarm"></a>
+     * 831 — le HUITIÈME de la famille, et le premier dont la capacité synthétisée porte une valeur SOMMÉE (task-223).
+     *
+     * ```
+     * 831.1.b.   Disarm is an Attack Trigger.
+     * 831.1.c.3. If X is omitted, it is presumed to be 1.
+     * 831.1.d.   Disarm is functionally short for "When I attack, give an enemy unit here -X [M] this turn."
+     * 831.1.d.1. Regardless of how many instances of the Disarm keyword a unit has, it will only trigger once using
+     *            the total Disarm Value.
+     * 831.2.     … the Disarm Value of all granted Disarm keywords is summed.
+     * ```
+     *
+     * **Une capacité par UNITÉ** (831.1.d.1, `RiftboundTriggerDetector` `#disarm-synthetise`) sur la valeur TOTALE,
+     * lue comme celle de `[Deflect]` (809.2) par `LayersResolver::disarmValueOf()` — la 831.2 est la 809.2 mot pour
+     * mot. Le X n'est jamais posé dans l'item : « *-X* » est une information de la SOURCE, relue à l'exécution
+     * (359.3.f.2), donc un `DerivedAmount` de mot-clef ({@see \App\Plugin\Riftbound\Game\Effect\DerivedAmount}
+     * `#la-valeur-dun-mot-clef`).
+     */
+    case Disarm = 'disarm';
+
     public function rule(): string
     {
         return match ($this) {
@@ -173,6 +194,7 @@ enum TriggeredKeyword: string implements GrantableKeyword
             self::Weaponmaster => '821',
             self::Legion => '812',
             self::Deploy => '830',
+            self::Disarm => '831',
         };
     }
 
@@ -195,7 +217,8 @@ enum TriggeredKeyword: string implements GrantableKeyword
     public function synthesizesItsAbility(): bool
     {
         return match ($this) {
-            self::Temporary, self::Hunt, self::QuickDraw, self::Vision, self::Weaponmaster, self::Deploy => true,
+            self::Temporary, self::Hunt, self::QuickDraw, self::Vision, self::Weaponmaster, self::Deploy,
+            self::Disarm => true,
             // 812.1.b.1 — le `[Text]` est celui de la carte, donc il se lit dans l'artefact.
             self::Legion => false,
         };
@@ -241,6 +264,28 @@ enum TriggeredKeyword: string implements GrantableKeyword
             self::Legion => false,
             // 830.2 — « *Multiple instances of Deploy are redundant* ».
             self::Deploy => false,
+            // 831.1.c / 831.2 — « *Disarm X* », et les valeurs de toutes les instances se SOMMENT.
+            self::Disarm => true,
         };
+    }
+
+    /**
+     * <a id="les-accords-sommes"></a>
+     * **La règle de ce mot-clef SOMME-t-elle les valeurs de ses ACCORDS ?** (task-223) — la question que
+     * `GrantableKeywords::carriesAValue()` pose au côté accordé, et que `carriesAmount()` ne tranche pas.
+     *
+     * ```
+     * 831.2. If a Unit has Disarm, or has been granted Disarm, and is granted Disarm by an additional source, the
+     *        Disarm Value of all granted Disarm keywords is summed.
+     * ```
+     *
+     * `carriesAmount()` dit qu'une carte IMPRIME un X (823.1.c.1, 817.1.b, 831.1.c) ; celle-ci dit qu'un ACCORD en
+     * porte un et qu'il entre dans une somme — ce que seule la 831.2 écrit, mot pour mot la 809.2 de `[Deflect]`.
+     * `[Hunt]` et `[Vision]` impriment un X sans qu'aucune règle ne somme leurs accords, et leur accord à valeur garde
+     * son refus nommé (`grant_keyword:hunt:valued`).
+     */
+    public function sumsItsGrants(): bool
+    {
+        return $this === self::Disarm;
     }
 }

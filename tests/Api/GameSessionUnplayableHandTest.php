@@ -114,9 +114,10 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      *
      * **La DOUZIÈME depuis la task-211** : `K'Sante` ENTRE (le Double d'un mot-clef à valeur, 433.1). `Kai'Sa, Rebel`
      * (Radiance, rad-063-167) tient le rôle, une carte qui porte `[Disarm]` et attend le règlement de Radiance :
-     * `unsupported_ability` · `unresolved`.
+     * `unsupported_ability` · `unresolved` — jusqu'à la task-223, qui écrit `[Disarm]` : `Ziggs, Short-Fused` (rad-023-167,
+     * « *Abilities of friendly gear deal 1 Bonus Damage* ») tient le rôle, sous le même refus.
      */
-    private const REFUSED_UNIT = 'rad-063-167';
+    private const REFUSED_UNIT = 'rad-023-167';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';

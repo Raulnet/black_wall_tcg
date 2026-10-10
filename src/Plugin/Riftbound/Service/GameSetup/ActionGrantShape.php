@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Layers\GrantedPermission;
 use App\Plugin\Riftbound\Game\Layers\PassiveGrant;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
@@ -51,24 +52,43 @@ final class ActionGrantShape
      */
     public static function permissionGrantsIn(array $ability): array
     {
+        if (($ability['condition'] ?? null) !== null) {
+            throw self::refuse('condition');
+        }
+
+        return self::timingGrantsIn($ability, GrantedPermission::ActionInHand, self::PREFIX);
+    }
+
+    /**
+     * La population en main d'un TIMING accordé — `[Action]` ici, `[Reaction]` par {@see ReactionGrantShape} (813.4,
+     * task-223), la même forme mot pour mot ; la condition est lue par l'appelant.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<PassiveGrant>
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function timingGrantsIn(
+        array $ability,
+        GrantedPermission $permission,
+        string $prefix,
+        ?BoardPredicate $condition = null,
+    ): array {
         $modifier = is_array($ability['modifier'] ?? null) ? $ability['modifier'] : [];
         $target = is_array($modifier['target'] ?? null) ? $modifier['target'] : [];
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
         $zone = $target['zone'] ?? null;
 
-        if (($ability['condition'] ?? null) !== null) {
-            throw self::refuse('condition');
-        }
-
         if (($modifier['duration']['kind'] ?? null) !== 'permanent' || ($modifier['duration']['condition'] ?? null) !== null) {
-            throw self::refuse('duration');
+            throw self::refuse('duration', $prefix);
         }
 
         if (($target['determiner'] ?? null) !== 'each' || ($target['reference'] ?? null) !== null
             || !($zone === null || (is_array($zone) && ($zone['zoneId'] ?? null) === 'hand'
                 && (($zone['owner'] ?? [])['role'] ?? null) === 'controller'))
         ) {
-            throw self::refuse('target');
+            throw self::refuse('target', $prefix);
         }
 
         $types = is_array($filter['cardTypeIds'] ?? null) ? array_values(array_filter($filter['cardTypeIds'], 'is_string')) : [];
@@ -76,30 +96,31 @@ final class ActionGrantShape
         $keyword = $keywords === [] ? null : (count($keywords) === 1 && is_string($keywords[0]) ? TriggeredKeyword::tryFrom($keywords[0]) : null);
 
         if ($types === [] || ($keywords !== [] && $keyword === null) || ($filter['controller'] ?? null) !== 'friendly') {
-            throw self::refuse('filter');
+            throw self::refuse('filter', $prefix);
         }
 
         foreach ($filter as $field => $value) {
             if (!in_array($field, ['cardTypeIds', 'hasKeywordIds', 'controller'], true)
                 && $value !== null && $value !== [] && $value !== false
             ) {
-                throw self::refuse('filter:' . (is_string($field) ? $field : 'shape'));
+                throw self::refuse('filter:' . (is_string($field) ? $field : 'shape'), $prefix);
             }
         }
 
         return [new PassiveGrant(
-            GrantedPermission::ActionInHand,
+            $permission,
             unitsOnly: false,
             friendlyOnly: true,
             atSourceLocation: false,
             excludesSource: false,
             sourceOnly: false,
+            condition: $condition,
             population: new TargetRequirement($types, keyword: $keyword),
         )];
     }
 
-    private static function refuse(string $detail): EffectNotCompilable
+    private static function refuse(string $detail, string $prefix = self::PREFIX): EffectNotCompilable
     {
-        return new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, self::PREFIX . $detail);
+        return new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, $prefix . $detail);
     }
 }

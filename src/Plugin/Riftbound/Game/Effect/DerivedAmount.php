@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 
@@ -212,9 +213,10 @@ final readonly class DerivedAmount
          * **807.1.b.2 / 807.2 / 809.2 — la VALEUR d'un mot-clef de la SOURCE** (« *deal damage equal
          * to my [Assault]* », `Lucian, Gunslinger`, task-164) : la somme de toutes ses instances,
          * imprimées et accordées, lue à l'exécution (359.3.f.4). Écrite pour X — `[Assault]`,
-         * `[Shield]`, `[Deflect]` — sans cas particulier : les seules familles que la règle SOMME.
+         * `[Shield]`, `[Deflect]` — sans cas particulier : les seules familles que la règle SOMME. 831.2 (task-223) — et
+         * `[Disarm]`, le premier déclenché sommé : le « *-X* » de sa capacité synthétisée est lu ici, sur la source.
          */
-        public MightKeyword|AdditionalCostKeyword|null $keywordValue = null,
+        public MightKeyword|AdditionalCostKeyword|TriggeredKeyword|null $keywordValue = null,
         /**
          * <a id="le-nombre-du-fait"></a>
          * **467.2.c.4 / 383 — un NOMBRE porté par le fait qui a fait partir la capacité** (« *you may
@@ -408,7 +410,7 @@ final readonly class DerivedAmount
     }
 
     /** 807.1.b.2 / 807.2 — « *equal to my [Assault]* » (`#la-valeur-dun-mot-clef`). */
-    public static function ofKeywordValue(MightKeyword|AdditionalCostKeyword $keyword): self
+    public static function ofKeywordValue(MightKeyword|AdditionalCostKeyword|TriggeredKeyword $keyword): self
     {
         return new self(null, null, null, keywordValue: $keyword);
     }

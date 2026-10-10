@@ -56,7 +56,7 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->bonusDamageModifiers($cardId, $effectText);
     }
 
-    public function keywordValue(CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): ?int
+    public function keywordValue(CardInstance $card, MightKeyword|AdditionalCostKeyword|TriggeredKeyword $keyword): ?int
     {
         ++$this->keywordCalls;
 

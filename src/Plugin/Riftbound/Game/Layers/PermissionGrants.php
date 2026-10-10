@@ -143,10 +143,28 @@ final readonly class PermissionGrants
      */
     public function grantsAction(Boardgame $game, int $seatIndex, CardInstance $card): bool
     {
+        return $this->grantsInHand($game, $seatIndex, $card, GrantedPermission::ActionInHand);
+    }
+
+    /**
+     * <a id="reaction-en-main"></a>
+     * **813.4 — une passive vivante accorde-t-elle `[Reaction]` à cette carte de la MAIN ?** (task-223, `Kai'Sa,
+     * Rebel`) : la lecture de `#action-en-main`, et la condition de l'accord relue sur sa SOURCE à cette question — la
+     * carte n'a `[Reaction]` que « *unless and until those circumstances are true* » (813.4).
+     */
+    public function grantsReaction(Boardgame $game, int $seatIndex, CardInstance $card): bool
+    {
+        return $this->grantsInHand($game, $seatIndex, $card, GrantedPermission::ReactionInHand);
+    }
+
+    private function grantsInHand(Boardgame $game, int $seatIndex, CardInstance $card, GrantedPermission $permission): bool
+    {
         foreach ($this->sources($game) as [$source]) {
             foreach ($this->printed->permissionGrants($source->cardId) as $grant) {
-                if ($grant->permission !== GrantedPermission::ActionInHand
+                if ($grant->permission !== $permission
                     || ($grant->friendlyOnly !== null && ($source->controllerIndex() === $seatIndex) !== $grant->friendlyOnly)
+                    || ($grant->condition !== null
+                        && !$grant->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none()))
                 ) {
                     continue;
                 }

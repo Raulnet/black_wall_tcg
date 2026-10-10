@@ -139,7 +139,12 @@ final class GrantableKeywords
     {
         // 807.2 — « *the values are summed* » ; 809.2 — « *the Deflect Value … is summed* ». Les
         // quatre autres familles disent « *redundant* », donc leur accord porte un `0`.
-        return $keyword instanceof MightKeyword || $keyword instanceof AdditionalCostKeyword;
+        // 831.2 (task-223) — « *the Disarm Value of all granted Disarm keywords is summed* » : le premier déclenché
+        // dont la règle somme les ACCORDS. La question est posée au mot-clef et jamais à sa famille
+        // (`TriggeredKeyword` `#les-accords-sommes`) : `[Hunt]` et `[Vision]` impriment un X, et aucune règle ne
+        // somme leurs accords.
+        return $keyword instanceof MightKeyword || $keyword instanceof AdditionalCostKeyword
+            || ($keyword instanceof TriggeredKeyword && $keyword->sumsItsGrants());
     }
 
     /**

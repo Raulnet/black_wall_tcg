@@ -370,7 +370,16 @@ final class ExistenceConditionShape
             throw new UnreadableExistence('facedown:zone');
         }
 
-        if (self::namedConditionsIn($filter) !== [self::FACEDOWN] || ($filter['cardTypeIds'] ?? []) !== []
+        // 359.3.f.1 (task-223) — « *if you control a facedown card HERE* » (`Evelynn, In Control`) : la Facedown Zone
+        // du Battlefield de la source, et elle seule ; « *here* » EST le lieu, donc une zone écrite en plus dirait deux
+        // lieux (`ControlsAFacedownCard` `#ici`).
+        $here = self::namedConditionsIn($filter) === [self::FACEDOWN, self::HERE];
+
+        if ($here && $zone !== null) {
+            throw new UnreadableExistence('facedown:zone');
+        }
+
+        if ((!$here && self::namedConditionsIn($filter) !== [self::FACEDOWN]) || ($filter['cardTypeIds'] ?? []) !== []
             || self::printedTagsIn($filter) !== []
         ) {
             throw new UnreadableExistence('facedown:filter');
@@ -384,7 +393,7 @@ final class ExistenceConditionShape
             }
         }
 
-        return new ControlsAFacedownCard();
+        return new ControlsAFacedownCard(here: $here);
     }
 
     /**
