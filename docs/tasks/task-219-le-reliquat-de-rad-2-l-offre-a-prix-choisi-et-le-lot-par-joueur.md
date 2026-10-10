@@ -292,7 +292,7 @@ effets résolus identique. **0 gel sur 60 parties** (« Terminées 30/30 », « 
 |---|---|---|---|
 | `Chronobreak` rad-140-167 | `unresolved` | la grammaire du coût « *pay any amount of Power* » et du `for_each` par propriétaire ; X à l'étape 2, un Banish de X, un `ForEach` ordonné, deux destinations, un aveu CPU ([écart n°1](#ecarts-219)) | 220 |
 | `Lady of Clockwork` rad-145, rad-171 | `unresolved` | « *becomes a unit gear* », un type posé, une durée liée au choix suivant ([214, écart n°1](task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#ecarts-214)) | 220 |
-| `Neeko, Blending In` rad-167 | `static:condition:unresolved` | trois légendes déclarées à la construction — le format de liste ([214, écart n°5](task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#ecarts-214)) | 220, sous son ⚖️ |
+| `Neeko, Blending In` rad-167 | `static:condition:unresolved` | trois légendes déclarées à la construction — le format de liste ([214, écart n°5](task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#ecarts-214)) | **221**, task dédiée, non planifiée — décision Raulnet du 2026-10-10 (« *On peut refuser Neeko pour le moment, on crée une task dédiée* ») |
 
 Les 38 autres refus de RAD sont les 30 noms à mot-clef neuf de la 217.
 
