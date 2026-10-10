@@ -374,3 +374,17 @@ son siège, une mort ici comprise (`Kill::announce()` note la Location). Mesure 
 **« *WHEN YOU DRAW 1 OR MORE CARDS* » ÉCOUTE L'ACTE, PAS LA CARTE** (414.1, 383.2.a.1, task-218 — `Zero Point Inflection`) : le
 dernier cri d'un acte porte sa taille (`EventFact::ActSize`, schéma 1.98), la restriction `act` devient `DrawActOfAtLeast` et
 « *9 or more OTHER cards* » une `HandSizeIs` comptée hors de l'acte, toutes deux sur l'oreille. Mesure : [task-218](../../../../../docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md#mesures).
+
+<a id="deploy-tenu-par-un-adversaire"></a>
+**« *WHEN AN OPPONENT HOLDS HERE, KILL THIS* » EST SYNTHÉTISÉE** (830.1.b, 471.2, 383.4.d, task-222) : sur un `held` dont le
+lieu (`at`) est celui du gear, et dont le siège n'est pas son contrôleur (`RiftboundTriggerDetector` `#deploy-synthetise`) ;
+une par permanent (830.2), son item porte `sourceKeyword: deploy` (schéma 1.100). Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).
+
+<a id="un-mot-clef-sur-le-sujet"></a>
+**« *WHEN YOU PLAY A GEAR WITH [DEPLOY]* » FILTRE LE SUJET PAR UN MOT-CLEF** (830.3, task-222 — `Exemplar of Demacia`) :
+`TriggerListener::$keyword` (`#avec-ce-mot-clef`), relu sur l'objet du fait par `KeywordsResolver::has()`.
+
+<a id="un-amplificateur-ici-sur-une-mort"></a>
+**« *FRIENDLY [DEATHKNELL] EFFECTS HERE TRIGGER AN ADDITIONAL TIME* » LIT LE LIEU NOTÉ DE LA MORT** (808.2, 808.1.d.3,
+task-222 — `Detonation Amplifier`) : le lieu d'un `permanent_killed` est sa clef `at` (`battlefieldOfEvent()`), comparé à
+celui de l'amplificateur. Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).

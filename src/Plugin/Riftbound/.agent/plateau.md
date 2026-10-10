@@ -845,6 +845,14 @@ offrir une entrée par X payable (`play:{id}:amount.{X}`, `chosenAmount: X`) à 
 sait ni la composer ni la nommer ([task-220](../../../../docs/tasks/task-220-le-reliquat-de-rad-3-lady-of-clockwork-un-type-pose-par-un-effet.md#ecarts-220)).
 Remontée consignée, zéro ligne de JS.
 
+<a id="un-gear-deploye-a-lecran"></a>
+**Un gear se pose à un Battlefield, et un jeton gear y naît** (830.1.b — `[Deploy]`, le jeton `Bomb` de la 187.12) : l'offre
+d'un gear `[Deploy]` ne porte que `play:{id}:battlefield:{i}` (chaque Battlefield, jamais la Base), la question de case
+d'un jeton `Bomb` n'offre que des Battlefields, et le gear posé est dans la garnison sans l'occuper. L'écran ne compose
+pas le glissé main → Battlefield pour un gear, ne distingue pas un gear d'une unité dans une garnison, et nomme un jeton
+synthétique par son identité (`token:bomb:gear:none`) faute de carte ([task-222](../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#ecarts-222)).
+Remontée consignée, zéro ligne de JS.
+
 <a id="le-jeu-par-lautre-siege-a-lecran"></a>
 **Une carte peut entrer sous le contrôle de l'AUTRE siège, depuis sa main, pendant la résolution d'un sort qui n'est pas
 le sien** (420.3, 412.1, 355.2.b — `Bone Skewer`) : la main d'en face est révélée, le lanceur y désigne une unité, et son

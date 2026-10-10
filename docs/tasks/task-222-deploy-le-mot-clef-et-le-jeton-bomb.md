@@ -147,3 +147,239 @@ jeton Bomb n'est qu'un objet nommé — mais une taxe sur le Move ou un Deathkne
 numéro si un payload porte du neuf), **ADR 0145**, CardAst **2.187** (le mot-clef lu, le filtre par mot-clef, le jeton
 nommé). Aucun ⚖️ : chaque phrase suit la 830 ou la 187.12. Une carte dont un second texte coûte plus que la task reste
 refusée nommément, avec son coût, pour une task de suite — jamais entrée à moitié.
+
+## Livrée
+
+**Livrée le 2026-10-10, 18 impressions sur 24 entrent** (15 noms sur 20), les 6 autres gardent un refus nommé avec leur
+coût ([`#refusees-222`](#refusees-222)). **Schéma d'état 1.100** (`sourceKeyword: deploy`, la clef de plateau
+`ceasedTokens`), [ADR 0145](../adr/0145-schema-1-100-deploy-et-le-jeton-bomb.md) ; **CardAst reste 2.186**
+([écart n°1](#ecarts-222)). Le prochain ADR est **0146**, le prochain schéma d'état **1.101**, le prochain CardAst
+**2.187**. Aucun ⚖️. Zéro ligne de JS. Numérotation RUP5 partout.
+
+- **T1 — le mot-clef, écrit une fois** (830, 830.1.b, 830.2, 830.3). `TriggeredKeyword::Deploy` (`#deploy`) : la famille de
+  sa moitié déclenchée, « *When an opponent holds here, kill this* » synthétisée sur le `held` d'un adversaire au lieu du
+  gear (`RiftboundTriggerDetector` `#deploy-synthetise`, `compileKeywordAbility()` : le Kill de la source). Sa moitié
+  passive est trois questions au même `KeywordsResolver::has()` : la **pose** — chaque Battlefield, jamais la Base
+  (`RiftboundPlayableCards`, `PlayDestinations::forCard()/forToken()`, `PlayCard` `#le-gear-deploye`) —, le **Cleanup** —
+  pas de rappel (`Cleanup` `#deploy-reste`, 459.1) —, et la **présence** : un gear non-unité non attaché est à un
+  Battlefield sans l'occuper (`Battlefield` `#un-gear-n-occupe-rien` : occupation, contrôle, Contested, Showdown, Combat et
+  participants, Ambush ; [écart n°2](#ecarts-222)). Le Move d'un gear par un effet ne conteste rien (452,
+  `StandardMove`). La caractéristique (830.3) se lit dans trois populations : la cible (`TargetRequirement::$keyword`,
+  `RiftboundTargetView`), l'existence et le compte (`ExistenceConditionShape` `#un-mot-clef-de-la-population`,
+  `BoardPopulation`), le sujet d'un déclenchement (`TriggerListener` `#avec-ce-mot-clef`). Mesuré après T1 seul : **7**
+  gears entrent par le seul mot-clef ([`#t1-seul`](#t1-seul)).
+- **T2 — le jeton Bomb** (187.12, 808, 186.1). Compilé **une fois** depuis la citation de la règle
+  (`Resources/Knowledge/RuleTokens.json` → `CardAst/rule-tokens/token:bomb:gear:none.json`, `GenerateCardAstCommand`
+  `#les-jetons-du-reglement`) ; créé « *to a battlefield* » par une question de case qui n'offre que les Battlefields
+  (`tokenDestination()`, `PlayDestinations::tokenDeploys()`) ; son `[Deathknell]` lit « *here* » à la Location notée par
+  la mort (808.1.d.3 : `RiftboundTargetView` `#ici-apres-la-mort`, `EffectExecutor::eachOf()`), et le token tué reste
+  trouvable le temps que sa mort se traite (`Boardgame` `#les-tokens-qui-ont-cesse`, [écart n°3](#ecarts-222)). Entrent :
+  `Amateur Demolitionist`, `Satchel Charge` (avec effet), `Hexplosives Expert` ×2.
+- **T3 — les cartes qui LISENT Deploy** : `Overloaded Traveler` (l'existence au lieu de la source), `Command: Attack` (le
+  Move d'un gear ; l'option « *Look at the top 5 … Recycle the rest* » relue comme UNE option, [écart n°4](#ecarts-222)),
+  `Exemplar of Demacia` ×2 (le sujet filtré par mot-clef, « *that battlefield* » déjà lu), `Jarvan IV` ×2 (`[Action]`
+  accordé en main, 806.4 : `ActionGrantShape` `#un-timing-lu-en-main`, `PermissionGrants` `#action-en-main` ; l'existence
+  « *if there is a friendly gear with [Deploy] here* »).
+- **T4 — les seconds textes** : `Detonation Amplifier` entre (la grammaire lit « *Friendly [Deathknell] effects here* »,
+  l'amplificateur compare le lieu noté de la mort, 808.2) ; `Blossoming Dreamroot` est entré dès T1 (`combat_won` crie) ;
+  `Gravity Field` garde son refus nommé ([`#refusees-222`](#refusees-222)).
+- **T5 — la mesure** ([`#mesures`](#mesures)) et **T6 — la documentation** (ce dossier, ADR 0145, onze ancres moteur,
+  `plateau.md` `#un-gear-deploye-a-lecran`, la ligne 1.100 de `database.md`, [le relevé d'entrée de Disarm](#releve-disarm)).
+
+Les parties scénarisées : `RadianceDeployKeywordTest` (6 — les sept gears compilent et la capacité synthétisée ; l'offre
+aux deux Battlefields et jamais à la Base ; posé chez l'adversaire sans l'occuper ni être rappelé ; la Base refusée
+830.1.b ; le contrôle perdu par un gear seul et le rappel d'un gear sans Deploy ; le Hold d'un adversaire et pas le sien,
+schéma 1.100), `RadianceBombAndDeployReadersTest` (9 — le jeton compilé et ses créateurs ; créé à un Battlefield, sans
+Contested ni rappel ; le Deathknell à la Location notée ; la désignation à la Location notée et l'amplificateur ; la clef
+`ceasedTokens` ; Exemplar ; Overloaded Traveler ; Command: Attack ; Jarvan).
+
+<a id="refusees-222"></a>
+### Les six impressions qui gardent un refus nommé
+
+| Carte | Refus | Ce qui manque, relu | Task |
+|---|---|---|---|
+| `Demacian Standard` rad-156 | `targeting_effect` · `modifier:filter:no_type` | « *give ONE OF THEM +2 [M]* » sous « *When one or more friendly units attack here* » : la grammaire lie « *them* » à sa propre liaison (`fromAmong` sur elle-même) au lieu du groupe du sujet, et le moteur n'a aucune désignation parmi les objets d'un fait (les Attackers, 466) | suite |
+| `Dockside Lock-Up` rad-136 | `unsupported_node` · `cost_gated:kill` | « *When you hold here, kill this to play the banished card, ignoring its cost* » : un Kill de soi en coût de résolution (204.3) et « *the banished card* » laissé en `_unparsedContext` — la carte que CETTE source a bannie (`CardInstance::$banishedBy`, 420.3) | suite |
+| `Gravity Field` rad-062 | `unsupported_ability` · `unresolved` | « *Opponents must pay [1][A] to move one or more units to this battlefield* » : une TAXE sur le Move adverse (144.2 + 356 au Standard Move, et le Move par effet d'un adversaire qui ne paie pas), ni grammaire ni moteur | suite |
+| `Hexplosive Minefield` rad-142 | `unparsed_context` · `kill` | « *Kill any number of friendly Bomb TOKENS* » (le mot laissé) puis « *At end of turn, play that many Bomb tokens to a single battlefield* » non lu : un compte noté (218) passé à une retardée de fin de tour (391.2) qui crée N jetons à UNE case choisie | suite |
+| `Ziggs, Short-Fused` rad-023, rad-023a | `unsupported_ability` · `unresolved` | « *Abilities of friendly gear deal 1 Bonus Damage* » : la 713 ne connaît que « *spells and abilities* » et « *affecting units here* » (`BonusDamageShape`) ; une source « capacité d'un gear ami », Bomb mort compris (808.1.d.3), est une famille neuve | suite |
+
+<a id="ecarts-222"></a>
+### Écarts au cadrage, nommés
+
+1. **CardAst reste 2.186, pas 2.187** : aucun champ neuf — `hasKeywordIds`, la portée `here` d'un amplificateur et l'option
+   de `choice` existaient ; trois phrases que la grammaire perdait ou découpait sont désormais lues
+   (`TargetPhraseParser`, `StaticAbilityParser`, `SequenceEffectParser`).
+2. **Un gear à un Battlefield n'occupait rien que la règle ne dise, et le moteur le comptait** : la zone `units` d'un
+   Battlefield porte tout ce qui y est (152.1), et ses lectures d'unités ne filtraient rien — sans conséquence tant que les
+   seuls gears y étaient attachés (même contrôleur que leur porteur) ou de passage (149.3). Le filtre ne porte que sur le
+   gear NON ATTACHÉ, et seulement quand le lecteur de caractéristiques est passé : un gear attaché garde sa lecture
+   d'avant (il reçoit encore des dégâts assignés au Combat, un défaut latent hors périmètre).
+3. **Un token tué disparaissait avant que sa mort se traite** : la 186.1 le retire du Trash, le détecteur ne le trouvait
+   plus, et la résolution levait sur une source introuvable. Il reste trouvable hors de toute zone (`ceasedTokens`,
+   schéma 1.100) le temps qu'un fait, une capacité en attente d'ordre ou un item de la Chain le nomme. Effet de bord : un
+   token tué satisfait désormais l'objet d'un « *when a friendly unit dies* » lu à la détection — ce que la 808.1.d.3 dit,
+   et que le moteur manquait ; la paire Lux / Garen le mesure ([`#cpu-222`](#cpu-222)).
+4. **`Command: Attack` était lu comme QUATRE options** : le segmenteur perd les retours à la ligne, et l'option « *Look at
+   the top 5 … You may reveal a gear from among them and draw it. Recycle the rest.* » faisait trois modes. Une phrase qui
+   lit le vivier de la précédente (« *from among them* », « *the rest* ») la continue (`SequenceEffectParser::readsThePool()`) ;
+   le seul autre artefact du corpus qui change est `Petal Pixie` (écart n°6).
+5. **Un token synthétique n'était désignable par aucun type** : `RiftboundHandView::describe()` lit les types et la Might
+   sur la carte de la base, qu'un token synthétique n'a pas — donc « *kill all other Bombs* » ne trouvait aucun Bomb. La
+   correction est **bornée aux jetons que le règlement écrit** (`#un-jeton-du-reglement` : ceux dont l'artefact vit sous
+   `CardAst/rule-tokens/`). L'étendre à tous les tokens synthétiques (Mech, Sand Soldier, Shadow Clone, Tentacle) est la
+   même règle et un défaut latent nommé, **laissé hors périmètre parce qu'il est mesuré** : la version large déplace le
+   scénario e2e `cacher-et-jouer` (Teemo / Zed, graine 17401 — le checkpoint `deux-cartes-cachees` attend une Main Phase
+   et trouve un paiement de la 445), ce qu'une task de suite doit re-enregistrer.
+6. **`Petal Pixie` (unl-076-219) change de lecture** : « *for each of your units with [Temporary] AT MY BATTLEFIELD* »
+   perdait le lieu en silence (le qualificatif suivait le mot-clef) ; le compte est désormais borné à la Location de la
+   source. UNL reste à zéro refusée.
+7. **Deux comptes du cadrage se relisent** : les 24 impressions sont **20 noms** et non 17 (les vingt lignes du tableau du
+   fait) ; et les Disarm sont **11** et non 10 (`Ahri` ×2, `Mysterious Chronomancer`, `Clanging Sentry`, `Siren of the
+   Shallows`, `Evelynn` ×3, `Kai'Sa` ×2, `Disposal Expert`) — 24 + 11 + 3 Show Off + `Neeko` = 39.
+8. **`Demacian Standard` et `Dockside Lock-Up` ne sont pas « connus »** comme le tableau du fait le disait : leurs seconds
+   textes demandent chacun une grammaire et un geste neufs ([`#refusees-222`](#refusees-222)). `Ziggs` : la 713 n'est pas
+   lue pour « *abilities of friendly gear* ».
+9. **Aucune ligne dans `Game/Decision/`** : la case d'un gear `[Deploy]` ou d'un jeton Bomb est une OFFRE comme une autre
+   (`play:{id}:battlefield:{i}`, `location:{rang}:battlefield:{i}`) ; la politique qui prend la première offerte pose au
+   Battlefield 0 — un aveu, jamais une stratégie. Aucune liste de `Resources/Decks/*.txt` ni scénario e2e ne porte l'une des
+   24 impressions (`grep` vide).
+10. **Numéros relus** : la 194.1.a renvoie à « *rule 469. Scoring* » dont le titre porte 470 (défaut du document) ; le Hold
+    est la 471.2 ; « 208 » (« *you may pay* ») est la task-208, pas une règle ; relus aussi 149.1, 149.2, 149.3, 152.1,
+    170.11.a, 186.1, 187.12, 190.3.a, 190.4, 323.5, 323.6, 323.10, 355.2.b, 383.4.d, 421, 440.2.b.1, 452, 459.1, 806.4,
+    808.1.d.3, 808.2, 830.
+11. **L'écran** ne compose pas le glissé d'un gear vers un Battlefield, ne distingue pas un gear d'une unité dans une
+    garnison et nomme un jeton synthétique par son identité : remontée consignée, `plateau.md` `#un-gear-deploye-a-lecran`.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-dentree-222"></a>
+### Le relevé d'entrée (main `aa8d2956`)
+
+Couverture 258 / 1 070 / 39 ; RAD 25 · 113 · 39 ; cinq Sets à zéro refusée ; `make ast-report` 26 diagnostics / 4
+`_unparsedContext` ; `report-gaps` 35 cas. Les 24 impressions avaient le refus que le tableau du fait leur donne, mot pour
+mot. Aucune liste de `Resources/Decks/*.txt` ni scénario de `tests/js/e2e/scenarios/` ne porte l'une d'elles.
+
+<a id="t1-seul"></a>
+### Après T1 seul — le mot-clef, sans carte spéciale
+
+| | avant | après T1 |
+|---|---|---|
+| Global (avec effet / sans effet / refusées) | 258 / 1 070 / 39 | **258 / 1 077 / 32** |
+| RAD | 25 · 113 · 39 | **25 · 120 · 32** |
+| Entrées | — | `Banner of Conquest`, `Blossoming Dreamroot`, `Concert Poster`, `Pillaged Armory`, `Portable Portal`, `The Good Stuff`, `The Ball` (sans effet) |
+| Lux / Garen | 12-18, 21 614, 1 284 | **identique, graine par graine** |
+
+`Demacian Standard`, `Detonation Amplifier`, `Dockside Lock-Up` et `Gravity Field` passaient de `deploy` à leur second texte.
+
+<a id="couverture-222"></a>
+### La couverture — `riftbound:effects:coverage` et `var/set-coverage.php`
+
+| | avant | après |
+|---|---|---|
+| Global (avec effet / sans effet / refusées) | 258 / 1 070 / 39 | **260 / 1 086 / 21** |
+| RAD | 25 · 113 · 39 | **27 · 129 · 21** |
+| OGN · OGS · SFD · UNL · VEN | 0 refusée | **0 refusée** (inchangés : 84·269, 9·15, 45·243, 54·234, 41·196) |
+
+| Carte | avant | après |
+|---|---|---|
+| les 8 gears `[Deploy]` (`Banner of Conquest`, `Blossoming Dreamroot`, `Concert Poster`, `Detonation Amplifier`, `Pillaged Armory`, `Portable Portal`, `The Good Stuff`, `The Ball`) | `unsupported_keyword` · `deploy` | sans effet |
+| `Amateur Demolitionist`, `Hexplosives Expert` ×2 | `create_token:destination:battlefield:non_unit` | sans effet |
+| `Satchel Charge` | `create_token:destination:battlefield:non_unit` | **avec effet** |
+| `Command: Attack` | `choice:mode:0:targeting_effect:move:filter:hasKeywordIds` | **avec effet** |
+| `Exemplar of Demacia` ×2 | `unsupported_trigger` · `filter.hasKeywordIds` | sans effet |
+| `Jarvan IV, Martial Paragon` ×2 | `unsupported_keyword` · `grant_keyword:action` | sans effet |
+| `Overloaded Traveler` | `static:condition:unresolved` | sans effet |
+| les 6 de [`#refusees-222`](#refusees-222) | leur refus d'entrée | leur second texte |
+
+Les refus de RAD par motif, après : `unsupported_keyword` 9 (`disarm` ×8, `grant_keyword:disarm`), `unsupported_ability`
+9 (`unresolved` ×7 — Show Off ×3, `Kai'Sa` rad-063, `Gravity Field`, `Ziggs` ×2 —, `Disposal Expert`, `Neeko`),
+`targeting_effect` 1, `unparsed_context` 1, `unsupported_node` 1.
+
+<a id="ast-222"></a>
+### La grammaire — `make ast-report` et le diff de corpus
+
+`report-unresolved` **26 → 22** diagnostics, `report-unparsed` **4 → 4** nœuds, `report-gaps` **35 → 30** cas. Le diff de
+corpus (identifiants de liaison canonisés, schéma ignoré) est **six artefacts** : les cinq visés (rad-017, rad-033,
+rad-072, rad-091, rad-091a) et `Petal Pixie` unl-076-219 ([écart n°6](#ecarts-222)). Le jeton Bomb s'écrit à part
+(`CardAst/rule-tokens/`, zéro diagnostic), hors du compte des 1 367 artefacts.
+
+<a id="cpu-222"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+| Paire | avant (V / D, pas, cartes jouées) | après T1 | après T4 | après (code commité `12ea61b4`) | Graines déplacées |
+|---|---|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | **12-18, 21 614, 1 284** | **12-18, 21 614, 1 284** | aucune — `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23` |
+
+**L'écart est nul aux trois points** : la sortie entière est identique ligne à ligne hors durée (423,4 s avant, 431,6 s
+après T1, 423,4 s après T4, 464,7 s après — les deux derniers tournaient en même temps que `make test` ou `make db-e2e`,
+une mesure de durée et non de comportement). **0 gel sur 120 parties** (« Terminées 30/30 », « sans gagnant : 0 » à chaque passage). Le « avant » est pris
+dans le worktree de la task, sur `aa8d2956` et avant toute écriture ; il égale la référence de la 220 graine par graine.
+Ni le filtre d'occupation ([écart n°2](#ecarts-222)) ni le token gardé après sa mort ([écart n°3](#ecarts-222)) ne
+déplacent une graine — c'est la mesure qui le dit, et elle seule : aucune des deux listes ne porte de gear `[Deploy]`. `riftbound:playbook:derive` : 37 decks, 0 écrit, 25 inchangés, 12 sans chaîne, 0
+refusé.
+
+<a id="gardes-222"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **4 470 tests, OK** (67 941 assertions) ; 3 notices PHPUnit, les mêmes qu'à la base — +15 tests (6 + 9), et quatre témoins mis à jour : `RiftboundPlayableCardsTest` (deux listes : +7 et +2, les gears `[Deploy]` séparés des sorts ciblés), `RefusalCodeTest` (+1 `IllegalLocation`, 830.1.b), `TextCopiesReadersTest` via `TextCopies::READERS` (`PlayDestinations`, redondant 830.2), `RiftboundPassiveAbilityTest` (`ActionGrantShape` à côté de `QuickDrawGrantShape`) |
+| `make stan` / `make cs` | verts ; `phpstan-baseline.neon` inchangé |
+| `make test-suites-check` | vert (4 470 = somme des suites) |
+| `make db-e2e` | vert, 22 scénarios montés (`js-e2e` laissé au merge) — après avoir borné l'écart n°5 : la version large déplaçait `cacher-et-jouer` |
+| `make keywords-discover` | 35 termes entre crochets, tous déclarés — 0 inconnu |
+| `make docs-check` / `make moteur-check GAME=riftbound` / `make check-anchors` | verts |
+| `make rules-check` | vert APRÈS le dernier commit (recensement des citations régénéré en dernier) |
+
+<a id="releve-disarm"></a>
+## Le relevé d'entrée de la task Disarm (831)
+
+Fait sur l'arbre de cette task, après la mesure. **11 impressions, 8 noms** (le cadrage en comptait 10, [écart
+n°7](#ecarts-222)). La règle, relue :
+
+```
+831.1.b.   Disarm is an Attack Trigger.
+831.1.c.3. If X is omitted, it is presumed to be 1.
+831.1.d.   Disarm is functionally short for "When I attack, give an enemy unit here -X [M] this turn."
+831.1.d.1. Regardless of how many instances of the Disarm keyword a unit has, it will only trigger once using the total
+           Disarm Value.
+831.2.     … the Disarm Value of all granted Disarm keywords is summed.
+831.3.     Disarm, and whether or not a unit has Disarm, is a characteristic of the Unit …
+```
+
+| Carte | Impressions | Refus | Ce que la carte porte EN PLUS du mot-clef |
+|---|---|---|---|
+| `Ahri, Confident` | rad-038-167, rad-sp1-005 | `unsupported_keyword` · `disarm` | « *When you reduce the Might of an enemy unit here by 1 or more, give me +1 [M] this turn* » — un fait « Might réduite » (479.4) qu'aucun émetteur ne crie : à relever |
+| `Mysterious Chronomancer` | rad-050-167 | `disarm` | `[Disarm 2]` (X = 2) ; « *When you play me, [Predict 2]* » (437, connu) |
+| `Clanging Sentry` | rad-055-167 | `unsupported_keyword` · `grant_keyword:disarm` | « *Your Mechs have [Disarm]* » — l'accord à une population taguée, sommé (831.2), la forme de `FriendlyGrant` |
+| `Siren of the Shallows` | rad-097-167 | `disarm` | `[Ganking]` (810, connu) |
+| `Evelynn, In Control` | rad-109-167, rad-109a-167, rad-sp3-005 | `disarm` | « *When I hold, if you control a facedown card here, score 1 point* » (471.2, 107.3.c `ControlsAFacedownCard`, connu à relire avec « *here* ») |
+| `Kai'Sa, Rebel` | rad-sp4-005 | `disarm` | « *While I'm in a showdown, your spells have [Reaction]* » (813, une passive conditionnée : à relever) |
+| `Kai'Sa, Rebel` | rad-063-167 | `unsupported_ability` · `unresolved` | la même carte, dont le rappel se ferme par « *). /* » au lieu de « *.) /* » : la grammaire ne voit pas le rappel — une coquille du corpus à normaliser avant le mot-clef |
+| `Disposal Expert` | rad-093-167 | `unsupported_ability` · `replacement:entered_board:condition:unresolved` | « *I enter ready if you control no other units* » (369.3 + une condition d'existence « *no other units* », 740.2) ; `[Disarm 2]` |
+
+**Ce que la task Disarm écrit une fois** : une Attack Trigger synthétisée (831.1.b, la famille de `[Deploy]` et
+`[Temporary]`), UNE capacité par unité sur la SOMME des valeurs (831.1.d.1 — à la différence de `has()` qui rend un
+booléen : la valeur se lit comme celle de `[Assault]`, `GrantableKeywords::carriesAValue()`), la désignation d'une unité
+ennemie « *here* » (au lieu de l'Attaquant) et un `-X [M]` de ce tour ; l'accord `grant_keyword:disarm` à une population
+taguée (`Clanging Sentry`). Les seconds textes à tarifer avant de la lancer : le fait « Might réduite » d'`Ahri`, la
+passive conditionnée de `Kai'Sa`, la coquille de rad-063 et le remplacement conditionnel de `Disposal Expert`.
+
+<a id="journal-des-agent"></a>
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/13-permissions.md` — `#deploy-la-pose`, `#action-accordee-en-main`.
+- `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md` — `#le-jeton-deploye`, `#le-move-dun-gear`.
+- `src/Plugin/Riftbound/.agent/moteur/20-chain-cleanup-et-masquage.md` — `#deploy-au-cleanup`.
+- `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md` — `#deploy-tenu-par-un-adversaire`,
+  `#un-mot-clef-sur-le-sujet`, `#un-amplificateur-ici-sur-une-mort`.
+- `src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md` — `#un-mot-clef-dans-la-population`, `#ici-apres-la-mort`.
+- `src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md` — `#le-token-qui-a-cesse`, `#les-jetons-du-reglement`.
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#un-gear-deploye-a-lecran` (la pose d'un gear à un Battlefield, le jeton sur
+  un lieu, le nom d'un jeton synthétique : remontée d'écran).
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.100** de la table des versions.
+- `docs/CARDAST.md` — `#les-jetons-du-reglement`.
+- [ADR 0145](../adr/0145-schema-1-100-deploy-et-le-jeton-bomb.md) ; `docs/adr/README.md`, `MOTEUR_INDEX.md`,
+  `.agent/mesures.md` et `docs/rules-citations.md` régénérés.

@@ -149,3 +149,10 @@ de `projection.state` — les deux axes de la 310, qui portent le même mot et n
 
 **Ce que ça ne remet pas en cause** : l'IA, elle, ne triche pas. Une politique lit une
 `MulliganView`, pas le plateau, et ce masquage-là est structurel (`MulliganView`).
+
+<a id="deploy-au-cleanup"></a>
+**UN GEAR `[DEPLOY]` N'EST PAS RAPPELÉ, ET IL N'OCCUPE RIEN** (830.1.b.3 / 459.1 / 323.6, 170.11.a / 190.4, task-222) :
+`Cleanup` `#deploy-reste` est l'exception écrite dans la 459.1 (« *without deploy* ») à l'élargissement de la task-220 ; et
+`Battlefield` `#un-gear-n-occupe-rien` retire un gear non-unité NON ATTACHÉ de toute lecture d'UNITÉS — occupation,
+contrôle (323.5), Contested (323.10), Showdown, Combat et ses participants, Ambush — quand le lecteur de caractéristiques
+est passé. Un gear attaché garde la lecture d'avant. Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).

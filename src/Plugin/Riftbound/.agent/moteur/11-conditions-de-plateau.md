@@ -350,3 +350,13 @@ main. Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166
 **« *A UNIT WITH LESS MIGHT THAN THAT UNIT HAD* » BORNE UNE CARTE EN ZONE PAR LA MIGHT NOTÉE** (711, 808.1.d.3, task-218 —
 `Transpositionist`) : la quatrième forme de `MightBound` (`#la-might-notee`), la Might imprimée de la candidate contre celle
 que l'objet du rang avait, notée avant son départ (`EffectExecutor` `#la-might-notee-avant-le-depart`). Mesure : [task-218](../../../../../docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md#mesures).
+
+<a id="un-mot-clef-dans-la-population"></a>
+**« *IF THERE IS A FRIENDLY GEAR WITH [DEPLOY] HERE* » COMPTE PAR UN MOT-CLEF** (830.3, task-222 — `Jarvan IV`,
+`Overloaded Traveler`, `Command: Attack`) : `TargetRequirement::$keyword` d'un `TriggeredKeyword` se relit sur le Board par
+`KeywordsResolver::has()` (`BoardPopulation`, `RiftboundTargetView`) ; un `PrintedOnlyKeyword` reste lu à l'imprimé.
+
+<a id="ici-apres-la-mort"></a>
+**« *HERE* » SOUS UN `[DEATHKNELL]` EST LA LOCATION NOTÉE** (808.1.d.3, task-222 — le `Bomb`) : la désignation
+(`RiftboundTargetView` `#ici-apres-la-mort`, lue sur l'item) et l'ensemble (`EffectExecutor::eachOf()`) lisent la clef
+`at` du fait quand la source n'est plus au Board. Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).

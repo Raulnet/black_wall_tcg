@@ -12,26 +12,26 @@
 
 | Fichier | Taille | Tokens | Ancres |
 |---|---|---|---|
-| [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
+| [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 9 Ko | ~2178 | 4 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 21 Ko | ~5218 | 17 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 36 Ko | ~8966 | 32 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 26 Ko | ~6576 | 25 |
-| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 29 Ko | ~7165 | 29 |
+| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 30 Ko | ~7416 | 31 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 49 Ko | ~12277 | 51 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3366 | 9 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 23 Ko | ~5728 | 19 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 45 Ko | ~11354 | 58 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 32 Ko | ~7943 | 36 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 33 Ko | ~8146 | 38 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 27 Ko | ~6650 | 30 |
-| [`13-permissions.md`](moteur/13-permissions.md) | 32 Ko | ~8015 | 28 |
+| [`13-permissions.md`](moteur/13-permissions.md) | 33 Ko | ~8313 | 30 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 33 Ko | ~8208 | 35 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 30 Ko | ~7559 | 28 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 32 Ko | ~7873 | 32 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 33 Ko | ~8164 | 35 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 22 Ko | ~5552 | 12 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 17 Ko | ~4255 | 13 |
-| [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2873 | 1 |
+| [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~3041 | 2 |
 
 ## Ancres et titres
 
@@ -41,6 +41,8 @@
 | ### Contrat d'état pour le front (`awaiting.kind`, §12.12) | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | Une question à réponse unique ne se pose pas | 117, 411.1, 445, 383.3.b, 383.3.a, 309.1.a, 359.3.c, 308.1.a, 355.8, 355.5, 355.5.b, 355.9.a (+12) |
 | `#plus-de-legalactions` | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md#plus-de-legalactions) | `legalActions` N'EST PAS SERVI | 437.1.a, 355 |
 | `#gagner-par-une-instruction` | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md#gagner-par-une-instruction) | UNE INSTRUCTION FAIT GAGNER PAR LE CHEMIN DE LA 474 | 474, 199 |
+| `#le-token-qui-a-cesse` | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md#le-token-qui-a-cesse) | UN TOKEN TUÉ RESTE TROUVABLE LE TEMPS QUE SA MORT SE TRAITE | 186, 808.1.d |
+| `#les-jetons-du-reglement` | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md#les-jetons-du-reglement) | UN JETON QUE LE RÈGLEMENT ÉCRIT SE COMPILE UNE FOIS | 187 |
 | `#les-couts-non-standard` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#les-couts-non-standard) | IL Y A SEPT FORMES DE COÛT NON STANDARD (357.2), ET TROIS NE SONT PAS DANS L'ÉNUMÉRATION. | 357.2, 415, 429, 702.2.b, 443.1.a.1, 730.2, 417.6, 423 |
 | `#deux-couts-qui-demandent` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#deux-couts-qui-demandent) | DEUX DES SEPT POSENT UNE QUESTION, ET ELLES PARTAGENT L'ARRÊT. | 417, 423.1, 417.3, 403.3, 383.3.b.1, 423.4, 417.6, 355.15, 108.2.d, 108.7, 423.1.a |
 | `#un-cout-paye-ne-se-redemande-pas` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#un-cout-paye-ne-se-redemande-pas) | UN COÛT ADDITIONNEL PAYÉ NE SE REDEMANDE PAS À LA RELECTURE DE SON ITEM | 356.4.f, 391.3 |
@@ -144,6 +146,8 @@
 | `#le-tag-choisi` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-tag-choisi) | « *CHOOSE BIRD, CAT, DOG, OR PORO. I GAIN THAT TAG* » EST UN MODE PAR OPTION | 355, 479.2 |
 | `#nommer-en-resolution` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#nommer-en-resolution) | « *NAME A SPELL* », « *NAME A TAG* », « *CHOOSE ANOTHER FRIENDLY UNIT* » SONT UN SEUL ARRÊT | 355 |
 | `#plusieurs-modes` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#plusieurs-modes) | « *CHOOSE TWO —* » EST UNE QUESTION DE LA 355.3 DONT LES RÉPONSES SONT LES PAIRES | 355.3 |
+| `#le-jeton-deploye` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-jeton-deploye) | UN JETON GEAR `[DEPLOY]` NAÎT À UN BATTLEFIELD CHOISI | 440.2.b.1, 830.1, 187.12, 190.3.a |
+| `#le-move-dun-gear` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-move-dun-gear) | UN GEAR `[DEPLOY]` SE DÉPLACE PAR UN EFFET | 830.1.b, 448, 452 |
 | `#un-siege-qui-joue-dans-un-showdown` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-joue-dans-un-showdown) | ET IL JOUE DANS UN SHOWDOWN, PAR LE MÊME CHEMIN | 338.1, 347.2, 347.1.a, 355, 355.8, 445, 347 |
 | `#un-siege-qui-repond` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-repond) | UN SIÈGE CPU RÉPOND DANS LA FENÊTRE, ET IL JOUE PAR LE CHEMIN DE L'HUMAIN. | 338.1.a.4, 355.8, 445, 813.1.c.1, 336, 310.2, 426, 355.9.a, 355.9.c, 330.1 |
 | ### Ce que l'OFFRE porte, et ce qu'elle refuse | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | exécuter | 353, 340 |
@@ -326,6 +330,8 @@
 | `#une-instruction-qui-sarrete-sous-le-tour` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-instruction-qui-sarrete-sous-le-tour) | UNE INSTRUCTION QUI S'ARRÊTE SOUS « *IF IT'S (NOT) YOUR TURN* » EST UN PAS GARDÉ | 423.1 |
 | `#une-zone-du-joueur-vide` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-zone-du-joueur-vide) | « *IF YOUR RUNE DECK IS EMPTY* » EST UNE EXISTENCE NIÉE SUR UNE ZONE DU JOUEUR | 108 |
 | `#une-borne-sur-la-might-notee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-borne-sur-la-might-notee) | « *A UNIT WITH LESS MIGHT THAN THAT UNIT HAD* » BORNE UNE CARTE EN ZONE PAR LA MIGHT NOTÉE | 808.1.d |
+| `#un-mot-clef-dans-la-population` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#un-mot-clef-dans-la-population) | « *IF THERE IS A FRIENDLY GEAR WITH [DEPLOY] HERE* » COMPTE PAR UN MOT-CLEF | 830 |
+| `#ici-apres-la-mort` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#ici-apres-la-mort) | « *HERE* » SOUS UN `[DEATHKNELL]` EST LA LOCATION NOTÉE | 808.1.d |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 479.4.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 417, 108.2, 417.6, 478 |
 | `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 425.1.a.2, 417 |
@@ -384,6 +390,8 @@
 | `#les-gear-dune-population` | [`13-permissions.md`](moteur/13-permissions.md#les-gear-dune-population) | « *YOUR GEAR HAVE [DEFLECT]* » BORNE LA POPULATION AUX GEAR | 133.4.a, 809, 809.2 |
 | `#le-supertype-dune-population` | [`13-permissions.md`](moteur/13-permissions.md#le-supertype-dune-population) | « *CHAMPION UNITS HERE HAVE +1 [M]* » BORNE LA POPULATION PAR SUPERTYPE | 133.7 |
 | `#un-droit-de-location-retarde` | [`13-permissions.md`](moteur/13-permissions.md#un-droit-de-location-retarde) | UN DROIT DE LOCATION VIENT AUSSI D'UNE FENÊTRE DU SIÈGE | 355.2, 391 |
+| `#deploy-la-pose` | [`13-permissions.md`](moteur/13-permissions.md#deploy-la-pose) | UN GEAR `[DEPLOY]` SE POSE À N'IMPORTE QUEL BATTLEFIELD, ET JAMAIS À LA BASE | 830.1.b, 149, 054.1 |
+| `#action-accordee-en-main` | [`13-permissions.md`](moteur/13-permissions.md#action-accordee-en-main) | « *YOUR GEAR WITH [DEPLOY] HAVE [ACTION]* » EST UN TIMING ACCORDÉ EN MAIN | 806 |
 | `#la-seule-unite-gear` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#la-seule-unite-gear) | UNE carte du corpus est `unit` ET `gear` | 166, 359.2.d, 149.3 |
 | `#executer-n-fois` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#executer-n-fois) | EXÉCUTER N FOIS SE DÉROULE À LA COMPILATION, et l'exécuteur ne gagne aucune boucle | 135.2.b, 820.1.d, 820.1.c.1, 820.2.a, 805.1.b, 820.1.c, 805, 820, 357.2 |
 | `#le-cout-additionnel-dune-carte` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#le-cout-additionnel-dune-carte) | UN COÛT ADDITIONNEL PEUT ÊTRE ÉCRIT PAR LA CARTE, ET IL A DEUX MOITIÉS | 356, 357.2, 356.4.f.1, 805, 820, 355.1.a, 356.7, 404.1.a, 356.2, 356.1, 356.6, 356.4 (+3) |
@@ -499,6 +507,9 @@
 | `#le-controle-davant` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-controle-davant) | « *A BATTLEFIELD THAT WAS UNCONTROLLED* » EST UNE CIRCONSTANCE DU CONQUER | 170.11, 181, 167 |
 | `#chaque-joueur-sa-premiere-fois` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#chaque-joueur-sa-premiere-fois) | « *FOR EACH PLAYER, THE FIRST TIME … EACH TURN, THEY …* » EST UN DÉCLENCHEUR PAR JOUEUR | 190.6, 383 |
 | `#lacte-de-pioche` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#lacte-de-pioche) | « *WHEN YOU DRAW 1 OR MORE CARDS* » ÉCOUTE L'ACTE, PAS LA CARTE | 414, 383.2.a |
+| `#deploy-tenu-par-un-adversaire` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#deploy-tenu-par-un-adversaire) | « *WHEN AN OPPONENT HOLDS HERE, KILL THIS* » EST SYNTHÉTISÉE | 830.1, 471, 383.4, 830.2 |
+| `#un-mot-clef-sur-le-sujet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-mot-clef-sur-le-sujet) | « *WHEN YOU PLAY A GEAR WITH [DEPLOY]* » FILTRE LE SUJET PAR UN MOT-CLEF | 830 |
+| `#un-amplificateur-ici-sur-une-mort` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-amplificateur-ici-sur-une-mort) | « *FRIENDLY [DEATHKNELL] EFFECTS HERE TRIGGER AN ADDITIONAL TIME* » LIT LE LIEU NOTÉ DE LA MORT | 808, 808.1.d |
 | `#la-charge-utile-dun-fait` — ### Un fait porte une CHARGE UTILE (`EmittedEvent.facts`, schéma 1.42) | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-charge-utile-dun-fait) | Six clefs, un vocabulaire FERMÉ, et une clef ABSENTE dit « non mesuré » | 357.2, 471.1, 355.9.a.2, 340.1, 355.8, 356.7, 445.1, 467.2.c.4, 466.2, 170.11, 708, 740.2.a (+3) |
 | `#une-branche-ne-suspend-pas` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#une-branche-ne-suspend-pas) | UN PAS DE BRANCHE QUI CHOISIRAIT UNE CASE EST REFUSÉ | 440.2.b.1, 451.1 |
 | `#direction-from` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#direction-from) | `direction: from` SE LIT SUR LA LOCATION QUITTÉE | 421 |
@@ -530,3 +541,4 @@
 | `#pas-la-might` | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md#pas-la-might) | UN AVEU EST SÛR LÀ OÙ IL EST LU, ET PAS EN SOI | 323.4, 323.6, 432.3.c.1, 474, 321, 432.3.c |
 | ### Ce qu'une relecture externe du tour a ajouté | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | Une correction de règle à ne pas reperdre | 487.7, 489, 490.7, 491 |
 | ### Le masquage s'arrête à `projection`, et `state` est servi à côté | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | La discipline d'écriture, elle, reste entière | — |
+| `#deploy-au-cleanup` | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md#deploy-au-cleanup) | UN GEAR `[DEPLOY]` N'EST PAS RAPPELÉ, ET IL N'OCCUPE RIEN | 830.1.b.3, 459.1, 323, 170.11.a, 190, 323.5, 323.10 |

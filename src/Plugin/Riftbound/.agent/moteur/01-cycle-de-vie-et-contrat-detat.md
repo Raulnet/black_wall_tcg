@@ -92,3 +92,14 @@ partie sur le plateau par `Boardgame::winGame()`, le jumeau de `checkVictoryCond
 `conclude` qui la constate ensuite (`ExecutableEffect` `#par-conclude`) : aucune écriture de statut à
 part, donc une seule façon de gagner et des mesures comparables. « *7+ units here* » se compte à la
 Location de la source (199.1, `RiftboundEffectCompiler` `#un-compte-ici`). Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
+
+<a id="le-token-qui-a-cesse"></a>
+**UN TOKEN TUÉ RESTE TROUVABLE LE TEMPS QUE SA MORT SE TRAITE** (186.1, 808.1.d.3, schéma 1.100, task-222) : `ZoneTransfer`
+le note en arrivant au Trash, `Boardgame::findCard()` le rend hors de toute zone (`#les-tokens-qui-ont-cesse`), et le
+Cleanup l'oublie dès que ni un fait, ni une capacité en attente d'ordre, ni un item de la Chain ne le nomme
+([ADR 0145](../../../../../docs/adr/0145-schema-1-100-deploy-et-le-jeton-bomb.md)).
+
+<a id="les-jetons-du-reglement"></a>
+**UN JETON QUE LE RÈGLEMENT ÉCRIT SE COMPILE UNE FOIS** (187.12, task-222) : `Resources/Knowledge/RuleTokens.json` porte la
+citation, `riftbound:ast:generate` l'écrit sous `CardAst/rule-tokens/{identité synthétique}.json`
+(`GenerateCardAstCommand` `#les-jetons-du-reglement`), hors de tout balayage du corpus ; `RiftboundCardAstReader` l'y lit.

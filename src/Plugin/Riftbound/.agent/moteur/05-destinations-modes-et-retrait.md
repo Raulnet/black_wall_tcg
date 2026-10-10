@@ -334,3 +334,14 @@ politique CPU `most_read_name` lit une vue publique et avoue `first_offered_name
 **« *CHOOSE TWO —* » EST UNE QUESTION DE LA 355.3 DONT LES RÉPONSES SONT LES PAIRES** (task-214 — `Encore`) : chaque paire
 est la suite de ses deux modes dans l'ordre imprimé (`RiftboundEffectCompiler` `#plusieurs-modes`, CardAst 2.183
 `count`). Mesure : [task-214](../../../../../docs/tasks/task-214-rad-rangs-145-a-181-de-lady-of-clockwork-a-yone.md#mesures).
+
+<a id="le-jeton-deploye"></a>
+**UN JETON GEAR `[DEPLOY]` NAÎT À UN BATTLEFIELD CHOISI** (440.2.b.1 / 830.1.b, task-222 — le `Bomb` de la 187.12) : « *play a
+Bomb gear token to a battlefield* » fait `choosesLocation` (`RiftboundEffectCompiler::tokenDestination()`), et
+`PlayDestinations::forToken()` n'offre que les Battlefields quand le token porte `[Deploy]` (`tokenDeploys()`, lu sur son
+artefact de règle) ; `CreateToken::place()` ne pose Contested que pour une unité (190.3.a). Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).
+
+<a id="le-move-dun-gear"></a>
+**UN GEAR `[DEPLOY]` SE DÉPLACE PAR UN EFFET** (830.1.b.2, 448.1, 452, task-222 — `Command: Attack`) : la liste de
+`StandardMove::destinationsByInstruction()` vaut pour tout objet du Board, et le Move d'un gear non-unité ne conteste rien
+(452 : « *the Unit or Units that moved* »). Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).

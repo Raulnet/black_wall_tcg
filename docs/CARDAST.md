@@ -133,6 +133,15 @@ raison**, ids vus deux fois, textes blanchis (`[NO TEXT]`), et les **rejets volo
 parseurs. `report-gaps` le lit au lieu de re-déduire ; sans lui il tourne en mode dégradé et
 le dit en tête.
 
+<a id="les-jetons-du-reglement"></a>
+### Les jetons que le règlement écrit — compilés à côté du corpus
+
+Un jeton dont la règle 187 écrit des CAPACITÉS (le `Bomb` de la 187.12 : `[Deploy]` et un `[Deathknell]`) n'a aucune
+carte au corpus : sa citation vit dans `Resources/Knowledge/RuleTokens.json`, et `riftbound:ast:generate` la compile
+**après** la boucle du corpus (le compteur de liaisons n'est jamais tiré avant une carte) dans
+`CardAst/rule-tokens/{identité synthétique}.json`. Le sous-répertoire est hors de tout balayage `CardAst/*.json` : un
+jeton ne compte dans aucun rapport ([task-222](tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#ecarts-222)).
+
 <a id="les-gardes-dentree"></a>
 ### Les DEUX gardes d'entrée du vocabulaire — un set qui arrive, et rien qui l'annonce
 

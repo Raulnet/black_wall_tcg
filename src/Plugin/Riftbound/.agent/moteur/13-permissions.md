@@ -389,3 +389,16 @@ Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-h
 **UN DROIT DE LOCATION VIENT AUSSI D'UNE FENÊTRE DU SIÈGE** (355.2.b, 391.4, task-218 — `Last Caress`) : la troisième origine de
 `PlayPermissions::permissionsFor()`, après la carte jouée et les passives du Board ; `liftsFacedownLocation()` rend à une carte
 cachée les Locations d'une carte jouée depuis la main. Mesure : [task-218](../../../../../docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md#mesures).
+
+<a id="deploy-la-pose"></a>
+**UN GEAR `[DEPLOY]` SE POSE À N'IMPORTE QUEL BATTLEFIELD, ET JAMAIS À LA BASE** (830.1.b / 830.1.b.1, 149.2, task-222) :
+l'« *unless an effect specifies otherwise* » de la 149.2, lu sur le mot-clef imprimé — l'offre de la main
+(`RiftboundPlayableCards::locationsFor()`), la carte jouée par un effet (`PlayDestinations::forCard()`) et le garde
+d'exécution (`PlayCard` `#le-gear-deploye`, refus `830.1.b` à la Base) ; la 054.1 s'applique toujours. `[Deploy]` est un
+`TriggeredKeyword` (`#deploy`), relu par `KeywordsResolver::has()`. Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).
+
+<a id="action-accordee-en-main"></a>
+**« *YOUR GEAR WITH [DEPLOY] HAVE [ACTION]* » EST UN TIMING ACCORDÉ EN MAIN** (806.4, task-222 — `Jarvan IV`) :
+`ActionGrantShape` (`#un-timing-lu-en-main`) rend un `PassiveGrant` `ActionInHand` dont la `population` (types, mot-clef)
+borne les cartes, relu par `PermissionGrants::grantsAction()` (`#action-en-main`) dans l'`isAction` de l'offre — la forme
+de `#quick-draw-en-main`. Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).
