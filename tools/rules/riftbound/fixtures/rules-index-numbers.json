@@ -7,9 +7,150 @@
     "Source d'origine (task-45) : src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md, Last Updated 2026-07-16.",
     "REGELÉE le 2026-10-10 (task-216) sur la révision 2026-10-09 : la preuve d'équivalence de la task-45",
     "portait sur le document 2026-07-16, qui n'est plus suivi (elle reste dans l'historique git de ce fichier).",
-    "La table des actions est VIDE : la 408 Game Actions n'est plus un titre de section (task-216, #sept-sections)."
+    "Les sept sous-sections des 400 rendues en titres à la main (task-216, #sept-sections, décision Raulnet 2026-10-10)."
   ],
-  "actions": [],
+  "actions": [
+    {
+      "number": "409",
+      "name": "Game Actions"
+    },
+    {
+      "number": "412",
+      "name": "Responsibility"
+    },
+    {
+      "number": "414",
+      "name": "Draw"
+    },
+    {
+      "number": "415",
+      "name": "Exhaust"
+    },
+    {
+      "number": "416",
+      "name": "Ready"
+    },
+    {
+      "number": "417",
+      "name": "Recycle"
+    },
+    {
+      "number": "418",
+      "name": "Deal"
+    },
+    {
+      "number": "419",
+      "name": "Heal"
+    },
+    {
+      "number": "420",
+      "name": "Play"
+    },
+    {
+      "number": "421",
+      "name": "Move"
+    },
+    {
+      "number": "422",
+      "name": "Hide"
+    },
+    {
+      "number": "423",
+      "name": "Discard"
+    },
+    {
+      "number": "424",
+      "name": "Stun"
+    },
+    {
+      "number": "425",
+      "name": "Reveal"
+    },
+    {
+      "number": "426",
+      "name": "Counter"
+    },
+    {
+      "number": "427",
+      "name": "Buff"
+    },
+    {
+      "number": "428",
+      "name": "Banish"
+    },
+    {
+      "number": "429",
+      "name": "Kill"
+    },
+    {
+      "number": "430",
+      "name": "Add"
+    },
+    {
+      "number": "431",
+      "name": "Channel"
+    },
+    {
+      "number": "432",
+      "name": "Burn Out"
+    },
+    {
+      "number": "433",
+      "name": "Double"
+    },
+    {
+      "number": "434",
+      "name": "Swap"
+    },
+    {
+      "number": "435",
+      "name": "Attach"
+    },
+    {
+      "number": "436",
+      "name": "Detach"
+    },
+    {
+      "number": "437",
+      "name": "Predict"
+    },
+    {
+      "number": "438",
+      "name": "Prevent"
+    },
+    {
+      "number": "439",
+      "name": "Replace"
+    },
+    {
+      "number": "440",
+      "name": "Create"
+    },
+    {
+      "number": "441",
+      "name": "Burn"
+    },
+    {
+      "number": "442",
+      "name": "Empower"
+    },
+    {
+      "number": "443",
+      "name": "Disempower"
+    },
+    {
+      "number": "444",
+      "name": "Skip"
+    },
+    {
+      "number": "445",
+      "name": "Pay"
+    },
+    {
+      "number": "446",
+      "name": "Copy"
+    }
+  ],
   "keywords": [
     {
       "number": "805",
@@ -484,146 +625,6 @@
       "name": "Abilities"
     },
     {
-      "number": "409",
-      "name": "Game Actions"
-    },
-    {
-      "number": "412",
-      "name": "Responsibility"
-    },
-    {
-      "number": "414",
-      "name": "Draw"
-    },
-    {
-      "number": "415",
-      "name": "Exhaust"
-    },
-    {
-      "number": "416",
-      "name": "Ready"
-    },
-    {
-      "number": "417",
-      "name": "Recycle"
-    },
-    {
-      "number": "418",
-      "name": "Deal"
-    },
-    {
-      "number": "419",
-      "name": "Heal"
-    },
-    {
-      "number": "420",
-      "name": "Play"
-    },
-    {
-      "number": "421",
-      "name": "Move"
-    },
-    {
-      "number": "422",
-      "name": "Hide"
-    },
-    {
-      "number": "423",
-      "name": "Discard"
-    },
-    {
-      "number": "424",
-      "name": "Stun"
-    },
-    {
-      "number": "425",
-      "name": "Reveal"
-    },
-    {
-      "number": "426",
-      "name": "Counter"
-    },
-    {
-      "number": "427",
-      "name": "Buff"
-    },
-    {
-      "number": "428",
-      "name": "Banish"
-    },
-    {
-      "number": "429",
-      "name": "Kill"
-    },
-    {
-      "number": "430",
-      "name": "Add"
-    },
-    {
-      "number": "431",
-      "name": "Channel"
-    },
-    {
-      "number": "432",
-      "name": "Burn Out"
-    },
-    {
-      "number": "433",
-      "name": "Double"
-    },
-    {
-      "number": "434",
-      "name": "Swap"
-    },
-    {
-      "number": "435",
-      "name": "Attach"
-    },
-    {
-      "number": "436",
-      "name": "Detach"
-    },
-    {
-      "number": "437",
-      "name": "Predict"
-    },
-    {
-      "number": "438",
-      "name": "Prevent"
-    },
-    {
-      "number": "439",
-      "name": "Replace"
-    },
-    {
-      "number": "440",
-      "name": "Create"
-    },
-    {
-      "number": "441",
-      "name": "Burn"
-    },
-    {
-      "number": "442",
-      "name": "Empower"
-    },
-    {
-      "number": "443",
-      "name": "Disempower"
-    },
-    {
-      "number": "444",
-      "name": "Skip"
-    },
-    {
-      "number": "445",
-      "name": "Pay"
-    },
-    {
-      "number": "446",
-      "name": "Copy"
-    },
-    {
       "number": "448",
       "name": "Moving"
     },
@@ -848,6 +849,34 @@
     {
       "number": "360",
       "name": "Abilities"
+    },
+    {
+      "number": "408",
+      "name": "Game Actions"
+    },
+    {
+      "number": "447",
+      "name": "Movement"
+    },
+    {
+      "number": "461",
+      "name": "Combat"
+    },
+    {
+      "number": "465",
+      "name": "The Steps of Combat"
+    },
+    {
+      "number": "469",
+      "name": "Scoring"
+    },
+    {
+      "number": "475",
+      "name": "Layers"
+    },
+    {
+      "number": "483",
+      "name": "Modes of Play"
     },
     {
       "number": "649",

@@ -21,7 +21,8 @@ citation fausse sans qu'une ligne ne plante.
 ## Décision
 
 1. **Le document suivi est la révision 2026-10-09**, reconvertie depuis le PDF par `make rules-convert`, avec deux
-   retouches manuelles nommées (la date, ligne 3 ; la 490.2 que le convertisseur rendait en titre).
+   retouches manuelles nommées (la date, ligne 3 ; la 490.2 que le convertisseur rendait en titre), puis une troisième
+   (les sept sous-sections des 400 rétablies en titres, décision Raulnet du 2026-10-10).
    `game.rules_version` vaut `2026-10-09`.
 2. **Toute citation vivante est renumérotée par une table de correspondance alignée sur le TEXTE** (818 numéros), et
    non sur les blocs du diff, qui n'apparie que des textes identiques : la table est publiée au dossier de la task-216
@@ -42,8 +43,9 @@ citation fausse sans qu'une ligne ne plante.
 
 - `make rules-check` tient le dépôt contre la révision 2026-10-09 ; les citations vers un numéro inexistant hors de
   l'historique sont celles qui l'étaient déjà avant elle.
-- Sept sous-sections des 400 ne sont plus des titres dans le PDF converti : 38 sections au lieu de 45, la table des
-  actions de l'index vide. Ce n'est pas tranché ici (task-216, `#sept-sections`).
+- Sept sous-sections des 400 ne sont plus des titres dans le PDF converti ; Raulnet a tranché (2026-10-10) de les
+  rétablir à la main dans la forme de la révision précédente — 45 sections, 35 actions à l'index (task-216,
+  `#sept-sections`).
 - Les étiquettes de règle écrites en dur dans le JS gardent l'ancienne numérotation, et cinq assertions e2e attendent
   l'ancien identifiant servi : une remontée d'écran, nommée au dossier.
 - Une prochaine révision se traite de la même façon : l'alignement par texte est ce qui rend la table complète.

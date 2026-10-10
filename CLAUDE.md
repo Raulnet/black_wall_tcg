@@ -67,7 +67,7 @@ both.
 
 | Plugin | Règlement | Index | Guide de recherche |
 |---|---|---|---|
-| Riftbound | `document/RiftboundCoreRules_en_EN.md` (5 075 l.) | `document/RULES_INDEX.md` + `document/sections/` (38 f.) | `src/Plugin/Riftbound/CLAUDE.md` |
+| Riftbound | `document/RiftboundCoreRules_en_EN.md` (5 075 l.) | `document/RULES_INDEX.md` + `document/sections/` (45 f.) | `src/Plugin/Riftbound/CLAUDE.md` |
 | Magic | `document/magic_comp_rules_2020260619.txt` (9 367 l.) | — | — |
 | Cyberpunk TCG | `document/RULE_Cyberpunk_TCG_EN_2026.md` (1 005 l., Comprehensive Rules officielles, « SEP 1, 2026 ») | `document/RULES_INDEX.md` + `document/sections/` (11 f.) | `src/Plugin/CyberpunkTCG/CLAUDE.md` |
 
@@ -100,8 +100,8 @@ Two consequences worth stating, because both have been got wrong before:
   every plugin that has a rulebook tooling**, which is the pre-merge gate.
 
   **The "never read whole" is BOUNDED BY STRUCTURE and not only by this sentence**: Riftbound's
-  rulebook is also derived into one file per section (`document/sections/`, 38 files), so a `Read`
-  that skips the index costs ~750 tokens at the median instead of the ~98 500 the whole document
+  rulebook is also derived into one file per section (`document/sections/`, 45 files), so a `Read`
+  that skips the index costs ~800 tokens at the median instead of the ~98 500 the whole document
   costs. It is a derived COPY — verbatim, the single file stays the parser's source — and `grep`
   by number stays the first access.
 - **This file must not cite a rule number.** The moment the root explains what some numbered

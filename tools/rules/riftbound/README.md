@@ -449,7 +449,7 @@ transformation se réapplique au document du jour. Ce que la fixture porte est l
 <a id="rup5"></a>
 ## Une reconversion de plus : RUP5 (2026-10-09), ce qu'elle a coûté
 
-Le premier PDF **nouveau** passé par ce chemin (task-216). `make rules-convert` rend « *Forme OK* » : 130 séparateurs de
+Le premier PDF **nouveau** passé par ce chemin (task-216). Trois retouches manuelles au total. `make rules-convert` rend « *Forme OK* » : 130 séparateurs de
 page retirés, 3 continuations recollées, 2 451 règles sur une ligne, l'index dérivé à 224 entrées. **Trois défauts
 passent quand même**, et aucun garde ne les voit — ils se trouvent en lisant le diff et l'index :
 
@@ -457,7 +457,7 @@ passent quand même**, et aucun garde ne les voit — ils se trouvent en lisant 
 |---|---|---|
 | l'en-tête du PDF date la révision `2026-06-18`, la source officielle dit le 9 octobre | `game.rules_version` recevrait une date fausse | retouche manuelle de la ligne 3 |
 | la 490.2 sort en titre `#### 490.2. …` | un numéro invisible à **tous** les lecteurs (`HEADING` veut un entier, `RULE` un début de ligne) : 2 493 numéros au lieu de 2 494, sans un mot | retouche manuelle : le `#### ` retiré |
-| sept sous-sections des 400 (408, 447, 461, 465, 469, 475, 483) sortent en `NNN. (^) **Nom**` et non en titres | 45 → **38 sections**, `360-abilities.md` passe à 1 885 lignes, la table « Actions de jeu » de l'index se **vide** (34 → 0) | **non traité** : la règle « *un convertisseur ne touche jamais un caractère* » interdit de deviner un titre ; nommé et ouvert ([task-216 `#sept-sections`](../../../docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#sept-sections)) |
+| sept sous-sections des 400 (408, 447, 461, 465, 469, 475, 483) sortent en `NNN. (^) **Nom**` et non en titres | 45 → 38 sections, `360-abilities.md` à 1 885 lignes, la table « Actions de jeu » de l'index **vide** (34 → 0) | retouche manuelle, décision Raulnet (2026-10-10) : `#### NNN. Nom`, la forme de la révision précédente — 45 sections, 35 actions ([task-216 `#sept-sections`](../../../docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#sept-sections)) |
 
 **Le diff, lui, a sous-compté les déplacements** : il apparie par numéro puis par texte identique, donc une règle
 déplacée **et** retouchée d'un mot est « retirée » d'un côté, « ajoutée » de l'autre. Sur RUP5 : 707 numéros en blocs

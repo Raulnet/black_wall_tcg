@@ -2515,7 +2515,7 @@
 
 407.5. Otherwise, execute the **Ability** just like a **Spell** , then clear the **Chain Item** from the Chain.
 
-408. (^) **Game Actions**
+#### 408. Game Actions
 
 409. **Game Actions** are actions players may perform at any given time during the game.
 
@@ -3369,7 +3369,7 @@
 
 446.4.a. Players may only **Copy Game Objects** when directed to by **Game Effects.**
 
-447. (^) **Movement**
+#### 447. Movement
 
 448. **Moving** is a **Limited Action.**
 
@@ -3434,7 +3434,7 @@
 
 460.1. Unless otherwise stated by the source of the **Recall** , Damage and statuses of a permanent will all remain unaffected by a Recall.
 
-461. (^) **Combat**
+#### 461. Combat
 
 462. A **Combat** occurs when a **Cleanup** occurs, there are no items on the **Chain** , there is a staged **Combat** at a     **Battlefield,** and no **Showdown** or **Combat** is ongoing at any other **Battlefield.**        _See_ **_rule 318. Cleanups_** _for more information._
 
@@ -3460,7 +3460,7 @@
 
 464.3. All choices that would result in a **Combat** occurring between more than two players simultaneously are invalid and ineligible to be completed.
 
-465. (^) **The Steps of Combat**
+#### 465. The Steps of Combat
 
 466. **Step 1: The Combat Showdown Step**
 
@@ -3587,7 +3587,7 @@
 
 468.7.c. All “this combat” effects expire simultaneously.
 
-469. (^) **Scoring**
+#### 469. Scoring
 
 
 470. **Scoring** is the act of a **Player** seizing or maintaining control over **Battlefields** they have not yet **Scored** this     turn.
@@ -3632,7 +3632,7 @@
 
 474. When a cleanup occurs and a player has accrued **Points** greater than or equal to the **Victory Score** for their     **Mode of Play,** and if they have more points than every opponent, they **Win the Game**.
 
-475. (^) **Layers**
+#### 475. Layers
 
 476. Layers are the mechanism in which **Game Effects** alter the Traits, Intrinsic Abilities, or other properties of     **Game Objects.**
 
@@ -3743,7 +3743,7 @@
 
 482.3. Effects are applied such that the earliest **Timestamp** within each Layer and Sublayer applies first, followed by other Effects in that Layer and Sublayer in chronological order.
 
-483. (^) **Modes of Play**
+#### 483. Modes of Play
 
 484. There are multiple methods of playing **Riftbound.**
 

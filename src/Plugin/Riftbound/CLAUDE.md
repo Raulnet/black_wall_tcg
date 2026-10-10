@@ -46,10 +46,9 @@ pour la couche générique du Core.
 
 `document/RiftboundCoreRules_en_EN.md` (révision 2026-10-09) fait 5 075 lignes et **n'est pas auto-chargé** (seuls
 les douze `.agent/*.md` le sont) : le lire en entier n'a aucune raison d'être.
-`document/RULES_INDEX.md` en donne les **224 entrées** en cinq tables — 28 mots-clés (800–832), 20 sous-titres sans
-gras, 138 concepts nommés et 38 sections ; la table des actions de jeu est **vide** depuis que les sept sous-sections
-des 400 ne sont plus des titres ([task-216 `#sept-sections`](../../../docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#sept-sections)) —,
-chacune avec son **numéro** et une phrase du document plutôt qu'un numéro de ligne.
+`document/RULES_INDEX.md` en donne les **231 entrées** en cinq tables — 35 actions de jeu, 28 mots-clés (800–832),
+20 sous-titres sans gras, 103 concepts nommés et 45 sections —, chacune avec son **numéro** et une phrase du document
+plutôt qu'un numéro de ligne.
 
 Deux accès finissent sur le même `grep`, et **c'est le chemin normal** :
 
@@ -59,10 +58,10 @@ Deux accès finissent sur le même `grep`, et **c'est le chemin normal** :
   qui rend la règle **et toutes ses sous-règles**.
 
 **Un TROISIÈME accès depuis le 2026-08-29 (task-45, ⚖️ n°1 rouvert) — `Read` d'un CHAPITRE.**
-`document/sections/` porte les **38 sections**, une par fichier, nommées `{numéro}-{titre}.md` :
+`document/sections/` porte les **45 sections**, une par fichier, nommées `{numéro}-{titre}.md` :
 
 ```
-Read document/sections/701-buffs.md             # un chapitre court, d'un coup
+Read document/sections/408-game-actions.md      # tout le bloc des Game Actions
 Read document/sections/800-keywords.md          # les 25 mots-clés, d'un coup
 ls   document/sections/                         # la table des matières, gratuite
 ```
@@ -73,9 +72,8 @@ couvrent pas — on connaît le **chapitre** sans connaître le numéro, ou on v
 entière plutôt qu'une ligne.
 
 **Sa vraie raison est un COÛT, et il est mesuré** : le règlement entier vaut **~98 500 tokens**
-(394 291 octets), un fichier de section **~750 en médiane** — 24 des 38 tiennent sous 1 000, et
-le plus gros (`360-abilities.md`, 1 885 lignes, qui porte aussi les Game Actions, le Movement, le Combat, le Scoring,
-les Layers et les Modes of Play) plafonne à ~40 000. Un `Read` accidentel du
+(394 291 octets), un fichier de section **~800 en médiane** — 26 des 45 tiennent sous 1 000, et
+le plus gros (`408-game-actions.md`, 857 lignes) plafonne à ~15 500. Un `Read` accidentel du
 document est donc **borné par la structure** au lieu de l'être par une consigne, ce qu'aucun
 `grep` ne sait faire.
 

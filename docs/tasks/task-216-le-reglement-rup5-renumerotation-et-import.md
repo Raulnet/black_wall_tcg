@@ -132,6 +132,8 @@ sont *déclarés* ici et *interprétés* dans trois tasks à part (une par mot-c
 
 ## Livrée
 
+**Provenance** : dépôt Raulnet, 2026-10-09 — source officielle : <https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/bb7eef6a1a8819fc72d77b94c9ef270e970852a0.pdf>, dernière mise à jour 2026-10-09.
+
 Sur `main` `ae634962`, dans l'ordre des tranches :
 
 | Tranche | Commit | Ce qu'elle fait |
@@ -139,10 +141,10 @@ Sur `main` `ae634962`, dans l'ordre des tranches :
 | T1 | `2d9a2182`, `965e7df2` | **11 585 citations documentaires** renumérotées dans 835 fichiers, plus cinq commentaires de gabarit hors recensement ; les cinq disparues redirigées ; les étiquettes « 3a / 3b » du Cleanup suivent (le Kill est « 3a ») |
 | T3 (historique) | `3daa8e4d` | une **note datée** en tête de **192 dossiers de task et 99 ADR** — leur texte ne bouge pas |
 | T2 | `f250b7f4` · `1605cb82` · `5106d406` · `fd3e286f` · `81e783e8` · `c1d06531` · `8bd82ebd` · `1cdf7c30` | **2 162 citations structurelles** par famille (Game/Action et le noyau 36, Chain/Play/Effect/Trigger 301, Combat/Layers 47, Decision 7, Service/Command/Query 99, dictionnaires 338, tests 1 334), puis à la main : les bornes des Game Actions, cinq motifs d'exception, cinq étiquettes de gabarit |
-| T4 | `e2a7239c` | le document RUP5 installé, l'index, les 38 sections, le recensement ; `make db` / `db-test` / `db-e2e` ; `game.rules_version` = `2026-10-09` ; neuf identifiants des scénarios e2e (JSON) ; six tests qui comptaient le règlement |
+| T4 | `e2a7239c` | le document RUP5 installé, l'index, les sections (38, puis 45 après la retouche des sept titres), le recensement ; `make db` / `db-test` / `db-e2e` ; `game.rules_version` = `2026-10-09` ; neuf identifiants des scénarios e2e (JSON) ; six tests qui comptaient le règlement |
 | T5 | `7c410135` | `deploy`, `disarm`, `show_off` déclarés (KeywordDictionary 1.2), `Bomb` au vocabulaire (TagDictionary 1.1), CardAst **2.182** ; trois tests de corpus suivent la mesure |
 | T6 | ce commit | la documentation, l'ADR 0140, le cadrage de la [task-217](task-217-accompagner-rup5.md), le recensement en dernier |
-| T6 | (suivant) | les tests Python de l'outillage (`tools/rules/riftbound/test_*.py`) qui lisaient le document suivi : révision, renvoi cassé, 38 sections, 2 452 règles, le bloc décalé du rejeu à blanc, et la fixture d'équivalence de l'index **regelée** sur RUP5 (la preuve de la task-45 portait sur 2026-07-16 ; elle reste dans l'historique git) |
+| T6 | (suivant) | les tests Python de l'outillage (`tools/rules/riftbound/test_*.py`) qui lisaient le document suivi : révision, renvoi cassé, 45 sections, 2 445 règles, le bloc décalé du rejeu à blanc, et la fixture d'équivalence de l'index **regelée** sur RUP5 (la preuve de la task-45 portait sur 2026-07-16 ; elle reste dans l'historique git) |
 
 **Comment la renumérotation a été appliquée** : ni par le `sed` de la section 1 (qui aurait renuméroté le diff
 lui-même, `docs/rules-diff-2026-10-09.md`, et ne voyait que 707 numéros en blocs), ni ligne à ligne à l'œil. Une
@@ -156,27 +158,28 @@ un `422` HTTP dans `.agent/routing.md`, un `403` dans `RiftboundCardGalleryTest`
 test (`103.2.b`, `441. **Sunder**`) dont l'attente avait suivi la table.
 
 <a id="sept-sections"></a>
-## Les sept sections que le PDF ne titre plus
+## Les sept sections que le PDF ne titre plus — rétablies à la main
 
 Dans la révision 2026-07-16 suivie, 407 *Game Actions*, 445 *Movement*, 459 *Combat*, 463 *The Steps of Combat*, 467
 *Scoring*, 473 *Layers* et 481 *Modes of Play* étaient des titres `####`. Le PDF RUP5 les rend `NNN. (^) **Nom**`
-(408, 447, 461, 465, 469, 475, 483) : des règles, plus des titres. Conséquences **mesurées**, publiées et non réparées :
+(408, 447, 461, 465, 469, 475, 483) : des règles, plus des titres. **Mesuré avant la retouche** : 38 sections au lieu
+de 45, `360-abilities.md` à 1 885 lignes (~40 000 tokens), la table « Actions de jeu » de l'index **vide** (34 → 0),
+2 452 « règles » en base dont sept titres.
 
-- `document/sections/` : 45 → **38** fichiers ; `360-abilities.md` porte désormais 1 885 lignes (~40 000 tokens) ;
-- `RULES_INDEX.md` : 227 → **224** entrées, la table **Actions de jeu se vide** (34 → 0) et ses têtes passent en
-  « Concepts nommés » (102 → 138) ;
-- la base : 4 parties, **38 sections**, 2 452 règles — les règles des 400 se rangent sous la section 360.
-
-**Pourquoi rien n'est réparé ici** : rétablir un titre, c'est retoucher le texte du document (retirer « (^) » et le gras)
-ou apprendre au convertisseur à deviner un titre, ce que `tools/rules/riftbound/README.md` refuse par principe
-(« *un convertisseur ne touche jamais un caractère* »). C'est une décision à prendre, pas un geste à faire en passant :
-**⚖️ ouvert pour Raulnet** — retoucher le document (sept lignes, nommées) ou laisser la structure suivre le PDF.
+**⚖️ tranché par Raulnet (2026-10-10) : RETOUCHER.** Les sept lignes deviennent `#### 408. Game Actions`,
+`#### 447. Movement`, `#### 461. Combat`, `#### 465. The Steps of Combat`, `#### 469. Scoring`, `#### 475. Layers`,
+`#### 483. Modes of Play` — exactement la forme qu'avaient leurs prédécesseurs dans la révision 2026-07-16, « (^) » et
+gras retirés. C'est la **troisième retouche manuelle** du candidat, après la ligne 3 (la date) et la 490.2 (un titre
+devenu règle). Ce qu'elle rend : **45 sections** (le plus gros fichier, `408-game-actions.md`, 857 lignes, ~15 500
+tokens ; médiane ~800, 26 sous 1 000), **231 entrées d'index** dont **35 actions de jeu** (les 34 d'avant et la 446
+*Copy*), 28 mots-clés, 20 sous-titres, 103 concepts, 45 sections ; en base 4 parties, **45 sections, 2 445 règles**,
+toujours 211 renvois résolus et 1 cassé.
 
 <a id="ecarts-216"></a>
 ## Écarts au cadrage
 
-1. **Sept sections perdues au découpage** — `#sept-sections`. Le cadrage disait « *le compte peut changer* » ; il
-   change de 45 à 38 et vide la table des actions de l'index.
+1. **Sept sections que le PDF ne titre plus** — `#sept-sections`. Retouchées à la main sur décision de Raulnet
+   (troisième retouche nommée) : le compte reste à 45, la table des actions passe de 34 à 35 (la 446 *Copy*).
 2. **Une seconde retouche manuelle du candidat**, en plus de la ligne 3 : la **490.2** sortait en titre `#### 490.2.`,
    invisible à tous les lecteurs (2 493 numéros au lieu de 2 494). Le `#### ` est retiré ; `make rules-diff` rejoué
    avant la retouche rend **exactement** `docs/rules-diff-2026-10-09.md`, après elle un « ajouté » de plus (500).
@@ -195,7 +198,8 @@ ou apprendre au convertisseur à deviner un titre, ce que `tools/rules/riftbound
    refus nommé que la déclaration ouvre, 10 inchangées (`#rup5-mots-clefs`). **Aucune n'entre**, ce qui est le critère.
 7. **Le JS et cinq assertions e2e** gardent des numéros de la révision 2026-07-16 — zéro ligne de JS dans cette
    task, donc listés et non touchés : `#le-js-et-le-e2e`.
-8. **Le lien vers la source officielle** n'est ni dans le dossier ni dans le commit d'installation : à fournir par Fable.
+8. **La source officielle** n'était pas dans le commit d'installation (`e2a7239c`) ; elle est donnée par Raulnet le
+   2026-10-10 et portée par le commit de la retouche des sept titres et la section Livrée.
 
 <a id="textes-changes"></a>
 ## Les textes changés que le code cite — une ligne chacun
@@ -318,9 +322,9 @@ disparu** : les 109 qui restent sont celles d'avant.
 ### Le diff, l'index et l'import
 
 `make rules-diff` sur le candidat d'origine = `docs/rules-diff-2026-10-09.md` à l'octet près ; après la retouche de la
-490.2 : 2 494 numéros, 500 ajoutés, le bloc `487.7 → 488.2` à 4 numéros. `make rules-index GAME=riftbound` : **224
-entrées** (227), **38 sections** (45). `riftbound:rules:import` : **2 494 entrées** — 4 parties, 38 sections, 2 452
-règles —, **211 renvois résolus, 1 cassé** (133.7.b → 103.2.d), révision `2026-10-09` ; Magic inchangé (3 309, 1 033,
+490.2 : 2 494 numéros, 500 ajoutés, le bloc `487.7 → 488.2` à 4 numéros. `make rules-index GAME=riftbound` (après la
+retouche des sept titres) : **231 entrées** (227), **45 sections** (45). `riftbound:rules:import` : **2 494 entrées** —
+4 parties, 45 sections, 2 445 règles —, **211 renvois résolus, 1 cassé** (133.7.b → 103.2.d), révision `2026-10-09` ; Magic inchangé (3 309, 1 033,
 0 cassé). `make db`, `make db-test`, `make db-e2e` verts.
 
 <a id="rup5-mots-clefs"></a>
@@ -370,10 +374,10 @@ pile, et un worktree de moins.
 
 ## Journal des .agent
 
-- `CLAUDE.md` (racine) — la ligne Riftbound du tableau des règlements (5 075 l., 38 f.) et le coût d'un `Read`.
-- `src/Plugin/Riftbound/CLAUDE.md` § « Chercher une règle » — 224 entrées, 38 sections, le plus gros fichier, l'import
+- `CLAUDE.md` (racine) — la ligne Riftbound du tableau des règlements (5 075 l., 45 f.) et le coût d'un `Read`.
+- `src/Plugin/Riftbound/CLAUDE.md` § « Chercher une règle » — 231 entrées, 45 sections, le plus gros fichier, l'import
   (2 494 entrées, 211 renvois, 1 cassé).
-- `.agent/database.md` — le tableau des règlements chargés gagne la colonne « Révision » ; Riftbound 4 / 38 / 2 452 / 211.
+- `.agent/database.md` — le tableau des règlements chargés gagne la colonne « Révision » ; Riftbound 4 / 45 / 2 445 / 211.
 - `tools/rules/riftbound/README.md` — `#rup5` : ce qu'une reconversion de plus a coûté.
 - Les `.agent/` du plugin ne reçoivent que la renumérotation (T1) : aucune doctrine n'y change.
 - [ADR 0140](../adr/0140-la-revision-rup5-du-reglement-est-installee.md) ; `docs/adr/README.md`, `MOTEUR_INDEX.md`,

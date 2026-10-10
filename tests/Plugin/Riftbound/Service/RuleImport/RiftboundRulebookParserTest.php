@@ -47,10 +47,10 @@ final class RiftboundRulebookParserTest extends TestCase
             ++$kinds[$entry->kind->value];
         }
 
-        // 4 parts, 38 sections, 2 452 rules since the 2026-10-09 revision (45 and 2 332 before it,
-        // the counts `docs/getdesign.md` §12.5 designed the browser against): seven sub-sections
-        // of the 400s are no longer headings in the converted PDF (task-216).
-        self::assertSame(['part' => 4, 'section' => 38, 'rule' => 2452], $kinds);
+        // 4 parts, 45 sections, 2 445 rules since the 2026-10-09 revision (2 332 before it, the counts
+        // `docs/getdesign.md` §12.5 designed the browser against): the seven sub-sections of the 400s
+        // are written back as headings by hand (task-216, `#sept-sections`).
+        self::assertSame(['part' => 4, 'section' => 45, 'rule' => 2445], $kinds);
         self::assertSame([], $result->unrecognised);
     }
 

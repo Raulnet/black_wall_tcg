@@ -134,12 +134,9 @@ class DescriptionTest(unittest.TestCase):
 
     def test_a_bold_name_alone_is_a_title_and_not_its_own_description(self):
         """`414. **Draw**` ne dit rien de plus que son nom : écrire « Draw » en face de
-        « Draw » remplacerait une colonne vide par une colonne redondante.
-
-        Lu dans les concepts nommés depuis la révision 2026-10-09 : la 408 *Game Actions* n'y est
-        plus un titre de section, donc la table des actions est vide (task-216, `#sept-sections`)."""
-        concepts = {row['number']: row['description'] for row in self.tables['concepts']}
-        self.assertTrue(concepts['414'].startswith('Drawing a card takes a single card'))
+        « Draw » remplacerait une colonne vide par une colonne redondante."""
+        actions = {row['number']: row['description'] for row in self.tables['actions']}
+        self.assertTrue(actions['414'].startswith('Drawing a card takes a single card'))
 
     def test_markdown_emphasis_is_stripped_and_nothing_else(self):
         self.assertEqual('Awaken Phase', index_rulebook.plain('_Awaken Phase_'))

@@ -55,7 +55,7 @@ Comme la banlist, **tout TCG a un règlement numéroté** — `game_rules` vit d
 
 Deux tables et non une, parce que structure et traduction n'ont pas la même durée de vie :
 le document français de Riftbound traduit une révision plus ancienne (2 045 lignes de règle
-contre 2 452 à l'anglais, dont des numéros qu'il est seul à porter). Une colonne `locale` sur une table
+contre 2 445 à l'anglais, dont des numéros qu'il est seul à porter). Une colonne `locale` sur une table
 unique dupliquerait la hiérarchie par langue et laisserait les deux copies se contredire
 sur la question qu'un numéro ne doit jamais rendre ambiguë : qui est le parent de qui.
 
@@ -77,7 +77,7 @@ Deux règlements sont chargés par `make db` :
 
 | Jeu | Parties | Sections | Règles | Renvois | Langues | Révision |
 |---|---|---|---|---|---|---|
-| Riftbound | 4 | 38 | 2 452 | 211 (1 cassé) | `en_EN` | 2026-10-09 |
+| Riftbound | 4 | 45 | 2 445 | 211 (1 cassé) | `en_EN` | 2026-10-09 |
 | Magic | 9 | 147 | 3 153 | 1 033 | `en_EN` | June 19, 2026 |
 
 **Cyberpunk TCG n'est pas importé** : sa numérotation officielle n'est pas celle que le parseur lit, et le plugin
