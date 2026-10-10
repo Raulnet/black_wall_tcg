@@ -112,7 +112,7 @@ final class AstAssembler
     // champ : « *I have [Assault] equal to my [Shield]* » est un `grant_keyword` dont le montant est le `keyword_value`
     // de sa propre cible ; « *[C] or exhaust a friendly unit* » un `cost_choice` ; « *draw 1 and recycle the other* »
     // une sélection du lot.
-    private const SCHEMA_VERSION = '2.183';
+    private const SCHEMA_VERSION = '2.184';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.
@@ -631,6 +631,18 @@ final class AstAssembler
             static fn (AbilitySegment $s): string => $s->kind === AbilitySegmentKind::Content ? ($s->text ?? '') : ($s->term ?? ''),
             $group->contentSegments,
         ));
+        // 190.6.c / 383.1 (task-215) — « *For each player, the first time …, they …* » : un déclencheur
+        // ordinaire compté par joueur ({@see ForEachPlayerFirstTime} `#pour-chaque-joueur`).
+        $eachPlayersDiscount = $isSpell ? null : ForEachPlayerFirstTime::costStatic($text);
+        if ($eachPlayersDiscount !== null) {
+            return $eachPlayersDiscount;
+        }
+
+        $forEachPlayer = $isSpell ? null : ForEachPlayerFirstTime::rewrite($text);
+        if ($forEachPlayer !== null) {
+            return ForEachPlayerFirstTime::mark($this->buildTriggeredAbility($this->lexer->tokenize($forEachPlayer)));
+        }
+
         $tokens = $this->lexer->tokenize($text);
         $shape = $this->shapeClassifier->classify($tokens, $isSpell);
 
@@ -1950,6 +1962,43 @@ final class AstAssembler
     }
 
     /**
+     * "[A][A]: Draw 1. EACH PLAYER MAY USE THIS ABILITY ONCE ON THEIR TURN (EVEN IF THEY DON'T CONTROL THIS
+     * BATTLEFIELD)." (Black Market rad-158-167, task-215) - rule 190.6.c: the ability names who may use it, so each
+     * player controls it when they activate it, whoever controls the battlefield; rule 377.2.b: "once on their
+     * turn" is a condition on using it - on the activating player's own turn (304), once. The SAME
+     * UseRestrictionNode Azir's "Use only once per turn" writes (`frequency: once_per_turn`), with two keys of
+     * schema 2.184 emitted only here: `byEachPlayer` (any player may activate it, control aside) and `onOwnTurn`
+     * (only during the activating player's turn).
+     *
+     * @param list<LexicalToken> $tokens
+     * @param list<string>       $canon the words after "use", punctuation stripped
+     * @return array{0: array<string, mixed>, 1: list<LexicalToken>}|null
+     */
+    private function eachPlayerMayUseOnTheirTurn(array $tokens, int $useIndex, array $canon): ?array
+    {
+        $head = [];
+        for ($j = $useIndex - 1; $j >= 0 && count($head) < 3; $j--) {
+            if ($tokens[$j]->type !== LexicalTokenType::Punctuation) {
+                array_unshift($head, mb_strtolower($tokens[$j]->canonical ?? $tokens[$j]->raw));
+            }
+        }
+
+        if ($head !== ['each', 'player', 'may']
+            || array_slice($canon, 0, 6) !== ['this', 'ability', 'once', 'on', 'their', 'turn']
+            || (array_slice($canon, 6) !== [] && array_slice($canon, 6) !== ['even', 'if', 'they', "don't", 'control', 'this', 'battlefield zone'])
+        ) {
+            return null;
+        }
+
+        $restriction = [
+            'kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn', 'condition' => null,
+            'byEachPlayer' => true, 'onOwnTurn' => true,
+        ];
+
+        return [$restriction, array_slice($tokens, 0, $j + 1)];
+    }
+
+    /**
      * "Use only to play spells." (Daughter of the Void, Lux, Crownguard) -
      * rule 377.2.b: a condition on "using" an Activated Ability gates its
      * activation; rule 430.3 places Add Reactions inside the paying of
@@ -1976,6 +2025,11 @@ final class AstAssembler
                 static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
             ));
             $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $tail);
+
+            $eachPlayer = $this->eachPlayerMayUseOnTheirTurn($tokens, $i, $canon);
+            if ($eachPlayer !== null) {
+                return $eachPlayer;
+            }
 
             // "Use only to play gear or use gear abilities." (Fire Below
             // the Mountain, sfd-189-221/sfd-244-221, the only corpus cards

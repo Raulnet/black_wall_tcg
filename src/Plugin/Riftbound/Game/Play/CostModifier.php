@@ -194,6 +194,15 @@ final readonly class CostModifier
          * ({@see StepDesignation}). Lue sur l'item, `null` partout ailleurs.
          */
         public ?StepDesignation $designatedAtStep = null,
+        /**
+         * <a id="pour-chaque-joueur"></a>
+         * **190.6.c / 356.4.a — « *For EACH PLAYER, the first unit or gear THEY play here on THEIR turn costs [1]
+         * less* »** (`Hunters' Circle`, task-215) : la remise nomme chaque joueur, donc elle vaut pour le siège qui
+         * PAIE et non pour le contrôleur du lieu — sa condition (« *on their turn* ») se lit sur lui, et
+         * `$firstEachTurn` compte SES jeux à la Location de la source (`CostResolver` `#le-premier-ici`). Un lieu
+         * non contrôlé la garde (190.6.b ne s'applique pas : la capacité indique un joueur).
+         */
+        public bool $forEachPlayer = false,
     ) {
         if ($onlyOnEmpower && !$onActivationCost) {
             throw new \LogicException('Rule 827.1.c.3: an Empower cost discount is an activation cost discount.');
@@ -281,6 +290,7 @@ final readonly class CostModifier
             carriesKeyword: $this->carriesKeyword,
             choosesOneOf: $this->choosesOneOf,
             designatedAtStep: $this->designatedAtStep,
+            forEachPlayer: $this->forEachPlayer,
         );
     }
 
@@ -312,6 +322,7 @@ final readonly class CostModifier
             carriesKeyword: $this->carriesKeyword,
             choosesOneOf: $this->choosesOneOf,
             designatedAtStep: $this->designatedAtStep,
+            forEachPlayer: $this->forEachPlayer,
         );
     }
 }

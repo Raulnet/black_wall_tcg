@@ -129,6 +129,19 @@ enum ActivationRestriction: string
     case OncePerTurn = 'once_per_turn';
 
     /**
+     * <a id="chaque-joueur-a-son-tour"></a>
+     * **190.6.c / 377.2.b — « *Each player may use this ability once on their turn (even if they don't control
+     * this battlefield)* »** (`Black Market`, task-215) : la capacité NOMME qui l'utilise — chaque joueur, à son
+     * propre tour (304), qu'il contrôle le lieu ou non —, et celui qui l'active la contrôle (190.6.c). La
+     * condition d'usage est celle d'`#une-fois-par-tour`, au même registre : un seul joueur a un tour à la fois,
+     * donc « une fois par tour et par source » EST « une fois par joueur à son tour ». Le « *on their turn* » et
+     * le contrôle se lisent sur le SIÈGE, que cette condition ne voit pas : l'offre ne la présente qu'au joueur
+     * du tour (`RiftboundActivations` `#chaque-joueur-a-son-tour`), et l'activation le revérifie
+     * (`PlayCard` `#la-capacite-dun-lieu`).
+     */
+    case OncePerOwnTurn = 'once_per_own_turn';
+
+    /**
      * <a id="un-fait-du-tour"></a>
      * **377.2.b / 420.4.b — « *Use only if you've played an Equipment this turn* »** (`Emperor of the
      * Sands`), « *… if you've chosen enemy units and/or gear twice this turn* » (`Prodigal Explorer`,
@@ -149,6 +162,7 @@ enum ActivationRestriction: string
             self::Legion => '812.1.c',
             self::AtABattlefield => '377.2.b',
             self::OncePerTurn => '377.2.b',
+            self::OncePerOwnTurn => '190.6.c',
             self::TurnHistory => '377.2.b',
         };
     }
@@ -174,7 +188,7 @@ enum ActivationRestriction: string
             // source qui porte la capacité N fois l'utilise N fois par tour (`RiftboundActivation`
             // `#les-exemplaires`). Le registre compte les usages, il ne dit pas lequel a servi — les
             // exemplaires sont identiques.
-            self::OncePerTurn => $game->turnLedger()->abilityUses($source->instanceId, $abilityIndex) < $copies,
+            self::OncePerTurn, self::OncePerOwnTurn => $game->turnLedger()->abilityUses($source->instanceId, $abilityIndex) < $copies,
             // 827.1.c.1 / 442.1.c.1 — « *Play only if not Empowered* », que la permission de l'être
             // plusieurs fois repousse jusqu'à sa borne (`Kayle, Justified`).
             self::NotEmpowered => $source->empowermentCount() < $empowerBound,

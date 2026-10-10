@@ -173,7 +173,7 @@ enum UnplayableReason: string
             ActivationRestriction::NotEmpowered => self::AlreadyEmpowered,
             ActivationRestriction::Legion => self::NoOtherCardPlayed,
             ActivationRestriction::AtABattlefield => self::NotAtABattlefield,
-            ActivationRestriction::OncePerTurn => self::AlreadyUsedThisTurn,
+            ActivationRestriction::OncePerTurn, ActivationRestriction::OncePerOwnTurn => self::AlreadyUsedThisTurn,
             ActivationRestriction::TurnHistory => self::TurnHistoryNotMet,
         };
     }

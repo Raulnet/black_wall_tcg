@@ -641,6 +641,9 @@ final class TargetPhraseParser
             // instead, which is why it alone fell through this branch and returned null. The
             // type loop below already normalises that spelling to the 'battlefield' cardType.
             || $canonicalWords[0] === 'battlefield zone'
+            // "CHAMPION units here have +1 [M]" (Packed Amphitheater, task-215) - a supertype in front of
+            // the bare plural, read by the supertype pass below (133.7.a).
+            || ($canonicalWords[0] === 'champion' && rtrim($canonicalWords[1] ?? '', 's') === 'unit')
         ) {
             // "Units can't move to base.", "Token units have..." - a bare plural
             // subject with NO determiner at all (not even "your"/"each") - rule
@@ -920,6 +923,19 @@ final class TargetPhraseParser
         if ($isChosenChampion) {
             $namedConditions[] = 'is_chosen_champion';
             $pos += 2;
+        }
+        // "CHAMPION units here have +1 [M]." (Packed Amphitheater rad-164-167/rad-184-167, task-215) - rule
+        // 133.7.a: "Champion is a supertype that applies exclusively to units". A supertype is a THIRD
+        // classification beside the card type and the tags (the corpus' `superTypes`), so it gets its own
+        // filter field rather than a tag or a named state: `superTypeIds` (schema 2.184). Read only in front
+        // of a unit noun - "your Chosen Champion" (103.3.a.3) is the status just above, and a bare
+        // "Champion" names nothing.
+        $superTypeIds = [];
+        if (!$isChosenChampion && ($canonicalWords[$pos] ?? null) === 'champion'
+            && rtrim($canonicalWords[$pos + 1] ?? '', 's') === 'unit'
+        ) {
+            $superTypeIds[] = 'champion';
+            $pos++;
         }
         if ($pos < $count && isset(self::ADJECTIVE_CONDITIONS[$canonicalWords[$pos]])) {
             // "Your tokens enter ready." (Renata Glasc, Industrialist) -
@@ -2320,6 +2336,10 @@ final class TargetPhraseParser
         // node in the corpus for nothing.
         if ($domainIds !== []) {
             $filter['domainIds'] = $domainIds;
+        }
+        // Schema 2.184 - two printings of one card (Packed Amphitheater), so the key stays off every other selector.
+        if ($superTypeIds !== []) {
+            $filter['superTypeIds'] = $superTypeIds;
         }
         // One corpus card states it, so the key stays off the other ~1000 selectors rather
         // than carrying an unconditional empty array - same convention as domainIds above,

@@ -1184,6 +1184,11 @@ final readonly class LayersResolver implements UnitMight
             return 0;
         }
 
+        // 133.7.a (task-215) — « *Champion units* » (`FriendlyGrant` `#un-supertype`), lu sur les classifications imprimées.
+        if ($friendly->superTypes !== [] && array_diff($friendly->superTypes, $this->printed->cardTypesOf($card)) !== []) {
+            return 0;
+        }
+
         // 704 / 185.1 — « *Friendly **buffed** units* » (`FriendlyGrant` `#un-etat`) : un compteur ou
         // une nature de token, stockés sur l'instance — aucune Might n'est lue, donc la 478 tient.
         if ($friendly->state !== null && !$friendly->state->admits($card)) {

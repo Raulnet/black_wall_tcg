@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\ItIsYourTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
@@ -178,7 +179,8 @@ final class CostModifierShape
                 throw self::refuse('step:'.(is_string($kind) ? $kind : 'shape'));
             }
 
-            $modifiers[] = self::modifierOf($step, $own ?? $condition, $origin);
+            // 190.6.c (task-215) — « *For each player, …* » (`CostModifier` `#pour-chaque-joueur`).
+            $modifiers[] = self::modifierOf($step, $own ?? $condition, $origin, eachPlayer: ($ability['forEachPlayer'] ?? false) === true);
         }
 
         return $modifiers;
@@ -485,6 +487,7 @@ final class CostModifierShape
         ?PlayOriginRequirement $origin = null,
         // `#la-condition-liee-en-avant` (task-205).
         ?StepDesignation $designated = null,
+        bool $eachPlayer = false,
     ): CostModifier {
         $scope = $step['appliesTo'] ?? null;
 
@@ -638,6 +641,7 @@ final class CostModifierShape
             carriesKeyword: $carries,
             choosesOneOf: $chooses,
             designatedAtStep: $designated,
+            forEachPlayer: $eachPlayer,
         );
     }
 
@@ -1259,6 +1263,14 @@ final class CostModifierShape
         // `#while-you-control-this-battlefield`). Lue AVANT l'existence générale, qui la refuserait.
         if (ControlledBattlefieldShape::reads(is_array($condition) ? $condition : null)) {
             return ControlledBattlefieldShape::read();
+        }
+
+        // 304 (task-215) — « *on their turn* » (`Hunters' Circle`) : le Turn Player, relu sur le siège que la
+        // remise sert ({@see CostModifier} `#pour-chaque-joueur`) ; le référent est le contrôleur, seul occupant.
+        if (is_array($condition) && ($condition['kind'] ?? null) === 'named' && ($condition['conditionId'] ?? null) === 'is_your_turn'
+            && ($condition['of']['reference']['role'] ?? null) === 'controller'
+        ) {
+            return new ItIsYourTurn();
         }
 
         if (ExistenceConditionShape::reads(is_array($condition) ? $condition : null)) {

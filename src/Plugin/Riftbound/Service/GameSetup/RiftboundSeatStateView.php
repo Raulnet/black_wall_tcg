@@ -163,6 +163,7 @@ final readonly class RiftboundSeatStateView
         return match (true) {
             $instruction->waivesEnergyCost => 'waives_energy_cost',
             $instruction->grantsRepeatAtItsCost => 'grants_repeat',
+            $instruction->grantsAccelerate => 'grants_accelerate',
             $instruction->hidesIgnoringCosts => 'hides_ignoring_costs',
             $instruction->looksAtFacedownCards => 'looks_at_facedown_cards',
             $instruction->preventsSpellAndAbilityDamage => 'prevents_spell_and_ability_damage',

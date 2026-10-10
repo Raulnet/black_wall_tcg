@@ -68,6 +68,10 @@ final class ChooserControlsShape
                 $ability[self::MARK] = true;
             }
 
+            if (self::namesEachPlayer($ability)) {
+                $ability = self::eachPlayerControls($ability);
+            }
+
             if (($ability['kind'] ?? null) === 'triggered') {
                 $ability['effect'] = self::anotherThanTheEventObject($ability['effect'] ?? null);
             }
@@ -78,6 +82,40 @@ final class ChooserControlsShape
         $artifact['abilities'] = $abilities;
 
         return $artifact;
+    }
+
+    /**
+     * <a id="pour-chaque-joueur"></a>
+     * **190.6.c (task-215) — « *For each player, the first time …, they …* »** (`Rakelstake`, `Black Rose
+     * Sanctum`) : la capacité NOMME chaque joueur, donc celui dont le fait la déclenche la contrôle,
+     * quel que soit le contrôleur du lieu — et sur un lieu non contrôlé aussi (190.6.b ne s'applique
+     * pas : la capacité « *indicates a player* »). La grammaire le dit par `forEachPlayer`
+     * (`ForEachPlayerFirstTime` `#pour-chaque-joueur`, CardAst 2.184) ; le joueur du fait est celui de
+     * l'ÉMISSION (`any_player`) : le joueur qui a joué la carte, le contrôleur de l'unité morte
+     * (`Kill::announce()`). Le rang de la 383.1 se compte alors par ce siège
+     * (`RiftboundTriggerDetector` `#le-nieme-objet-filtre`).
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function namesEachPlayer(array $ability): bool
+    {
+        return ($ability['kind'] ?? null) === 'triggered' && ($ability['forEachPlayer'] ?? false) === true;
+    }
+
+    /**
+     * @param array<string, mixed> $ability
+     *
+     * @return array<string, mixed>
+     */
+    private static function eachPlayerControls(array $ability): array
+    {
+        if (is_array($ability['trigger'] ?? null)) {
+            $ability['trigger']['reference'] = ['role' => self::ANY_PLAYER];
+        }
+
+        $ability[self::MARK] = true;
+
+        return $ability;
     }
 
     /** @param array<string, mixed> $ability */

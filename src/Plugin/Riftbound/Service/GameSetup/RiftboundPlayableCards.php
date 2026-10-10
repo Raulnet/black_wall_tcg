@@ -893,7 +893,9 @@ final readonly class RiftboundPlayableCards
                 $card,
                 // 805 / 420.1.a (task-164) — l'origine du jeu, pour un `[Accelerate]` ACCORDÉ
                 // (`PlayPermissions` `#accelerer-hors-de-la-main`).
-                $this->playPermissions->grantsAccelerate($board, $seatIndex, $this->originOfPlay($board, $seatIndex, $instanceId)),
+                $this->playPermissions->grantsAccelerate($board, $seatIndex, $this->originOfPlay($board, $seatIndex, $instanceId))
+                    // 805 / 391.4 (task-215) — ou par une fenêtre du tour (`CostResolver` `#un-accelerate-accorde`).
+                    || $this->costs->grantsDelayedAccelerate($board, $seatIndex, $board->findCard($instanceId)),
                 $cost,
                 $sources,
                 $player->spendableEnergy($payable),

@@ -273,6 +273,10 @@ final class RefusalCodeTest extends TestCase
             // pas. « Cette source n'est pas sur mon Board » est le même défaut d'écran que la
             // 107.1.c d'`AddAbilities`, et « ce n'est pas mon tour » celui de la 316.5.b.
             'CardNotOnBoard',         // 380 — la source n'est ni à la Base ni à un Battlefield
+            // 190.6.a / 190.6.c (task-215) — la capacité d'un Battlefield : à son contrôleur, ou au joueur du tour
+            // qu'elle nomme (« *Each player may use this ability once on their turn* », `#la-capacite-dun-lieu`).
+            'CardNotOnBoard',         // 190.6.a — ni contrôleur du lieu, ni nommé par la capacité
+            'WrongTurnPosition',      // 190.6.c / 304 — « on their turn »
             // 377.2.b (task-41, tranche 2) — la condition d'usage de la capacité. **Le seul des
             // quatre refus d'activation à porter un code neuf**, et c'est la stance de la 416.1 :
             // les trois autres réemploient un code posé ailleurs parce qu'ils décrivent le MOMENT

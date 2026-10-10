@@ -6754,6 +6754,23 @@ final class SequenceEffectParser
             return [$first];
         }
 
+        // "When you conquer here, YOU MAY discard 1 AND channel 1 rune exhausted." (Ruined Monastery
+        // rad-166-167, task-215) - one "you may" in front of two coordinated instructions decides BOTH (rule
+        // 383.3.a.3: decided on resolution, once): split as siblings, the discard was the only optional step and
+        // the channel came out UNGATED - more than the card. The "may" now wraps the pair; only an action half
+        // that names no subject of its own joins it (a change of subject is two decisions), and only one that
+        // does not act on what the first half selected: "you may reveal a gear from among them AND DRAW IT"
+        // (Ornn, Blacksmith) is the pool selection the engine reads as its own shape, the second half a
+        // consequence of the first (359.3.e.14) - left as it was.
+        if (($first['kind'] ?? null) === 'optional' && is_array($first['effect'] ?? null)
+            && ($first['effect']['kind'] ?? null) === 'action'
+            && ($second['kind'] ?? null) === 'action' && ($second['source'] ?? null) === null
+            && ($second['target']['reference'] ?? null) === null
+            && array_slice($canonicalWords, 0, 2) === ['you', 'may']
+        ) {
+            return [['kind' => 'optional', 'effect' => ['kind' => 'sequence', 'steps' => [$first['effect'], $second]]]];
+        }
+
         return [$first, $second];
     }
 

@@ -138,6 +138,7 @@ final class InEffectConditionParser
             ?? $this->tryParseThereIsExactCount($canon, $words)
             ?? $this->tryParseSourceAtBattlefieldWithCount($canon)
             ?? $this->tryParseIsYourTurn($canon)
+            ?? $this->tryParseYourZoneIsEmpty($canon)
             ?? $this->tryParseDuringShowdownsHere($canon)
             ?? $this->tryParseChosenObjectThisTurn($canon)
             ?? $this->tryParseYouChooseObject($canon)
@@ -484,6 +485,34 @@ final class InEffectConditionParser
         }
 
         return ['kind' => 'named', 'conditionId' => 'is_in_showdown', 'of' => $this->asTargetNode(['role' => 'self'])];
+    }
+
+    /**
+     * "When you hold here, IF YOUR RUNE DECK IS EMPTY, you score 1 point." (Cosmic Vista rad-160-167, task-215) - a
+     * zone of the controller holding no card: the negated existence Hallowed Tomb's "if it is empty" already writes
+     * for the Champion Zone (`existence`, `negated`, `zone.owner: controller`), said of ANY zone a player owns
+     * (rules 104-108). Written for X: the zone is the one the card names, never Cosmic Vista's.
+     *
+     * @param list<string> $canon
+     * @return array<string, mixed>|null
+     */
+    private function tryParseYourZoneIsEmpty(array $canon): ?array
+    {
+        $zones = ['rune deck' => 'rune_deck', 'main deck' => 'main_deck', 'trash' => 'trash', 'hand' => 'hand', 'champion zone' => 'champion_zone'];
+
+        if (count($canon) !== 4 || $canon[0] !== 'your' || !isset($zones[$canon[1]]) || array_slice($canon, 2) !== ['is', 'empty']) {
+            return null;
+        }
+
+        return [
+            'kind' => 'existence',
+            'negated' => true,
+            'target' => [
+                'bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [],
+                'zone' => ['zoneId' => $zones[$canon[1]], 'owner' => ['role' => 'controller']],
+                'reference' => null,
+            ],
+        ];
     }
 
     private function tryParseIsYourTurn(array $canon): ?array

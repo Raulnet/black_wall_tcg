@@ -37,6 +37,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\ItIsYourTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
+use App\Plugin\Riftbound\Game\Effect\Condition\OwnZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectIsMighty;
@@ -3994,7 +3995,10 @@ final readonly class RiftboundEffectCompiler
      */
     private function triggeredEffectOf(array $ability): mixed
     {
-        return self::withTheMayCostJoined(TriggerEventConditionShape::hoistable($ability)['then'] ?? $ability['effect'] ?? null);
+        $effect = TriggerEventConditionShape::hoistable($ability)['then'] ?? $ability['effect'] ?? null;
+
+        // 383.3.a / 423.1.a (task-215) — « *you may discard 1 AND channel 1 rune exhausted* » (`#discard-puis-la-suite`).
+        return self::withTheMayCostJoined(self::discardThenTheRest($effect) ?? $effect);
     }
 
     /**
@@ -6008,8 +6012,12 @@ final readonly class RiftboundEffectCompiler
         // Tout autre lieu garde son refus.
         // 359.3.f.1 (task-187) — et « *here* » sur un `card_played` SEUL : le fait note où la carte a été
         // jouée (`TriggerListener` `#un-jeu-ici`, `Star Spring`).
+        // 808.1.d.3 / 359.3.f.1 (task-215) — et « *here* » sur un `permanent_killed` SEUL : la mort note la
+        // Location de l'objet avant de le déplacer (`Kill::announce()`, task-196), relue par le même
+        // `#un-jeu-ici` (`Black Rose Sanctum`).
         if ($ordinal !== null && $location !== TriggerSubject::LOCATION_ANY
-            && !($location === TriggerSubject::LOCATION_HERE && in_array($events, [[GameEvent::Chosen], [GameEvent::CardPlayed]], true))
+            && !($location === TriggerSubject::LOCATION_HERE
+                && in_array($events, [[GameEvent::Chosen], [GameEvent::CardPlayed], [GameEvent::PermanentKilled]], true))
         ) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject:location');
         }
@@ -7653,6 +7661,22 @@ final readonly class RiftboundEffectCompiler
         }
 
         $frequency = $restriction['frequency'] ?? null;
+
+        // 190.6.c / 377.2.b (task-215) — « *Each player may use this ability once on their turn* » (`Black Market`) :
+        // les deux clefs du CardAst 2.184 vont ENSEMBLE (`ActivationRestriction` `#chaque-joueur-a-son-tour`) ;
+        // l'une sans l'autre n'a aucun occupant et garde un refus par son nom.
+        $byEachPlayer = ($restriction['byEachPlayer'] ?? false) === true;
+        $onOwnTurn = ($restriction['onOwnTurn'] ?? false) === true;
+
+        if ($byEachPlayer || $onOwnTurn) {
+            if (!$byEachPlayer || !$onOwnTurn || $frequency !== ActivationRestriction::OncePerTurn->value
+                || ($restriction['condition'] ?? null) !== null
+            ) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'activated:use_restriction:each_player');
+            }
+
+            return ActivationRestriction::OncePerOwnTurn;
+        }
 
         // 377.2.b (task-165) — « *Use only once per turn* » : une mémoire de tour sur la capacité
         // (`ActivationRestriction` `#une-fois-par-tour`). Une condition à côté resterait refusée.
@@ -11444,6 +11468,49 @@ final readonly class RiftboundEffectCompiler
         }
 
         return false;
+    }
+
+    /**
+     * <a id="discard-puis-la-suite"></a>
+     * **383.3.a / 423.1.a / 359.3.e.6 — « *you may discard N and <instruction>* », en TÊTE d'une déclenchée**
+     * (`Ruined Monastery`, task-215) : UNE décision pour deux instructions, prise à la finalisation (383.3.a), la
+     * première choisissant dans une zone privée (423.1.a). Un `optional` ne porte qu'un rang et ce rang ne peut pas
+     * s'arrêter deux fois (`:sequence`, `:suspends`) ; la forme que le moteur sait poser est celle de `Super Mega
+     * Death Rocket!` (`#you-may-discard`) — un oui/non à la finalisation, puis la défausse de la 423.1.a, puis le
+     * reste en résolution. Le nœud est donc relu en porte optionnelle dont la défausse est le prix.
+     *
+     * **Deux écarts nommés, et les deux font MOINS que la carte** : la défausse a lieu à la finalisation et non à
+     * la résolution (rien ne s'intercale entre les deux pour ce lieu : aucune carte du corpus ne répond à une
+     * défausse d'un autre siège) ; et la carte ne fait PAS de la défausse un coût (aucun « *to* ») — main vide,
+     * « *oui* » défausserait rien (359.3.e.6) et channellerait quand même, alors que le prix impayable retire ici
+     * la capacité (383.3.b.1).
+     *
+     * @return array<string, mixed>|null le nœud `cost_gated` équivalent, ou `null` quand la forme n'est pas celle-là
+     */
+    private static function discardThenTheRest(mixed $effect): ?array
+    {
+        $inner = is_array($effect) && ($effect['kind'] ?? null) === 'optional' ? ($effect['effect'] ?? null) : null;
+        $steps = is_array($inner) && ($inner['kind'] ?? null) === 'sequence' && is_array($inner['steps'] ?? null)
+            ? array_values($inner['steps'])
+            : [];
+        $discard = $steps[0] ?? null;
+
+        if (count($steps) < 2 || !is_array($discard) || ($discard['kind'] ?? null) !== 'action'
+            || ($discard['effectId'] ?? null) !== ExecutableEffect::Discard->value
+            || ($discard['source'] ?? null) !== null || ($discard['fromZone'] ?? null) !== null
+            || array_filter((array) ($discard['target']['filter'] ?? []), static fn (mixed $v): bool => $v !== null && $v !== []) !== []
+        ) {
+            return null;
+        }
+
+        $rest = array_slice($steps, 1);
+
+        return [
+            'kind' => 'cost_gated',
+            'cost' => ['kind' => 'discard', 'amount' => $discard['amount'] ?? ['kind' => 'constant', 'amount' => 1]],
+            'then' => count($rest) === 1 ? $rest[0] : ['kind' => 'sequence', 'steps' => $rest],
+            'optional' => true,
+        ];
     }
 
     /**
@@ -16549,6 +16616,12 @@ final readonly class RiftboundEffectCompiler
             return $this->championZonePredicate($condition, $target);
         }
 
+        // 108 (task-215) — « *if your Rune Deck is empty* » : la même existence niée, sur une autre zone que le
+        // joueur possède (`OwnZoneIsEmpty` `#une-zone-vide`).
+        if (isset(OwnZoneIsEmpty::ZONES[$target['zone']['zoneId'] ?? ''])) {
+            return $this->ownZonePredicate($condition, $target);
+        }
+
         // 355.13 / 355.11 — `at_least` et `exactly` demandent un NOMBRE, pas une présence, et la
         // 740.2.a n'en connaît aucun : « *no other friendly units* » est zéro par définition.
         // Un determiner ABSENT n'est pas un compte pour autant : c'est une forme qu'on ne
@@ -16667,6 +16740,29 @@ final readonly class RiftboundEffectCompiler
         }
 
         return [new ChampionZoneIsEmpty(), null];
+    }
+
+    /**
+     * **108** — « *your Rune Deck is empty* » (`OwnZoneIsEmpty`), lu sous les deux bornes de la Champion Zone.
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, mixed> $target
+     *
+     * @return array{BoardPredicate, int|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function ownZonePredicate(array $condition, array $target): array
+    {
+        $zone = ZoneId::from((string) $target['zone']['zoneId']);
+
+        if (($condition['negated'] ?? null) !== true || ($target['determiner'] ?? null) !== 'a'
+            || ($target['zone']['owner']['role'] ?? null) !== 'controller'
+        ) {
+            throw $this->existenceRefusal('zone:' . $zone->value);
+        }
+
+        return [new OwnZoneIsEmpty($zone), null];
     }
 
     /**

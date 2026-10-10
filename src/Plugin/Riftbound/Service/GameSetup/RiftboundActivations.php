@@ -253,6 +253,10 @@ final readonly class RiftboundActivations
 
         foreach ($this->sourcesOnBoard($board, $seatIndex) as $card) {
             foreach ($this->activationsOf($board, $seatIndex, $card) as $activation) {
+                if (!$this->usableBy($board, $seatIndex, $card, $activation)) {
+                    continue;
+                }
+
                 // 356.4.a — le prix AVANT toute question de payabilité (`#le-cout-resolu`) :
                 // l'offre, le journal et le paiement doivent lire le même nombre.
                 $activation = $this->resolved($board, $seatIndex, $card, $activation);
@@ -768,6 +772,36 @@ final readonly class RiftboundActivations
             $sources[] = $legend;
         }
 
+        // 190.6 (task-215) — le carton de chaque Battlefield : ses capacités sont à son contrôleur (190.6.a), ou au
+        // joueur qu'elles nomment (190.6.c) — `usableBy()` trie (`#chaque-joueur-a-son-tour`).
+        foreach ($board->battlefields() as $battlefield) {
+            $sources[] = $battlefield->card;
+        }
+
         return $sources;
+    }
+
+    /**
+     * <a id="chaque-joueur-a-son-tour"></a>
+     * **190.6.a / 190.6.c / 304 — ce siège peut-il utiliser cette capacité ?** Toute source autre qu'un carton de
+     * Battlefield est déjà la sienne (`sourcesOnBoard()`). Celle d'un lieu est à son contrôleur, sauf quand elle
+     * NOMME chaque joueur (`ActivationRestriction` `#chaque-joueur-a-son-tour`, `Black Market`) : elle est alors au
+     * joueur du tour, et à lui seul — « *on their turn* ».
+     */
+    private function usableBy(Boardgame $board, int $seatIndex, CardInstance $card, RiftboundActivation $activation): bool
+    {
+        $eachPlayer = $activation->restriction === ActivationRestriction::OncePerOwnTurn;
+
+        if ($eachPlayer && $board->turnPlayerIndex() !== $seatIndex) {
+            return false;
+        }
+
+        foreach ($board->battlefields() as $battlefield) {
+            if ($battlefield->card->instanceId === $card->instanceId) {
+                return $eachPlayer || $battlefield->controllerIndex() === $seatIndex;
+            }
+        }
+
+        return true;
     }
 }

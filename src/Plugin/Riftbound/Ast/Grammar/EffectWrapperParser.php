@@ -2116,7 +2116,14 @@ final class EffectWrapperParser
         }
         if ($appliedEffect === null) {
             $selfPlaceholder = TargetNodeFactory::forReference($eventParamRef);
-            $grants = $this->grantParser->parse($appliedWords, $selfPlaceholder);
+            // "When you conquer here, the next unit you play this turn HAS [Accelerate]." (Firelights' Hideout
+            // rad-162-167, task-215) - the applied effect is a grant whose subject is the played card, its verb
+            // "has" the "have" a Static grant opens on (rule 479.3.b): the grant parser reads what FOLLOWS the
+            // verb, as StaticAbilityParser hands it.
+            $grants = $this->grantParser->parse(
+                ($appliedCanon[0] ?? null) === 'have' ? array_slice($appliedWords, 1) : $appliedWords,
+                $selfPlaceholder,
+            );
             $appliedEffect = ($grants[0]['kind'] ?? null) !== 'unresolved' ? ($grants[0] ?? null) : null;
         }
         if ($appliedEffect === null) {

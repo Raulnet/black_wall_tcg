@@ -44,6 +44,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * | « *You can hide cards ignoring costs this turn* » | `$hidesIgnoringCosts` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (422.2.a, 356.1.b) |
  * | « *you may play a gear … from hand this turn, ignoring its Energy cost* » | `$waivesEnergyCost` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (356.1.b.2) |
  * | « *Give the next spell you play this turn [Repeat] equal to its cost* » | `$grantsRepeatAtItsCost` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (820.1.c, 206) |
+ * | « *the next unit you play this turn has [Accelerate]* » | `$grantsAccelerate` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (805.1.b) |
  *
  * Les deux premières sont des **passives retardées** (391.4) ; la troisième est le **déclencheur**
  * retardé de la 391.2, écrit par la task-90 ; la quatrième est le **Replacement** retardé de la
@@ -260,6 +261,17 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * Posé seulement sur un déclencheur retardé `first`.
          */
         public ?int $times = null,
+        /**
+         * <a id="un-accelerate-a-la-prochaine"></a>
+         * **805 / 391.4 — « *the next unit you play this turn has [Accelerate]* »** (`Firelights' Hideout`,
+         * task-215) : la DOUZIÈME charge utile, un mot-clef accordé à la PROCHAINE unité que `$applies` admet.
+         * `[Accelerate]` ne sert qu'au jeu (805.2.a) : la passive OUVRE donc le coût additionnel optionnel de la
+         * 805.1.b à cette unité, lue par l'offre et le paiement
+         * ({@see \App\Plugin\Riftbound\Game\Play\CostResolver::grantsDelayedAccelerate()}), et l'entrée est
+         * consommée par la première unité jouée qu'elle admet, qu'elle paie l'accélération ou non (« *the next
+         * unit* »). Recompilée, jamais stockée.
+         */
+        public bool $grantsAccelerate = false,
     ) {
         if ($waivesEnergyCost && $applies === null) {
             // `#jouer-sans-lenergie` — la permission décrit la carte qu'elle laisse jouer (355.9.b).
@@ -275,7 +287,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             + ($triggered === null ? 0 : 1) + ($bonusDamage === null ? 0 : 1)
             + ($replacement === [] ? 0 : 1) + ($preventsSpellAndAbilityDamage ? 1 : 0)
             + ($hidesIgnoringCosts ? 1 : 0) + ($waivesEnergyCost ? 1 : 0) + ($grantsRepeatAtItsCost ? 1 : 0)
-            + ($preventsNextDamage === null ? 0 : 1) + ($looksAtFacedownCards ? 1 : 0);
+            + ($preventsNextDamage === null ? 0 : 1) + ($looksAtFacedownCards ? 1 : 0) + ($grantsAccelerate ? 1 : 0);
 
         if ($payloads !== 1) {
             // Du code moteur qui s'est trompé, jamais un joueur : le compilateur ne construit ce
@@ -355,6 +367,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->looksAtFacedownCards,
             $this->byAnOpponent,
             $this->times,
+            $this->grantsAccelerate,
         );
     }
 
@@ -392,6 +405,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             looksAtFacedownCards: $this->looksAtFacedownCards,
             byAnOpponent: $this->byAnOpponent,
             times: $this->times,
+            grantsAccelerate: $this->grantsAccelerate,
         );
     }
 
@@ -425,6 +439,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             looksAtFacedownCards: $this->looksAtFacedownCards,
             byAnOpponent: $this->byAnOpponent,
             times: $this->times,
+            grantsAccelerate: $this->grantsAccelerate,
         );
     }
 

@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.183"
+                "2.184"
             ]
         },
         "cardId": {
@@ -702,6 +702,16 @@
                     "items": {
                         "$ref": "#/$defs/DomainId"
                     },
+                "superTypeIds": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "champion"
+                        ]
+                    },
+                    "$comment": "Added (schema 2.184, task-215) for Packed Amphitheater (rad-164-167/rad-184-167): 'CHAMPION units here have +1 [M]'. Rule 133.7.a: 'Champion is a supertype that applies exclusively to units' - a THIRD classification beside the card type (cardTypeIds) and the tags, the corpus' `superTypes`. A closed enum of the one supertype a selector names in the corpus; widen with the card that names a second. Key omitted when no supertype qualifier was parsed, which is every other target in the corpus."
+                },
                     "$comment": "Added (schema 2.130) for the Vendetta 'Decree' cycle - 6 cards, one per domain: 'Give an enemy BODY (:rb_rune_body:) unit -5 [Might] this turn.' (Decree of Insight ven-061-166) and its Discord/Focus/Rage/Strength/Unity siblings. Filters candidate objects by their printed domain (rule 122's Domain identity), a dimension this filter never carried before because no pre-Vendetta card selected by domain. Written in card text as the domain's NAME immediately followed by its own rune symbol in parentheses; both halves are required to match, and to name the same domain, so that ordinary capitalized English words ('Body', 'Order') are never mistaken for it. Key omitted entirely when no domain qualifier was parsed, which is every other target in the corpus."
                 },
                 "includesAbilities": {
@@ -4190,6 +4200,10 @@
                 "permissiveKeywordIds"
             ],
             "properties": {
+                "forEachPlayer": {
+                    "const": true,
+                    "$comment": "Schema 2.184 (task-215). 'FOR EACH PLAYER, the first time ... each turn, they ...' (Rakelstake rad-165-167, Black Rose Sanctum rad-159-167): rule 190.6.c - the ability names each player, so the player whose fact triggers it controls it, whoever controls the battlefield - and rule 383.1 - its 'the first time' ordinal (the ordinal_occurrence filter the grammar adds) is counted per player. The grammar reads the prefix as a normalisation (ForEachPlayerFirstTime): the rest is an ordinary trigger whose 'they' is its controller. OPTIONAL and emitted only on these abilities, the discipline of useRestriction."
+                },
                 "kind": {
                     "const": "triggered"
                 },
@@ -4318,6 +4332,14 @@
                 "condition"
             ],
             "properties": {
+                "byEachPlayer": {
+                    "const": true,
+                    "$comment": "Schema 2.184 (task-215). 'EACH PLAYER may use this ability once on their turn (even if they don't control this battlefield)' (Black Market rad-158-167): rule 190.6.c - the ability names who may use it, so any player may activate it whoever controls the battlefield, and controls it when they do. OPTIONAL, emitted only with onOwnTurn."
+                },
+                "onOwnTurn": {
+                    "const": true,
+                    "$comment": "Schema 2.184 (task-215). '... once ON THEIR TURN' (Black Market rad-158-167): rule 377.2.b - a condition on using the ability, true only during the activating player's own turn (304); frequency stays once_per_turn. OPTIONAL, emitted only with byEachPlayer."
+                },
                 "kind": {
                     "const": "use_restriction"
                 },
@@ -4417,6 +4439,10 @@
                 "modifier"
             ],
             "properties": {
+                "forEachPlayer": {
+                    "const": true,
+                    "$comment": "Schema 2.184 (task-215). 'FOR EACH PLAYER, the first unit or gear THEY play here on THEIR turn costs [1] less' (Hunters' Circle rad-163-167): rule 190.6.c / 356.4.a - the discount names each player, so its condition ('on their turn', is_your_turn) and its first-each-turn ordinal are read on the player who plays the card, not on the battlefield's controller. OPTIONAL and emitted only here."
+                },
                 "kind": {
                     "const": "static"
                 },

@@ -190,6 +190,15 @@ final class DelayedAbilityShape
                 return new DelayedInstruction($window, $quantifier, $applies, grantsRepeatAtItsCost: true);
             }
 
+            // 805 (task-215) — `DelayedInstruction` `#un-accelerate-a-la-prochaine`, sur une UNITÉ seulement (805.1.a).
+            if ($kind === 'modifier' && self::grantsAccelerate($applied)) {
+                if (($filter['cardTypeIds'] ?? null) !== ['unit']) {
+                    throw self::refuse('grant_keyword:accelerate:not_a_unit');
+                }
+
+                return new DelayedInstruction($window, $quantifier, $applies, grantsAccelerate: true);
+            }
+
             if ($kind === 'modifier') {
                 return new DelayedInstruction(
                     $window,
@@ -231,7 +240,8 @@ final class DelayedAbilityShape
         // L'attribut décide, et lui seul : un `modifier` de Might (`Rally the Troops`) s'EXÉCUTE
         // et reste un déclencheur retardé.
         if ($kind === 'modifier' && is_array($applied)) {
-            return ($applied['attribute'] ?? null) === self::BONUS_DAMAGE || self::grantsRepeat($applied);
+            return ($applied['attribute'] ?? null) === self::BONUS_DAMAGE || self::grantsRepeat($applied)
+                || self::grantsAccelerate($applied);
         }
 
         if ($kind !== 'action' || !is_array($applied)) {
@@ -659,6 +669,23 @@ final class DelayedAbilityShape
         }
 
         return $amount['amount'];
+    }
+
+    /**
+     * 805 / 391.4 (task-215) — « *the next unit you play this turn HAS [Accelerate]* » (`Firelights' Hideout`) :
+     * `[Accelerate]` accordé à la carte jouée, durée permanente — une charge utile qui se LIT à l'offre
+     * ({@see DelayedInstruction} `#un-accelerate-a-la-prochaine`).
+     *
+     * @param array<string, mixed> $applied
+     */
+    private static function grantsAccelerate(array $applied): bool
+    {
+        $duration = is_array($applied['duration'] ?? null) ? $applied['duration'] : [];
+
+        return ($applied['operation'] ?? null) === 'grant_keyword'
+            && ($applied['grantedKeywordId'] ?? null) === 'accelerate'
+            && ($applied['target']['reference']['role'] ?? null) === 'event_param'
+            && ($duration['kind'] ?? null) === 'permanent' && ($duration['condition'] ?? null) === null;
     }
 
     /**

@@ -271,6 +271,11 @@ final class PassiveAbility
     /** `FriendlyGrant` `#avec-ce-mot-clef` — le champ que `targetOf()` lit en plus (task-187). */
     private const KEYWORDS = 'hasKeywordIds';
 
+    /** 133.7.a (task-215) — le supertype d'une population (`FriendlyGrant` `#un-supertype`). */
+    private const SUPER_TYPES = 'superTypeIds';
+
+    private const CHAMPION = 'champion';
+
     /**
      * 821.1.c / 719 — le seul tag dont la population DONNE à ce qu'elle équipe au lieu de recevoir
      * ({@see FriendlyGrant} `#each-give`).
@@ -1876,7 +1881,7 @@ final class PassiveAbility
         // `tags` est lu ICI et par personne d'autre : `grantedPopulation()` et
         // `restrictedPopulation()` appellent la même garde SANS ce champ, donc une permission
         // accordée ou retirée à une famille de tags garde son refus (`#le-filtre`).
-        self::assertNothingElseIsFiltered($filter, [self::TAGS, self::KEYWORDS]);
+        self::assertNothingElseIsFiltered($filter, [self::TAGS, self::KEYWORDS, self::SUPER_TYPES]);
 
         $tags = self::populationTags($filter);
 
@@ -1906,7 +1911,29 @@ final class PassiveAbility
             anySide: $controller === null,
             keyword: self::populationKeyword($filter),
             gearOnly: $gearOnly,
+            superTypes: self::populationSuperTypes($filter),
         );
+    }
+
+    /**
+     * `FriendlyGrant` `#un-supertype` — « *CHAMPION units* » (133.7.a, task-215) : les supertypes que la population
+     * exige, un seul connu (`champion`) ; tout autre refuse par son nom.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @return list<string>
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function populationSuperTypes(array $filter): array
+    {
+        $ids = is_array($filter[self::SUPER_TYPES] ?? null) ? array_values($filter[self::SUPER_TYPES]) : [];
+
+        if ($ids !== [] && $ids !== [self::CHAMPION]) {
+            throw self::refuse('target:filter:superTypeIds:'.implode('+', array_map(strval(...), $ids)));
+        }
+
+        return $ids === [] ? [] : [self::CHAMPION];
     }
 
     /**

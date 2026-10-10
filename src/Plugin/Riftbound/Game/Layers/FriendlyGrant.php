@@ -304,6 +304,17 @@ final readonly class FriendlyGrant
          * posée sur cette population. Rien n'est stocké, aucun schéma ne monte.
          */
         public bool $gearOnly = false,
+        /**
+         * <a id="un-supertype"></a>
+         * **133.7.a — « *CHAMPION units here have +1 [M]* »** (`Packed Amphitheater`, task-215) : les supertypes
+         * que chaque objet de la population doit porter (`champion`), la troisième classification à côté du
+         * type et des tags (CardAst 2.184 `superTypeIds`). Lu dans la collecte du résolveur
+         * ({@see LayersResolver} `#chaque-ami`) contre les classifications IMPRIMÉES
+         * (`PrintedCharacteristics::cardTypesOf()`, qui rend le type ET le supertype). Rien n'est stocké.
+         *
+         * @var list<string>
+         */
+        public array $superTypes = [],
     ) {
     }
 
@@ -327,6 +338,7 @@ final readonly class FriendlyGrant
             $this->anySide,
             $this->keyword,
             $this->gearOnly,
+            $this->superTypes,
         );
     }
 
@@ -356,6 +368,7 @@ final readonly class FriendlyGrant
             $this->anySide,
             $this->keyword,
             $this->gearOnly,
+            $this->superTypes,
         );
     }
 
@@ -379,6 +392,7 @@ final readonly class FriendlyGrant
             $this->anySide,
             $this->keyword,
             $this->gearOnly,
+            $this->superTypes,
         );
     }
 }

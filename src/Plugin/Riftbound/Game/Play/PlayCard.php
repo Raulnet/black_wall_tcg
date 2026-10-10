@@ -611,12 +611,13 @@ final readonly class PlayCard
         ?int $baseEnergyCost = null,
     ): ChainItem {
         $source = $this->sourceOnBoard($game, $seatIndex, $instanceId);
+        $this->assertBattlefieldAbilityControl($game, $seatIndex, $source, $restriction);
         $this->assertActivationTiming($game, $seatIndex, $permission);
         $this->assertUseRestriction($game, $source, $restriction, $abilityIndex, $copies, $empowerBound);
 
         // 377.2.b (task-165) — l'usage borné à une fois par tour s'inscrit AU registre dès
         // l'activation (`ActivationRestriction` `#une-fois-par-tour`).
-        if ($restriction === ActivationRestriction::OncePerTurn) {
+        if ($restriction === ActivationRestriction::OncePerTurn || $restriction === ActivationRestriction::OncePerOwnTurn) {
             $game->turnLedger()->recordAbilityUse($instanceId, $abilityIndex);
         }
 
@@ -6704,6 +6705,16 @@ final readonly class PlayCard
             }
         }
 
+        // 190.6.c (task-215) — le carton d'un Battlefield, pour son contrôleur ou pour le joueur du tour : une
+        // capacité d'un lieu peut nommer celui qui l'utilise (`#la-capacite-dun-lieu`).
+        foreach ($game->battlefields() as $battlefield) {
+            if ($battlefield->card->instanceId === $instanceId
+                && ($battlefield->controllerIndex() === $seatIndex || $game->turnPlayerIndex() === $seatIndex)
+            ) {
+                return $battlefield->card;
+            }
+        }
+
         // 107.4 — la TROISIÈME zone du Board, et la seule dont un objet ne sorte jamais (107.4.d).
         // Elle est lue ici comme dans l'offre parce que `RiftboundMoveView` `#retenue` l'exige : une
         // liste peut être contournée, une règle non, mais les deux doivent regarder le même Board.
@@ -6722,6 +6733,45 @@ final readonly class PlayCard
             '380',
             RefusalCode::CardNotOnBoard,
         );
+    }
+
+    /**
+     * <a id="la-capacite-dun-lieu"></a>
+     * **190.6.a / 190.6.c — qui peut activer la capacité d'un Battlefield** (task-215) : son contrôleur (190.6.a),
+     * ou — quand la capacité nomme chaque joueur (« *Each player may use this ability once on their turn* »,
+     * `Black Market`) — le joueur du tour, qu'il contrôle le lieu ou non (190.6.c, 304). Toute autre source passe.
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertBattlefieldAbilityControl(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $source,
+        ?ActivationRestriction $restriction,
+    ): void {
+        foreach ($game->battlefields() as $battlefield) {
+            if ($battlefield->card->instanceId !== $source->instanceId) {
+                continue;
+            }
+
+            $eachPlayer = $restriction === ActivationRestriction::OncePerOwnTurn && $game->turnPlayerIndex() === $seatIndex;
+
+            if ($battlefield->controllerIndex() !== $seatIndex && !$eachPlayer) {
+                throw new TurnRuleViolationException(
+                    sprintf('Rule 190.6.a: seat %d does not control the abilities of battlefield "%s".', $seatIndex, $source->instanceId),
+                    '190.6.a',
+                    RefusalCode::CardNotOnBoard,
+                );
+            }
+
+            if ($restriction === ActivationRestriction::OncePerOwnTurn && $game->turnPlayerIndex() !== $seatIndex) {
+                throw new TurnRuleViolationException(
+                    sprintf('Rule 190.6.c: seat %d may use battlefield "%s" only on their own turn.', $seatIndex, $source->instanceId),
+                    '190.6.c',
+                    RefusalCode::WrongTurnPosition,
+                );
+            }
+        }
     }
 
     /**
@@ -6771,7 +6821,7 @@ final readonly class PlayCard
             throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::SourceNotAtABattlefield);
         }
 
-        if ($restriction === ActivationRestriction::OncePerTurn) {
+        if ($restriction === ActivationRestriction::OncePerTurn || $restriction === ActivationRestriction::OncePerOwnTurn) {
             throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::AbilityAlreadyUsedThisTurn);
         }
 

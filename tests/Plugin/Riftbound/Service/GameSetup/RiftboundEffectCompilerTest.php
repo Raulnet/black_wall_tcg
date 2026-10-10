@@ -2055,8 +2055,9 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_a_rank_on_a_filtered_subject_is_refused_at_a_location(): void
     {
         // task-187 — `card_played` ADMET le rang ici (`TriggerListener` `#un-jeu-ici`, le fait note où la
-        // carte est jouée) ; une mort ne note pas de lieu, donc elle garde le refus.
-        $ability = $this->triggered('permanent_killed', $this->action('draw', 1));
+        // carte est jouée) ; task-215 — une mort aussi (`Kill::announce()` note la Location depuis la task-196,
+        // `Black Rose Sanctum`). Un épuisement ne note aucun lieu, donc il garde le refus.
+        $ability = $this->triggered('unit_exhausted', $this->action('draw', 1));
         $ability['trigger']['subject'] = [
             'object' => 'filtered',
             'filter' => [

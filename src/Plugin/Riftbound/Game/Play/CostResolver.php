@@ -412,6 +412,40 @@ final readonly class CostResolver
     }
 
     /**
+     * <a id="un-accelerate-accorde"></a>
+     * **805 / 391.4 — une fenêtre de ce siège accorde-t-elle `[Accelerate]` à CETTE unité ?** (`Firelights'
+     * Hideout`, task-215, {@see \App\Plugin\Riftbound\Game\Effect\DelayedInstruction}
+     * `#un-accelerate-a-la-prochaine`) : « *the next unit you play this turn has [Accelerate]* ». Lu par l'offre à
+     * côté de l'`[Accelerate]` imprimé ou accordé par une passive ; l'entrée est consommée par la première unité
+     * admise jouée (`#consommer-une-fenetre`).
+     */
+    public function grantsDelayedAccelerate(Boardgame $game, int $seatIndex, ?CardInstance $played): bool
+    {
+        return $played !== null && $this->accelerateGrants($game, $seatIndex, $played) !== [];
+    }
+
+    /**
+     * `#un-accelerate-accorde` — les fenêtres de ce siège qui accordent `[Accelerate]` à CETTE carte.
+     *
+     * @return list<DelayedAbility>
+     */
+    private function accelerateGrants(Boardgame $game, int $seatIndex, CardInstance $played): array
+    {
+        $found = [];
+
+        foreach ($game->delayedAbilities() as $entry) {
+            $instruction = $entry->controllerIndex === $seatIndex ? $this->delayed->read($entry) : null;
+            $applies = $instruction?->grantsAccelerate === true ? $instruction->applies : null;
+
+            if ($applies !== null && $applies->admitsTypes($this->printed->cardTypesOf($played))) {
+                $found[] = $entry;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * `#un-repeat-accorde` — les fenêtres de ce siège qui accordent un `[Repeat]` à CETTE carte.
      *
      * @return list<DelayedAbility>
@@ -873,6 +907,14 @@ final readonly class CostResolver
             }
         }
 
+        // `#un-accelerate-accorde` — « *the next unit you play* » : jouer l'unité admise consomme l'entrée, que
+        // l'accélération ait été déclarée ou non.
+        foreach ($this->accelerateGrants($game, $seatIndex, $played) as $entry) {
+            if ($entry->quantifier === DelayedQuantifier::First) {
+                $game->removeDelayedAbility($entry->id);
+            }
+        }
+
         // `#jouer-sans-lenergie` — la permission du tour a servi à la carte jouée depuis la main.
         if ($playedFrom === ZoneId::Hand) {
             foreach ($this->energyWaivers($game, $seatIndex, $played) as $entry) {
@@ -913,7 +955,7 @@ final readonly class CostResolver
         // here, cards with [Reaction] cost [A] more* » vaut pour TOUT joueur, `Mystic Vortex`), mais « *you* »
         // n'y désigne personne : une remise qui nomme un camp, un premier du tour ou une activation (toutes
         // relatives à « *you* ») est ignorée.
-        if ($this->isUncontrolledBattlefield($game, $source)
+        if ($this->isUncontrolledBattlefield($game, $source) && !$modifier->forEachPlayer
             && ($modifier->appliesTo?->controller !== null || $modifier->firstEachTurn || $modifier->onActivationCost
                 || $modifier->countedBy !== null || $modifier->countedEvent !== null)
         ) {
@@ -960,9 +1002,15 @@ final readonly class CostResolver
         // sur le lieu (`#le-carton-dun-lieu`).
         $controller = $this->controllerOf($game, $source);
 
-        // 131.4 — la condition de la passive se relit ICI, sur sa source, à chaque calcul.
+        // 131.4 — la condition de la passive se relit ICI, sur sa source, à chaque calcul ; celle d'une remise qui
+        // nomme chaque joueur se relit sur le siège qui PAIE (`CostModifier` `#pour-chaque-joueur`).
         if ($modifier->condition !== null
-            && !$modifier->condition->isSatisfiedBy($game, $controller, $source->instanceId, EventFacts::none())) {
+            && !$modifier->condition->isSatisfiedBy(
+                $game,
+                $modifier->forEachPlayer ? $seatIndex : $controller,
+                $source->instanceId,
+                EventFacts::none(),
+            )) {
             return null;
         }
 
@@ -971,13 +1019,20 @@ final readonly class CostResolver
         }
 
         // 190.6 / 359.3.f.1 (task-201) — « *your units HERE* » (`Risen Altar`) : la Location de la source.
-        if ($modifier->appliesTo?->atSourceLocation === true && !$this->atLocationOf($game, $played, $source)) {
+        if ($modifier->appliesTo?->atSourceLocation === true && !$this->atLocationOf($game, $played, $source, $item)) {
             return null;
         }
 
         // 185.1 — « *non-token* » (`CostModifier::$excludesTokens`, task-171).
         if ($modifier->excludesTokens && $played->isToken) {
             return null;
+        }
+
+        // <a id="le-premier-ici"></a>
+        // 190.6.c / 420.4.b (task-215) — « *the first unit or gear THEY play HERE on their turn* » : un jeu antérieur
+        // de CE siège, ce tour, à la Location de la source, notée par le fait (`EventFact::At`).
+        if ($modifier->firstEachTurn && $modifier->forEachPlayer) {
+            return $this->playedHereBefore($game, $seatIndex, $source, $played) ? null : [$modifier, 1];
         }
 
         // 420.4.b — « *the first … played each turn* » (`CostModifier` `#le-premier-du-tour`).
@@ -1250,11 +1305,38 @@ final readonly class CostResolver
     }
 
     /** 359.3.f.1 — l'objet est-il à la Location de la source (le lieu lui-même pour un carton de Battlefield) ? */
-    private function atLocationOf(Boardgame $game, CardInstance $object, CardInstance $source): bool
+    private function atLocationOf(Boardgame $game, CardInstance $object, CardInstance $source, ?ChainItem $item = null): bool
+    {
+        $here = $game->locationOfDesignated($source->instanceId);
+        $where = $game->locationOf($object->instanceId);
+
+        // 355.2 (task-215) — la carte EN COURS de jeu n'a pas encore de Location : elle va à celle que l'étape 2 a
+        // choisie, notée sur son item. Sans item (l'offre chiffre avant le choix), elle n'est nulle part — la remise
+        // ne s'applique qu'au paiement, le prix vrai (la stance de `#selon-ses-cibles`).
+        if ($where === null && $item !== null && $item->sourceInstanceId() === $object->instanceId) {
+            $where = is_string($item->choice('location')) ? $item->choice('location') : null;
+        }
+
+        return $here !== null && $where === $here;
+    }
+
+    /**
+     * `#le-premier-ici` — ce siège a-t-il déjà joué une carte, ce tour, à la Location de cette source ? Le fait
+     * `card_played` note la Location où la carte a été jouée (`PlayCard` `#la-ou-le-permanent-est-joue`).
+     */
+    private function playedHereBefore(Boardgame $game, int $seatIndex, CardInstance $source, CardInstance $played): bool
     {
         $here = $game->locationOfDesignated($source->instanceId);
 
-        return $here !== null && $game->locationOf($object->instanceId) === $here;
+        foreach ($game->turnLedger()->entries() as $entry) {
+            if ($entry->event === GameEvent::CardPlayed && $entry->seatIndex === $seatIndex
+                && $entry->sourceInstanceId !== $played->instanceId && $entry->facts->at() === $here
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** 190.6.b — ce carton est-il celui d'un Battlefield que personne ne contrôle ? */
