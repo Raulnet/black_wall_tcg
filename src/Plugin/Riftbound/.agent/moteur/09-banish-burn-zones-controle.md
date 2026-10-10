@@ -201,6 +201,15 @@ changement de zone l'efface. « *Banish this* » est un coût de la source (`Act
 « *Play all units banished with this* » joue chacune au même rang, une case par carte, dans l'ordre des Bannissements
 (`PlayCard` `#chaque-carte-bannie`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
 
+<a id="joues-de-retour"></a>
+**« *BANISH THAT MANY UNITS YOU CONTROL, THEN FOR EACH, ITS OWNER PLAYS THAT UNIT BACK TO THE SAME LOCATION OR TO THEIR
+BASE* » EST UN GROUPE DE X DÉSIGNATIONS PUIS LE JEU DE CHAQUE BANNIE** (204.2, 355.5, 428.3, 420.3, 412.1, 448.1, task-220 —
+`Chronobreak`) : le X déclaré (`#un-montant-choisi`) fait N désignations distinctes et obligatoires
+(`TargetRequirement::withExactly()`), puis chaque carte que la source a bannie est jouée par son propriétaire, sans coût,
+vers sa case d'avant le Banish ou sa Base (`LimitedPlayDestination` `#la-meme-case-ou-la-base`), une question de case par
+carte, dans l'ordre de désignation (`RiftboundEffectCompiler` `#joues-de-retour`). La question va au contrôleur de
+la résolution, pas au propriétaire. Mesure : [task-220](../../../../../docs/tasks/task-220-le-reliquat-de-rad-3-lady-of-clockwork-un-type-pose-par-un-effet.md#mesures).
+
 <a id="bannies-avec-moi"></a>
 **« *IF THERE ARE FOUR SPELLS BANISHED WITH ME, PUT EACH IN ITS TRASH* » LIT LA MÊME PROVENANCE** (428.3, 124, task-186
 — `Virtuoso`) : un compte au Bannissement de ce que la source a banni (`BanishedWithTheSource`), posé à la source

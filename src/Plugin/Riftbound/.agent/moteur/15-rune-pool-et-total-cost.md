@@ -383,6 +383,14 @@ le plateau, où l'objet a pu bouger. Mesure : [task-212](../../../../../docs/tas
 jeu du tour à la Location de la source sur ce siège (`CostResolver` `#le-premier-ici`), la carte en cours de jeu étant à
 la Location que son item a choisie — sans item, l'offre ne remise rien. Mesure : [task-215](../../../../../docs/tasks/task-215-rad-rangs-158-a-166-les-huit-battlefields-et-la-fin-du-vocabulaire-connu.md#mesures).
 
+<a id="un-montant-choisi"></a>
+**« *AS AN ADDITIONAL COST TO PLAY THIS, PAY ANY AMOUNT OF POWER* » EST UN MONTANT QUE L'ÉTAPE 2 DÉCLARE** (204.2, 355.15,
+355.16, task-220, schéma 1.99 — `Chronobreak`) : X = 0 est la forme nue ; chaque X ≥ 1 est la forme `play:{id}:amount.{X}`
+(`AdditionalCost::Amount`, `#un-montant-par-forme`), chiffrée `[A]` × X de plus, offerte tant que le pool la couvre et
+que ce siège contrôle au moins X unités (355.16, `RiftboundPlayableCards` `#un-montant-choisi`). Le X est figé sur
+l'item (`ChainItem` `#le-montant-choisi`), relu par le Total Cost et par le compilateur (`ChosenAmountShape`). Le CPU
+prend la forme que sa politique prend la première, la nue : X = 0, un aveu. Mesure : [task-220](../../../../../docs/tasks/task-220-le-reliquat-de-rad-3-lady-of-clockwork-un-type-pose-par-un-effet.md#mesures).
+
 <a id="une-remise-declaree"></a>
 **« *YOU MAY PAY [1][A] LESS* » EST UNE REMISE QUE LE JOUEUR DÉCLARE** (356.4.a, 383.3.e, 420.4.b, 204.2, 356.2.b.1, task-219 —
 `Orianna, Mechanical Marvel`, `Starry-Eyed Songstress`) : une remise OFFERTE (`CostModifier` `#une-remise-offerte`)

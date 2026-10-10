@@ -839,6 +839,12 @@ Songstress`, dont la forme fait ensuite désigner trois unités à épuiser) et 
 ([task-219](../../../../docs/tasks/task-219-le-reliquat-de-rad-2-l-offre-a-prix-choisi-et-le-lot-par-joueur.md#ecarts-219)).
 Remontée consignée, zéro ligne de JS.
 
+<a id="un-montant-choisi-au-geste-de-jeu"></a>
+**Une forme du geste de jeu peut déclarer un MONTANT** (204.2 — `Chronobreak`) : « *pay any amount of Power* » fait
+offrir une entrée par X payable (`play:{id}:amount.{X}`, `chosenAmount: X`) à côté de la forme nue (X = 0), et l'écran ne
+sait ni la composer ni la nommer ([task-220](../../../../docs/tasks/task-220-le-reliquat-de-rad-3-lady-of-clockwork-un-type-pose-par-un-effet.md#ecarts-220)).
+Remontée consignée, zéro ligne de JS.
+
 <a id="le-jeu-par-lautre-siege-a-lecran"></a>
 **Une carte peut entrer sous le contrôle de l'AUTRE siège, depuis sa main, pendant la résolution d'un sort qui n'est pas
 le sien** (420.3, 412.1, 355.2.b — `Bone Skewer`) : la main d'en face est révélée, le lanceur y désigne une unité, et son

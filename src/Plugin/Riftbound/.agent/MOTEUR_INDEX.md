@@ -20,16 +20,16 @@
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 49 Ko | ~12277 | 51 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3366 | 9 |
-| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 22 Ko | ~5503 | 18 |
+| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 23 Ko | ~5728 | 19 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 45 Ko | ~11354 | 58 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 32 Ko | ~7943 | 36 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 27 Ko | ~6650 | 30 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 32 Ko | ~8015 | 28 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
-| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 32 Ko | ~7998 | 34 |
+| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 33 Ko | ~8208 | 35 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 30 Ko | ~7559 | 28 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 32 Ko | ~7873 | 32 |
-| [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5268 | 11 |
+| [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 22 Ko | ~5552 | 12 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 17 Ko | ~4255 | 13 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2873 | 1 |
 
@@ -220,6 +220,7 @@
 | `#le-controle-dun-sort` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-controle-dun-sort) | LE CONTRÔLE D'UN SORT CHANGE SUR LA CHAIN, ET SES CIBLES SE REFONT | 191, 751, 355.9.a.2, 420.4.a, 755, 753, 753.2, 754, 752, 355.3, 753.1, 451.1 (+2) |
 | `#tant-que-la-source` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#tant-que-la-source) | « *YOU CONTROL IT UNTIL I LEAVE THE BOARD* » : UN CONTRÔLE BORNÉ PAR LA SOURCE | 479.2, 391.5, 323, 323.6 |
 | `#banni-avec` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#banni-avec) | « *BANISHED WITH THIS* » EST UNE PROVENANCE | 428, 428.3 |
+| `#joues-de-retour` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#joues-de-retour) | — | 204, 355, 428, 420, 412, 448 |
 | `#bannies-avec-moi` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#bannies-avec-moi) | « *IF THERE ARE FOUR SPELLS BANISHED WITH ME, PUT EACH IN ITS TRASH* » LIT LA MÊME PROVENANCE | 428, 359.3.f.1 |
 | `#bannir-depuis-une-zone` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#bannir-depuis-une-zone) | BANNIR DEPUIS UNE ZONE HORS BOARD, PUIS JOUER CE QU'ON A BANNI EN PAYANT | 428, 108 |
 | `#toute-la-zone` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#toute-la-zone) | « *BANISH YOUR HAND AND TRASH* » EST LA POPULATION ENTIÈRE D'UNE ZONE | 428, 355.10 |
@@ -435,6 +436,7 @@
 | `#une-remise-offerte` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#une-remise-offerte) | « *ONCE EACH TURN, WHILE I'M AT A BATTLEFIELD, YOU MAY PAY [1][C] LESS TO PLAY A GEAR* » GARDE UN REFUS NOMMÉ | 356.4, 383.3 |
 | `#pose-a-un-battlefield` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#pose-a-un-battlefield) | « *THIS COSTS [2] LESS IF YOU'VE PLAYED A UNIT OR GEAR TO A BATTLEFIELD THIS TURN* » LIT LE LIEU DE POSE AU R… | 356.4, 355, 383.1 |
 | `#la-remise-de-chaque-joueur` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#la-remise-de-chaque-joueur) | « *FOR EACH PLAYER, THE FIRST UNIT OR GEAR THEY PLAY HERE ON THEIR TURN COSTS [1] LESS* » SE LIT SUR LE SIÈGE… | 190.6, 356.4 |
+| `#un-montant-choisi` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#un-montant-choisi) | « *AS AN ADDITIONAL COST TO PLAY THIS, PAY ANY AMOUNT OF POWER* » EST UN MONTANT QUE L'ÉTAPE 2 DÉCLARE | 204, 355 |
 | `#une-remise-declaree` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#une-remise-declaree) | « *YOU MAY PAY [1][A] LESS* » EST UNE REMISE QUE LE JOUEUR DÉCLARE | 356.4, 383.3, 420.4, 204, 356.2.b |
 | `#grain-action` — ### Le grain d'un refus est l'ACTION, jamais la carte | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#grain-action) | « Jamais silencieusement faux » est le principe | 351.1 |
 | `#trois-engine-facts-de-moins` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#trois-engine-facts-de-moins) | IL RESTE DEUX `EngineFact`, et la task-87 en a retiré TROIS le même jour | 355.8, 417, 414, 809.1.c, 356.2 |
@@ -505,6 +507,7 @@
 | `#backline` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#backline) | `[Backline]` (826) EST LE JUMEAU INVERSÉ DE `[Tank]` | 826, 467.2.c, 467.2.c.8 |
 | `#un-camp-ennemi-et-un-plancher` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#un-camp-ennemi-et-un-plancher) | UNE PASSIVE PEUT DESCENDRE DANS LE CAMP D'EN FACE, ET BORNER SA BAISSE | 740.1, 479.4.b, 478 |
 | `#la-couche-trait` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-couche-trait) | LA COUCHE TRAIT (479.2) POSE UNE MIGHT | 479.2, 482, 478, 317.2.c, 479.1 |
+| `#un-type-pose` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#un-type-pose) | « *IT BECOMES A UNIT GEAR WITH MIGHT EQUAL TO ITS ENERGY COST* » POSE DEUX TRAITS SUR L'OBJET | 479.2, 149, 152, 144, 355.9, 149.3 |
 | `#la-file-des-tours` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-file-des-tours) | « *TAKE A TURN AFTER THIS ONE* » DÉFORME UNE FILE QUE LE PLATEAU PORTE | 735, 736, 738, 737, 487.7 |
 | `#le-snapshotting` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#le-snapshotting) | LE *SNAPSHOTTING* (479.4.b) EST ÉCRIT DEPUIS LA TASK-92, et il ne monte AUCUN schéma | 479.4.b, 479.4.c, 363, 433, 433.1.a, 479.4.e.1, 479.4, 815.3, 809.2, 478, 824, 828 (+4) |
 | `#les-deux-camps` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#les-deux-camps) | « *UNITS HERE* » DESCEND DANS LES DEUX CAMPS, DEPUIS LE CARTON D'UN BATTLEFIELD | 199, 479, 190, 190.6 |

@@ -194,6 +194,17 @@ faible fait BAISSER la Might — écart nommé (`#increase-to`). Une passive qui
 `become_copy_of` (479.1) gardent leur refus par leur nom. Remesures :
 [task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
 
+<a id="un-type-pose"></a>
+**« *IT BECOMES A UNIT GEAR WITH MIGHT EQUAL TO ITS ENERGY COST* » POSE DEUX TRAITS SUR L'OBJET** (479.2.a, 479.2.b, 148,
+206, 149.3, 152.2, task-220, schéma 1.99, [ADR 0144](../../../../../docs/adr/0144-schema-1-99-et-cardast-2-186-un-type-pose-par-un-effet.md)
+— `Lady of Clockwork`) : les types et la Base Might posés vivent sur l'objet (`BecameType` `#sur-lobjet`,
+`CardInstance` `#le-type-pose`), là où vivent les tags gagnés, parce que le seul lecteur du type —
+`PrintedCharacteristics::cardTypesOf()` — ne reçoit que l'instance ; `mightOf()` rend la Base Might posée, sur laquelle
+les couches suivantes s'appliquent. L'offre du Move (144) et la désignation (355.9) le lisent par la vue de la main.
+« *until you choose another gear with me* » est un invariant par source : la pose suivante de la même source retire la
+précédente (`#la-pose-suivante`), et un gear redevenu non-unité à un Battlefield est rappelé par la 149.3
+(`Cleanup` `#le-gear-qui-cesse-detre-une-unite`). Mesure : [task-220](../../../../../docs/tasks/task-220-le-reliquat-de-rad-3-lady-of-clockwork-un-type-pose-par-un-effet.md#mesures).
+
 <a id="la-file-des-tours"></a>
 **« *TAKE A TURN AFTER THIS ONE* » DÉFORME UNE FILE QUE LE PLATEAU PORTE** (735-738, task-150, ⚖️ n°4
 option A, schéma **1.61**, [ADR 0084](../../../../../docs/adr/0084-schema-1-61-la-file-des-tours.md) — `Time
