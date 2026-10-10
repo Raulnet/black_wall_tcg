@@ -326,6 +326,10 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'ogn-302-298',
                 'ogn-302-star-298',
                 'ogs-014-024',
+                // 428 / 430.2 (task-213) — `Iron Revenant` ×2 : « *Banish a unit or gear from your trash, [Exhaust]: [Add]
+                // [A]* », un coût qui DÉSIGNE au Trash puis un `[Add]`.
+                'rad-143-167',
+                'rad-170-167',
                 'sfd-189-221',
                 'sfd-222-221',
                 'sfd-226-221',

@@ -1313,7 +1313,10 @@ enum ExecutableEffect: string implements CompiledInstruction
             // puisse prendre et renvoyer est celle qui parle, donc aucun choix n'y est jamais
             // possible. Deux OCCUPANTS mesurés — un nœud chacun —, la stance de `Banish`.
             || $this === self::GainControl
-            || $this === self::Recall;
+            || $this === self::Recall
+            // 417.1.a / 355.10.d (task-213) — « *then recycle ME if I was played from face down* » (`Elnuk
+            // Herd`) : la seule carte qu'on puisse recycler est celle qui parle. Un OCCUPANT, la stance de `Banish`.
+            || $this === self::Recycle;
     }
 
     /**

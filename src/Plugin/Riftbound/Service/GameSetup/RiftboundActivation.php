@@ -217,6 +217,7 @@ final readonly class RiftboundActivation
                 $this->costs->spendBuff,
                 $this->costs->exhaust,
                 $this->costs->returned,
+                $this->costs->banished,
             ),
             $this->effect,
             $this->isReaction,

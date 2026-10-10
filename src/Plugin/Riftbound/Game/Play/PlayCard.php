@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Action\Banish;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Discard;
@@ -261,6 +262,9 @@ final readonly class PlayCard
         // 425 (task-189) — le passage obligé de toute révélation depuis un deck
         // ({@see RevealFromDeck} `#le-passage-oblige`). Construit par défaut dans un montage à la main.
         private RevealFromDeck $revealFromDeck = new RevealFromDeck(),
+        // 428 (task-213) — le geste d'un coût « *Banish a … from your trash* » ({@see ActivationBanish}). Construit par
+        // défaut dans un montage à la main, la stance de `RevealFromDeck`.
+        private Banish $banishAction = new Banish(new ZoneTransfer()),
     ) {
     }
 
@@ -2761,6 +2765,31 @@ final readonly class PlayCard
         // 417.1.c — « *each player recycles to their own decks* », et le propriétaire est ici le
         // contrôleur : la compilation refuse toute autre `owner.role`.
         $this->recycleAction->toMainDeck($game, $player, [$card], 'activation_cost');
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
+     * <a id="bannir-pour-payer"></a>
+     * **428 / 357.2 — le contrôleur désigne UNE carte de son Trash, et elle est bannie pour payer** (task-213,
+     * `Iron Revenant`). Le jumeau de {@see self::recycleForCost()} au geste près : le retrait est la garde de zone,
+     * et la carte part au Bannissement de son propriétaire (428.2) — le contrôleur, la compilation refusant tout
+     * autre Trash.
+     */
+    public function banishForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $this->assertPayingActivationCost($game, $seatIndex);
+        $player = $game->player($suspended->seatIndex);
+
+        $card = $player->trash->find($instanceId)
+            ?? throw new TurnRuleViolationException(
+                sprintf('Rule 428.1: "%s" is not in this seat\'s trash.', $instanceId),
+                '428.1',
+                RefusalCode::ActionNotOffered,
+            );
+
+        $this->banishAction->byInstruction($game, $card);
         $game->answerSuspendedResolution();
 
         return $card;

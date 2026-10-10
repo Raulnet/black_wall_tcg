@@ -141,6 +141,12 @@ final readonly class CreateToken
             if ($decision === true) {
                 $game->turnLedger()->recordAbilityUse($source->instanceId, $replacement->abilityIndex);
                 $copies = $replacement->additionalCopies;
+
+                // 370.1.b / 370.2 (task-213) — `TokenCopyReplacement` `#un-autre-jeton` : un AUTRE jeton naît à la place,
+                // à la même case ; il ne se remplace pas lui-même (370.2), donc il est posé sans redemander.
+                if ($replacement->insteadToken !== null) {
+                    return [$this->forSeat($game, $seatIndex, $replacement->insteadToken, $location)];
+                }
             }
         }
 

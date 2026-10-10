@@ -2025,7 +2025,13 @@ final class AstAssembler
             // 2.70's UseRestrictionNode.frequency, added specifically for
             // this card per the node's own original $comment flagging it as
             // a deliberately-unmodeled sibling gap).
-            if ($canon === ['only', 'once', 'per', 'turn']) {
+            // "Exhaust a friendly unit: Ready a unit. Use THIS ABILITY only once EACH turn." (Riven, Deserter
+            // rad-114-167, task-213) - the same frequency (377.2.b, a condition on using an Activated Ability), the ability named and
+            // "each" for "per": two impressions of one restriction.
+            if (array_slice($canon, 0, 2) === ['this', 'ability']) {
+                $canon = array_slice($canon, 2);
+            }
+            if ($canon === ['only', 'once', 'per', 'turn'] || $canon === ['only', 'once', 'each', 'turn']) {
                 $restriction = ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn', 'condition' => null];
 
                 return [$restriction, array_slice($tokens, 0, $i)];

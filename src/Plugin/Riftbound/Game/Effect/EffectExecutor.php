@@ -1736,6 +1736,9 @@ final readonly class EffectExecutor
             // 417 / 425.3.a (task-154) — « *recycle THAT card* » : la carte que le rang lié a
             // désignée dans une main révélée (`#recycler-la-carte-designee`).
             ExecutableEffect::Recycle => match (true) {
+                // 417.1.a / 355.10.d (task-213) — « *recycle ME* » (`Elnuk Herd`) : la source, sous le Main Deck de
+                // son propriétaire, par le geste d'un objet du Board désigné ; partie du Board, rien (359.3.e.6).
+                $step->onSource => $this->recycleTheSource($game, $sourceInstanceId, $index),
                 $step->boundToStep !== null => $this->recycleDesignated($game, $chosen),
                 // 417.1 (task-156) — une carte DÉSIGNÉE à l'étape 2 (`#recycler-une-cible`).
                 $step->requirement !== null => $this->recycleTarget($game, $chosen),
@@ -2100,6 +2103,21 @@ final readonly class EffectExecutor
 
         if ($might !== null) {
             $game->topChainItem()?->recordNotedMight($index, $might);
+        }
+    }
+
+    /**
+     * <a id="recycler-la-source"></a>
+     * **417.1.a / 355.10.d — « *recycle me* »** (task-213, `Elnuk Herd`) : la source de la capacité, recyclée
+     * du Board comme un objet désigné (`#recycler-du-board`). Une source qui n'est plus sur le Board n'est
+     * plus l'objet que la capacité nommait (359.3.e.6) : rien ne se passe.
+     */
+    private function recycleTheSource(Boardgame $game, ?string $sourceInstanceId, int $stepIndex): void
+    {
+        $card = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+
+        if ($card !== null) {
+            $this->recycleFromTheBoard($game, $card, $stepIndex);
         }
     }
 

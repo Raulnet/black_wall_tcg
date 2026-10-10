@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
+use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 
 /**
  * **Quelle carte du corpus DÉCRIT le token qu'un effet crée** (187, ⚖️ n°1 de la task-55).
@@ -140,6 +141,33 @@ final class RiftboundTokenIdentity
         // `#le-choix-canonique` — quatre Recruit et deux Gold sont identiques sur tout ce que la
         // règle nomme, donc la première du tri est un choix mécanique et non un jugement.
         return $matches[0] ?? null;
+    }
+
+    /**
+     * <a id="un-jeton-a-poser"></a>
+     * **440.2 — le jeton qu'un descripteur sans mot-clef fait poser, en objet** (task-213, le jeton de remplacement de
+     * `Heimerdinger, Academy Instructor`) : l'identité du corpus quand il en illustre une, sinon l'identité dérivée et
+     * ses caractéristiques déclarées — les deux lectures de `RiftboundEffectCompiler::createTokenStep()`. Il entre
+     * épuisé (184.1, un descripteur qui n'écrit pas « *ready* ») ; `null` quand le nœud ne le décrit pas.
+     *
+     * @param list<string> $cardTypeIds
+     */
+    public function createdToken(string $name, array $cardTypeIds, ?int $might): ?CreatedToken
+    {
+        $cardId = $this->cardIdFor($name, $cardTypeIds, $might);
+
+        if ($cardId !== null) {
+            return new CreatedToken($cardId, entersReady: false);
+        }
+
+        $synthetic = $this->syntheticIdFor($name, $cardTypeIds, $might);
+        $origin = TagVocabulary::originIdOf($name);
+
+        return $synthetic === null ? null : new CreatedToken(
+            $synthetic,
+            entersReady: false,
+            declared: new DeclaredTokenCharacteristics($cardTypeIds, $might, $origin === null ? [] : [$origin]),
+        );
     }
 
     /**

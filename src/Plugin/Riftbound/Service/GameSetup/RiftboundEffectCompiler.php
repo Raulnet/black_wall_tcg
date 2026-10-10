@@ -87,6 +87,7 @@ use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\ActivationBanish;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
@@ -2783,7 +2784,18 @@ final readonly class RiftboundEffectCompiler
             // copy of it instead* » : relu au site de création d'un jeton ({@see TokenCopyReplacementShape},
             // `CreateToken` `#le-site-de-creation`). Le rang n'y sert qu'au registre du tour, d'où le 0 ici.
             if (TokenCopyReplacementShape::reads($ability)) {
-                TokenCopyReplacementShape::read($ability, 0);
+                $replacement = TokenCopyReplacementShape::read($ability, 0);
+
+                // `TokenCopyReplacement` `#un-autre-jeton` (task-213) — le jeton de remplacement doit avoir une
+                // identité, la même lecture que le site de création ; sinon la capacité ne poserait rien.
+                if ($replacement->insteadName !== null
+                    && $this->tokens->createdToken($replacement->insteadName, ['unit'], $replacement->insteadMight) === null
+                ) {
+                    throw new EffectNotCompilable(
+                        EffectCompilationRefusal::UnsupportedAbility,
+                        'replacement:card_played:instead:undescribed',
+                    );
+                }
 
                 return [];
             }
@@ -5819,12 +5831,31 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        // <a id="un-objet-a-un-battlefield"></a>
+        // 141.1.a.1 / 808.1.d.3 (task-213) — « *When a friendly gear AT A BATTLEFIELD dies* » (`Battlefield Armorer`) :
+        // la grammaire pose le lieu sur l'OBJET (`filter.zone`) et laisse `location: any`. C'est le lieu du fait —
+        // n'importe quel Battlefield, relu sur la Location que le fait a notée (`EventFact::At`, le Kill la note avant
+        // le déplacement) —, donc `location: battlefield`, la circonstance que `requiresABattlefield()` sait lire.
+        $objectZone = is_array($subject['filter'] ?? null) ? ($subject['filter']['zone'] ?? null) : null;
+        $atABattlefield = $objectZone === ['zoneId' => ZoneId::Battlefield->value, 'owner' => null, 'location' => null];
+
+        if ($atABattlefield && $location === TriggerSubject::LOCATION_ANY) {
+            $location = TriggerSubject::LOCATION_BATTLEFIELD;
+            // Le lieu est CONSOMMÉ ici : `filter()` refuse tout autre `zone`, qu'aucun lecteur ne transporterait.
+            $subject['filter']['zone'] = null;
+        }
+
         if (!in_array($location, self::MATCHABLE_LOCATIONS, true)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'location:' . $location);
         }
 
         if ($role === self::NONE_ROLE) {
-            $this->assertReferenceRestatesTheSubject($reference, $subject['filter'] ?? null);
+            $this->assertReferenceRestatesTheSubject(
+                $atABattlefield && is_array($reference) && ($reference['zone'] ?? null) === $objectZone
+                    ? ['zone' => null] + $reference
+                    : $reference,
+                $subject['filter'] ?? null,
+            );
         }
 
         // <a id="direction-from"></a>
@@ -8645,6 +8676,7 @@ final readonly class RiftboundEffectCompiler
         $discard = null;
         $kill = null;
         $exhaust = null;
+        $banished = null;
         $forms = null;
 
         foreach (is_array($ability['costs'] ?? null) ? $ability['costs'] : [] as $cost) {
@@ -8705,6 +8737,18 @@ final readonly class RiftboundEffectCompiler
                 }
 
                 $exhaust = new ActivationExhaust($designation->withExclusion(TargetExclusion::source()));
+
+                continue;
+            }
+
+            // 428 / 357.2 (task-213) — « *Banish a unit or gear from your trash* » (`Iron Revenant`) : une carte du
+            // Trash du contrôleur désignée et bannie pour payer ({@see ActivationBanish} `#bannir-pour-payer`).
+            if ($kind === ActivationCost::Banish->value && is_array($cost) && !$this->paysWithItself($cost)) {
+                if ($banished !== null) {
+                    throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:banish:twice');
+                }
+
+                $banished = $this->activationBanishCost($cost);
 
                 continue;
             }
@@ -8810,6 +8854,7 @@ final readonly class RiftboundEffectCompiler
             $discard,
             $kill,
             exhaust: $exhaust,
+            banished: $banished,
         );
     }
 
@@ -8962,6 +9007,7 @@ final readonly class RiftboundEffectCompiler
                     spendBuff: $costs->spendBuff,
                     exhaust: new ActivationExhaust($paid),
                     returned: $costs->returned,
+                    banished: $costs->banished,
                 ),
                 $steps,
             ];
@@ -9365,6 +9411,37 @@ final readonly class RiftboundEffectCompiler
                 zoneOwner: TargetController::Friendly,
             ),
         );
+    }
+
+    /**
+     * **428 / 357.2 — « *Banish a unit or gear from your trash* » listé comme COÛT** (task-213, `Iron Revenant`), le
+     * jumeau d'{@see self::activationRecycleCost()} au geste près ({@see ActivationBanish} `#bannir-pour-payer`).
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function activationBanishCost(array $cost): ActivationBanish
+    {
+        $target = is_array($cost['target'] ?? null) ? $cost['target'] : [];
+        $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
+        $owner = is_array($zone['owner'] ?? null) ? $zone['owner'] : [];
+
+        // 428.1 — le corpus n'écrit que « *from your trash* » ; toute autre zone ou un autre propriétaire garde un refus
+        // nommé, la stance d'`activationRecycleCost()`.
+        if (($zone['zoneId'] ?? null) !== ZoneId::Trash->value || ($owner['role'] ?? null) !== self::CONTROLLER_ROLE
+            || ($target['determiner'] ?? null) !== self::SUPPORTED_DETERMINER
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:banish:not_self');
+        }
+
+        return new ActivationBanish($this->requirement(
+            $cost,
+            'target',
+            'activated_cost:banish',
+            zone: TargetZone::Trash,
+            zoneOwner: TargetController::Friendly,
+        ));
     }
 
     /**
@@ -15945,6 +16022,15 @@ final readonly class RiftboundEffectCompiler
             return [new ItIsYourTurn(), null];
         }
 
+        // 811 (task-213) — « *then recycle me if I was played from face down* » (`Elnuk Herd`) : l'origine
+        // de jeu de la SOURCE, lue sur l'item qui résout — le sort lui-même, ou la déclenchée de pose de ce
+        // permanent ({@see ItemWasPlayedFromFacedown} `#la-declenchee-de-pose`).
+        if ($kind === 'named' && ($condition['conditionId'] ?? null) === self::PLAYED_FROM_FACEDOWN
+            && ($condition['of']['reference']['role'] ?? null) === self::SELF_ROLE
+        ) {
+            return [new ItemWasPlayedFromFacedown(), null];
+        }
+
         // 812.1.c (task-158) — la condition d'un `[Legion]` posée sur une instruction
         // ({@see LegionAbility} `#kill-it-now-instead`) : le registre du tour du contrôleur, le MÊME
         // lecteur que celui d'une passive ({@see TurnHistoryConditionShape}).
@@ -18897,7 +18983,9 @@ final readonly class RiftboundEffectCompiler
         $noAmount = $revealsAHand || $boundDiscard || $discardsWholeHand || $designations !== null
             || ($recyclesADesignatedCard && $bound !== null)
             // 417 (task-156) — un recyclage qui désigne n'a pas de montant : ce sont ses cibles.
-            || $recycledTargets !== null;
+            || $recycledTargets !== null
+            // 417.1.a (task-213) — « *recycle ME* » : une carte, la source (355.10.d).
+            || ($effect === ExecutableEffect::Recycle && $onSource);
 
         // 414.1 / 417.1 — « *draw it* » prend UNE carte, celle du dessus : le nombre est la règle
         // et non la carte (`#la-carte-revelee-est-lobjet-de-laction`). Un `place_in_zone` n'en

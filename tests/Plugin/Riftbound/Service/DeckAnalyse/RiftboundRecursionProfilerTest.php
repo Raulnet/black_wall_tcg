@@ -545,8 +545,9 @@ final class RiftboundRecursionProfilerTest extends TestCase
         // Empower ability ("use only if not Empowered") rather than on the one adding the
         // rune. The restriction is read per **ability** for exactly that reason — a card-level
         // reading would call its rune earmarked when nothing earmarks it.
-        // **13 depuis la task-188** (Radiance).
-        self::assertCount(13, $restricted, 'Seven cards write the restriction one way, five the other.');
+        // **13 depuis la task-188** (Radiance). **15 depuis la task-213** : `Iron Revenant` ×2 (« *Spend this Power
+        // only to play units or gear* », lu par `SpendRestrictionNormalizer`).
+        self::assertCount(15, $restricted, 'Seven cards write the restriction one way, five the other.');
     }
 
     /**

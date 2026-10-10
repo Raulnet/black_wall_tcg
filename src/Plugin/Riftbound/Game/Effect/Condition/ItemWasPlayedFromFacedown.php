@@ -24,6 +24,12 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * sa propre origine pendant sa résolution, l'item étant encore sur la Chain jusqu'à sa sortie (340.1). Un item de
  * capacité n'a pas d'origine de jeu (401) : il ne satisfait rien, la stance de `TriggerOrigin::admits()` sur `null`.
  *
+ * <a id="la-declenchee-de-pose"></a>
+ * **La déclenchée de pose d'un permanent caché répond aussi** (task-213, `Elnuk Herd` : « *When you play me, …,
+ * then recycle me if I was played from face down* ») : son item est une capacité, sans origine de jeu, mais le
+ * fait `card_played` qui l'a fait partir porte `hidden_at` quand l'objet du fait est sa source
+ * (`ChainItem::hiddenAt()` `#le-battlefield-cache`, 811.1.d.2) — la même question, posée à ce que la 1.70 note déjà.
+ *
  * **Un fait que rien ne change pendant la résolution** : aucune instruction ne réécrit d'où la carte a été jouée,
  * ce qui permet au compilateur de garder sur lui deux branches d'un « *instead* » (`RiftboundEffectCompiler`
  * `#une-branche-a-la-place`).
@@ -44,6 +50,12 @@ final readonly class ItemWasPlayedFromFacedown implements BoardPredicate
     {
         $item = $game->resolvingChainItem();
 
-        return $item !== null && $item->kind !== ChainItemKind::Ability && $item->origin === ZoneId::FacedownZone;
+        if ($item === null) {
+            return false;
+        }
+
+        return $item->kind === ChainItemKind::Ability
+            ? $item->hiddenAt() !== null
+            : $item->origin === ZoneId::FacedownZone;
     }
 }

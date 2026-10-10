@@ -459,6 +459,15 @@ final readonly class RiftboundActivations
             return false;
         }
 
+        // 403.3 / 428 (task-213) — la carte du Trash à bannir ({@see \App\Plugin\Riftbound\Game\Play\ActivationBanish}).
+        $banished = $activation->costs->banished;
+
+        if ($banished !== null
+            && !$banished->payableWith($this->zones->legalFor($board, $player->index, $banished->requirement))
+        ) {
+            return false;
+        }
+
         // 403.3 — le JUMEAU du précédent sur l'autre zone (task-114, ⚖️ n°2 option A). Le règlement
         // n'écrit la phrase de la 417.3 que pour le recyclage, donc une défausse impayable tombe
         // sous la règle générale : « *If legal options are not available for an Activated Ability,

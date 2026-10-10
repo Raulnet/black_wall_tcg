@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Replacement;
 
+use App\Plugin\Riftbound\Game\Effect\CreatedToken;
+
 /**
  * <a id="le-jeton-et-sa-copie"></a>
  * **370.1.b / 371 — « *Once each turn, if you would play a token unit while I'm at a battlefield, you may play
@@ -29,6 +31,9 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  */
 final readonly class TokenCopyReplacement
 {
+    /** 371.1 — un Replacement sans « *once/N times each turn* » s'applique à chaque événement qualifiant. */
+    public const UNLIMITED = PHP_INT_MAX;
+
     /**
      * @param int  $abilityIndex                le rang de la capacité dans le Rules Text — la clef du registre
      * @param int  $additionalCopies            370.1.b — combien de jetons de PLUS la création remplacée pose
@@ -40,9 +45,33 @@ final readonly class TokenCopyReplacement
         public int $additionalCopies,
         public int $usesPerTurn,
         public bool $requiresSourceAtBattlefield,
+        /**
+         * <a id="un-autre-jeton"></a>
+         * 370.1.b (task-213, `Heimerdinger, Academy Instructor` : « *you may play a 3 [M] Mech unit token to that same
+         * location instead* ») — le jeton qui REMPLACE celui de l'événement, à la même case : son nom (le tag en tête du
+         * descripteur, 187) et sa Might imprimée. `null` pour la forme des copies (`Zilean`).
+         */
+        public ?string $insteadName = null,
+        public ?int $insteadMight = null,
+        /** Le même jeton, résolu en identité par le lecteur du corpus ; `null` tant qu'il ne l'a pas été. */
+        public ?CreatedToken $insteadToken = null,
     ) {
-        if ($additionalCopies < 1 || $usesPerTurn < 1) {
-            throw new \LogicException('Rule 370.1.b: a token copy replacement adds at least one token, at least once a turn.');
+        if (($additionalCopies < 1 && $insteadName === null) || $usesPerTurn < 1) {
+            throw new \LogicException('Rule 370.1.b: a token creation replacement replaces it with at least one token, at least once a turn.');
         }
+    }
+
+    /** `#un-autre-jeton` — la même capacité, son jeton de remplacement résolu. */
+    public function withInsteadToken(CreatedToken $token): self
+    {
+        return new self(
+            $this->abilityIndex,
+            $this->additionalCopies,
+            $this->usesPerTurn,
+            $this->requiresSourceAtBattlefield,
+            $this->insteadName,
+            $this->insteadMight,
+            $token,
+        );
     }
 }

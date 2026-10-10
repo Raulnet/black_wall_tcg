@@ -141,6 +141,29 @@ final class ActionEffectParser
         if ($effectId === null) {
             return null;
         }
+        // "You may reveal FROM AMONG THEM a unit or gear with Energy cost no more than [3] and with Power cost no
+        // more than [C] and draw it" (Trifarian Captain rad-129-167, task-213) - the pool phrase written BEFORE the
+        // object, where Fate Weaver writes it after the cost limit. Same three words, same meaning (425.1 on a lot
+        // a look opened, 437); moved behind the object - before the "and <verb>" that opens the next instruction -
+        // so the one reader of "from among them" further down sees them where it already looks.
+        if ($effectId === 'reveal' && array_slice($canonicalWords, 1, 3) === ['from', 'among', 'them']) {
+            $pool = array_slice($words, 1, 3);
+            $words = [$words[0], ...array_slice($words, 4)];
+            $insertAt = count($words);
+            foreach ($words as $index => $token) {
+                if ($index > 1 && mb_strtolower($token->canonical ?? $token->raw) === 'and'
+                    && ($words[$index + 1] ?? null)?->type === LexicalTokenType::Action
+                ) {
+                    $insertAt = $index;
+                    break;
+                }
+            }
+            array_splice($words, $insertAt, 0, $pool);
+            $canonicalWords = array_map(
+                static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+                $words,
+            );
+        }
         if ($effectId === 'play') {
             // "Play a 3 Might Mech unit token to your base." - a TOKEN being
             // CREATED, not an existing object being played from a zone. Tried
@@ -1359,12 +1382,17 @@ final class ActionEffectParser
             && is_array($target['filter'] ?? null)
         ) {
             $outerCostLimit = $this->matchCostLimit($canonicalWords, $words, $pos);
-            if ($outerCostLimit !== null) {
+            while ($outerCostLimit !== null) {
                 $target['filter']['statComparisons'] = [
                     ...($target['filter']['statComparisons'] ?? []),
                     ...$outerCostLimit['comparisons'],
                 ];
                 $pos = $outerCostLimit['pos'];
+                // "with Energy cost no more than [3] AND WITH POWER COST no more than [C]" (Trifarian Captain,
+                // task-213) - a second limit, its own resource named (206 / 163.2): read by the same matcher.
+                $outerCostLimit = array_slice($canonicalWords, $pos, 2) === ['and', 'with']
+                    ? $this->matchCostLimit($canonicalWords, $words, $pos + 1)
+                    : null;
             }
 
             // "reveal a spell with Energy cost [E]4 or more FROM AMONG THEM and draw it"

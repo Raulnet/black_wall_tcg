@@ -1649,6 +1649,13 @@ final class SequenceEffectParser
     {
         $expanded = [];
         foreach ($sentences as $sentence) {
+            $grantThen = $this->splitGrantThenInstruction($sentence);
+            if ($grantThen !== null) {
+                array_push($expanded, ...$grantThen);
+
+                continue;
+            }
+
             $subjectMatch = $this->subjectParser->parse($sentence);
             $clauses = $subjectMatch === null
                 ? null
@@ -1666,6 +1673,50 @@ final class SequenceEffectParser
         }
 
         return $expanded;
+    }
+
+    /**
+     * <a id="un-grant-puis-une-instruction"></a>
+     * « *give another friendly unit +3 [M] this turn, THEN recycle me if I was played from face down* »
+     * (`Elnuk Herd` rad-081-167, task-213) — an imperative grant followed by a SECOND instruction after
+     * « *, then* » (the sequence of 359.2.b). `splitVerbClausesAfterSubject()` needs a subject the
+     * imperative « *Give* » does not have, and `ModifierGrantParser` has no concept of a following
+     * instruction: the whole tail was consumed and tarifed at `ModifierGrantParser::trailingClause`.
+     *
+     * The same SENTENCE-LEVEL normalisation as the subject split above — two sentences, as if the card had
+     * printed a full stop — and only on the tell that makes it unambiguous: the sentence opens on the
+     * Modifier « *give* », and a comma is followed by « *then* » and an ACTION. `En Garde`'s « *, then an
+     * additional +1* » carries no verb after « *then* » and stays with its own branch.
+     *
+     * @param list<LexicalToken> $sentence
+     *
+     * @return list<list<LexicalToken>>|null
+     */
+    private function splitGrantThenInstruction(array $sentence): ?array
+    {
+        $words = array_values(array_filter(
+            $sentence,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+        $first = $words[0] ?? null;
+        if ($first === null || $first->type !== LexicalTokenType::Modifier
+            || mb_strtolower($first->canonical ?? $first->raw) !== 'give'
+        ) {
+            return null;
+        }
+
+        foreach ($sentence as $index => $token) {
+            $then = $sentence[$index + 1] ?? null;
+            $verb = $sentence[$index + 2] ?? null;
+            if ($index > 0 && $token->type === LexicalTokenType::Punctuation && $token->raw === ','
+                && $then !== null && mb_strtolower($then->canonical ?? $then->raw) === 'then'
+                && $verb !== null && $verb->type === LexicalTokenType::Action
+            ) {
+                return [array_slice($sentence, 0, $index), array_slice($sentence, $index + 2)];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -3223,6 +3274,14 @@ final class SequenceEffectParser
                 continue;
             }
 
+            // "When a friendly gear at a battlefield dies, you may pay [1] to return IT to its owner's hand" (Battlefield
+            // Armorer rad-130-167, task-213) - the antecedent IS this TargetNode: its own binding was minted for "its
+            // owner's hand", and "it" is the pronoun the node describes. An object never refers to itself, so the
+            // reference stays dangling for the passes that know the real antecedent (the trigger's event object).
+            if (($node['bindingId'] ?? null) === $bindingId && $key === 'reference') {
+                continue;
+            }
+
             $node[$key] = $this->fillDanglingTargetBindings(
                 $value,
                 $bindingId,
@@ -4752,6 +4811,26 @@ final class SequenceEffectParser
         }
 
         $lastIndex = count($steps) - 1;
+
+        // Case -1: "Give an enemy unit -2 [M] this turn AND a friendly unit +2 [M] this turn. They deal damage
+        // equal to their Mights to each other." (Realm of Death rad-144-167, task-213) - the two participants are
+        // the two objects the previous sentence's two instructions designate (355.5, two choices), written as one
+        // sequence of two steps whose described targets nothing had to name before. Each is given a FIXED literal
+        // id (docs/CARDAST.md#discipline-schema), never a counter draw.
+        $pair = $lastIndex >= 0 && ($steps[$lastIndex]['kind'] ?? null) === 'sequence'
+            ? array_values($steps[$lastIndex]['steps'] ?? [])
+            : [];
+        if (count($pair) === 2 && $this->designatesADescribedObject($pair[0]) && $this->designatesADescribedObject($pair[1])) {
+            $steps[$lastIndex]['steps'] = $pair;
+            $steps[$lastIndex]['steps'][0]['target']['bindingId'] = self::MUTUAL_PARTICIPANTS[0];
+            $steps[$lastIndex]['steps'][1]['target']['bindingId'] = self::MUTUAL_PARTICIPANTS[1];
+
+            return [
+                ['role' => 'target_binding', 'targetBindingId' => self::MUTUAL_PARTICIPANTS[0]],
+                ['role' => 'target_binding', 'targetBindingId' => self::MUTUAL_PARTICIPANTS[1]],
+            ];
+        }
+
         if ($lastIndex < 0 || ($steps[$lastIndex]['kind'] ?? null) !== 'choose') {
             return null;
         }
@@ -6330,7 +6409,12 @@ final class SequenceEffectParser
         // method; a leading cost verb is the reliable tell.
         $andIndex = null;
         foreach ($words as $index => $token) {
-            if ($index > 0 && $token->type === LexicalTokenType::Connector && mb_strtolower($token->raw) === 'and') {
+            // "… with Energy cost no more than [3] AND WITH Power cost no more than [C] and draw it" (Trifarian
+            // Captain rad-129-167, task-213) - an "and" that joins two limits of ONE object never joins two clauses:
+            // the clause boundary is the next one.
+            if ($index > 0 && $token->type === LexicalTokenType::Connector && mb_strtolower($token->raw) === 'and'
+                && mb_strtolower($words[$index + 1]->canonical ?? $words[$index + 1]->raw ?? '') !== 'with'
+            ) {
                 $andIndex = $index;
                 break;
             }
@@ -6618,12 +6702,20 @@ final class SequenceEffectParser
         if (($canon[0] ?? null) !== 'lose'
             || ($canon[1] ?? null) !== 'this'
             || ($words[2] ?? null)?->type !== LexicalTokenType::Resource
-            || ($canon[3] ?? null) !== 'only'
         ) {
             return null;
         }
 
-        $rest = array_slice($canon, 4);
+        // "Spend this Power TO PLAY units or gear" (Iron Revenant rad-170-167, task-213) - the printing without
+        // "only" of the SAME restriction rad-143-167 writes with it (the stance of ADR 0062: two phrasings, one
+        // node). Only the "to play" form loses the word; "during showdowns" keeps requiring it.
+        if (($canon[3] ?? null) === 'only') {
+            $rest = array_slice($canon, 4);
+        } elseif (array_slice($canon, 3, 2) === ['to', 'play']) {
+            $rest = array_slice($canon, 3);
+        } else {
+            return null;
+        }
         $filter = $this->spendRestrictionFilter($rest);
         if ($filter === null) {
             return null;
@@ -6675,6 +6767,27 @@ final class SequenceEffectParser
 
         if (array_slice($rest, 2) === ['spell']) {
             return ['cardTypeIds' => ['spell']] + $empty;
+        }
+
+        // "to play UNITS OR GEAR" (Iron Revenant rad-143-167, task-213) - written for X: two or more card types
+        // joined by "or", each a play purpose of the same restriction.
+        $types = [];
+        foreach (array_slice($rest, 2) as $position => $word) {
+            if ($position % 2 === 1) {
+                if ($word !== 'or') {
+                    return null;
+                }
+
+                continue;
+            }
+            if (!in_array($word, ['unit', 'gear', 'spell'], true)) {
+                $types = [];
+                break;
+            }
+            $types[] = $word;
+        }
+        if (count($types) >= 2 && count(array_slice($rest, 2)) === 2 * count($types) - 1) {
+            return ['cardTypeIds' => $types] + $empty;
         }
 
         // "units OR ACTIVATED ABILITIES OF UNITS" - one restriction covering the unit and the
@@ -7413,6 +7526,24 @@ final class SequenceEffectParser
         [$condition, $thenEffect] = self::bindTheExcludedDesignation($condition, $thenEffect);
 
         return ['kind' => 'conditional', 'condition' => $condition, 'then' => $thenEffect, 'else' => null];
+    }
+
+    /** Task-213 - the fixed literals of the two "each other" participants an earlier pair of steps designates. */
+    private const MUTUAL_PARTICIPANTS = ['mutual_participant_1', 'mutual_participant_2'];
+
+    /**
+     * A step (action or modifier) that designates ONE described object it has not named yet - an "a/an" target with a
+     * filter and no reference, the shape whose binding "each other" can supply (task-213).
+     *
+     * @param mixed $step
+     */
+    private function designatesADescribedObject(mixed $step): bool
+    {
+        $target = is_array($step) ? ($step['target'] ?? null) : null;
+
+        return is_array($step) && in_array($step['kind'] ?? null, ['action', 'modifier'], true)
+            && is_array($target) && ($target['bindingId'] ?? null) === null && ($target['reference'] ?? null) === null
+            && ($target['determiner'] ?? null) === 'a' && is_array($target['filter'] ?? null);
     }
 
     /** Task-205 - the fixed literal of `bindForwardChoice()`, never a counter draw. */

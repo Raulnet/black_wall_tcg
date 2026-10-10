@@ -559,7 +559,21 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             }
 
             try {
-                $replacements[] = TokenCopyReplacementShape::read($ability, (int) $index);
+                $replacement = TokenCopyReplacementShape::read($ability, (int) $index);
+
+                if ($replacement->insteadName !== null) {
+                    // `TokenCopyReplacement` `#un-autre-jeton` (task-213) — le jeton de remplacement, en identité ; un
+                    // jeton que le corpus ne sait pas décrire n'est pas posé (moins que la carte, jamais deviné).
+                    $instead = $this->tokens?->createdToken($replacement->insteadName, ['unit'], $replacement->insteadMight);
+
+                    if ($instead === null) {
+                        continue;
+                    }
+
+                    $replacement = $replacement->withInsteadToken($instead);
+                }
+
+                $replacements[] = $replacement;
             } catch (EffectNotCompilable) {
                 $replacements = [];
 

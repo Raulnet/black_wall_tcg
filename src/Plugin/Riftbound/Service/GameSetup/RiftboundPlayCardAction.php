@@ -1808,6 +1808,7 @@ final readonly class RiftboundPlayCardAction
             ),
             ActivationCostComponent::Exhaust => $this->playCard->exhaustForCost($board, $seatIndex, $instanceId),
             ActivationCostComponent::Return => $this->playCard->returnForCost($board, $seatIndex, $instanceId),
+            ActivationCostComponent::Banish => $this->playCard->banishForCost($board, $seatIndex, $instanceId),
             null => throw new \LogicException(
                 'Rule 417.3: an activation cost is waiting, but its cost names no component to pay.',
             ),

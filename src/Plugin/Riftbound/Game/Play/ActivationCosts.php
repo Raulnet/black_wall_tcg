@@ -154,6 +154,11 @@ final readonly class ActivationCosts
          * (`Legion Quartermaster`, {@see ActivationReturn}), `null` quand le coût n'en demande aucun.
          */
         public ?ActivationReturn $returned = null,
+        /**
+         * 357.2 / 428 (task-213) — la carte du Trash que le CONTRÔLEUR bannit pour payer (`Iron Revenant`,
+         * {@see ActivationBanish} `#bannir-pour-payer`), `null` quand le coût n'en demande aucune.
+         */
+        public ?ActivationBanish $banished = null,
     ) {
     }
 
@@ -177,6 +182,7 @@ final readonly class ActivationCosts
             + ($this->spendBuff === null ? 0 : 1)
             + ($this->exhaust === null ? 0 : 1)
             + ($this->returned === null ? 0 : 1)
+            + ($this->banished === null ? 0 : 1)
             + ($this->recycle === null ? 0 : $this->recycle->amount);
     }
 
@@ -234,25 +240,33 @@ final readonly class ActivationCosts
         // 124 (task-165) — l'objet rendu se range après l'épuisement et avant le recyclage : la même
         // convention nommée, et aucune carte n'écrit les deux.
         $returned = $this->returned === null ? 0 : 1;
+        // 428 (task-213) — la carte bannie se range après l'objet rendu et avant le recyclage : la même
+        // convention nommée, et aucune carte n'écrit les deux.
+        $banished = $this->banished === null ? 0 : 1;
+        $after = $recycled + $banished;
 
-        if ($this->discard !== null && $remaining > $recycled + $killed + $spent + $exhausted + $returned) {
+        if ($this->discard !== null && $remaining > $after + $killed + $spent + $exhausted + $returned) {
             return ActivationCostComponent::Discard;
         }
 
-        if ($this->kill !== null && $remaining > $recycled + $spent + $exhausted + $returned) {
+        if ($this->kill !== null && $remaining > $after + $spent + $exhausted + $returned) {
             return ActivationCostComponent::Kill;
         }
 
-        if ($this->spendBuff !== null && $remaining > $recycled + $exhausted + $returned) {
+        if ($this->spendBuff !== null && $remaining > $after + $exhausted + $returned) {
             return ActivationCostComponent::SpendBuff;
         }
 
-        if ($this->exhaust !== null && $remaining > $recycled + $returned) {
+        if ($this->exhaust !== null && $remaining > $after + $returned) {
             return ActivationCostComponent::Exhaust;
         }
 
-        if ($this->returned !== null && $remaining > $recycled) {
+        if ($this->returned !== null && $remaining > $after) {
             return ActivationCostComponent::Return;
+        }
+
+        if ($this->banished !== null && $remaining > $recycled) {
+            return ActivationCostComponent::Banish;
         }
 
         return $this->recycle === null ? null : ActivationCostComponent::Recycle;
@@ -274,6 +288,7 @@ final readonly class ActivationCosts
             ActivationCostComponent::SpendBuff => $this->spendBuff?->requirement,
             ActivationCostComponent::Exhaust => $this->exhaust?->requirement,
             ActivationCostComponent::Return => $this->returned?->requirement,
+            ActivationCostComponent::Banish => $this->banished?->requirement,
         };
     }
 
@@ -346,6 +361,12 @@ final readonly class ActivationCosts
         if ($this->returned !== null) {
             // 124 (task-165) — un objet DÉSIGNÉ et rendu à la main : la forme de `kill:1`.
             $identifiers[] = 'return:1';
+        }
+
+        if ($this->banished !== null) {
+            // 428 (task-213) — une carte DÉSIGNÉE dans le Trash et bannie, jamais la source (`banish`, sans
+            // montant, est « *Banish this* ») : la forme de `kill:1`.
+            $identifiers[] = 'banish:1';
         }
 
         if ($this->discard !== null) {

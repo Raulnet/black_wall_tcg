@@ -98,6 +98,11 @@ final class ReplacementAbilityParser
             return $wouldRevealPredict;
         }
 
+        $wouldPlayTokenInstead = $this->tryParseWouldPlayTokenNamedTokenInstead($tokens);
+        if ($wouldPlayTokenInstead !== null) {
+            return $wouldPlayTokenInstead;
+        }
+
         $wouldPlayTokenCopy = $this->tryParseWouldPlayTokenAdditionalCopyInstead($tokens);
         if ($wouldPlayTokenCopy !== null) {
             return $wouldPlayTokenCopy;
@@ -889,6 +894,105 @@ final class ReplacementAbilityParser
             ],
             'replacement' => ['kind' => 'optional', 'effect' => ['kind' => 'sequence', 'steps' => [$playOriginal, $playCopy]]],
             'useRestriction' => ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn', 'condition' => null],
+        ];
+    }
+
+    /**
+     * <a id="un-jeton-nomme-a-la-place"></a>
+     * "If you would play a unit token to a location while I'm at a battlefield, you may play a 3 [M] Mech unit token
+     * to that same location instead." (Heimerdinger, Academy Instructor rad-132-167, task-213) - rules 369.1 /
+     * 370.1.b / 371.2: the replacement of the creation site Zilean's sentence opened (the watched event is the SAME:
+     * a token unit played, the source at a battlefield), replaced by ANOTHER token instead of a copy. Written for X:
+     * any printed "N [M] <Tag> unit token", an optional "to a location" after the watched token, and an optional
+     * "Once each turn," lead (371.1). "to that same location" is the place of the replaced event (370.1.b): the
+     * destination is `location_of_event_param`, never a choice.
+     *
+     * @param array<LexicalToken> $tokens
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseWouldPlayTokenNamedTokenInstead(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        $useRestriction = null;
+        if (array_slice($canon, 0, 3) === ['once', 'each', 'turn']) {
+            $useRestriction = ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn', 'condition' => null];
+            $words = array_slice($words, 3);
+            $canon = array_slice($canon, 3);
+        }
+
+        $head = ['if', 'you', 'would', 'play', 'a', 'unit', 'token'];
+        if (array_slice($canon, 0, 7) !== $head) {
+            return null;
+        }
+        $at = 7;
+        if (array_slice($canon, $at, 3) === ['to', 'a', 'location']) {
+            $at += 3;
+        }
+        if (($canon[$at] ?? null) !== 'while') {
+            return null;
+        }
+
+        $youMay = array_search('may', $canon, true);
+        if ($youMay === false || ($canon[$youMay - 1] ?? null) !== 'you' || $youMay < $at + 2) {
+            return null;
+        }
+        $condition = $this->conditionParser->parse(array_slice($words, $at + 1, $youMay - 1 - ($at + 1)));
+        if (($condition['kind'] ?? null) === 'unresolved') {
+            return null;
+        }
+
+        $tail = array_slice($canon, $youMay + 1);
+        $tailWords = array_slice($words, $youMay + 1);
+        // play a <N> [M] <Tag> unit token to that same location instead
+        if (array_slice($tail, 0, 2) !== ['play', 'a'] || ($tailWords[2] ?? null)?->type !== LexicalTokenType::Number
+            || ($tail[3] ?? null) !== 'might'
+            || array_slice($tail, 5) !== ['unit', 'token', 'to', 'that', 'same', 'location', 'instead']
+        ) {
+            return null;
+        }
+        $tag = $tailWords[4]->raw;
+        if (preg_match('/^[A-Z][a-z]+$/', $tag) !== 1) {
+            return null;
+        }
+
+        $eventParamReference = ['role' => 'event_param'];
+        $tokenUnitFilter = [
+            'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+            'namedConditions' => ['is_token'], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,
+            'statComparisons' => [],
+        ];
+        $insteadToken = [
+            'kind' => 'create_token',
+            'bindingId' => null,
+            'token' => [
+                'cardTypeIds' => ['unit'], 'tags' => [$tag], 'might' => (int) $tailWords[2]->raw, 'domains' => [],
+                'entersReady' => false, 'grantedKeywordIds' => [],
+            ],
+            'copySource' => null,
+            'destination' => [
+                'zoneId' => 'board',
+                'owner' => null,
+                'location' => TargetNodeFactory::forReference(['role' => 'location_of_event_param', 'eventParam' => 'card']),
+            ],
+        ];
+
+        return [
+            'kind' => 'replacement',
+            'watchedEvent' => [
+                'events' => ['card_played'],
+                'subject' => TriggerSubject::filteredByConditions(),
+                'logic' => null,
+                'reference' => $eventParamReference,
+                'filters' => [
+                    ['kind' => 'matches_filter', 'of' => $eventParamReference, 'filter' => $tokenUnitFilter],
+                    $condition,
+                ],
+            ],
+            'replacement' => ['kind' => 'optional', 'effect' => $insteadToken],
+            'useRestriction' => $useRestriction,
         ];
     }
 

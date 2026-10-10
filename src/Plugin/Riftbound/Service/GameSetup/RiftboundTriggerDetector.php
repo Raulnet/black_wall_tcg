@@ -1678,7 +1678,9 @@ final readonly class RiftboundTriggerDetector
         $where = match (true) {
             $listener->departsFromHere => $event->facts->movedFrom(),
             $event->sourceInstanceId === null => null,
-            default => $board->locationOf($event->sourceInstanceId),
+            // 808.1.d.3 (task-213) — un objet déjà parti (« *When a friendly gear at a battlefield DIES* ») : la Location
+            // que le fait a notée avant le déplacement (`EventFact` `#la-ou-le-fait-est-arrive`), le plateau ne la dit plus.
+            default => $board->locationOf($event->sourceInstanceId) ?? $event->facts->at(),
         };
 
         if ($where === null || !str_starts_with($where, $prefix)) {

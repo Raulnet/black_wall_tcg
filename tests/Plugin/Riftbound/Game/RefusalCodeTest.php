@@ -150,6 +150,8 @@ final class RefusalCodeTest extends TestCase
             // 124 (task-165) — l'objet désigné pour un renvoi en main de COÛT n'est pas un ami du
             // Board (`PlayCard` `#rendre-pour-payer`) : le jumeau de l'épuisement juste au-dessus.
             'ActionNotOffered',
+            // 428.1 (task-213) — `banishForCost()` : la carte désignée n'est pas dans le Trash du siège (`#bannir-pour-payer`).
+            'ActionNotOffered',
             // 417.6 (task-156) — `recycleFromTrash()` : rien n'attend, pas ce siège, ou une carte qui
             // n'est pas dans son Trash (`PlayCard` `#recycler-du-trash`).
             'NobodyIsAwaited',

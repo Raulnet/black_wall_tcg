@@ -199,7 +199,11 @@ final class InEffectConditionParser
         // "...and YOU PLAYED THIS FROM FACE DOWN" (The Waters' Wage rad-100-167) - rule 811's origin
         // of the play, the positive sibling of was_played_from_hand: the item that resolves was
         // played from a Facedown Zone (420.1.a, 811.1.d).
-        if (array_slice($canon, 0, 5) === ['you', 'play', 'this', 'from', 'facedown zone'] && !isset($canon[5])) {
+        // « *… if I WAS PLAYED FROM FACE DOWN* » (`Elnuk Herd` rad-081-167, task-213) — the passive
+        // impression of the same origin, said by the permanent of itself (`I` canonicalises to `i`).
+        if (array_slice($canon, 0, 5) === ['you', 'play', 'this', 'from', 'facedown zone'] && !isset($canon[5])
+            || $canon === ['i', 'was', 'play', 'from', 'facedown zone']
+        ) {
             return ['kind' => 'named', 'conditionId' => 'was_played_from_facedown', 'of' => $this->asTargetNode(['role' => 'self'])];
         }
 

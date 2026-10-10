@@ -90,12 +90,47 @@ final class TokenCopyReplacementShape
         $use = is_array($ability['useRestriction'] ?? null) ? $ability['useRestriction'] : [];
         $frequency = is_string($use['frequency'] ?? null) ? $use['frequency'] : 'none';
 
-        return new TokenCopyReplacement(
-            $abilityIndex,
-            self::additionalCopies(is_array($replacement['effect'] ?? null) ? $replacement['effect'] : []),
-            self::FREQUENCIES[$frequency] ?? throw self::refuse('frequency:' . $frequency),
-            $atABattlefield,
-        );
+        $effect = is_array($replacement['effect'] ?? null) ? $replacement['effect'] : [];
+        // 371.1 — sans limite écrite, le Replacement s'applique à chaque création qualifiante.
+        $uses = $frequency === 'none' && ($ability['useRestriction'] ?? null) === null
+            ? TokenCopyReplacement::UNLIMITED
+            : (self::FREQUENCIES[$frequency] ?? throw self::refuse('frequency:' . $frequency));
+
+        // `TokenCopyReplacement` `#un-autre-jeton` (task-213) — « *you may play a 3 [M] Mech unit token to that same
+        // location instead* » : un AUTRE jeton, à la case de l'événement remplacé.
+        if (($effect['kind'] ?? null) === 'create_token') {
+            [$name, $might] = self::insteadToken($effect);
+
+            return new TokenCopyReplacement($abilityIndex, 0, $uses, $atABattlefield, $name, $might);
+        }
+
+        return new TokenCopyReplacement($abilityIndex, self::additionalCopies($effect), $uses, $atABattlefield);
+    }
+
+    /**
+     * `TokenCopyReplacement` `#un-autre-jeton` — le nom et la Might d'un jeton UNIT imprimé, posé à la Location de
+     * l'événement (`location_of_event_param`) ; toute autre forme refuse.
+     *
+     * @param array<string, mixed> $effect
+     *
+     * @return array{0: string, 1: int}
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function insteadToken(array $effect): array
+    {
+        $token = is_array($effect['token'] ?? null) ? $effect['token'] : [];
+        $name = is_array($token['tags'] ?? null) && is_string($token['tags'][0] ?? null) ? $token['tags'][0] : null;
+        $location = $effect['destination']['location']['reference']['role'] ?? null;
+
+        if ($name === null || !is_int($token['might'] ?? null) || ($token['cardTypeIds'] ?? null) !== ['unit']
+            || ($effect['copySource'] ?? null) !== null || $location !== 'location_of_event_param'
+            || ($token['grantedKeywordIds'] ?? []) !== [] || ($token['entersReady'] ?? false) !== false
+        ) {
+            throw self::refuse('instead:token');
+        }
+
+        return [$name, $token['might']];
     }
 
     /**

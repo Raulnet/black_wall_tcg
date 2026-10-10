@@ -1257,6 +1257,8 @@ final readonly class EffectStep
             $this->effect === ExecutableEffect::Recycle && $this->boundToStep !== null => false,
             // 417.1 (task-156) — un recyclage qui DÉSIGNE : ses cibles sont le nombre.
             $this->effect === ExecutableEffect::Recycle && $this->requirement !== null => false,
+            // 417.1.a (task-213) — « *recycle me* » : la source est le nombre (une carte).
+            $this->effect === ExecutableEffect::Recycle && $this->onSource => false,
             // 423.1 — « *discards their hand* » : la TROISIÈME forme, et le nombre y serait un fait
             // fabriqué de la même façon que dans les deux du dessus (`#la-main-entiere`).
             $this->effect === ExecutableEffect::Discard && $this->discardsWholeHand => false,
@@ -1653,7 +1655,10 @@ final readonly class EffectStep
         $namesAnAntecedent = $namesAnAntecedent
             || ($this->effect === ExecutableEffect::Recycle && $named === 1 && $this->requirement !== null)
             // 417.1.b / 355.10.d (task-210) — « *recycle all your runes* » : un ENSEMBLE décrit, rien de désigné.
-            || ($this->effect === ExecutableEffect::Recycle && $named === 1 && $this->eachRequirement !== null);
+            || ($this->effect === ExecutableEffect::Recycle && $named === 1 && $this->eachRequirement !== null)
+            // 417.1.a / 355.10.d (task-213) — « *recycle me* » : la source, aucune question (`EffectExecutor`
+            // `#recycler-la-source`).
+            || ($this->effect === ExecutableEffect::Recycle && $named === 1 && $this->onSource);
 
         if (!$this->effect->needsTarget() && $named !== 0 && !$namesAnAntecedent) {
             throw new \LogicException(sprintf(
