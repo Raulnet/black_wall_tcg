@@ -947,3 +947,18 @@ décision ne les lit) : `public/js/session/chain.js` (`'419.3'` → 420.3, `'444
 442.1.a, `'437.3'` → 438.3) ; le serveur, lui, sert la révision 2026-10-09
 ([task-216](../../../../docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md#le-js-et-le-e2e)).
 Remontée consignée, zéro ligne de JS.
+
+<a id="un-mode-grise-a-lecran"></a>
+**Un mode servi NON SÉLECTIONNABLE, à griser** (355.3 — task-227, ⚖️ n°2 en A précisé par Raulnet) : `awaiting.detail.modes[]`
+d'une question de mode porte, pour un mode dont la condition imprimée est fausse sur le Board de l'étape 2, `selectable:
+false` et sa `reason` (« *Rule 170.11.c: the condition of this mode (an_open_battlefield_exists) is false.* ») ; il n'est
+pas dans les actions offertes, et `mode:{stepIndex}:{rank}` posté pour lui est refusé en `422`. L'écran l'affiche comme
+les autres et ne sait pas le griser ; la question se pose même quand un seul mode reste sélectionnable, pour qu'il le
+montre (`Demon Shade`, [task-227](../../../../docs/tasks/task-227-les-refus-de-radiance-1-cinq-grammaires-et-this-battlefield-vu-de-la-source.md#ecarts-227)).
+Remontée consignée, zéro ligne de JS.
+
+<a id="deux-cartes-cachees-a-lecran"></a>
+**Une seconde carte cachée au même Battlefield** (107.3.b.1, 811.1.b — task-227) : sous `Bushwhack Trap` contrôlé, la
+Facedown Zone d'un Battlefield porte deux cartes, et l'offre `hide:` reste ouverte après la première. L'écran ne dessine
+qu'un emplacement face cachée par Battlefield ([task-227](../../../../docs/tasks/task-227-les-refus-de-radiance-1-cinq-grammaires-et-this-battlefield-vu-de-la-source.md#ecarts-227)).
+Remontée consignée, zéro ligne de JS.

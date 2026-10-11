@@ -162,6 +162,17 @@ toute carte révélée ; les zones où on le cherche sont fixées par la règle,
 `shown_off` par une passe finale d'`AstAssembler` (`#lobjet-montre`) : les passes d'antécédent ordinaires ne connaissent
 pas la condition qui introduit l'objet.
 
+<a id="un-mode-garde-et-un-groupe"></a>
+### Un mode gardé, un sujet de groupe et la case de la source (2.189)
+
+Trois lectures, une version ([task-227](tasks/task-227-les-refus-de-radiance-1-cinq-grammaires-et-this-battlefield-vu-de-la-source.md#ecarts-227)) :
+`ChoiceEffectNode.modeConditions` porte, une entrée par mode, la condition sous laquelle CE mode peut être choisi (355.3,
+« *… if there are no open battlefields* »), `null` pour un mode libre ; « *one or more X* » écrit `at_least 1` au lieu
+d'un `a` qui disait un seul objet, et sous un déclencheur de groupe « *one of them* » est un `fromAmong` vers
+`trigger_subject` (`AstAssembler` `#un-des-objets-du-fait`) ; « *you [or an ally] control this battlefield* » est le
+`NamedConditionId` `controls_my_battlefield`, dont l'`of` nomme le JOUEUR — la case est celle de la source, jamais une
+existence de la source (`InEffectConditionParser` `#le-battlefield-de-la-source`).
+
 <a id="les-gardes-dentree"></a>
 ### Les DEUX gardes d'entrée du vocabulaire — un set qui arrive, et rien qui l'annonce
 

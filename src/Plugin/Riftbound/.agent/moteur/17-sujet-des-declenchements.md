@@ -400,3 +400,14 @@ l'exécution (359.3.f.2, `LayersResolver::disarmValueOf()`). Mesure : [task-223]
 `Ahri, Confident`) : crié par `EffectExecutor::modify()` pour une baisse d'au moins 1 posée par un effet (`GameEvent`
 `#une-might-reduite`), « *here* » comparé à la Location notée (`TriggerListener::hearsAPlayHere()`), « *by N or more* » la
 restriction `reduced_by` devenue `ReducedByAtLeast` sur l'oreille. Mesure : [task-223](../../../../../docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md#mesures).
+
+<a id="les-objets-du-fait"></a>
+**« *WHEN ONE OR MORE FRIENDLY UNITS ATTACK HERE, GIVE ONE OF THEM +2 [M]* » PART UNE FOIS PAR ACTE, ET DÉSIGNE DANS LE LOT**
+(383.4.e, 383.4.e.2.a, 355.5, task-227 — `Demacian Standard`, schéma 1.103) : un sujet `at_least 1` fait un écouteur de
+GROUPE (`TriggerListener` `#un-sujet-de-groupe`), qui part une fois pour les objets d'un même ACTE (`EmittedEvent`
+`#un-acte` — aujourd'hui la seule passe de désignations du Cleanup en déclare un) ; l'item porte le LOT (`EventIdentity`
+`#le-lot`, clef `eventLot` à partir de deux), et « *one of them* » désigne parmi lui (`TargetRequirement`
+`#parmi-les-objets-du-fait`) — une unité arrivée par une autre action n'en est pas (⚖️ n°3 en A). Un fait sans acte est
+le sien : « *one or more* » de discard, recycle, stun ou mort part comme avant, une fois par fait. « *Here* » sur une
+désignation, ou sur une tenue, se compare au Battlefield que le fait NOTE (`RiftboundTriggerDetector` `#note-ici`) : un gear
+posé là n'est ni l'objet ni un participant du cri. Mesure : [task-227](../../../../../docs/tasks/task-227-les-refus-de-radiance-1-cinq-grammaires-et-this-battlefield-vu-de-la-source.md#mesures).

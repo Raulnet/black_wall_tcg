@@ -356,3 +356,12 @@ admet, les permanents AMIS du Board qu'il admet — et `show_off:{rang}:decline`
 `#la-355-8-apres-le-montre`). « *Pick* » n'est pas « *choose* » (355.7) : clef `shown_off:{rang}`, jamais `target:`. La
 part de la main se tait devant l'autre siège (108.7). Un siège CPU répond par `OptionalCostPolicy::performs()` (le « *you
 may* » nu, l'aveu décline). Mesure : [task-224](../../../../../docs/tasks/task-224-show-off-le-choix-de-finalisation-qui-note.md#mesures).
+
+<a id="un-mode-garde"></a>
+**UN MODE DONT LA CONDITION EST FAUSSE RESTE SERVI, NON SÉLECTIONNABLE** (355.3, task-227 — `Demon Shade`, CardAst 2.189
+`modeConditions`, ⚖️ n°2 en A précisé) : la condition se compile par le lecteur des conditions d'instruction
+(`RiftboundEffectCompiler` `#un-mode-garde`, `ModeQuestion::$conditions`) et se lit au Board de l'étape 2
+(`RiftboundModeChoice` `#un-mode-garde-reste-servi`) : le mode n'est pas une action offerte, `awaiting.detail.modes[]`
+le porte avec `selectable: false` et sa `reason`, et `mode:{étape}:{rang}` posté pour lui est refusé (`422`,
+`action_not_offered`, 355.3). La question se pose même quand un seul mode reste sélectionnable ; un siège CPU y répond
+`only_legal_action`. Une annonce n'est légale que si un mode à condition vraie a ses cibles (`#par-mode`). Mesure : [task-227](../../../../../docs/tasks/task-227-les-refus-de-radiance-1-cinq-grammaires-et-this-battlefield-vu-de-la-source.md#mesures).

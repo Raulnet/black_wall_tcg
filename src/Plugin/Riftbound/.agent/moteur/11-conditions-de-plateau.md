@@ -376,3 +376,11 @@ d'`AdditionalCostWasPaid` — la charge utile de l'item (`ChainItem::playFacts()
 déclenchée de pose, relevée dans sa Condition (383.2.a.1, `TriggerEventConditionShape` `#lobjet-montre`). Une branche qui
 DÉSIGNE et un « *… instead* » qui remplace le pas d'avant se TRANCHENT sur l'artefact par la même décision
 (`ShownOffBranchShape`, la forme de `PaidCostChoiceShape`). Mesure : [task-224](../../../../../docs/tasks/task-224-show-off-le-choix-de-finalisation-qui-note.md#mesures).
+
+<a id="la-case-de-la-source"></a>
+**« *IF YOU CONTROL THIS BATTLEFIELD* » SUR UN GEAR DÉPLOYÉ EST LE CONTRÔLE DE SA CASE** (190.4.a, 190.5, task-227 — `Resource
+Extractor`, CardAst 2.189 `controls_my_battlefield`) : le prédicat des cinq Battlefields (`ThisBattlefieldIsControlled`
+`#la-case-de-la-source`) lit, pour un objet posé à un Battlefield, que son contrôleur tient la case ; à sa Base ou attaché,
+`false`. Posé à la source (`asksTheSource()`), il n'est plus une existence (`ExistenceConditionShape`
+`#ce-battlefield-nest-pas-une-existence`). « *There are no open battlefields* » est la seule absence de case lue
+(`#aucune-case-ouverte`, `AnOpenBattlefieldExists`). Mesure : [task-227](../../../../../docs/tasks/task-227-les-refus-de-radiance-1-cinq-grammaires-et-this-battlefield-vu-de-la-source.md#mesures).

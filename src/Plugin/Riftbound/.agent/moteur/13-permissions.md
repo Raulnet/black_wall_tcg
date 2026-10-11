@@ -408,3 +408,9 @@ de `#quick-draw-en-main`. Mesure : [task-222](../../../../../docs/tasks/task-222
 `Kai'Sa, Rebel`) : `ReactionGrantShape` (`#une-reaction-conditionnee`) rend un `PassiveGrant` `ReactionInHand` dont la
 condition de source (`SourceIsInShowdown`) est relue à chaque offre par `PermissionGrants::grantsReaction()`
 (`#reaction-en-main`), dans l'`isReaction` de l'offre — la forme de `#action-accordee-en-main`. Mesure : [task-223](../../../../../docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md#mesures).
+
+<a id="une-cachee-de-plus-sous-condition"></a>
+**« *WHILE YOU OR AN ALLY CONTROL THIS BATTLEFIELD, THAT PLAYER MAY HIDE AN ADDITIONAL CARD HERE* » EST LA PERMISSION DE
+`BANDLE TREE` SOUS CONDITION** (107.3.b.1, 811.1.b, 363, task-227 — `Bushwhack Trap`) : `PermissionGrants::maximumOccupancy()`
+relit le « *While …* » de l'accord à chaque question, relativement à la source ; « *that player* » est le contrôleur, « *or an
+ally* » réduit à lui en Duel (⚖️ n°4 en A, `ControlledBattlefieldShape` `#le-battlefield-de-la-source`). Mesure : [task-227](../../../../../docs/tasks/task-227-les-refus-de-radiance-1-cinq-grammaires-et-this-battlefield-vu-de-la-source.md#mesures).

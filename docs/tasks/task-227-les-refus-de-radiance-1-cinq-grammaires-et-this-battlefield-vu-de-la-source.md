@@ -182,3 +182,169 @@ publiés ; le relevé des **huit refus restants** (228 et 229) refait sur l'arbr
 n°2 en **A**, précisé — le mode dont la condition est fausse n'est pas sélectionnable mais reste **servi**, pour que
 l'écran l'affiche grisé (« *pour la cohérence* ») ; n°3 en **A** (« *si une ou plusieurs unités attaquent ici, tu peux
 donner +2 à UNE de ces unités* ») ; n°4 en **A**.
+
+<a id="livree"></a>
+## Livrée
+
+**Livrée le 2026-10-11**, sur `eebed467` (le cadrage et ses ⚖️). Les cinq impressions entrent ; **CardAst 2.189**, **schéma
+d'état 1.103** ([écart n°1](#ecarts-227)), [ADR 0150](../adr/0150-schema-1-103-et-cardast-2-189-un-mode-garde-et-le-lot-du-fait.md).
+
+- **T1 — Hush.** La borne « *with Power cost [A][A] or more* » est lue sur la cible du `counter` : `matchCostLimit()`
+  compte la SUITE de symboles de Power (un par Power, 131.3, un `[A]` vaut un quel que soit le domaine) avant le
+  comparateur — `statComparisons: power_cost >= 2`. Le moteur la lisait déjà (`TargetCostBound` `#un-plancher`, le coût
+  IMPRIMÉ, ⚖️ n°1 en A). Tests : `[A][A]` et trois symboles ciblables, `[A]` seul et aucun Power non ; le résidu a quitté
+  l'artefact (`report-unparsed` 3 → 2).
+- **T2 — Demon Shade.** « *Choose X, then choose one —* » devient deux phrases (`SequenceEffectParser`
+  `#une-designation-puis-des-modes`) : un `choose`, puis un `choice` dont les modes lisent la liaison ; « *… if there are
+  no open battlefields* » est la condition du mode (`#une-option-gardee`, `ChoiceEffectNode.modeConditions`), une
+  existence NIÉE de case ouverte (`ExistenceConditionShape` `#aucune-case-ouverte`, `AnOpenBattlefieldExists` — la lecture
+  même de la destination « *to an open battlefield* »). Le moteur la compile (`RiftboundEffectCompiler` `#un-mode-garde`,
+  `ModeQuestion::$conditions`) et la lit au Board de l'étape 2 : le mode faux reste SERVI, `selectable: false` et sa
+  `reason`, hors des actions, refusé en `422` (`RiftboundModeChoice` `#un-mode-garde-reste-servi`, ⚖️ n°2 en A précisé).
+  Tests : les deux Boards, la réponse refusée, le `Move` vers la seule case ouverte, et le Move sans case ouverte.
+- **T3 — Demacian Standard.** « *one or more* » écrit `at_least 1` (`TargetPhraseParser`) et fait un écouteur de GROUPE
+  (`TriggerListener` `#un-sujet-de-groupe`), qui part UNE fois par acte (`RiftboundTriggerDetector` `#un-acte`) — la passe
+  de désignations du Cleanup en déclare un (`EmittedEvent::$act`, transitoire). L'item porte le LOT (`EventIdentity`
+  `#le-lot`, `eventLot`), « *one of them* » est un `fromAmong` vers `trigger_subject` (`AstAssembler`
+  `#un-des-objets-du-fait`) que la désignation lit parmi le lot (`TargetRequirement` `#parmi-les-objets-du-fait`, ⚖️ n°3 en
+  A). « *Here* » se compare au Battlefield que le fait NOTE (`#note-ici`). Tests : un lot de deux → une question à deux
+  candidates, +2 sur l'une ; un lot d'une → prise d'office ; deux arrivées → deux départs, chacun sur son unité ; une unité
+  une fois par lot ; le relu 1.103 ; la tenue fait partir le retour optionnel.
+- **T4 — `controls_my_battlefield`.** « *you [or an ally] control this battlefield* » est une condition NOMMÉE dont l'`of`
+  est le joueur (`InEffectConditionParser` `#le-battlefield-de-la-source`), lue par le prédicat des cinq Battlefields
+  (`ThisBattlefieldIsControlled` `#la-case-de-la-source`, `ControlledBattlefieldShape` `#le-battlefield-de-la-source`) :
+  la case d'un objet posé, tenue par son contrôleur ; à sa Base ou attaché, `false`. `Resource Extractor` entre (le Gold
+  existait, 187.5) ; `Bushwhack Trap` entre — « *that player* » relu « *you* » sous cette condition
+  (`StaticAbilityParser` `#ce-joueur-est-le-controleur`), la permission de `Bandle Tree` (un seul nœud pour les deux,
+  `EffectWrapperParser::hideAdditionalCardHere()`) relue sous son « *While* » par `PermissionGrants::maximumOccupancy()`,
+  « *or an ally* » réduit au contrôleur (⚖️ n°4 en A). Tests : le Gold épuisé quand la case est à lui, rien quand elle est à
+  l'adversaire ou que le gear est à sa Base ; une seconde carte se cache sous le gear contrôlé, refusée (107.3.b) sinon.
+- **T5 — docblocks et écran.** `ExistenceConditionShape` `#ce-battlefield-nest-pas-une-existence` ; `plateau.md`
+  `#un-mode-grise-a-lecran` et `#deux-cartes-cachees-a-lecran`. Zéro ligne de JS.
+- **T6** — ci-dessous ([Mesures](#mesures)).
+
+<a id="ecarts-227"></a>
+### Écarts au cadrage, nommés
+
+1. **Un schéma d'état 1.103, que le cadrage n'attendait pas.** Un lot de deux unités doit survivre entre la pose de la
+   capacité et la réponse du contrôleur — un item Pending se sérialise entre deux requêtes —, et rien du plateau ne le
+   redérive : relire « les attaquantes amies ici » offrirait une unité arrivée APRÈS l'acte, ce que le ⚖️ n°3 exclut. La
+   clef `eventLot` (ABSENTE sous deux objets) est la seule donnée ajoutée ; l'acte, lui, est transitoire. ADR 0150.
+2. **La couverture se lit 263 / 1 110 / 9 et RAD 30 · 153 · 9, et non 266 / 1 107 / 9 et 33 · 150 · 9** : les cinq entrent,
+   mais les trois gears (`Resource Extractor`, `Bushwhack Trap`, `Demacian Standard`) sont « *exécutables sans effet* » —
+   leur texte est fait de capacités, aucun effet de jeu —, la colonne de tout gear `[Deploy]`. Les refusées tombent bien de
+   14 à 9.
+3. **Sans case ouverte, le premier mode de `Demon Shade` reste sélectionnable** (le cadrage : « *sans case ouverte, seul
+   le second mode est sélectionnable* »). Aucune règle ne rend non choisissable un Move sans destination : la 355.8 borne
+   les CIBLES, et une destination n'en est pas une (451.1) ; résolu, il ne déplace rien (359.3.e.6, testé). Seul le mode
+   que la carte GARDE est grisé.
+4. **La question de mode se pose même quand un seul mode est sélectionnable** — la 355.10.d.2 (« *une question à une
+   réponse ne se pose pas* ») cède à la précision du ⚖️ n°2 : un mode servi grisé est une entrée de la question. Un siège
+   CPU y répond `only_legal_action`, sans politique.
+5. **« *One or more* » touche onze autres impressions** (discard, recycle, stun, mort : `ogn-202` ×2, `ogn-235`, `ogn-261`,
+   `ogn-306` ×2, `rad-131`, `sfd-203`, `sfd-237` ×2, `sfd-250`) : leur artefact écrit `at_least 1`, elles restent
+   jouables, et partent comme avant — leurs faits ne déclarent aucun acte, donc chacun est le sien. Deux cartes défaussées
+   par une même instruction font donc toujours partir « *When you discard one or more cards* » deux fois : l'acte d'un
+   discard, d'un recycle, d'un stun ou d'une mort n'est pas écrit (hors périmètre).
+6. **Les cinq Battlefields « *while you control this battlefield* »** (`sfd-208`, `sfd-211`, `sfd-213`, `unl-211`,
+   `ven-161`) écrivent désormais `controls_my_battlefield` : même prédicat, toujours jouables. Le cadrage nommait
+   `MatchesFilterShape` comme lecteur : c'est `ControlledBattlefieldShape`, qui lisait déjà la même phrase.
+7. **Le second déclencheur de `Demacian Standard` ne partait PAS** (le cadrage : « *déjà lu* ») : compilé, il comparait
+   « *here* » par participation, et un gear posé n'est pas un participant de la tenue. `#note-ici` le corrige pour tout
+   sujet « *here* » qui n'est pas « *me* » quand le fait note sa Location — la désignation (que le Cleanup note
+   désormais, `EventFact::At`, clef existante) et la tenue (`ScoreHolds`).
+8. **Le test de `Hush` porte sur la contrainte** (`admitsPrintedCost`, la forme de celui de `Defy`), pas sur une Chain
+   montée : la lecture du coût imprimé d'un item est celle que `Defy` tient déjà.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-dentree-227"></a>
+### Le relevé d'entrée (`eebed467`)
+
+Couverture **261 / 1 107 / 14**, **RAD 28 · 150 · 14**, cinq Sets publiés à 0 refusée ; `make ast-report` 16 / 3 / 25.
+Les cinq impressions, refus mot pour mot : `rad-041-167` Hush `unparsed_context` · `counter` ; `rad-102-167` Demon Shade
+`targeting_effect` · `choose:unrecorded_restriction` ; `rad-156-167` Demacian Standard `targeting_effect` ·
+`modifier:filter:no_type` ; `rad-052-167` Resource Extractor `unsupported_node` · `conditional:existence:reference` ;
+`rad-108-167` Bushwhack Trap `unsupported_ability` · `unresolved`. Aucune liste de `Resources/Decks/*.txt` ni scénario de
+`tests/js/e2e/scenarios/` ne porte l'une d'elles.
+
+<a id="couverture-227"></a>
+### La couverture — `riftbound:effects:coverage` et `var/set-coverage.php`
+
+| | avant (`eebed467`) | après |
+|---|---|---|
+| Global (avec effet / sans effet / refusées) | 261 / 1 107 / 14 | **263 / 1 110 / 9** |
+| RAD | 28 · 150 · 14 | **30 · 153 · 9** |
+| OGN · OGS · SFD · UNL · VEN | 0 refusée | **0 refusée** (inchangés : 84·269, 9·15, 45·243, 54·234, 41·196) |
+
+Carte par carte, **cinq** lignes changent et ce sont les cinq : Hush et Demon Shade entrent avec effet, les trois gears
+sans ([écart n°2](#ecarts-227)).
+
+<a id="ast-227"></a>
+### La grammaire — `make ast-report` et le diff de corpus
+
+`report-unresolved` **16 → 15** (Bushwhack Trap), `report-unparsed` **3 → 2** (Hush), `report-gaps` **25 → 21** cas (5
+catégories) : `SILENT_DISCARD` 3 → 1 sites — `InEffectConditionParser::existenceQualifier` (6 cartes, les cinq
+Battlefields et Resource Extractor) et `SequenceEffectParser::chooseObjectQualifier` (Demon Shade) sont sortis. Le diff de
+corpus contre `eebed467` (liaisons canonisées, schéma ignoré) est **21 artefacts** : les 5, les 11 « *one or more* »
+([écart n°5](#ecarts-227)), les 5 Battlefields ([écart n°6](#ecarts-227)).
+
+<a id="cpu-227"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+L'« avant » est REJOUÉ sur une copie détachée de `eebed467` (`var/base` : `git archive`, son autoload, ses artefacts et
+son index régénérés), sur la même base de données.
+
+| Paire | avant `eebed467` (V / D, pas, cartes jouées) | après T3/T4 (`7af91b81`) | après (code commité) | Graines déplacées |
+|---|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | **12-18, 21 614, 1 284** | aucune — `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23` |
+
+**L'écart est nul**, graine par graine, et la sortie entière est identique ligne à ligne hors durée (481,9 s avant, 483,2 s
+après T3/T4, 454,9 s après). **0 gel** (« Terminées 30/30 », « sans gagnant : 0 »). Aucune des deux listes ne porte l'une
+des 21 impressions dont l'artefact a changé ; la note de Location sur les désignations et `#note-ici` ne déplacent rien.
+`riftbound:playbook:derive` : 37 decks, 0 écrit, 25 inchangés, 12 sans chaîne, 0 refusé.
+
+<a id="gardes-227"></a>
+### Les gardes d'avant de rendre
+
+`make test` **4 516 tests** (4 501 sur `eebed467`, +15 : `RadianceRefusalsFiveGrammarsTest` 6, `RadianceGroupTriggerAndControlTest`
+9), vert — 3 *PHPUnit Notices*, dont aucune ne vient des deux fichiers de la task (`--display-phpunit-notices`) ; `make stan` sans erreur, `phpstan-baseline.neon` inchangé ; `make cs` ;
+`make docs-check` ; `make rules-check` (recensement régénéré en dernier commit). Remesurés dans le même commit que ce qui
+les déplace : `RiftboundPlayableCardsTest` (la liste jouable avec une unité gagne `rad-052`, `rad-102`, `rad-108` — les deux
+gears entrent dans `DEPLOY_GEARS`, `Demon Shade` dans `TARGETED_SPELLS` — et les auditeurs de désignation `rad-156`),
+`RefusalCodeTest` (un second site `ActionNotOffered` dans `RiftboundModeActions`, le mode servi non sélectionnable).
+
+<a id="releve-des-refus-rad-227"></a>
+## Le relevé des huit refus restants (plan 33), sur l'arbre livré
+
+`var/set-coverage.php` : **RAD 30 · 153 · 9** — `Neeko, Blending In` (rad-167-167, `unsupported_ability` ·
+`static:condition:unresolved`, [task-221](task-221-neeko-blending-in-trois-legendes-declarees-a-la-construction.md)) et les
+huit des tasks 228 et 229, refus mot pour mot, inchangés depuis `eebed467` :
+
+| Task | Impression | Nom | Refus courant |
+|---|---|---|---|
+| 228 | rad-023-167 | Ziggs, Short-Fused | `unsupported_ability` · `unresolved` |
+| 228 | rad-023a-167 | Ziggs, Short-Fused | `unsupported_ability` · `unresolved` |
+| 228 | rad-136-167 | Dockside Lock-Up | `unsupported_node` · `cost_gated:kill` |
+| 228 | rad-142-167 | Hexplosive Minefield | `unparsed_context` · `kill` |
+| 228 | rad-064-167 | Scrutinizing Scope | `unsupported_node` · `unresolved` |
+| 229 | rad-020-167 | Mordekaiser, Twice Slain | `unsupported_ability` · `unresolved` |
+| 229 | rad-020a-167 | Mordekaiser, Twice Slain | `unsupported_ability` · `unresolved` |
+| 229 | rad-062-167 | Gravity Field | `unsupported_ability` · `unresolved` |
+
+Un point pour la 228, que cette task a rencontré : un « *one or more* » de discard, recycle, stun ou mort part toujours une
+fois par fait ([écart n°5](#ecarts-227)) — l'acte que `#un-acte` sait porter n'est déclaré que par la passe de désignations.
+
+<a id="journal-des-agent"></a>
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md` — `#un-mode-garde`.
+- `src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md` — `#la-case-de-la-source`.
+- `src/Plugin/Riftbound/.agent/moteur/13-permissions.md` — `#une-cachee-de-plus-sous-condition`.
+- `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md` — `#les-objets-du-fait`.
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#un-mode-grise-a-lecran`, `#deux-cartes-cachees-a-lecran` (zéro JS).
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.103** de la table des versions.
+- `docs/CARDAST.md` — `#un-mode-garde-et-un-groupe` (2.189).
+- `docs/adr/0150-schema-1-103-et-cardast-2-189-un-mode-garde-et-le-lot-du-fait.md`, et les index régénérés (`make
+  adr-index`, `make moteur-index`, `make measures-index`).
