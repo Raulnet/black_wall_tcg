@@ -217,6 +217,14 @@ T2). Aucun schéma d'état, aucun CardAst, aucune ligne de JS ; un ADR,
 2. **Le scénario e2e `session-merchant.spec.js` attend la question JUSTE après le Move** : sous RUP5 une fenêtre de
    Reactions la précède. Non touché (zéro ligne de JS) et non rejoué ici (`js-e2e` est au merge) — **à rejouer par
    Fable, probablement rouge** sur `awaitTheQuestion()`.
+   **Rejoué au merge (Fable, 2026-10-11)** : rouge comme annoncé, et un second rouge que l'agent ne pouvait pas voir —
+   `make db-e2e` s'arrêtait au montage de `reaction-en-showdown` (pas 19 : la réponse `choice:0:p0:ogn-008-298:1` de
+   `Zaun Warrens` envoyée avant la fenêtre, « *not a legal action while a Chain is resolving* »), ce qui laissait les
+   scénarios suivants sans snapshot (dix parcours en `NO_SNAPSHOT`). Les deux sont des tests qui portaient la lecture
+   d'avant RUP5 : le scénario pré-monté passe `chain:pass_priority` AVANT la question (le même ordre que
+   `GameSessionShowdownGustTest`), et `session-merchant.spec.js` traverse la fenêtre
+   (`#la-fenetre-avant-la-question`) puis attend un item **finalisé** en résolution, titres et commentaires réécrits
+   sur la 423.4. Aucune ligne de `public/js/`.
 3. **T2, `Hidden Blade` rappelée en Base en réaction** (l'exemple de la 359.3.e.6) : le moteur la tue et pioche,
    parce que la Location d'une cible restée sur le Board (« *at a battlefield* ») n'est pas relue à la résolution
    (359.3.e.2). L'issue ignorée ne voit qu'une cible partie du Board. **Hors périmètre** : relire toutes les clauses

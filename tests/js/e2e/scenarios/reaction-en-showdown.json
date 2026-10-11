@@ -107,7 +107,7 @@
         {
             "act": {
                 "seat": 0,
-                "action": "choice:0:p0:ogn-008-298:1"
+                "action": "chain:pass_priority"
             }
         },
         {
@@ -116,7 +116,7 @@
         {
             "act": {
                 "seat": 0,
-                "action": "chain:pass_priority"
+                "action": "choice:0:p0:ogn-008-298:1"
             }
         },
         {
