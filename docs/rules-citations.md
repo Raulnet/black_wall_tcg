@@ -8,10 +8,10 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 58 660 |
+| Citations retenues | 58 664 |
 | — structurelles | 6 304 |
 | — documentaires | 37 510 |
-| — historiques | 14 846 |
+| — historiques | 14 850 |
 | Règles distinctes citées | 1 962 |
 | Fichiers citants | 1 485 |
 | Citations vers un numéro **inexistant** | 2 514 |
@@ -23,20 +23,20 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 17 030 |
+| docs | 17 034 |
 | src/Plugin/Riftbound | 28 574 |
 | tests/Api | 1 750 |
 | tests/Plugin/Riftbound | 11 238 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 58 660.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 58 664.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
 | carte | 26 569 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 770 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 3 740 | une date `AAAA-MM-JJ` |
+| date | 3 741 | une date `AAAA-MM-JJ` |
 | pas-un-numero-du-reglement | 3 300 | un nombre hors de toute plage du règlement, sans preuve |
 | millier | 3 232 | un séparateur de milliers (« 1 072 cartes ») |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
@@ -106,7 +106,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 103.2.b.4 | — | 14 | 1 | 12 | 1 | `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md`,… |
 | 103.2.b.5 | — | 2 | 0 | 1 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-217-accompagner-rup5.md` |
 | 103.2.b.6 | — | 4 | 0 | 3 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`,… |
-| 103.3 | A Main Deck of at least 40 cards | 32 | 2 | 25 | 5 | `docs/getdesign.md`, `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`, `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` |
+| 103.3 | A Main Deck of at least 40 cards | 33 | 2 | 25 | 6 | `docs/getdesign.md`, `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`, `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md` |
 | 103.3.a | Chosen Champion | 26 | 1 | 22 | 3 | `src/Plugin/Riftbound/Kpi/RiftboundComboKpi.php`, `src/Plugin/Riftbound/document/deck-analyse/kpi-combo.md`, `docs/getdesign.md` |
 | 103.3.a.1 | — | 30 | 1 | 27 | 2 | `src/Plugin/Riftbound/Kpi/RiftboundBoardKpi.php`, `tests/Plugin/Riftbound/Kpi/RiftboundDrawablePopulationTest.php`,… |
 | 103.3.a.2 | — | 28 | 5 | 22 | 1 | `src/Plugin/Riftbound/Service/DeckBuild/RiftboundDeckMutator.php`, `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`,… |
@@ -829,7 +829,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 359.3.e.7 | — | 1 | 0 | 0 | 1 | `docs/tasks/task-52-les-you-may.md` |
 | 359.3.e.9 | — | 4 | 0 | 1 | 3 | `docs/tasks/task-52-les-you-may.md`, `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-27-en-garde-then-an-additional.md` |
 | 359.3.e.9.a | — | 20 | 2 | 12 | 6 | `src/Plugin/Riftbound/Game/Play/TargetRequirement.php`, `docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md`,… |
-| 359.3.e.11 | — | 45 | 6 | 23 | 16 | `docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 359.3.e.11 | — | 46 | 6 | 23 | 17 | `docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 359.3.e.12 | — | 40 | 0 | 29 | 11 | `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 359.3.e.13 | — | 54 | 2 | 33 | 19 | `docs/tasks/task-144-si-ca-la-tue-le-cout-de-la-defaussee-legion-en-remise-et-en-activee-hidden-here-et-la-revelation-dun-autre-deck.md`,… |
 | 359.3.e.14 | — | 331 | 29 | 245 | 57 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`,… |
@@ -921,7 +921,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 383.3.a.2 | — | 126 | 13 | 75 | 38 | `docs/tasks/task-52-les-you-may.md`, `tests/Api/GameSessionOptionalCostTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php` |
 | 383.3.a.3 | — | 406 | 70 | 228 | 108 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
 | 383.3.b | — | 198 | 12 | 121 | 65 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-39-cout-de-base-declenchee.md`,… |
-| 383.3.b.1 | — | 114 | 8 | 74 | 32 | `docs/tasks/task-39-cout-de-base-declenchee.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
+| 383.3.b.1 | — | 115 | 8 | 74 | 33 | `docs/tasks/task-39-cout-de-base-declenchee.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
 | 383.3.c | Triggered Abilities | 4 | 0 | 1 | 3 | `docs/tasks/task-37-move-completed.md`, `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php` |
 | 383.3.d | — | 211 | 14 | 136 | 61 | `docs/tasks/task-40-emetteurs-de-combat.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundOrderTriggersActions.php`,… |
 | 383.3.d.1 | — | 43 | 4 | 28 | 11 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTriggerDetector.php`, `docs/tasks/task-40-emetteurs-de-combat.md`,… |
@@ -1797,7 +1797,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 808.1.d | — | 31 | 2 | 24 | 5 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundTriggerAmplifierTest.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 808.1.d.1 | — | 4 | 0 | 2 | 2 | `docs/tasks/task-202-endless-riches-le-passage-oblige-vers-le-trash.md`, `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`,… |
 | 808.1.d.2 | — | 74 | 4 | 55 | 15 | `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`, `src/Plugin/Riftbound/Game/Trigger/GameEvent.php`,… |
-| 808.1.d.3 | — | 213 | 15 | 147 | 51 | `src/Plugin/Riftbound/Game/Trigger/GameEvent.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 808.1.d.3 | — | 214 | 15 | 147 | 52 | `src/Plugin/Riftbound/Game/Trigger/GameEvent.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 808.2 | — | 14 | 2 | 5 | 7 | `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`, `tests/Plugin/Riftbound/Service/GameSetup/RadianceBombAndDeployReadersTest.php`,… |
 | 808.2.a | — | 16 | 0 | 8 | 8 | `docs/tasks/task-40-emetteurs-de-combat.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundOrderTriggersActions.php`,… |
 | 809 | Deflect | 44 | 3 | 29 | 12 | `src/Plugin/Riftbound/Game/Layers/AdditionalCostKeyword.php`, `docs/tasks/task-42-couts-additionnels.md`, `tests/Api/GameSessionTargetTest.php` |

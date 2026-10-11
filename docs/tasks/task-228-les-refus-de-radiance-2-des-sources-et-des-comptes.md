@@ -212,6 +212,10 @@ Les cinq impressions nommées avec leur test ; la troisième source de Bonus Dam
 « *kill this* » écrit une fois pour toute déclenchée ; un nœud `delayed` qui porte un compte ; le quatrième vocabulaire de
 nommage servi à l'autre siège ; CardAst 2.190, schéma 1.104, ADR 0151 ; couverture et Lux / Garen publiés ; le relevé des
 **trois refus restants** (229 : Mordekaiser ×2, Gravity Field) refait sur l'arbre livré, chacun avec son refus courant.
+**Les quatre ⚖️ sont TRANCHÉS par Raulnet le 2026-10-12, au lancement, tous en A** (« *Tout en A* ») : n°1 le
+Deathknell d'un Bomb mort est une capacité d'un gear ami (808.1.d.3, le Deal blesse de 3) ; n°2 sans carte bannie, « *kill this* »
+est payé et le `play` nié (383.3.b.1, 359.3.e.11) ; n°3 « *that many* » = les Bombs effectivement TUÉS ; n°4 le vocabulaire du
+type deviné = les types qu'une carte du Main Deck porte (103.3 : unité, gear, sort).
 
 ## Hors périmètre
 
