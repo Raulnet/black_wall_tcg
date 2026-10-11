@@ -310,7 +310,7 @@ des 21 impressions dont l'artefact a changé ; la note de Location sur les dési
 
 `make test` **4 516 tests** (4 501 sur `eebed467`, +15 : `RadianceRefusalsFiveGrammarsTest` 6, `RadianceGroupTriggerAndControlTest`
 9), vert — 3 *PHPUnit Notices*, dont aucune ne vient des deux fichiers de la task (`--display-phpunit-notices`) ; `make stan` sans erreur, `phpstan-baseline.neon` inchangé ; `make cs` ;
-`make docs-check` ; `make rules-check` (recensement régénéré en dernier commit). Remesurés dans le même commit que ce qui
+`make docs-check` ; `make rules-check` (recensement régénéré en dernier commit, aucun numéro inexistant de plus que `eebed467` — un numéro d'avant RUP5 recopié dans un docblock et un numéro de task lu comme une règle ont été corrigés avant). Remesurés dans le même commit que ce qui
 les déplace : `RiftboundPlayableCardsTest` (la liste jouable avec une unité gagne `rad-052`, `rad-102`, `rad-108` — les deux
 gears entrent dans `DEPLOY_GEARS`, `Demon Shade` dans `TARGETED_SPELLS` — et les auditeurs de désignation `rad-156`),
 `RefusalCodeTest` (un second site `ActionNotOffered` dans `RiftboundModeActions`, le mode servi non sélectionnable).
@@ -333,7 +333,7 @@ huit des tasks 228 et 229, refus mot pour mot, inchangés depuis `eebed467` :
 | 229 | rad-020a-167 | Mordekaiser, Twice Slain | `unsupported_ability` · `unresolved` |
 | 229 | rad-062-167 | Gravity Field | `unsupported_ability` · `unresolved` |
 
-Un point pour la 228, que cette task a rencontré : un « *one or more* » de discard, recycle, stun ou mort part toujours une
+Un point pour la task-228, que cette task a rencontré : un « *one or more* » de discard, recycle, stun ou mort part toujours une
 fois par fait ([écart n°5](#ecarts-227)) — l'acte que `#un-acte` sait porter n'est déclaré que par la passe de désignations.
 
 <a id="journal-des-agent"></a>

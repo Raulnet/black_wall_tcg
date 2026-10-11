@@ -778,7 +778,7 @@ final class InEffectConditionParser
     }
 
     /**
-     * "open battlefields" - rule 169.10.c's state of a Battlefield ("unoccupied and uncontrolled"), the `is_open`
+     * "open battlefields" - rule 170.11.c's state of a Battlefield ("unoccupied and uncontrolled"), the `is_open`
      * predicate the Move destination "to an open battlefield" already writes. TargetPhraseParser reads no adjective
      * before a Battlefield, and the plural lexes as an Object where the singular is a Zone: both spellings are read.
      *
