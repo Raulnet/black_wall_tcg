@@ -88,7 +88,7 @@ use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
  * ```
  * 355.9.a.   It is a permanent or rune on the board, A SPELL OR ABILITY ON THE CHAIN, a player or
  *            zone…
- * 355.9.a.2. "Spell" and "ability" refer to objects on the Chain unless specified otherwise.
+ * 355.9.a.2. "Spell" and "ability" refer to FINALIZED objects on the Chain unless specified otherwise.
  * 355.9.c.   It is not the spell or ability itself. e.g., A spell that says "Counter a spell"
  *            cannot target itself.
  * ```
@@ -131,8 +131,8 @@ final readonly class TargetRequirement
      *                               **Location de la source** de la capacité (`#ici`). `false` ne
      *                               veut pas dire « ailleurs » mais « la clause ne dit rien du
      *                               lieu », comme les deux champs au-dessus
-     * @param bool $onChain 355.9.a.2 — « *"Spell" and "ability" refer to objects on the Chain
-     *                       unless specified otherwise* ». `true` fait chercher la cible parmi les
+     * @param bool $onChain 355.9.a.2 — « *"Spell" and "ability" refer to FINALIZED objects on the
+     *                       Chain unless specified otherwise* ». `true` fait chercher la cible parmi les
      *                       Chain Items **finalisés** au lieu du Board, et c'est le seul champ de
      *                       cette classe qui change la ZONE balayée plutôt que de filtrer une
      *                       candidate (`#sur-la-chain`)
@@ -800,6 +800,17 @@ final readonly class TargetRequirement
      * cible peut être choisie au Battlefield caché, donc elle doit l'être ; la seconde est ailleurs que
      * la première PAR CONSTRUCTION, donc elle n'est pas bornée.
      */
+    /**
+     * <a id="un-groupe"></a>
+     * **355.11 — une restriction tenue par le GROUPE de cibles** : la somme des Might (`Fox-Fire`), le même lieu
+     * (`Bellows Breath`, « *up to three units at the same location* ») ou le même contrôleur. C'est ce que la 355.11.b
+     * relit à la résolution, et que le sous-ensemble MAXIMAL de la 355.11.b.1 doit retenir (task-225).
+     */
+    public function constrainsTheGroup(): bool
+    {
+        return $this->totalMightAtMost !== null || $this->sameLocation || $this->sameController;
+    }
+
     public function admitsALocationBound(): bool
     {
         return !$this->onChain && $this->zone === null && !$this->isPlayer() && $this->notAtLocationOfStep === null;

@@ -106,7 +106,7 @@ compilant (813.3, « *It is only Permission* ») et le **demande** par `isReacti
 `wouldHaveReaction()` lit d'abord la forme nue, puis la circonstance. La 811.6 (une carte cachée qui
 gagne le mot-clef) **s'y est ajoutée de la même façon** depuis la task-135, et dans la MÊME méthode
 comme ce docblock l'annonçait depuis la task-29 : ce qu'elle lit est l'ÉTAT — être dans une Facedown
-Zone — et jamais un mot-clef imprimé, la 811.3 laissant une carte `[Hidden]` se jouer normalement
+Zone depuis un tour antérieur (`08-cacher-et-face-cachee.md#reaction-le-tour-suivant`) — et jamais un mot-clef imprimé, la 811.3 laissant une carte `[Hidden]` se jouer normalement
 depuis la main (`#jouer-depuis-la-face-cachee`).
 
 <a id="la-pile-de-continuations"></a>

@@ -1383,7 +1383,8 @@ final readonly class CostResolver
      * **`CostModifier` `#un-mot-clef-porte` (task-201) — la carte jouée porte-t-elle ce mot-clef ?**
      *
      * ```
-     * 811.6.   A card that is Hidden gains Reaction while facedown or played from facedown …
+     * 811.6.   A card that is Hidden gains Reaction the turn after it is hidden while facedown or played from
+     *          facedown …
      * 819.1.b. Cards with Quick-Draw have Reaction inherently.
      * 822.1.b. … "I have [Reaction] as long as I'm being played to a battlefield where you control Units."
      * ```

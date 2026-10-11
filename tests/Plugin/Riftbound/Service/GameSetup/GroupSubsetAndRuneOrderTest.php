@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -16,6 +17,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
+use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundChoiceActions;
@@ -72,10 +74,9 @@ final class GroupSubsetAndRuneOrderTest extends KernelTestCase
             [
                 RiftboundTargetActions::actionId(0, 'p1:one'),
                 RiftboundTargetActions::actionId(0, 'p1:three'),
-                RiftboundTargetActions::doneId(0),
             ],
             array_column($this->action()->pendingTargets($board), 'id'),
-            'rule 355.11.b : les cibles d’origine seules, dans l’ordre du Board, et zéro est une réponse',
+            'rule 355.11.b : les cibles d’origine seules, dans l’ordre du Board ; 355.11.b.1 (task-225) : zéro n’est pas maximal',
         );
 
         $this->action()->chooseTarget($board, 0, RiftboundTargetActions::actionId(0, 'p1:three'), $this->base($board));
@@ -90,17 +91,26 @@ final class GroupSubsetAndRuneOrderTest extends KernelTestCase
         self::assertSame('battlefield:0', $board->locationOf('p1:five'), 'jamais une cible d’origine');
     }
 
-    public function test_the_empty_subset_is_an_answer(): void
+    /**
+     * **355.11.b.1 (task-225, RUP5)** — « *Any legal subset must include the maximum number of legal targets possible
+     * for that subset* » : le sous-ensemble vide était une réponse jusqu'à RUP5 ; il est refusé tant qu'une cible
+     * d'origine peut encore le rejoindre.
+     */
+    public function test_the_empty_subset_is_refused_while_a_target_can_still_join(): void
     {
         $this->skipWithoutArtifacts();
 
         $board = $this->foxFireOnTheChain(pumped: true);
         $this->action()->resolve($board);
-        $this->action()->chooseTarget($board, 0, RiftboundTargetActions::doneId(0), $this->base($board));
-        $this->action()->resumeResolution($board);
 
-        self::assertSame('battlefield:0', $board->locationOf('p1:three'));
-        self::assertSame('battlefield:0', $board->locationOf('p1:one'));
+        try {
+            $this->action()->chooseTarget($board, 0, RiftboundTargetActions::doneId(0), $this->base($board));
+            self::fail('rule 355.11.b.1');
+        } catch (TurnRuleViolationException $refusal) {
+            self::assertSame(RefusalCode::ActionNotOffered->value, $refusal->refusalCode, 'rule 355.11.b.1');
+        }
+
+        self::assertSame(SuspensionStage::Subset, $board->suspendedResolution()?->stage, 'la question reste posée');
     }
 
     public function test_recycled_runes_of_different_domains_are_ordered_by_their_owner(): void

@@ -388,7 +388,8 @@ enum SuspensionStage: string
      * **355.11.b — le groupe ne tient plus sa restriction à la résolution** (`Fox-Fire`, task-175,
      * schéma 1.70) : le contrôleur choisit un sous-ensemble des cibles d'ORIGINE qui la tient, par la
      * question de cible de la 355.13 bornée à ces cibles (`RiftboundTargetChoice` `#le-sous-ensemble`).
-     * Zéro est une réponse. La réponse fait REJOUER le même rang, sur le sous-ensemble.
+     * Le sous-ensemble est MAXIMAL (355.11.b.1, task-225) : s'arrêter n'est offert que quand plus aucune cible
+     * d'origine ne peut le rejoindre. La réponse fait REJOUER le même rang, sur le sous-ensemble.
      */
     case Subset = 'subset';
 

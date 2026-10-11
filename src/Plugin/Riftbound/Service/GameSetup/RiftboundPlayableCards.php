@@ -1005,18 +1005,17 @@ final readonly class RiftboundPlayableCards
                 // chaque lecteur : trois d'entre eux posent la question (l'énumération de la
                 // fenêtre, le Process of Play qui vérifie le timing, le journal), et c'est
                 // exactement le raisonnement qui fait déjà vivre `cost` et `options` ici.
-                // 811.6 — « *A card that is Hidden gains Reaction **while facedown or played from
-                // facedown*** ». La lecture est SURCHARGÉE et jamais doublée, la stance du ⚖️ n°2
-                // de la task-28 que `wouldHaveReaction()` `#reaction-conditionnelle` annonçait pour
-                // ce cas exact : rien n'est stocké, la permission se dérive de l'ÉTAT « être dans
-                // une Facedown Zone » — et la 811.6.a la rend PRIVÉE, donc un champ posé sur
-                // l'objet serait lisible dans `state` (ADR 0012).
+                // 811.6 — « *A card that is Hidden gains Reaction **the turn after it is hidden** while
+                // facedown or played from facedown* ». La lecture est SURCHARGÉE et jamais doublée (⚖️ n°2
+                // de la task-28, `wouldHaveReaction()` `#reaction-conditionnelle`) : rien n'est stocké, la
+                // permission se dérive de l'ÉTAT « être dans une Facedown Zone » et du tour où la carte y
+                // est arrivée (schéma 1.50, task-225) — et la 811.6.a la rend PRIVÉE (ADR 0012).
                 isReaction: $this->effects->wouldHaveReaction(
                     (string) $card['cardId'],
                     $board,
                     $seatIndex,
                     null,
-                    fromFacedown: $hiddenAt !== null,
+                    hiddenAtTurn: $hiddenAt === null ? null : $board->findCard($instanceId)?->hiddenAtTurn(),
                     quickDrawnInHand: $this->playPermissions->grantsQuickDraw($board, $seatIndex, $instanceId),
                 )
                     // 813.4 (task-223) — `[Reaction]` accordé en main sous une condition de source (`ReactionGrantShape`).

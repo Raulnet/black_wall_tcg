@@ -66,7 +66,8 @@ final class GameSessionFoxFireTest extends WebTestCase
     /**
      * **355.11.b (task-175) — le sous-ensemble, par le chemin du navigateur** : `Fox-Fire` finalisé sur
      * 3 + 1 [M], la Recrue pompée à 2 avant la résolution. L'attente est une question de CIBLE (la forme
-     * de la 355.13) : les cibles d'origine en candidates, « s'arrêter » en verbe servi.
+     * de la 355.13) : les cibles d'origine en candidates ; « s'arrêter » n'est pas servi tant qu'une cible d'origine peut
+     * rejoindre le sous-ensemble (355.11.b.1, task-225).
      */
     public function test_a_group_that_no_longer_fits_serves_a_subset_question(): void
     {
@@ -92,7 +93,7 @@ final class GameSessionFoxFireTest extends WebTestCase
         self::assertSame('target', $awaiting['kind'], 'rule 355.11.b');
         self::assertSame(0, $awaiting['seat']);
         self::assertSame(['p1:one', 'p1:three'], array_column($awaiting['detail']['candidates'], 'instanceId'), 'les cibles d’origine seules');
-        self::assertSame(['done'], $awaiting['detail']['answers'], 'zéro est une réponse');
+        self::assertNull($awaiting['detail']['answers'] ?? null, 'rule 355.11.b.1 (task-225) : zéro n’est pas maximal, « s’arrêter » n’est pas servi');
 
         $this->act($client, $sessionId, 'target:0:p1:three');
 

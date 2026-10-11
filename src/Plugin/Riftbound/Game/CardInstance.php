@@ -480,9 +480,10 @@ final class CardInstance implements \JsonSerializable
      * saurait donc pas si elle est jouable. C'est le schéma **1.50**
      * ({@see Boardgame::SCHEMA_VERSION}, [ADR 0071](../../../../docs/adr/0071-schema-1-50-le-tour-ou-une-carte-a-ete-cachee.md)).
      *
-     * **Ce qui ne se stocke PAS avec lui est le `[Reaction]` de la 811.6** : il se DÉRIVE d'« être
-     * dans une Facedown Zone », lu par la 135 le jour où jouer depuis la face cachée sera écrit
-     * (task-135). Un champ de plus en ferait une seconde vérité sur un fait que la zone porte déjà.
+     * **Ce qui ne se stocke PAS avec lui est le `[Reaction]` de la 811.6** : « *gains Reaction the turn
+     * after it is hidden* » se DÉRIVE de ce champ — cachée à un tour antérieur au tour courant
+     * (`RiftboundEffectCompiler::wouldHaveReaction()`, task-225). Un champ de plus en ferait une seconde
+     * vérité sur un fait que ce tour porte déjà.
      *
      * **Elle tombe en quittant la Facedown Zone** (`moveTo()`), et pas à la ligne Board / Non-Board
      * des cinq états au-dessus : ce n'est pas une modification temporaire au sens de la 124.1, c'est

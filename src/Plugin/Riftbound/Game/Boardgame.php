@@ -952,9 +952,9 @@ final class Boardgame implements \JsonSerializable
      * `ResourcePurpose::fromArray()` : une carte face cachée sans tour d'arrivée est une carte dont
      * la 811.1.b ne saurait jamais dire si elle est jouable, en silence.
      *
-     * **Ce qui NE monte PAS avec elle est le `[Reaction]` de la 811.6** : il se dérive d'« être
-     * dans une Facedown Zone », lu par `RiftboundEffectCompiler::wouldHaveReaction()`. Un champ de
-     * plus en ferait une seconde vérité sur un fait que la zone porte déjà.
+     * **Ce qui NE monte PAS avec elle est le `[Reaction]` de la 811.6** : « *the turn after it is
+     * hidden* » se dérive de ce tour même, lu par `RiftboundEffectCompiler::wouldHaveReaction()`
+     * (task-225). Un champ de plus en ferait une seconde vérité sur un fait que ce tour porte déjà.
      *
      * La **1.51** (task-135 T1, 2026-09-16, [ADR 0072](../../../../docs/adr/0072-schema-1-51-la-face-cachee-comme-origine.md))
      * ajoute une **valeur** à un champ existant : `chain.items[].origin` gagne `facedown_zone`

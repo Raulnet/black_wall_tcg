@@ -1988,7 +1988,9 @@ final readonly class RiftboundEffectCompiler
         Boardgame $board,
         int $seatIndex,
         ?PlayLocation $location,
-        bool $fromFacedown = false,
+        // 811.6 / 811.1.b — le tour du compteur de la partie où la carte a été cachée (`CardInstance::hiddenAtTurn()`,
+        // schéma 1.50), `null` pour une carte qui n'est pas jouée depuis une Facedown Zone.
+        ?int $hiddenAtTurn = null,
         // 819.1.b / 366.2.a (task-165) — la carte a `[Quick-Draw]` par une passive vivante tant
         // qu'elle est en main (`QuickDrawGrantShape` `#un-mot-clef-lu-en-main`) : un FAIT du plateau
         // que l'appelant a lu, comme `$fromFacedown`.
@@ -1999,18 +2001,18 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="la-811-6"></a>
-        // 811.6 — « *A card that is Hidden gains Reaction **while facedown or played from
-        // facedown***, and may be played any time a card with Reaction may be played as a result* ».
-        // C'est la SECONDE circonstance de cette méthode, et ce docblock l'annonçait depuis la
-        // task-29 : elle s'ajoute ici et non dans un second lecteur. Ce qu'elle lit est l'ÉTAT et
-        // non un mot-clef imprimé — une carte qui n'imprime rien l'obtient en étant cachée —, donc
-        // l'argument est un FAIT du plateau que l'appelant a déjà lu (la carte est dans une
-        // Facedown Zone), jamais une lecture de corpus.
+        // 811.6 — « *A card that is Hidden gains Reaction **the turn after it is hidden** while facedown or
+        // played from facedown, and may be played any time a card with Reaction may be played as a result* ».
+        // C'est la SECONDE circonstance de cette méthode : elle s'ajoute ici et non dans un second lecteur. Ce
+        // qu'elle lit est l'ÉTAT et non un mot-clef imprimé — une carte qui n'imprime rien l'obtient en étant
+        // cachée —, et la DATE de cet état : cachée à un tour ANTÉRIEUR au tour courant (task-225, ⚖️ n°3 en A :
+        // « *the turn after* » est le tour suivant du compteur de la partie, celui de l'adversaire compris — la
+        // règle ne dit pas « *your next turn* »). Le tour est un FAIT du plateau que l'appelant a déjà lu.
         //
         // **`[Hidden]` imprimé ne suffit PAS** : la 811.3 laisse une carte à `[Hidden]` se jouer
         // normalement depuis la main, et la 811.6 ne donne la permission que face cachée. Lire le
         // mot-clef ici rendrait toute carte `[Hidden]` jouable en Closed State depuis la main.
-        if ($fromFacedown) {
+        if ($hiddenAtTurn !== null && $hiddenAtTurn < $board->turnNumber()) {
             return true;
         }
 

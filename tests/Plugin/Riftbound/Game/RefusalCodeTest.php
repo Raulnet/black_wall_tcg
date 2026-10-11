@@ -470,6 +470,8 @@ final class RefusalCodeTest extends TestCase
             // 355.11.b (task-175) — `chooseSubsetTarget()` : rechoisir le sous-ensemble est le devoir
             // du contrôleur du sort qui résout (`RiftboundTargetChoice` `#le-sous-ensemble`).
             'NotYourSeat',
+            // 355.11.b.1 (task-225) — s'arrêter alors qu'une cible d'origine peut encore rejoindre le sous-ensemble.
+            'ActionNotOffered',
         ],
         // 371.2.a (task-160) — l'appartenance d'un `replace:{verbe}:{instance}` à ce que la question
         // d'un Replacement optionnel offre.

@@ -583,7 +583,7 @@ final readonly class EffectExecutor
             // 355.11.b (task-175) — un groupe qui ne tient plus sa restriction ARRÊTE la résolution :
             // son contrôleur rechoisit un sous-ensemble des cibles d'origine (`PlayCard`
             // `#le-sous-ensemble`), et le MÊME rang est rejoué sur ce sous-ensemble (`#la-somme-relue`).
-            if ($step->requirement?->totalMightAtMost !== null
+            if ($step->requirement?->constrainsTheGroup() === true
                 && !$this->groupStillHolds($game, $step->requirement, $multi[$step->boundToStep ?? $index] ?? [])
             ) {
                 return $index;
@@ -1086,7 +1086,7 @@ final readonly class EffectExecutor
         // sous-ensemble est demandé ; un groupe qui ne tiendrait toujours pas ici (un appel direct,
         // sans item pour porter la question) est IGNORÉ en entier (359.3.e.6), jamais réduit à la
         // place du joueur (ADR 0006).
-        if ($step->requirement?->totalMightAtMost !== null
+        if ($step->requirement?->constrainsTheGroup() === true
             && !$this->groupStillHolds($game, $step->requirement, $designated)
         ) {
             return;
@@ -5288,7 +5288,8 @@ final readonly class EffectExecutor
 
         // 355.11.b (task-181) — un contrôle qui a changé défait aussi le groupe
         // (`TargetRequirement` `#le-meme-controleur-du-groupe`).
-        return $total <= (int) $requirement->totalMightAtMost
+        // 355.11 (task-225) — une restriction de lieu SEULE (`Bellows Breath`) ne borne aucune somme.
+        return ($requirement->totalMightAtMost === null || $total <= $requirement->totalMightAtMost)
             && (!$requirement->sameLocation || count($locations) <= 1)
             && (!$requirement->sameController || count($controllers) <= 1);
     }

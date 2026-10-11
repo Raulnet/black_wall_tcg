@@ -47,8 +47,9 @@ final class ProcedureReplacements
 
     /**
      * <a id="piocher-au-lieu-de-scorer"></a>
-     * **470.1 / 473.2 remplacé — « *If a player would score 1 point from conquering or holding …, they draw 1
-     * instead* »** : `true` quand le point de ce Score devient une pioche, que cette méthode ACCOMPLIT (414) ;
+     * **473.1 remplacé — « *If a player would score 1 point from conquering or holding …, they draw 1
+     * instead* »** (« *score 1 point* » est le Gain de la 470.2, pas le Scoring : celui-ci a lieu, 470.1) :
+     * `true` quand le point de ce Score devient une pioche, que cette méthode ACCOMPLIT (414) ;
      * `false` quand rien ne le remplace et que l'appelant ajoute le point. L'appelant ne la pose qu'à un point
      * qui serait réellement scoré — un Score interdit (054.1) ou un Final Point refusé (473.1.b) ne scorerait
      * rien, donc rien ne se remplace.

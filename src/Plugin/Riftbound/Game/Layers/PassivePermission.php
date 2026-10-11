@@ -144,9 +144,10 @@ enum PassivePermission: string
      * (`Tianna Crownguard`, task-166) : un droit retiré à des JOUEURS, les adversaires du contrôleur
      * de la source (740.1.a), et non à un objet.
      *
-     * « *score* » est le mot de la 470 : un point gagné par Conquer ou par Hold (471), jamais un point
-     * gagné autrement — la 470.1 fait de tout Score un Gain, pas l'inverse, donc un `gain_point` de
-     * sort passe. Ce qui est retiré est le Gain de la 473.1 ; le Conquer ou le Hold, lui, a lieu
+     * « *score points* » est le Gain de la 470.2 porté par le Scoring d'un Conquer ou d'un Hold (471) :
+     * depuis RUP5 (task-225) la 470.1 SÉPARE les deux — « *Scoring is a distinct process from Gaining
+     * Points* » —, et un `gain_point` de sort, qui gagne sans Scoring, passe. Ce qui est retiré est le
+     * Gain de la 473.1 ; le Scoring, lui — le Conquer ou le Hold — a lieu
      * (468.5), le Battlefield est scoré pour la 472, et ses capacités partent quand même
      * (383.4.c.2.c, 383.4.d.2.c : « *If the act of gaining one point … is negated … the … Effect will
      * still trigger* »). Lu par {@see PermissionRestrictions::forbidsSeat()} aux deux sites du Score

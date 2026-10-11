@@ -3604,6 +3604,15 @@ final readonly class RiftboundPlayCardAction
             ), '355.11.b', RefusalCode::NotYourSeat);
         }
 
+        if (RiftboundTargetActions::isDone($actionId, $stepIndex) && !$this->offers($actionId, $outstanding['actions'])) {
+            // 355.11.b.1 (task-225) — `RiftboundTargetChoice` `#le-maximum` : une cible d'origine tient encore. Le code est
+            // celui de toute réponse que l'offre ne porte pas : un code neuf demanderait sa phrase au plateau (zéro JS).
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 355.11.b.1: a subset must include every original target that can still join it (%d left).',
+                count($outstanding['actions']),
+            ), '355.11.b.1', RefusalCode::ActionNotOffered);
+        }
+
         if (RiftboundTargetActions::isDone($actionId, $stepIndex) && $this->offers($actionId, $outstanding['actions'])) {
             $this->targets->recordDone($item, $stepIndex);
             $outcome = $this->doneOutcome($board, $seatIndex, $item->instanceId, $stepIndex);

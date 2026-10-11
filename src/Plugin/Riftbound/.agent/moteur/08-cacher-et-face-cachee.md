@@ -48,7 +48,7 @@ paiement plutôt que sur une liste. **Aucune poche bornée par une ACTION ne pai
 [ADR 0071](../../../../../docs/adr/0071-schema-1-50-le-tour-ou-une-carte-a-ete-cachee.md)) : la 811.1.b ouvre le
 jeu « *beginning on the next turn* », donc une comparaison avec le tour courant — et le second
 nombre n'est écrit nulle part, le registre du tour (1.35) n'en portant qu'UN. Le `[Reaction]` de la
-811.6 ne monte **pas** avec lui : il se dérive d'« être dans une Facedown Zone ».
+811.6 ne monte **pas** avec lui : il se dérive de ce tour (`#reaction-le-tour-suivant`).
 
 **`GameEvent::CardHidden` est le VINGT-SEPTIÈME émetteur**, un cri par CARTE, crié **APRÈS** le
 déplacement (la forme de la 423.1.b et non celle du Kill) ; `UnemittedEvent::CardHidden` quitte la
@@ -100,9 +100,12 @@ SORT la porte aussi** : il n'entre nulle part (359.3.d), mais l'item doit se sou
 pour qu'une reprise (445.2.a) le rende à la BONNE Facedown Zone — la 107.3.a en associe une à
 **chaque** Battlefield.
 
-**Le `[Reaction]` de la 811.6 se DÉRIVE de l'état** — « *gains Reaction **while facedown or played
-from facedown*** » —, lu par `RiftboundEffectCompiler::wouldHaveReaction()`, la surcharge que son
-docblock annonçait pour ce cas depuis la task-29. Rien n'est stocké, et la 811.6.a le rend
+<a id="reaction-le-tour-suivant"></a>
+**Le `[Reaction]` de la 811.6 se DÉRIVE de l'état et de sa date** — « *gains Reaction **the turn after it is
+hidden** while facedown or played from facedown* » —, lu par `RiftboundEffectCompiler::wouldHaveReaction()` sur
+`hiddenAtTurn < turnNumber` : « *the turn after* » est le tour suivant du compteur de la partie, celui de
+l'adversaire compris ([task-225](../../../../../docs/tasks/task-225-les-textes-changes-de-rup5-six-relectures.md#t6-reaction),
+⚖️ n°3). Rien n'est stocké de plus que le tour, et la 811.6.a le rend
 **privé** : un champ posé sur l'objet serait lisible dans `state`, servi brut (ADR 0012). La carte
 entre donc dans les deux fenêtres (338.1.a, 347.1) **sans une ligne de plus**, la 813.1 emboîtant
 `[Reaction]` dans `[Action]`.

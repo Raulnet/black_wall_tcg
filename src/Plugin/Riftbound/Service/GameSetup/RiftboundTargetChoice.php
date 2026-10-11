@@ -243,7 +243,8 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
      * choose to affect units at the same battlefield that weren't initially chosen as targets* ». La
      * somme (`$totalMightAtMost`) et le lieu unique (355.11.a) se relisent par l'offre ordinaire du
      * « *any number* », donc une candidate qui ferait dépasser n'est jamais servie ; « garder » n'a
-     * pas de sens (le groupe d'origine ne tient plus) et n'est pas servi.
+     * pas de sens (le groupe d'origine ne tient plus) et n'est pas servi ; « s'arrêter » ne l'est
+     * que quand plus aucune cible d'origine ne tient (355.11.b.1, `#le-maximum`).
      *
      * @return array{item: ChainItem, stepIndex: int, remaining: int|null, private: bool, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}>}|null
      */
@@ -256,10 +257,20 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
             return null;
         }
 
-        $outstanding['actions'] = array_values(array_filter(
+        $rank = $outstanding['stepIndex'];
+        $designating = array_values(array_filter(
             $outstanding['actions'],
-            static fn (array $action): bool => RiftboundTargetActions::isDone($action['id'], $outstanding['stepIndex'])
-                || in_array($action['instanceId'], $original, true),
+            static fn (array $action): bool => !RiftboundTargetActions::isDone($action['id'], $rank)
+                && in_array($action['instanceId'], $original, true),
+        ));
+
+        // <a id="le-maximum"></a>
+        // 355.11.b.1 (task-225, RUP5) — « *Any legal subset must include the maximum number of legal targets possible
+        // for that subset* » : tant qu'une cible d'origine peut encore rejoindre le sous-ensemble en le gardant légal,
+        // s'arrêter n'est PAS offert. Zéro n'est donc une réponse que quand plus aucune ne tient.
+        $outstanding['actions'] = $designating !== [] ? $designating : array_values(array_filter(
+            $outstanding['actions'],
+            static fn (array $action): bool => RiftboundTargetActions::isDone($action['id'], $rank),
         ));
 
         return $outstanding;

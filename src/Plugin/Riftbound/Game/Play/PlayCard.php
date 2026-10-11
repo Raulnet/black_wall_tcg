@@ -1255,7 +1255,13 @@ final readonly class PlayCard
             // sous-ensemble par la question de cible (`SuspensionStage` `#le-sous-ensemble`). Une
             // réponse unique ne se pose pas : le sous-ensemble est alors pris d'office et le MÊME rang
             // repart, sans arrêt.
-            if ($effect->steps[$suspendedAt]->requirement?->totalMightAtMost !== null) {
+            // 355.11 (task-225) — un groupe borné par son LIEU peut aussi s'arrêter pour une autre raison (une
+            // répartition, 355.14.e : `Alpha Strike`) : c'est le groupe défait qui fait l'arrêt, pas sa seule forme.
+            $grouped = $effect->steps[$suspendedAt]->requirement;
+            $boundRank = $effect->steps[$suspendedAt]->boundToStep ?? $suspendedAt;
+            if ($grouped?->constrainsTheGroup() === true
+                && !$this->effects->groupStillHolds($game, $grouped, (array) ($targets[$boundRank] ?? []))
+            ) {
                 if ($this->openSubset($game, $item, $suspendedAt)) {
                     return true;
                 }
