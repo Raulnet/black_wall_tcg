@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**147 ADR.**
+**148 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -153,3 +153,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0144](0144-schema-1-99-et-cardast-2-186-un-type-pose-par-un-effet.md) | 2026-10-10 | acceptée | Schéma 1.99 et CardAst 2.186 — un type posé par un effet, et un montant choisi à l'étape 2 |
 | [0145](0145-schema-1-100-deploy-et-le-jeton-bomb.md) | 2026-10-10 | acceptée | Schéma 1.100 — `[Deploy]`, et le jeton Bomb compilé une fois depuis le règlement |
 | [0146](0146-schema-1-101-et-cardast-2-187-disarm-et-la-might-reduite.md) | 2026-10-11 | acceptée | Schéma 1.101 et CardAst 2.187 — `[Disarm]`, et la Might réduite comme fait |
+| [0147](0147-schema-1-102-et-cardast-2-188-show-off-la-note-de-lobjet-montre.md) | 2026-10-11 | acceptée | Schéma 1.102 et CardAst 2.188 — `[Show Off]`, la note de l'objet montré |

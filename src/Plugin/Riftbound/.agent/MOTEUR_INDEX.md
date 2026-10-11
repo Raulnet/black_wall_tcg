@@ -16,20 +16,20 @@
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 21 Ko | ~5218 | 17 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 36 Ko | ~8966 | 32 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 26 Ko | ~6576 | 25 |
-| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 30 Ko | ~7416 | 31 |
+| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 31 Ko | ~7695 | 32 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 49 Ko | ~12277 | 51 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3366 | 9 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 23 Ko | ~5728 | 19 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 45 Ko | ~11354 | 58 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 33 Ko | ~8330 | 40 |
-| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 27 Ko | ~6800 | 31 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 34 Ko | ~8502 | 41 |
+| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 28 Ko | ~6968 | 32 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 34 Ko | ~8462 | 31 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 33 Ko | ~8208 | 35 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 30 Ko | ~7559 | 28 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 34 Ko | ~8448 | 37 |
-| [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 22 Ko | ~5552 | 12 |
+| [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 23 Ko | ~5697 | 13 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 17 Ko | ~4255 | 13 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~3041 | 2 |
 
@@ -148,6 +148,7 @@
 | `#plusieurs-modes` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#plusieurs-modes) | « *CHOOSE TWO —* » EST UNE QUESTION DE LA 355.3 DONT LES RÉPONSES SONT LES PAIRES | 355.3 |
 | `#le-jeton-deploye` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-jeton-deploye) | UN JETON GEAR `[DEPLOY]` NAÎT À UN BATTLEFIELD CHOISI | 440.2.b.1, 830.1, 187.12, 190.3.a |
 | `#le-move-dun-gear` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-move-dun-gear) | UN GEAR `[DEPLOY]` SE DÉPLACE PAR UN EFFET | 830.1.b, 448, 452 |
+| `#show-off-a-letape-2` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#show-off-a-letape-2) | `[SHOW OFF]` EST UN ARRÊT DE L'ÉTAPE 2, POSÉ AVANT LES MODES ET LES CIBLES | 832.1, 832.1.c, 355, 832.2, 355.7, 108.7 |
 | `#un-siege-qui-joue-dans-un-showdown` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-joue-dans-un-showdown) | ET IL JOUE DANS UN SHOWDOWN, PAR LE MÊME CHEMIN | 338.1, 347.2, 347.1.a, 355, 355.8, 445, 347 |
 | `#un-siege-qui-repond` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-repond) | UN SIÈGE CPU RÉPOND DANS LA FENÊTRE, ET IL JOUE PAR LE CHEMIN DE L'HUMAIN. | 338.1.a.4, 355.8, 445, 813.1.c.1, 336, 310.2, 426, 355.9.a, 355.9.c, 330.1 |
 | ### Ce que l'OFFRE porte, et ce qu'elle refuse | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | exécuter | 353, 340 |
@@ -334,6 +335,7 @@
 | `#ici-apres-la-mort` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#ici-apres-la-mort) | « *HERE* » SOUS UN `[DEATHKNELL]` EST LA LOCATION NOTÉE | 808.1.d |
 | `#une-carte-cachee-ici` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-cachee-ici) | « *IF YOU CONTROL A FACEDOWN CARD HERE* » NE LIT QUE LA FACEDOWN ZONE DU BATTLEFIELD DE LA SOURCE | 107.3, 359.3.f |
 | `#aucune-autre-unite` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#aucune-autre-unite) | « *IF YOU CONTROL NO OTHER UNITS* » EST UN COMPTE À ZÉRO SUR TOUT LE BOARD DU CONTRÔLEUR | 369, 740.2 |
+| `#si-vous-avez-montre` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#si-vous-avez-montre) | « *IF YOU SHOWED OFF [A X]* » LIT LA DÉCISION DE L'ÉTAPE 2, JAMAIS LE PLATEAU | 832.1.c, 383.2.a |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 479.4.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 417, 108.2, 417.6, 478 |
 | `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 425.1.a.2, 417 |
@@ -365,6 +367,7 @@
 | `#la-valeur-dune-liaison` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-valeur-dune-liaison) | « *DEAL DAMAGE EQUAL TO ITS [SHIELD]* » LIT LA VALEUR SOMMÉE SUR LE DÉSIGNÉ | 814.1.b, 814, 355 |
 | `#un-x-lu-sur-un-autre` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-x-lu-sur-un-autre) | « *I HAVE [ASSAULT] EQUAL TO MY [SHIELD]* » EST UN ACCORD DONT LE X SE RELIT | 479.3, 814 |
 | `#la-disarm-value` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-disarm-value) | LE « *-X* » D'UN `[DISARM]` EST LA DISARM VALUE TOTALE DE LA SOURCE, RELUE À L'EXÉCUTION | 831.1.d, 831, 359.3.f, 809.2 |
+| `#la-note-de-lobjet-montre` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-note-de-lobjet-montre) | « *EQUAL TO THAT UNIT'S MIGHT* », « *[PREDICT] EQUAL TO ITS POWER COST* » LISENT LA NOTE DE L'OBJET MONTRÉ | 832.1, 832.1.d, 832.1.c.4, 437.1.a |
 | `#la-permission-retiree` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-retiree) | UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect` | 479.4, 479.3, 810.1.c.1, 144, 451, 421.2.a, 317.2.c, 424.1.a.2, 810.2, 426.1, 377.2, 359.3.d (+2) |
 | `#une-passive-qui-interdit` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-qui-interdit) | ET UNE PASSIVE AUSSI, sans rien stocker | 054, 757, 758, 144.4, 359.3.e.6, 363, 317.2.c |
 | `#le-here-dun-lieu-cible-aussi` | [`13-permissions.md`](moteur/13-permissions.md#le-here-dun-lieu-cible-aussi) | ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118 | 118, 359.3.f.1, 355, 383.3.a.2, 421.2.a, 359.3.e.6, 467.2.a, 355.2.a, 054.2, 416, 824.1.c, 355.2 (+1) |
@@ -529,6 +532,7 @@
 | `#le-snapshotting` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#le-snapshotting) | LE *SNAPSHOTTING* (479.4.b) EST ÉCRIT DEPUIS LA TASK-92, et il ne monte AUCUN schéma | 479.4.b, 479.4.c, 363, 433, 433.1.a, 479.4.e.1, 479.4, 815.3, 809.2, 478, 824, 828 (+4) |
 | `#les-deux-camps` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#les-deux-camps) | « *UNITS HERE* » DESCEND DANS LES DEUX CAMPS, DEPUIS LE CARTON D'UN BATTLEFIELD | 199, 479, 190, 190.6 |
 | `#avec-ce-mot-clef` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#avec-ce-mot-clef) | « *UNITS HERE WITH [KEYWORD]* » LIT LE MOT-CLEF DE L'OBJET VISÉ | 816, 814, 479.3, 479.4 |
+| `#le-cri-attend-le-montre` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#le-cri-attend-le-montre) | LE CRI `CARD_PLAYED` D'UN PERMANENT À `[SHOW OFF]` PART À LA DÉCISION, ET PORTE LE FAIT `SHOWN_OFF` | 420.4, 832.1.c |
 | `#la-402-3-avait-un-trou` — ### La 403.3 est lue à l'OFFRE, et doublée à l'exécution | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#la-402-3-avait-un-trou) | même | 403.3, 355.8, 108.7, 377.3.a.1, 359.3.f.1, 358.5 |
 | `#le-play-en-resolution` — ### JOUER une carte pendant une résolution (420.3) — les permanents, et eux seuls | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#le-play-en-resolution) | Un PERMANENT résout dès sa finalisation (337.2), donc le `play` niché est UN pas synchrone | 420.3, 420.3.a, 420.3.b, 420.3.c, 337.2, 359.3 |
 | `#un-sort-joue-en-resolution` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#un-sort-joue-en-resolution) | UN SORT JOUÉ EN RÉSOLUTION EST POSÉ, ET LA RÉSOLUTION EXTÉRIEURE PARQUE | 420, 420.3, 359, 356.1.b, 355, 355.5, 420.3.c, 420.3.b, 355.9.a, 355.12, 108.2.d, 108.7 (+16) |
