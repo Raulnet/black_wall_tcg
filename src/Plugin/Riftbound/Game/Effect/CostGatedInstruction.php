@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
  * 383.3.a.3. If "you may" or "they may" appears in any later part of the Effect of a triggered
  *            ability, it is decided on resolution.
  * 356.7.     Costs may be Energy costs, Power costs, or non-standard costs.
- * 359.3.e.6. Instructions that can't be followed … are ignored.
+ * 359.3.e.6. Instructions that can't be followed because of illegal targets … are Ignored.
  * ```
  *
  * <a id="pourquoi-un-pas"></a>
@@ -110,7 +110,7 @@ final readonly class CostGatedInstruction implements CompiledInstruction
          * Time`, task-158, ⚖️ n°1 en A) : le contrôleur choisit X en résolution — une réponse
          * `rescost:amount:{source}:{X}` par X que son Rune Pool couvre en Power de n'importe quel
          * domaine (135.2.e.5) —, paie X, et chaque pas du `$then` s'exécute avec X pour montant
-         * ({@see EffectStep::withResolvedAmount()}). Décliner est l'instruction ignorée de la 445.2.
+         * ({@see EffectStep::withResolvedAmount()}). Décliner est l'instruction NIÉE de la 445.2.
          * `$cost` est alors `null` : le prix n'est pas écrit, il est la réponse. Rien n'est stocké,
          * le `$then` s'exécute dans le geste de la réponse.
          */

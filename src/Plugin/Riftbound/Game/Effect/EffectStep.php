@@ -63,8 +63,8 @@ use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
  *
  * **Une liaison morte n'est pas une erreur** : si le pas lié a été ignoré (une cible partie du
  * plateau, 359.3.e.2), la table ne porte rien à ce rang, et la 359.3.e.14.a l'écrit — « *If the
- * earlier linked instruction is ignored for any reason, the later linked instruction will also be
- * ignored.* » L'exécuteur y répond par le `null` que `#ignorees` traite partout ailleurs.
+ * earlier linked instruction is Ignored, the later linked instruction will also be Ignored.* » L'exécuteur y
+ * répond par l'issue de la task-225 ({@see InstructionOutcome}, `EffectExecutor` `#lissue-dune-instruction`).
  *
  * <a id="la-quatrieme"></a>
  * ## La quatrième est arrivée avec l'Empower, et elle n'est PAS une cible
@@ -303,7 +303,7 @@ final readonly class EffectStep
          * ```
          * 383.4.a.    … the object that the event happened to …
          * 355.12.     … all choices are considered targeted and chosen independently …
-         * 359.3.e.6.  Instructions that can't be followed … are ignored.
+         * 359.3.e.6.  Instructions that can't be followed because of illegal targets … are Ignored.
          * ```
          *
          * « *When a unit you control becomes [Mighty], you may pay [Order] to ready **it*** »

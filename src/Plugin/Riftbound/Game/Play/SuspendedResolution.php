@@ -49,7 +49,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * 423.5 formate l'action « *Discard X* », et la 423.1.a fait choisir carte par carte : « Discard 2 »
  * est donc **deux** questions. Le compte descend à chaque réponse, et l'exécution reprend quand il
  * atteint zéro. Il descend aussi quand la main se vide, ce que la 423.4 impose — « *If instructed
- * to discard more cards than they have in their hand, further discard instructions are ignored* » —
+ * to discard more cards than they have in their hand, further discard instructions are negated* » —
  * et c'est le poseur de question qui le constate (`RiftboundDiscardChoice` `#main-vide`), jamais un
  * `if` de prudence ici.
  *

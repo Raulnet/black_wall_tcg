@@ -1163,7 +1163,7 @@ final readonly class PlayCard
      * ## La 423.4 s'applique ICI, et une seule fois
      *
      * « *a player must Discard as many cards as possible from their hand. If instructed to discard
-     * more cards than they have in their hand, further discard instructions are ignored.* »
+     * more cards than they have in their hand, further discard instructions are negated.* »
      *
      * Le nombre de désignations dues est donc **borné par la main au moment où la question se
      * pose** — et une instruction que la main ne peut pas honorer du tout n'arrête rien : la boucle
@@ -1900,8 +1900,8 @@ final readonly class PlayCard
      * **383.3.a.3 / 359.3.e.6 — le contrôleur DÉCLINE, donc l'instruction est ignorée.**
      *
      * ```
-     * 359.3.e.6. Instructions that can't be followed, either because of illegal targets or other
-     *            circumstances, are ignored.
+     * 359.3.e.6. Instructions that can't be followed because of illegal targets … are
+     *            considered Ignored.
      * ```
      *
      * <a id="pas-un-retrait"></a>

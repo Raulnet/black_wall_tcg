@@ -27,7 +27,7 @@ use App\Plugin\Riftbound\Game\Play\SuspensionStage;
  * ## Une main vide n'ouvre AUCUNE attente — 423.4, appliquée AILLEURS et une seule fois
  *
  * « *a player must Discard as many cards as possible from their hand. If instructed to discard more
- * cards than they have in their hand, further discard instructions are ignored.* »
+ * cards than they have in their hand, further discard instructions are negated.* »
  *
  * La règle vit dans `PlayCard` `#quatre-vingt-deux-quatre`, **au moment où la résolution se
  * suspend** : le nombre de désignations dues est déjà borné par la taille de la main, et une

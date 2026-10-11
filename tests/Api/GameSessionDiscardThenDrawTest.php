@@ -21,34 +21,33 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * **Le COÛT DE BASE d'une capacité déclenchée, de bout en bout** (383.3.b, 383.3.b.1) — et c'est le
- * cycle entier de `Traveling Merchant`, la carte qui a fait naître la doctrine du grain.
+ * **« *discard 1, then draw 1* » en tête d'une déclenchée, de bout en bout** (423.4, 359.3.e.11, task-225 RUP5) —
+ * le cycle entier de `Traveling Merchant`, la carte qui a fait naître la doctrine du grain.
  *
  * ```
- * 383.3.b.   If a Triggered Ability contains a cost within instructions at the beginning of the
- *            effect …, that cost is treated as the base cost of the Triggered Ability.
- * 383.3.b.1. The cost must be paid in order to finalize the Triggered Ability to the Chain.
+ * 423.4.     When Discarding is part of an effect, then a player must Discard as many cards as possible from
+ *            their hand. If instructed to discard more cards than they have in their hand, further discard
+ *            instructions are negated. … Regardless of how many cards they discard, they then draw 2.
  * 423.1.a.   The player who is performing the action chooses which cards to send to their Trash.
  * ```
  *
  * <a id="le-cycle"></a>
- * ## Sept pas, et chacun est une règle
+ * ## Le cycle, et chaque pas est une règle
  *
  * | # | Ce qui se produit | Règle |
  * |---|---|---|
  * | 1 | le siège déplace le marchand (`move:`) | 144.4.a |
  * | 2 | le Move accompli est **crié** et le Cleanup pose l'item | 455, 383.3 |
- * | 3 | le moteur **ouvre** le coût de base — l'item reste Pending | 383.3.b.1 |
- * | 4 | le siège désigne une carte de sa main (`choice:`) | 423.1.a |
- * | 5 | le moteur **finalise** la capacité | 337.1 |
- * | 6 | la fenêtre de Reactions s'ouvre, les deux sièges passent | 359.3.c, 338.1.b |
- * | 7 | la capacité résout : `draw 1` | 340.1, 414 |
+ * | 3 | le moteur **finalise** la capacité — aucun coût de base | 337.1 |
+ * | 4 | la fenêtre de Reactions s'ouvre, les deux sièges passent | 359.3.c, 338.1.b |
+ * | 5 | la capacité résout et s'arrête sur la défausse : le siège désigne une carte de sa main (`choice:`) | 340.1, 423.1.a |
+ * | 6 | la suite s'exécute : `draw 1` | 414 |
  *
- * **C'est la première fois qu'une carte du corpus atteint le producteur du coût de base**, et la
- * troisième fois qu'un « écrit et inatteignable » de ce dépôt trouve son entrée — après `discard`
- * (7b → `Chemtech Enforcer`) et `attach` (task-30). Le mur qui la retenait était **double**, et les
- * deux moitiés sont tombées dans le même commit : le rôle **niché** du déclenchement, et la lecture
- * de son `cost_gated` comme un coût de base plutôt que comme un nœud refusé.
+ * **Jusqu'à RUP5 la défausse était le COÛT DE BASE de la 383.3.b** (task-39) : payée à la finalisation, et une main
+ * vide retirait la capacité sans pioche. La 423.4 de la révision 2026-10-09 prend `Undercover Agent` (« *Discard 2,
+ * then draw 2* ») pour exemple d'une défausse NIÉE dont la suite s'exécute quand même : c'est une instruction
+ * (`RiftboundEffectCompiler` `#defausser-puis-est-une-suite`). Les coûts de base de la 383.3.b restent ceux qu'elle
+ * cite — « *Recycle me TO ready your runes* » (`Ekko, Recurrent`).
  *
  * <a id="pourquoi-ici"></a>
  * ## Pourquoi ce fichier et pas un scénario rejouable
@@ -56,25 +55,20 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Même raison que `GameSessionMoveCompletedTest` `#pourquoi-ici` : la famille
  * `tests/Plugin/Riftbound/Scenario/` court **sans base de données** et appelle `StandardMove`
  * directement, donc elle ne traverse ni l'offre, ni le détecteur de déclenchements, ni la boucle de
- * `POST /advance` qui rythme les pas. Or c'est précisément la boucle qui est éprouvée ici — deux
- * défauts de la 7b n'étaient atteignables que par elle (`docs/tasks/task-23-layers-resolver-la-might-derivee.md#7b-atteint`).
+ * `POST /advance` qui rythme les pas.
  *
  * <a id="la-boucle-du-navigateur"></a>
  * ## La boucle est celle du NAVIGATEUR, jamais une rafale
  *
  * `advance()` est appelé **tant que `projection.advance` le dit**, comme `loop.js` le fait, et pas
  * en rafale. C'est la leçon du Showdown qui ne se refermait pas
- * (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#showdown-ne-se-refermait-pas`) : deux tests d'API avaient été verts sur un
- * défaut que seul ce champ voyait.
+ * (`docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#showdown-ne-se-refermait-pas`).
  */
-final class GameSessionBaseCostTest extends WebTestCase
+final class GameSessionDiscardThenDrawTest extends WebTestCase
 {
     /**
-     * `Traveling Merchant` (ogn-185-298) — « *When I move, discard 1, then draw 1* », 2 Energy.
-     *
-     * Le `discard 1` est son **coût de base** (383.3.b) et le `draw 1` son effet, ce que la task-37
-     * lisait à l'envers : elle y voyait une `sequence` que la grammaire aurait mal écrite. La
-     * 383.3.b donne `Ekko, Recurrent` en exemple de la même forme.
+     * `Traveling Merchant` (ogn-185-298) — « *When I move, discard 1, then draw 1* », 2 Energy. Deux instructions
+     * depuis RUP5 (423.4), et plus un coût de base suivi d'un effet.
      */
     private const MERCHANT = 'ogn-185-298';
 
@@ -91,19 +85,13 @@ final class GameSessionBaseCostTest extends WebTestCase
 
     /**
      * **Le cycle ENTIER, pas à pas** — `#le-cycle`.
-     *
-     * Ce test est la recette de la task-39 : il lit ce que chaque pas produit plutôt que de
-     * constater seulement l'état final, parce que trois des sept pas sont des états intermédiaires
-     * qu'aucune lecture d'après-coup ne distinguerait (l'item Pending, la question ouverte, la
-     * fenêtre de Reactions).
      */
-    public function test_the_merchant_pays_its_base_cost_then_draws(): void
+    public function test_the_merchant_discards_then_draws_at_resolution(): void
     {
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->human());
 
-        $handBefore = $this->projection($client, $sessionId)['seats'][0]['hand'];
-        self::assertCount(2, $handBefore, 'le montage tient bien deux cartes en main');
+        self::assertCount(2, $this->projection($client, $sessionId)['seats'][0]['hand'], 'le montage tient deux cartes');
 
         // 1 — 144.4.a : le marchand marche.
         $this->act($client, $sessionId, 'move:p0:'.self::MERCHANT.':0:battlefield:0');
@@ -113,81 +101,43 @@ final class GameSessionBaseCostTest extends WebTestCase
         self::assertCount(1, $projection['chain']['items'], '383.3 — la capacité est sur la Chain');
         self::assertSame('pending', $projection['chain']['items'][0]['status'], '329 — et elle est Pending');
 
-        // 3 — 383.3.b.1 : le moteur ouvre le coût de base. C'est un pas IMPOSÉ, donc `advance`.
-        self::assertTrue($projection['advance'], 'il reste un pas que le moteur fait seul');
-        $step = $this->advance($client, $sessionId);
-        self::assertSame('chain:await_base_cost', $step['actionId']);
-        self::assertSame('383.3.b.1', $step['rule']);
-        self::assertSame(1, $step['detail']['due'], '423.5 — le nombre vient de l’instruction');
-
-        // 4 — 423.1.a : la question est posée au CONTRÔLEUR, et à lui seul.
-        $projection = $this->projection($client, $sessionId);
-        self::assertSame('choice', $projection['awaiting']['kind']);
-        self::assertSame(0, $projection['awaiting']['seat']);
-        self::assertSame('423.1.a', $projection['awaiting']['rule']);
-        self::assertSame(1, $projection['awaiting']['detail']['remaining']);
-        self::assertCount(
-            2,
-            $projection['awaiting']['detail']['candidates'],
-            '423.1.a — la main entière est désignable',
-        );
-        self::assertFalse($projection['advance'], 'le SIÈGE est attendu, pas le moteur');
-
-        // La capacité n'est toujours pas finalisée : c'est ce que la 383.3.b.1 exige.
-        self::assertSame('pending', $projection['chain']['items'][0]['status']);
-
-        $discarded = $projection['awaiting']['detail']['candidates'][0]['instanceId'];
-        $this->act($client, $sessionId, 'choice:0:'.$discarded);
-
-        // La carte est partie au Trash (423), et la main est descendue à une.
-        $projection = $this->projection($client, $sessionId);
-        self::assertCount(1, $projection['seats'][0]['hand'], '423 — une carte de moins');
-
-        // 5 à 7 — le moteur finalise, la fenêtre s'ouvre, les deux sièges passent, ça résout.
+        // 3 — 337.1 : aucun coût de base à payer, le moteur la finalise.
         $steps = $this->drain($client, $sessionId);
+        self::assertContains('chain:finalize_ability', $steps, '337.1 — finalisée sans question');
+        self::assertNotContains('chain:await_base_cost', $steps, '423.4 — la défausse n’est plus un coût de base');
 
-        self::assertContains('chain:finalize_ability', $steps, '337.1 — le coût payé, elle se finalise');
-        self::assertContains('chain:resolve_ability', $steps, '340.1 — et elle résout');
+        // 4 et 5 — la fenêtre de Reactions, puis la résolution qui s'arrête sur la défausse (423.1.a).
+        $awaiting = $this->untilAwaiting($client, $sessionId, 'choice');
+        self::assertSame(0, $awaiting['seat']);
+        self::assertSame('423.1.a', $awaiting['rule']);
+        self::assertCount(2, $awaiting['detail']['candidates'], '423.1.a — la main entière est désignable');
 
-        // 414 — le `then` s'exécute : la main remonte à deux (une défaussée, une piochée).
+        $this->act($client, $sessionId, 'choice:0:'.$awaiting['detail']['candidates'][0]['instanceId']);
+        $this->drain($client, $sessionId);
+
+        // 6 — 414 : la main remonte à deux (une défaussée, une piochée).
         $projection = $this->projection($client, $sessionId);
         self::assertCount(2, $projection['seats'][0]['hand'], '414 — le `draw 1` a eu lieu');
         self::assertSame([], $projection['chain']['items'], '340.2 — la Chain est vide');
     }
 
     /**
-     * <a id="impayable"></a>
-     * **383.3.b.1 — une main VIDE ne paie pas, donc la capacité quitte la Chain sans résoudre.**
-     *
-     * C'est la seule chose que ce coût fait autrement qu'une défausse de résolution, et l'écart est
-     * une règle : la 423.4 fait **ignorer** une instruction qu'une main ne peut pas honorer — donc
-     * la suite s'exécuterait —, la 383.3.b.1 fait **échouer la finalisation**. Un marchand qui bouge
-     * la main vide ne pioche donc pas.
-     *
-     * Sans ce test, la 423.4 et la 383.3.b.1 rendraient le même plateau dans le cas courant et se
-     * distingueraient **uniquement ici**.
+     * <a id="main-vide"></a>
+     * **423.4 — une main VIDE : la défausse est NIÉE, et la pioche a lieu.** C'est le test qui disait l'inverse
+     * jusqu'à RUP5 (la 383.3.b.1 retirait la capacité) : la 423.4 dit maintenant, sur son propre exemple,
+     * « *Regardless of how many cards they discard, they then draw 2* ».
      */
-    public function test_an_unpayable_base_cost_removes_the_ability_without_drawing(): void
+    public function test_an_empty_hand_negates_the_discard_and_still_draws(): void
     {
         [$client, $sessionId] = $this->game(handSize: 0);
         $client->loginUser($this->human());
 
-        self::assertCount(0, $this->projection($client, $sessionId)['seats'][0]['hand']);
-
         $this->act($client, $sessionId, 'move:p0:'.self::MERCHANT.':0:battlefield:0');
-
-        $step = $this->advance($client, $sessionId);
-        self::assertSame('chain:base_cost_unpaid', $step['actionId'], '383.3.b.1 — le coût est impayable');
-        self::assertSame('383.3.b.1', $step['rule']);
+        $this->untilAwaiting($client, $sessionId, 'discretionary');
 
         $projection = $this->projection($client, $sessionId);
-        self::assertSame([], $projection['chain']['items'], 'la capacité a quitté la Chain');
-        self::assertCount(0, $projection['seats'][0]['hand'], '414 — et RIEN n’a été pioché');
-
-        // 411.1 — le siège retrouve sa Main Phase : aucune question n'a été posée, et surtout
-        // aucune n'est restée ouverte. C'est ce qui distingue « le coût est impayable » de « le
-        // moteur s'est arrêté sur une question à laquelle rien ne sait répondre ».
-        self::assertSame('discretionary', $projection['awaiting']['kind'], 'aucune question ne reste ouverte');
+        self::assertSame([], $projection['chain']['items'], 'la capacité a résolu');
+        self::assertCount(1, $projection['seats'][0]['hand'], '423.4 — la défausse niée, la pioche a lieu');
     }
 
     /**
@@ -211,13 +161,8 @@ final class GameSessionBaseCostTest extends WebTestCase
     }
 
     /**
-     * **Le siège d'en face voit l'attente et PAS ce qu'elle porte** — le ⚖️ n°1 de la 7b, vérifié
-     * sur le second producteur de cette question.
-     *
-     * « Il doit défausser » est public : l'item attend sur la Chain, où le carton est posé face
-     * visible (328). *Ce qu'il tient* ne l'est pas (108.7, et la 423.1.a dit « *may use **Private
-     * Information*** »). C'est le même contrat que pour une résolution suspendue, et il tient ici
-     * **sans une ligne de plus** — la projection ne lit pas le `stage`.
+     * **Le siège d'en face voit l'attente et PAS ce qu'elle porte** — le ⚖️ n°1 de la 7b, sur une défausse de
+     * résolution : « il doit défausser » est public (328), *ce qu'il tient* ne l'est pas (108.7, 423.1.a).
      */
     public function test_the_other_seat_sees_the_question_but_not_the_hand(): void
     {
@@ -225,7 +170,7 @@ final class GameSessionBaseCostTest extends WebTestCase
         $client->loginUser($this->human());
 
         $this->act($client, $sessionId, 'move:p0:'.self::MERCHANT.':0:battlefield:0');
-        $this->advance($client, $sessionId);
+        $this->untilAwaiting($client, $sessionId, 'choice');
 
         $client->loginUser($this->opponent());
         $awaiting = $this->projection($client, $sessionId)['awaiting'];
@@ -237,21 +182,16 @@ final class GameSessionBaseCostTest extends WebTestCase
     }
 
     /**
-     * **Le SMART PASS ne passe pas pour un coût de base**, et c'est `#ni-la-419-3` vérifié sur le
-     * second genre de suspension.
-     *
-     * `RiftboundSeatOffer::smartPasses()` refuse toute suspension **et** tout item Pending : les
-     * deux gardes couvrent ce cas, chacune seule suffirait. Sans elles, le moteur « passerait pour »
-     * un siège à qui personne n'a offert de fenêtre — 312.1.b n'accorde Priority à personne pendant
-     * une finalisation — et la question de la 423.1.a disparaîtrait sans avoir été posée.
+     * **Le SMART PASS ne répond pas à une défausse** (`#ni-la-419-3`) : `RiftboundSeatOffer::smartPasses()` refuse
+     * toute suspension, et la question de la 423.1.a ne disparaît pas sans avoir été posée.
      */
-    public function test_the_smart_pass_does_not_answer_a_base_cost(): void
+    public function test_the_smart_pass_does_not_answer_a_discard(): void
     {
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->human());
 
         $this->act($client, $sessionId, 'move:p0:'.self::MERCHANT.':0:battlefield:0');
-        $this->advance($client, $sessionId);
+        $this->untilAwaiting($client, $sessionId, 'choice');
 
         $projection = $this->projection($client, $sessionId);
 
@@ -304,6 +244,38 @@ final class GameSessionBaseCostTest extends WebTestCase
         $step = $payload['data']['step'] ?? [];
 
         return $step;
+    }
+
+    /**
+     * La boucle du navigateur jusqu'à l'attente `$kind`, chaque siège passant sa Priority dans une fenêtre de
+     * Reactions (359.3.c) — les deux sièges sont humains, donc chacun répond sous son identité.
+     *
+     * @return array<string, mixed>
+     */
+    private function untilAwaiting(KernelBrowser $client, int $sessionId, string $kind): array
+    {
+        for ($i = 0; $i < 20; ++$i) {
+            $this->drain($client, $sessionId);
+            $awaiting = $this->projection($client, $sessionId)['awaiting'];
+
+            if ($awaiting['kind'] === $kind) {
+                $client->loginUser($this->human());
+
+                /** @var array<string, mixed> $seen */
+                $seen = $this->projection($client, $sessionId)['awaiting'];
+
+                return $seen;
+            }
+
+            if ($awaiting['kind'] !== 'reaction') {
+                self::fail(sprintf('attendu « %s », le moteur attend « %s »', $kind, (string) $awaiting['kind']));
+            }
+
+            $client->loginUser($awaiting['seat'] === 0 ? $this->human() : $this->opponent());
+            $this->act($client, $sessionId, 'chain:pass_priority');
+        }
+
+        self::fail(sprintf('l’attente « %s » n’a jamais été atteinte', $kind));
     }
 
     /**

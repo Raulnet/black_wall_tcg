@@ -240,7 +240,7 @@ enum SuspensionStage: string
      * ```
      * 383.3.a.3. If "you may" or "they may" appears in any later part of the Effect of a triggered
      *            ability, it is decided on resolution.
-     * 359.3.e.6. Instructions that can't be followed … are ignored.
+     * 359.3.e.6. Instructions that can't be followed because of illegal targets … are Ignored.
      * 420.3.     Game effects may result in cards being played as part of their resolution.
      * ```
      *

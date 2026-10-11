@@ -43,9 +43,9 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * D'où la forme de cette classe : elle rend un booléen, et **l'événement suit ce booléen**. Un cri
  * inconditionnel ferait partir un « *when you buff me* » sur un compteur qui n'a pas été posé,
  * c'est-à-dire exactement l'exemple que la règle donne pour dire l'inverse. C'est le pendant strict
- * de la 423.4 du côté du Discard (« *further discard instructions are ignored* ») : une instruction
- * qu'on ne peut pas suivre est ignorée (359.3.e.6), et l'ignorer **en silence** est ici la bonne
- * réponse plutôt qu'un refus.
+ * de la 423.4 du côté du Discard (« *further discard instructions are negated* ») : une instruction
+ * qu'on ne peut pas suivre pour une autre raison qu'une cible illégale est NIÉE (359.3.e.6, RUP5), et
+ * la nier **en silence** est ici la bonne réponse plutôt qu'un refus.
  *
  * <a id="pas-de-refus"></a>
  * ## Elle ne lève JAMAIS, à la différence de `Discard`

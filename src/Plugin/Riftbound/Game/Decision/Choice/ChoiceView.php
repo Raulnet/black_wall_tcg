@@ -51,7 +51,7 @@ final readonly class ChoiceView
     ) {
         if ($cards === []) {
             // 423.4 — « *If instructed to discard more cards than they have in their hand, further
-            // discard instructions are ignored.* » Une main vide n'ouvre donc **aucune** attente :
+            // discard instructions are negated.* » Une main vide n'ouvre donc **aucune** attente :
             // celui qui pose la question l'applique en amont (`RiftboundDiscardChoice`
             // `#main-vide`). Arriver ici avec une liste vide veut dire que l'offre et l'exécution
             // ont cessé d'être d'accord.

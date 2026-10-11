@@ -139,8 +139,8 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="ignorees"></a>
  * ## Une instruction qu'on ne peut pas suivre est **ignorée**, jamais refusée
  *
- * 359.3.e.6 : « *Instructions that can't be followed, either because of illegal targets or other
- * circumstances, are ignored.* » Épuiser une unité déjà épuisée, soigner une unité intacte, viser
+ * 359.3.e.6 : « *Instructions that can't be followed because of illegal targets … are
+ * considered Ignored.* » Épuiser une unité déjà épuisée, soigner une unité intacte, viser
  * une carte qui a quitté le plateau (359.3.e.2) ne lèvent donc rien — à la différence stricte du
  * chemin discrétionnaire de la 164.2, où le même geste demandé par un **joueur** est refusé
  * (`RefusalCode::CardAlreadyExhausted`). Deux règles, deux réponses, et les confondre ferait
@@ -351,6 +351,12 @@ final readonly class EffectExecutor
         // (`RiftboundEffectCompiler::killedObjectController()`).
         /** @var array<int, int|null> $controllers */
         $controllers = [];
+        // <a id="lissue-dune-instruction"></a>
+        // 359.3.e.6 / 359.3.e.14 (task-225, ⚖️ n°2 en A) — rang → ce qu'il est advenu de son instruction
+        // ({@see InstructionOutcome}). Transitoire comme `$controllers` : rien n'est stocké, et un rang absent
+        // de la table est un rang exécuté.
+        /** @var array<int, InstructionOutcome> $outcomes */
+        $outcomes = [];
         $readControllers = array_filter(array_map(
             static fn (EffectStep $step): ?int => $step->controllerOfStep,
             $effect->steps,
@@ -376,6 +382,18 @@ final readonly class EffectExecutor
                 return $index;
             }
 
+            // 359.3.e.14.a — une instruction LIÉE à un rang IGNORÉ est ignorée, quoi qu'elle lise elle-même.
+            $linkedTo = $step->controllerOfStep ?? $step->boundToStep;
+            if ($linkedTo !== null && $linkedTo !== $index
+                && !($outcomes[$linkedTo] ?? InstructionOutcome::Executed)->letsALinkedInstructionRun()
+            ) {
+                $outcomes[$index] = InstructionOutcome::Ignored;
+
+                continue;
+            }
+
+            $outcomes[$index] = $this->outcomeBefore($game, $step, $targets[$index] ?? null);
+
             if (in_array($index, $readControllers, true)) {
                 $controllers[$index] = $this->onBoard($game, $step, $targets[$index] ?? null)?->controllerIndex();
             }
@@ -385,6 +403,9 @@ final readonly class EffectExecutor
             }
 
             if ($step->controllerOfStep !== null) {
+                // 359.3.e.14.b — le contrôleur est lu AVANT l'action (`#le-controleur-lu-avant`) : un Kill NIÉ
+                // (sa mort remplacée) laisse « *Its controller draws 2* » s'exécuter, la liée ne référençant
+                // pas l'action elle-même. Un Kill IGNORÉ a déjà sauté la liée ci-dessus (359.3.e.14.a).
                 $controller = $controllers[$step->controllerOfStep] ?? null;
 
                 if ($controller !== null) {
@@ -575,6 +596,7 @@ final readonly class EffectExecutor
             // la recette ({@see EffectAddress} `#pourquoi`). Elle est portée par le `CompiledEffect`
             // et non par ce service, qui est `readonly` et réentrant.
             $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts, $effect->purpose, $multi, $identity);
+            $outcomes[$index] = $this->outcomeAfter($game, $step, $targets[$index] ?? null, $outcomes[$index]);
 
             // 359.3.e.14 — `#le-token-cite` : l'instance créée à ce rang est NOTÉE, et lue par les
             // rangs suivants de cette même boucle comme par une reprise.
@@ -3935,7 +3957,7 @@ final readonly class EffectExecutor
      *
      * ```
      * 466.2.c.   … units at that battlefield gain the Attacker or Defender designation …
-     * 359.3.e.6. Instructions that can't be followed … are ignored.
+     * 359.3.e.6. Instructions that can't be followed because of illegal targets … are Ignored.
      * 448.1.     A Permanent changing its position from any space on the Board to another space on
      *            the Board is a Move …
      * ```
@@ -5324,6 +5346,43 @@ final readonly class EffectExecutor
                 $instruction->duration,
             ));
         }
+    }
+
+    /**
+     * `#lissue-dune-instruction` — **359.3.e.6 avant l'action** : un rang qui DÉSIGNE un objet du Board, dont
+     * l'objet a quitté le Board depuis le choix (359.3.e.2), est IGNORÉ ; tout autre rang est exécuté jusqu'à
+     * preuve du contraire. Une cible restée sur le Board mais sortie de sa Location (« *at a battlefield* » puis
+     * déplacée en Base) n'est PAS relue ici — l'écart de la task-225 nommé `#ignoree-ou-niee`.
+     */
+    private function outcomeBefore(Boardgame $game, EffectStep $step, ?string $chosen): InstructionOutcome
+    {
+        // 355.9.a.2 — un « *spell* » désigné n'est jamais sur le Board, même quand la clause ne borne pas la zone
+        // (`Riposte`, « *a spell that chooses …* ») : il n'est pas lu ici.
+        $designatesOnTheBoard = $step->requirement?->admitsALocationBound() === true
+            && !in_array('spell', $step->requirement->cardTypeIds, true)
+            && !$step->onSource && $step->boundToStep === null;
+
+        return $designatesOnTheBoard && $chosen !== null && $this->onBoard($game, $step, $chosen) === null
+            ? InstructionOutcome::Ignored
+            : InstructionOutcome::Executed;
+    }
+
+    /**
+     * `#lissue-dune-instruction` — **359.3.e.14.b après l'action** : un Kill dont l'objet est encore sur le
+     * Board est NIÉ (« *the event its execution generates is replaced or skipped* » — sa mort a été remplacée,
+     * 370.1.c).
+     */
+    private function outcomeAfter(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        InstructionOutcome $before,
+    ): InstructionOutcome {
+        if ($before !== InstructionOutcome::Executed || $step->effect !== ExecutableEffect::Kill || $chosen === null) {
+            return $before;
+        }
+
+        return $this->onBoard($game, $step, $chosen) === null ? $before : InstructionOutcome::Negated;
     }
 
     private function onBoard(Boardgame $game, EffectStep $step, ?string $chosen): ?CardInstance

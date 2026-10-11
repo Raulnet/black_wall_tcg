@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
+use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Effect\PlacementDestination;
@@ -4502,14 +4503,15 @@ final class RiftboundEffectCompilerTest extends TestCase
 
     /**
      * <a id="cout-de-base"></a>
-     * **383.3.b / 383.3.b.1 — le coût de base est SÉPARÉ de ce que la capacité exécute.**
+     * **423.4 / 359.3.e.11 (task-225, RUP5) — « *discard 1, then draw 1* » en tête n'est PAS un coût de base.**
      *
-     * La forme exacte de `Traveling Merchant` (ogn-185-298), « *When I move, discard 1, then draw
-     * 1* » : un `cost_gated` **non optionnel** dont le coût est une défausse et le `then` un tirage.
-     * Ce que le test tient est la **séparation** — un pas de coût, un pas d'effet, et jamais deux
-     * pas dans la même liste : les réunir ferait payer le coût après la fenêtre de la 359.3.c.
+     * La forme exacte de `Traveling Merchant` (ogn-185-298), « *When I move, discard 1, then draw 1* » : un
+     * `cost_gated` **non optionnel** dont le coût est une défausse. Jusqu'à RUP5 la défausse était lue comme le coût
+     * de base de la 383.3.b, séparé de l'effet ; la 423.4 prend `Undercover Agent` (« *Discard 2, then draw 2* ») pour
+     * exemple d'une défausse NIÉE dont la suite s'exécute quand même — une instruction, donc deux pas dans l'effet
+     * (`RiftboundEffectCompiler` `#defausser-puis-est-une-suite`).
      */
-    public function test_a_mandatory_cost_gated_trigger_splits_its_base_cost_from_its_effect(): void
+    public function test_a_mandatory_discard_then_draw_trigger_is_two_instructions(): void
     {
         $this->artifact('marchand', [$this->triggeredOn(
             'move_completed',
@@ -4520,19 +4522,17 @@ final class RiftboundEffectCompilerTest extends TestCase
         $ability = $this->compiler()->compileAbility('marchand', 0);
 
         self::assertTrue($ability->isExecutable);
-
-        self::assertNotNull($ability->baseCost);
-        self::assertCount(1, $ability->baseCost->steps);
-        self::assertSame(ExecutableEffect::Discard, $ability->baseCost->steps[0]->effect);
-        self::assertSame(1, $ability->baseCost->steps[0]->amount);
-
+        self::assertNull($ability->baseCost, 'rule 423.4 : la défausse est une instruction, pas un coût de base');
         self::assertNotNull($ability->effect);
-        self::assertCount(1, $ability->effect->steps);
-        self::assertSame(ExecutableEffect::Draw, $ability->effect->steps[0]->effect);
+        self::assertSame(
+            [ExecutableEffect::Discard, ExecutableEffect::Draw],
+            array_map(static fn (EffectStep $step): mixed => $step->effect, $ability->effect->steps),
+        );
+        self::assertSame(1, $ability->effect->steps[0]->amount);
     }
 
     /** 423.5 — « *Discard X* » : le nombre vient de l'instruction. `Undercover Agent` en défausse 2. */
-    public function test_a_base_cost_carries_the_number_the_card_prints(): void
+    public function test_a_discard_instruction_carries_the_number_the_card_prints(): void
     {
         $this->artifact('agent', [$this->triggeredOn(
             'permanent_killed',
@@ -4542,8 +4542,8 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $ability = $this->compiler()->compileAbility('agent', 0);
 
-        self::assertNotNull($ability->baseCost);
-        self::assertSame(2, $ability->baseCost->steps[0]->amount);
+        self::assertNull($ability->baseCost);
+        self::assertSame(2, $ability->effect?->steps[0]->amount);
     }
 
     /**
@@ -5382,8 +5382,11 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('sinon', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:else');
     }
 
-    /** Un montant qui n'est pas une constante — la défausse ne saurait pas combien demander. */
-    public function test_a_base_cost_with_a_derived_amount_is_refused(): void
+    /**
+     * Un montant qui n'est pas une constante — la défausse ne saurait pas combien demander. Depuis RUP5 (task-225) la
+     * défausse de tête est une instruction, et c'est le lecteur de montants des instructions qui refuse.
+     */
+    public function test_a_discard_instruction_with_a_derived_amount_is_refused(): void
     {
         $this->artifact('derive', [$this->triggeredOn(
             'move_completed',
@@ -5398,7 +5401,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused(
             'derive',
             EffectCompilationRefusal::UnsupportedNode,
-            'cost_gated:discard:amount:stat_ref',
+            'stat_ref:might:none',
         );
     }
 

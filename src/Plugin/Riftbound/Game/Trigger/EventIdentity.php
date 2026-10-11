@@ -12,7 +12,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * 412.1.   Game Actions may be the responsibility of up to one player. The player that performs
  *          the Game Action is responsible for it.
  * 383.4.a. … the object that the event happened to …
- * 359.3.e.6. Instructions that can't be followed … are ignored.
+ * 359.3.e.6. Instructions that can't be followed because of illegal targets … are Ignored.
  * ```
  *
  * <a id="a-cote-des-nombres"></a>
@@ -105,8 +105,8 @@ final readonly class EventIdentity implements \JsonSerializable
      * n'est pas un identifiant d'instance.
      *
      * ```
-     * 359.3.e.6.   Instructions that can't be followed … are ignored.
-     * 359.3.e.14.a. … if the referenced object is no longer available, the instruction is ignored.
+     * 359.3.e.6.   Instructions that can't be followed because of illegal targets … are Ignored.
+     * 359.3.e.14.a. … If the earlier linked instruction is Ignored, the later linked instruction is Ignored.
      * ```
      *
      * <a id="ce-que-la-leve-controle"></a>

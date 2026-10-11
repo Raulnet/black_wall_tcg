@@ -68,8 +68,8 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * <a id="sans-sujet"></a>
  * ## Sans sujet, la réponse est `false`
  *
- * 359.3.e.14.a : « *If the earlier linked instruction is ignored for any reason, the later linked
- * instruction will also be ignored.* » Une cible qui a quitté le plateau (359.3.e.2) ne rend donc
+ * 359.3.e.14.a : « *If the earlier linked instruction is Ignored, the later linked instruction will also
+ * be Ignored.* » Une cible qui a quitté le plateau (359.3.e.2) ne rend donc
  * pas ce prédicat vrai par défaut — elle le rend **faux**, ce que `BoardPredicate` `#le-sujet` pose
  * pour toutes les implémentations.
  */

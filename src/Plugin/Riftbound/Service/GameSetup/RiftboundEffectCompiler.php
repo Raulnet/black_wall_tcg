@@ -4264,9 +4264,10 @@ final readonly class RiftboundEffectCompiler
      * <a id="cout-de-base-discard"></a>
      * ## Un seul genre de coût OBLIGATOIRE passe, et c'est MESURÉ et non choisi
      *
-     * Des 9 obligatoires, **8 sont un `discard`** — la question de la 423.1.a, que ce moteur sait
-     * poser depuis la tranche 7b de la task-19. Le neuvième est un `recycle`, qu'aucune action
-     * n'écrit.
+     * Des 9 obligatoires, **8 sont un `discard`** — « *discard N, then …* ». **Depuis RUP5 (task-225) ce n'est
+     * plus un coût de base** : la 423.4 lit la défausse d'`Undercover Agent` comme une instruction NIÉE quand la
+     * main ne peut pas la suivre, et la suite s'exécute (`#defausser-puis-est-une-suite`). Le neuvième est le
+     * `recycle` de la 383.3.b elle-même (`#recycle-me`).
      *
      * Les coûts que {@see ActivationCost} sait payer (`exhaust`, `kill`, `spend_buff`)
      * n'apparaissent ici **que** sur des capacités optionnelles, donc les câbler de CE côté-ci
@@ -4428,7 +4429,15 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return [new CompiledEffect([$this->discardCostStep($cost)]), null, $node['then'] ?? null];
+        // <a id="defausser-puis-est-une-suite"></a>
+        // 423.4 / 359.3.e.11 (task-225, RUP5) — « *Discard 2, then draw 2* » en TÊTE d'une déclenchée (`Undercover
+        // Agent`) n'est PAS un coût de base : la 423.4 prend cette carte pour exemple et dit « *If they have no cards
+        // in hand, the entire discard instruction is NEGATED. Regardless of how many cards they discard, they then
+        // draw 2* ». La défausse est une INSTRUCTION, suivie autant que possible (359.3.e.11), et la suite s'exécute ;
+        // le coût de base qui retirait la capacité d'une main vide (383.3.b.1) était la lecture d'avant RUP5. Le nœud
+        // redescend donc dans l'aplatissement, où un `cost_gated` obligatoire est une suite
+        // (`#une-sequence-et-pas-un-cout`) ; la 423.4 y est déjà appliquée par `PlayCard::executeFrom()`.
+        return [null, null, $node];
     }
 
     /**
@@ -11941,7 +11950,7 @@ final readonly class RiftboundEffectCompiler
      * 355.12.    If a spell specifies that a player *may* perform a Game Action on some number of
      *            Game Objects, then all choices are considered targeted and chosen independently
      *            of the decision to perform the Game Action.
-     * 359.3.e.6. Instructions that can't be followed … are ignored.
+     * 359.3.e.6. Instructions that can't be followed because of illegal targets … are Ignored.
      * ```
      *
      * **Le pas garde son RANG, et c'est la 355.12 qui le permet** : la cible d'un « *you may kill a
@@ -15645,7 +15654,7 @@ final readonly class RiftboundEffectCompiler
         // <a id="payer-est-deja-un-choix"></a>
         // 445.2 / 204.3.a (task-212) — « *Pay [Chaos] to draw 1* » (`Reckless Innovator`) : « *When a player is
         // instructed to Pay a resource, that player MAY remove that resource … If they choose not to, the instruction
-        // is ignored* ». Un coût de RESSOURCE dans l'instruction n'est donc jamais imposé : la porte est celle d'un
+        // is negated* ». Un coût de RESSOURCE dans l'instruction n'est donc jamais imposé : la porte est celle d'un
         // « *you may pay X to* » (383.3.a.3), le oui/non posé en résolution, et le `then` ne suit que s'il est payé.
         $paysAResource = !$optional && ($node['cost']['kind'] ?? null) === 'resource'
             && ($node['cost']['amount']['kind'] ?? null) !== 'chosen_amount' && ($node['else'] ?? null) === null;
@@ -15884,7 +15893,8 @@ final readonly class RiftboundEffectCompiler
      * ```
      * 135.2.b.   Instructions are a type of text that appears on spells and within abilities.
      * 359.3.d.   [les instructions s'exécutent dans l'ordre du texte]
-     * 359.3.e.6. Instructions that can't be followed … are ignored.
+     * 359.3.e.11. Instructions that can be partially followed are followed as much as possible and
+     *             negated otherwise.
      * ```
      *
      * ## Ce que la grammaire écrit, et ce que la règle en fait
@@ -15903,7 +15913,9 @@ final readonly class RiftboundEffectCompiler
      * ## « *If you do* » n'apparaît PAS dans ces textes, et c'est la règle qui l'explique
      *
      * Une instruction qui échoue — rien à défausser, aucune unité amie — ne fait pas tomber la
-     * suivante : la 359.3.e.6 fait ignorer **celle-là** et la résolution continue. Une carte n'a
+     * suivante : la 359.3.e.11 la fait NIER (suivie autant que possible) et la résolution continue,
+     * ce que la 423.4 redit sur `Undercover Agent` (« *Regardless of how many cards they discard, they
+     * then draw 2* »). Une carte n'a
      * donc pas besoin d'écrire une condition pour dire ce qui se passe alors, et aucune de celles
      * du corpus ne l'écrit. **Le lien entre les deux moitiés est l'ORDRE, jamais une garde**, et
      * c'est pourquoi cette lecture n'a besoin d'aucun `conditional` : deux rangs plats suffisent.
@@ -15912,14 +15924,16 @@ final readonly class RiftboundEffectCompiler
      * ## Les déclenchées gardent leur 383.3.b, et c'est vrai par CONSTRUCTION
      *
      * `triggeredBaseCost()` lit le `cost_gated` de **tête** d'une capacité déclenchée avant tout
-     * aplatissement (`#cout-de-base`), donc tout ce qui arrive ici est **niché** — un texte plus
-     * loin dans l'effet, qu'aucune règle ne fait payer à la finalisation. Il n'y a donc aucun
-     * drapeau « l'hôte est-il un sort ? » à porter : le seul cas que la 383.3.b vise ne passe
-     * jamais par ce chemin.
+     * aplatissement (`#cout-de-base`) : ce qui arrive ici est **niché** — un texte plus loin dans
+     * l'effet, qu'aucune règle ne fait payer à la finalisation —, ou une défausse de tête que la
+     * 423.4 fait instruction (paragraphe suivant). Il n'y a donc aucun drapeau « l'hôte est-il un
+     * sort ? » à porter : les coûts de base que la 383.3.b vise (« *recycle me TO* », « *exhaust me
+     * TO* ») ne passent jamais par ce chemin.
      *
-     * **La seule tête qui redescende est OPTIONNELLE et DÉSIGNE** (task-117,
-     * `#le-cout-qui-designe-est-une-cible`), donc elle ne passe jamais par CETTE méthode : un coût
-     * de tête obligatoire reste lu là-haut, et c'est la 383.3.b.1 qui le veut.
+     * **Deux têtes redescendent** : l'OPTIONNELLE qui DÉSIGNE (task-117,
+     * `#le-cout-qui-designe-est-une-cible`), qui ne passe pas par CETTE méthode, et depuis RUP5 la
+     * défausse obligatoire « *discard N, then …* » (`#defausser-puis-est-une-suite`, 423.4), qui y
+     * passe : elle est une suite, pas un coût de base.
      *
      * @param array<string, mixed> $node
      * @param list<EffectStep>     $steps
@@ -15968,7 +15982,7 @@ final readonly class RiftboundEffectCompiler
      *          cost, and deals that much damage to all units at a battlefield as the effect.
      * 445.2.   When a player is instructed to Pay a resource, that player may remove that resource
      *          from their Rune Pool if it exists there. If they choose not to, the instruction is
-     *          ignored.
+     *          negated.
      * ```
      *
      * La forme lue est exacte : un coût `resource: power` SANS domaine (le `[A]` de la 135.2.e.5) au
@@ -16233,7 +16247,7 @@ final readonly class RiftboundEffectCompiler
      * 383.3.a.3. … the controller of the ability makes the decision … on resolution.
      * 189.       Control is the association between a Game Object and the player who has the
      *            ability to use it or make decisions for it.
-     * 359.3.e.6. Instructions that can't be followed … are ignored.
+     * 359.3.e.6. Instructions that can't be followed because of illegal targets … are Ignored.
      * ```
      *
      * C'est un {@see CostGatedInstruction} INVERSÉ ({@see CostGatedInstruction}

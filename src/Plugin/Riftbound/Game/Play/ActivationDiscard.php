@@ -44,7 +44,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * ## La 423.4 ne s'applique PAS à un coût — c'est la 403.3 qui décide
  *
  * « *a player must Discard as many cards as possible from their hand. If instructed to discard more
- * cards than they have in their hand, further discard instructions are ignored.* » La 423.4 borne
+ * cards than they have in their hand, further discard instructions are negated.* » La 423.4 borne
  * une **instruction** : un effet qui défausse plus que la main ne fait pas échouer la carte, il
  * défausse ce qu'il peut. Un COÛT ne se paie pas « autant que possible » — il se paie ou la
  * capacité n'est pas activable —, donc la garde est la 403.3, lue à l'OFFRE

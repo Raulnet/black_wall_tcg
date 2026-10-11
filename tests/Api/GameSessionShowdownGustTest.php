@@ -106,8 +106,11 @@ final class GameSessionShowdownGustTest extends WebTestCase
             // `rolled_back_from`) — la partie jouée ensuite est celle des rangs 95 et suivants.
             [$discretionary, 'move:p0:ogn-003-298:1:battlefield:0'],
             [AwaitingKind::Showdown->value, 'showdown:pass_focus'],
-            [AwaitingKind::Choice->value, 'choice:0:p0:ogn-008-298:1'],
+            // 423.4 (task-225, RUP5) — « *When you conquer here, discard 1, then draw 1* » (`Zaun Warrens`) : la
+            // défausse est une instruction de RÉSOLUTION et non plus un coût de base, donc la fenêtre de Reactions
+            // passe AVANT la question que la 303 posait à la finalisation.
             [AwaitingKind::Reaction->value, 'chain:pass_priority'],
+            [AwaitingKind::Choice->value, 'choice:0:p0:ogn-008-298:1'],
             [$discretionary, 'pass'],
         ] as [$kind, $action]) {
             $this->advanceUntilAwaiting($client, $sessionId, $kind);

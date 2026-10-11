@@ -47,11 +47,11 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * jamais une méthode qui prendrait un nombre et choisirait elle-même.
  *
  * <a id="422-4"></a>
- * ## Une main vide n'est pas un refus, c'est une instruction ignorée
+ * ## Une main vide n'est pas un refus, c'est une instruction niée
  *
  * 423.4 : « *a player must Discard as many cards as possible from their hand. If instructed to
- * discard more cards than they have in their hand, further discard instructions are ignored.* »
- * C'est la 359.3.e.6 écrite pour cette action-là, et le lecteur qui l'applique est celui qui
+ * discard more cards than they have in their hand, further discard instructions are negated.* »
+ * C'est la 359.3.e.11 écrite pour cette action-là (suivie autant que possible, niée sinon), et le lecteur qui l'applique est celui qui
  * **pose** la question : une main vide n'ouvre aucune attente (`RiftboundDiscardChoice`
  * `#main-vide`). Ce qui reste ici est le refus d'une carte nommée qui n'est pas dans la main, qui
  * n'est pas le même cas — quelqu'un a désigné ce qu'il ne tient pas.

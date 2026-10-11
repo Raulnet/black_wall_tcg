@@ -196,13 +196,10 @@ final class GameSessionMoveCompletedTest extends WebTestCase
      * **datée**, et sa levée a été constatée par un test plutôt que par une relecture.
      *
      * <a id="deux-choses-a-la-fois"></a>
-     * **Le montage de ce fichier a la main VIDE**, ce qui en fait le cas limite de la 383.3.b.1 :
-     * la capacité part, son coût de base est **impayable**, donc elle quitte la Chain sans résoudre
-     * et rien n'est pioché. Les deux moitiés se lisent ensemble ici — le cri a bien réveillé
-     * quelque chose (l'item est là), et ce quelque chose n'a rien produit (la main ne bouge pas).
-     *
-     * Le cycle **payé** est éprouvé ailleurs, sur un plateau qui tient des cartes en main :
-     * {@see GameSessionBaseCostTest} `#le-cycle`.
+     * **Le montage de ce fichier a la main VIDE** : la capacité part et attend sur la Chain, rien n'a
+     * encore été défaussé ni pioché. Depuis RUP5 (task-225) la défausse n'est plus un coût de base mais
+     * une instruction que la 423.4 NIE sur une main vide, la pioche ayant lieu à la résolution —
+     * {@see GameSessionDiscardThenDrawTest} `#main-vide` ; le cycle entier y est éprouvé (`#le-cycle`).
      */
     public function test_the_cry_now_wakes_the_merchant(): void
     {
@@ -228,7 +225,7 @@ final class GameSessionMoveCompletedTest extends WebTestCase
         self::assertCount(
             count($before),
             $projection['seats'][0]['hand'],
-            '383.3.b.1 — main vide, donc coût impayable : ni défausse ni pioche',
+            '383.3 — l’item attend : ni défausse ni pioche avant sa résolution',
         );
     }
 

@@ -34,8 +34,8 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * <a id="un-sujet-absent-repond-non"></a>
  * ## Un sujet absent répond `false`, jamais `true` ni une exception
  *
- * La 359.3.e.14.a : « *If the earlier linked instruction is ignored for any reason, the later
- * linked instruction will also be ignored.* » Une cible partie du plateau entre le choix et la
+ * La 359.3.e.14.a : « *If the earlier linked instruction is Ignored, the later linked instruction will
+ * also be Ignored.* » Une cible partie du plateau entre le choix et la
  * résolution ne porte donc aucun état, et la réponse sûre est celle qui ne fait rien de plus que
  * ce que la carte imprime — c'est le contrat que {@see BoardPredicate} `#le-sujet` écrit pour les
  * quinze autres.

@@ -54,7 +54,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  *
  * Il vaut `null` quand la liaison n'a rien donné — une cible qui a quitté le plateau entre le choix
  * et la résolution (359.3.e.2). La 359.3.e.14.a en tire la conséquence : « *If the earlier linked
- * instruction is ignored for any reason, the later linked instruction will also be ignored* », donc
+ * instruction is Ignored, the later linked instruction will also be Ignored* », donc
  * un prédicat qui a besoin d'un sujet et n'en a pas répond **`false`** — jamais une exception, et
  * jamais `true`.
  */
