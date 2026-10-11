@@ -421,6 +421,9 @@ final readonly class RiftboundApplySessionAction
                     // 762 / 763 (task-204) — SIX préfixes : une valeur nommée (`name:`).
                     str_starts_with($actionId, RiftboundNamingChoice::NAME . ':')
                         => $this->playCard->chooseName($board, $bySeat, $actionId),
+                    // 832.1.c (task-224) — SEPT préfixes : un objet montré, ou le refus de montrer (`show_off:`).
+                    str_starts_with($actionId, RiftboundShowOffChoice::SHOW_OFF . ':')
+                        => $this->showOffChoice($board, $bySeat, $actionId, $offer),
                     default => $this->playCard->chooseDiscard($board, $bySeat, $actionId),
                 },
                 // 383.3.d — le siège dit dans quel ORDRE ses capacités gagnent la Chain, et le
@@ -517,6 +520,8 @@ final readonly class RiftboundApplySessionAction
             $this->playCard->pendingSplits($board) !== [] => AwaitingKind::Choice,
             // 762 / 763 (task-204) — la MÊME profondeur : une résolution arrêtée sur un nommage.
             $this->playCard->pendingNamings($board) !== [] => AwaitingKind::Choice,
+            // 832.1.c.2 (task-224) — l'arrêt de `[Show Off]`, la lecture de la projection.
+            $this->playCard->pendingShowOffs($board) !== [] => AwaitingKind::Choice,
             // 383.3.d — après la suspension et AVANT la Chain : ces capacités n'y sont pas encore
             // (`RiftboundTurnEngine` `#ordre-des-declenchements`).
             $board->pendingTriggers()->awaitedSeat() !== null => AwaitingKind::OrderTriggers,
@@ -627,6 +632,7 @@ final readonly class RiftboundApplySessionAction
                     => $this->playCard->pendingResolutionCosts($board),
                 $this->playCard->pendingSplits($board) !== [] => $this->playCard->pendingSplits($board),
                 $this->playCard->pendingNamings($board) !== [] => $this->playCard->pendingNamings($board),
+                $this->playCard->pendingShowOffs($board) !== [] => $this->playCard->pendingShowOffs($board),
                 default => $this->playCard->pendingChoices($board),
             },
             // 383.3.d — les ordres qu'il n'a PAS pris, ce qui est ce qui rend l'aveu mesurable :
@@ -671,6 +677,22 @@ final readonly class RiftboundApplySessionAction
         array $offer,
     ): TurnTaskOutcome {
         return $this->showdownAction->perform($board, $seat, $actionId, $offer);
+    }
+
+    /**
+     * **832.1.c (task-224)** — le siège montre un objet ou décline, et l'étape 2 reprend jusqu'au pool s'il couvre :
+     * la base de runes est lue comme pour un mode.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    private function showOffChoice(Boardgame $board, int $seat, string $actionId, array $offer): TurnTaskOutcome
+    {
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        return $this->playCard->chooseShowOff($board, $seat, $actionId, $base);
     }
 
     /**

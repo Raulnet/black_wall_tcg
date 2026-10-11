@@ -1474,8 +1474,16 @@ final class Boardgame implements \JsonSerializable
      * `#le-montant-de-la-reduction`) : `Ahri, Confident`. Un payload 1.100 se lit « ***aucune unité n'avait
      * `[Disarm]`, et aucune réduction de Might n'était criée*** », lecture EXACTE : le compilateur refusait `disarm` et
      * `unresolved`. La relecture **LÈVE** sur une valeur inconnue ou malformée.
+     *
+     * **1.102** (task-224, [ADR 0147](../../../../docs/adr/0147-schema-1-102-et-cardast-2-188-show-off-la-note-de-lobjet-montre.md)) —
+     * l'arrêt **`show_off`** (`suspendedResolution.stage`, 832.1.c.2, `SuspensionStage` `#show-off`) ; la clef de choix
+     * **`shown_off:{rang}`** (`chain.items[].choices`, la NOTE de l'objet montré — `{instanceId, might, energyCost,
+     * powerCost, cardTypes}` — ou `false`, 832.1.d.1, `ChainItem` `#lobjet-montre`) ; et le fait **`shown_off`** sur
+     * le cri `card_played` (`EventFact` `#lobjet-montre`) : `Primordial Roar`, `The Empyrean`, `Rousing Display`. Un
+     * payload 1.101 se lit « ***aucune carte n'avait `[Show Off]`*** », lecture EXACTE : le compilateur refusait
+     * `unresolved`. La relecture **LÈVE** sur une valeur inconnue ou malformée.
      */
-    public const SCHEMA_VERSION = '1.101';
+    public const SCHEMA_VERSION = '1.102';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

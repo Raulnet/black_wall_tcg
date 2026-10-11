@@ -50,6 +50,12 @@ enum DerivedStat: string
      */
     case MarkedDamage = 'marked_damage';
 
+    /**
+     * 832.1.d.1 / 163 (task-224) — le coût de Power NOTÉ de l'objet montré (« *[Predict] equal to its Power cost* »,
+     * `The Empyrean`), lu sur la note ({@see \App\Plugin\Riftbound\Game\Play\ShownOffNote}) et jamais sur la carte.
+     */
+    case PowerCost = 'power_cost';
+
     /** La règle qui fonde cette lecture. */
     public function rule(): string
     {
@@ -57,6 +63,7 @@ enum DerivedStat: string
             self::Might => '710',
             self::EnergyCost => '359.3.e.13',
             self::MarkedDamage => '418.1.b',
+            self::PowerCost => '832.1.d.1',
         };
     }
 }

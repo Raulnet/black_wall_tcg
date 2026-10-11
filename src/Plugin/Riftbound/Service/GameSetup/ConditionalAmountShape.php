@@ -33,6 +33,7 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  * | tout état de {@see TargetState} | 424.1.a, 415.1, 416.2, 704, 442.2, 466.2.c.3 | la source, ou une cible liée | `Guttural Roar`, `Sudden Storm` |
  * | `is_beginning_phase` | 304 / 315 | **aucun** — c'est le tour qu'on interroge | `LeBlanc, Fragmented` |
  * | `paid_additional_cost` | 356.4.f.1 | **aucun** — c'est la DÉCISION de l'étape 2 (schéma 1.53) | `Boom!`, `Ruthless Strike` |
+ * | `showed_off` | 832.1.c.1 | **aucun** — la décision de `[Show Off]` (schéma 1.102) | `Rousing Display` |
  *
  * **Le dictionnaire des états est {@see TargetState} lui-même**, consulté et jamais recopié : ce
  * qu'une cible sait exiger est exactement ce qu'une condition sait demander, et deux listes
@@ -93,6 +94,12 @@ final class ConditionalAmountShape
         // phase — ce sont les deux conditions de ce lecteur qui n'ont aucun sujet.
         if ($named === 'paid_additional_cost') {
             return [new AdditionalCostWasPaid(), null, false];
+        }
+
+        // 832.1.c.1 (task-224) — « *If you showed off, play four … instead* » : la décision de l'étape 2 aussi,
+        // sans sujet ({@see ShowedOffShape}).
+        if (ShowedOffShape::reads($condition)) {
+            return [ShowedOffShape::read($condition), null, false];
         }
 
         // {@see TargetState} EST le dictionnaire des états binaires que ce moteur sait lire, et il

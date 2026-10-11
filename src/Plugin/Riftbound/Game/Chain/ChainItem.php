@@ -9,7 +9,9 @@ use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Play\FormProvenance;
+use App\Plugin\Riftbound\Game\Play\ShownOffNote;
 use App\Plugin\Riftbound\Game\Replacement\LookBeforeReveal;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -255,6 +257,76 @@ final class ChainItem implements \JsonSerializable
      * {@see \App\Plugin\Riftbound\Game\Play\AdditionalCost} `#un-montant-choisi`).
      */
     public const CHOSEN_AMOUNT = 'chosen_amount';
+
+    /**
+     * <a id="lobjet-montre"></a>
+     * **832.1.c.2 / 832.1.d.1 / 355.15 — ce que l'instance `{rang}` de `[Show Off]` a MONTRÉ** (task-224, schéma
+     * 1.102, [ADR 0147](../../../../../docs/adr/0147-schema-1-102-et-cardast-2-188-show-off-la-note-de-lobjet-montre.md)).
+     * Une clef par instance (`shown_off:{rang}`, 832.2 : « *Multiple instances of Show Off are treated
+     * separately* »), posée par la réponse à l'arrêt de l'étape 2 et figée par la 355.15 : la NOTE de l'objet
+     * ({@see ShownOffNote}, prise à l'instant du montré), ou `false` quand le contrôleur a décliné.
+     *
+     * **Ce n'est pas une cible** (355.7 : « *If a card Picks … they are not Targeted* »), donc pas une clef
+     * `target:` — le précédent de `#lobjet-du-cout` : aucune restriction de ciblage ne s'y oppose, aucun cri
+     * `chosen` ne part, et la 832.1.c.4 dit que l'objet peut même partir pendant la finalisation sans rien
+     * empêcher. Le fait du cri `card_played` se DÉRIVE de ces clefs ({@see self::playFacts()}) : il n'est pas
+     * stocké deux fois.
+     */
+    public const SHOWN_OFF_PREFIX = 'shown_off';
+
+    /** `#lobjet-montre` — la réponse de l'instance `$rank` : la note, ou `null` quand rien n'est montré. */
+    public function recordShownOff(int $rank, ?ShownOffNote $note): void
+    {
+        $this->choose(self::SHOWN_OFF_PREFIX . ':' . $rank, $note === null ? false : $note->jsonSerialize());
+    }
+
+    /** `#lobjet-montre` — l'instance `$rank` a-t-elle déjà répondu (montré ou décliné) ? */
+    public function hasDecidedShowOff(int $rank): bool
+    {
+        return array_key_exists(self::SHOWN_OFF_PREFIX . ':' . $rank, $this->choices);
+    }
+
+    /** `#lobjet-montre` — la note de l'objet que l'instance `$rank` a montré, ou `null`. */
+    public function shownOffAt(int $rank): ?ShownOffNote
+    {
+        $note = $this->choices[self::SHOWN_OFF_PREFIX . ':' . $rank] ?? null;
+
+        return is_array($note) ? ShownOffNote::fromArray($note) : null;
+    }
+
+    /**
+     * **La charge utile que lisent l'effet de cet item et le cri `card_played`** : `$facts`, plus le fait
+     * `shown_off` DÉRIVÉ des clefs `#lobjet-montre` (832.1.d.1, `EventFact` `#lobjet-montre`). Sans aucune clef
+     * `shown_off:`, c'est `$facts` tel quel — la très grande majorité des items.
+     */
+    public function playFacts(): EventFacts
+    {
+        $notes = [];
+        $decided = false;
+
+        foreach ($this->choices as $key => $value) {
+            if (!str_starts_with((string) $key, self::SHOWN_OFF_PREFIX . ':')) {
+                continue;
+            }
+
+            $decided = true;
+
+            if (is_array($value)) {
+                $notes[(int) substr((string) $key, strlen(self::SHOWN_OFF_PREFIX) + 1)] = $value;
+            }
+        }
+
+        if (!$decided) {
+            return $this->facts;
+        }
+
+        ksort($notes);
+
+        return $this->facts->with(
+            EventFact::ShownOff,
+            $notes === [] ? false : (string) json_encode((object) $notes, JSON_THROW_ON_ERROR),
+        );
+    }
 
     /**
      * `#les-cartes-brulees` — les cartes brûlées au rang `$rank`.
@@ -1294,6 +1366,13 @@ final class ChainItem implements \JsonSerializable
                 && !is_string($value)
             ) {
                 throw new \UnexpectedValueException(sprintf('Rule 357.2: "%s" does not name an object.', $key));
+            }
+
+            // 832.1.d.1 (schéma 1.102, task-224) — `#lobjet-montre` : une note lisible, ou `false`. Absente d'un état
+            // 1.101, et « la carte n'avait pas `[Show Off]` » en est la lecture EXACTE : le compilateur refusait
+            // `unsupported_keyword:show_off`.
+            if (str_starts_with((string) $key, self::SHOWN_OFF_PREFIX . ':') && $value !== false) {
+                ShownOffNote::fromArray($value);
             }
 
             // 808.1.d.3 (schéma 1.69) — `#la-might-notee`. Absente d'un état 1.68, et « rien de

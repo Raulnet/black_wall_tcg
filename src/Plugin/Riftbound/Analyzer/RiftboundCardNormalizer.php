@@ -21,6 +21,22 @@ final class RiftboundCardNormalizer
         'ven-060-166' => ['Sky Crusier' => 'Sky Cruiser'],
     ];
 
+    /**
+     * <a id="les-textes-corriges"></a>
+     * **Une faute de la source dans un TEXTE de règles, corrigée par son id et par la faute** (task-224, ⚖️ n°3) —
+     * le modèle exact de `#les-noms-corriges`.
+     *
+     * La galerie termine le texte de `Rousing Display` (`rad-127-167`) par « *… play four to your base
+     * instead.disa* » : un mot sans aucun sens collé au point final, que la carte imprimée ne porte pas. Un mot
+     * qui ne veut rien dire n'a pas de forme que la grammaire puisse tolérer — à l'inverse du « ). » de la
+     * task-223, une ponctuation réelle —, donc la faute se corrige ICI, jamais dans `cards.json` à la main.
+     * Clefée par l'id ET par la faute : le jour où la source se corrige, la correction ne s'applique plus et ne
+     * masque rien, et `RiftboundCardTextCorrectionTest` dit qu'elle est encore nécessaire.
+     */
+    public const TEXT_CORRECTIONS = [
+        'rad-127-167' => ['instead.disa' => 'instead.'],
+    ];
+
     /** `#le-nom-complet` — le `subtitle` d'une Legend de démarrage, recomposé en « nom - Starter ». */
     private const STARTER_SUBTITLE = 'Starter';
 
@@ -259,9 +275,10 @@ final class RiftboundCardNormalizer
 
             'rules' => [
                 'format' => 'plain_text',
-                'text' => $this->htmlToPlainText(
+                // `#les-textes-corriges` — une faute de la source, par son id et par la faute.
+                'text' => $this->correctedText($id, $this->htmlToPlainText(
                     $source['text']['richText']['body'] ?? '',
-                ),
+                )),
                 // L'Effect Text (règle 136) — « *a separate section of text below the Rules Text* »
                 // (136.1), qui « *can contain additional Abilities* » (136.2).
                 //
@@ -487,6 +504,12 @@ final class RiftboundCardNormalizer
         }
 
         return $this->extractNumericValue($source['might'] ?? null);
+    }
+
+    /** `#les-textes-corriges` — une faute de la source, corrigée par son id et par la faute. */
+    private function correctedText(string $id, string $text): string
+    {
+        return strtr($text, self::TEXT_CORRECTIONS[$id] ?? []);
     }
 
     /** `#les-noms-corriges` — une faute de la source, corrigée par son id et par la faute. */

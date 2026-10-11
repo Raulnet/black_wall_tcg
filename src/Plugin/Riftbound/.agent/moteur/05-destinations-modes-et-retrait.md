@@ -345,3 +345,14 @@ artefact de règle) ; `CreateToken::place()` ne pose Contested que pour une unit
 **UN GEAR `[DEPLOY]` SE DÉPLACE PAR UN EFFET** (830.1.b.2, 448.1, 452, task-222 — `Command: Attack`) : la liste de
 `StandardMove::destinationsByInstruction()` vaut pour tout objet du Board, et le Move d'un gear non-unité ne conteste rien
 (452 : « *the Unit or Units that moved* »). Mesure : [task-222](../../../../../docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#mesures).
+
+<a id="show-off-a-letape-2"></a>
+**`[SHOW OFF]` EST UN ARRÊT DE L'ÉTAPE 2, POSÉ AVANT LES MODES ET LES CIBLES** (832.1.c, 832.1.c.2, 355.1, task-224, schéma
+1.102, [ADR 0147](../../../../../docs/adr/0147-schema-1-102-et-cardast-2-188-show-off-la-note-de-lobjet-montre.md)) :
+`SuspensionStage::ShowOff`, une question par instance (832.2), ouverte TOUJOURS sur l'item Pending par
+`RiftboundPlayCardAction::play()` (`#show-off-avant-tout`). UNE offre à deux parts — les cartes de la main que l'« *[Object]* »
+admet, les permanents AMIS du Board qu'il admet — et `show_off:{rang}:decline` toujours offert (`RiftboundShowOffChoice`
+`#deux-parts`) ; une réponse après laquelle une instruction n'aurait aucune cible n'est pas offerte (355.8,
+`#la-355-8-apres-le-montre`). « *Pick* » n'est pas « *choose* » (355.7) : clef `shown_off:{rang}`, jamais `target:`. La
+part de la main se tait devant l'autre siège (108.7). Un siège CPU répond par `OptionalCostPolicy::performs()` (le « *you
+may* » nu, l'aveu décline). Mesure : [task-224](../../../../../docs/tasks/task-224-show-off-le-choix-de-finalisation-qui-note.md#mesures).

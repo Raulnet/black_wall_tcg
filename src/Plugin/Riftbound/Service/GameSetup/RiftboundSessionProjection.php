@@ -473,6 +473,8 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             $this->playCard->pendingSplits($board) !== [] => AwaitingKind::Choice,
             // 762 / 763 (task-204) — la MÊME profondeur : une résolution arrêtée sur un nommage.
             $this->playCard->pendingNamings($board) !== [] => AwaitingKind::Choice,
+            // 832.1.c.2 (task-224) — l'arrêt de `[Show Off]`, sur l'item Pending, AVANT les modes et les cibles (355.1).
+            $this->playCard->pendingShowOffs($board) !== [] => AwaitingKind::Choice,
             // 383.3.d — plusieurs capacités d'un même siège sont parties et attendent leur ORDRE.
             // Lu APRÈS la suspension (321 interdit un Cleanup pendant une résolution, donc les deux
             // ne peuvent pas être ouverts ensemble) et AVANT la Chain, parce que ces capacités n'y
@@ -575,7 +577,14 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             ...($kind === AwaitingKind::Choice && $this->playCard->pendingNamings($board) !== []
                 ? ['detail' => $this->playCard->pendingNamingDetail($board)]
                 : []),
+            // **832.1.c — la HUITIÈME source de ce genre, et la première servie EN PARTIE** (task-224) : les objets du
+            // Board aux deux sièges (107.1.d), les cartes de la main au seul siège attendu (108.7) — une même question,
+            // deux zones ({@see RiftboundShowOffChoice::detail()}).
+            ...($kind === AwaitingKind::Choice && $this->playCard->pendingShowOffs($board) !== []
+                ? ['detail' => $this->playCard->showOffDetail($board, $awaited === $forSeat)]
+                : []),
             ...($kind === AwaitingKind::Choice
+                && $this->playCard->pendingShowOffs($board) === []
                 && $this->playCard->pendingModes($board) === []
                 && $this->playCard->pendingLocations($board) === []
                 && $this->playCard->pendingResolutionCosts($board) === []

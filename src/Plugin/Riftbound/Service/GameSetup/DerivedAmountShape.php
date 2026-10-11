@@ -312,6 +312,25 @@ final class DerivedAmountShape
             throw new UnreadableDerivedAmount('stat_ref:' . $written);
         }
 
+        // 832.1.d / 832.1.d.1 (task-224) — « *equal to THAT UNIT'S Might* », « *equal to ITS Power cost* » sous un
+        // « *if you showed off* » : la stat NOTÉE de l'objet montré, jamais l'objet ({@see DerivedAmount}
+        // `#la-note-de-lobjet-montre`). Le rang est celui de l'instance liée (832.2.a), une seule par carte.
+        $role = $amount['of']['reference']['role'] ?? null;
+
+        if ($role === 'shown_off') {
+            if ($stat === DerivedStat::MarkedDamage || ($amount['aggregation'] ?? null) !== null) {
+                throw new UnreadableDerivedAmount('stat_ref:' . $written . ':shown_off');
+            }
+
+            return DerivedAmount::ofShownOffStat(0, $stat);
+        }
+
+        // 163 — le coût de Power n'est lu que sur une NOTE (`DerivedStat::PowerCost`) ; partout ailleurs il garde le
+        // refus qu'il avait avant que l'énumération ne le connaisse.
+        if ($stat === DerivedStat::PowerCost) {
+            throw new UnreadableDerivedAmount('stat_ref:' . $written);
+        }
+
         if ($stat === DerivedStat::EnergyCost) {
             return self::lookedBackCost($amount, $dealtBy, $bindings);
         }

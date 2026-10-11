@@ -2479,8 +2479,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `Primordial Roar` (rad-082-167) tient le rôle : il porte `[Show Off]`, un mot-clef de Radiance qui attend le
      * règlement (dossier 210 `#attend-le-reglement`) et que la grammaire ne lit pas (`unsupported_node: unresolved`).
      * Son prix (4 Energy, 2 Power) ne change rien : la couche `not_executable` passe avant le coût (340.1 puis 445).
+     *
+     * **La ONZIÈME depuis la task-224** : `Primordial Roar` ENTRE (`[Show Off]`, 832). `Hexplosive Minefield`
+     * (rad-142-167) tient le rôle — a remplacé `Primordial Roar` le 2026-10-11 (task-224) : le seul sort de Radiance
+     * encore refusé, « *Kill any number of friendly Bomb tokens* » gardé par la grammaire (`unparsed_context: kill`,
+     * refus nommé de la 222). Même couche `not_executable`, un prix (2 Energy, 1 Power) qui ne change rien.
      */
-    private const REFUSED_BY_TARGETING = 'rad-082-167';
+    private const REFUSED_BY_TARGETING = 'rad-142-167';
 
     /**
      * `Arena Bar` — un Gear que le moteur sait poser (149.2) et dont l'EFFET le refuse.
@@ -3882,12 +3887,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame([
             // 133.8.a — un TAG du corpus sur une clause de CIBLAGE se lit depuis la task-160 ; « *another
             // friendly Mech* » ne nomme aucun TYPE, et c'est ce qui la retient (`#la-troisieme-porteuse`).
-            // task-216 — `unsupported_node` jusqu'au 2026-10-10 : `[Show Off]` DÉCLARÉ (832), le texte
-            // « *[Show Off] a unit* » qui le suit reste à lire et c'est la CAPACITÉ qui retient la carte.
+            // task-224 — `Hexplosive Minefield` : « *Kill any number of friendly Bomb tokens* » laisse son texte au
+            // `_unparsedContext` du Kill (refus nommé de la 222), et c'est la grammaire qui retient la carte.
             'p0:'.self::REFUSED_BY_TARGETING.':1' => [
                 'not_executable',
-                'unsupported_ability',
-                'unresolved',
+                'unparsed_context',
+                'kill',
             ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`

@@ -142,6 +142,26 @@ carte au corpus : sa citation vit dans `Resources/Knowledge/RuleTokens.json`, et
 `CardAst/rule-tokens/{identité synthétique}.json`. Le sous-répertoire est hors de tout balayage `CardAst/*.json` : un
 jeton ne compte dans aucun rapport ([task-222](tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md#ecarts-222)).
 
+<a id="les-textes-corriges"></a>
+### Une coquille de la source se corrige au normaliseur, jamais dans la grammaire
+
+Un mot sans aucun sens collé au texte (`Rousing Display`, rad-127-167 : « *… instead.disa* ») n'a pas de forme qu'une
+grammaire puisse tolérer — à l'inverse d'une ponctuation réelle comme le « ). » de la task-223. Il se corrige dans
+`RiftboundCardNormalizer::TEXT_CORRECTIONS`, clefé par l'id ET par la faute (`#les-textes-corriges`, le modèle de
+`#les-noms-corriges`) : le jour où la source se corrige, l'entrée ne s'applique plus, et un test dit qu'elle est encore
+nécessaire. Le diff de corpus d'une telle correction ne bouge que pour la carte nommée
+([task-224](tasks/task-224-show-off-le-choix-de-finalisation-qui-note.md#ecarts-224)).
+
+<a id="lobjet-dun-mot-clef"></a>
+### Un mot-clef qui porte un objet — `KeywordAbilityNode.object` (2.188)
+
+`[Show Off] [Object]` (832.1.b) reste un nœud `keyword` (832.1 : un mot-clef Passif, 832.3 : une caractéristique) et
+gagne `object`, l'« *[Object]* » lu comme l'objet de « *reveal [Object]* » — ses types et sa borne de coût comme ceux de
+toute carte révélée ; les zones où on le cherche sont fixées par la règle, jamais écrites. Sa condition liée est le
+`NamedConditionId` `showed_off`, et « *that unit's Might* » / « *its Power cost* » sous elle sont relus au rôle
+`shown_off` par une passe finale d'`AstAssembler` (`#lobjet-montre`) : les passes d'antécédent ordinaires ne connaissent
+pas la condition qui introduit l'objet.
+
 <a id="les-gardes-dentree"></a>
 ### Les DEUX gardes d'entrée du vocabulaire — un set qui arrive, et rien qui l'annonce
 

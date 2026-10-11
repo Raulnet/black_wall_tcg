@@ -369,3 +369,10 @@ task-223 — `Evelynn, In Control`) : `ControlsAFacedownCard` `#ici`, le sujet q
 **« *IF YOU CONTROL NO OTHER UNITS* » EST UN COMPTE À ZÉRO SUR TOUT LE BOARD DU CONTRÔLEUR** (369.3, task-223 — `Disposal
 Expert`) : la grammaire l'écrit `at_most 0` d'unités amies, `excludes: self`, sans lieu (≠ le « *alone* » de la 740.2.a, par
 Location), lu par `CountMatches` à l'instant de l'entrée (`EntryStateResolver`). Mesure : [task-223](../../../../../docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md#mesures).
+
+<a id="si-vous-avez-montre"></a>
+**« *IF YOU SHOWED OFF [A X]* » LIT LA DÉCISION DE L'ÉTAPE 2, JAMAIS LE PLATEAU** (832.1.c.1, task-224) : `ShowedOff`, la forme
+d'`AdditionalCostWasPaid` — la charge utile de l'item (`ChainItem::playFacts()`) pour le sort, le cri `card_played` pour la
+déclenchée de pose, relevée dans sa Condition (383.2.a.1, `TriggerEventConditionShape` `#lobjet-montre`). Une branche qui
+DÉSIGNE et un « *… instead* » qui remplace le pas d'avant se TRANCHENT sur l'artefact par la même décision
+(`ShownOffBranchShape`, la forme de `PaidCostChoiceShape`). Mesure : [task-224](../../../../../docs/tasks/task-224-show-off-le-choix-de-finalisation-qui-note.md#mesures).

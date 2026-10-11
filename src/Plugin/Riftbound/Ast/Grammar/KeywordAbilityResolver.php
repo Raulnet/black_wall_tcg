@@ -130,6 +130,7 @@ final class KeywordAbilityResolver
             'empowered' => $this->buildDependentAbility($this->empoweredCondition(), $trailerTokens, $segment->trailer),
             'flow' => $this->buildFlow($segment, $trailerTokens),
             'repeat', 'accelerate' => $this->buildAdditionalCost($keywordId, $segment->trailer ?? ''),
+            'show_off' => $this->buildShowOff($segment),
             'reaction', 'action' => $this->buildActivatedWithPermissiveKeyword($keywordId, $trailerTokens)
                 ?? [
                     'kind' => 'unresolved',
@@ -869,6 +870,47 @@ final class KeywordAbilityResolver
             'keywordId' => $keywordId,
             'costChoices' => $costChoices,
             'consequence' => null,
+        ];
+    }
+
+    /**
+     * "[Show Off] a unit." (Primordial Roar rad-082-167), "[Show Off] a card with Energy cost [7] or
+     * more." (Rousing Display rad-127-167) - rule 832.1.b: "Show Off is formatted as \"[Show Off]
+     * [Object].\"", and 832.1.c expands it to "As you play [me/this], you may REVEAL [Object] from
+     * your hand and/or pick [Object] from among friendly game objects on the board" (task-224,
+     * schema 2.188). The trailer IS the [Object] and nothing else (832.1.b.1), so it is read as the
+     * object of the verb the rule itself writes - "reveal [Object]" - by the effect grammar that
+     * already reads that phrase with its cost limits ("reveal a card with Energy cost [4] or more",
+     * Fate Weaver). The node stays a KeywordAbilityNode - rule 832.1 makes Show Off a Passive
+     * Ability keyword, and 832.3 a characteristic of the card - and gains `object`, the only thing
+     * the keyword reads from the card. Which zones the object is looked for in (the hand, the
+     * board) is fixed by the RULE, never printed per card, so no zone is written here.
+     *
+     * @return array<string, mixed>
+     */
+    private function buildShowOff(AbilitySegment $segment): array
+    {
+        $trailer = trim((string) $segment->trailer);
+        $unresolved = [
+            'kind' => 'unresolved',
+            'rawText' => trim(($segment->term ?? '') . ' ' . $trailer),
+            'reason' => "'show_off' trailer did not read as an [Object] (rule 832.1.b)",
+        ];
+
+        $parsed = $this->sequenceParser->parse($this->lexer->tokenize('Reveal ' . $trailer));
+        $target = ($parsed['kind'] ?? null) === 'action' && ($parsed['effectId'] ?? null) === 'reveal'
+            && ($parsed['_unparsedContext'] ?? []) === [] ? ($parsed['target'] ?? null) : null;
+
+        if (!is_array($target)) {
+            return $unresolved;
+        }
+
+        return [
+            'kind' => 'keyword',
+            'keywordId' => 'show_off',
+            'value' => null,
+            'reminderText' => $segment->reminderText,
+            'object' => $target,
         ];
     }
 

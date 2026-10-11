@@ -57,6 +57,20 @@ final class StatRefValueParser
             ];
         }
 
+        // "deal damage equal to THAT UNIT'S Might" (Primordial Roar rad-082-167, task-224) - a
+        // demonstrative naming an object an earlier clause introduced: left dangling like "its",
+        // for the clause that knows the antecedent to fill (AstAssembler::shownOffReferences()).
+        if (count($canon) === 3 && $canon[0] === 'that' && str_ends_with($canon[1], "'s")
+            && in_array($canon[2], self::STATS, true)
+        ) {
+            return [
+                'kind' => 'stat_ref',
+                'stat' => $canon[2],
+                'of' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]),
+                'aggregation' => null,
+            ];
+        }
+
         if (($canon[0] ?? null) !== 'the') {
             return null;
         }

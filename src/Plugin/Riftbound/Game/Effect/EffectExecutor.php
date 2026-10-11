@@ -2874,6 +2874,34 @@ final readonly class EffectExecutor
      *
      * @param array<int, string> $targets
      */
+    /**
+     * <a id="le-nombre-dun-arret"></a>
+     * **437.1 / 359.3.f.4 (task-224) — le NOMBRE d'une instruction qui s'arrête pour demander**, relu à l'instant
+     * de l'arrêt : l'imprimé, ou la recette dérivée (« *[Predict] equal to its Power cost* », `The Empyrean`).
+     * L'arrêt se pose AVANT que `perform()` ne résolve le montant (`#suspendre`), donc celui qui le pose demande le
+     * nombre ici, par le même lecteur. `null` quand la recette n'a rien à lire : l'instruction est ignorée
+     * (359.3.e.6).
+     *
+     * @param array<int, string> $targets
+     */
+    public function amountAtTheStop(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        ?string $sourceInstanceId,
+        EventFacts $facts,
+        array $targets = [],
+    ): ?int {
+        if ($step->derivedAmount === null || $step->derivedAmount->readsModifiedObject) {
+            return $step->amount;
+        }
+
+        return $this->derived($game, $seatIndex, $step->derivedAmount, $sourceInstanceId, null, $facts, $targets);
+    }
+
+    /**
+     * @param array<int, string> $targets
+     */
     private function derived(
         Boardgame $game,
         int $seatIndex,
@@ -2905,6 +2933,12 @@ final readonly class EffectExecutor
         if ($derived->fact !== null) {
             // {@see DerivedAmount} `#le-nombre-du-fait` — le nombre que le fait a NOTÉ.
             return $facts->count($derived->fact);
+        }
+
+        if ($derived->shownOffRank !== null && $derived->stat !== null) {
+            // 832.1.d.1 — {@see DerivedAmount} `#la-note-de-lobjet-montre` : la NOTE, jamais l'objet ; rien de
+            // montré à ce rang ne rend rien, et l'instruction est ignorée (359.3.e.6).
+            return $facts->shownOffAt($derived->shownOffRank)?->stat($derived->stat);
         }
 
         if ($derived->playerStat !== null) {

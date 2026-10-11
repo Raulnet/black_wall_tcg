@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Trigger;
 
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Play\ShownOffNote;
 
 /**
  * **Ce qu'un fait porte en plus de lui-même** — la table clefée par {@see EventFact}, et rien
@@ -141,6 +142,26 @@ final readonly class EventFacts implements \JsonSerializable
         $value = $this->values[EventFact::HiddenAt->value] ?? null;
 
         return is_string($value) ? $value : null;
+    }
+
+    /**
+     * 832.1.c.2 (task-224) — la décision de `[Show Off]` : `null` quand la carte n'en a pas (clef absente),
+     * `false` quand rien n'a été montré, `true` sinon (`EventFact` `#lobjet-montre`).
+     */
+    public function showedOff(): ?bool
+    {
+        $value = $this->values[EventFact::ShownOff->value] ?? null;
+
+        return $value === null ? null : $value !== false;
+    }
+
+    /** 832.1.d.1 (task-224) — la NOTE de l'objet que l'instance `$rank` a montré, ou `null`. */
+    public function shownOffAt(int $rank): ?ShownOffNote
+    {
+        $value = $this->values[EventFact::ShownOff->value] ?? null;
+        $notes = is_string($value) ? json_decode($value, true) : null;
+
+        return is_array($notes) && isset($notes[$rank]) ? ShownOffNote::fromArray($notes[$rank]) : null;
     }
 
     /** 355.9.a.2 — la sorte de l'item qui a causé le fait, ou `null` quand rien ne l'a causé. */

@@ -252,6 +252,15 @@ final readonly class DerivedAmount
          * sujet : le fait nomme UN objet, et c'est lui.
          */
         public bool $readsEventObject = false,
+        /**
+         * <a id="la-note-de-lobjet-montre"></a>
+         * **832.1.d / 832.1.d.1 — la stat se lit sur la NOTE de l'objet MONTRÉ** (task-224, schéma 1.102) :
+         * « *deal damage equal to THAT UNIT'S Might* » (`Primordial Roar`), « *[Predict] equal to ITS Power cost* »
+         * (`The Empyrean`). Le rang de l'instance de `[Show Off]` (832.2.a) ; la stat est lue sur la note que la
+         * charge utile porte (`EventFact::ShownOff`), jamais sur l'objet — « *Any later changes to the shown off
+         * objects will not be considered* ». Une note absente ne rend rien : l'instruction est ignorée (359.3.e.6).
+         */
+        public ?int $shownOffRank = null,
     ) {
         if ($coveredTags !== [] && $population === null) {
             throw new \LogicException('Rule 355.9: a tag coverage is counted over a population.');
@@ -307,6 +316,10 @@ final readonly class DerivedAmount
             throw new \LogicException('Rule 807.1.b.2: a keyword value is read on the source of the ability.');
         }
 
+        if ($shownOffRank !== null && ($stat === null || $subjectStep !== null || $readsSource || $readsModifiedObject || $readsEventObject)) {
+            throw new \LogicException('Rule 832.1.d.1: a shown off object is read for a stat, and it is the only subject.');
+        }
+
         if ($readsEventObject && ($stat === null || $subjectStep !== null || $readsSource || $readsModifiedObject)) {
             throw new \LogicException('Rule 383.4.a: the event object is read for a stat, and it is the only subject.');
         }
@@ -335,6 +348,12 @@ final readonly class DerivedAmount
             // deux sujets ne diraient pas lequel la condition interroge.
             throw new \LogicException('Rule 359.3.f.1: a condition reads a linked target OR the source, never both.');
         }
+    }
+
+    /** `#la-note-de-lobjet-montre` — la stat NOTÉE de l'objet que l'instance `$rank` de `[Show Off]` a montré. */
+    public static function ofShownOffStat(int $rank, DerivedStat $stat): self
+    {
+        return new self($stat, null, null, shownOffRank: $rank);
     }
 
     /** `#le-nombre-du-fait` — « *that much* », le nombre que le fait déclencheur a noté. */
@@ -535,6 +554,7 @@ final readonly class DerivedAmount
             $this->coveredTags,
             $this->killedAtStep === null ? null : $this->killedAtStep + $by,
             $this->readsEventObject,
+            $this->shownOffRank,
         );
     }
 
@@ -553,6 +573,10 @@ final readonly class DerivedAmount
 
             if ($this->readsEventObject) {
                 return 'stat:' . $this->stat->value . ':event_object';
+            }
+
+            if ($this->shownOffRank !== null) {
+                return 'stat:' . $this->stat->value . ':shown_off:' . $this->shownOffRank;
             }
 
             return 'stat:' . $this->stat->value . ':' . ($this->readsModifiedObject ? 'modified' : 'source');

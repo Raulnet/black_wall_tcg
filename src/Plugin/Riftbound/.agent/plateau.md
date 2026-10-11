@@ -861,6 +861,16 @@ Showdown ne porte aucune marque qui dise d'où vient ce timing ; `Ahri, Confiden
 qu'aucune animation ne nomme (`might_reduced`) ([task-223](../../../../docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md#ecarts-223)).
 Remontée consignée, zéro ligne de JS.
 
+<a id="un-show-off-a-lecran"></a>
+**Un `[Show Off]` pose une huitième forme de `choice`, à moitié privée** (832.1.c, 832.1.d.1 — task-224) : `awaiting.detail`
+d'un arrêt `show_off` porte `candidates` (`{instanceId, cardId, name, zone: hand|board}`), la part `hand` au seul siège
+attendu (108.7), et le navigateur compose `show_off:{stepIndex}:{instanceId}` ou `show_off:{stepIndex}:decline`. L'écran ne
+sait pas rendre cette question : il lui faudrait mêler une carte de la main et un objet du Board dans une même rangée,
+offrir « *ne rien montrer* », montrer à l'adversaire la carte RÉVÉLÉE (425.1) une fois choisie, et afficher la NOTE figée
+sur l'item (`choices["shown_off:{rang}"]` : Might, coûts, types) que lisent ensuite « *that unit's Might* » et « *its Power
+cost* » ([task-224](../../../../docs/tasks/task-224-show-off-le-choix-de-finalisation-qui-note.md#ecarts-224)).
+Remontée consignée, zéro ligne de JS.
+
 <a id="le-jeu-par-lautre-siege-a-lecran"></a>
 **Une carte peut entrer sous le contrôle de l'AUTRE siège, depuis sa main, pendant la résolution d'un sort qui n'est pas
 le sien** (420.3, 412.1, 355.2.b — `Bone Skewer`) : la main d'en face est révélée, le lanceur y désigne une unité, et son

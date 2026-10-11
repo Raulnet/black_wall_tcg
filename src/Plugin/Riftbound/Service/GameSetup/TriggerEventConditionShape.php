@@ -88,6 +88,7 @@ final class TriggerEventConditionShape
 
         return self::namesTheEventsBattlefield($effect['condition'] ?? null)
             || self::readsThePaidAdditionalCost($effect['condition'] ?? null)
+            || ShowedOffShape::reads(is_array($effect['condition'] ?? null) ? $effect['condition'] : null)
             || self::readsTheExcessDamage($effect['condition'] ?? null)
             || self::readsTheEnergyOfThePlay($effect['condition'] ?? null)
             || self::readsTheSourceBeforeADesignation($effect) ? $effect : null;
@@ -160,6 +161,14 @@ final class TriggerEventConditionShape
         return is_array($condition) && ($condition['kind'] ?? null) === 'comparison'
             && is_array($condition['left'] ?? null) && ($condition['left']['kind'] ?? null) === 'excess_damage_assigned';
     }
+
+    /*
+     * <a id="lobjet-montre"></a>
+     * 383.2.a.1 / 832.1.c.1 (task-224) — « *When you play me, IF YOU SHOWED OFF A CARD, [Predict] …* » (`The
+     * Empyrean`) : la sixième condition qui parle du FAIT — la décision de `[Show Off]`, que le cri `card_played`
+     * porte (`EventFact` `#lobjet-montre`), relevée pour la raison de `#le-cout-paye` : `[Predict]` regarde le
+     * dessus du deck, ce qu'une branche ne sait pas suspendre ({@see ShowedOffShape}).
+     */
 
     /**
      * <a id="le-cout-paye"></a>

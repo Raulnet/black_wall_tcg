@@ -90,6 +90,12 @@ final class TriggerConditionShape
             return new AdditionalCostWasPaid();
         }
 
+        // 383.2.a.1 / 832.1.c.1 (task-224) — « *When you play me, if you showed off a card* » : lue sur le FAIT à la
+        // détection, comme le coût payé ({@see TriggerEventConditionShape} `#lobjet-montre`).
+        if (ShowedOffShape::reads($node)) {
+            return ShowedOffShape::read($node);
+        }
+
         // 190.6.a / 190.6.d (task-171) — « *While you control this battlefield, when you play a
         // spell…* » (`Forgotten Library`) : {@see ControlledBattlefieldShape}
         // `#while-you-control-this-battlefield`, relue à la détection comme toute condition ici.

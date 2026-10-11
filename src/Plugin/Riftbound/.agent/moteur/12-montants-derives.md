@@ -317,3 +317,10 @@ l'autre mot-clef après la couche, un cran seulement. Mesure : [task-214](../../
 task-223) : `DerivedAmount::ofKeywordValue(Disarm)`, sommé par `LayersResolver::disarmValueOf()` comme la 809.2 de
 `[Deflect]` — imprimé (X omis = 1), effets à durée, accords continus dont la passive AMIE de `Clanging Sentry` ; l'accord
 se somme par le mot-clef (`TriggeredKeyword::sumsItsGrants()`, `GrantableKeywords::carriesAValue()`). Mesure : [task-223](../../../../../docs/tasks/task-223-disarm-l-attack-trigger-a-valeur-sommee.md#mesures).
+
+<a id="la-note-de-lobjet-montre"></a>
+**« *EQUAL TO THAT UNIT'S MIGHT* », « *[PREDICT] EQUAL TO ITS POWER COST* » LISENT LA NOTE DE L'OBJET MONTRÉ** (832.1.d,
+832.1.d.1, task-224 — `Primordial Roar`, `The Empyrean`) : `DerivedAmount::ofShownOffStat(rang, stat)`, relu sur la charge
+utile (`EventFact::ShownOff`) et jamais sur l'objet, qui peut avoir changé ou quitté sa zone (832.1.c.4) ;
+`DerivedStat::PowerCost` n'est lu que là. Le nombre d'un `[Predict]` dérivé se lit à l'arrêt (`EffectExecutor`
+`#le-nombre-dun-arret`) : 0 n'ouvre aucune question (437.1.a). Mesure : [task-224](../../../../../docs/tasks/task-224-show-off-le-choix-de-finalisation-qui-note.md#mesures).

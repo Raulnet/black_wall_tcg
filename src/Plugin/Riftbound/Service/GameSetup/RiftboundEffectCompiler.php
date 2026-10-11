@@ -442,6 +442,9 @@ final readonly class RiftboundEffectCompiler
      */
     private const PAID_ADDITIONAL_COST = 'paid_additional_cost';
 
+    /** 832 (task-224) — le `keywordId` de `[Show Off]` (`#show-off`). */
+    private const SHOW_OFF = 'show_off';
+
     /** `#la-seconde-designation` — la liaison fixe de la cible hissée d'un `then` (task-166). */
     private const BRANCH_DESIGNATION = 'gate_then_designation';
 
@@ -1049,6 +1052,13 @@ final readonly class RiftboundEffectCompiler
         $mode = null;
 
         try {
+            // 832.1.c (task-224) — sans choix, une branche que `[Show Off]` tranche n'est pas vue : elle se valide
+            // ici, gardée ({@see ShownOffBranchShape} `#chaque-branche`).
+            if ($choices === [] && ShownOffBranchShape::hasBranches($artifact['abilities'])) {
+                $every = null;
+                $this->fromAbilities($artifact['abilities'], [ShownOffBranchShape::EVERY_BRANCH => true], $every);
+            }
+
             $compiled = $this->fromAbilities($artifact['abilities'], $choices, $mode);
             $effect = $compiled['effect'];
 
@@ -1114,10 +1124,10 @@ final readonly class RiftboundEffectCompiler
         // 812.1.b.1 (task-158) — un `[Legion] — … instead` de sort est le `[Text]` de l'effet du sort
         // ({@see LegionAbility} `#kill-it-now-instead`) : son verdict est celui de l'effet qu'il
         // rejoint.
-        $rewritten = ChosenAmountShape::rewrite(PaidCostChoiceShape::rewrite(
+        $rewritten = ShownOffBranchShape::rewrite(ChosenAmountShape::rewrite(PaidCostChoiceShape::rewrite(
             LevelAbility::instructionsOnASpell(LegionAbility::insteadOnASpell($abilities)),
             [],
-        ), []);
+        ), []), []);
         if (!array_key_exists($abilityIndex, $rewritten)) {
             $abilityIndex = (int) array_search('spell_effect', array_map(
                 static fn (mixed $ability): mixed => is_array($ability) ? ($ability['kind'] ?? null) : null,
@@ -2404,6 +2414,9 @@ final readonly class RiftboundEffectCompiler
         $abilities = PaidCostChoiceShape::rewrite($abilities, $choices);
         // 204.2 / 355.15 (task-220) — « *Banish THAT MANY units you control* » : le X déclaré ({@see ChosenAmountShape}).
         $abilities = ChosenAmountShape::rewrite($abilities, $choices);
+        // 355.1 / 832.1.c.2 (task-224) — « *If you showed off a unit, deal … to a unit* » : la branche qui désigne,
+        // tranchée par la décision de l'étape 2 ({@see ShownOffBranchShape}).
+        $abilities = ShownOffBranchShape::rewrite($abilities, $choices);
 
         foreach ($abilities as $index => $ability) {
             $steps = [...$steps, ...$this->assertOneAbility($ability, (int) $index, $choices, $mode, $inert)];
@@ -2580,7 +2593,7 @@ final readonly class RiftboundEffectCompiler
             }
 
             // `$abilities` est déjà réécrit par `fromAbilities()` ; seule la réécriture qui lit les choix se rejoue.
-            foreach (ChosenAmountShape::rewrite(PaidCostChoiceShape::rewrite($abilities, $again), $again) as $index => $ability) {
+            foreach (ShownOffBranchShape::rewrite(ChosenAmountShape::rewrite(PaidCostChoiceShape::rewrite($abilities, $again), $again), $again) as $index => $ability) {
                 $added = [...$added, ...$this->assertOneAbility($ability, (int) $index, $again, $question, $inert)];
             }
 
@@ -7266,6 +7279,18 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 832 (task-224) — `[Show Off]` n'ajoute rien à la résolution : il pose une question à l'étape 2 (832.1.c.2),
+        // que le service lit par `showOffsOf()` (`#show-off`). Accepté si et seulement si son « *[Object]* » se lit.
+        if ($keywordId === self::SHOW_OFF) {
+            if (($ability['value'] ?? null) !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, $keywordId . ':valued');
+            }
+
+            $this->showOffRequirement($ability);
+
+            return;
+        }
+
         if (!in_array($keywordId, self::IGNORED_KEYWORDS, true)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, $keywordId);
         }
@@ -8563,6 +8588,55 @@ final readonly class RiftboundEffectCompiler
         }
 
         return null;
+    }
+
+    /**
+     * <a id="show-off"></a>
+     * **832.1.b / 832.1.c — les « *[Object]* » des instances de `[Show Off]` de cette carte**, dans l'ordre
+     * d'impression (832.2 : « *Multiple instances of Show Off are treated separately* » ; le rang est l'index), `[]`
+     * quand elle n'en porte pas (task-224). Le jumeau de `cardAdditionalCostOf()` : la question est écrite sur la
+     * CARTE, donc `Game/` ne peut pas aller la chercher (§7.3) et c'est ce service qui la lit pour lui. La contrainte
+     * est lue comme toute désignation (types, borne de coût) ; LES ZONES ne viennent pas d'ici — la règle les fixe
+     * (la main et les objets amis du Board) et l'énumérateur de l'offre les pose
+     * ({@see RiftboundShowOffChoice} `#deux-parts`).
+     *
+     * @return list<TargetRequirement>
+     */
+    public function showOffsOf(string $cardId): array
+    {
+        $requirements = [];
+
+        foreach (is_array($this->artifact($cardId)['abilities'] ?? null) ? $this->artifact($cardId)['abilities'] : [] as $ability) {
+            if (is_array($ability) && ($ability['kind'] ?? null) === 'keyword' && ($ability['keywordId'] ?? null) === self::SHOW_OFF) {
+                try {
+                    $requirements[] = $this->showOffRequirement($ability);
+                } catch (EffectNotCompilable) {
+                    // La carte entière l'a déjà été par son nom à la compilation : elle n'est jamais jouée.
+                    return [];
+                }
+            }
+        }
+
+        return $requirements;
+    }
+
+    /**
+     * `#show-off` — l'« *[Object]* » d'une instance, lu comme une désignation ordinaire.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function showOffRequirement(array $ability): TargetRequirement
+    {
+        if (!is_array($ability['object'] ?? null)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, self::SHOW_OFF . ':no_object');
+        }
+
+        // 832.1.b.1 / 832.1.c — la part MAIN (« *reveal [Object] from your hand* ») : « *a card* » y est n'importe quel
+        // type, la zone bornant la population (`anyCardInZone`) ; « *a unit* », « *with Energy cost [7] or more* »
+        // bornent en plus. La part BOARD se dérive de celle-ci par l'énumérateur (`RiftboundShowOffChoice` `#deux-parts`).
+        return $this->requirement($ability, 'object', self::SHOW_OFF, zone: TargetZone::Hand, anyCardInZone: true);
     }
 
     /**
@@ -16619,6 +16693,16 @@ final readonly class RiftboundEffectCompiler
             return [new AdditionalCostWasPaid(), null];
         }
 
+        // 832.1.c.1 (task-224) — « *If you showed off a unit, …* » : la décision de `[Show Off]`, la forme exacte de
+        // la précédente — aucun sujet, la charge utile de l'item ({@see ShowedOffShape}).
+        if (ShowedOffShape::reads($condition)) {
+            try {
+                return [ShowedOffShape::read($condition), null];
+            } catch (UnreadableExistence $refusal) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:' . $refusal->detail);
+            }
+        }
+
         // 304 (task-200) — « *If it's your turn* » (`Rogue Assassin`) : le siège qui résout est le Turn
         // Player ({@see ItIsYourTurn}). Un autre référent que le contrôleur n'a aucun occupant.
         if ($kind === 'named' && ($condition['conditionId'] ?? null) === 'is_your_turn'
@@ -19442,7 +19526,11 @@ final readonly class RiftboundEffectCompiler
         // `attachTo`, `resource` ou `toZone` : le nœud porte la réponse dans DEUX champs selon la
         // façon dont la grammaire l'a écrite, et le pas n'en garde que le nombre
         // (`#combien-de-cartes`).
-        $predicted = $effect === ExecutableEffect::Predict ? $this->predictCount($node, $effectId) : null;
+        // 832.1.d.1 (task-224) — « *[Predict] equal to its Power cost* » : un X DÉRIVÉ, lu par `amountOf()` comme tout
+        // montant dérivé, puis à l'arrêt (`EffectExecutor` `#le-nombre-dun-arret`).
+        $derivesItsCount = $effect === ExecutableEffect::Predict && ($node['target'] ?? null) === null
+            && is_array($node['amount'] ?? null) && ($node['amount']['kind'] ?? null) === 'stat_ref';
+        $predicted = $effect === ExecutableEffect::Predict && !$derivesItsCount ? $this->predictCount($node, $effectId) : null;
 
         // 425.3 — la meme consommation, pour le seul autre effet dont le NOMBRE vive dans la cible :
         // « *Reveal N cards from the top of your Main Deck* » (`#combien-de-cartes-revelees`).

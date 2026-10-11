@@ -412,6 +412,35 @@ enum SuspensionStage: string
      */
     case Naming = 'naming';
 
+    /**
+     * <a id="show-off"></a>
+     * **832.1.c / 832.1.c.2 / 355.1 — « *As you play [me/this], you may reveal [Object] from your hand and/or pick
+     * [Object] from among friendly game objects on the board* »** (task-224, schéma 1.102,
+     * [ADR 0147](../../../../../docs/adr/0147-schema-1-102-et-cardast-2-188-show-off-la-note-de-lobjet-montre.md)).
+     *
+     * ```
+     * 832.1.c.2. The decision of whether or not to Show Off is made by the controller of the chain item with
+     *            Show Off during the process of finalizing it. See rule 355.
+     * 355.1.     If the card has an effect that specifies a choice or instructs an action that is not a cost
+     *            "As I am played," or "As you play me," those choices or actions are made or performed now.
+     * ```
+     *
+     * Un arrêt de l'**étape 2**, sur l'item Pending, posé juste après la déclaration des coûts et AVANT les modes
+     * et les cibles : la 355.1 précède la 355.3 et la 355.5, et la 832.1.d.1 fige ce que les instructions liées
+     * liront. Une question par instance du mot-clef (832.2), `stepIndex` en porte le rang.
+     *
+     * **Il s'ouvre TOUJOURS, même sans candidate** — la stance d'`OptionalCost` `#jamais-auto-repondu` : la règle
+     * donne le choix au contrôleur, et décliner est une réponse (`show_off:{rang}:decline`, toujours offerte).
+     *
+     * **`asksForACardInHand()` reste FAUX**, alors que la moitié de la population est une main : ce prédicat est
+     * celui de `RiftboundDiscardChoice`, qui décrirait la main entière devant une question qui n'en veut qu'une
+     * partie, et sans l'objet du Board. L'offre a son propre énumérateur
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundShowOffChoice}), qui masque à l'adversaire la part
+     * de main (108.7, 425.1 : révéler montre la carte quand on la RÉVÈLE, pas quand on hésite) et sert la part du
+     * Board aux deux (107.1.d).
+     */
+    case ShowOff = 'show_off';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -432,6 +461,7 @@ enum SuspensionStage: string
             self::Subset => '355.11.b',
             self::RuneOrder => '417.5.a',
             self::Naming => '762',
+            self::ShowOff => '832.1.c.2',
         };
     }
 
@@ -469,6 +499,8 @@ enum SuspensionStage: string
             // rend la capacité finalisable plutôt qu'elle ne reprend une exécution
             // (`#pourquoi-pas-basecost`).
             self::BaseCost, self::Target, self::OptionalCost, self::Mode, self::ActivationCost => true,
+            // 832.1.c.2 — « *during the process of finalizing it* » : l'item est Pending, rien n'a résolu.
+            self::ShowOff => true,
         };
     }
 
@@ -508,6 +540,8 @@ enum SuspensionStage: string
             self::Subset, self::RuneOrder => false,
             // 762 / 763 — une valeur d'un vocabulaire, jamais une carte d'une main.
             self::Naming => false,
+            // 832.1.c — une carte de la main OU un objet du Board, servis par leur propre énumérateur (`#show-off`).
+            self::ShowOff => false,
         };
     }
 
@@ -609,6 +643,12 @@ enum SuspensionStage: string
     public function asksForARuneOrder(): bool
     {
         return $this === self::RuneOrder;
+    }
+
+    /** 832.1.c.2 — le contrôleur montre, ou non, un objet que l'« *[Object]* » admet (`#show-off`). */
+    public function asksToShowOff(): bool
+    {
+        return $this === self::ShowOff;
     }
 
     /** 762 / 763 — le contrôleur nomme une valeur dans un vocabulaire fermé (`#nommer`). */

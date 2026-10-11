@@ -470,6 +470,10 @@ final readonly class RiftboundAdvanceSession
             // 762 / 763 (task-204) — la MÊME profondeur : une valeur à nommer.
             $this->playCard->pendingNamings($board) !== []
                 => $this->chooseName($session, $board, $awaited, $profile),
+            // 832.1.c.2 (task-224) — l'arrêt de `[Show Off]`, sur l'item Pending, AVANT les modes et les cibles
+            // (355.1) : la lecture de la projection et du routeur.
+            $this->playCard->pendingShowOffs($board) !== []
+                => $this->decideShowOff($session, $board, $awaited, $profile),
             // 383.3.d — après la suspension et AVANT la Chain, parce que ces capacités n'y sont pas
             // encore (`RiftboundTurnEngine` `#ordre-des-declenchements`). L'ordre de lecture est le
             // même que celui de la projection et que celui d'`awaitedSeat()`, sans quoi l'écran et
@@ -1390,6 +1394,58 @@ final readonly class RiftboundAdvanceSession
             decidedBy: $decidedBy,
             alternatives: $alternatives,
             detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $decidedBy,
+            detail: $outcome->detail,
+        );
+    }
+
+    /**
+     * <a id="montrer"></a>
+     * **832.1.c.2 — un siège CPU décide de `[Show Off]`** (task-224) : c'est le « *you may* » NU de la 383.3.a.3 —
+     * faire, ou ne pas faire, sans rien payer —, donc la MÊME politique et le même nom dans `decided_by`
+     * (`OptionalCostPolicy::performs()`). L'aveu du profil (`declines_optional_costs`) décline ; une politique qui
+     * accepterait montre le premier objet offert, dans l'ordre de l'offre (la main, puis le Board) — un aveu aussi,
+     * aucune stratégie n'est écrite ici (ADR 0065). Un profil qui regarde plus loin remplace les deux (task-176).
+     * **Aucun drain ici**, pour la raison de `#ne-pas-drainer-ici` (321).
+     */
+    private function decideShowOff(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+    ): AdvancedStep {
+        $alternatives = $this->playCard->pendingShowOffs($board);
+        $shows = array_values(array_filter($alternatives, static fn (array $alternative): bool => $alternative['instanceId'] !== null));
+        $declines = array_values(array_filter($alternatives, static fn (array $alternative): bool => $alternative['instanceId'] === null));
+        $decline = $declines[0]['id'] ?? throw new \LogicException('Rule 832.1.c.2: a Show Off step offers no way to decline.');
+
+        $ahead = $this->lookAhead($session, $board, $seat, $profile, $alternatives);
+        $decidedBy = $ahead['by'] ?? $profile->optionalCost->name();
+        $actionId = $ahead['id'] ?? ($shows !== [] && $profile->optionalCost->performs() ? $shows[0]['id'] : $decline);
+
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $this->seatOffer->of($board, $seat)['base'];
+        $outcome = $this->playCard->chooseShowOff($board, $seat, $actionId, $base);
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $decidedBy,
+            alternatives: $alternatives,
+            detail: [...$outcome->detail, ...($ahead['scores'] ?? [])],
         ));
         $this->writer->commit($session, $board);
 

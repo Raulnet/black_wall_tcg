@@ -626,6 +626,7 @@ final class SequenceEffectParser
                 }
 
                 $thenEffect = $this->tryParseCostOverrideOfPreviousModifier($thenTokens, $steps)
+                    ?? $this->tryParseCountOverrideOfPreviousToken($thenTokens, $steps)
                     ?? $this->tryParseGrantOverrideOfPreviousModifier($thenTokens, $steps)
                     ?? $this->parseWithPossiblePronounSubject($thenTokens);
                 $elseEffect = null;
@@ -7408,6 +7409,45 @@ final class SequenceEffectParser
             'grantedKeywordId' => $keywordId,
             'duration' => ['kind' => 'while_paying', 'condition' => null],
         ];
+    }
+
+    /**
+     * "Play two 1 [M] Recruit unit tokens to your base. If you showed off, PLAY FOUR TO YOUR BASE instead."
+     * (Rousing Display rad-127-167, task-224) - rule 158.2's substitution of an earlier instruction, the
+     * elliptic way: the replacing branch restates only the COUNT (and, redundantly, the destination) of the
+     * tokens the previous step plays (rule 187.1), so it is that same step with another count. Only a
+     * `create_token` (bare or repeated) is read, and a stated destination must be the one it already has:
+     * anything else stays with the generic parse.
+     *
+     * @param list<LexicalToken> $thenTokens
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseCountOverrideOfPreviousToken(array $thenTokens, array $steps): ?array
+    {
+        $previous = $steps === [] ? null : $steps[array_key_last($steps)];
+        $token = ($previous['kind'] ?? null) === 'repeat' ? ($previous['effect'] ?? null) : $previous;
+        if (!is_array($token) || ($token['kind'] ?? null) !== 'create_token') {
+            return null;
+        }
+
+        $canon = $this->canonicalWords($thenTokens);
+        $counts = ['one' => 1, 'two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
+        $count = ctype_digit($canon[1] ?? '') ? (int) $canon[1] : ($counts[$canon[1] ?? ''] ?? null);
+        if (($canon[0] ?? null) !== 'play' || $count === null) {
+            return null;
+        }
+
+        $rest = array_slice($canon, 2);
+        $destination = $token['destination'] ?? null;
+        $statesItsBase = $rest === ['to', 'your', 'base'] && ($destination['zoneId'] ?? null) === 'base'
+            && ($destination['owner']['role'] ?? null) === 'controller';
+        if ($rest !== [] && !$statesItsBase) {
+            return null;
+        }
+
+        return $count === 1 ? $token : ['kind' => 'repeat', 'times' => ['kind' => 'constant', 'amount' => $count], 'effect' => $token];
     }
 
     /**

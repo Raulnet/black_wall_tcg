@@ -147,7 +147,111 @@ final readonly class RiftboundPlayCardAction
         // 762 / 763 (task-204) — le DIX-SEPTIÈME arrêt, lu par un lecteur UNIQUE
         // ({@see RiftboundNamingChoice} `#un-seul-lecteur`), le raisonnement de `#onze-dependances`.
         private RiftboundNamingChoice $naming,
+        // 832.1.c.2 (task-224) — le DIX-HUITIÈME arrêt, celui de `[Show Off]`, lu par un lecteur UNIQUE
+        // ({@see RiftboundShowOffChoice} `#deux-parts`), le raisonnement de `#onze-dependances` mot pour mot.
+        private RiftboundShowOffChoice $showOffs,
     ) {
+    }
+
+    /**
+     * <a id="offre-de-show-off"></a>
+     * **832.1.c — les réponses offertes à un `[Show Off]` ouvert**, `[]` quand aucun n'est attendu.
+     *
+     * @return list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string|null, cardId: string|null, name: string|null, zone: string|null}>
+     */
+    public function pendingShowOffs(Boardgame $board): array
+    {
+        return $this->showOffs->outstanding($board)['actions'] ?? [];
+    }
+
+    /**
+     * La question servie par `awaiting.detail` ({@see RiftboundShowOffChoice::detail()}) : la part de la main au seul
+     * siège attendu (108.7), celle du Board aux deux (107.1.d).
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, candidates: list<array{instanceId: string, cardId: string, name: string, zone: string}>}|null
+     */
+    public function showOffDetail(Boardgame $board, bool $seesTheHand): ?array
+    {
+        $outstanding = $this->showOffs->outstanding($board);
+
+        return $outstanding === null ? null : $this->showOffs->detail($outstanding, $seesTheHand);
+    }
+
+    /**
+     * <a id="montrer"></a>
+     * **832.1.c / 832.1.d.1 — le siège montre un objet, ou décline**, et l'étape 2 reprend (`#apres-une-reponse`) :
+     * l'instance suivante (832.2), puis le cri d'un permanent (`PlayCard` `#le-cri-attend-le-montre`), puis les
+     * modes, les cibles, le coût qui désigne et le pool, dans l'ordre de la 355.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    public function chooseShowOff(Boardgame $board, int $seatIndex, string $actionId, array $base): TurnTaskOutcome
+    {
+        $outstanding = $this->showOffs->outstanding($board)
+            ?? throw new TurnRuleViolationException(
+                'Rule 832.1.c.2: no chain item is waiting for a Show Off decision.',
+                '832.1.c.2',
+                RefusalCode::NobodyIsAwaited,
+            );
+
+        $shown = $this->showOffs->instanceFor($actionId, $outstanding['actions']);
+        $card = $shown === null ? null : $board->findCard($shown);
+        $rank = $outstanding['suspended']->stepIndex;
+        $item = $this->playCard->answerShowOff(
+            $board,
+            $seatIndex,
+            $card === null ? null : $this->showOffs->noteOf($board, $card),
+        );
+
+        $outcome = new TurnTaskOutcome(
+            actionId: $actionId,
+            rule: $shown === null ? '832.1.c.2' : '832.1.c',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $item->instanceId,
+                'stepIndex' => $rank,
+                // 832.1.d.1 — la note figée, en clair : le journal la relit sans recomposer l'offre.
+                'shownOff' => $item->shownOffAt($rank)?->jsonSerialize(),
+            ],
+        );
+
+        if ($this->opensTheNextShowOff($board, $item)) {
+            return $outcome;
+        }
+
+        // 355.5 — la décision prise, les cibles qu'elle fait exister deviennent lisibles (`ShownOffBranchShape`), et
+        // celles qui n'ont qu'une candidate sont posées sans qu'on demande (355.10.d.2).
+        $this->targets->resolveObviousChoices($board, $item, $this->playables->pendingDeflectBudget($board));
+
+        return $this->continueAfterAnswer($board, $seatIndex, $base, $outcome, SuspensionStage::ShowOff);
+    }
+
+    /**
+     * 832.2 — l'instance suivante de `[Show Off]` pose sa question ; sinon, la décision est complète et le cri d'un
+     * PERMANENT part (`PlayCard` `#le-cri-attend-le-montre`). `true` quand une question est ouverte.
+     */
+    private function opensTheNextShowOff(Boardgame $board, ChainItem $item): bool
+    {
+        $card = $item->instanceId === null ? null : $board->findCard($item->instanceId);
+        $count = $card === null ? 0 : count($this->showOffs->instancesOf($card->cardId));
+
+        for ($rank = 0; $rank < $count; ++$rank) {
+            if (!$item->hasDecidedShowOff($rank)) {
+                $this->playCard->openShowOff($board, $item, $rank);
+
+                return true;
+            }
+        }
+
+        if ($item->kind->resolvesOnFinalize()) {
+            $this->playCard->announcePermanentPlayed($board, $item);
+        }
+
+        return false;
     }
 
     /**
@@ -935,7 +1039,20 @@ final readonly class RiftboundPlayCardAction
             repeatInstances: $additionalCost === null ? null : AdditionalCost::instancesOfForm($additionalCost),
             // 204.2 (task-220) — le X que la forme déclare (`AdditionalCost` `#un-montant-par-forme`).
             chosenAmount: $additionalCost === null ? null : AdditionalCost::amountOfForm($additionalCost),
+            // 832.1.c.2 (task-224) — le cri d'un permanent attend la décision (`PlayCard` `#le-cri-attend-le-montre`).
+            carriesShowOff: $this->showOffs->instancesOf($playable->cardId) !== [],
         );
+
+        // <a id="show-off-avant-tout"></a>
+        // **355.1 / 832.1.c.2 (task-224) — « *As you play this, you may …* » vient AVANT les modes et les cibles** :
+        // la question de `[Show Off]` s'ouvre ici, TOUJOURS (`SuspensionStage` `#show-off`), et rien d'autre de
+        // l'étape 2 ne se lit tant qu'elle n'a pas répondu — sa réponse décide de ce que les instructions liées
+        // désigneront (`ShownOffBranchShape`).
+        if ($this->showOffs->instancesOf($playable->cardId) !== []) {
+            $this->playCard->openShowOff($board, $item, 0);
+
+            return $this->outcome($board, $seatIndex, $playable, false, '353', $playable->locations() === [] ? null : $location->id(), $item->origin);
+        }
 
         // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de
         // suite ; le premier vrai choix arrête le pas ici, AVANT le Total Cost (356) et le

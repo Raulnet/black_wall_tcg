@@ -289,7 +289,15 @@ final class ActionEffectParser
                     $pos++;
                 }
             }
-        } elseif (($equalTo = $this->matchEqualToAmount($canonicalWords, $words, $pos, $effectId === 'deal_damage' && mb_strtolower($words[0]->raw) === 'deal')) !== null) {
+        } elseif (($equalTo = $this->matchEqualToAmount(
+            $canonicalWords,
+            $words,
+            $pos,
+            // 437.1 (task-224) - a player Predicts, so "[Predict] equal to ITS Power cost" (The Empyrean
+            // rad-060-167) cannot read "its" on the ability's source: it names an object a clause before
+            // introduced, left dangling like the imperative "Deal ... its Might" below.
+            ($effectId === 'deal_damage' && mb_strtolower($words[0]->raw) === 'deal') || $effectId === 'predict',
+        )) !== null) {
             $amount = $equalTo['amount'];
             $pos = $equalTo['pos'];
         }
@@ -2883,6 +2891,17 @@ final class ActionEffectParser
         }
         $stat = $canonicalWords[$pos + 3] ?? null;
         $statWords = 1;
+
+        // "deal damage equal to THAT UNIT'S Might to a unit" (Primordial Roar rad-082-167, task-224) - a
+        // demonstrative possessor, one word longer than "its" and as dangling: the clause that knows the
+        // antecedent fills it (AstAssembler::shownOffReferences(), rule 832.1.d).
+        $demonstrative = $possessive === 'that' && str_ends_with((string) $stat, "'s");
+        if ($demonstrative) {
+            $possessive = 'its';
+            $possessiveRef['its'] = ['role' => 'target_binding', 'targetBindingId' => null];
+            $stat = $canonicalWords[$pos + 4] ?? null;
+            $pos++;
+        }
         $stats = ['might', 'xp', 'hand_size', 'energy_cost', 'power_cost'];
 
         // "Deal damage equal to its ENERGY COST to a unit at a battlefield" (Improvised Projectile

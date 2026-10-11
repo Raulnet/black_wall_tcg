@@ -129,7 +129,8 @@ final class InEffectConditionParser
         // words, and the earlier, narrower entry is the one meant to win - so
         // this stays a short-circuiting chain rather than a lookup table. Each
         // helper documents the corpus card(s) that justify it.
-        $matched = $this->tryParsePlayedThisFromHand($canon, $words)
+        $matched = $this->tryParseShowedOff($canon)
+            ?? $this->tryParsePlayedThisFromHand($canon, $words)
             ?? $this->tryParsePlayedMeToBattlefield($canon, $words)
             ?? $this->tryParseAllFourTagsAmongUnits($canon, $words)
             ?? $this->tryParseCurrentPhase($canon, $words)
@@ -182,6 +183,45 @@ final class InEffectConditionParser
             'rawText' => implode(' ', array_map(static fn (LexicalToken $t): string => $t->raw, $words)),
             'reason' => 'embedded "if" condition did not match a recognized shape (paid-additional-cost / type-check / named-state / existence)',
         ];
+    }
+
+    /**
+     * "If you showed off a unit, deal damage equal to that unit's Might to a unit." (Primordial Roar
+     * rad-082-167), "if you showed off a card" (The Empyrean rad-060-167), the bare "If you showed off,
+     * play four ... instead" (Rousing Display rad-127-167) - rule 832.1.c.1: "Showing Off one or more
+     * Cards or Game Objects in this way can be referenced by linked abilities and instructions"
+     * (task-224, schema 2.188). A NAMED condition with no board subject - the shape of
+     * `paid_additional_cost`, both read the DECISION step 2 recorded (832.1.c.2, 356.4.f.1). Its `of`
+     * carries what the shown-off object must have been ("a unit", "a card"): the empty filter for the
+     * bare form, which any shown-off object satisfies.
+     *
+     * @param list<string> $canon
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseShowedOff(array $canon): ?array
+    {
+        if (array_slice($canon, 0, 3) !== ['you', 'showed', 'off']) {
+            return null;
+        }
+
+        $rest = array_slice($canon, 3);
+
+        if ($rest === []) {
+            return [
+                'kind' => 'named',
+                'conditionId' => 'showed_off',
+                'of' => ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => null],
+            ];
+        }
+
+        $match = $this->targetParser->parse($rest);
+
+        if ($match === null || $match['consumed'] !== count($rest)) {
+            return null;
+        }
+
+        return ['kind' => 'named', 'conditionId' => 'showed_off', 'of' => $match['target']];
     }
 
     // "If you played this from your hand, draw 1." (Back Off,

@@ -116,7 +116,11 @@ final class AstAssembler
     // unit here BY 1 OR MORE* », 479.4, `Ahri, Confident`) et l'`EventId` `might_reduced` lu comme VERBE de déclencheur
     // (« *reduce the Might of* »). Sans nouveau champ : « *you control no other units* » est un compte `at_most 0`,
     // « *a facedown card here* » le `is_at_my_battlefield` d'une existence, le rappel fermé par « ). » un rappel.
-    private const SCHEMA_VERSION = '2.187';
+    // 2.188 (task-224, ADR 0147) — `[Show Off] [Object]` (832.1.b) : le `KeywordAbilityNode` gagne `object`, lu comme
+    // l'objet de « *reveal [Object]* » ; le `NamedConditionId` `showed_off` (« *If you showed off a unit* », 832.1.c.1) ;
+    // le rôle de référence `shown_off` (« *that unit's Might* », « *its Power cost* », 832.1.d.1, `#lobjet-montre`).
+    // Sans nouveau champ : « *play four to your base instead* » est le `create_token` du pas précédent répété.
+    private const SCHEMA_VERSION = '2.188';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.
@@ -206,7 +210,7 @@ final class AstAssembler
         bool $isSpell,
         ?string $effectText = null,
     ): array {
-        $abilities = $this->parseSection($rulesText, $isSpell);
+        $abilities = self::shownOffReferences($this->parseSection($rulesText, $isSpell));
         // **Jamais `isSpell` pour l'Effect Text**, quelle que soit la carte qui le porte, et c'est
         // une lecture de règle et non un raccourci : la 136.2.c ajoute ces capacités au Rules Text
         // de la carte à laquelle l'Equipment est ATTACHÉ, et la 716/818 n'attachent un Equipment
@@ -225,6 +229,51 @@ final class AstAssembler
             'effectTextAbilities' => $effectTextAbilities,
             'diagnostics' => $this->collectDiagnostics($abilities, $effectTextAbilities),
         ];
+    }
+
+    /**
+     * <a id="lobjet-montre"></a>
+     * **832.1.d / 832.1.d.1 (task-224, schéma 2.188) — « *If you showed off a unit, deal damage equal to THAT
+     * UNIT'S Might* », « *[Predict] equal to ITS Power cost* »** : sous une condition `showed_off`, la stat
+     * qu'un MONTANT lit sur un possessif (« *its* », « *that unit's* ») est celle de l'objet montré — la
+     * condition est la seule phrase qui l'introduit. Les passes d'antécédent ordinaires ont déjà rempli ce
+     * possessif avec le seul candidat qu'elles voient (la cible du même pas, l'objet du fait `card_played`),
+     * donc la reliaison se fait ICI, une fois toutes les passes faites, et elle est bornée : seul l'`of` d'un
+     * `amount` de sorte `stat_ref` sous la branche `then`, jamais une cible.
+     *
+     * @param list<array<string, mixed>> $abilities
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function shownOffReferences(array $abilities): array
+    {
+        $walk = static function (mixed $node, bool $underShowOff) use (&$walk): mixed {
+            if (!is_array($node)) {
+                return $node;
+            }
+
+            if (($node['kind'] ?? null) === 'conditional'
+                && is_array($node['condition'] ?? null) && ($node['condition']['conditionId'] ?? null) === 'showed_off'
+            ) {
+                $node['then'] = $walk($node['then'] ?? null, true);
+
+                return $node;
+            }
+
+            if ($underShowOff && is_array($node['amount'] ?? null) && ($node['amount']['kind'] ?? null) === 'stat_ref'
+                && in_array($node['amount']['of']['reference']['role'] ?? null, ['target_binding', 'event_param'], true)
+            ) {
+                $node['amount']['of'] = TargetNodeFactory::forReference(['role' => 'shown_off']);
+            }
+
+            foreach ($node as $key => $value) {
+                $node[$key] = $walk($value, $underShowOff);
+            }
+
+            return $node;
+        };
+
+        return array_map(static fn (array $ability): array => $walk($ability, false), $abilities);
     }
 
     /**

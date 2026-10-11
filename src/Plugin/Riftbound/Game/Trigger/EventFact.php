@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Trigger;
 
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Play\ShownOffNote;
 
 /**
  * **La CHARGE UTILE d'un fait** — ce qu'un événement porte en plus de « quoi, à qui, à quoi »
@@ -230,6 +231,43 @@ enum EventFact: string
      */
     case ReducedBy = 'reduced_by';
 
+    /**
+     * <a id="lobjet-montre"></a>
+     * **832.1.c.2 / 832.1.d.1 — ce que l'étape 2 a MONTRÉ** (schéma 1.102, task-224) : la décision de `[Show Off]`
+     * et la NOTE de chaque objet montré ({@see \App\Plugin\Riftbound\Game\Play\ShownOffNote}), clefées par le
+     * rang de l'instance (832.2), encodées en JSON parce qu'une charge utile ne porte que des scalaires.
+     *
+     * **DEUX lecteurs, UN fait** — la stance d'`#additional-cost-paid` : l'effet du sort relit l'item à sa
+     * résolution, la déclenchée de pose (« *When you play me, if you showed off a card* ») ne le peut plus (337.2),
+     * donc le cri `card_played` porte la même clef. **ABSENTE quand la carte n'a pas `[Show Off]`**, `false` quand
+     * le contrôleur n'a rien montré : deux réponses, et seule la seconde se compte.
+     */
+    case ShownOff = 'shown_off';
+
+    /** `#lobjet-montre` — une table `{rang: note}` non vide, chaque note lisible. */
+    private static function readsAsShownOffNotes(string $value): bool
+    {
+        $notes = json_decode($value, true);
+
+        if (!is_array($notes) || $notes === []) {
+            return false;
+        }
+
+        try {
+            foreach ($notes as $rank => $note) {
+                if (!is_int($rank) && !ctype_digit((string) $rank)) {
+                    return false;
+                }
+
+                ShownOffNote::fromArray($note);
+            }
+        } catch (\UnexpectedValueException) {
+            return false;
+        }
+
+        return true;
+    }
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -255,6 +293,7 @@ enum EventFact: string
             self::BaseEnergyCost => '206.1',
             self::ActSize => '414.1',
             self::ReducedBy => '479.4',
+            self::ShownOff => '832.1.d.1',
         };
     }
 
@@ -276,6 +315,8 @@ enum EventFact: string
             self::Alone, self::CauseUnit, self::OfGear => is_bool($value),
             // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.
             self::MovedFrom, self::ChosenAt, self::At => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,
+            // 832.1.d.1 — `false` (rien de montré), ou les notes clefées par rang, relues sans perte.
+            self::ShownOff => $value === false || (is_string($value) && self::readsAsShownOffNotes($value)),
             // 811.1.d.2 — un Battlefield, jamais une Base : une carte ne se cache qu'à un Battlefield.
             self::HiddenAt => is_string($value) && preg_match('/^battlefield:\d+$/', $value) === 1,
         };

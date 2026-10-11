@@ -85,6 +85,11 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * recycle that card* » est accompli par le joueur désigné (412.1), donc Decree of Strength compile ; Wild Claw
      * garde son refus (le « *do this* » d'un sort) et ne cible rien.
      *
+     * <a id="elle-a-change-224"></a>
+     * **`Hexplosive Minefield` (rad-142-167) a remplacé `Primordial Roar` le 2026-10-11** (task-224) : `[Show Off]` est
+     * écrit (832), donc Primordial Roar compile. Le témoin est le seul sort de Radiance encore refusé — « *Kill any number
+     * of friendly Bomb tokens* », `unparsed_context: kill`, refus nommé de la 222. Même couche `not_executable`.
+     *
      * <a id="elle-a-change-210"></a>
      * **`Primordial Roar` (rad-082-167) a remplacé `Hunker Down` le 2026-10-09** (task-210) : « *It can't move this turn* »
      * est le `restrict_permission` de l'objet sujet (CardAst 2.179), donc Hunker Down compile. Le témoin attend le
@@ -124,7 +129,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * Celle-ci ne CIBLE rien, donc elle ne peut jamais glisser vers `no_legal_choice` : le seul
      * chemin par lequel elle changerait de couche est un exécuteur pour `shortfall`.
      */
-    private const UNPLAYABLE_SPELL = 'rad-082-167';
+    private const UNPLAYABLE_SPELL = 'rad-142-167';
 
     /**
      * `Progress Day` — 6 Energy + 1 Power Mind, « Draw 4 », et **aucun mot-clef**.

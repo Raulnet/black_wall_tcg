@@ -108,6 +108,9 @@ final class RefusalCodeTest extends TestCase
             // que la 358.2 plus bas, et pour la raison qui l'y met déjà : le `rule` dit QUI refuse
             // (la 445.1 ici), le code dit CE QUI n'allait pas.
             'CostNotPayable',
+            // 832.1.c.2 (task-224) — `answerShowOff()` : rien n'attend de `[Show Off]`, ou pas ce siège-là.
+            'NobodyIsAwaited',
+            'NotYourSeat',
             // 383.3.a — et les deux gardes de l'ouverture : rien n'attend de réponse, ou ce n'est
             // pas ce siège-là. Ils arrivent AVANT ceux de la 423.1.a parce que la question du coût
             // optionnel se pose avant qu'aucune résolution ait commencé.
@@ -410,6 +413,8 @@ final class RefusalCodeTest extends TestCase
             'ActionNotOffered',       // 383.3.d
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php' => [
+            // 832.1.c.2 (task-224) — `chooseShowOff()` : aucun `[Show Off]` attendu.
+            'NobodyIsAwaited',
             // 762 / 763 (task-204) — nommer en résolution (`PlayCard` `#nommer`, `RiftboundNamingChoice`).
             'NobodyIsAwaited',
             // 355.14.e (task-145) — `chooseSplit()` : plus aucune répartition attendue.
@@ -480,6 +485,10 @@ final class RefusalCodeTest extends TestCase
             'ActionNotOffered',       // 445
         ],
         // 355.14.e (task-145) — une part de répartition que l'offre ne porte pas.
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundShowOffChoice.php' => [
+            // 832.1.c (task-224) — l'appartenance à l'offre de `[Show Off]` (`RiftboundShowOffChoice` `#deux-parts`).
+            'ActionNotOffered',
+        ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundSplitChoice.php' => [
             'ActionNotOffered',
         ],

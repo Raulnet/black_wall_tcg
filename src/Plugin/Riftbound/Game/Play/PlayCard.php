@@ -326,6 +326,8 @@ final readonly class PlayCard
         ?int $imposedBattlefield = null,
         // 204.2 (task-220) — le X d'un « *pay any amount* » que la forme déclare (`AdditionalCost` `#un-montant-choisi`).
         ?int $chosenAmount = null,
+        // 832.1.c.2 (task-224) — la carte a `[Show Off]` : le cri d'un PERMANENT attend la décision (`#le-cri-attend-le-montre`).
+        bool $carriesShowOff = false,
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin(
             $game,
@@ -490,40 +492,59 @@ final readonly class PlayCard
         // mesuré », et non « zéro » ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts}
         // `#absente`). Aucune carte du corpus ne la demande : les dix nœuds `resource_spent`
         // écrivent tous « *when you play a **spell*** ».
-        if ($kind->resolvesOnFinalize()) {
-            // 420.1.a / 811 — D'OÙ elle part, porté par le fait et **jamais sérialisé**
-            // ({@see EmittedEvent} `#lorigine-ne-se-stocke-pas`) : l'item aura quitté la Chain
-            // (359.2) quand le détecteur drainera la file, donc le relire là serait toujours `null`.
-            // 811.1.d.2 / 811.1.d.5 (task-175) — un permanent joué depuis sa face cachée : sa déclenchée de
-            // pose borne ses choix au Battlefield où il était caché (`ChainItem` `#le-battlefield-cache`).
-            $hiddenAt = $item->hiddenAt();
-            // <a id="la-ou-le-permanent-est-joue"></a>
-            // 359.3.f.1 / 383.1 (task-187) — la Location où le permanent est JOUÉ, notée par le fait
-            // (`EventFact` `#la-ou-le-fait-est-arrive`) : « *When a player plays a unit HERE* »
-            // (`Valley of Idols`) et « *The first time a player plays a non-token unit HERE each
-            // turn* » (`Star Spring`) la relisent, la seconde sur les faits PASSÉS du tour, où le
-            // plateau ne dit plus où l'unité est arrivée.
-            $index = $location->battlefieldIndex();
-            $playedAt = $facts->with(
-                EventFact::At,
-                $index === null ? ZoneId::Base->value . ':' . $seatIndex : ZoneId::Battlefield->value . ':' . $index,
-            );
-            $game->emit(new EmittedEvent(
-                GameEvent::CardPlayed,
-                $seatIndex,
-                $instanceId,
-                // 356.4.f.1 — la DÉCISION de l'étape 2, portée par le fait jusqu'à la déclenchée de
-                // pose qui la lit (`#le-fait-du-cout-declare`). Vide quand la carte n'écrit aucun
-                // coût additionnel optionnel.
-                facts: $hiddenAt === null ? $playedAt : $playedAt->with(EventFact::HiddenAt, $hiddenAt),
-                playedFrom: $item->origin,
-            ));
+        // <a id="le-cri-attend-le-montre"></a>
+        // 832.1.c.2 / 832.1.d.1 (task-224) — une carte à `[Show Off]` décide à l'étape 2, APRÈS cette pose : le cri
+        // d'un permanent part donc quand la décision est prise ({@see self::announcePermanentPlayed()}), pour porter
+        // le fait `shown_off` que sa déclenchée de pose relit. Rien d'autre ne bouge : aucun autre fait ne naît
+        // entre la pose et la réponse, et une reprise (445.2.a) avant la réponse ne crie rien — personne n'a joué.
+        if ($kind->resolvesOnFinalize() && !$carriesShowOff) {
+            $this->announcePermanentPlayed($game, $item);
         }
 
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::PendingItemAdded);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
 
         return $item;
+    }
+
+    /**
+     * **420.4.a — le cri `card_played` d'un PERMANENT**, posé à la pose (`#419-4-a`) — ou, pour une carte à
+     * `[Show Off]`, quand l'étape 2 a décidé (`#le-cri-attend-le-montre`). La charge utile est celle de l'item
+     * ({@see ChainItem::playFacts()}), donc le fait `shown_off` y est dès qu'une instance a répondu.
+     */
+    public function announcePermanentPlayed(Boardgame $game, ChainItem $item): void
+    {
+        $seatIndex = $item->controllerIndex;
+        $instanceId = (string) $item->instanceId;
+        $location = PlayLocation::fromId((string) $item->choice('location'));
+        $facts = $item->playFacts();
+        // 420.1.a / 811 — D'OÙ elle part, porté par le fait et **jamais sérialisé**
+        // ({@see EmittedEvent} `#lorigine-ne-se-stocke-pas`) : l'item aura quitté la Chain
+        // (359.2) quand le détecteur drainera la file, donc le relire là serait toujours `null`.
+        // 811.1.d.2 / 811.1.d.5 (task-175) — un permanent joué depuis sa face cachée : sa déclenchée de
+        // pose borne ses choix au Battlefield où il était caché (`ChainItem` `#le-battlefield-cache`).
+        $hiddenAt = $item->hiddenAt();
+        // <a id="la-ou-le-permanent-est-joue"></a>
+        // 359.3.f.1 / 383.1 (task-187) — la Location où le permanent est JOUÉ, notée par le fait
+        // (`EventFact` `#la-ou-le-fait-est-arrive`) : « *When a player plays a unit HERE* »
+        // (`Valley of Idols`) et « *The first time a player plays a non-token unit HERE each
+        // turn* » (`Star Spring`) la relisent, la seconde sur les faits PASSÉS du tour, où le
+        // plateau ne dit plus où l'unité est arrivée.
+        $index = $location->battlefieldIndex();
+        $playedAt = $facts->with(
+            EventFact::At,
+            $index === null ? ZoneId::Base->value . ':' . $seatIndex : ZoneId::Battlefield->value . ':' . $index,
+        );
+        $game->emit(new EmittedEvent(
+            GameEvent::CardPlayed,
+            $seatIndex,
+            $instanceId,
+            // 356.4.f.1 — la DÉCISION de l'étape 2, portée par le fait jusqu'à la déclenchée de
+            // pose qui la lit (`#le-fait-du-cout-declare`). Vide quand la carte n'écrit aucun
+            // coût additionnel optionnel.
+            facts: $hiddenAt === null ? $playedAt : $playedAt->with(EventFact::HiddenAt, $hiddenAt),
+            playedFrom: $item->origin,
+        ));
     }
 
     /**
@@ -961,6 +982,11 @@ final readonly class PlayCard
             $game->removeChainItem($undone);
         }
 
+        // 832.1.c.2 (task-224) — une question de `[Show Off]` posée par cet item tombe avec lui : personne n'a joué.
+        if ($game->suspendedResolution()?->stage === SuspensionStage::ShowOff) {
+            $game->clearSuspendedResolution();
+        }
+
         // <a id="rien-a-rendre"></a>
         // **Une activation reprise ne rend AUCUNE carte**, et c'est la symétrie exacte de ce que
         // son `activate()` n'a pas fait : rien n'a quitté sa zone (377.3.a.1), donc la 358.5
@@ -1087,9 +1113,10 @@ final readonly class PlayCard
                 // 356.4.f.1 — la charge utile de l'ITEM, plus l'Energy payée : le fait du coût
                 // additionnel a été posé à la POSE (`#le-fait-du-cout-declare`) et voyage avec le
                 // reste jusqu'à la déclenchée qui le lit.
+                // 832.1.d.1 (task-224) — et le fait `shown_off`, dérivé des clefs de l'étape 2 (`ChainItem` `#lobjet-montre`).
                 facts: $energy === null
-                    ? $item->facts
-                    : $item->facts->with(EventFact::EnergySpent, $energy),
+                    ? $item->playFacts()
+                    : $item->playFacts()->with(EventFact::EnergySpent, $energy),
                 // 420.1.a / 811 — la même origine qu'à la pose d'un permanent, lue sur l'item qui
                 // résout et qui n'aura plus de Chain au moment du drain (`#lorigine-ne-se-stocke-pas`).
                 playedFrom: $item->origin,
@@ -1191,8 +1218,9 @@ final readonly class PlayCard
                 $step,
                 $item->instanceId,
                 // task-98 — la charge utile du fait qui a fait partir cette capacité (383),
-                // vide sur tout item qu'un joueur a joué lui-même ({@see ChainItem} `#les-faits`).
-                $item->facts,
+                // vide sur tout item qu'un joueur a joué lui-même ({@see ChainItem} `#les-faits`) ;
+                // 832.1.d.1 (task-224) — plus ce que l'étape 2 a montré (`ChainItem` `#lobjet-montre`).
+                $item->playFacts(),
                 // schéma 1.52 — et son IDENTITÉ : qui a accompli l'action (412.1) et à quoi elle
                 // est arrivée (383.4.a). Vide pour la même population que `facts`
                 // ({@see ChainItem} `#lidentite-du-fait`).
@@ -1506,8 +1534,16 @@ final readonly class PlayCard
 
             // 423.5 — « *Discard X* » : le nombre vient de l'instruction, jamais de ce moteur.
             // 423.4 — et il est borné par ce que la main peut honorer (`#quatre-vingt-deux-quatre`).
+            // 437.1 / 359.3.f.4 (task-224) — un nombre DÉRIVÉ se lit à l'arrêt (`EffectExecutor` `#le-nombre-dun-arret`) :
+            // « *[Predict] equal to its Power cost* » ; 0 ne s'ouvre pas (437.1.a « *any number* », ⚖️ n°5).
             $due = min(
-                (int) $effect->steps[$suspendedAt]->amount,
+                (int) $this->effects->amountAtTheStop(
+                    $game,
+                    $item->controllerIndex,
+                    $effect->steps[$suspendedAt],
+                    $item->instanceId,
+                    $item->playFacts(),
+                ),
                 $predicts ? $player->mainDeck->count() : $player->hand->count(),
             );
 
@@ -2227,6 +2263,77 @@ final readonly class PlayCard
             1,
             SuspensionStage::OptionalCost,
         ));
+    }
+
+    /**
+     * <a id="show-off"></a>
+     * **832.1.c.2 / 355.1 — l'arrêt de `[Show Off]`, pour l'instance `$rank`** (task-224, {@see SuspensionStage}
+     * `#show-off`) : l'item est Pending, la question va à son CONTRÔLEUR (832.1.c.2 : « *made by the controller of
+     * the chain item with Show Off* »), `remaining` vaut 1 — une décision, prise une fois.
+     *
+     * @throws \LogicException si une autre question est déjà ouverte ({@see SuspensionStage} `#jamais-les-deux`)
+     */
+    public function openShowOff(Boardgame $game, ChainItem $item, int $rank): void
+    {
+        if ($game->hasOpenQuestion()) {
+            throw new \LogicException(sprintf(
+                'Rule 832.1.c.2: chain item "%s" cannot ask to show off while another question is open.',
+                $item->instanceId,
+            ));
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->sourceInstanceId(),
+            $item->controllerIndex,
+            $rank,
+            1,
+            SuspensionStage::ShowOff,
+        ));
+    }
+
+    /**
+     * <a id="montrer"></a>
+     * **832.1.c / 832.1.d.1 / 355.15 — le contrôleur montre (une note) ou décline (`null`)** : la réponse est
+     * FIGÉE sur l'item (`ChainItem` `#lobjet-montre`), et la question se referme. Ce qui suit — l'instance
+     * suivante, les modes, les cibles, le paiement, ou le cri d'un permanent — est le travail de l'appelant :
+     * répondre est un geste de joueur, et la note vient du service qui a énuméré l'offre (ADR 0065), jamais d'une
+     * lecture de corpus d'ici.
+     *
+     * **Rien ne bouge** : révéler ne déplace aucune carte (425.1.a.2), désigner parmi ses objets non plus, et
+     * « *pick* » n'est pas « *choose* » (355.7) — aucun cri `chosen`, aucune clef `target:`.
+     *
+     * @throws TurnRuleViolationException 832.1.c.2 — rien n'attend, ou pas ce siège
+     */
+    public function answerShowOff(Boardgame $game, int $seatIndex, ?ShownOffNote $note): ChainItem
+    {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null || $suspended->stage !== SuspensionStage::ShowOff || $suspended->isAnswered()) {
+            throw new TurnRuleViolationException(
+                'Rule 832.1.c.2: no chain item is waiting for a Show Off decision.',
+                '832.1.c.2',
+                RefusalCode::NobodyIsAwaited,
+            );
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 832.1.c.2: seat %d controls this chain item, not seat %d.',
+                $suspended->seatIndex,
+                $seatIndex,
+            ), '832.1.c.2', RefusalCode::NotYourSeat);
+        }
+
+        $item = $game->chain()->oldestPending();
+
+        if ($item === null || $item->identityKey() !== $suspended->instanceId) {
+            throw new \LogicException('Rule 832.1.c.2: the chain item that asked to show off is no longer the oldest Pending item.');
+        }
+
+        $item->recordShownOff($suspended->stepIndex, $note);
+        $game->clearSuspendedResolution();
+
+        return $item;
     }
 
     /**

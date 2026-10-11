@@ -281,3 +281,9 @@ Location du Battlefield lui-même. Rien n'est stocké. Mesure : [task-159](../..
 `FriendlyGrant::$keyword` exige un mot-clef imprimé ou accordé par un effet à durée (479.3) ; un mot-clef qu'une autre
 passive accorde n'est pas vu (lu pendant la couche qui le calcule). Une baisse continue sans plancher se RETRANCHE
 (479.4.e, `LayersResolver::continuous()`) — `Forbidding Waste` est la première à en porter une.
+
+<a id="le-cri-attend-le-montre"></a>
+**LE CRI `CARD_PLAYED` D'UN PERMANENT À `[SHOW OFF]` PART À LA DÉCISION, ET PORTE LE FAIT `SHOWN_OFF`** (420.4.a, 832.1.c.2,
+task-224) : `PlayCard::announcePermanentPlayed()`, appelé par la pose sans `[Show Off]` et par la dernière réponse sinon ;
+le fait est DÉRIVÉ des clefs `shown_off:{rang}` de l'item (`EventFact` `#lobjet-montre`), le même pour le cri d'un sort
+à sa résolution. Une reprise avant la réponse ne crie rien. Mesure : [task-224](../../../../../docs/tasks/task-224-show-off-le-choix-de-finalisation-qui-note.md#mesures).
