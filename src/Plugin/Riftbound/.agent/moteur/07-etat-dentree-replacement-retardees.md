@@ -421,7 +421,9 @@ task-195 — `Sandstone Chimera`, `Otterpus`). `ProcedureReplacement` (`#une-pro
 (`ReplacedProcedure` : la tâche de la Channel Phase, le Score d'un Conquer ou d'un Hold), un nombre, la condition de la
 source et le tour du joueur qui accomplit ; `ProcedureReplacements` la relit au site — `RiftboundTurnEngine` (le nombre
 de runes, la 487.7 ajoutée après), `ScoreHolds` et `CombatProcess` (le point devient une pioche, posée seulement à un
-point qui serait scoré). Lue pour CHAQUE joueur, quel que soit le contrôleur de la source. Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
+point qui serait scoré). Lue pour CHAQUE joueur, quel que soit le contrôleur de la source. Ce qui est remplacé est
+le GAIN du point (470.2, 473.1) et jamais le Scoring (470.1 : « *a distinct process* ») : le Hold et le Conquer ont
+lieu et crient, donc « *when you hold* » part quand même ([task-225](../../../../../docs/tasks/task-225-les-textes-changes-de-rup5-six-relectures.md#t5-scorer)). Mesure : [task-195](../../../../../docs/tasks/task-195-ven-rangs-34-a-55-de-resonating-strike-a-applied-researchers.md#mesures).
 
 <a id="sauter-la-pioche"></a>
 **« *SKIP YOUR DRAW PHASE* » EST UNE PROCÉDURE REMPLACÉE PAR RIEN** (444.1, 444.2, 444.2.a, 315.4.b, task-202 —

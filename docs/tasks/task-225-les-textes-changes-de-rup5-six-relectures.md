@@ -1,6 +1,6 @@
 # Task 225 — les textes changés de RUP5 : six relectures du moteur
 
-**Cadrée le 2026-10-11** par la [217](task-217-accompagner-rup5.md#les-textes-changés-que-le-code-cite--chaque--change--de-la-216-une-tranche),
+**Cadrée le 2026-10-11** par la [217](task-217-accompagner-rup5.md),
 une fois les trois mots-clefs entrés ([222](task-222-deploy-le-mot-clef-et-le-jeton-bomb.md) Deploy,
 [223](task-223-disarm-l-attack-trigger-a-valeur-sommee.md) Disarm,
 [224](task-224-show-off-le-choix-de-finalisation-qui-note.md) Show Off). Part de `main` `9ff1b8e6` (261 / 1107 / 14,
@@ -184,3 +184,126 @@ leur raison ; Lux / Garen publié. **Les trois ⚖️ sont TRANCHÉS par Raulnet
 `combat_opened` par un émetteur partagé (n°1) ; une issue d'instruction à trois valeurs, exécutée / ignorée / niée, lue
 par les lecteurs d'instructions liées (n°2) ; « *the turn after* » est le tour du compteur, `turn > hiddenAtTurn` (n°3).
 Le découpage six + deux écartées est confirmé le même jour.
+
+<a id="livree"></a>
+## Livrée
+
+**Livrée le 2026-10-11** sur `3b600002`, en trois commits de travail (T1 ; T2 ; T3 à T6) puis la documentation. Les
+six tests sont dans `tests/Plugin/Riftbound/Service/GameSetup/RulebookRup5ReadingsTest.php`, un par tranche (deux pour
+T2). Aucun schéma d'état, aucun CardAst, aucune ligne de JS ; un ADR,
+[0148](../adr/0148-les-textes-changes-de-rup5.md), parce que cinq lectures que le code portait autrement ont changé.
+
+| Tranche | Verdict | Ce qui le prouve |
+|---|---|---|
+| T1 — Focus à l'ouverture (466.1, 466.2.c.1.a/b, 466.2.d, 323.13) | **corrigée** | la promotion ne désignait pas les JOUEURS (`Showdown::designate()` n'était appelé que par `open()`), donc la 323.2 ne désignait aucune unité, `[Disarm]` ne partait pas, et rien ne criait ; elle n'était pas non plus comptée par la 322. Corrigé : `CombatOpening` (émetteur partagé, ⚖️ n°1 en A), `CleanupReport::$promoted`. Le Focus était déjà gardé (466.2.c.1.b) |
+| T2 — ignorée / niée (359.3.e.6, .11, .14.a/b, 423.4, 445.2) | **corrigée** | mesuré d'abord (`#mesure-t2`) : `Undercover Agent` main vide ne piochait pas ; `Hidden Blade` cible partie du Board, pioche ignorée — tenu. Corrigé : la défausse de tête est une suite (423.4), l'issue à trois valeurs `InstructionOutcome` (⚖️ n°2 en A) |
+| T3 — seul un item FINALISÉ se cible (355.9.a.2) | **déjà tenue** | le test passe du premier coup : `RiftboundTargetView::onTheChain()` saute tout item non finalisé, par construction. Docblock réécrit avec le mot |
+| T4 — le sous-ensemble MAXIMAL (355.11.b.1) | **corrigée** | la 355.11.b ne se posait que sur une somme de Might et « s'arrêter » (zéro) était toujours servi. Corrigé : tout groupe (`constrainsTheGroup()`), « s'arrêter » servi seulement quand plus aucune cible d'origine ne tient, une réponse en-deçà refusée |
+| T5 — Scoring ≠ Gain (470.1-470.3, 383.4.d.2.b) | **déjà tenue** | le test passe du premier coup : `ScoreHolds` crie `held` hors de la branche du point, donc `Grove of the God-Willow` part sous `Otterpus`. Le corpus sépare les deux formes (`#mesure-t5`). Docblocks réécrits (`PassivePermission`, `ReplacedProcedure`, `ProcedureReplacements`) |
+| T6 — `[Reaction]` le tour SUIVANT (811.6) | **corrigée** (lecture) | la lecture ne datait pas ; elle n'était juste que parce que l'offre depuis la face cachée attend elle-même le tour suivant (811.1.b). `wouldHaveReaction()` lit `hiddenAtTurn < turnNumber` (⚖️ n°3 en A), aucun comportement observable ne bouge |
+
+<a id="ecarts-225"></a>
+### Écarts au cadrage, nommés
+
+1. **T2 a demandé plus qu'une correction locale, et c'est la mesure qui l'a dit** : `Undercover Agent` n'était pas
+   « *sautée* » par l'exécuteur, sa défausse était lue comme le **coût de base** de la 383.3.b (task-39), payé à la
+   finalisation — une main vide retirait la capacité (`chain:base_cost_unpaid`). La 423.4 de RUP5 prend cette carte
+   pour exemple d'une défausse NIÉE : la correction est une ligne du compilateur (`#defausser-puis-est-une-suite`),
+   mais elle déplace la question de huit impressions de la finalisation à la résolution, après la fenêtre de
+   Reactions. Trois fichiers de test le portaient : `GameSessionBaseCostTest` (réécrit et renommé
+   `GameSessionDiscardThenDrawTest` — son test « *main vide, aucune pioche* » affirmait l'inverse de la 423.4), trois
+   tests de `RiftboundEffectCompilerTest`, et le rejeu de la partie 303 (`GameSessionShowdownGustTest`, `Zaun Warrens`
+   conquis : la fenêtre passe avant la question).
+2. **Le scénario e2e `session-merchant.spec.js` attend la question JUSTE après le Move** : sous RUP5 une fenêtre de
+   Reactions la précède. Non touché (zéro ligne de JS) et non rejoué ici (`js-e2e` est au merge) — **à rejouer par
+   Fable, probablement rouge** sur `awaitTheQuestion()`.
+3. **T2, `Hidden Blade` rappelée en Base en réaction** (l'exemple de la 359.3.e.6) : le moteur la tue et pioche,
+   parce que la Location d'une cible restée sur le Board (« *at a battlefield* ») n'est pas relue à la résolution
+   (359.3.e.2). L'issue ignorée ne voit qu'une cible partie du Board. **Hors périmètre** : relire toutes les clauses
+   de ciblage à la résolution est un chantier (la population entière de `RiftboundTargetView`), pas une relecture.
+4. **T4, le refus est `action_not_offered` sous la règle 355.11.b.1**, pas un `RefusalCode` neuf : un code neuf exige
+   sa phrase dans la table `REFUSALS` d'`api.js` (`SessionScreenVocabularyTest`), donc une ligne de JS. Le refus est
+   nommé par sa règle et journalisé `refused` comme toute réponse illégale.
+5. **T4, `Bellows Breath` se lit « *at a battlefield* »** (`atBattlefield: true`) : l'exemple de la 355.11.b.1 (deux
+   unités rappelées en Base, le sous-ensemble « *the two units in base* ») n'est donc pas atteignable — la Base n'est
+   jamais offerte. Le test suit le cadrage (une unité part, les deux restantes sont obligatoires). La lecture de
+   « *at the same location* » est une question de compilation, hors périmètre.
+6. **T4 a élargi la 355.11.b à tout groupe** (somme, lieu, contrôleur) : sans cela, `Bellows Breath` ne posait aucune
+   question. Un rang dont le groupe tient encore n'arrête rien, et `PlayCard` ne prend plus un autre arrêt du même rang
+   pour un sous-ensemble (`Alpha Strike` : une répartition, 355.14.e, sur un groupe lié au lieu).
+7. **T1 (d)** — « *l'Attacker est celui qui a appliqué Contested et pas celui qui a ouvert le Showdown si ce n'est pas
+   le même* » : dans ce moteur les deux coïncident par construction (la 345 donne le Focus au contestataire), donc le
+   test lit `contestedBy()` et l'Attacker, sans pouvoir monter deux sièges distincts.
+
+<a id="ecartees-rappel"></a>
+**Les deux ancres écartées restent dehors** (`#ecartees`) : les nouveaux choix 751-753 (sa task, cadrée au merge de
+celle-ci — le lecteur `NewChoicesReader` n'a pas été touché) et la couche Copie 479.1 + 446.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="mesure-t2"></a>
+### T2 — la mesure d'abord, sur `3b600002` (code d'avant la tranche)
+
+| Cas | Ce que le moteur faisait | RUP5 |
+|---|---|---|
+| `Undercover Agent` (ogn-178-298), main vide | la défausse est le **coût de base** (`baseCost` = `discard 2`) : à la finalisation la capacité est retirée, aucune pioche | 423.4 : défausse NIÉE, « *they then draw 2* » |
+| `Hidden Blade` (ogn-213-298), cible partie en main | Kill ignoré, `controllerOfStep` lu sur un absent : pas de pioche | 359.3.e.14.a : tenu |
+| `Hidden Blade`, cible rappelée en Base | Kill accompli (la cible est encore sur le Board), le contrôleur pioche 2 | 359.3.e.6 : ignorée, pas de pioche — écart n°3 |
+| `Lunar Boon` (unl-125-219, sort), main vide | l’exécuteur s’arrête sur la défausse ; `PlayCard::executeFrom()` la saute (423.4, relu) et la pioche a lieu | tenu |
+
+<a id="mesure-t5"></a>
+### T5 — les deux « *score* » au corpus compilé
+
+28 Game Actions `gain_point` (« *Score N points* », 470.2) sur 26 artefacts ; 13 déclencheurs sur le Conquer ET le Hold
+(« *when you score* », le Scoring de la 470.3) sur 13 artefacts. Aucun événement de « point gagné » n'existe dans
+`EventDictionary.json` : rien n'écoute un Gain.
+
+<a id="couverture-225"></a>
+### La couverture — `riftbound:effects:coverage` et `var/set-coverage.php`
+
+| | avant (`3b600002`) | après (code commité) |
+|---|---|---|
+| Global (avec effet / sans effet / refusées) | 261 / 1 107 / 14 | **261 / 1 107 / 14** |
+| RAD | 28 · 150 · 14 | **28 · 150 · 14** |
+| OGN · OGS · SFD · UNL · VEN | 84·269·0, 9·15·0, 45·243·0, 54·234·0, 41·196·0 | **identiques** |
+
+**Écart nul**, carte par carte (aucune impression ne change de verdict) ; la sortie d'`effects:coverage` est identique
+ligne à ligne. Les huit impressions « *discard N, then …* » restent exécutables AVEC effet : leur effet gagne un rang.
+
+<a id="cpu-225"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+| Paire | avant `3b600002` (V / D, pas, cartes jouées) | après (code commité) | Graines déplacées |
+|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | aucune — `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23` |
+
+**L'écart est nul**, graine par graine, et la sortie entière est identique hors durée (386,2 s avant, 373,8 s après).
+**0 gel** (« Terminées 30/30 », « sans gagnant : 0 »). Aucune des deux listes ne porte une carte touchée par les six
+relectures.
+
+<a id="gardes-225"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **4 499 tests, OK** ; 3 notices PHPUnit, les mêmes qu'à la base — +7 tests (`RulebookRup5ReadingsTest`) ; réécrits : `GameSessionBaseCostTest` → `GameSessionDiscardThenDrawTest` (5), trois tests de `RiftboundEffectCompilerTest`, `GroupSubsetAndRuneOrderTest` (deux), `GameSessionFoxFireTest`, le rejeu de la 303 (`GameSessionShowdownGustTest`), `RefusalCodeTest` (un site) |
+| `make test-suites-check` | vert (4 499 = somme des suites) |
+| `make stan` / `make cs` | verts ; `phpstan-baseline.neon` inchangé |
+| `make docs-check` / `make moteur-check GAME=riftbound` | verts |
+| `make rules-check` | vert APRÈS le dernier commit (recensement des citations régénéré en dernier) |
+
+<a id="journal-des-agent"></a>
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/20-chain-cleanup-et-masquage.md` — la ligne 323.13 de la table du Cleanup :
+  « *inatteignable* » → « *écrite, atteignable* », ce que la promotion fait (466.1, 466.2.c.1, 466.2.c.1.b).
+- `…/moteur/04-cout-en-resolution.md` — `#un-cout-obligatoire-est-une-sequence` (la défausse de tête, 423.4) et une
+  ancre neuve `#lissue-dune-instruction` (359.3.e.6, 359.3.e.14).
+- `…/moteur/10-ciblage.md` — deux ancres neuves : `#un-item-finalise` (355.9.a.2) et `#le-sous-ensemble-maximal`
+  (355.11.b, 355.11.b.1) ; « *zéro compris* » retiré de `#nimporte-quel-nombre`.
+- `…/moteur/07-etat-dentree-replacement-retardees.md` — `#une-procedure-remplacee` : le Gain remplacé, jamais le
+  Scoring (470.1).
+- `…/moteur/08-cacher-et-face-cachee.md` — ancre neuve `#reaction-le-tour-suivant` (811.6, ⚖️ n°3) ;
+  `…/moteur/03-fenetres-continuations-et-regards.md` y renvoie.
+- `MOTEUR_INDEX.md`, `docs/adr/README.md`, `.agent/mesures.md` et `docs/rules-citations.md` régénérés.

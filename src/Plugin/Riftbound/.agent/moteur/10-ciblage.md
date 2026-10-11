@@ -105,8 +105,16 @@ une candidate qui ferait dépasser la somme (355.11.a, 355.16), et « *any numbe
 lie le groupe au Battlefield de la première désignée (355.11.b). La somme est RELUE à la résolution
 (`EffectExecutor` `#la-somme-relue`) ; **un groupe qui ne la tient plus ARRÊTE la résolution** (task-175) :
 son contrôleur rechoisit un sous-ensemble des cibles d'origine par la question de cible (`stage` `subset`,
-`RiftboundTargetChoice` `#le-sous-ensemble`), zéro compris, et le même rang est rejoué sur lui (schéma
-1.70, [ADR 0102](../../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md)). `Emperor's Divide` et `Azir, Sovereign` entrent par la même lecture. Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
+`RiftboundTargetChoice` `#le-sous-ensemble`), et le même rang est rejoué sur lui (schéma
+1.70, [ADR 0102](../../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md)). `Emperor's Divide` et `Azir, Sovereign` entrent par la même lecture.
+
+<a id="le-sous-ensemble-maximal"></a>
+**LE SOUS-ENSEMBLE EST MAXIMAL, ET TOUT GROUPE LE POSE** (355.11.b, 355.11.b.1) : la question s'ouvre pour tout groupe
+que sa restriction lie — une somme de Might, un même lieu (`Bellows Breath`, « *up to three units at the same location* »),
+un même contrôleur (`TargetRequirement::constrainsTheGroup()`) — quand le groupe ne la tient plus, jamais pour un autre
+arrêt du même rang (une répartition, 355.14.e). « S'arrêter » n'est servi que quand plus aucune cible d'origine ne peut
+rejoindre le sous-ensemble ; une réponse en-deçà est refusée (`action_not_offered` sous la 355.11.b.1). Mesure :
+[task-225](../../../../../docs/tasks/task-225-les-textes-changes-de-rup5-six-relectures.md#t4-sous-ensemble). Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
 
 **Ce qui reste refusé porte son nom** : un `determiner:any` qui porterait un nombre ; un `up_to` dont la quantité est DÉRIVÉE du plateau (zéro
 occupant — la 355.13 demande le nombre à l'étape 2, la 359.3.f.4 le lirait à l'exécution) ; et une
@@ -151,6 +159,12 @@ le montant se relit en résolution (`EffectExecutor::splitTotal()`).
 355.14.h.1) : c'est la question de répartition elle-même (`PlayCard::splitCeiling()`), et les cibles restées sans
 part quand le montant est épuisé ont cessé d'être des cibles. « *For each unit this kills* » compte les désignées du
 rang dont les dégâts sont létaux (`DerivedAmount` `#les-tues-dun-rang`). Mesure : [task-186](../../../../../docs/tasks/task-186-unl-rangs-181-a-200-de-virtuoso-a-mirror-image.md#mesures).
+
+<a id="un-item-finalise"></a>
+**« *A SPELL* » SUR LA CHAIN EST UN ITEM FINALISÉ** (355.9.a, 355.9.a.2 — RUP5 écrit « *FINALIZED objects on the
+Chain* ») : `RiftboundTargetView::onTheChain()` saute tout item non finalisé, donc un contre joué pendant qu'un autre sort
+est en cours de jeu ne le voit pas — tenu par construction, figé par la
+[task-225](../../../../../docs/tasks/task-225-les-textes-changes-de-rup5-six-relectures.md#t3-item-finalise).
 
 <a id="le-plafond-dun-contre"></a>
 **UN CONTRE SE BORNE PAR LE COÛT IMPRIMÉ DU SORT VISÉ** (426, 355.9.a.2, 356.1 — `Defy`,

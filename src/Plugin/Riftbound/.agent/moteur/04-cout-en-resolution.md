@@ -139,10 +139,20 @@ l'exécuteur sache faire sur une cible du Board. Somme close, le défaut de gram
 **UN COÛT NICHÉ OBLIGATOIRE N'EN EST PAS UN** (135.2.b) : « *Discard 1, then draw 2* », « *Kill a
 friendly unit to give +[M]* » ont la FORME d'un coût et sont une **suite d'instructions**, exécutées
 dans l'ordre du texte (359.3.d). Le compilateur les lit en deux rangs plats, et le lien entre les
-deux moitiés est l'**ORDRE** plutôt qu'une garde — la 359.3.e.6 fait ignorer une instruction qui
+deux moitiés est l'**ORDRE** plutôt qu'une garde — la 359.3.e.11 fait nier une instruction qui
 échoue et laisse la suivante courir, ce qui est aussi pourquoi « *If you do* » n'apparaît dans aucun
-de ces textes. **Les déclenchées gardent leur 383.3.b par construction** : le coût de TÊTE est lu
-avant tout aplatissement, donc rien de ce qui arrive ici n'est un coût de base.
+de ces textes. **La défausse de TÊTE d'une déclenchée en est une aussi** (423.4 : « *Discard 2, then draw
+2* » d'`Undercover Agent`, NIÉE sur une main vide, la pioche a lieu) : elle n'est plus un coût de base
+(`RiftboundEffectCompiler` `#defausser-puis-est-une-suite`). Les coûts de base de la 383.3.b restent ceux
+qu'elle cite — « *Recycle me TO* », « *exhaust me TO* ». Mesure : [task-225](../../../../../docs/tasks/task-225-les-textes-changes-de-rup5-six-relectures.md#t2-ignoree-ou-niee).
+
+<a id="lissue-dune-instruction"></a>
+**UNE INSTRUCTION EST EXÉCUTÉE, IGNORÉE OU NIÉE** (359.3.e.6, 359.3.e.14.a/b) : `InstructionOutcome`, porté par
+`EffectExecutor::execute()` le temps d'une résolution et jamais stocké. Ignorée : sa cible du Board en est partie ;
+niée : un Kill dont la mort a été remplacée. Une instruction LIÉE (`boundToStep`, `controllerOfStep`) à une ignorée est
+ignorée ; liée à une niée, elle s'exécute — la liée qui référence l'action (« *if you do* ») est une porte, qui ne suit
+que si le coût a été payé. La Location d'une cible restée sur le Board n'est pas relue (359.3.e.2, écart nommé). Mesure :
+[task-225](../../../../../docs/tasks/task-225-les-textes-changes-de-rup5-six-relectures.md#t2-ignoree-ou-niee).
 
 **Ce que la 437.1 ajoute au genre `choice`** : `[Vision]` (817) et les 26 nœuds `predict` du corpus
 font regarder le dessus du **Main Deck** (108.2.a) et choisir ce qu'on y recycle (417) —

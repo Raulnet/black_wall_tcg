@@ -14,14 +14,14 @@
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 9 Ko | ~2178 | 4 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 21 Ko | ~5218 | 17 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 36 Ko | ~8966 | 32 |
-| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 26 Ko | ~6576 | 25 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 36 Ko | ~8986 | 32 |
+| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 27 Ko | ~6840 | 26 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 31 Ko | ~7695 | 32 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 49 Ko | ~12277 | 51 |
-| [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3366 | 9 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 49 Ko | ~12352 | 51 |
+| [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3436 | 10 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 23 Ko | ~5728 | 19 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 45 Ko | ~11354 | 58 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 47 Ko | ~11649 | 60 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 34 Ko | ~8502 | 41 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 28 Ko | ~6968 | 32 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 34 Ko | ~8462 | 31 |
@@ -31,7 +31,7 @@
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 34 Ko | ~8448 | 37 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 23 Ko | ~5697 | 13 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 17 Ko | ~4255 | 13 |
-| [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~3041 | 2 |
+| [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~3093 | 2 |
 
 ## Ancres et titres
 
@@ -95,7 +95,8 @@
 | `#le-cout-en-resolution` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#le-cout-en-resolution) | Ce que la 383.3.a.3 ajoute au genre `choice` | 383.3.a.3, 359.3.e.6 |
 | `#un-unless` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-unless) | « *… UNLESS ITS CONTROLLER …* » EST UNE PORTE INVERSÉE, POSÉE À L'AUTRE SIÈGE | 383.3.a, 189, 445.1 |
 | `#un-cout-composite` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-cout-composite) | UN COÛT OPTIONNEL EST UN `ActivationCosts` ENTIER, ET SES PARTS S'ADDITIONNENT | 356, 357, 135.2.e, 357.2, 355.12, 112, 102, 117, 445.1, 457, 415.4, 730.2 (+12) |
-| `#un-cout-obligatoire-est-une-sequence` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-cout-obligatoire-est-une-sequence) | UN COÛT NICHÉ OBLIGATOIRE N'EN EST PAS UN | 135.2.b, 359.3.d, 359.3.e.6, 383.3.b, 437.1, 817, 108.2.a, 417, 437.1.a, 423.4 |
+| `#un-cout-obligatoire-est-une-sequence` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-cout-obligatoire-est-une-sequence) | UN COÛT NICHÉ OBLIGATOIRE N'EN EST PAS UN | 135.2.b, 359.3.d, 359.3.e.11, 423.4, 383.3.b |
+| `#lissue-dune-instruction` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#lissue-dune-instruction) | UNE INSTRUCTION EST EXÉCUTÉE, IGNORÉE OU NIÉE | 359.3.e, 359.3.e.14.a, 437.1, 817, 108.2.a, 417, 437.1.a, 423.4 |
 | `#pour-chaque-membre` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#pour-chaque-membre) | « *FOR EACH FRIENDLY UNIT, YOU MAY SPEND ITS BUFF TO READY IT* » : N QUESTIONS À UN RANG | 355.10, 383.3.a, 355.15, 702.2.b.1 |
 | `#depenser-un-buff-en-resolution` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#depenser-un-buff-en-resolution) | « *YOU MAY SPEND A BUFF TO BUFF ME AND READY ME* » : LA TROISIÈME FAMILLE QUI DÉSIGNE | 702.2, 355 |
 | `#des-buffs-depenses` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#des-buffs-depenses) | — | 702.2.b, 702, 355 |
@@ -191,7 +192,7 @@
 | `#ton-trash-a-lentree` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#ton-trash-a-lentree) | « *I ENTER READY IF YOU HAVE A CARD WITH MY NAME IN YOUR TRASH* » EST UNE PRÉSENCE AU TRASH | 369, 370, 108.2, 132 |
 | `#ignorer-un-mot-clef-a-lassignation` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#ignorer-un-mot-clef-a-lassignation) | « *YOU IGNORE [TANK] WHILE ASSIGNING COMBAT DAMAGE HERE* » RETIRE UNE CONTRAINTE D'ASSIGNATION | 815.1, 826, 467.2.c |
 | `#la-remise-jusqua-son-usage` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#la-remise-jusqua-son-usage) | « *YOUR NEXT CARD COSTS [2][A][A] LESS* » DURE JUSQU'À SON USAGE | 391, 383.2.a, 317.2.c |
-| `#une-procedure-remplacee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-procedure-remplacee) | UNE PASSIVE DU BOARD PEUT REMPLACER UNE PROCÉDURE DU JEU | 369, 370.1, 315.3, 470, 473, 115.1, 487.7 |
+| `#une-procedure-remplacee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-procedure-remplacee) | UNE PASSIVE DU BOARD PEUT REMPLACER UNE PROCÉDURE DU JEU | 369, 370.1, 315.3, 470, 473, 115.1, 487.7, 473.1, 470.1 |
 | `#sauter-la-pioche` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#sauter-la-pioche) | « *SKIP YOUR DRAW PHASE* » EST UNE PROCÉDURE REMPLACÉE PAR RIEN | 444, 444.2, 315.4, 315.4.b |
 | `#le-trash-remplace` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-trash-remplace) | « *IF A CARD WOULD GO TO YOUR TRASH …, BANISH IT INSTEAD* » SE LIT AU POINT DE PASSAGE DE TOUTE ARRIVÉE AU TR… | 369, 370.1, 370, 428, 127, 370.4, 428.3 |
 | `#une-condition-niee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-condition-niee) | « *IF YOUR SCORE IS NOT WITHIN 3 POINTS OF THE VICTORY SCORE, I ENTER READY* » EST UNE CONDITION NIÉE | 369, 194, 485 |
@@ -210,7 +211,8 @@
 | `#une-permission-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-permission-retardee) | — | 355.2, 391, 811.1.d |
 | `#une-capacite-accordee-par-une-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-capacite-accordee-par-une-retardee) | UNE CAPACITÉ ACCORDÉE PAR L'EFFET D'UNE RETARDÉE A UNE ADRESSE | 479.3, 391 |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (422) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 422, 811.1.c.1, 811.1.c.2, 430.2, 107.3.a, 811.1.b, 403.3, 310, 422.2.a, 107.3.c, 107.3.b, 811.5 (+11) |
-| `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 420.1.a, 356.1, 420.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
+| `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 420.1.a, 356.1, 420.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+2) |
+| `#reaction-le-tour-suivant` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#reaction-le-tour-suivant) | Le `[Reaction]` de la 811.6 se DÉRIVE de l'état et de sa date | 811.6, 811.6.a, 338.1, 347.1, 813.1, 422.4, 425, 127.1 |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.4, 355.15, 355.9.a.2, 355.9.a |
 | `#le-saboteur` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#le-saboteur) | UNE PASSIVE PEUT RETIRER CE GESTE À SON LIEU | 054, 811.1, 422.4, 107.3.d, 740.1.a |
 | `#la-declenchee-dun-permanent-cache` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-declenchee-dun-permanent-cache) | LA DÉCLENCHÉE DE POSE D'UN PERMANENT CACHÉ EST BORNÉE AUSSI | 811.1.d, 383.4.a |
@@ -239,10 +241,12 @@
 | `#recycler-la-source` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#recycler-la-source) | « *RECYCLE ME* » RECYCLE LA SOURCE DU BOARD | 417.1, 355.10 |
 | `#choisir-un-joueur` | [`10-ciblage.md`](moteur/10-ciblage.md#choisir-un-joueur) | UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION | 355.9, 412, 740.2.a, 355.10.d, 355.15, 423, 441, 194.1.c, 440, 414.1, 427, 421.2.a (+4) |
 | `#jusqu-a-n-objets` — ### « *Up to N* » est une réponse de plus dans la même offre (355.13, 355.11) | [`10-ciblage.md`](moteur/10-ciblage.md#jusqu-a-n-objets) | LA 355.8 NE S'APPLIQUE PAS À CETTE CLAUSE | 355.13, 423.5, 355.8, 355.10.d.2, 809.1.c, 355 |
-| `#nimporte-quel-nombre` | [`10-ciblage.md`](moteur/10-ciblage.md#nimporte-quel-nombre) | « *ANY NUMBER* » (355.13) VAUT `TargetRequirement::ANY_NUMBER` | 355.13, 710, 355.11, 355.16, 355.11.b, 359.3.f.4 |
+| `#nimporte-quel-nombre` | [`10-ciblage.md`](moteur/10-ciblage.md#nimporte-quel-nombre) | « *ANY NUMBER* » (355.13) VAUT `TargetRequirement::ANY_NUMBER` | 355.13, 710, 355.11, 355.16, 355.11.b |
+| `#le-sous-ensemble-maximal` | [`10-ciblage.md`](moteur/10-ciblage.md#le-sous-ensemble-maximal) | LE SOUS-ENSEMBLE EST MAXIMAL, ET TOUT GROUPE LE POSE | 355.11, 355.11.b.1, 355.14.e, 355.13, 359.3.f.4 |
 | `#le-split` — ### Le SPLIT : N cibles à la pose, la répartition à la résolution (355.14, schéma 1.55) | [`10-ciblage.md`](moteur/10-ciblage.md#le-split) | La 715.3 s'applique AVANT | 355.14.b, 355.14.c, 355.14.e, 355.14.g, 355.10.d.2, 715.3 |
 | `#au-plus-sa-might` | [`10-ciblage.md`](moteur/10-ciblage.md#au-plus-sa-might) | UN SPLIT DONT LE MONTANT EST LA MIGHT DE CELUI QUI FRAPPE | 355.14 |
 | `#moins-de-degats-que-de-cibles` | [`10-ciblage.md`](moteur/10-ciblage.md#moins-de-degats-que-de-cibles) | PLUS DE CIBLES QUE DE DÉGÂTS : LE CONTRÔLEUR GARDE AUTANT DE CIBLES QUE DE DÉGÂTS, 1 CHACUNE | 355.14, 355.14.h.1 |
+| `#un-item-finalise` | [`10-ciblage.md`](moteur/10-ciblage.md#un-item-finalise) | « *A SPELL* » SUR LA CHAIN EST UN ITEM FINALISÉ | 355.9, 355.9.a.2 |
 | `#le-plafond-dun-contre` | [`10-ciblage.md`](moteur/10-ciblage.md#le-plafond-dun-contre) | UN CONTRE SE BORNE PAR LE COÛT IMPRIMÉ DU SORT VISÉ | 355.9.a, 356.1, 711 |
 | `#another-est-une-exclusion` — ### « *Another* » est une EXCLUSION sur la contrainte, par SOURCE ou par RANG (355.9.b) | [`10-ciblage.md`](moteur/10-ciblage.md#another-est-une-exclusion) | Rien n'est stocké | 740.1.a, 359.3.e, 355.15 |
 | `#letat-dun-objet` | [`10-ciblage.md`](moteur/10-ciblage.md#letat-dun-objet) | UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence | 424.1.a, 415.1, 416, 704, 442.2, 466.2.c.3, 323, 323.2, 479, 809.1.c, 185.1, 124.1 (+4) |
@@ -547,7 +551,7 @@
 | `#accordee-par-un-effet` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#accordee-par-un-effet) | « *THIS TURN, … GIVE IT "[A][A]: READY ME."* » : UNE ACTIVÉE ACCORDÉE PAR UN EFFET | 479.3 |
 | `#un-sort-qui-se-rejoue` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#un-sort-qui-se-rejoue) | « *YOU MAY PLAY THIS FROM YOUR TRASH* » SUR UN SORT QUI RÉSOUT EST INERTE | 359.3, 420.1, 420.3, 359.3.e |
 | ### Ce que la Chain attend encore de ses producteurs | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | L'ordre est lu et jamais recalculé | 329, 330.1, 310, 311, 313.2, 313.5, 337, 340, 328, 340.1, 337.2, 430.2 (+19) |
-| ### Ce que le Cleanup constate, et ce qu'il ne décide jamais | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | — | 323, 323.2, 466.2.c.3.a, 323.5, 190.4.c, 323.6, 149.3, 323.7, 323.8, 323.9, 323.7.a, 323.10 (+9) |
+| ### Ce que le Cleanup constate, et ce qu'il ne décide jamais | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | — | 323, 323.2, 466.2.c.3.a, 323.5, 190.4.c, 323.6, 149.3, 323.7, 323.8, 323.9, 323.7.a, 323.10 (+12) |
 | `#pas-la-might` | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md#pas-la-might) | UN AVEU EST SÛR LÀ OÙ IL EST LU, ET PAS EN SOI | 323.4, 323.6, 432.3.c.1, 474, 321, 432.3.c |
 | ### Ce qu'une relecture externe du tour a ajouté | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | Une correction de règle à ne pas reperdre | 487.7, 489, 490.7, 491 |
 | ### Le masquage s'arrête à `projection`, et `state` est servi à côté | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | La discipline d'écriture, elle, reste entière | — |
