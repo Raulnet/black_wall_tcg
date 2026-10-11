@@ -4407,6 +4407,16 @@ final readonly class RiftboundEffectCompiler
             return [new CompiledEffect([new EffectStep(ExecutableEffect::Exhaust, onSource: true)]), null, $node['then'] ?? null];
         }
 
+        // <a id="tuer-la-source"></a>
+        // 383.3.b / 383.3.b.1 (task-228) — « *When you hold here, KILL THIS TO play the banished card* » (`Dockside
+        // Lock-Up`) : la forme de `#exhaust-me`, un coût de TÊTE dont la désignation est triviale (la source). Payé dans
+        // le pas de finalisation (`PlayCard` `#tuer-la-source`) par la Kill Instruction (429) ; impayable — la source a
+        // quitté le Board —, la capacité est retirée. La 383.3.b.1 ne conditionne le paiement à rien : un `then` qui
+        // n'aura pas d'objet est NIÉ à la résolution (359.3.e.11), et le coût reste payé (⚖️ n°2 de la task-228, A).
+        if ($cost['kind'] === ExecutableEffect::Kill->value && self::namesTheSource($cost['target'] ?? null)) {
+            return [new CompiledEffect([new EffectStep(ExecutableEffect::Kill, onSource: true)]), null, $node['then'] ?? null];
+        }
+
         if ($cost['kind'] === ExecutableEffect::Recycle->value) {
             // <a id="recycle-me"></a>
             // 383.3.b / 417.3 — « *[Deathknell] — Recycle me to ready your runes* » (`Ekko,
@@ -11778,8 +11788,15 @@ final readonly class RiftboundEffectCompiler
             }
         }
 
-        if (($node['effectId'] ?? null) !== ExecutableEffect::Play->value || ($target['determiner'] ?? null) !== self::EACH_DETERMINER
-            || ($filter['namedConditions'] ?? null) !== ['is_banished_with_me'] || ($filter['cardTypeIds'] ?? null) !== ['unit']
+        // 428.3 / 398 (task-228) — « *play THE banished card* » (`Dockside Lock-Up`) : la carte que la source a bannie, de
+        // tout type écrit (aucun `cardTypeIds`). Le même pas que « *all units banished with this* » : la population est
+        // celle que CETTE source a marquée (`CardInstance` `#banni-par`), et le singulier dit qu'une instruction de la
+        // source en a banni une — la jouer « chacune » est exact (`#la-carte-bannie`).
+        $each = ($target['determiner'] ?? null) === self::EACH_DETERMINER && ($filter['cardTypeIds'] ?? null) === ['unit'];
+        $the = ($target['determiner'] ?? null) === 'the' && ($filter['cardTypeIds'] ?? []) === [];
+
+        if (($node['effectId'] ?? null) !== ExecutableEffect::Play->value || (!$each && !$the)
+            || ($filter['namedConditions'] ?? null) !== ['is_banished_with_me']
             || ($node['ignoresCost'] ?? null) !== BaseCostWaiver::All->value
         ) {
             return null;

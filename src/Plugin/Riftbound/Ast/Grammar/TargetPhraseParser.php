@@ -221,6 +221,26 @@ final class TargetPhraseParser
         //
         // `determiner: 'each'` rather than 'self': the referent is a set, one card per player,
         // and every one of them is played.
+        // "kill this to play THE BANISHED CARD, ignoring its cost." (Dockside Lock-Up rad-136-167, task-228) - rule
+        // 428.3: "Cards and effects can refer to cards that were banished by the same object" - the prenominal twin of
+        // "a unit banished with this" below (`is_banished_with_me`), of any card type: the card is whatever the
+        // source's own banish put there. "banished" canonicalises to the Action `banish`, verified at the tokenizer.
+        // No binding id is drawn: nothing later names it, and the shared counter would renumber every card after.
+        if (array_slice($canonicalWords, 0, 3) === ['the', 'banish', 'card']) {
+            return [
+                'target' => [
+                    'bindingId' => null, 'determiner' => 'the', 'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+                        'namedConditions' => ['is_banished_with_me'], 'lacksNamedConditions' => [],
+                        'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [], 'hasNamedTag' => null,
+                    ],
+                    'zone' => null, 'reference' => null,
+                ],
+                'consumed' => 3,
+            ];
+        }
+
         if (array_slice($canonicalWords, 0, 2) === ['those', 'card']) {
             $target = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]);
             $target['determiner'] = 'each';

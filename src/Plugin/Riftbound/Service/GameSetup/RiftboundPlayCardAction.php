@@ -3218,6 +3218,29 @@ final readonly class RiftboundPlayCardAction
             );
         }
 
+        // 383.3.b.1 (task-228) — « *kill this to …* » (`Dockside Lock-Up`, `RiftboundEffectCompiler` `#tuer-la-source`) ne
+        // pose aucune question : payé, la capacité se finalise dans ce MÊME pas ; impayable (la source a quitté le Board),
+        // elle est retirée (`PlayCard` `#tuer-la-source`).
+        if ($first->effect === ExecutableEffect::Kill) {
+            if ($this->playCard->payKilledSourceBaseCost($board, $item)) {
+                return null;
+            }
+
+            return new TurnTaskOutcome(
+                actionId: 'chain:base_cost_unpaid',
+                rule: '383.3.b.1',
+                seatIndex: $item->controllerIndex,
+                phase: $board->currentPhase(),
+                step: $board->currentStep(),
+                detail: [
+                    'cardId' => $card->cardId,
+                    'instanceId' => $item->instanceId,
+                    'abilityIndex' => $item->sourceAbilityIndex,
+                    'due' => 1,
+                ],
+            );
+        }
+
         // 441.3.a (task-197) — « *you may [Burn 1] to …* » (`RiftboundEffectCompiler` `#you-may-burn`) : rien à
         // désigner, rien d'impayable (441.4) — payé dans ce MÊME pas, et la capacité se finalise.
         if ($first->effect === ExecutableEffect::Burn) {

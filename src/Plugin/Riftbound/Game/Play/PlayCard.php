@@ -2181,6 +2181,34 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="tuer-la-source"></a>
+     * **383.3.b / 383.3.b.1 — le coût de base « *kill this to …* »**, payé sans rien demander (task-228, `Dockside
+     * Lock-Up`).
+     *
+     * La forme de `#epuiser-la-source` : « *this* » est la source, donc aucune question ne s'ouvre. La mort passe par la
+     * Kill Instruction (`Kill::byInstruction()`, 429.1.a.1 — un Deathknell part, un Replacement intercepte et le coût
+     * reste payé, 357.2.a). Une source qui a quitté le Board ne peut pas être tuée : la capacité est RETIRÉE
+     * (`#impayable`). Payé, rien n'est conditionné à ce que la suite trouvera un objet (⚖️ n°2 de la task-228).
+     *
+     * @return bool `true` quand le coût est payé et que la capacité peut être finalisée
+     */
+    public function payKilledSourceBaseCost(Boardgame $game, ChainItem $item): bool
+    {
+        $card = $game->findCard($item->sourceInstanceId());
+
+        if ($card !== null && $game->locationOf($card->instanceId) !== null) {
+            $this->kill->byInstruction($game, $card);
+            $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
+
+            return true;
+        }
+
+        $this->withdrawPendingAbility($game, $item);
+
+        return false;
+    }
+
+    /**
      * <a id="recycler-la-source"></a>
      * **383.3.b.1 / 417.3 — le coût de base « *Recycle me* »**, payé sans rien demander (task-149).
      *
