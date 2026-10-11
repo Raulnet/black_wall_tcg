@@ -125,7 +125,9 @@ la pièce la plus neuve de la task.
 - **T2 — Demon Shade : une désignation suivie de modes, et une option gardée.** La forme « *Choose X, then choose
   one —* » produit un `choose` puis un `mode` dont les options lisent la liaison ; l'option « *… if there are no open
   battlefields* » porte une `restriction` (CardAst 2.189) évaluée à l'étape 2 (355.3, ⚖️ n°2) : sans case ouverte, seul
-  le second mode est offert ; avec, seul le premier. Tests : les deux Boards, et le `Move` vers une case ouverte.
+  le second mode est sélectionnable ; avec, seul le premier. **Le mode non sélectionnable reste SERVI**, avec son état
+  et sa raison, pour que l'écran puisse l'afficher grisé (décision Raulnet) ; une réponse qui le choisit est refusée
+  en `422`. Tests : les deux Boards, la réponse refusée, et le `Move` vers une case ouverte.
 - **T3 — Demacian Standard : « one of them », le sujet d'un déclencheur de groupe.** « *one or more friendly units* »
   est un sujet pluriel (CardAst : le déclencheur dit qu'il est de groupe), tiré UNE fois par Combat (383.4.e.2.a) ;
   « *one of them* » → `fromAmong: {role: target_binding, targetBindingId: 'trigger_subject'}` ; la désignation
@@ -141,7 +143,8 @@ la pièce la plus neuve de la task.
   cache à ce Battlefield sous Bushwhack Trap contrôlé, refusée sinon.
 - **T5 — docblocks et écran.** `BonusDamageShape#deux-cartes-deux-squelettes` n'est pas touché (228) ;
   `ExistenceConditionShape` dit pourquoi « *this battlefield* » n'est plus une existence ; `plateau.md` reçoit ce
-  que l'écran ne dessine pas encore (un mode non offert, une seconde carte cachée au même Battlefield).
+  que l'écran ne dessine pas encore (un mode servi non sélectionnable à afficher GRISÉ, une seconde carte cachée au
+  même Battlefield).
 - **T6 — mesure et documentation** : `make test`, `make stan`, `make cs-check`, `make docs-check`, `make rules-check`
   (recensement en dernier), couverture `var/set-coverage.php` attendue **266 / 1107 / 9** et **RAD 33 · 150 · 9** si
   les cinq entrent (chaque impression qui n'entre pas garde son refus et son coût relu), Lux / Garen graine par graine,
@@ -175,4 +178,7 @@ la règle, jamais faux.
 Les cinq impressions nommées avec leur test ; `controls_my_battlefield` écrite une fois et lue par deux cartes ; la
 population « objets du fait » nommée dans le moteur (`#les-objets-du-fait`) ; CardAst 2.189 ; couverture et Lux / Garen
 publiés ; le relevé des **huit refus restants** (228 et 229) refait sur l'arbre livré, chacun avec son refus courant.
-**Les quatre ⚖️ sont tranchés par Raulnet au lancement.**
+**Les quatre ⚖️ sont TRANCHÉS par Raulnet le 2026-10-11, au lancement** : n°1 en **A** (le coût en Power imprimé) ;
+n°2 en **A**, précisé — le mode dont la condition est fausse n'est pas sélectionnable mais reste **servi**, pour que
+l'écran l'affiche grisé (« *pour la cohérence* ») ; n°3 en **A** (« *si une ou plusieurs unités attaquent ici, tu peux
+donner +2 à UNE de ces unités* ») ; n°4 en **A**.

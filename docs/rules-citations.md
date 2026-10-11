@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 960 |
 | Fichiers citants | 1 480 |
 | Citations vers un numéro **inexistant** | 2 514 |
-| Candidats que la grammaire ne classe pas | 10 765 |
+| Candidats que la grammaire ne classe pas | 10 766 |
 
 ## Par racine
 
@@ -36,7 +36,7 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 |---|---|---|
 | carte | 26 426 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 767 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 3 734 | une date `AAAA-MM-JJ` |
+| date | 3 735 | une date `AAAA-MM-JJ` |
 | pas-un-numero-du-reglement | 3 265 | un nombre hors de toute plage du règlement, sans preuve |
 | millier | 3 225 | un séparateur de milliers (« 1 072 cartes ») |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
@@ -4575,7 +4575,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 363 | 145 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 206 | 144 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 100 | 131 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
-| 422 | 129 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
+| 422 | 130 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 136 | 124 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 101 | 122 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 144 | 102 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
