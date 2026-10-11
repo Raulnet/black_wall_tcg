@@ -20,7 +20,7 @@
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 49 Ko | ~12352 | 51 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3436 | 10 |
-| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 23 Ko | ~5728 | 19 |
+| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 23 Ko | ~5770 | 19 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 47 Ko | ~11649 | 60 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 34 Ko | ~8502 | 41 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 28 Ko | ~6968 | 32 |
@@ -224,7 +224,7 @@
 | `#le-burn` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-burn) | LE BURN (441) EST ÉCRIT, ET IL PORTE SON PROPRE BURN OUT | 441, 127.1, 441.4, 432.1.b, 432.2.b, 432.2.c, 432.3, 441.1, 441.2, 412.1, 002, 166 |
 | `#une-carte-change-de-zone` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#une-carte-change-de-zone) | UNE CARTE CHANGE DE ZONE PAR INSTRUCTION, ET AUCUNE GAME ACTION NE LE NOMME | 423, 428, 124, 108.7, 108.2, 124.1, 186.1, 127.1, 355.9.a, 355, 428.2.a, 355.15 (+1) |
 | `#le-controle-qui-change` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-controle-qui-change) | LE CONTRÔLE D'UN OBJET CHANGE, ET TOUT LE RESTE SE RELIT | 127, 457, 189, 127.1, 740.1.a, 190.3, 466.2.c.3, 323.2, 190.4, 323.5, 429.2, 412.1 (+11) |
-| `#le-controle-dun-sort` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-controle-dun-sort) | LE CONTRÔLE D'UN SORT CHANGE SUR LA CHAIN, ET SES CIBLES SE REFONT | 191, 751, 355.9.a.2, 420.4.a, 755, 753, 753.2, 754, 752, 355.3, 753.1, 451.1 (+2) |
+| `#le-controle-dun-sort` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-controle-dun-sort) | LE CONTRÔLE D'UN SORT CHANGE SUR LA CHAIN, ET SES CIBLES SE REFONT | 191, 751, 355.9.a.2, 420.4.a, 753, 355.3, 755, 355.10.d.2, 754, 451.1, 191.5.b, 718.5 |
 | `#tant-que-la-source` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#tant-que-la-source) | « *YOU CONTROL IT UNTIL I LEAVE THE BOARD* » : UN CONTRÔLE BORNÉ PAR LA SOURCE | 479.2, 391.5, 323, 323.6 |
 | `#banni-avec` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#banni-avec) | « *BANISHED WITH THIS* » EST UNE PROVENANCE | 428, 428.3 |
 | `#joues-de-retour` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#joues-de-retour) | — | 204, 355, 428, 420, 412, 448 |

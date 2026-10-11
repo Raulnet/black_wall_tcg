@@ -166,13 +166,13 @@ là (393), et voyage jusqu'à la résolution par l'identité de l'item
 « *Gain control of a spell* » vise la Chain (355.9.a.2) et transfère le contrôle de l'ITEM
 (`ChainItem::transferControl()`, seul écrivain de `controllerIndex`) ; le siège qui l'a JOUÉ reste lu
 par le `card_played` de sa résolution (`playedBy`, 420.4.a). « *You may make new choices for it* » est
-l'arrêt `new_choices` (`NewChoicesInstruction` `#un-arret-par-rang`) : les cibles de l'item sont
-défaites puis reposées par la question de cible de la finalisation, sans coût (755), « garder » en queue
-de chaque rang (753), un rang sans autre candidate gardé sans question (753.2), une cible nouvelle crie
-`chosen` (754). **Le MODE se refait aussi** (752.1, task-175, `RiftboundModeChoice` `#refaire-le-mode`) : il
-part avec les cibles, le nouveau contrôleur le rechoisit par la question de la 355.3 (reprendre l'ancien
-est une réponse, 753) parmi les modes qui gardent des cibles légales (753.1) ; sous un autre mode, rien
-n'est gardé. Un mode choisi par un AUTRE joueur (`Party Favors`) n'est pas refait, et les destinations
+l'arrêt `new_choices` (`NewChoicesInstruction` `#un-arret-par-rang`) : le mode puis les cibles de l'item sont
+défaits et TOUS refaits (753) — le mode par la question de la 355.3 parmi ceux qui gardent des cibles légales
+(753.1, `RiftboundModeChoice` `#refaire-le-mode`), chaque rang par la question de cible de la finalisation, sans coût
+(755), l'ancienne cible comprise parmi les candidates ; une réponse unique est prise d'office (355.10.d.2), chaque
+cible crie `chosen`, la même comprise (754). <a id="nouveaux-choix-nies"></a>**Aucun choix légal NIE l'instruction**
+(753.2, `NewChoicesSettlement::Negated`) : l'item reprend tous ses choix d'origine et rien ne crie. Le « *may* » n'a pas
+de réponse à lui ([task-226](../../../../../docs/tasks/task-226-les-nouveaux-choix-se-refont-tous.md#ecarts)). Un mode choisi par un AUTRE joueur (`Party Favors`) n'est pas refait, et les destinations
 se choisissent déjà à la résolution (451.1). Une capacité sur la Chain garde son
 refus, `gain_control:on_chain` (191.5.b). Mesure : [task-162](../../../../../docs/tasks/task-162-mystic-reversal-twisted-fate-et-divine-judgment.md#mesures).
 

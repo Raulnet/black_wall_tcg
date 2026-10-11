@@ -478,8 +478,12 @@ par le moteur et par `POST /action` (`GameSessionSpellPlayedInResolutionTest`), 
 regarder est ce que la surimpression de la Chain dit de l'item parqué.
 
 <a id="les-nouveaux-choix-au-navigateur"></a>
-**LES NOUVEAUX CHOIX SE GARDENT AU PANNEAU** (753, `Mystic Reversal`) : l'arrêt `new_choices` sert le verbe `keep`
-sous l'attente `target`, et le panneau compose `target:{rang}:keep`. `Twisted Fate, Gambler` (un item Pending
+**LES NOUVEAUX CHOIX SE REFONT TOUS, ET LE PANNEAU N'A PLUS DE « GARDER »** (753 RUP5, `Mystic Reversal`) : l'arrêt
+`new_choices` ne sert plus le verbe `keep` sous l'attente `target` — l'ancienne cible est une candidate marquée comme
+les autres, et la rechoisir est un clic de désignation. `public/js/session/answers.js` sait encore composer
+`target:{rang}:keep` (et `tests/js/unit/session-answers.test.js` l'affirme) : un chemin mort, que le serveur n'offre
+plus et refuserait, à retirer par une task d'écran ([task-226](../../../../docs/tasks/task-226-les-nouveaux-choix-se-refont-tous.md#ecarts)).
+`Twisted Fate, Gambler` (un item Pending
 au-dessus de celui qui résout) et `Divine Judgment` (jusqu'à huit questions `choice` par siège, dont deux sur la MAIN)
 n'ont jamais été vus à l'écran : aucune liste ne porte ces cartes. Leurs candidates se marquent là où elles sont
 dessinées — le Board, la main — par la désignation (`#designer-partout`).

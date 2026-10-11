@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**149 ADR.**
+**150 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -155,3 +155,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0146](0146-schema-1-101-et-cardast-2-187-disarm-et-la-might-reduite.md) | 2026-10-11 | acceptée | Schéma 1.101 et CardAst 2.187 — `[Disarm]`, et la Might réduite comme fait |
 | [0147](0147-schema-1-102-et-cardast-2-188-show-off-la-note-de-lobjet-montre.md) | 2026-10-11 | acceptée | Schéma 1.102 et CardAst 2.188 — `[Show Off]`, la note de l'objet montré |
 | [0148](0148-les-textes-changes-de-rup5.md) | 2026-10-11 | acceptée | Les textes changés de RUP5 : la seconde voie du Combat crie, « ignored » se scinde, le sous-ensemble est maximal, `[Reaction]` le tour suivant |
+| [0149](0149-les-nouveaux-choix-se-refont-tous.md) | 2026-10-11 | acceptée | Les nouveaux choix se refont TOUS : « garder » disparaît, aucun choix légal nie l'instruction |
