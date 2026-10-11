@@ -128,6 +128,27 @@ final class RadianceRefusalsFiveGrammarsTest extends KernelTestCase
         self::assertTrue($board->chainIsEmpty(), 'le Ganking est donné, le sort résolu');
     }
 
+    /**
+     * **359.3.e.6 — sans case ouverte, le Move n'a pas de destination** : le premier mode reste choisissable (aucune
+     * règle ne rend non sélectionnable un Move sans destination — la 355.8 borne les CIBLES), et sa résolution ne déplace
+     * rien.
+     */
+    public function test_demon_shade_moves_nothing_when_no_battlefield_is_open(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board(openSecond: false);
+        $this->play($board, self::DEMON_SHADE);
+        $this->action()->chooseMode($board, 0, RiftboundModeActions::actionId(0, 0), $this->base($board, 0));
+        $this->action()->resolve($board);
+
+        self::assertSame([], $this->action()->pendingLocations($board), 'aucune case ouverte, aucune question');
+        while (!$board->chainIsEmpty()) {
+            $this->action()->resolve($board);
+        }
+        self::assertTrue($board->player(0)->base->contains('p0:unit'), '359.3.e.6 — l’unité reste à sa Base');
+    }
+
     private function board(bool $openSecond): Boardgame
     {
         $board = Boardgame::newDuel('m-227', 'Alice', 'Bo', rngSeed: 227);

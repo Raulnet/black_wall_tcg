@@ -924,16 +924,14 @@ final readonly class TriggerListener
      * enemy unit here dies* ») : `Kill::announce()` note la Location de l'objet avant de le déplacer
      * (808.1.d.3), et c'est elle qui se compare à celle de la source. **Une Might réduite ICI aussi** (task-223,
      * « *reduce the Might of an enemy unit here* », `Ahri, Confident`) : le cri note la Location de l'unité réduite
-     * (`GameEvent::MightReduced` `#une-might-reduite`). **Une désignation d'Attacker ICI aussi** (task-227, « *When one
-     * or more friendly units attack here* », `Demacian Standard`) : le Cleanup note le Battlefield du Combat sur le cri
-     * (`Cleanup` `#elle-crie-la-transition`), et un gear posé là n'est ni l'attaquante ni un participant.
+     * (`GameEvent::MightReduced` `#une-might-reduite`).
      */
     public function hearsAPlayHere(): bool
     {
         return $this->location === TriggerSubject::LOCATION_HERE
             && $this->object !== TriggerSubject::OBJECT_SELF
             && ($this->events === [GameEvent::CardPlayed] || $this->events === [GameEvent::PermanentKilled]
-                || $this->events === [GameEvent::MightReduced] || $this->events === [GameEvent::GainsAttackerDesignation]);
+                || $this->events === [GameEvent::MightReduced]);
     }
 
     /**

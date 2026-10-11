@@ -64,6 +64,19 @@ final class RadianceGroupTriggerAndControlTest extends KernelTestCase
         self::assertTrue($this->compiler()->compileAbility(self::STANDARD, 2)->isExecutable, '« When you hold here, you may return this »');
     }
 
+    /** **Le second déclencheur** — « *When you hold here, you may return this to its owner's hand* » — part et se lit. */
+    public function test_holding_here_triggers_the_optional_return(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->setController(0);
+        $board->emit(new EmittedEvent(GameEvent::Held, 0, 'bf:a', ['p0:a'], EventFacts::none()->with(EventFact::At, 'battlefield:0')));
+        $placed = $this->service(RiftboundTriggerDetector::class)->detect($board);
+
+        self::assertSame([['p0:standard', 2]], array_map(static fn (array $p): array => [$p['instanceId'], $p['abilityIndex']], $placed), '« When you hold here »');
+    }
+
     /** **Un lot de deux** : une question à deux candidates, +2 sur l'une seule. */
     public function test_a_lot_of_two_asks_one_question_between_its_two_units(): void
     {

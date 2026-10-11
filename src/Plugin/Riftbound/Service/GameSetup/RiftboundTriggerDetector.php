@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
@@ -1331,6 +1332,25 @@ final readonly class RiftboundTriggerDetector
     }
 
     /**
+     * <a id="note-ici"></a>
+     * **359.3.f.1 — « *here* » est un LIEU, et un fait qui NOTE son lieu se compare à celui de la source** (task-227) :
+     * « *When one or more friendly units attack here* », « *When you hold here* » (`Demacian Standard`) — un gear posé à
+     * un Battlefield n'est ni l'objet ni un participant du cri, mais le fait a eu lieu à SA case : la désignation porte le
+     * Battlefield du Combat (`Cleanup` `#elle-crie-la-transition`), la tenue celui qu'on tient (`ScoreHolds`). Seulement
+     * pour un sujet qui n'est pas « *me* », et seulement quand le fait note une Location : sinon la comparaison par
+     * participant ci-dessus reste la seule.
+     *
+     * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool, copies?: int} $source
+     */
+    private function notedHere(Boardgame $board, array $source, TriggerListener $listener, EmittedEvent $event): bool
+    {
+        $at = $event->facts->at();
+
+        return $listener->location === TriggerSubject::LOCATION_HERE && $listener->object !== TriggerSubject::OBJECT_SELF
+            && $at !== null && $at === $this->locationOfTheSource($board, $source);
+    }
+
+    /**
      * 359.3.f.1 — « *here* » : la Location de la source, celle d'un carton de Battlefield se lisant
      * par son rang (199.1), `null` hors d'une Location.
      *
@@ -1579,7 +1599,9 @@ final readonly class RiftboundTriggerDetector
         // `#participants`) : un fait de joueur porte sa localité et les objets qui en héritent, ce
         // qui laisse « *When I conquer* » et « *When you conquer here* » entendre le MÊME
         // événement, chacun par son bout.
-        if ($listener->requiresTheSource() && !$event->concerns($source['selfInstanceId'])) {
+        if ($listener->requiresTheSource() && !$event->concerns($source['selfInstanceId'])
+            && !$this->notedHere($board, $source, $listener, $event)
+        ) {
             return [];
         }
 
