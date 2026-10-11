@@ -50,7 +50,7 @@ après que l'item est posé, et le fait doit porter la réponse.
 
 ## Conséquences
 
-- Les 3 impressions `[Show Off]` entrent : RAD 27 · 140 · 10 → 27 · 143 · 7, les cinq Sets publiés restent à zéro refusée.
+- Les 3 impressions `[Show Off]` entrent : RAD 27 · 148 · 17 → 28 · 150 · 14 sur la base rebasée `6ba4020b` (l'import de 15 cartes Radiance ; le cadrage sur `293f8dc8` attendait 27 · 140 · 10 → 27 · 143 · 7), les cinq Sets publiés restent à zéro refusée.
 - Une branche qui DÉSIGNE (« *deal … to a unit* ») et un « *… instead* » qui remplace le pas d'avant se TRANCHENT à
   l'étape 2 sur l'artefact (`ShownOffBranchShape`), la forme de `PaidCostChoiceShape` : la décision précède la cible.
 - `DerivedStat` gagne `PowerCost`, lu sur la note seule ; partout ailleurs `power_cost` garde son refus.
