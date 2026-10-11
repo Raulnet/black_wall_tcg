@@ -5006,7 +5006,9 @@ final readonly class PlayCard
         }
 
         $game->suspendResolution(new SuspendedResolution(
-            $item->sourceInstanceId(),
+            // 393 (task-228) — `waitingKey()` : la source, ou l'IDENTITÉ d'un item retardé, qui n'en a aucune
+            // (`RiftboundEffectCompiler` `#leffet-dun-declencheur-retarde` : seule la case d'un token y passe).
+            $item->waitingKey(),
             $item->controllerIndex,
             $stepIndex,
             // 448.1 — une destination, une fois. Ce n'est pas un compte de cartes : le `remaining`
@@ -5634,7 +5636,8 @@ final readonly class PlayCard
         }
 
         $game->suspendResolution(new SuspendedResolution(
-            $item->sourceInstanceId(),
+            // 393 (task-228) — un item RETARDÉ n'a pas de source et se nomme par son identité (`waitingKey()`).
+            $item->waitingKey(),
             $item->controllerIndex,
             $stepIndex,
             // 440.2.b.1 — une case, une fois. Ce n'est pas un compte de cartes.

@@ -777,7 +777,8 @@ final readonly class RiftboundPlayCardAction
         return $this->locations->outstanding(
             $board,
             $compilation->effect,
-            $item->sourceInstanceId(),
+            // 393 (task-228) — un item RETARDÉ n'a pas de source : la case d'un token n'en lit aucune.
+            $item->instanceId,
             $targets,
         );
     }

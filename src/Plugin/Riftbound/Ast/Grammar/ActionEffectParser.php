@@ -105,6 +105,15 @@ final class ActionEffectParser
          * never guessed at.
          */
         private readonly ?TagIdLookupInterface $tagLookup = null,
+        /**
+         * Task-228 — the card types of each token the RULEBOOK names (`RuleTokens.json`, rule 187), keyed by its
+         * lowercased name: "play that many BOMB TOKENS" (Hexplosive Minefield rad-142-167) writes no type word,
+         * and rule 187.12 says what a Bomb is - "a domainless gear token". Defaulted for the unit tests that build
+         * this parser directly; without it such a phrase stays unresolved, never typed by a guess.
+         *
+         * @var array<string, list<string>>
+         */
+        private readonly array $ruleTokenTypes = [],
     ) {
     }
 
@@ -1882,7 +1891,15 @@ final class ActionEffectParser
     private function tryParseTokenCreation(array $words, array $canonicalWords, int $pos): ?array
     {
         $count = 1;
-        if (($canonicalWords[$pos] ?? null) === 'a') {
+        // "play THAT MANY Bomb tokens" (Hexplosive Minefield rad-142-167, task-228) - the count of what an earlier
+        // step of the same effect did, left dangling for the antecedent pass the way every bare pronoun is: a
+        // `repeat` whose `times` counts that step's binding (rule 359.3.e.11 - "Kill any number of friendly Bomb
+        // tokens", the previous sentence).
+        $thatMany = false;
+        if (array_slice($canonicalWords, $pos, 2) === ['that', 'many']) {
+            $thatMany = true;
+            $pos += 2;
+        } elseif (($canonicalWords[$pos] ?? null) === 'a') {
             $pos++;
         } elseif (isset(self::NUMBER_WORDS[$canonicalWords[$pos] ?? ''])) {
             $count = self::NUMBER_WORDS[$canonicalWords[$pos]];
@@ -1955,6 +1972,12 @@ final class ActionEffectParser
         } elseif (($canonicalWords[$pos] ?? null) === 'gear') {
             $cardTypeId = 'gear';
             $pos++;
+        } elseif (($canonicalWords[$pos] ?? null) === 'token'
+            && count($this->ruleTokenTypes[mb_strtolower(implode(' ', $tagWords))] ?? []) === 1
+        ) {
+            // Rule 187 (task-228) - "Bomb tokens" with no type word: the token the rulebook names carries its
+            // own type (`$ruleTokenTypes`). Exactly one type, or the phrase stays unresolved.
+            $cardTypeId = $this->ruleTokenTypes[mb_strtolower(implode(' ', $tagWords))][0];
         } else {
             return null;
         }
@@ -2042,6 +2065,14 @@ final class ActionEffectParser
         // resolves, so it needs the event's noted origin instead of a live
         // self-reference.
         $destination = null;
+        // "to A SINGLE battlefield" (task-228) - one destination for all the tokens this step plays, which is what
+        // a token step with a count already asks: ONE location question for its N identical objects (rule 355.13).
+        // The word restates that and is consumed; the zone trailer then reads "to a battlefield".
+        if (in_array($canonicalWords[$pos] ?? null, self::DESTINATION_PREPOSITIONS, true)
+            && ($canonicalWords[$pos + 1] ?? null) === 'a' && ($canonicalWords[$pos + 2] ?? null) === 'single'
+        ) {
+            array_splice($canonicalWords, $pos + 2, 1);
+        }
         if (in_array($canonicalWords[$pos] ?? null, self::DESTINATION_PREPOSITIONS, true)) {
             $zoneMatch = $this->matchZoneTrailer($canonicalWords, $pos + 1);
             if ($zoneMatch !== null) {
@@ -2116,6 +2147,20 @@ final class ActionEffectParser
         ];
 
         $createTokenNode = ['kind' => 'create_token', 'bindingId' => null, 'token' => $token, 'copySource' => null, 'destination' => $destination];
+
+        if ($thatMany) {
+            if ($timesValue !== null) {
+                return null;
+            }
+
+            return [
+                'kind' => 'repeat',
+                'times' => ['kind' => 'count', 'of' => TargetNodeFactory::forReference(
+                    ['role' => 'target_binding', 'targetBindingId' => null],
+                )],
+                'effect' => $createTokenNode,
+            ];
+        }
 
         if ($timesValue === null && $count === 1) {
             return $createTokenNode;

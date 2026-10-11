@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
 use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
 use App\Plugin\Riftbound\Game\Effect\ActivatedTriggersInstruction;
@@ -1543,9 +1544,21 @@ final readonly class RiftboundEffectCompiler
 
             // 391.2 / 479.3.a (task-218) — l'effet retardé porte l'adresse de SON inscription : c'est elle qui adresse
             // une capacité qu'il accorde (`GrantedAbilityIndex` `#deux-adresses`).
+            // 391.2 (task-228) — `#le-compte-note` : le compte noté à l'inscription devient le nombre d'objets créés.
+            $steps = $triggered?->steps ?? [];
+            if ($delayed?->countsKilledAt !== null) {
+                $noted = $address->choices[DelayedAbility::countKey($delayedStepIndex)] ?? 0;
+                $steps = array_map(
+                    static fn (EffectStep $step): EffectStep => $step->effect === ExecutableEffect::CreateObject
+                        ? $step->withResolvedAmount(is_int($noted) ? max(0, $noted) : 0)
+                        : $step,
+                    $steps,
+                );
+            }
+
             return $triggered === null
                 ? EffectCompilation::refused(EffectCompilationRefusal::NoArtifact, 'delayed:' . $address->cardId)
-                : EffectCompilation::executable(new CompiledEffect($triggered->steps, new EffectAddress(
+                : EffectCompilation::executable(new CompiledEffect($steps, new EffectAddress(
                     $address->cardId,
                     $address->section,
                     $address->abilityIndex,
@@ -1652,6 +1665,7 @@ final readonly class RiftboundEffectCompiler
         // et l'entrée porte l'INSTANCE ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility}
         // `#surveille-et-vise`).
         $outer = $this->outerBindingOf($node, $steps, $bindings);
+        [$node, $counted] = $this->thatManyOf($node, $bindings);
 
         $instruction = DelayedAbilityShape::read(
             $node,
@@ -1660,6 +1674,10 @@ final readonly class RiftboundEffectCompiler
 
         if ($outer !== null) {
             $instruction = $instruction->applyingTo($outer[1]);
+        }
+
+        if ($counted !== null) {
+            $instruction = $instruction->countingKilledAt($counted);
         }
 
         if ($instruction->bound) {
@@ -1682,6 +1700,38 @@ final readonly class RiftboundEffectCompiler
         }
 
         $this->push($steps, $bindings, new EffectStep($instruction), $node);
+    }
+
+    /**
+     * <a id="le-compte-note"></a>
+     * **391.2 / 359.3.e.11 (task-228) — « *At end of turn, play THAT MANY Bomb tokens to a single battlefield* »**
+     * (`Hexplosive Minefield`) : un déclencheur retardé NICHÉ dont l'effet est un `create_token` répété autant de fois
+     * que la liaison d'un rang ANTÉRIEUR compte d'objets. Le nœud est réécrit en son seul `create_token`, et le rang
+     * est rendu : l'inscription comptera les tués de ce rang (`DelayedInstruction` `#le-compte-note`), et
+     * `compileAt()` rejouera le compte noté. Toute autre forme rend le nœud intact et `null`.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @return array{0: array<string, mixed>, 1: int|null}
+     */
+    private function thatManyOf(array $node, array $bindings): array
+    {
+        $effect = $node['ability']['effect'] ?? null;
+        $times = is_array($effect) ? ($effect['times'] ?? null) : null;
+        $binding = is_array($times) ? ($times['of']['reference']['targetBindingId'] ?? null) : null;
+
+        if (($node['kind'] ?? null) !== 'delayed_ability' || !is_array($effect) || ($effect['kind'] ?? null) !== 'repeat'
+            || ($times['kind'] ?? null) !== 'count' || ($times['of']['reference']['role'] ?? null) !== 'target_binding'
+            || !is_string($binding) || !isset($bindings[$binding])
+            || !is_array($effect['effect'] ?? null) || ($effect['effect']['kind'] ?? null) !== 'create_token'
+        ) {
+            return [$node, null];
+        }
+
+        $node['ability']['effect'] = $effect['effect'];
+
+        return [$node, $bindings[$binding]];
     }
 
     /**
@@ -1870,9 +1920,14 @@ final readonly class RiftboundEffectCompiler
             // nom : aucune carte du corpus ne les exerce (mesuré).
             $resolutionCost = $step->isOptional() || $step->effect instanceof CostGatedInstruction;
 
+            // 440.2.b.1 / 393 (task-228) — un token créé « *to a battlefield* » demande sa case au contrôleur de
+            // l'entrée, et l'arrêt de la case se clefe par l'IDENTITÉ de l'item (`ChainItem::waitingKey()`) : il ne lit
+            // aucune source (`PlayCard` `#la-location-demandee`). Les autres questions de case restent refusées.
+            $asksATokenCase = $step->choosesLocation && $step->effect === ExecutableEffect::CreateObject;
+
             if ($step->effect->choosesFromHand()
                 || $step->effect->looksAtTheTopOfTheDeck()
-                || $step->choosesLocation
+                || ($step->choosesLocation && !$asksATokenCase)
                 || $step->isLimitedPlay()
                 || ($step->effect instanceof CostGatedInstruction && $step->effect->punitive)
                 || ($resolutionCost && ($step->selectsFromPool() || $step->revealsFromAmongTheTop()))

@@ -124,6 +124,19 @@ final readonly class DelayedAbility implements \JsonSerializable
     ) {
     }
 
+    /**
+     * <a id="le-compte-note"></a>
+     * **391.2 / 359.3.e.11 (task-228) — la clef de l'adresse qui porte le compte qu'un effet retardé jouera**
+     * (`DelayedInstruction` `#le-compte-note`) : « *play THAT MANY Bomb tokens* » relit ce que le pas précédent a
+     * fait. Il voyage dans `choices`, la table opaque que l'entrée, sa capacité en attente et son Chain Item
+     * sérialisent déjà ({@see EffectAddress}) — aucune clef d'état de plus : la recompilation de la recette est
+     * une fonction pure de ces coordonnées (`#la-recette`), et le compte en est une.
+     */
+    public static function countKey(int $stepIndex): string
+    {
+        return sprintf('noted_count:%d', $stepIndex);
+    }
+
     /** `#n-fois` — la même entrée, `$fired` départs plus tard ; `null` quand elle est épuisée. */
     public function spent(int $fired): ?self
     {

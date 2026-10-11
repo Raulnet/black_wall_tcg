@@ -289,6 +289,17 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * cachée. Posé seulement avec `$grantsPermission`.
          */
         public bool $evenFromFacedown = false,
+        /**
+         * <a id="le-compte-note"></a>
+         * **391.2 / 359.3.e.11 (task-228) — le rang de l'effet englobant dont les objets TUÉS sont comptés**, `null`
+         * partout ailleurs : « *Kill any number of friendly Bomb tokens. At end of turn, play THAT MANY Bomb tokens to
+         * a single battlefield* » (`Hexplosive Minefield`). Le compte est pris à l'inscription — les désignées de ce
+         * rang qui ont rejoint un Trash, c'est-à-dire ce que l'instruction a FAIT (⚖️ n°3 de la task-228, option A) —
+         * et voyage dans l'adresse de l'entrée (`DelayedAbility::countKey()`) : la recompilation de l'effet
+         * retardé ne peut plus le relire du plateau, le pas qui a tué a fini de résoudre (393). Zéro tué
+         * n'inscrit rien (X = 0).
+         */
+        public ?int $countsKilledAt = null,
     ) {
         if ($waivesEnergyCost && $applies === null) {
             // `#jouer-sans-lenergie` — la permission décrit la carte qu'elle laisse jouer (355.9.b).
@@ -393,6 +404,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->grantsAccelerate,
             $this->grantsPermission,
             $this->evenFromFacedown,
+            $this->countsKilledAt,
         );
     }
 
@@ -433,6 +445,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             grantsAccelerate: $this->grantsAccelerate,
             grantsPermission: $this->grantsPermission,
             evenFromFacedown: $this->evenFromFacedown,
+            countsKilledAt: $this->countsKilledAt,
         );
     }
 
@@ -469,6 +482,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             grantsAccelerate: $this->grantsAccelerate,
             grantsPermission: $this->grantsPermission,
             evenFromFacedown: $this->evenFromFacedown,
+            countsKilledAt: $this->countsKilledAt,
         );
     }
 
@@ -485,6 +499,44 @@ final readonly class DelayedInstruction implements CompiledInstruction
      * l'inscription ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#le-lieu-note`), et seule une
      * entrée qui le lit en note un.
      */
+    /** `#le-compte-note` — la même inscription, qui compte les tués du rang `$stepIndex` de l'effet englobant. */
+    public function countingKilledAt(int $stepIndex): self
+    {
+        if ($this->triggered === null) {
+            throw new \LogicException('Rule 391.2: only a delayed trigger plays a noted count of objects.');
+        }
+
+        return new self(
+            $this->window,
+            $this->quantifier,
+            $this->applies,
+            $this->entersReady,
+            $this->costModifier,
+            $this->event,
+            $this->triggered,
+            $this->bound,
+            $this->watchesStep,
+            $this->appliesToStep,
+            $this->bonusDamage,
+            $this->replacement,
+            $this->excludesTokens,
+            $this->preventsSpellAndAbilityDamage,
+            $this->unless,
+            $this->replacementCost,
+            $this->hidesIgnoringCosts,
+            $this->waivesEnergyCost,
+            $this->grantsRepeatAtItsCost,
+            $this->preventsNextDamage,
+            $this->looksAtFacedownCards,
+            $this->byAnOpponent,
+            $this->times,
+            $this->grantsAccelerate,
+            $this->grantsPermission,
+            $this->evenFromFacedown,
+            $stepIndex,
+        );
+    }
+
     public function referencesItsLocation(): bool
     {
         foreach ($this->triggered->steps ?? [] as $step) {

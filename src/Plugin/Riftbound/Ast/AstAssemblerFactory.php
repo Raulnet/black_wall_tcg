@@ -97,6 +97,7 @@ final class AstAssemblerFactory
             $keywordLookup,
             $discardJournal,
             $tagLookup,
+            self::ruleTokenTypes($dictionariesDir . '/RuleTokens.json'),
         );
         $modifierGrantParser = new ModifierGrantParser($keywordLookup, $targetPhraseParser, $discardJournal);
         // Built before the cost-reduction parser, which now takes it: a reduction can carry a
@@ -187,5 +188,26 @@ final class AstAssemblerFactory
             $conditionParser,
             $costReductionParser,
         );
+    }
+
+    /**
+     * Task-228 — rule 187: the card types of each token the rulebook names, keyed by its lowercased name
+     * (`ActionEffectParser::$ruleTokenTypes`). A missing or unreadable file yields none: the phrase then stays
+     * unresolved, never typed by a guess.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function ruleTokenTypes(string $path): array
+    {
+        $data = is_file($path) ? json_decode((string) file_get_contents($path), true) : null;
+        $types = [];
+
+        foreach (is_array($data['tokens'] ?? null) ? $data['tokens'] : [] as $token) {
+            if (is_array($token) && is_string($token['name'] ?? null) && is_array($token['cardTypeIds'] ?? null)) {
+                $types[mb_strtolower($token['name'])] = array_values(array_filter($token['cardTypeIds'], 'is_string'));
+            }
+        }
+
+        return $types;
     }
 }

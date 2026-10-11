@@ -84,7 +84,7 @@ final readonly class RiftboundLocationChoice
     public function outstanding(
         Boardgame $board,
         CompiledEffect $effect,
-        string $sourceInstanceId,
+        ?string $sourceInstanceId,
         array $targets,
     ): ?array {
         $suspended = $board->suspendedResolution();

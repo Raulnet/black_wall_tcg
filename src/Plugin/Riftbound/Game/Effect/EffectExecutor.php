@@ -36,6 +36,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\BonusDamage;
 use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
 use App\Plugin\Riftbound\Game\Effect\Condition\BanishedWithTheSource;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
@@ -941,6 +942,25 @@ final readonly class EffectExecutor
                 ? $facts->at() ?? ($sourceInstanceId === null ? null : $game->locationOf($sourceInstanceId))
                 : null;
 
+            // 391.2 / 359.3.e.11 (task-228) — « *play THAT MANY* » : le compte des tués, pris MAINTENANT
+            // (`DelayedInstruction` `#le-compte-note`). Zéro n'inscrit rien : jouer zéro objet ne fait rien.
+            if ($step->effect->countsKilledAt !== null) {
+                $count = $this->killedAt($game, $multi[$step->effect->countsKilledAt] ?? []);
+
+                if ($count < 1 || $address === null) {
+                    return;
+                }
+
+                $address = new EffectAddress(
+                    $address->cardId,
+                    $address->section,
+                    $address->abilityIndex,
+                    [...$address->choices, DelayedAbility::countKey($index) => $count],
+                    $address->reflexiveBranch,
+                    $address->delayedStep,
+                );
+            }
+
             $this->inscribe($game, $seatIndex, $step->effect, $index, $address, $targets, $noted);
 
             return;
@@ -1366,6 +1386,29 @@ final readonly class EffectExecutor
         }
 
         return [$step->actingSeat($seatIndex, $targets, $identity)];
+    }
+
+    /**
+     * **359.3.e.11 (task-228) — combien des objets désignés à un rang l'instruction a réellement TUÉS** : ceux qui
+     * ont rejoint un Trash (429.2.a). Un token tué y passe avant de cesser d'exister et reste noté (186.1,
+     * `Boardgame` `#les-tokens-qui-ont-cesse`) ; un objet dont la mort a été remplacée, ou qui avait quitté le Board
+     * avant ce rang (359.3.e.6), ne compte pas (`DelayedInstruction` `#le-compte-note`).
+     *
+     * @param list<string> $designated
+     */
+    private function killedAt(Boardgame $game, array $designated): int
+    {
+        $killed = 0;
+
+        foreach ($designated as $instanceId) {
+            $card = $game->findCard($instanceId);
+
+            if ($card !== null && $card->zone() === ZoneId::Trash && $game->locationOf($instanceId) === null) {
+                ++$killed;
+            }
+        }
+
+        return $killed;
     }
 
     /**

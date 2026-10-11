@@ -3831,6 +3831,32 @@ final class SequenceEffectParser
     }
 
     /**
+     * The LEADING form of the end-of-turn delay inside a sequence step (task-228) - see the comment in the body.
+     *
+     * @param list<LexicalToken> $sentence
+     *
+     * @return list<LexicalToken>|null
+     */
+    private function stripLeadingEndOfTurn(array $sentence): ?array
+    {
+        // "AT END OF TURN, play that many Bomb tokens to a single battlefield." (Hexplosive Minefield rad-142-167,
+        // task-228) - the leading twin of the trailer below: rule 391.2's "specific time of the turn" opening the
+        // sentence instead of closing it. Same Duration token, the bare word "turn", the comma that ends the clause.
+        $words = array_values(array_filter(
+            $sentence,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+
+        if (count($words) < 3 || $words[0]->type !== LexicalTokenType::Duration || $words[0]->canonical !== 'at the end of'
+            || $words[1]->type !== LexicalTokenType::Word || mb_strtolower($words[1]->raw) !== 'turn'
+        ) {
+            return null;
+        }
+
+        return array_slice($words, 2);
+    }
+
+    /**
      * Whether a sentence continues the bulleted option before it instead of opening a new one.
      *
      * True for exactly `VERB it` / `VERB them` — an effect verb followed immediately by a bare
@@ -4808,7 +4834,9 @@ final class SequenceEffectParser
         // form ("At the start of your next Main Phase, …", Iascylla unl-050-219) over the
         // SAME ending_step_started trigger PhaseTriggerParser maps "at the end of … turn" to
         // (rule 317.1). Only the position in the sentence differs, so only the stripping is new.
-        $delayed = $this->grantsAQuotedAbility($sentence) ? null : $this->stripEndOfTurnTrailer($sentence);
+        $delayed = $this->grantsAQuotedAbility($sentence)
+            ? null
+            : $this->stripEndOfTurnTrailer($sentence) ?? $this->stripLeadingEndOfTurn($sentence);
         if ($delayed !== null) {
             return $this->delayedUntilEndingStep($this->parseWithPossiblePronounSubject($delayed));
         }
