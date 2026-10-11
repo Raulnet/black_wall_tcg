@@ -249,7 +249,17 @@ final readonly class PermissionGrants
             }
 
             foreach ($this->printed->permissionGrants($source->cardId) as $grant) {
-                if ($grant->permission === GrantedPermission::HideAdditionalCardHere) {
+                // 363 (task-227) — « *WHILE you or an ally control this battlefield, that player may hide an additional
+                // card here* » (`Bushwhack Trap`) : le « *While …* » relu à chaque question, relativement à la source —
+                // la stance de `reaches()`.
+                if ($grant->permission === GrantedPermission::HideAdditionalCardHere
+                    && ($grant->condition === null || $grant->condition->isSatisfiedBy(
+                        $game,
+                        (int) $this->controllerOf($game, $source),
+                        $source->instanceId,
+                        EventFacts::none(),
+                    ))
+                ) {
                     ++$occupancy;
                 }
             }

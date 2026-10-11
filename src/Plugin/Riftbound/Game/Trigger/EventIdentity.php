@@ -50,10 +50,34 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  */
 final readonly class EventIdentity implements \JsonSerializable
 {
+    /**
+     * @param list<string> $lot `#le-lot` — les objets d'un même ACTE quand l'écouteur est de groupe, au moins deux ;
+     *                          `[]` partout ailleurs, `$instanceId` disant alors seul l'objet du fait
+     */
     public function __construct(
         public ?int $seat = null,
         public ?string $instanceId = null,
+        public array $lot = [],
     ) {
+        if (count($lot) === 1) {
+            // Un lot d'un objet est l'objet du fait : deux champs pour une réponse se contrediraient un jour.
+            throw new \LogicException('Rule 383.4.e.2.a: a lot of one object is the object of the fact, never a lot.');
+        }
+    }
+
+    /**
+     * <a id="le-lot"></a>
+     * **383.4.e / 383.4.e.2.a — les objets du fait** (task-227, schéma 1.103) : « *When one or more friendly units
+     * attack here, give ONE OF THEM +2 [M]* » (`Demacian Standard`). Un écouteur de GROUPE part une fois pour les
+     * objets d'un même acte (`TriggerListener` `#un-sujet-de-groupe`), et « *them* » est ce lot — que la désignation
+     * offre (`TargetRequirement` `#parmi-les-objets-du-fait`). Le lot est l'objet du fait seul quand il n'y en a qu'un,
+     * rien quand le fait n'en nomme aucun.
+     *
+     * @return list<string>
+     */
+    public function objects(): array
+    {
+        return $this->lot !== [] ? $this->lot : ($this->instanceId === null ? [] : [$this->instanceId]);
     }
 
     /** Un item qu'aucun fait n'a fait partir — un sort, une activée, un coût de base. */
@@ -97,6 +121,12 @@ final readonly class EventIdentity implements \JsonSerializable
             $payload['eventInstanceId'] = $this->instanceId;
         }
 
+        // 1.103 (task-227) — `#le-lot`, ABSENT quand le fait n'a qu'un objet : un payload 1.102 se lit « aucun fait
+        // n'avait de lot », lecture exacte.
+        if ($this->lot !== []) {
+            $payload['eventLot'] = $this->lot;
+        }
+
         return $payload;
     }
 
@@ -131,9 +161,18 @@ final readonly class EventIdentity implements \JsonSerializable
             );
         }
 
+        $lot = $data['eventLot'] ?? [];
+
+        if (!is_array($lot) || !array_is_list($lot) || count($lot) === 1
+            || array_filter($lot, static fn (mixed $id): bool => !is_string($id) || $id === '') !== []
+        ) {
+            throw new \LogicException('Rule 383.4.e.2.a: the lot of a fact is a list of at least two instance identifiers.');
+        }
+
         return new self(
             is_int($seat) || (is_string($seat) && ctype_digit($seat)) ? (int) $seat : null,
             $instanceId,
+            array_map(strval(...), $lot),
         );
     }
 }

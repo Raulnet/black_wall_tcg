@@ -329,7 +329,10 @@ final readonly class RiftboundTriggerDetector
                     continue;
                 }
 
-                foreach ($events as $event) {
+                /** @var array<string, array{event: EmittedEvent, objects: list<string|null>}> $lots `#un-acte` */
+                $lots = [];
+
+                foreach ($events as $position => $event) {
                     // 383.4.g.1 (task-159) — une activation n'est entendue que des sources qu'elle
                     // nomme (`EmittedEvent` `#une-activation`).
                     if ($event->activatedFor !== [] && !in_array($source['instanceId'], $event->activatedFor, true)) {
@@ -341,69 +344,37 @@ final readonly class RiftboundTriggerDetector
                     // meurent d'un même Combat sont trois morts. `matches()` rend donc un COMPTE
                     // et non un booléen (`#un-par-objet`).
                     foreach ($this->matches($board, $source, $listener, $event) as $object) {
-                        // 383.3.e.1 (task-184) — « *Once each turn* » : déjà accomplie autant de fois
-                        // que la carte le permet, elle ne part pas ; sinon elle est notée à son départ
-                        // (`TriggerListener` `#n-fois-par-tour`).
-                        if ($listener->perTurn !== null) {
-                            if ($board->turnLedger()->abilityUses($source['instanceId'], $listener->abilityIndex) >= $listener->perTurn) {
-                                continue;
+                        // <a id="un-acte"></a>
+                        // 383.4.e.2.a (task-227) — un écouteur de GROUPE (`TriggerListener` `#un-sujet-de-groupe`)
+                        // part une fois par ACTE : les objets des faits d'un même acte forment UN lot
+                        // (`EventIdentity` `#le-lot`). Un fait qui ne déclare aucun acte est le sien.
+                        if ($listener->group) {
+                            $act = $event->act === null ? 'fact:' . $position : 'act:' . $event->act;
+                            $lots[$act] ??= ['event' => $event, 'objects' => []];
+
+                            if (!in_array($object, $lots[$act]['objects'], true)) {
+                                $lots[$act]['objects'][] = $object;
                             }
 
-                            $board->turnLedger()->recordAbilityUse($source['instanceId'], $listener->abilityIndex);
+                            continue;
                         }
 
-                        $trigger = new PendingTrigger(
-                            instanceId: $source['instanceId'],
-                            // 190.6.c (task-187) — le joueur que la capacité d'un Battlefield nomme
-                            // pour choisir la CONTRÔLE, quel que soit le contrôleur du lieu
-                            // (`TriggerListener` `#la-190-6-c`).
-                            seatIndex: $listener->controlledByPlayerOfEvent && $this->isABattlefield($board, $source['instanceId'])
-                                ? $event->seatIndex
-                                : $source['controllerIndex'],
-                            abilityIndex: $listener->abilityIndex,
-                            section: $section,
-                            event: $event->event->value,
-                            // 812.3 — « *whether or not a card has Legion … may be checked or
-                            // referenced* » : l'item porte le mot-clef qui l'a écrit, ce que `hunt`
-                            // et `vision` disent déjà de leur côté. Il porte AUSSI son rang, et
-                            // c'est la différence avec les cinq mots-clefs synthétisés — la
-                            // capacité est dans l'artefact, donc c'est le rang qui la compile
-                            // ({@see \App\Plugin\Riftbound\Game\Layers\TriggeredKeyword}
-                            // `#ecrite-sur-la-carte`).
-                            keyword: $listener->requiresLegion ? TriggeredKeyword::Legion : null,
-                            // task-98 — la CHARGE UTILE du fait voyage avec la capacité : une
-                            // condition d'effet (« *if you assigned 3 or more* ») se lit à la
-                            // RÉSOLUTION (359.3.e) et le fait, lui, ne se relit plus
-                            // ({@see EventFacts} `#voyage`).
-                            facts: $event->facts,
-                            // schéma 1.52 — l'IDENTITÉ du fait à côté de ses nombres : le siège qui
-                            // l'a produit (412.1) et l'objet RETENU par le sujet (383.4.a). Les deux
-                            // voyagent pour la même raison que `facts` — le fait ne se relit plus à
-                            // la résolution ({@see EventIdentity} `#a-cote-des-nombres`).
-                            identity: new EventIdentity($event->seatIndex, $object),
-                            borrowedCardId: $borrowedCardId,
-                        );
-
-                        // <a id="le-texte-deux-fois"></a>
-                        // 136.2.c / 808.2 (task-190) — un porteur qui a son texte N fois a N fois
-                        // cette capacité, et chacune part (`TextCopies` `#la-source-unique`). Les N
-                        // items sont identiques ; leur ordre (383.3.d) est demandé comme celui des
-                        // départs d'un amplificateur, que ce détecteur posait déjà à l'identique. Seul le Rules Text du porteur est copié — un Effect Text, une capacité
-                        // accordée et une écoute depuis le Trash partent une fois.
-                        $copies = $section === AbilitySection::RulesText ? ($source['copies'] ?? 1) : 1;
-
-                        for ($copy = 0; $copy < $copies; ++$copy) {
-                            $triggered[] = $trigger;
-
-                            // 383.1 — l'amplificateur ajoute des départs, et la copie suit
-                            // IMMÉDIATEMENT l'original : l'ordre de cette file est celui de la 383.3.d.1,
-                            // donc insérer ailleurs déplacerait la capacité d'un autre siège
-                            // (`#lamplificateur`).
-                            for ($extra = $this->amplifications($board, $trigger, $event); $extra > 0; --$extra) {
-                                $triggered[] = $trigger;
-                            }
-                        }
+                        $triggered = [...$triggered, ...$this->fire($board, $source, $listener, $section, $borrowedCardId, $event, $object)];
                     }
+                }
+
+                foreach ($lots as $lot) {
+                    $objects = array_values(array_filter($lot['objects'], is_string(...)));
+                    $triggered = [...$triggered, ...$this->fire(
+                        $board,
+                        $source,
+                        $listener,
+                        $section,
+                        $borrowedCardId,
+                        $lot['event'],
+                        $lot['objects'][0] ?? null,
+                        count($objects) > 1 ? $objects : [],
+                    )];
                 }
             }
         }
@@ -422,6 +393,93 @@ final readonly class RiftboundTriggerDetector
         }
 
         return $triggered;
+    }
+
+    /**
+     * **Une capacité part** (383.1) : le rang par tour, l'item, ses copies de texte et ses amplifications — pour UN
+     * objet du fait, ou pour le LOT d'un acte quand l'écouteur est de groupe (`#un-acte`).
+     *
+     * @param array{instanceId: string, cardId: string, controllerIndex: int, section: AbilitySection, fromTrash?: bool, copies?: int} $source
+     * @param list<string> $lot
+     *
+     * @return list<PendingTrigger>
+     */
+    private function fire(
+        Boardgame $board,
+        array $source,
+        TriggerListener $listener,
+        AbilitySection $section,
+        ?string $borrowedCardId,
+        EmittedEvent $event,
+        ?string $object,
+        array $lot = [],
+    ): array {
+        $fired = [];
+
+        // 383.3.e.1 (task-184) — « *Once each turn* » : déjà accomplie autant de fois
+        // que la carte le permet, elle ne part pas ; sinon elle est notée à son départ
+        // (`TriggerListener` `#n-fois-par-tour`).
+        if ($listener->perTurn !== null) {
+            if ($board->turnLedger()->abilityUses($source['instanceId'], $listener->abilityIndex) >= $listener->perTurn) {
+                return [];
+            }
+
+            $board->turnLedger()->recordAbilityUse($source['instanceId'], $listener->abilityIndex);
+        }
+
+        $trigger = new PendingTrigger(
+            instanceId: $source['instanceId'],
+            // 190.6.c (task-187) — le joueur que la capacité d'un Battlefield nomme
+            // pour choisir la CONTRÔLE, quel que soit le contrôleur du lieu
+            // (`TriggerListener` `#la-190-6-c`).
+            seatIndex: $listener->controlledByPlayerOfEvent && $this->isABattlefield($board, $source['instanceId'])
+                ? $event->seatIndex
+                : $source['controllerIndex'],
+            abilityIndex: $listener->abilityIndex,
+            section: $section,
+            event: $event->event->value,
+            // 812.3 — « *whether or not a card has Legion … may be checked or
+            // referenced* » : l'item porte le mot-clef qui l'a écrit, ce que `hunt`
+            // et `vision` disent déjà de leur côté. Il porte AUSSI son rang, et
+            // c'est la différence avec les cinq mots-clefs synthétisés — la
+            // capacité est dans l'artefact, donc c'est le rang qui la compile
+            // ({@see \App\Plugin\Riftbound\Game\Layers\TriggeredKeyword}
+            // `#ecrite-sur-la-carte`).
+            keyword: $listener->requiresLegion ? TriggeredKeyword::Legion : null,
+            // task-98 — la CHARGE UTILE du fait voyage avec la capacité : une
+            // condition d'effet (« *if you assigned 3 or more* ») se lit à la
+            // RÉSOLUTION (359.3.e) et le fait, lui, ne se relit plus
+            // ({@see EventFacts} `#voyage`).
+            facts: $event->facts,
+            // schéma 1.52 — l'IDENTITÉ du fait à côté de ses nombres : le siège qui
+            // l'a produit (412.1) et l'objet RETENU par le sujet (383.4.a). Les deux
+            // voyagent pour la même raison que `facts` — le fait ne se relit plus à
+            // la résolution ({@see EventIdentity} `#a-cote-des-nombres`).
+            identity: new EventIdentity($event->seatIndex, $object, $lot),
+            borrowedCardId: $borrowedCardId,
+        );
+
+        // <a id="le-texte-deux-fois"></a>
+        // 136.2.c / 808.2 (task-190) — un porteur qui a son texte N fois a N fois
+        // cette capacité, et chacune part (`TextCopies` `#la-source-unique`). Les N
+        // items sont identiques ; leur ordre (383.3.d) est demandé comme celui des
+        // départs d'un amplificateur, que ce détecteur posait déjà à l'identique. Seul le Rules Text du porteur est copié — un Effect Text, une capacité
+        // accordée et une écoute depuis le Trash partent une fois.
+        $copies = $section === AbilitySection::RulesText ? ($source['copies'] ?? 1) : 1;
+
+        for ($copy = 0; $copy < $copies; ++$copy) {
+            $fired[] = $trigger;
+
+            // 383.1 — l'amplificateur ajoute des départs, et la copie suit
+            // IMMÉDIATEMENT l'original : l'ordre de cette file est celui de la 383.3.d.1,
+            // donc insérer ailleurs déplacerait la capacité d'un autre siège
+            // (`#lamplificateur`).
+            for ($extra = $this->amplifications($board, $trigger, $event); $extra > 0; --$extra) {
+                $fired[] = $trigger;
+            }
+        }
+
+        return $fired;
     }
 
     /**

@@ -130,6 +130,7 @@ final class InEffectConditionParser
         // this stays a short-circuiting chain rather than a lookup table. Each
         // helper documents the corpus card(s) that justify it.
         $matched = $this->tryParseShowedOff($canon)
+            ?? $this->tryParseControlsThisBattlefield($canon)
             ?? $this->tryParsePlayedThisFromHand($canon, $words)
             ?? $this->tryParsePlayedMeToBattlefield($canon, $words)
             ?? $this->tryParseAllFourTagsAmongUnits($canon, $words)
@@ -222,6 +223,43 @@ final class InEffectConditionParser
         }
 
         return ['kind' => 'named', 'conditionId' => 'showed_off', 'of' => $match['target']];
+    }
+
+    /**
+     * <a id="le-battlefield-de-la-source"></a>
+     * "At the end of your turn, IF YOU CONTROL THIS BATTLEFIELD, play a Gold gear token exhausted." (Resource Extractor
+     * rad-052-167) / "WHILE YOU OR AN ALLY CONTROL THIS BATTLEFIELD, that player may hide an additional card here."
+     * (Bushwhack Trap rad-108-167, task-227) - rule 190.4.a / 190.5: Control of a Battlefield is a constant state of a
+     * PLAYER. "This battlefield" is not an object the source names but the Battlefield the source sits at (a gear
+     * deployed there, 830) - the place `is_at_my_battlefield` already calls "my battlefield". So this is a NAMED
+     * condition (schema 2.189, `controls_my_battlefield`) whose `of` is the player who must control it, the
+     * convention of `is_your_turn`: `controller` for "you", `self_or_teammate` for "you or an ally". It read as an
+     * existence of the source itself ("if there is me"), and the control was lost in silence.
+     *
+     * @param list<string> $canon
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseControlsThisBattlefield(array $canon): ?array
+    {
+        $role = 'controller';
+        $rest = $canon;
+
+        if (array_slice($rest, 0, 2) === ['you', 'or'] && in_array($rest[2] ?? null, ['a', 'an'], true)
+            && in_array($rest[3] ?? null, ['ally', 'teammate'], true)
+        ) {
+            $role = 'self_or_teammate';
+            $rest = ['you', ...array_slice($rest, 4)];
+        }
+
+        if (($rest[0] ?? null) !== 'you' || !in_array($rest[1] ?? null, ['control', 'controller'], true)
+            || ($rest[2] ?? null) !== 'this' || !in_array($rest[3] ?? null, ['battlefield', 'battlefield zone'], true)
+            || isset($rest[4])
+        ) {
+            return null;
+        }
+
+        return ['kind' => 'named', 'conditionId' => 'controls_my_battlefield', 'of' => $this->asTargetNode(['role' => $role])];
     }
 
     // "If you played this from your hand, draw 1." (Back Off,
@@ -714,7 +752,7 @@ final class InEffectConditionParser
             $rest = array_slice($rest, 1);
         }
 
-        $match = $negated ? self::openBattlefields($rest) : null;
+        $match = $negated ? self::openBattlefields(array_values($rest)) : null;
         $match ??= $rest === [] ? null : $this->targetParser->parse($rest);
         if ($match === null || $match['consumed'] !== count($rest)
             || !is_array($match['target']['filter'] ?? null)

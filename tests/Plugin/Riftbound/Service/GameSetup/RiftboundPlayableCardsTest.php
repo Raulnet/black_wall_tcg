@@ -216,6 +216,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-133a-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223
         'rad-137-167', // task-188 : entrée avec le Set
         'rad-137a-167', // task-188 : entrée avec le Set
+        'rad-156-167', // task-227 : « one or more friendly units attack here », un déclencheur de groupe (383.4.e.2.a)
         'rad-161-167', // task-188 : entrée avec le Set
         'rad-180-167', // task-188 : entrée avec le Set
         'sfd-016-221',
@@ -1694,6 +1695,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-049-167', // task-188 : entrée avec le Set
         'rad-050-167', // task-223 : [Disarm]
         'rad-051-167', // corpus 2026-10-08 : Radiance, 29 cartes révélées après la 188
+        'rad-052-167', // task-227 : « if you control this battlefield » (190.4.a), un gear [Deploy]
         'rad-055-167', // task-223 : [Disarm]
         'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
@@ -1723,8 +1725,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-097-167', // task-223 : [Disarm]
         'rad-099-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-100-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-102-167', // task-227 : une désignation suivie de modes, un mode gardé (355.3)
         'rad-105-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-107-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
+        'rad-108-167', // task-227 : une cachée de plus sous condition (107.3.b.1), un gear [Deploy]
         'rad-110-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-112-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223
         'rad-112a-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223
@@ -2202,7 +2206,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * plateau donné ne mesurent que ce que ce plateau-là permet.
      */
     /** task-222 — les gears `[Deploy]` jouables : ils n'entrent qu'à un Battlefield (830.1.b), donc au seul second plateau. */
-    private const DEPLOY_GEARS = ['rad-024-167', 'rad-073-167', 'rad-087-167', 'rad-116-167', 'rad-146-167'];
+    private const DEPLOY_GEARS = ['rad-024-167', 'rad-052-167', 'rad-073-167', 'rad-087-167', 'rad-108-167', 'rad-116-167', 'rad-146-167'];
 
     private const TARGETED_SPELLS = [
         'ogn-004-298',   // Cleave — `grant_keyword` [Assault 3], task-23 tranche 4
@@ -2250,6 +2254,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
         'rad-070-167', // task-212 — `Hold 'Em` : « *Give a unit +3 [M] this turn* », sa cible (355.8)
+        'rad-102-167', // task-227 — `Demon Shade` : « *Choose a friendly unit, then choose one —* », sa cible (355.8)
         'sfd-001-221',
         'sfd-003-221',   // Blood Rush — `grant_keyword` [Assault]
         // **359.3.e / 359.3.f.4 (task-116)** — les TROIS sorts dont le « *… instead* » est

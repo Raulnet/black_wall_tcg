@@ -201,6 +201,12 @@ final class ExistenceConditionShape
 
         if (($target['reference'] ?? null) !== null) {
             // 359.3.e.14.b — « *if this kills it* » parle du GESTE, pas d'une population.
+            // <a id="ce-battlefield-nest-pas-une-existence"></a>
+            // 190.4.a / 190.5 (task-227) — « *if you control THIS BATTLEFIELD* » n'arrive plus ici : la grammaire le
+            // lisait « *s'il y a moi* » (une existence de la source, `reference: self`), ce qui perdait le CONTRÔLE en
+            // silence et refusait la carte sur `reference`. Le contrôle est un état d'un JOUEUR sur une case (190.5),
+            // jamais une population : c'est la condition nommée `controls_my_battlefield`, sur la case de la source
+            // ({@see ControlledBattlefieldShape} `#le-battlefield-de-la-source`).
             throw new UnreadableExistence('reference');
         }
 

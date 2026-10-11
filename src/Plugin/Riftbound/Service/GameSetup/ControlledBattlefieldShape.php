@@ -25,9 +25,27 @@ use App\Plugin\Riftbound\Game\Effect\Condition\ThisBattlefieldIsControlled;
  */
 final class ControlledBattlefieldShape
 {
+    /**
+     * <a id="le-battlefield-de-la-source"></a>
+     * **190.4.a / 190.5 — `controls_my_battlefield` (CardAst 2.189, task-227)** : la condition NOMMÉE que la grammaire
+     * écrit depuis pour « *if you control this battlefield* » (`Resource Extractor`) et « *while you or an ally control
+     * this battlefield* » (`Bushwhack Trap`), deux gears déployés à un Battlefield (830) — le même prédicat que les cinq
+     * Battlefields ci-dessus, dont le « *this battlefield* » est eux-mêmes ({@see ThisBattlefieldIsControlled}
+     * `#la-case-de-la-source`). Son `of` dit QUEL joueur : `controller`, ou `self_or_teammate` pour « *you or an
+     * ally* », RÉDUIT au contrôleur — le moteur est Duel seul (`CLAUDE.md`), un allié n'y existe pas (⚖️ n°4 en A, la
+     * stance de « *you or allies control* » dans `TargetPhraseParser`) : moins que la règle en Team mode, jamais faux.
+     */
+    private const CONTROLS_MY_BATTLEFIELD = 'controls_my_battlefield';
+
     /** @param array<string, mixed>|null $condition */
     public static function reads(?array $condition): bool
     {
+        if ($condition !== null && ($condition['kind'] ?? null) === 'named'
+            && ($condition['conditionId'] ?? null) === self::CONTROLS_MY_BATTLEFIELD
+        ) {
+            return in_array($condition['of']['reference']['role'] ?? null, ['controller', 'self_or_teammate'], true);
+        }
+
         if ($condition === null || ($condition['kind'] ?? null) !== 'existence' || ($condition['negated'] ?? false) !== false) {
             return false;
         }

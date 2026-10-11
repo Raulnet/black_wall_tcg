@@ -6001,6 +6001,58 @@ final readonly class RiftboundEffectCompiler
         ?array $matchesFilter = null,
         bool $firstOfTheGame = false,
     ): TriggerListener {
+        // <a id="un-sujet-de-groupe"></a>
+        // 383.4.e.2.a (task-227) — « *When ONE OR MORE friendly units attack here* » : le sujet est un GROUPE
+        // (`at_least 1`, `TriggerListener` `#un-sujet-de-groupe`). Ce qu'il décrit de CHAQUE objet est ce qu'en dirait
+        // « *a friendly unit* », donc le filtre se lit comme celui d'un objet ; ce qui change est le nombre de départs,
+        // que l'écouteur porte. La référence qui redit le sujet (`#reference-redit-le-sujet`) est relue de même.
+        $group = is_array($subject) && self::namesAGroup($subject['filter'] ?? null);
+
+        if ($group) {
+            $subject['filter'] = self::asOneObject($subject['filter']);
+            $reference = self::namesAGroup($reference) ? self::asOneObject($reference) : $reference;
+        }
+
+        $listener = $this->subjectOf($subject, $abilityIndex, $events, $role, $filterOrdinal, $reference, $matchesFilter, $firstOfTheGame);
+
+        return $group ? $listener->asAGroup() : $listener;
+    }
+
+    /** `#un-sujet-de-groupe` — « *one or more* » : `at_least 1`. */
+    private static function namesAGroup(mixed $target): bool
+    {
+        return is_array($target) && ($target['determiner'] ?? null) === 'at_least'
+            && ($target['quantity'] ?? null) === ['kind' => 'constant', 'amount' => 1];
+    }
+
+    /**
+     * @param array<string, mixed> $target
+     *
+     * @return array<string, mixed>
+     */
+    private static function asOneObject(array $target): array
+    {
+        return ['determiner' => 'a', 'quantity' => null] + $target;
+    }
+
+    /**
+     * Le sujet d'un écouteur, lu comme celui d'UN objet (`#un-sujet-de-groupe` le ramène à cette forme).
+     *
+     * @param list<GameEvent>           $events
+     * @param array<string, mixed>|null $matchesFilter
+     *
+     * @throws EffectNotCompilable
+     */
+    private function subjectOf(
+        mixed $subject,
+        int $abilityIndex,
+        array $events,
+        string $role,
+        ?int $filterOrdinal = null,
+        mixed $reference = null,
+        ?array $matchesFilter = null,
+        bool $firstOfTheGame = false,
+    ): TriggerListener {
         if (!is_array($subject)) {
             // Un artefact d'avant le schéma 2.150. `null` et « aucune restriction » s'y écrivaient
             // pareil, ce qui est précisément ce que le champ existe pour distinguer.
@@ -15595,6 +15647,11 @@ final readonly class RiftboundEffectCompiler
                 || in_array(self::BANISHED_WITH_ME, $named, true));
         }
 
+        // 190.4.a (task-227) — `ControlledBattlefieldShape` `#le-battlefield-de-la-source` : la case de la source.
+        if (($condition['kind'] ?? null) === 'named' && ControlledBattlefieldShape::reads($condition)) {
+            return true;
+        }
+
         return SourceConditionShape::reads($condition)
             && ($condition['of']['reference']['role'] ?? null) === self::SELF_ROLE;
     }
@@ -16704,6 +16761,13 @@ final readonly class RiftboundEffectCompiler
 
         if ($boundState !== null) {
             return $boundState;
+        }
+
+        // 190.4.a / 190.5 (task-227) — « *if you control this battlefield* » (`Resource Extractor`) : la case de la
+        // SOURCE ({@see ControlledBattlefieldShape} `#le-battlefield-de-la-source`), posée à la source par
+        // `asksTheSource()`.
+        if (($condition['kind'] ?? null) === 'named' && ControlledBattlefieldShape::reads($condition)) {
+            return [ControlledBattlefieldShape::read(), null];
         }
 
         if (SourceConditionShape::reads($condition)) {
@@ -22431,6 +22495,17 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':reference');
         }
 
+        // <a id="un-des-objets-du-fait"></a>
+        // 383.4.e.2.a / 355.5 (task-227) — « *give ONE OF THEM +2 [M]* » (`Demacian Standard`) : `fromAmong` vers le
+        // sujet d'un déclencheur de GROUPE, une désignation parmi le lot de l'acte (`TargetRequirement`
+        // `#parmi-les-objets-du-fait`). Le lot est ce qui borne : sans type écrit, la population est celle du Board.
+        $amongEventLot = !$each && $zone === null && !$onChain
+            && ($target['fromAmong'] ?? null) == ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => self::TRIGGER_SUBJECT_BINDING];
+
+        if ($amongEventLot) {
+            unset($target['fromAmong']);
+        }
+
         // CardAst 2.153 — l'AVEU de la task-58 T1 : la carte restreint les objets qu'on peut
         // désigner et la grammaire n'a pas enregistré la restriction. Honorer un tel sélecteur
         // viserait PLUS que la carte — `Decree of Focus` (ven-040-166) donnerait +4 à n'importe
@@ -22617,12 +22692,12 @@ final readonly class RiftboundEffectCompiler
             // reste un trou de grammaire, refusé par son nom.
             // 133.8.a (task-164) — un TAG borne la population d'une zone comme celle du Board
             // (« *play an EQUIPMENT …* », `Rell, Magnetic`).
-            $zoneOwner !== null || $anyCardInZone || $printedKeyword !== null || $anyBoardObject
+            $zoneOwner !== null || $anyCardInZone || $printedKeyword !== null || $anyBoardObject || $amongEventLot
                 || ($zone !== null && ($target['filter']['tags'] ?? []) !== []),
             readsTheChain: $onChain,
         );
 
-        if ($types === [] && $anyBoardObject) {
+        if ($types === [] && ($anyBoardObject || $amongEventLot)) {
             $types = self::BOARD_OBJECT_TYPES;
         }
 
@@ -22777,6 +22852,8 @@ final readonly class RiftboundEffectCompiler
                 is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
                 true,
             ),
+            // 383.4.e.2.a (task-227) — `#un-des-objets-du-fait`.
+            amongEventLot: $amongEventLot,
         );
     }
 

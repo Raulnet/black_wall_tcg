@@ -1482,8 +1482,14 @@ final class Boardgame implements \JsonSerializable
      * le cri `card_played` (`EventFact` `#lobjet-montre`) : `Primordial Roar`, `The Empyrean`, `Rousing Display`. Un
      * payload 1.101 se lit « ***aucune carte n'avait `[Show Off]`*** », lecture EXACTE : le compilateur refusait
      * `unresolved`. La relecture **LÈVE** sur une valeur inconnue ou malformée.
+     *
+     * **1.103** (task-227, [ADR 0150](../../../../docs/adr/0150-schema-1-103-et-cardast-2-189-un-mode-garde-et-le-lot-du-fait.md)) —
+     * la clef d'identité **`eventLot`** (`chain.items[]` et `pendingTriggers[]`, 383.4.e.2.a : les objets d'un même
+     * ACTE qu'un écouteur de groupe a fait partir, au moins deux, `EventIdentity` `#le-lot`) : `Demacian Standard`
+     * (« *give one of them +2 [M]* »). Un payload 1.102 se lit « ***aucun fait n'avait de lot*** », lecture EXACTE : le
+     * compilateur refusait `modifier:filter:no_type`. La relecture **LÈVE** sur un lot malformé ou d'un seul objet.
      */
-    public const SCHEMA_VERSION = '1.102';
+    public const SCHEMA_VERSION = '1.103';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1521,6 +1527,9 @@ final class Boardgame implements \JsonSerializable
      * @var list<EmittedEvent>
      */
     private array $events = [];
+
+    /** `#un-acte` (task-227) — le compteur des actes ; TRANSITOIRE comme `$events`, jamais sérialisé. */
+    private int $acts = 0;
 
     /**
      * **383.1.b — ce qui s'est produit CE TOUR**, et c'est le contraire exact de la file au-dessus.
@@ -3180,6 +3189,17 @@ final class Boardgame implements \JsonSerializable
         $this->events = [];
 
         return $events;
+    }
+
+    /**
+     * <a id="un-acte"></a>
+     * **383.4.e.2.a — un identifiant d'ACTE neuf** (task-227, `EmittedEvent` `#un-acte`) : les faits qu'un même geste
+     * produit ensemble le partagent, et un écouteur de groupe part une fois pour eux. Seul le détecteur le compare, dans
+     * le même drain : il n'a pas à survivre à un snapshot, et ne le fait pas.
+     */
+    public function newAct(): int
+    {
+        return ++$this->acts;
     }
 
     /** Is anything waiting to be read? Asked by tests and by the serialization guard, not by the engine. */

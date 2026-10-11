@@ -222,6 +222,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
      *                                           `[]` est le cas de toute clause à cible unique
      *
      * @param list<string>|null  $eventLocations 421.1 — les Locations du fait (`#au-lieu-dun-designe`)
+     * @param list<string>|null  $eventLot       383.4.e.2.a — les objets du lot (`#parmi-les-objets-du-fait`)
      *
      * @return list<array<string, mixed>> la carte décrite, avec son `instanceId` et son `location`
      */
@@ -243,6 +244,9 @@ final readonly class RiftboundTargetView implements AffectedObjects
         ?string $payingCardId = null,
         // 808.1.d.3 (task-222) — `#ici-apres-la-mort` : la Location que la mort de la source a NOTÉE, lue sur l'item.
         ?string $notedSourceLocation = null,
+        // 383.4.e.2.a (task-227) — les objets du LOT que l'acte a fait partir, lus sur l'item par l'appelant
+        // (`TargetRequirement` `#parmi-les-objets-du-fait`) ; `null` partout où l'item n'en a pas.
+        ?array $eventLot = null,
     ): array {
         // 355.9.a — une cible de JOUEUR n'a aucune candidate du Board : ce que la contrainte
         // remplace n'est pas un filtre mais la population entière (`#les-sieges`).
@@ -274,6 +278,16 @@ final readonly class RiftboundTargetView implements AffectedObjects
             // nommée par l'appelant, ou celle de la source.
             $payingCardId ?? ($sourceInstanceId === null ? null : $board->findCard($sourceInstanceId)?->cardId),
         );
+
+        // <a id="parmi-les-objets-du-fait"></a>
+        // 383.4.e.2.a (task-227) — « *one of them* » : la candidate est un objet du lot, et rien d'autre ; sans lot lu
+        // (une carte en main, un item qui n'en porte pas), aucune — moins que la carte, jamais plus.
+        if ($requirement->amongEventLot) {
+            $legal = array_values(array_filter(
+                $legal,
+                static fn (array $candidate): bool => in_array((string) $candidate['instanceId'], $eventLot ?? [], true),
+            ));
+        }
 
         $rankOfController = $requirement->controllerOfStep;
 
@@ -334,6 +348,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
                 array_replace($chosen, [$rank => (string) $candidate['instanceId']]),
                 boundLocation: $boundLocation,
                 eventLocations: $eventLocations,
+                eventLot: $eventLot,
             ) !== [],
         ));
     }

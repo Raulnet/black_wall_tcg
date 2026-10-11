@@ -1222,6 +1222,7 @@ final class AstAssembler
         }
 
         $effect = $this->sequenceParser->parse($effectTokens);
+        $effect = self::oneOfTheGroup($effect, $triggerReference);
 
         if (($triggerReference['bindingId'] ?? null) !== null && ($effect['kind'] ?? null) !== 'sequence') {
             // "When a friendly unit attacks a battlefield you control, give
@@ -1440,6 +1441,45 @@ final class AstAssembler
         }
 
         return $node;
+    }
+
+    /**
+     * <a id="un-des-objets-du-fait"></a>
+     * **383.4.e.2.a / 355.5 — « *When one or more friendly units attack here, give ONE OF THEM +2 [M]* »** (`Demacian
+     * Standard` rad-156-167, task-227) : quand le sujet du déclencheur est un GROUPE (`at_least 1`, « *one or more* »),
+     * « *them* » est ce groupe, et « *one of them* » désigne UN de ses objets — `fromAmong` vers `trigger_subject`, une
+     * désignation obligatoire (« *one* », pas « *up to one* »). Le partitif nu, lu ailleurs comme une sélection dans
+     * le lot d'un regard (« *draw one* »), restait sans lot et se liait à lui-même. Seul le partitif d'UN objet est
+     * relu ; tout autre nœud est rendu intact.
+     *
+     * @param array<string, mixed> $effect
+     *
+     * @return array<string, mixed>
+     */
+    private static function oneOfTheGroup(array $effect, mixed $triggerReference): array
+    {
+        if (!is_array($triggerReference) || ($triggerReference['determiner'] ?? null) !== 'at_least'
+            || ($triggerReference['quantity'] ?? null) !== ['kind' => 'constant', 'amount' => 1]
+            || !is_array($effect['target'] ?? null)
+        ) {
+            return $effect;
+        }
+
+        $target = $effect['target'];
+        $among = $target['fromAmong'] ?? null;
+
+        if (($target['determiner'] ?? null) !== 'up_to' || ($target['quantity'] ?? null) !== ['kind' => 'constant', 'amount' => 1]
+            || !is_array($among) || ($among['role'] ?? null) !== 'target_binding'
+            || !in_array($among['targetBindingId'] ?? null, [null, $target['bindingId'] ?? null], true)
+        ) {
+            return $effect;
+        }
+
+        $effect['target']['determiner'] = 'a';
+        $effect['target']['quantity'] = null;
+        $effect['target']['fromAmong'] = ['role' => 'target_binding', 'targetBindingId' => EffectWrapperParser::TRIGGER_SUBJECT_BINDING_ID];
+
+        return $effect;
     }
 
     /**

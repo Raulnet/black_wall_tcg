@@ -274,7 +274,22 @@ final readonly class TriggerListener
          * l'objet du fait doit porter, une caractéristique (830.3) relue sur lui par `KeywordsResolver::has()`.
          */
         public ?\App\Plugin\Riftbound\Game\Layers\TriggeredKeyword $keyword = null,
+        /**
+         * <a id="un-sujet-de-groupe"></a>
+         * **383.4.e / 383.4.e.2.a — « *When ONE OR MORE friendly units attack here* »** (`Demacian Standard`,
+         * task-227, CardAst `at_least 1` sur le sujet) : la capacité part UNE fois pour les objets d'un même ACTE, et
+         * non une fois par objet ; l'item porte le LOT (`EventIdentity` `#le-lot`), que « *one of them* » désigne.
+         * Un acte est ce qu'un point d'émission déclare (`EmittedEvent` `#un-acte`) ; un fait qui n'en déclare aucun
+         * est son propre acte, donc un sujet de groupe y part comme avant, une fois par fait.
+         */
+        public bool $group = false,
     ) {
+    }
+
+    /** `#un-sujet-de-groupe` — la même oreille, qui part une fois par acte. */
+    public function asAGroup(): self
+    {
+        return new self(...[...get_object_vars($this), 'group' => true]);
     }
 
     /** `#que-tu-possedes` — l'objet du fait appartient-il au contrôleur de la source ? */
@@ -331,6 +346,7 @@ final readonly class TriggerListener
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
+            group: $this->group,
         );
     }
 
@@ -438,6 +454,7 @@ final readonly class TriggerListener
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
+            group: $this->group,
         );
     }
 
@@ -487,6 +504,7 @@ final readonly class TriggerListener
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
+            group: $this->group,
         );
     }
 
@@ -713,6 +731,7 @@ final readonly class TriggerListener
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
+            group: $this->group,
         );
     }
 
@@ -787,6 +806,7 @@ final readonly class TriggerListener
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
+            group: $this->group,
         );
     }
 
@@ -846,6 +866,7 @@ final readonly class TriggerListener
             lacksConditions: $this->lacksConditions,
             ownedByController: $this->ownedByController,
             keyword: $this->keyword,
+            group: $this->group,
         );
     }
 
@@ -903,14 +924,16 @@ final readonly class TriggerListener
      * enemy unit here dies* ») : `Kill::announce()` note la Location de l'objet avant de le déplacer
      * (808.1.d.3), et c'est elle qui se compare à celle de la source. **Une Might réduite ICI aussi** (task-223,
      * « *reduce the Might of an enemy unit here* », `Ahri, Confident`) : le cri note la Location de l'unité réduite
-     * (`GameEvent::MightReduced` `#une-might-reduite`).
+     * (`GameEvent::MightReduced` `#une-might-reduite`). **Une désignation d'Attacker ICI aussi** (task-227, « *When one
+     * or more friendly units attack here* », `Demacian Standard`) : le Cleanup note le Battlefield du Combat sur le cri
+     * (`Cleanup` `#elle-crie-la-transition`), et un gear posé là n'est ni l'attaquante ni un participant.
      */
     public function hearsAPlayHere(): bool
     {
         return $this->location === TriggerSubject::LOCATION_HERE
             && $this->object !== TriggerSubject::OBJECT_SELF
             && ($this->events === [GameEvent::CardPlayed] || $this->events === [GameEvent::PermanentKilled]
-                || $this->events === [GameEvent::MightReduced]);
+                || $this->events === [GameEvent::MightReduced] || $this->events === [GameEvent::GainsAttackerDesignation]);
     }
 
     /**

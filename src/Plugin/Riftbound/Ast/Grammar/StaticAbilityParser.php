@@ -226,6 +226,43 @@ final class StaticAbilityParser
     }
 
     /**
+     * <a id="ce-joueur-est-le-controleur"></a>
+     * « *While you or an ally control this battlefield, THAT PLAYER may hide an additional card here.* » (`Bushwhack
+     * Trap` rad-108-167, task-227) — « *that player* » is the player the condition names, the one who controls the
+     * source's Battlefield (`controls_my_battlefield`, 190.4.a). Its `of` says who that may be (`self_or_teammate`), and
+     * the body is read as the card that prints « *You may …* » (`Bandle Tree` ogn-278-298) is: the permission goes to the
+     * controller, the condition's own `you` token standing in for the anaphora. Any other condition leaves the body
+     * untouched.
+     *
+     * @param list<LexicalToken>        $bodyTokens
+     * @param array<string, mixed>|null $condition
+     * @param list<LexicalToken>        $conditionTokens
+     *
+     * @return list<LexicalToken>
+     */
+    private static function thatPlayerIsTheController(array $bodyTokens, ?array $condition, array $conditionTokens): array
+    {
+        if (($condition['conditionId'] ?? null) !== 'controls_my_battlefield') {
+            return $bodyTokens;
+        }
+
+        $words = array_values(array_filter($bodyTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), array_slice($words, 0, 2));
+        $you = array_values(array_filter(
+            $conditionTokens,
+            static fn (LexicalToken $t): bool => mb_strtolower($t->canonical ?? $t->raw) === 'you',
+        ))[0] ?? null;
+
+        if ($canon !== ['that', 'player'] || $you === null) {
+            return $bodyTokens;
+        }
+
+        $at = array_search($words[1], $bodyTokens, true);
+
+        return is_int($at) ? [$you, ...array_slice($bodyTokens, $at + 1)] : $bodyTokens;
+    }
+
+    /**
      * @param list<LexicalToken> $tokens the whole Static-shape group's tokens
      * @return array a StaticAbilityNode-shaped array, or an unresolved array
      */
@@ -258,6 +295,16 @@ final class StaticAbilityParser
             // same shape as an embedded "if" clause within an effect sentence
             // (this is the ability-level counterpart of that same grammar).
             $condition = $this->conditionParser->parse(array_slice($conditionTokens, 1));
+            $bodyTokens = self::thatPlayerIsTheController($bodyTokens, $condition, $conditionTokens);
+        }
+
+        // 107.3.b.1 (task-227) — `#ce-joueur-est-le-controleur` : la permission de `Bandle Tree`, sous sa condition.
+        $bodyCanon = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            array_values(array_filter($bodyTokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation)),
+        );
+        if ($condition !== null && $bodyCanon === EffectWrapperParser::HIDE_ADDITIONAL_CARD_HERE) {
+            return ['kind' => 'static', 'condition' => $condition, 'modifier' => EffectWrapperParser::hideAdditionalCardHere()];
         }
 
         $conditionedPlayCost = $this->tryParseConditionedPlayCost($bodyTokens, $condition);

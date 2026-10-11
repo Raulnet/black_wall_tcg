@@ -859,7 +859,13 @@ final class TargetPhraseParser
             // player" controller value.
             $pos += 2;
         } elseif ($determinerWord === 'one' && $pos < $count && $canonicalWords[$pos] === 'or') {
-            $pos += 2; // skip "or more"
+            // "When ONE OR MORE friendly units attack here" (Demacian Standard rad-156-167, task-227) - the same
+            // `at_least` the spelt "two or more" writes above, with one: the phrase names a GROUP of objects, and a
+            // trigger whose subject is a group fires once for the objects of one fact (383.4.e.2.a), not once each.
+            // It read as a bare "a", which said one object where the card says any number of them.
+            $determinerWord = 'at_least';
+            $quantity = ['kind' => 'constant', 'amount' => 1];
+            $pos += 2;
         }
 
         // "non-token"/"non-Recruit" - "non" and the negated word are ADJACENT

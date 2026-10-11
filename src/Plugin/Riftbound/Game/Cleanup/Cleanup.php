@@ -18,6 +18,8 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Layers\VictoryScore;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\Zone;
@@ -458,6 +460,9 @@ final class Cleanup
     {
         $showdown = $game->showdown();
         $combat = $showdown !== null && $showdown->isCombat() ? $showdown : null;
+        // 383.4.e.2.a (task-227) — les désignations que CETTE passe pose forment un acte (`EmittedEvent` `#un-acte`) :
+        // les unités arrivées par une même action, désignées ensemble.
+        $act = null;
 
         foreach ($game->battlefields() as $index => $battlefield) {
             foreach ($battlefield->units->cards() as $unit) {
@@ -487,6 +492,10 @@ final class Cleanup
                         self::DESIGNATION_EVENTS[$wanted],
                         $unit->controllerIndex(),
                         $unit->instanceId,
+                        // 359.3.f.1 (task-227) — la Location du fait, que « *attack HERE* » compare à celle de la source
+                        // (`TriggerListener` `#un-jeu-ici`) : la clef existe, aucun schéma.
+                        facts: EventFacts::none()->with(EventFact::At, ZoneId::Battlefield->value . ':' . $index),
+                        act: $act ??= $game->newAct(),
                     ));
                 }
             }

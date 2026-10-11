@@ -380,6 +380,7 @@ final class RefusalCodeTest extends TestCase
         // (`RiftboundModeActions` `#mode-et-pas-choice`).
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundModeActions.php' => [
             'ActionNotOffered',       // 355.3
+            'ActionNotOffered',       // 355.3 — un mode servi NON SÉLECTIONNABLE (task-227, `#un-mode-garde-reste-servi`)
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundMoveAction.php' => [
             // ⚠️ Cette entrée en portait DEUX jusqu'au 2026-08-25 (task-37), et la première est

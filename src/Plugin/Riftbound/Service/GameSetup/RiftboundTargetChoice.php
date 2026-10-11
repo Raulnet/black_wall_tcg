@@ -498,6 +498,8 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                         self::eventLocations($board, $item),
                         // 808.1.d.3 (task-222) — `RiftboundTargetView` `#ici-apres-la-mort`.
                         notedSourceLocation: self::notedSourceLocation($board, $item),
+                        // 383.4.e.2.a (task-227) — `RiftboundTargetView` `#parmi-les-objets-du-fait`.
+                        eventLot: $item->identity->objects(),
                     ),
                     // 355.13 — « *including zero* » : la réponse « je m'arrête » est une entrée de
                     // la MÊME offre, en QUEUE pour que `first_legal_target` ne renonce pas par
@@ -599,6 +601,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                 // que la règle exclut renchérirait une carte qui ne peut pas les viser.
                 boundLocation: self::facedownBound($item),
                 eventLocations: self::eventLocations($board, $item),
+                eventLot: $item->identity->objects(),
             ), $board->findCard((string) $item->instanceId)?->cardId);
         }
 
@@ -670,6 +673,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                 boundLocation: self::facedownBound($item),
                 eventLocations: self::eventLocations($board, $item),
                 notedSourceLocation: self::notedSourceLocation($board, $item),
+                eventLot: $item->identity->objects(),
             );
 
             // 355.13 / 355.10.d.2 — une clause « *up to N* » dont AUCUNE candidate n'est légale

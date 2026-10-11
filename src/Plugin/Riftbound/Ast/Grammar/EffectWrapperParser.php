@@ -50,6 +50,31 @@ final class EffectWrapperParser
      *  tryParsePassiveMoveWith() below and AstAssembler::buildTriggeredAbility(). */
     public const TRIGGER_SUBJECT_BINDING_ID = 'trigger_subject';
 
+    /** "You may hide an additional card here." (Bandle Tree ogn-278-298), canonical words — `hideAdditionalCardHere()`. */
+    public const HIDE_ADDITIONAL_CARD_HERE = ['you', 'may', 'hide', 'a', 'additional', 'card', 'here'];
+
+    /**
+     * The `hide_additional_card_here` permission (107.3.b.1) granted to the controller - Bandle Tree's sentence, and the
+     * body of Bushwhack Trap's "While you or an ally control this battlefield, that player may …" (task-227), which
+     * StaticAbilityParser reads under its condition. One node for both, so the two cards cannot drift apart.
+     *
+     * @return array<string, mixed>
+     */
+    public static function hideAdditionalCardHere(): array
+    {
+        return [
+            'kind' => 'modifier',
+            'layer' => 'ability',
+            'operation' => 'grant_permission',
+            'target' => TargetNodeFactory::forReference(['role' => 'controller']),
+            'attribute' => null,
+            'amount' => null,
+            'grantedKeywordId' => null,
+            'permissionId' => 'hide_additional_card_here',
+            'duration' => ['kind' => 'permanent', 'condition' => null],
+        ];
+    }
+
     public function __construct(
         private readonly ActionEffectParser $actionParser,
         private readonly CostClauseParser $costParser,
@@ -141,18 +166,8 @@ final class EffectWrapperParser
                 static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
             )),
         );
-        if ($wholeClause === ['you', 'may', 'hide', 'a', 'additional', 'card', 'here']) {
-            return [
-                'kind' => 'modifier',
-                'layer' => 'ability',
-                'operation' => 'grant_permission',
-                'target' => TargetNodeFactory::forReference(['role' => 'controller']),
-                'attribute' => null,
-                'amount' => null,
-                'grantedKeywordId' => null,
-                'permissionId' => 'hide_additional_card_here',
-                'duration' => ['kind' => 'permanent', 'condition' => null],
-            ];
+        if ($wholeClause === self::HIDE_ADDITIONAL_CARD_HERE) {
+            return self::hideAdditionalCardHere();
         }
 
         // "PLAY ME ONLY TO A BATTLEFIELD YOU CONQUERED THIS TURN." (Perched Grimwyrm

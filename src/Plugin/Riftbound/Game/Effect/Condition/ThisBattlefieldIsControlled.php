@@ -30,10 +30,19 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * collecteurs relativement au contrôleur du LIEU (`LayersResolver` `#le-carton-du-lieu`,
  * `CostResolver` `#le-carton-dun-lieu`), jamais ici.
  *
- * **Un sujet qui n'est pas un carton de Battlefield répond `false`** : la grammaire n'écrit cette
- * existence (`determiner: self`, filtre vide) que sur les cinq Battlefields qui l'impriment, et une
- * autre source qui la porterait n'a pas de « *this battlefield* » — la carte s'appliquerait moins,
- * jamais plus.
+ * <a id="la-case-de-la-source"></a>
+ * ## Un objet POSÉ à un Battlefield : « *this battlefield* » est sa case (task-227)
+ *
+ * ```
+ * 190.4.a. If a player controls Units at a Battlefield, outside of Combat, they maintain Control of that
+ *          Battlefield for as long as they have Units at that Battlefield.
+ * 190.5.   Control is a constant state.
+ * ```
+ *
+ * Un gear déployé à un Battlefield (830, `Resource Extractor`, `Bushwhack Trap`) dit « *if you control this
+ * battlefield* » de la case où il est : là, « *you* » est le contrôleur du GEAR, donc le siège reçu EST comparé — le
+ * lieu doit être contrôlé par lui. **Ailleurs, la réponse est `false`** : un objet à sa Base ou attaché à une unité n'a
+ * pas de « *this battlefield* », et la carte s'applique moins, jamais plus.
  */
 final readonly class ThisBattlefieldIsControlled implements BoardPredicate
 {
@@ -60,6 +69,13 @@ final readonly class ThisBattlefieldIsControlled implements BoardPredicate
         foreach ($game->battlefields() as $battlefield) {
             if ($battlefield->card->instanceId === $subject) {
                 return $battlefield->controllerIndex() !== null;
+            }
+
+            // `#la-case-de-la-source` — un objet posé là, non attaché (718 : un attaché n'est pas à la case).
+            $object = $battlefield->units->find($subject);
+
+            if ($object !== null && $object->attachedToInstanceId() === null) {
+                return $battlefield->controllerIndex() === $seatIndex;
             }
         }
 

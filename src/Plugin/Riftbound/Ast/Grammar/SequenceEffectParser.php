@@ -4564,7 +4564,7 @@ final class SequenceEffectParser
         if (($canon[0] ?? null) !== 'chosen' || $modeCount === null) {
             return 0;
         }
-        /** @var array<int, array<string, mixed>> $modeConditions 355.3 - a mode's own availability (schema 2.189) */
+        /** @var array<int, array<mixed>> $modeConditions 355.3 - a mode's own availability (schema 2.189) */
         $modeConditions = [];
 
         $dashIndex = null;
@@ -4762,10 +4762,10 @@ final class SequenceEffectParser
      * `ChoiceEffectNode.modeConditions`) only when the condition parser resolves it; anything else is parsed as the
      * whole sentence, exactly as before.
      *
-     * @param list<LexicalToken>               $sentence
-     * @param array<int, array<string, mixed>> $modeConditions
+     * @param list<LexicalToken> $sentence
+     * @param array<int, array<mixed>> $modeConditions
      *
-     * @return array<string, mixed>
+     * @return array<mixed>
      */
     private function parseConditionedMode(array $sentence, int $index, array &$modeConditions): array
     {
