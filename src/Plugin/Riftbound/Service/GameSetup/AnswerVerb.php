@@ -29,7 +29,6 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * | Verbe | Identifiant composé | Règle |
  * |---|---|---|
  * | `keep` | `predict:{rang}:keep` | 437.1.a (prédiction, lot regardé), 412.1 (« *each player may* »), 355.13 (« *kill any number* » d'un coût) |
- * | `keep` | `target:{rang}:keep` | 753 (les nouveaux choix) |
  * | `done` | `target:{rang}:done` | 355.13 (« *up to N* », « *any number* ») |
  * | `pay` / `decline` | `basecost:pay:` / `basecost:decline:` | 383.3.a, 383.3.a.2 |
  * | `accept` / `decline` | `rescost:accept:` / `rescost:decline:` | 383.3.a.3, 359.3.e.6, 702.2.b |
@@ -110,8 +109,7 @@ enum AnswerVerb: string
         $target = '/^' . RiftboundTargetActions::TARGET . ':\d+';
 
         return match (true) {
-            preg_match('/^' . RiftboundChoiceActions::KEEP . ':\d+' . $keep . '$/', $actionId) === 1,
-            preg_match($target . $keep . '$/', $actionId) === 1 => self::Keep,
+            preg_match('/^' . RiftboundChoiceActions::KEEP . ':\d+' . $keep . '$/', $actionId) === 1 => self::Keep,
             preg_match($target . ':' . RiftboundTargetActions::DONE . '$/', $actionId) === 1 => self::Done,
             default => null,
         };

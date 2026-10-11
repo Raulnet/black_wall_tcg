@@ -10978,9 +10978,9 @@ final readonly class RiftboundEffectCompiler
         // résolution (`#optional-se-scinde`). Ce qui ne compile pas garde le nom de l'effet
         // interne, comme avant.
         if ($kind === 'optional') {
-            // 751 / 753 — « *You MAY make new choices for it* » : ne rien refaire est le sous-ensemble
-            // vide de la 753, donc le « may » vit dans l'arrêt lui-même (`NewChoicesInstruction`
-            // `#un-arret-par-rang`) et ne pose aucun oui/non de plus.
+            // 751 / 753 — « *You MAY make new choices for it* » : l'arrêt refait TOUS les choix
+            // (`NewChoicesInstruction` `#un-arret-par-rang`) et ne pose aucun oui/non de plus — décliner
+            // le « may » n'a pas de réponse à lui, écart nommé par la task-226.
             if (($node['effect']['kind'] ?? null) === 'make_new_choices') {
                 $this->newChoicesInto($node['effect'], $steps, $bindings);
 

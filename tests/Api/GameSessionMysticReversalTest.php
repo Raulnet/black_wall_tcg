@@ -47,6 +47,7 @@ final class GameSessionMysticReversalTest extends WebTestCase
         $offered = $this->playUntilTheChainIsEmpty($client, $sessionId, ['p1:blast', 'p1:theirs']);
 
         self::assertContains('p1:theirs', $offered, 'rule 751 : la cible se refait sur l’offre courante');
+        self::assertContains('p0:mine', $offered, 'rule 753 : l’ancienne cible est une candidate comme une autre');
         $state = $this->state($client, $sessionId);
         $theirTrash = array_keys($this->cardsIn($state['players'][1]['trash']));
         self::assertContains('p1:theirs', $theirTrash, 'rule 429 : la nouvelle cible');
@@ -65,7 +66,6 @@ final class GameSessionMysticReversalTest extends WebTestCase
     private function playUntilTheChainIsEmpty(KernelBrowser $client, int $sessionId, array $wanted): array
     {
         $offered = [];
-        $answered = false;
 
         for ($i = 0; $i < 40; ++$i) {
             $state = $this->state($client, $sessionId);
@@ -84,17 +84,13 @@ final class GameSessionMysticReversalTest extends WebTestCase
             $action = static::getContainer()->get(RiftboundPlayCardAction::class);
             \assert($action instanceof RiftboundPlayCardAction);
             $targets = $action->pendingTargets(Boardgame::fromArray($state));
-            // task-172 — la réponse sans objet de l'offre est SERVIE en verbe, et seulement quand
-            // l'offre la porte (ADR 0101) : l'écran ne la dessine pas en dur.
-            $ids = array_map(static fn (array $t): string => (string) $t['id'], $targets);
-            $served = array_filter($ids, static fn (string $id): bool => str_ends_with($id, ':keep')) !== [];
-            self::assertSame($served, in_array('keep', $awaiting['detail']['answers'] ?? [], true), 'rule 753');
-            $answered = $answered || $served;
+            // 753 (task-226, RUP5) — tout se refait : aucune réponse « garder » n'est servie, ni en offre ni en verbe.
+            $ids = array_map(static fn (string|int $id): string => (string) $id, array_column($targets, 'id'));
+            self::assertSame([], array_values(array_filter($ids, static fn (string $id): bool => str_ends_with($id, ':keep'))), 'rule 753');
+            self::assertNotContains('keep', $awaiting['detail']['answers'] ?? [], 'rule 753');
             $offered = [...$offered, ...array_column($targets, 'instanceId')];
             $this->act($client, $sessionId, $this->nextTarget($targets, $wanted) ?? 'chain:pass_priority');
         }
-
-        self::assertTrue($answered, 'task-172 — `keep` a été servi au moins une fois');
 
         return array_values(array_unique($offered));
     }

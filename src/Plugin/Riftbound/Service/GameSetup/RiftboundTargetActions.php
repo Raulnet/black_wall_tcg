@@ -86,7 +86,7 @@ final readonly class RiftboundTargetActions
      *
      * @return list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}>
      */
-    public function forCandidates(int $stepIndex, array $candidates, bool $mayStop = false, bool $keep = false): array
+    public function forCandidates(int $stepIndex, array $candidates, bool $mayStop = false): array
     {
         $actions = [];
 
@@ -131,36 +131,7 @@ final readonly class RiftboundTargetActions
             ];
         }
 
-        if ($keep) {
-            // <a id="garder"></a>
-            // 753 (task-162) — « ne pas refaire ce rang » sous l'arrêt `new_choices` : les cibles
-            // d'origine reviennent (`RiftboundTargetChoice` `#nouveaux-choix`). Un geste qui ne
-            // touche aucun objet, les cinq aveux de `done`.
-            $actions[] = [
-                'id' => self::keepId($stepIndex),
-                'type' => self::TYPE,
-                'rule' => '753',
-                'stepIndex' => $stepIndex,
-                'instanceId' => '',
-                'cardId' => null,
-                'name' => null,
-                'location' => null,
-                'seatIndex' => null,
-            ];
-        }
-
         return $actions;
-    }
-
-    /** 753 — l'identifiant de « je garde les cibles d'origine » pour ce rang (`#garder`). */
-    public static function keepId(int $stepIndex): string
-    {
-        return sprintf('%s:%d:keep', self::TARGET, $stepIndex);
-    }
-
-    public static function isKeep(string $actionId, int $stepIndex): bool
-    {
-        return $actionId === self::keepId($stepIndex);
     }
 
     /** 355.13 — l'identifiant de « je m'arrête là » pour ce rang (`#done`). */

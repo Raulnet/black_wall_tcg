@@ -943,7 +943,7 @@ final class ChainItem implements \JsonSerializable
      * La SEULE exception à la 355.15, et c'est la 751 qui l'ouvre : « *make new choices for a
      * finalized item* ». Seules les clefs `target:*` partent (752.1, les cibles) ; les choix « *as you
      * play* » et les coûts additionnels optionnels restent (752.2). Rend ce qui a été retiré, que
-     * l'appelant garde pour « ne pas refaire » un rang (753).
+     * l'appelant garde pour le reprendre si l'instruction est niée (753.2).
      *
      * @return array<string, mixed>
      */

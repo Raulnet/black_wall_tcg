@@ -4375,13 +4375,13 @@ final readonly class PlayCard
 
     /**
      * <a id="nouveaux-choix"></a>
-     * **751 / 752.1 / 753 — les cibles de l'item désigné sont défaites, puis refaites par son
+     * **751 / 752.1 / 753 — les choix de l'item désigné sont défaits, puis TOUS refaits par son
      * contrôleur** ({@see NewChoicesInstruction} `#un-arret-par-rang`).
      *
-     * Les cibles d'origine sont gardées sur l'item qui RÉSOUT (`formerKey()`) pour qu'un rang puisse
-     * ne pas être refait (753) ; le lecteur du plugin garde d'office un rang sans autre candidate
-     * (753.2). Quand plus rien n'est à demander, les cibles NOUVELLES crient `chosen` (754) et
-     * `false` est rendu. Un item sorti de la Chain n'est plus refait (359.3.e.6).
+     * Les choix d'origine sont gardés sur l'item qui RÉSOUT (`formerKey()`) pour être repris si
+     * l'instruction est niée (753.2) ; le lecteur du plugin prend d'office une réponse unique. Quand
+     * plus rien n'est à demander, toutes les cibles crient `chosen` (754) — rien ne crie sur une
+     * instruction niée — et `false` est rendu. Un item sorti de la Chain n'est plus refait (359.3.e.6).
      *
      * @param array<int, string|list<string>> $targets 355.15 — les cibles figées de l'item qui résout
      *
@@ -4415,7 +4415,9 @@ final readonly class PlayCard
         $item->choose(NewChoicesInstruction::subjectKey($stepIndex), $subject->instanceId);
         $item->choose(NewChoicesInstruction::formerKey($stepIndex), $former);
 
-        if ($reader->settle($game, $subject, $former)) {
+        $settled = $reader->settle($game, $subject, $former);
+
+        if ($settled === NewChoicesSettlement::Asking) {
             $game->suspendResolution(new SuspendedResolution(
                 $item->sourceInstanceId(),
                 $subject->controllerIndex,
@@ -4427,7 +4429,9 @@ final readonly class PlayCard
             return true;
         }
 
-        self::announceNewTargets($game, $subject, $former);
+        if ($settled === NewChoicesSettlement::Made) {
+            self::announceNewTargets($game, $subject);
+        }
 
         return false;
     }
@@ -4488,20 +4492,14 @@ final readonly class PlayCard
     }
 
     /**
-     * **754 — une cible NOUVELLE crie `chosen`**, la forme de la finalisation (`ChainProcess`
-     * `#le-choix-est-un-fait`) ; une cible gardée ne crie rien, elle l'a déjà fait.
-     *
-     * @param array<string, mixed> $former
+     * **754 — chaque cible des nouveaux choix crie `chosen`**, la forme de la finalisation (`ChainProcess`
+     * `#le-choix-est-un-fait`) — « *even if it previously targeted the same Game Object* ».
      */
-    public static function announceNewTargets(Boardgame $game, ChainItem $subject, array $former): void
+    public static function announceNewTargets(Boardgame $game, ChainItem $subject): void
     {
         $facts = EventFacts::none()->with(EventFact::CauseKind, $subject->kind->value);
 
         foreach ($subject->chosenTargets() as $chosen) {
-            if (in_array($chosen, $former, true)) {
-                continue;
-            }
-
             $where = $game->locationOf($chosen);
             $game->emit(new EmittedEvent(
                 GameEvent::Chosen,

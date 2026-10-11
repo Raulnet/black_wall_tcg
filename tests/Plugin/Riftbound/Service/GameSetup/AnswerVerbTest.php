@@ -25,7 +25,6 @@ final class AnswerVerbTest extends TestCase
     public static function offeredAnswers(): iterable
     {
         yield '437.1.a / 412.1 / 355.13 — predict keep' => [RiftboundChoiceActions::keepActionId(2), AnswerVerb::Keep];
-        yield '753 — target keep' => [RiftboundTargetActions::keepId(0), AnswerVerb::Keep];
         yield '355.13 — target done' => [RiftboundTargetActions::doneId(1), AnswerVerb::Done];
         yield '383.3.a — basecost pay' => [RiftboundTurnActions::payBaseCostActionId('p0:legend:0'), AnswerVerb::Pay];
         yield '383.3.a.2 — basecost decline' => [RiftboundTurnActions::declineBaseCostActionId('p0:legend:0'), AnswerVerb::Decline];
@@ -53,6 +52,8 @@ final class AnswerVerbTest extends TestCase
         yield '355.14.e — une part, énumérée par le detail' => ['split:0:p1:unit:2'];
         yield '445.2.c — un tap' => ['add:exhaust:p0:rune-1:0'];
         yield '445.2.a — une reprise' => ['unplay:p0:main-3:0'];
+        // 753 (task-226, RUP5) — tout se refait : « garder » n'est plus une réponse de cible.
+        yield '753 — target keep, plus offert' => ['target:0:keep'];
         yield 'un préfixe nu' => [RiftboundResolutionCost::RESOLUTION_COST . ':accept:'];
     }
 

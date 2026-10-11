@@ -14,6 +14,8 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
@@ -23,7 +25,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetActions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **task-162, T3** — `Mystic Reversal` (191.3 / 751 / 752.1 / 753 / 754 / 755 : « *Gain control of a
+ * **task-162, T3 ; task-226, RUP5** — `Mystic Reversal` (191.3 / 751 / 752.1 / 753 / 753.2 / 753.3 / 754 / 755 : « *Gain control of a
  * spell. You may make new choices for it.* ») — le contrôle d'un sort change sur la Chain, et son
  * nouveau contrôleur en refait les cibles (`NewChoicesInstruction` `#un-arret-par-rang`).
  */
@@ -65,10 +67,12 @@ final class MysticReversalNewChoicesTest extends KernelTestCase
 
         $ids = array_column($this->action()->pendingTargets($board), 'id');
         self::assertContains(RiftboundTargetActions::actionId(0, 'p1:theirs'), $ids, 'rule 751 : l’offre courante');
-        self::assertContains(RiftboundTargetActions::keepId(0), $ids, 'rule 753 : garder est un sous-ensemble');
+        self::assertContains(RiftboundTargetActions::actionId(0, 'p0:mine'), $ids, 'rule 753 : l’ancienne cible est une candidate');
+        self::assertSame([], array_filter($ids, static fn (string $id): bool => str_ends_with($id, ':keep')), 'rule 753 : tout se refait, rien ne se garde');
 
         $this->action()->chooseTarget($board, 0, RiftboundTargetActions::actionId(0, 'p1:theirs'), $this->base($board));
         self::assertTrue($this->action()->resumableResolution($board));
+        self::assertSame(['p1:theirs'], self::chosen($board), 'rule 754 : la nouvelle cible crie');
         $this->action()->resumeResolution($board);
         self::assertCount(1, $board->chain()->items(), 'Mystic Reversal a fini');
 
@@ -79,29 +83,80 @@ final class MysticReversalNewChoicesTest extends KernelTestCase
         self::assertTrue($board->player(1)->trash->contains('p1:blast'), 'rule 359.3.d : au Trash de son PROPRIÉTAIRE');
     }
 
-    public function test_keeping_the_former_target_is_a_new_choice_of_nothing(): void
+    /**
+     * **Réécrit par la task-226** — il s'appelait `test_keeping_the_former_target_is_a_new_choice_of_nothing`
+     * et répondait `target:0:keep` (l'ancienne 753, « *any subset* »). RUP5 : tout se refait, et rechoisir
+     * l'ancienne cible est un choix de cible comme un autre — qui crie `chosen` (754).
+     */
+    public function test_rechoosing_the_former_target_is_a_choice_and_it_is_announced(): void
     {
         $this->skipWithoutArtifacts();
 
         $board = $this->board();
         $this->action()->resolve($board);
-        $this->action()->chooseTarget($board, 0, RiftboundTargetActions::keepId(0), $this->base($board));
+        $this->action()->chooseTarget($board, 0, RiftboundTargetActions::actionId(0, 'p0:mine'), $this->base($board));
+
+        self::assertSame(['p0:mine'], self::chosen($board), 'rule 754 : même si elle visait déjà cet objet');
         $this->action()->resumeResolution($board);
         $this->action()->resolve($board);
 
-        self::assertTrue($board->player(0)->trash->contains('p0:mine'), 'rule 753 : la cible d’origine');
+        self::assertTrue($board->player(0)->trash->contains('p0:mine'), 'rule 753 : la même cible, rechoisie');
         self::assertSame('battlefield:0', $board->locationOf('p1:theirs'));
     }
 
-    public function test_a_rank_with_no_other_legal_target_is_kept_without_a_question(): void
+    /**
+     * **Réécrit par la task-226** — il s'appelait `test_a_rank_with_no_other_legal_target_is_kept_without_a_question`
+     * (« *gardé* », l'ancienne 753.2). RUP5 : la seule candidate légale est REchoisie d'office (355.10.d.2), et le
+     * choix crie (754).
+     */
+    public function test_the_former_target_alone_legal_is_rechosen_without_a_question_and_announced(): void
     {
         $this->skipWithoutArtifacts();
 
         $board = $this->board(withTheirs: false);
         $this->action()->resolve($board);
 
-        self::assertNull($board->suspendedResolution(), 'rule 753.2 : rien d’autre de légal, rien à demander');
+        self::assertNull($board->suspendedResolution(), 'rule 355.10.d.2 : une seule réponse, aucune question');
         self::assertSame('p0:mine', $board->chain()->items()[0]->choice(ChainItem::TARGET_CHOICE_PREFIX . ':0'));
+        self::assertSame(['p0:mine'], self::chosen($board), 'rule 754 : rechoisie, elle crie');
+    }
+
+    /**
+     * **753.2 (task-226, ⚖️ n°1 en A)** — la cible d'origine a quitté le Board et rien d'autre n'est légal :
+     * l'instruction de nouveaux choix est NIÉE, l'item garde ses choix tels quels, rien ne crie.
+     */
+    public function test_no_legal_choice_negates_the_new_choices_and_the_item_keeps_its_own(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board(withTheirs: false, withMine: false);
+        $this->action()->resolve($board);
+
+        $blast = $board->chain()->items()[0];
+        self::assertNull($board->suspendedResolution(), 'rule 753.2 : aucune question');
+        self::assertSame(0, $blast->controllerIndex, 'rule 191.3 : le contrôle a changé quand même');
+        self::assertSame('p0:mine', $blast->choice(ChainItem::TARGET_CHOICE_PREFIX . ':0'), 'rule 753.2 : l’item garde ses choix');
+        self::assertSame([], self::chosen($board), 'rule 754 : aucun nouveau choix, aucun cri');
+        self::assertCount(1, $board->chain()->items(), 'Mystic Reversal a fini');
+    }
+
+    /**
+     * **753.3 (task-226)** — une carte jouée depuis la face cachée garde sa borne (811.1.d.2) : ses nouveaux choix
+     * se font parmi les objets du Battlefield d'où elle a été jouée.
+     */
+    public function test_a_spell_played_from_facedown_keeps_its_battlefield_for_the_new_choices(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board(facedown: true);
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:near', self::UNIT, 1, 1, ZoneId::Battlefield));
+        $board->battlefieldAt(1)->units->add(new CardInstance('p1:far', self::UNIT, 1, 1, ZoneId::Battlefield));
+        $this->action()->resolve($board);
+
+        $ids = array_column($this->action()->pendingTargets($board), 'id');
+        self::assertContains(RiftboundTargetActions::actionId(0, 'p1:near'), $ids);
+        self::assertContains(RiftboundTargetActions::actionId(0, 'p0:mine'), $ids);
+        self::assertNotContains(RiftboundTargetActions::actionId(0, 'p1:far'), $ids, 'rule 753.3 : la borne de la 811.1.d.2 tient');
     }
 
     public function test_the_player_who_played_it_round_trips(): void
@@ -126,7 +181,7 @@ final class MysticReversalNewChoicesTest extends KernelTestCase
      * Le siège 1 a joué `Blast of Power` sur l'unité du siège 0 ; le siège 0 y répond par `Mystic
      * Reversal`, finalisé au-dessus.
      */
-    private function board(bool $withTheirs = true): Boardgame
+    private function board(bool $withTheirs = true, bool $withMine = true, bool $facedown = false): Boardgame
     {
         $board = Boardgame::newDuel('m-162-t3', 'Alice', 'Bo', rngSeed: 162, firstPlayerIndex: 1);
         $board->markMulliganed(0);
@@ -137,7 +192,9 @@ final class MysticReversalNewChoicesTest extends KernelTestCase
             new Battlefield(new CardInstance('bf:0', self::UNIT, 0, 0, ZoneId::BattlefieldZone)),
             new Battlefield(new CardInstance('bf:1', self::UNIT, 1, 1, ZoneId::BattlefieldZone)),
         ]);
-        $board->battlefieldAt(0)->units->add(new CardInstance('p0:mine', self::UNIT, 0, 0, ZoneId::Battlefield));
+        if ($withMine) {
+            $board->battlefieldAt(0)->units->add(new CardInstance('p0:mine', self::UNIT, 0, 0, ZoneId::Battlefield));
+        }
 
         if ($withTheirs) {
             $board->battlefieldAt(0)->units->add(new CardInstance('p1:theirs', self::UNIT, 1, 1, ZoneId::Battlefield));
@@ -149,8 +206,8 @@ final class MysticReversalNewChoicesTest extends KernelTestCase
             1,
             ChainItemKind::Spell,
             ChainItemStatus::Finalized,
-            [ChainItem::TARGET_CHOICE_PREFIX . ':0' => 'p0:mine'],
-            origin: ZoneId::Hand,
+            [ChainItem::TARGET_CHOICE_PREFIX . ':0' => 'p0:mine'] + ($facedown ? ['location' => 'battlefield:0'] : []),
+            origin: $facedown ? ZoneId::FacedownZone : ZoneId::Hand,
         ));
         $board->chain()->zone->add(new CardInstance('p0:reversal', self::MYSTIC_REVERSAL, 0, 0, ZoneId::Chain));
         $board->pushChainItem(new ChainItem(
@@ -163,6 +220,19 @@ final class MysticReversalNewChoicesTest extends KernelTestCase
         ));
 
         return $board;
+    }
+
+    /**
+     * 754 — les objets sur lesquels un `chosen` attend d'être lu.
+     *
+     * @return list<string>
+     */
+    private static function chosen(Boardgame $board): array
+    {
+        return array_values(array_map(
+            static fn (EmittedEvent $event): string => (string) $event->sourceInstanceId,
+            array_filter($board->pendingEvents(), static fn (EmittedEvent $event): bool => $event->event === GameEvent::Chosen),
+        ));
     }
 
     /** @return array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} */

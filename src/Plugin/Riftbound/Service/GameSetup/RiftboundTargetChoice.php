@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Layers\TextCopies;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\NewChoicesReader;
+use App\Plugin\Riftbound\Game\Play\NewChoicesSettlement;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -175,11 +176,11 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
     public function outstanding(Boardgame $board, ?DeflectBudget $budget = null): ?array
     {
         // 751 (task-162) — l'arrêt `new_choices` pose la question de cible d'un item FINALISÉ
-        // (`#nouveaux-choix`), sans coût (755) et avec « garder » à chaque rang (753).
+        // (`#nouveaux-choix`), sans coût (755), sur l'offre courante (753).
         $subject = $this->newChoicesSubject($board);
 
         if ($subject !== null) {
-            return $this->outstandingOn($board, $subject['item'], null, $subject['former']);
+            return $this->outstandingOn($board, $subject['item'], null);
         }
 
         // 355.11.b (task-175) — le sous-ensemble d'un groupe, sur l'item qui RÉSOUT (`#le-sous-ensemble`).
@@ -196,9 +197,9 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
 
     /**
      * <a id="nouveaux-choix"></a>
-     * **751 / 753 — l'item dont les cibles se refont**, et ses cibles d'origine, quand l'arrêt
-     * `new_choices` est la question ouverte (`NewChoicesInstruction` `#un-arret-par-rang`) ; `null`
-     * sinon. L'item qui RÉSOUT porte les deux sous les clefs de ce rang.
+     * **751 / 753 — l'item dont les choix se refont**, et ses choix d'origine (repris si l'instruction est niée,
+     * 753.2), quand l'arrêt `new_choices` est la question ouverte (`NewChoicesInstruction` `#un-arret-par-rang`) ;
+     * `null` sinon. L'item qui RÉSOUT porte les deux sous les clefs de ce rang.
      *
      * @return array{item: ChainItem, former: array<string, mixed>}|null
      */
@@ -299,98 +300,117 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
     }
 
     /**
-     * **753.2 — les rangs sans autre candidate que « garder » sont gardés d'office**, et la réponse
-     * dit si une question reste ({@see NewChoicesReader}).
+     * **753 / 753.2 — tout se refait, une réponse unique est prise d'office, et rien de légal nie l'instruction**
+     * ({@see NewChoicesReader}).
+     *
+     * Le MODE d'abord (752.1), puis chaque rang dans l'ordre du texte, sur l'offre COURANTE où l'ancienne cible est une
+     * candidate comme une autre (753 : « *even if they choose to make the same choice* »). Un rang à une seule réponse
+     * la reçoit sans question (355.10.d.2) ; un rang SANS aucune réponse légale nie l'instruction entière (753.2,
+     * task-226 ⚖️ n°1 en A) — l'item reprend tous ses choix d'origine, ceux déjà refaits compris.
      */
-    public function settle(Boardgame $game, ChainItem $item, array $former): bool
+    public function settle(Boardgame $game, ChainItem $item, array $former): NewChoicesSettlement
     {
         // 752.1 (task-175) — le MODE d'abord : il décide des instructions, donc des cibles à refaire.
-        if (!$this->settleModes($game, $item, $former)) {
-            return true;
+        $modes = $this->settleModes($game, $item, $former);
+
+        if ($modes !== NewChoicesSettlement::Made) {
+            return $modes === NewChoicesSettlement::Negated ? self::negate($item, $former) : $modes;
         }
 
-        $changed = self::modeChanged($item, $former);
+        while (($outstanding = $this->outstandingOn($game, $item, null)) !== null) {
+            $actions = $outstanding['actions'];
+            $rank = $outstanding['stepIndex'];
 
-        while (($outstanding = $this->outstandingOn($game, $item, null, $former)) !== null) {
-            // Refaire un rang vers ses cibles d'origine, c'est le garder : une question dont toutes
-            // les réponses laissent le même état ne se pose pas. Sous un AUTRE mode, les cibles
-            // d'origine visaient d'autres instructions : il n'y a rien à garder.
-            $kept = $changed ? [] : self::formerAt($former, $outstanding['stepIndex']);
-            $alternatives = array_filter(
-                $outstanding['actions'],
-                static fn (array $action): bool => !RiftboundTargetActions::isKeep($action['id'], $outstanding['stepIndex'])
-                    && !in_array($action['instanceId'], $kept, true),
-            );
-
-            if ($changed) {
-                // 355.10.d.2 — sous le nouveau mode, une cible sans alternative se pose sans question.
-                $only = count($alternatives) === 1 && count($outstanding['actions']) === 1 ? reset($alternatives) : null;
-
-                if ($only === null) {
-                    return true;
-                }
-
-                $this->record($item, $outstanding['stepIndex'], $only['instanceId']);
-
-                continue;
+            if ($actions === []) {
+                // 753.2 — « *if there aren't legal choices that they could make in this way* ».
+                return self::negate($item, $former);
             }
 
-            if ($alternatives !== []) {
-                return true;
+            if (count($actions) > 1) {
+                return NewChoicesSettlement::Asking;
             }
 
-            $this->keepFormer($item, $outstanding['stepIndex'], $former);
+            // 355.10.d.2 — la seule réponse, l'ancienne cible comprise, est un choix fait et consigné.
+            if (RiftboundTargetActions::isDone($actions[0]['id'], $rank)) {
+                $this->recordDone($item, $rank);
+            } else {
+                $this->record($item, $rank, $actions[0]['instanceId']);
+            }
         }
 
-        return false;
+        return NewChoicesSettlement::Made;
+    }
+
+    /**
+     * **753.2 — l'instruction de nouveaux choix est NIÉE** : ce qui a été refait part, les choix d'origine reviennent
+     * tels quels (cibles et modes).
+     *
+     * @param array<string, mixed> $former
+     */
+    private static function negate(ChainItem $item, array $former): NewChoicesSettlement
+    {
+        $item->forgetTargets();
+        $item->forgetModes();
+
+        foreach ($former as $key => $value) {
+            $item->choose($key, $value);
+        }
+
+        return NewChoicesSettlement::Negated;
     }
 
     /**
      * <a id="refaire-le-mode"></a>
-     * **752.1 / 753 / 753.1 (task-175) — les modes défaits d'un item dont on refait les choix.** Un mode
-     * qui n'a qu'une réponse légale pour le NOUVEAU contrôleur est reposé d'office ; sinon la question
-     * reste (`RiftboundModeChoice` `#refaire-le-mode`), et reprendre le mode d'origine est une réponse
-     * (753 : le sous-ensemble vide). **Un mode qu'un AUTRE joueur a choisi n'est pas refait** (« *Each
-     * other player chooses* », `Party Favors`) : la 753 laisse au contrôleur le choix de ce qu'il refait,
-     * pas le choix d'un autre — l'écart est nommé, le mode d'origine reste.
+     * **752.1 / 753 / 753.1 / 753.2 — les modes défaits d'un item dont on refait les choix.** Le mode se rechoisit
+     * parmi ceux qui gardent des cibles légales pour le NOUVEAU contrôleur (753.1) — le mode d'origine compris, et le
+     * rechoisir est un choix (753) ; une seule réponse est posée d'office, aucune nie l'instruction (753.2). **Un mode
+     * qu'un AUTRE joueur a choisi n'est pas refait** (« *Each other player chooses* », `Party Favors`) : la 751 fait
+     * refaire ses choix au joueur que l'effet nomme, pas ceux d'un autre — l'écart est nommé, le mode d'origine reste.
      *
      * @param array<string, mixed> $former
-     *
-     * @return bool `true` quand plus aucun mode n'attend
      */
-    private function settleModes(Boardgame $game, ChainItem $item, array $former): bool
+    private function settleModes(Boardgame $game, ChainItem $item, array $former): NewChoicesSettlement
     {
         foreach ($former as $key => $rank) {
             if (!str_starts_with($key, RiftboundEffectCompiler::MODE_CHOICE_KEY) || $item->choice($key) !== null) {
                 continue;
             }
 
-            $playable = $this->remakeableModes($game, $item);
+            if ($this->remadeModeQuestion($game, $item) === null) {
+                $item->choose($key, $rank);
 
-            if (count($playable) >= 2) {
-                return false;
+                continue;
             }
 
-            $item->choose($key, $playable[0] ?? $rank);
+            $playable = $this->remakeableModes($game, $item);
+
+            if ($playable === []) {
+                return NewChoicesSettlement::Negated;
+            }
+
+            if (count($playable) > 1) {
+                return NewChoicesSettlement::Asking;
+            }
+
+            $item->choose($key, $playable[0]);
         }
 
-        return true;
+        return NewChoicesSettlement::Made;
     }
 
     /**
      * `#refaire-le-mode` — les rangs de mode qu'un item finalisé peut prendre pour son contrôleur
-     * COURANT (753.1 : chacun doit avoir ses cibles légales ; 755 : sans coût), ou `[]` quand son mode
-     * ne se refait pas (une capacité, un mode choisi par un autre joueur).
+     * COURANT (753.1 : chacun doit avoir ses cibles légales ; 755 : sans coût), ou `[]` quand aucun ne le peut ou
+     * que son mode ne se refait pas (une capacité, un mode choisi par un autre joueur).
      *
      * @return list<int>
      */
     public function remakeableModes(Boardgame $game, ChainItem $item): array
     {
-        $address = $item->effectAddress($game);
-        $question = $address === null ? null : $this->effects->compileAt($address, $item->delayedStepIndex)->mode;
-        $card = $item->sourceAbilityIndex === null && $item->instanceId !== null ? $game->findCard($item->instanceId) : null;
+        $question = $this->remadeModeQuestion($game, $item);
+        $card = $question === null || $item->instanceId === null ? null : $game->findCard($item->instanceId);
 
-        if ($question === null || $question->askedToAnOpponent || $card === null) {
+        if ($question === null || $card === null) {
             return [];
         }
 
@@ -405,66 +425,24 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         return $ranks;
     }
 
-    /**
-     * `#refaire-le-mode` — un mode d'origine a-t-il changé ?
-     *
-     * @param array<string, mixed> $former
-     */
-    public static function modeChanged(ChainItem $item, array $former): bool
+    /** `#refaire-le-mode` — la question de mode qu'un item finalisé refait, ou `null` quand son mode ne se refait pas. */
+    private function remadeModeQuestion(Boardgame $game, ChainItem $item): ?ModeQuestion
     {
-        foreach ($former as $key => $rank) {
-            if (str_starts_with($key, RiftboundEffectCompiler::MODE_CHOICE_KEY) && $item->choice($key) !== $rank) {
-                return true;
-            }
-        }
+        $address = $item->effectAddress($game);
+        $question = $address === null ? null : $this->effects->compileAt($address, $item->delayedStepIndex)->mode;
+        $card = $item->sourceAbilityIndex === null && $item->instanceId !== null ? $game->findCard($item->instanceId) : null;
 
-        return false;
-    }
-
-    /**
-     * Les cibles d'origine d'un rang.
-     *
-     * @param array<string, mixed> $former
-     *
-     * @return list<string>
-     */
-    private static function formerAt(array $former, int $stepIndex): array
-    {
-        $rank = self::choiceKey($stepIndex);
-
-        return array_values(array_filter(
-            $former,
-            static fn (mixed $value, string $key): bool => is_string($value)
-                && ($key === $rank || str_starts_with($key, $rank . ':')),
-            ARRAY_FILTER_USE_BOTH,
-        ));
-    }
-
-    /**
-     * **753 — ce rang n'est pas refait** : ses clefs d'origine reviennent sur l'item, telles quelles.
-     *
-     * @param array<string, mixed> $former
-     */
-    public function keepFormer(ChainItem $item, int $stepIndex, array $former): void
-    {
-        $rank = self::choiceKey($stepIndex);
-
-        foreach ($former as $key => $value) {
-            if (($key === $rank || str_starts_with($key, $rank . ':')) && $item->choice($key) === null) {
-                $item->choose($key, $value);
-            }
-        }
+        return $question === null || $question->askedToAnOpponent || $card === null ? null : $question;
     }
 
     /**
      * La question de cible de `$item` — le corps d'`outstanding()`, pour l'item Pending de la
-     * finalisation ou, sous `$former`, pour l'item FINALISÉ dont on refait les cibles (751).
-     *
-     * @param array<string, mixed>|null $former 753 — les cibles d'origine, qui ajoutent « garder »
+     * finalisation, pour l'item FINALISÉ dont on refait les cibles (751) ou pour le rang dont un sous-ensemble se
+     * rechoisit (355.11.b).
      *
      * @return array{item: ChainItem, stepIndex: int, remaining: int|null, private: bool, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}>}|null
      */
-    private function outstandingOn(Boardgame $board, ChainItem $item, ?DeflectBudget $budget, ?array $former = null): ?array
+    private function outstandingOn(Boardgame $board, ChainItem $item, ?DeflectBudget $budget): ?array
     {
         $requirements = $this->requirementsOf($board, $item);
         $committed = $this->committedSurchargeOn($board, $item);
@@ -529,9 +507,6 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
                     // 355.14 — et jamais AVANT le plancher : « *Ready 2 runes* » n'offre aucune
                     // façon de s'arrêter à une ({@see TargetRequirement} `#le-quinzieme`).
                     $requirement->mayStopAfter(count($designated)),
-                    // 753 — « ne pas refaire ce rang », en QUEUE comme l'arrêt de la 355.13.
-                    // 752.1 (task-175) — sous un AUTRE mode, rien à garder.
-                    keep: $former !== null && $designated === [] && !self::modeChanged($item, $former),
                 ),
             ];
         }

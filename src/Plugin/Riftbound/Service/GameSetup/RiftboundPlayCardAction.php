@@ -24,6 +24,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\FormProvenance;
+use App\Plugin\Riftbound\Game\Play\NewChoicesSettlement;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
@@ -3493,9 +3494,8 @@ final readonly class RiftboundPlayCardAction
 
     /**
      * <a id="refaire-une-cible"></a>
-     * **751 / 753 / 754 — le nouveau contrôleur refait (ou garde) une cible** (`RiftboundTargetChoice`
-     * `#nouveaux-choix`). Quand plus rien n'est à demander, les cibles NOUVELLES crient `chosen` (754)
-     * et la résolution qui a demandé reprend.
+     * **751 / 753 / 754 — le nouveau contrôleur refait une cible** (`RiftboundTargetChoice` `#nouveaux-choix`),
+     * l'ancienne comprise (753). La suite est {@see self::settleNewChoices()}.
      *
      * @param array<string, mixed> $former
      *
@@ -3522,17 +3522,7 @@ final readonly class RiftboundPlayCardAction
         $stepIndex = $outstanding['stepIndex'];
         $outcome = $this->doneOutcome($board, $seatIndex, $item->instanceId, $stepIndex);
 
-        if (RiftboundTargetActions::isKeep($actionId, $stepIndex) && $this->offers($actionId, $outstanding['actions'])) {
-            $this->targets->keepFormer($item, $stepIndex, $former);
-            $outcome = new TurnTaskOutcome(
-                actionId: $actionId,
-                rule: '753',
-                seatIndex: $seatIndex,
-                phase: $board->currentPhase(),
-                step: $board->currentStep(),
-                detail: ['instanceId' => $item->instanceId, 'stepIndex' => $stepIndex],
-            );
-        } elseif (RiftboundTargetActions::isDone($actionId, $stepIndex) && $this->offers($actionId, $outstanding['actions'])) {
+        if (RiftboundTargetActions::isDone($actionId, $stepIndex) && $this->offers($actionId, $outstanding['actions'])) {
             $this->targets->recordDone($item, $stepIndex);
         } else {
             $instanceId = $this->targetActions->instanceFor($actionId, $outstanding['actions']);
@@ -3540,12 +3530,31 @@ final readonly class RiftboundPlayCardAction
             $outcome = $this->targetOutcome($board, $seatIndex, $item->instanceId, $stepIndex, $instanceId);
         }
 
-        if (!$this->targets->settle($board, $item, $former)) {
-            PlayCard::announceNewTargets($board, $item, $former);
-            $board->answerSuspendedResolution();
-        }
+        $this->settleNewChoices($board, $item, $former);
 
         return $outcome;
+    }
+
+    /**
+     * **753 / 753.2 / 754 — ce qui reste après une réponse aux nouveaux choix** : une question, ou la résolution
+     * qui a demandé reprend — toutes les cibles crient `chosen` quand les choix sont refaits (754, « *even if it
+     * previously targeted the same Game Object* »), aucune quand l'instruction est niée (753.2).
+     *
+     * @param array<string, mixed> $former
+     */
+    private function settleNewChoices(Boardgame $board, ChainItem $item, array $former): void
+    {
+        $settled = $this->targets->settle($board, $item, $former);
+
+        if ($settled === NewChoicesSettlement::Asking) {
+            return;
+        }
+
+        if ($settled === NewChoicesSettlement::Made) {
+            PlayCard::announceNewTargets($board, $item);
+        }
+
+        $board->answerSuspendedResolution();
     }
 
     /**
@@ -3568,10 +3577,7 @@ final readonly class RiftboundPlayCardAction
         $rank = $this->modeActions->rankFor($actionId, $outstanding['actions']);
         $item->choose(RiftboundEffectCompiler::MODE_CHOICE_KEY . $outstanding['stepIndex'], $rank);
 
-        if (!$this->targets->settle($board, $item, $former)) {
-            PlayCard::announceNewTargets($board, $item, $former);
-            $board->answerSuspendedResolution();
-        }
+        $this->settleNewChoices($board, $item, $former);
 
         return new TurnTaskOutcome(
             actionId: RiftboundModeActions::actionId($outstanding['stepIndex'], $rank),

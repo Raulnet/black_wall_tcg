@@ -5,38 +5,36 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect;
 
 /**
- * **751 / 752.1 / 753 / 754 / 755 — « *You may make new choices for it* »** (`Mystic Reversal`,
- * task-162, ⚖️ n°1 option A).
+ * **751 / 752.1 / 753 / 753.2 / 754 / 755 — « *You may make new choices for it* »** (`Mystic Reversal`,
+ * `Rebuttal` ; task-162, réécrite pour RUP5 par la task-226).
  *
  * ```
  * 751.   Some Game Effects will instruct a player to make new choices for a finalized item on the chain.
- * 752.1. The relevant choices that can be remade for these Game Effects are locations to be played to,
- *        modes, destinations, and targets.
- * 753.   When making new choices in this way, a player can choose any subset of the possible choices
- *        to remake, so long as doing so doesn't lead to an illegal state.
- * 754.   If, as a result of new choices, the spell or ability targets a Game Object it previously did
- *        not target, any Targeting Effects of that Game Object will trigger as appropriate at that time.
- * 755.   Any costs "to play" the spell or ability that are incurred as a result of new choices made in
- *        this way are ignored.
+ * 752.1. The relevant choices that can be remade for these Game Effects are locations to be played to, modes,
+ *        destinations, and targets.
+ * 753.   When making new choices in this way, a player must choose to remake all choices made for a chain item,
+ *        even if they choose to make the same choice that was previously made.
+ * 753.2. … In such a case, the instruction to make new choices is negated.
+ * 754.   If, as a result of new choices, the chain item targets a Game Object, even if it previously targeted the
+ *        same Game Object, any Targeting Effects of that Game Object will trigger as appropriate.
+ * 755.   Any costs "to play" the chain item that are incurred as a result of new choices made in this way are ignored.
  * ```
  *
  * <a id="un-arret-par-rang"></a>
- * ## L'arrêt `new_choices` : les cibles de l'item, refaites rang par rang
+ * ## L'arrêt `new_choices` : le mode puis les cibles de l'item, TOUS refaits
  *
- * Le pas s'arrête ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage::NewChoices}) : les cibles
- * de l'item nommé au rang {@see self::$ofStep} sont défaites (`ChainItem` `#nouveaux-choix`) puis
- * reposées par SON contrôleur — celui que le `gain_control` du rang d'avant vient d'écrire —, par la
- * question de cible de la finalisation (355.8), sur l'offre COURANTE et sans coût (755). Chaque rang
- * offre en plus « *garder* » (753 : tout sous-ensemble, y compris rien) ; un rang sans autre cible
- * légale est gardé sans question (753.2). Une cible nouvelle crie `chosen` (754).
+ * Le pas s'arrête ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage::NewChoices}) : le mode et les cibles
+ * de l'item nommé au rang {@see self::$ofStep} sont défaits (`ChainItem` `#nouveaux-choix`) puis reposés par SON
+ * contrôleur — celui que le `gain_control` du rang d'avant vient d'écrire —, le mode par la question de la 355.3
+ * (`RiftboundTargetChoice` `#refaire-le-mode`), puis chaque rang par la question de cible de la finalisation (355.8),
+ * sur l'offre COURANTE et sans coût (755). **Tout se refait** (753) : l'ancienne cible est une candidate comme une
+ * autre, la rechoisir est un choix, et une réponse unique est prise d'office (355.10.d.2). **Chaque cible crie
+ * `chosen`** (754), la même comprise. **Aucun choix légal nie l'instruction** (753.2) : l'item garde ses choix
+ * d'origine et rien ne crie.
  *
- * **« *You may* » n'est pas un oui/non de plus** : ne rien refaire est le sous-ensemble vide de la
- * 753, donc « garder » à chaque rang EST décliner — un arrêt de moins, la même partie.
- *
- * **Les MODES ne se refont pas, et c'est un écart nommé** : la 752.1 les liste, ce moteur garde le
- * mode choisi et n'en refait que les cibles. Les Locations (355.2) ne concernent que les permanents,
- * qu'aucun « *spell* » ne désigne, et les destinations d'un sort se choisissent à sa résolution
- * (451.1), donc par son contrôleur du moment.
+ * Les Locations (355.2) ne concernent que les permanents, qu'aucun « *spell* » ne désigne, et les destinations d'un
+ * sort se choisissent à sa résolution (451.1), donc par son contrôleur du moment. **Le « *may* » n'a pas de réponse à
+ * lui** : décliner — ne rien refaire, donc ne rien crier — n'est pas offert, écart nommé par la task-226.
  */
 final readonly class NewChoicesInstruction implements CompiledInstruction
 {
@@ -51,7 +49,7 @@ final readonly class NewChoicesInstruction implements CompiledInstruction
         return sprintf('new_choices:%d', $rank);
     }
 
-    /** 753 — la clef des cibles d'origine, gardées pour un rang qu'on ne refait pas. */
+    /** 753.2 — la clef des choix d'origine, repris quand l'instruction est niée. */
     public static function formerKey(int $rank): string
     {
         return sprintf('new_choices:%d:former', $rank);

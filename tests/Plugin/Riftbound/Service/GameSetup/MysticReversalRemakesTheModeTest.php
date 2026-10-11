@@ -12,13 +12,14 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundModeActions;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
-use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetActions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -59,14 +60,20 @@ final class MysticReversalRemakesTheModeTest extends KernelTestCase
         $this->action()->chooseMode($board, 0, RiftboundModeActions::actionId(0, 0), $this->base($board));
 
         // « *Return a friendly unit* » : une seule unité amie du siège 0 — posée sans question (355.10.d.2).
-        self::assertTrue($this->action()->resumableResolution($board), 'rule 753.2 : rien d’autre à demander');
+        self::assertTrue($this->action()->resumableResolution($board), 'rule 355.10.d.2 : rien d’autre à demander');
         $this->action()->resumeResolution($board);
         $this->action()->resolve($board);
 
         self::assertNotNull($board->player(0)->hand->find('p0:mine'), 'rule 752.1 : le nouveau mode, pour son nouveau contrôleur');
     }
 
-    public function test_keeping_the_mode_keeps_the_former_target_as_an_answer(): void
+    /**
+     * **Réécrit par la task-226** — il s'appelait `test_keeping_the_mode_keeps_the_former_target_as_an_answer` et
+     * attendait `target:0:keep` sous le même mode (l'ancienne 753). RUP5 : rechoisir le même mode est un choix, puis
+     * sa cible se refait aussi — « *an enemy unit* » pour le siège 0 n'a qu'une candidate, posée d'office (355.10.d.2),
+     * et elle crie (754).
+     */
+    public function test_the_same_mode_is_remade_and_its_target_too(): void
     {
         $this->skipWithoutArtifacts();
 
@@ -74,9 +81,14 @@ final class MysticReversalRemakesTheModeTest extends KernelTestCase
         $this->action()->resolve($board);
         $this->action()->chooseMode($board, 0, RiftboundModeActions::actionId(0, 1), $this->base($board));
 
-        $ids = array_column($this->action()->pendingTargets($board), 'id');
-        self::assertContains(RiftboundTargetActions::keepId(0), $ids, 'rule 753 : même mode, « garder » reste une réponse');
-        self::assertContains(RiftboundTargetActions::actionId(0, 'p1:theirs'), $ids);
+        self::assertSame([], $this->action()->pendingTargets($board), 'rule 753 : aucune réponse « garder »');
+        self::assertTrue($this->action()->resumableResolution($board), 'rule 355.10.d.2 : une seule candidate');
+        $mesmerize = $board->chain()->items()[0];
+        self::assertSame('p1:theirs', $mesmerize->choice(ChainItem::TARGET_CHOICE_PREFIX . ':0'), 'rule 753.1 : l’unité du siège 0 n’est plus ennemie');
+        self::assertContains('p1:theirs', array_map(
+            static fn (EmittedEvent $event): string => (string) $event->sourceInstanceId,
+            array_filter($board->pendingEvents(), static fn (EmittedEvent $event): bool => $event->event === GameEvent::Chosen),
+        ), 'rule 754');
     }
 
     private function board(): Boardgame
