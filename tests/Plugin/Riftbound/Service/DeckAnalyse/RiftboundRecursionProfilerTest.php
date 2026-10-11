@@ -644,7 +644,9 @@ final class RiftboundRecursionProfilerTest extends TestCase
         // +1 [M] this turn* ») se lisent.**
         // **109 depuis la task-223 : les deux `Ahri, Confident` (« *When you reduce the Might of an enemy unit here by 1
         // or more, give me +1 [M] this turn* ») se lisent.**
-        self::assertCount(109, $bearers['self'], 'Les vrais `role: self` — inchangés par la task-34.');
+        // **111 depuis l'import du 2026-10-11 : les deux `Ziggs, Explosive` (rad-112, « *When I defend, you may kill a
+        // friendly gear to give me +2 [M] this turn* ») se lisent.**
+        self::assertCount(111, $bearers['self'], 'Les vrais `role: self` — inchangés par la task-34.');
         self::assertCount(
             15,
             array_intersect($references, $bearers['target']),

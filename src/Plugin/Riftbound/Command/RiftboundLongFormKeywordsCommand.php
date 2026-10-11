@@ -315,10 +315,28 @@ final class RiftboundLongFormKeywordsCommand extends Command
         foreach (explode("\n", $text) as $line) {
             // Garde n° 1 — 135.2.d.3 : un rappel n'a aucune fonction de jeu.
             $body = (string) preg_replace(self::REMINDER, ' ', $line);
-            $normalized = ' ' . $this->normalize($body) . ' ';
+            $sentences = array_map(
+                fn (string $sentence): string => ' ' . $this->normalize($sentence) . ' ',
+                preg_split('/(?<=[.!?])\s+/u', $body) ?: [],
+            );
 
             foreach ($phrases as $needle => $vocabulary) {
-                if (!str_contains($normalized, ' ' . $needle . ' ')) {
+                // Garde n° 4 — la définition CLÔT sa phrase (import du 2026-10-11) : `Jarvan IV, Royal
+                // Heir` (rad-133-167) imprime `[Assault]` avec « *+1 [M] while I'm attacking* », et
+                // « *I have +2 [M] while I'm attacking WITH ANOTHER UNIT* » (`Crimson Pigeons`,
+                // unl-154-219) contenait la phrase sans qu'aucun mot de la condition ne soit du lexique
+                // décisif — la garde n° 3 ne la voyait pas. Ce qui suit la définition dans SA phrase
+                // est une condition de plus, donc pas la définition ; ce qui la précède (« *When you
+                // conquer here,* », `Minefield`, `The Candlelit Sanctum`) est un déclencheur, et la
+                // garde n° 3 continue d'en juger le vocabulaire.
+                $closes = false;
+                foreach ($sentences as $sentence) {
+                    if (str_ends_with($sentence, ' ' . $needle . ' ')) {
+                        $closes = true;
+                        break;
+                    }
+                }
+                if (!$closes) {
                     continue;
                 }
 

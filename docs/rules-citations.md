@@ -14,8 +14,8 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | — historiques | 14 508 |
 | Règles distinctes citées | 1 958 |
 | Fichiers citants | 1 463 |
-| Citations vers un numéro **inexistant** | 2 488 |
-| Candidats que la grammaire ne classe pas | 10 684 |
+| Citations vers un numéro **inexistant** | 2 500 |
+| Candidats que la grammaire ne classe pas | 10 685 |
 
 ## Par racine
 
@@ -34,9 +34,9 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 26 150 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 26 165 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 758 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 3 693 | une date `AAAA-MM-JJ` |
+| date | 3 707 | une date `AAAA-MM-JJ` |
 | pas-un-numero-du-reglement | 3 205 | un nombre hors de toute plage du règlement, sans preuve |
 | millier | 3 199 | un séparateur de milliers (« 1 072 cartes ») |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
@@ -4535,6 +4535,18 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 131.4 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundActivationDiscountTest.php` | 158 | // Une constante sous CONDITION (131.4) |
 | 131.4 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundActivationDiscountTest.php` | 161 | /** **131.4** — « *[3] less if you control 4 or fewer runes* » : la condition… |
 | 131.4 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundHideViewTest.php` | 180 | * **131.4 / 358.2 — rien n'est stocké**, donc une `Swift Scout` qui meurt fait… |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 213 | 'rad-112-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 214 | 'rad-112a-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 215 | 'rad-133-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 216 | 'rad-133a-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 927 | 'rad-030-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 947 | 'rad-077-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 961 | 'rad-112-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 962 | 'rad-112a-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 1684 | 'rad-030-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 1711 | 'rad-077-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 1726 | 'rad-112-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
+| 223 | documentaire | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php` | 1727 | 'rad-112a-167', // corpus 2026-10-11 : 15 cartes Radiance révélées après la 223 |
 | 900 | documentaire | `tests/Plugin/Riftbound/Service/RuleImport/RiftboundRulebookParserTest.php` | 92 | #### 900. Glossary |
 
 ## Ce que la grammaire ne sait pas classer

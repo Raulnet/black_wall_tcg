@@ -1,7 +1,7 @@
 {
     "schemaVersion": "1.0",
     "gameId": "riftbound",
-    "generatedAt": "2026-10-08T19:52:47+00:00",
+    "generatedAt": "2026-10-10T23:55:42+00:00",
     "tokens": {
         ":rb_energy_0:": [
             {
@@ -379,6 +379,14 @@
                 "startOffset": 65,
                 "endOffset": 78,
                 "context": "en] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\nPlay a Gold gear token exhausted. If it's your turn and y"
+            },
+            {
+                "cardId": "rad-102-167",
+                "cardName": "Demon Shade",
+                "occurrenceIndex": 1,
+                "startOffset": 65,
+                "endOffset": 78,
+                "context": "en] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\nChoose a friendly unit, then choose one —\nMove it to an o"
             }
         ],
         ":rb_energy_12:": [
@@ -2031,6 +2039,46 @@
                 "startOffset": 26,
                 "endOffset": 39,
                 "context": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready."
+            },
+            {
+                "cardId": "rad-020-167",
+                "cardName": "Mordekaiser, Twice Slain",
+                "occurrenceIndex": 0,
+                "startOffset": 26,
+                "endOffset": 39,
+                "context": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready."
+            },
+            {
+                "cardId": "rad-122-167",
+                "cardName": "Party Crasher",
+                "occurrenceIndex": 0,
+                "startOffset": 7,
+                "endOffset": 20,
+                "context": "I cost :rb_energy_1: less for each exhausted unit you control.\n[Tank] (I must be"
+            },
+            {
+                "cardId": "rad-064-167",
+                "cardName": "Scrutinizing Scope",
+                "occurrenceIndex": 0,
+                "startOffset": 0,
+                "endOffset": 13,
+                "context": ":rb_energy_1:, :rb_exhaust:: Choose an opponent. They guess a card type. "
+            },
+            {
+                "cardId": "rad-112a-167",
+                "cardName": "Ziggs, Explosive",
+                "occurrenceIndex": 0,
+                "startOffset": 0,
+                "endOffset": 13,
+                "context": ":rb_energy_1:, :rb_exhaust:: Play a Bomb gear token to a battlefield.\nWhe"
+            },
+            {
+                "cardId": "rad-112-167",
+                "cardName": "Ziggs, Explosive",
+                "occurrenceIndex": 0,
+                "startOffset": 0,
+                "endOffset": 13,
+                "context": ":rb_energy_1:, :rb_exhaust:: Play a Bomb gear token to a battlefield. (It"
             }
         ],
         ":rb_energy_2:": [
@@ -3443,6 +3491,14 @@
                 "startOffset": 38,
                 "endOffset": 51,
                 "context": "When you play a card with Energy cost :rb_energy_7: or more, you may play me from your trash for :rb_rune_order"
+            },
+            {
+                "cardId": "rad-030-167",
+                "cardName": "Sanctum Conservator",
+                "occurrenceIndex": 0,
+                "startOffset": 38,
+                "endOffset": 51,
+                "context": "When you play a card with Energy cost :rb_energy_7: or more, ready me."
             }
         ],
         ":rb_energy_8:": [
@@ -4815,6 +4871,38 @@
                 "startOffset": 256,
                 "endOffset": 268,
                 "context": "tokens instead. (Gold tokens have \"[Reaction][>] Kill this, :rb_exhaust:: [Add] :rb_rune_rainbow:.\")"
+            },
+            {
+                "cardId": "rad-052-167",
+                "cardName": "Resource Extractor",
+                "occurrenceIndex": 0,
+                "startOffset": 210,
+                "endOffset": 222,
+                "context": "old gear token exhausted. (It has \"[Reaction][>] Kill this, :rb_exhaust:: [Add] :rb_rune_rainbow:.\")"
+            },
+            {
+                "cardId": "rad-064-167",
+                "cardName": "Scrutinizing Scope",
+                "occurrenceIndex": 1,
+                "startOffset": 15,
+                "endOffset": 27,
+                "context": ":rb_energy_1:, :rb_exhaust:: Choose an opponent. They guess a card type. Reveal the top"
+            },
+            {
+                "cardId": "rad-112a-167",
+                "cardName": "Ziggs, Explosive",
+                "occurrenceIndex": 1,
+                "startOffset": 15,
+                "endOffset": 27,
+                "context": ":rb_energy_1:, :rb_exhaust:: Play a Bomb gear token to a battlefield.\nWhen I defend, yo"
+            },
+            {
+                "cardId": "rad-112-167",
+                "cardName": "Ziggs, Explosive",
+                "occurrenceIndex": 1,
+                "startOffset": 15,
+                "endOffset": 27,
+                "context": ":rb_energy_1:, :rb_exhaust:: Play a Bomb gear token to a battlefield. (It has [Deploy]."
             }
         ],
         ":rb_might:": [
@@ -8761,6 +8849,54 @@
                 "startOffset": 134,
                 "endOffset": 144,
                 "context": "t to have me enter ready.)\nWhen you play me, give a unit +2 :rb_might: this turn."
+            },
+            {
+                "cardId": "rad-009-167",
+                "cardName": "Antagonistic Apparatus",
+                "occurrenceIndex": 0,
+                "startOffset": 48,
+                "endOffset": 58,
+                "context": "I enter ready.\nWhen you play me, play a ready 3 :rb_might: Mech unit token here."
+            },
+            {
+                "cardId": "rad-133-167",
+                "cardName": "Jarvan IV, Royal Heir",
+                "occurrenceIndex": 0,
+                "startOffset": 14,
+                "endOffset": 24,
+                "context": "[Assault] (+1 :rb_might: while I'm attacking.)\n[Tank] (I must be assigned combat dam"
+            },
+            {
+                "cardId": "rad-020-167",
+                "cardName": "Mordekaiser, Twice Slain",
+                "occurrenceIndex": 2,
+                "startOffset": 117,
+                "endOffset": 127,
+                "context": "an additional cost to have me enter ready.)\n[Assault 3] (+3 :rb_might: while I'm an attacker.)\nOnce each turn, if I would die, you"
+            },
+            {
+                "cardId": "rad-077-167",
+                "cardName": "Wrath of the Freljord",
+                "occurrenceIndex": 0,
+                "startOffset": 30,
+                "endOffset": 40,
+                "context": "I enter ready.\n[Shield 3] (+3 :rb_might: while I'm a defender.)"
+            },
+            {
+                "cardId": "rad-112a-167",
+                "cardName": "Ziggs, Explosive",
+                "occurrenceIndex": 2,
+                "startOffset": 128,
+                "endOffset": 138,
+                "context": ".\nWhen I defend, you may kill a friendly gear to give me +2 :rb_might: this turn."
+            },
+            {
+                "cardId": "rad-112-167",
+                "cardName": "Ziggs, Explosive",
+                "occurrenceIndex": 2,
+                "startOffset": 219,
+                "endOffset": 229,
+                "context": ")\nWhen I defend, you may kill a friendly gear to give me +2 :rb_might: this turn."
             }
         ],
         ":rb_rune_body:": [
@@ -10153,6 +10289,14 @@
                 "startOffset": 39,
                 "endOffset": 53,
                 "context": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)\nWhen you pla"
+            },
+            {
+                "cardId": "rad-020-167",
+                "cardName": "Mordekaiser, Twice Slain",
+                "occurrenceIndex": 1,
+                "startOffset": 39,
+                "endOffset": 53,
+                "context": "[Accelerate] (You may pay :rb_energy_1::rb_rune_fury: as an additional cost to have me enter ready.)\n[Assault 3] "
             }
         ],
         ":rb_rune_mind:": [
@@ -12943,6 +13087,38 @@
                 "startOffset": 276,
                 "endOffset": 293,
                 "context": "d tokens have \"[Reaction][>] Kill this, :rb_exhaust:: [Add] :rb_rune_rainbow:.\")"
+            },
+            {
+                "cardId": "rad-102-167",
+                "cardName": "Demon Shade",
+                "occurrenceIndex": 0,
+                "startOffset": 23,
+                "endOffset": 40,
+                "context": "[Hidden] (Hide now for :rb_rune_rainbow: to react with later for :rb_energy_0:.)\nChoose a friendly u"
+            },
+            {
+                "cardId": "rad-041-167",
+                "cardName": "Hush",
+                "occurrenceIndex": 0,
+                "startOffset": 102,
+                "endOffset": 119,
+                "context": "lls and abilities resolve.)\nCounter a spell with Power cost :rb_rune_rainbow::rb_rune_rainbow: or more."
+            },
+            {
+                "cardId": "rad-041-167",
+                "cardName": "Hush",
+                "occurrenceIndex": 1,
+                "startOffset": 119,
+                "endOffset": 136,
+                "context": " resolve.)\nCounter a spell with Power cost :rb_rune_rainbow::rb_rune_rainbow: or more."
+            },
+            {
+                "cardId": "rad-052-167",
+                "cardName": "Resource Extractor",
+                "occurrenceIndex": 1,
+                "startOffset": 230,
+                "endOffset": 247,
+                "context": "sted. (It has \"[Reaction][>] Kill this, :rb_exhaust:: [Add] :rb_rune_rainbow:.\")"
             }
         ]
     }
