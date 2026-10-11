@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Combat\CombatOpening;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Layers\AlternateCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
@@ -56,7 +57,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | 323.7 / 323.8 / 323.9 | 6. à 7a. | **dérivées (task-06)** — le Staged est un nom, pas une marque (`stageShowdowns()` `#staging-derive`) |
  * | 323.10 | 8. | **écrite (task-06)** — Contested retiré, et rappliqué par la 323.10.a |
  * | 323.11 / 323.12 | 9. / 10. | **vides et elles doivent le rester** — la condition est dérivable, `RiftboundTurnEngine` la lit (`beginStagedShowdown()` `#ne-fait-rien-et-cest-la-regle`) |
- * | 323.13 | 10a. | **écrite (task-06)** — un Showdown devient un Combat Showdown |
+ * | 323.13 | 10a. | **écrite (task-06), atteignable (task-225)** — un Showdown devient un Combat Showdown, `#la-promotion` |
  *
  * **Une quinzième passe suit les quatorze, et elle n'a pas de numéro dans la 323** :
  * `observeMight()` (709, task-25), le détecteur de transition qui crie `became_mighty`. Elle est
@@ -230,6 +231,7 @@ final class Cleanup
         $special = $invokedBy instanceof SpecialCleanup ? $invokedBy : null;
         $concluded = false;
         $killed = $deaths = $healed = $recalled = $pools = $contested = $replaced = [];
+        $promoted = false;
 
         for ($iteration = 1; ; $iteration++) {
             if ($iteration > self::MAX_ITERATIONS) {
@@ -251,6 +253,7 @@ final class Cleanup
             $pools = [...$pools, ...$pass->poolsEmptied];
             $contested = [...$contested, ...$pass->contested];
             $replaced = [...$replaced, ...$pass->replaced];
+            $promoted = $promoted || $pass->promoted;
 
             // 196 — « When a player wins the game, the game ends. » Rien ne se constate après.
             if ($pass->concluded || !$pass->changedAnything()) {
@@ -265,6 +268,7 @@ final class Cleanup
                     $pools,
                     $contested,
                     $replaced,
+                    $promoted,
                 );
             }
         }
@@ -331,7 +335,7 @@ final class Cleanup
         $contested = $this->removeContested($game);           // 323.10
         $this->beginStagedShowdown($game);                    // 323.11
         $this->beginStagedCombat($game);                      // 323.12
-        $this->showdownBecomesCombat($game);                  // 323.13
+        $promoted = $this->showdownBecomesCombat($game);      // 323.13
         $this->observeMight($game);                           // 709 — la dernière passe
 
         return new CleanupReport(
@@ -343,6 +347,7 @@ final class Cleanup
             poolsEmptied: $pools,
             contested: $contested,
             replaced: $replaced,
+            promoted: $promoted,
         );
     }
 
@@ -1529,36 +1534,65 @@ final class Cleanup
 
     /**
      * **323.13 (10a)** — en Showdown Open State, un Combat Staged là où un Non-Combat Showdown est
-     * en cours fait de ce Showdown un **Combat Showdown**.
+     * en cours fait de ce Showdown un **Combat Showdown** : la **seconde** voie de la 466.1.
      *
-     * **Écrite par la task-06**, et c'est une **mutation** là où ses deux voisines sont des
-     * dérivations : promouvoir un Showdown n'est pas un constat qu'on peut relire, c'est un
-     * changement d'identité de la chose en cours. La 462.1 la formule depuis le Combat — « *that
-     * Showdown will become a Combat Showdown and a Combat will be initiated there* ».
+     * ```
+     * 466.1.       … or when the turn is in a Showdown Open State and a Combat is staged at the
+     *              Battlefield where the current Showdown is ongoing.
+     * 466.2.c.1.   The Attacker is the player whose unit(s) applied the Contested status.
+     * 466.2.c.1.b. If a showdown was already ongoing when the combat opens, the player who has Focus
+     *              maintains their Focus.
+     * ```
      *
-     * Les désignations, elles, ne sont pas posées ici : la 323.2 tourne au tour de boucle suivant
-     * (322) et c'est son travail — un seul écrivain, comme son docblock l'explique.
+     * C'est une **mutation** là où ses deux voisines sont des dérivations : promouvoir un Showdown
+     * n'est pas un constat qu'on peut relire, c'est un changement d'identité de la chose en cours. La
+     * 462.1 la formule depuis le Combat — « *that Showdown will become a Combat Showdown and a Combat
+     * will be initiated there* ».
+     *
+     * <a id="la-promotion"></a>
+     * **Ce qu'elle fait, et ce qu'elle laisse** (task-225, `#t1-focus`) :
+     *
+     * - elle désigne les **joueurs** — l'Attacker est celui qui a appliqué Contested (466.2.c.1), pas
+     *   nécessairement celui qui a ouvert le Showdown, le Defender l'autre siège présent (466.2.c.2) ;
+     * - elle crie `combat_opened` par l'émetteur de la première voie ({@see CombatOpening}, ⚖️ n°1 de
+     *   la task-225 tranché en A) ;
+     * - elle **ne touche pas au Focus** (466.2.c.1.b) ;
+     * - les désignations des **unités** restent à la 323.2, leur seul écrivain : la promotion est un
+     *   changement d'état que la 322 compte (`CleanupReport::$promoted`), donc la boucle repasse et la
+     *   323.2 désigne — et crie `gains_attacker_designation`, qu'un `[Disarm]` entend (466.2.d).
      *
      * <a id="inatteignable"></a>
-     * **Elle ne peut pas se produire aujourd'hui, et c'est écrit plutôt que constaté après coup** :
-     * il faudrait qu'un Combat se mette en Staged *pendant* qu'un Non-Combat Showdown est ouvert,
-     * donc qu'une unité adverse arrive à ce Battlefield à ce moment-là. Or la 144.1.c interdit le
-     * Standard Move pendant un Showdown, et rien d'autre ne déplace d'unité (451 : « *Spells,
-     * Abilities, or other effects may cause a Move* », dont aucun n'est exécutable). Elle est écrite
-     * quand même parce qu'elle est **trois lignes** et que le jour où un effet déplacera une unité,
-     * l'oubli se lirait comme un Combat qui refuse de commencer.
+     * **Elle est atteignable** : la 144.1.c interdit le Standard Move pendant un Showdown, mais un Move
+     * par effet y existe (451 : « *Spells, Abilities, or other effects may cause a Move* » — « *When you
+     * defend at a battlefield, you may move me there* », `EffectStep` 466.2.c), donc une unité adverse
+     * peut arriver au Battlefield d'un Non-Combat Showdown ouvert, et le Combat s'y stage.
      */
-    private function showdownBecomesCombat(Boardgame $game): void
+    private function showdownBecomesCombat(Boardgame $game): bool
     {
         $showdown = $game->showdown();
 
         if ($showdown === null || $showdown->isCombat() || $game->turnState() !== TurnState::ShowdownOpen) {
-            return;
+            return false;
         }
 
-        if ($game->battlefieldAt($showdown->battlefieldIndex)->combatIsStaged($this->printed)) {
-            $showdown->becomesCombat();
+        $battlefield = $game->battlefieldAt($showdown->battlefieldIndex);
+        $attacker = $battlefield->contestedBy();
+
+        if ($attacker === null || !$battlefield->combatIsStaged($this->printed)) {
+            return false;
         }
+
+        $defender = CombatOpening::defenderOf($battlefield, $attacker, $this->printed);
+
+        if ($defender === null) {
+            return false;
+        }
+
+        $showdown->becomesCombat();
+        $showdown->designate($attacker, $defender);
+        CombatOpening::announce($game, $battlefield, $attacker, asCombat: true);
+
+        return true;
     }
 
     /**

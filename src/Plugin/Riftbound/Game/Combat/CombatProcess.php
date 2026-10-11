@@ -55,14 +55,21 @@ use App\Plugin\Riftbound\Game\TurnState;
  * puisque la 466.2.c.1 définit l'Attacker par le Contested. Les deux règles ne peuvent pas
  * diverger, ce qui est pourquoi ce fichier n'a qu'un chemin.
  *
+ * **466.2.c.1.b — l'autre voie ne touche pas au Focus** : « *If a showdown was already ongoing when
+ * the combat opens, the player who has Focus maintains their Focus.* » C'est la promotion de la 323.13
+ * (`Cleanup::showdownBecomesCombat()`), qui ne passe pas par ce fichier et n'appelle pas `grantFocus()`.
+ *
  * <a id="ecarte"></a>
  * ## Écarté nommément
  *
  * - **466.2.b — les « start of combat effects »** et **468.7.b — « at the end of Combat »** :
  *   aucune carte du corpus n'écoute un événement de ces deux moments-là, et il n'y a pas
- *   d'émetteur pour eux. Même arbitrage que les deux tâches vides du tour (315.2.a.1, 317.1.a) ;
- * - **466.2.d — les Triggered Abilities de l'établissement des désignations**, et donc la Combat
- *   Chain de la 466.2.e. Rien ne se déclenche sur une désignation, faute d'événement ;
+ *   d'émetteur pour eux. Même arbitrage que les deux tâches vides du tour (315.2.a.1, 317.1.a).
+ *
+ * **La 466.2.d n'est PAS écartée** : « *Add items to the Combat Chain if establishing Attacker and
+ * Defender has caused Triggered Abilities to become Pending* » a un occupant, `[Disarm]` (831), qui
+ * se déclenche sur `gains_attacker_designation` (383.4.e) — crié par la 323.2 au Cleanup qui pose la
+ * désignation, pour les deux voies d'ouverture de la 466.1 (task-225, `#t1-focus`) ;
  * - **467.2.c.2 — l'ordre ENTRE unités qui ne portent aucune contrainte** reste libre et suit celui
  *   des unités du plateau — déterministe et arbitraire, exactement comme l'ordre intra-siège des
  *   déclenchements (383.3.d). Ce que Tank contraint est écrit, lui, depuis la task-54 (`#assign`) ;
@@ -218,7 +225,7 @@ final class CombatProcess
         $showdown = new Showdown($battlefieldIndex, $asCombat ? CombatStep::Showdown : null);
 
         if ($asCombat) {
-            $defender = $this->opposingSeat($battlefield, $contester);
+            $defender = CombatOpening::defenderOf($battlefield, $contester, $this->printed);
             if ($defender === null) {
                 return null;
             }
@@ -231,20 +238,12 @@ final class CombatProcess
 
         $game->beginShowdown($showdown);
 
-        // 344 / 466.1 — UN SEUL SITE, DEUX FAITS : c'est cette méthode qui décide de la nature de
-        // la fenêtre, donc c'est elle qui nomme le fait. Un Combat n'est pas un Showdown qui
-        // crierait deux fois — la 343.1 les met dans le même Showdown State et la 344 les distingue
-        // par leur cause. La SOURCE est le carton du Battlefield (107.2) et les participants sont
-        // les unités présentes, la forme de `combat_won` (468.3.c) : c'est ce qui laisse un « here »
-        // entendre le cri.
+        // 344 / 466.1 — c'est cette méthode qui décide de la nature de la fenêtre, donc c'est elle qui
+        // nomme le fait. **La seconde voie de la 466.1** (la promotion de la 323.13) crie le même par le
+        // même émetteur ({@see CombatOpening}) : source, participants et siège sont relus au Battlefield.
         // **Le siège est celui qui CONTESTE** (190.3.a.1) — son acte ouvre la fenêtre, et c'est à
         // lui que la 345 vient de donner le Focus.
-        $game->emit(new EmittedEvent(
-            $asCombat ? GameEvent::CombatOpened : GameEvent::ShowdownStarted,
-            $contester,
-            $battlefield->card->instanceId,
-            $this->instanceIdsOf($battlefield->units->cards()),
-        ));
+        CombatOpening::announce($game, $battlefield, $contester, $asCombat);
 
         // 345 / 466.2.c.1.a — l'un pour un Showdown, l'autre pour un Combat, et c'est le même siège.
         // **Après `beginShowdown()` et pas avant** : la 313.5 interdit le Focus en Neutral State, et
@@ -922,18 +921,6 @@ final class CombatProcess
                 $card->removeStatusMarker(Showdown::DEFENDER);
             }
         }
-    }
-
-    /** 464 — « *Combat can only occur between Units controlled by exactly two players.* » */
-    private function opposingSeat(Battlefield $battlefield, int $contester): ?int
-    {
-        foreach ($battlefield->occupyingSeats($this->printed) as $seat) {
-            if ($seat !== $contester) {
-                return $seat;
-            }
-        }
-
-        return null;
     }
 
     /**

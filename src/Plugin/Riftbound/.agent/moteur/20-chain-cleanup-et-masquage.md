@@ -75,7 +75,7 @@ l'est pour une raison nommée.
 | 323.7 / 323.8 / 323.9 | **dérivées** | `Battlefield::showdownIsStaged()` / `combatIsStaged()` — la 323.7.a donne la condition sous laquelle la marque survit, donc la marque n'est que le nom de cette condition |
 | 323.10 | écrite | avec le rebond de la 323.10.a |
 | 323.11 / 323.12 | **vides, et elles doivent le rester** | la condition entière est **dérivable du plateau**, donc `CombatProcess::outstanding()` la lit et le Cleanup n'appelle personne |
-| 323.13 | écrite | un Showdown devient un Combat Showdown — inatteignable aujourd'hui, écrite quand même contre un Combat qui refuserait de commencer le jour où un effet déplacera une unité |
+| 323.13 | écrite, atteignable | un Showdown devient un Combat Showdown quand un Move par effet y amène une unité adverse : la promotion désigne les joueurs (466.2.c.1), crie `combat_opened` par l'émetteur de `CombatProcess::open()` (466.1, seconde voie) et ne touche pas au Focus (466.2.c.1.b) — [task-225](../../../../../docs/tasks/task-225-les-textes-changes-de-rup5-six-relectures.md#t1-focus) |
 
 **370.1.c — et une mort qu'un Replacement remplace n'entre dans AUCUNE de ces quatorze
 sous-étapes** : le Cleanup pose la question au point d'interception unique (`#un-replacement-de-mort`)

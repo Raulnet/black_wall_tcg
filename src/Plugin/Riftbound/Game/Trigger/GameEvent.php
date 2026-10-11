@@ -1166,10 +1166,13 @@ enum GameEvent: string
      * 466.1. Combat will open in one of two ways …
      * ```
      *
-     * **UN SEUL SITE, DEUX FAITS** : `CombatProcess::open()` crie celui-ci ou `showdown_started`
-     * selon `asCombat`, parce que c'est la même méthode qui décide de la nature de la fenêtre. Un
-     * Combat n'est **pas** un Showdown qui crierait deux fois — la 343.1 les met dans le même
-     * Showdown State et la 344 les distingue par leur cause.
+     * **DEUX VOIES, UN FAIT** (task-225, ⚖️ n°1 en A) : la 466.1 ouvre un Combat quand le Turn Player
+     * initie un Showdown sur un Combat staged (`CombatProcess::open()`, qui crie celui-ci ou
+     * `showdown_started` selon `asCombat`), ou quand un Combat se stage au Battlefield d'un Showdown déjà
+     * ouvert (la promotion de la 323.13, `Cleanup::showdownBecomesCombat()`). Les deux crient par le même
+     * émetteur, {@see \App\Plugin\Riftbound\Game\Combat\CombatOpening}. Un Combat n'est **pas** un
+     * Showdown qui crierait deux fois — la 343.1 les met dans le même Showdown State et la 344 les
+     * distingue par leur cause.
      *
      * **Sa source et ses participants sont ceux de `showdown_started`**, pour la même raison.
      */

@@ -48,6 +48,10 @@ final readonly class CleanupReport
      *                                    (323.10.a). Les deux sens dans une seule liste, parce que
      *                                    la 322 ne pose qu'une question — l'état a-t-il changé —
      *                                    et qu'un rebond en est un autant qu'un retrait
+     * @param bool         $promoted      323.13 — un Non-Combat Showdown est devenu un Combat Showdown
+     *                                    (466.1, seconde voie). Un changement d'état que la 322 compte :
+     *                                    c'est le tour de boucle suivant qui fait désigner les unités
+     *                                    par la 323.2 (task-225, `Cleanup` `#la-promotion`)
      */
     public function __construct(
         public CleanupTrigger|SpecialCleanup $invokedBy,
@@ -60,6 +64,7 @@ final readonly class CleanupReport
         public array $poolsEmptied = [],
         public array $contested = [],
         public array $replaced = [],
+        public bool $promoted = false,
     ) {
     }
 
@@ -79,7 +84,8 @@ final readonly class CleanupReport
             || $this->healed !== []
             || $this->recalled !== []
             || $this->contested !== []
-            || $this->replaced !== [];
+            || $this->replaced !== []
+            || $this->promoted;
     }
 
     /**
@@ -108,6 +114,7 @@ final readonly class CleanupReport
             'poolsEmptied' => $this->poolsEmptied ?: null,
             'contested' => $this->contested ?: null,
             'replaced' => $this->replaced ?: null,
+            'promoted' => $this->promoted ?: null,
         ], static fn (mixed $value): bool => $value !== null);
     }
 }
