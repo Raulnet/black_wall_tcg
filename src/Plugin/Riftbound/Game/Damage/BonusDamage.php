@@ -37,6 +37,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | Source | Ce qui la porte | Ce qui la borne |
  * |---|---|---|
  * | `Annie, Fiery` — « *Your spells and abilities deal 1* » | une passive du Board (363) | le CONTRÔLEUR de l'item qui résout (740.1.a) |
+ * | `Ziggs, Short-Fused` — « *Abilities of friendly gear deal 1* » | une passive du Board (363) | la SOURCE de l'item : une capacité d'un gear ami, vivant ou noté (`#la-source-de-litem`) |
  * | `Void Gate` — « *Spells and abilities affecting units here each deal 1* » | la carte d'un **LIEU** | la Location de la CIBLE, les DEUX camps |
  * | `Ravenborn Tome` — « *The next spell you play this turn deals 1* » | une **passive RETARDÉE** (391.4) | `first`, `this_turn`, et la carte que le PLAY a nommée |
  *
@@ -123,7 +124,7 @@ final readonly class BonusDamage
                 ];
 
             foreach ($modifiers as $modifier) {
-                if ($this->reaches($game, $modifier, $source, $sourceLocation, $seatIndex, $target)) {
+                if ($this->reaches($game, $modifier, $source, $sourceLocation, $seatIndex, $target, $sourceInstanceId)) {
                     // 714 — « *all instances are summed and applied once* » : deux `Annie, Fiery`
                     // donnent 2, et le premier trouvé ne gagne pas (la stance opposée à celle de
                     // la 370.2, qui n'en applique qu'un).
@@ -222,10 +223,17 @@ final readonly class BonusDamage
         ?string $sourceLocation,
         int $seatIndex,
         CardInstance $target,
+        ?string $sourceInstanceId,
     ): bool {
         // 740.1.a — « *YOUR spells and abilities* » : le camp se lit sur le siège dont l'item
         // résout, jamais sur le contrôleur de la cible.
         if ($modifier->friendlySource && $source->controllerIndex() !== $seatIndex) {
+            return false;
+        }
+
+        if ($modifier->abilitySourceType !== null
+            && !$this->isAbilityOf($game, $modifier->abilitySourceType, $source, $sourceInstanceId)
+        ) {
             return false;
         }
 
@@ -237,6 +245,29 @@ final readonly class BonusDamage
         // Deal : un sort joué depuis la Base qui frappe au `Void Gate` porte le Bonus. `null` est
         // un aveu et n'atteint personne, la stance de `LayersResolver::reaches()`.
         return $sourceLocation !== null && $sourceLocation === $game->locationOf($target->instanceId);
+    }
+
+    /**
+     * <a id="la-source-de-litem"></a>
+     * **713 / 808.1.d.3 (task-228) — l'item qui résout est-il une CAPACITÉ d'un objet de ce type, ami de la
+     * passive ?** ({@see BonusDamageModifier} `#la-source-de-litem`)
+     *
+     * L'objet est retrouvé par `findCard()`, qui rend aussi un token qui a cessé d'exister (186.1) : un Bomb mort
+     * est lu par ses dernières caractéristiques (808.1.d.3). **Un SORT n'est jamais une capacité** : sa carte est
+     * dans la zone de la Chain pendant qu'il résout (328), et c'est ce qui le distingue d'une capacité dont la
+     * source est au Board, au Trash ou notée — aucun Chain Item n'a à être retrouvé, ce qui garde la lecture
+     * juste pour une exécution qui n'en a pas.
+     */
+    private function isAbilityOf(Boardgame $game, string $type, CardInstance $passive, ?string $sourceInstanceId): bool
+    {
+        if ($sourceInstanceId === null || $game->chain()->zone->find($sourceInstanceId) !== null) {
+            return false;
+        }
+
+        $object = $game->findCard($sourceInstanceId);
+
+        return $object !== null && $object->controllerIndex() === $passive->controllerIndex()
+            && in_array($type, $this->printed->cardTypesOf($object), true);
     }
 
     /**

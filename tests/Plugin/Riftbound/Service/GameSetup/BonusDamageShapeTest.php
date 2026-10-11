@@ -176,6 +176,40 @@ final class BonusDamageShapeTest extends TestCase
             ]],
             'bonus_damage:affecting:filter:controller',
         ];
+
+        $abilities = [...$base, 'sources' => 'abilities', 'sourceController' => null,
+            'sourceFilter' => ['cardTypeIds' => ['gear'], 'controller' => 'friendly']];
+
+        yield 'les capacités d’un gear ENNEMI (task-228)' => [
+            [...$abilities, 'sourceFilter' => ['cardTypeIds' => ['gear'], 'controller' => 'enemy']],
+            'bonus_damage:sourceFilter:controller:enemy',
+        ];
+
+        yield 'les capacités de deux types' => [
+            [...$abilities, 'sourceFilter' => ['cardTypeIds' => ['gear', 'unit'], 'controller' => 'friendly']],
+            'bonus_damage:sourceFilter:type',
+        ];
+
+        yield 'des capacités sans objet décrit' => [
+            [...$abilities, 'sourceFilter' => null],
+            'bonus_damage:sourceFilter:none',
+        ];
+
+        yield 'un filtre de source posé sur les sorts aussi' => [
+            [...$base, 'sourceFilter' => ['cardTypeIds' => ['gear'], 'controller' => 'friendly']],
+            'bonus_damage:sourceFilter:spells',
+        ];
+    }
+
+    /** **713 (task-228) — « *Abilities of friendly gear* » : le type de la SOURCE, et aucun autre critère.** */
+    public function test_ziggs_reads_the_type_of_the_source_of_the_item(): void
+    {
+        $modifiers = $this->printed()->bonusDamageModifiers('rad-023-167');
+
+        self::assertCount(1, $modifiers);
+        self::assertSame('gear', $modifiers[0]->abilitySourceType, '#la-source-de-litem');
+        self::assertFalse($modifiers[0]->friendlySource, 'le camp est celui de la SOURCE, pas de l’item');
+        self::assertFalse($modifiers[0]->atSourceLocation);
     }
 
     /**

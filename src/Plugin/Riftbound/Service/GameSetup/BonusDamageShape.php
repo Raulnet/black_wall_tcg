@@ -28,14 +28,20 @@ use App\Plugin\Riftbound\Game\Damage\BonusDamageModifier;
  * sait appliquer.
  *
  * <a id="deux-cartes-deux-squelettes"></a>
- * ## Deux cartes, deux squelettes, et la grammaire ne produit rien d'autre
+ * ## Trois squelettes, et la grammaire ne produit rien d'autre
  *
- * `Annie, Fiery` (« *Your spells and abilities deal 1 Bonus Damage* ») et `Void Gate` (« *Spells
- * and abilities affecting units here each deal 1 Bonus Damage* ») sont les **seuls** occupants du
- * corpus, et `StaticAbilityParser::tryParseBonusDamageModifier()` n'écrit ce nœud que pour ces deux
- * phrases-là. Chaque champ est donc lu ET refusé quand il dit autre chose — un `sourceController:
- * enemy` (« *opponents' spells deal…* ») et un montant DÉRIVÉ n'ont **aucun occupant** et gardent
- * leur nom, pour qu'une troisième carte ne puisse pas entrer en silence.
+ * `StaticAbilityParser::tryParseBonusDamageModifier()` n'écrit ce nœud que pour trois phrases, et chacune
+ * remplit un champ différent :
+ *
+ * | Ce que la carte écrit | `sources` | Ce qui borne le Bonus |
+ * |---|---|---|
+ * | « *Your spells and abilities deal N* » | `spells_and_abilities` | `sourceController: friendly` — le contrôleur de l'item |
+ * | « *Spells and abilities affecting units here each deal N* » | `spells_and_abilities` | `affecting` — la Location de la CIBLE |
+ * | « *Abilities of friendly gear deal N* » (task-228) | `abilities` | `sourceFilter` — le type et le camp de la SOURCE de l'item |
+ *
+ * Chaque champ est donc lu ET refusé quand il dit autre chose — un `sourceController: enemy` (« *opponents'
+ * spells deal…* »), un `sourceFilter` d'un autre camp ou de deux types, et un montant DÉRIVÉ n'ont **aucun
+ * occupant** et gardent leur nom, pour qu'une quatrième forme ne puisse pas entrer en silence.
  *
  * <a id="le-tome-nest-pas-ici"></a>
  * ## `Ravenborn Tome` n'entre PAS par ce lecteur, et le schéma le dit déjà
@@ -50,8 +56,11 @@ final class BonusDamageShape
 {
     private const PREFIX = 'bonus_damage';
 
-    /** 713 — la seule catégorie de sources que le corpus écrive. */
+    /** 713 — « *spells and abilities* », les deux catégories de sources ensemble. */
     private const SOURCES = 'spells_and_abilities';
+
+    /** 713 (task-228) — les CAPACITÉS seules, dont `sourceFilter` décrit l'objet (`#la-source-de-litem`). */
+    private const ABILITIES = 'abilities';
 
     /** 359.3.f.1 — « *here* », la source ÉTANT le Battlefield (`Void Gate`). */
     private const HERE = 'is_at_my_battlefield';
@@ -98,8 +107,22 @@ final class BonusDamageShape
 
         $sources = $modifier['sources'] ?? null;
 
+        if ($sources === self::ABILITIES) {
+            return [new BonusDamageModifier(
+                self::amount($modifier),
+                self::friendlySource($modifier),
+                self::atSourceLocation($modifier),
+                self::abilitySourceType($modifier),
+            )];
+        }
+
         if ($sources !== self::SOURCES) {
             throw self::refuse('sources:'.(is_string($sources) ? $sources : 'none'));
+        }
+
+        if (($modifier['sourceFilter'] ?? null) !== null) {
+            // `#deux-cartes-deux-squelettes` — un filtre de source sans « *abilities* » seules n'a aucun occupant.
+            throw self::refuse('sourceFilter:spells');
         }
 
         return [new BonusDamageModifier(
@@ -107,6 +130,41 @@ final class BonusDamageShape
             self::friendlySource($modifier),
             self::atSourceLocation($modifier),
         )];
+    }
+
+    /**
+     * <a id="la-source-de-litem"></a>
+     * **713 / 740.1.a — « *Abilities of **friendly gear*** » : UN type, et le camp ami**, lus sur la SOURCE de
+     * l'item ({@see BonusDamageModifier} `#la-source-de-litem`).
+     *
+     * Un autre camp ou plusieurs types n'ont aucun occupant et refusent par leur nom : « *abilities of enemy
+     * gear* » demanderait de dire ce qu'un Bonus posé par un joueur fait des Deals de l'autre.
+     *
+     * @param array<string, mixed> $modifier
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function abilitySourceType(array $modifier): string
+    {
+        $filter = $modifier['sourceFilter'] ?? null;
+
+        if (!is_array($filter)) {
+            throw self::refuse('sourceFilter:none');
+        }
+
+        if (($filter['controller'] ?? null) !== 'friendly') {
+            $controller = $filter['controller'] ?? null;
+
+            throw self::refuse('sourceFilter:controller:'.(is_string($controller) ? $controller : 'none'));
+        }
+
+        $types = is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [];
+
+        if (count($types) !== 1 || !is_string($types[0])) {
+            throw self::refuse('sourceFilter:type');
+        }
+
+        return $types[0];
     }
 
     /**

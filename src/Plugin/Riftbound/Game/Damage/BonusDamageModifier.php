@@ -21,12 +21,13 @@ namespace App\Plugin\Riftbound\Game\Damage;
  * nombre existe.
  *
  * <a id="deux-camps-deux-questions"></a>
- * ## DEUX clauses, et elles ne portent pas sur le même objet
+ * ## TROIS clauses, et elles ne portent pas sur le même objet
  *
  * | Ce que la carte écrit | Champ | Sur quoi il se lit |
  * |---|---|---|
  * | « ***Your** spells and abilities* » (`Annie, Fiery`) | `$friendlySource` | le CONTRÔLEUR de l'item qui résout (740.1.a) |
  * | « *affecting units **here*** » (`Void Gate`) | `$atSourceLocation` | la Location de la **CIBLE** au moment du Deal (359.3.f.1) |
+ * | « ***Abilities** of friendly gear* » (`Ziggs, Short-Fused`) | `$abilitySourceType` | la **SOURCE** de l'item : une capacité, son objet d'un type, ami (`#la-source-de-litem`) |
  *
  * La seconde est ce qui interdit de ranger cette famille avec les accords de
  * `LayersResolver::friendlyGrants()` : un Bonus de lieu s'applique aux sorts des **deux** camps,
@@ -58,6 +59,16 @@ final readonly class BonusDamageModifier
          * source. C'est le seul critère de cette classe qui se lise sur la cible et non sur l'item.
          */
         public bool $atSourceLocation = false,
+        /**
+         * <a id="la-source-de-litem"></a>
+         * **713 / 740.1.a / 808.1.d.3 (task-228) — « *ABILITIES of friendly **gear*** »** : le type que la SOURCE
+         * de l'item doit porter, `null` quand la carte nomme aussi les sorts. L'item est alors une capacité —
+         * jamais un sort — et sa source est un objet de ce type contrôlé par le contrôleur de la passive. Un
+         * objet MORT se lit par ses dernières caractéristiques (808.1.d.3 « *note its attributes* » ; un token
+         * par `ceasedTokens`, 186.1) : le `[Deathknell]` d'un Bomb ami est la capacité d'un gear ami (⚖️ n°1 de
+         * la task-228, option A).
+         */
+        public ?string $abilitySourceType = null,
     ) {
         if ($amount < 1) {
             // 714.1 — « *can only be a positive value* ». Un zéro n'ajouterait rien et un négatif

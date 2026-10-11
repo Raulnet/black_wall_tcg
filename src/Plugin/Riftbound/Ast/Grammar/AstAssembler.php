@@ -122,7 +122,7 @@ final class AstAssembler
     // Sans nouveau champ : « *play four to your base instead* » est le `create_token` du pas précédent répété.
     // 2.189 (task-227) — `ChoiceEffectNode.modeConditions` : la condition sous laquelle un mode peut être choisi (355.3),
     // une entrée par mode (`Demon Shade` rad-102-167).
-    private const SCHEMA_VERSION = '2.189';
+    private const SCHEMA_VERSION = '2.190';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

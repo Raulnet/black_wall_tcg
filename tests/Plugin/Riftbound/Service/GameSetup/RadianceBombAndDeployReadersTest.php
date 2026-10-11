@@ -77,7 +77,7 @@ final class RadianceBombAndDeployReadersTest extends KernelTestCase
 
         foreach ([self::BOMB, self::DEMOLITIONIST, 'rad-023-167', 'rad-096-167', 'rad-141-167', 'rad-169-167'] as $cardId) {
             $compilation = $this->service(RiftboundEffectCompiler::class)->compile($cardId);
-            self::assertSame($cardId !== 'rad-023-167', $compilation->isExecutable, $cardId . ' : ' . $compilation->detail);
+            self::assertTrue($compilation->isExecutable, $cardId . ' : ' . $compilation->detail);
         }
 
         $create = $this->effectAt(self::DEMOLITIONIST, 0)->steps[0];

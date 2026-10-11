@@ -1840,6 +1840,25 @@ final class StaticAbilityParser
             ]];
         }
 
+        // 713 / 740.1.a (task-228) — "Abilities of friendly gear deal N Bonus Damage." (Ziggs,
+        // Short-Fused rad-023-167): ABILITIES only, never spells, and the clause qualifies the
+        // ability's SOURCE object (a gear its controller's side controls), not the item's controller -
+        // hence `sourceFilter` (schema 2.190) rather than `sourceController`. "friendly" lexes as the
+        // Player token `you`; the card type is any single Object token the type map knows.
+        if (count($canon) === 8 && array_slice($canon, 0, 3) === ['ability', 'of', 'you']
+            && in_array($canon[3], ['gear', 'unit'], true)
+            && $canon[4] === 'deal' && ctype_digit($canon[5]) && array_slice($canon, 6, 2) === ['bonus', 'damage']
+        ) {
+            return ['kind' => 'static', 'condition' => null, 'modifier' => [
+                'kind' => 'bonus_damage_modifier',
+                'sources' => 'abilities',
+                'sourceController' => null,
+                'amount' => ['kind' => 'constant', 'amount' => (int) $canon[5]],
+                'affecting' => null,
+                'sourceFilter' => ['cardTypeIds' => [$canon[3]], 'controller' => 'friendly'],
+            ]];
+        }
+
         return null;
     }
 

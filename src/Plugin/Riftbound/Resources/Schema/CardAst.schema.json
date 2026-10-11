@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.189"
+                "2.190"
             ]
         },
         "cardId": {
@@ -3758,9 +3758,37 @@
                 "sources": {
                     "type": "string",
                     "enum": [
-                        "spells_and_abilities"
+                        "spells_and_abilities",
+                        "abilities"
                     ],
-                    "$comment": "Which Deal-action sources get the Bonus Damage. Closed single-value catalog (DelayedEffectNode 'scope' precedent): both corpus cards say exactly 'spells and abilities'."
+                    "$comment": "Which Deal-action sources get the Bonus Damage. Closed catalog (DelayedEffectNode 'scope' precedent): 'spells and abilities' (Annie, Fiery; Void Gate), or 'abilities' alone (Ziggs, Short-Fused - schema 2.190), whose SOURCE object sourceFilter then describes."
+                },
+                "sourceFilter": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                        "cardTypeIds": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "controller": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "friendly",
+                                "enemy",
+                                null
+                            ]
+                        }
+                    },
+                    "$comment": "Schema 2.190 - OPTIONAL, emitted only with sources 'abilities': the card types and the side of the object the ability BELONGS TO ('Abilities of friendly gear', Ziggs, Short-Fused rad-023-167), read on the item's source at the instant of the Deal (rule 808.1.d.3: a gear that died is read by its last characteristics)."
                 },
                 "sourceController": {
                     "type": [
