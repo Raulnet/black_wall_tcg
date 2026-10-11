@@ -935,6 +935,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-055-167', // task-223 : [Disarm]
         'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
+        'rad-060-167', // task-224 : [Show Off]
         'rad-063-167', // task-223 : [Disarm]
         'rad-068-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
@@ -965,6 +966,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-119-167', // task-188 : entrée avec le Set
         'rad-120-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-126-167', // task-188 : entrée avec le Set
+        'rad-127-167', // task-224 : [Show Off]
         'rad-128-167', // task-188 : entrée avec le Set
         'rad-129-167', // task-213 : « reveal from among them » et les deux plafonds de coût
         'rad-130-167', // task-213 : le gear mort à un Battlefield, rendu depuis le Trash
@@ -1695,6 +1697,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-055-167', // task-223 : [Disarm]
         'rad-057-167', // task-211 : Radiance au vocabulaire connu, rangs 37-69
         'rad-058-167', // task-188 : entrée avec le Set
+        'rad-060-167', // task-224 : [Show Off]
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
         'rad-063-167', // task-223 : [Disarm]
@@ -1731,6 +1734,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-119-167', // task-188 : entrée avec le Set
         'rad-120-167', // task-212 : Radiance au vocabulaire connu, rangs 70-107
         'rad-126-167', // task-188 : entrée avec le Set
+        'rad-127-167', // task-224 : [Show Off]
         'rad-128-167', // task-188 : entrée avec le Set
         'rad-129-167', // task-213 : « reveal from among them » et les deux plafonds de coût
         'rad-130-167', // task-213 : le gear mort à un Battlefield, rendu depuis le Trash

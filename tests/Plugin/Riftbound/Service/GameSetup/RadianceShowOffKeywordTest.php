@@ -175,7 +175,7 @@ final class RadianceShowOffKeywordTest extends KernelTestCase
         $board = $this->empyreanBoard();
         $this->action()->play($board, 0, 'p0:empyrean', $this->base($board, 0));
 
-        self::assertSame([], $board->pendingEvents(), 'rule 832.1.c.2 : le cri attend la décision');
+        self::assertFalse($board->hasPendingEvents(), 'rule 832.1.c.2 : le cri attend la décision');
         self::assertSame(
             ['show_off:0:p0:roar', 'show_off:0:p0:skulker', 'show_off:0:decline'],
             array_column($this->action()->pendingShowOffs($board), 'id'),

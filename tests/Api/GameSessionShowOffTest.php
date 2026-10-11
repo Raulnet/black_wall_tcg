@@ -10,10 +10,17 @@ use App\Core\Session\Entity\GameSnapshot;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Entity\SessionStatus;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Game\Action\AddAbilities;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
+use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Decision\OptionalCost\DeclinesOptionalCostsPolicy;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Repository\GameRepository;
@@ -34,6 +41,9 @@ final class GameSessionShowOffTest extends WebTestCase
 
     /** `The Empyrean` — 8 Energy : de quoi être montrée. */
     private const EMPYREAN = 'rad-060-167';
+
+    /** Une rune Mind : 1 Energy en s'épuisant (164.2.a). */
+    private const RUNE = 'ogn-089-298';
 
     /** @var list<User> */
     private array $users = [];
@@ -185,17 +195,25 @@ final class GameSessionShowOffTest extends WebTestCase
         return [$client, (int) $session->getId()];
     }
 
-    /** Le siège 0 tient `Rousing Display` et `The Empyrean`, et 5 Energy en pool. */
+    /** Le siège 0 tient `Rousing Display` et `The Empyrean`, et 5 Energy en pool, tapées de cinq runes. */
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-show-off-http', 'Seat zero', 'Seat one', rngSeed: 224);
         $board->player(0)->hand->add($this->instance(0, self::DISPLAY, ZoneId::Hand));
         $board->player(0)->hand->add($this->instance(0, self::EMPYREAN, ZoneId::Hand));
-        $board->player(0)->setEnergy(5);
+        for ($i = 0; $i < 5; $i++) {
+            $board->player(0)->base->add($this->instance(0, self::RUNE, ZoneId::Base, $i));
+        }
         $board->markMulliganed(0);
         $board->markMulliganed(1);
         $board->setPhase(Phase::Main);
         $board->openMainPhase();
+
+        // 164.2 / 445.2.c — le siège a DÉJÀ tapé ses runes (`GameSessionModeTest` `tapEverything()`).
+        $adds = new AddAbilities(new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer())));
+        foreach ($board->player(0)->base->cards() as $card) {
+            $adds->exhaust($board, 0, $card->instanceId, AddAbility::ruleGrantedRuneEnergy());
+        }
 
         return $board;
     }
@@ -207,7 +225,7 @@ final class GameSessionShowOffTest extends WebTestCase
 
     private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
     {
-        $wanted = [self::DISPLAY, self::EMPYREAN];
+        $wanted = [self::DISPLAY, self::EMPYREAN, self::RUNE];
         $found = $entityManager->getRepository(CardRiftbound::class)->findBy(['originId' => $wanted]);
 
         if (count($found) !== count($wanted)) {

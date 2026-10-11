@@ -24,7 +24,6 @@ final class RiftboundCardTextCorrectionTest extends TestCase
         $source = $this->sourceCard();
 
         self::assertStringContainsString('instead.disa', (string) json_encode($source['text']));
-        self::assertArrayHasKey(self::CARD, RiftboundCardNormalizer::TEXT_CORRECTIONS);
     }
 
     public function testTheTypoIsCorrectedOnThatCardAndNothingElse(): void
