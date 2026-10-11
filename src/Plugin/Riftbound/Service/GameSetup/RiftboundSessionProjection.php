@@ -687,7 +687,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * `targetDetail()` : décrire une carte demande le corpus, et ce service est le seul de la
      * chaîne à le lire pour l'écran.
      *
-     * @return array{stepIndex: int, source: array{instanceId: string, cardId: string, name: string}, modes: list<array{rank: int, steps: list<string>}>}
+     * @return array{stepIndex: int, source: array{instanceId: string, cardId: string, name: string}, modes: list<array{rank: int, steps: list<string>, selectable?: false, reason?: string}>}
      */
     private function modeDetail(Boardgame $board): array
     {

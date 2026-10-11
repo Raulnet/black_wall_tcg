@@ -61,7 +61,7 @@ final readonly class RiftboundModeChoice
      * `seat` est le siège à qui la question se pose : le contrôleur de l'item (337.1), ou son
      * adversaire quand le texte le nomme (`ModeQuestion` `#a-un-autre-siege`, task-148).
      *
-     * @return array{item: ChainItem, stepIndex: int, seat: int, actions: list<array{id: string, type: string, rule: string, stepIndex: int, rank: int, steps: list<string>}>}|null
+     * @return array{item: ChainItem, stepIndex: int, seat: int, actions: list<array{id: string, type: string, rule: string, stepIndex: int, rank: int, steps: list<string>}>, unselectable?: array<int, array{steps: list<string>, reason: string}>}|null
      */
     public function outstanding(Boardgame $board): ?array
     {
@@ -96,7 +96,38 @@ final readonly class RiftboundModeChoice
                 $question->stepIndex,
                 $this->playableModes($board, $item, $question),
             ),
+            'unselectable' => $this->unselectableModes($board, $item, $question),
         ];
+    }
+
+    /**
+     * <a id="un-mode-garde-reste-servi"></a>
+     * **355.3 — un mode dont la condition est FAUSSE reste servi, non sélectionnable** (`Demon Shade`, task-227,
+     * ⚖️ n°2 en A précisé par Raulnet) : la carte écrit la condition sur le mode pour dire QUAND il existe, donc il
+     * n'est pas une action offerte (`actions`) — mais l'écran l'affiche grisé, avec sa raison, pour que la question
+     * montre la carte entière. Une réponse qui le choisit est refusée ({@see RiftboundModeActions::rankFor()}).
+     *
+     * La condition se lit pour le siège de l'item et sur sa source, au Board de l'instant : rien ne résout pendant
+     * qu'un item est Pending (310.2), donc la liste ne bouge pas avant la réponse.
+     *
+     * @return array<int, array{steps: list<string>, reason: string}> clefé par le rang IMPRIMÉ
+     */
+    private function unselectableModes(Boardgame $board, ChainItem $item, ModeQuestion $question): array
+    {
+        $unselectable = [];
+
+        foreach ($question->conditions as $rank => $condition) {
+            if (isset($question->modes[$rank])
+                && !$condition->isSatisfiedBy($board, $item->controllerIndex, $item->sourceInstanceId())
+            ) {
+                $unselectable[$rank] = [
+                    'steps' => $question->modes[$rank],
+                    'reason' => sprintf('Rule %s: the condition of this mode (%s) is false.', $condition->rule(), $condition->label()),
+                ];
+            }
+        }
+
+        return $unselectable;
     }
 
     /**
@@ -182,13 +213,19 @@ final readonly class RiftboundModeChoice
             : null;
 
         if ($card === null) {
-            return $question->modes;
+            return array_diff_key($question->modes, $this->unselectableModes($board, $item, $question));
         }
 
         $budget = $this->playables->pendingDeflectBudget($board);
         $playable = [];
+        $unselectable = $this->unselectableModes($board, $item, $question);
 
         foreach ($question->modes as $rank => $steps) {
+            // 355.3 (task-227) — `#un-mode-garde-reste-servi` : servi à part, jamais offert.
+            if (isset($unselectable[$rank])) {
+                continue;
+            }
+
             // 820.2 / 355.3 (task-206) — « *one you haven't already chosen* » : ce qu'une exécution précédente du
             // même item a pris n'est pas offert (`ModeQuestion` `#pas-deux-fois-par-item`).
             if (in_array($rank, $question->excludedModes, true)) {
@@ -226,8 +263,10 @@ final readonly class RiftboundModeChoice
     {
         $playable = [];
 
+        $unselectable = $this->unselectableModes($board, $item, $question);
+
         foreach ($question->modes as $rank => $steps) {
-            if ($this->targets->abilityModeIsOpen($board, $item->controllerIndex, $ability['cardId'], $ability['index'], $ability['source'], $ability['section'], $question, $rank)) {
+            if (!isset($unselectable[$rank]) && $this->targets->abilityModeIsOpen($board, $item->controllerIndex, $ability['cardId'], $ability['index'], $ability['source'], $ability['section'], $question, $rank)) {
                 $playable[$rank] = $steps;
             }
         }
@@ -299,7 +338,10 @@ final readonly class RiftboundModeChoice
         while (($question = $this->questionOn($board, $item)) !== null) {
             $playable = $this->playableModes($board, $item, $question);
 
-            if (count($playable) !== 1) {
+            // 355.3 (task-227) — un mode servi non sélectionnable fait de la question une question à
+            // plusieurs entrées (`#un-mode-garde-reste-servi`) : elle se pose, grisée, plutôt que d'être
+            // tranchée en silence.
+            if (count($playable) !== 1 || $this->unselectableModes($board, $item, $question) !== []) {
                 return $resolved;
             }
 

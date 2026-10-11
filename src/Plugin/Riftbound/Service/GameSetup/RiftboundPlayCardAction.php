@@ -812,7 +812,7 @@ final readonly class RiftboundPlayCardAction
      * comme celle d'une cible (`#detail-de-cible`) : décrire une carte demande le corpus, et ce
      * service ne le lit que pour compiler.
      *
-     * @return array{stepIndex: int, sourceInstanceId: string, modes: list<array{rank: int, steps: list<string>}>}|null
+     * @return array{stepIndex: int, sourceInstanceId: string, modes: list<array{rank: int, steps: list<string>, selectable?: false, reason?: string}>}|null
      */
     public function modeDetail(Boardgame $board): ?array
     {
@@ -825,7 +825,8 @@ final readonly class RiftboundPlayCardAction
         return [
             'stepIndex' => $outstanding['stepIndex'],
             'sourceInstanceId' => $outstanding['item']->sourceInstanceId(),
-            'modes' => $this->modeActions->offeredModes($outstanding['actions']),
+            // 355.3 (task-227) — `RiftboundModeChoice` `#un-mode-garde-reste-servi`.
+            'modes' => $this->modeActions->offeredModes($outstanding['actions'], $outstanding['unselectable'] ?? []),
         ];
     }
 
@@ -869,7 +870,7 @@ final readonly class RiftboundPlayCardAction
             );
         }
 
-        $rank = $this->modeActions->rankFor($actionId, $outstanding['actions']);
+        $rank = $this->modeActions->rankFor($actionId, $outstanding['actions'], $outstanding['unselectable'] ?? []);
 
         $this->modes->record($board, $item, $outstanding['stepIndex'], $rank);
 

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Effect\Condition\AnOpenBattlefieldExists;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\ControlsABattlefieldWithOccupants;
 use App\Plugin\Riftbound\Game\Effect\Condition\ControlsAFacedownCard;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountMatches;
+use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentControlsABattlefield;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
@@ -131,6 +133,11 @@ final class ExistenceConditionShape
             return false;
         }
 
+        // 170.11.c (task-227) — « *if there are no open battlefields* » : `#aucune-case-ouverte`.
+        if (self::isNoOpenBattlefield($condition)) {
+            return true;
+        }
+
         if (($condition['negated'] ?? null) === true || ($condition['target']['reference'] ?? null) !== null) {
             return false;
         }
@@ -180,6 +187,10 @@ final class ExistenceConditionShape
     ): BoardPredicate {
         $target = is_array($condition['target'] ?? null) ? $condition['target'] : [];
         $filter = self::filterOf($condition);
+
+        if (self::isNoOpenBattlefield($condition)) {
+            return new Not(new AnOpenBattlefieldExists());
+        }
 
         if (($condition['negated'] ?? null) === true) {
             // 740.2.a — « *no stunned unit* » est une ABSENCE, que `UnitIsAlone` compte pour la
@@ -394,6 +405,33 @@ final class ExistenceConditionShape
         }
 
         return new ControlsAFacedownCard(here: $here);
+    }
+
+    /**
+     * <a id="aucune-case-ouverte"></a>
+     * **170.11.c — « *if there are no open battlefields* »** (`Demon Shade` rad-102-167, task-227) : la SEULE absence
+     * que ce lecteur sache nier hors de la 740.2.a, parce que sa population est une liste de CASES que le Board énumère
+     * toutes — un `false` y a donc un sens sur tout Board, y compris celui où aucune case n'est ouverte, ce qui est
+     * exactement le cas que la carte nomme ({@see AnOpenBattlefieldExists} `#la-lecture-de-la-destination`). Tout
+     * autre critère sur la case refuse comme avant.
+     *
+     * @param array<string, mixed>|null $condition
+     */
+    private static function isNoOpenBattlefield(?array $condition): bool
+    {
+        $target = is_array($condition['target'] ?? null) ? $condition['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $rest = array_filter(
+            $filter,
+            static fn (mixed $value, string $key): bool => !in_array($key, ['cardTypeIds', 'namedConditions'], true)
+                && $value !== null && $value !== [],
+            \ARRAY_FILTER_USE_BOTH,
+        );
+
+        return ($condition['negated'] ?? null) === true && ($target['determiner'] ?? null) === 'a'
+            && ($target['reference'] ?? null) === null && ($target['zone'] ?? null) === null
+            && ($filter['cardTypeIds'] ?? null) === [self::BATTLEFIELD]
+            && ($filter['namedConditions'] ?? null) === ['is_open'] && $rest === [];
     }
 
     /**

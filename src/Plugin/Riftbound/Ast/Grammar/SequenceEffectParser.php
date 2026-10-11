@@ -1673,7 +1673,8 @@ final class SequenceEffectParser
     {
         $expanded = [];
         foreach ($sentences as $sentence) {
-            $grantThen = $this->splitGrantThenInstruction($sentence) ?? $this->splitTrailingChoose($sentence);
+            $grantThen = $this->splitGrantThenInstruction($sentence) ?? $this->splitTrailingChoose($sentence)
+                ?? $this->splitChooseThenModes($sentence);
             if ($grantThen !== null) {
                 array_push($expanded, ...$grantThen);
 
@@ -1735,6 +1736,40 @@ final class SequenceEffectParser
             if ($index > 0 && $token->type === LexicalTokenType::Punctuation && $token->raw === ','
                 && $then !== null && mb_strtolower($then->canonical ?? $then->raw) === 'then'
                 && $verb !== null && $verb->type === LexicalTokenType::Action
+            ) {
+                return [array_slice($sentence, 0, $index), array_slice($sentence, $index + 2)];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * <a id="une-designation-puis-des-modes"></a>
+     * « *Choose a friendly unit, THEN CHOOSE ONE — / Move it to an open battlefield. / Give it [Ganking] …* » (`Demon
+     * Shade` rad-102-167, task-227) — a Choose (355.5) whose object the bulleted modes that follow read (355.3). The
+     * whole tail was the Choose's residue, consumed and avowed (`unrecordedRestriction`), and the modes were lost with
+     * it. The same SENTENCE-LEVEL normalisation as above: the Choose becomes the sentence the card could have printed,
+     * and « *choose one —* » opens its own, read by `tryParseChooseOneOption()` like any other — only on the tell
+     * « *, then choose one|two —* » after an object Choose.
+     *
+     * @param list<LexicalToken> $sentence
+     *
+     * @return list<list<LexicalToken>>|null
+     */
+    private function splitChooseThenModes(array $sentence): ?array
+    {
+        $canon = static fn (?LexicalToken $t): ?string => $t === null ? null : mb_strtolower($t->canonical ?? $t->raw);
+        if ($canon($sentence[0] ?? null) !== 'chosen') {
+            return null;
+        }
+
+        foreach ($sentence as $index => $token) {
+            if ($index > 1 && $token->type === LexicalTokenType::Punctuation && $token->raw === ','
+                && $canon($sentence[$index + 1] ?? null) === 'then'
+                && $canon($sentence[$index + 2] ?? null) === 'chosen'
+                && in_array($canon($sentence[$index + 3] ?? null), ['one', 'two'], true)
+                && ($sentence[$index + 4] ?? null)?->raw === '—'
             ) {
                 return [array_slice($sentence, 0, $index), array_slice($sentence, $index + 2)];
             }
@@ -4529,6 +4564,8 @@ final class SequenceEffectParser
         if (($canon[0] ?? null) !== 'chosen' || $modeCount === null) {
             return 0;
         }
+        /** @var array<int, array<string, mixed>> $modeConditions 355.3 - a mode's own availability (schema 2.189) */
+        $modeConditions = [];
 
         $dashIndex = null;
         foreach ($sentence as $idx => $token) {
@@ -4612,7 +4649,7 @@ final class SequenceEffectParser
             $modes = [$this->parse($merged)];
             $consumed = 2;
         } else {
-            $modes = [$this->parseWithPossiblePronounSubject($firstOptionTokens)];
+            $modes = [$this->parseConditionedMode($firstOptionTokens, 0, $modeConditions)];
             $consumed = 1;
         }
 
@@ -4657,7 +4694,7 @@ final class SequenceEffectParser
                 $j += $pooled;
                 continue;
             }
-            $modes[] = $this->parseWithPossiblePronounSubject($modeSentence);
+            $modes[] = $this->parseConditionedMode($modeSentence, count($modes), $modeConditions);
             $consumed++;
         }
 
@@ -4677,6 +4714,13 @@ final class SequenceEffectParser
         }
 
         $choice = ['kind' => 'choice', 'modes' => $modes];
+        if ($modeConditions !== []) {
+            // Schema 2.189 (task-227): one entry per mode, `null` for a mode the card does not condition.
+            $choice['modeConditions'] = array_map(
+                static fn (int $m): ?array => $modeConditions[$m] ?? null,
+                array_keys($modes),
+            );
+        }
         if ($modeCount > 1) {
             // Schema 2.183: emitted only when the card takes more than one mode - every earlier choice node
             // reads as one, which is what they print.
@@ -4708,6 +4752,42 @@ final class SequenceEffectParser
         $steps[] = $choice;
 
         return $consumed;
+    }
+
+    /**
+     * <a id="une-option-gardee"></a>
+     * « *Give it [Ganking] this turn IF THERE ARE NO OPEN BATTLEFIELDS.* » (`Demon Shade` rad-102-167, task-227) — a
+     * bulleted mode whose trailing condition says WHEN the mode may be chosen (355.3: the modes are chosen "now", at
+     * step 2), not what its resolution checks. Split off and recorded in `$modeConditions[$index]` (schema 2.189,
+     * `ChoiceEffectNode.modeConditions`) only when the condition parser resolves it; anything else is parsed as the
+     * whole sentence, exactly as before.
+     *
+     * @param list<LexicalToken>               $sentence
+     * @param array<int, array<string, mixed>> $modeConditions
+     *
+     * @return array<string, mixed>
+     */
+    private function parseConditionedMode(array $sentence, int $index, array &$modeConditions): array
+    {
+        $at = null;
+        foreach ($sentence as $k => $token) {
+            if ($k > 0 && $token->type !== LexicalTokenType::Punctuation
+                && mb_strtolower($token->canonical ?? $token->raw) === 'if'
+            ) {
+                $at = $k;
+            }
+        }
+
+        if ($at !== null) {
+            $condition = $this->conditionParser->parse(array_slice($sentence, $at + 1));
+            if (($condition['kind'] ?? null) !== 'unresolved') {
+                $modeConditions[$index] = $condition;
+
+                return $this->parseWithPossiblePronounSubject(array_slice($sentence, 0, $at));
+            }
+        }
+
+        return $this->parseWithPossiblePronounSubject($sentence);
     }
 
     /**

@@ -2761,12 +2761,21 @@ final class ActionEffectParser
         // MINIMUM form, where every branch here so far reads a maximum. Written with the
         // symbol first and the comparator after it, which is why the "at most" loop below
         // (comparator first) never saw it.
+        //
+        // "Counter a spell with Power cost [A][A] OR MORE" (Hush rad-041-167) - a Power amount is written
+        // by REPEATING its symbol (one per Power, 131.3), never by a number on it: the run of Power symbols
+        // is counted, each one worth one whatever its domain, and the comparator follows the last.
         $symbolFirst = $words[$pos] ?? null;
+        $run = $symbolFirst !== null && $symbolFirst->type === LexicalTokenType::Symbol
+            ? $this->powerSymbolRun($words, $pos)
+            : 0;
         if ($symbolFirst !== null && $symbolFirst->type === LexicalTokenType::Symbol
-            && ($canonicalWords[$pos + 1] ?? null) === 'or'
-            && in_array($canonicalWords[$pos + 2] ?? null, ['more', 'less'], true)
+            && ($canonicalWords[$pos + $run] ?? null) === 'or'
+            && in_array($canonicalWords[$pos + $run + 1] ?? null, ['more', 'less'], true)
         ) {
             $cost = $this->symbolToResourceCost($symbolFirst);
+            $cost['amount'] *= $cost['resource'] === 'power' ? $run : 1;
+            $pos += $run - 1;
 
             return [
                 'comparisons' => [[
@@ -3100,6 +3109,24 @@ final class ActionEffectParser
             'value' => ['kind' => 'constant', 'amount' => $this->symbolToResourceCost($symbol)['amount']],
             'pos' => $cursor + 3,
         ];
+    }
+
+    /**
+     * How many Power symbols follow one another from `$pos` - `1` for any non-Power symbol, since an Energy
+     * amount is carried by the number on its single symbol (131.2) and a Power amount by repetition (131.3).
+     *
+     * @param list<LexicalToken> $words
+     */
+    private function powerSymbolRun(array $words, int $pos): int
+    {
+        $run = 0;
+        while (($words[$pos + $run] ?? null)?->type === LexicalTokenType::Symbol
+            && !str_starts_with($words[$pos + $run]->raw, ':rb_energy_')
+        ) {
+            ++$run;
+        }
+
+        return max(1, $run);
     }
 
     private function symbolToResourceCost(LexicalToken $symbolToken): array

@@ -2606,6 +2606,7 @@ final readonly class RiftboundEffectCompiler
                     askedToAnOpponent: $question->askedToAnOpponent,
                     notChosenThisTurn: $question->notChosenThisTurn,
                     excludedModes: $this->notAlreadyChosen($abilities) ? array_values(array_filter($taken, is_int(...))) : [],
+                    conditions: $question->conditions,
                 );
 
                 return $steps;
@@ -10588,9 +10589,62 @@ final readonly class RiftboundEffectCompiler
             $labels,
             askedToAnOpponent: ($node[OptionChoiceShape::ASKED_TO] ?? null) === OptionChoiceShape::OPPONENT,
             notChosenThisTurn: $notChosenThisTurn,
+            conditions: $this->modeConditions($node, count($modes)),
         );
 
         return null;
+    }
+
+    /**
+     * <a id="un-mode-garde"></a>
+     * **355.3 — la condition d'un MODE** (CardAst 2.189 `modeConditions`, `Demon Shade` rad-102-167, task-227) : ce
+     * que la carte écrit pour dire QUAND un mode peut être choisi, compilé par le lecteur des conditions d'instruction
+     * et lu sur le Board de l'étape 2 ({@see ModeQuestion} `#un-mode-garde`). Une condition qui lirait un objet
+     * désigné n'a pas d'objet à l'étape 2 — les cibles se désignent après le mode (355.5) — et garde son refus ; un
+     * compte de modes (« *Choose two* ») sous condition n'a aucun occupant et refuse aussi.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array<int, BoardPredicate>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function modeConditions(array $node, int $modes): array
+    {
+        $printed = is_array($node['modeConditions'] ?? null) ? array_values($node['modeConditions']) : [];
+
+        if ($printed === []) {
+            return [];
+        }
+
+        if (($node['count'] ?? 1) !== 1 || count($printed) !== $modes) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'choice:mode_condition:shape');
+        }
+
+        $conditions = [];
+
+        foreach ($printed as $rank => $condition) {
+            if ($condition === null) {
+                continue;
+            }
+
+            try {
+                [$predicate, $subjectStep] = $this->predicate($condition, []);
+            } catch (EffectNotCompilable $refusal) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'choice:mode_condition:' . $rank . ':' . $refusal->detail,
+                );
+            }
+
+            if ($subjectStep !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'choice:mode_condition:' . $rank . ':subject');
+            }
+
+            $conditions[$rank] = $predicate;
+        }
+
+        return $conditions;
     }
 
     /**

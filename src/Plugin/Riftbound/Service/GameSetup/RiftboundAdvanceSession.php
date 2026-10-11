@@ -1254,10 +1254,24 @@ final readonly class RiftboundAdvanceSession
         $detail = $this->playCard->modeDetail($board)
             ?? throw new \LogicException('Rule 355.3: a mode step was entered with nothing to choose.');
 
-        $view = new ModeView($seat, $detail['stepIndex'], $detail['modes']);
-        $ahead = $this->lookAhead($session, $board, $seat, $profile, $alternatives);
-        $decidedBy = $ahead['by'] ?? $profile->mode->name();
-        $actionId = $ahead['id'] ?? RiftboundModeActions::actionId($detail['stepIndex'], $profile->mode->choose($view));
+        // 355.3 (task-227) — un mode servi non sélectionnable n'est pas une réponse (`RiftboundModeChoice`
+        // `#un-mode-garde-reste-servi`) : la politique ne choisit que parmi les offerts, et un seul offert n'est
+        // pas une décision (`only_legal_action`).
+        $selectable = array_values(array_filter(
+            $detail['modes'],
+            static fn (array $mode): bool => ($mode['selectable'] ?? true) !== false,
+        ));
+
+        if (count($selectable) === 1) {
+            $ahead = [];
+            $decidedBy = RiftboundTurnActions::FORCED;
+            $actionId = RiftboundModeActions::actionId($detail['stepIndex'], $selectable[0]['rank']);
+        } else {
+            $view = new ModeView($seat, $detail['stepIndex'], $selectable);
+            $ahead = $this->lookAhead($session, $board, $seat, $profile, $alternatives);
+            $decidedBy = $ahead['by'] ?? $profile->mode->name();
+            $actionId = $ahead['id'] ?? RiftboundModeActions::actionId($detail['stepIndex'], $profile->mode->choose($view));
+        }
 
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $this->seatOffer->of($board, $seat)['base'];

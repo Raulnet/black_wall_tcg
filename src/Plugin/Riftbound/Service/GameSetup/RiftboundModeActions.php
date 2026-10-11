@@ -84,15 +84,29 @@ final readonly class RiftboundModeActions
      * formé n'est pas un identifiant offert, et rien ne devient « accepté parce que bien formé »
      * (`src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md#plus-de-legalactions`).
      *
-     * @param list<array{id: string, rank: int, ...}> $actions
+     * **Un mode servi NON SÉLECTIONNABLE** (`RiftboundModeChoice` `#un-mode-garde-reste-servi`, task-227) est refusé
+     * au même site et sous le même code — il n'est pas offert —, avec la raison que l'écran a déjà servie.
+     *
+     * @param list<array{id: string, rank: int, ...}>                 $actions
+     * @param array<int, array{steps: list<string>, reason: string}> $unselectable
      *
      * @throws SessionActionRefusedException
      */
-    public function rankFor(string $actionId, array $actions): int
+    public function rankFor(string $actionId, array $actions, array $unselectable = []): int
     {
         foreach ($actions as $action) {
             if ($action['id'] === $actionId) {
                 return $action['rank'];
+            }
+        }
+
+        foreach ($unselectable as $rank => $mode) {
+            if (str_ends_with($actionId, ':' . $rank) && str_starts_with($actionId, self::PREFIX)) {
+                throw new SessionActionRefusedException(
+                    sprintf('"%s" is served but cannot be chosen: %s', $actionId, $mode['reason']),
+                    '355.3',
+                    RefusalCode::ActionNotOffered->value,
+                );
             }
         }
 
@@ -112,13 +126,27 @@ final readonly class RiftboundModeActions
      *
      * @param list<array{id: string, type: string, rule: string, stepIndex: int, rank: int, steps: list<string>}> $actions
      *
-     * @return list<array{rank: int, steps: list<string>}>
+     * **Un mode servi non sélectionnable** (`RiftboundModeChoice` `#un-mode-garde-reste-servi`, task-227) entre à son
+     * rang avec `selectable: false` et sa `reason` — deux clefs ABSENTES de toute entrée offerte, donc la forme d'une
+     * question sans condition est inchangée.
+     *
+     * @param array<int, array{steps: list<string>, reason: string}> $unselectable
+     *
+     * @return list<array{rank: int, steps: list<string>, selectable?: false, reason?: string}>
      */
-    public function offeredModes(array $actions): array
+    public function offeredModes(array $actions, array $unselectable = []): array
     {
-        return array_map(
+        $modes = array_map(
             static fn (array $action): array => ['rank' => $action['rank'], 'steps' => $action['steps']],
             $actions,
         );
+
+        foreach ($unselectable as $rank => $mode) {
+            $modes[] = ['rank' => $rank, 'steps' => $mode['steps'], 'selectable' => false, 'reason' => $mode['reason']];
+        }
+
+        usort($modes, static fn (array $a, array $b): int => $a['rank'] <=> $b['rank']);
+
+        return $modes;
     }
 }

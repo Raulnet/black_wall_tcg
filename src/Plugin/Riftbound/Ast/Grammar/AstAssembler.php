@@ -120,7 +120,9 @@ final class AstAssembler
     // l'objet de « *reveal [Object]* » ; le `NamedConditionId` `showed_off` (« *If you showed off a unit* », 832.1.c.1) ;
     // le rôle de référence `shown_off` (« *that unit's Might* », « *its Power cost* », 832.1.d.1, `#lobjet-montre`).
     // Sans nouveau champ : « *play four to your base instead* » est le `create_token` du pas précédent répété.
-    private const SCHEMA_VERSION = '2.188';
+    // 2.189 (task-227) — `ChoiceEffectNode.modeConditions` : la condition sous laquelle un mode peut être choisi (355.3),
+    // une entrée par mode (`Demon Shade` rad-102-167).
+    private const SCHEMA_VERSION = '2.189';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

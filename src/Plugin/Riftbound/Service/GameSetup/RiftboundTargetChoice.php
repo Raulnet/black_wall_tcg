@@ -870,6 +870,12 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         // branche dont la cible a disparu entre-temps retombe sur la 359.3.e.6.
         if ($compilation->mode !== null) {
             foreach (array_keys($compilation->mode->modes) as $rank) {
+                // 355.3 (task-227) — un mode dont la condition est fausse ne rend pas l'annonce légale
+                // (`ModeQuestion` `#un-mode-garde`) : la carte est encore en main, sans sujet.
+                if (($compilation->mode->conditions[$rank] ?? null)?->isSatisfiedBy($board, $seatIndex, null) === false) {
+                    continue;
+                }
+
                 if ($this->satisfiableWithMode($board, $seatIndex, $cardId, $rank, $budget, $boundLocation)) {
                     return true;
                 }

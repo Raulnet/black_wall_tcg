@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.188"
+                "2.189"
             ]
         },
         "cardId": {
@@ -3052,6 +3052,21 @@
                     "items": {
                         "$ref": "#/$defs/EffectNode"
                     }
+                },
+                "modeConditions": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/$defs/ConditionNode"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "$comment": "Schema 2.189 (task-227). One entry per mode, in the order of `modes`: the condition under which THAT mode may be chosen (rule 355.3 - the modes are chosen at step 2 of playing, 'now'), `null` for a mode the card does not condition. 'Give it [Ganking] this turn IF THERE ARE NO OPEN BATTLEFIELDS' (Demon Shade, rad-102-167). A mode whose condition is false is not selectable; it is not a resolution-time conditional, which would let the mode be chosen and do nothing. Key omitted when no mode is conditioned, which is every other choice node of the corpus."
                 },
                 "count": {
                     "type": "integer",

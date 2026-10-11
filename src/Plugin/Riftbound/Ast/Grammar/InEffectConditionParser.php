@@ -707,7 +707,15 @@ final class InEffectConditionParser
             return null;
         }
 
-        $match = $this->targetParser->parse($rest);
+        // "if THERE ARE NO open battlefields" (Demon Shade rad-102-167, task-227) - the ABSENCE of the object:
+        // the same existence, negated. The phrase after "no" is read as the singular "an open battlefield" is.
+        $negated = $rest[0] === 'no';
+        if ($negated) {
+            $rest = array_slice($rest, 1);
+        }
+
+        $match = $negated ? self::openBattlefields($rest) : null;
+        $match ??= $rest === [] ? null : $this->targetParser->parse($rest);
         if ($match === null || $match['consumed'] !== count($rest)
             || !is_array($match['target']['filter'] ?? null)
             || ($match['target']['filter']['cardTypeIds'] ?? []) === []
@@ -716,6 +724,11 @@ final class InEffectConditionParser
         }
 
         $target = $match['target'];
+        if ($negated) {
+            $target['determiner'] = 'a';
+
+            return ['kind' => 'existence', 'negated' => true, 'target' => $target];
+        }
         if (end($rest) === 'here') {
             $target['zone'] = [
                 'zoneId' => 'battlefield', 'owner' => null,
@@ -724,6 +737,31 @@ final class InEffectConditionParser
         }
 
         return ['kind' => 'existence', 'negated' => false, 'target' => $target];
+    }
+
+    /**
+     * "open battlefields" - rule 169.10.c's state of a Battlefield ("unoccupied and uncontrolled"), the `is_open`
+     * predicate the Move destination "to an open battlefield" already writes. TargetPhraseParser reads no adjective
+     * before a Battlefield, and the plural lexes as an Object where the singular is a Zone: both spellings are read.
+     *
+     * @param list<string> $rest
+     *
+     * @return array{target: array<string, mixed>, consumed: int}|null
+     */
+    private static function openBattlefields(array $rest): ?array
+    {
+        if (count($rest) !== 2 || $rest[0] !== 'open' || !in_array($rest[1], ['battlefield', 'battlefield zone'], true)) {
+            return null;
+        }
+
+        return ['consumed' => 2, 'target' => [
+            'bindingId' => null, 'determiner' => 'a', 'quantity' => null,
+            'filter' => [
+                'cardTypeIds' => ['battlefield'], 'tags' => [], 'lacksTags' => [], 'controller' => null,
+                'namedConditions' => ['is_open'], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null,
+            ],
+            'zone' => null, 'reference' => null,
+        ]];
     }
 
     private function tryParseThereIsExactCount(array $canon, array $words): ?array

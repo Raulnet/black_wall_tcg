@@ -81,6 +81,17 @@ final readonly class ModeQuestion
          * @var list<int>
          */
         public array $excludedModes = [],
+        /**
+         * <a id="un-mode-garde"></a>
+         * **355.3 — la condition sous laquelle un mode PEUT être choisi** (`Demon Shade`, task-227, CardAst 2.189
+         * `modeConditions`), clefée par le rang imprimé ; un mode absent de la table n'en a pas. Elle se lit sur le
+         * Board de l'étape 2, quand la question se pose : un mode dont la condition est fausse reste SERVI, marqué non
+         * sélectionnable avec sa raison, et une réponse qui le choisit est refusée
+         * (`RiftboundModeChoice` `#un-mode-garde-reste-servi`).
+         *
+         * @var array<int, Condition\BoardPredicate>
+         */
+        public array $conditions = [],
     ) {
         if (count($modes) < 2) {
             // Le schéma CardAst exige `minItems: 2`, et un « choix » d'un seul mode n'en est pas un
