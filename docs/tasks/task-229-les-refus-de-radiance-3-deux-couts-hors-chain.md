@@ -6,8 +6,9 @@ les treize refus RAD hors Neeko, groupés par ce qu'ils partagent). Part de `mai
 cinq Sets publiés à 0 refusée), sur le [relevé que la task-228 a rendu](task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md#releve-des-refus-rad-228).
 Numérotation **RUP5** partout (relue au `grep -nE "^NNN\."` dans `document/sections/`). Les numéros libres : **ADR 0152, schéma
 d'état 1.105, CardAst 2.191** — cette task attend un **CardAst 2.191** (un `would_instead` à fréquence et à coût de Kill, un coût
-appliqué à plusieurs ressources sur un Move simple) et, **au plus**, un **schéma d'état 1.105** à UNE clef (la décision d'un
-Replacement qui nomme l'unité tuée pour le payer — `#schema-229`) ; l'ADR 0152 les porte.
+appliqué à plusieurs ressources sur un Move simple) et, **au plus**, un **schéma d'état 1.105** à DEUX clefs (la décision d'un
+Replacement qui nomme l'unité tuée pour le payer ; la couverture d'un Move payé sur le fait de son déclencheur — `#schema-229`) ;
+l'ADR 0152 les porte. **Les quatre ⚖️ sont tranchés** (Raulnet, 2026-10-12, `#arbitrages-229`) : n°1 A, n°2 B précisé, n°3 A, n°4 B.
 
 Règles des plans 29 à 33 inchangées : code générique (écrit pour X, jamais pour la carte imprimée), relevé d'entrée refait au
 lancement, une carte qui n'entre pas garde un refus nommé avec sa raison et son coût, ADR 0065 tenu, zéro ligne de JS (une
@@ -128,12 +129,16 @@ n'est un coût de JEU (204.1 / 204.2), et le moteur ne payait rien à ces deux e
 n'est stocké que la décision ; le coût lui-même se recompile de l'artefact (`ReplacementChoices` `#une-decision-pas-un-cout`).
 
 <a id="schema-229"></a>
-**Le schéma 1.105, nommé d'avance — une clef au plus.** La décision d'un Replacement (`ReplacementChoices`, `decisions[instance]`,
+**Le schéma 1.105, nommé d'avance — deux clefs au plus.** La décision d'un Replacement (`ReplacementChoices`, `decisions[instance]`,
 schémas 1.67 / 1.70) est aujourd'hui `true`, `false`, ou la CLEF du Replacement retenu (372). Payer par un Kill demande de retenir
 QUELLE unité est tuée — ce qu'aucun calcul ne retrouve une fois le pas rejoué. Si l'agent la porte dans une forme neuve de la
 décision (`{applies: true, kills: instanceId}`, ou une chaîne qu'un préfixe distingue sans ambiguïté de la clef de la 372), c'est
 la clef 1.105, et la relecture LÈVE sur une forme inconnue. **Rien d'autre ne monte** : « *once each turn* » passe par
 `usedAbilities` (1.69), le coût appliqué se dérive (363).
+La SECONDE clef, venue du ⚖️ n°2 en B : la couverture d'un Move payé doit atteindre les Moves que son DÉCLENCHEUR instruit,
+et un déclencheur résout plus tard sur la Chain — ce qu'il sait du Move qui l'a crié tient dans son fait (`EventFact`, schéma
+1.63 pour `from`). Si aucune valeur existante du fait ne dit « *ce Move a payé la taxe de ce Battlefield* » sans ambiguïté,
+c'est une clef de plus (`EventFact`), et UNE seule ; rien d'autre ne monte.
 
 ## Tranches
 
@@ -159,10 +164,25 @@ la clef 1.105, et la relecture LÈVE sur une forme inconnue. **Rien d'autre ne m
 - **T4 — Gravity Field : la taxe à l'offre et au paiement.** Moteur : `StandardMove::destinations()` n'offre la destination
   taxée que si le pool couvre (204.4.c), `perform()` paie (204.4.b, 445.1) avant le déplacement ; `RiftboundMoveView::of()`
   nomme le coût par destination ; le contrôleur de Gravity Field bouge gratuitement ; un Gravity Field mort ne taxe plus
-  (363) ; ⚖️ n°2 et n°3 écrits comme tranchés. Tests : l'adversaire au pool vide n'a pas la destination ; au pool `[1][Fury]`
-  il l'a, bouge, le pool est vide après ; deux unités l'une après l'autre paient deux fois (⚖️ n°3) ; le contrôleur ne paie
-  rien ; un Move vers un AUTRE Battlefield ne paie rien ; Gravity Field tué (le Deathknell pioche) → plus de taxe ; un Move
-  par effet n'est pas taxé (⚖️ n°2 en A).
+  (363). **Les Moves par EFFET paient aussi (⚖️ n°2 en B)** : la taxe a UN point d'entrée, `StandardMove::byInstruction()`
+  (`#la-meme-machinerie`, les sept sites de `EffectExecutor` passent là) ; le PAYEUR est le siège qui CAUSE le Move — sa
+  déclaration, son sort ou sa capacité —, jamais le contrôleur de l'unité déplacée, qui reste le siège responsable du Move
+  pour Contested et le cri (189 / 383.4.a) : le contrôleur de Gravity Field déplace les ennemis dessus sans que personne paie
+  (`Irresistible Faefolk`, `Moonfall`, `Blitzcrank`), un adversaire qui déplace une unité du contrôleur paie ; la résolution se
+  SUSPEND pour que le payeur tape ses runes (`#suspendre`, le geste de `RiftboundPaymentAction` `#deux-reponses`), un refus ou
+  un pool qui ne couvre pas fait TOMBER le Move et le reste de l'instruction continue (204.4.c) ; un siège CPU tape s'il couvre
+  (`#tape-puis-pose`), sinon le Move tombe — un aveu nommé au journal (ADR 0065). **Un paiement par CAUSE** : « *one or more
+  units* » couvre tout ce que la cause déplace, et les Moves qu'instruit le DÉCLENCHEUR du Move payé vers ce même Battlefield
+  sont couverts par ce paiement (`Fae Porter`, `Jarvan IV, Royal Heir`, `Imposing Challenger` : un seul « *must pay* ») — la
+  couverture voyage avec le fait du déclencheur (`EventFacts` `#voyage`), une clef de `EventFact` à nommer au relevé d'entrée
+  si aucune forme existante ne la porte (`#schema-229`). Tests : l'adversaire au pool vide n'a pas la destination ; au pool
+  `[1][Fury]` il l'a, bouge, le pool est vide après ; deux unités l'une après l'autre paient deux fois (⚖️ n°3 en A) ; le
+  contrôleur ne paie rien ; un Move vers un AUTRE Battlefield ne paie rien ; Gravity Field tué (le Deathknell pioche) → plus de
+  taxe ; `Ride the Wind` d'un adversaire vers le Battlefield → la résolution suspend, payé → l'unité est là et readied, le pool
+  est vide ; refusé → l'unité ne bouge pas et le ready s'applique quand même ; `Moonfall` du contrôleur déplace une unité
+  ennemie dessus, personne ne paie ; `Fae Porter` payée, son déclencheur déplace une seconde unité dessus sans second paiement,
+  relu après un snapshot pris entre le paiement et la résolution du déclencheur ; le CPU adverse au pool qui couvre paie, au
+  pool vide le Move tombe et `decided_by` le dit.
 - **T5 — docblocks et écran.** `DeathReplacementShape` `#loptionnel-est-refuse` (un coût de Kill), `DeathReplacement`
   `#population` (la source seule), `ReplacementCost` (trois composantes), `AppliedCostShape`, `StandardMove` `#ecarte` (la 144.3
   reste écartée, et sa ligne dit désormais ce qu'elle coûte à Gravity Field — ⚖️ n°3) ; `plateau.md` reçoit ce que l'écran ne
@@ -179,13 +199,14 @@ la clef 1.105, et la relecture LÈVE sur une forme inconnue. **Rien d'autre ne m
   Mageseeker), `Guardian Angel` (sfd-051) en plus si la grammaire de T1 résout son Effect Text au passage, à nommer.
 
 <a id="arbitrages-229"></a>
-## ⚖️ à trancher au lancement
+## ⚖️ tranchés au lancement (Raulnet, 2026-10-12)
 
 **⚖️ n°1 — Mordekaiser peut-il se tuer LUI-MÊME pour payer ?** **A** — non : la population du coût exclut la source. Tuer
 l'objet qu'on allait sauver rend le corps sans objet (359.3.e.11 : rien à soigner, épuiser ni rappeler), et l'offre ne serait
 pas vraie ; sans autre unité amie, aucun `accept`. **B** — oui : « *a friendly unit* » (740.1.a) l'inclut à la lettre, le corps
 ne fait alors rien et il meurt de son propre coût. **Recommandation A** : B offre un geste qui ne peut jamais rien produire, ce
 que la doctrine de l'offre refuse ; le texte ne dit pas « *another* », mais une instruction impossible à suivre n'est pas offerte.
+**Tranché A** (Raulnet, 2026-10-12).
 
 **⚖️ n°2 — quels Moves Gravity Field taxe-t-il ?** **A** — le Standard Move (144) d'un adversaire seulement ; un Move qu'un effet
 instruit (`StandardMove::byInstruction()`, 451) n'est pas taxé — moins que la carte, nommé. **B** — toute Game Action Move
@@ -193,30 +214,41 @@ qu'un adversaire accomplit, y compris celles que ses sorts et capacités instrui
 nierait l'instruction impayée). **Recommandation A** pour cette task : la 144 est le seul site où le Move est l'acte propre d'un
 joueur devant une offre ; B demande à chaque site de Move par effet de savoir QUI accomplit l'action et de suspendre une
 résolution pour un paiement — un chantier à part, à nommer dans `#ecarte`.
+**Tranché B, précisé** (Raulnet, 2026-10-12) : « *Gravity Field impacte chaque Move sur ce Battlefield, déclenché et ses effets —
+déplacer une unité sur ce Battlefield avec Ride the Wind : must pay.* » Et : « *si une unité se déplace sur un Battlefield et que
+son effet est de déplacer une autre unité sur ce Battlefield, c'est un seul must pay* » — un paiement par CAUSE, les Moves
+qu'instruit le déclencheur du Move payé sont couverts. Le payeur est le joueur qui CAUSE le Move, jamais le contrôleur de
+l'unité déplacée (question posée au tranchage, réponse Raulnet) : le contrôleur de Gravity Field déplace les ennemis dessus
+gratuitement, et personne n'a de veto par 204.4.c sur le geste d'un autre. Le site unique est T4.
 
 **⚖️ n°3 — une unité par action.** **A** — chaque Move offert paie la taxe : le moteur n'offre pas le Move simultané (144.3,
 `StandardMove` `#ecarte`), donc chaque action qu'il offre déplace une unité et est taxée exactement comme la carte le dit ;
 ce qui manque est l'OPTION groupée, moins chère — une option absente, jamais un prix faux. **B** — écrire d'abord la 144.3
 (un identifiant d'action à plusieurs instances), qui débloque Mageseeker avec. **Recommandation A** : B est le chantier que
 `#ecarte` nomme depuis la task-02, et il ne tient pas dans une task de trois cartes ; A ne ment sur aucun geste offert.
+**Tranché A** (Raulnet, 2026-10-12), la 144.3 nommée dans `#ecarte` avec ce qu'elle coûte à Gravity Field : deux unités l'une
+après l'autre paient deux fois, là où « *one or more units* » n'en demanderait qu'un.
 
 **⚖️ n°4 — ce que le CPU répond à Mordekaiser (ADR 0065 : un aveu nommé, jamais la bonne politique).** **A** — il DÉCLINE
 toujours : rien à peser, Mordekaiser meurt, l'aveu se lit au journal. **B** — il applique en tuant l'unité amie de plus faible
 Might (hors Mordekaiser, ⚖️ n°1), et décline s'il n'en a aucune. **Recommandation B** : c'est la forme de
 `AppliesOptionalEntryStatePolicy` (« *appliquer, toujours* ») avec le seul choix que le coût impose, et la seule qui fasse jouer
 la carte dans une partie CPU contre CPU ; la bonne politique viendra des simulations.
+**Tranché B** (Raulnet, 2026-10-12).
 
 ## Sortie attendue
 
 Les trois impressions nommées avec leur test ; un Replacement payé par un Kill, une fois par tour, écrit une fois pour tout
-`would_instead` à coût ; un coût appliqué à une Game Action que le moteur PAIE pour la première fois ; CardAst 2.191, ADR 0152,
+`would_instead` à coût ; un coût appliqué à une Game Action que le moteur PAIE pour la première fois — au Standard Move comme
+au Move par effet, un paiement par cause, payé par qui cause (⚖️ n°1 A, n°2 B précisé, n°3 A, n°4 B) ; CardAst 2.191, ADR 0152,
 schéma 1.105 s'il monte ; couverture et Lux / Garen publiés ; **RAD à une refusée** (`Neeko`, task-221) sur l'arbre livré, avec
 son refus courant.
 
 ## Hors périmètre
 
-- La 144.3 (le Move simultané), sauf B au ⚖️ n°3 ; les Moves par effet taxés, sauf B au ⚖️ n°2 — les deux restent nommés dans
-  `StandardMove` `#ecarte` avec ce qu'ils débloqueraient (Mageseeker Investigator pour la première).
+- La 144.3 (le Move simultané, ⚖️ n°3 en A) — reste nommée dans `StandardMove` `#ecarte` avec ce qu'elle débloquerait
+  (Mageseeker Investigator) et ce qu'elle coûte à Gravity Field. Les Moves par effet taxés ne sont PLUS hors périmètre (⚖️ n°2
+  en B, T4).
 - L'Effect Text de `Guardian Angel` (136) : le moteur lit `abilities` exprès ; si T1 résout sa phrase, c'est un diff d'artefact
   nommé, pas une carte qui entre.
 - `Neeko, Blending In` (task-221), et tout ce que la [task-228](task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md)
