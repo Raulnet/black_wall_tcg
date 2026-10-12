@@ -16,9 +16,9 @@
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 21 Ko | ~5218 | 17 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 36 Ko | ~8986 | 32 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 28 Ko | ~6996 | 27 |
-| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 33 Ko | ~8118 | 34 |
+| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 34 Ko | ~8430 | 35 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 50 Ko | ~12546 | 52 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 51 Ko | ~12809 | 53 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3436 | 10 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 23 Ko | ~5770 | 19 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 47 Ko | ~11649 | 60 |
@@ -153,6 +153,7 @@
 | `#le-move-dun-gear` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-move-dun-gear) | UN GEAR `[DEPLOY]` SE DÉPLACE PAR UN EFFET | 830.1.b, 448, 452 |
 | `#show-off-a-letape-2` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#show-off-a-letape-2) | `[SHOW OFF]` EST UN ARRÊT DE L'ÉTAPE 2, POSÉ AVANT LES MODES ET LES CIBLES | 832.1, 832.1.c, 355, 832.2, 355.7, 108.7 |
 | `#un-mode-garde` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#un-mode-garde) | UN MODE DONT LA CONDITION EST FAUSSE RESTE SERVI, NON SÉLECTIONNABLE | 355, 355.3 |
+| `#la-taxe-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-taxe-dun-move) | « *OPPONENTS MUST PAY [1][A] TO MOVE ONE OR MORE UNITS TO THIS BATTLEFIELD* » EST UN COÛT APPLIQUÉ QUE LE MOT… | 204.4, 445, 740.1, 830.1.b, 445.2.c, 144.3 |
 | `#un-siege-qui-joue-dans-un-showdown` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-joue-dans-un-showdown) | ET IL JOUE DANS UN SHOWDOWN, PAR LE MÊME CHEMIN | 338.1, 347.2, 347.1.a, 355, 355.8, 445, 347 |
 | `#un-siege-qui-repond` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-repond) | UN SIÈGE CPU RÉPOND DANS LA FENÊTRE, ET IL JOUE PAR LE CHEMIN DE L'HUMAIN. | 338.1.a.4, 355.8, 445, 813.1.c.1, 336, 310.2, 426, 355.9.a, 355.9.c, 330.1 |
 | ### Ce que l'OFFRE porte, et ce qu'elle refuse | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | exécuter | 353, 340 |
@@ -214,6 +215,7 @@
 | `#une-permission-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-permission-retardee) | — | 355.2, 391, 811.1.d |
 | `#une-capacite-accordee-par-une-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-capacite-accordee-par-une-retardee) | UNE CAPACITÉ ACCORDÉE PAR L'EFFET D'UNE RETARDÉE A UNE ADRESSE | 479.3, 391 |
 | `#le-compte-note` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-compte-note) | — | 391, 359.3.e, 440.2.b |
+| `#un-replacement-paye-par-un-kill` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-replacement-paye-par-un-kill) | — | 371, 371.2, 204 |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (422) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 422, 811.1.c.1, 811.1.c.2, 430.2, 107.3.a, 811.1.b, 403.3, 310, 422.2.a, 107.3.c, 107.3.b, 811.5 (+11) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 420.1.a, 356.1, 420.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+2) |
 | `#reaction-le-tour-suivant` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#reaction-le-tour-suivant) | Le `[Reaction]` de la 811.6 se DÉRIVE de l'état et de sa date | 811.6, 811.6.a, 338.1, 347.1, 813.1, 422.4, 425, 127.1 |

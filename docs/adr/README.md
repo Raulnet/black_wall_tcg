@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**152 ADR.**
+**153 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -158,3 +158,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0149](0149-les-nouveaux-choix-se-refont-tous.md) | 2026-10-11 | acceptée | Les nouveaux choix se refont TOUS : « garder » disparaît, aucun choix légal nie l'instruction |
 | [0150](0150-schema-1-103-et-cardast-2-189-un-mode-garde-et-le-lot-du-fait.md) | 2026-10-11 | acceptée | Schéma 1.103 et CardAst 2.189 — un mode gardé, le lot du fait et la case de la source |
 | [0151](0151-schema-1-104-et-cardast-2-190-des-sources-et-des-comptes.md) | 2026-10-12 | acceptée | Schéma 1.104 et CardAst 2.190 — une troisième source de Bonus Damage, un coût « kill this », un compte noté et un type deviné |
+| [0152](0152-schema-1-105-et-cardast-2-191-deux-couts-hors-chain.md) | 2026-10-12 | acceptée | Schéma 1.105 et CardAst 2.191 — un Replacement payé par un Kill une fois par tour, un coût appliqué que le moteur paie |

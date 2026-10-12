@@ -275,3 +275,133 @@ son refus courant.
    move to a battlefield* ») : un déclencheur sur un autre fait que le Move a provoqué (`Jarvan IV, Royal Heir`,
    « *When I attack* ») ne voit pas le paiement et repaie — plus cher que la carte, nommé dans `StandardMove`
    `#ecarte`.
+
+<a id="livree-229"></a>
+## Livrée (2026-10-12)
+
+Les trois impressions entrent ; **Radiance n'a plus qu'une refusée** (`Neeko, Blending In`, task-221).
+
+- **T1 — Mordekaiser, grammaire et lecteur.** `ReplacementAbilityParser::tryParseWouldDieOptionalCostInstead()`, écrit pour
+  X : « *[Once each turn,] if <sujet> would die, you may <coût> to <corps> instead* » — le sujet lu par `TargetPhraseParser`
+  (`self`, lié `would_die_subject`), le coût par `CostClauseParser` (« *kill a friendly unit* » → `kill`), le corps une liste
+  « *<verbe> me|it* » ; « *Once each turn* » → `WouldInsteadEffectNode.useRestriction` (CardAst 2.191, optionnel, émis
+  quand imprimé). `DeathReplacementShape` lit la source seule (`#la-source-seule`) et la fréquence ; `ReplacementBodyShape`
+  lit un coût de Kill ; `ReplacementCost::$killsAFriendlyUnit` (⚖️ n°1 en A : ni la source ni l'objet qui meurt).
+- **T2 — payer par un Kill, une fois par tour.** `DeathReplacements::killCostVictims()` ; une réponse
+  `replace:accept:{mort}:{victime}` par unité payable (`#une-reponse-par-unite`), aucune sans unité (décliné sans question),
+  `decline` toujours ; la décision `{applies, kills}` (schéma 1.105) ; `Kill::pays()` tue la victime par une Kill Instruction
+  avant le corps, l'usage s'inscrit au registre quand le Replacement s'applique, `reaches()` le relit (371.1). CPU :
+  `KillsWeakestFriendlyUnitPolicy` (`kills_weakest_friendly_unit`, ⚖️ n°4 en B). `MordekaiserTwiceSlainTest` (9 tests).
+- **T3 — Gravity Field, grammaire et lecteur.** La seconde phrase de `StaticAbilityParser::tryParseAppliedMoveCost()` ;
+  `AppliedCostNode.costs` en liste (Mageseeker relu, un seul champ renommé). `AppliedCostShape::read()` rend un
+  `AppliedMoveCost` pour le Move simple taxé, `null` pour le Move simultané inerte, un refus nommé sinon ;
+  `PrintedCharacteristics::appliedMoveCosts()`.
+- **T4 — la taxe à l'offre et au paiement.** `AppliedMoveCosts` (relu à chaque question, payeur = adversaire de la source
+  qui CAUSE le Move) ; `StandardMove::destinations()` n'offre la destination taxée que si le pool couvre, `perform()` paie,
+  `byInstruction(…, causedBy, cause)` pose la question au payeur et un refus fait tomber le Move ; les sites de Move
+  d'`EffectExecutor` (et `PlayCard`, `payCostGate()` avec le fait) passent la cause ; `moves[].costs` ; la couverture par le
+  fait du déclencheur (`applied_cost_paid`) et, pour « *move any number of units* », par le premier Move payé du pas.
+  CPU : un tap par pas puis `accept` (`pays_applied_cost_it_covers`). `GravityFieldTest` (10), et
+  `GameSessionTwoCostsOutsideTheChainTest` (2, les deux politiques CPU par le chemin de session).
+- **T5 — docblocks et écran.** `DeathReplacementShape` `#loptionnel-est-refuse`, `DeathReplacement` `#population`,
+  `ReplacementCost`, `AppliedCostShape`, `StandardMove` `#ecarte` / `#la-taxe` / `#la-taxe-par-effet` ; `plateau.md` :
+  `#une-destination-qui-porte-un-prix`, `#plusieurs-accept-a-une-question`, `#un-paiement-en-pleine-resolution`. Zéro JS.
+- **T6** — mesures ci-dessous, CardAst 2.191, schéma 1.105, ADR 0152, ancres moteur.
+
+<a id="ecarts-229"></a>
+### Les écarts au cadrage, nommés
+
+1. **Le schéma 1.105 porte deux clefs ET une valeur** — `ReplacementSite::AppliedCost`, annoncée avant l'écriture
+   (`#ecarts-annonces-229` n°2) : la taxe d'un Move par effet emprunte la file qui abandonne puis rejoue le pas
+   (`#rejouer-le-pas`) au lieu d'un arrêt `SuspensionStage` par rang — sept sites de Move dérivent leur destination chacun à
+   sa façon, et un seul point d'entrée (`byInstruction()`) ne sait pas suspendre à un rang. La « *suspension* » du cadrage
+   est donc un pas abandonné, une question au payeur avec ses taps (445.2.c), puis le pas rejoué.
+2. **La seconde clef monte** (`applied_cost_paid`) : aucune valeur existante d'`EventFact` ne portait un paiement.
+3. **La couverture ne suit que le fait du Move payé** : `Fae Porter` (« *When I move* ») est couvert, `Jarvan IV, Royal Heir`
+   (« *When I attack* ») et un déclencheur d'un autre siège ne le sont pas — `Jarvan` repaie, plus cher que la carte, nommé
+   dans `StandardMove` `#ecarte`. `Imposing Challenger` déplace vers un AUTRE Battlefield : il n'est taxé que si celui-là
+   l'est. La valeur notée est la Location seule, pas le siège qui a payé.
+4. **« *le CPU au pool vide : le Move tombe et `decided_by` le dit* »** : quand rien ne pourrait payer (ni pool ni runes à
+   taper), aucune question n'est posée et « décliné » est retenu sans pas ni ligne de journal — la stance de
+   `#une-offre-doit-etre-vraie` pour la mort. Quand des runes peuvent couvrir, le CPU tape puis paie ; `decided_by` porte
+   alors la politique de paiement (le tap) puis `pays_applied_cost_it_covers` (`accept`).
+5. **Le test Moonfall appelle `StandardMove::byInstruction(…, causedBy: 0)` directement**, le site de `Moonfall`
+   (`moveToWhereTheDesignatedIs`) passant la même cause ; `Ride the Wind` est rejoué par `moveToChosenLocation()` puis
+   `execute()` au rang suivant, sans session. Les deux politiques CPU sont éprouvées sur une question posée d'avance
+   (aucun geste à rejouer), le pas rejoué l'étant par les tests de service.
+6. **À la 372, un Replacement payé par un Kill se sert une fois par victime** (`choice:0:{clef}>{victime}`) ; la politique
+   d'ordre CPU (`first_served_replacement`) prend la première servie, pas la plus faible — un aveu de plus.
+7. **Une destination gagne `costs` dans `moves[]`, une question `accept` multiples, un `site: applied_cost`** : aucun
+   scénario de `tests/js/e2e/scenarios/` ni liste de `Resources/Decks/` ne porte les trois cartes, donc aucune offre
+   pré-montée ne change de forme. Le menu « Déplacer » et le panneau de Replacement ne lisent rien de neuf (`plateau.md`).
+8. **CardAst** : le diff de corpus est **4 artefacts** (les trois cartes et Mageseeker) ; `Guardian Angel` (sfd-051) ne
+   bouge pas — son Effect Text écrit « *kill Guardian Angel instead* » sans « *you may* », hors de la forme lue.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-dentree-229"></a>
+### Le relevé d'entrée — `6273c2ac`
+
+`make effects-coverage` : **264 / 1 114 / 4** ; `var/set-coverage.php` : **RAD 31 · 157 · 4**, les cinq autres Sets à 0
+refusée (OGN 84·269, OGS 9·15, SFD 45·243, UNL 54·234, VEN 41·196). Refus mot pour mot : `rad-020-167` et `rad-020a-167`
+Mordekaiser, Twice Slain `unsupported_ability` · `unresolved` ; `rad-062-167` Gravity Field `unsupported_ability` ·
+`unresolved` ; `rad-167-167` Neeko `unsupported_ability` · `static:condition:unresolved`. Ce que les formes portaient :
+`ReplacementChoices::decisions` était `bool|string` (371.2.a, la clef de la 372) — aucune forme ne nommait une unité ;
+le fait d'un Move portait `moved_from` (1.63) et `at` (1.79), aucun un paiement : les deux clefs de `#schema-229` montent.
+
+<a id="couverture-229"></a>
+### La couverture — `riftbound:effects:coverage` et `var/set-coverage.php`
+
+| | avant (`6273c2ac`) | après |
+|---|---|---|
+| Global (avec effet / sans effet / refusées) | 264 / 1 114 / 4 | **264 / 1 117 / 1** |
+| RAD | 31 · 157 · 4 | **31 · 160 · 1** |
+| OGN · OGS · SFD · UNL · VEN | 0 refusée | **0 refusée** (inchangés) |
+
+Les trois entrent « exécutables sans effet » (une passive et une unité à mots-clefs ; la colonne des capacités). **Relevé
+de sortie** : la seule refusée de Radiance est `Neeko, Blending In` (rad-167-167), `unsupported_ability` ·
+`static:condition:unresolved`, inchangée (task-221).
+
+<a id="ast-229"></a>
+### La grammaire — rapports et diff de corpus
+
+`report-unresolved` **10 → 7** (Mordekaiser ×2, Gravity Field), `report-unparsed` **0 → 0**, `report-gaps` **13 → 10** cas
+(4 catégories). Diff de corpus contre `6273c2ac` (liaisons canonisées, schéma ignoré) : **4 artefacts** — rad-020-167,
+rad-020a-167, rad-062-167, unl-163-219 (`cost` → `costs`).
+
+<a id="cpu-229"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+L'« avant » est REJOUÉ sur une copie détachée de `6273c2ac` (`var/base` : `git archive`, son autoload, ses artefacts et son
+index régénérés), sur la même base, en même temps que l'« après » (`f02e876d` + `make cs`).
+
+| Paire | avant `6273c2ac` (V / D, pas, cartes jouées) | après | Graines déplacées |
+|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | aucune — `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23` |
+
+**L'écart est nul**, graine par graine, et la sortie est identique ligne à ligne hors durée (351,1 s avant, 350,0 s après).
+**0 gel** (« Terminées 30/30 », « sans gagnant : 0 »). Aucune des deux listes ne porte les trois impressions ; la cause
+passée aux sites de Move, `taxOn()` relu à chaque destination et le fait `applied_cost_paid` ne déplacent rien.
+
+<a id="gardes-229"></a>
+### Les gardes d'avant de rendre
+
+`make test` **4 561 tests** (4 540 sur `6273c2ac`, +21 : `MordekaiserTwiceSlainTest` 9, `GravityFieldTest` 10,
+`GameSessionTwoCostsOutsideTheChainTest` 2), vert — 3 *PHPUnit Notices*, celles d'avant ; `make test-suites-check`
+(3 607 + 297 + 523 + 134) ; `make stan` sans erreur, `phpstan-baseline.neon` inchangé ; `make cs` ; `make docs-check` ;
+`make check-anchors` (0 cassée) ; `make rules-check` (recensement régénéré en dernier commit). `riftbound:playbook:derive` :
+37 decks, 0 écrit, 25 inchangés, 12 sans chaîne, 0 refusé.
+
+<a id="journal-des-agent"></a>
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md` — `#la-taxe-dun-move`.
+- `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md` — `#un-replacement-paye-par-un-kill`.
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#une-destination-qui-porte-un-prix`, `#plusieurs-accept-a-une-question`,
+  `#un-paiement-en-pleine-resolution` (zéro JS).
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.105** de la table des versions, `ReplacementSite::from()` parmi
+  les relectures qui lèvent.
+- `docs/CARDAST.md` — `#deux-couts-hors-chain` (2.191).
+- `docs/adr/0152-schema-1-105-et-cardast-2-191-deux-couts-hors-chain.md`, et les index régénérés (`make adr-index`,
+  `make moteur-index`, `make measures-index`).
