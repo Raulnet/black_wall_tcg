@@ -203,7 +203,7 @@ final readonly class RiftboundApplySessionAction
      * L'état d'avant le geste — sans le `replay` qu'on est en train de rejouer, avec les morts déjà
      * déclinées sans question.
      *
-     * @param array<string, bool|string> $declined
+     * @param array<string, bool|string|array{applies: true|string, kills: string}> $declined
      */
     private function fresh(GameSnapshot $latest, bool $replaying, array $declined): Boardgame
     {

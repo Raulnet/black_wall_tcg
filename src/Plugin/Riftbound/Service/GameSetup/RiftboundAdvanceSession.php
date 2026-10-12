@@ -24,6 +24,7 @@ use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferedOrder;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersView;
 use App\Plugin\Riftbound\Game\Decision\Replacement\AppliesOptionalEntryStatePolicy;
+use App\Plugin\Riftbound\Game\Decision\Replacement\KillsWeakestFriendlyUnitPolicy;
 use App\Plugin\Riftbound\Game\Decision\Replacement\AppliesTokenCopiesPolicy;
 use App\Plugin\Riftbound\Game\Decision\Replacement\EntryStateView;
 use App\Plugin\Riftbound\Game\Decision\Replacement\TokenCopiesView;
@@ -289,6 +290,16 @@ final readonly class RiftboundAdvanceSession
             default => RiftboundReplacementChoice::declineActionId($question->instanceId),
         };
         $decidedBy = $candidates !== [] && !$declines ? RiftboundReplacementChoice::ORDER_POLICY : $policy->name();
+
+        // 204.3 dans 371.2 (task-229, ⚖️ n°4 en B) — un Replacement payé par un Kill : la question n'est pas « veux-tu
+        // payer ce coût ? » mais « quelle unité tuer ? », et sa politique est un aveu nommé
+        // (`KillsWeakestFriendlyUnitPolicy` `#laveu`, ADR 0065).
+        $killing = $candidates === [] ? $this->replacementChoice->killingView($board) : null;
+        if ($killing !== null) {
+            $killer = new KillsWeakestFriendlyUnitPolicy();
+            $actionId = $killer->choose($killing);
+            $decidedBy = $killer->name();
+        }
 
         // task-176 — un profil qui regarde plus loin répond à l'ordre (372) comme à l'optionnel (371.2).
         $ahead = $this->lookAhead($session, $board, $seat, $profile, $outstanding['actions']);

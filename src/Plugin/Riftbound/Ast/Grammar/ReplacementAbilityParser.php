@@ -118,6 +118,11 @@ final class ReplacementAbilityParser
             return $wouldDieDuringCombatCostGated;
         }
 
+        $wouldDieCostInstead = $this->tryParseWouldDieOptionalCostInstead($tokens);
+        if ($wouldDieCostInstead !== null) {
+            return $wouldDieCostInstead;
+        }
+
         // "If an opponent controls a battlefield, I enter ready." (Vayne,
         // Hunter, Leona Zealot - 6 corpus cards) - a LEADING While/As/If
         // condition, unlike the already-handled TRAILING "if" case below.
@@ -460,6 +465,135 @@ final class ReplacementAbilityParser
                 'payer' => ['role' => 'controller_of_binding', 'targetBindingId' => $subjectBindingId],
             ],
         ]];
+    }
+
+    /**
+     * <a id="un-cout-avant-le-corps"></a>
+     * **371 / 371.2 / 204.3 — « *[Once each turn,] if <subject> would die, you may <cost> to <body> instead* »**
+     * (task-229, `Mordekaiser, Twice Slain` rad-020-167 / rad-020a-167 : « *Once each turn, if I would die, you may
+     * kill a friendly unit to heal me, exhaust me, and recall me instead* »). Written for X, not for the printed
+     * card: the subject is whatever `TargetPhraseParser` reads between "if" and "would" (a self subject keeps its
+     * `self` reference, bound so the body can name it either way), the cost is any segment `CostClauseParser`
+     * reads ("kill a friendly unit" is a `KillCostNode`, 204.3 inside 371.2), and the body is a list of
+     * "<verb> me|it" whose verbs are the Actions the token stream names.
+     *
+     * "Once each turn," (371.1) lands on `WouldInsteadEffectNode.useRestriction` (CardAst 2.191), the SAME
+     * `UseRestrictionNode` `ReplacementAbilityNode.useRestriction` carries for Zilean (2.104) — emitted only when
+     * the text prints it, so the seven earlier `would_instead` nodes keep their bytes. "you may" is 371.2: the
+     * replacement's controller chooses, so no `payer` is written (the form of The Boss). The sibling literal
+     * branches above match first (Altar of Blood's "its controller may pay", Soraka's embedded "if"), and neither
+     * shape can reach this one: both put something other than "you may" right after "would die".
+     *
+     * @param array<LexicalToken> $tokens
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tryParseWouldDieOptionalCostInstead(array $tokens): ?array
+    {
+        $words = array_values(array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
+        $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
+
+        $useRestriction = null;
+        if (array_slice($canon, 0, 3) === ['once', 'each', 'turn']) {
+            $useRestriction = ['kind' => 'use_restriction', 'purposes' => null, 'frequency' => 'once_per_turn', 'condition' => null];
+            $words = array_slice($words, 3);
+            $canon = array_slice($canon, 3);
+        }
+
+        $would = array_search('would', $canon, true);
+        if (($canon[0] ?? null) !== 'if' || $would === false || $would < 2
+            || array_slice($canon, $would + 1, 3) !== ['die', 'you', 'may']
+            || end($canon) !== 'instead'
+        ) {
+            return null;
+        }
+
+        $subjectMatch = $this->targetParser->parse(array_slice($canon, 1, $would - 1));
+        if ($subjectMatch === null || $subjectMatch['consumed'] !== $would - 1) {
+            return null;
+        }
+
+        $to = array_search('to', array_slice($canon, $would + 4), true);
+        if ($to === false || $to === 0) {
+            return null;
+        }
+        $to += $would + 4;
+
+        $costTokens = array_slice($words, $would + 4, $to - ($would + 4));
+        $cost = (new CostClauseParser($this->targetParser))->parse($costTokens);
+        if ($cost === [] || array_filter($cost, static fn (array $node): bool => ($node['kind'] ?? null) === 'unresolved') !== []) {
+            return null;
+        }
+
+        $bindingId = 'would_die_subject';
+        $steps = $this->selfOrBoundBody(array_slice($words, $to + 1, -1), $bindingId);
+        if ($steps === null) {
+            return null;
+        }
+
+        $subject = $subjectMatch['target'];
+        $subject['bindingId'] = $bindingId;
+
+        $modifier = [
+            'kind' => 'would_instead',
+            'subject' => $subject,
+            'event' => 'die',
+            'scope' => null,
+            'condition' => null,
+            'replacement' => [
+                'kind' => 'cost_gated',
+                // 371.2 — « *you **may** <cost> to …* » : le « may » est dans le motif, donc `true` en dur.
+                'optional' => true,
+                'cost' => $cost,
+                'then' => ['kind' => 'sequence', 'steps' => $steps],
+            ],
+        ];
+        if ($useRestriction !== null) {
+            $modifier['useRestriction'] = $useRestriction;
+        }
+
+        return ['kind' => 'static', 'condition' => null, 'modifier' => $modifier];
+    }
+
+    /**
+     * The body of {@see self::tryParseWouldDieOptionalCostInstead()}: "<verb> me|it[, <verb> me|it][, and <verb>
+     * me|it]". "me" is the source (`self`), "it" the bound subject; any other word refuses the whole branch.
+     *
+     * @param list<LexicalToken> $words
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function selfOrBoundBody(array $words, string $bindingId): ?array
+    {
+        $steps = [];
+        $verb = null;
+
+        foreach ($words as $word) {
+            $canonical = mb_strtolower($word->canonical ?? $word->raw);
+
+            if ($word->type === LexicalTokenType::Action && $verb === null) {
+                $verb = $canonical;
+            } elseif ($verb !== null && in_array($canonical, ['me', 'it'], true)) {
+                $reference = $canonical === 'me'
+                    ? ['role' => 'self']
+                    : ['role' => 'target_binding', 'targetBindingId' => $bindingId];
+                $steps[] = [
+                    'kind' => 'action', 'effectId' => $verb, 'amount' => null,
+                    'target' => [
+                        'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [],
+                        'zone' => null, 'reference' => $reference,
+                    ],
+                    'source' => null, 'fromZone' => null, 'toZone' => null, 'resource' => null, 'domain' => null,
+                    'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null,
+                    'costReduction' => null,
+                ];
+                $verb = null;
+            } elseif (!($verb === null && $canonical === 'and')) {
+                return null;
+            }
+        }
+
+        return $steps === [] || $verb !== null ? null : $steps;
     }
 
     /**

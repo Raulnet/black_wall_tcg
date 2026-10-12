@@ -8,6 +8,7 @@ use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Decision\Replacement\KillingReplacementView;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -92,6 +93,17 @@ final readonly class RiftboundReplacementChoice
     public static function declineActionId(string $instanceId): string
     {
         return sprintf('%s:decline:%s', self::PREFIX, $instanceId);
+    }
+
+    /**
+     * <a id="une-reponse-par-unite"></a>
+     * **204.3 dans 371.2 (task-229) — appliquer EN TUANT cette unité** : un coût de Kill laisse au contrôleur le choix
+     * de l'unité (`ReplacementCost` `#tuer-une-unite-amie`), donc `accept` se sert une fois par unité que le coût
+     * peut tuer — aucune unité, aucun `accept` (`#une-offre-doit-etre-vraie`).
+     */
+    public static function acceptKillingActionId(string $instanceId, string $victimInstanceId): string
+    {
+        return sprintf('%s:accept:%s:%s', self::PREFIX, $instanceId, $victimInstanceId);
     }
 
     /**
@@ -188,13 +200,58 @@ final readonly class RiftboundReplacementChoice
             return ['question' => $question, 'actions' => [...$actions, ...$this->orderActions($board, $question, $ordered)]];
         }
 
-        if ($this->covered($board, $question)) {
+        $applicable = $this->applicable($board, $question->instanceId);
+
+        if ($applicable?->replacement->optionalCost?->killsAFriendlyUnit === true) {
+            // `#une-reponse-par-unite` — une réponse par unité que le coût peut tuer, si le reste du coût est couvert.
+            $actions = [...$actions, ...$this->killingAccepts($board, $question, $applicable)];
+        } elseif ($this->covered($board, $question)) {
             $actions[] = $this->action(self::acceptActionId($question->instanceId), '371.2.a');
         }
 
         $actions[] = $this->action(self::declineActionId($question->instanceId), '371.2.a');
 
         return ['question' => $question, 'actions' => $actions];
+    }
+
+    /**
+     * `#une-reponse-par-unite` — les `accept` d'un Replacement payé par un Kill : un par unité, décrite comme toute
+     * carte désignable (le panneau la montre), `[]` quand le pool ne couvre pas le reste du coût.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function killingAccepts(Boardgame $board, ReplacementQuestion $question, ApplicableDeathReplacement $applicable): array
+    {
+        if (!$this->honoured($board, $applicable, $question->seatIndex)) {
+            return [];
+        }
+
+        $accepts = [];
+
+        foreach ($this->victims($board, $applicable, $question->instanceId) as $victim) {
+            $described = $this->hands->describe([$victim])[0];
+            $accepts[] = [
+                ...$this->action(self::acceptKillingActionId($question->instanceId, $victim->instanceId), '371.2.a'),
+                'instanceId' => $victim->instanceId,
+                'cardId' => (string) $described['cardId'],
+                'name' => (string) $described['name'],
+                'kills' => $victim->instanceId,
+            ];
+        }
+
+        return $accepts;
+    }
+
+    /**
+     * `DeathReplacements` `#les-unites-a-tuer` — les unités que le coût de ce Replacement peut tuer.
+     *
+     * @return list<CardInstance>
+     */
+    private function victims(Boardgame $board, ApplicableDeathReplacement $applicable, string $instanceId): array
+    {
+        $dying = $board->findCard($instanceId);
+
+        return $dying === null ? [] : $this->replacements->killCostVictims($board, $applicable, $dying);
     }
 
     /**
@@ -209,22 +266,37 @@ final readonly class RiftboundReplacementChoice
     {
         $offered = array_values(array_filter(
             $ordered,
-            fn (ApplicableDeathReplacement $applicable): bool => $this->honoured($board, $applicable, $question->seatIndex),
+            fn (ApplicableDeathReplacement $applicable): bool => $this->honoured($board, $applicable, $question->seatIndex)
+                && $this->hasVictim($board, $applicable, $question->instanceId),
         ));
         $actions = [];
 
-        foreach ($offered as $position => $applicable) {
+        $position = 0;
+
+        foreach ($offered as $applicable) {
             $described = $this->hands->describe([$this->candidateOf($board, $applicable)])[0];
-            $actions[] = [
-                'id' => RiftboundChoiceActions::actionId(self::ORDER_RANK, $applicable->key()),
+            $candidate = [
                 'type' => AwaitingKind::Choice->value,
                 'rule' => '372',
                 'stepIndex' => self::ORDER_RANK,
                 'instanceId' => $applicable->key(),
                 'cardId' => (string) $described['cardId'],
                 'name' => (string) $described['name'],
-                'position' => $position,
             ];
+
+            // `#une-reponse-par-unite` (task-229) — un Replacement payé par un Kill se sert une fois par unité à tuer.
+            $kills = $applicable->replacement->optionalCost?->killsAFriendlyUnit === true
+                ? array_map(static fn (CardInstance $victim): string => $victim->instanceId, $this->victims($board, $applicable, $question->instanceId))
+                : [null];
+
+            foreach ($kills as $victim) {
+                $actions[] = [
+                    'id' => RiftboundChoiceActions::actionId(self::ORDER_RANK, $applicable->key().($victim === null ? '' : '>'.$victim)),
+                    ...$candidate,
+                    ...($victim === null ? [] : ['kills' => $victim]),
+                    'position' => $position++,
+                ];
+            }
         }
 
         $mandatory = array_filter(
@@ -275,13 +347,17 @@ final readonly class RiftboundReplacementChoice
 
         $question = $outstanding['question'];
         $chosen = null;
+        $kills = null;
 
         foreach ($outstanding['actions'] as $action) {
             $chosen = $action['id'] === $actionId && ($action['rule'] ?? null) === '372' ? (string) $action['instanceId'] : $chosen;
+            $kills = $action['id'] === $actionId && is_string($action['kills'] ?? null) ? $action['kills'] : $kills;
         }
 
-        // 372 — la clef du Replacement retenu ; 371.2.a — oui ou non.
-        $applies = $chosen ?? $actionId === self::acceptActionId($question->instanceId);
+        // 372 — la clef du Replacement retenu ; 371.2.a — oui ou non ; schéma 1.105 — l'unité qu'un coût de Kill
+        // tue (`ReplacementChoices` `#lunite-tuee`).
+        $applies = $chosen ?? ($kills !== null || $actionId === self::acceptActionId($question->instanceId));
+        $applies = $kills === null ? $applies : ['applies' => $chosen ?? true, 'kills' => $kills];
         $board->replacementChoices()->answer($applies);
 
         return new TurnTaskOutcome(
@@ -357,6 +433,7 @@ final readonly class RiftboundReplacementChoice
                     'domains' => $cost->resources->domains,
                     'anyPower' => $cost->resources->anyPower,
                     'exhaustsSource' => $cost->exhaustsSource,
+                    'killsAFriendlyUnit' => $cost->killsAFriendlyUnit,
                 ],
             ],
         ];
@@ -383,6 +460,39 @@ final readonly class RiftboundReplacementChoice
         return $this->applicable($board, $question->instanceId)?->replacement->optionalCost;
     }
 
+    /**
+     * **Ce que la politique d'un Replacement payé par un Kill voit** (`KillsWeakestFriendlyUnitPolicy`, task-229) :
+     * les `accept` servis, chacun avec la Might courante de son unité ; `null` quand la question ouverte n'en est pas un.
+     */
+    public function killingView(Boardgame $board): ?KillingReplacementView
+    {
+        $outstanding = $this->outstanding($board);
+        $question = $outstanding['question'] ?? null;
+        $applicable = $question === null ? null : $this->applicable($board, $question->instanceId);
+
+        if ($outstanding === null || $question === null
+            || $applicable?->replacement->optionalCost?->killsAFriendlyUnit !== true
+        ) {
+            return null;
+        }
+
+        $kills = [];
+
+        foreach ($outstanding['actions'] as $action) {
+            $victim = is_string($action['kills'] ?? null) ? $board->findCard($action['kills']) : null;
+
+            if ($victim !== null) {
+                $kills[] = [
+                    'actionId' => (string) $action['id'],
+                    'instanceId' => $victim->instanceId,
+                    'might' => $this->replacements->mightOf($board, $victim) ?? 0,
+                ];
+            }
+        }
+
+        return new KillingReplacementView($question->seatIndex, $question->instanceId, $kills, self::declineActionId($question->instanceId));
+    }
+
     private function covered(Boardgame $board, ReplacementQuestion $question): bool
     {
         $applicable = $this->applicable($board, $question->instanceId);
@@ -407,11 +517,19 @@ final readonly class RiftboundReplacementChoice
             && $cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for));
     }
 
+    /** `#une-reponse-par-unite` — un coût de Kill a-t-il une unité à tuer pour la mort de cette instance ? */
+    private function hasVictim(Boardgame $board, ApplicableDeathReplacement $applicable, string $instanceId): bool
+    {
+        return $applicable->replacement->optionalCost?->killsAFriendlyUnit !== true
+            || $this->victims($board, $applicable, $instanceId) !== [];
+    }
+
     private function couldPay(Boardgame $board, ReplacementChoiceRequired $required): bool
     {
         $applicable = $this->applicable($board, $required->instanceId);
 
-        return $applicable !== null && $required->cost !== null && $this->couldEverPay($board, $applicable, $required->seatIndex);
+        return $applicable !== null && $required->cost !== null && $this->couldEverPay($board, $applicable, $required->seatIndex)
+            && $this->hasVictim($board, $applicable, $required->instanceId);
     }
 
     /** `#une-offre-doit-etre-vraie` — ce Replacement pourrait-il être payé, runes à taper comprises ? */
@@ -444,7 +562,8 @@ final readonly class RiftboundReplacementChoice
     {
         return array_values(array_filter(
             $this->ordered($board, $instanceId),
-            fn (ApplicableDeathReplacement $applicable): bool => $this->couldEverPay($board, $applicable, $seatIndex),
+            fn (ApplicableDeathReplacement $applicable): bool => $this->couldEverPay($board, $applicable, $seatIndex)
+                && $this->hasVictim($board, $applicable, $instanceId),
         ));
     }
 

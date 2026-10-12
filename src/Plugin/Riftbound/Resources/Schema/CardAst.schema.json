@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.190"
+                "2.191"
             ]
         },
         "cardId": {
@@ -1957,7 +1957,7 @@
             "required": [
                 "kind",
                 "payer",
-                "cost",
+                "costs",
                 "perUnitBeyondFirst",
                 "action"
             ],
@@ -1969,13 +1969,17 @@
                     "$ref": "#/$defs/ReferenceNode",
                     "$comment": "Which player(s) must pay this cost to perform the taxed Game Action - role='all_opponents' for Mageseeker Investigator's 'Opponents must pay ...'."
                 },
-                "cost": {
-                    "$ref": "#/$defs/ResourceCostNode",
-                    "$comment": "The resource cost paid per taxed instance (Mageseeker Investigator: [A] = one rune of any domain, resource='power', domain=null). Scaled by perUnitBeyondFirst."
+                "costs": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/ResourceCostNode"
+                    },
+                    "$comment": "The resources paid per taxed instance, one entry per printed symbol (Mageseeker Investigator: [A] = one rune of any domain, resource='power', domain=null; Gravity Field rad-062-167: [1][A] = one Energy and one power of any domain). A LIST since schema 2.191 (task-229), replacing the single 'cost' that could not say Gravity Field's two resources. Scaled by perUnitBeyondFirst."
                 },
                 "perUnitBeyondFirst": {
                     "type": "boolean",
-                    "$comment": "true when the applied cost is charged 'for each unit beyond the first' - i.e. total cost = cost x (moved-unit-count - 1), so moving a single unit is free and only the additional units are taxed. false would mean a flat per-action charge (not corpus-evidenced yet, but reserved so the field is meaningful rather than always-true)."
+                    "$comment": "true when the applied cost is charged 'for each unit beyond the first' - i.e. total cost = cost x (moved-unit-count - 1), so moving a single unit is free and only the additional units are taxed. false is a flat per-action charge: every taxed Move pays the cost once, whatever the number of units it carries (Gravity Field rad-062-167, schema 2.191: 'must pay [1][A] to move one or more units to this battlefield')."
                 },
                 "action": {
                     "$ref": "#/$defs/AppliedCostActionNode"
@@ -3287,6 +3291,10 @@
                         }
                     ],
                     "$comment": "Null when the corpus text has no explicit turn window (Zhonya's Hourglass: 'The next time a friendly unit would die, kill this instead' - no 'this turn')."
+                },
+                "useRestriction": {
+                    "$ref": "#/$defs/UseRestrictionNode",
+                    "$comment": "Added (schema 2.191, task-229) for Mordekaiser, Twice Slain (rad-020-167/rad-020a-167): 'ONCE EACH TURN, if I would die, you may kill a friendly unit to heal me, exhaust me, and recall me instead.' Rule 371/371.1: the replacement may only be applied to the specified number of events each turn. The SAME UseRestrictionNode ReplacementAbilityNode.useRestriction carries for Zilean, Time Mage (2.104). OPTIONAL and emitted only when the text prints the clause, so the earlier would_instead nodes keep their bytes."
                 },
                 "replacement": {
                     "$ref": "#/$defs/EffectNode",

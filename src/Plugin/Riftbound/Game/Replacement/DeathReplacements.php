@@ -225,6 +225,19 @@ final readonly class DeathReplacements
             return false;
         }
 
+        // 370 (task-229) — « *if I would die* » : la source seule (`DeathReplacement` `#la-source-seule`).
+        if ($replacement->sourceOnly && $source->instanceId !== $dying->instanceId) {
+            return false;
+        }
+
+        // 371.1 (task-229) — « *Once each turn* » : appliqué à autant d'événements ce tour-ci, il ne s'applique plus
+        // à un événement plus tard dans le même tour (`DeathReplacement` `#une-fois-par-tour`).
+        if ($replacement->usesPerTurn !== null
+            && $game->turnLedger()->abilityUses($source->instanceId, $replacement->abilityIndex) >= $replacement->usesPerTurn
+        ) {
+            return false;
+        }
+
         // 141.1 — « *Units* », lu à la couche 0 : `null` veut dire « ce n'est pas une Unit ». Le
         // contrôle est structurel et pas décoratif — la carte qui porte le Replacement est un Gear
         // (`Zhonya's Hourglass`), donc sans lui elle remplacerait sa propre mort, indéfiniment.
@@ -275,6 +288,43 @@ final readonly class DeathReplacements
         // 359.3.f.1 — « *a unit here* » : la MÊME Location que la source. `null` est un aveu et
         // n'atteint personne, la stance de `LayersResolver::reaches()`.
         return $sourceLocation !== null && $sourceLocation === $game->locationOf($dying->instanceId);
+    }
+
+    /** 475 — la Might COURANTE d'un objet, la lecture que `#moins-de-might-que-moi` fait déjà. */
+    public function mightOf(Boardgame $game, CardInstance $card): ?int
+    {
+        return $this->might->of($game, $card);
+    }
+
+    /**
+     * <a id="les-unites-a-tuer"></a>
+     * **204.3 / 740.1.a — les unités que le coût d'un Replacement peut tuer** (task-229, `ReplacementCost`
+     * `#tuer-une-unite-amie`) : celles que le contrôleur du Replacement contrôle sur le Board, hors la source et
+     * hors l'objet qui allait mourir (⚖️ n°1 de la task-229, option A), dans l'ordre des Locations. Vide pour un
+     * Replacement qui ne tue rien.
+     *
+     * @return list<CardInstance>
+     */
+    public function killCostVictims(Boardgame $game, ApplicableDeathReplacement $applicable, CardInstance $dying): array
+    {
+        $seat = $applicable->controllerIndex;
+
+        if ($seat === null || $applicable->replacement->optionalCost?->killsAFriendlyUnit !== true) {
+            return [];
+        }
+
+        $victims = [];
+
+        foreach ($this->sources($game) as [$object]) {
+            if ($object->controllerIndex() === $seat && $object->instanceId !== $dying->instanceId
+                && $object->instanceId !== $applicable->source?->instanceId
+                && $this->printed->mightOf($object) !== null
+            ) {
+                $victims[] = $object;
+            }
+        }
+
+        return $victims;
     }
 
     /**

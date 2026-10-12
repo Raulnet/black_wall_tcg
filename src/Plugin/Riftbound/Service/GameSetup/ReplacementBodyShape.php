@@ -133,15 +133,16 @@ final class ReplacementBodyShape
     }
 
     /**
-     * **445.1 / 415 — le coût d'un Replacement optionnel** : des ressources et, au plus,
-     * l'épuisement de la source. Une autre composante n'a aucun occupant et refuse par son nom.
+     * **445.1 / 415 / 204.3 — le coût d'un Replacement optionnel** : des ressources, au plus l'épuisement de la
+     * source, et au plus le Kill d'une unité amie (task-229). Une autre composante n'a aucun occupant et refuse par
+     * son nom.
      *
      * @throws UnreadableReplacementBody
      */
     private static function costOf(mixed $cost): ReplacementCost
     {
         $parts = is_array($cost) && array_is_list($cost) ? $cost : [$cost];
-        [$energy, $power, $anyPower, $domains, $exhausts] = [0, 0, 0, [], false];
+        [$energy, $power, $anyPower, $domains, $exhausts, $kills] = [0, 0, 0, [], false, false];
 
         foreach ($parts as $part) {
             $kind = is_array($part) ? ($part['kind'] ?? null) : null;
@@ -153,6 +154,9 @@ final class ReplacementBodyShape
                 && ($part['target']['filter'] ?? []) === []
             ) {
                 $exhausts = true;
+            } elseif ($kind === 'kill' && !$kills && self::isAFriendlyUnit($part['target'] ?? null)) {
+                // 204.3 dans 371.2 (task-229) — « *you may KILL A FRIENDLY UNIT to …* » (`Mordekaiser, Twice Slain`).
+                $kills = true;
             } elseif ($kind === 'resource' && $amount !== null && $resource === 'energy' && $domain === null) {
                 $energy += $amount;
             } elseif ($kind === 'resource' && $amount !== null && $resource === 'power' && $domain === null) {
@@ -165,7 +169,26 @@ final class ReplacementBodyShape
             }
         }
 
-        return new ReplacementCost(new CardCost($energy, $power, $domains, $anyPower), $exhausts);
+        return new ReplacementCost(new CardCost($energy, $power, $domains, $anyPower), $exhausts, $kills);
+    }
+
+    /**
+     * 740.1.a / 141.1 — « *a friendly unit* », et rien d'autre : un état, un tag, une Location ou un second type sur
+     * l'unité à tuer n'ont aucun occupant et refusent par le nom du coût.
+     */
+    private static function isAFriendlyUnit(mixed $target): bool
+    {
+        if (!is_array($target) || ($target['determiner'] ?? null) !== 'a' || ($target['quantity'] ?? null) !== null
+            || ($target['zone'] ?? null) !== null || ($target['reference'] ?? null) !== null
+        ) {
+            return false;
+        }
+
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $rest = array_diff_key($filter, ['cardTypeIds' => true, 'controller' => true]);
+
+        return ($filter['cardTypeIds'] ?? null) === ['unit'] && ($filter['controller'] ?? null) === 'friendly'
+            && array_filter($rest, static fn (mixed $value): bool => $value !== null && $value !== []) === [];
     }
 
     /**

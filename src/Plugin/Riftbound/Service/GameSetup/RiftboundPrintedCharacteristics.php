@@ -908,7 +908,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
 
         $replacements = [];
-        foreach ($abilities as $ability) {
+        foreach ($abilities as $abilityIndex => $ability) {
             if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
                 continue;
             }
@@ -924,7 +924,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             }
 
             try {
-                $replacements = [...$replacements, ...DeathReplacementShape::replacementsIn($ability)];
+                $replacements = [...$replacements, ...DeathReplacementShape::replacementsIn($ability, (int) $abilityIndex)];
             } catch (EffectNotCompilable) {
                 return [];
             }

@@ -18,10 +18,11 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
  *          Replacement Effect may choose to apply it to the event.
  * ```
  *
- * Deux composantes, les seules que le corpus écrive sous cette forme : des ressources du Rune Pool
- * (445.1) et l'épuisement de la SOURCE (415). Rien n'est stocké : le coût se recompile de
- * l'artefact, seule la DÉCISION du contrôleur voyage dans l'état
- * ({@see ReplacementChoices} `#une-decision-pas-un-cout`).
+ * Trois composantes, les seules que le corpus écrive sous cette forme : des ressources du Rune Pool
+ * (445.1), l'épuisement de la SOURCE (415), et le Kill d'une unité amie que le contrôleur choisit (204.3 dans
+ * 371.2, task-229 : « *you may kill a friendly unit to … instead* », `Mordekaiser, Twice Slain`). Rien n'est
+ * stocké : le coût se recompile de l'artefact, seule la DÉCISION du contrôleur voyage dans l'état — et, pour un
+ * Kill, l'unité qu'elle nomme ({@see ReplacementChoices} `#une-decision-pas-un-cout`, schéma 1.105).
  */
 final readonly class ReplacementCost
 {
@@ -29,6 +30,14 @@ final readonly class ReplacementCost
         public CardCost $resources,
         /** 415 — « *and exhaust me* » : la source du Replacement doit être prête, et s'épuise. */
         public bool $exhaustsSource = false,
+        /**
+         * <a id="tuer-une-unite-amie"></a>
+         * **204.3 / 429 — « *kill a friendly unit* »** (task-229) : une unité que le contrôleur du Replacement
+         * contrôle (740.1.a), tuée par une Kill Instruction (ses Deathknells partent, 370.2 ne s'y applique pas).
+         * **La population EXCLUT la source et l'objet qui allait mourir** (⚖️ n°1 de la task-229, option A,
+         * 359.3.e.11) : tuer ce qu'on sauve rendrait le corps sans objet, et une offre doit être vraie.
+         */
+        public bool $killsAFriendlyUnit = false,
     ) {
     }
 }

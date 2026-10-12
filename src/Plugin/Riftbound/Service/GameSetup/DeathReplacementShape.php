@@ -109,12 +109,14 @@ final class DeathReplacementShape
      * ce qu'elle demanderait d'autre.
      *
      * @param array<string, mixed> $ability
+     * @param int                  $abilityIndex 377.2.b / 371.1 — le rang de la capacité dans le Rules Text, la clef
+     *                                           du registre du tour quand elle ne s'applique qu'un nombre de fois
      *
      * @return list<DeathReplacement>
      *
      * @throws EffectNotCompilable
      */
-    public static function replacementsIn(array $ability): array
+    public static function replacementsIn(array $ability, int $abilityIndex = 0): array
     {
         $steps = self::stepsOf($ability);
         $head = $steps[0] ?? null;
@@ -157,7 +159,17 @@ final class DeathReplacementShape
             throw self::refuse(self::DEATH.':subject:unbound');
         }
 
-        [$friendlyOnly, $excludesSource, $states, $here, $inCombat] = self::population($subject);
+        // <a id="la-source-seule"></a>
+        // 370 (task-229) — « *if I would die* » (`Mordekaiser, Twice Slain`) : la population est la SOURCE seule,
+        // et rien d'autre ne se lit sur elle (`DeathReplacement` `#population`).
+        $sourceOnly = ($subject['reference']['role'] ?? null) === 'self';
+
+        [$friendlyOnly, $excludesSource, $states, $here, $inCombat] = $sourceOnly
+            ? self::sourcePopulation($subject)
+            : self::population($subject);
+
+        // 371 / 371.1 (task-229) — « *Once each turn* » : un nombre d'événements par tour, relu au registre.
+        $usesPerTurn = self::usesPerTurn($head['useRestriction'] ?? null);
 
         [$body, $optionalCost] = self::body($head, array_slice($steps, 1), $binding);
         $replacement = is_array($head['replacement'] ?? null) ? $head['replacement'] : [];
@@ -179,7 +191,55 @@ final class DeathReplacementShape
             chosenByTheObjectsController: $optionalCost !== null
                 && ReplacementBodyShape::paidByTheObjectsController($replacement, $binding),
             inCombat: $inCombat,
+            sourceOnly: $sourceOnly,
+            usesPerTurn: $usesPerTurn,
+            abilityIndex: $abilityIndex,
         )];
+    }
+
+    /**
+     * `#la-source-seule` — un sujet `self` ne porte aucun filtre : tout ce qu'il en écrirait d'autre n'a aucun
+     * occupant et refuse par son nom.
+     *
+     * @param array<string, mixed> $subject
+     *
+     * @return array{0: null, 1: false, 2: list<TargetState>, 3: false, 4: false}
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function sourcePopulation(array $subject): array
+    {
+        $filter = $subject['filter'] ?? [];
+
+        if (($subject['zone'] ?? null) !== null || (is_array($filter) && array_filter($filter) !== [])) {
+            throw self::refuse(self::DEATH.':subject:self:filter');
+        }
+
+        return [null, false, [], false, false];
+    }
+
+    /**
+     * **371 / 371.1 — « *Once each turn* »** (task-229) : le nombre d'événements de ce tour auxquels le Replacement
+     * peut s'appliquer, `null` sans limite. La forme de `TokenCopyReplacementShape` pour Zilean ; toute autre
+     * fréquence garde son refus nommé.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function usesPerTurn(mixed $restriction): ?int
+    {
+        if ($restriction === null) {
+            return null;
+        }
+
+        $frequency = is_array($restriction) ? ($restriction['frequency'] ?? null) : null;
+
+        if ($frequency !== 'once_per_turn' || ($restriction['purposes'] ?? null) !== null
+            || ($restriction['condition'] ?? null) !== null
+        ) {
+            throw self::refuse(self::DEATH.':use_restriction:'.(is_string($frequency) ? $frequency : 'shape'));
+        }
+
+        return 1;
     }
 
     /**

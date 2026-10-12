@@ -33,12 +33,20 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  * Le coût et le corps se recompilent de l'artefact ; ce qu'aucun calcul ne retrouve est ce que le
  * contrôleur a répondu (371.2.a). Une décision est CONSOMMÉE par la mort qu'elle tranche : elle ne
  * survit pas au pas qui l'a lue, donc une unité rappelée qui meurt plus tard est redemandée.
+ *
+ * <a id="lunite-tuee"></a>
+ * **Un coût de Kill retient l'unité CHOISIE** (task-229, schéma 1.105, `ReplacementCost` `#tuer-une-unite-amie`) :
+ * « *you may kill a friendly unit to …* » laisse au contrôleur le choix de l'unité, et ce choix-là non plus aucun
+ * calcul ne le retrouve une fois le pas rejoué. La décision prend alors la forme `{applies, kills}` — `applies` vaut
+ * `true` (371.2.a) ou la clef du Replacement retenu (372), `kills` l'instance de l'unité à tuer. Une forme
+ * distincte par son TYPE, jamais une chaîne qu'un préfixe distinguerait de la clef de la 372.
  */
 final class ReplacementChoices implements \JsonSerializable
 {
     /**
-     * @param array<string, bool|string> $decisions instance → « appliquer » (371.2.a), ou le Replacement
-     *                                           retenu parmi plusieurs (372, schéma 1.70 : sa clef)
+     * @param array<string, bool|string|array{applies: true|string, kills: string}> $decisions instance →
+     *        « appliquer » (371.2.a), le Replacement retenu parmi plusieurs (372, schéma 1.70 : sa clef), ou l'un
+     *        des deux avec l'unité qu'un coût de Kill tue (schéma 1.105, `#lunite-tuee`)
      */
     public function __construct(
         private ?ReplacementQuestion $question = null,
@@ -66,7 +74,8 @@ final class ReplacementChoices implements \JsonSerializable
      * **371.2.a — le contrôleur tranche** : la décision est retenue pour le pas rejoué, et le geste
      * que la question portait devient le `replay`.
      */
-    public function answer(bool|string $applies): ReplacementQuestion
+    /** @param bool|string|array{applies: true|string, kills: string} $applies */
+    public function answer(bool|string|array $applies): ReplacementQuestion
     {
         $question = $this->question ?? throw new \LogicException('Rule 371.2.a: no replacement question is open.');
 
@@ -82,13 +91,18 @@ final class ReplacementChoices implements \JsonSerializable
     }
 
     /** Une décision prise sans question — `false` quand rien ne pourrait payer (`#une-offre-doit-etre-vraie`). */
-    public function decide(string $instanceId, bool|string $applies): void
+    /** @param bool|string|array{applies: true|string, kills: string} $applies */
+    public function decide(string $instanceId, bool|string|array $applies): void
     {
         $this->decisions[$instanceId] = $applies;
     }
 
-    /** La décision retenue pour cette mort, CONSOMMÉE — `null` quand personne n'a tranché. */
-    public function consume(string $instanceId): bool|string|null
+    /**
+     * La décision retenue pour cette mort, CONSOMMÉE — `null` quand personne n'a tranché.
+     *
+     * @return bool|string|array{applies: true|string, kills: string}|null
+     */
+    public function consume(string $instanceId): bool|string|array|null
     {
         $decision = $this->decisions[$instanceId] ?? null;
         unset($this->decisions[$instanceId]);
@@ -156,19 +170,33 @@ final class ReplacementChoices implements \JsonSerializable
         $decisions = $data['decisions'] ?? [];
         $replay = $data['replay'] ?? null;
 
-        if (!is_array($decisions) || array_filter($decisions, static fn (mixed $v): bool => !is_bool($v) && !is_string($v)) !== []
+        if (!is_array($decisions) || array_filter($decisions, static fn (mixed $v): bool => !self::isDecision($v)) !== []
             || ($replay !== null && (!is_array($replay) || !is_string($replay['actionId'] ?? null)
                 || !is_int($replay['seatIndex'] ?? null)))
         ) {
             throw new \UnexpectedValueException('Rule 371.2.a: replacement choices are malformed.');
         }
 
-        /** @var array<string, bool|string> $decisions */
+        /** @var array<string, bool|string|array{applies: true|string, kills: string}> $decisions */
         return new self(
             is_array($data['question'] ?? null) ? ReplacementQuestion::fromArray($data['question'], $seats) : null,
             $decisions,
             is_array($replay) ? $replay['actionId'] : null,
             is_array($replay) ? $replay['seatIndex'] : null,
         );
+    }
+
+    /**
+     * Une décision lisible : un booléen (371.2.a), une clef (372), ou — depuis le schéma 1.105 — `{applies, kills}`
+     * (`#lunite-tuee`). Toute autre forme LÈVE à la relecture.
+     */
+    private static function isDecision(mixed $value): bool
+    {
+        if (is_bool($value) || is_string($value)) {
+            return true;
+        }
+
+        return is_array($value) && array_keys($value) === ['applies', 'kills']
+            && ($value['applies'] === true || is_string($value['applies'])) && is_string($value['kills']);
     }
 }

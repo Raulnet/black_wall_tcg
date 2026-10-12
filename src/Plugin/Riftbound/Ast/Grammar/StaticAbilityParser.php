@@ -560,44 +560,78 @@ final class StaticAbilityParser
      */
     private function tryParseAppliedMoveCost(array $words, array $canonicalWords, array $subjectMatch, int $pos, ?array $condition): ?array
     {
-        $verb = $canonicalWords[$pos] ?? null;
-
-        if ($verb === 'must' && ($canonicalWords[$pos + 1] ?? null) === 'pay'
-            && isset($words[$pos + 2]) && $words[$pos + 2]->type === LexicalTokenType::Symbol
-            && array_slice($canonicalWords, $pos + 3, 17) === [
-                'for', 'each', 'unit', 'beyond', 'the', 'first',
-                'to', 'move', 'multiple', 'unit', 'to', 'my', 'battlefield zone',
-                'at', 'the', 'same', 'time',
-            ]
-        ) {
-            $symbol = $words[$pos + 2];
-            $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
-            $cost = [
-                'kind' => 'resource',
-                'resource' => $isEnergy ? 'energy' : 'power',
-                'amount' => $isEnergy ? ($symbol->numericValue ?? 1) : 1,
-                'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any')
-                    ? null
-                    : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null),
-            ];
-            $selfLocation = TargetNodeFactory::forReference(['role' => 'self']);
-            $modifier = [
-                'kind' => 'applied_cost',
-                'payer' => ['role' => 'all_opponents'],
-                'cost' => $cost,
-                'perUnitBeyondFirst' => true,
-                'action' => [
-                    'kind' => 'move',
-                    'objectFilter' => (object) ['cardTypeIds' => ['unit']],
-                    'destination' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => $selfLocation],
-                    'simultaneous' => true,
-                ],
-            ];
-
-            return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+        if (($canonicalWords[$pos] ?? null) !== 'must' || ($canonicalWords[$pos + 1] ?? null) !== 'pay') {
+            return null;
         }
 
-        return null;
+        $costs = [];
+        $at = $pos + 2;
+        while (isset($words[$at]) && $words[$at]->type === LexicalTokenType::Symbol) {
+            $costs[] = $this->appliedResourceCost($words[$at]);
+            $at++;
+        }
+
+        if ($costs === []) {
+            return null;
+        }
+
+        $tail = array_slice($canonicalWords, $at);
+        $mageseeker = [
+            'for', 'each', 'unit', 'beyond', 'the', 'first',
+            'to', 'move', 'multiple', 'unit', 'to', 'my', 'battlefield zone',
+            'at', 'the', 'same', 'time',
+        ];
+
+        // task-229 (CardAst 2.191) — « *must pay <symbols> to move one or more units to this battlefield* »
+        // (`Gravity Field` rad-062-167) : a flat tax on EACH Move to the source's battlefield, whatever the number
+        // of units it carries (204.4.a, the linked Game Action) — `perUnitBeyondFirst: false`, `simultaneous:
+        // false`. "this battlefield" (a gear at a battlefield, 830.1.b.1) and "my battlefield" (a unit's) both
+        // name the source's Location.
+        $flat = count($tail) === 9
+            && array_slice($tail, 0, 6) === ['to', 'move', 'one', 'or', 'more', 'unit']
+            && $tail[6] === 'to' && in_array($tail[7], ['this', 'my'], true)
+            && $tail[8] === 'battlefield zone';
+
+        if ($tail !== $mageseeker && !$flat) {
+            return null;
+        }
+
+        $selfLocation = TargetNodeFactory::forReference(['role' => 'self']);
+        $modifier = [
+            'kind' => 'applied_cost',
+            'payer' => ['role' => 'all_opponents'],
+            // 2.191 — a LIST: « *[1][A]* » is two resources, Mageseeker's « *[A]* » a list of one.
+            'costs' => $costs,
+            'perUnitBeyondFirst' => !$flat,
+            'action' => [
+                'kind' => 'move',
+                'objectFilter' => (object) ['cardTypeIds' => ['unit']],
+                'destination' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => $selfLocation],
+                'simultaneous' => !$flat,
+            ],
+        ];
+
+        return ['kind' => 'static', 'condition' => $condition, 'modifier' => $modifier];
+    }
+
+    /**
+     * One printed symbol of an applied cost as a `ResourceCostNode`: `[N]` is N Energy, `[A]` one power of any
+     * domain, a domain rune one power of that domain.
+     *
+     * @return array<string, mixed>
+     */
+    private function appliedResourceCost(LexicalToken $symbol): array
+    {
+        $isEnergy = str_starts_with($symbol->raw, ':rb_energy_');
+
+        return [
+            'kind' => 'resource',
+            'resource' => $isEnergy ? 'energy' : 'power',
+            'amount' => $isEnergy ? ($symbol->numericValue ?? 1) : 1,
+            'domain' => ($isEnergy || $symbol->canonical === null || $symbol->canonical === 'rune_any')
+                ? null
+                : (str_starts_with($symbol->canonical, 'rune_') ? substr($symbol->canonical, 5) : null),
+        ];
     }
 
     // "Your Dragons' Energy costs are reduced by [2], to a minimum

@@ -138,8 +138,8 @@ final readonly class Kill
         $choice = $this->replacements?->choiceFor($game, $dying) ?? ['ordered' => [], 'single' => null];
         // 372 (task-175) — plusieurs s'appliquent : le contrôleur de l'objet choisit CELUI qui
         // s'applique (`#lordre-des-remplacements`) ; l'événement remplacé, les autres n'y ont plus prise.
-        $applicable = $choice['ordered'] === []
-            ? $choice['single']
+        [$applicable, $kills] = $choice['ordered'] === []
+            ? [$choice['single'], null]
             : $this->chosen($game, $choice['ordered'], $dying);
 
         if ($applicable === null) {
@@ -150,7 +150,9 @@ final readonly class Kill
         // L'ÉVÉNEMENT, et le moteur ne répond jamais oui à sa place (`#le-replacement-optionnel`).
         // Retenu par l'ordre de la 372, il a été choisi : il ne reste qu'à le payer.
         if ($applicable->replacement->optionalCost !== null
-            && !($choice['ordered'] === [] ? $this->applies($game, $applicable, $dying) : $this->pays($game, $applicable))
+            && !($choice['ordered'] === []
+                ? $this->applies($game, $applicable, $dying)
+                : $this->pays($game, $applicable, $dying, $kills))
         ) {
             return false;
         }
@@ -159,6 +161,12 @@ final readonly class Kill
         // Replacement optionnel a été posée AVANT ce point, et le coût vient d'être payé.
         foreach ($applicable->replacement->steps as $step) {
             $this->apply($game, $step, $applicable->source, $dying);
+        }
+
+        // 371.1 (task-229) — « *Once each turn* » : l'usage s'inscrit quand le Replacement S'APPLIQUE, jamais quand il
+        // est décliné (371.2.b) — `DeathReplacement` `#une-fois-par-tour`, la stance de `CreateToken` pour Zilean.
+        if ($applicable->replacement->usesPerTurn !== null && $applicable->source !== null) {
+            $game->turnLedger()->recordAbilityUse($applicable->source->instanceId, $applicable->replacement->abilityIndex);
         }
 
         // 391 — une entrée RETARDÉE a servi, et son quantificateur dit « une fois » : elle quitte
@@ -182,8 +190,11 @@ final readonly class Kill
      * qui ne nomme plus rien d'applicable retombe sur le premier obligatoire — la règle en impose un.
      *
      * @param list<ApplicableDeathReplacement> $ordered
+     *
+     * @return array{0: ApplicableDeathReplacement|null, 1: string|null} le Replacement retenu, et l'unité que son
+     *                                                                     coût de Kill tue (`ReplacementChoices` `#lunite-tuee`)
      */
-    private function chosen(Boardgame $game, array $ordered, CardInstance $dying): ?ApplicableDeathReplacement
+    private function chosen(Boardgame $game, array $ordered, CardInstance $dying): array
     {
         $decision = $game->replacementChoices()->consume($dying->instanceId);
 
@@ -197,24 +208,26 @@ final readonly class Kill
             );
         }
 
+        $key = is_array($decision) ? $decision['applies'] : $decision;
+        $kills = is_array($decision) ? $decision['kills'] : null;
         $mandatory = null;
 
         foreach ($ordered as $applicable) {
-            if ($decision !== false && $applicable->key() === $decision) {
-                return $applicable;
+            if ($key !== false && $applicable->key() === $key) {
+                return [$applicable, $kills];
             }
 
             $mandatory ??= $applicable->replacement->optionalCost === null ? $applicable : null;
         }
 
-        return $mandatory;
+        return [$mandatory, null];
     }
 
     /**
      * 445.1 / 415 — payer le coût d'un Replacement optionnel retenu : le pool, puis l'épuisement de la
      * source. `false` quand le pool ne le couvre plus, et l'objet meurt (`#le-replacement-optionnel`).
      */
-    private function pays(Boardgame $game, ApplicableDeathReplacement $applicable): bool
+    private function pays(Boardgame $game, ApplicableDeathReplacement $applicable, CardInstance $dying, ?string $kills): bool
     {
         $cost = $applicable->replacement->optionalCost;
         $seat = $applicable->controllerIndex;
@@ -225,11 +238,19 @@ final readonly class Kill
 
         $player = $game->player($seat);
         $for = Payable::other($game->showdown() !== null);
+        // 204.3 (task-229) — l'unité que la décision nomme doit être encore une unité que le coût peut tuer.
+        $victim = $cost->killsAFriendlyUnit ? $this->victim($game, $applicable, $dying, $kills) : null;
 
-        if (!$applicable->sourceReady()
+        if (!$applicable->sourceReady() || ($cost->killsAFriendlyUnit && $victim === null)
             || !$cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))
         ) {
             return false;
+        }
+
+        // 204.3 / 429 (task-229) — « *kill a friendly unit TO …* » : le coût d'abord, par une Kill Instruction — ses
+        // Deathknells et ses propres Replacements suivent, la 370.2 ne porte que sur l'événement remplacé.
+        if ($victim !== null) {
+            $this->byInstruction($game, $victim);
         }
 
         (new RunePoolPayment())->spend($player, $cost->resources, $for);
@@ -302,7 +323,25 @@ final readonly class Kill
             throw new ReplacementChoiceRequired($dying->instanceId, $seat, $cost, $applicable->source?->instanceId);
         }
 
-        return $decision === true && $this->pays($game, $applicable);
+        $kills = is_array($decision) ? $decision['kills'] : null;
+
+        return ($decision === true || (is_array($decision) && $decision['applies'] === true))
+            && $this->pays($game, $applicable, $dying, $kills);
+    }
+
+    /**
+     * `ReplacementCost` `#tuer-une-unite-amie` — l'unité que la décision nomme, si elle est encore l'une de celles que
+     * le coût peut tuer (`DeathReplacements` `#les-unites-a-tuer`) ; `null` sinon, et l'objet meurt.
+     */
+    private function victim(Boardgame $game, ApplicableDeathReplacement $applicable, CardInstance $dying, ?string $kills): ?CardInstance
+    {
+        foreach ($this->replacements?->killCostVictims($game, $applicable, $dying) ?? [] as $candidate) {
+            if ($candidate->instanceId === $kills) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     /**

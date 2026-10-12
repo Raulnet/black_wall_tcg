@@ -122,7 +122,10 @@ final class AstAssembler
     // Sans nouveau champ : « *play four to your base instead* » est le `create_token` du pas précédent répété.
     // 2.189 (task-227) — `ChoiceEffectNode.modeConditions` : la condition sous laquelle un mode peut être choisi (355.3),
     // une entrée par mode (`Demon Shade` rad-102-167).
-    private const SCHEMA_VERSION = '2.190';
+    // 2.191 (task-229) — `WouldInsteadEffectNode.useRestriction` (« *Once each turn, if I would die, you may kill a
+    // friendly unit to … instead* », 371.1, `Mordekaiser, Twice Slain`) et `AppliedCostNode.costs`, une LISTE à la
+    // place de `cost` (« *must pay [1][A] to move one or more units to this battlefield* », `Gravity Field`).
+    private const SCHEMA_VERSION = '2.191';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

@@ -42,6 +42,11 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  * d'état et une circonstance (« *during combat* ») refusent la carte **par leur nom**, parce
  * qu'aucune n'a de population à décrire mais un prédicat à évaluer. La comparaison de Might à la
  * source (`#moins-de-might-que-moi`, task-169) est le seul prédicat écrit.
+ *
+ * **Une quatrième population, la SOURCE SEULE** (`#la-source-seule`, task-229) : « *if I would die* » ne décrit
+ * aucun camp ni aucun lieu, il nomme l'objet qui porte la capacité — `reaches()` compare une instance, et les trois
+ * clauses ci-dessus restent à leur valeur neutre. Sa fréquence (« *Once each turn* », `#une-fois-par-tour`) est
+ * lue par le même point d'interception, au registre du tour.
  */
 final readonly class DeathReplacement
 {
@@ -97,6 +102,22 @@ final readonly class DeathReplacement
          * Defender, la lecture d'une cible (`TargetRequirement` `#en-combat`).
          */
         public bool $inCombat = false,
+        /**
+         * <a id="la-source-seule"></a>
+         * **370 — « *if I would die* »** (task-229, `Mordekaiser, Twice Slain`) : la population est la SOURCE
+         * elle-même, et aucune autre clause ne s'y ajoute.
+         */
+        public bool $sourceOnly = false,
+        /**
+         * <a id="une-fois-par-tour"></a>
+         * **371 / 371.1 — « *Once each turn* »** (task-229) : le nombre d'événements de ce tour auxquels il peut
+         * s'appliquer, `null` sans limite. Relu au registre du tour (`TurnLedger::abilityUses()`, schéma 1.69)
+         * sous ({@see self::$abilityIndex}) ; l'usage s'inscrit quand le Replacement S'APPLIQUE, jamais quand il
+         * est décliné (371.2.b).
+         */
+        public ?int $usesPerTurn = null,
+        /** 377.2.b — le rang de la capacité dans le Rules Text, la clef du registre de `$usesPerTurn`. */
+        public int $abilityIndex = 0,
     ) {
     }
 }
