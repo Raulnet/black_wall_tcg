@@ -54,6 +54,8 @@ final readonly class MatchesFilterShape
         'statComparisons' => 'stat_comparisons',
         'excludes' => 'excludes',
         'hasNamedTag' => 'has_named_tag',
+        // 760 (task-228) — lu par `BoundObjectHasNamedType` avant ce lecteur ; ici, jamais.
+        'hasNamedType' => 'has_named_type',
     ];
 
     /**

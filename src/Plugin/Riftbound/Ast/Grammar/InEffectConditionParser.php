@@ -1912,6 +1912,22 @@ final class InEffectConditionParser
      */
     private function tryParseSubjectAdjectiveState(array $canon, array $words): ?array
     {
+        // "Reveal the top card of your Main Deck. IF IT HAS THAT TYPE, recycle it." (Scrutinizing Scope rad-064-167,
+        // task-228) - rule 760: the type a player guessed earlier in the same effect (a `name_tag` of `card_type`),
+        // checked on the object "it" names - the type twin of "a unit with the named tag" (`hasNamedTag`). Left
+        // dangling for the antecedent pass like every bare "it".
+        if ($canon === ['it', 'have', 'that', 'type']) {
+            return [
+                'kind' => 'matches_filter',
+                'of' => ['role' => 'target_binding', 'targetBindingId' => null],
+                'filter' => [
+                    'cardTypeIds' => [], 'tags' => [], 'lacksTags' => [], 'controller' => null, 'namedConditions' => [],
+                    'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => [],
+                    'hasNamedTag' => null, 'hasNamedType' => true,
+                ],
+            ];
+        }
+
         $pos = null;
         $selfLead = false;
         if (($canon[0] ?? null) === "it's") {

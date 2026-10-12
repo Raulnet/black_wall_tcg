@@ -156,6 +156,9 @@ final class CleanupTimingTest extends TestCase
             'BoardChanged',       // 319.6 — les effets d'un sort qui résout (340.1)
             'ItemRemoved',        // 319.5 — le sort quitte la Chain
             'StateChanged',       // 319.1 — 340.2 de nouveau
+            // 383.3.b.1 (task-228) — le coût de base « *kill this to* » PAYÉ (`PlayCard` `#tuer-la-source`) : la source
+            // a quitté le Board par la Kill Instruction.
+            'BoardChanged',       // 319.6 — 429.1.a.1, un Kill a pu vider une Location
             // 383.3.b.1 (task-39) — un coût de base IMPAYABLE. La capacité n'est pas finalisée et
             // quitte la Chain, donc les deux mêmes déclencheurs que la reprise de la 358.5 : l'item
             // s'en va (319.5) et l'état a pu rouvrir (319.1). Aucun 319.6 — rien n'a résolu, donc

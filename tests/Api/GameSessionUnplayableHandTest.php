@@ -116,8 +116,11 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * (Radiance, rad-063-167) tient le rôle, une carte qui porte `[Disarm]` et attend le règlement de Radiance :
      * `unsupported_ability` · `unresolved` — jusqu'à la task-223, qui écrit `[Disarm]` : `Ziggs, Short-Fused` (rad-023-167,
      * « *Abilities of friendly gear deal 1 Bonus Damage* ») tient le rôle, sous le même refus.
+     *
+     * **La TREIZIÈME depuis la task-228** : `Ziggs` ENTRE (une troisième source de Bonus Damage, 713). `Neeko, Blending In`
+     * (rad-167-167, `unsupported_ability` · `static:condition:unresolved`, task-221) tient le rôle.
      */
-    private const REFUSED_UNIT = 'rad-023-167';
+    private const REFUSED_UNIT = 'rad-167-167';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';
@@ -155,7 +158,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
             'layer' => 'not_executable',
             'reason' => 'unsupported_ability',
             'rule' => '340.1',
-            'detail' => 'unresolved',
+            'detail' => 'static:condition:unresolved',
         ], $card['unplayable']);
     }
 

@@ -85,6 +85,13 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * recycle that card* » est accompli par le joueur désigné (412.1), donc Decree of Strength compile ; Wild Claw
      * garde son refus (le « *do this* » d'un sort) et ne cible rien.
      *
+     * <a id="elle-a-change-228"></a>
+     * **`Neeko, Blending In` (rad-167-167) a remplacé `Hexplosive Minefield` le 2026-10-12** (task-228) : la retardée qui
+     * porte un compte est écrite (391.2), donc Hexplosive Minefield compile — et **plus aucun sort du corpus n'est refusé**.
+     * Le témoin est une UNITÉ, le seul refus que les tasks 228 et 229 laissent (`static:condition:unresolved`, task-221) :
+     * ce test prouve la couche `not_executable` d'une carte en main, et une unité y passe comme un sort, avant le coût
+     * (340.1 puis 445). Le nom de la constante garde l'histoire du rôle.
+     *
      * <a id="elle-a-change-224"></a>
      * **`Hexplosive Minefield` (rad-142-167) a remplacé `Primordial Roar` le 2026-10-11** (task-224) : `[Show Off]` est
      * écrit (832), donc Primordial Roar compile. Le témoin est le seul sort de Radiance encore refusé — « *Kill any number
@@ -129,7 +136,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * Celle-ci ne CIBLE rien, donc elle ne peut jamais glisser vers `no_legal_choice` : le seul
      * chemin par lequel elle changerait de couche est un exécuteur pour `shortfall`.
      */
-    private const UNPLAYABLE_SPELL = 'rad-142-167';
+    private const UNPLAYABLE_SPELL = 'rad-167-167';
 
     /**
      * `Progress Day` — 6 Energy + 1 Power Mind, « Draw 4 », et **aucun mot-clef**.

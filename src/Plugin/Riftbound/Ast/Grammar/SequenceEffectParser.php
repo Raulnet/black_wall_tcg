@@ -997,6 +997,19 @@ final class SequenceEffectParser
             $antecedentBindingId = $this->findAlreadyBoundBindingId($steps[0]);
         }
 
+        // "Choose an opponent. They guess a card type. REVEAL THE TOP CARD of your Main Deck. If IT has that type,
+        // recycle IT. Otherwise, draw IT." (Scrutinizing Scope rad-064-167, task-228) - the reveal of the step above,
+        // whose fixed 'reveal_target_1' the search just above never adopts here: steps[0] is the Choose of a PLAYER,
+        // which no card pronoun can mean (rule 355.9.a: a player is not a card). Only when every Choose of the
+        // sentence designates a player, and only on the step right after a one-card reveal of a deck's top.
+        if ($antecedentBindingId === null && $chooseBindingIds !== [] && $this->choosesOnlyPlayers($steps)) {
+            foreach ($steps as $at => $step) {
+                if ($at > 0 && $this->revealsOneTopCard($steps[$at - 1]) && $this->hasDanglingTargetBinding($step)) {
+                    $steps[$at] = $this->fillDanglingTargetBindings($step, 'reveal_target_1', false);
+                }
+            }
+        }
+
         // "BANISH A FRIENDLY UNIT, then play IT, ignoring its cost." (Portal Rescue
         // ogn-102-298; and with an owner too - "then ITS OWNER plays IT" - on Arcane Shift
         // sfd-200-221, Thrill of the Hunt unl-184-219, Temporal Breach ven-066-166).
@@ -2975,6 +2988,39 @@ final class SequenceEffectParser
      * @param mixed $node
      * @return mixed
      */
+    /**
+     * Task-228 — every Choose of these steps designates a PLAYER (`playerRole`), never an object.
+     *
+     * @param array<mixed> $steps
+     */
+    private function choosesOnlyPlayers(array $steps): bool
+    {
+        $chooses = array_filter(
+            $steps,
+            static fn (mixed $step): bool => is_array($step) && ($step['kind'] ?? null) === 'choose',
+        );
+
+        return $chooses !== [] && array_filter(
+            $chooses,
+            static fn (array $step): bool => !is_string($step['target']['playerRole'] ?? null),
+        ) === [];
+    }
+
+    /**
+     * Task-228 — a reveal of exactly ONE card from the top of a Main Deck, bound to the fixed 'reveal_target_1'.
+     *
+     * @param array<string, mixed> $step
+     */
+    private function revealsOneTopCard(array $step): bool
+    {
+        $target = $step['target'] ?? null;
+
+        return ($step['kind'] ?? null) === 'action' && ($step['effectId'] ?? null) === 'reveal' && is_array($target)
+            && ($target['bindingId'] ?? null) === 'reveal_target_1'
+            && ($target['quantity'] ?? null) === ['kind' => 'constant', 'amount' => 1]
+            && ($target['zone']['position'] ?? null) === 'top';
+    }
+
     /**
      * True when $node contains anywhere a ReferenceNode shaped
      * `['role' => 'target_binding', 'targetBindingId' => null]` (the same
@@ -5100,6 +5146,10 @@ final class SequenceEffectParser
             $effect['effect']['source'] = $subjectMatch['reference'];
         } elseif (($effect['kind'] ?? null) === 'cost_gated' && (($effect['then']['kind'] ?? null) === 'action')) {
             $effect['then']['source'] = $subjectMatch['reference'];
+        } elseif (($effect['kind'] ?? null) === 'name_tag') {
+            // "Choose an opponent. THEY guess a card type." (Scrutinizing Scope rad-064-167, task-228) - rule 760: the
+            // player who names or guesses is the stripped subject, the same actor reference an action carries.
+            $effect['source'] = $subjectMatch['reference'];
         }
 
         return $effect;

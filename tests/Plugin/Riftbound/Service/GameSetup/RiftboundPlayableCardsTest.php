@@ -938,6 +938,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-058-167', // task-188 : entrée avec le Set
         'rad-060-167', // task-224 : [Show Off]
         'rad-063-167', // task-223 : [Disarm]
+        'rad-064-167', // task-228 : « They guess a card type » (760), un gear à capacité activée
         'rad-068-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)
@@ -1703,6 +1704,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'rad-061-167', // task-188 : entrée avec le Set
         'rad-061a-167', // task-188 : entrée avec le Set
         'rad-063-167', // task-223 : [Disarm]
+        'rad-064-167', // task-228 : « They guess a card type » (760), un gear à capacité activée
         'rad-068-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-068a-167', // task-219 : le reliquat de RAD (2/3), la forme remisée (356.4.a)
         'rad-069-167', // task-218 : le reliquat de RAD (1/3), l'acte de pioche (414.1)
@@ -2493,8 +2495,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * (rad-142-167) tient le rôle — a remplacé `Primordial Roar` le 2026-10-11 (task-224) : le seul sort de Radiance
      * encore refusé, « *Kill any number of friendly Bomb tokens* » gardé par la grammaire (`unparsed_context: kill`,
      * refus nommé de la 222). Même couche `not_executable`, un prix (2 Energy, 1 Power) qui ne change rien.
+     *
+     * **La DOUZIÈME depuis la task-228** : `Hexplosive Minefield` ENTRE (une retardée qui porte un compte, 391.2) — et plus
+     * aucun sort du corpus n'est refusé. `Neeko, Blending In` (rad-167-167, une unité champion de Radiance,
+     * `unsupported_ability` · `static:condition:unresolved`, task-221) tient le rôle : le seul refus que les tasks 228 et
+     * 229 laissent, et une carte de main comme une autre pour la cascade. Même couche `not_executable`.
      */
-    private const REFUSED_BY_TARGETING = 'rad-142-167';
+    private const REFUSED_BY_TARGETING = 'rad-167-167';
 
     /**
      * `Arena Bar` — un Gear que le moteur sait poser (149.2) et dont l'EFFET le refuse.
@@ -2591,10 +2598,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **`Zilean, Time Mage` jusqu'à la task-209**, dont le Replacement au site de création d'un jeton se lit
      * désormais : `K'Sante, Dauntless` (Radiance, `double:attribute:none`) a tenu le rôle jusqu'à la task-211, dont le
      * Double d'un mot-clef à valeur se lit (433.1) ; `Kai'Sa, Rebel` (rad-063-167, `[Disarm]`, qui attend le règlement
-     * de Radiance) l'a tenu jusqu'à la task-223 ; `Ziggs, Short-Fused` (rad-023-167, `unresolved`) le tient — plus aucun
-     * champion des cinq Sets publiés n'est refusé.
+     * de Radiance) l'a tenu jusqu'à la task-223 ; `Ziggs, Short-Fused` (rad-023-167, `unresolved`) l'a tenu jusqu'à la
+     * task-228, qui écrit sa troisième source de Bonus Damage (713) ; `Neeko, Blending In` (rad-167-167,
+     * `static:condition:unresolved`, task-221) le tient — plus aucun champion des cinq Sets publiés n'est refusé.
      */
-    private const UNEXECUTABLE_CHAMPION = 'rad-023-167';
+    private const UNEXECUTABLE_CHAMPION = 'rad-167-167';
 
     /** Le Recycle d'une rune ne donne du Power que de sa couleur (164.2.b) — voir `boardHolding()`. */
     private const FURY_RUNE = 'ogn-007-298';
@@ -3896,12 +3904,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame([
             // 133.8.a — un TAG du corpus sur une clause de CIBLAGE se lit depuis la task-160 ; « *another
             // friendly Mech* » ne nomme aucun TYPE, et c'est ce qui la retient (`#la-troisieme-porteuse`).
-            // task-224 — `Hexplosive Minefield` : « *Kill any number of friendly Bomb tokens* » laisse son texte au
-            // `_unparsedContext` du Kill (refus nommé de la 222), et c'est la grammaire qui retient la carte.
+            // task-228 — `Neeko, Blending In` : sa passive conditionnée n'est pas lue (`static:condition:unresolved`,
+            // task-221), et c'est le compilateur qui retient la carte.
             'p0:'.self::REFUSED_BY_TARGETING.':1' => [
                 'not_executable',
-                'unparsed_context',
-                'kill',
+                'unsupported_ability',
+                'static:condition:unresolved',
             ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`

@@ -28,6 +28,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BanishedWithTheSource;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasNamedType;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectIsEquipped;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
@@ -1545,7 +1546,7 @@ final readonly class RiftboundEffectCompiler
             // 391.2 / 479.3.a (task-218) — l'effet retardé porte l'adresse de SON inscription : c'est elle qui adresse
             // une capacité qu'il accorde (`GrantedAbilityIndex` `#deux-adresses`).
             // 391.2 (task-228) — `#le-compte-note` : le compte noté à l'inscription devient le nombre d'objets créés.
-            $steps = $triggered?->steps ?? [];
+            $steps = $triggered === null ? [] : $triggered->steps;
             if ($delayed?->countsKilledAt !== null) {
                 $noted = $address->choices[DelayedAbility::countKey($delayedStepIndex)] ?? 0;
                 $steps = array_map(
@@ -4469,7 +4470,11 @@ final readonly class RiftboundEffectCompiler
         // quitté le Board —, la capacité est retirée. La 383.3.b.1 ne conditionne le paiement à rien : un `then` qui
         // n'aura pas d'objet est NIÉ à la résolution (359.3.e.11), et le coût reste payé (⚖️ n°2 de la task-228, A).
         if ($cost['kind'] === ExecutableEffect::Kill->value && self::namesTheSource($cost['target'] ?? null)) {
-            return [new CompiledEffect([new EffectStep(ExecutableEffect::Kill, onSource: true)]), null, $node['then'] ?? null];
+            return [
+                new CompiledEffect([new EffectStep(ExecutableEffect::Kill, onSource: true)]),
+                null,
+                $node['then'] ?? null,
+            ];
         }
 
         if ($cost['kind'] === ExecutableEffect::Recycle->value) {
@@ -10854,7 +10859,11 @@ final readonly class RiftboundEffectCompiler
         // 762 / 763 (task-204) — « *name a spell* », « *name a tag* » : la résolution s'arrête et son
         // contrôleur nomme ({@see NameShape}, `SuspensionStage` `#nommer`).
         if ($kind === NameShape::KIND) {
-            $this->push($steps, $bindings, new EffectStep(NameShape::instructionOf($node)), $node);
+            $this->push($steps, $bindings, new EffectStep(
+                NameShape::instructionOf($node),
+                // 760 / 412.1 (task-228) — `#lautre-siege-nomme`.
+                actorStep: $this->namingSeatStep($node, $bindings, $steps),
+            ), $node);
 
             return;
         }
@@ -17012,6 +17021,21 @@ final readonly class RiftboundEffectCompiler
                 EffectCompilationRefusal::UnsupportedNode,
                 'conditional:matches_filter:filter:none',
             );
+        }
+
+        // 760 (task-228) — « *If it has THAT TYPE* » : le type qu'un joueur a deviné (`BoundObjectHasNamedType`). Seul ;
+        // un autre critère à côté n'a aucun occupant et garde son nom.
+        if (($filter['hasNamedType'] ?? null) === true) {
+            foreach ($filter as $field => $value) {
+                if ($field !== 'hasNamedType' && $value !== null && $value !== []) {
+                    throw new EffectNotCompilable(
+                        EffectCompilationRefusal::UnsupportedNode,
+                        'conditional:matches_filter:named_type:' . $field,
+                    );
+                }
+            }
+
+            return [new BoundObjectHasNamedType($this->printed), $rank];
         }
 
         try {
@@ -24103,6 +24127,34 @@ final readonly class RiftboundEffectCompiler
         }
 
         return new DamageSource($rank, $binding);
+    }
+
+    /**
+     * <a id="lautre-siege-nomme"></a>
+     * **760 / 412.1 (task-228) — « *Choose an opponent. THEY guess a card type* »** : le rang du pas qui a désigné le
+     * JOUEUR qui nomme, `null` quand c'est le contrôleur. Une référence qui ne désigne pas un joueur refuse par son nom
+     * (`name_tag:source`) : la question serait posée à quelqu'un que rien ne nomme.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function namingSeatStep(array $node, array $bindings, array $steps): ?int
+    {
+        if (($node['source'] ?? null) === null) {
+            return null;
+        }
+
+        $binding = $this->referencedBinding($node['source'], 'target_binding');
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        if ($rank === null || !($steps[$rank]->requirement?->isPlayer() ?? false)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, NameShape::KIND . ':source');
+        }
+
+        return $rank;
     }
 
     /**

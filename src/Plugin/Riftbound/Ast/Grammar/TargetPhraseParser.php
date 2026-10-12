@@ -1152,8 +1152,10 @@ final class TargetPhraseParser
         // bare noun "tokens": the object is a token carrying that tag (rule 186; 187.12's Bomb is a gear token), the
         // same `is_token` the prenominal "token units" writes. It was left in `_unparsedContext`, and a Bomb that is a
         // CARD (none is printed) would have been read as killable.
-        if ($tags !== [] && $pos < $count && rtrim($canonicalWords[$pos], 's') === 'token') {
-            $namedConditions[] = 'is_token';
+        // The state is appended where the filter is built (`$tokenNoun`), after every later reader of the list.
+        $tokenNoun = false;
+        if ($tags !== [] && rtrim($canonicalWords[$pos] ?? '', 's') === 'token') {
+            $tokenNoun = true;
             $bareTokenAsNoun = true;
             $pos++;
         }
@@ -2382,7 +2384,11 @@ final class TargetPhraseParser
             'tags' => $tags,
             'lacksTags' => $lacksTags,
             'controller' => $controller,
-            'namedConditions' => [...$namedConditions, ...$historyConditions],
+            'namedConditions' => [
+                ...$namedConditions,
+                ...($tokenNoun ? [self::ADJECTIVE_CONDITIONS['token']] : []),
+                ...$historyConditions,
+            ],
             'lacksNamedConditions' => $lacksNamedConditions,
             'hasKeywordIds' => $hasKeywordIds,
             'excludes' => $excludesSelf ? ['role' => 'self'] : $excludesRef,

@@ -1488,8 +1488,16 @@ final class Boardgame implements \JsonSerializable
      * ACTE qu'un écouteur de groupe a fait partir, au moins deux, `EventIdentity` `#le-lot`) : `Demacian Standard`
      * (« *give one of them +2 [M]* »). Un payload 1.102 se lit « ***aucun fait n'avait de lot*** », lecture EXACTE : le
      * compilateur refusait `modifier:filter:no_type`. La relecture **LÈVE** sur un lot malformé ou d'un seul objet.
+     *
+     * **1.104** (task-228, [ADR 0151](../../../../docs/adr/0151-schema-1-104-et-cardast-2-190-des-sources-et-des-comptes.md)) —
+     * la valeur **`card_type`** de `NamingVocabulary` (`named[].vocabulary` d'une `CardInstance`, 760 / 103.3 : le type
+     * qu'un joueur a DEVINÉ — unité, gear ou sort —, `NamedChoice`) : `Scrutinizing Scope` (« *They guess a card type* »).
+     * Un payload 1.103 se lit « ***aucun nommage ne portait un type*** », lecture EXACTE : le compilateur refusait
+     * `unresolved`. La relecture **LÈVE** sur un vocabulaire inconnu (`NamingVocabulary::from()`). Le compte que la
+     * retardée de `Hexplosive Minefield` joue n'est PAS une clef : il voyage dans les `choices` de l'adresse de l'entrée
+     * (`DelayedAbility` `#le-compte-note`), la table opaque déjà sérialisée.
      */
-    public const SCHEMA_VERSION = '1.103';
+    public const SCHEMA_VERSION = '1.104';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

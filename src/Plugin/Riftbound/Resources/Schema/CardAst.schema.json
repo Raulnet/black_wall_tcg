@@ -693,6 +693,13 @@
                     ],
                     "$comment": "Added (schema 2.108) for The List (unl-138-219, the only corpus card with this shape): 'with the named tag' - matches whichever tag value this SAME card's own NameTagEffectNode chose at play time (see that node's own $comment). Distinct from 'tags' (a fixed list of LITERAL tag strings known at parse time) since the actual value here is only known at runtime and, unlike every other reference concept in this schema, is not grounded in any numbered rule - 'Name' is not a rules term the CoreRules document defines anywhere, this is a text-grounded hypothesis only (same confidence caveat already used for is_open/combat_tied/was_played_from_hand). Scoped to self (no cross-card naming evidenced): true means 'matches this card's own named tag', null/absent means no such restriction."
                 },
+                "hasNamedType": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ],
+                    "$comment": "Schema 2.190 (task-228) - OPTIONAL, emitted only when true: 'If it HAS THAT TYPE' (Scrutinizing Scope rad-064-167) - the object carries the card TYPE a player guessed earlier in the same effect (NameTagEffectNode.names='card_type', rule 760), the type twin of hasNamedTag. Absent means no such restriction."
+                },
                 "hasNamedCard": {
                     "type": [
                         "boolean",
@@ -2378,9 +2385,14 @@
                     "type": "string",
                     "enum": [
                         "tag",
-                        "card_name"
+                        "card_name",
+                        "card_type"
                     ],
-                    "$comment": "WHAT kind of value is named. 'tag' is the original meaning (The List unl-138-219, 'name a tag'); 'card_name' added (schema 2.130) for Fallen Feline (ven-132-166, 'When you play me, NAME A SPELL' - i.e. name a spell CARD, referenced later by 'spells with that name'). Absent means 'tag', so The List's existing artifact is unchanged."
+                    "$comment": "WHAT kind of value is named. 'tag' is the original meaning (The List unl-138-219, 'name a tag'); 'card_name' added (schema 2.130) for Fallen Feline (ven-132-166, 'When you play me, NAME A SPELL' - i.e. name a spell CARD, referenced later by 'spells with that name'). Absent means 'tag', so The List's existing artifact is unchanged. 'card_type' added (schema 2.190, task-228) for Scrutinizing Scope (rad-064-167): 'They GUESS A CARD TYPE' - rule 760, a type, referenced later by 'if it has that type' (SelectorFilterNode.hasNamedType)."
+                },
+                "source": {
+                    "$ref": "#/$defs/ReferenceNode",
+                    "$comment": "Schema 2.190 (task-228) - OPTIONAL: the player who names or guesses when it is not the ability's controller ('Choose an opponent. THEY guess a card type.' - Scrutinizing Scope rad-064-167), the same actor reference ActionEffectNode.source carries ('They recycle that card'). Absent means the controller, so every earlier artifact is unchanged."
                 }
             },
             "$comment": "'As you play this, name a tag.' (The List, unl-138-219, the only corpus card with this shape) - an open, unconstrained choice of a tag VALUE (not a game object - no TargetNode involved), stored persistently on this card for a LATER, separate ability to reference via SelectorFilterNode.hasNamedTag (see that field's own $comment). No fields of its own: the chosen value itself is unknowable at parse time and irrelevant to this node's own shape, only its existence matters structurally. Not grounded in any numbered rule - 'Name' is not formally defined anywhere in the CoreRules document, a text-grounded hypothesis only, flagged explicitly per this session's confirmation to build it anyway despite the missing citation."

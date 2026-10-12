@@ -18,13 +18,14 @@ namespace App\Plugin\Riftbound\Game\Effect;
  * ```
  *
  * <a id="trois-vocabulaires"></a>
- * ## Trois vocabulaires, un seul arrêt
+ * ## Quatre vocabulaires, un seul arrêt
  *
  * La réponse est TOUJOURS une valeur prise dans une liste que le moteur énumère, jamais une saisie
  * libre : les NOMS de sorts du corpus entier (762 — « *a card that is legal in the Format* » est tout
  * le corpus, pas la main ni le deck ; jamais un jeton, 762.2), les TAGS (763.1, `TagVocabulary`), et
  * une AUTRE UNITÉ AMIE du Board (« *As this is attached to a unit, choose another friendly unit* »,
- * le choix d'un Game Object de la 355.5 lu au moment de l'attache). Les trois énumérateurs vivent côté
+ * le choix d'un Game Object de la 355.5 lu au moment de l'attache), et un TYPE de carte du Main Deck (760 / 103.3,
+ * task-228 — « *They guess a card type* »). Les quatre énumérateurs vivent côté
  * service, qui seul lit le corpus (`RiftboundNamingChoice`) ; ce `case` ne dit que le vocabulaire, et
  * la relecture d'un identifiant inconnu LÈVE (`NamingVocabulary::from()`).
  */
@@ -42,6 +43,13 @@ enum NamingVocabulary: string
      */
     case OtherFriendlyUnit = 'other_friendly_unit';
 
+    /**
+     * 760 / 103.3 (task-228, schéma 1.104) — un TYPE de carte qu'une carte du Main Deck porte : unité, gear, sort
+     * (« *They guess a card type* », `Scrutinizing Scope` ; ⚖️ n°4 de la task-228, option A). La valeur retenue est
+     * l'identifiant du type (`unit`, `gear`, `spell`, 141.1).
+     */
+    case CardType = 'card_type';
+
     /** La règle qui borne ce que le vocabulaire peut porter. */
     public function rule(): string
     {
@@ -49,6 +57,7 @@ enum NamingVocabulary: string
             self::SpellName => '762',
             self::Tag => '763',
             self::OtherFriendlyUnit => '355.5',
+            self::CardType => '760',
         };
     }
 }

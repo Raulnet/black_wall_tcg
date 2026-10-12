@@ -73,8 +73,9 @@ final class RadianceDocksideLockUpTest extends KernelTestCase
 
         $played = $board->findCard('p1:vanilla');
         self::assertSame('battlefield:1', $board->locationOf('p1:vanilla'), 'rule 420.3.b : la destination se choisit');
-        self::assertSame(0, $played?->controllerIndex(), 'rule 420.3 : joué par le contrôleur de Dockside');
-        self::assertSame(1, $played?->ownerIndex(), 'possédé par l’autre');
+        self::assertNotNull($played);
+        self::assertSame(0, $played->controllerIndex(), 'rule 420.3 : joué par le contrôleur de Dockside');
+        self::assertSame(1, $played->ownerIndex(), 'possédé par l’autre');
         self::assertSame(0, $board->player(0)->energy(), 'rule 420.3.b.1 : « ignoring its cost »');
     }
 

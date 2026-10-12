@@ -39,6 +39,8 @@ final class NameShape
         return new NameInstruction(match ($names) {
             null => NamingVocabulary::Tag,
             'card_name' => NamingVocabulary::SpellName,
+            // 760 (task-228) — « *They guess a card type* » (`Scrutinizing Scope`).
+            'card_type' => NamingVocabulary::CardType,
             default => throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
                 self::KIND . ':names:' . (is_string($names) ? $names : 'malformed'),

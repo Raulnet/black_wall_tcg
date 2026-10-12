@@ -1063,6 +1063,15 @@ final class EffectWrapperParser
             return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
         }
 
+        // "Choose an opponent. They GUESS A CARD TYPE." (Scrutinizing Scope rad-064-167, task-228) - rule 760: "Some
+        // Game Effects may instruct a player to name or guess a card, type, or tag" - the TYPE twin of the two above,
+        // its value unknowable at parse time; the player who guesses is the subject the sequence attaches ("They").
+        if (in_array($namedWordsCanon, [['guess', 'a', 'card', 'type'], ['name', 'a', 'card', 'type']], true)) {
+            $effect = ['kind' => 'name_tag', 'names' => 'card_type'];
+
+            return $isOptional ? ['kind' => 'optional', 'effect' => $effect] : $effect;
+        }
+
         $effect = $this->actionParser->parse($words)
             ?? $this->tryObjectSubjectPermission($words)
             ?? $this->tryNextOwnCardCostReduction($words)

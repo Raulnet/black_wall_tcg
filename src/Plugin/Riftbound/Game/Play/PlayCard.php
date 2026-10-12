@@ -1426,7 +1426,7 @@ final readonly class PlayCard
 
             // 762 / 763 (task-204) — le contrôleur NOMME une valeur (`#nommer`).
             if ($effect->steps[$suspendedAt]->effect instanceof NameInstruction) {
-                if ($this->openNaming($game, $item, $effect->steps[$suspendedAt]->effect, $suspendedAt)) {
+                if ($this->openNaming($game, $item, $effect->steps[$suspendedAt], $suspendedAt, $single)) {
                     return true;
                 }
 
@@ -2198,7 +2198,8 @@ final readonly class PlayCard
 
         if ($card !== null && $game->locationOf($card->instanceId) !== null) {
             $this->kill->byInstruction($game, $card);
-            $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
+            // 319.6 — 429.1.a.1, la source a quitté le Board et a pu vider une Location.
+            $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
 
             return true;
         }
@@ -2585,10 +2586,19 @@ final readonly class PlayCard
      * {@see SuspensionStage::Naming}). Rien n'est demandé quand la source a quitté le Board (359.3.e.6 :
      * il n'y aurait personne pour s'en souvenir), ni quand le vocabulaire des unités amies est vide —
      * la question n'aurait aucune réponse. Les deux autres vocabulaires (le corpus, la 763.1) ne le sont
-     * jamais. `remaining` vaut 1 : une valeur, une fois.
+     * jamais. `remaining` vaut 1 : une valeur, une fois. **Le siège interrogé est celui qui nomme** (760, task-228) :
+     * le joueur qu'un pas antérieur a désigné (« *Choose an opponent. They guess …* »), sinon le contrôleur.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, telles que la boucle les lit
      */
-    private function openNaming(Boardgame $game, ChainItem $item, NameInstruction $naming, int $stepIndex): bool
+    private function openNaming(Boardgame $game, ChainItem $item, EffectStep $step, int $stepIndex, array $targets): bool
     {
+        $naming = $step->effect;
+
+        if (!$naming instanceof NameInstruction) {
+            throw new \LogicException('Rule 762: the step does not name anything.');
+        }
+
         $source = $game->findCard($item->sourceInstanceId());
 
         if ($source === null || !$source->zone()->isOnBoard()) {
@@ -2603,7 +2613,9 @@ final readonly class PlayCard
 
         $game->suspendResolution(new SuspendedResolution(
             $item->sourceInstanceId(),
-            $item->controllerIndex,
+            // 760 / 412.1 (task-228) — « *They guess a card type* » : le siège que le pas désigne, sinon le contrôleur
+            // (`RiftboundEffectCompiler` `#lautre-siege-nomme`).
+            $step->actingSeat($item->controllerIndex, $targets),
             $stepIndex,
             1,
             SuspensionStage::Naming,

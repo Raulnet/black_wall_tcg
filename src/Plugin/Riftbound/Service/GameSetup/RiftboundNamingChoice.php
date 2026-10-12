@@ -27,13 +27,18 @@ use Doctrine\ORM\EntityManagerInterface;
  * et la vue CPU** (task-204, la SEPTIÈME source du genre `choice`).
  *
  * <a id="trois-enumerateurs"></a>
- * ## Trois énumérateurs, et aucune saisie libre
+ * ## Quatre énumérateurs, et aucune saisie libre
  *
  * | Vocabulaire | Ce qui est offert | Ordre |
  * |---|---|---|
  * | `spell_name` (762) | les NOMS distincts de toutes les cartes de sort du CORPUS, sans jeton (762.2) — la règle dit « *a card that is legal in the Format* », pas la main ni le deck | alphabétique |
  * | `tag` (763.1) | tout le vocabulaire de `TagVocabulary` | alphabétique d'`originId` |
  * | `other_friendly_unit` (355.5) | les autres unités amies du Board, par le lecteur unique `EffectExecutor::otherFriendlyUnits()` | celui du Board |
+ * | `card_type` (760 / 103.3, task-228) | les trois types qu'une carte du Main Deck porte — unité, gear, sort (`MAIN_DECK_TYPES`) | celui de la 103.3 |
+ *
+ * **La question va au siège qui NOMME, pas toujours au contrôleur** : « *Choose an opponent. They guess a card
+ * type* » la sert au joueur désigné (`PlayCard` `#nommer`, `EffectStep::actingSeat()`), et la vue CPU de ce siège-là
+ * y répond — la stance de `ModeQuestion` `#a-un-autre-siege`.
  *
  * Le corpus se lit EN BASE (les noms et les classifications que `riftbound:game:create` a importés),
  * une fois par processus. **Le vocabulaire des sorts est long** (~260 noms) : c'est une remontée d'écran
@@ -50,6 +55,13 @@ use Doctrine\ORM\EntityManagerInterface;
 final class RiftboundNamingChoice
 {
     public const NAME = 'name';
+
+    /**
+     * 760 / 103.3 (task-228) — les types qu'une carte du Main Deck porte (« *Units, Gear, and Spells* »), dans l'ordre
+     * de la 103.3 : la devinette porte sur le dessus du Main Deck, et un type qu'aucune carte n'y porte (rune,
+     * Battlefield, légende, 141.1) serait une offre que le fait ne peut jamais satisfaire (⚖️ n°4, option A).
+     */
+    private const MAIN_DECK_TYPES = [['unit', 'Unit'], ['gear', 'Gear'], ['spell', 'Spell']];
 
     /** @var list<string>|null les noms de sorts du corpus, lus une fois */
     private ?array $spellNames = null;
@@ -184,6 +196,7 @@ final class RiftboundNamingChoice
             NamingVocabulary::SpellName => array_map(static fn (string $name): array => [$name, $name], $this->spellNames()),
             NamingVocabulary::Tag => $this->tags(),
             NamingVocabulary::OtherFriendlyUnit => $this->otherFriendlyUnits($board, $item, $seatIndex),
+            NamingVocabulary::CardType => self::MAIN_DECK_TYPES,
         };
     }
 
@@ -280,6 +293,22 @@ final class RiftboundNamingChoice
                 foreach ($player->trash->cards() as $card) {
                     $name = $this->printed->nameOf($card);
                     $readings[(string) $name] = ($readings[(string) $name] ?? 0) + 1;
+                }
+            }
+        }
+
+        // 108.2.d / 760 (task-228) — un type deviné se lit sur ce que les autres sièges ont MONTRÉ : les types des
+        // cartes de leur Trash, public, la trace de ce que leur Main Deck contient.
+        if ($vocabulary === NamingVocabulary::CardType) {
+            foreach ($board->players() as $index => $player) {
+                if ($index === $seatIndex) {
+                    continue;
+                }
+
+                foreach ($player->trash->cards() as $card) {
+                    foreach ($this->printed->cardTypesOf($card) as $type) {
+                        $readings[$type] = ($readings[$type] ?? 0) + 1;
+                    }
                 }
             }
         }
