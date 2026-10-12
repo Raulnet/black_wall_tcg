@@ -19,8 +19,14 @@ use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\RunePoolPayment;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementCost;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementSite;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
@@ -106,7 +112,16 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *   Move séparé est légal, il coûte simplement un Cleanup de plus. La différence devient
  *   observable le jour où un déclenchement compte les Moves, ou quand la 467.2 fera d'une arrivée
  *   groupée un Combat plutôt que deux — ce qui le débloque est un identifiant d'action portant
- *   plusieurs instances, pas une règle qui manque ;
+ *   plusieurs instances, pas une règle qui manque. **Ce qu'elle coûte à `Gravity Field`** (task-229,
+ *   ⚖️ n°3 en A) : « *must pay [1][A] to move one or more units* » taxe chaque action, donc deux
+ *   unités l'une après l'autre paient deux fois là où un Move groupé ne paierait qu'une — une option
+ *   absente et moins chère, jamais un prix faux sur un geste offert (`#la-taxe`). Elle débloquerait
+ *   aussi `Mageseeker Investigator` (`AppliedCostShape` `#une-action-que-le-moteur-noffre-pas`) ;
+ * - **204.4.b — la couverture d'un Move payé ne suit que le FAIT de ce Move** (task-229,
+ *   `#un-paiement-par-cause`) : un déclencheur sur un autre fait que ce Move a provoqué (« *When I
+ *   attack* », `Jarvan IV, Royal Heir`, après le Move qui a ouvert le Combat) ne voit pas le paiement
+ *   et repaie la taxe — plus cher que la carte. Ce qui le débloquerait est une couverture portée par
+ *   la cause du Combat, que ni le fait d'attaque ni le Showdown ne notent ;
  * - ~~**144.4.c — Ganking**~~ — **écrit (task-28, tranche 1, 2026-08-25)**, et l'entrée disait
  *   vrai : ce qui manquait était le mot-clef compilé, rien d'autre. `destinations()` l'offre
  *   désormais quand `KeywordsResolver::has()` répond oui — imprimé (26 cartes du corpus) ou accordé
@@ -135,6 +150,9 @@ final class StandardMove
         // 452 / 830.1.b.2 (task-222) — un gear `[Deploy]` déplacé par un effet ne conteste rien : la 452 parle « *of the
         // Unit or Units that moved* ». `null` : la lecture d'avant, un plateau monté à la main.
         private readonly ?PrintedCharacteristics $printed = null,
+        // 204.4 (task-229) — les coûts APPLIQUÉS au Move (`#la-taxe`). `null` : aucun Move n'est taxé, la lecture d'un
+        // plateau monté à la main.
+        private readonly ?AppliedMoveCosts $taxes = null,
     ) {
     }
 
@@ -229,9 +247,9 @@ final class StandardMove
             // retirent la Base de la liste, et RIEN d'autre — une unité interdite de rentrer garde
             // ses destinations de Ganking. La liste vide qui en résulte parfois retire le geste de
             // l'offre, comme pour une unité interdite de Move (`#interdite-de-base`).
-            return $this->forbiddenToBase($game, $unit)
+            return $this->affordable($game, $seatIndex, $this->forbiddenToBase($game, $unit)
                 ? $ganking
-                : [PlayLocation::base(), ...$ganking];
+                : [PlayLocation::base(), ...$ganking]);
         }
 
         // 144.4.a — de sa Base vers n'importe quel Battlefield. Une case ouverte par `Baron Pit`
@@ -244,7 +262,49 @@ final class StandardMove
             }
         }
 
-        return $destinations;
+        return $this->affordable($game, $seatIndex, $destinations);
+    }
+
+    /**
+     * <a id="la-taxe"></a>
+     * **204.4.c — une destination TAXÉE n'est offerte que si le pool du siège couvre la taxe** (task-229, `Gravity
+     * Field`) : la lecture de la 144.2 (`#ecarte`, « *le coût se lit comme une absence d'offre* ») appliquée au coût
+     * appliqué. Le budget est le Rune Pool, jamais les sources : le siège tape ses runes AVANT de déclarer
+     * (445.2.c, `RiftboundDiscretionaryAction` `#tape-puis-pose`), et une destination absente n'est pas un refus mais
+     * un geste de plus à faire avant. Le contrôleur de la source n'est taxé par rien (`AppliedMoveCosts` `#le-payeur`).
+     *
+     * @param list<PlayLocation> $destinations
+     *
+     * @return list<PlayLocation>
+     */
+    private function affordable(Boardgame $game, int $seatIndex, array $destinations): array
+    {
+        return array_values(array_filter(
+            $destinations,
+            fn (PlayLocation $destination): bool => ($tax = $this->taxOf($game, $seatIndex, $destination)) === null
+                || $this->covers($game, $seatIndex, $tax),
+        ));
+    }
+
+    /** 204.4 — la taxe que `$seatIndex` doit pour déplacer vers `$destination`, ou `null` (`#la-taxe`). */
+    public function taxOf(Boardgame $game, int $seatIndex, PlayLocation $destination): ?CardCost
+    {
+        return $this->taxes?->taxOn($game, $seatIndex, $destination)['cost'] ?? null;
+    }
+
+    /** 445.1 — le Rune Pool de ce siège couvre-t-il MAINTENANT ce coût ? */
+    private function covers(Boardgame $game, int $seatIndex, CardCost $cost): bool
+    {
+        $player = $game->player($seatIndex);
+        $for = Payable::other($game->showdown() !== null);
+
+        return $cost->coveredBy($player->spendableEnergy($for), $player->spendablePower($for));
+    }
+
+    /** 445.1 / 204.4.b — retirer la taxe du Rune Pool du payeur. */
+    private function pay(Boardgame $game, int $seatIndex, CardCost $cost): void
+    {
+        (new RunePoolPayment())->spend($game->player($seatIndex), $cost, Payable::other($game->showdown() !== null));
     }
 
     /**
@@ -379,7 +439,15 @@ final class StandardMove
         // 415.3.a (task-211) — un coût d'Exhaust, crié par le point de passage ({@see Exhaust}).
         Exhaust::apply($game, $unit);
 
-        return $this->complete($game, $seatIndex, $unit, $destination);
+        // 204.4.b (task-229) — la taxe se paie PENDANT la Game Action, hors Chain : `destinations()` ne l'a offerte que
+        // si le pool la couvre (`#la-taxe`), donc le paiement ne peut pas manquer ici.
+        $tax = $this->taxOf($game, $seatIndex, $destination);
+
+        if ($tax !== null) {
+            $this->pay($game, $seatIndex, $tax);
+        }
+
+        return $this->complete($game, $seatIndex, $unit, $destination, paidAt: $tax === null ? null : $destination->id());
     }
 
     /**
@@ -511,17 +579,88 @@ final class StandardMove
         // nommée est celle du siège de l'instruction, pas celle du contrôleur de l'objet ; `null`
         // garde la lecture de toujours (la Base du contrôleur, 141.1.a.1).
         ?int $baseSeat = null,
+        // 204.4 (task-229) — le siège qui CAUSE ce Move (le contrôleur de la résolution), c'est-à-dire celui qui paie un
+        // coût appliqué (`AppliedMoveCosts` `#le-payeur`) ; `null` : le contrôleur de l'objet, la lecture d'avant.
+        ?int $causedBy = null,
+        // `#un-paiement-par-cause` — le fait du déclencheur dont la résolution instruit ce Move, `null` hors déclencheur.
+        ?EventFacts $cause = null,
     ): bool {
         if ($this->origin($game, $unit) === null) {
             return false;
         }
 
+        $paidAt = $this->taxByInstruction($game, $unit, $destination, $causedBy ?? $unit->controllerIndex(), $cause);
+
+        if ($paidAt === false) {
+            return false;
+        }
+
         // 189 / 383.4.a — le siège responsable du Move est le CONTRÔLEUR de l'objet déplacé, et
         // jamais celui de l'instruction : la 412.4 attribue un Game Action à qui le performe, et
-        // c'est ce siège que Contested (452) et le cri (455) portent.
-        $this->complete($game, $unit->controllerIndex(), $unit, $destination, $baseSeat);
+        // c'est ce siège que Contested (452) et le cri (455) portent. Le PAYEUR d'une taxe, lui, est
+        // celui qui cause (`AppliedMoveCosts` `#le-payeur`) : deux sièges, deux questions.
+        $this->complete($game, $unit->controllerIndex(), $unit, $destination, $baseSeat, $paidAt);
 
         return true;
+    }
+
+    /**
+     * <a id="la-taxe-par-effet"></a>
+     * **204.4.b / 204.4.c — la taxe d'un Move par EFFET** (task-229, ⚖️ n°2 en B précisé : « *Ride the Wind : must
+     * pay* »), le seul point d'entrée de toute instruction de Move (`#la-meme-machinerie`).
+     *
+     * | La décision du payeur ({@see \App\Plugin\Riftbound\Game\Replacement\ReplacementChoices}) | Ici |
+     * |---|---|
+     * | aucune taxe, ou couverte par la cause (`#un-paiement-par-cause`) | le Move a lieu |
+     * | aucune décision | {@see ReplacementChoiceRequired} (`ReplacementSite::AppliedCost`) : le pas est abandonné, la question posée au payeur, le pas rejoué (`ReplacementChoices` `#rejouer-le-pas`) |
+     * | `false` (refusé, ou rien ne pourrait payer) | le Move TOMBE (204.4.c) ; le reste du pas continue (359.3.e.6) |
+     * | `true` | la taxe est retirée du pool (445.1) — et le Move tombe si le pool ne la couvre plus |
+     *
+     * <a id="un-paiement-par-cause"></a>
+     * **Un paiement par CAUSE** (⚖️ n°2, Raulnet : « *c'est un seul must pay* ») : « *one or more units* » couvre ce
+     * que la cause déplace, et le Move qu'instruit le DÉCLENCHEUR d'un Move payé vers ce même Battlefield est couvert
+     * par ce paiement (`Fae Porter`) — la couverture voyage avec le fait du déclencheur (`EventFact`
+     * `#la-taxe-payee`), et un Move couvert la transmet à son tour.
+     *
+     * @return string|false|null la Location payée (ou couverte), `null` sans taxe, `false` quand le Move tombe
+     */
+    private function taxByInstruction(
+        Boardgame $game,
+        CardInstance $unit,
+        PlayLocation $destination,
+        int $payer,
+        ?EventFacts $cause,
+    ): string|false|null {
+        $tax = $this->taxes?->taxOn($game, $payer, $destination);
+
+        if ($tax === null) {
+            return null;
+        }
+
+        if ($cause?->appliedCostPaidAt() === $destination->id()) {
+            return $destination->id();
+        }
+
+        $key = AppliedMoveCosts::decisionKey($unit, $destination);
+        $decision = $game->replacementChoices()->consume($key);
+
+        if ($decision === null) {
+            throw new ReplacementChoiceRequired(
+                $key,
+                $payer,
+                new ReplacementCost($tax['cost']),
+                $tax['source']->instanceId,
+                site: ReplacementSite::AppliedCost,
+            );
+        }
+
+        if ($decision !== true || !$this->covers($game, $payer, $tax['cost'])) {
+            return false;
+        }
+
+        $this->pay($game, $payer, $tax['cost']);
+
+        return $destination->id();
     }
 
     /**
@@ -536,6 +675,9 @@ final class StandardMove
         CardInstance $unit,
         PlayLocation $destination,
         ?int $baseSeat = null,
+        // 204.4.b (task-229) — la Location dont ce Move a payé (ou dont sa cause couvre) la taxe (`EventFact`
+        // `#la-taxe-payee`), `null` sans taxe.
+        ?string $paidAt = null,
     ): array {
         // 421.1 — la Location QUITTÉE, lue avant que `relocate()` ne l'efface du plateau
         // (`EventFact` `#dou-part-le-move`). `null` pour une unité qui n'était à aucune Location,
@@ -570,13 +712,21 @@ final class StandardMove
             GameEvent::MoveCompleted,
             $seatIndex,
             $unit->instanceId,
-            facts: $from === null ? EventFacts::none() : EventFacts::none()->with(EventFact::MovedFrom, $from),
+            facts: $this->movedFacts($from, $paidAt),
         ));
 
         // 455 / 319.8 — et c'est lui qui fait tout le reste (`#tout-arrive-au-cleanup`).
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::MoveCompleted);
 
         return [$unit->instanceId];
+    }
+
+    /** 421.1 / 204.4.b — ce que le cri d'un Move note : d'où il part, et la taxe qu'il a payée. */
+    private function movedFacts(?string $from, ?string $paidAt): EventFacts
+    {
+        $facts = $from === null ? EventFacts::none() : EventFacts::none()->with(EventFact::MovedFrom, $from);
+
+        return $paidAt === null ? $facts : $facts->with(EventFact::AppliedCostPaid, $paidAt);
     }
 
     /**

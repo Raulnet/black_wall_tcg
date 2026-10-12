@@ -123,6 +123,9 @@ final readonly class RiftboundAdvanceSession
     /** 204.3.a — l'aveu d'un montant choisi (`#payer-tout-ce-quil-peut`). */
     public const PAYS_ALL_IT_CAN = 'pays_all_it_can';
 
+    /** 204.4.b / 204.4.c (task-229) — l'aveu de la taxe d'un Move par effet (`#la-taxe-dun-move`). */
+    public const PAYS_APPLIED_COST_IT_COVERS = 'pays_applied_cost_it_covers';
+
     /**
      * La nature d'un pas que les règles imposent, par opposition aux valeurs d'`AwaitingKind` qui
      * nomment ce qu'on attend de **quelqu'un**. Aucune attente ne lui correspond, justement : rien
@@ -268,6 +271,12 @@ final readonly class RiftboundAdvanceSession
         if ($question->site->servesNoCost()) {
             return $this->decideTokenCopies($session, $board, $seat, $outstanding);
         }
+
+        // `RiftboundReplacementChoice` `#la-taxe-dun-move` (task-229) — la taxe d'un Move par effet : un tap tant que le
+        // pool ne la couvre pas (`#tape-puis-pose`), puis `accept` ; rien ne pourrait la couvrir, le Move tombe.
+        if ($question->site === ReplacementSite::AppliedCost) {
+            return $this->decideAppliedCost($session, $board, $seat, $profile, $outstanding);
+        }
         $acceptId = RiftboundReplacementChoice::acceptActionId($question->instanceId);
         $offered = in_array($acceptId, array_column($outstanding['actions'], 'id'), true);
         $policy = $profile->optionalCost;
@@ -325,6 +334,65 @@ final readonly class RiftboundAdvanceSession
             snapshot: $snapshot,
             actionId: $outcome->actionId,
             kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $decidedBy,
+            detail: $outcome->detail,
+        );
+    }
+
+    /**
+     * <a id="la-taxe-dun-move"></a>
+     * **204.4.b / 204.4.c — un siège CPU répond à la taxe d'un Move par effet** (task-229, `Gravity Field`) : il PAIE
+     * s'il couvre — un tap par pas par la politique de paiement de son profil (`#une-rune-par-pas`), puis `accept` —,
+     * et sinon le Move tombe. Un AVEU nommé (ADR 0065, `PAYS_APPLIED_COST_IT_COVERS`) : ce que le Move rapporte n'est
+     * pas pesé contre ce qu'il coûte.
+     *
+     * @param array{question: \App\Plugin\Riftbound\Game\Replacement\ReplacementQuestion, actions: list<array<string, mixed>>} $outstanding
+     */
+    private function decideAppliedCost(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+        array $outstanding,
+    ): AdvancedStep {
+        $tap = $this->replacementChoice->taxTap($board, $profile->payment);
+
+        if ($tap !== null) {
+            /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+            $base = $this->seatOffer->of($board, $seat)['base'];
+            $outcome = $this->paymentAction->perform($board, $seat, $tap, $base);
+            $decidedBy = $profile->payment->name();
+            $kind = AwaitingKind::Pay->value;
+        } else {
+            $question = $outstanding['question'];
+            $accept = RiftboundReplacementChoice::acceptActionId($question->instanceId);
+            $actionId = in_array($accept, array_column($outstanding['actions'], 'id'), true)
+                ? $accept
+                : RiftboundReplacementChoice::declineActionId($question->instanceId);
+            $outcome = $this->replacementChoice->answer($board, $seat, $actionId);
+            $decidedBy = self::PAYS_APPLIED_COST_IT_COVERS;
+            $kind = AwaitingKind::Choice->value;
+        }
+
+        $snapshot = $this->writer->write($session, $board);
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: $kind,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $decidedBy,
+            alternatives: $outstanding['actions'],
+            detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: $kind,
             rule: $outcome->rule,
             seatIndex: $seat,
             decidedBy: $decidedBy,

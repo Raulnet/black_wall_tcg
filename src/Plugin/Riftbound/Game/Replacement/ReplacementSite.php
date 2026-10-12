@@ -33,9 +33,20 @@ enum ReplacementSite: string
      */
     case BoardEntry = 'board_entry';
 
+    /**
+     * <a id="le-site-dune-taxe"></a>
+     * **204.4.b / 204.4.c — « *Opponents must pay [1][A] to move … to this battlefield* »** (task-229, schéma 1.105,
+     * `Gravity Field`) : le Move par EFFET d'une unité vers un Battlefield taxé, clefé par l'unité et sa destination
+     * (`AppliedMoveCosts` `#la-clef`). Ce n'est PAS un Replacement — c'est un coût appliqué, payé pendant la Game
+     * Action —, et il emprunte la même file pour la même raison : la question arrive au milieu d'un pas, que le
+     * moteur abandonne puis rejoue (`ReplacementChoices` `#rejouer-le-pas`). Le payeur tape ses runes pendant
+     * l'attente (445.2.c), décline, ou paie ; un refus fait tomber le Move, le reste du pas continue.
+     */
+    case AppliedCost = 'applied_cost';
+
     /** `#deux-sites` — la question ne sert aucun coût : appliquer est toujours possible, et les deux réponses offertes. */
     public function servesNoCost(): bool
     {
-        return $this !== self::Death;
+        return $this !== self::Death && $this !== self::AppliedCost;
     }
 }

@@ -173,6 +173,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->deathReplacements($cardId);
     }
 
+    /** 204.4 — délégué et non compté (task-229). */
+    public function appliedMoveCosts(string $cardId): array
+    {
+        return $this->inner->appliedMoveCosts($cardId);
+    }
+
     /** 194.3.a — délégué et non compté (task-159). */
     public function victoryScoreIncrease(string $cardId): int
     {

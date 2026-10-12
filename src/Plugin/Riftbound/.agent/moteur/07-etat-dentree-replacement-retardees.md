@@ -558,3 +558,13 @@ les désignées du rang qui ont rejoint un Trash (`DelayedInstruction` `#le-comp
 le compte voyage dans les `choices` de l'adresse (`DelayedAbility::countKey()`, aucune clef d'état) et `compileAt()` le
 rejoue en N créations au même rang, une question de case pour les N (son contrôleur, l'arrêt clefé par
 `ChainItem::waitingKey()`). Mesure : [task-228](../../../../../docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md#mesures).
+
+<a id="un-replacement-paye-par-un-kill"></a>
+**« *ONCE EACH TURN, IF I WOULD DIE, YOU MAY KILL A FRIENDLY UNIT TO HEAL ME, EXHAUST ME, AND RECALL ME INSTEAD* » EST UN
+REPLACEMENT OPTIONNEL PAYÉ PAR UN KILL** (371.1, 371.2.a, 204.3, 429, task-229 — `Mordekaiser, Twice Slain`) : la population
+est la source seule (`DeathReplacement` `#la-source-seule`), le coût un Kill d'une unité amie que le contrôleur choisit,
+jamais la source (`ReplacementCost` `#tuer-une-unite-amie`, ⚖️ n°1 en A) ; la question sert un `accept` par unité payable
+(`RiftboundReplacementChoice` `#une-reponse-par-unite`), la décision `{applies, kills}` la nomme (`ReplacementChoices`
+`#lunite-tuee`, schéma 1.105), l'unité meurt par une Kill Instruction (ses Deathknells partent) et l'usage s'inscrit au
+registre du tour quand le Replacement s'applique (`#une-fois-par-tour`). Un siège CPU tue l'unité amie la plus faible
+(`kills_weakest_friendly_unit`, ⚖️ n°4 en B). Mesure : [task-229](../../../../../docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md#mesures).

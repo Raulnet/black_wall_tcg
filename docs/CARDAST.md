@@ -185,6 +185,17 @@ that many Bomb tokens* » un `repeat` compté sur la liaison du pas précédent,
 filtre `hasNamedType` dit « *if it has that type* » — dont le « *it* » est la carte révélée juste avant quand le seul
 `choose` de la phrase désigne un joueur (`SequenceEffectParser::revealsOneTopCard()`).
 
+<a id="deux-couts-hors-chain"></a>
+### Un Replacement à fréquence et à coût de Kill, un coût appliqué à plusieurs ressources (2.191)
+
+Deux lectures, une version ([task-229](tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md#ecarts-229)) :
+« *[Once each turn,] if <sujet> would die, you may <coût> to <corps> instead* » est un `would_instead` dont le coût est
+lu par `CostClauseParser` (« *kill a friendly unit* » : un `kill`) et le corps une liste « *<verbe> me|it* »
+(`ReplacementAbilityParser::tryParseWouldDieOptionalCostInstead()`), et « *Once each turn* » s'écrit
+`WouldInsteadEffectNode.useRestriction` (optionnel, émis quand le texte l'imprime) ; `AppliedCostNode.costs` est une LISTE
+à la place de `cost` — une entrée par symbole —, et « *must pay <symboles> to move one or more units to this battlefield* »
+écrit `perUnitBeyondFirst: false` et `simultaneous: false` (`StaticAbilityParser::tryParseAppliedMoveCost()`).
+
 <a id="les-gardes-dentree"></a>
 ### Les DEUX gardes d'entrée du vocabulaire — un set qui arrive, et rien qui l'annonce
 

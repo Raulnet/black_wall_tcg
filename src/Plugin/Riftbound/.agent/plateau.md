@@ -975,3 +975,27 @@ Remontée consignée, zéro ligne de JS.
 Minefield` demande une seule destination (`location:{stepIndex}:{id}`) pour les N Bombs qu'elle joue ; la question ne dit
 pas combien de jetons la case recevra ([task-228](../../../../docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md#ecarts-228)).
 Remontée consignée, zéro ligne de JS.
+
+<a id="une-destination-qui-porte-un-prix"></a>
+**Une destination de Move qui porte un PRIX** (204.4 — task-229) : sous un coût appliqué (« *Opponents must pay [1][A] to
+move one or more units to this battlefield* », `Gravity Field`), l'offre `moves[]` gagne `costs: {destination: {energy,
+power, domains, anyPower}}` pour les seules destinations taxées, et n'offre une destination taxée que si le pool du siège
+la couvre — il tape d'abord. Le menu « Déplacer » ne lit pas `costs` : rien ne dit qu'une case coûte, ni pourquoi une case
+manque tant que le pool est vide ([task-229](../../../../docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md#ecarts-229)).
+Remontée consignée, zéro ligne de JS.
+
+<a id="plusieurs-accept-a-une-question"></a>
+**Une question de Replacement à PLUSIEURS `accept`** (204.3 dans 371.2 — task-229) : « *you may kill a friendly unit to
+… instead* » (`Mordekaiser, Twice Slain`) sert un `accept` par unité que le coût peut tuer
+(`replace:accept:{mort}:{victime}`, avec `instanceId`, `cardId`, `name`) ; `answers` projette un seul verbe `accept`,
+et rien ne fait DÉSIGNER l'unité à tuer — l'écran enverrait un `replace:accept:{mort}` qu'aucune offre ne porte (422).
+À la 372, la candidate se sert une fois par victime (`choice:0:{clef}>{victime}`) ([task-229](../../../../docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md#ecarts-229)).
+Remontée consignée, zéro ligne de JS.
+
+<a id="un-paiement-en-pleine-resolution"></a>
+**Un paiement demandé en pleine résolution d'un effet** (204.4.b / 204.4.c — task-229) : un Move par effet vers un
+Battlefield taxé arrête le pas et sert au PAYEUR (le siège qui cause le Move) une question `site: applied_cost`
+(`rule: 204.4.c`, `detail.replacement` avec `destination` et `cost`), ses taps `add:` et `accept` / `decline`. Le panneau
+la rend comme une question de Replacement de mort : rien ne dit que c'est une taxe, ni qu'un refus fait seulement
+tomber le Move ([task-229](../../../../docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md#ecarts-229)).
+Remontée consignée, zéro ligne de JS.

@@ -372,3 +372,15 @@ may* » nu, l'aveu décline). Mesure : [task-224](../../../../../docs/tasks/task
 le porte avec `selectable: false` et sa `reason`, et `mode:{étape}:{rang}` posté pour lui est refusé (`422`,
 `action_not_offered`, 355.3). La question se pose même quand un seul mode reste sélectionnable ; un siège CPU y répond
 `only_legal_action`. Une annonce n'est légale que si un mode à condition vraie a ses cibles (`#par-mode`). Mesure : [task-227](../../../../../docs/tasks/task-227-les-refus-de-radiance-1-cinq-grammaires-et-this-battlefield-vu-de-la-source.md#mesures).
+
+<a id="la-taxe-dun-move"></a>
+**« *OPPONENTS MUST PAY [1][A] TO MOVE ONE OR MORE UNITS TO THIS BATTLEFIELD* » EST UN COÛT APPLIQUÉ QUE LE MOTEUR PAIE**
+(204.4.b, 204.4.c, 445.1, 740.1.b, 830.1.b.1, task-229 — `Gravity Field`) : relu à chaque question (`AppliedMoveCosts`
+`#rien-nest-stocke`), payé par le siège qui CAUSE le Move — jamais le contrôleur de l'unité déplacée, et jamais le
+contrôleur de la source (`#le-payeur`, ⚖️ n°2 en B précisé). Au Standard Move, la destination taxée n'est offerte que si le
+pool la couvre et `perform()` la paie (`StandardMove` `#la-taxe`, `moves[].costs`) ; au Move par effet, le point d'entrée
+unique `byInstruction()` abandonne le pas et pose la question au payeur (`ReplacementSite` `#le-site-dune-taxe`, ses taps
+445.2.c), un refus fait tomber le Move et le reste du pas continue (`#la-taxe-par-effet`). Un paiement par cause : le
+déclencheur du Move payé est couvert vers ce même Battlefield (`EventFact` `#la-taxe-payee`, `#un-paiement-par-cause`).
+Deux Moves paient deux fois (la 144.3 reste écartée, ⚖️ n°3 en A). Un siège CPU tape puis paie ce qu'il couvre
+(`pays_applied_cost_it_covers`). Mesure : [task-229](../../../../../docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md#mesures).

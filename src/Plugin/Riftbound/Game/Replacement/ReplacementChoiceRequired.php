@@ -35,12 +35,14 @@ final class ReplacementChoiceRequired extends \RuntimeException
         public readonly ReplacementSite $site = ReplacementSite::Death,
     ) {
         parent::__construct(sprintf(
-            $site->servesNoCost()
+            $site === ReplacementSite::AppliedCost
+                ? 'Rule 204.4.c: seat %d decides whether to pay the applied cost of the move "%s".'
+                : ($site->servesNoCost()
                 ? 'Rule 371.2.a: seat %d decides whether a replacement applies to the '
                     .($site === ReplacementSite::TokenCreation ? 'creation' : 'entry').' of "%s".'
                 : ($options === []
                 ? 'Rule 371.2.a: seat %d decides whether a replacement applies to the death of "%s".'
-                : 'Rule 372: seat %d decides which replacement applies to the death of "%s".'),
+                : 'Rule 372: seat %d decides which replacement applies to the death of "%s".')),
             $seatIndex,
             $instanceId,
         ));

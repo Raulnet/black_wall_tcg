@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Plugin\Riftbound\Game\Action\AppliedMoveCosts;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Decision\Replacement\KillingReplacementView;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -65,6 +67,9 @@ final readonly class RiftboundReplacementChoice
         // 372 (task-175) — les Replacements parmi lesquels on choisit se servent en CANDIDATES
         // (`#lordre-des-remplacements`), décrites comme toute carte désignable.
         private RiftboundHandView $hands,
+        // 204.4 (task-229) — la taxe d'un Move par effet, recalculée de la clef de la question
+        // (`ReplacementSite` `#le-site-dune-taxe`) : rien du coût n'est stocké.
+        private AppliedMoveCosts $taxes,
     ) {
     }
 
@@ -144,6 +149,14 @@ final readonly class RiftboundReplacementChoice
      */
     public function decisionWithoutQuestion(Boardgame $board, ReplacementChoiceRequired $required): bool|string|null
     {
+        // `ReplacementSite` `#le-site-dune-taxe` (task-229) — rien ne pourrait payer la taxe : le Move tombe sans
+        // question (204.4.c, `#une-offre-doit-etre-vraie`).
+        if ($required->site === ReplacementSite::AppliedCost) {
+            $tax = $required->cost?->resources;
+
+            return $tax !== null && $this->couldEverPayCost($board, $tax, $required->seatIndex) ? null : false;
+        }
+
         // `#la-creation-dun-jeton` (task-209) — rien à payer : appliquer est toujours possible, donc on demande.
         if ($required->site->servesNoCost()) {
             return null;
@@ -194,6 +207,22 @@ final readonly class RiftboundReplacementChoice
 
         $base = $this->seatOffer->of($board, $question->seatIndex)['base'];
         $actions = $this->turnActions->forPayment($base);
+
+        // <a id="la-taxe-dun-move"></a>
+        // 204.4.b / 204.4.c (task-229) — la taxe d'un Move par effet : les taps (445.2.c), `accept` quand le pool la
+        // couvre, `decline` toujours (le Move tombe, le reste du pas continue).
+        if ($question->site === ReplacementSite::AppliedCost) {
+            $tax = $this->taxOf($board, $question);
+
+            if ($tax !== null && $this->poolCovers($board, $tax, $question->seatIndex)) {
+                $actions[] = $this->action(self::acceptActionId($question->instanceId), '204.4.b');
+            }
+
+            $actions[] = $this->action(self::declineActionId($question->instanceId), '204.4.c');
+
+            return ['question' => $question, 'actions' => $actions];
+        }
+
         $ordered = $this->ordered($board, $question->instanceId);
 
         if ($ordered !== []) {
@@ -362,7 +391,7 @@ final readonly class RiftboundReplacementChoice
 
         return new TurnTaskOutcome(
             actionId: $actionId,
-            rule: $chosen === null ? '371.2.a' : '372',
+            rule: $question->site === ReplacementSite::AppliedCost ? '204.4.c' : ($chosen === null ? '371.2.a' : '372'),
             seatIndex: $seatIndex,
             phase: $board->currentPhase(),
             step: $board->currentStep(),
@@ -370,10 +399,14 @@ final readonly class RiftboundReplacementChoice
         );
     }
 
-    /** La règle que la question ouverte cite : la 372 sur une question d'ordre, la 371.2.a sinon. */
+    /** La règle que la question ouverte cite : la 204.4.c sur une taxe, la 372 sur une question d'ordre, la 371.2.a sinon. */
     public function rule(Boardgame $board): string
     {
         $question = $board->replacementChoices()->question();
+
+        if ($question?->site === ReplacementSite::AppliedCost) {
+            return '204.4.c';
+        }
 
         return $question !== null && $this->ordered($board, $question->instanceId) !== [] ? '372' : '371.2.a';
     }
@@ -420,6 +453,26 @@ final readonly class RiftboundReplacementChoice
             ]];
         }
 
+        // `#la-taxe-dun-move` — l'unité, sa destination, la source qui taxe et la taxe.
+        if ($question !== null && $question->site === ReplacementSite::AppliedCost) {
+            $tax = $this->taxOf($board, $question);
+
+            return ['replacement' => [
+                'instanceId' => $question->instanceId,
+                'sourceInstanceId' => $question->sourceInstanceId,
+                'cost' => $tax === null ? null : [
+                    'energy' => $tax->energy,
+                    'power' => $tax->power,
+                    'domains' => $tax->domains,
+                    'anyPower' => $tax->anyPower,
+                    'exhaustsSource' => false,
+                    'killsAFriendlyUnit' => false,
+                ],
+                'site' => $question->site->value,
+                'destination' => AppliedMoveCosts::destinationOf($question->instanceId)?->id(),
+            ]];
+        }
+
         $applicable = $question === null ? null : $this->applicable($board, $question->instanceId);
         $cost = $applicable?->replacement->optionalCost;
 
@@ -449,6 +502,12 @@ final readonly class RiftboundReplacementChoice
 
         if ($question === null) {
             return null;
+        }
+
+        if ($question->site === ReplacementSite::AppliedCost) {
+            $tax = $this->taxOf($board, $question);
+
+            return $tax === null ? null : new ReplacementCost($tax);
         }
 
         foreach ($this->ordered($board, $question->instanceId) as $applicable) {
@@ -522,6 +581,64 @@ final readonly class RiftboundReplacementChoice
     {
         return $applicable->replacement->optionalCost?->killsAFriendlyUnit !== true
             || $this->victims($board, $applicable, $instanceId) !== [];
+    }
+
+    /** `#la-taxe-dun-move` — la taxe que la question ouverte attend, recalculée de sa clef (`AppliedMoveCosts` `#la-clef`). */
+    private function taxOf(Boardgame $board, ReplacementQuestion $question): ?CardCost
+    {
+        $destination = AppliedMoveCosts::destinationOf($question->instanceId);
+
+        return $destination === null ? null : ($this->taxes->taxOn($board, $question->seatIndex, $destination)['cost'] ?? null);
+    }
+
+    /** 445.1 — le pool de ce siège couvre-t-il MAINTENANT ce coût ? */
+    private function poolCovers(Boardgame $board, CardCost $cost, int $seatIndex): bool
+    {
+        $player = $board->player($seatIndex);
+        $for = Payable::other($board->showdown() !== null);
+
+        return $cost->coveredBy($player->spendableEnergy($for), $player->spendablePower($for));
+    }
+
+    /** `#une-offre-doit-etre-vraie` — ce coût pourrait-il être payé, runes à taper comprises ? */
+    private function couldEverPayCost(Boardgame $board, CardCost $cost, int $seatIndex): bool
+    {
+        $player = $board->player($seatIndex);
+        $for = Payable::other($board->showdown() !== null);
+
+        return $this->solver->isPayable(
+            $cost,
+            $this->sources->on($this->baseView->of($board, $seatIndex)),
+            $player->spendableEnergy($for),
+            $player->spendablePower($for),
+        );
+    }
+
+    /**
+     * **Le tap qu'un siège CPU fait pour couvrir la taxe ouverte** (`#tape-puis-pose`, task-229), ou `null` quand le
+     * pool la couvre déjà ou que rien ne pourrait la couvrir : la première source de l'option que la politique de
+     * paiement du profil retient, la stance de `RiftboundAdvanceSession::payPending()` `#une-rune-par-pas`.
+     */
+    public function taxTap(Boardgame $board, \App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy $payment): ?string
+    {
+        $question = $board->replacementChoices()->question();
+        $tax = $question === null || $question->site !== ReplacementSite::AppliedCost ? null : $this->taxOf($board, $question);
+
+        if ($question === null || $tax === null || $this->poolCovers($board, $tax, $question->seatIndex)) {
+            return null;
+        }
+
+        $player = $board->player($question->seatIndex);
+        $for = Payable::other($board->showdown() !== null);
+        $options = $this->solver->options(
+            $tax,
+            $this->sources->on($this->baseView->of($board, $question->seatIndex)),
+            $player->spendableEnergy($for),
+            $player->spendablePower($for),
+        );
+        $source = $options === [] ? null : ($payment->choose($options)->sources[0] ?? null);
+
+        return $source === null ? null : RiftboundTurnActions::actionId($source->mode->value, $source->instanceId);
     }
 
     private function couldPay(Boardgame $board, ReplacementChoiceRequired $required): bool

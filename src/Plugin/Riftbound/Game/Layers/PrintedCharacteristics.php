@@ -350,6 +350,15 @@ interface PrintedCharacteristics
     public function deathReplacements(string $cardId): array;
 
     /**
+     * **204.4 (task-229) — les coûts que cette carte APPLIQUE au Move vers sa Location** (`Gravity Field`), relus à
+     * chaque question par {@see \App\Plugin\Riftbound\Game\Action\AppliedMoveCosts}. `[]` pour une carte
+     * inconnue ou qui n'en applique aucun.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Action\AppliedMoveCost>
+     */
+    public function appliedMoveCosts(string $cardId): array;
+
+    /**
      * <a id="ce-quelle-remplace-sur-une-egalite"></a>
      * **740.3.a / 468.1.a.2 — la passive de cette carte rappelle-t-elle TOUTES les unités d'un
      * Combat à égalité où son contrôleur attaque ?** (`Symbol of the Solari`, task-157,

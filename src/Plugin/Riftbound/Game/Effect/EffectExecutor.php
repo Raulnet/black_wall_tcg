@@ -455,7 +455,7 @@ final readonly class EffectExecutor
                 // 383.3.b (task-198) — un coût OBLIGATOIRE qui désigne se paie en passant, sans
                 // question ({@see CostGatedInstruction} `#le-cout-impose`).
                 if ($step->effect->mandatory) {
-                    $this->payCostGate($game, $seatIndex, $effect, $index, $targets, $sourceInstanceId, $identity, $effect->address);
+                    $this->payCostGate($game, $seatIndex, $effect, $index, $targets, $sourceInstanceId, $identity, $effect->address, $facts);
 
                     continue;
                 }
@@ -1170,7 +1170,7 @@ final readonly class EffectExecutor
         // 421.1 / 383.4.a — « *moved WITH IT* » : la destination est une coordonnée du FAIT, que
         // seul ce rang connaît ({@see EffectStep} `#avec-lobjet-du-fait`).
         if ($step->movesWithEventObject) {
-            $this->moveWithEventObject($game, $step, $chosen, $sourceInstanceId, $identity, $facts);
+            $this->moveWithEventObject($game, $step, $chosen, $sourceInstanceId, $identity, $facts, $seatIndex);
 
             return;
         }
@@ -1178,14 +1178,14 @@ final readonly class EffectExecutor
         // 421.1 — « *Move me to its location and it to my original location* » ({@see EffectStep}
         // `#echanger-avec-la-source`).
         if ($step->exchangesWithSource) {
-            $this->exchangeWithSource($game, $chosen, $sourceInstanceId);
+            $this->exchangeWithSource($game, $chosen, $sourceInstanceId, $seatIndex);
 
             return;
         }
 
         // 421.1 (task-192) — « *move each to the other's location* » ({@see EffectStep} `#echanger-deux-designes`).
         if ($step->exchangesWithStep !== null) {
-            $this->exchangeTwoDesignated($game, $step, $chosen, $targets[$step->exchangesWithStep] ?? null);
+            $this->exchangeTwoDesignated($game, $step, $chosen, $targets[$step->exchangesWithStep] ?? null, $seatIndex);
 
             return;
         }
@@ -1193,7 +1193,7 @@ final readonly class EffectExecutor
         // 448.1 / 355.15 — « *at its destination* » : la Location de l'objet qu'un AUTRE rang a
         // désigné ({@see EffectStep} `#la-ou-est-lobjet-designe`).
         if ($step->movesToLocationOfStep !== null) {
-            $this->moveToWhereTheDesignatedIs($game, $step, $chosen, $sourceInstanceId, $targets[$step->movesToLocationOfStep] ?? null);
+            $this->moveToWhereTheDesignatedIs($game, $step, $chosen, $sourceInstanceId, $targets[$step->movesToLocationOfStep] ?? null, $seatIndex, $facts);
 
             return;
         }
@@ -1733,9 +1733,9 @@ final readonly class EffectExecutor
             ExecutableEffect::Move => match (true) {
                 // 144.4.b (task-160) — « *to or from its base* » depuis un Battlefield : la Base, sans
                 // question (`#vers-ou-depuis-sa-base`).
-                $step->movesToOrFromBase => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
+                $step->movesToOrFromBase => $this->moveToBase($game, $step, $chosen, $sourceInstanceId, null, $seatIndex),
                 // 451.1 (task-169) — « *to YOUR base* » (`EffectStep` `#vers-ta-base`).
-                $step->movesToControllersBase => $this->moveToBase($game, $step, $chosen, $sourceInstanceId, $seatIndex),
+                $step->movesToControllersBase => $this->moveToBase($game, $step, $chosen, $sourceInstanceId, $seatIndex, $seatIndex),
                 $step->choosesLocation => throw new \LogicException(
                     'Rule 451.1: a Move with no written Destination suspends, it is never performed by the loop.',
                 ),
@@ -1747,6 +1747,7 @@ final readonly class EffectExecutor
                     $chosen,
                     $sourceInstanceId,
                     $facts,
+                    $seatIndex,
                 ),
                 // 466.2.c — « *there* » : la TROISIÈME destination dérivée, relue sur le Showdown
                 // courant au moment de l'exécution (`#la-ou-lon-defend`).
@@ -1755,8 +1756,10 @@ final readonly class EffectExecutor
                     $step,
                     $chosen,
                     $sourceInstanceId,
+                    $seatIndex,
+                    $facts,
                 ),
-                default => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
+                default => $this->moveToBase($game, $step, $chosen, $sourceInstanceId, null, $seatIndex),
             },
 
             // 440 — le descripteur a été résolu à la COMPILATION (`CreatedToken`), donc il ne reste
@@ -3791,11 +3794,13 @@ final readonly class EffectExecutor
         ?string $chosen,
         ?string $sourceInstanceId,
         ?int $baseSeat = null,
+        // 204.4 (task-229) — le siège qui cause le Move, le contrôleur de la résolution (`StandardMove` `#la-taxe-par-effet`).
+        ?int $causedBy = null,
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
 
         if ($card !== null) {
-            $this->standardMove->byInstruction($game, $card, PlayLocation::base(), $baseSeat);
+            $this->standardMove->byInstruction($game, $card, PlayLocation::base(), $baseSeat, $causedBy);
         }
     }
 
@@ -3830,6 +3835,7 @@ final readonly class EffectExecutor
         ?string $chosen,
         ?string $sourceInstanceId,
         EventFacts $facts = new EventFacts(),
+        ?int $causedBy = null,
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
         // <a id="le-lieu-dun-retarde"></a>
@@ -3845,7 +3851,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        $this->standardMove->byInstruction($game, $card, PlayLocation::fromId($here));
+        $this->standardMove->byInstruction($game, $card, PlayLocation::fromId($here), causedBy: $causedBy, cause: $facts);
     }
 
     /**
@@ -3865,6 +3871,7 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId,
         EventIdentity $identity,
         EventFacts $facts = new EventFacts(),
+        ?int $causedBy = null,
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
         // 383.4.a (task-181) — la Location que le fait a NOTÉE l'emporte : c'est là qu'il est arrivé
@@ -3883,6 +3890,8 @@ final readonly class EffectExecutor
             $game,
             $card,
             str_starts_with($there, ZoneId::Base->value . ':') ? PlayLocation::base() : PlayLocation::fromId($there),
+            causedBy: $causedBy,
+            cause: $facts,
         );
     }
 
@@ -3892,7 +3901,7 @@ final readonly class EffectExecutor
      * bouge quand l'un des deux a quitté le Board ou qu'ils partagent déjà la même (359.3.e.6,
      * 448.1). Chaque Move passe par `byInstruction()`, donc chacun crie son `move_completed` (455).
      */
-    private function exchangeWithSource(Boardgame $game, ?string $chosen, ?string $sourceInstanceId): void
+    private function exchangeWithSource(Boardgame $game, ?string $chosen, ?string $sourceInstanceId, ?int $causedBy = null): void
     {
         $me = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
         $it = $chosen === null ? null : $game->findCard($chosen);
@@ -3903,8 +3912,8 @@ final readonly class EffectExecutor
             return;
         }
 
-        $this->standardMove->byInstruction($game, $me, self::playLocationOf($theirs));
-        $this->standardMove->byInstruction($game, $it, self::playLocationOf($mine));
+        $this->standardMove->byInstruction($game, $me, self::playLocationOf($theirs), causedBy: $causedBy);
+        $this->standardMove->byInstruction($game, $it, self::playLocationOf($mine), causedBy: $causedBy);
     }
 
     /**
@@ -3913,7 +3922,7 @@ final readonly class EffectExecutor
      * Locations lues AVANT le premier Move ; rien ne bouge quand l'un a quitté le Board, qu'ils partagent
      * la même, ou qu'aucun des deux ne porte le mot-clef exigé (359.3.f.2, lu à l'exécution).
      */
-    private function exchangeTwoDesignated(Boardgame $game, EffectStep $step, ?string $first, ?string $second): void
+    private function exchangeTwoDesignated(Boardgame $game, EffectStep $step, ?string $first, ?string $second, ?int $causedBy = null): void
     {
         $one = $first === null ? null : $game->findCard($first);
         $other = $second === null ? null : $game->findCard($second);
@@ -3934,8 +3943,8 @@ final readonly class EffectExecutor
             }
         }
 
-        $this->standardMove->byInstruction($game, $one, self::playLocationOf($there));
-        $this->standardMove->byInstruction($game, $other, self::playLocationOf($here));
+        $this->standardMove->byInstruction($game, $one, self::playLocationOf($there), causedBy: $causedBy);
+        $this->standardMove->byInstruction($game, $other, self::playLocationOf($here), causedBy: $causedBy);
     }
 
     /** 107.1.a — une Base se nomme « la sienne » : les deux objets sont amis, donc c'est la même. */
@@ -3957,6 +3966,8 @@ final readonly class EffectExecutor
         ?string $chosen,
         ?string $sourceInstanceId,
         ?string $designated,
+        ?int $causedBy = null,
+        EventFacts $facts = new EventFacts(),
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
         $there = $designated === null ? null : $game->locationOfDesignated($designated);
@@ -3971,6 +3982,8 @@ final readonly class EffectExecutor
             $game,
             $card,
             str_starts_with($there, ZoneId::Base->value . ':') ? PlayLocation::base() : PlayLocation::fromId($there),
+            causedBy: $causedBy,
+            cause: $facts,
         );
     }
 
@@ -3981,7 +3994,7 @@ final readonly class EffectExecutor
      * va là où est l'objet désigné au rang `$designated` (`#la-ou-est-lobjet-designe`) — la case où le
      * premier Move vient de l'envoyer. Le même `byInstruction()` que tout Move par instruction.
      */
-    public function moveDesignatedByASeat(Boardgame $game, CardInstance $card, ?string $designated): void
+    public function moveDesignatedByASeat(Boardgame $game, CardInstance $card, ?string $designated, ?int $causedBy = null): void
     {
         $there = $designated === null ? null : $game->locationOfDesignated($designated);
 
@@ -3989,7 +4002,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        $this->standardMove->byInstruction($game, $card, self::playLocationOf($there));
+        $this->standardMove->byInstruction($game, $card, self::playLocationOf($there), causedBy: $causedBy);
     }
 
     /**
@@ -4024,6 +4037,8 @@ final readonly class EffectExecutor
         EffectStep $step,
         ?string $chosen,
         ?string $sourceInstanceId,
+        ?int $causedBy = null,
+        EventFacts $facts = new EventFacts(),
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
         $showdown = $game->showdown();
@@ -4038,7 +4053,7 @@ final readonly class EffectExecutor
             return;
         }
 
-        $this->standardMove->byInstruction($game, $card, $there);
+        $this->standardMove->byInstruction($game, $card, $there, causedBy: $causedBy, cause: $facts);
     }
 
     /**
@@ -4609,7 +4624,7 @@ final readonly class EffectExecutor
         $many = $designations[$stepIndex] ?? [];
 
         if (count($many) > 1) {
-            $this->moveEachToChosenLocation($game, $effect, $stepIndex, $targets, $sourceInstanceId, $destination, $many);
+            $this->moveEachToChosenLocation($game, $effect, $stepIndex, $targets, $sourceInstanceId, $destination, $many, $seatIndex);
 
             return;
         }
@@ -4624,7 +4639,7 @@ final readonly class EffectExecutor
         }
 
         if ($card !== null) {
-            $this->standardMove->byInstruction($game, $card, $destination);
+            $this->standardMove->byInstruction($game, $card, $destination, causedBy: $seatIndex);
         }
     }
 
@@ -4647,6 +4662,7 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId,
         PlayLocation $destination,
         array $many,
+        int $seatIndex = 0,
     ): void {
         $legal = [];
 
@@ -4663,8 +4679,16 @@ final readonly class EffectExecutor
             }
         }
 
+        // 204.4 (task-229) — « *one or more units* » : UNE cause, un paiement (`StandardMove` `#un-paiement-par-cause`).
+        // Le premier Move qui a lieu vers une case taxée couvre les suivants ; un premier Move refusé n'en couvre aucun.
+        $cover = null;
+
         foreach ($legal as $card) {
-            $this->standardMove->byInstruction($game, $card, $destination);
+            $moved = $this->standardMove->byInstruction($game, $card, $destination, causedBy: $seatIndex, cause: $cover);
+
+            if ($moved && $cover === null && $destination->battlefieldIndex !== null) {
+                $cover = EventFacts::none()->with(EventFact::AppliedCostPaid, $destination->id());
+            }
         }
     }
 
@@ -4726,6 +4750,9 @@ final readonly class EffectExecutor
         // 391 (task-166) — l'adresse de l'effet, pour une inscription derrière la porte
         // (`RiftboundEffectCompiler` `#une-inscription-derriere-une-porte`).
         ?EffectAddress $address = null,
+        // 204.4.b (task-229) — le fait du déclencheur, jusqu'au `then` : un Move qu'il instruit lit la taxe que le
+        // Move déclencheur a payée (`StandardMove` `#un-paiement-par-cause`).
+        EventFacts $facts = new EventFacts(),
     ): void {
         $step = $effect->steps[$stepIndex] ?? null;
 
@@ -4752,7 +4779,7 @@ final readonly class EffectExecutor
         }
 
         foreach ($step->effect->then as $paid) {
-            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, $address, purpose: $effect->purpose, identity: $identity);
+            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, $address, $facts, purpose: $effect->purpose, identity: $identity);
         }
     }
 

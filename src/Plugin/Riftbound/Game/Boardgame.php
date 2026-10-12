@@ -1496,8 +1496,17 @@ final class Boardgame implements \JsonSerializable
      * `unresolved`. La relecture **LÈVE** sur un vocabulaire inconnu (`NamingVocabulary::from()`). Le compte que la
      * retardée de `Hexplosive Minefield` joue n'est PAS une clef : il voyage dans les `choices` de l'adresse de l'entrée
      * (`DelayedAbility` `#le-compte-note`), la table opaque déjà sérialisée.
+     *
+     * **1.105** (task-229, [ADR 0152](../../../../docs/adr/0152-schema-1-105-et-cardast-2-191-deux-couts-hors-chain.md)) —
+     * deux clefs et une valeur : la décision **`{applies, kills}`** de `ReplacementChoices` (`decisions[instance]`, 204.3
+     * dans 371.2 : l'unité qu'un coût de Kill tue, `Mordekaiser, Twice Slain`, `#lunite-tuee`) ; le fait
+     * **`applied_cost_paid`** d'`EventFacts` (204.4.b : la Location dont un Move a payé la taxe, `Gravity Field`,
+     * `EventFact` `#la-taxe-payee`) ; la valeur **`applied_cost`** de `ReplacementSite` (la question de la taxe d'un Move
+     * par effet, `#le-site-dune-taxe`). Un payload 1.104 se lit « ***aucune décision ne nommait une unité, aucun Move
+     * n'avait payé de taxe, aucune taxe n'attendait*** », lecture EXACTE : le compilateur refusait `unresolved` sur les
+     * deux cartes. La relecture **LÈVE** sur une décision malformée, un fait ou un site inconnu.
      */
-    public const SCHEMA_VERSION = '1.104';
+    public const SCHEMA_VERSION = '1.105';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 485.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

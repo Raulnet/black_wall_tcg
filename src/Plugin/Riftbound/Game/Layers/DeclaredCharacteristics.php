@@ -428,6 +428,12 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return $this->deathReplacementsByCardId[$cardId] ?? [];
     }
 
+    /** 204.4 (task-229) — un scénario déclaré ne taxe aucun Move : il n'en nomme aucune source. */
+    public function appliedMoveCosts(string $cardId): array
+    {
+        return [];
+    }
+
     /**
      * 713 — les Bonus Damage déclarés, `[]` pour une carte que le scénario n'a pas nommée
      * (`PrintedCharacteristics` `#ce-quelle-ajoute-a-un-deal`).

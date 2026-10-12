@@ -3431,10 +3431,11 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
-            // 204.4 / 144.3 (task-184) — un coût appliqué au Move SIMULTANÉ, que ce moteur n'offre
-            // pas : il n'est jamais dû ({@see AppliedCostShape} `#une-action-que-le-moteur-noffre-pas`).
+            // 204.4 / 144.3 (task-184) — un coût appliqué au Move SIMULTANÉ, que ce moteur n'offre pas, n'est jamais dû
+            // ({@see AppliedCostShape} `#une-action-que-le-moteur-noffre-pas`) ; au Move SIMPLE (task-229), `StandardMove`
+            // le paie (`#le-move-simple-taxe`). Rendu à son site par `appliedMoveCosts()`, jamais ici.
             if (AppliedCostShape::isAppliedCost($ability)) {
-                AppliedCostShape::assertInert($ability);
+                AppliedCostShape::assertReadable($ability);
 
                 return null;
             }

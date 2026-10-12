@@ -244,6 +244,16 @@ enum EventFact: string
      */
     case ShownOff = 'shown_off';
 
+    /**
+     * <a id="la-taxe-payee"></a>
+     * **204.4.b — le Move de ce fait a PAYÉ le coût appliqué de cette Location** (task-229, schéma 1.105, `Gravity
+     * Field`), `battlefield:{rang}`, ABSENTE pour un Move qui n'a rien payé. Posée par `StandardMove::complete()`, et
+     * c'est ce que le déclencheur du Move emporte sur la Chain (`EventFacts` `#voyage`) : un Move qu'il instruit vers
+     * ce même Battlefield est couvert par ce paiement — « *one or more units* », un seul « *must pay* » par cause
+     * (`StandardMove` `#un-paiement-par-cause`).
+     */
+    case AppliedCostPaid = 'applied_cost_paid';
+
     /** `#lobjet-montre` — une table `{rang: note}` non vide, chaque note lisible. */
     private static function readsAsShownOffNotes(string $value): bool
     {
@@ -294,6 +304,7 @@ enum EventFact: string
             self::ActSize => '414.1',
             self::ReducedBy => '479.4',
             self::ShownOff => '832.1.d.1',
+            self::AppliedCostPaid => '204.4.b',
         };
     }
 
@@ -318,7 +329,7 @@ enum EventFact: string
             // 832.1.d.1 — `false` (rien de montré), ou les notes clefées par rang, relues sans perte.
             self::ShownOff => $value === false || (is_string($value) && self::readsAsShownOffNotes($value)),
             // 811.1.d.2 — un Battlefield, jamais une Base : une carte ne se cache qu'à un Battlefield.
-            self::HiddenAt => is_string($value) && preg_match('/^battlefield:\d+$/', $value) === 1,
+            self::HiddenAt, self::AppliedCostPaid => is_string($value) && preg_match('/^battlefield:\d+$/', $value) === 1,
         };
     }
 }

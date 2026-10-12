@@ -154,6 +154,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, list<DeathReplacement>> 370 — ce que la passive met à la place d'une mort. */
     private array $deathReplacementCache = [];
 
+    /** @var array<string, list<\App\Plugin\Riftbound\Game\Action\AppliedMoveCost>> 204.4 (task-229) */
+    private array $appliedMoveCostCache = [];
+
     /** @var array<string, list<BonusDamageModifier>> 713 — `#ce-quelle-ajoute-a-un-deal` */
     private array $bonusDamageCache = [];
 
@@ -640,6 +643,43 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     public function deathReplacements(string $cardId): array
     {
         return $this->deathReplacementCache[$cardId] ??= $this->readDeathReplacements($cardId);
+    }
+
+    /**
+     * 204.4 (task-229) — les coûts appliqués au Move que cette carte imprime, lus par le MÊME lecteur que le
+     * compilateur ({@see AppliedCostShape} `#deux-consommateurs`) ; `[]` pour un refus, le côté de la 429 : une carte
+     * que le compilateur refuse n'atteint jamais le Board.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Action\AppliedMoveCost>
+     */
+    public function appliedMoveCosts(string $cardId): array
+    {
+        if (array_key_exists($cardId, $this->appliedMoveCostCache)) {
+            return $this->appliedMoveCostCache[$cardId];
+        }
+
+        $artifact = $this->cardAst->read($cardId);
+        $costs = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static' || !AppliedCostShape::isAppliedCost($ability)) {
+                continue;
+            }
+
+            try {
+                $read = AppliedCostShape::read($ability);
+            } catch (EffectNotCompilable) {
+                $costs = [];
+
+                break;
+            }
+
+            if ($read !== null) {
+                $costs[] = $read;
+            }
+        }
+
+        return $this->appliedMoveCostCache[$cardId] = $costs;
     }
 
     /**

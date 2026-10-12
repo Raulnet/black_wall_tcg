@@ -56,6 +56,12 @@ use App\Plugin\Riftbound\Game\Replacement\ReplacementInstruction;
  * L'ÉVÉNEMENT (371.2.a), et le moteur ne répond jamais à sa place. L'ancre garde son nom d'avant la
  * task-160, où la forme était refusée sous `would_instead:die:optional`.
  *
+ * **Un coût peut être le KILL d'une unité amie** (204.3 dans 371.2, task-229 : « *Once each turn, if I would die, you
+ * may kill a friendly unit to heal me, exhaust me, and recall me instead* ») : la question sert alors une réponse
+ * `accept` par unité que le coût peut tuer (`ReplacementCost` `#tuer-une-unite-amie` — jamais la source), et la
+ * décision nomme l'unité (`ReplacementChoices` `#lunite-tuee`). Le sujet `self` est la population « la source
+ * seule » (`#la-source-seule`), et « *Once each turn* » une fréquence relue au registre du tour (371.1).
+ *
  * <a id="la-pile-ne-suffit-pas"></a>
  * ## La question ne se pose pas au milieu du Cleanup — elle se pose AVANT le pas rejoué
  *

@@ -1808,6 +1808,7 @@ final readonly class PlayCard
                     $item->instanceId,
                     $item->identity,
                     $item->effectAddress($game),
+                    $item->playFacts(),
                 );
                 $game->answerSuspendedResolution();
 
@@ -1897,6 +1898,7 @@ final readonly class PlayCard
             $item->instanceId,
             $item->identity,
             $item->effectAddress($game),
+            $item->playFacts(),
         );
         $game->answerSuspendedResolution();
     }
@@ -4021,7 +4023,7 @@ final readonly class PlayCard
             // Battle`, `EffectExecutor` `#un-siege-deplace-le-sien`).
             if ($step->effect === ExecutableEffect::Move && $step->movesToLocationOfStep !== null) {
                 $designatedThere = $item->choice('target:' . $step->movesToLocationOfStep);
-                $this->effects->moveDesignatedByASeat($game, $card, is_string($designatedThere) ? $designatedThere : null);
+                $this->effects->moveDesignatedByASeat($game, $card, is_string($designatedThere) ? $designatedThere : null, $item->controllerIndex);
 
                 continue;
             }

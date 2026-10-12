@@ -61,7 +61,7 @@ final readonly class RiftboundMoveView
     }
 
     /**
-     * @return list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>
+     * @return list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>, costs?: array<string, array{energy: int, power: int, domains: list<string>, anyPower: int}>}>
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
@@ -92,16 +92,52 @@ final readonly class RiftboundMoveView
                 continue;
             }
 
-            $moves[] = [
+            $move = [
                 'instanceId' => $unit->instanceId,
                 'cardId' => $unit->cardId,
                 'name' => (string) $card['name'],
                 'origin' => ($this->move->origin($board, $unit)?->id()) ?? '',
                 'destinations' => array_map(static fn ($location): string => $location->id(), $destinations),
             ];
+            $costs = $this->costs($board, $seatIndex, $destinations);
+
+            if ($costs !== []) {
+                $move['costs'] = $costs;
+            }
+
+            $moves[] = $move;
         }
 
         return $moves;
+    }
+
+    /**
+     * <a id="une-destination-qui-porte-un-prix"></a>
+     * **204.4 (task-229) — le prix d'une destination TAXÉE** (`StandardMove` `#la-taxe`), par identifiant de
+     * destination ; la clef `costs` est ABSENTE quand aucune ne l'est — « *rien à payer* » ne se fabrique pas.
+     *
+     * @param list<\App\Plugin\Riftbound\Game\Play\PlayLocation> $destinations
+     *
+     * @return array<string, array{energy: int, power: int, domains: list<string>, anyPower: int}>
+     */
+    private function costs(Boardgame $board, int $seatIndex, array $destinations): array
+    {
+        $costs = [];
+
+        foreach ($destinations as $destination) {
+            $tax = $this->move->taxOf($board, $seatIndex, $destination);
+
+            if ($tax !== null) {
+                $costs[$destination->id()] = [
+                    'energy' => $tax->energy,
+                    'power' => $tax->power,
+                    'domains' => $tax->domains,
+                    'anyPower' => $tax->anyPower,
+                ];
+            }
+        }
+
+        return $costs;
     }
 
     /**

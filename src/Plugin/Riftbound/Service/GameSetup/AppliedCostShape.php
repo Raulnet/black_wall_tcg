@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Action\AppliedMoveCost;
+use App\Plugin\Riftbound\Game\Play\CardCost;
+
 /**
- * **204.4 — un COÛT APPLIQUÉ à une Game Action** (task-184, `Mageseeker Investigator`).
+ * **204.4 — un COÛT APPLIQUÉ à une Game Action** (task-184, `Mageseeker Investigator` ; task-229, `Gravity Field`).
  *
  * ```
  * 204.4.   Applied Costs: These Costs are applied to one or more Game Actions, and typically take
@@ -17,22 +20,36 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  *          one game action performed on multiple Units.
  * ```
  *
+ * <a id="deux-consommateurs"></a>
+ * ## Deux consommateurs, une lecture
+ *
+ * | Qui | Ce qu'il en fait |
+ * |---|---|
+ * | `RiftboundEffectCompiler` | accepte la carte, ou refuse **par le nom** ({@see self::assertReadable()}) |
+ * | `RiftboundPrintedCharacteristics::appliedMoveCosts()` | rend le coût au registre, à chaque Move ({@see self::read()}) |
+ *
  * <a id="une-action-que-le-moteur-noffre-pas"></a>
  * ## Un coût appliqué à une action que ce moteur n'offre pas ne se paie jamais
  *
- * Le coût est LIÉ à son action (204.4.a) : il n'est dû que lorsque cette action est accomplie. Ce
- * lecteur ne connaît qu'une action, et c'est la seule qu'il sache taire sans mentir — le **Move
- * SIMULTANÉ** de la 144.3, que `StandardMove` écarte nommément (`#ecarte`) : chaque unité bouge par
- * sa propre action, ce qui est moins que la règle et jamais faux. Aucun joueur de ce moteur ne
- * déplace donc plusieurs unités « *at the same time* », et le coût n'a jamais d'occasion d'être
- * dû — la stance du cas 1 de `#grain-action` (une capacité inerte par vacuité), pour un coût au lieu
- * d'un déclencheur. Le jour où la 144.3 aura un identifiant d'action à plusieurs instances, ce
- * lecteur devra rendre le coût à son site au lieu de le taire : la garde est ici, et c'est elle qui
- * rougira (`RiftboundEffectCompiler` lit `isAppliedCost()` avant toute passive).
+ * Le coût est LIÉ à son action (204.4.a) : il n'est dû que lorsque cette action est accomplie. Le **Move SIMULTANÉ**
+ * de la 144.3 (`Mageseeker Investigator`, « *for each unit beyond the first … at the same time* ») est une action que
+ * `StandardMove` écarte nommément (`#ecarte`) : chaque unité bouge par sa propre action, ce qui est moins que la
+ * règle et jamais faux, et ce coût n'a jamais d'occasion d'être dû — la stance du cas 1 de `#grain-action`. Le jour
+ * où la 144.3 aura un identifiant d'action à plusieurs instances, ce lecteur devra le rendre à son site au lieu de le
+ * taire, et c'est sa garde qui rougira.
  *
- * **Tout autre coût appliqué garde un refus nommé** — `static:applied_cost:{action}`, ou `:single`
- * pour un Move qui ne serait pas simultané : celui-là, le moteur l'offre, et le taire laisserait
- * jouer gratuitement ce que la carte taxe.
+ * <a id="le-move-simple-taxe"></a>
+ * ## Le Move SIMPLE, lui, ce moteur l'offre — et depuis la task-229 il le TAXE
+ *
+ * « *Opponents must pay [1][A] to move one or more units to this battlefield* » (`Gravity Field`) taxe chaque Move
+ * vers le Battlefield de la source, quel que soit le nombre d'unités qu'il porte (`perUnitBeyondFirst: false`,
+ * `simultaneous: false`) : ce lecteur rend un {@see AppliedMoveCost} que `StandardMove` paie à l'offre, au geste et
+ * au Move par effet (`StandardMove` `#la-taxe`). Payeur : les adversaires (740.1.b) ; destination : la Location de la
+ * source (830.1.b.1) ; coût : des ressources du Rune Pool (445.1), une entrée par symbole imprimé.
+ *
+ * **Tout autre coût appliqué garde un refus nommé** — `static:applied_cost:{action}`, `:move:payer:{rôle}`,
+ * `:move:destination`, `:move:cost:{genre}`, `:condition` : le taire laisserait jouer gratuitement ce que la carte
+ * taxe.
  */
 final class AppliedCostShape
 {
@@ -47,13 +64,26 @@ final class AppliedCostShape
     }
 
     /**
-     * Vérifie que le coût porte sur une action que ce moteur n'accomplit jamais, ou refuse par son nom.
+     * Vérifie que ce moteur sait taire ou payer ce coût, ou refuse par son nom.
      *
      * @param array<string, mixed> $ability
      *
      * @throws EffectNotCompilable
      */
-    public static function assertInert(array $ability): void
+    public static function assertReadable(array $ability): void
+    {
+        self::read($ability);
+    }
+
+    /**
+     * **Le coût d'un Move SIMPLE taxé** (`#le-move-simple-taxe`), `null` pour le Move simultané inerte
+     * (`#une-action-que-le-moteur-noffre-pas`), ou un refus nommé.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function read(array $ability): ?AppliedMoveCost
     {
         $modifier = is_array($ability['modifier'] ?? null) ? $ability['modifier'] : [];
         $action = is_array($modifier['action'] ?? null) ? $modifier['action'] : [];
@@ -63,13 +93,67 @@ final class AppliedCostShape
             throw self::refuse($kind);
         }
 
-        if (($action['simultaneous'] ?? null) !== true) {
-            throw self::refuse('move:single');
-        }
-
         if (($ability['condition'] ?? null) !== null) {
             throw self::refuse('condition');
         }
+
+        if (($action['simultaneous'] ?? null) === true) {
+            return null;
+        }
+
+        if (($modifier['perUnitBeyondFirst'] ?? null) !== false) {
+            throw self::refuse('move:single:per_unit');
+        }
+
+        $payer = is_array($modifier['payer'] ?? null) ? ($modifier['payer']['role'] ?? null) : null;
+
+        if ($payer !== 'all_opponents') {
+            throw self::refuse('move:payer:'.(is_string($payer) ? $payer : 'shape'));
+        }
+
+        $destination = is_array($action['destination'] ?? null) ? $action['destination'] : [];
+
+        if (($destination['zoneId'] ?? null) !== 'battlefield'
+            || ($destination['location']['reference']['role'] ?? null) !== 'self'
+            || ($action['objectFilter']['cardTypeIds'] ?? null) !== ['unit']
+        ) {
+            throw self::refuse('move:destination');
+        }
+
+        return new AppliedMoveCost(self::costOf($modifier['costs'] ?? null));
+    }
+
+    /**
+     * 445.1 — `[N]` d'Energy, `[A]` d'un domaine quelconque, une rune de domaine ; tout autre genre refuse.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function costOf(mixed $costs): CardCost
+    {
+        [$energy, $power, $anyPower, $domains] = [0, 0, 0, []];
+
+        foreach (is_array($costs) && $costs !== [] ? $costs : [null] as $part) {
+            $amount = is_array($part) && is_int($part['amount'] ?? null) ? $part['amount'] : null;
+            $resource = is_array($part) ? ($part['resource'] ?? null) : null;
+            $domain = is_array($part) && is_string($part['domain'] ?? null) ? $part['domain'] : null;
+
+            if (!is_array($part) || ($part['kind'] ?? null) !== 'resource' || $amount === null) {
+                throw self::refuse('move:cost:'.(is_array($part) && is_string($part['kind'] ?? null) ? $part['kind'] : 'shape'));
+            }
+
+            if ($resource === 'energy' && $domain === null) {
+                $energy += $amount;
+            } elseif ($resource === 'power' && $domain === null) {
+                $anyPower += $amount;
+            } elseif ($resource === 'power') {
+                $power += $amount;
+                $domains = array_values(array_unique([...$domains, $domain]));
+            } else {
+                throw self::refuse('move:cost:'.(is_string($resource) ? $resource : 'shape'));
+            }
+        }
+
+        return new CardCost($energy, $power, $domains, $anyPower);
     }
 
     private static function refuse(string $detail): EffectNotCompilable
