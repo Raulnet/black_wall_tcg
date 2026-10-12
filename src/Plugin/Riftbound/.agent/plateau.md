@@ -962,3 +962,16 @@ Remontée consignée, zéro ligne de JS.
 Facedown Zone d'un Battlefield porte deux cartes, et l'offre `hide:` reste ouverte après la première. L'écran ne dessine
 qu'un emplacement face cachée par Battlefield ([task-227](../../../../docs/tasks/task-227-les-refus-de-radiance-1-cinq-grammaires-et-this-battlefield-vu-de-la-source.md#ecarts-227)).
 Remontée consignée, zéro ligne de JS.
+
+<a id="nommer-a-lautre-siege"></a>
+**Une question de nommage servie à l'AUTRE siège** (760 — task-228) : « *Choose an opponent. They guess a card type* »
+(`Scrutinizing Scope`) arrête la résolution sur `awaiting` du siège adverse (`detail.vocabulary: card_type`, trois
+options `unit`, `gear`, `spell`), pendant le tour du contrôleur. L'écran sert la question au siège attendu comme toute
+autre, mais rien ne dit au contrôleur que c'est l'adversaire qui devine ([task-228](../../../../docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md#ecarts-228)).
+Remontée consignée, zéro ligne de JS.
+
+<a id="n-jetons-une-case"></a>
+**N jetons vers UNE case, en une question** (440.2.b.1, 355.13 — task-228) : à la fin du tour, la retardée de `Hexplosive
+Minefield` demande une seule destination (`location:{stepIndex}:{id}`) pour les N Bombs qu'elle joue ; la question ne dit
+pas combien de jetons la case recevra ([task-228](../../../../docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md#ecarts-228)).
+Remontée consignée, zéro ligne de JS.

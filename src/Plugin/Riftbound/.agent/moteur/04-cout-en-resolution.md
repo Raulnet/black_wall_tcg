@@ -302,6 +302,12 @@ question ; une suite plate étourdirait même sans buff. Sans buff à dépenser,
 son coût de base ; la source s'épuise sans question (`PlayCard` `#epuiser-la-source`), et une source déjà épuisée ne paie
 rien — la capacité est retirée (`chain:base_cost_unpaid`). Mesure : [task-212](../../../../../docs/tasks/task-212-rad-rangs-70-a-107-de-hold-em-a-bedeviling-stranger.md#mesures).
 
+<a id="tuer-la-source"></a>
+**« *WHEN YOU HOLD HERE, KILL THIS TO …* » EST UN COÛT DE BASE PAYÉ À LA FINALISATION** (383.3.b, 383.3.b.1, 429.1.a.1,
+task-228 — `Dockside Lock-Up`) : la forme de `#exhaust-me` ; la source meurt par la Kill Instruction sans question (`PlayCard`
+`#tuer-la-source`), une source qui a quitté le Board ne paie rien — la capacité est retirée (`chain:base_cost_unpaid`). Le
+paiement n'est conditionné à rien : une suite sans objet est niée à la résolution (359.3.e.11, ⚖️ n°2 en A). Mesure : [task-228](../../../../../docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md#mesures).
+
 <a id="payer-est-deja-un-choix"></a>
 **« *PAY [CHAOS] TO DRAW 1* » EST UNE QUESTION, JAMAIS UN COÛT IMPOSÉ** (445.2, 204.3.a, 383.3.a.3, task-212 — `Reckless
 Innovator`) : la 445.2 laisse le joueur ne pas payer, l'instruction étant alors ignorée ; la porte est celle d'un

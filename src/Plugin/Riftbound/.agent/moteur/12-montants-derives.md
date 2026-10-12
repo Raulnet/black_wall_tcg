@@ -324,3 +324,10 @@ se somme par le mot-clef (`TriggeredKeyword::sumsItsGrants()`, `GrantableKeyword
 utile (`EventFact::ShownOff`) et jamais sur l'objet, qui peut avoir changé ou quitté sa zone (832.1.c.4) ;
 `DerivedStat::PowerCost` n'est lu que là. Le nombre d'un `[Predict]` dérivé se lit à l'arrêt (`EffectExecutor`
 `#le-nombre-dun-arret`) : 0 n'ouvre aucune question (437.1.a). Mesure : [task-224](../../../../../docs/tasks/task-224-show-off-le-choix-de-finalisation-qui-note.md#mesures).
+
+<a id="la-source-de-litem"></a>
+**« *ABILITIES OF FRIENDLY GEAR DEAL 1 BONUS DAMAGE* » SE LIT SUR LA SOURCE DE L'ITEM AU DEAL** (713, 714, 363, 808.1.d.3,
+task-228 — `Ziggs, Short-Fused`) : la troisième forme de `BonusDamageShape` (`#deux-cartes-deux-squelettes`) ;
+`BonusDamage` `#la-source-de-litem` admet une capacité (jamais un sort, dont la carte est dans la zone de la Chain) dont
+l'objet porte le type et est contrôlé par le contrôleur de la passive, un token mort lu par `ceasedTokens` (⚖️ n°1 en A :
+le `[Deathknell]` d'un Bomb blesse de 3). Mesure : [task-228](../../../../../docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md#mesures).

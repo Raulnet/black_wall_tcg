@@ -223,3 +223,185 @@ type deviné = les types qu'une carte du Main Deck porte (103.3 : unité, gear, 
   ([227 écart n°5](task-227-les-refus-de-radiance-1-cinq-grammaires-et-this-battlefield-vu-de-la-source.md#ecarts-227)) : à
   cadrer quand une carte le demande, aucune des cinq ici ne le fait.
 - `Mordekaiser, Twice Slain` ×2 et `Gravity Field` (229) ; `Neeko, Blending In` (221).
+
+<a id="livree"></a>
+## Livrée
+
+**Livrée le 2026-10-12**, sur `e43c84a0` (le cadrage et ses ⚖️, tous en A). Les cinq impressions entrent ; **CardAst
+2.190**, **schéma d'état 1.104** (une clef, [écart n°1](#ecarts-228)),
+[ADR 0151](../adr/0151-schema-1-104-et-cardast-2-190-des-sources-et-des-comptes.md).
+
+- **T1 — Ziggs, la troisième source de Bonus Damage.** « *Abilities of friendly gear deal N Bonus Damage* » écrit
+  `bonus_damage_modifier` à `sources: abilities` et un `sourceFilter` `{cardTypeIds: [gear], controller: friendly}`
+  (`StaticAbilityParser::tryParseBonusDamageModifier()`) ; `BonusDamageShape` lit le troisième squelette
+  (`#deux-cartes-deux-squelettes`, `#la-source-de-litem`) et refuse par leur nom un autre camp, deux types, un filtre sans
+  « *abilities* » seules ; `BonusDamageModifier::$abilitySourceType` est lu au Deal sur la SOURCE de l'item
+  (`BonusDamage` `#la-source-de-litem`) : une capacité — un sort est dans la zone de la Chain pendant qu'il résout (328) —
+  dont l'objet, retrouvé par `findCard()` (un token mort par `ceasedTokens`, 186.1 / 808.1.d.3), porte le type et est
+  contrôlé par le contrôleur de la passive (⚖️ n°1 en A). Tests : le Deathknell d'un Bomb mort blesse de 3 avec Ziggs, de 2
+  sans ; un sort ami et la capacité d'un gear ennemi n'ajoutent rien ; Ziggs au Trash, 2 (363) ; deux Ziggs, 4 (714).
+- **T2 — Dockside Lock-Up.** « *kill this to* » en tête d'une déclenchée est son coût de BASE
+  (`RiftboundEffectCompiler` `#tuer-la-source`, la forme de `#exhaust-me`) : payé à la finalisation par la Kill
+  Instruction (`PlayCard::payKilledSourceBaseCost()` `#tuer-la-source`, `RiftboundPlayCardAction`), impayable hors du Board
+  → capacité retirée (`chain:base_cost_unpaid`). « *the banished card* » est une cible `the` à `is_banished_with_me`
+  sans type (`TargetPhraseParser`), lue par le pas de `The Zero Drive` (`#jouer-ce-quelle-a-banni`,
+  `eachBanishedWithTheSource`, [écart n°3](#ecarts-228)), `ignoresCost: all`. Le `banish` du premier déclencheur passe
+  par `EffectExecutor::banish()` et MARQUE `banishedBy` — le quatrième appelant sans source est `banishForPlay()`, le lot
+  de `Reinforce`, que cette carte n'emprunte pas. Tests : play → l'unité ennemie ici bannie et marquée ; tenue → Dockside
+  tué, la carte jouée sans coût à la case choisie, contrôlée par le joueur de Dockside, possédée par l'autre ; l'adversaire
+  tient → seul `[Deploy]` part, rien ne se joue ; un second Dockside ne joue pas la carte du premier (428.3.a) ; rien de
+  banni → le kill est payé et le `play` nié (⚖️ n°2 en A).
+- **T3 — Hexplosive Minefield.** « *friendly Bomb tokens* » lit `is_token` sans résidu (`TargetPhraseParser`) ; « *At end
+  of turn, X* » en tête d'une phrase de séquence est un `delayed_ability` sur `ending_step_started`
+  (`SequenceEffectParser::stripLeadingEndOfTurn()`) ; « *play that many Bomb tokens to a single battlefield* » est un
+  `repeat` compté sur la liaison du `kill` (l'antécédent la résout) autour d'un `create_token` Bomb gear — le type lu dans
+  `RuleTokens.json` (`ActionEffectParser::$ruleTokenTypes`, 187.12), « *a single* » consommé. Le moteur réécrit le
+  `repeat` (`RiftboundEffectCompiler` `#le-compte-note`) : `DelayedInstruction::$countsKilledAt` dit le rang dont les tués
+  sont comptés à l'inscription (`EffectExecutor::killedAt()` — rejoints un Trash, ⚖️ n°3 en A), zéro n'inscrit rien, le
+  compte voyage dans les `choices` de l'adresse (`DelayedAbility::countKey()`, [écart n°1](#ecarts-228)) et `compileAt()` le
+  rejoue en N créations au même rang ; la case d'un token se demande à un item retardé (l'arrêt clefé par
+  `ChainItem::waitingKey()`, [écart n°5](#ecarts-228)). Tests : 2 Bombs tués sur 3 → deux Deathknells (2 chacun), le compte
+  relu après un snapshot, deux Bombs à la case choisie à la fin du tour ; 0 tué → rien ; avec Ziggs → 3 chacun.
+- **T4 — Scrutinizing Scope.** « *They guess a card type* » écrit `name_tag` à `names: card_type` et `source` (le joueur
+  désigné, `EffectWrapperParser`, `SequenceEffectParser`) ; « *If it has that type* » un `matches_filter` à `hasNamedType`
+  (`InEffectConditionParser`) ; les « *it* » étaient une liaison à `null` — un trou, le modèle d'`Apprentice Smith` ne
+  s'appliquant que quand le reveal ouvre la phrase — et sont relus vers `reveal_target_1` quand le seul `choose` désigne
+  un joueur (`SequenceEffectParser::revealsOneTopCard()`). Le moteur : `NamingVocabulary::CardType` (schéma 1.104),
+  `MAIN_DECK_TYPES` unité, gear, sort (⚖️ n°4 en A, `RiftboundNamingChoice` `#trois-enumerateurs`), la question au siège
+  que le pas désigne (`PlayCard::openNaming()` par `EffectStep::actingSeat()`, `RiftboundEffectCompiler`
+  `#lautre-siege-nomme`), une lecture CPU par les Trashs adverses, le type-check `BoundObjectHasNamedType` (760, couche 0).
+  Tests : l'autre siège reçoit la question et sa vue CPU, pas le contrôleur (refusé) ; devine `unit`, dessus une unité →
+  recyclée ; devine `spell` → piochée ; une valeur hors vocabulaire refusée (`SessionActionRefusedException`, le `422` de
+  l'API) ; le type deviné relu après un snapshot.
+- **T5 — docblocks et écran.** `BonusDamageShape` `#deux-cartes-deux-squelettes` à trois, `BonusDamageModifier` et
+  `BonusDamage` `#trois-sources-une-somme` ; `RiftboundNamingChoice` `#trois-enumerateurs` à quatre, `NamingVocabulary`
+  `#trois-vocabulaires` ; `plateau.md` `#nommer-a-lautre-siege` et `#n-jetons-une-case`. Zéro ligne de JS.
+- **T6** — ci-dessous ([Mesures](#mesures)).
+
+<a id="ecarts-228"></a>
+### Écarts au cadrage, nommés
+
+1. **Le schéma 1.104 porte UNE clef, pas deux.** `DelayedInstruction` n'a pas de `jsonSerialize()` (elle se recompile) :
+   ce qui se sérialise est `DelayedAbility::jsonSerialize()` — `id`, `controllerIndex`, `cardId`, `section`,
+   `abilityIndex`, `choices`, `stepIndex`, `window`, `quantifier`, `boundToInstanceId`, et ABSENTES quand vides
+   `targetInstanceId` (1.52), `notedLocation` (1.94), `remaining` (1.96). Aucune ne porte un compte (`remaining` compte
+   des départs), mais `choices` — la table 355.15 de l'adresse, opaque — voyage déjà de l'entrée à sa capacité en attente
+   (`delayedChoices`) et à son Chain Item : le compte y entre sous `noted_count:{rang}`, la stance de `ChainItem::$choices`
+   (`BonusDamage::GRANTED_CHOICE`, le `[Repeat]` déclaré de la task-82). Un champ dédié en aurait demandé deux (l'entrée,
+   puis l'item). Seule la valeur `card_type` monte la version.
+2. **La couverture se lit 264 / 1 114 / 4 et RAD 31 · 157 · 4, et non 266 / 1 112 / 4 et 33 · 155 · 4** : les cinq entrent,
+   mais les deux `Ziggs` sont « *exécutables sans effet* » — une unité dont le texte est fait de capacités, la colonne
+   d'`Annie, Fiery` et d'`Amateur Demolitionist` (la lecture de [227 écart n°2](task-227-les-refus-de-radiance-1-cinq-grammaires-et-this-battlefield-vu-de-la-source.md#ecarts-227)).
+   Seul `Hexplosive Minefield` entre « avec effet ». Les refusées tombent de 9 à 4.
+3. **« *the banished card* » passe par le pas de `The Zero Drive`**, pas par un pas « une carte » neuf : la population
+   est ce que CETTE source a banni (`banishedBy`), et Dockside n'en bannit qu'une — la jouer « chacune » est exact. « *Tout
+   type* » est écrit par la grammaire (aucun `cardTypeIds`) mais le moteur garde le filtre d'unité de
+   `limitedPlayEachBanished()` : la seule chose que « *banish a unit here* » peut bannir est une unité (un jeton cesse
+   d'exister, 186.1). Une carte d'un autre type bannie par la source ne serait pas jouée — moins que la carte, jamais plus.
+4. **« *That many* » se compte comme les désignées du rang qui ont rejoint un Trash** (le fait, ⚖️ n°3) : une mort remplacée
+   (370) ne compte pas ; zéro tué n'inscrit aucune retardée plutôt que d'en inscrire une qui jouerait zéro jeton.
+5. **Une retardée demande la case d'un token** : `RiftboundEffectCompiler::delayedPayload()` lève son refus
+   `delayed:applied:suspends:` pour la seule case d'un `create_object` ; les deux arrêts de case (`openChosenLocation()`,
+   `createTokenLocation()`) se clefent par `ChainItem::waitingKey()`, et `RiftboundLocationChoice::outstanding()` accepte
+   une source nulle — la stance des arrêts 1.94 d'un item retardé.
+6. **Trois champs de CardAst 2.190 que le cadrage ne nommait pas** : `NameTagEffectNode.source` (le joueur qui devine),
+   `SelectorFilterNode.hasNamedType`, et le `delayed_ability` d'un « *At end of turn, X* » en TÊTE de phrase (seule la
+   forme en queue était lue). Tous optionnels, émis seulement là ; le diff de corpus ne bouge que pour les cinq.
+7. **Le type des « *Bomb tokens* » est lu dans `RuleTokens.json`** (le dictionnaire des jetons du règlement, passé par
+   `AstAssemblerFactory`), pas écrit dans le parseur : la carte n'imprime pas « *gear* ».
+8. **Le `422` d'une valeur hors vocabulaire est testé au service** (`RiftboundPlayCardAction::chooseName()` lève
+   `SessionActionRefusedException`, que `GameSessionActionController` sert en `422`), pas par une requête HTTP.
+9. **Les Deathknells des tests sont résolus par exécution directe** (la forme du test de la task-222), pas par la Chain
+   avec leur désignation : ce qui est éprouvé est le montant et la Location notée.
+10. **Plus aucun sort du corpus n'est refusé** : les témoins de la couche `not_executable` (`GameSessionPlaySpellTest`,
+    `GameSessionUnplayableHandTest`, `RiftboundPlayableCardsTest` ×2, `RiftboundPlayCardActionTest`) passent à `Neeko,
+    Blending In` (rad-167-167, une unité, `static:condition:unresolved`), le seul refus que les tasks 228 et 229 laissent.
+    `RiftboundPlayableCardsTest` gagne `rad-064` dans ses deux listes jouables ; `CleanupTimingTest` gagne le 319.6 de
+    `#tuer-la-source`.
+11. **La grammaire de Ziggs lit aussi « *Abilities of friendly units* »** (écrit pour X) ; aucune carte ne l'imprime, et le
+    moteur la lirait par le même champ.
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="releve-dentree-228"></a>
+### Le relevé d'entrée (`e43c84a0`)
+
+Couverture **263 / 1 110 / 9**, **RAD 30 · 153 · 9**, cinq Sets publiés à 0 refusée. Les cinq impressions, refus mot pour
+mot : `rad-023-167` et `rad-023a-167` Ziggs, Short-Fused `unsupported_ability` · `unresolved` ; `rad-136-167` Dockside
+Lock-Up `unsupported_node` · `cost_gated:kill` ; `rad-142-167` Hexplosive Minefield `unparsed_context` · `kill` ;
+`rad-064-167` Scrutinizing Scope `unsupported_node` · `unresolved`. `DelayedAbility::jsonSerialize()` porte les dix clefs
+et les trois ABSENTES de l'[écart n°1](#ecarts-228). Aucune liste de `Resources/Decks/*.txt` ni scénario de
+`tests/js/e2e/scenarios/` ne porte l'une d'elles.
+
+<a id="couverture-228"></a>
+### La couverture — `riftbound:effects:coverage` et `var/set-coverage.php`
+
+| | avant (`e43c84a0`) | après |
+|---|---|---|
+| Global (avec effet / sans effet / refusées) | 263 / 1 110 / 9 | **264 / 1 114 / 4** |
+| RAD | 30 · 153 · 9 | **31 · 157 · 4** |
+| OGN · OGS · SFD · UNL · VEN | 0 refusée | **0 refusée** (inchangés : 84·269, 9·15, 45·243, 54·234, 41·196) |
+
+Carte par carte, **cinq** lignes changent et ce sont les cinq : Hexplosive Minefield entre avec effet, Ziggs ×2, Dockside
+et Scope sans ([écart n°2](#ecarts-228)).
+
+<a id="ast-228"></a>
+### La grammaire — `make ast-report` et le diff de corpus
+
+`report-unresolved` **15 → 10** (Ziggs ×2, Hexplosive, Scope ×2), `report-unparsed` **2 → 0** (Dockside, Hexplosive),
+`report-gaps` **21 → 13** cas (5 → 4 catégories) : `DIAGNOSTIC` 15 → 10, `UNPARSED_CONTEXT` 2 → 0, `DANGLING_REFERENCE` 2 → 1
+(Scope). Le diff de corpus contre `e43c84a0` (liaisons canonisées, schéma ignoré) est **5 artefacts**, les cinq.
+
+<a id="cpu-228"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug --runs=30`, `deck_plan`, graines 1..30, `-d memory_limit=2G`
+
+L'« avant » est REJOUÉ sur une copie détachée de `e43c84a0` (`var/base` : `git archive`, son autoload, ses artefacts et
+son index régénérés), sur la même base de données, en même temps que l'« après » (code de T4 commité, `6d6a0853`).
+
+| Paire | avant `e43c84a0` (V / D, pas, cartes jouées) | après | Graines déplacées |
+|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | 12-18, 21 614, 1 284 | **12-18, 21 614, 1 284** | aucune — `21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23` |
+
+**L'écart est nul**, graine par graine, et la sortie entière est identique ligne à ligne hors durée (322,7 s avant, 321,6 s
+après). **0 gel** (« Terminées 30/30 », « sans gagnant : 0 »). Aucune des deux listes ne porte l'une des cinq impressions ;
+la lecture de la source d'un Deal (`#la-source-de-litem`), les deux arrêts de case clefés par `waitingKey()` et la
+question de nommage au siège désigné ne déplacent rien.
+
+<a id="gardes-228"></a>
+### Les gardes d'avant de rendre
+
+`make test` **4 540 tests** (4 516 sur `e43c84a0`, +24 : `RadianceZiggsBonusDamageTest` 4, `BonusDamageShapeTest` +5,
+`RadianceDocksideLockUpTest` 6, `RadianceHexplosiveMinefieldTest` 4, `RadianceScrutinizingScopeTest` 5), vert — 3 *PHPUnit
+Notices*, celles de `e43c84a0` ; `make test-suites-check` ; `make stan` sans erreur, `phpstan-baseline.neon` inchangé ;
+`make cs` ; `make docs-check` ; `make rules-check` (recensement régénéré en dernier commit). `riftbound:playbook:derive` :
+37 decks, 0 écrit, 25 inchangés, 12 sans chaîne, 0 refusé.
+
+<a id="releve-des-refus-rad-228"></a>
+## Le relevé des trois refus restants (plan 33), sur l'arbre livré
+
+`var/set-coverage.php` : **RAD 31 · 157 · 4** — `Neeko, Blending In` (rad-167-167, `unsupported_ability` ·
+`static:condition:unresolved`, [task-221](task-221-neeko-blending-in-trois-legendes-declarees-a-la-construction.md)) et les
+trois de la task-229, refus mot pour mot, inchangés depuis `e43c84a0` :
+
+| Task | Impression | Nom | Refus courant |
+|---|---|---|---|
+| 229 | rad-020-167 | Mordekaiser, Twice Slain | `unsupported_ability` · `unresolved` |
+| 229 | rad-020a-167 | Mordekaiser, Twice Slain | `unsupported_ability` · `unresolved` |
+| 229 | rad-062-167 | Gravity Field | `unsupported_ability` · `unresolved` |
+
+Un point pour la task-229 : les témoins de la couche `not_executable` sont désormais `Neeko` ([écart n°10](#ecarts-228)) ;
+ils restent valides tant que la 221 n'est pas livrée.
+
+<a id="journal-des-agent"></a>
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/04-cout-en-resolution.md` — `#tuer-la-source`.
+- `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md` — `#deviner-un-type`.
+- `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md` — `#le-compte-note`.
+- `src/Plugin/Riftbound/.agent/moteur/12-montants-derives.md` — `#la-source-de-litem`.
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#nommer-a-lautre-siege`, `#n-jetons-une-case` (zéro JS).
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.104** de la table des versions.
+- `docs/CARDAST.md` — `#des-sources-et-des-comptes` (2.190).
+- `docs/adr/0151-schema-1-104-et-cardast-2-190-des-sources-et-des-comptes.md`, et les index régénérés (`make
+  adr-index`, `make moteur-index`, `make measures-index`).

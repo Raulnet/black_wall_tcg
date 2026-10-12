@@ -173,6 +173,18 @@ d'un `a` qui disait un seul objet, et sous un déclencheur de groupe « *one of 
 `NamedConditionId` `controls_my_battlefield`, dont l'`of` nomme le JOUEUR — la case est celle de la source, jamais une
 existence de la source (`InEffectConditionParser` `#le-battlefield-de-la-source`).
 
+<a id="des-sources-et-des-comptes"></a>
+### Une source de Bonus Damage, une carte bannie, un compte et un type deviné (2.190)
+
+Quatre lectures, une version ([task-228](tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md#ecarts-228)) :
+`bonus_damage_modifier` gagne `sources: abilities` et `sourceFilter` — le type et le camp de l'objet dont la capacité
+résout (« *Abilities of friendly gear* ») ; « *the banished card* » est une cible `the` à `is_banished_with_me`, sans type ;
+« *At end of turn, X* » en tête d'une phrase de séquence est un `delayed_ability` sur `ending_step_started`, et « *play
+that many Bomb tokens* » un `repeat` compté sur la liaison du pas précédent, le type du jeton lu dans `RuleTokens.json`
+(`ActionEffectParser::$ruleTokenTypes`) ; `name_tag` gagne `names: card_type` et `source` (le joueur qui devine), et le
+filtre `hasNamedType` dit « *if it has that type* » — dont le « *it* » est la carte révélée juste avant quand le seul
+`choose` de la phrase désigne un joueur (`SequenceEffectParser::revealsOneTopCard()`).
+
 <a id="les-gardes-dentree"></a>
 ### Les DEUX gardes d'entrée du vocabulaire — un set qui arrive, et rien qui l'annonce
 

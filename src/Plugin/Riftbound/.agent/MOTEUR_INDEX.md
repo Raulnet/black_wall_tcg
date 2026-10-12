@@ -15,15 +15,15 @@
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 9 Ko | ~2178 | 4 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 21 Ko | ~5218 | 17 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 36 Ko | ~8986 | 32 |
-| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 27 Ko | ~6840 | 26 |
-| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 32 Ko | ~7936 | 33 |
+| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 28 Ko | ~6996 | 27 |
+| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 33 Ko | ~8118 | 34 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 10 Ko | ~2402 | 8 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 49 Ko | ~12352 | 51 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 50 Ko | ~12546 | 52 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 14 Ko | ~3436 | 10 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 23 Ko | ~5770 | 19 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 47 Ko | ~11649 | 60 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 35 Ko | ~8706 | 42 |
-| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 28 Ko | ~6968 | 32 |
+| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 29 Ko | ~7136 | 33 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 34 Ko | ~8630 | 32 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 24 Ko | ~6044 | 19 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 33 Ko | ~8208 | 35 |
@@ -116,6 +116,7 @@
 | `#sinon` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#sinon) | « *YOU MAY PAY [A]. IF YOU DO, … OTHERWISE, COUNTER IT* » : DÉCLINER EXÉCUTE LA BRANCHE | 383.3.a |
 | `#ma-propre-amelioration` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#ma-propre-amelioration) | « *SPEND MY BUFF TO [STUN] AN ENEMY UNIT* » EST UNE PORTE IMPOSÉE SUR LA SOURCE | 204.3, 702.2, 702.2.b |
 | `#exhaust-me` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#exhaust-me) | « *WHEN YOU PLAY A UNIT …, EXHAUST ME TO DRAW 1* » EST UN COÛT DE BASE PAYÉ À LA FINALISATION | 204.1, 383.3, 383.3.b, 415.1 |
+| `#tuer-la-source` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#tuer-la-source) | « *WHEN YOU HOLD HERE, KILL THIS TO …* » EST UN COÛT DE BASE PAYÉ À LA FINALISATION | 383.3, 383.3.b, 429.1.a, 359.3.e |
 | `#payer-est-deja-un-choix` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#payer-est-deja-un-choix) | « *PAY [CHAOS] TO DRAW 1* » EST UNE QUESTION, JAMAIS UN COÛT IMPOSÉ | 445, 204.3, 383.3.a, 445.2 |
 | `#un-may-sur-deux-instructions` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-may-sur-deux-instructions) | « *YOU MAY DISCARD 1 AND CHANNEL 1 RUNE EXHAUSTED* » EST UN OUI À LA FINALISATION PUIS LA DÉFAUSSE | 383.3, 423.1 |
 | `#la-destination-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-dun-move) | Ce que la 451.1 ajoute au genre `choice` | 451.1, 448.1, 107.1.d, 144.4, 421.2, 450, 810.1.c.1, 144, 355.10.d.2, 452, 453, 454 (+1) |
@@ -146,6 +147,7 @@
 | `#la-ou-le-fait-a-eu-lieu` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-ou-le-fait-a-eu-lieu) | « *PLAY A READY REFLECTION UNIT TOKEN THERE. IT BECOMES A COPY OF ANOTHER UNIT THERE* » : LE BATTLEFIELD DU F… | 383.4, 440, 479, 355 |
 | `#le-tag-choisi` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-tag-choisi) | « *CHOOSE BIRD, CAT, DOG, OR PORO. I GAIN THAT TAG* » EST UN MODE PAR OPTION | 355, 479.2 |
 | `#nommer-en-resolution` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#nommer-en-resolution) | « *NAME A SPELL* », « *NAME A TAG* », « *CHOOSE ANOTHER FRIENDLY UNIT* » SONT UN SEUL ARRÊT | 355 |
+| `#deviner-un-type` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#deviner-un-type) | « *CHOOSE AN OPPONENT. THEY GUESS A CARD TYPE* » EST LE MÊME ARRÊT, SERVI AU SIÈGE DÉSIGNÉ | 103, 412 |
 | `#plusieurs-modes` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#plusieurs-modes) | « *CHOOSE TWO —* » EST UNE QUESTION DE LA 355.3 DONT LES RÉPONSES SONT LES PAIRES | 355.3 |
 | `#le-jeton-deploye` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-jeton-deploye) | UN JETON GEAR `[DEPLOY]` NAÎT À UN BATTLEFIELD CHOISI | 440.2.b.1, 830.1, 187.12, 190.3.a |
 | `#le-move-dun-gear` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-move-dun-gear) | UN GEAR `[DEPLOY]` SE DÉPLACE PAR UN EFFET | 830.1.b, 448, 452 |
@@ -211,6 +213,7 @@
 | `#un-accelerate-retarde` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-accelerate-retarde) | « *THE NEXT UNIT YOU PLAY THIS TURN HAS [ACCELERATE]* » EST UNE PASSIVE RETARDÉE LUE À L'OFFRE | 391, 805.1.b |
 | `#une-permission-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-permission-retardee) | — | 355.2, 391, 811.1.d |
 | `#une-capacite-accordee-par-une-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-capacite-accordee-par-une-retardee) | UNE CAPACITÉ ACCORDÉE PAR L'EFFET D'UNE RETARDÉE A UNE ADRESSE | 479.3, 391 |
+| `#le-compte-note` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-compte-note) | — | 391, 359.3.e, 440.2.b |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (422) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 422, 811.1.c.1, 811.1.c.2, 430.2, 107.3.a, 811.1.b, 403.3, 310, 422.2.a, 107.3.c, 107.3.b, 811.5 (+11) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 420.1.a, 356.1, 420.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+2) |
 | `#reaction-le-tour-suivant` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#reaction-le-tour-suivant) | Le `[Reaction]` de la 811.6 se DÉRIVE de l'état et de sa date | 811.6, 811.6.a, 338.1, 347.1, 813.1, 422.4, 425, 127.1 |
@@ -374,6 +377,7 @@
 | `#un-x-lu-sur-un-autre` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-x-lu-sur-un-autre) | « *I HAVE [ASSAULT] EQUAL TO MY [SHIELD]* » EST UN ACCORD DONT LE X SE RELIT | 479.3, 814 |
 | `#la-disarm-value` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-disarm-value) | LE « *-X* » D'UN `[DISARM]` EST LA DISARM VALUE TOTALE DE LA SOURCE, RELUE À L'EXÉCUTION | 831.1.d, 831, 359.3.f, 809.2 |
 | `#la-note-de-lobjet-montre` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-note-de-lobjet-montre) | « *EQUAL TO THAT UNIT'S MIGHT* », « *[PREDICT] EQUAL TO ITS POWER COST* » LISENT LA NOTE DE L'OBJET MONTRÉ | 832.1, 832.1.d, 832.1.c.4, 437.1.a |
+| `#la-source-de-litem` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-source-de-litem) | « *ABILITIES OF FRIENDLY GEAR DEAL 1 BONUS DAMAGE* » SE LIT SUR LA SOURCE DE L'ITEM AU DEAL | 808.1.d |
 | `#la-permission-retiree` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-retiree) | UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect` | 479.4, 479.3, 810.1.c.1, 144, 451, 421.2.a, 317.2.c, 424.1.a.2, 810.2, 426.1, 377.2, 359.3.d (+2) |
 | `#une-passive-qui-interdit` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-qui-interdit) | ET UNE PASSIVE AUSSI, sans rien stocker | 054, 757, 758, 144.4, 359.3.e.6, 363, 317.2.c |
 | `#le-here-dun-lieu-cible-aussi` | [`13-permissions.md`](moteur/13-permissions.md#le-here-dun-lieu-cible-aussi) | ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118 | 118, 359.3.f.1, 355, 383.3.a.2, 421.2.a, 359.3.e.6, 467.2.a, 355.2.a, 054.2, 416, 824.1.c, 355.2 (+1) |

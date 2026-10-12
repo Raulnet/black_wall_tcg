@@ -330,6 +330,13 @@ la copie tenue par un attaché (`CopyOf` `#tant-que-attache`, rendue par le Clea
 résout — la déclenchée de pose, ou l'`[Equip]` de la carte pour « *As this is attached* » (`AttachedChoiceShape`). La
 politique CPU `most_read_name` lit une vue publique et avoue `first_offered_name`. Mesure : [task-204](../../../../../docs/tasks/task-204-nommer-ou-choisir-en-resolution-memorise-sur-l-instance.md#mesures).
 
+<a id="deviner-un-type"></a>
+**« *CHOOSE AN OPPONENT. THEY GUESS A CARD TYPE* » EST LE MÊME ARRÊT, SERVI AU SIÈGE DÉSIGNÉ** (760, 103.3, 412.1, task-228 —
+`Scrutinizing Scope`, schéma 1.104) : le quatrième vocabulaire `card_type` offre unité, gear, sort (⚖️ n°4 en A,
+`RiftboundNamingChoice` `#trois-enumerateurs`) ; la question va au joueur que le pas `choose` a désigné
+(`EffectStep::actingSeat()`, `RiftboundEffectCompiler` `#lautre-siege-nomme`), sa vue CPU y répond, et la valeur reste
+écrite sur la source. « *If it has that type* » la relit sur la carte révélée (`BoundObjectHasNamedType`, couche 0). Mesure : [task-228](../../../../../docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md#mesures).
+
 <a id="plusieurs-modes"></a>
 **« *CHOOSE TWO —* » EST UNE QUESTION DE LA 355.3 DONT LES RÉPONSES SONT LES PAIRES** (task-214 — `Encore`) : chaque paire
 est la suite de ses deux modes dans l'ordre imprimé (`RiftboundEffectCompiler` `#plusieurs-modes`, CardAst 2.183

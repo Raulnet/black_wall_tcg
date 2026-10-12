@@ -550,3 +550,11 @@ L'OFFRE** (355.2.b, 391.4, 811.1.d.1, task-218 — `Last Caress`) : `DelayedInst
 **UNE CAPACITÉ ACCORDÉE PAR L'EFFET D'UNE RETARDÉE A UNE ADRESSE** (479.3.a, 391.2, task-218 — `Boy Who Shattered Time`) :
 l'effet retardé porte le rang de son inscription (`EffectAddress::$delayedStep`), et l'accord s'adresse par un entier
 (`GrantedAbilityIndex` `#deux-adresses`) que le détecteur relit comme celui d'un sort. Mesure : [task-218](../../../../../docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md#mesures).
+
+<a id="le-compte-note"></a>
+**« *KILL ANY NUMBER OF FRIENDLY BOMB TOKENS. AT END OF TURN, PLAY THAT MANY BOMB TOKENS TO A SINGLE BATTLEFIELD* » EST UNE
+RETARDÉE QUI PORTE UN COMPTE** (391.2, 393, 359.3.e.11, 440.2.b.1, task-228 — `Hexplosive Minefield`) : l'inscription compte
+les désignées du rang qui ont rejoint un Trash (`DelayedInstruction` `#le-compte-note`, ⚖️ n°3 en A), zéro n'inscrit rien ;
+le compte voyage dans les `choices` de l'adresse (`DelayedAbility::countKey()`, aucune clef d'état) et `compileAt()` le
+rejoue en N créations au même rang, une question de case pour les N (son contrôleur, l'arrêt clefé par
+`ChainItem::waitingKey()`). Mesure : [task-228](../../../../../docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md#mesures).
