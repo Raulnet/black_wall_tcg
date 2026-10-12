@@ -199,10 +199,10 @@ final class GravityFieldTest extends KernelTestCase
 
         $action = $this->service(RiftboundPlayCardAction::class);
         self::assertSame('chain:await_target', $action->pendingAbility($board)?->actionId);
-        $target = array_values(array_filter($action->pendingTargets($board), static fn (array $t): bool => ($t['instanceId'] ?? null) === 'p1:friend'))[0] ?? null;
+        $target = array_values(array_filter($action->pendingTargets($board), static fn (array $t): bool => $t['instanceId'] === 'p1:friend'))[0] ?? null;
         self::assertNotNull($target, 'rule 355.8 : « a unit you control »');
         $action->chooseTarget($board, 1, (string) $target['id'], $this->service(RiftboundBaseView::class)->of($board, 1));
-        self::assertSame('chain:await_optional_cost', $action->pendingAbility($board)?->actionId, 'rule 383.3.a : « you may pay [Chaos] »');
+        self::assertSame('chain:await_optional_cost', $action->pendingAbility($board)->actionId, 'rule 383.3.a : « you may pay [Chaos] »');
         $action->payOptionalBaseCost($board, 1, new ActivationCosts(new CardCost(0, 1, ['chaos'])));
         self::assertSame('chain:finalize_ability', $action->pendingAbility($board)?->actionId);
         $action->resolve($board);
