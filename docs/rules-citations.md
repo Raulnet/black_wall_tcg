@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 58 846 |
+| Citations retenues | 58 915 |
 | — structurelles | 6 346 |
 | — documentaires | 37 639 |
-| — historiques | 14 861 |
+| — historiques | 14 930 |
 | Règles distinctes citées | 1 962 |
-| Fichiers citants | 1 492 |
+| Fichiers citants | 1 493 |
 | Citations vers un numéro **inexistant** | 2 514 |
-| Candidats que la grammaire ne classe pas | 10 856 |
+| Candidats que la grammaire ne classe pas | 10 870 |
 
 ## Par racine
 
@@ -23,21 +23,21 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 61 |
 | CLAUDE.md | 7 |
-| docs | 17 057 |
+| docs | 17 126 |
 | src/Plugin/Riftbound | 28 673 |
 | tests/Api | 1 752 |
 | tests/Plugin/Riftbound | 11 296 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 58 846.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 58 915.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 26 666 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 26 685 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 770 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 3 746 | une date `AAAA-MM-JJ` |
-| pas-un-numero-du-reglement | 3 323 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 3 747 | une date `AAAA-MM-JJ` |
+| pas-un-numero-du-reglement | 3 328 | un nombre hors de toute plage du règlement, sans preuve |
 | millier | 3 244 | un séparateur de milliers (« 1 072 cartes ») |
 | unite | 101 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 60 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -52,7 +52,7 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 | Règle | Nom | Total | S | D | H | Fichiers en tête |
 |---|---|---|---|---|---|---|
 | 355.8 | — | 672 | 81 | 408 | 183 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`,… |
-| 740.1.a | — | 504 | 70 | 376 | 58 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 740.1.a | — | 506 | 70 | 376 | 60 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 359.3.f.1 | — | 457 | 62 | 354 | 41 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 355.15 | — | 439 | 19 | 354 | 66 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 383.3.a.3 | — | 406 | 70 | 228 | 108 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
@@ -60,13 +60,13 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 | 357.2 | — | 391 | 26 | 251 | 114 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 412.1 | Game Actions | 387 | 71 | 300 | 16 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 355.3 | — | 349 | 47 | 218 | 84 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`,… |
-| 363 | — | 344 | 18 | 271 | 55 | `src/Plugin/Riftbound/Service/GameSetup/PassiveAbility.php`,… |
+| 363 | — | 346 | 18 | 271 | 57 | `src/Plugin/Riftbound/Service/GameSetup/PassiveAbility.php`,… |
 | 359.3.e.14 | — | 331 | 29 | 245 | 57 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 359.3.e.6 | — | 328 | 27 | 236 | 65 | `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
 | 355.13 | — | 323 | 33 | 210 | 80 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 420.1.a | — | 310 | 44 | 264 | 2 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
 | 383.3.a | — | 303 | 28 | 179 | 96 | `docs/tasks/task-52-les-you-may.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
-| 377.2.b | — | 300 | 25 | 200 | 75 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
+| 377.2.b | — | 301 | 25 | 200 | 76 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 420.3 | — | 296 | 31 | 257 | 8 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 355.5 | — | 260 | 28 | 161 | 71 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 124.1 | — | 253 | 13 | 181 | 59 | `src/Plugin/Riftbound/Game/CardInstance.php`, `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php` |
@@ -249,7 +249,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 135.2.e.6.b | — | 3 | 0 | 1 | 2 | `docs/tasks/task-163-le-power-bi-domaine-ce-qui-compile-doit-etre-offert.md`, `docs/tasks/task-65-flow-et-le-trash-comme-origine.md`,… |
 | 135.2.e.6.c | — | 48 | 6 | 39 | 3 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPlayableCardsTest.php`, `src/Plugin/Riftbound/Game/Play/CardCost.php`,… |
 | 135.4 | — | 17 | 2 | 12 | 3 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTriggerDetector.php`,… |
-| 136 | Effect Text | 79 | 5 | 38 | 36 | `docs/tasks/task-20-effect-text-et-might-bonus.md`,… |
+| 136 | Effect Text | 80 | 5 | 38 | 37 | `docs/tasks/task-20-effect-text-et-might-bonus.md`,… |
 | 136.1 | — | 6 | 0 | 5 | 1 | `src/Plugin/Riftbound/Game/Chain/AbilitySection.php`, `docs/tasks/task-20-effect-text-et-might-bonus.md`,… |
 | 136.2 | — | 4 | 0 | 3 | 1 | `docs/tasks/task-20-effect-text-et-might-bonus.md`, `src/Plugin/Riftbound/Analyzer/RiftboundCardNormalizer.php`,… |
 | 136.2.a | — | 3 | 0 | 1 | 2 | `docs/tasks/task-30-attach-equipment-might-bonus.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php` |
@@ -294,15 +294,15 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 143.5 | Units | 2 | 0 | 1 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-217-accompagner-rup5.md` |
 | 143.5.a | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 143.5.b | — | 2 | 0 | 1 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-217-accompagner-rup5.md` |
-| 144 | Units | 153 | 22 | 95 | 36 | `docs/tasks/task-147-deux-defauts-de-mesure-la-retardee-qui-cible-et-la-parole-non-rendue.md`,… |
-| 144.1 | — | 16 | 1 | 12 | 3 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `docs/tasks/task-53-return-et-move-d-effet.md`,… |
+| 144 | Units | 155 | 22 | 95 | 38 | `docs/tasks/task-147-deux-defauts-de-mesure-la-retardee-qui-cible-et-la-parole-non-rendue.md`,… |
+| 144.1 | — | 17 | 1 | 12 | 4 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `docs/tasks/task-53-return-et-move-d-effet.md`,… |
 | 144.1.a | — | 4 | 1 | 3 | 0 | `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`, `src/Plugin/Riftbound/Game/Action/StandardMove.php` |
 | 144.1.b | — | 3 | 1 | 2 | 0 | `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`, `src/Plugin/Riftbound/Game/Action/StandardMove.php` |
 | 144.1.c | — | 17 | 0 | 12 | 5 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `src/Plugin/Riftbound/Ast/Grammar/InEffectConditionParser.php`,… |
-| 144.2 | Exhausting | 46 | 2 | 32 | 12 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`, `docs/tasks/task-37-move-completed.md` |
-| 144.3 | — | 27 | 2 | 12 | 13 | `docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md`, `docs/tasks/task-37-move-completed.md`,… |
+| 144.2 | Exhausting | 49 | 2 | 32 | 15 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`,… |
+| 144.3 | — | 33 | 2 | 12 | 19 | `docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md`,… |
 | 144.3.c | — | 1 | 0 | 0 | 1 | `docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md` |
-| 144.4 | — | 109 | 9 | 67 | 33 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
+| 144.4 | — | 110 | 9 | 67 | 34 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`,… |
 | 144.4.a | Units | 39 | 5 | 25 | 9 | `tests/Api/GameSessionMoveCompletedTest.php`, `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`,… |
 | 144.4.a.1 | Units | 2 | 0 | 1 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-93-les-passives-qui-accordent-un-droit.md` |
 | 144.4.b | Units | 30 | 4 | 19 | 7 | `docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md`, `src/Plugin/Riftbound/Game/Action/StandardMove.php`,… |
@@ -501,18 +501,18 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 203 | Costs | 3 | 0 | 0 | 3 | `docs/tasks/task-204-nommer-ou-choisir-en-resolution-memorise-sur-l-instance.md`,… |
 | 203.3 | — | 9 | 1 | 4 | 4 | `docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md`,… |
 | 204 | Costs | 13 | 0 | 1 | 12 | `docs/tasks/task-203-death-from-below-et-dancing-grenade-la-lecture-litterale.md`,… |
-| 204.1 | Base Costs | 2 | 0 | 2 | 0 | `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/Ast/Grammar/StaticAbilityParser.php` |
+| 204.1 | Base Costs | 3 | 0 | 2 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md`,… |
 | 204.1.b | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 204.1.c | — | 12 | 1 | 8 | 3 | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
-| 204.2 | Additional Costs | 76 | 7 | 46 | 23 | `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`, `docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md`,… |
+| 204.2 | Additional Costs | 77 | 7 | 46 | 24 | `src/Plugin/Riftbound/Game/Play/AdditionalCost.php`, `docs/tasks/task-218-le-reliquat-de-rad-1-ce-qu-un-pas-note-pour-plus-tard.md`,… |
 | 204.2.a | Additional Costs | 22 | 2 | 6 | 14 | `docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md`,… |
-| 204.3 | Costs within Instructions | 15 | 0 | 3 | 12 | `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`, `docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md`,… |
+| 204.3 | Costs within Instructions | 18 | 0 | 3 | 15 | `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`, `docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md`,… |
 | 204.3.a | — | 84 | 20 | 54 | 10 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
-| 204.4 | Applied Costs | 10 | 0 | 7 | 3 | `docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md`, `src/Plugin/Riftbound/Ast/Grammar/StaticAbilityParser.php`,… |
-| 204.4.a | — | 4 | 1 | 3 | 0 | `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md`, `src/Plugin/Riftbound/Ast/Grammar/StaticAbilityParser.php`,… |
-| 204.4.b | Applied Costs | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Service/GameSetup/AppliedCostShape.php` |
+| 204.4 | Applied Costs | 14 | 0 | 7 | 7 | `docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md`,… |
+| 204.4.a | — | 5 | 1 | 3 | 1 | `docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md`, `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md`,… |
+| 204.4.b | Applied Costs | 5 | 0 | 1 | 4 | `docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md`, `src/Plugin/Riftbound/Service/GameSetup/AppliedCostShape.php` |
 | 204.4.b.1 | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
-| 204.4.c | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Service/GameSetup/AppliedCostShape.php` |
+| 204.4.c | — | 5 | 0 | 1 | 4 | `docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md`, `src/Plugin/Riftbound/Service/GameSetup/AppliedCostShape.php` |
 | 205 | — | 8 | 0 | 1 | 7 | `docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md`,… |
 | 206 | — | 105 | 19 | 40 | 46 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 206.1 | — | 62 | 11 | 35 | 16 | `docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md`,… |
@@ -829,7 +829,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 359.3.e.7 | — | 1 | 0 | 0 | 1 | `docs/tasks/task-52-les-you-may.md` |
 | 359.3.e.9 | — | 4 | 0 | 1 | 3 | `docs/tasks/task-52-les-you-may.md`, `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-27-en-garde-then-an-additional.md` |
 | 359.3.e.9.a | — | 20 | 2 | 12 | 6 | `src/Plugin/Riftbound/Game/Play/TargetRequirement.php`, `docs/tasks/task-182-unl-rangs-83-a-108-de-smoke-and-mirrors-a-wily-newtfish.md`,… |
-| 359.3.e.11 | — | 59 | 8 | 34 | 17 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md`,… |
+| 359.3.e.11 | — | 61 | 8 | 34 | 19 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md`,… |
 | 359.3.e.12 | — | 40 | 0 | 29 | 11 | `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 359.3.e.13 | — | 54 | 2 | 33 | 19 | `docs/tasks/task-144-si-ca-la-tue-le-cout-de-la-defaussee-legion-en-remise-et-en-activee-hidden-here-et-la-revelation-dun-autre-deck.md`,… |
 | 359.3.e.14 | — | 331 | 29 | 245 | 57 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`,… |
@@ -844,7 +844,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 359.3.f.3.a | — | 8 | 0 | 6 | 2 | `docs/adr/0136-schema-1-94-la-creation-remplacee-et-l-identite-d-un-retarde.md`,… |
 | 359.3.f.3.b | — | 20 | 1 | 15 | 4 | `docs/adr/0136-schema-1-94-la-creation-remplacee-et-l-identite-d-un-retarde.md`,… |
 | 359.3.f.4 | — | 153 | 13 | 108 | 32 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`,… |
-| 363 | — | 344 | 18 | 271 | 55 | `src/Plugin/Riftbound/Service/GameSetup/PassiveAbility.php`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`,… |
+| 363 | — | 346 | 18 | 271 | 57 | `src/Plugin/Riftbound/Service/GameSetup/PassiveAbility.php`, `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`,… |
 | 364 | — | 4 | 0 | 0 | 4 | `docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md`, `docs/tasks/task-197-ven-rangs-82-a-98-de-profiteer-a-stargazer.md`,… |
 | 364.2 | — | 3 | 0 | 1 | 2 | `docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md`,… |
 | 364.3 | Passive Abilities | 5 | 1 | 2 | 2 | `tests/Plugin/Riftbound/Service/GameSetup/UnleashedRanksEightyThreeToHundredEightTest.php`, `docs/adr/0115-schema-1-80-l-xp-gagnee-ce-tour.md`,… |
@@ -858,26 +858,26 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 367 | — | 8 | 0 | 6 | 2 | `tests/Plugin/Riftbound/Ast/ReplacementInsteadTest.php`, `docs/CLAUDE_CODE_HANDOFF.md`,… |
 | 368 | — | 1 | 0 | 0 | 1 | `docs/tasks/task-115-un-siege-cpu-qui-joue-dans-un-showdown.md` |
 | 369 | Replacement Effects | 5 | 0 | 0 | 5 | `docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-hel… |
-| 369.1 | — | 115 | 2 | 76 | 37 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md`,… |
+| 369.1 | — | 116 | 2 | 76 | 38 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md`,… |
 | 369.3 | Replacement Effects | 99 | 10 | 53 | 36 | `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md`,… |
 | 370 | — | 88 | 1 | 49 | 38 | `docs/tasks/task-85-l-etat-d-entree.md`, `docs/tasks/task-90-le-declencheur-retarde.md`,… |
 | 370.1 | Replacement Effects | 11 | 0 | 7 | 4 | `docs/adr/0146-schema-1-101-et-cardast-2-187-disarm-et-la-might-reduite.md`, `docs/tasks/task-120-le-replacement-would-die-instead.md`,… |
 | 370.1.a | — | 7 | 0 | 5 | 2 | `src/Plugin/Riftbound/Game/Replacement/ReplacementObject.php`, `docs/CLAUDE_CODE_HANDOFF.md`,… |
-| 370.1.a.1 | — | 20 | 3 | 9 | 8 | `tests/Plugin/Riftbound/Game/Replacement/DelayedDeathReplacementTest.php`, `docs/tasks/task-120-le-replacement-would-die-instead.md`,… |
+| 370.1.a.1 | — | 21 | 3 | 9 | 9 | `tests/Plugin/Riftbound/Game/Replacement/DelayedDeathReplacementTest.php`, `docs/tasks/task-120-le-replacement-would-die-instead.md`,… |
 | 370.1.a.2 | — | 4 | 0 | 2 | 2 | `src/Plugin/Riftbound/Game/Replacement/LookBeforeReveal.php`,… |
 | 370.1.b | — | 182 | 20 | 125 | 37 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPrintedCharacteristics.php`,… |
 | 370.1.b.1 | — | 6 | 0 | 0 | 6 | `docs/tasks/task-189-void-hatchling-regarder-avant-de-reveler.md`,… |
-| 370.1.c | Replacement Effects | 114 | 15 | 73 | 26 | `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`, `docs/tasks/task-120-le-replacement-would-die-instead.md`,… |
+| 370.1.c | Replacement Effects | 115 | 15 | 73 | 27 | `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`, `docs/tasks/task-120-le-replacement-would-die-instead.md`,… |
 | 370.1.c.1 | — | 2 | 0 | 1 | 1 | `docs/rules-diff-2026-10-09.md`, `docs/tasks/task-217-accompagner-rup5.md` |
-| 370.2 | — | 94 | 8 | 53 | 33 | `src/Plugin/Riftbound/Game/Play/EntryStateResolver.php`, `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md`,… |
+| 370.2 | — | 97 | 8 | 53 | 36 | `src/Plugin/Riftbound/Game/Play/EntryStateResolver.php`, `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md`,… |
 | 370.3 | — | 23 | 1 | 9 | 13 | `docs/tasks/task-210-rad-rangs-6-a-34-de-scorched-earth-a-hunker-down.md`, `docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md`,… |
 | 370.4 | — | 22 | 2 | 14 | 6 | `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md`,… |
 | 371 | — | 7 | 0 | 0 | 7 | `docs/tasks/task-184-unl-rangs-144-a-163-de-maduli-a-mageseeker-investigator.md`,… |
-| 371.1 | — | 40 | 4 | 21 | 15 | `tests/Plugin/Riftbound/Service/GameSetup/ZileanAndIascyllaTest.php`,… |
-| 371.2 | — | 70 | 6 | 40 | 24 | `docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md`, `docs/tasks/task-120-le-replacement-would-die-instead.md`,… |
-| 371.2.a | — | 142 | 30 | 95 | 17 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundReplacementChoice.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php`,… |
-| 371.2.b | — | 40 | 9 | 13 | 18 | `tests/Plugin/Riftbound/Service/GameSetup/ZileanAndIascyllaTest.php`,… |
-| 372 | — | 62 | 13 | 31 | 18 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundReplacementChoice.php`, `docs/tasks/task-189-void-hatchling-regarder-avant-de-reveler.md`,… |
+| 371.1 | — | 45 | 4 | 21 | 20 | `docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md`, `tests/Plugin/Riftbound/Service/GameSetup/ZileanAndIascyllaTest.php`,… |
+| 371.2 | — | 74 | 6 | 40 | 28 | `docs/tasks/task-213-rad-rangs-111-a-144-de-mechanical-bandit-a-realm-of-death.md`,… |
+| 371.2.a | — | 143 | 30 | 95 | 18 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundReplacementChoice.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php`,… |
+| 371.2.b | — | 43 | 9 | 13 | 21 | `tests/Plugin/Riftbound/Service/GameSetup/ZileanAndIascyllaTest.php`,… |
+| 372 | — | 64 | 13 | 31 | 20 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundReplacementChoice.php`, `docs/tasks/task-189-void-hatchling-regarder-avant-de-reveler.md`,… |
 | 372.1 | — | 6 | 0 | 4 | 2 | `docs/adr/0112-schema-1-78-le-regard-avant-de-reveler.md`, `src/Plugin/Riftbound/Game/Replacement/LookBeforeReveal.php`,… |
 | 373 | — | 5 | 0 | 1 | 4 | `docs/tasks/task-175-les-regles-partielles-d-ogs-et-d-ogn.md`, `docs/tasks/task-163-le-power-bi-domaine-ce-qui-compile-doit-etre-offert.md`,… |
 | 373.1 | — | 2 | 0 | 0 | 2 | `docs/tasks/task-189-void-hatchling-regarder-avant-de-reveler.md` |
@@ -889,7 +889,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 377.1 | Activated Abilities | 23 | 5 | 12 | 6 | `docs/tasks/task-29-capacites-activees.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`,… |
 | 377.2 | — | 8 | 1 | 5 | 2 | `tests/Plugin/Riftbound/Ast/TriggerSubjectTest.php`,… |
 | 377.2.a | — | 44 | 8 | 24 | 12 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Service/GameSetup/SpiritforgedBattlefieldsTest.php`,… |
-| 377.2.b | — | 300 | 25 | 200 | 75 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Play/ActivationRestriction.php`,… |
+| 377.2.b | — | 301 | 25 | 200 | 76 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Play/ActivationRestriction.php`,… |
 | 377.3.a | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Game/Chain/ChainItem.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
 | 377.3.a.1 | — | 60 | 9 | 42 | 9 | `tests/Api/GameSessionActivateTest.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php` |
 | 377.3.b.1 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/Play/PlayCard.php` |
@@ -1404,13 +1404,13 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 444.3.a | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 444.4 | Skip | 3 | 0 | 3 | 0 | `src/Plugin/Riftbound/Ast/Grammar/AbilityShapeClassifier.php`, `src/Plugin/Riftbound/Ast/Grammar/ReplacementAbilityParser.php`,… |
 | 445 | Pay | 205 | 22 | 168 | 15 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundSessionProjection.php`,… |
-| 445.1 | Paying | 168 | 46 | 122 | 0 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`,… |
+| 445.1 | Paying | 170 | 46 | 122 | 2 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`,… |
 | 445.1.a | Pay | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 445.1.b | — | 1 | 0 | 0 | 1 | `docs/tasks/task-217-accompagner-rup5.md` |
 | 445.2 | — | 30 | 4 | 21 | 5 | `src/Plugin/Riftbound/.agent/moteur/04-cout-en-resolution.md`, `docs/tasks/task-225-les-textes-changes-de-rup5-six-relectures.md`,… |
 | 445.2.a | — | 86 | 9 | 75 | 2 | `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundPaymentAction.php`,… |
 | 445.2.b | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
-| 445.2.c | — | 126 | 14 | 112 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`,… |
+| 445.2.c | — | 127 | 14 | 112 | 1 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundAdvanceSession.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php`,… |
 | 445.3 | Pay | 2 | 0 | 2 | 0 | `docs/rules-diff-2026-10-09.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php` |
 | 445.3.a | — | 1 | 0 | 1 | 0 | `docs/rules-diff-2026-10-09.md` |
 | 446 | Copy | 7 | 0 | 1 | 6 | `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`, `docs/tasks/task-06-move-combat-showdown.md`,… |
@@ -1438,7 +1438,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 453 | Units | 37 | 1 | 12 | 24 | `docs/tasks/task-37-move-completed.md`, `docs/tasks/task-47-impact-d-un-diff-de-regles.md`, `docs/tasks/task-53-return-et-move-d-effet.md` |
 | 454 | Units | 20 | 0 | 10 | 10 | `docs/tasks/task-130-le-controle-qui-change.md`, `src/Plugin/Riftbound/Game/Effect/EffectExecutor.php`,… |
 | 455 | — | 103 | 13 | 70 | 20 | `tests/Plugin/Riftbound/Game/Action/StandardMoveTest.php`, `src/Plugin/Riftbound/Game/Action/StandardMove.php`,… |
-| 456 | — | 40 | 8 | 28 | 4 | `src/Plugin/Riftbound/Game/Action/Kill.php`, `tests/Plugin/Riftbound/Game/Replacement/DeathReplacementTest.php`,… |
+| 456 | — | 41 | 8 | 28 | 5 | `src/Plugin/Riftbound/Game/Action/Kill.php`, `tests/Plugin/Riftbound/Game/Replacement/DeathReplacementTest.php`,… |
 | 457 | — | 43 | 21 | 22 | 0 | `src/Plugin/Riftbound/Game/Action/Recall.php`, `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`,… |
 | 458 | Recalls | 35 | 6 | 20 | 9 | `docs/tasks/task-130-le-controle-qui-change.md`, `src/Plugin/Riftbound/Game/Trigger/GameEvent.php`,… |
 | 458.1 | — | 8 | 3 | 5 | 0 | `src/Plugin/Riftbound/Resources/Knowledge/EffectEventMap.json`, `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md`,… |
@@ -1446,7 +1446,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 458.3 | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php` |
 | 459 | — | 14 | 0 | 1 | 13 | `docs/tasks/task-201-ven-rangs-157-a-166-les-neuf-battlefields-et-la-fin-du-set.md`, `docs/tasks/task-194-ven-rangs-2-a-29-de-sona-a-ol-poro.md`,… |
 | 459.1 | — | 17 | 2 | 8 | 7 | `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`, `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php`,… |
-| 460 | — | 31 | 3 | 25 | 3 | `src/Plugin/Riftbound/Game/Action/Recall.php`, `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`,… |
+| 460 | — | 32 | 3 | 25 | 4 | `src/Plugin/Riftbound/Game/Action/Recall.php`, `src/Plugin/Riftbound/Game/Effect/ExecutableEffect.php`,… |
 | 460.1 | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Game/Action/StandardMove.php`, `src/Plugin/Riftbound/Game/Cleanup/Cleanup.php` |
 | 461 | Combat | 7 | 0 | 3 | 4 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `docs/tasks/task-216-le-reglement-rup5-renumerotation-et-import.md`,… |
 | 462 | — | 12 | 2 | 3 | 7 | `docs/tasks/task-185-unl-rangs-164-a-177-de-safety-inspector-a-ivern-friend-to-all.md`,… |
@@ -1712,8 +1712,8 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 738 | — | 47 | 3 | 35 | 9 | `src/Plugin/Riftbound/Game/Boardgame.php`, `docs/tasks/task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md`,… |
 | 740 | — | 15 | 0 | 11 | 4 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/tasks/task-35-conditional-execute.md`, `.agent/mesures.md` |
 | 740.1 | — | 12 | 1 | 10 | 1 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/.agent/moteur/10-ciblage.md`,… |
-| 740.1.a | — | 504 | 70 | 376 | 58 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Service/GameSetup/PassiveAbility.php`,… |
-| 740.1.b | — | 3 | 0 | 1 | 2 | `docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md`,… |
+| 740.1.a | — | 506 | 70 | 376 | 60 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Service/GameSetup/PassiveAbility.php`,… |
+| 740.1.b | — | 5 | 0 | 1 | 4 | `docs/tasks/task-229-les-refus-de-radiance-3-deux-couts-hors-chain.md`,… |
 | 740.2 | — | 5 | 0 | 2 | 3 | `docs/tasks/task-145-brynhir-draven-shakedown-volibear-defy-mask-of-foresight-reinforce-et-spirits-refuge.md`,… |
 | 740.2.a | — | 182 | 22 | 110 | 50 | `docs/tasks/task-35-conditional-execute.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 740.2.b | — | 13 | 2 | 9 | 2 | `src/Plugin/Riftbound/Game/Trigger/TriggerDesignation.php`,… |
@@ -2014,7 +2014,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 830.1 | Deploy | 3 | 0 | 2 | 1 | `docs/adr/0145-schema-1-100-deploy-et-le-jeton-bomb.md`, `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`,… |
 | 830.1.a | Deploy | 3 | 0 | 2 | 1 | `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`, `src/Plugin/Riftbound/Game/Play/PlayDestinations.php`,… |
 | 830.1.b | Deploy | 41 | 9 | 25 | 7 | `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`, `tests/Plugin/Riftbound/Service/GameSetup/RadianceDeployKeywordTest.php`,… |
-| 830.1.b.1 | Deploy | 11 | 2 | 6 | 3 | `tests/Plugin/Riftbound/Service/GameSetup/RadianceDeployKeywordTest.php`, `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`,… |
+| 830.1.b.1 | Deploy | 13 | 2 | 6 | 5 | `tests/Plugin/Riftbound/Service/GameSetup/RadianceDeployKeywordTest.php`, `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`,… |
 | 830.1.b.2 | Gear | 5 | 1 | 2 | 2 | `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`, `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md`,… |
 | 830.1.b.3 | Non-Unit Gear | 12 | 3 | 5 | 4 | `tests/Plugin/Riftbound/Service/GameSetup/RadianceDeployKeywordTest.php`, `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`,… |
 | 830.2 | — | 12 | 2 | 6 | 4 | `docs/tasks/task-222-deploy-le-mot-clef-et-le-jeton-bomb.md`, `src/Plugin/Riftbound/Game/Layers/TriggeredKeyword.php`,… |
@@ -4574,13 +4574,13 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | Nombre | Occurrences | Un exemple |
 |---|---|---|
 | 117 | 159 | `.agent/routing.md` — `.agent/database.md`), donc le Core la relit sans rien interpréter — traduire `117` en… |
-| 363 | 150 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
+| 363 | 152 | `docs/adr/0055-schema-1-40-le-deflect-accorde.md` — Onze cartes du corpus l'accordent, toutes par une passive… |
 | 206 | 144 | `docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md` — `.agent/moteur.md` (lignes 206–211), au commit… |
 | 422 | 138 | `.agent/database.md` — tout identifiant hors de la liste fermée est refusé en `422` |
 | 100 | 131 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
-| 136 | 124 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
+| 136 | 125 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 101 | 122 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
-| 144 | 102 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
+| 144 | 103 | `.agent/mesures.md` — <a id="return-et-move-remesure"></a>**`#return-et-move-remesure`** (2026-08-31) →… |
 | 710 | 98 | `docs/adr/0100-schema-1-69-la-note-prise-au-depart.md` — 710. Units on the board are evaluated according to… |
 | 124 | 93 | `.agent/mesures.md` — <a id="static-arithmetic-remesure"></a>**`#static-arithmetic-remesure`** (2026-08-30) →… |
 | 115 | 93 | `docs/getdesign.md` — \| 115 \| Ordre du tour \| **Aléatoire** \| Modale de révélation \| |
