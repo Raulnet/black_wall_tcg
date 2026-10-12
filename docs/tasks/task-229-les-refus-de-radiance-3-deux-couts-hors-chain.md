@@ -253,3 +253,25 @@ son refus courant.
   nommé, pas une carte qui entre.
 - `Neeko, Blending In` (task-221), et tout ce que la [task-228](task-228-les-refus-de-radiance-2-des-sources-et-des-comptes.md)
   laissait hors périmètre (l'acte d'un discard, d'un recycle, d'un stun ou d'une mort).
+
+<a id="ecarts-annonces-229"></a>
+## Écarts annoncés avant l'écriture (T4)
+
+Écrits ici AVANT le code de la T4, comme `#schema-229` le demande pour toute forme au-delà des deux clefs nommées.
+
+1. **La seconde clef monte** : aucune valeur existante d'`EventFact` ne dit « *ce Move a payé la taxe de ce
+   Battlefield* » — `moved_from` dit d'où il part, `at` où l'objet d'un fait se trouvait, et aucune ne porte un
+   paiement. Le fait d'un Move qui a payé reçoit donc `applied_cost_paid` (la Location taxée), et c'est ce que le
+   déclencheur emporte sur la Chain (`EventFacts` `#voyage`).
+2. **Une VALEUR de plus, au-delà des deux clefs : `ReplacementSite::AppliedCost`** (`applied_cost`). La question de
+   la taxe d'un Move par effet est posée par le point d'entrée unique, `StandardMove::byInstruction()`, qui ne sait
+   pas suspendre une résolution à un rang (sept sites de Move, chacun dérive sa destination à sa façon) : elle
+   emprunte la file de décisions qui rejoue le pas (`ReplacementChoices` `#rejouer-le-pas`, la machinerie des
+   Replacements optionnels de mort, déjà levée au milieu d'une résolution par `Kill`). Le pas est abandonné, la
+   question posée au payeur avec ses taps (445.2.c), la décision retenue, le pas rejoué. Ce qu'aucune forme
+   existante ne dit est QUELLE sorte de question la file porte, d'où la valeur ; une relecture LÈVE sur un site
+   inconnu (`ReplacementSite::from()`), et un payload 1.104 se lit « *aucune taxe n'attendait* ».
+3. **La couverture d'un Move payé ne s'étend qu'aux déclencheurs dont le FAIT est ce Move** (`Fae Porter`, « *When I
+   move to a battlefield* ») : un déclencheur sur un autre fait que le Move a provoqué (`Jarvan IV, Royal Heir`,
+   « *When I attack* ») ne voit pas le paiement et repaie — plus cher que la carte, nommé dans `StandardMove`
+   `#ecarte`.
