@@ -17,7 +17,6 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementSite;
-use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
