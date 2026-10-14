@@ -5,7 +5,10 @@ cette carte, mais ce concept global que le moteur doit pouvoir identifier avec c
 y a remise en main d'une carte, mais aussi une chaîne comme flow, jouer une carte puis rejouer/piocher cette carte dans la
 trash* »), sur le fait publié au commit `ec2b0a32` : `riftbound:playbook:derive` ne dérive **aucune chaîne** pour
 `ziggs_full_control`, alors que son guide (Léo et Bryan, 710 lignes, `.local/DeckGuide/ziggs_full_controll.txt`, non
-suivi) décrit son plan en toutes lettres. **Task d'ÉTUDE** (couche `Ast/Index/` et `Service/Playbook/`, zéro `Game/`,
+suivi) décrit son plan en toutes lettres. **Second deck de contrôle, nommé par Raulnet le même soir** (« *de mémoire cette façon de rejouer les cartes devrait être
+proche du deck Lux Combo* ») : `lux_infinite_combo`, dont la boucle est décrite depuis le 2026-08-02 dans
+`limits.md#boucles-de-ressources` et dont le dériveur retient `event:permanent_killed` — **la moitié visible** de la boucle.
+**Task d'ÉTUDE** (couche `Ast/Index/` et `Service/Playbook/`, zéro `Game/`,
 zéro JS), affectée à `opus-moteur` en worktree, **en file après la 232** (plan 34) — un seul agent à la fois. Numérotation
 **RUP5** partout (relue au `grep -nE "^NNN\."` dans `document/sections/`). Numéros libres : **ADR 0156** ; l'index
 d'interactions passe de **1.0 à 1.1** (des clefs d'une famille nouvelle — `InteractionIndexBuilder::SCHEMA_VERSION`) ;
@@ -28,7 +31,7 @@ produire **elle-même**. C'est un concept, pas une carte, et il a **trois routes
 |---|---|---|---|---|
 | **main** | rend un permanent AMI en main (`return`, `toZone: hand`, filtre `controller: friendly`) | la déclenchée d'entrée de B (« *when you play me* ») | **10 impressions / 8 noms** : Pack of Wonders, Star-Crossed, Retreat, Mesmerize, Beast Below, Bloodharbor Ripper, Grim Apothecary, Transpositionist | une unité ou un gear à effet d'entrée — **198 cartes** écoutent `card_played` avec pour sujet leur propre entrée |
 | **trash** | joue une carte DEPUIS la trash (`play`, `fromZone: trash` — **19 impressions**, Fizz, Forbidden Technique, Remember the Fallen…) ou la remonte en main (`return`, `fromZone: trash`, `toZone: hand` — **10 impressions**) | l'EFFET ENTIER d'un sort (351.2 : un sort résolu va à la trash, donc tout sort joué est un candidat), ou l'entrée d'une unité tuée | les cartes que le FILTRE du rejoueur accepte (Fizz : un sort d'Energy ≤ 3) | n'importe quelle carte du deck qui passe par la trash et entre dans le filtre |
-| **deck** | bannit le dessus du deck et autorise à le jouer (Runeblade Anvil : « *banish the top card … you may play that card* ») | l'effet de la carte tirée, sans qu'on la connaisse | **0 détecté par `fromZone`** : l'artefact de Runeblade Anvil représente le geste autrement (`banish` + permission) — **à relever en tranche 0** | une carte inconnue d'avance : un **plafond** sans assemblage, à publier comme tel |
+| **deck** | **recycle** une carte au fond du deck (417.1 — Ekko, Recurrent : « *Recycle me to ready your runes* » ; Forge of the Future : « *Recycle up to 4 cards from trashes* » ; Fizz recycle le sort qu'il vient de rejouer), qui se **repioche** (Progress Day, Sacrifice, Shadow's Call) et se rejoue ; ou bannit le dessus du deck et autorise à le jouer (Runeblade Anvil) | l'effet entier de la carte recyclée, quand le deck l'a repiochée | `event:recycle` : **55 impressions** fournissent (`fills:recycle:self`), 0 ne demande ; Runeblade Anvil : **0 détecté par `fromZone`**, l'artefact représente le geste autrement (`banish` + permission) — **à relever en tranche 0** | une carte revenue à un moment inconnu (417.5 : au fond, en ordre aléatoire) : un **plafond** sans assemblage, jamais une probabilité de main |
 
 Et les routes se **composent** : le guide de Ziggs dit mot pour mot « *remonter son Fizz pour le rejouer et rejouer un
 autre sort* » — route main sur Fizz, puis route trash sur Star-Crossed. Un rejeu n'est donc pas une paire : c'est une
@@ -56,6 +59,9 @@ et sa déclenchée d'entrée se déclenche à nouveau. Sur la route trash, le re
   main est **le faire quitter le plateau**. Treasure Trove et Runeblade Anvil écoutent `left_board` ; aujourd'hui **aucune
   carte du corpus ne le fournit** (index : 1 demandeur, 0 fournisseur), parce que `EffectEventMap.json` fait produire
   `returned` au `return`, `permanent_killed` au `kill`, `banish` au `banish` — et `left_board` à rien.
+- **417.1** — « *Recycling cards is the action in which a player takes one or more cards from a specific zone and then puts
+  it on the bottom of the corresponding deck* » ; **417.5** — à plusieurs, au fond en ordre aléatoire : une carte recyclée
+  revient, mais à un rang qu'aucune forme close ne donne — d'où « plafond sans assemblage » sur la route deck.
 - **108.7** — la Main, la zone où un `return` dépose.
 
 <a id="fait-233"></a>
@@ -68,6 +74,19 @@ Fizz rejoue un **sort** et les écouteurs attendent leur **propre** entrée. Six
 2026-08-15 écarte des plans, à raison : « tout le monde a une main ». Résultat : **aucun playbook**, le même état qu'Ornn
 depuis la task-110 — pour une cause inverse (Ornn : un plan faux ; Ziggs : un plan invisible).
 
+**Lux Infinite Combo, le second contrôle** (`--candidates`) : plan retenu `event:permanent_killed` (7/9, plafond ≤ 4,
+`practical` — Sacrifice tue Ekko, les Deathknells d'Ekko, Watchful Sentry et Soaring Scout répondent) ; `event:returned`
+4/0 **hors main** (Retreat ×3 fournit, personne dans la liste n'écoute `returned`) ; `zone:self:main_deck` **7/22**
+(`cost_enabling`, écartée : les 7 recycleurs — Ekko ×3, Forge of the Future ×3, Promising Future — et les 22 cartes qui
+piochent) ; `zone:self:hand` 25/1. La liste jumelle `lux_infinite_1` : `permanent_killed` 8/6, `main_deck` 7/15. Ce que
+`limits.md#boucles-de-ressources` décrit depuis le 2026-08-02 (une itération : Ekko + Shadow's Call + Sacrifice, Ekko meurt,
+se recycle et redresse 12 runes, +2 Energy / +2 Power / +4 cartes, puis **Ekko repioché et rejoué**) est donc vu à
+moitié : la mort (la chaîne retenue) oui, le **retour par le deck** non — et la phrase « *elle ne rend aucune carte donnée
+exécutable plus souvent* » de ce paragraphe est à relire par la confrontation (T4), parce qu'Ekko l'est. Deux choses de
+plus que Ziggs ne montrait pas : la route deck par **recyclage** (417.1), et un rejeu **par soi-même** — Ekko fournit son
+propre rejeu, ce que le motif `degenerate` (« *les deux extrémités sont la même carte* ») refuse aujourd'hui
+([⚖️ n°5](#arbitrages-233)).
+
 **Le corpus** (1 409 artefacts, relevé par parcours des nœuds, à refaire au lancement et à publier dans ce dossier) :
 
 | Mesure | Compte |
@@ -78,6 +97,7 @@ depuis la task-110 — pour une cause inverse (Ornn : un plan faux ; Ziggs : un 
 | écouteurs de `card_played` avec `subject.object: self` | **198 cartes** (OGN 46, RAD 41, UNL 40, SFD 38, VEN 31, OGS 2) |
 | `play` depuis la trash | **19** (OGN 6, SFD 5, UNL 4, RAD 3, VEN 1) |
 | `return` depuis la trash vers la main | **10** (OGN 5, SFD 2, OGS 1, UNL 1, VEN 1) |
+| `recycle` (route deck) — `event:recycle` / `fills:recycle:self` | **55** fournisseurs, 0 demandeur ; `zone:self:main_deck` 55 fournisseurs / 210 demandeurs (les pioches) |
 | déclencheurs à **`alternatives`** (« *when X or when Y* ») | **32 impressions / ~20 noms** — Teemo Strategist, Jayce Brilliant Inventor, Gentle Gemdragon (`card_played` en alternative), Sett, Illaoi, Ornn Blacksmith, Kennen, Mordekaiser, Seraphine, Runeblade Anvil (`left_board`)… |
 | écouteurs de `left_board` | 2 (Treasure Trove en événement principal, Runeblade Anvil en alternative) — **fournisseurs : 0** |
 
@@ -173,12 +193,23 @@ Le rendement est l'effet du sort, repayé en Power seulement (Fizz). Composition
 **publiée comme deux chaînes**, jamais fusionnée en une — un score de synergie est interdit, et la composition se LIT
 dans le tiroir, elle ne se chiffre pas.
 
-**T4 — la confrontation, quatrième du contrat.** `limits.md`, ancre `derivation-contre-guide-ziggs` (à créer) : le plan du guide (Bombs +
+**T3 bis — la route DECK par recyclage.** Un `recycle` dont la cible est une carte amie nommée (`self` : Ekko) ou un lot
+de la trash (Forge of the Future, typé par son filtre) **fournit** `replay:deck:…` ; le demandeur est la carte recyclée
+elle-même quand elle est nommée, le filtre sinon. Publié en **plafond sans assemblage** (417.5, [⚖️ n°4](#arbitrages-233)) :
+le plafond du fournisseur et le coût repayé, pas de KPI 6 — une forme close n'existe pas pour « repioché avant la fin ».
+Le cas Ekko (fournisseur = demandeur) suit le [⚖️ n°5](#arbitrages-233).
+
+**T4 — la confrontation, quatrième et CINQUIÈME du contrat.** `limits.md`, ancre `derivation-contre-guide-ziggs` (à créer) : le plan du guide (Bombs +
 Pack of Wonders + rejeu des entrées, puis Fizz → sorts) contre ce que T1-T3 dérivent, écart par écart, ce qui est
-recopié du guide étant cité. Puis la mesure que les trois précédentes ont rendue : `playbook:derive` sur 38 decks
+recopié du guide étant cité. **Et `lux_infinite_combo`** (ancre `derivation-contre-guide-lux-combo`, à créer) : la boucle
+de `#boucles-de-ressources` (sa transcription : `.local/transcript_youtube.txt`, non suivi) contre la dérivation — le plan
+`permanent_killed` reste-t-il, ou le rejeu d'Ekko par le deck le remplace-t-il, ou les deux sont-ils publiés ? Ce que la
+confrontation décide s'écrit au présent dans `#boucles-de-ressources` (une phrase, un lien), et l'ancien état reste
+dans ce dossier. Puis la mesure que les trois précédentes ont rendue : `playbook:derive` sur 38 decks
 (écrits / retirés / inchangés, chaque changement nommé — `kennen_miracle_yt` en particulier), `app:deck:baseline`
-immobile (les chaînes n'y sont pas), `make deck-remeasure`, `make kpi-coverage`, **et 30 parties CPU contre CPU** Ziggs
-Full Control / Zed Champion Deck, graines 1..30 (`php -d memory_limit=4G`, trouvaille de la 105) : `decided_by` du siège
+immobile (les chaînes n'y sont pas), `make deck-remeasure`, `make kpi-coverage`, **et 30 parties CPU contre CPU** sur DEUX paires : Ziggs
+Full Control / Zed Champion Deck, et Lux Infinite Combo / Garen Proving Grounds (0-30 / 22 127 depuis la task-171, la
+référence à ne pas perdre), graines 1..30 (`php -d memory_limit=4G`, trouvaille de la 105) : `decided_by` du siège
 Ziggs avant (`unplayable_first_turn`) et après (`keeps_for:chain_distance:replay:…`), l'issue publiée telle quelle — y
 compris si le moteur ne **joue** pas la boucle, ce qui serait un écart de moteur à consigner, pas à corriger ici.
 Lux/Garen identique graine par graine.
@@ -218,13 +249,20 @@ intention ; le KPI d'usage (`RiftboundRecursionProfiler`) chiffre déjà « *peu
 carte), jamais comme plan. **B** — hors périmètre, nommée au relevé seulement. **Recommandation A** si T0 montre que la
 forme de l'artefact se lit sans grammaire nouvelle ; sinon B, avec son coût nommé.
 
+**⚖️ n°5 — le rejeu PAR SOI-MÊME (Ekko, Recurrent : « *Recycle me* »).** **A** — publié sur la route deck comme un
+plafond à **une** extrémité (le fournisseur est le demandeur, le plafond est le sien, aucun assemblage), avec un libellé
+à lui dans `--candidates` (« rejeu de soi »). **B** — refusé `degenerate`, comme aujourd'hui, et nommé comme tel. **Recommandation
+A** : le plan de Lux Infinite Combo EST ce rejeu ; le motif `degenerate` a été écrit pour le KPI 6 qui ne sait pas chiffrer deux
+extrémités identiques — ici il n'y a rien à chiffrer, donc rien que le motif protège. B garderait le deck à « un plan à
+moitié vu », ce que la 110 a appris à ne pas laisser passer.
+
 <a id="sortie-233"></a>
 ## Sortie attendue
 
 Le relevé T0 publié ; `left_board` fourni ; les `alternatives` indexées ; la famille `replay:` dans l'index 1.1 avec ses
 tests ; `ziggs_full_control` dérive un plan **ou** refuse pour un motif nommé — les deux sont une sortie, « sans chaîne »
-n'en est plus une ; les 38 decks avant/après, chaque plan qui bouge nommé avec sa cause ; la confrontation
-`#derivation-contre-guide-ziggs` écrite ; Ziggs/Zed 30 parties avec `decided_by` avant/après ; Lux/Garen identique ;
+n'en est plus une ; `lux_infinite_combo` voit sa boucle entière (la mort ET le retour par le deck) ; les 38 decks avant/après, chaque plan qui bouge nommé avec sa cause ; la confrontation
+`#derivation-contre-guide-ziggs` écrite ; Ziggs/Zed et Lux Infinite Combo/Garen 30 parties avec `decided_by` avant/après ; Lux/Garen identique ;
 ADR 0156 ; étape 15 ; `make test`, `stan`, `cs-check`, `test-suites-check`, `docs-check`, `rules-check` verts.
 
 ## Hors périmètre — nommé
