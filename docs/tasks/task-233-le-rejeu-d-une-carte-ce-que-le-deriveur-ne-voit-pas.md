@@ -29,9 +29,17 @@ produire **elle-même**. C'est un concept, pas une carte, et il a **trois routes
 
 | Route | Ce que A fait | Ce qui se refait | Fournisseurs (corpus) | Ce qui est rejoué |
 |---|---|---|---|---|
-| **main** | rend un permanent AMI en main (`return`, `toZone: hand`, filtre `controller: friendly`) | la déclenchée d'entrée de B (« *when you play me* ») | **10 impressions / 8 noms** : Pack of Wonders, Star-Crossed, Retreat, Mesmerize, Beast Below, Bloodharbor Ripper, Grim Apothecary, Transpositionist | une unité ou un gear à effet d'entrée — **198 cartes** écoutent `card_played` avec pour sujet leur propre entrée |
+| **main** | rend un permanent AMI en main — en **effet** (`action` `return`, `toZone: hand`, filtre `controller: friendly`) ou en **coût additionnel** (`additional_cost` dont un `costChoices[].kind: return`) | la déclenchée d'entrée de B (« *when you play me* ») | **17 impressions / 14 noms** (clef `fills:return:self` de l'index) : 10 en effet — Pack of Wonders, Star-Crossed, Retreat, Mesmerize, Beast Below, Bloodharbor Ripper, Grim Apothecary, Transpositionist ; 6 en coût — Ekko Ingenious, Legion Quartermaster, Parallel Convergence, Skystrike Squadron, Spirit of the Forge ; Hallowed Tomb depuis la trash | une unité ou un gear à effet d'entrée — **198 cartes** écoutent `card_played` avec pour sujet leur propre entrée |
 | **trash** | joue une carte DEPUIS la trash (`play`, `fromZone: trash` — **19 impressions**, Fizz, Forbidden Technique, Remember the Fallen…) ou la remonte en main (`return`, `fromZone: trash`, `toZone: hand` — **10 impressions**) | l'EFFET ENTIER d'un sort (351.2 : un sort résolu va à la trash, donc tout sort joué est un candidat), ou l'entrée d'une unité tuée | les cartes que le FILTRE du rejoueur accepte (Fizz : un sort d'Energy ≤ 3) | n'importe quelle carte du deck qui passe par la trash et entre dans le filtre |
 | **deck** | **recycle** une carte au fond du deck (417.1 — Ekko, Recurrent : « *Recycle me to ready your runes* » ; Forge of the Future : « *Recycle up to 4 cards from trashes* » ; Fizz recycle le sort qu'il vient de rejouer), qui se **repioche** (Progress Day, Sacrifice, Shadow's Call) et se rejoue ; ou bannit le dessus du deck et autorise à le jouer (Runeblade Anvil) | l'effet entier de la carte recyclée, quand le deck l'a repiochée | `event:recycle` : **55 impressions** fournissent (`fills:recycle:self`), 0 ne demande ; Runeblade Anvil : **0 détecté par `fromZone`**, l'artefact représente le geste autrement (`banish` + permission) — **à relever en tranche 0** | une carte revenue à un moment inconnu (417.5 : au fond, en ordre aléatoire) : un **plafond** sans assemblage, jamais une probabilité de main |
+
+**L'exemple canonique, donné par Raulnet (2026-10-14)** : « *je joue Scuttle Crab, THEN je joue Ekko, Ingenious et remonte
+le Scuttle en main, puis je le rejoue une deuxième fois, ce qui me permet de piocher 2 fois* ». Scuttle Crab (unl-053, 2
+Energy : « *When you play me, draw 1* », écouteur `card_played` sujet self) ; Ekko, Ingenious (rad-061, 3 Energy : « *As an
+additional cost to play me, return a friendly unit to its owner's hand* » — un `return` payé en COÛT, filtre `unit`
+`friendly`). Lien `practical` (une unité amie rendue, un écouteur unité de sa propre entrée) ; plafond 1 par jeu d'Ekko ;
+rendement +1 pioche contre les 2 Energy de Scuttle repayées (420.3). **Aucun des 38 decks ne porte les deux** : le cas vit
+dans un test, sur une liste synthétique, et c'est le premier test de la tranche 2.
 
 Et les routes se **composent** : le guide de Ziggs dit mot pour mot « *remonter son Fizz pour le rejouer et rejouer un
 autre sort* » — route main sur Fizz, puis route trash sur Star-Crossed. Un rejeu n'est donc pas une paire : c'est une
@@ -92,7 +100,9 @@ propre rejeu, ce que le motif `degenerate` (« *les deux extrémités sont la m�
 | Mesure | Compte |
 |---|---|
 | `return` vers la main, toute cible | 41 impressions (OGN 12, UNL 10, SFD 8, RAD 5, VEN 5, OGS 1) |
-| … dont cible **amie** (`controller: friendly`) — les fournisseurs de la route main | **10** (UNL 5, OGN 2, RAD 1, SFD 1, VEN 1) |
+| … dont cible **amie** (`controller: friendly`), en effet | 10 (UNL 5, OGN 2, RAD 1, SFD 1, VEN 1) |
+| `return` ami payé en **coût additionnel** (`additional_cost` → `costChoices[].kind: return`) — invisible à un parcours des seuls `action`, vu par l'index | 6 (Ekko Ingenious, Legion Quartermaster, Parallel Convergence, Skystrike Squadron, Spirit of the Forge) |
+| **`fills:return:self` dans l'index** — les fournisseurs de la route main | **17 impressions / 14 noms** (RAD 6, UNL 5, OGN 3, SFD 2, VEN 1), Hallowed Tomb compris (depuis la trash, route trash) |
 | … dont cible sans contrôleur (`either`, Gust : « *a unit at a battlefield with 3 [M] or less* ») | 31 — [⚖️ n°2](#arbitrages-233) |
 | écouteurs de `card_played` avec `subject.object: self` | **198 cartes** (OGN 46, RAD 41, UNL 40, SFD 38, VEN 31, OGS 2) |
 | `play` depuis la trash | **19** (OGN 6, SFD 5, UNL 4, RAD 3, VEN 1) |
@@ -180,7 +190,9 @@ sujet self. `ChainLink` confronte l'objet rendu (types, contrôleur) au `subject
 rend le plafond du fournisseur (Pack of Wonders : un `exhaust`, remboursable par un `ready`, ce que `forEvent()` sait
 déjà) ; `ChainYield` compte le coût **repayé** de la carte rejouée (420.3) — c'est ce qui rend lisible le choix du guide
 (des entrées à 2 et 3). `natureOf()` rattache le préfixe. Un `return` sans contrôleur (`either`) suit le
-[⚖️ n°2](#arbitrages-233). Index **1.1**. Test : l'invariant « *tout fournisseur a un plafond* » étendu à la famille ;
+[⚖️ n°2](#arbitrages-233). Index **1.1**. Un `return` payé en **coût** fournit comme un `return` en effet (l'index le range déjà sous `fills:return:self`), avec
+un plafond de 1 par jeu de la carte. Test : **Scuttle Crab ↔ Ekko, Ingenious sur une liste synthétique** (l'exemple de
+Raulnet : `practical`, plafond 1, +1 pioche, 2 Energy repayées) ; l'invariant « *tout fournisseur a un plafond* » étendu à la famille ;
 Pack of Wonders ↔ Bewitching Spirit `practical`, Pack of Wonders ↔ un sort `nominal` (un sort ne se rend pas en main par
 ce filtre), Gust ↔ unité amie selon le ⚖️ n°2.
 
