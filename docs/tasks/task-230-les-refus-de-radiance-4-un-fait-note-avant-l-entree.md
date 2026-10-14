@@ -1,0 +1,237 @@
+# Task 230 — Les refus de Radiance (4/6) : un fait noté avant l'entrée, que le lecteur reçoit
+
+**Cadrée le 2026-10-14** au commit de l'import de la galerie complète de Radiance (`93ceb72e` : 27 cartes RAD, corpus
+1 410 impressions, **267 / 1131 / 11**, **RAD 34 · 174 · 11**, les cinq autres Sets à 0 refusée), première du **plan 34**
+(`#plan-34` ci-dessous : les dix refus neufs, groupés par ce qu'ils partagent). Numérotation **RUP5** partout (relue au
+`grep -nE "^NNN\."` dans `document/sections/`). Les numéros libres : **ADR 0153, schéma d'état 1.106, CardAst 2.192** — cette
+task attend un **CardAst 2.192** (un sujet relatif « *units you play to battlefields you control* » devant « *enter ready* » ;
+un montant lié à l'objet d'un coût additionnel payé) et **aucun schéma d'état** : tout ce qu'elle relit existe déjà dans l'item
+de Chain (`#schema-230`) ; l'ADR 0153 porte la décision. **Les ⚖️ sont à trancher au lancement** (`#arbitrages-230`).
+
+Règles des plans 29 à 33 inchangées : code générique (écrit pour X, jamais pour la carte imprimée), relevé d'entrée refait au
+lancement, une carte qui n'entre pas garde un refus nommé avec sa raison et son coût, ADR 0065 tenu, zéro ligne de JS (une
+remontée d'écran va dans `plateau.md`), `riftbound:game:measure` rejoué et l'écart Lux / Garen publié graine par graine,
+`riftbound:playbook:derive` rejoué en T6. **Aucun schéma sans l'avoir nommé d'abord** : si l'agent trouve qu'un fait doit être
+stocké qu'aucune forme existante ne porte, il le dit au relevé d'entrée avant d'écrire.
+
+<a id="plan-34"></a>
+## Le plan 34 — les dix refus neufs, en trois tasks et une déjà cadrée
+
+Relevé sur `main` `93ceb72e` (`var/set-coverage.php`, corpus 1 409) : **RAD 34 · 174 · 11**. Les 11 impressions sont 9 noms ;
+Neeko a sa task ([221](task-221-neeko-blending-in-trois-legendes-declarees-a-la-construction.md), cadrée non planifiée, trois
+⚖️ à poser). Les 10 autres se groupent par **ce qu'elles partagent**, et non par rang : trois d'entre elles relisent un fait
+noté avant l'entrée que le lecteur d'entrée ne reçoit pas, trois sont des grammaires sur une mécanique déjà prête, deux
+interceptent un GESTE du moteur (épuiser, channeler) à son site. Aucune n'est écartée ; l'ordre va du moins cher au plus cher.
+
+| Task | Impressions | Noms | Noyau | Règles |
+|---|---|---|---|---|
+| **230** (celle-ci) | 4 | Incorrigible Construct, The Exile ×2, Spirit of the Forge | un fait de la finalisation (ce qu'on a montré, la case visée, l'objet rendu en coût) relu à l'ENTRÉE ou par la déclenchée de pose | 832, 369.3, 416, 356.2.b, 190.4, 174.6 |
+| **231** | 3 | Burn Away, Remember the Fallen, Angler Wyrm | trois grammaires sur des mécaniques prêtes : une disjonction de FILTRES de cible, N jeux limités à deux plafonds depuis le Trash, un adversaire qui déplace le sien vers la case de la source | 355.13, 420.3, 428, 441, 451, 359.3.e.6 |
+| **232** | 3 | Seraphine ×2, Seraphic Wyvern | deux GESTES interceptés à leur site : un acte d'épuisement compté (et le Move simultané, 144.3), le Channel remplacé partout où il se fait | 144.3, 415, 383.3.e, 431, 371 |
+
+Chaque dossier suivant s'écrit au merge du précédent, sur le relevé qu'il rend — le modèle des plans 32 et 33. Les dossiers
+231 et 232 sont écrits en même temps que celui-ci (le relevé du moteur est fait pour les dix) ; leurs ⚖️ se posent à Raulnet au
+cadrage de chacun, et leur relevé d'entrée se refait au lancement.
+
+## La règle (ce que les quatre cartes demandent, par numéro)
+
+```
+832.1.       Show Off is a Passive Ability keyword.
+832.1.c.     Show Off is functionally short for "As you play [me/this], you may reveal [Object] from your hand and/or
+             pick [Object] from among friendly game objects on the board."
+832.1.c.1.   Showing Off one or more Cards or Game Objects in this way can be referenced by linked abilities and
+             instructions.
+832.1.c.2.   The decision of whether or not to Show Off is made by the controller of the chain item with Show Off
+             during the process of finalizing it.
+832.1.d.     Linked abilities and instructions can reference information about the shown off object/s.
+832.1.d.1.   The information referenced in this way is checked when the card/s in question are shown off during
+             finalization. Any later changes to the shown off objects will not be considered.
+369.3.       Replacement Effects that apply to a unit as it enters the Board can be identified by describing how the
+             unit enters, or by describing a game action that occurs "as" a unit enters.
+370.1.c.     Replacement Effects are applied before any qualifying event has actually occurred.
+416.2.       "Ready" is a state for Game Objects on the board that other game effects and rules can reference.
+178.1.a.1.   If a Game Object is a Unit, regardless of its other types, it […] enters exhausted […].
+174.2.b.     Legends are established at the start of a game, and remain in place for the duration of regular play.
+             Legends may be Created during the course of play.
+174.6.       Legends can have Passive Abilities.
+190.4.       Control is established by having Units at a Battlefield at the end of a Showdown or Combat after applying
+             the contested status.
+190.4.a.     If a player controls Units at a Battlefield, outside of Combat, they maintain Control of that Battlefield
+             for as long as they have Units at that Battlefield.
+356.2.b.     Optional Additional Costs
+356.2.b.1.   Some Optional Costs specified by Passive Abilities on the card being played or another card are
+             Non-Mandatory, and must be paid only if the player made the choice to pay them in step 2.
+356.4.f.1.   An optional additional cost was "paid" if the player made the decision to pay it. It doesn't matter how
+             much the player actually paid.
+356.1.c.     Effects that refer to the Base Cost of the card refer to the Printed or Copied Base Cost of said card […].
+420.         Play (the Process of Play), 420.3 Limited Play Effects.
+```
+
+Et les actions que les corps empruntent, déjà écrites : 416 (Ready), 124 (le retour en main, « *return to its owner's hand* »),
+la Might « *this turn* » (475-482, `LayersResolver`).
+
+## Le fait, relu (main `93ceb72e`)
+
+Les quatre artefacts, ce que la grammaire en fait aujourd'hui, ce qui existe déjà dans le moteur, et ce qui manque. Le relevé
+vient d'une lecture du code du 2026-10-14 ; l'agent le REFAIT au lancement.
+
+<a id="incorrigible-construct"></a>
+**`Incorrigible Construct` (rad-011-167)** — `unsupported_ability` · `replacement:entered_board:condition:named`. « *[Show Off] a
+Mech. / I enter ready if you showed off.* » **La grammaire a tout lu** : le mot-clef `show_off` avec son objet (`tags: ["Mech"]`),
+et un `replacement` sur `entered_board` (sujet `self`) filtré par la condition nommée `showed_off`, dont le remplacement est
+`ready` sur `self`. Le refus vient du compilateur. **Existe** : le Show Off à l'étape 2 (`SuspensionStage::ShowOff`,
+`RiftboundShowOffChoice` `#deux-parts`, task-224) ; la note `ChainItem::recordShownOff()` (`SHOWN_OFF_PREFIX`) et
+`ChainItem::playFacts()` qui en dérive `EventFact::ShownOff` ; **la condition « *showed off* » a un lecteur unique**,
+`ShowedOffShape`, et un prédicat, `ShowedOff`, qui ne lit QUE `$facts->shownOffAt()` et jamais le plateau (`#absente-repond-non`,
+832.1.d.1) — trois sites l'appellent (`RiftboundEffectCompiler::predicate()`, `ConditionalAmountShape`,
+`TriggerConditionShape` / `TriggerEventConditionShape` `#lobjet-montre`), c'est la voie par laquelle `Gutter Guardian`
+(rad-103, « *When you play me, if you showed off, [Add]* ») est exécutable ; l'entrée conditionnelle existe :
+`EntryStateShape::read()` → `conditionIn()` → `predicateOf()`, qui accepte Existence, Comparison, Source, NearVictory,
+EventOccurred, Xp et `not` (`EntryState` `#la-condition`, `#optionnel` ; Leona Zealot, Towering Pairofant `#un-fait-du-tour`,
+Corrupted Dragon `#une-condition-niee`) ; et **une entrée armée par l'étape 2 existe déjà** : `Crescent Guardian` (unl-122) entre
+prêt quand son coût additionnel est payé, par `CardAdditionalCost::$entersReady` (`#entrer-pret`) relu dans
+`PlayCard::entersReady()` via `AdditionalCost::declaredOn($item)` — l'item de Chain est EN MAIN à ce point. **Manque** : le
+compilateur — `EntryStateShape::predicateOf()` n'appelle pas `ShowedOffShape` et tombe sur `refuse('condition:named')` ; le
+moteur — même branchée, la condition répondrait toujours `false` : `PlayCard::entersReady()` appelle
+`EntryStateResolver::writtenFor()` puis `ownEntryState()`, qui évalue la condition avec `EventFacts::none()`. Il faut faire
+passer les faits de l'item (`$item->playFacts()`) jusqu'au lecteur d'entrée — le chemin de Crescent Guardian, généralisé : ce
+que la finalisation a noté (832.1.d.1) se lit à l'entrée (369.3, 370.1.c). À confirmer au relevé d'entrée : le Show Off filtré
+par tag (« *a Mech* ») passe par `showOffRequirement()` (`requirement(..., zone: Hand, anyCardInZone: true)`), qui devrait
+accepter les `tags` — le premier refus a pu en masquer un second.
+
+<a id="the-exile"></a>
+**`The Exile` (rad-149-167, rad-173-167, Legend)** — `unsupported_ability` · `unresolved`. « *Units you play to battlefields you
+control enter ready.* » La grammaire s'arrête dans `ReplacementAbilityParser` : le gabarit d'entrée exige `subject` puis
+`enter` et le sujet relatif « *units you play to battlefields you control* » n'est pas suivi directement de `enter` (`$verbOk`
+faux, l.148-160, puis le repli l.167). **Existe** : la passive d'entrée de POPULATION — `EntryStateShape::readFriendly()` et
+`grantIn()` produisent `FriendlyEntryState` avec trois prédicats (`#trois-predicats` : `unitsOnly`, `tokensOnly`,
+`excludesSource`), une `condition` (`#sous-un-niveau`, Wuju Master « *[Level 11] Your units enter ready* ») et `anyController`
+(`#tout-controleur`) ; `EntryStateResolver::grantedEntryState()` et `reaches()` la résolvent, et le balayage `boardObjects()`
+**inclut la Legend Zone** (174.6 : une passive de Legend est déjà lue) ; la variante en sort existe (`Confront`, « *Units you
+play this turn enter ready* », un `delayed` sur `card_played` et `windowEntryState`, 391.4) ; le contrôle d'une case se lit
+(`ControlledBattlefieldShape`, `ThisBattlefieldIsControlled` `#la-case-de-la-source`, task-227 — mais pour la case de la
+SOURCE) ; et la destination « *to a battlefield you control* » existe en jeu limité (`Here to Help`, `PlayEffectShape`
+`friendly`). **Manque** : la grammaire — le sujet relatif « *units you play to battlefields you control* » devant « *enter ready* »
+(CardAst 2.192 : un `FriendlyEntryState` dont la population est « *jouée* » (pas créée, ⚖️ n°1) ET dont la DESTINATION est une
+case contrôlée par le siège) ; le compilateur — `readFriendly()` / `grantIn()` n'ont aucune clause « jouée » ni « à une case que
+le contrôleur contrôle » (`filter:namedConditions` refuse tout sauf `is_token`, et une condition sur l'ENTRANT est refusée par
+principe, docblock l.206-210 — c'est cette doctrine qu'il faut récrire, pas contourner) ; le moteur — `writtenFor()` ne reçoit
+pas la destination, alors que `PlayCard::enterTheBoard()` calcule `$location` AVANT `setExhausted(... entersReady(...))` : elle
+est disponible et pas transmise. Il faut un prédicat « la case de destination est contrôlée par le siège » (190.4, 190.4.a),
+lu à l'entrée, et distinguer la carte jouée (`PlayCard::enterTheBoard`) du token créé (`CreateToken::forSeat`, `isToken`).
+
+<a id="spirit-of-the-forge"></a>
+**`Spirit of the Forge` (rad-066-167)** — `unparsed_context` · `ready`. « *You may return a friendly gear to its owner's hand as an
+additional cost to play me. / When you play me, if you paid the additional cost, ready me and give me +[M] this turn equal to
+the Energy cost of the gear you returned.* » La grammaire lit le coût (`additional_cost` `optional: true`, `costChoices:
+[{kind: return, target: friendly gear, bindingId: cost_binding_24}]`) et la déclenchée (`card_played` · `self`, puis
+`conditional(named paid_additional_cost)`, puis `then: ready self`) ; le second verbe tombe en `_unparsedContext` (« *and give
+me [M] this turn equal to the Energy cost of the gear you returned* ») — un `ready` qui perd sa moitié : **moins que la carte,
+et la couverture le compte refusé exprès**. **Existe** : rendre un gear en coût — obligatoire avec `Legion Quartermaster`
+(task-165, `14-…md#rendre-un-gear-en-cout` : `ActivationReturn`, `AdditionalCostShape` `kill`/`exhaust`/`return`,
+`PlayCard::returnForCost()` `#rendre-pour-payer`) ; les coûts optionnels (356.2.b : Atakhan, Bard, Akshan
+`#la-condition-couvre-tout-leffet`, `AstAssembler::foldPaidCostCondition()`) ; « *if you paid the additional cost* »
+(`AdditionalCostWasPaid`, `EventFact::AdditionalCostPaid`, `17-…md#le-cout-paye-est-dans-la-condition`) ; **l'objet du coût
+NOTÉ** : `ChainItem::PAID_DESIGNATION` (`#lobjet-du-cout`), écrit par `recordPaidDesignation()` et relu par `StepBinding`
+(`#le-rang-du-cout`) — `paidBindingsOfAdditionalCost()` et `comparesToThePaidObject()` au compilateur (Heedless Resurrection,
+task-191) ; et les montants dérivés : `DerivedAmount::ofBoundStat(step, DerivedStat::EnergyCost)`, `ofEventObjectStat`
+(`#lobjet-du-fait`, Piltovan Guidebot `#le-cout-de-la-carte-jouee`), « *+[M] this turn equal to …* » (`12-…md#un-compte-nu`).
+**Manque** : la grammaire — le second verbe « *and give me +[M] this turn equal to the Energy cost of the gear you returned* »,
+un `stat_ref energy_cost` dont le référent est le `cost_binding` du coût payé (CardAst 2.192) ; le compilateur —
+`paidBindingsOfAdditionalCost()` ne range que `exhaust` et `kill`, pas `return`, et aucun montant « coût imprimé de l'objet du
+coût payé » n'est relu par une DÉCLENCHÉE de pose (un item distinct du play) ; le moteur — `returnForCost()` n'appelle PAS
+`recordPaidDesignation()`, contrairement à `exhaustForCost()` : le gear rendu n'est pas noté ; et `ChainItem::playFacts()` ne
+propage que `ShownOff`, pas l'objet du coût payé, vers le cri `card_played` que la déclenchée relit. Le coût lu est le coût
+IMPRIMÉ de la carte rendue (356.1.c, ⚖️ n°2) — un gear token rendu vaut son coût imprimé, zéro.
+
+<a id="ce-qui-est-partage-230"></a>
+**Ce qui est partagé.** Trois fois le même trou, à trois lecteurs : **un fait que la finalisation a noté** (ce qu'on a montré,
+832.1.d.1 ; l'objet rendu pour payer, 356.2.b ; la case visée par le jeu) **n'atteint pas celui qui le relit** — le lecteur
+d'entrée (`EntryStateResolver`, évalué à `EventFacts::none()` et sans destination) ou la déclenchée de pose (`playFacts()` qui
+ne porte que `ShownOff`). Le modèle est déjà écrit deux fois : `Crescent Guardian` (le coût payé relu à l'entrée par l'item) et
+`Gutter Guardian` (le Show Off relu par la déclenchée par le fait). La task écrit UNE voie : **les faits de l'item de Chain
+voyagent jusqu'à l'entrée** (avec la destination), et **tout objet désigné en coût est noté** (pas seulement `exhaust` et
+`kill`) et porté dans les faits de pose. Rien n'est stocké de neuf : l'item porte déjà `SHOWN_OFF_PREFIX` et `PAID_DESIGNATION`.
+
+<a id="schema-230"></a>
+**Aucun schéma, nommé d'avance.** La note du Show Off (`SHOWN_OFF_PREFIX`) et l'objet du coût payé (`PAID_DESIGNATION`) sont
+déjà des clefs de l'item de Chain ; la destination d'un jeu est calculée au moment de l'entrée et ne survit à rien ; l'état
+d'entrée est appliqué en une fois. Si l'agent trouve qu'un `return` payé doit se noter sous une forme que `PAID_DESIGNATION`
+ne porte pas sans ambiguïté (plusieurs objets rendus, un coût à formes), il le dit au relevé d'entrée — c'est la seule clef
+qui pourrait monter (1.106), et elle ne monte pas sans l'avoir dit.
+
+## Tranches
+
+- **T1 — Incorrigible Construct : la condition nommée à l'entrée.** Compilateur : `EntryStateShape::predicateOf()` lit le
+  nœud `named` par `ShowedOffShape` (le lecteur unique, `#absente-repond-non`), et refuse toujours par le nom les autres
+  conditions nommées. Moteur : `PlayCard::entersReady()` passe les faits de l'item (`$item->playFacts()`) à
+  `EntryStateResolver::writtenFor()` / `ownEntryState()` — la généralisation du chemin de Crescent Guardian ; une entrée par
+  effet (`CreateToken`, jeu limité) relit ses propres faits ou `none()`, et le docblock dit lequel. Tests : montré un Mech
+  de la main → entre prêt ; montré un Mech ami du Board → entre prêt ; rien montré → entre épuisé (178.1.a.1) ; le Mech
+  montré quitte la main avant la résolution → entre prêt quand même (832.1.d.1) ; `Gutter Guardian` identique ; relu après
+  un snapshot pris entre l'étape 2 et l'entrée.
+- **T2 — The Exile : la grammaire et le lecteur de population.** Grammaire : « *Units you play to battlefields you control enter
+  ready* » → `FriendlyEntryState` à population « jouée » (⚖️ n°1) et destination contrôlée (CardAst 2.192 ; Wuju Master,
+  Magma Wurm, Confront compilent à l'identique — diff de corpus). Compilateur : `readFriendly()` / `grantIn()` lisent une
+  clause de DESTINATION (« *to battlefields you control* ») et une clause d'ORIGINE (jouée / créée) ; le docblock
+  « *une condition sur l'entrant est refusée par principe* » est récrit — il dit désormais ce qu'il accepte et pourquoi.
+  Moteur : `enterTheBoard()` transmet `$location` à `writtenFor()` ; un prédicat « la case de destination est contrôlée par
+  le siège » (190.4.a, lu à l'instant de l'entrée, 370.1.c) ; `grantedEntryState()` l'applique depuis la Legend Zone
+  (174.6). Tests : joué à un Battlefield contrôlé → prêt ; à un Battlefield non contrôlé ou contesté → épuisé ; à la Base →
+  épuisé ; un token créé à une case contrôlée → épuisé (⚖️ n°1 en A) ; le contrôle perdu entre la finalisation et l'entrée
+  (une réponse qui tue le dernier occupant) → épuisé ; les deux impressions ; Lux / Garen identique (aucun deck ne joue
+  The Exile ; `Wuju Master` et `Magma Wurm` relus à l'identique).
+- **T3 — Spirit of the Forge : l'objet rendu, noté puis relu.** Grammaire : le second verbe, un `modifier might increase
+  this_turn` dont le montant est `stat_ref energy_cost` sur le `cost_binding` du coût payé (CardAst 2.192). Compilateur :
+  `paidBindingsOfAdditionalCost()` range `return` avec `exhaust` et `kill` ; un montant « coût imprimé de l'objet du coût
+  payé » (`DerivedAmount::ofBoundStat` sur le rang du coût, `DerivedStat::EnergyCost`, 356.1.c) relu par la déclenchée de
+  pose. Moteur : `returnForCost()` appelle `recordPaidDesignation()` comme `exhaustForCost()` ; `ChainItem::playFacts()` porte
+  l'objet du coût payé vers le cri `card_played` (`EventFacts` `#voyage`) ; le CPU suit la politique existante des coûts
+  optionnels (⚖️ n°2). Tests : coût payé en rendant un gear à 3 → readied, +3 [M] ce tour, le gear en main de son
+  propriétaire ; coût non payé → rien (ni ready ni Might) ; gear token rendu → +0 ; un gear ADVERSE ne peut pas être rendu
+  (« *friendly* », 740.1.a) ; relu après un snapshot entre la pose et la résolution de la déclenchée ; `Legion Quartermaster`,
+  `Akshan`, `Heedless Resurrection` identiques.
+- **T4 — docblocks et écran.** `EntryStateResolver` (`#les-faits-de-litem`, `#la-destination`), `EntryStateShape`
+  (`#une-condition-sur-lentrant`, récrit), `ChainItem` `#lobjet-du-cout` (trois genres notés), `PlayCard`
+  `#rendre-pour-payer` ; `plateau.md` reçoit ce que l'écran ne dessine pas encore (un gear rendu à la pose, affiché nulle
+  part ; une Legend dont la passive fait entrer prêt). Zéro ligne de JS.
+- **T5 — mesure et documentation** : `make test`, `make stan`, `make cs-check`, `make docs-check`, `make rules-check`
+  (recensement en dernier), couverture `var/set-coverage.php` attendue **à 7 refusées RAD** si les quatre entrent (les
+  colonnes « avec effet » / « sans effet » se lisent au relevé, comme la 228 et la 229 l'ont appris : une unité à passive
+  d'entrée est « sans effet »), Lux / Garen graine par graine, `riftbound:playbook:derive`, CardAst 2.192 (`docs/CARDAST.md`),
+  ADR 0153, ancres moteur (`07-etat-dentree-replacement-retardees.md` pour l'entrée, `14-…md` pour le coût rendu) et
+  `make moteur-index`, `make adr-index`, `make measures-index`. Le relevé de sortie : **RAD à 7 refusées** (Burn Away, Remember
+  the Fallen, Angler Wyrm → 231 ; Seraphine ×2, Seraphic Wyvern → 232 ; Neeko → 221), et le diff de corpus — attendu 4
+  artefacts (les quatre cartes), `Guardian Angel` et consorts inchangés.
+
+<a id="arbitrages-230"></a>
+## ⚖️ à trancher au lancement
+
+**⚖️ n°1 — « *Units you play* » : un token créé entre-t-il prêt ?** **A** — non : « *play* » est le Process of Play (420) et un
+token est CRÉÉ (440, 174.2.b distingue « *played* » de « *Created* ») ; `CreateToken::forSeat` ne passe pas par la passive. **B** —
+oui : lire « *units you play* » comme « *units that enter under your control* », plus que la carte. **Recommandation A** : le
+règlement sépare les deux verbes et le moteur aussi (`isToken`) ; Explosimian joue ses Bombs (« *play three Bomb gear tokens* »,
+420.3) — ceux-là sont JOUÉS et des gears, pas des unités : hors population par le type, pas par le verbe.
+
+**⚖️ n°2 — ce que le CPU fait du coût optionnel de Spirit of the Forge (ADR 0065).** **A** — la politique existante des coûts
+additionnels optionnels s'applique telle quelle (celle d'Atakhan / Bard / Akshan), aucune politique neuve : si elle décline,
+Spirit of the Forge entre épuisé sans bonus, l'aveu se lit au journal. **B** — une politique dédiée : rendre le gear ami de plus
+faible coût imprimé s'il y en a un. **Recommandation A** : une task de mécanique livre le MÉCANISME ; rendre un gear pour +X
+est un calcul de plan, que les simulations trancheront. À confirmer au relevé d'entrée : ce que cette politique fait
+aujourd'hui (le nom de `decided_by`).
+
+## Sortie attendue
+
+Les quatre impressions nommées avec leur test ; les faits de l'item de Chain atteignent le lecteur d'entrée (avec la
+destination) et la déclenchée de pose (avec l'objet du coût payé, pour `return` comme pour `exhaust` et `kill`), écrit une
+fois pour toute entrée conditionnelle et toute déclenchée « *if you paid* » ; CardAst 2.192, ADR 0153, aucun schéma (sauf
+nommé au relevé d'entrée) ; couverture et Lux / Garen publiés ; **RAD à 7 refusées** sur l'arbre livré, chacune avec son refus
+courant.
+
+## Hors périmètre
+
+- Les six autres refus du plan 34 ([231](task-231-les-refus-de-radiance-5-trois-grammaires-sur-des-mecaniques-pretes.md),
+  [232](task-232-les-refus-de-radiance-6-deux-gestes-interceptes-a-leur-site.md)) et `Neeko` (task-221).
+- Une entrée conditionnelle à une condition nommée AUTRE que `showed_off` : refusée par le nom, comme aujourd'hui.
+- Un coût à FORMES (827.1.c.3, `CardCost::$alternatives`) dont une forme rend un objet : noté si `PAID_DESIGNATION` le porte
+  sans ambiguïté, nommé sinon (`#schema-230`).
